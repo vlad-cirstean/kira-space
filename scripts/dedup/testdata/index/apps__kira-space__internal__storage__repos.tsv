@@ -12,139 +12,141 @@
 #f adesessionsandbox.go eb13cff8cc44
 #f adestatus.go ebe2116430ae
 #f adetask.go 7df0e9c2e46e
--	adeOne	ade_sqlb.go:14	d	ed056c702924	adeOne(q sqlb.Querier, b sqlb.Builder, scan func(*sql.Row) (*T, error)) (*T, error); adeOne runs b and hands the one row
--	adeQual	ade_sqlb.go:19	s	bef9ba681921	adeQual(alias string, cols []string) []string
--	adeCount	ade_sqlb.go:27	s	b0a43b0a9b64	adeCount(q sqlb.Querier, d sqlb.Dialect, table string, where func(sb *sqlbuilder.SelectBuilder) []string) (int, error)
+#f adetask_detach_test.go 5c5f20da225c
+#f adetask_rename.go 63ae7c38d261
+read.row.query-one	adeOne	ade_sqlb.go:14	G	ed056c702924	Builds a query and scans its single row; nil, nil when no row matches.
+build.sql-identifier.alias-qualified	adeQual	ade_sqlb.go:19	G	bef9ba681921	Prefixes each column name with a table alias and dot.
+measure.row.count-where	adeCount	ade_sqlb.go:27	G	b0a43b0a9b64	Counts rows in a table under optional where conditions.
 -	adeLiveTaskIDs	ade_sqlb.go:38	d	805fc459dfe5	adeLiveTaskIDs(d sqlb.Dialect) *sqlbuilder.SelectBuilder; adeLiveTaskIDs selects the ids of unarchived tasks, for IN sub
 -	selectArtifacts	adeartifact.go:23	s	3c24d5463715	selectArtifacts() *sqlbuilder.SelectBuilder
--	scanArtifact	adeartifact.go:27	s	9735b91ce1e8	scanArtifact(row rowScanner) (model.AdeTaskArtifact, error)
--	Artifacts	adeartifact.go:35	d	8f403eed775a	Artifacts(taskID string) ([]model.AdeTaskArtifact, error); Artifacts lists the task's reported artifacts, oldest first.
--	GetArtifact	adeartifact.go:47	d	fa01435ae19d	GetArtifact(id string) (*model.AdeTaskArtifact, error); GetArtifact returns the row, (nil, nil) when it does not exist.
+read.row.task-artifact	scanArtifact	adeartifact.go:27	F	9735b91ce1e8	Scans one row into a task artifact model.
+list.record.task-artifacts	Artifacts	adeartifact.go:35	F	8f403eed775a	Lists a task's artifacts oldest first.
+read.record.task-artifact	GetArtifact	adeartifact.go:47	F	fa01435ae19d	Reads one artifact by id, nil when absent.
 -	CountArtifacts	adeartifact.go:57	d	de651133af70	CountArtifacts(taskID string) (int, error); CountArtifacts returns how many artifacts the task has stored.
--	UpsertArtifact	adeartifact.go:68	d	74a6595e9ba8	UpsertArtifact(a model.AdeTaskArtifact) (model.AdeTaskArtifact, error); UpsertArtifact stores an artifact; the same (tas
+save.record.task-artifact	UpsertArtifact	adeartifact.go:68	F	74a6595e9ba8	Inserts an artifact; same task and URL updates in place, empty URL always inserts.
 -	readArtifact	adeartifact.go:95	s	9bf57760f0ca	readArtifact(id string) (model.AdeTaskArtifact, error)
--	UpdateArtifact	adeartifact.go:104	d	98145a37bc91	UpdateArtifact(taskID, id, kind, title, url, ref string, now int64) (model.AdeTaskArtifact, error); UpdateArtifact rewri
--	DeleteArtifact	adeartifact.go:120	d	e54059436ecb	DeleteArtifact(id string) error; DeleteArtifact removes a row.
--	FoundLinkDismissals	adeartifact.go:135	d	e553dfc0a849	FoundLinkDismissals(taskID string) (map[string]bool, error); FoundLinkDismissals returns the URLs the user dismissed fro
--	DismissFoundLink	adeartifact.go:157	d	533e87fb3b6c	DismissFoundLink(taskID, url string, now int64) error; DismissFoundLink records a dismissal (a repeat is a no-op) and dr
--	Marks	adefacts.go:20	d	7dda41f4a908	Marks(branchIDs []string) (map[string][]model.AdeBranchMark, error); Marks returns every mark for the given branch ids,
--	UpsertMark	adefacts.go:50	d	14f924b36cef	UpsertMark(m model.AdeBranchMark) error; UpsertMark records the contained tip; recorded only rises, and recorded=false l
--	DeleteMarksNotIn	adefacts.go:67	d	1ce83592071c	DeleteMarksNotIn(kind, codeRepoID string, names []string) error; DeleteMarksNotIn drops marks of kind for codeRepoID's b
--	DeleteEnvStateNotIn	adefacts.go:85	d	d201830e900d	DeleteEnvStateNotIn(codeRepoID string, names []string) error; DeleteEnvStateNotIn drops codeRepoID's environment states
--	EnvStates	adefacts.go:100	d	02fe829db98e	EnvStates(codeRepoID string) (map[string]model.AdeEnvState, error); EnvStates returns codeRepoID's environment states ke
--	SetEnvState	adefacts.go:125	d	092177d7b837	SetEnvState(s model.AdeEnvState) error; SetEnvState stores a script result: success moves prev_sha when sha changed; fai
+patch.record.task-artifact	UpdateArtifact	adeartifact.go:104	F	98145a37bc91	Rewrites an artifact's kind, title, URL and ref, requiring one row, and returns it.
+delete.record.task-artifact	DeleteArtifact	adeartifact.go:120	F	e54059436ecb	Deletes one artifact row by id, requiring exactly one row.
+read.url.dismissed-found-links	FoundLinkDismissals	adeartifact.go:135	F	e553dfc0a849	Returns the set of found-link URLs a user dismissed for a task.
+save.url.found-link-dismissal	DismissFoundLink	adeartifact.go:157	F	533e87fb3b6c	Records a found-link dismissal idempotently and drops the oldest past the cap.
+read.record.branch-marks	Marks	adefacts.go:20	F	7dda41f4a908	Reads every mark for given branch ids, grouped by branch id.
+save.record.branch-mark	UpsertMark	adefacts.go:50	F	14f924b36cef	Upserts a branch mark; recorded flag only rises.
+delete.record.stale-branch-marks	DeleteMarksNotIn	adefacts.go:67	F	1ce83592071c	Deletes marks of a kind for a repo's branches whose names are not in the kept list.
+delete.record.stale-env-states	DeleteEnvStateNotIn	adefacts.go:85	F	d201830e900d	Deletes a repo's environment states whose environment is not in the kept list.
+read.record.env-states	EnvStates	adefacts.go:100	F	02fe829db98e	Reads a repo's environment states keyed by environment name.
+save.record.env-state	SetEnvState	adefacts.go:125	F	092177d7b837	Upserts an environment script result; success shifts prev SHA, failure keeps last good SHA.
 -	selectHandovers	adehandover.go:27	s	ec6bad0335f0	selectHandovers() *sqlbuilder.SelectBuilder
--	scanHandover	adehandover.go:31	s	773608ef0761	scanHandover(row rowScanner) (model.AdeHandover, error)
--	scanHandoverInto	adehandover.go:38	d	b123a36df54e	scanHandoverInto(row rowScanner, h *model.AdeHandover, extra ...any) error; scanHandoverInto scans handoverCols into h,
+read.row.handover	scanHandover	adehandover.go:31	F	773608ef0761	Scans one row into a handover model.
+read.row.handover-with-extras	scanHandoverInto	adehandover.go:38	F	b123a36df54e	Scans handover columns plus extra join columns, mapping nullable from-task id.
 -	queryHandovers	adehandover.go:49	s	c243b504870c	queryHandovers(b sqlb.Builder) ([]model.AdeHandover, error)
 -	handoverKey	adehandover.go:59	d	019e2fb87edb	handoverKey(alias string) string; handoverKey orders rows: open drafts by last write, others by creation; the state is a
 -	selectHandoversTitled	adehandover.go:65	d	93905c9796a8	selectHandoversTitled() *sqlbuilder.SelectBuilder; selectHandoversTitled selects handoverCols plus the title of the chil
 -	queryHandoversTitled	adehandover.go:72	s	e0d2ace8c054	queryHandoversTitled(b sqlb.Builder) ([]model.AdeHandover, error)
--	Handovers	adehandover.go:82	d	aa4b76361f40	Handovers(taskID string) ([]model.AdeHandover, error); Handovers lists the task's handover rows, newest first.
+list.record.task-handovers	Handovers	adehandover.go:82	F	aa4b76361f40	Lists a task's handovers with titles, newest first.
 -	HandoverPage	adehandover.go:94	d	8ca40aaf654a	HandoverPage(taskID, before string, limit int) (rows []model.AdeHandover, more bool, err error); HandoverPage lists up t
 -	Notes	adehandover.go:123	d	26d142fd959e	Notes(taskID string) ([]model.AdeHandover, error); Notes lists the task's user notes, newest first; mirrored child rows
--	insertNote	adehandover.go:131	s	c7f7e8b501fd	insertNote(tx *sql.Tx, d sqlb.Dialect, h model.AdeHandover) error
--	AddNote	adehandover.go:143	d	b540e7ba028e	AddNote(h model.AdeHandover) (model.AdeHandover, error); AddNote stores a user note; h.FromStep* snapshot the task's sta
--	GetHandover	adehandover.go:163	d	8740f1604399	GetHandover(id string) (*model.AdeHandover, error); GetHandover returns the row, (nil, nil) when it does not exist.
--	HandoverDraft	adehandover.go:173	d	84b37a7fa57d	HandoverDraft(taskID, stepID string) (*model.AdeHandover, error); HandoverDraft returns the task's open draft for a stag
+write.row.handover-note	insertNote	adehandover.go:131	F	c7f7e8b501fd	Inserts a user note handover row in a transaction.
+save.record.user-note	AddNote	adehandover.go:143	F	b540e7ba028e	Stores a user note in a transaction and returns the stored row.
+read.record.handover	GetHandover	adehandover.go:163	F	8740f1604399	Reads one handover by id, nil when absent.
+read.record.handover-draft	HandoverDraft	adehandover.go:173	F	84b37a7fa57d	Reads a task's open draft handover for a stage, nil when none.
 -	HandoverDrafts	adehandover.go:184	d	b835745238d0	HandoverDrafts(taskID string) ([]model.AdeHandover, error); HandoverDrafts lists the task's open drafts.
--	LatestHandover	adehandover.go:192	d	ea0a23bb4b50	LatestHandover(taskID string) (*model.AdeHandover, error); LatestHandover returns the task's newest handed row, (nil, ni
--	LatestHandovers	adehandover.go:204	d	d60e0d15cecd	LatestHandovers(taskIDs []string) (map[string]model.AdeHandover, error); LatestHandovers returns each task's newest hand
--	FinishedDrafts	adehandover.go:231	d	8fc2c7e355c0	FinishedDrafts() ([]model.AdeHandover, error); FinishedDrafts lists every open draft marked finished and not dismissed,
--	BoardHandovers	adehandover.go:251	d	5e812f4b3977	BoardHandovers() (map[string]BoardHandover, error); BoardHandovers reads the newest handed row, open drafts and user not
+read.record.latest-handover	LatestHandover	adehandover.go:192	F	ea0a23bb4b50	Reads a task's newest handed handover, nil when none.
+read.record.latest-handovers-batch	LatestHandovers	adehandover.go:204	F	d60e0d15cecd	Reads each task's newest handed handover in one query, keyed by task id.
+list.record.finished-drafts	FinishedDrafts	adehandover.go:231	F	8fc2c7e355c0	Lists open drafts marked finished and not dismissed across live tasks.
+read.record.board-handovers	BoardHandovers	adehandover.go:251	F	5e812f4b3977	Reads newest handed row, open drafts and user notes of every live task in three queries.
 -	UpsertHandoverDraft	adehandover.go:296	d	ec3a9f48eacd	UpsertHandoverDraft(h model.AdeHandover) (model.AdeHandover, error); UpsertHandoverDraft writes a stage's open draft (bo
--	UpdateHandoverBody	adehandover.go:318	d	dc35a739b5bc	UpdateHandoverBody(id, body string, now int64) (model.AdeHandover, error); UpdateHandoverBody replaces a row's body and
--	DeleteHandover	adehandover.go:337	d	d224056ddad3	DeleteHandover(id string) error; DeleteHandover removes a row.
--	DismissHandoverDraft	adehandover.go:348	d	421c97102eff	DismissHandoverDraft(taskID, stepID string) (bool, error); DismissHandoverDraft marks the stage's open draft dismissed;
--	RecordRunHandover	adehandover.go:362	d	42e047f06ad1	RecordRunHandover(taskID string, h model.AdeHandoff) error; RecordRunHandover stores a finished run's handover without m
--	applyHandoff	adehandover.go:382	d	1bb84544c770	applyHandoff(tx *sql.Tx, d sqlb.Dialect, taskID string, h model.AdeHandoff) (string, bool, error); applyHandoff turns h
--	insertBrief	adehandover.go:448	d	1aa2175d014b	insertBrief(tx *sql.Tx, d sqlb.Dialect, h model.AdeHandover) error; insertBrief writes a child's first handover, an orch
--	nilIfEmpty	adehandover.go:460	s	9c1e2150315b	nilIfEmpty(s string) any
--	capMirrorBody	adehandover.go:470	s	d93d62844704	capMirrorBody(s string) string
--	mirrorFinish	adehandover.go:482	d	a1f6c1a95d62	mirrorFinish(tx *sql.Tx, d sqlb.Dialect, taskID, fromStepName, body string, now int64) error; A parentless task does not
--	finishMirrored	adehandover.go:505	d	cc385f00bded	finishMirrored(tx *sql.Tx, d sqlb.Dialect, taskID string) (bool, error); finishMirrored reports whether the parent's cha
--	MirrorFinish	adehandover.go:524	d	73c676869db8	MirrorFinish(taskID, fromStepName string, now int64) error; MirrorFinish mirrors a child's finish that wrote no handover
--	deleteHandoverByID	adehandover.go:536	s	322fa0f852c9	deleteHandoverByID(d sqlb.Dialect, id string) *sqlbuilder.DeleteBuilder
--	Reset	adelogs.go:53	d	2fe1defdbfd0	Reset(kind, id, taskID string) error; Reset empties a log (creating it) and zeroes its counters.
--	Append	adelogs.go:78	d	ddbfac285f98	Append(kind, id string, chunks []AdeLogChunk) ([]AdeLogChunk, error); Append stores chunks with assigned Seq in one tran
--	trimLogTail	adelogs.go:130	d	abcc0000cb66	trimLogTail(tx *sql.Tx, kind, id string, excess int64) (int64, error); Only a prefix is read, grown until it fits, so co
--	scanPrefix	adelogs.go:156	s	aae84f68b895	scanPrefix(tx *sql.Tx, q sqlb.Builder, excess int64) (cutoff, dropped, rows int64, found bool, err error)
--	clipChunk	adelogs.go:177	d	0d77b95ba964	clipChunk(text string) string; clipChunk cuts text over AdeLogChunkBytes at a rune boundary and marks the cut.
--	Page	adelogs.go:189	d	f054a04ebd76	Page(kind, id string, afterSeq int) (AdeLogPage, error); Page returns up to 500 chunks with seq > afterSeq; an unknown l
+patch.record.handover-body	UpdateHandoverBody	adehandover.go:318	F	dc35a739b5bc	Replaces a handover body, marks it edited and returns the changed row.
+delete.record.handover	DeleteHandover	adehandover.go:337	F	d224056ddad3	Deletes one handover row by id, requiring exactly one row.
+patch.record.dismiss-draft	DismissHandoverDraft	adehandover.go:348	F	421c97102eff	Marks a stage's open draft dismissed, reporting whether one existed.
+save.record.run-handover	RecordRunHandover	adehandover.go:362	F	42e047f06ad1	Stores a finished run's handover and mirrors it to the parent without moving the task.
+write.row.handoff	applyHandoff	adehandover.go:382	F	1bb84544c770	Turns a handoff into a handed row, promoting or replacing an open draft; returns body and written flag.
+write.row.orchestrator-brief	insertBrief	adehandover.go:448	F	1aa2175d014b	Inserts a child task's first handed row from parent orchestrator to first step.
+convert.sql-literal.nil-if-empty	nilIfEmpty	adehandover.go:460	G	9c1e2150315b	Returns nil for an empty string, else the string, for nullable SQL args.
+truncate.string.mirror-body	capMirrorBody	adehandover.go:470	F	d93d62844704	Cuts a body to the mirror byte cap, backing off to valid UTF-8.
+write.row.mirror-finish	mirrorFinish	adehandover.go:482	F	a1f6c1a95d62	Inserts a child finish row into the parent task chain; parentless tasks do nothing.
+search.row.mirrored-finish	finishMirrored	adehandover.go:505	F	cc385f00bded	Reports whether parent chain holds a child row of the task since its latest run ended.
+save.record.mirror-finish	MirrorFinish	adehandover.go:524	F	73c676869db8	Mirrors a child's finish without handover into the parent chain in a transaction.
+build.sql-statement.delete-handover	deleteHandoverByID	adehandover.go:536	F	322fa0f852c9	Builds a delete statement for one handover row by id.
+delete.log.reset-ade-log	Reset	adelogs.go:53	F	2fe1defdbfd0	Empties a log's chunks, creating its row, and zeroes its counters in a transaction.
+write.log.ade-log-chunks	Append	adelogs.go:78	F	ddbfac285f98	Appends clipped chunks with assigned seq in one transaction, trimming past tail byte cap.
+truncate.log.ade-log-tail	trimLogTail	adelogs.go:130	F	abcc0000cb66	Drops oldest chunks covering excess bytes, reading a prefix that grows fourfold until it fits.
+read.row.size-prefix-cutoff	scanPrefix	adelogs.go:156	G	aae84f68b895	Scans seq and size rows, accumulating until excess is covered; returns cutoff, dropped, rows read.
+truncate.string.log-chunk	clipChunk	adelogs.go:177	F	0d77b95ba964	Cuts text over the chunk byte cap at a rune boundary and appends an ellipsis.
+paginate.log.ade-log-chunks	Page	adelogs.go:189	F	f054a04ebd76	Returns up to 500 chunks after a seq plus truncation count; unknown log reads empty.
 -	TestAdeLogsAppendTrim	adelogs_test.go:13	d	8310102ae78d	TestAdeLogsAppendTrim(t *testing.T); The trim picks the shortest oldest prefix reaching the excess; compared with droppi
 -	repeatChunks	adelogs_test.go:110	s	81ce5ab4e809	repeatChunks(text string, n int) []string
 -	Repo	aderepoconfig.go:18	s	4e35f8b5c02a	Repo(repoID string) repocfg.Config
--	List	aderepoconfig.go:30	d	53fce80cfe8e	List() ([]model.AdeRepoConfig, error); List returns every code repo joined with its import source and repo file; no file
--	Folders	aderepoconfig.go:62	d	f01c4bfc820d	Folders() ([]model.AdeFolder, error); Folders returns every watched folder with its imported repo count (repos whose sou
--	AddFolder	aderepoconfig.go:95	d	551d7c768451	AddFolder(path string, watch bool) error; AddFolder inserts a watched folder; an existing path keeps its row and updates
--	SetFolderWatch	aderepoconfig.go:106	d	959e49959200	SetFolderWatch(path string, watch bool) (bool, error); SetFolderWatch flips a folder's watch flag; false when the folder
--	SetFolderHidden	aderepoconfig.go:123	d	6e1fb656a257	SetFolderHidden(path string, hidden bool) (bool, error); SetFolderHidden sets a folder's hidden flag and its imported re
--	ApplyFolderHidden	aderepoconfig.go:163	d	e35f6b8b6214	ApplyFolderHidden(path string, imported []ImportedRepo) error; Skip a repo written since the read: a newer flag must not
--	FolderHidden	aderepoconfig.go:190	d	ad20413f9a10	FolderHidden(path string) (bool, error); FolderHidden reports a folder's hidden flag; false for an unknown folder.
--	RemoveFolder	aderepoconfig.go:207	d	c1e4c83ece20	RemoveFolder(path string) (bool, error); RemoveFolder deletes the folder row and moves its repos to source 'added' in on
--	SetSource	aderepoconfig.go:239	d	12f20dd115e0	SetSource(codeRepoID, source string) error; SetSource records where a repo was imported from ('added' or a folder path).
--	boolInt	aderepoconfig.go:249	s	71dc1d35f4bc	boolInt(b bool) int
+list.config.ade-repo-configs	List	aderepoconfig.go:30	F	53fce80cfe8e	Lists code repos joined with import source and repo file config, defaults when no file.
+list.directory.watched-folders	Folders	aderepoconfig.go:62	F	f01c4bfc820d	Lists watched folders with imported and hidden repo counts.
+save.directory.watched-folder	AddFolder	aderepoconfig.go:95	F	551d7c768451	Upserts a watched folder, updating the watch flag on an existing path.
+patch.directory.folder-watch	SetFolderWatch	aderepoconfig.go:106	F	959e49959200	Sets a folder's watch flag; false when the folder is unknown.
+patch.directory.folder-hidden	SetFolderHidden	aderepoconfig.go:123	F	6e1fb656a257	Sets a folder's hidden flag and its imported repos' flags in one transaction.
+patch.record.imported-hidden	ApplyFolderHidden	aderepoconfig.go:163	F	e35f6b8b6214	Applies folder hidden flag to listed imported repos, skipping rows written since the read.
+read.directory.folder-hidden	FolderHidden	aderepoconfig.go:190	F	ad20413f9a10	Reads a folder's hidden flag; false for an unknown folder.
+delete.directory.watched-folder	RemoveFolder	aderepoconfig.go:207	F	c1e4c83ece20	Deletes a folder row and moves its repos to source added in one transaction.
+save.record.repo-source	SetSource	aderepoconfig.go:239	F	12f20dd115e0	Upserts where a code repo was imported from.
+convert.number.bool-int	boolInt	aderepoconfig.go:249	G	71dc1d35f4bc	Maps true to 1 and false to 0.
 -	selectWindow	adereview.go:29	s	2d9db22b400f	selectWindow() *sqlbuilder.SelectBuilder
--	Insert	adereview.go:35	d	c2a9db6cb5f2	Insert(w AdeReviewWindow) error; Insert adds the row; the caller created the `windows` row first.
+save.window.review-window	Insert	adereview.go:35	F	c2a9db6cb5f2	Inserts a review window row linking window key, task and branch.
 -	scanReviewWindow	adereview.go:45	s	799aea7914d9	scanReviewWindow(row rowScanner) (AdeReviewWindow, error)
 -	ByBranch	adereview.go:52	d	802eea65f167	ByBranch(branchID string) (*AdeReviewWindow, error); ByBranch returns the branch's review window, (nil, nil) when none i
--	ByKey	adereview.go:62	d	8779b771d947	ByKey(key string) (*AdeReviewWindow, error); ByKey returns the review window with this key, (nil, nil) when it is not on
+read.window.review-window	ByKey	adereview.go:62	F	8779b771d947	Reads a review window by key, nil when not one.
 -	KeysByTask	adereview.go:72	d	5af8369f3653	KeysByTask(taskID string) ([]string, error); KeysByTask lists the task's review window keys.
 -	IsReviewKey	adereview.go:85	d	c8204479e9fc	IsReviewKey(key string) (bool, error); IsReviewKey reports whether key names a review window.
--	PurgeAll	adereview.go:92	d	9a5843d89039	PurgeAll() error; PurgeAll deletes every review window's `windows` row (cascading its review row): review windows are ne
+delete.window.review-windows	PurgeAll	adereview.go:92	F	9a5843d89039	Deletes every review window's windows row, cascading review rows.
 -	DeleteByTask	adereview.go:104	d	906e7560fc95	DeleteByTask(taskID string) error; DeleteByTask drops the task's review rows without touching `windows`.
--	Insert	aderunsandbox.go:31	d	b3314444bba9	Insert(s AdeRunSandbox) error; Insert stores a run's sandbox; the run row exists already.
--	Get	aderunsandbox.go:42	d	d2fc22e1d593	Get(runID string) (*AdeRunSandbox, error); Get returns a run's sandbox, (nil, nil) when it ran without one.
--	Badges	aderunsandbox.go:56	d	4b184678cc2f	Badges(runIDs []string) (map[string]AdeRunSandbox, error); Badges returns the light columns (no profile or policy) of th
--	AddDenials	aderunsandbox.go:82	d	7a8fce6abc36	AddDenials(runID string, delta int, denialsJSON string) error; AddDenials counts delta more denials; denialsJSON, when n
+save.record.run-sandbox	Insert	aderunsandbox.go:31	F	b3314444bba9	Inserts a run's sandbox access, enforcement, policy and profile.
+read.record.run-sandbox	Get	aderunsandbox.go:42	F	d2fc22e1d593	Reads a run's sandbox row, nil when it ran without one.
+read.record.run-sandbox-badges	Badges	aderunsandbox.go:56	F	4b184678cc2f	Reads light sandbox columns for given runs, keyed by run id.
+patch.record.run-sandbox-denials	AddDenials	aderunsandbox.go:82	F	7a8fce6abc36	Adds to a run's denial count and replaces the denial list when given.
 -	selectSessions	adesessions.go:27	s	67a55a9a4182	selectSessions() *sqlbuilder.SelectBuilder
 -	scanAdeSessionRow	adesessions.go:39	d	b6e25a98a3ad	scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error); scanAdeSessionRow scans the select columns, t
--	Get	adesessions.go:55	d	06bf3d39b850	Get(id string) (*model.AdeSession, error); Get reads one row by id, (nil, nil) when not found, as CodeReposRepo.Get does
--	ListTask	adesessions.go:72	d	419106ef4fad	ListTask() ([]model.AdeSession, error); ListTask returns every row, running first then most recently active.
+read.record.ade-session	Get	adesessions.go:55	F	06bf3d39b850	Reads one task session row by id, nil when absent.
+list.record.ade-sessions	ListTask	adesessions.go:72	F	419106ef4fad	Lists every session row, running first then most recently active.
 -	HasTask	adesessions.go:84	d	c28164fb0014	HasTask(taskID string) (bool, error); HasTask reports whether any session row, running or stopped, belongs to the task.
--	CountRunningHeadless	adesessions.go:94	d	795dafbc670e	CountRunningHeadless() (int, error); CountRunningHeadless counts headless task sessions still running.
--	ListRunningTUI	adesessions.go:106	d	5bf22397fe19	ListRunningTUI() ([]model.AdeSession, error); ListRunningTUI returns the task rows whose interactive terminal is open.
--	runningTUIQuery	adesessions.go:114	s	765a437e99d7	runningTUIQuery() *sqlbuilder.SelectBuilder
--	ListRunning	adesessions.go:121	d	8e5663671e83	ListRunning(taskID string) ([]model.AdeSession, error); ListRunning returns the task's running sessions of either mode,
+measure.record.running-headless	CountRunningHeadless	adesessions.go:94	F	795dafbc670e	Counts headless task sessions still running.
+list.record.running-tui-sessions	ListRunningTUI	adesessions.go:106	F	5bf22397fe19	Lists task sessions whose interactive terminal is open.
+build.query.running-tui-sessions	runningTUIQuery	adesessions.go:114	F	765a437e99d7	Builds select of running TUI sessions bound to a task.
+list.record.task-running-sessions	ListRunning	adesessions.go:121	F	8e5663671e83	Lists a task's running sessions of either mode.
 -	insertSession	adesessions.go:132	s	7c08da59cca4	insertSession(rec model.AdeSession) *sqlbuilder.InsertBuilder
--	InsertHeadless	adesessions.go:141	d	cceb21a243dd	InsertHeadless(rec model.AdeSession) error; InsertHeadless writes a headless task session row (no terminal).
--	InsertTUI	adesessions.go:155	d	986d929f7869	InsertTUI(rec model.AdeSession) error; InsertTUI writes a task session row for an interactive Claude Code terminal.
--	ClearPurpose	adesessions.go:169	d	6ad5592ee79f	ClearPurpose(id string) error; ClearPurpose turns a review agent row into a plain stopped session once its cwd is gone.
+save.record.headless-session	InsertHeadless	adesessions.go:141	F	cceb21a243dd	Validates and inserts a headless task session row; task id required.
+save.record.tui-session	InsertTUI	adesessions.go:155	F	986d929f7869	Validates and inserts a TUI task session row; task id and tui mode required.
+patch.record.session-purpose	ClearPurpose	adesessions.go:169	F	6ad5592ee79f	Clears a session's purpose, turning a review agent row into a plain stopped session.
 -	ReviewAgent	adesessions.go:181	d	e86116874939	ReviewAgent(taskID string) (*model.AdeSession, error); ReviewAgent returns the task's review agent row, (nil, nil) when
--	MarkRunning	adesessions.go:199	d	a6280f9e5ca5	MarkRunning(id, terminalID string, lastActiveAt int64) error; MarkRunning sets state='running' and terminal_id when Trac
--	MarkStopped	adesessions.go:213	d	63273b413b52	MarkStopped(id string, lastActiveAt int64) error; MarkStopped sets state='stopped' and clears terminal_id when Tracker.R
--	SetUnseen	adesessions.go:226	d	c1720df85350	SetUnseen(id string, at int64) error; SetUnseen marks the session finished and not yet viewed at the given ms time.
--	ClearUnseen	adesessions.go:238	d	9a5efd7fae6e	ClearUnseen(id string) (bool, error); ClearUnseen marks the session viewed; true when a row changed.
+patch.record.session-running	MarkRunning	adesessions.go:199	F	a6280f9e5ca5	Sets a session running with terminal id and last-active time.
+patch.record.session-stopped	MarkStopped	adesessions.go:213	F	63273b413b52	Sets a session stopped, clears terminal id, bumps last-active time.
+patch.record.session-unseen	SetUnseen	adesessions.go:226	F	c1720df85350	Marks a session finished and unviewed at a time.
+patch.record.clear-unseen	ClearUnseen	adesessions.go:238	F	9a5efd7fae6e	Marks a session viewed, reporting whether a row changed.
 -	ClearUnseenOfTask	adesessions.go:254	d	3be777711502	ClearUnseenOfTask(taskID string) error; ClearUnseenOfTask marks every session of the task viewed (archiving dismisses th
--	Delete	adesessions.go:265	d	dd74193ab035	Delete(id string) error; Delete removes a row — Tracker.Abort's own path for a fresh session whose terminal never opened
--	SetAgentSessionID	adesessions.go:278	d	333f461d91e5	SetAgentSessionID(id, agentSessionID string) error; SetAgentSessionID updates the tracked agent session id, which change
--	ProviderOfAgentSession	adesessions.go:290	d	22acffb7e64f	ProviderOfAgentSession(agentSessionID string) (string, error); ProviderOfAgentSession is the provider id on the newest r
+delete.record.ade-session	Delete	adesessions.go:265	F	dd74193ab035	Deletes one session row by id, requiring exactly one row.
+patch.record.agent-session-id	SetAgentSessionID	adesessions.go:278	F	333f461d91e5	Updates a session's tracked agent session id for correct resume.
+read.record.session-provider	ProviderOfAgentSession	adesessions.go:290	F	22acffb7e64f	Reads provider id on the newest row of an agent session, empty when none.
 -	AgentSessionIDsExcept	adesessions.go:306	d	ae5df77b8bfc	AgentSessionIDsExcept(id string) ([]string, error); AgentSessionIDsExcept lists the non-empty agent session ids of every
--	SetLastActive	adesessions.go:328	d	3499e51f456c	SetLastActive(id string, lastActiveAt int64) error; SetLastActive bumps last_active_at alone, for every hook event of a
+patch.record.session-last-active	SetLastActive	adesessions.go:328	F	3499e51f456c	Bumps only a session's last-active time without re-reading the row.
 -	StopAllTaskRunning	adesessions.go:341	d	d9c2d7f54157	StopAllTaskRunning(now int64) error; StopAllTaskRunning marks every 'running' row 'stopped' and clears terminal_id (boot
--	MarkRestore	adesessions.go:363	d	bbf8cfe09cd2	MarkRestore(marks map[string]bool) error; MarkRestore flags running TUI rows for restore at next start; marks maps row i
--	TakeRestoreSessions	adesessions.go:395	d	0f1688498ea8	TakeRestoreSessions() ([]RestoreMark, error); TakeRestoreSessions clears every restore mark and returns the marked rows,
--	nullableString	adesessions.go:427	s	9c1e2150315b	nullableString(s string) any
--	Upsert	adesessionsandbox.go:32	d	ff348125207e	Upsert(s AdeSessionSandbox) error; Upsert stores a session's sandbox, replacing an earlier start's row (a Take over); th
--	Delete	adesessionsandbox.go:52	d	2bd384ad4643	Delete(sessionID string) error; Delete drops a session's sandbox row; a session restarted with the sandbox off keeps non
--	Get	adesessionsandbox.go:63	d	a343374dd973	Get(sessionID string) (*AdeSessionSandbox, error); Get returns a session's sandbox, (nil, nil) when it ran without one.
--	Badges	adesessionsandbox.go:77	d	4146b94d0726	Badges(sessionIDs []string) (map[string]AdeSessionSandbox, error); Badges returns the light columns of the given session
--	AddDenials	adesessionsandbox.go:103	d	d09e43670b10	AddDenials(sessionID string, delta int, denialsJSON string) error; AddDenials counts delta more denials; denialsJSON, wh
--	listStatuses	adestatus.go:27	s	5cd3c1b369c5	listStatuses(q sqlb.Querier, d sqlb.Dialect) ([]model.AdeTaskStatus, error)
--	defaultsOf	adestatus.go:48	s	23d897daec11	defaultsOf(q sqlb.Querier, dialect sqlb.Dialect) (model.AdeStatusDefaults, error)
--	statusForNew	adestatus.go:80	d	27cc95d4ba35	statusForNew(q sqlb.Querier, dialect sqlb.Dialect, review bool) (string, error); statusForNew picks a created task's sta
--	List	adestatus.go:95	d	19cdcf7a199e	List() ([]model.AdeTaskStatus, error); List returns the set in position order.
--	Defaults	adestatus.go:100	d	fc15ba4af9ae	Defaults() (model.AdeStatusDefaults, error); Defaults returns the status of each automatic change; an empty field keeps
+patch.record.restore-marks	MarkRestore	adesessions.go:363	F	bbf8cfe09cd2	Flags running TUI rows for restore at next start, split by agent-working state.
+read.record.take-restore-marks	TakeRestoreSessions	adesessions.go:395	F	0f1688498ea8	Clears every restore mark in a transaction and returns marked rows oldest start first.
+convert.sql-literal.nil-if-empty	nullableString	adesessions.go:427	G	9c1e2150315b	Returns nil for an empty string, else the string, for nullable SQL args.
+save.record.session-sandbox	Upsert	adesessionsandbox.go:32	F	ff348125207e	Upserts a session's sandbox row, replacing an earlier start's.
+delete.record.session-sandbox	Delete	adesessionsandbox.go:52	F	2bd384ad4643	Deletes a session's sandbox row.
+read.record.session-sandbox	Get	adesessionsandbox.go:63	F	a343374dd973	Reads a session's sandbox row, nil when it ran without one.
+read.record.session-sandbox-badges	Badges	adesessionsandbox.go:77	F	4146b94d0726	Reads light sandbox columns for given sessions, keyed by session id.
+patch.record.session-sandbox-denials	AddDenials	adesessionsandbox.go:103	F	d09e43670b10	Adds to a session's denial count and replaces the denial list when given.
+list.record.task-statuses	listStatuses	adestatus.go:27	F	5cd3c1b369c5	Lists task statuses ordered by position then id.
+read.setting.status-defaults	defaultsOf	adestatus.go:48	F	23d897daec11	Reads slot to status id defaults into a status defaults struct.
+resolve.record.new-task-status	statusForNew	adestatus.go:80	F	27cc95d4ba35	Picks a created task's status: review slot for review tasks else new slot; errors when empty.
+list.record.status-set	List	adestatus.go:95	F	19cdcf7a199e	Lists the task status set in position order.
+read.setting.status-slot-defaults	Defaults	adestatus.go:100	F	fc15ba4af9ae	Reads the status of each automatic change slot.
 -	setErr	adestatus.go:104	s	5eb069acfff6	setErr(format string, args ...any) error
--	statusSlug	adestatus.go:112	d	9cb93e0a8b81	statusSlug(name string, taken map[string]bool) string; statusSlug turns a name into a unique id: lowercase, other runs b
--	Save	adestatus.go:133	d	7ace9c7b1527	Save(set []model.AdeTaskStatus, defaults model.AdeStatusDefaults, reassign map[string]string) ([]model.AdeTaskStatus, mo
--	moveRemovedDefaults	adestatus.go:180	d	7ddaded577ba	moveRemovedDefaults(d model.AdeStatusDefaults, taken map[string]bool, oldByID map[string]model.AdeTaskStatus, reassign m
--	writeDefaults	adestatus.go:191	s	9103bbd9a0d2	writeDefaults(tx *sql.Tx, dialect sqlb.Dialect, d model.AdeStatusDefaults) error
--	normalizeSet	adestatus.go:213	d	b05f587c7dea	normalizeSet(set []model.AdeTaskStatus, oldByID map[string]model.AdeTaskStatus) (next []model.AdeTaskStatus, taken map[s
--	reassignRemoved	adestatus.go:255	d	398d3c519b84	reassignRemoved(tx *sql.Tx, d sqlb.Dialect, old, next []model.AdeTaskStatus, taken map[string]bool, reassign map[string]
+generate.id.status-slug	statusSlug	adestatus.go:112	F	9cb93e0a8b81	Slugs a name to a unique status id, capped, falling back to status, suffixing -2, -3 on collision.
+save.record.task-status-set	Save	adestatus.go:133	F	7ace9c7b1527	Rewrites the status set and defaults in one transaction within size bounds, reassigning removed statuses.
+patch.setting.removed-status-defaults	moveRemovedDefaults	adestatus.go:180	F	7ddaded577ba	Points each default naming a removed status at its reassign target.
+write.row.status-defaults	writeDefaults	adestatus.go:191	F	9103bbd9a0d2	Clears and reinserts the status slot default rows.
+normalize.record.status-set	normalizeSet	adestatus.go:213	F	b05f587c7dea	Validates statuses against old rows, assigns slugs and positions, rejects duplicate names.
+patch.record.reassign-removed-statuses	reassignRemoved	adestatus.go:255	F	398d3c519b84	Moves tasks of removed statuses to their chosen target and deletes the status rows.
 -	Error	adetask.go:54	s	f7895f50a7b9	Error() string
 -	Unwrap	adetask.go:58	s	3d19b43416c1	Unwrap() error
--	EstOverCap	adetask.go:68	d	7c64375738fb	EstOverCap(est string) bool; EstOverCap reports an estimate above the bound.
+validate.number.estimate-cap	EstOverCap	adetask.go:68	F	7c64375738fb	Reports whether a unit-suffixed estimate exceeds the bound; unparsable reads as not over.
 -	selectTask	adetask.go:113	s	ca950cdc3ffb	selectTask() *sqlbuilder.SelectBuilder
 -	selectRuns	adetask.go:117	s	b6be35dcfe98	selectRuns() *sqlbuilder.SelectBuilder
 -	nullInt64Ptr	adetask.go:129	s	0aa9e68d2d37	nullInt64Ptr(n sql.NullInt64) *int64
@@ -152,79 +154,95 @@
 -	scanAdeTask	adetask.go:145	s	a6a976b42750	scanAdeTask(row rowScanner) (model.AdeTask, error)
 -	scanAdeTaskBranch	adetask.go:161	s	9b359b7c4b94	scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error)
 -	queryTasks	adetask.go:182	s	823c809dd0a3	queryTasks(b sqlb.Builder) ([]model.AdeTask, error)
--	scanTasks	adetask.go:187	s	0e88a6bb5213	scanTasks(rows *sql.Rows, err error) ([]model.AdeTask, error)
--	ListLive	adetask.go:207	d	ccb56cc3c52a	ListLive() ([]model.AdeTask, error); ListLive returns non-archived tasks in plan order, planless last.
--	ListArchived	adetask.go:222	d	672488dc1b4e	ListArchived() ([]model.AdeTask, error); ListArchived returns archived tasks, newest archive first.
--	GetTask	adetask.go:230	d	9a1d8f540c49	GetTask(id string) (model.AdeTask, error); GetTask returns one task, live or archived; ErrTaskNotFound if absent.
--	ChildTasks	adetask.go:245	d	a161f55f1fda	ChildTasks(parentID, state string, limit int) (out []model.AdeTask, more bool, err error); ChildTasks lists parentID's c
+read.row.ade-tasks	scanTasks	adetask.go:187	F	0e88a6bb5213	Scans query rows into task models, wrapping query errors.
+list.record.live-tasks	ListLive	adetask.go:207	F	ccb56cc3c52a	Lists non-archived tasks in plan order, planless last, using a cached statement.
+list.record.archived-tasks	ListArchived	adetask.go:222	F	672488dc1b4e	Lists archived tasks, newest archive first.
+read.record.ade-task	GetTask	adetask.go:230	F	9a1d8f540c49	Reads one task live or archived; not-found error when absent.
+list.record.child-tasks	ChildTasks	adetask.go:245	F	a161f55f1fda	Lists a parent's children newest first, filtered live or archived, reporting more past limit.
 -	TaskTitles	adetask.go:273	d	35c268c861b5	TaskTitles(taskIDs []string) (map[string]TaskTitle, error); TaskTitles reads each task's title (Jira key when untitled)
 -	insertTask	adetask.go:301	s	479e34df8668	insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.AdeTaskBranch, day *string, top bool, note, bri
--	pickColorSlot	adetask.go:383	s	d0ce29925595	pickColorSlot(visible map[int]bool, count map[int]int) int
+select.color.task-slot	pickColorSlot	adetask.go:383	F	d0ce29925595	Picks first unused palette slot, else the least-used slot.
 -	insertTaskBranch	adetask.go:398	s	8b37da470ba4	insertTaskBranch(tx *sql.Tx, d sqlb.Dialect, b model.AdeTaskBranch) error
--	isUniqueViolation	adetask.go:416	s	c290108ebe7d	isUniqueViolation(err error) bool
--	CreateTask	adetask.go:422	d	5a60cd7d2bd1	CreateTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, note *model.AdeHandover) (model.AdeTask, error)
+match.error.unique-violation	isUniqueViolation	adetask.go:416	G	c290108ebe7d	Reports whether an error message is a SQLite UNIQUE constraint failure.
+save.record.ade-task	CreateTask	adetask.go:422	F	5a60cd7d2bd1	Inserts task, branches, plan row and optional note atomically.
 -	CreateChildTask	adetask.go:439	d	1805e057dcf5	CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, e
 -	CaptureTask	adetask.go:474	d	4735aef813af	CaptureTask(t model.AdeTask, day *string) (model.AdeTask, error); CaptureTask inserts a branchless task at the top of La
--	UpdateTask	adetask.go:492	d	0b759e2deefd	UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask, error); UpdateTask writes the patch; moveTaskKind handles ki
--	checkStatusExists	adetask.go:554	d	f8a522b8d517	checkStatusExists(tx *sql.Tx, d sqlb.Dialect, statusID *string) error; checkStatusExists refuses a status id outside the
--	patchLeaves	adetask.go:570	d	75cc949b6df6	patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error; patchLeaves applies the plain text leaves of p to cur.
+patch.record.ade-task	UpdateTask	adetask.go:492	F	0b759e2deefd	Applies a task patch in a transaction, handling kind moves and status changes.
+validate.record.status-exists	checkStatusExists	adetask.go:554	F	f8a522b8d517	Refuses a status id outside the status set; nil passes.
+patch.record.task-text-leaves	patchLeaves	adetask.go:570	F	75cc949b6df6	Copies non-nil plain text leaves of a task patch onto the current task.
 -	moveTaskKind	adetask.go:597	d	87e7becbc739	moveTaskKind(tx *sql.Tx, d sqlb.Dialect, cur *model.AdeTask, to string) error; An orchestrator never parks or takes a pa
 -	moveBranchKinds	adetask.go:628	d	a18128ea7995	moveBranchKinds(tx *sql.Tx, d sqlb.Dialect, id string, prev, to string) error; moveBranchKinds flips a task's branches t
--	AddBranch	adetask.go:646	d	42beb3d9f7ce	AddBranch(b model.AdeTaskBranch) (model.AdeTaskBranch, error); AddBranch appends b to its task after the last branch.
--	DetachBranch	adetask.go:688	d	6386a7e0dbd1	DetachBranch(id string, replacement *model.AdeTaskBranch, now int64) error; A never-created branch without runs is delet
+save.record.task-branch	AddBranch	adetask.go:646	F	42beb3d9f7ce	Appends a branch to its task after the last position in a transaction.
+delete.record.task-branch-detach	DetachBranch	adetask.go:688	F	6386a7e0dbd1	Detaches a branch: deletes if never created and runless, else archives; inserts optional replacement.
 -	queryBranches	adetask.go:761	s	757bd7c248a6	queryBranches(where func(sb *sqlbuilder.SelectBuilder) []string) ([]model.AdeTaskBranch, error)
--	BranchesLive	adetask.go:786	d	ceadc894203b	BranchesLive() ([]model.AdeTaskBranch, error); BranchesLive returns the non-archived branches of live tasks.
+list.record.live-branches	BranchesLive	adetask.go:786	F	ceadc894203b	Lists non-archived branches of live tasks.
 -	BranchesArchived	adetask.go:793	d	326f8e4be3b4	BranchesArchived() ([]model.AdeTaskBranch, error); BranchesArchived returns the branches of archived tasks (history).
--	BranchesOfTask	adetask.go:800	d	952b4c41e316	BranchesOfTask(taskID string) ([]model.AdeTaskBranch, error); BranchesOfTask returns every branch row of one task, archi
--	GetBranch	adetask.go:807	d	c863f4238026	GetBranch(id string) (model.AdeTaskBranch, error); GetBranch returns one branch by id; ErrBranchMissing if absent.
--	PlanRows	adetask.go:821	d	54313725d31f	PlanRows() ([]model.AdeTaskPlanRow, error); PlanRows returns every plan row in position order.
+list.record.task-branches	BranchesOfTask	adetask.go:800	F	952b4c41e316	Lists every branch row of one task in position order.
+read.record.task-branch	GetBranch	adetask.go:807	F	c863f4238026	Reads one branch by id; missing-branch error when absent.
+list.record.plan-rows	PlanRows	adetask.go:821	F	54313725d31f	Lists every task plan row in position order.
 -	SetPlan	adetask.go:850	d	3cc1f5a5d4f2	SetPlan(order []string, days map[string]*string) error; SetPlan rewrites plan positions in order, unlisted rows keep rel
--	Shelve	adetask.go:911	d	df8dddacd948	Shelve(taskID string, backlog bool, beforeID string) error; Shelve moves a task to a shelf before beforeID (last if empt
--	SetQueuedAfter	adetask.go:991	d	8b5101e9aacb	SetQueuedAfter(branchID, after string) error; SetQueuedAfter sets one branch's queued-after branch id ("" clears it).
--	SetBranchBase	adetask.go:1011	d	1c5f31c36b92	SetBranchBase(id, base, baseBranchID, pendingFrom string) error; SetBranchBase stores the base ref, the stacked planner
--	ClearBasePending	adetask.go:1031	d	a5f3507d091e	ClearBasePending(ids []string) error; ClearBasePending drops the pending-rebase mark of the given branches.
+patch.record.shelve-task	Shelve	adetask.go:911	F	df8dddacd948	Moves a task to a shelf before a target task, clearing its day and renumbering positions.
+patch.record.queued-after	SetQueuedAfter	adetask.go:991	F	8b5101e9aacb	Sets or clears one branch's queued-after branch id.
+patch.record.branch-base	SetBranchBase	adetask.go:1011	F	1c5f31c36b92	Stores a branch's base ref, stacked base branch and pending rebase source.
+patch.record.clear-base-pending	ClearBasePending	adetask.go:1031	F	a5f3507d091e	Clears the pending-rebase mark on each given branch.
 -	MarkBranchFacts	adetask.go:1045	d	b254a195e199	MarkBranchFacts(w model.AdeBranchFactWrites) error; Unmerged clears a record only while merged_tip equals the stale tip
--	RunsByLiveTask	adetask.go:1093	d	86c196ffd4b3	RunsByLiveTask() (map[string][]model.AdeRun, error); RunsByLiveTask returns the runs of live (unarchived) tasks grouped
--	RunsOfTask	adetask.go:1100	d	f8ffec353cce	RunsOfTask(taskID string) ([]model.AdeRun, error); RunsOfTask returns one task's runs, oldest first.
+read.record.live-task-runs	RunsByLiveTask	adetask.go:1093	F	86c196ffd4b3	Reads runs of live tasks grouped by task id, oldest first.
+list.record.task-runs	RunsOfTask	adetask.go:1100	F	f8ffec353cce	Lists one task's runs, oldest first.
 -	RecentRunsOfTask	adetask.go:1108	d	90469498ecc0	RecentRunsOfTask(taskID string, limit int) ([]model.AdeRun, error); RecentRunsOfTask returns up to limit runs, newest fi
 -	queryRunsByTask	adetask.go:1132	s	772c5d25905e	queryRunsByTask(where func(sb *sqlbuilder.SelectBuilder) []string) (map[string][]model.AdeRun, error)
--	SetupByBranch	adetask.go:1156	d	f572551f461d	SetupByBranch() (map[string]model.AdeWorktreeSetup, error); SetupByBranch returns every worktree-setup row keyed by bran
--	SetBranchName	adetask.go:1180	d	775a5db6cfdd	SetBranchName(id, name string) error; SetBranchName records the created name; ErrBranchNameTaken if a live branch of the
+read.record.worktree-setups	SetupByBranch	adetask.go:1156	F	f572551f461d	Reads every worktree setup row keyed by branch id.
+patch.record.branch-name	SetBranchName	adetask.go:1180	F	775a5db6cfdd	Records a created branch name; maps unique violation to name-taken, zero rows to missing.
 -	SetBranchNameShared	adetask.go:1203	d	1512616a98c7	SetBranchNameShared(id, name string, adopted bool) error; SetBranchNameShared sets name and adopted in one statement so
 -	DeleteFreshBranch	adetask.go:1226	d	241f2b4ea566	DeleteFreshBranch(id string) error; DeleteFreshBranch hard-deletes a live row without runs (undo of a failed add); ErrBr
 -	RenameBranch	adetask.go:1261	d	107f4b061c29	RenameBranch(id, from, to string) ([]string, error); RenameBranch renames a created row and repoints rows of its repo st
 -	ChangeBranch	adetask.go:1267	d	34d2ac47a700	ChangeBranch(id, from, to string) error; ChangeBranch re-points a created row at another branch: id and worktree folder
 -	renameBranch	adetask.go:1272	s	0bf9ee56db13	renameBranch(id, from, to string, resetFacts bool) ([]string, error)
 -	SetBranchOrigin	adetask.go:1342	d	ffd31483f1dc	SetBranchOrigin(id, origin string) error; SetBranchOrigin marks who made the branch row ("" user, "agent").
--	ReserveWorktreeDir	adetask.go:1362	d	920ba1e0ce81	ReserveWorktreeDir(branchID, dir string) (string, error); ReserveWorktreeDir stores dir when the row has none and return
--	ReplaceWorktreeDir	adetask.go:1383	d	fdbf5cc0119c	ReplaceWorktreeDir(branchID, old, next string) error; ReplaceWorktreeDir swaps old for next; a no-op when it changed mea
--	SetEntryStep	adetask.go:1395	d	aa87b25387a3	SetEntryStep(taskID, stepID string, since map[string]int, handoff *model.AdeHandoff) error; SetEntryStep sets the last e
--	RunsAndLogs	adetask.go:1445	d	eb82597159b1	RunsAndLogs(taskID string) (runs, logs int, err error); RunsAndLogs counts the task's runs and run logs: what ResetWorkf
--	ResetWorkflow	adetask.go:1466	d	1e05955e3f56	ResetWorkflow(taskID, workflowID, entryStepID string) error; ResetWorkflow switches the workflow and restarts it: delete
--	SetAutoStatus	adetask.go:1510	d	06d870c599ff	SetAutoStatus(taskID, statusID, step string) error; SetAutoStatus stores the status the engine applied for step key `ste
--	HasRunning	adetask.go:1523	d	8b8a6e94bab5	HasRunning(taskID string) (bool, error); HasRunning reports whether any run of the task is running.
--	SetWorkflowSnapshot	adetask.go:1535	d	d8b7e601118a	SetWorkflowSnapshot(taskID, workflowJSON, hash string) error; SetWorkflowSnapshot stores the workflow a task began with;
+patch.record.worktree-dir-reserve	ReserveWorktreeDir	adetask.go:1362	F	920ba1e0ce81	Stores a worktree dir only when empty and returns the stored value: first writer wins.
+patch.record.worktree-dir-swap	ReplaceWorktreeDir	adetask.go:1383	F	fdbf5cc0119c	Swaps a branch's worktree dir from old to next; no-op when it changed meanwhile.
+patch.record.entry-step	SetEntryStep	adetask.go:1395	F	aa87b25387a3	Sets last entered step and optional watermark, applying a handoff and parent mirror atomically.
+measure.record.runs-and-logs	RunsAndLogs	adetask.go:1445	F	eb82597159b1	Counts a task's runs and run logs that a workflow reset would delete.
+delete.record.reset-workflow	ResetWorkflow	adetask.go:1466	F	1e05955e3f56	Switches workflow, deletes runs and logs, sets entry step in one transaction.
+patch.record.auto-status	SetAutoStatus	adetask.go:1510	F	06d870c599ff	Stores the status the engine applied for a step, marked auto.
+search.record.has-running-run	HasRunning	adetask.go:1523	F	8b8a6e94bab5	Reports whether any run of a task is running.
+save.snapshot.workflow-first-wins	SetWorkflowSnapshot	adetask.go:1535	F	d8b7e601118a	Stores a task's starting workflow JSON and hash only when none is set.
 -	selectSetup	adetask.go:1545	s	366605ac9a85	selectSetup() *sqlbuilder.SelectBuilder
 -	selectReviews	adetask.go:1550	s	593fa658beae	selectReviews() *sqlbuilder.SelectBuilder
--	scanAdeRun	adetask.go:1555	s	8ef23a7403b7	scanAdeRun(row rowScanner) (model.AdeRun, error)
--	encodeOutcome	adetask.go:1576	s	6d9b8d7d8285	encodeOutcome(o *model.AdeRunOutcome) (string, error)
--	InsertRun	adetask.go:1588	d	1f71ae904d7d	InsertRun(run model.AdeRun) error; InsertRun writes a new run attempt.
--	UpdateRun	adetask.go:1607	d	968c745c8961	UpdateRun(id string, p model.AdeRunPatch) (model.AdeRun, error); UpdateRun applies the non-nil leaves of p and returns t
--	GetRun	adetask.go:1673	d	9fee66f1ee95	GetRun(id string) (model.AdeRun, error); GetRun returns one run; ErrRunNotFound if absent.
--	LatestRuns	adetask.go:1687	d	7544475cc8e6	LatestRuns(taskID string) ([]model.AdeRun, error); LatestRuns returns the latest attempt of every (step, branch, purpose
--	LatestRunsOf	adetask.go:1693	d	d1f57f529f25	LatestRunsOf(taskIDs []string) (map[string][]model.AdeRun, error); LatestRunsOf is LatestRuns for several tasks, grouped
--	CountReturns	adetask.go:1724	d	42dbd62dfe78	CountReturns(taskID, stepID, branchID string, upTo int) (int, error); CountReturns counts `back` step runs (no review ro
--	UpsertSetup	adetask.go:1737	d	17b2be5852ad	UpsertSetup(s model.AdeWorktreeSetup) error; UpsertSetup writes a branch's worktree-setup row.
--	GetSetup	adetask.go:1749	d	ef3c5b7d6980	GetSetup(branchID string) (*model.AdeWorktreeSetup, error); GetSetup returns a branch's setup row; (nil, nil) when it ha
--	SetPendingNote	adetask.go:1766	d	5faafdbfa049	SetPendingNote(branchID, note string) ([]model.AdeRun, error); SetPendingNote rewrites the note of a branch's pending ru
+read.row.ade-run	scanAdeRun	adetask.go:1555	F	8ef23a7403b7	Scans one row into a run model, mapping nullable ints and decoding outcome.
+encode.json.run-outcome	encodeOutcome	adetask.go:1576	F	6d9b8d7d8285	Marshals a run outcome to JSON; nil gives empty string.
+save.record.ade-run	InsertRun	adetask.go:1588	F	1f71ae904d7d	Inserts a new run attempt after requiring id, task id and attempt at least 1.
+patch.record.ade-run	UpdateRun	adetask.go:1607	F	968c745c8961	Applies non-nil run patch leaves in a transaction and returns the stored run.
+read.record.ade-run	GetRun	adetask.go:1673	F	9fee66f1ee95	Reads one run by id; not-found error when absent.
+read.record.latest-runs	LatestRuns	adetask.go:1687	F	7544475cc8e6	Returns latest attempt per step, branch and purpose for one task.
+read.record.latest-runs-batch	LatestRunsOf	adetask.go:1693	F	d1f57f529f25	Returns latest attempt per step, branch and purpose for several tasks, grouped by task.
+measure.record.step-returns	CountReturns	adetask.go:1724	F	42dbd62dfe78	Counts back-state runs of a step on a branch up to an attempt.
+save.record.worktree-setup	UpsertSetup	adetask.go:1737	F	17b2be5852ad	Upserts a branch's worktree setup row.
+read.record.worktree-setup	GetSetup	adetask.go:1749	F	ef3c5b7d6980	Reads a branch's worktree setup row, nil when none.
+patch.record.pending-run-note	SetPendingNote	adetask.go:1766	F	5faafdbfa049	Rewrites the note of a branch's pending runs and returns them.
 -	GetReview	adetask.go:1783	d	a03ce2862122	GetReview(runID string) (*model.AdeReview, error); GetReview returns the review run's send state; (nil, nil) when it has
 -	UpsertReview	adetask.go:1798	d	af1d0a4e31ce	UpsertReview(v model.AdeReview) error; UpsertReview writes a review run's route and target; round count and dedicated se
--	BumpReviewRound	adetask.go:1809	d	8bf85d1514df	BumpReviewRound(runID string) (int, error); BumpReviewRound counts one more round and returns the new count.
+patch.record.review-round	BumpReviewRound	adetask.go:1809	F	8bf85d1514df	Increments a review run's round count and returns the new value.
 -	SetReviewDedicated	adetask.go:1821	d	aa2d6267191a	SetReviewDedicated(runID, claudeID string) error; SetReviewDedicated stores the dedicated route's Claude session id (""
--	Reviews	adetask.go:1832	d	05b77c232d3b	Reviews() (map[string]model.AdeReview, error); Reviews returns the send state of every review run, by run id.
--	ReviewRounds	adetask.go:1855	d	87a11efe7687	ReviewRounds(taskID string) ([]model.AdeRun, error); ReviewRounds returns the task's review rounds, oldest first.
--	reviewRoundsQuery	adetask.go:1863	s	3856e06ccc0e	reviewRoundsQuery(taskID string) *sqlbuilder.SelectBuilder
+read.record.review-states	Reviews	adetask.go:1832	F	05b77c232d3b	Reads send state of every review run of live tasks, keyed by run id.
+list.record.review-rounds	ReviewRounds	adetask.go:1855	F	87a11efe7687	Lists a task's review rounds, oldest first.
+build.query.review-rounds	reviewRoundsQuery	adetask.go:1863	F	3856e06ccc0e	Builds select of a task's review-purpose runs ordered by attempt.
 -	PendingOnBranch	adetask.go:1870	d	18d852d037a6	PendingOnBranch(branchID, purpose string) ([]model.AdeRun, error); PendingOnBranch lists the pending runs of a branch wi
--	pendingOnBranchQuery	adetask.go:1878	s	daa6ac18cc90	pendingOnBranchQuery(branchID, purpose string) *sqlbuilder.SelectBuilder
--	CountRunning	adetask.go:1885	d	04ac14a2cf6b	CountRunning() (int, error); CountRunning counts runs in the running state.
--	RecoverRunning	adetask.go:1898	d	1f1c6b896375	RecoverRunning(now int64, out model.AdeRunOutcome) ([]model.AdeRun, error); A step run with a Claude session keeps it as
+build.query.pending-branch-runs	pendingOnBranchQuery	adetask.go:1878	F	daa6ac18cc90	Builds select of a branch's pending runs of a purpose.
+measure.record.running-runs	CountRunning	adetask.go:1885	F	04ac14a2cf6b	Counts runs in the running state.
+patch.record.recover-running-runs	RecoverRunning	adetask.go:1898	F	1f1c6b896375	Fails running runs at boot with an outcome, keeping Claude session as resume id, and returns them.
+patch.record.fail-running-setups	FailRunningSetups	adetask.go:1924	F	ea1defd8892e	Marks running worktree setups failed at boot and returns their branches.
+measure.record.step-runs-state	CountRuns	adetask.go:1956	F	e38e41c78546	Counts a step's runs on one branch in a given state across attempts.
+search.record.running-on-branch	HasRunningOn	adetask.go:1968	F	201b0028ae13	Reports whether any run on a branch is running.
+search.record.active-step-run	HasActiveStepRunOn	adetask.go:1980	F	bbc8dd7c11d3	Reports a running or pending non-rebase step run on a branch.
+search.record.running-rebase	RunningRebaseOn	adetask.go:1992	F	f99639710362	Finds the running rebase run rooted at a branch, nil when none.
+list.record.running-rebases	RunningRebases	adetask.go:2015	F	78d86a7d5ef8	Lists rebase runs in running state.
+read.record.latest-rebase-run	LatestRebaseRun	adetask.go:2027	F	d95fd2172710	Reads the newest rebase run rooted at a branch, nil when none.
+measure.record.rebase-runs	CountRebaseRuns	adetask.go:2043	F	23db0518fa74	Counts rebase runs rooted at a branch.
+patch.record.branch-change-requests	SetBranchChangeRequests	adetask.go:2056	F	0be3f27430e7	Replaces listed branches' change requests atomically; branches absent from the map are cleared.
+-	SetBranchReviewComments	adetask.go:2089	d	d7437bfdfdb0	SetBranchReviewComments(id, json string) error; SetBranchReviewComments stores (json) or clears ("") a branch's review c
+patch.record.restore-task	RestoreTask	adetask.go:2105	F	4a458ede7952	Unarchives a task and branches archived with it, planning it last in Later, atomically.
+patch.record.archive-task	ArchiveTask	adetask.go:2163	F	4ba9a2623459	Archives a task and its branches and drops its plan row, atomically.
+-	TestAdeTaskRepo_DetachBranch	adetask_detach_test.go:11	s	b4ca2610e62a	TestAdeTaskRepo_DetachBranch(t *testing.T)
+-	TestAdeTaskRepo_DetachBranch_missing	adetask_detach_test.go:82	s	ca7e487e3db7	TestAdeTaskRepo_DetachBranch_missing(t *testing.T)
+-	ptr	adetask_detach_test.go:93	s	6cffd4c6d5e6	ptr(v T) *T
+-	RenameWorkflowID	adetask_rename.go:12	d	b1d6f687dd0d	RenameWorkflowID(oldID, newID string) error; RenameWorkflowID points every task (archived included) of workflow oldID at

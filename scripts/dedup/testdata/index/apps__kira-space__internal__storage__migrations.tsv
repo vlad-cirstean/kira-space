@@ -66,4 +66,4 @@
 -	0120_p782_drop_cookies_pane.sql	0120_p782_drop_cookies_pane.sql:1	s	96a26b08ff64	sql-file 0120_p782_drop_cookies_pane.sql
 -	0121_p794_proof_markdown_view.sql	0121_p794_proof_markdown_view.sql:1	s	8988576e4496	sql-file 0121_p794_proof_markdown_view.sql
 -	0122_p803_drop_js_scripts.sql	0122_p803_drop_js_scripts.sql:1	s	716e655552db	sql-file 0122_p803_drop_js_scripts.sql
--	All	embed.go:52	d	205d866b529f	All() ([]sqlitex.Migration, error); All returns every migration in ascending version order.
+load.migration.embedded	All	embed.go:52	F	205d866b529f	Loads every embedded app migration in ascending version order.

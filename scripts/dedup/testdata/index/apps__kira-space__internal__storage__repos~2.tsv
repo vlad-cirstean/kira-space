@@ -1,7 +1,4 @@
 # dir apps/kira-space/internal/storage/repos
-#f adetask.go 7df0e9c2e46e
-#f adetask_detach_test.go 5c5f20da225c
-#f adetask_rename.go 63ae7c38d261
 #f adetask_restore_test.go d936a2cdc9f0
 #f api_seed_test.go 20df388661c2
 #f coderepos.go 1d5736d55cd7
@@ -39,92 +36,77 @@
 #f oplog.go e4a036c52a4e
 #f oplog_prune_test.go 842790e18565
 #f proof.go 26cbeb42c6c5
--	FailRunningSetups	adetask.go:1924	d	ea1defd8892e	FailRunningSetups(now int64, note string) ([]model.AdeTaskBranch, error); FailRunningSetups marks running setups failed,
--	CountRuns	adetask.go:1956	d	e38e41c78546	CountRuns(taskID, stepID, branchID, state string) (int, error); CountRuns counts a step's runs on one branch in the give
--	HasRunningOn	adetask.go:1968	d	201b0028ae13	HasRunningOn(branchID string) (bool, error); HasRunningOn reports whether a run on the branch is running.
--	HasActiveStepRunOn	adetask.go:1980	d	bbc8dd7c11d3	HasActiveStepRunOn(branchID string) (bool, error); HasActiveStepRunOn reports a running or pending step run (not a rebas
--	RunningRebaseOn	adetask.go:1992	d	f99639710362	RunningRebaseOn(branchID string) (*model.AdeRun, error); RunningRebaseOn returns the running rebase run whose stack hold
--	RunningRebases	adetask.go:2015	d	78d86a7d5ef8	RunningRebases() ([]model.AdeRun, error); RunningRebases lists the rebase runs in state running.
--	LatestRebaseRun	adetask.go:2027	d	d95fd2172710	LatestRebaseRun(branchID string) (*model.AdeRun, error); LatestRebaseRun returns the newest rebase run rooted at the bra
--	CountRebaseRuns	adetask.go:2043	d	23db0518fa74	CountRebaseRuns(branchID string) (int, error); CountRebaseRuns counts the rebase runs rooted at the branch.
--	SetBranchChangeRequests	adetask.go:2056	d	0be3f27430e7	SetBranchChangeRequests(ids []string, crs map[string]model.AdeChangeRequest) error; SetBranchChangeRequests replaces lis
--	SetBranchReviewComments	adetask.go:2089	d	d7437bfdfdb0	SetBranchReviewComments(id, json string) error; SetBranchReviewComments stores (json) or clears ("") a branch's review c
--	RestoreTask	adetask.go:2105	d	4a458ede7952	RestoreTask(taskID string) error; RestoreTask unarchives the task and branches archived with it (same archived_at), plan
--	ArchiveTask	adetask.go:2163	d	4ba9a2623459	ArchiveTask(taskID string, now int64) error; ArchiveTask archives the task and branches and drops its plan row, atomical
--	TestAdeTaskRepo_DetachBranch	adetask_detach_test.go:11	s	b4ca2610e62a	TestAdeTaskRepo_DetachBranch(t *testing.T)
--	TestAdeTaskRepo_DetachBranch_missing	adetask_detach_test.go:82	s	ca7e487e3db7	TestAdeTaskRepo_DetachBranch_missing(t *testing.T)
--	ptr	adetask_detach_test.go:93	s	6cffd4c6d5e6	ptr(v T) *T
--	RenameWorkflowID	adetask_rename.go:12	d	b1d6f687dd0d	RenameWorkflowID(oldID, newID string) error; RenameWorkflowID points every task (archived included) of workflow oldID at
+#f proofcache.go 083a25f24888
 -	TestAdeTaskRepo_RestoreTask	adetask_restore_test.go:12	d	39d6cbcaa493	TestAdeTaskRepo_RestoreTask(t *testing.T); Restore brings back only the rows archived with the task and refuses a name l
--	seedApiItem	api_seed_test.go:12	d	67a64b6266e8	seedApiItem(t *testing.T, db *sql.DB, protocol string) string; seedApiItem inserts a collection and a request item strai
+build.fixture.api-item	seedApiItem	api_seed_test.go:12	F	67a64b6266e8	Inserts a collection and a request item directly into tables, returning the item id.
 -	scanCodeRepoRow	coderepos.go:28	s	e7f3ee8ae3dc	scanCodeRepoRow(row rowScanner) (model.CodeRepo, error)
--	List	coderepos.go:39	d	6183d6b365c5	List() ([]model.CodeRepo, error); List orders by sort_order ASC, name ASC.
--	Get	coderepos.go:50	d	f00f253d4217	Get(id string) (*model.CodeRepo, error); Get reads one row by id; (nil, nil) when absent, so callers tell "not found" fr
--	Create	coderepos.go:69	d	e92870d5da47	Create(rec model.CodeRepo) (model.CodeRepo, error); Create inserts one past the max sort_order; repo_id's UNIQUE index r
--	Rename	coderepos.go:94	d	959b25774076	Rename(id, name string) (model.CodeRepo, error); Rename updates only the label — root/repoId are the checkout's own iden
--	SetColor	coderepos.go:118	d	8b62debf5633	SetColor(id, color string) (model.CodeRepo, error); SetColor updates only the palette colour.
--	SetHidden	coderepos.go:139	d	e31e3faddd2a	SetHidden(id string, hidden bool) (model.CodeRepo, error); SetHidden updates only the hidden flag.
--	Reorder	coderepos.go:157	d	f7d50af9a48e	Reorder(ids []string) ([]model.CodeRepo, error); Reorder rewrites sort_order dense in ids' order, in one transaction; re
--	Remove	coderepos.go:211	d	7b1d05153eb8	Remove(id string) error; Remove deletes the repo row.
+list.record.code-repos	List	coderepos.go:39	F	6183d6b365c5	Lists code repos by sort order then name.
+read.record.code-repo	Get	coderepos.go:50	F	f00f253d4217	Reads one code repo by id, nil when absent.
+save.record.code-repo	Create	coderepos.go:69	F	e92870d5da47	Inserts a code repo after the max sort order with an auto color; maps unique violation.
+patch.record.code-repo-name	Rename	coderepos.go:94	F	959b25774076	Renames a code repo label, requiring a name, and returns the row.
+patch.record.code-repo-color	SetColor	coderepos.go:118	F	8b62debf5633	Sets a code repo's palette color after validating it, returning the row.
+patch.record.code-repo-hidden	SetHidden	coderepos.go:139	F	e31e3faddd2a	Sets a code repo's hidden flag, bumping its revision, and returns the row.
+patch.record.code-repo-order	Reorder	coderepos.go:157	F	f7d50af9a48e	Rewrites code repo sort order densely in the given id order in one transaction.
+delete.record.code-repo	Remove	coderepos.go:211	F	7b1d05153eb8	Deletes a code repo row by id.
 -	TestCodeReposRepo_Reorder	coderepos_test.go:11	s	7e68ad198b4b	TestCodeReposRepo_Reorder(t *testing.T)
 -	TestApplyFolderHiddenSkipsChangedRepos	coderepos_test.go:81	s	415c7544305c	TestApplyFolderHiddenSkipsChangedRepos(t *testing.T)
--	List	collections.go:40	d	380667d39a0a	List() ([]model.Collection, []model.CollectionItem, error); List returns every collection and item as flat rows, one cal
--	listCollections	collections.go:52	s	534d78ed9b17	listCollections() ([]model.Collection, error)
--	listItems	collections.go:62	s	d678e1805019	listItems() ([]model.CollectionItem, error)
--	scanItem	collections.go:71	s	de8194132d00	scanItem(row rowScanner) (model.CollectionItem, error)
+list.record.collections-and-items	List	collections.go:40	F	380667d39a0a	Returns every collection and item as flat lists in two queries.
+list.record.collections	listCollections	collections.go:52	F	534d78ed9b17	Lists API collections by sort order then name.
+list.record.collection-items	listItems	collections.go:62	F	d678e1805019	Lists collection items by collection then sort order.
+read.row.collection-item	scanItem	collections.go:71	F	de8194132d00	Scans one row into a collection item, mapping nullable parent and ms timestamps.
 -	getRequestBody	collections.go:95	s	803b0f074173	getRequestBody(db *sql.DB, d sqlb.Dialect, itemID, wantProtocol, errLabel string, decode func(itemID, body string) (T, e
 -	GetRequest	collections.go:121	d	fc63008e6dc0	GetRequest(itemID string) (model.SavedRequest, error); GetRequest reads one saved request on demand, so the list path ne
 -	GetGrpcRequest	collections.go:126	d	8bf48d2cb71a	GetGrpcRequest(itemID string) (model.SavedGrpcRequest, error); GetGrpcRequest is GetRequest's own gRPC sibling.
 -	decodeSavedGrpcRequest	collections.go:130	s	6f2559679aff	decodeSavedGrpcRequest(itemID, body string) (model.SavedGrpcRequest, error)
 -	decodeSavedRequest	collections.go:143	s	d56523868f8a	decodeSavedRequest(itemID, body string) (model.SavedRequest, error)
--	GetItem	collections.go:161	d	8cee4a4c813a	GetItem(itemID string) (model.CollectionItem, error); GetItem reads one item row.
+read.record.collection-item	GetItem	collections.go:161	F	8cee4a4c813a	Reads one collection item; wrapped not-found error when absent.
 -	GetCollection	collections.go:172	d	3020ae761d4e	GetCollection(id string) (model.Collection, error); GetCollection reads one collection row.
 -	LoadTree	collections.go:187	d	1e054d32004d	LoadTree(collectionID string) (*postman.Tree, error); LoadTree rebuilds a postman.Tree from rows, with the id→index mapp
--	decodeOrigin	collections.go:295	d	a62f75217851	decodeOrigin(originJSON, id string) map[string]json.RawMessage; decodeOrigin never fails the load: an unparseable origin
+decode.json.collection-origin	decodeOrigin	collections.go:295	F	a62f75217851	Decodes origin JSON to a raw-message map; unparsable origin logs a warning and reads empty.
 -	scanConnectionRow	connections.go:39	s	c58c8c25298a	scanConnectionRow(row rowScanner) (*model.ConnectionSummary, error)
--	List	connections.go:151	d	6528f8802d1f	List() ([]model.ConnectionSummary, error); List orders by sort_order then name, so ties stay stable, and never selects p
+list.connection.summaries	List	connections.go:151	F	6528f8802d1f	Lists connection summaries by sort order then name, never selecting passwords.
 -	KindOf	connections.go:178	d	ff074a233f13	KindOf(connID string) (string, bool); KindOf satisfies adapterhost.KindLookup — the router's per-connection native/Node-
--	Get	connections.go:187	d	193a8a3c02b9	Get(connID string) (*model.ConnectionSummary, error); Get returns (nil, nil) when no row with this id exists (or the row
--	Reorder	connections.go:202	d	b5f987cd8527	Reorder(ids []string) error; Reorder applies a user's drag order and rewrites sort_order dense.
+read.connection.summary	Get	connections.go:187	F	193a8a3c02b9	Reads one connection summary, nil when absent or invalid.
+patch.connection.order	Reorder	connections.go:202	F	b5f987cd8527	Applies a drag order and rewrites connection sort order densely in a transaction.
 -	boolToInt	connections.go:221	s	71dc1d35f4bc	boolToInt(b bool) int
--	StartCall	dbaudit.go:27	d	13e36804b04b	StartCall(c model.DbAuditCall) error; StartCall inserts a running call row and drops the task's oldest calls past the ca
--	FinishCall	dbaudit.go:55	d	3a70f03f2556	FinishCall(id, status string, endedMs int64, errText string) error; FinishCall sets a call's final status, end time and
--	SetStatement	dbaudit.go:67	d	4f5c0fb4162c	SetStatement(id, statement string, length int, withheld, truncated bool) error; SetStatement stores a call's redacted st
+save.record.db-audit-call	StartCall	dbaudit.go:27	F	13e36804b04b	Inserts a running audit call row and drops the task's oldest calls past the cap.
+patch.record.db-audit-finish	FinishCall	dbaudit.go:55	F	3a70f03f2556	Sets an audit call's final status, end time and error text.
+patch.record.db-audit-statement	SetStatement	dbaudit.go:67	F	4f5c0fb4162c	Stores an audit call's redacted statement with length, withheld and truncated flags.
 -	RaiseApproval	dbaudit.go:79	d	773fa081d556	RaiseApproval(a model.DbAuditApproval) error; RaiseApproval inserts an approval row; ResolvedMs nil leaves it pending.
 -	ResolveApproval	dbaudit.go:96	d	1ec7aca1666a	ResolveApproval(id, outcome string, endedMs int64) error; ResolveApproval sets a pending approval's outcome and end time
 -	dbAuditCoalesce	dbaudit.go:106	s	457e3aff3546	dbAuditCoalesce(col string) string
 -	ListForTask	dbaudit.go:121	d	48ee2c635303	ListForTask(taskID string) ([]model.DbAuditCall, error); ListForTask returns the task's calls newest first, each with it
 -	ReconcileRunning	dbaudit.go:181	d	80e49fcbb23a	ReconcileRunning(msg string) error; ReconcileRunning turns calls left running by a quit into errors carrying msg and the
--	HandoverByRel	detailscache.go:18	d	5ecdcc1761bc	HandoverByRel(q sqlb.Querier, taskID, rel string) (*model.AdeHandover, error); HandoverByRel returns the handover row a
--	LatestRel	detailscache.go:26	d	ffed653e49f9	LatestRel(q sqlb.Querier, taskID, state string) (string, error); LatestRel is the newest note or handed row's file, "" i
--	DraftOf	detailscache.go:40	d	0a931776e96c	DraftOf(q sqlb.Querier, taskID, stepID string) (*model.AdeHandover, error); DraftOf returns the open draft of a stage, (
--	oneHandover	detailscache.go:47	s	aa06ea0143c1	oneHandover(q sqlb.Querier, b sqlb.Builder) (*model.AdeHandover, error)
--	InsertHandover	detailscache.go:59	d	8a490ce5e789	InsertHandover(q sqlb.Querier, h model.AdeHandover) error; InsertHandover writes a row with every cache field, rel_path
--	SetHandoverBody	detailscache.go:72	d	e4ead0f3f17c	SetHandoverBody(q sqlb.Querier, id, body string, edited bool, now int64) error; SetHandoverBody replaces a row's body; e
--	SetDraftFinished	detailscache.go:84	d	5af21f9f1480	SetDraftFinished(q sqlb.Querier, id string, finished bool, now int64) error; SetDraftFinished marks a draft as the sessi
--	SetHandoverRel	detailscache.go:96	d	fc9ecf25ce24	SetHandoverRel(q sqlb.Querier, id, rel string) error; SetHandoverRel records the file of a row.
+read.record.handover-by-file	HandoverByRel	detailscache.go:18	F	5ecdcc1761bc	Reads the handover row a details file caches, nil when none.
+read.path.latest-handover-file	LatestRel	detailscache.go:26	F	ffed653e49f9	Returns the newest non-mirrored handover row's file path for a state, empty when none.
+read.record.stage-draft	DraftOf	detailscache.go:40	F	0a931776e96c	Reads a stage's open draft handover, nil when none.
+read.row.one-handover	oneHandover	detailscache.go:47	F	aa06ea0143c1	Runs a query and scans one handover, nil when no row.
+write.row.handover-cache	InsertHandover	detailscache.go:59	F	8a490ce5e789	Inserts a handover row with every cache field including file path.
+patch.record.handover-body-cache	SetHandoverBody	detailscache.go:72	F	e4ead0f3f17c	Replaces a handover body and edited flag, requiring one row.
+patch.record.draft-finished	SetDraftFinished	detailscache.go:84	F	5af21f9f1480	Sets or clears a draft's finished mark and undismisses it.
+patch.record.handover-file	SetHandoverRel	detailscache.go:96	F	fc9ecf25ce24	Records the file path of a handover row.
 -	DeleteHandover	detailscache.go:105	d	54b692a3533e	DeleteHandover(q sqlb.Querier, id string) error; DeleteHandover removes a row; a missing row is not an error.
 -	ClearHandoverRel	detailscache.go:111	d	f39a0971117e	ClearHandoverRel(q sqlb.Querier, taskID, rel string) error; ClearHandoverRel detaches a row from its file (the file is g
 -	TaskHandoversWithFiles	detailscache.go:120	d	acb2a9bb8b6e	TaskHandoversWithFiles(q sqlb.Querier, taskID string) ([]model.AdeHandover, error); TaskHandoversWithFiles lists the row
--	Artifacts	detailscache.go:132	d	6d0327008cb8	Artifacts(q sqlb.Querier, taskID string) ([]model.AdeTaskArtifact, error); Artifacts lists the task's stored artifacts,
--	InsertArtifact	detailscache.go:144	d	4493d6af6d03	InsertArtifact(q sqlb.Querier, a model.AdeTaskArtifact) error; InsertArtifact writes a stored artifact row.
--	UpdateArtifact	detailscache.go:155	d	f74187e87cb2	UpdateArtifact(q sqlb.Querier, id, kind, title, url, ref string, now int64) error; UpdateArtifact rewrites a row's kind,
+list.record.cached-artifacts	Artifacts	detailscache.go:132	F	6d0327008cb8	Lists a task's stored artifacts oldest first via a given querier.
+write.row.artifact-cache	InsertArtifact	detailscache.go:144	F	4493d6af6d03	Inserts a stored artifact row.
+patch.record.artifact-cache	UpdateArtifact	detailscache.go:155	F	f74187e87cb2	Rewrites a stored artifact's kind, title, URL and ref.
 -	DeleteArtifact	detailscache.go:165	d	1189dc562eb4	DeleteArtifact(q sqlb.Querier, id string) error; DeleteArtifact removes a stored artifact row.
--	Slots	detailscache.go:177	d	7d79f649ce56	Slots(q sqlb.Querier, taskID string) (TaskSlots, error); Slots reads the slots of a task.
+read.record.task-slots	Slots	detailscache.go:177	F	7d79f649ce56	Reads a task's Jira key, Jira URL and host URL slots.
 -	SetSlots	detailscache.go:189	d	9dc3107545d0	SetSlots(q sqlb.Querier, taskID string, s TaskSlots) error; SetSlots writes the slots of a task.
--	LoadRestore	docker_restore.go:20	s	2a7266d91dde	LoadRestore(engineID string) (docker.RestoreSnapshot, bool, error)
--	SaveRestore	docker_restore.go:57	s	14d21039c30b	SaveRestore(s docker.RestoreSnapshot) error
+load.snapshot.docker-restore	LoadRestore	docker_restore.go:20	F	2a7266d91dde	Loads an engine's Docker restore snapshot and entries, reporting presence.
+save.snapshot.docker-restore	SaveRestore	docker_restore.go:57	F	14d21039c30b	Upserts an engine's restore state and replaces its entries in a transaction.
 -	PruneRestore	docker_restore.go:95	s	874835a41803	PruneRestore(updatedBefore int64) error
--	Get	filehandlerprevious.go:20	d	6ac5ccc10426	Get(ext string) (appPath string, ok bool, err error); Get returns the saved handler of ext; ok is false when none is sav
--	Put	filehandlerprevious.go:35	d	78a524859ef8	Put(ext, appPath, bundleID string) error; Put stores the handler, replacing any row for the same extension.
--	Delete	filehandlerprevious.go:48	d	8f73eb45042d	Delete(ext string) error; Delete drops the row of ext; a missing row is not an error.
+read.setting.file-handler-previous	Get	filehandlerprevious.go:20	F	6ac5ccc10426	Reads the saved previous app handler for a file extension, reporting presence.
+save.setting.file-handler-previous	Put	filehandlerprevious.go:35	F	78a524859ef8	Upserts the previous app handler for a file extension with saved time.
+delete.setting.file-handler-previous	Delete	filehandlerprevious.go:48	F	8f73eb45042d	Deletes the saved handler row for an extension; missing row is fine.
 -	capFilterText	filter_history.go:29	d	29fbf5679a58	capFilterText(s *string) *string; capFilterText caps where_text, which may be absent (nil stays nil).
--	truncateUTF8ToBoundary	filter_history.go:37	s	d07e8f0ac06d	truncateUTF8ToBoundary(b []byte, maxBytes int) []byte
--	capUTF8	filter_history.go:53	d	4213fe8e5cc7	capUTF8(s string, maxBytes int) string; capUTF8 truncates a string at a rune boundary, unchanged when it fits.
+truncate.bytes.utf8-boundary	truncateUTF8ToBoundary	filter_history.go:37	G	d07e8f0ac06d	Cuts bytes to at most max, backing off so no partial UTF-8 rune remains.
+truncate.string.utf8-boundary	capUTF8	filter_history.go:53	G	4213fe8e5cc7	Cuts a string to max bytes at a rune boundary, unchanged when it fits.
 -	capOrderByJSON	filter_history.go:61	d	d0919d6db086	capOrderByJSON(s *string) *string; capOrderByJSON caps encoded JSON, which truncation at any offset would invalidate.
--	Record	filter_history.go:74	d	f8d50a1a0288	Record(connectionID, path string, where *string, orderBy *model.SortSpec) error; Record stores a filter use; clearing th
--	capNewest	filter_history.go:132	d	75c1262aaa02	capNewest(tx *sql.Tx, connectionID string, path *string, limit int) error; capNewest keeps the newest limit rows of the
--	List	filter_history.go:148	s	59358d3a8937	List(connectionID, path string, limit int) ([]model.FilterHistoryEntry, error)
+save.record.filter-history	Record	filter_history.go:74	F	f8d50a1a0288	Stores a capped filter use for a connection path, deduping and trimming history; clears record nothing.
+delete.record.filter-history-cap	capNewest	filter_history.go:132	F	75c1262aaa02	Keeps only the newest rows of a connection or path filter history.
+list.record.filter-history	List	filter_history.go:148	F	59358d3a8937	Lists a connection path's filter history newest first, decoding order-by JSON.
 -	TestFilterHistoryReRecordMovesNotDuplicates	filter_history_test.go:15	d	7bafb4a28921	TestFilterHistoryReRecordMovesNotDuplicates(t *testing.T); Dedupe must use SQLite's NULL-safe IS: `where_text = NULL` ne
 -	TestFilterHistoryPerPathCapStillWorks	filter_history_test.go:37	d	45ba4ac66279	TestFilterHistoryPerPathCapStillWorks(t *testing.T); case 3: filter_history's per-path cap (20 rows) must trim while the
 -	TestFilterHistoryPerConnectionCapEvictsLeastRecentlyUsedPath	filter_history_test.go:59	d	3a78e111dcbd	TestFilterHistoryPerConnectionCapEvictsLeastRecentlyUsedPath(t *testing.T); Past the 4,000-row per-connection cap (200 p
@@ -134,30 +116,30 @@
 -	TestFilterHistoryRecordsNothingWhenOnlyAnOversizedOrderByIsGiven	filter_history_test.go:206	d	198217db4aea	TestFilterHistoryRecordsNothingWhenOnlyAnOversizedOrderByIsGiven(t *testing.T); Record's early return for nothing worth
 -	upsertChangeRequestSQL	githostchangerequests.go:34	d	3152a0c339c2	upsertChangeRequestSQL() string; upsertChangeRequestSQL builds the upsert once per call, prepared and run per row.
 -	scanGitHostCR	githostchangerequests.go:50	s	29c4c94ee435	scanGitHostCR(rows *sql.Rows) (model.GitHostChangeRequest, bool, error)
--	UpsertChangeRequests	githostchangerequests.go:72	d	18859718bbd6	UpsertChangeRequests(repoKey string, rows []model.GitHostChangeRequest) (changed int, err error); UpsertChangeRequests w
+save.record.change-requests	UpsertChangeRequests	githostchangerequests.go:72	F	18859718bbd6	Upserts change request rows in one transaction, counting rows that were new or changed.
 -	DeleteChangeRequest	githostchangerequests.go:117	d	2712ccb3bc52	DeleteChangeRequest(repoKey string, number int) (bool, error); DeleteChangeRequest drops one row and reports whether it
 -	NewestPerBranch	githostchangerequests.go:134	d	9592b7b85dc9	NewestPerBranch(repoKey, headOwner string) ([]model.GitHostChangeRequest, error); NewestPerBranch returns each head bran
 -	ChangeRequestsForBranch	githostchangerequests.go:150	d	71b664dc4d79	ChangeRequestsForBranch(repoKey, headOwner, headRef string) ([]model.GitHostChangeRequest, error); ChangeRequestsForBran
--	byHeadQuery	githostchangerequests.go:159	s	ff817f8b3386	byHeadQuery(repoKey, headOwner, headRef string) *sqlbuilder.SelectBuilder
--	OpenChangeRequests	githostchangerequests.go:167	d	8739130f3253	OpenChangeRequests(repoKey string) ([]model.GitHostChangeRequest, error); OpenChangeRequests returns every open row of t
--	openQuery	githostchangerequests.go:176	s	ed1d676d4b30	openQuery(repoKey string) *sqlbuilder.SelectBuilder
--	SyncState	githostchangerequests.go:183	d	830d8e9e9933	SyncState(repoKey string) (model.GitHostSyncState, bool, error); SyncState returns the repository's sync state; false wh
--	PutSyncState	githostchangerequests.go:204	d	29278ca98ac9	PutSyncState(repoKey string, s model.GitHostSyncState) error; PutSyncState writes the repository's sync state.
+build.query.change-requests-head	byHeadQuery	githostchangerequests.go:159	F	ff817f8b3386	Builds select of a repo's change requests for a head owner and ref, newest first.
+list.record.open-change-requests	OpenChangeRequests	githostchangerequests.go:167	F	8739130f3253	Lists every open change request of a repository.
+build.query.open-change-requests	openQuery	githostchangerequests.go:176	F	ed1d676d4b30	Builds select of a repo's open change requests, newest first.
+read.record.host-sync-state	SyncState	githostchangerequests.go:183	F	830d8e9e9933	Reads a repository's change request sync state; false when never synced.
+save.record.host-sync-state	PutSyncState	githostchangerequests.go:204	F	29278ca98ac9	Upserts a repository's change request sync state with update time.
 -	DropRepo	githostchangerequests.go:219	d	ccfe1bf3c1ac	DropRepo(repoKey string) error; DropRepo removes the repository's rows and sync state in one transaction.
--	PruneIdle	githostchangerequests.go:226	d	060ae11d09d3	PruneIdle(before int64) error; PruneIdle drops every repository with no sync state write since before.
--	dropWhere	githostchangerequests.go:236	d	1fa3a3c3f8cc	dropWhere(cond func(*sqlbuilder.Cond) string) error; dropWhere runs both deletes under one repo_key condition, built per
+delete.record.idle-repos	PruneIdle	githostchangerequests.go:226	F	060ae11d09d3	Drops change requests and sync state of repos with no sync activity since a cutoff.
+delete.record.change-requests-where	dropWhere	githostchangerequests.go:236	F	1fa3a3c3f8cc	Deletes change request rows then sync state under one repo-key condition in a transaction.
 -	TestGitHostChangeRequestsRepo_PruneIdleKeepsActiveBackfill	githostchangerequests_test.go:12	d	0763f3c34b7d	TestGitHostChangeRequestsRepo_PruneIdleKeepsActiveBackfill(t *testing.T); A repository mid-backfill has all sync times 0
--	Record	grpc_history.go:43	d	8ed72e4518cf	Record(rec model.GrpcCallHistoryRecord) error; The caps live here, not in bridge/grpc.go, since Record is the only write
+save.record.grpc-history	Record	grpc_history.go:43	F	8ed72e4518cf	Validates and records a gRPC call snapshot with capped fields, eliding messages over budget.
 -	scanGrpcHistoryEntry	grpc_history.go:124	s	8c291c687aec	scanGrpcHistoryEntry(row rowScanner) (model.GrpcCallHistoryEntry, error)
--	List	grpc_history.go:148	d	931ba73575f3	List(scopeKey string) ([]model.GrpcCallHistoryEntry, error); List is the summary projection without snapshot_json, newes
--	Get	grpc_history.go:153	d	413e222ca08b	Get(id string) (model.GrpcCallSnapshot, error); Get decodes one row's snapshot_json and rebuilds Entry from its summary
+list.record.grpc-history	List	grpc_history.go:148	F	931ba73575f3	Lists gRPC history summaries for a scope, newest first.
+read.snapshot.grpc-call	Get	grpc_history.go:153	F	413e222ca08b	Reads one gRPC history row, decoding snapshot JSON and rebuilding its summary entry.
 -	Delete	grpc_history.go:188	d	a9eef57e2d97	Delete(id string) error; Delete removes one entry.
--	Clear	grpc_history.go:193	d	4c56c1c11413	Clear(scopeKey string) error; Clear removes every entry in one scope.
--	Adopt	grpc_history.go:205	d	0d704946b53f	Adopt(tabID, itemID string) (int, error); Adopt moves a scratch tab's history to a newly-saved request in one UPDATE; sc
+delete.record.grpc-history-scope	Clear	grpc_history.go:193	F	4c56c1c11413	Deletes every gRPC history entry in a scope.
+patch.record.grpc-history-adopt	Adopt	grpc_history.go:205	F	0d704946b53f	Moves a scratch tab's gRPC history to a newly saved request.
 -	SweepOrphans	grpc_history.go:210	d	3148a5c4fac7	SweepOrphans() error; SweepOrphans deletes a scratch tab's history once its tab is gone, at launch.
 -	SetGrpcHistoryByteBudgetForTest	grpc_history_internal_test.go:7	d	aa080a87d8b7	SetGrpcHistoryByteBudgetForTest(t *testing.T, n int); SetGrpcHistoryByteBudgetForTest overrides the global byte budget f
--	newGrpcHistoryRepo	grpc_history_test.go:14	s	e81f125935b3	newGrpcHistoryRepo(t *testing.T) *repos.GrpcHistoryRepo
--	grpcRec	grpc_history_test.go:19	s	d87ebf326127	grpcRec(itemID, tabID string, messages int) model.GrpcCallHistoryRecord
+build.test-harness.grpc-history-repo	newGrpcHistoryRepo	grpc_history_test.go:14	F	e81f125935b3	Builds a gRPC history repo over a fresh test database.
+build.fixture.grpc-call-record	grpcRec	grpc_history_test.go:19	F	d87ebf326127	Builds a gRPC call history record with n numbered snapshot messages.
 -	TestGrpcHistoryPerScopeCountCap	grpc_history_test.go:32	s	c4446fcfaa09	TestGrpcHistoryPerScopeCountCap(t *testing.T)
 -	TestGrpcHistoryPerMessageTruncation	grpc_history_test.go:51	s	a9446ccbbaae	TestGrpcHistoryPerMessageTruncation(t *testing.T)
 -	TestGrpcHistoryRequestMessageTruncation	grpc_history_test.go:86	s	ed37345ce6c7	TestGrpcHistoryRequestMessageTruncation(t *testing.T)
@@ -169,16 +151,16 @@
 -	TestGrpcHistoryAdopt	grpc_history_test.go:268	s	9cd3f43800ff	TestGrpcHistoryAdopt(t *testing.T)
 -	TestGrpcHistorySweepOrphans	grpc_history_test.go:292	s	199c1c32687e	TestGrpcHistorySweepOrphans(t *testing.T)
 -	Scan	helpers.go:6	s	37b617c7b7d0	Scan(dest ...any) error
--	newRepos	helpers_test.go:12	s	467ac960e3d6	newRepos(t *testing.T) *storage.DB
+build.test-harness.app-db	newRepos	helpers_test.go:12	F	467ac960e3d6	Opens the app DB under a temp home env var with cleanup.
 -	newFilterHistoryRepo	helpers_test.go:23	s	50d156a33991	newFilterHistoryRepo(t *testing.T) *repos.FilterHistoryRepo
 -	newMetadataCacheRepo	helpers_test.go:27	s	4f8c5bcbe53e	newMetadataCacheRepo(t *testing.T) *repos.MetadataCacheRepo
--	seedConnection	helpers_test.go:32	d	bfd7bef73b59	seedConnection(t *testing.T, db *sql.DB, connID string); seedConnection inserts a minimal connections row for tests refe
--	List	history.go:29	d	6f5b02e46a70	List(db *sql.DB, d sqlb.Dialect, scopeKey string) ([]T, error); List is the summary projection, newest first, at most th
--	Delete	history.go:53	d	c85917b03f78	Delete(db *sql.DB, d sqlb.Dialect, id string) error; Delete removes one entry.
--	Adopt	history.go:64	d	73918b256792	Adopt(db *sql.DB, d sqlb.Dialect, tabID, itemID string) (int, error); Adopt moves a scratch tab's history to a newly-sav
--	SweepOrphans	history.go:79	d	146df660d5c7	SweepOrphans(db *sql.DB, d sqlb.Dialect) error; SweepOrphans deletes a scratch tab's history once its tab is gone — run
--	Record	history.go:95	d	cb7c2879143d	Record( db *sql.DB, d sqlb.Dialect, in historyRecordInput, perScopeCap, byteBudget int, build func() ([]byte, error), el
--	GetHistory	history.go:183	d	16abf7ad8501	GetHistory(db *sql.DB, d sqlb.Dialect, c historyColumns, columns []string, id string, scanAndAssemble func(rowScanner) (
+build.fixture.connection-row	seedConnection	helpers_test.go:32	F	bfd7bef73b59	Inserts a minimal postgres connections row for foreign-key tests.
+list.record.history-summaries	List	history.go:29	F	6f5b02e46a70	Lists a history table's summary rows for a scope, newest first.
+delete.record.history-entry	Delete	history.go:53	F	c85917b03f78	Deletes one history entry by id.
+patch.record.history-adopt	Adopt	history.go:64	F	73918b256792	Assigns a saved item id to a scratch tab's unowned history rows, returning count.
+delete.record.orphan-history	SweepOrphans	history.go:79	F	146df660d5c7	Deletes scratch history whose tab no longer exists.
+save.record.history-entry	Record	history.go:95	F	cb7c2879143d	In a transaction resolves scope, builds or elides snapshot within budget, inserts, caps per scope, sweeps.
+read.snapshot.history-by-id	GetHistory	history.go:183	F	16abf7ad8501	Selects one history row with snapshot JSON by id and hands it to a scan-and-assemble callback.
 -	explainPlanDetail	history_bytes_index_test.go:12	s	437a83d40d02	explainPlanDetail(t *testing.T, db *sql.DB, query string) string
 -	TestResponseHistory_ByteBudgetSumUsesCoveringIndex	history_bytes_index_test.go:34	s	6a16d78e8d3b	TestResponseHistory_ByteBudgetSumUsesCoveringIndex(t *testing.T)
 -	TestGrpcHistory_ByteBudgetSumUsesCoveringIndex	history_bytes_index_test.go:43	s	4810f0420352	TestGrpcHistory_ByteBudgetSumUsesCoveringIndex(t *testing.T)
@@ -189,56 +171,56 @@
 -	modeWidthKey	layout.go:32	s	74e20fc42545	modeWidthKey(mode string) string
 -	modeWidthUserSetKey	layout.go:33	s	1b27cf04066e	modeWidthUserSetKey(mode string) string
 -	modeHeightKey	layout.go:36	s	098a8d3eb95b	modeHeightKey(mode string) string
--	decodeLayout	layout.go:38	s	2a912a7aac04	decodeLayout(stored map[string]json.RawMessage) model.Layout
--	applyModesPatch	layout.go:53	d	cdbd29aa39e6	applyModesPatch(merged *model.Layout, modes map[string]model.PanelSizesPatch); applyModesPatch skips a mode outside the
+decode.setting.layout-leaves	decodeLayout	layout.go:38	F	2a912a7aac04	Builds a layout from defaults overlaid with valid stored leaf values per mode.
+patch.setting.layout-modes	applyModesPatch	layout.go:53	F	cdbd29aa39e6	Applies per-mode panel size patches, skipping unknown modes.
 -	GetAll	layout.go:72	s	c0714653ca3c	GetAll() (model.Layout, error)
--	Set	layout.go:82	d	f711933b972f	Set(patch model.LayoutPatch) (model.Layout, error); Set writes every leaf in one transaction; SetMaxOpenConns(1) makes i
--	Reclaim	maintenance.go:18	d	49e8b244074c	Reclaim() error; Run once at startup beside the two SweepOrphans calls: quit is when a write must not go wrong.
+save.setting.layout	Set	layout.go:82	F	f711933b972f	Merges a layout patch over stored leaves and writes every leaf in one transaction.
+delete.file.sqlite-free-pages	Reclaim	maintenance.go:18	G	49e8b244074c	Runs incremental vacuum to reclaim free pages when auto_vacuum is incremental.
 -	Encrypt	maskkeys.go:17	s	b18fd5edbc43	Encrypt(scope secrets.Scope, plain string) (string, error)
 -	Decrypt	maskkeys.go:18	s	1e86157c73a2	Decrypt(scope secrets.Scope, stored string) (string, error)
--	NewMaskKeys	maskkeys.go:34	d	e99661cdc49d	NewMaskKeys(db *sql.DB, cipher Cipher) *MaskKeysRepo; NewMaskKeys is separate from repos.New: it needs a Cipher that doe
--	Get	maskkeys.go:39	d	75d567941dd7	Get(connectionID string) ([]byte, error); Get returns the connection's key, or nil if unminted; only EnsureKey writes.
--	EnsureKey	maskkeys.go:65	d	3031e68b5b6c	EnsureKey(connectionID string) ([]byte, error); A connection with no correlating rule never gets one.
--	Regenerate	maskkeys.go:101	d	b085957e8501	Regenerate(connectionID string) error; Regenerate mints a new key unconditionally, only via the Privacy-tab action; ever
--	setKey	maskkeys.go:109	s	1b24c1cce9d2	setKey(connectionID string, key []byte) error
+build.secret.mask-keys-repo	NewMaskKeys	maskkeys.go:34	F	e99661cdc49d	Builds the mask key repo over a DB and cipher.
+read.secret.mask-key	Get	maskkeys.go:39	F	75d567941dd7	Reads and decrypts a connection's mask correlation key, nil when unminted.
+generate.secret.mask-key-ensure	EnsureKey	maskkeys.go:65	F	3031e68b5b6c	Returns a connection's mask key, minting, encrypting and storing one first-writer-wins when absent.
+generate.secret.mask-key	Regenerate	maskkeys.go:101	F	b085957e8501	Mints a new random mask key unconditionally and stores it.
+save.secret.mask-key	setKey	maskkeys.go:109	F	1b24c1cce9d2	Encrypts a mask key and stores it on the connection row.
 -	TestEnsureKeyConcurrentFirstMintConverges	maskkeys_test.go:14	d	f292aa3eeefe	TestEnsureKeyConcurrentFirstMintConverges(t *testing.T); Every concurrent caller must converge on the exact same key, an
 -	TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey	maskkeys_test.go:59	d	8e5ecf39cfab	TestEnsureKeyNoSuchConnectionReturnsNilNotAnUnpersistedKey(t *testing.T); EnsureKey on an id with no connections row mus
 -	TestRegenerateNoSuchConnectionErrors	maskkeys_test.go:74	d	53e94f0f6038	TestRegenerateNoSuchConnectionErrors(t *testing.T); Regenerate against a missing connection must fail, not no-op (setKey
 -	ListForConnection	maskreview.go:19	d	bd224eb8fbcb	ListForConnection(connectionID string) ([]string, error); ListForConnection returns connectionID's reviewed column entri
--	scanMaskRuleRow	maskrules.go:27	s	e0beb065e65b	scanMaskRuleRow(row rowScanner) (model.MaskRule, error)
--	ListForConnection	maskrules.go:49	d	1b051808b27a	ListForConnection(connectionID string) ([]model.MaskRule, error); ListForConnection orders by lower(table_name), lower(c
--	Get	maskrules.go:74	d	d5f7383c3e16	Get(id string) (*model.MaskRule, error); Get reads one rule by id, (nil, nil) when not found.
+read.row.mask-rule	scanMaskRuleRow	maskrules.go:27	F	e0beb065e65b	Scans one row into a mask rule, mapping kind, flags and ms timestamps.
+list.record.mask-rules	ListForConnection	maskrules.go:49	F	1b051808b27a	Lists a connection's mask rules ordered case-insensitively by table and column.
+read.record.mask-rule	Get	maskrules.go:74	F	d5f7383c3e16	Reads one mask rule by id, nil when absent.
 -	CountByConnection	maskrules.go:93	d	857ce6ba9e27	CountByConnection() (map[string]int, error); CountByConnection maps each connection id with a rule to its count, for Set
 -	TestMaskRulesCascadeOnConnectionDelete	maskrules_test.go:12	d	2d9a3c04fbd1	TestMaskRulesCascadeOnConnectionDelete(t *testing.T); connection_mask_rules(connection_id) must cascade on delete, leavi
--	readPayload	metadata_cache.go:25	d	52ce68172b5f	readPayload(q sqlb.Querier, connectionID, path string) map[string]json.RawMessage; readPayload returns the row's payload
--	fetchedAtFor	metadata_cache.go:43	s	06a39f2eb2b4	fetchedAtFor(payload map[string]json.RawMessage, kind string) string
--	Get	metadata_cache.go:57	d	0b12516b1683	Get(connectionID, path, kind string) (json.RawMessage, string, error); The second return is the payload's per-kind fetch
--	Put	metadata_cache.go:63	d	7d4889ffe4fb	Put(connectionID, path, kind string, payload json.RawMessage) error; Put merges payload into the row's per-kind object a
--	Drop	metadata_cache.go:122	d	3e031d1f5044	Drop(connectionID, path string) error; Drop clears one cached path; path == "" clears the connection (prefer DropConnect
+read.cache.metadata-payload	readPayload	metadata_cache.go:25	F	52ce68172b5f	Reads a cached metadata row's payload map; nil on miss or parse failure.
+decode.timestamp.fetched-at	fetchedAtFor	metadata_cache.go:43	F	06a39f2eb2b4	Extracts a kind's fetched-at time from the payload's fetched-at map, empty on miss.
+read.cache.metadata-kind	Get	metadata_cache.go:57	F	0b12516b1683	Returns a cached path's payload for a kind and its fetch time.
+save.cache.metadata-kind	Put	metadata_cache.go:63	F	7d4889ffe4fb	Merges a kind's payload into a cached path row and stamps its fetch time in a transaction.
+delete.cache.metadata-path	Drop	metadata_cache.go:122	F	3e031d1f5044	Deletes one cached metadata path row of a connection.
 -	DropConnection	metadata_cache.go:133	d	fbbe13e65f6d	DropConnection(connectionID string) error; DropConnection drops every cached row for the connection.
 -	TestMetadataCacheDifferentKindsShareOneRow	metadata_cache_test.go:12	d	c97c7771a418	TestMetadataCacheDifferentKindsShareOneRow(t *testing.T); Put merges kinds: the unique index is (connection_id, path) wi
 -	TestMetadataCacheEvictionKeepsNewestAndIsolatesConnections	metadata_cache_test.go:46	d	91598faaf63d	TestMetadataCacheEvictionKeepsNewestAndIsolatesConnections(t *testing.T); The 200-row cap is per connection: a busy one
 -	TestMetadataCachePerKindFetchedAtIsIndependent	metadata_cache_test.go:89	d	3902a1b985e5	TestMetadataCachePerKindFetchedAtIsIndependent(t *testing.T); fetchedAt is per kind: 'children' and 'columns' payloads i
 -	TestMetadataCacheLegacyRowFetchedAtIsEmpty	metadata_cache_test.go:152	d	ba62a1502a3b	TestMetadataCacheLegacyRowFetchedAtIsEmpty(t *testing.T); A legacy row with no fetchedAt must read back as "", which tre
--	ByID	mobiledevices.go:48	d	5c85694a2a2c	ByID(id string) (MobileDeviceRow, bool, error); ByID reads one row; found is false with a nil error when absent, and the
--	Insert	mobiledevices.go:68	d	7fd732da43de	Insert(row MobileDeviceRow) error; Insert records a newly approved device; ids are minted per approval server-side, so a
--	TouchLastSeen	mobiledevices.go:81	d	2fbb1d7bdff5	TouchLastSeen(id string, now int64, ip string) error; TouchLastSeen records an authenticated request.
--	Revoke	mobiledevices.go:93	d	2a1592a299f7	Revoke(id string, now int64) error; Revoke sets revoked_at; the row stays so the pane keeps history.
--	SetPermissions	mobiledevices.go:105	d	c93b963acdce	SetPermissions(id string, canWrite, canAgentInput bool) error; SetPermissions replaces both flags on an unrevoked device
--	List	mobiledevices.go:118	d	7d3d75fd909c	List() ([]model.MobileDevice, error); List returns every device, revoked included, most recently seen first, as model.Mo
--	Get	mobiletrustednetwork.go:20	d	757a7a506616	Get() (model.TrustedNetwork, bool, error); Get reads the trusted network; found is false when none is set.
--	Set	mobiletrustednetwork.go:37	d	6ec6f5a9c782	Set(n model.TrustedNetwork) error; Set replaces the trusted network.
--	Clear	mobiletrustednetwork.go:50	d	6603b39fdd21	Clear() error; Clear forgets the trusted network.
--	Upsert	oplog.go:26	d	ba6bf25916d6	Upsert(rec oplog.Record) error; Upsert inserts or replaces the row for rec.ID.
--	Recent	oplog.go:53	d	caeab67f8992	Recent(limit int) ([]oplog.Record, error); Recent returns up to limit rows, newest first.
--	recentQuery	oplog.go:70	s	623be2db25bb	recentQuery(limit int) *sqlbuilder.SelectBuilder
--	scanOp	oplog.go:87	d	ac93d08f41ca	scanOp(rows *sql.Rows, withRowID bool) (oplog.Record, int64, error); scanOp reads one row of opColumns; withRowID means
--	Prune	oplog.go:117	d	81e1c43982a1	Prune(cutoff time.Time, maxRows int) error; Prune deletes rows older than cutoff, then the oldest beyond maxRows; databa
--	PruneCategory	oplog.go:129	d	9e9e47b52042	PruneCategory(category string, cutoff time.Time, maxRows int) error; PruneCategory deletes one category's rows older tha
+read.record.mobile-device	ByID	mobiledevices.go:48	F	5c85694a2a2c	Reads one mobile device row with token hash, reporting presence.
+save.record.mobile-device	Insert	mobiledevices.go:68	F	7fd732da43de	Inserts a newly approved mobile device row.
+patch.record.device-last-seen	TouchLastSeen	mobiledevices.go:81	F	2fbb1d7bdff5	Records last-seen time and IP of an authenticated device request.
+patch.record.device-revoke	Revoke	mobiledevices.go:93	F	2a1592a299f7	Sets revoked time on an unrevoked device, keeping the row.
+patch.record.device-permissions	SetPermissions	mobiledevices.go:105	F	c93b963acdce	Replaces write and agent-input flags on an unrevoked device.
+list.record.mobile-devices	List	mobiledevices.go:118	F	7d3d75fd909c	Lists every device most recently seen first, without hash or salt.
+read.setting.trusted-network	Get	mobiletrustednetwork.go:20	F	757a7a506616	Reads the single trusted network row, reporting presence.
+save.setting.trusted-network	Set	mobiletrustednetwork.go:37	F	6ec6f5a9c782	Upserts the single trusted network row.
+delete.setting.trusted-network	Clear	mobiletrustednetwork.go:50	F	6603b39fdd21	Deletes the trusted network row.
+save.log.op-record	Upsert	oplog.go:26	F	ba6bf25916d6	Upserts an operation log row, encoding steps JSON and parsing start time.
+list.log.recent-ops	Recent	oplog.go:53	F	caeab67f8992	Lists up to limit operation log rows, newest first.
+build.query.recent-ops	recentQuery	oplog.go:70	F	623be2db25bb	Builds select of newest operation log rows up to a limit.
+read.row.op-record	scanOp	oplog.go:87	F	ac93d08f41ca	Scans one op log row, optionally leading rowid, decoding steps and formatting start time.
+delete.log.prune-ops	Prune	oplog.go:117	F	81e1c43982a1	Deletes non-DB op rows older than cutoff, then oldest beyond max rows.
+delete.log.prune-category	PruneCategory	oplog.go:129	F	9e9e47b52042	Deletes one category's op rows older than cutoff, then oldest beyond max rows.
 -	pruneAge	oplog.go:140	s	76bb74b47c1c	pruneAge(scope func(*sqlbuilder.Cond) string, cutoff time.Time) error
 -	pruneCount	oplog.go:149	d	4784c7e02313	pruneCount(scope func(*sqlbuilder.Cond) string, maxRows int) error; pruneCount keeps the newest maxRows rows of scope.
--	pruneCountQuery	oplog.go:154	s	4c69492581b5	pruneCountQuery(scope func(*sqlbuilder.Cond) string, maxRows int) *sqlbuilder.DeleteBuilder
--	ReconcileInterrupted	oplog.go:165	d	b5b842e2ed79	ReconcileInterrupted(msg string) error; ReconcileInterrupted turns rows left running by a quit into errors carrying msg.
+build.sql-statement.prune-oldest-beyond	pruneCountQuery	oplog.go:154	F	4c69492581b5	Builds delete of scoped op rows past the newest max rows.
+patch.log.interrupted-ops	ReconcileInterrupted	oplog.go:165	F	b5b842e2ed79	Turns op rows left running by a quit into errors with a message.
 -	TestOpLogRepo_Prune	oplog_prune_test.go:16	d	9316715d452a	TestOpLogRepo_Prune(t *testing.T); Guards the count-prune boundary: go-sqlbuilder drops a bare OFFSET on SQLite, which w
 -	Error	proof.go:38	s	1d0d5aded9ba	Error() string
 -	proofErr	proof.go:40	s	7426b5d8d1d6	proofErr(code ProofCode, format string, args ...any) error
@@ -250,3 +232,26 @@
 -	Session	proof.go:155	d	3f14ec1f7300	Session(id string) (ProofSessionRow, bool, error); Session returns one session; ok is false when absent or still open.
 -	Revision	proof.go:167	d	20aa1e30a18c	Revision(id string, rev int) (ProofRevisionRow, bool, error); Revision returns the revision row; ok is false when absent
 -	Steps	proof.go:187	d	8d2559cdfc1d	Steps(id string, rev int) ([]ProofStepRow, error); Steps lists one revision's steps in ordinal order, without payload.
+-	Step	proof.go:202	d	96d5e5225ded	Step(id string, rev, ordinal int) (ProofStepRow, bool, error); Step returns one step with its payload; ok is false when
+-	ViewStates	proof.go:219	d	0311806ca024	ViewStates(id string, rev int) ([]ProofViewStateRow, error); ViewStates lists the saved view state of every step of one
+-	SetViewState	proof.go:231	d	7a0667a7a518	SetViewState(id string, rev, ordinal int, state string, now time.Time) error; SetViewState upserts one step's view state
+-	AcceptEdit	proof.go:252	d	558d227d7c80	AcceptEdit(id string, now time.Time) error; AcceptEdit makes the pending revision current, carrying unchanged steps' vie
+-	Accept	proof.go:257	d	15bcd8f3c96d	Accept(tx sqlb.Querier, id string, now time.Time) error; Accept is AcceptEdit inside the caller's transaction.
+-	ProofNameKey	proof.go:307	d	2c74170d11cf	ProofNameKey(taskID, name string) string; ProofNameKey is a proof name's uniqueness key: names are unique per task, case
+-	RejectEdit	proof.go:310	d	8d2578c68721	RejectEdit(id string, now time.Time) error; RejectEdit drops the pending revision.
+-	revs	proof.go:329	s	5c37a2a4d212	revs(tx sqlb.Querier, d sqlb.Dialect, id string) (cur, pend int, err error)
+-	Delete	proof.go:348	d	28adbbd9908c	Delete(id string) (bool, error); Delete removes a closed session with everything under it.
+-	PendingReviews	proof.go:362	d	c76715108b7e	PendingReviews() ([]ProofSummary, error); PendingReviews lists closed sessions with a pending edit, oldest first, for a
+-	queryAll	proof.go:373	s	843eaeb85f63	queryAll(rows *sql.Rows, err error, scan func(*sql.Rows) (T, error)) ([]T, error)
+-	TaskSessions	proof.go:410	d	0f193da0a473	TaskSessions(taskID string) ([]ProofTaskSession, error); TaskSessions lists a task's sessions, newest closed first, with
+-	stepOfFinishedRevision	proof.go:459	d	74bb0a931ad4	stepOfFinishedRevision(id string, rev, ordinal int, cols ...string) *sqlbuilder.SelectBuilder; stepOfFinishedRevision se
+-	ByTaskSlug	proofcache.go:25	d	d37f4c98b266	ByTaskSlug(q sqlb.Querier, taskID, slug string) (*ProofUnit, error); ByTaskSlug returns the proof of a task folder; nil
+-	Scan	proofcache.go:49	s	6b5f31cfb003	Scan(dest ...any) error
+-	SlugsOfTask	proofcache.go:52	d	feea3928a1c6	SlugsOfTask(q sqlb.Querier, taskID string) ([]string, error); SlugsOfTask lists the slugs of a task's proofs.
+-	LatestSlug	proofcache.go:64	d	ad36be01e2f0	LatestSlug(q sqlb.Querier, taskID string) (string, error); LatestSlug is the folder slug of the task's newest proof, ""
+-	Steps	proofcache.go:78	d	c1e59ab33f02	Steps(q sqlb.Querier, sessionID string, rev int) ([]ProofStepRow, error); Steps lists a revision's steps with payload, i
+-	NameTakenBy	proofcache.go:92	d	4b4d32c92e6a	NameTakenBy(q sqlb.Querier, taskID, name string) (string, error); NameTakenBy returns the id of the proof in a task hold
+-	Create	proofcache.go:114	d	f53bcef431aa	Create(q sqlb.Querier, p ProofNew) error; Create writes a new closed proof with revision 1 as its current one.
+-	Propose	proofcache.go:145	d	87e1a7b71316	Propose(q sqlb.Querier, e ProofEdit) error; Propose stores a pending revision, replacing any earlier one; AcceptEdit cop
+-	DropPending	proofcache.go:172	d	95a4034f7816	DropPending(q sqlb.Querier, sessionID string, now int64) error; DropPending deletes the pending revision, if any.
+-	Delete	proofcache.go:195	d	33c87da5150f	Delete(q sqlb.Querier, sessionID string) error; Delete removes a proof with everything under it.

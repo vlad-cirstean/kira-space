@@ -40,62 +40,62 @@
 #f validation.go a45b56902055
 #f variables.go 370b8f94fae5
 #f window.go 0e65d122791c
--	Validate	adesession.go:47	d	71f91b4b84f8	Validate() error; Validate checks identity and shape fields no SQL constraint covers, failing earlier with a record-nami
+validate.record.ade-session	Validate	adesession.go:47	F	71f91b4b84f8	Checks session id, task id, mode and other shape fields SQL does not cover.
 -	ValidAdeTaskKind	adetask.go:23	d	ebd13ccf75a5	ValidAdeTaskKind(v string) bool; ValidAdeTaskKind mirrors ade_tasks.kind's CHECK.
--	IsWorkKind	adetask.go:28	d	11000b187898	IsWorkKind(kind string) bool; IsWorkKind reports a kind that runs workflow steps: task or orchestrator (not review or pa
--	Validate	adetask.go:67	d	0b88f7dc7d57	Validate() error; Validate asserts what no SQL constraint covers.
--	Validate	adetask.go:138	d	d95e05317927	Validate() error; Validate asserts what no SQL constraint covers.
+match.enum.work-kind	IsWorkKind	adetask.go:28	F	11000b187898	Reports a task kind that runs workflow steps: task or orchestrator.
+validate.record.ade-task	Validate	adetask.go:67	F	0b88f7dc7d57	Requires a task id and a valid kind.
+validate.record.task-branch	Validate	adetask.go:138	F	d95e05317927	Requires branch, task and code repo ids and a valid branch kind.
 -	Equal	adetask.go:335	d	0e02c4e4897b	Equal(o AdeRepoEnv) bool; Equal reports whether e and o configure the same environment.
 -	ValidAdeBranchKind	adetask.go:392	d	4bb1229601a5	ValidAdeBranchKind(v string) bool; ValidAdeBranchKind mirrors ade_task_branches.kind's CHECK constraint.
--	ValidAdeStatusID	adetask.go:426	d	3cd8cf8608ae	ValidAdeStatusID(id string) bool; ValidAdeStatusID reports a well-formed status id.
--	Validate	adetask.go:439	d	973c9c19d7b0	Validate() error; Validate asserts one status; an empty ID is allowed (a new status gets a slug).
+match.id.status-id	ValidAdeStatusID	adetask.go:426	F	3cd8cf8608ae	Reports a status id within max length matching the id pattern.
+validate.record.task-status	Validate	adetask.go:439	F	973c9c19d7b0	Checks status id shape, name length and palette color.
 -	DefaultAdeTaskStatuses	adetask.go:453	d	a97d9d4220f2	DefaultAdeTaskStatuses() []AdeTaskStatus; DefaultAdeTaskStatuses is the seed set shipped with the app.
 -	DefaultAdeStatusDefaults	adetask.go:472	d	ffa48aaf20db	DefaultAdeStatusDefaults() AdeStatusDefaults; DefaultAdeStatusDefaults is the seed of the defaults.
--	Validate	adetask.go:477	d	3923c258933b	Validate(set []AdeTaskStatus) error; Validate asserts every named status is in set and New is named.
--	Validate	coderepos.go:26	d	756e655bdbf3	Validate() error; Validate asserts the identity fields no SQL constraint covers, the same discipline TabRecord.Validate
+validate.setting.status-defaults	Validate	adetask.go:477	F	3923c258933b	Requires a new-task status and every named slot status present in the set.
+validate.record.code-repo	Validate	coderepos.go:26	F	756e655bdbf3	Requires code repo id, name, root and valid fields SQL does not cover.
 -	IsCollectionItemProtocol	collections.go:40	d	220d12c4f9ec	IsCollectionItemProtocol(protocol string) bool; IsCollectionItemProtocol reports whether protocol is one of the two.
 -	IsCollectionItemKind	collections.go:51	d	a2b25fc629fb	IsCollectionItemKind(kind string) bool; IsCollectionItemKind reports whether kind is one of the two.
--	Validate	collections.go:120	d	9226a96f502c	Validate() error; Validate checks what SQL cannot; failing rows are dropped on read and refused on write.
+validate.record.saved-request	Validate	collections.go:120	F	9226a96f502c	Requires method and known body mode and code language of a saved request.
 -	ConnectionKinds	connection.go:91	d	1e8a5747394c	ConnectionKinds() []string; ConnectionKinds lists every connection kind, sorted.
--	sortedKeys	connection.go:93	s	5977a4d842f2	sortedKeys(m map[K]bool) []string
+sort.map.keys	sortedKeys	connection.go:93	G	5977a4d842f2	Returns a string-keyed map's keys sorted.
 -	ValidConnectionKind	connection.go:103	d	9e7c37751479	ValidConnectionKind(v string) bool; ValidConnectionKind mirrors connection.ts's connectionKindSchema.
 -	ValidConnectionMode	connection.go:106	d	37244253b9c2	ValidConnectionMode(v string) bool; ValidConnectionMode mirrors connection.ts's connectionModeSchema.
 -	ValidMcpPermissionMode	connection.go:112	d	86d194cb3467	ValidMcpPermissionMode(v string) bool; ValidMcpPermissionMode mirrors connection.ts's mcpPermissionModeSchema (M2).
 -	ValidMcpMaskedMode	connection.go:118	d	4769f8ab5822	ValidMcpMaskedMode(v string) bool; ValidMcpMaskedMode reports whether v is a masked-read permission: a permission word o
--	ValidExplainThresholdRows	connection.go:134	d	3a1bb1a74c24	ValidExplainThresholdRows(v int) bool; ValidExplainThresholdRows reports whether v is 0 (app default) or within the boun
+validate.number.explain-threshold	ValidExplainThresholdRows	connection.go:134	F	3a1bb1a74c24	Reports whether explain threshold rows is 0 or within configured bounds.
 -	ValidMcpStatementTimeout	connection.go:139	d	40c499adb665	ValidMcpStatementTimeout(v int) bool; ValidMcpStatementTimeout reports whether v is 0 (off) or a whole number of seconds
 -	For	connection.go:154	d	9900c82cb3e8	For(mode string) string; For returns the setting of mode (read, write, ddl or masked); an unknown mode is inherit.
 -	ValidMcpReviewResults	connection.go:169	d	610c60983568	ValidMcpReviewResults(v string) bool; ValidMcpReviewResults mirrors connection.ts's mcpReviewResultsSchema.
 -	MarshalJSON	cursor.go:16	s	168e95d40f15	MarshalJSON() ([]byte, error)
 -	UnmarshalJSON	cursor.go:33	s	75c56858b7e0	UnmarshalJSON(data []byte) error
 -	ValidHTTPVersion	dbsettings.go:96	d	2e7eb8448b5d	ValidHTTPVersion(v string) bool; ValidHTTPVersion mirrors settings.ts's HTTP_VERSIONS; Go's HTTP/1 is 1.1, so "1" is nev
--	ValidPageSize	dbsettings.go:101	d	adf073f7ddd9	ValidPageSize(v int) bool; ValidPageSize mirrors settings.ts's pageSizeSchema (shared with tabs.ts's per-kind page sizes
+match.number.page-size	ValidPageSize	dbsettings.go:101	F	adf073f7ddd9	Reports whether a page size is one of 10, 100, 1000 or 10000.
 -	validateDataSection	dbsettings.go:120	s	ddbe4183b134	validateDataSection(d *DataPatch) error
 -	validateCacheSection	dbsettings.go:127	s	01041d451791	validateCacheSection(c *CachePatch) error
--	validateApiSection	dbsettings.go:134	s	9f6b4f7c7ca6	validateApiSection(a *ApiPatch) error
+validate.setting.api-section	validateApiSection	dbsettings.go:134	F	9f6b4f7c7ca6	Checks API settings patch leaves: HTTP version, timeout, redirects, response size.
 -	validateDbMcpSection	dbsettings.go:153	s	b144d0250c44	validateDbMcpSection(d *DbMcpPatch) error
 -	ValidConstraintType	definition.go:9	d	929d7922bb93	ValidConstraintType(v string) bool; ValidConstraintType mirrors domain/definition.ts's constraintMetaSchema.type enum.
--	ValidateObjectDefinition	definition.go:66	d	b40c7e0b3d26	ValidateObjectDefinition(def *ObjectDefinition) bool; ValidateObjectDefinition replaces zod's safeParse; nil Sections/No
--	DefaultGitRepoSettings	gitreposettings.go:38	d	75f1b80cff08	DefaultGitRepoSettings() GitRepoSettings; DefaultGitRepoSettings mirrors packages/git-core/src/settings/schema.ts's own
--	ParsePrepareTimeout	gitreposettings.go:81	d	b8d8a3b88f8f	ParsePrepareTimeout(v string) (time.Duration, error); ParsePrepareTimeout parses a stored or patched timeout: a positive
+validate.record.object-definition	ValidateObjectDefinition	definition.go:66	F	b40c7e0b3d26	Defaults nil lists to empty and checks node kinds and constraint types of a DB object definition.
+build.setting.git-repo-defaults	DefaultGitRepoSettings	gitreposettings.go:38	F	75f1b80cff08	Returns default per-repo git settings mirroring the TS schema defaults.
+parse.duration.prepare-timeout	ParsePrepareTimeout	gitreposettings.go:81	F	b8d8a3b88f8f	Parses a Go duration and requires it above 0 and at most the max prepare timeout.
 -	ValidGraphScope	gitreposettings.go:105	d	ae68f5fd9330	ValidGraphScope(v string) bool; ValidGraphScope reports whether v is in GraphScopes.
 -	ValidPullStrategy	gitreposettings.go:108	d	b4ef35214829	ValidPullStrategy(v string) bool; ValidPullStrategy reports whether v is in PullStrategies.
--	Validate	gitreposettings.go:114	d	dc6d0db80195	Validate() error; Validate checks each patched leaf against schema.ts's bounds, naming the offending leaf in the error.
--	Validate	grpc.go:34	d	dfd9c93db754	Validate() error; Validate checks what SQL cannot — mirrors SavedRequest.Validate's own posture (refused on write, dropp
--	Validate	grpc.go:121	d	9fe957e4093c	Validate() error; Validate checks what SQL cannot, refusing on write (repos/tabs.go's posture).
--	DefaultPanelSizes	layout.go:45	s	2d5b8a218760	DefaultPanelSizes() PanelSizes
+validate.setting.git-repo-patch	Validate	gitreposettings.go:114	F	dc6d0db80195	Checks each patched git repo settings leaf against bounds, naming the bad leaf.
+validate.record.saved-grpc-request	Validate	grpc.go:34	F	dfd9c93db754	Requires known TLS mode and descriptor mode on a saved gRPC request.
+validate.record.grpc-call-history	Validate	grpc.go:121	F	9fe957e4093c	Requires tab id, method and known streaming kind on a gRPC history record.
+build.setting.panel-sizes	DefaultPanelSizes	layout.go:45	F	2d5b8a218760	Returns default project panel width and operations panel height.
 -	ValidAdePanelWidth	layout.go:50	d	6e40d1ea20a0	ValidAdePanelWidth(v float64) bool; ValidAdePanelWidth accepts 0 (="half the window") or an explicit 340..4000 drag widt
 -	ValidCellEditorHeight	layout.go:55	d	593564282e60	ValidCellEditorHeight(v float64) bool; ValidCellEditorHeight accepts the dock's 120..480 resize range.
--	DefaultLayout	layout.go:60	d	126c29f50511	DefaultLayout() Layout; DefaultLayout mirrors Studio's DefaultLayout.
+build.setting.default-layout	DefaultLayout	layout.go:60	F	126c29f50511	Returns default window layout with per-mode panel sizes.
 -	MaskKinds	maskrule.go:22	d	dc33af334abc	MaskKinds() []string; MaskKinds lists every mask kind, sorted.
 -	ValidMaskKind	maskrule.go:26	d	71e2f411442b	ValidMaskKind(v string) bool; ValidMaskKind mirrors packages/shared/domain/mask.ts's maskKindSchema, the same "ValidMcpP
--	Get	mutations.go:21	d	144917199206	Get(name string) (*string, bool); Get returns the value for name and whether it was present, like a map lookup.
+search.list.named-row-value	Get	mutations.go:21	F	144917199206	Finds a named column value in row values, reporting presence.
 -	Names	mutations.go:31	d	9365a20092e9	Names() []string; Names returns the column names in their original wire order.
 -	MarshalJSON	mutations.go:39	s	eb3bb82a6750	MarshalJSON() ([]byte, error)
 -	UnmarshalJSON	mutations.go:49	d	852c92ea6fe8	UnmarshalJSON(data []byte) error; UnmarshalJSON reads json.Decoder's token stream to keep the wire's key order, why this
 -	MarshalJSON	mutations.go:94	s	56d42fd83598	MarshalJSON() ([]byte, error)
 -	UnmarshalJSON	mutations.go:119	s	9b9c9c6f5214	UnmarshalJSON(data []byte) error
--	unmarshalExpect	mutations.go:166	s	a8a9dad3addb	unmarshalExpect(raw json.RawMessage) (RowValues, error)
+decode.json.row-values	unmarshalExpect	mutations.go:166	F	a8a9dad3addb	Decodes optional raw JSON into expected row values; empty input gives nil.
 -	ValidOpSource	ops.go:28	d	bda95a9ad06a	ValidOpSource(v string) bool; ValidOpSource mirrors ops.ts's opSourceSchema.
 -	ValidOpKind	ops.go:31	d	394b91a36538	ValidOpKind(v string) bool; ValidOpKind mirrors ops.ts's opKindSchema.
 -	ValidOpStatus	ops.go:34	d	42ac4dcfa01c	ValidOpStatus(v string) bool; ValidOpStatus mirrors ops.ts's opStatusSchema.
@@ -104,55 +104,55 @@
 -	ValidSavedQueryName	queries.go:120	d	d0d33ece283b	ValidSavedQueryName(name string) error; ValidSavedQueryName mirrors queries.ts's savedQueryBase name field: trimmed, 1..
 -	TestSortSpecAcceptsAnEmptyTermList	queries_test.go:15	d	1bb6a2ef2c1b	TestSortSpecAcceptsAnEmptyTermList(t *testing.T); SortSpec codec accept half: a present-but-empty terms key must round-t
 -	TestSortSpecUnmarshalRejectsInvalid	queries_test.go:32	d	ea933e3046d4	TestSortSpecUnmarshalRejectsInvalid(t *testing.T); The reject half; only raw JSON tells a missing `terms`/`text` key (in
--	Validate	responsehistory.go:64	d	19d2ec3f7d7c	Validate() error; Validate checks what SQL cannot, refusing on write (as repos/tabs.go): a non-empty TabID, a Method, a
+validate.record.response-history	Validate	responsehistory.go:64	F	19d2ec3f7d7c	Requires tab id, method and an HTTP status between 100 and 599.
 -	UnmarshalJSON	scriptref.go:17	d	bf1069239553	UnmarshalJSON(b []byte) error; UnmarshalJSON accepts a JSON string or an array of strings.
 -	MarshalJSON	scriptref.go:36	d	fd6646d4a919	MarshalJSON() ([]byte, error); MarshalJSON writes one value as a string, else an array, mirroring UnmarshalJSON so files
--	Clone	scriptref.go:51	d	42d753c49dba	Clone() *ScriptRef; Clone is a deep copy; nil stays nil.
--	Equal	scriptref.go:66	d	9a36dd876f4c	Equal(o *ScriptRef) bool; Equal reports whether r and o name the same script with the same params.
--	Values	scriptref.go:74	d	4270ff01aec6	Values() map[string][]string; Values is the params as the resolver takes them.
+clone.record.script-ref	Clone	scriptref.go:51	F	42d753c49dba	Deep copies a script reference and its param lists; nil stays nil.
+compare.record.script-ref	Equal	scriptref.go:66	F	9a36dd876f4c	Reports same script name and equal params, treating nils as equal only to nil.
+convert.map.script-params	Values	scriptref.go:74	F	4270ff01aec6	Converts script ref params to a plain string-slice map for the resolver.
 -	DefaultAgentSettings	settings.go:74	d	ba55de5221c4	DefaultAgentSettings() AgentSettings; DefaultAgentSettings mirrors settingsDomain.ts's agentSettingsSchema defaults.
--	DefaultCaptureSettings	settings.go:100	d	bb206bd027e3	DefaultCaptureSettings() CaptureSettings; DefaultCaptureSettings mirrors settingsDomain.ts's captureSettingsSchema defau
+build.setting.capture-defaults	DefaultCaptureSettings	settings.go:100	F	bb206bd027e3	Returns default capture settings: enabled with default hotkey.
 -	ValidCaptureHotkey	settings.go:106	d	31b6cef3d9f5	ValidCaptureHotkey(s string) bool; ValidCaptureHotkey reports whether s is a canonical global chord that no app menu acc
 -	DefaultTrackingSettings	settings.go:119	d	a2b229842581	DefaultTrackingSettings() TrackingSettings; DefaultTrackingSettings builds every concept's default from updates.Catalog.
--	trackingDefaults	settings.go:126	s	af522718806b	trackingDefaults(kind string) map[string]bool
--	OverlayTracking	settings.go:137	d	fd6cbfb336b5	OverlayTracking(kind string, stored map[string]bool) map[string]bool; OverlayTracking returns kind's catalog defaults wi
--	DefaultMobileSettings	settings.go:163	d	2a355ab10bdc	DefaultMobileSettings() MobileSettings; DefaultMobileSettings mirrors settingsDomain.ts's mobileSettingsSchema defaults.
--	DefaultGitSettings	settings.go:168	d	a77e5c2864a5	DefaultGitSettings() GitSettings; DefaultGitSettings returns the three-pattern protected-branches default.
--	DefaultAdeSettings	settings.go:178	d	60365547aff1	DefaultAdeSettings() AdeSettings; DefaultAdeSettings mirrors settingsDomain.ts's own adeSettingsSchema defaults.
--	DefaultSettings	settings.go:192	d	2e1e58d68c05	DefaultSettings() Settings; DefaultSettings mirrors the Appearance/Advanced/Git/Ade slice of packages/shared/domain/sett
+build.setting.tracking-defaults	trackingDefaults	settings.go:126	F	af522718806b	Builds concept id to default flag map for an update kind's catalog.
+merge.setting.tracking-overlay	OverlayTracking	settings.go:137	F	fd6cbfb336b5	Overlays stored known tracking flags on catalog defaults, dropping unknown keys.
+build.setting.mobile-defaults	DefaultMobileSettings	settings.go:163	F	2a355ab10bdc	Returns default mobile settings: disabled, port 7790, no agent input.
+build.setting.git-defaults	DefaultGitSettings	settings.go:168	F	a77e5c2864a5	Returns default git settings with three protected-branch patterns.
+build.setting.ade-defaults	DefaultAdeSettings	settings.go:178	F	60365547aff1	Returns default ADE settings: history days, workday hours, off days and more.
+build.setting.app-defaults	DefaultSettings	settings.go:192	F	2e1e58d68c05	Returns default app settings across appearance, advanced, git, ADE and other sections.
 -	ValidDateFormat	settings.go:238	d	d1e908fec82f	ValidDateFormat(v string) bool; ValidDateFormat reports whether v is "relative" or "absolute".
--	validateAppearanceSection	settings.go:308	d	2a5dfa878f86	validateAppearanceSection(a *AppearancePatch) error; validateAppearanceSection mirrors upsertAppearance's own leaf list
--	validateAdvancedSection	settings.go:321	s	5ce4589a004f	validateAdvancedSection(a *AdvancedPatch) error
--	validateGitSection	settings.go:344	d	7a5e23134802	validateGitSection(g *GitPatch) error; validateGitSection mirrors upsertGit's own leaf list (repos/settings.go).
+validate.setting.appearance-section	validateAppearanceSection	settings.go:308	F	2a5dfa878f86	Checks appearance patch leaves and date format.
+validate.setting.advanced-section	validateAdvancedSection	settings.go:321	F	5ce4589a004f	Checks advanced patch leaves: git log level, op log retention, query thresholds.
+validate.setting.git-section	validateGitSection	settings.go:344	F	7a5e23134802	Checks git patch fetch interval and graph font size bounds.
 -	ValidAdeHeadlessSettingSources	settings.go:358	d	58ad7d53689f	ValidAdeHeadlessSettingSources(v string) bool; ValidAdeHeadlessSettingSources mirrors adeSettingsSchema.headlessSettingS
 -	floatInRange	settings.go:362	s	dc4dce200962	floatInRange(lo, hi float64) func(float64) bool
--	ValidAdeDateList	settings.go:376	d	6119adc89513	ValidAdeDateList(vs []string) bool; ValidAdeDateList reports at most 1000 ISO (YYYY-MM-DD) dates; offDays and workWeeken
--	validateAdeSection	settings.go:389	d	3657bd7862c2	validateAdeSection(a *AdePatch) error; validateAdeSection mirrors upsertAde's own leaf list (repos/settings.go).
--	validateMobileSection	settings.go:417	s	58cc93b9144a	validateMobileSection(m *MobilePatch) error
--	validateCaptureSection	settings.go:427	s	be642aaf1c26	validateCaptureSection(c *CapturePatch) error
--	validateTrackingSection	settings.go:437	s	b5a61ee65895	validateTrackingSection(t *TrackingPatch) error
--	Validate	settings.go:459	d	87942f561ee0	Validate() error; Validate checks every patched leaf against the schema bounds, naming the offending leaf; fontFamily an
+validate.list.iso-dates	ValidAdeDateList	settings.go:376	F	6119adc89513	Reports at most 1000 entries, each a YYYY-MM-DD date.
+validate.setting.ade-section	validateAdeSection	settings.go:389	F	3657bd7862c2	Checks ADE patch leaves: history days, date lists, workday hours, span share, sources.
+validate.setting.mobile-section	validateMobileSection	settings.go:417	F	58cc93b9144a	Checks mobile patch port range.
+validate.setting.capture-section	validateCaptureSection	settings.go:427	F	be642aaf1c26	Checks capture hotkey is a valid, unreserved chord.
+validate.setting.tracking-section	validateTrackingSection	settings.go:437	F	b5a61ee65895	Checks tracking patch maps hold only known concept ids per update kind.
+validate.setting.settings-patch	Validate	settings.go:459	F	87942f561ee0	Validates every section of a settings patch in turn, returning the first error.
 -	IsSessionTabKind	tabs.go:66	d	94f133adcd78	IsSessionTabKind(kind string) bool; IsSessionTabKind reports whether kind never persists across restarts (moves write no
 -	IsMovableTab	tabs.go:72	d	d779630050ae	IsMovableTab(rec TabRecord) bool; IsMovableTab reports whether a tab may move between windows: Studio, API, Runs script-
 -	IsRenderableTabKind	tabs.go:83	d	2a1a6b712d88	IsRenderableTabKind(kind string) bool; IsRenderableTabKind reports whether kind is one of the renderable tab kinds.
 -	IsJSONObject	tabs.go:88	d	a43526fac1fa	IsJSONObject(raw []byte) bool; IsJSONObject reports whether raw is valid JSON whose top-level value is an object.
 -	Validate	tabs.go:94	d	ad34ed3b7adc	Validate() error; Validate asserts the envelope TabsRepo.List enforces on read, plus non-empty identity fields SQL does
--	UTF16Len	textlen.go:7	d	134b12e54b1d	UTF16Len(s string) int; UTF16Len counts s in UTF-16 code units, the unit zod's .max() counts in and the one length rule
--	TruncateUTF16	textlen.go:20	d	98b736427415	TruncateUTF16(s string, max int) (string, bool); TruncateUTF16 cuts s to at most max UTF-16 units on a rune boundary and
+measure.string.utf16-units	UTF16Len	textlen.go:7	G	134b12e54b1d	Counts a string's length in UTF-16 code units.
+truncate.string.utf16-units	TruncateUTF16	textlen.go:20	G	98b736427415	Cuts a string to at most max UTF-16 units on a rune boundary, reporting whether it cut.
 -	TestTruncateUTF16	textlen_test.go:5	s	c4a20e69dd52	TestTruncateUTF16(t *testing.T)
 -	ValidNodeKind	tree.go:18	d	ef3e29bc7d3e	ValidNodeKind(v string) bool; ValidNodeKind mirrors domain/tree.ts's nodeKindSchema.
--	ValidateRelationColumns	tree.go:100	d	445e7495aa97	ValidateRelationColumns(rels []RelationColumns) bool; ValidateRelationColumns checks the metadata_cache columns payload:
--	EncodePath	tree.go:114	d	8082553151f0	EncodePath(segments []PathSegment) string; EncodePath mirrors tree.ts:33-35's encodePath: 'schema:public/table:order%2Fi
--	DecodePath	tree.go:124	d	a61a3c1cf0da	DecodePath(connectionID, encoded string) (NodePath, error); DecodePath splits on '/'; segments are <kind>:<encodeURIComp
+validate.column.relation-columns	ValidateRelationColumns	tree.go:100	F	445e7495aa97	Defaults nil column lists and checks relation names, kinds and column metadata of the cache payload.
+encode.path.tree-node-path	EncodePath	tree.go:114	F	8082553151f0	Joins kind:escaped-name segments with slashes into an encoded tree path.
+decode.path.tree-node-path	DecodePath	tree.go:124	F	a61a3c1cf0da	Splits an encoded tree path into kind and unescaped name segments; unknown kind or missing colon errors.
 -	ValidateTreeNodes	tree.go:146	d	00ddf87ea717	ValidateTreeNodes(nodes []TreeNode) bool; ValidateTreeNodes replaces zod's safeParse for cached []TreeNode: valid Kind,
--	ValidateObjectMeta	tree.go:157	d	95d408e51f7c	ValidateObjectMeta(meta *ObjectMeta) bool; ValidateObjectMeta normalizes the four list fields from nil to [] first; json
+validate.record.object-meta	ValidateObjectMeta	tree.go:157	F	95d408e51f7c	Defaults nil list fields to empty and checks node kind and column metadata of DB object meta.
 -	TestEncodeDecodePathRoundTrip	tree_test.go:7	d	c92cf2e2fb35	TestEncodeDecodePathRoundTrip(t *testing.T); The path codec must escape names holding its delimiters '/' and ':', and no
--	EmptyVisibility	treefilter.go:11	d	baaaadb16687	EmptyVisibility() TreeVisibility; EmptyVisibility mirrors packages/shared/domain/treeFilter.ts's EMPTY_VISIBILITY.
--	EncodeURIComponent	uriescape.go:7	d	622f248430b4	EncodeURIComponent(s string) string; Lives here, not in internal/connections or tree: DecodePath calling connections wou
--	isURIComponentUnreserved	uriescape.go:22	s	307d139be56d	isURIComponentUnreserved(c byte) bool
+build.tree.empty-visibility	EmptyVisibility	treefilter.go:11	F	baaaadb16687	Returns tree visibility with no hidden kinds or paths.
+encode.url.uri-component	EncodeURIComponent	uriescape.go:7	G	622f248430b4	Percent-encodes every byte outside the JS encodeURIComponent unreserved set.
+match.url.unreserved-byte	isURIComponentUnreserved	uriescape.go:22	G	307d139be56d	Reports whether a byte is alphanumeric or one of the URI-component unreserved marks.
 -	hexDigit	uriescape.go:34	s	076bcb3df9ab	hexDigit(n byte) byte
--	DecodeURIComponent	uriescape.go:43	d	f2999b7adf90	DecodeURIComponent(s string) string; A malformed %-sequence stays literal: every decoded value came from EncodeURICompon
--	hexVal	uriescape.go:60	s	28130f2da36e	hexVal(c byte) (byte, bool)
+decode.url.uri-component	DecodeURIComponent	uriescape.go:43	G	f2999b7adf90	Decodes percent-escapes; malformed sequences stay literal.
+decode.number.hex-digit	hexVal	uriescape.go:60	G	28130f2da36e	Converts one hex digit byte to its value, reporting validity.
 -	Error	validation.go:9	s	88fecd10cc10	Error() string
 -	Invalid	validation.go:12	d	ea102f037e3e	Invalid(format string, args ...any) error; Invalid builds a ValidationError from a format string.
 -	Validate	variables.go:52	d	23515f9727db	Validate() error; Validate checks what SQL cannot: a non-empty name.

@@ -1,5 +1,4 @@
 # dir apps/kira-space/internal/storage/repos
-#f proof.go 26cbeb42c6c5
 #f proofcache.go 083a25f24888
 #f proofshotlocation.go ae35a6ed0602
 #f repos.go 45a90b52f2fe
@@ -15,29 +14,6 @@
 #f trackeditems.go fe5a7498e489
 #f variables.go d27de72310c4
 #f windows.go e205fecbfa94
--	Step	proof.go:202	d	96d5e5225ded	Step(id string, rev, ordinal int) (ProofStepRow, bool, error); Step returns one step with its payload; ok is false when
--	ViewStates	proof.go:219	d	0311806ca024	ViewStates(id string, rev int) ([]ProofViewStateRow, error); ViewStates lists the saved view state of every step of one
--	SetViewState	proof.go:231	d	7a0667a7a518	SetViewState(id string, rev, ordinal int, state string, now time.Time) error; SetViewState upserts one step's view state
--	AcceptEdit	proof.go:252	d	558d227d7c80	AcceptEdit(id string, now time.Time) error; AcceptEdit makes the pending revision current, carrying unchanged steps' vie
--	Accept	proof.go:257	d	15bcd8f3c96d	Accept(tx sqlb.Querier, id string, now time.Time) error; Accept is AcceptEdit inside the caller's transaction.
--	ProofNameKey	proof.go:307	d	2c74170d11cf	ProofNameKey(taskID, name string) string; ProofNameKey is a proof name's uniqueness key: names are unique per task, case
--	RejectEdit	proof.go:310	d	8d2578c68721	RejectEdit(id string, now time.Time) error; RejectEdit drops the pending revision.
--	revs	proof.go:329	s	5c37a2a4d212	revs(tx sqlb.Querier, d sqlb.Dialect, id string) (cur, pend int, err error)
--	Delete	proof.go:348	d	28adbbd9908c	Delete(id string) (bool, error); Delete removes a closed session with everything under it.
--	PendingReviews	proof.go:362	d	c76715108b7e	PendingReviews() ([]ProofSummary, error); PendingReviews lists closed sessions with a pending edit, oldest first, for a
--	queryAll	proof.go:373	s	843eaeb85f63	queryAll(rows *sql.Rows, err error, scan func(*sql.Rows) (T, error)) ([]T, error)
--	TaskSessions	proof.go:410	d	0f193da0a473	TaskSessions(taskID string) ([]ProofTaskSession, error); TaskSessions lists a task's sessions, newest closed first, with
--	stepOfFinishedRevision	proof.go:459	d	74bb0a931ad4	stepOfFinishedRevision(id string, rev, ordinal int, cols ...string) *sqlbuilder.SelectBuilder; stepOfFinishedRevision se
--	ByTaskSlug	proofcache.go:25	d	d37f4c98b266	ByTaskSlug(q sqlb.Querier, taskID, slug string) (*ProofUnit, error); ByTaskSlug returns the proof of a task folder; nil
--	Scan	proofcache.go:49	s	6b5f31cfb003	Scan(dest ...any) error
--	SlugsOfTask	proofcache.go:52	d	feea3928a1c6	SlugsOfTask(q sqlb.Querier, taskID string) ([]string, error); SlugsOfTask lists the slugs of a task's proofs.
--	LatestSlug	proofcache.go:64	d	ad36be01e2f0	LatestSlug(q sqlb.Querier, taskID string) (string, error); LatestSlug is the folder slug of the task's newest proof, ""
--	Steps	proofcache.go:78	d	c1e59ab33f02	Steps(q sqlb.Querier, sessionID string, rev int) ([]ProofStepRow, error); Steps lists a revision's steps with payload, i
--	NameTakenBy	proofcache.go:92	d	4b4d32c92e6a	NameTakenBy(q sqlb.Querier, taskID, name string) (string, error); NameTakenBy returns the id of the proof in a task hold
--	Create	proofcache.go:114	d	f53bcef431aa	Create(q sqlb.Querier, p ProofNew) error; Create writes a new closed proof with revision 1 as its current one.
--	Propose	proofcache.go:145	d	87e1a7b71316	Propose(q sqlb.Querier, e ProofEdit) error; Propose stores a pending revision, replacing any earlier one; AcceptEdit cop
--	DropPending	proofcache.go:172	d	95a4034f7816	DropPending(q sqlb.Querier, sessionID string, now int64) error; DropPending deletes the pending revision, if any.
--	Delete	proofcache.go:195	d	33c87da5150f	Delete(q sqlb.Querier, sessionID string) error; Delete removes a proof with everything under it.
 -	insertSteps	proofcache.go:203	s	8c4eba5c4fff	insertSteps(q sqlb.Querier, id string, rev int, steps []ProofStepRow, origin map[int]int) error
 -	originOf	proofcache.go:220	s	7c41a39ef5d7	originOf(m map[int]int, i int) any
 -	LinkOf	proofcache.go:228	d	36140580b088	LinkOf(sessionID string) (taskID, slug string, ok bool, err error); LinkOf returns the task and proof folder of a sessio
