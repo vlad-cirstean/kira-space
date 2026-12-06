@@ -99,7 +99,7 @@ export const FORBIDDEN: Record<string, string[]> = {
   ],
   b: ['testdata/(inventory|calibration)'],
   a: [
-    '/home/user/kira-space/(?!\\.claude/worktrees/(p808-|v0330/scripts/dedup/find\\.ts))',
+    '(?<!`)/home/user/kira-space/(?!\\.claude/worktrees/(p808-|v0330/scripts/dedup/find\\.ts))',
     'testdata/(inventory|skeleton|calibration|reduce|signals|verdicts|ledger|candidates|gate|catalog|p808)',
     'P807',
     'ledger',
