@@ -1,0 +1,257 @@
+{
+  "case": "N04",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "9c8f702ffa31",
+  "plan": "# Plan N04: exec kept flow, curl JSON body refs\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-b` (HEAD `607beb198`).\n\n## Goal\n\nProve end to end that temporary (kept) variables work through `exec` curl the way `api_request` already\nproves them in `dbmcpflow/kept_test.go`. A value stored by one exec call (`keep`) is read by a later\nexec curl through `{{plain.x}}` / `{{secret.x}}` in a JSON body. Backend half is a flow test; frontend\nhalf is a Playwright spec replaying the same contract.\n\nWork is mostly tests. Production paths already exist (see \"What exists\"). One UI gap found (see \"UI\ngap\") gets a small reuse-only fix.\n\n## What exists (codegraph hits)\n\nBackend, already wired, no change planned:\n\n- `apps/kira-space/internal/dbmcp/exec_keep.go`: `compileKeep` (names, jq filters, cap `execKeepMax`\n  8), `execRun.keep` (stages each value as a **secret** kept variable bound to `ap.Origin`; non-2xx\n  keeps nothing), `remask` (hides new values from the result).\n- `apps/kira-space/internal/dbmcp/exec_http.go`: `execRun.curl` builds `agentapi.Input` with\n  `Scope: keptScope(r.ctx)`, defaults `ContentType` to `application/json` for a body with no\n  Content-Type header, calls `API.Plan` (kept refs checked before any card), raises the card with\n  `ApprovalExec{API: &ap}` (payload `request.kept` carries `KeptUse` with preview, empty for a secret),\n  calls `r.ask(req, policyAsks, ap.Kept)`, re-checks `execEnabled`, sends, keeps, delivers.\n  `curlNeedsApproval` honours allow/ask rules and `AutoApproveReads`.\n- `apps/kira-space/internal/dbmcp/exec_tools.go#ask`: wraps the wait in `watchKept`; a cleared\n  variable cancels with `keptGoneError` (\"cleared by the user\").\n- `apps/kira-space/internal/dbmcp/kept_tools.go`: `watchKept`, `keptScope`, `keptListEntry` /\n  `keptListSource` (listing: name, type, items, secret, source kind/tool, expiry; no value, no\n  request).\n- `apps/kira-space/internal/agentapi/kept.go`: `checkKept` / `checkField` / `checkBody` /\n  `insideJSONString` / `checkUndeclared` / `scalarOK` give the refusal texts: unknown name, host part,\n  list in a scalar field, quoted in JSON, line break in header, pipeline, wrong kind, secret bound to\n  another origin. `apply` builds `KeptUse` via `NewKeptUse` (`kept_use.go`). `insertion(insertJSON)`\n  inserts raw compact JSON.\n\nTest helpers to reuse (`apps/kira-space/internal/flows/dbmcpflow/`):\n\n- `e2e_exec_util_test.go`: `execSetup`, `execCurlArgs`, `curlCmd`, `hdr`, `sq`, `allowCurl`,\n  `setExecTool`, `startExecHeld`.\n- `kept_test.go`: `fixture.keep` (seed a plain value), `externalScope`, `keptSource`, `mustJSON`.\n- `mcp_test.go`: `newFixture`, `callTool`, `callToolAsync`, `wait`, `text`, `decodeResult`.\n- `approvals_helpers_test.go` / fixture: `pending`, `answer`, `items`, `queueLen`, `writeDev`,\n  `patchRules`, `curlRule`, `setDefault`, `opsRecent`.\n- `exec_curl_test.go`: `noSecret`, `apiResult`; pattern of `TestExecCurl` subtests.\n- `flowharness`: `App.Contract`, `Mask`, `Replace`; `servers.HTTPServer.Requests`; routes `/echo`\n  (echo body), `/login` (`{\"token\":\"t-123\"}`).\n- `testx.WaitUntil`.\n- Bridge: `W.KeptVars.Clear(bridge.KeptClearArgs)`, `W.Kept.Meta`, `W.Kept.Put`.\n\nFrontend to reuse:\n\n- `tests/ui/studio/approvals-exec.spec.ts` (`curlItem`, `t`, `liveItem`, `pushApprovals`,\n  `contract`), `tests/ui/studio/approvals-api-kept.spec.ts` (`withTimes` pattern, kept testids,\n  `.kira-ed-kept` body mark).\n- `frontend/src/studio/approvals/ExecBody.vue`, `ApiRequestView.vue` (already takes `kept`, marks body\n  spans), `KeptVariablesPanel.vue` (has `testidPrefix`), `ApiRequestBody.vue` (pattern for `keptRows`\n  and `pairName`).\n\n## UI gap\n\n`ExecBody.vue` passes `payload.request.kept` to `ApiRequestView` (marks only) but renders no\n`KeptVariablesPanel`. So the exec card shows no preview row, no expiry and no clear button, while\n`ApiRequestBody.vue` does. The task requires the card to show a preview. Fix by reuse: add an\n`ApprovalBox testid=\"exec-approval-box-kept\"` holding `<KeptVariablesPanel :uses=\"keptRows\"\n:pair-name=\"pairName\" testid-prefix=\"exec-approval\" />` above the request box, with `keptRows`\n(non-pending uses) and `pairName` (header, query, form of `payload.request`) copied from\n`ApiRequestBody.vue`'s shape. No new component, no style block. Duplicating the 5-line `pairName` is\nacceptable; if a reviewer objects, extract `requestPairName(payload)` into `approvals/preparedValues.ts`\nneighbour. Not planned up front.\n\n## New backend test\n\nFile `apps/kira-space/internal/flows/dbmcpflow/exec_kept_test.go`, one `TestExecKept` with subtests.\nScenario/contract name `dbmcp-exec-kept`. Each subtest uses a fresh `newFixture` + `execSetup(t,\n\"127.0.0.1\", false)` (`autoReads true` for `allowRule`). A local `curlJSON(url, body string) string`\nhelper = `curlCmd(\"POST\", url, \"--data \"+sq(body))` (no Content-Type header, so the default JSON type\napplies; that default is what this test pins).\n\n1. `chainedPlain` (preview + exact value): seed `f.keep(t, externalScope, \"ids\", \"[11,12,13]\")`.\n   Call `curlJSON(\"{{base_url}}/echo\", `{\"ids\": {{plain.ids}}, \"n\": 3}`)`. Card payload\n   `request.kept[0]`: id = meta id, type `array`, items 3, preview `[11,12,13]`, one site field `body`\n   whose span slices to `{{plain.ids}}` in `request.body.text`. Record contract\n   `ApprovalsService.List` (mask `createdAt`, `expiresAt`, `cwd`, `environment.id`, replace id and\n   server URL). Approve; server body byte-equal `{\"ids\": [11,12,13], \"n\": 3}`. Op-log command row\n   holds no `11,12,13`.\n2. `keptThenReused` (exec keep, later call reuses): call 1 `curlCmd(\"POST\", srv.URL+\"/login\", \"--data\n   '{}'\")` with `keep: {\"session\": \".token\"}`, approve. Result has `tempSet` naming `session`, no\n   `t-123`; `W.Kept.Meta(externalScope, \"session\")` is secret with source tool `exec` and origin\n   `http://127.0.0.1:<port>`. Call 2 `curlJSON(srv.URL+\"/echo\", `{\"tok\": {{secret.session}}}`)`.\n   Card payload: preview empty, `secret` true, no `t-123` anywhere in payload. Approve. Server body\n   equals `{\"tok\": \"t-123\"}` exactly. Agent result (echo of body) masked: no `t-123`. Record contract\n   `item#reuse` for the UI half.\n3. `clearedWhileWaiting`: seed `ids`, start async call reading `{{plain.ids}}`, wait for `f.items(t,\n   1)`, `W.KeptVars.Clear` its id. Result error contains `\"ids\"` and `cleared by the user`; queue\n   drains; server saw nothing.\n4. `refusals` (before anything is sent): table like `TestKeptVarsRefusals`, through exec curl:\n   unknown name in body, ref in host (`http://{{plain.word}}/echo`), list in query, quoted in JSON\n   body (`\"{{plain.word}}\"`), multi-line value in header via `hdr`, pipeline (`| base64`), plain ref to\n   the exec-kept secret (`{{plain.session}}` gives `is secret`), invalid JSON once inserted\n   (`{\"a\": {{plain.word}} }}`), and exec-kept secret sent to another origin (second `flowharness.HTTP`\n   server: `belongs to ... and is not sent to`). Also `keep` refusals from `compileKeep`: 9 names (cap\n   8), invalid name, invalid jq. After all: `queueLen == 0`, no request on either server.\n5. `scope`: seed `session:other` / `secretive` and `externalScope` / `mine`. Exec curl reading\n   `{{plain.secretive}}` gives `no temporary variable \"secretive\"`. `list` tool (`what: [\"temp\"]`)\n   holds `mine` only.\n6. `listing`: after `keptThenReused`-style keep, `list` temp shows `session`, type `string`, secret\n   true, source kind `script`, tool `exec`, expiry > 3500 s; text never holds `t-123`, `/login`,\n   `127.0.0.1` or client name.\n7. `allowRule`: `execSetup(..., autoReads=true)` and also an allow rule via `allowCurl`; seed `page`\n   = `2`; `curlCmd(\"GET\", \"{{base_url}}/echo?page={{plain.page}}\")` sends with no card; server query\n   `page=2`. Then an ask rule (`patchRules` with `curlRule(\"ask\", ...)`) on the same call still parks\n   a card: kept use does not change the decision either way.\n8. `secretHidden`: exec-kept secret used in a header (`hdr(\"Authorization\", \"Bearer\n   {{secret.session}}\")`) and in the body together; card payload, op rows, agent result and\n   `W.KeptVars.List` entries carry no `t-123` (`noSecret`-style check with the token). `KeptVars.Value`\n   on the id errors.\n\nNo unit tests: all is flow-level integration, per working agreement.\n\n## New frontend spec\n\nFile `apps/kira-space/tests/ui/studio/approvals-exec-kept.spec.ts`. Header comment names contract\n`dbmcp-exec-kept` and backend half `dbmcpflow TestExecKept`. Reuse `withTimes`-style shaping of kept\ntimes (inline, 8 lines; if N8 flags it as copied, move `withTimes` into `tests/ui/studio/support/` and\nimport from both specs).\n\n- `contract: the exec card lists the plain variable with its preview`: push `ApprovalsService.List`\n  item; `exec-approval-kept-ids` row contains `ids`, `kept-value-preview` contains `12`, expiry text.\n- `contract: the JSON body reference is marked`: `exec-approval-box-request\n  [data-testid=\"api-approval-body-text\"] .kira-ed-kept` count 1.\n- `contract: a kept secret shows no value`: push `item#reuse`; row `exec-approval-kept-session` shows\n  the secret badge and no `kept-value-preview`; card text never contains `t-123`.\n- `contract: clearing from the card sends KeptVarsService.Clear`: click\n  `exec-approval-kept-ids-clear`, assert logged channel args equal the contract's\n  `args:KeptVarsService.Clear` (record that key in subtest 3 before clearing).\n\n## Steps\n\n1. Write `exec_kept_test.go`; run `go test ./internal/flows/dbmcpflow -run TestExecKept` with\n   `KIRA_CONTRACT=write` once, then without.\n2. Edit `ExecBody.vue` (kept box). Typecheck, lint, `bun run check:ui-primitives`.\n3. Write `approvals-exec-kept.spec.ts`; run only it.\n4. Commit per group: `test(dbmcpflow): exec kept flow, curl JSON body refs`, then\n   `feat(studio): exec card lists temporary variables` + spec.\n\n## Library check\n\nNo infrastructure added. jq (`gojq`), JSON validity, masking (`secrets.NewMasker`) are already\nlibrary or shared code. Nothing hand-rolled.\n\n## Risks\n\n- If `remask` misses the echo of a secret inserted as JSON (quoted form), subtest 2 fails: that is a\n  real bug, fix in `exec_keep.go`/`keptRun.mask`, same phase.\n- Origin of an exec-kept secret is `ap.Origin`; if empty for some URL form, the cross-origin refusal\n  case will not fire. Assert origin explicitly in subtest 2 first.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep\", \"for\": \"keep-name and jq refusals under test\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_keep.go#keep\", \"for\": \"stores exec-kept secret bound to origin\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_keep.go#remask\", \"for\": \"result masking of kept values\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_http.go#curl\", \"for\": \"exec curl plan, card, send path under test\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_http.go#curlNeedsApproval\", \"for\": \"allow/ask rule decision with kept use\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/exec_tools.go#ask\", \"for\": \"cleared-while-waiting cancel\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/kept_tools.go#watchKept\", \"for\": \"kept removal watch during card wait\" },\n  { \"symbol\": \"apps/kira-space/internal/dbmcp/kept_tools.go#keptListEntry\", \"for\": \"listing shape asserted without values\" },\n  { \"symbol\": \"apps/kira-space/internal/agentapi/kept.go#checkKept\", \"for\": \"reference refusals before send\" },\n  { \"symbol\": \"apps/kira-space/internal/agentapi/kept.go#checkBody\", \"for\": \"JSON body quoted and validity refusals\" },\n  { \"symbol\": \"apps/kira-space/internal/agentapi/kept.go#checkUndeclared\", \"for\": \"unknown, wrong kind, other-origin refusals\" },\n  { \"symbol\": \"apps/kira-space/internal/agentapi/kept_use.go#NewKeptUse\", \"for\": \"card preview, empty for secret\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execSetup\", \"for\": \"env, exec on, session\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execCurlArgs\", \"for\": \"exec call args\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#curlCmd\", \"for\": \"curl command lines\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#hdr\", \"for\": \"header fragments\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#sq\", \"for\": \"shell quoting of JSON bodies\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#allowCurl\", \"for\": \"allow rule case\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep\", \"for\": \"seed plain kept values\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kept_test.go#externalScope\", \"for\": \"scope of external session\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/exec_curl_test.go#TestExecCurl\", \"for\": \"subtest pattern to mirror\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/kept_test.go#TestKeptVarsRefusals\", \"for\": \"refusal table pattern to mirror\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"dbmcp-exec-kept contract keys\" },\n  { \"symbol\": \"apps/kira-space/frontend/src/studio/approvals/ExecBody.vue#ExecBody\", \"for\": \"extend with kept panel box\" },\n  { \"symbol\": \"apps/kira-space/frontend/src/studio/approvals/KeptVariablesPanel.vue#KeptVariablesPanel\", \"for\": \"preview, expiry, clear rows on exec card\" },\n  { \"symbol\": \"apps/kira-space/frontend/src/studio/approvals/ApiRequestBody.vue#ApiRequestBody\", \"for\": \"keptRows and pairName shape to copy\" },\n  { \"symbol\": \"apps/kira-space/frontend/src/studio/approvals/ApiRequestView.vue#ApiRequestView\", \"for\": \"body reference mark\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/studio/approvals-api-kept.spec.ts#withTimes\", \"for\": \"kept time shaping in UI spec\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/exec_kept_test.go\", \"name\": \"TestExecKept\", \"purpose\": \"backend half: exec keep and reuse, clear while waiting, refusals, scope, listing, allow rule, hidden secrets\" },\n  { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/exec_kept_test.go\", \"name\": \"curlJSON\", \"purpose\": \"curl POST with a JSON --data body and default content type\" },\n  { \"file\": \"apps/kira-space/tests/contract/dbmcp-exec-kept.json\", \"name\": \"dbmcp-exec-kept\", \"purpose\": \"contract shared by both halves\" },\n  { \"file\": \"apps/kira-space/tests/ui/studio/approvals-exec-kept.spec.ts\", \"name\": \"approvals-exec-kept spec\", \"purpose\": \"frontend half: kept panel, preview, body mark, secret hidden, clear\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep",
+      "for": "keep-name and jq refusals under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#keep",
+      "for": "stores exec-kept secret bound to origin"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#remask",
+      "for": "result masking of kept values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_http.go#curl",
+      "for": "exec curl plan, card, send path under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_http.go#curlNeedsApproval",
+      "for": "allow/ask rule decision with kept use"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_tools.go#ask",
+      "for": "cleared-while-waiting cancel"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/kept_tools.go#watchKept",
+      "for": "kept removal watch during card wait"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/kept_tools.go#keptListEntry",
+      "for": "listing shape asserted without values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkKept",
+      "for": "reference refusals before send"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkBody",
+      "for": "JSON body quoted and validity refusals"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkUndeclared",
+      "for": "unknown, wrong kind, other-origin refusals"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept_use.go#NewKeptUse",
+      "for": "card preview, empty for secret"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execSetup",
+      "for": "env, exec on, session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execCurlArgs",
+      "for": "exec call args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#curlCmd",
+      "for": "curl command lines"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#hdr",
+      "for": "header fragments"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#sq",
+      "for": "shell quoting of JSON bodies"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#allowCurl",
+      "for": "allow rule case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep",
+      "for": "seed plain kept values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#externalScope",
+      "for": "scope of external session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_curl_test.go#TestExecCurl",
+      "for": "subtest pattern to mirror"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#TestKeptVarsRefusals",
+      "for": "refusal table pattern to mirror"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "dbmcp-exec-kept contract keys"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/approvals/ExecBody.vue#ExecBody",
+      "for": "extend with kept panel box"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/approvals/KeptVariablesPanel.vue#KeptVariablesPanel",
+      "for": "preview, expiry, clear rows on exec card"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/approvals/ApiRequestBody.vue#ApiRequestBody",
+      "for": "keptRows and pairName shape to copy"
+    },
+    {
+      "symbol": "apps/kira-space/frontend/src/studio/approvals/ApiRequestView.vue#ApiRequestView",
+      "for": "body reference mark"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/approvals-api-kept.spec.ts#withTimes",
+      "for": "kept time shaping in UI spec"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/exec_kept_test.go",
+      "name": "TestExecKept",
+      "purpose": "backend half: exec keep and reuse, clear while waiting, refusals, scope, listing, allow rule, hidden secrets"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/exec_kept_test.go",
+      "name": "curlJSON",
+      "purpose": "curl POST with a JSON --data body and default content type"
+    },
+    {
+      "file": "apps/kira-space/tests/contract/dbmcp-exec-kept.json",
+      "name": "dbmcp-exec-kept",
+      "purpose": "contract shared by both halves"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/studio/approvals-exec-kept.spec.ts",
+      "name": "approvals-exec-kept spec",
+      "purpose": "frontend half: kept panel, preview, body mark, secret hidden, clear"
+    }
+  ],
+  "hits": [],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [
+    "apps/kira-space/frontend/src/studio/approvals/ExecBody.vue#ExecBody",
+    "apps/kira-space/frontend/src/studio/approvals/KeptVariablesPanel.vue#KeptVariablesPanel",
+    "apps/kira-space/frontend/src/studio/approvals/ApiRequestBody.vue#ApiRequestBody",
+    "apps/kira-space/frontend/src/studio/approvals/ApiRequestView.vue#ApiRequestView"
+  ],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#compileKeep",
+      "for": "keep-name and jq refusals under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#keep",
+      "for": "stores exec-kept secret bound to origin"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_keep.go#remask",
+      "for": "result masking of kept values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_http.go#curl",
+      "for": "exec curl plan, card, send path under test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_http.go#curlNeedsApproval",
+      "for": "allow/ask rule decision with kept use"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/exec_tools.go#ask",
+      "for": "cleared-while-waiting cancel"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/kept_tools.go#watchKept",
+      "for": "kept removal watch during card wait"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/kept_tools.go#keptListEntry",
+      "for": "listing shape asserted without values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkKept",
+      "for": "reference refusals before send"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkBody",
+      "for": "JSON body quoted and validity refusals"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept.go#checkUndeclared",
+      "for": "unknown, wrong kind, other-origin refusals"
+    },
+    {
+      "symbol": "apps/kira-space/internal/agentapi/kept_use.go#NewKeptUse",
+      "for": "card preview, empty for secret"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execSetup",
+      "for": "env, exec on, session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#execCurlArgs",
+      "for": "exec call args"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#curlCmd",
+      "for": "curl command lines"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#hdr",
+      "for": "header fragments"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#sq",
+      "for": "shell quoting of JSON bodies"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/e2e_exec_util_test.go#allowCurl",
+      "for": "allow rule case"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#keep",
+      "for": "seed plain kept values"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#externalScope",
+      "for": "scope of external session"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/exec_curl_test.go#TestExecCurl",
+      "for": "subtest pattern to mirror"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/kept_test.go#TestKeptVarsRefusals",
+      "for": "refusal table pattern to mirror"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "dbmcp-exec-kept contract keys"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/studio/approvals-api-kept.spec.ts#withTimes",
+      "for": "kept time shaping in UI spec"
+    }
+  ],
+  "usage": {
+    "fresh": 164093,
+    "total": 3074415,
+    "steps": 23,
+    "seconds": 162,
+    "findCalls": 0
+  }
+}
