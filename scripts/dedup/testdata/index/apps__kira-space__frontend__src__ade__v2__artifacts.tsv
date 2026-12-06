@@ -1,8 +1,8 @@
 # dir apps/kira-space/frontend/src/ade/v2/artifacts
 #f gapText.ts e7ea9e00b85a
 #f status.ts 67323c2386be
--	gapText	gapText.ts:4	s	8caedd719e8f	gapText(g: ArtifactGap): string
+format.i18n-text.artifact-gap	gapText	gapText.ts:4	F	8caedd719e8f	Gap message naming source and repo, or source only
 -	artifactStatusTone	status.ts:26	s	c2b600b427df	artifactStatusTone(status: string): Tone
--	artifactStatusLabel	status.ts:28	s	75300de8e49f	artifactStatusLabel(status: string): string
+format.i18n-text.artifact-status	artifactStatusLabel	status.ts:28	F	75300de8e49f	Localized artifact status label, raw status when unknown
 -	kindIcon	status.ts:51	s	57663e0072e7	kindIcon(kind: Artifact['kind']): string
 -	artifactKindLabel	status.ts:53	s	e3256d1825d0	artifactKindLabel(kind: Artifact['kind']): string

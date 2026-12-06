@@ -1,15 +1,15 @@
 # dir apps/kira-space/frontend/mobile/terminal
 #f KeyBar.vue ef4e22fa7010
 #f useRemoteTerminal.ts 8a5e3d80f9d3
--	KeyBar	KeyBar.vue:1	s	46806ce1992c	component KeyBar
+render.button.terminal-key-bar	KeyBar	KeyBar.vue:1	F	46806ce1992c	Terminal key bar with Ctrl toggle, Esc, Tab and cursor-mode-aware arrows
 -	arrow	KeyBar.vue:11	s	1e276286bed9	arrow(letter: string): string
 -	size	useRemoteTerminal.ts:25	s	d2e5348757bf	size(): { cols: number; rows: number }
 -	write	useRemoteTerminal.ts:26	s	e7300d1da57f	write(bytes: Uint8Array): void
 -	reset	useRemoteTerminal.ts:27	s	5488f7ca62f4	reset(): void
--	useRemoteTerminal	useRemoteTerminal.ts:32	s	64fa03dea1d3	useRemoteTerminal(sessionId: string, handlers: Handlers)
--	url	useRemoteTerminal.ts:47	d	100bbe5f5dda	url(); A getter, not a computed: every reconnect must read the latest offset.
--	connect	useRemoteTerminal.ts:104	s	1bca751ee097	connect(): void
--	sendInput	useRemoteTerminal.ts:111	d	c5f229ce607f	sendInput(bytes: Uint8Array): void; Replaying stale keystrokes after a reconnect is unsafe.
--	sendText	useRemoteTerminal.ts:116	s	e1d8a25c1a6a	sendText(text: string): void
--	sendResize	useRemoteTerminal.ts:120	s	348e03610c5b	sendResize(cols: number, rows: number): void
--	release	useRemoteTerminal.ts:125	d	decd3bca924c	release(): void; Gives the terminal back to the computer at once.
+connect.websocket.remote-terminal	useRemoteTerminal	useRemoteTerminal.ts:32	F	64fa03dea1d3	Remote agent terminal over WebSocket with offset resume, status, notices and resize
+build.url.terminal-socket	url	useRemoteTerminal.ts:47	F	100bbe5f5dda	Builds terminal WebSocket URL with size and resume offset query
+connect.websocket.reopen	connect	useRemoteTerminal.ts:104	F	1bca751ee097	Sets connecting status, clears end reason and opens socket
+write.websocket.binary-input	sendInput	useRemoteTerminal.ts:111	G	c5f229ce607f	Sends a copy of input bytes over socket without buffering for reconnect
+write.websocket.text-input	sendText	useRemoteTerminal.ts:116	G	e1d8a25c1a6a	UTF-8 encodes text and sends it as input bytes
+write.websocket.resize	sendResize	useRemoteTerminal.ts:120	F	348e03610c5b	Sends JSON resize frame with cols and rows
+close.websocket.release-terminal	release	useRemoteTerminal.ts:125	F	decd3bca924c	Sends release frame when live, then closes socket

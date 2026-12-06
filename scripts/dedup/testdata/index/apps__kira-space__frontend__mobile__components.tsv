@@ -6,9 +6,9 @@
 #f PhoneRunRow.vue f3d924887142
 #f ReplySheet.vue 7fb6ca656feb
 -	ActivityAgentRow	ActivityAgentRow.vue:1	s	1016205fd9df	component ActivityAgentRow
--	PermissionHint	PermissionHint.vue:1	s	9641427887ee	component PermissionHint
--	PhoneApprovals	PhoneApprovals.vue:1	s	a90c9f659271	component PhoneApprovals
+render.panel.permission-hint	PermissionHint	PermissionHint.vue:1	F	9641427887ee	Alert telling user a named permission must be granted on desktop
+render.list.phone-approvals	PhoneApprovals	PhoneApprovals.vue:1	F	a90c9f659271	Mobile list of pending approvals with badges, cards and actions
 -	PhoneBranchRow	PhoneBranchRow.vue:1	s	d6477859ec29	component PhoneBranchRow
--	PhoneRunRow	PhoneRunRow.vue:1	s	9a1bba38541b	component PhoneRunRow
--	ReplySheet	ReplySheet.vue:1	s	65f1bee23d35	component ReplySheet
--	send	ReplySheet.vue:39	s	df8d40a060c0	send(): Promise<void>
+render.list.phone-run-row	PhoneRunRow	PhoneRunRow.vue:1	F	9a1bba38541b	Row showing a phone run's status badge and elapsed time, never command or output
+render.dialog.reply-sheet	ReplySheet	ReplySheet.vue:1	F	65f1bee23d35	Dialog for composing and sending a reply to an agent session
+write.message.agent-reply	send	ReplySheet.vue:39	F	df8d40a060c0	Trims message and sends agent reply once, closing sheet on success

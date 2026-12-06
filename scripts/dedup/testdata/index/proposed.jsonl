@@ -7,3 +7,5 @@
 {"key":"apps/kira-space/internal/adapterhost/router.go#Execute~1","label":"write.sql-statement.execute-forward","proposed":"+execute.sql-statement.forward"}
 {"key":"apps/kira-space/internal/adapterhost/router.go#Cancel~1","label":"close.context.cancel-forward","proposed":"+cancel.context.forward"}
 {"key":"apps/kira-space/internal/adapterhost/router.go#CancelRunning~1","label":"close.context.listed-op-forward","proposed":"+cancel.context.listed-op-forward"}
+{"key":"apps/kira-space/notify_darwin.go#notifyServices~1","label":"register.message.native-notifications","proposed":"register.+notification.native"}
+{"key":"apps/kira-space/notify_other.go#notifyServices~1","label":"register.message.notifications-stub","proposed":"register.+notification.stub"}

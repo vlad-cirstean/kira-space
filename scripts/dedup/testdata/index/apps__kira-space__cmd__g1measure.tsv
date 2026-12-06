@@ -1,5 +1,5 @@
 # dir apps/kira-space/cmd/g1measure
 #f main.go 43c0041dae39
--	main	main.go:15	s	2136be53dcfa	main()
--	describe	main.go:67	s	3ebe6b367f6c	describe(pids []int32) ([]procInfo, uint64)
--	splitNonEmpty	main.go:86	s	511da10f0998	splitNonEmpty(s string, sep rune) []string
+measure.process.app-memory	main	main.go:15	F	2136be53dcfa	CLI sampling resident memory of the app process set by executable anchors over intervals
+measure.process.memory-per-pid	describe	main.go:67	G	3ebe6b367f6c	Collects name, exe and RSS for each pid, skipping vanished ones, and sums total RSS
+parse.string.split-non-empty	splitNonEmpty	main.go:86	G	511da10f0998	Splits string on a rune separator, dropping empty pieces

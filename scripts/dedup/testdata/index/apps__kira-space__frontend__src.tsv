@@ -2,13 +2,13 @@
 #f App.vue 35ff63a15363
 #f main.ts d9c2d9316634
 #f styles.css c54520cd3a00
--	App	App.vue:1	s	fcb139d7d7df	component App
--	mainWindow	App.vue:118	d	d8957c7afc35	mainWindow(): boolean; Review, task Files, capture, opened-files and proof windows have no project or operations panel.
--	moduleActionSubscriptions	App.vue:135	d	b6f9414feddd	moduleActionSubscriptions(): Array<() => void>; Global module chords: one menu accelerator each, the active module picks
--	on	App.vue:136	s	3ecca22f73f6	on(subscribe: (cb: () => void) => () => void, action: ModuleAction)
--	beforeModeChange	App.vue:195	d	5cefbccd923c	beforeModeChange(mode: AppMode): Promise<boolean>; Leaving Agents unmounts the config editors: confirm before dropping u
--	onNewWindow	App.vue:203	d	40780365d3d5	onNewWindow(): void; The title bar has no toast channel: a rejection is logged, not surfaced.
--	onToggleKeepAwake	App.vue:207	s	c7bf19f1be51	onToggleKeepAwake(): void
--	mountApp	main.ts:56	s	4eaccab86a0d	mountApp(beforeMount?: (app: VueApp) => void): void
--	mountShell	main.ts:68	s	2cdeb5936ed4	mountShell(): Promise<void>
+render.window.desktop-app	App	App.vue:1	F	fcb139d7d7df	Desktop root component: shell, surfaces, dialogs, module chords, window variants
+match.window.main-window	mainWindow	App.vue:118	F	d8957c7afc35	True when no review, files, capture, opened-files, config-sync or proof window is active
+subscribe.shortcut.module-actions	moduleActionSubscriptions	App.vue:135	F	b6f9414feddd	Subscribes global module chords that run the active module action in main window
+subscribe.shortcut.module-action	on	App.vue:136	F	3ecca22f73f6	Subscribes one chord callback running a module action only in main window
+guard.setting.mode-change	beforeModeChange	App.vue:195	F	5cefbccd923c	Confirms dropping unsaved Agents editor edits before leaving that mode
+open.window.new-window	onNewWindow	App.vue:203	F	40780365d3d5	Opens a new window fire-and-forget, logging rejection
+toggle.setting.keep-awake	onToggleKeepAwake	App.vue:207	F	c7bf19f1be51	Toggles manual keep-awake fire-and-forget
+build.window.vue-app	mountApp	main.ts:56	F	4eaccab86a0d	Creates Vue app with i18n, Pinia, shell services and injected readers, then mounts
+load.window.shell-bootstrap	mountShell	main.ts:68	F	2cdeb5936ed4	Activates stores, restores layout and window state, installs signals, mounts desktop shell
 -	styles.css	styles.css:1	s	1584e33c58da	css-file styles.css

@@ -17,30 +17,30 @@
 -	captureTask	adeWriter.ts:9	s	9132eb4f3eb8	captureTask(title: string, key: string)
 -	shelveTask	adeWriter.ts:11	s	e61a7c43f941	shelveTask(taskId: string, shelf: Shelf, beforeId: string, key: string)
 -	setTaskStep	adeWriter.ts:17	s	fc550d760b24	setTaskStep(taskId: string, fromStepId: string, stepId: string, key: string, notes?: string)
--	startRun	adeWriter.ts:23	s	66376ea5af84	startRun(taskId: string, fromStepId: string, key: string)
--	launchStep	adeWriter.ts:29	s	2661d662ea1f	launchStep(taskId: string, fromStepId: string, key: string)
--	sendReply	adeWriter.ts:35	s	26f2834d15b0	sendReply(sessionId: string, message: string, key: string)
--	takeOver	adeWriter.ts:41	s	aa43ee97350e	takeOver(sessionId: string, key: string)
+write.http-request.task-run	startRun	adeWriter.ts:23	F	66376ea5af84	POSTs idempotent request to run a task from a step
+write.http-request.launch-step	launchStep	adeWriter.ts:29	F	2661d662ea1f	POSTs idempotent request to launch a task step
+write.http-request.agent-reply	sendReply	adeWriter.ts:35	F	26f2834d15b0	POSTs idempotent reply message to an agent session
+write.http-request.take-over	takeOver	adeWriter.ts:41	F	aa43ee97350e	POSTs idempotent take-over of an agent session
 -	terminalAgentSessions	agentControl.ts:8	s	44c6f1cb5fbb	terminalAgentSessions()
 -	onAgentSessions	agentControl.ts:9	s	6541a63a7f35	onAgentSessions(cb)
 -	onAgentEvent	agentControl.ts:10	s	de223cc5523e	onAgentEvent(cb)
 -	approvalsList	approvals.ts:10	s	b2a5920c9313	approvalsList()
 -	approvalsAnswer	approvals.ts:12	s	7dde617386fc	approvalsAnswer(args: ApprovalAnswerArgs)
 -	onApprovalsChanged	approvals.ts:14	s	565d1f20e1c4	onApprovalsChanged(cb)
--	onChannel	events.ts:29	s	5f42d341f496	onChannel(channel: string, cb: Listener): () => void
--	dispatch	events.ts:42	s	77db0e0e5311	dispatch(channel: string, raw: string): void
+subscribe.channel.listener-set	onChannel	events.ts:29	G	5f42d341f496	Adds callback to per-channel listener set; returns unsubscribe closure
+dispatch.message.channel-json	dispatch	events.ts:42	G	77db0e0e5311	Stamps last frame time, parses JSON payload, calls channel listeners; drops bad JSON
 -	onBoard	events.ts:54	s	b8ef3f1f35f2	onBoard(cb)
 -	onWorkflows	events.ts:56	s	f65005e54a64	onWorkflows(cb)
 -	onSessions	events.ts:57	s	2b24a09c3ae0	onSessions(cb)
 -	onRuns	events.ts:58	s	493d07292964	onRuns(cb)
 -	onLog	events.ts:59	s	218684f22151	onLog(cb)
--	useServerEvents	events.ts:69	d	0db64b6712ff	useServerEvents(onResync: () => void); `onResync` fires after each reconnect: pushes sent while disconnected are gone, s
+subscribe.event-bus.server-sent-events	useServerEvents	events.ts:69	F	0db64b6712ff	Opens auto-reconnecting EventSource on /api/events, dispatches frames, fires resync after reconnect
 -	onUnauthorized	http.ts:7	s	ef05e81f3210	onUnauthorized()
--	setUnauthorizedHandler	http.ts:9	s	0d5822869243	setUnauthorizedHandler(fn: UnauthorizedHandler): void
--	networkError	http.ts:13	s	f0456672b356	networkError(): CodedError
--	failure	http.ts:19	s	f0288ca5f125	failure(res: Response): Promise<CodedError>
+register.error.unauthorized-handler	setUnauthorizedHandler	http.ts:9	G	0d5822869243	Stores module-level callback invoked on unauthorized responses
+build.error.network	networkError	http.ts:13	F	f0456672b356	Builds coded error E_NETWORK with mobile unreachable message
+map-error.http-response.coded-error	failure	http.ts:19	G	f0288ca5f125	Turns failed response JSON or status text into coded error; triggers unauthorized handler on 401
 -	request	http.ts:39	s	439073d625a5	request(path: string, init: RequestInit): Promise<T>
--	getJson	http.ts:51	s	2ac031919eda	getJson(path: string, params?: Record<string, string | number>): Promise<T>
--	postJson	http.ts:65	s	f57db7dafd3e	postJson(path: string, body: unknown, options: PostOptions = {}): Promise<T>
--	getPhoneRuns	status.ts:9	s	e94073605c6e	getPhoneRuns(): Promise<PhoneRun[]>
--	getPhoneComputer	status.ts:13	s	128345e16942	getPhoneComputer(): Promise<PhoneComputer>
+fetch.json.get	getJson	http.ts:51	G	2ac031919eda	GETs JSON with optional query params encoded into the URL
+write.http-request.json-post	postJson	http.ts:65	G	f57db7dafd3e	POSTs JSON body with optional Idempotency-Key header
+fetch.record.phone-runs	getPhoneRuns	status.ts:9	F	e94073605c6e	Fetches runs endpoint and schema-parses phone run list
+fetch.record.phone-computer	getPhoneComputer	status.ts:13	F	128345e16942	Fetches computer endpoint and schema-parses phone computer status

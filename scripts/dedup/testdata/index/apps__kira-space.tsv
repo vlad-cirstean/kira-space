@@ -16,10 +16,10 @@
 -	platformLocator	locator_server.go:12	d	d9719124fa63	platformLocator() cliprobe.Locator; The -tags server build is test and sandbox only, never shipped: it resolves real git
 -	openProofWindow	main.go:48	s	61b579f5a61d	openProofWindow(app *application.App, winDeps shell.WindowOpenerDeps, rec shell.WindowRecord)
 -	proofBounds	main.go:55	d	e0848157a647	proofBounds(from application.Window, primary *application.Screen) *shell.WindowBounds; proofBounds cascades from the cur
--	main	main.go:72	d	bfc09e867f8e	main(); Startup order: argv shims (askpass), EnsureLayout, logging, instance lock, storage.Open, configsync.Recover, app
--	acquireSingleInstance	main.go:279	d	0076523ba324	acquireSingleInstance(reporter *startupfail.Reporter) *os.File; acquireSingleInstance guards one instance before storage
+spawn.process.app-startup	main	main.go:72	F	bfc09e867f8e	Runs desktop startup order: argv shims, layout, logging, instance lock, storage, recovery, wiring, window
+lock.lock.single-instance	acquireSingleInstance	main.go:279	F	0076523ba324	Takes app.lock under app home; exits quietly when another instance owns it, fatal on lock error
 -	purgeReviewWindows	main.go:292	d	761421100ea4	purgeReviewWindows(repositories *repos.Repos); purgeReviewWindows drops review windows a previous run left; they are nev
--	purgeKeyedWindows	main.go:300	d	4ea9f4bffd2e	purgeKeyedWindows(repositories *repos.Repos); purgeKeyedWindows drops capture, opened-file, task Files and proof window
--	ephemeralWindowKey	main.go:318	d	6be5a0fd53d9	ephemeralWindowKey(key string) bool; ephemeralWindowKey reports a never-restored window: capture, opened file, task File
--	notifyServices	notify_darwin.go:15	d	ccd4973a9c2b	notifyServices(wired *appwire.Wired) []application.Service; notifyServices registers the native notifications service an
--	notifyServices	notify_other.go:14	d	75f5395f7f3d	notifyServices(*appwire.Wired) []application.Service; notifyServices is a no-op off macOS: the D-Bus and toast backends
+delete.window.ephemeral-rows	purgeKeyedWindows	main.go:300	F	4ea9f4bffd2e	Lists stored window rows and deletes those keyed as never-restored windows from a previous run
+match.window.ephemeral-key	ephemeralWindowKey	main.go:318	F	6be5a0fd53d9	True for capture, opened-file, task Files, proof or config-sync review window keys
+register.message.native-notifications	notifyServices	notify_darwin.go:15	F	ccd4973a9c2b	Builds macOS notifications service, routes prompt clicks to agent reveal, sets notifier sink
+register.message.notifications-stub	notifyServices	notify_other.go:14	F	75f5395f7f3d	Non-macOS no-op: logs and returns no notification services

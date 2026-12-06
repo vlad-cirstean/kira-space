@@ -8,24 +8,24 @@
 #f PlanTaskCard.vue e0d9a7af9889
 #f PlanTaskPrs.vue 8529c5ccdf84
 #f TerminalScreen.vue a39204090ba9
--	ActivityScreen	ActivityScreen.vue:1	s	9949ffe03e5b	component ActivityScreen
--	fetchedText	ActivityScreen.vue:79	s	ec584f202832	fetchedText(at: number | null): string
--	LaterScreen	LaterScreen.vue:1	s	1e0ee4cb277c	component LaterScreen
--	tasksOf	LaterScreen.vue:25	s	e0dd8fe8f689	tasksOf(shelf: 'later' | 'backlog')
--	add	LaterScreen.vue:34	s	dee5ed1d2262	add(): Promise<void>
--	LaterShelf	LaterShelf.vue:1	s	0b79410f65f3	component LaterShelf
--	facts	LaterShelf.vue:23	s	8a72c324f9c3	facts(task: Task): string
--	put	LaterShelf.vue:28	s	e0b37383fa1a	put(taskId: string, beforeId: string): void
--	NeedsScreen	NeedsScreen.vue:1	s	156825bd7921	component NeedsScreen
--	askTakeOver	NeedsScreen.vue:57	s	6f25fb22282f	askTakeOver(sessionId: string, what: string): void
--	confirmTakeOver	NeedsScreen.vue:63	s	efe92b4337e6	confirmTakeOver(): Promise<void>
--	PairScreen	PairScreen.vue:1	s	0214ee76719e	component PairScreen
--	defaultLabel	PairScreen.vue:18	d	12a83677da44	defaultLabel(): string; The desktop prompt shows it next to the code.
+render.panel.activity-screen	ActivityScreen	ActivityScreen.vue:1	F	9949ffe03e5b	Mobile activity screen: agent rows, repo fetch status, empty and error states
+format.timestamp.repo-fetched	fetchedText	ActivityScreen.vue:79	F	ec584f202832	Relative "fetched ago" text, or never-fetched status for null
+render.panel.later-screen	LaterScreen	LaterScreen.vue:1	F	1e0ee4cb277c	Mobile later/backlog screen with capture input and shelves
+resolve.list.shelf-tasks	tasksOf	LaterScreen.vue:25	F	e0dd8fe8f689	Maps shelf task ids to board task objects in shelf order
+save.record.captured-task	add	LaterScreen.vue:34	F	dee5ed1d2262	Trims input and captures a new task with fresh intent key, clearing input on success
+render.list.later-shelf	LaterShelf	LaterShelf.vue:1	F	0b79410f65f3	Sortable shelf list of tasks with facts and relative times
+format.string.task-facts	facts	LaterShelf.vue:23	F	8a72c324f9c3	Joins task Jira key and host link label with a middle dot
+patch.list.shelve-task	put	LaterShelf.vue:28	F	e0b37383fa1a	Emits shelve mutation moving task before another id in the shelf
+render.panel.needs-screen	NeedsScreen	NeedsScreen.vue:1	F	156825bd7921	Mobile needs-you screen with replies, take-over confirm and kind badges
+open.dialog.take-over-confirm	askTakeOver	NeedsScreen.vue:57	F	6f25fb22282f	Resets action, mints intent key and opens take-over confirmation for a session
+confirm.dialog.take-over	confirmTakeOver	NeedsScreen.vue:63	F	efe92b4337e6	Runs take-over action for the pending confirmation target
+render.form.pair-screen	PairScreen	PairScreen.vue:1	F	0214ee76719e	Mobile pairing form with device label and code entry
+classify.string.device-platform	defaultLabel	PairScreen.vue:18	F	12a83677da44	Derives device label from userAgentData platform or user-agent sniffing
 -	PlanScreen	PlanScreen.vue:1	s	4ca3d4fa9439	component PlanScreen
 -	PlanTaskCard	PlanTaskCard.vue:1	s	df8037d72384	component PlanTaskCard
 -	PlanTaskPrs	PlanTaskPrs.vue:1	s	36791e08f8a4	component PlanTaskPrs
--	TerminalScreen	TerminalScreen.vue:1	s	729f24b0d5c3	component TerminalScreen
--	fromTerminal	TerminalScreen.vue:55	d	3e9603b84e18	fromTerminal(bytes: Uint8Array): void; Sticky Ctrl turns the next typed letter into its control byte, then clears itself
--	step	TerminalScreen.vue:117	s	d2899214f635	step(delta: number): void
--	sendCompose	TerminalScreen.vue:121	s	866cfff646c3	sendCompose(): void
--	leave	TerminalScreen.vue:129	s	85e41900a57b	leave(): void
+render.terminal.mobile-screen	TerminalScreen	TerminalScreen.vue:1	F	729f24b0d5c3	Mobile remote terminal screen with key bar, compose input and font controls
+convert.bytes.sticky-ctrl	fromTerminal	TerminalScreen.vue:55	F	3e9603b84e18	Turns next typed letter into control byte when sticky Ctrl is on, else forwards input
+patch.setting.font-size	step	TerminalScreen.vue:117	F	d2899214f635	Steps terminal font size by delta within min and max bounds
+write.terminal.compose-text	sendCompose	TerminalScreen.vue:121	F	866cfff646c3	Pastes composed text into terminal, sends carriage return, clears input
+route.window.leave-terminal	leave	TerminalScreen.vue:129	F	85e41900a57b	Releases remote terminal and navigates back or to needs screen
