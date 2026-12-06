@@ -7,3 +7,4 @@ Order: R-S056, M012, R-S013, M001, R-T010, M025, R-S058, M041.
 Note (Implementer A): prefilter keep share on S056 0.829, T010 0.833 (gate 0.85, G1 reads it).
 
 ## Units
+- R-S056 agent ae2e190b556591a02, 179,321 fresh / 218 cards = 822 per card, ingest clean, codegraph calls 10
