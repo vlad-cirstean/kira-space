@@ -352,6 +352,21 @@ function scoreFind(dir: string): number {
   console.log(
     `retrieval: find plain file MRR ${m.plain.file.mrr} hit@10 ${m.plain.file.hit10}, ident file MRR ${m.ident.file.mrr} hit@10 ${m.ident.file.hit10}, symbol plain MRR ${m.plain.symbol?.mrr}`,
   );
+  const labeled = new Set(
+    index.rows.filter((x) => x.label !== '-').map((x) => key(x.file, x.symbol)),
+  );
+  const share = (q: Query) =>
+    q.members.filter((m) => labeled.has(key(m.file, m.name))).length / q.members.length;
+  for (const [name, part] of [
+    ['all members labelled', queries.filter((q) => share(q) === 1)],
+    ['some members labelled', queries.filter((q) => share(q) > 0 && share(q) < 1)],
+    ['no member labelled', queries.filter((q) => share(q) === 0)],
+  ] as const) {
+    const sub = scoreAll(part, rankings).find;
+    console.log(
+      `retrieval: ${name} (${part.length}): plain MRR ${sub.plain.file.mrr} hit@10 ${sub.plain.file.hit10}, ident MRR ${sub.ident.file.mrr}`,
+    );
+  }
   console.log(
     `retrieval: thresholds plain MRR ${FIND_PASS.plainMrr} hit@10 ${FIND_PASS.plainHit10}, ident MRR ${FIND_PASS.identMrr}: ${pass ? 'PASS' : 'FAIL'}${note ? ` (${note})` : ''}`,
   );

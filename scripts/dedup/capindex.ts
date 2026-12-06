@@ -36,7 +36,6 @@ export const MAX_DESC = 120;
 export const MAX_FILE_BYTES = 32 * 1024;
 export const CAP_BYTES = 4_000_000;
 export const SKIP_PATH = /(^|\/)(node_modules|dist|build|testdata|\.codegraph|vendor)\//;
-const GO_TEST_FUNC = /^(Test|Benchmark|Fuzz|Example)/;
 const HEX12 = /^[0-9a-f]{12}$/;
 
 export interface Row {
@@ -347,10 +346,8 @@ export function unitInfos(
         .all(file) as NodeInfo[]
     ).map((n) => [`${n.name}@${n.start_line}`, n]),
   );
-  const goTest = file.endsWith('_test.go');
   const out: UnitInfo[] = [];
   units.forEach((u, i) => {
-    if (goTest && GO_TEST_FUNC.test(u.name)) return;
     const n = nodes.get(`${u.name}@${u.line}`);
     const doc = n?.docstring ? firstSentence(n.docstring) : '';
     const sig = n?.signature ? oneLine(`${u.name}${n.signature}`) : '';

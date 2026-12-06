@@ -48,15 +48,20 @@ Not done, reason cost: full map of the other 146 slices, repo-wide tool sweep, c
 
 ### P809 Result
 
-Done except the retrieval gate (`plans/P809.md` section 9.3), which failed twice; owner decides. Plan: `plans/P809.md`.
+Done. Retrieval gate (`plans/P809.md` section 9.3) passes after a data fix, see below. Plan: `plans/P809.md`.
 
 Shipped, all under `scripts/dedup/` unless noted:
-- `capindex.ts` (`dup:index --check [--warn] | --init | --stats`): TSV format per source dir with `#f` blob lines, 32 KB split, `meta.json`; head build 27,020 rows of 27,020 units, 3,327,423 B, largest file 32,766 B, check 155 ms.
+- `capindex.ts` (`dup:index --check [--warn] | --init | --stats`): TSV format per source dir with `#f` blob lines, 32 KB split, `meta.json`; head build 30,263 rows of 30,263 units, 3,793,229 B, largest file 32,754 B, check 163 ms.
 - `maprefresh.ts` (`dup:map:refresh [--set]`): deterministic refresh, moves by equal blob, rows match by name and body hash, rename carries the label (row hash masks the unit's own name), lowered `src` on edit, queue of rows to label.
 - `find.ts` (`dup:find`): FTS5 bm25 plus bge-small fused by RRF; one token runs FTS only. `vectors.ts` (`dup:vectors`) and the shared cache `~/.cache/kira-dedup`; `vector/node_modules` no longer in the tree.
 - `mapper.ts`, `cards.ts`, `prompts/map-lean.md` (`dup:map:run`): plan, next, check, ingest, status, plan-close; caps in `testdata/spend/budget.json`.
 - Rules in `CLAUDE.md` and `docs/WORKING_AGREEMENT.md`; pre-push and PR CI run `dup:index --check --warn`; docs in `docs/DEV_ENVIRONMENT.md` and `docs/ARCHITECTURE.md`; P820 row and `followups.ts` keep `testdata/index/` and `testdata/spend/`.
 - No index rows committed (P810). Chapter churn `testdata/spend/chapter-churn.json`: mean 13.8, p90 31 changed or added units per chapter over 10 chapters.
 
-Retrieval re-score on `p808` queries, base index (26,524 rows, 1,876 carried labels): plain MRR 0.72 and hit@10 0.809 (need 0.807 and 0.885), ident MRR 0.597 (need 0.609). After the plan's stub fix (`<sig>; <doc>`). FTS alone: plain 0.674; semantic alone 0.606; P808 had 0.758 and 0.687 with edge text and longer descriptions the index lacks.
+Retrieval re-score on the `p808` queries, base index, thresholds fixed (plain MRR 0.807, hit@10 0.885, ident MRR 0.609), plain MRR / hit@10 / ident MRR:
+- first build (stub desc `<sig>; <doc>`, 120 chars): 0.72 / 0.809 / 0.597, fail.
+- lever 1, desc cap 200: 0.713 / 0.809 / 0.597, no gain, +0.3 MB; kept 120.
+- lever 2, edge text: not tried; the lean mapper cards carry no edge field, so only the 1,876 P808 rows could have it.
+- lever 3, keep Go `Test*|Benchmark*|Fuzz*|Example*` funcs (P808 map had them; 9 of 47 queries target them; the first build left them out): 0.81 / 0.894 / 0.666, pass. Cost 3,242 rows, +0.46 MB.
+- Split by label coverage on the first build: 35 queries with every member labelled 0.864 / 0.943, 12 with no member labelled 0.301 / 0.417. Final build: 45 all labelled 0.835 / 0.911 / 0.674, 2 none labelled.
 
