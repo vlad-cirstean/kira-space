@@ -1,0 +1,283 @@
+{
+  "case": "A20",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "d5308ea69360",
+  "plan": "# Plan A20: git credential prompt routing, end to end\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-d`. Read-only discovery through\n`codegraph_explore` (projectPath set to checkout), ranked index, ripgrep inside checkout.\n\n## Goal\n\nOne backend flow test proves a git credential prompt reaches right window through real wiring:\n`gitcred.Relay` -> `prompts.Router` -> `ChannelPromptsChanged` push and `PromptsService.List`.\nFive behaviours:\n\n1. Board-triggered fetch (no origin) targets main window.\n2. Fetch on a git stream opened by second window targets that window.\n3. Second window closes: prompt falls back to main window, origin kept.\n4. Stream disconnects mid-prompt: prompt withdrawn from router and relay.\n5. Answered prompt closes once; second answer is stale.\n\nUI half mirrors same scenario at IPC boundary (repo rule: flow test plus UI spec per feature).\nNo e2e-real spec: routing splits cleanly at IPC boundary, so `e2e-real` gains nothing it alone can\nprove (repo rule: keep `e2e-real` for what cannot be split).\n\n## What exists (discovery hits)\n\nProduction path, all already wired, no code change needed:\n\n- `internal/prompts/router.go#Router.target`: claimed, else `Origin` while registered, else\n  `Windows.MainKey()`, else `\"\"`. `Reroute` republishes on window-set change.\n- `apps/kira-space/internal/appwire/appwire.go:169-180`: `w.Prompts = prompts.New(...)`, `Emit` sends\n  `bridge.ChannelPromptsChanged`, `w.Windows.OnChange = w.Prompts.Reroute`,\n  `credentialRelay.Prompts = w.Prompts`, `w.PromptsSvc = &bridge.PromptsService{Bound: ...}`.\n- `apps/kira-space/internal/gitcred/relay.go#Relay.AskFrom`: opens router prompt\n  `git-credential:<requestId>` with `Origin`; `withdraw` on ctx end and `Provide` both close it.\n  `Ask` passes origin `\"\"` (board path).\n- `apps/kira-space/internal/bridge/gitstream.go#ServeGitStream`: routes a stream's credentials to\n  `relay.AskFrom(ctx, windowKey, ...)`; `defer gconn.Close()` ends waiters on disconnect.\n- `internal/shell/registry.go#WindowRegistry`: `Add(key, order, nil, detach)` and\n  `RemoveAndCount(key)` both fire `OnChange`. `MainKey` = lowest order. `Focused` safe with nil win.\n\nTest harness, reused as is:\n\n- `apps/kira-space/internal/flowharness/stream.go#OpenGitStreamFor(windowKey)`: real\n  `ServeGitStream` on `a.W.CredentialRelay` with a window key. No caller yet; this test is first.\n  `GitStream.Fire`, `GitStream.Close`.\n- `apps/kira-space/internal/flows/gitflow/credential_test.go`: `smartHTTP` (http-backend behind basic\n  auth), `refreshOnce` (board `AdeTask.Refresh` in goroutine), `answer` (wait first pending, provide).\n- `apps/kira-space/internal/flows/gitflow/helpers_test.go`: `openOn`, `wait`.\n- `apps/kira-space/internal/flows/gitflow/matrix_test.go`: `fetchOp`, `asyncFetch`;\n  `TestDisconnectDuringCredentialPromptFreesTheSlot` shows `ana@` URL trick (one password prompt per\n  op) and stream close mid-prompt.\n- `internal/flowtest/events.go#Events`: `Mark`, `WaitAfter`, `Event.Decode` read\n  `ChannelPromptsChanged` pushes as renderer sees them.\n- `apps/kira-space/internal/flows/termflow/schedule_test.go#TestScheduleConfirm`: precedent for\n  `app.W.Windows.Add(...)` plus `app.W.PromptsSvc.MainWindow()` in a flow test.\n- `internal/testx/testx.go#WaitUntil`.\n\nNot reusable: `appflow/window_test.go#addWindows` lives in package `appflow_test`; two inline\n`app.W.Windows.Add` calls replace it (no cross-package test helper for two lines).\n\nLibrary check: nothing hand-rolled. Waiting uses `testx.WaitUntil` and `flowtest.Events.WaitAfter`;\nHTTP auth remote uses stdlib `net/http/cgi` via existing `smartHTTP`. `primitives.txt` families\n(debounce, retry, event-bus, polling, dialog, ...) have no Go test-side member this touches.\n\n## Backend: new flow test\n\nFile: `apps/kira-space/internal/flows/gitflow/prompt_routing_test.go` (package `gitflow_test`, so\n`smartHTTP`, `refreshOnce`, `answer`, `openOn`, `fetchOp`, `asyncFetch`, `wait` are in scope).\n\nSetup:\n\n- `app := flowharness.New(t)`.\n- Register `w-main` (order 0) and `w-b` (order 1) via `app.W.Windows.Add(key, order, nil, func(){})`.\n  Assert `app.W.PromptsSvc.MainWindow() == \"w-main\"`.\n- Remote: seed repo, bare, `smartHTTP(t, app.Work, \"ana\", \"s3cret\")`; clone `local`, set origin to\n  `http://ana@host/remote.git` (one masked password prompt per op).\n- Board side: `CodeWorkspace.ImportRepo(local.Dir)`, `AdeTask.CreateTask` with that repo id (board\n  only refreshes task repos, per `TestHTTPRemoteCredentialPrompt`).\n\nNew helper (test-local): `credentialRoute(t, app, mark, pred func(prompts.Routed) bool) prompts.Routed`.\nWaits on `app.Events.WaitAfter(t, mark, bridge.ChannelPromptsChanged, ...)`, decodes\n`[]prompts.Routed`, returns the `KindGitCredential` entry matching `pred`. Then cross-checks\n`app.W.PromptsSvc.List()` holds same entry (pull path a newly opened window uses) and\n`app.W.GitCredential.Pending()` has `RequestID == route.Ref` (dialog content source). One helper\ncovers push, pull and content join, so each step below asserts in one line.\n\nNew helper (test-local): `noCredentialRoutes(t, app)`: `testx.WaitUntil` until `PromptsSvc.List()`\nhas no `git-credential` entry and `GitCredential.Pending()` is empty.\n\nSteps, one `t.Run` per behaviour, sharing app and remote (order-dependent, so sequential subtests,\nnot parallel):\n\n1. `board fetch goes to main window`: `mark := app.Events.Mark()`; `done := refreshOnce(app)`;\n   route has `Origin == \"\"`, `Target == \"w-main\"`, `ID == prompts.ID(KindGitCredential, Ref)`.\n   `answer(t, app, \"s3cret\")`; `<-done` has no repo error; `noCredentialRoutes`.\n2. `stream from second window raises it there`: `b := app.OpenGitStreamFor(\"w-b\")`;\n   `id := openOn(t, b, local.Dir).RepoID`; push a new commit to bare so fetch has work;\n   `res := asyncFetch(b, id)`; route has `Origin == \"w-b\"`, `Target == \"w-b\"`.\n3. `falls back when that window closes`: `mark`; `app.W.Windows.RemoveAndCount(\"w-b\")`; route for\n   same `ID` now `Target == \"w-main\"`, `Origin` still `\"w-b\"`. Re-`Add(\"w-b\", 1, ...)`: target\n   returns to `\"w-b\"` (target recomputed per publish, not latched).\n4. `closes once answered`: `Provide` with `\"s3cret\"` for `route.Ref`; `<-res` has `Error == nil`;\n   `noCredentialRoutes`; second `Provide` with same id returns `false, nil`.\n5. `withdraws on disconnect`: new commit on bare; `b2 := app.OpenGitStreamFor(\"w-b\")`, `openOn`,\n   `b2.Fire(\"remote.run\", fetchOp...)`; wait route `Target == \"w-b\"`; `b2.Close()`;\n   `noCredentialRoutes`; one further `ChannelPromptsChanged` push after close carries no\n   `git-credential` entry (renderer closes stale dialog from push alone).\n\nRun: `go test ./apps/kira-space/internal/flows/gitflow -run TestGitCredentialPromptRouting -count=1`.\nFast-check lint on file; full non-UI run stays chapter-level.\n\n## Frontend: new UI spec (mirror half)\n\nFile: `apps/kira-space/tests/ui/git-credential-routing.spec.ts`. Page `windowKey` is `\"main\"` in\ntests/ui (`packages/workbench/src/util/window.ts` fallback), so \"this window\" is `main`, \"other\" is\nany other key.\n\nReuse: `fixtures.ts` `relaunch`/`kira`, `support/mockRuntime.ts#emitWailsEvent`, `support/ipcChannels.ts`,\n`git-credential-relay.spec.ts` prompt fixture shape and test ids (`git-credential-dialog`, `-submit`).\n\nChange: `support/ipcChannels.ts` gains `promptsChanged: 'kira:prompts:changed'` (value from\n`packages/shared/protocol/events.ts:65`) and the prompts `List` binding channel (implementer copies\nthe name mockRuntime maps `PromptsService.List` to; `control` stub returns `[]`).\n\nScenario, same five results as backend, asserting dialog visibility only:\n\n1. Emit `gitCredential` `[prompt]` and `promptsChanged` `[{kind:'git-credential', ref, target:'main', origin:''}]`: dialog visible.\n2. Same prompt with `target:'w-b', origin:'w-b'`: dialog count 0 here.\n3. Re-emit with `target:'main', origin:'w-b'` (fallback): dialog visible.\n4. Submit: `Provide` called with `{requestId, secret}`; emit empty lists: dialog count 0.\n5. Visible routed prompt, then empty `promptsChanged` alone (withdraw): dialog count 0.\n\nUI spec runs in PR CI; implementer runs only this spec locally.\n\n## Out of scope\n\n- No production code change: every behaviour already exists; this phase adds coverage only.\n- No router unit test additions: `internal/prompts/router_test.go` already covers `target` and\n  `Reroute` in isolation; this plan covers wiring.\n- OS notification sink (harness has none); `Claim`/`RevealKind` (separate flows).\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/flowharness/harness.go#New\", \"for\": \"boot app in flow test\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#OpenGitStreamFor\", \"for\": \"git stream tagged with second window key\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#Fire\", \"for\": \"start fetch then disconnect mid-prompt\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/stream.go#Close\", \"for\": \"disconnect stream to trigger withdraw\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP\", \"for\": \"basic-auth HTTP remote that makes git prompt\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/credential_test.go#refreshOnce\", \"for\": \"board-triggered fetch\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/credential_test.go#answer\", \"for\": \"answer board prompt\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn\", \"for\": \"open repo on second window's stream\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#wait\", \"for\": \"shared timeout\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/matrix_test.go#fetchOp\", \"for\": \"fetch params for remote.run\" },\n  { \"symbol\": \"apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch\", \"for\": \"stream fetch result on channel\" },\n  { \"symbol\": \"internal/shell/registry.go#Add\", \"for\": \"register main and second window\" },\n  { \"symbol\": \"internal/shell/registry.go#RemoveAndCount\", \"for\": \"close second window, fires Reroute\" },\n  { \"symbol\": \"internal/prompts/bound.go#List\", \"for\": \"pull path of routed prompts\" },\n  { \"symbol\": \"internal/prompts/bound.go#MainWindow\", \"for\": \"assert main window key\" },\n  { \"symbol\": \"internal/prompts/prompts.go#Routed\", \"for\": \"decode routed list\" },\n  { \"symbol\": \"internal/prompts/prompts.go#ID\", \"for\": \"expected prompt id from request id\" },\n  { \"symbol\": \"internal/prompts/prompts.go#KindGitCredential\", \"for\": \"filter credential entries\" },\n  { \"symbol\": \"apps/kira-space/internal/bridge/gitcredential.go#Pending\", \"for\": \"join route ref to relay prompt\" },\n  { \"symbol\": \"apps/kira-space/internal/bridge/gitcredential.go#Provide\", \"for\": \"answer stream prompt and stale re-answer\" },\n  { \"symbol\": \"apps/kira-space/internal/bridge/prompts.go#ChannelPromptsChanged\", \"for\": \"push channel the renderer consumes\" },\n  { \"symbol\": \"apps/kira-space/internal/bridge/codeworkspace.go#ImportRepo\", \"for\": \"import repo for board\" },\n  { \"symbol\": \"apps/kira-space/internal/bridge/adetask.go#CreateTask\", \"for\": \"task so board refresh fetches repo\" },\n  { \"symbol\": \"internal/flowtest/events.go#Mark\", \"for\": \"cursor before each step\" },\n  { \"symbol\": \"internal/flowtest/events.go#WaitAfter\", \"for\": \"wait for prompts push\" },\n  { \"symbol\": \"internal/flowtest/events.go#Decode\", \"for\": \"decode push as renderer sees it\" },\n  { \"symbol\": \"internal/testx/testx.go#WaitUntil\", \"for\": \"wait for empty routes\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent\", \"for\": \"push relay and router events in UI spec\" },\n  { \"symbol\": \"apps/kira-space/tests/ui/support/ipcChannels.ts#IPC\", \"for\": \"channel names in UI spec\" }\n],\n  \"new\": [\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/prompt_routing_test.go\", \"name\": \"TestGitCredentialPromptRouting\", \"purpose\": \"flow test: board to main, stream to its window, fallback on close, withdraw on disconnect, close on answer\" },\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/prompt_routing_test.go\", \"name\": \"credentialRoute\", \"purpose\": \"wait for prompts push, return git-credential route, cross-check List and Pending\" },\n  { \"file\": \"apps/kira-space/internal/flows/gitflow/prompt_routing_test.go\", \"name\": \"noCredentialRoutes\", \"purpose\": \"wait until router and relay hold no credential prompt\" },\n  { \"file\": \"apps/kira-space/tests/ui/git-credential-routing.spec.ts\", \"name\": \"git credential routing spec\", \"purpose\": \"UI half: dialog shows only when routed here, follows fallback, closes on answer and withdraw\" },\n  { \"file\": \"apps/kira-space/tests/ui/support/ipcChannels.ts\", \"name\": \"promptsChanged and prompts list entries\", \"purpose\": \"channel names for the UI spec\" }\n] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#New",
+      "for": "boot app in flow test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStreamFor",
+      "for": "git stream tagged with second window key"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Fire",
+      "for": "start fetch then disconnect mid-prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Close",
+      "for": "disconnect stream to trigger withdraw"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP",
+      "for": "basic-auth HTTP remote that makes git prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#refreshOnce",
+      "for": "board-triggered fetch"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#answer",
+      "for": "answer board prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn",
+      "for": "open repo on second window's stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wait",
+      "for": "shared timeout"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#fetchOp",
+      "for": "fetch params for remote.run"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch",
+      "for": "stream fetch result on channel"
+    },
+    {
+      "symbol": "internal/shell/registry.go#Add",
+      "for": "register main and second window"
+    },
+    {
+      "symbol": "internal/shell/registry.go#RemoveAndCount",
+      "for": "close second window, fires Reroute"
+    },
+    {
+      "symbol": "internal/prompts/bound.go#List",
+      "for": "pull path of routed prompts"
+    },
+    {
+      "symbol": "internal/prompts/bound.go#MainWindow",
+      "for": "assert main window key"
+    },
+    {
+      "symbol": "internal/prompts/prompts.go#Routed",
+      "for": "decode routed list"
+    },
+    {
+      "symbol": "internal/prompts/prompts.go#ID",
+      "for": "expected prompt id from request id"
+    },
+    {
+      "symbol": "internal/prompts/prompts.go#KindGitCredential",
+      "for": "filter credential entries"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Pending",
+      "for": "join route ref to relay prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Provide",
+      "for": "answer stream prompt and stale re-answer"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/prompts.go#ChannelPromptsChanged",
+      "for": "push channel the renderer consumes"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/codeworkspace.go#ImportRepo",
+      "for": "import repo for board"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/adetask.go#CreateTask",
+      "for": "task so board refresh fetches repo"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Mark",
+      "for": "cursor before each step"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#WaitAfter",
+      "for": "wait for prompts push"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Decode",
+      "for": "decode push as renderer sees it"
+    },
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "wait for empty routes"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent",
+      "for": "push relay and router events in UI spec"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/ipcChannels.ts#IPC",
+      "for": "channel names in UI spec"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/prompt_routing_test.go",
+      "name": "TestGitCredentialPromptRouting",
+      "purpose": "flow test: board to main, stream to its window, fallback on close, withdraw on disconnect, close on answer"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/prompt_routing_test.go",
+      "name": "credentialRoute",
+      "purpose": "wait for prompts push, return git-credential route, cross-check List and Pending"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/prompt_routing_test.go",
+      "name": "noCredentialRoutes",
+      "purpose": "wait until router and relay hold no credential prompt"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/git-credential-routing.spec.ts",
+      "name": "git credential routing spec",
+      "purpose": "UI half: dialog shows only when routed here, follows fallback, closes on answer and withdraw"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/support/ipcChannels.ts",
+      "name": "promptsChanged and prompts list entries",
+      "purpose": "channel names for the UI spec"
+    }
+  ],
+  "hits": [],
+  "seen": [
+    "apps/kira-space/internal/flows/gitflow/matrix_test.go#TestDisconnectDuringCredentialPromptFreesTheSlot@426"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#New",
+      "for": "boot app in flow test"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#OpenGitStreamFor",
+      "for": "git stream tagged with second window key"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Fire",
+      "for": "start fetch then disconnect mid-prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/stream.go#Close",
+      "for": "disconnect stream to trigger withdraw"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP",
+      "for": "basic-auth HTTP remote that makes git prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#refreshOnce",
+      "for": "board-triggered fetch"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#answer",
+      "for": "answer board prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#openOn",
+      "for": "open repo on second window's stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wait",
+      "for": "shared timeout"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#fetchOp",
+      "for": "fetch params for remote.run"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch",
+      "for": "stream fetch result on channel"
+    },
+    {
+      "symbol": "internal/shell/registry.go#Add",
+      "for": "register main and second window"
+    },
+    {
+      "symbol": "internal/shell/registry.go#RemoveAndCount",
+      "for": "close second window, fires Reroute"
+    },
+    {
+      "symbol": "internal/prompts/bound.go#List",
+      "for": "pull path of routed prompts"
+    },
+    {
+      "symbol": "internal/prompts/bound.go#MainWindow",
+      "for": "assert main window key"
+    },
+    {
+      "symbol": "internal/prompts/prompts.go#Routed",
+      "for": "decode routed list"
+    },
+    {
+      "symbol": "internal/prompts/prompts.go#ID",
+      "for": "expected prompt id from request id"
+    },
+    {
+      "symbol": "internal/prompts/prompts.go#KindGitCredential",
+      "for": "filter credential entries"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Pending",
+      "for": "join route ref to relay prompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Provide",
+      "for": "answer stream prompt and stale re-answer"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/prompts.go#ChannelPromptsChanged",
+      "for": "push channel the renderer consumes"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/codeworkspace.go#ImportRepo",
+      "for": "import repo for board"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/adetask.go#CreateTask",
+      "for": "task so board refresh fetches repo"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Mark",
+      "for": "cursor before each step"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#WaitAfter",
+      "for": "wait for prompts push"
+    },
+    {
+      "symbol": "internal/flowtest/events.go#Decode",
+      "for": "decode push as renderer sees it"
+    },
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "wait for empty routes"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent",
+      "for": "push relay and router events in UI spec"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/ipcChannels.ts#IPC",
+      "for": "channel names in UI spec"
+    }
+  ],
+  "usage": {
+    "fresh": 169933,
+    "total": 3768116,
+    "steps": 29,
+    "seconds": 185,
+    "findCalls": 1
+  }
+}
