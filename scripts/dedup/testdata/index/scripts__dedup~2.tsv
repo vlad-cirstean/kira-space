@@ -5,7 +5,7 @@
 #f manifest.spec.ts 27d087d24ac3
 #f manifest.ts ac19a5c78ca5
 #f mapper.spec.ts b804cb0079d6
-#f mapper.ts e8df7159c8db
+#f mapper.ts 3cb0fd490d67
 #f maprefresh.spec.ts bfaac9399aba
 #f maprefresh.ts 89602cd18940
 #f marginal.ts 2204ab339071
@@ -59,9 +59,9 @@ build.fixture.spend-line	spend	mapper.spec.ts:10	f	e87a23bd0eff	Builds a map spe
 -	bareKey	mapper.ts:107	s	96bee0ef9db8	bareKey(k: string)
 -	fileOfCard	mapper.ts:108	s	31648b8bb11b	fileOfCard(k: string)
 -	unitDir	mapper.ts:130	s	1e340a350142	unitDir(unit: string)
--	chapterName	mapper.ts:131	s	061e04244a0b	chapterName()
+-	chapterName	mapper.ts:131	s	35f4225c4739	chapterName()
 -	readPlan	mapper.ts:133	s	e11279474694	readPlan(): PlanUnit[]
--	readBudget	mapper.ts:134	s	3842afb82095	readBudget(): Budget
+-	readBudget	mapper.ts:134	s	49da9f4d768b	readBudget(): Budget
 -	readSpend	mapper.ts:136	s	4b5bfe56998d	readSpend(): SpendLine[]
 measure.number.fresh-tokens	sumFresh	mapper.ts:145	F	69dd99acb12a	Totals fresh tokens per kind, overall and for close runs of the chapter
 -	pendingUnits	mapper.ts:158	d	1aa17add7410	pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLine[]): PlanUnit[]; First unit without a kept spend line.
@@ -90,23 +90,27 @@ render.template.tune-prompt	renderTune	mapper.ts:603	F	dd5fa70f4b99	Writes a tun
 render.template.card-unit-prompt	renderCardUnit	mapper.ts:663	f	0f8964ef6402	Writes card text and prompt for a map or reference unit from base or current tree
 -	lines	mapper.ts:672	s	a7fae7ac328f	lines(f: string)
 -	projectedCost	mapper.ts:736	d	3e30934b3d0b	projectedCost(spend: readonly SpendLine[], kind: Kind, cards: number): number; Fresh tokens a unit of `cards` cards is e
-render.template.next-unit	next	mapper.ts:743	f	f239639e086a	Picks the next pending unit within budget, renders it and prints its prompt path
-list.record.pending-units	list	mapper.ts:804	f	3f72312cb84e	Prints each pending unit with kind, card count, top directory and test-file share
-select.row.mapped-sample	sample	mapper.ts:820	F	a1261a4a183e	Prints a seeded shuffle of index rows written by kept map units
-validate.json.compact-output	checkCompact	mapper.ts:844	f	1a95d38fd815	Checks compact output lines for order, count, label vocabulary and behavior length
--	readCards	mapper.ts:886	s	6726306a5193	readCards(unit: string): CardMeta[]
-validate.file.unit-output	check	mapper.ts:890	F	1ae55d8480a9	Validates a unit's out.jsonl against its cards and vocabulary, printing problems
-validate.log.agent-transcript	auditTranscript	mapper.ts:917	f	46b1d7bf9b25	Flags missing code-graph discovery, writes outside the output, VCS writes and answer-key reads
-convert.record.compact-to-inventory	toRecord	mapper.ts:936	F	1d429f2b0f59	Builds an inventory record from a card, compact entry and skeleton unit
-write.file.reference-records	ingestRef	mapper.ts:953	F	accf937ff726	Turns a reference unit's compact entries into inventory records and writes its JSONL
-patch.row.ingest-labels	ingestRows	mapper.ts:969	f	06498404fd77	Applies a unit's compact labels to current index rows, rechecking keys and hashes
-validate.json.tune-output	tuneProblems	mapper.ts:1030	F	b819e9f027ee	Checks tune output shape, duplicate or existing terms and alias targets against the vocabulary
-merge.record.vocabulary-tune	applyTune	mapper.ts:1061	F	bcbf01bbdfab	Returns the next vocabulary version with accepted terms and aliases merged
-save.config.tuned-vocabulary	ingestTune	mapper.ts:1073	F	6f5406792c80	Writes the tuned vocabulary and re-applies proposed labels at the new version
-load.record.unit-ingest	ingest	mapper.ts:1092	F	1b91b28fefc9	Audits the transcript, validates and ingests a unit's output, logging spend or discarding
-log.record.discard-unit	discard	mapper.ts:1129	F	bfad179ab666	Logs a discarded spend line, removes the output and prints the reasons
-format.status-line.mapper-progress	status	mapper.ts:1150	f	495bdea8d34d	Prints done and pending units, cards and fresh-token spend against budget
-dispatch.command-line.mapper-cli	main	mapper.ts:1181	f	6fdac7611fcf	Parses mapper flags and runs plan, next, list, check, ingest, sample, status or add
+select.record.pending-unit	pickUnit	mapper.ts:743	F	cdee06eb3dd9	Next pending unit or exit code
+build.record.spend-line	spendLineOf	mapper.ts:758	F	0499e889f7f2	Spend log line of a transcript
+read.file.unit-transcript	openIngest	mapper.ts:779	F	3b088125bb00	Read a unit transcript and log its usage
+resolve.path.transcript	transcriptOf	mapper.ts:797	F	98fadfa84b1c	Transcript path from --agent or --transcript
+render.template.next-unit	next	mapper.ts:806	f	f239639e086a	Picks the next pending unit within budget, renders it and prints its prompt path
+list.record.pending-units	list	mapper.ts:858	f	3f72312cb84e	Prints each pending unit with kind, card count, top directory and test-file share
+select.row.mapped-sample	sample	mapper.ts:874	F	a1261a4a183e	Prints a seeded shuffle of index rows written by kept map units
+validate.json.compact-output	checkCompact	mapper.ts:898	f	1a95d38fd815	Checks compact output lines for order, count, label vocabulary and behavior length
+-	readCards	mapper.ts:940	s	6726306a5193	readCards(unit: string): CardMeta[]
+validate.file.unit-output	check	mapper.ts:944	F	1ae55d8480a9	Validates a unit's out.jsonl against its cards and vocabulary, printing problems
+validate.log.agent-transcript	auditTranscript	mapper.ts:978	f	46b1d7bf9b25	Flags missing code-graph discovery, writes outside the output, VCS writes and answer-key reads
+convert.record.compact-to-inventory	toRecord	mapper.ts:998	F	1d429f2b0f59	Builds an inventory record from a card, compact entry and skeleton unit
+write.file.reference-records	ingestRef	mapper.ts:1015	F	accf937ff726	Turns a reference unit's compact entries into inventory records and writes its JSONL
+patch.row.ingest-labels	ingestRows	mapper.ts:1031	f	06498404fd77	Applies a unit's compact labels to current index rows, rechecking keys and hashes
+validate.json.tune-output	tuneProblems	mapper.ts:1092	F	b819e9f027ee	Checks tune output shape, duplicate or existing terms and alias targets against the vocabulary
+merge.record.vocabulary-tune	applyTune	mapper.ts:1123	F	bcbf01bbdfab	Returns the next vocabulary version with accepted terms and aliases merged
+save.config.tuned-vocabulary	ingestTune	mapper.ts:1135	F	6f5406792c80	Writes the tuned vocabulary and re-applies proposed labels at the new version
+load.record.unit-ingest	ingest	mapper.ts:1154	f	1b91b28fefc9	Audits the transcript, validates and ingests a unit's output, logging spend or discarding
+log.record.discard-unit	discard	mapper.ts:1173	F	bfad179ab666	Logs a discarded spend line, removes the output and prints the reasons
+format.status-line.mapper-progress	status	mapper.ts:1194	f	495bdea8d34d	Prints done and pending units, cards and fresh-token spend against budget
+dispatch.command-line.mapper-cli	main	mapper.ts:1225	f	6fdac7611fcf	Parses mapper flags and runs plan, next, list, check, ingest, sample, status or add
 -	h	maprefresh.spec.ts:6	s	11a50f40b0ad	h(c: string)
 build.fixture.unit-info	unit	maprefresh.spec.ts:7	F	0b917d087410	Builds a function unit info with a stub description and given hash
 build.fixture.index-row	row	maprefresh.spec.ts:16	F	ec4f31c66c39	Builds an index row, unlabeled for stub sources and labeled otherwise
@@ -299,7 +303,3 @@ search.record.retrieval-arms	runArms	retrieval.ts:259	F	e1ab446c41c4	Runs every 
 -	each	retrieval.ts:266	s	1a78cc1291d5	each(arm: string, fn: (text: string) => Ranked)
 -	embOf	retrieval.ts:302	s	44d394cf9fce	embOf(t: string)
 measure.result.arm-table	scoreAll	retrieval.ts:323	F	c3ebfaf7d43d	Scores each arm and query style by first file and symbol hit ranks
-measure.result.find-routing	scoreFind	retrieval.ts:348	f	c65b9a15d36d	Scores find routing, FTS for identifiers and hybrid for plain text, over the queries
--	share	retrieval.ts:373	s	62c6e8b88490	share(q: Query)
--	baseKey	retrieval.ts:416	s	e5bc14e31998	baseKey(key: string): string
--	holds	retrieval.ts:419	d	147820d47bc6	holds(r: PoolRow, target: string): boolean; A pool row holds the target when it is the symbol or a flow whose entry or m

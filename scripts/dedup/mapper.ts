@@ -64,7 +64,7 @@ import { bodyHash, changedRanges, runCg } from './stale';
 import { findAgentFile, sumUsage, toolCalls, touchedText } from './usage';
 import { splitWords } from './words';
 
-export type Kind = 'ref' | 'map' | 'flow' | 'tune' | 'close';
+export type Kind = 'ref' | 'map' | 'flow' | 'tune' | 'close' | 'judge' | 'refute';
 
 export interface PlanUnit {
   unit: string;
@@ -90,7 +90,7 @@ export interface SpendLine {
   discarded?: boolean;
 }
 
-interface Budget {
+export interface Budget {
   total: number;
   kinds: Record<string, number>;
   close: { cap: number; batch: number };
@@ -120,18 +120,18 @@ const FLOW_CARDS_PER_UNIT = 190;
 /** A flow card costs 1.5 symbol cards against `close.batch`. */
 const FLOW_WEIGHT = 1.5;
 /** `DEDUP_SPEND` redirects plan, spend log and budget (scratch runs). */
-const SPEND_DIR = process.env.DEDUP_SPEND ?? dataPath(ROOT, 'spend');
+export const SPEND_DIR = process.env.DEDUP_SPEND ?? dataPath(ROOT, 'spend');
 const PLAN = join(SPEND_DIR, 'units.json');
-const SPEND = join(SPEND_DIR, 'index.jsonl');
+export const SPEND = join(SPEND_DIR, 'index.jsonl');
 const BUDGET = join(SPEND_DIR, 'budget.json');
-const RUNS = process.env.DEDUP_RUNS ?? join(WORKTREES, 'index-runs');
+export const RUNS = process.env.DEDUP_RUNS ?? join(WORKTREES, 'index-runs');
 const BASE_TREE = join(WORKTREES, 'base');
 
 const unitDir = (unit: string) => join(RUNS, unit);
-const chapterName = () => git(['branch', '--show-current']).trim() || 'detached';
+export const chapterName = () => git(['branch', '--show-current']).trim() || 'detached';
 
 const readPlan = (): PlanUnit[] => (existsSync(PLAN) ? readJson<PlanUnit[]>(PLAN) : []);
-const readBudget = (): Budget => readJson<Budget>(BUDGET);
+export const readBudget = (): Budget => readJson<Budget>(BUDGET);
 
 export function readSpend(): SpendLine[] {
   if (!existsSync(SPEND)) return [];
@@ -740,13 +740,7 @@ export function projectedCost(spend: readonly SpendLine[], kind: Kind, cards: nu
   return Math.round(perCard * cards);
 }
 
-function next(dir: string, only?: string): number {
-  const plan0 = readPlan();
-  const spend = readSpend();
-  const budget = readBudget();
-  const chapter = chapterName();
-  const sums = sumFresh(spend, chapter);
-  const pending = pendingUnits(plan0, spend);
+export function pickUnit<T extends { unit: string }>(pending: T[], only?: string): T | number {
   const unit = only
     ? pending.find((u) => u.unit === only)
     : (pending.find((u) => existsSync(join(unitDir(u.unit), 'prompt.md'))) ?? pending[0]);
@@ -758,6 +752,66 @@ function next(dir: string, only?: string): number {
     console.log('none');
     return 0;
   }
+  return unit;
+}
+
+export function spendLineOf(
+  unit: string,
+  kind: Kind,
+  usage: ReturnType<typeof sumUsage>,
+  transcript: string,
+  cards: number,
+): SpendLine {
+  return {
+    unit,
+    kind,
+    chapter: chapterName(),
+    model: usage.model,
+    agent: basename(transcript).replace(/^agent-|\.jsonl$/g, ''),
+    fresh: usage.fresh,
+    total: usage.total,
+    steps: usage.steps,
+    seconds: usage.seconds,
+    cards,
+  };
+}
+
+export function openIngest<U extends { unit: string; kind: Kind; cards: readonly unknown[] }>(
+  units: readonly U[],
+  unit: string,
+  transcript: string,
+) {
+  const u = units.find((x) => x.unit === unit);
+  if (!u || !existsSync(transcript)) {
+    console.error(`ingest: no unit ${unit} or transcript ${transcript}`);
+    return 2;
+  }
+  const d = unitDir(unit);
+  const text = readFileSync(transcript, 'utf8');
+  const usage = sumUsage(text);
+  const line = spendLineOf(unit, u.kind, usage, transcript, u.cards.length);
+  writeText(join(d, 'agent.txt'), `${line.agent}\n`);
+  return { u, d, text, usage, line };
+}
+
+export function transcriptOf(o: { agent?: string; transcript?: string }): string | undefined {
+  const file = o.agent ? findAgentFile(o.agent) : o.transcript && resolve(o.transcript);
+  if (!file)
+    console.error(
+      o.agent ? `ingest: no agent-${o.agent}.jsonl` : 'ingest: needs --agent or --transcript',
+    );
+  return file || undefined;
+}
+
+function next(dir: string, only?: string): number {
+  const plan0 = readPlan();
+  const spend = readSpend();
+  const budget = readBudget();
+  const chapter = chapterName();
+  const sums = sumFresh(spend, chapter);
+  const pending = pendingUnits(plan0, spend);
+  const unit = pickUnit(pending, only);
+  if (typeof unit === 'number') return unit;
   const kindCap = budget.kinds[unit.kind];
   const over =
     sums.total >= budget.total ||
@@ -911,6 +965,13 @@ function check(unit: string): number {
 const LEAKS = ['testdata/(inventory|calibration)'];
 const REF_LEAKS = ['testdata/index(?!/?`)', 'plans/P80[789]'];
 const FLOW_LEAKS = ['testdata/index/flows', 'plans/P811'];
+/** Sweep agents never see the earlier ledger, answer keys or the cluster list's recall data. */
+const SWEEP_LEAKS = [
+  'testdata/(ledger|candidates)\\.json',
+  'testdata/(verdicts|p808|calibration|inventory)',
+  'plans/P80[78]',
+  'testdata/sweep/(clusters|recall)',
+];
 
 /** Audit of an agent transcript: discovery done, nothing written outside `out`, no VCS write, no
  * read of an answer key. */
@@ -928,6 +989,7 @@ export function auditTranscript(text: string, out: string, project: string, kind
     ...LEAKS,
     ...(kind === 'ref' ? REF_LEAKS : []),
     ...(kind === 'flow' ? FLOW_LEAKS : []),
+    ...(kind === 'judge' || kind === 'refute' ? SWEEP_LEAKS : []),
   ])
     if (new RegExp(p).test(body)) problems.push(`leak: touched ${p}`);
   return problems;
@@ -1090,29 +1152,11 @@ function ingestTune(out: string, dir: string): void {
 }
 
 function ingest(unit: string, transcript: string, dir: string): number {
-  const u = readPlan().find((x) => x.unit === unit);
-  if (!u || !existsSync(transcript)) {
-    console.error(`ingest: no unit ${unit} or transcript ${transcript}`);
-    return 2;
-  }
-  const d = unitDir(unit);
+  const run = openIngest(readPlan(), unit, transcript);
+  if (typeof run === 'number') return run;
+  const { u, d, text, usage, line } = run;
   const tune = u.kind === 'tune';
   const out = join(d, tune ? 'out.json' : 'out.jsonl');
-  const text = readFileSync(transcript, 'utf8');
-  const usage = sumUsage(text);
-  const line: SpendLine = {
-    unit,
-    kind: u.kind,
-    chapter: chapterName(),
-    model: usage.model,
-    agent: basename(transcript).replace(/^agent-|\.jsonl$/g, ''),
-    fresh: usage.fresh,
-    total: usage.total,
-    steps: usage.steps,
-    seconds: usage.seconds,
-    cards: u.cards.length,
-  };
-  writeText(join(d, 'agent.txt'), `${line.agent}\n`);
   const project = u.kind === 'ref' ? BASE_TREE : ROOT;
   const v = loadVocabulary();
   const compact =
@@ -1225,13 +1269,8 @@ function main(): number {
     if (o.status) return status();
     if (o.check) return check(o.check);
     if (o.ingest) {
-      const file = o.agent ? findAgentFile(o.agent) : o.transcript && resolve(o.transcript);
-      if (!file) {
-        console.error(
-          o.agent ? `ingest: no agent-${o.agent}.jsonl` : 'ingest: needs --agent or --transcript',
-        );
-        return 2;
-      }
+      const file = transcriptOf(o);
+      if (!file) return 2;
       return ingest(o.ingest, file, dir);
     }
   } catch (e) {

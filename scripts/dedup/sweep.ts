@@ -5,12 +5,18 @@
  * a time under a fresh-token cap.
  *   bun run dup:sweep --clusters      writes testdata/sweep/clusters.json
  *   bun run dup:sweep --recall        writes testdata/sweep/recall.json, checks the recall bars
+ *   bun run dup:sweep --plan [--cut <rank>] [--force]   judge units in testdata/sweep/units.json
+ *   bun run dup:sweep --next [--unit <id>] | --check <unit> | --ingest <unit> (--agent <id> |
+ *     --transcript <jsonl>) | --status | --score | --ledger
+ * Orchestrator loop: `--next`, spawn the Opus agent on the printed prompt, `--check`, `--ingest`,
+ * commit the printed line. Spend lines go to the shared `testdata/spend/index.jsonl`.
  * `--dir <index dir>` points at another index (scratch runs).
  */
 import type { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { cpus } from 'node:os';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { readSignals } from './candidates';
@@ -25,9 +31,29 @@ import {
   readLines,
   rowKeys,
 } from './capindex';
-import { dataPath, ROOT, readJson, writeJson } from './config';
-import { GO_TEST_FUNC } from './mapper';
-import type { Candidate, SignalMember, SignalRecord } from './schema';
+import { byCodepoint, dataPath, PLANS_DIR, ROOT, readJson, tryJson, writeJson } from './config';
+import { fileOfKey } from './flows';
+import { priorityOf } from './ledger';
+import {
+  auditTranscript,
+  chapterName,
+  GO_TEST_FUNC,
+  type Kind,
+  openIngest,
+  type PlanUnit,
+  pendingUnits,
+  pickUnit,
+  RUNS,
+  readBudget,
+  readSpend,
+  SPEND,
+  SPEND_DIR,
+  type SpendLine,
+  sumFresh,
+  transcriptOf,
+} from './mapper';
+import { promptTemplate, render, writeText } from './p808common';
+import type { Candidate, DecisionKind, Risk, SignalMember, SignalRecord } from './schema';
 import { openIndex } from './skeleton';
 import { installReady, loadVectors, textHash } from './vectors';
 
@@ -433,19 +459,25 @@ const norm = (v: Float32Array): Float32Array => {
   return v.map((x) => x / r);
 };
 
-export function buildCtx(dir: string, tree: string = ROOT): Ctx {
+/** Row vectors (unit length); throws, naming the fix, when one is missing. */
+function loadRowVectors(rows: readonly Row[]): Float32Array[] {
+  if (!installReady()) throw new Error('vectors: run bun run dup:vectors');
+  const have = loadVectors();
+  const vec = rows.map((r) => have.get(textHash(embedText(r))));
+  const missing = vec.filter((v) => v === undefined).length;
+  if (missing > 0)
+    throw new Error(`vectors: ${missing} rows without a vector; run bun run dup:vectors`);
+  return vec.map((v) => norm(v as Float32Array));
+}
+
+/** Context of the index and CodeGraph db; `vectors: false` skips the embeddings (cards only). */
+export function buildCtx(dir: string, o: { tree?: string; vectors?: boolean } = {}): Ctx {
+  const tree = o.tree ?? ROOT;
   const { index } = readIndex(dir);
   const rows = index.rows;
   const keys = rowKeys(rows);
-  if (!installReady()) throw new Error('vectors: run bun run dup:vectors');
-  const have = loadVectors();
-  const vec = rows.map((r) => {
-    const v = have.get(textHash(embedText(r)));
-    return v ? norm(v) : null;
-  });
-  const missing = vec.filter((v) => v === null).length;
-  if (missing > 0)
-    throw new Error(`vectors: ${missing} rows without a vector; run bun run dup:vectors`);
+  const vec: (Float32Array | null)[] =
+    o.vectors === false ? rows.map(() => null) : loadRowVectors(rows);
   const db = openIndex(`${tree}/.codegraph/codegraph.db`, { strict: true });
   const g = loadGraphFacts(rows, db);
   db.close();
@@ -909,6 +941,13 @@ interface LedgerRow {
   refute: { outcome: string } | null;
 }
 
+interface LedgerFull extends LedgerRow {
+  risk: string | null;
+  confidence: number;
+  priority: number;
+  design: { location: string; api: string } | null;
+}
+
 const CONFIRMED = new Set(['merge', 'merge-partial', 'delete', 'use-library']);
 
 export const isActionable = (e: Pick<LedgerRow, 'decision' | 'netLoc' | 'refute'>): boolean =>
@@ -1093,11 +1132,813 @@ async function recallCommand(dir: string): Promise<number> {
   return ok ? 0 : 1;
 }
 
+// -- judge runner --------------------------------------------------------------------------------
+
+export const UNITS = `${SWEEP_DIR}/units.json`;
+export const VERDICTS = `${SWEEP_DIR}/verdicts`;
+export const CONFIRMED_FILE = dataPath(ROOT, 'confirmed.json');
+const LEDGER_MD = join(PLANS_DIR, 'P812-ledger.md');
+
+/** Unit limits, fresh-token model and the confirm rate before any is measured. */
+export const UNIT = { clusters: 60, bytes: 180_000, fixed: 35_000, k: 1.3, confirmRate: 0.26 };
+const PRIORITY_ACTIONS = ['merge', 'merge-partial', 'use-library', 'delete'] as const;
+const VERDICT_ENUM = ['duplicate', 'near-duplicate-mergeable', 'intentional', 'not-duplicate'];
+const ACTION_ENUM = [...PRIORITY_ACTIONS, 'none'];
+const RISK_ENUM = ['low', 'med', 'high'];
+const OUTCOME_ENUM = ['upheld', 'weakened', 'refuted'];
+const MERGE_VERDICTS = new Set(['duplicate', 'near-duplicate-mergeable']);
+const FLOWS_PREFIX = 'apps/kira-space/internal/flows/';
+
+export interface SweepUnit extends PlanUnit {
+  /** Card bytes of the unit: clusters (and for a refute unit the verdicts). */
+  bytes: number;
+}
+
+export interface JudgeVerdict {
+  cluster: string;
+  verdict: string;
+  action: string;
+  merge: string[];
+  keep: string[];
+  target: { location: string; helper: string; existing: string | null; api: string };
+  diffs: { members: string[]; diff: string; resolution: string }[];
+  netLines: number;
+  risk: string;
+  riskWhy: string;
+  confidence: number;
+  reason: string;
+}
+
+export interface RefuteVerdict {
+  cluster: string;
+  outcome: string;
+  points: string[];
+  netLines?: number;
+  risk?: string;
+  confidence?: number;
+}
+
+const readUnits = (): SweepUnit[] => (existsSync(UNITS) ? readJson<SweepUnit[]>(UNITS) : []);
+
+const jsonLines = <T>(path: string): T[] =>
+  readFileSync(path, 'utf8')
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as T);
+
+/** Verdict lines of every ingested unit, by cluster; a later unit overrides an earlier one. */
+export function loadSweepVerdicts(): {
+  judge: Map<string, JudgeVerdict>;
+  refute: Map<string, RefuteVerdict>;
+} {
+  const judge = new Map<string, JudgeVerdict>();
+  const refute = new Map<string, RefuteVerdict>();
+  if (!existsSync(VERDICTS)) return { judge, refute };
+  for (const name of readdirSync(VERDICTS).sort(byCodepoint)) {
+    if (name.startsWith('J'))
+      for (const v of jsonLines<JudgeVerdict>(join(VERDICTS, name))) judge.set(v.cluster, v);
+    else if (name.startsWith('X'))
+      for (const v of jsonLines<RefuteVerdict>(join(VERDICTS, name))) refute.set(v.cluster, v);
+  }
+  return { judge, refute };
+}
+
+// Calibration set.
+
+export interface Hit {
+  id: string;
+  confirmed: boolean;
+  hits: readonly string[];
+}
+
+/** Clusters holding a confirmed candidate, plus every second one (by id) touching only rejected. */
+export function calibrationSet(entries: readonly Hit[]): {
+  confirmed: string[];
+  rejected: string[];
+} {
+  const confirmed = [...new Set(entries.filter((e) => e.confirmed).flatMap((e) => e.hits))].sort(
+    byCodepoint,
+  );
+  const have = new Set(confirmed);
+  const rejectedOnly = [...new Set(entries.filter((e) => !e.confirmed).flatMap((e) => e.hits))]
+    .filter((id) => !have.has(id))
+    .sort(byCodepoint);
+  return { confirmed, rejected: rejectedOnly.filter((_, i) => i % 2 === 0) };
+}
+
+/** Consecutive units of at most 60 clusters and 180,000 card bytes; a larger one stands alone. */
+export function packUnits(
+  clusters: readonly { id: string; cardBytes: number }[],
+  maxClusters: number = UNIT.clusters,
+  maxBytes: number = UNIT.bytes,
+): { ids: string[]; bytes: number }[] {
+  const out: { ids: string[]; bytes: number }[] = [];
+  let cur: { ids: string[]; bytes: number } = { ids: [], bytes: 0 };
+  for (const c of clusters) {
+    if (
+      cur.ids.length > 0 &&
+      (cur.ids.length >= maxClusters || cur.bytes + c.cardBytes > maxBytes)
+    ) {
+      out.push(cur);
+      cur = { ids: [], bytes: 0 };
+    }
+    cur.ids.push(c.id);
+    cur.bytes += c.cardBytes;
+  }
+  if (cur.ids.length > 0) out.push(cur);
+  return out;
+}
+
+// Cost model.
+
+/** Fresh tokens per card byte over kept lines of one kind: `(fresh - fixed * units) / bytes`. */
+export function measuredK(lines: readonly { fresh: number; bytes: number }[]): number | null {
+  const bytes = lines.reduce((a, l) => a + l.bytes, 0);
+  if (bytes === 0) return null;
+  return Math.max(0, (lines.reduce((a, l) => a + l.fresh, 0) - UNIT.fixed * lines.length) / bytes);
+}
+
+export const unitCost = (k: number, bytes: number): number => Math.round(UNIT.fixed + k * bytes);
+
+/** Slope per kind from the kept spend lines (`k` measured, default 1.3), over plan unit bytes. */
+function slopes(spend: readonly SpendLine[], units: readonly SweepUnit[]) {
+  const bytesOf = new Map(units.map((u) => [u.unit, u.bytes]));
+  const per = (kind: Kind) =>
+    spend
+      .filter((s) => s.kind === kind && !s.discarded && bytesOf.has(s.unit))
+      .map((s) => ({ fresh: s.fresh, bytes: bytesOf.get(s.unit) as number }));
+  const j = measuredK(per('judge'));
+  const r = measuredK(per('refute'));
+  return { judge: j ?? UNIT.k, refute: r ?? UNIT.k, measuredJudge: j, measuredRefute: r };
+}
+
+// Verdict rules.
+
+const judgeMerges = (v: JudgeVerdict): boolean =>
+  MERGE_VERDICTS.has(v.verdict) && v.action !== 'none' && v.netLines > 0 && v.confidence >= 0.5;
+
+export interface Final {
+  cluster: string;
+  confirmed: boolean;
+  action: string;
+  merge: string[];
+  target: JudgeVerdict['target'];
+  netLines: number;
+  risk: string;
+  confidence: number;
+  refute: string | null;
+  priority: number;
+}
+
+/** Judge verdict after its refute line: refuted keeps the code, weakened takes the overrides. */
+export function finalOf(j: JudgeVerdict, r: RefuteVerdict | undefined): Final {
+  const weak = r?.outcome === 'weakened' ? r : undefined;
+  const netLines = weak?.netLines ?? j.netLines;
+  const risk = weak?.risk ?? j.risk;
+  const confidence = weak?.confidence ?? j.confidence;
+  const confirmed = judgeMerges({ ...j, netLines, confidence }) && r?.outcome !== 'refuted';
+  const decision = (PRIORITY_ACTIONS as readonly string[]).includes(j.action)
+    ? (j.action as DecisionKind)
+    : null;
+  return {
+    cluster: j.cluster,
+    confirmed,
+    action: j.action,
+    merge: j.merge,
+    target: j.target,
+    netLines,
+    risk,
+    confidence,
+    refute: r?.outcome ?? null,
+    priority: confirmed ? priorityOf(decision, netLines, confidence, risk as Risk) : 0,
+  };
+}
+
+// Output checks.
+
+const isStr = (x: unknown): x is string => typeof x === 'string';
+const strList = (x: unknown): x is string[] => Array.isArray(x) && x.every(isStr);
+const inUnit = (x: unknown): x is number => typeof x === 'number' && x >= 0 && x <= 1;
+
+function judgeLineProblems(v: Record<string, unknown>, members: readonly string[]): string[] {
+  const p: string[] = [];
+  const own = new Set(members);
+  if (!VERDICT_ENUM.includes(v.verdict as string)) p.push(`verdict ${String(v.verdict)}`);
+  if (!ACTION_ENUM.includes(v.action as string)) p.push(`action ${String(v.action)}`);
+  if (!RISK_ENUM.includes(v.risk as string)) p.push(`risk ${String(v.risk)}`);
+  if (!Number.isInteger(v.netLines)) p.push('netLines not an integer');
+  if (!inUnit(v.confidence)) p.push('confidence outside [0, 1]');
+  for (const f of ['merge', 'keep'] as const) {
+    if (!strList(v[f])) p.push(`${f} not a string list`);
+    else for (const k of v[f] as string[]) if (!own.has(k)) p.push(`${f} key ${k} is no member`);
+  }
+  if (MERGE_VERDICTS.has(v.verdict as string)) {
+    if (strList(v.merge) && v.merge.length < 2) p.push('merge needs at least 2 keys');
+    if (v.action === 'none') p.push('action none on a merge verdict');
+  }
+  const t = v.target as Record<string, unknown> | undefined;
+  if (!t || !isStr(t.location) || !isStr(t.helper) || !isStr(t.api)) p.push('target malformed');
+  else if (t.existing !== null && !isStr(t.existing)) p.push('target.existing malformed');
+  if (!Array.isArray(v.diffs)) p.push('diffs not a list');
+  if (!isStr(v.riskWhy) || !isStr(v.reason)) p.push('riskWhy or reason missing');
+  return p;
+}
+
+function refuteLineProblems(v: Record<string, unknown>): string[] {
+  const p: string[] = [];
+  if (!OUTCOME_ENUM.includes(v.outcome as string)) p.push(`outcome ${String(v.outcome)}`);
+  if (!strList(v.points)) p.push('points not a string list');
+  else if (v.outcome === 'refuted' && !v.points.some((x) => /\S+:\d+/.test(x)))
+    p.push('refuted without a cited file:line');
+  if (v.netLines !== undefined && !Number.isInteger(v.netLines)) p.push('netLines not an integer');
+  if (v.risk !== undefined && !RISK_ENUM.includes(v.risk as string)) p.push('risk malformed');
+  if (v.confidence !== undefined && !inUnit(v.confidence)) p.push('confidence outside [0, 1]');
+  return p;
+}
+
+/** Problems of a unit's output: one line per card, ids match, every field valid. */
+export function outputProblems(
+  kind: Kind,
+  text: string,
+  cards: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  const lines = text.split('\n').filter((l) => l.trim() !== '');
+  const p: string[] = [];
+  if (lines.length !== cards.size) p.push(`${lines.length} lines for ${cards.size} cards`);
+  const seen = new Set<string>();
+  for (const [n, raw] of lines.entries()) {
+    const v = tryJson(raw) as Record<string, unknown> | undefined;
+    const id = isStr(v?.cluster) ? v.cluster : '';
+    if (!v || !cards.has(id)) {
+      p.push(`line ${n + 1}: no known cluster`);
+      continue;
+    }
+    if (seen.has(id)) p.push(`line ${n + 1}: ${id} twice`);
+    seen.add(id);
+    const bad =
+      kind === 'judge' ? judgeLineProblems(v, cards.get(id) ?? []) : refuteLineProblems(v);
+    for (const b of bad) p.push(`${id}: ${b}`);
+  }
+  for (const id of cards.keys()) if (!seen.has(id)) p.push(`${id}: no line`);
+  return p;
+}
+
+// Plan.
+
+const unitNumber = (unit: string): number => Number(unit.slice(1)) || 0;
+
+function loadClusterFile(dir: string): { sha: string; clusters: Cluster[] } {
+  const sha = indexSha(dir);
+  return { sha, clusters: loadedClusters(sha).clusters };
+}
+
+function planCommand(dir: string, o: { cut?: number; force: boolean }): number {
+  const { sha, clusters } = loadClusterFile(dir);
+  const recall = readJson<{ indexSha: string; candidates: (P807Entry & { hits: string[] })[] }>(
+    RECALL,
+  );
+  if (recall.indexSha !== sha) throw new Error('recall.json is for another index; run --recall');
+  const spend = readSpend();
+  const old = readUnits();
+  const kept = new Set(spend.filter((s) => !s.discarded).map((s) => s.unit));
+  const rendered = (u: string) => existsSync(join(RUNS, u, 'prompt.md'));
+  const open = old.filter((u) => u.kind === 'judge' && !kept.has(u.unit) && rendered(u.unit));
+  if (open.length > 0 && !o.force)
+    throw new Error(`unit ${open[0].unit} is rendered without a spend line; --force to replan`);
+  const stay = old.filter((u) => u.kind === 'refute' || kept.has(u.unit));
+  const done = new Set(stay.filter((u) => u.kind === 'judge').flatMap((u) => u.cards));
+  const cal = calibrationSet(
+    recall.candidates.map((e) => ({ id: e.id, confirmed: e.confirmed, hits: e.hits })),
+  );
+  const calIds = new Set([...cal.confirmed, ...cal.rejected]);
+  const byRank = clusters.filter((c) => !done.has(c.id));
+  const head = byRank.filter((c) => calIds.has(c.id));
+  const tail = byRank.filter((c) => !calIds.has(c.id) && (o.cut === undefined || c.rank <= o.cut));
+  const top = Math.max(
+    0,
+    ...stay.map((u) => unitNumber(u.unit)),
+    ...spend.filter((s) => s.kind === 'judge').map((s) => unitNumber(s.unit)),
+  );
+  const fresh = [...packUnits(head), ...packUnits(tail)].map(
+    (u, i): SweepUnit => ({
+      unit: `J${String(top + i + 1).padStart(3, '0')}`,
+      kind: 'judge',
+      cards: u.ids,
+      files: [],
+      bytes: u.bytes,
+    }),
+  );
+  const byId = new Map(clusters.map((c) => [c.id, c]));
+  for (const u of fresh)
+    u.files = [...new Set(u.cards.flatMap((id) => (byId.get(id)?.members ?? []).map(fileOfKey)))];
+  writeJson(UNITS, [...stay, ...fresh]);
+  const k = slopes(spend, stay);
+  const bytes = fresh.reduce((a, u) => a + u.bytes, 0);
+  const cost = fresh.reduce((a, u) => a + unitCost(k.judge, u.bytes), 0);
+  const refuteCost = Math.round(
+    fresh.reduce((a, u) => a + (UNIT.fixed + k.refute * u.bytes * UNIT.confirmRate), 0),
+  );
+  const calUnits = packUnits(head).length;
+  console.log(
+    `plan: ${fresh.length} judge units (${calUnits} calibration), ${fresh.reduce((a, u) => a + u.cards.length, 0)} clusters, ${bytes} card bytes`,
+  );
+  console.log(
+    `plan: calibration ${head.length} clusters (${cal.confirmed.length} hold a confirmed candidate, ${cal.rejected.length} rejected-only)`,
+  );
+  console.log(
+    `plan: projected fresh at k ${k.judge.toFixed(2)}: judge ${cost}, refute ${refuteCost}, all ${cost + refuteCost}`,
+  );
+  return 0;
+}
+
+// Render, next, check, ingest.
+
+const unitDir = (unit: string) => join(RUNS, unit);
+
+interface Rendered {
+  unit: string;
+  kind: Kind;
+  model: 'opus';
+  prompt: string;
+  out: string;
+}
+
+const MODEL = 'opus';
+
+/** `cards.md`, `prompt.md` of a unit as the current index renders them. */
+function renderUnit(u: SweepUnit, dir: string): Rendered {
+  const ctx = buildCtx(dir, { vectors: false });
+  const byId = new Map(loadedClusters(ctx.sha).clusters.map((c) => [c.id, c]));
+  const lines = sourceReader();
+  const verdicts = loadSweepVerdicts();
+  const text = u.cards.map((id) => {
+    const c = byId.get(id);
+    if (!c) throw new Error(`cluster ${id} of ${u.unit} is not in clusters.json`);
+    const card = renderCluster(ctx, c, lines);
+    if (u.kind === 'judge') return card;
+    return `${card}\n\nJudge verdict:\n\`\`\`json\n${JSON.stringify(verdicts.judge.get(id))}\n\`\`\``;
+  });
+  const d = unitDir(u.unit);
+  const cardsPath = join(d, 'cards.md');
+  const out = join(d, 'out.jsonl');
+  const prompt = join(d, 'prompt.md');
+  writeText(cardsPath, `${text.join('\n\n')}\n`);
+  writeText(
+    prompt,
+    render(promptTemplate(u.kind === 'judge' ? 'judge.md' : 'judge-refute.md'), {
+      unit: u.unit,
+      projectPath: ROOT,
+      cardsPath,
+      outPath: out,
+    }),
+  );
+  return { unit: u.unit, kind: u.kind, model: MODEL, prompt, out };
+}
+
+function runState() {
+  const units = readUnits();
+  const spend = readSpend();
+  return {
+    units,
+    spend,
+    budget: readBudget(),
+    sums: sumFresh(spend, chapterName()),
+    pending: pendingUnits(units, spend) as SweepUnit[],
+  };
+}
+
+function nextCommand(dir: string, only?: string): number {
+  const { units, spend, budget, sums, pending } = runState();
+  const unit = pickUnit(pending, only);
+  if (typeof unit === 'number') return unit;
+  if (loadedClusters(indexSha(dir)).clusters.length === 0)
+    throw new Error('clusters.json is empty');
+  const kindCap = budget.kinds[unit.kind];
+  const kindSum = sums.kinds.get(unit.kind) ?? 0;
+  if (sums.total >= budget.total || (kindCap !== undefined && kindSum >= kindCap)) {
+    console.error(
+      `next: spend cap reached: total ${sums.total}/${budget.total}, ${unit.kind} ${kindSum}${kindCap === undefined ? '' : `/${kindCap}`}`,
+    );
+    return 3;
+  }
+  const d = unitDir(unit.unit);
+  // An in-flight unit (rendered, not ingested) is printed again, never re-rendered.
+  if (existsSync(join(d, 'prompt.md'))) {
+    const r: Rendered = {
+      unit: unit.unit,
+      kind: unit.kind,
+      model: MODEL,
+      prompt: join(d, 'prompt.md'),
+      out: join(d, 'out.jsonl'),
+    };
+    console.log(JSON.stringify(r));
+    return 0;
+  }
+  const k = slopes(spend, units);
+  const projected = unitCost(unit.kind === 'judge' ? k.judge : k.refute, unit.bytes);
+  const after = sums.total + projected;
+  console.error(`next: projected ${projected} fresh, after it ${after}/${budget.total}`);
+  if (after > budget.total || (kindCap !== undefined && kindSum + projected > kindCap)) {
+    console.error(
+      `next: ${unit.unit} would pass a cap: total ${after}/${budget.total}, ${unit.kind} ${kindSum + projected}${kindCap === undefined ? '' : `/${kindCap}`}`,
+    );
+    return 3;
+  }
+  console.log(JSON.stringify(renderUnit(unit, dir)));
+  return 0;
+}
+
+/** Member keys per cluster id of a unit. */
+function cardMembers(u: SweepUnit, dir: string): Map<string, string[]> {
+  const byId = new Map(loadedClusters(indexSha(dir)).clusters.map((c) => [c.id, c.members]));
+  return new Map(u.cards.map((id) => [id, byId.get(id) ?? []]));
+}
+
+function checkCommand(unit: string, dir: string): number {
+  const u = readUnits().find((x) => x.unit === unit);
+  const out = join(unitDir(unit), 'out.jsonl');
+  if (!u || !existsSync(out)) {
+    console.error(`check: no unit ${unit} or no ${out}`);
+    return 2;
+  }
+  const problems = outputProblems(u.kind, readFileSync(out, 'utf8'), cardMembers(u, dir));
+  for (const p of problems.slice(0, 30)) console.error(`check: ${p}`);
+  if (problems.length > 0) return 1;
+  console.log(`check: ${unit} ok`);
+  return 0;
+}
+
+function ingestCommand(unit: string, transcript: string, dir: string): number {
+  const units = readUnits();
+  const run = openIngest(units, unit, transcript);
+  if (typeof run === 'number') return run;
+  const { u, d, text, usage, line } = run;
+  const out = join(d, 'out.jsonl');
+  const problems = [
+    ...auditTranscript(text, out, ROOT, u.kind),
+    ...(existsSync(out)
+      ? outputProblems(u.kind, readFileSync(out, 'utf8'), cardMembers(u, dir))
+      : ['no output file']),
+  ];
+  mkdirSync(SPEND_DIR, { recursive: true });
+  if (problems.length > 0) {
+    appendFileSync(SPEND, `${JSON.stringify({ ...line, discarded: true })}\n`);
+    rmSync(out, { force: true });
+    for (const p of problems.slice(0, 20)) console.error(`ingest: ${p}`);
+    console.error(
+      `ingest: ${unit} discarded; it stays pending, spend ${usage.fresh} fresh counted`,
+    );
+    return 1;
+  }
+  const entries = jsonLines<{ cluster: string }>(out);
+  writeText(
+    join(VERDICTS, `${unit}.jsonl`),
+    `${entries.map((e) => JSON.stringify(e)).join('\n')}\n`,
+  );
+  appendFileSync(SPEND, `${JSON.stringify(line)}\n`);
+  if (u.kind === 'judge') addRefuteUnit(u, entries as unknown as JudgeVerdict[], dir);
+  console.log(`ingest: ${unit} ${usage.fresh} fresh, ${usage.total} total, ${usage.steps} steps`);
+  console.log('git add scripts/dedup/testdata/sweep scripts/dedup/testdata/spend');
+  console.log(`subject: chore(dedup): sweep ${unit}`);
+  return 0;
+}
+
+/** Refute unit `X<n>` right after judge unit `J<n>`, holding the clusters the judge confirmed. */
+function addRefuteUnit(j: SweepUnit, verdicts: readonly JudgeVerdict[], dir: string): void {
+  const ids = verdicts.filter(judgeMerges).map((v) => v.cluster);
+  const name = `X${j.unit.slice(1)}`;
+  const units = readUnits().filter((u) => u.unit !== name);
+  if (ids.length === 0) {
+    writeJson(UNITS, units);
+    console.log(`ingest: ${j.unit} confirmed no cluster, no refute unit`);
+    return;
+  }
+  const byId = new Map(loadedClusters(indexSha(dir)).clusters.map((c) => [c.id, c]));
+  const verdictBytes = verdicts
+    .filter((v) => ids.includes(v.cluster))
+    .reduce((a, v) => a + Buffer.byteLength(JSON.stringify(v)) + 40, 0);
+  const unit: SweepUnit = {
+    unit: name,
+    kind: 'refute',
+    cards: ids,
+    files: j.files,
+    bytes: ids.reduce((a, id) => a + (byId.get(id)?.cardBytes ?? 0), 0) + verdictBytes,
+  };
+  units.splice(units.findIndex((u) => u.unit === j.unit) + 1, 0, unit);
+  writeJson(UNITS, units);
+  console.log(`ingest: refute unit ${name} holds ${ids.length} of ${verdicts.length} clusters`);
+}
+
+// Status, score, ledger.
+
+const pct = (a: number, b: number): string => `${Math.round((100 * a) / Math.max(1, b))}%`;
+
+function statusCommand(): number {
+  const { units, spend, budget, sums, pending } = runState();
+  const verdicts = loadSweepVerdicts();
+  const judged = verdicts.judge.size;
+  const confirmed = [...verdicts.judge.values()].filter(judgeMerges).length;
+  const rate = judged > 0 ? confirmed / judged : UNIT.confirmRate;
+  const k = slopes(spend, units);
+  console.log(
+    `status: ${units.length - pending.length} units done, ${pending.length} pending; ${judged} clusters judged, ${confirmed} confirmed by the judge`,
+  );
+  console.log(
+    `status: fresh ${sums.total}/${budget.total}; judge ${sums.kinds.get('judge') ?? 0}/${budget.kinds.judge ?? '-'}, refute ${sums.kinds.get('refute') ?? 0}/${budget.kinds.refute ?? '-'}`,
+  );
+  console.log(
+    `status: k judge ${k.judge.toFixed(2)}${k.measuredJudge === null ? ' (default)' : ''}, refute ${k.refute.toFixed(2)}${k.measuredRefute === null ? ' (default)' : ''}; confirm rate ${rate.toFixed(2)}`,
+  );
+  const clusters = existsSync(CLUSTERS) ? readJson<{ clusters: Cluster[] }>(CLUSTERS).clusters : [];
+  const rankOf = new Map(clusters.map((c) => [c.id, c.rank]));
+  const left = {
+    judge: (budget.kinds.judge ?? budget.total) - (sums.kinds.get('judge') ?? 0),
+    refute: (budget.kinds.refute ?? budget.total) - (sums.kinds.get('refute') ?? 0),
+    total: budget.total - sums.total,
+  };
+  let judge = 0;
+  let refute = 0;
+  let cut = 0;
+  let cutUnits = 0;
+  let fits = true;
+  for (const u of pending) {
+    const j = u.kind === 'judge' ? unitCost(k.judge, u.bytes) : 0;
+    const r =
+      u.kind === 'refute'
+        ? unitCost(k.refute, u.bytes)
+        : Math.round(UNIT.fixed + k.refute * u.bytes * rate);
+    judge += j;
+    refute += r;
+    if (fits && (judge > left.judge || refute > left.refute || judge + refute > left.total))
+      fits = false;
+    if (fits) {
+      cutUnits += 1;
+      cut = Math.max(cut, ...u.cards.map((id) => rankOf.get(id) ?? 0));
+    }
+  }
+  console.log(
+    `status: projected remaining judge ${judge} of ${left.judge} (${pct(judge, left.judge)}), refute ${refute} of ${left.refute} (${pct(refute, left.refute)}), all ${judge + refute} of ${left.total}`,
+  );
+  const over = (judge + refute) / Math.max(1, left.total) - 1;
+  console.log(
+    `status: cut rank ${cut} (${cutUnits} of ${pending.length} pending units fit)${over > 0.05 ? '; over by more than 5%: cut the tail' : over < -0.15 ? '; under by more than 15%: extend the cut' : ''}`,
+  );
+  return 0;
+}
+
+/** Area of a cluster: its longest member decides (flows packages, other Go, frontend). */
+export function areaOfKeys(keys: readonly string[]): 'flows' | 'go other' | 'frontend' {
+  const file = fileOfKey(keys[0] ?? '');
+  if (file.startsWith(FLOWS_PREFIX)) return 'flows';
+  return /\.(ts|vue)$/.test(file) ? 'frontend' : 'go other';
+}
+
+const classOfKeys = (keys: readonly string[]): Cluster['class'] => {
+  const c = new Set(keys.map((k) => classOfFile(fileOfKey(k))));
+  return c.size > 1 ? 'mixed' : c.has('test') ? 'test' : 'prod';
+};
+
+function finals(): Map<string, Final> {
+  const v = loadSweepVerdicts();
+  return new Map([...v.judge].map(([id, j]) => [id, finalOf(j, v.refute.get(id))]));
+}
+
+const tally = (rows: readonly { key: string; net: number }[]): string =>
+  [...new Set(rows.map((r) => r.key))]
+    .sort()
+    .map((k) => {
+      const m = rows.filter((r) => r.key === k);
+      return `${k} ${m.length} (net ${m.reduce((a, r) => a + r.net, 0)})`;
+    })
+    .join(', ');
+
+function scoreCommand(): number {
+  const recall = readJson<{ candidates: (P807Entry & { hits: string[] })[] }>(RECALL);
+  const fin = finals();
+  const verdicts = loadSweepVerdicts();
+  const confirmedSets = [...fin.values()].filter((f) => f.confirmed).map((f) => new Set(f.merge));
+  const ledger = new Map(
+    readJson<{ entries: { candidate: string; decision: string | null; netLoc: number }[] }>(
+      dataPath(ROOT, 'ledger.json'),
+    ).entries.map((e) => [e.candidate, e]),
+  );
+  const conf = recall.candidates.filter((e) => e.confirmed);
+  let end = 0;
+  for (const e of conf) {
+    const e2e = confirmedSets.some((s) => holds(s, e.keys));
+    if (e2e) end += 1;
+    const vs = e.hits.map((id) => verdicts.judge.get(id)?.verdict ?? 'unjudged');
+    const p = ledger.get(e.id);
+    console.log(
+      `score: ${e.id} re-found ${e.hits.length > 0 ? 'yes' : 'no'} verdict ${vs.join(',') || '-'} p807 ${p?.decision} net ${p?.netLoc} end-to-end ${e2e ? 'yes' : 'no'}`,
+    );
+  }
+  console.log(`score: end-to-end recall ${end}/${conf.length} (bar 28/39)`);
+  const cal = calibrationSet(
+    recall.candidates.map((e) => ({ id: e.id, confirmed: e.confirmed, hits: e.hits })),
+  );
+  const judgedRej = cal.rejected.filter((id) => verdicts.judge.has(id));
+  const agree = judgedRej.filter((id) =>
+    ['intentional', 'not-duplicate'].includes(verdicts.judge.get(id)?.verdict ?? ''),
+  );
+  console.log(
+    `score: rejected agreement ${agree.length}/${judgedRej.length} of ${cal.rejected.length} rejected-only clusters (bar 30/42)`,
+  );
+  const seen = recall.candidates.flatMap((e) => e.keys);
+  const fresh = [...fin.values()].filter(
+    (f) => f.confirmed && !f.merge.some((k) => seen.includes(k)),
+  );
+  const rows = fresh.map((f) => ({
+    area: areaOfKeys(f.merge),
+    cls: classOfKeys(f.merge),
+    net: f.netLines,
+  }));
+  console.log(`score: new finds ${fresh.length}, net ${rows.reduce((a, r) => a + r.net, 0)}`);
+  console.log(`score: by area ${tally(rows.map((r) => ({ key: r.area, net: r.net })))}`);
+  console.log(`score: by class ${tally(rows.map((r) => ({ key: r.cls, net: r.net })))}`);
+  return 0;
+}
+
+export interface ConfirmedEntry {
+  id: string;
+  origin: 'p807' | 'p812' | 'both';
+  members: string[];
+  area: string;
+  class: string;
+  action: string;
+  target: JudgeVerdict['target'];
+  netLines: number;
+  risk: string;
+  confidence: number;
+  refute: string | null;
+  priority: number;
+  sweep: string | null;
+  p807: string | null;
+}
+
+/**
+ * Sweep entries folded into the earlier ledger ones: a cluster whose merge set holds two or more
+ * keys of an earlier entry joins it (the higher priority entry when two match), keeping the
+ * ledger id, verdict and net lines and adding the new keys. Others stay `p812`.
+ */
+export function mergeLedger(
+  p807: readonly ConfirmedEntry[],
+  sweep: readonly ConfirmedEntry[],
+): { entries: ConfirmedEntry[]; notes: string[] } {
+  const entries = p807.map((e) => ({ ...e, members: [...e.members] }));
+  const notes: string[] = [];
+  const out: ConfirmedEntry[] = [];
+  for (const s of [...sweep].sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : 1))) {
+    const keys = entries.map((e) => ({ id: e.id, keys: e.members, priority: e.priority }));
+    const hits = keys.filter((c) => c.keys.filter((k) => s.members.includes(k)).length >= 2);
+    const id = matchCandidate(s.members, keys);
+    const target = entries.find((e) => e.id === id);
+    if (!target) {
+      out.push(s);
+      continue;
+    }
+    if (hits.length > 1)
+      notes.push(`${s.id} matches ${hits.map((h) => h.id).join(', ')}; joined ${id}`);
+    target.members = [...new Set([...target.members, ...s.members])];
+    target.sweep ??= s.id;
+    target.origin = 'both';
+  }
+  return { entries: [...entries, ...out], notes };
+}
+
+const ratio = (n: number) => Math.round(n * 100) / 100;
+
+function renderLedger(entries: readonly ConfirmedEntry[]): string {
+  const sum = (key: (e: ConfirmedEntry) => string) => {
+    const m = new Map<string, { n: number; net: number }>();
+    for (const e of entries) {
+      const t = m.get(key(e)) ?? { n: 0, net: 0 };
+      m.set(key(e), { n: t.n + 1, net: t.net + e.netLines });
+    }
+    return [...m]
+      .sort(([a], [b]) => byCodepoint(a, b))
+      .map(([k, t]) => `${k} ${t.n} (net ${t.net})`)
+      .join(', ');
+  };
+  const out = [
+    '# P812 ledger',
+    '',
+    `${entries.length} confirmed entries, net ${entries.reduce((a, e) => a + e.netLines, 0)} lines.`,
+    '',
+    `By origin: ${sum((e) => e.origin)}.`,
+    '',
+    `By area: ${sum((e) => e.area)}.`,
+    '',
+    `By risk: ${sum((e) => e.risk)}.`,
+    '',
+    '| id | origin | area | class | action | net | risk | confidence | refute | priority | sweep |',
+    '|----|--------|------|-------|--------|-----|------|------------|--------|----------|-------|',
+  ];
+  for (const e of entries)
+    out.push(
+      `| ${e.id} | ${e.origin} | ${e.area} | ${e.class} | ${e.action} | ${e.netLines} | ${e.risk} | ${e.confidence} | ${e.refute ?? '-'} | ${ratio(e.priority)} | ${e.sweep ?? '-'} |`,
+    );
+  return `${out.join('\n')}\n`;
+}
+
+function ledgerCommand(dir: string): number {
+  const ctx = buildCtx(dir, { vectors: false });
+  const recall = readJson<{ candidates: P807Entry[] }>(RECALL);
+  const ledger = new Map(
+    readJson<{ entries: LedgerFull[] }>(dataPath(ROOT, 'ledger.json')).entries.map((e) => [
+      e.candidate,
+      e,
+    ]),
+  );
+  const p807 = recall.candidates
+    .filter((e) => e.confirmed)
+    .map((e): ConfirmedEntry => {
+      const l = ledger.get(e.id) as LedgerFull;
+      return {
+        id: e.id,
+        origin: 'p807',
+        members: e.keys,
+        area: areaOfKeys(e.keys),
+        class: classOfKeys(e.keys),
+        action: l.decision ?? 'none',
+        target: {
+          location: l.design?.location ?? '',
+          helper: '',
+          existing: null,
+          api: l.design?.api ?? '',
+        },
+        netLines: l.netLoc,
+        risk: l.risk ?? 'high',
+        confidence: l.confidence,
+        refute: l.refute?.outcome ?? null,
+        priority: l.priority,
+        sweep: null,
+        p807: e.id,
+      };
+    });
+  const sweep = [...finals().values()]
+    .filter((f) => f.confirmed)
+    .map(
+      (f): ConfirmedEntry => ({
+        id: f.cluster,
+        origin: 'p812',
+        members: f.merge,
+        area: areaOfKeys(f.merge),
+        class: classOfKeys(f.merge),
+        action: f.action,
+        target: f.target,
+        netLines: f.netLines,
+        risk: f.risk,
+        confidence: f.confidence,
+        refute: f.refute,
+        priority: f.priority,
+        sweep: f.cluster,
+        p807: null,
+      }),
+    );
+  const { entries, notes } = mergeLedger(p807, sweep);
+  entries.sort((a, b) => b.priority - a.priority || (a.id < b.id ? -1 : 1));
+  const problems = ledgerProblems(entries, ctx);
+  for (const p of problems.slice(0, 20)) console.error(`ledger: ${p}`);
+  if (problems.length > 0) return 1;
+  for (const n of notes) console.log(`ledger: ${n}`);
+  writeJson(CONFIRMED_FILE, entries);
+  writeText(LEDGER_MD, renderLedger(entries));
+  console.log(
+    `ledger: ${entries.length} entries (${entries.filter((e) => e.origin !== 'p812').length} P807, ${entries.filter((e) => e.origin !== 'p807').length} sweep)`,
+  );
+  return 0;
+}
+
+/** Member keys that are no index row, and entry pairs sharing two or more keys. */
+function ledgerProblems(entries: readonly ConfirmedEntry[], ctx: Ctx): string[] {
+  const problems: string[] = [];
+  for (const e of entries)
+    for (const k of e.members) if (!ctx.at.has(k)) problems.push(`${e.id}: ${k} is no index row`);
+  for (const [i, a] of entries.entries())
+    for (const b of entries.slice(i + 1))
+      if (a.members.filter((k) => b.members.includes(k)).length >= 2)
+        problems.push(`${a.id} and ${b.id} share two or more member keys`);
+  return problems;
+}
+
 async function main(): Promise<number> {
   const { values: o } = parseArgs({
     options: {
       clusters: { type: 'boolean', default: false },
       recall: { type: 'boolean', default: false },
+      plan: { type: 'boolean', default: false },
+      cut: { type: 'string' },
+      force: { type: 'boolean', default: false },
+      next: { type: 'boolean', default: false },
+      unit: { type: 'string' },
+      check: { type: 'string' },
+      ingest: { type: 'string' },
+      agent: { type: 'string' },
+      transcript: { type: 'string' },
+      status: { type: 'boolean', default: false },
+      score: { type: 'boolean', default: false },
+      ledger: { type: 'boolean', default: false },
       dir: { type: 'string' },
     },
   });
@@ -1105,11 +1946,24 @@ async function main(): Promise<number> {
   try {
     if (o.clusters) return await clustersCommand(dir);
     if (o.recall) return await recallCommand(dir);
+    if (o.plan) return planCommand(dir, { cut: o.cut ? Number(o.cut) : undefined, force: o.force });
+    if (o.next) return nextCommand(dir, o.unit);
+    if (o.check) return checkCommand(o.check, dir);
+    if (o.ingest) {
+      const file = transcriptOf(o);
+      if (!file) return 2;
+      return ingestCommand(o.ingest, file, dir);
+    }
+    if (o.status) return statusCommand();
+    if (o.score) return scoreCommand();
+    if (o.ledger) return ledgerCommand(dir);
   } catch (e) {
     console.error(`sweep: ${(e as Error).message}`);
     return 2;
   }
-  console.error('usage: dup:sweep --clusters | --recall');
+  console.error(
+    'usage: dup:sweep --clusters | --recall | --plan [--cut <rank>] [--force] | --next [--unit] | --check <unit> | --ingest <unit> (--agent <id> | --transcript <file>) | --status | --score | --ledger',
+  );
   return 2;
 }
 
