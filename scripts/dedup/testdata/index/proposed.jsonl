@@ -76,3 +76,5 @@
 {"key":"apps/kira-space/internal/taskfiles/store/local.go#Rename~1","label":"patch.file.rename-relative","proposed":"+rename.file"}
 {"key":"apps/kira-space/internal/tree/service.go#New~1","label":"build.record.tree-service","proposed":"build.+service.tree"}
 {"key":"apps/kira-space/tests/claude/details_spike1b_test.go#listTools~1","label":"list.ipc-call.mcp-tools","proposed":"list.+tool.mcp"}
+{"key":"apps/kira-space/tests/perf/studio/pureFns.entry.ts#xmlOf~1","label":"generate.string.sized-xml","proposed":"generate.+xml.sized-rows"}
+{"key":"apps/kira-space/tests/ui/studio/support/editor.ts#hoverWord~1","label":"select.editor.hover-word","proposed":"+hover.editor.word"}

@@ -1,4 +1,4 @@
 # dir apps/kira-space/tests/ipc/mariadb
 #f mariadb.fixture.ts ae98283b0337
 #f mariadb.frontend.spec.ts 643b246e37bf
--	firstGutterNumber	mariadb.frontend.spec.ts:13	s	8dfce3e6d27b	firstGutterNumber(page: Page): Promise<string>
+read.grid.first-gutter-number	firstGutterNumber	mariadb.frontend.spec.ts:13	F	8dfce3e6d27b	Scrolls the data grid to top and returns the first gutter cell text

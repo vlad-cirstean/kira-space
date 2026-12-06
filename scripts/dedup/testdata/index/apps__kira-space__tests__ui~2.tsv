@@ -1,4 +1,7 @@
 # dir apps/kira-space/tests/ui
+#f ade-v2-repo-script.spec.ts ee79f6969031
+#f ade-v2-repo-updating.spec.ts d44fb4cf3e71
+#f ade-v2-required-services.spec.ts a16a425dae2a
 #f ade-v2-resume.spec.ts bdcfc0fbf154
 #f ade-v2-retention.spec.ts 78d2169e3e8d
 #f ade-v2-return-limit.spec.ts 9370f9140443
@@ -71,10 +74,19 @@
 #f consistency-git.spec.ts 650e8262bea2
 #f consistency.spec.ts 025d59d99715
 #f copy-coverage-git.spec.ts 121604791e54
-#f copy-coverage.spec.ts 011da4a4e55d
-#f copy-icon-button.spec.ts 91ab5d0bb795
-#f copy-wording-git.spec.ts 98eaec785882
-#f copy-wording.spec.ts 951daee5160d
+build.fixture.setup-log-chunks	setupLog	ade-v2-repo-script.spec.ts:23	F	4a48e19bb67a	Builds a setup log record of sequenced text chunks on a stream
+-	openSetup	ade-v2-repo-script.spec.ts:37	s	b1178d7953ca	openSetup(page: Page): Promise<void>
+-	row	ade-v2-repo-script.spec.ts:107	s	ff0502cbdcf4	row(env: string)
+-	t	ade-v2-required-services.spec.ts:13	d	012dd56c9cba	t(id: string); Starting work asks about required services not running.
+-	task	ade-v2-required-services.spec.ts:14	s	0e6c45e97bbb	task(id: string)
+-	cellAction	ade-v2-required-services.spec.ts:15	s	3a8ea758fb48	cellAction(id: string, kind: string)
+-	remap	ade-v2-required-services.spec.ts:24	s	0276e75c3640	remap(answer: unknown): unknown
+-	answer	ade-v2-required-services.spec.ts:27	s	ab37cf42d2fe	answer(a: unknown): ControlSnapshot
+-	planBoard	ade-v2-required-services.spec.ts:41	s	1f4864c260c2	planBoard(): ControlSnapshot[]
+-	gate	ade-v2-required-services.spec.ts:46	s	d49845d39778	gate(page: Page)
+-	t	ade-v2-resume.spec.ts:13	d	012dd56c9cba	t(id: string); A run a restart stopped offers Resume.
+-	boardAs	ade-v2-resume.spec.ts:23	s	213409eda1b4	boardAs(key: string): ControlSnapshot[]
+-	openCart	ade-v2-resume.spec.ts:38	s	476905c246ea	openCart(page: Page): Promise<void>
 -	release	ade-v2-resume.spec.ts:45	s	9868bd5468f8	release(page: Page)
 -	modeTab	ade-v2-retention.spec.ts:13	s	7fe1a565b3a6	modeTab(page: Page, mode: string)
 -	collect	ade-v2-retention.spec.ts:34	s	8baf3d6bc343	collect(): Promise<void>
@@ -359,15 +371,3 @@
 -	icon	consistency.spec.ts:411	s	892217214ce2	icon(el: Locator, name: string)
 -	tid	copy-coverage-git.spec.ts:36	s	2574b2cfd7b3	tid(page: Page, id: string)
 -	gridRow	copy-coverage-git.spec.ts:37	s	04cb9858bc40	gridRow(page: Page)
--	openGraph	copy-coverage-git.spec.ts:134	s	ad4acfa3e75e	openGraph(relaunch: Relaunch): Promise<Page>
--	openCommitMenu	copy-coverage-git.spec.ts:144	s	735fdb0eebf6	openCommitMenu(page: Page): Promise<void>
--	expectDialogCatalog	copy-coverage-git.spec.ts:149	s	01fe8dc9d683	expectDialogCatalog(page: Page): Promise<void>
--	t	copy-coverage.spec.ts:55	s	012dd56c9cba	t(id: string)
--	fixtureData	copy-coverage.spec.ts:57	s	6d8d08e44fe0	fixtureData(): RegExp[]
--	walk	copy-coverage.spec.ts:59	s	1a86d24d3077	walk(value: unknown): void
--	change	copy-coverage.spec.ts:173	s	9674be5b2494	change(path: string)
--	loc	copy-coverage.spec.ts:290	s	7ab811f2cd47	loc(page: Page, testid: string)
--	openRow	copy-icon-button.spec.ts:33	s	4fadbc67b127	openRow( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], writeText: string, )
--	tid	copy-wording-git.spec.ts:12	s	2574b2cfd7b3	tid(page: Page, id: string)
--	featureRow	copy-wording-git.spec.ts:13	s	e216002e0ace	featureRow(page: Page)
--	t	copy-wording.spec.ts:33	d	012dd56c9cba	t(id: string); The wording of confirm dialogs, empty states, plurals and the reset action; each assertion pins the catal

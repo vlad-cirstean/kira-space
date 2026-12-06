@@ -1,4 +1,12 @@
 # dir apps/kira-space/tests/ui/studio
+#f data-view-column-search.spec.ts 9738a3a86dfa
+#f data-view.spec.ts b87535eba9f5
+#f datagrip-import.spec.ts 88a09e9d5faa
+#f dbmcp-approval-mode.spec.ts 89f865273a03
+#f dbmcp-approval-script.spec.ts a9f49c778fbe
+#f dbmcp-approval.spec.ts 19c885a48514
+#f dbmcp-focus.spec.ts 755f17b6da90
+#f dbmcp-kept-params.spec.ts 4aa0e48bebdc
 #f dbmcp-preview.spec.ts f1f5be2e68dd
 #f dbmcp-review-connection.spec.ts 0be14ea92f53
 #f dbmcp-review-mode.spec.ts aac15f92572b
@@ -92,10 +100,26 @@
 #f script-order.spec.ts b8365216d928
 #f scroll-trace.spec.ts 8994e7e4e549
 #f secret-reveal.spec.ts 98ab12fe037f
-#f secrets.spec.ts c6e883a0a8f5
-#f settings-apply-on-save.spec.ts 12d3808f4184
-#f settings-cache.spec.ts 262ee5f9532a
-#f slick-grid.spec.ts acb1f72f2982
+-	wideReads	data-view-column-search.spec.ts:143	s	2c36e2151e94	wideReads()
+-	inGrid	data-view-column-search.spec.ts:165	s	2274226faddb	inGrid()
+-	scrollGridToBottom	data-view.spec.ts:941	d	6db35d65a762	scrollGridToBottom(page: Page): Promise<void>; The grid is virtualized: assert "N rows loaded" by scrolling to each end
+read.grid.first-gutter-number	firstGutterNumber	data-view.spec.ts:949	F	7ea5b691c22a	Scrolls grid to top and returns gutter text of page row 0
+read.grid.last-gutter-number	lastGutterNumber	data-view.spec.ts:959	F	18520aee72de	Scrolls grid to bottom and returns gutter text of the highest rendered row
+-	readOpsCount	data-view.spec.ts:975	d	f5bfa57c2f9c	readOpsCount( stream: { ops(): Promise<{ op: string }[]> }, op: string, ): Promise<number>; Playwright's clipboard grant
+-	leftEdges	data-view.spec.ts:1041	s	a6dc2db3c51e	leftEdges()
+-	hoverCount	data-view.spec.ts:1071	d	75372eb65d97	hoverCount(): Promise<void>; click()/fill()/press() leave the pointer on a hovered button, so hover() alone fires no new
+-	menuOrder	data-view.spec.ts:1158	s	4b38e2111fe5	menuOrder()
+-	dragColumnRow	data-view.spec.ts:1162	s	48d172a7b446	dragColumnRow(from: string, to: string)
+-	importFromMenu	datagrip-import.spec.ts:11	d	2074bd973698	importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promise<void>; The DataGrip import is a menu-bar command, so
+-	baseControl	datagrip-import.spec.ts:110	s	405ef9aa3d89	baseControl(): ControlSnapshot[]
+load.fixture.approval-script-contract	setup	dbmcp-approval-script.spec.ts:11	F	86f9a6ff9139	Returns the contract approval item, answer args and payload
+-	background	dbmcp-approval.spec.ts:88	s	e4cb1eb870db	background(el: import('@playwright/test').Locator)
+-	spans	dbmcp-approval.spec.ts:113	s	3e0b554c4caf	spans()
+read.tooltip.hover-text	tooltipText	dbmcp-approval.spec.ts:131	G	a8a847bc6513	Hovers a target and returns the visible tooltip content text
+-	query	dbmcp-kept-params.spec.ts:10	d	73145ad1c372	query(); Contracts dbmcp-kept-params and dbmcp-kept-params-exemption.
+-	exemption	dbmcp-kept-params.spec.ts:12	s	28e180e38a7d	exemption()
+-	cardOf	dbmcp-kept-params.spec.ts:17	s	8277bad4b2a9	cardOf(page: Page, it: ApprovalItem)
+patch.fixture.kept-times	withTimes	dbmcp-kept-params.spec.ts:25	F	762449eb5859	Restamps an approval's kept entries with recent creation and given seconds left
 -	items	dbmcp-preview.spec.ts:24	s	21c341bef9d9	items()
 -	held	dbmcp-preview.spec.ts:25	s	42639391c176	held()
 -	first	dbmcp-preview.spec.ts:27	s	42f55e109fbc	first(alreadyRan?: boolean): ApprovalItem
@@ -370,24 +394,3 @@
 -	revealOk	secret-reveal.spec.ts:113	s	669a271c6077	revealOk(password: string | null, uri: string | null = null): ControlSnapshot
 -	revealCalls	secret-reveal.spec.ts:118	s	5cc30ab3215d	revealCalls(control: { log(): { channel: string }[] })
 -	open	secret-reveal.spec.ts:121	s	f2cb3cc21d4b	open( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], extra: ControlSnapshot[], opts: { form?: ControlS
--	view	secrets.spec.ts:59	s	e0abc803e0d3	view(available: boolean, set: boolean): ConnectionConfigView
--	detail	secrets.spec.ts:76	s	de937a4de474	detail(set: boolean): ConnectionFileDetail
--	control	secrets.spec.ts:91	s	99dedb5e202d	control(available: boolean, set: boolean): ControlSnapshot[]
--	openFile	secrets.spec.ts:107	s	adff479b8848	openFile(page: import('@playwright/test').Page): Promise<void>
--	dialog	settings-apply-on-save.spec.ts:13	d	601c5370d2eb	dialog(page: Page); A settings change is observable via the CSS custom property applyAppearance() writes: kira-row-heigh
--	densityButton	settings-apply-on-save.spec.ts:17	s	e1250d69b91d	densityButton(page: Page, density: 'compact' | 'comfortable')
--	rowHeightVar	settings-apply-on-save.spec.ts:21	s	d64f0de723eb	rowHeightVar(page: Page): Promise<string>
--	settingsSetCalls	settings-apply-on-save.spec.ts:25	s	1711ba347128	settingsSetCalls(control: { log(): { channel: string; args: unknown }[] })
--	spikeGridColumns	slick-grid.spec.ts:39	d	64b8de79cc11	spikeGridColumns(): ColumnDescriptor[]; 60 data columns, 61 with the gutter
--	spikeGridRow	slick-grid.spec.ts:79	s	ad281448bf24	spikeGridRow(i: number): (string | null)[]
--	spikeGridRows	slick-grid.spec.ts:89	s	dc03337f5a6e	spikeGridRows(count: number): (string | null)[][]
--	spikeGridMeta	slick-grid.spec.ts:93	s	4b2c7578a523	spikeGridMeta()
--	readSnapshot	slick-grid.spec.ts:162	s	81c8ae6f96ac	readSnapshot(pageSize: number): PortSnapshot
--	connectAndOpenSpikeGrid	slick-grid.spec.ts:237	s	7b3257d8a3b9	connectAndOpenSpikeGrid( page: import('@playwright/test').Page, readySelector = '[data-testid="data-grid"] .slick-cell',
--	reopenSpikeGridTab	slick-grid.spec.ts:262	s	ebc4348221d5	reopenSpikeGridTab(page: import('@playwright/test').Page): Promise<void>
--	rightViewport	slick-grid.spec.ts:272	s	56ea62413966	rightViewport(page: import('@playwright/test').Page)
--	slickStyleTagCount	slick-grid.spec.ts:278	d	515ff41f833a	slickStyleTagCount(page: import('@playwright/test').Page): Promise<number>; Counts `<style>` elements with a `.slickgrid
--	doubledFramesDuringScroll	slick-grid.spec.ts:298	d	5c5f4aecbfb5	doubledFramesDuringScroll(frames: TraceFrames): number[]; A doubled frame after a scroll event still counts, so a chase
--	wheelFling	slick-grid.spec.ts:309	s	e3223723527f	wheelFling( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, steps = 60, deltaY = 900,
--	dataRow	slick-grid.spec.ts:337	s	0641802316bb	dataRow(p: import('@playwright/test').Page, row: number)
--	decodeCacheRows	slick-grid.spec.ts:367	s	ca46a1f2ba8b	decodeCacheRows(): Promise<number>

@@ -1,4 +1,7 @@
 # dir apps/kira-space/tests/ui/studio
+#f secrets.spec.ts c6e883a0a8f5
+#f settings-apply-on-save.spec.ts 12d3808f4184
+#f settings-cache.spec.ts 262ee5f9532a
 #f slick-grid.spec.ts acb1f72f2982
 #f smoke.spec.ts d76f98f380f6
 #f sql-schema.spec.ts 4fff84163442
@@ -19,6 +22,27 @@
 #f view-connection-drop.spec.ts ef18075d633f
 #f view-head-band.spec.ts 8cd2add4539c
 #f workbench.spec.ts 1c5d8e698ed0
+-	view	secrets.spec.ts:59	s	e0abc803e0d3	view(available: boolean, set: boolean): ConnectionConfigView
+-	detail	secrets.spec.ts:76	s	de937a4de474	detail(set: boolean): ConnectionFileDetail
+-	control	secrets.spec.ts:91	s	99dedb5e202d	control(available: boolean, set: boolean): ControlSnapshot[]
+-	openFile	secrets.spec.ts:107	s	adff479b8848	openFile(page: import('@playwright/test').Page): Promise<void>
+-	dialog	settings-apply-on-save.spec.ts:13	d	601c5370d2eb	dialog(page: Page); A settings change is observable via the CSS custom property applyAppearance() writes: kira-row-heigh
+-	densityButton	settings-apply-on-save.spec.ts:17	s	e1250d69b91d	densityButton(page: Page, density: 'compact' | 'comfortable')
+-	rowHeightVar	settings-apply-on-save.spec.ts:21	s	d64f0de723eb	rowHeightVar(page: Page): Promise<string>
+-	settingsSetCalls	settings-apply-on-save.spec.ts:25	s	1711ba347128	settingsSetCalls(control: { log(): { channel: string; args: unknown }[] })
+-	spikeGridColumns	slick-grid.spec.ts:39	d	64b8de79cc11	spikeGridColumns(): ColumnDescriptor[]; 60 data columns, 61 with the gutter
+-	spikeGridRow	slick-grid.spec.ts:79	s	ad281448bf24	spikeGridRow(i: number): (string | null)[]
+-	spikeGridRows	slick-grid.spec.ts:89	s	dc03337f5a6e	spikeGridRows(count: number): (string | null)[][]
+-	spikeGridMeta	slick-grid.spec.ts:93	s	4b2c7578a523	spikeGridMeta()
+-	readSnapshot	slick-grid.spec.ts:162	s	81c8ae6f96ac	readSnapshot(pageSize: number): PortSnapshot
+-	connectAndOpenSpikeGrid	slick-grid.spec.ts:237	s	7b3257d8a3b9	connectAndOpenSpikeGrid( page: import('@playwright/test').Page, readySelector = '[data-testid="data-grid"] .slick-cell',
+-	reopenSpikeGridTab	slick-grid.spec.ts:262	s	ebc4348221d5	reopenSpikeGridTab(page: import('@playwright/test').Page): Promise<void>
+-	rightViewport	slick-grid.spec.ts:272	s	56ea62413966	rightViewport(page: import('@playwright/test').Page)
+-	slickStyleTagCount	slick-grid.spec.ts:278	d	515ff41f833a	slickStyleTagCount(page: import('@playwright/test').Page): Promise<number>; Counts `<style>` elements with a `.slickgrid
+-	doubledFramesDuringScroll	slick-grid.spec.ts:298	d	5c5f4aecbfb5	doubledFramesDuringScroll(frames: TraceFrames): number[]; A doubled frame after a scroll event still counts, so a chase
+-	wheelFling	slick-grid.spec.ts:309	s	e3223723527f	wheelFling( page: import('@playwright/test').Page, viewport: ReturnType<typeof rightViewport>, steps = 60, deltaY = 900,
+-	dataRow	slick-grid.spec.ts:337	s	0641802316bb	dataRow(p: import('@playwright/test').Page, row: number)
+-	decodeCacheRows	slick-grid.spec.ts:367	s	ca46a1f2ba8b	decodeCacheRows(): Promise<number>
 -	slickBand	slick-grid.spec.ts:434	d	05ab69115462	slickBand(); The mounted row band must cover the viewport height, else users scroll into blank rows.
 -	isCapture	slick-grid.spec.ts:635	s	377cbdcd7d8b	isCapture(options: boolean | AddEventListenerOptions | undefined)
 -	netListeners	slick-grid.spec.ts:651	s	3b356585b369	netListeners()

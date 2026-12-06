@@ -61,24 +61,21 @@
 #f ade-v2-proof-chain.spec.ts 54d57f78db0f
 #f ade-v2-repo-required.spec.ts 797d353bcd95
 #f ade-v2-repo-script.spec.ts ee79f6969031
-#f ade-v2-repo-updating.spec.ts d44fb4cf3e71
-#f ade-v2-required-services.spec.ts a16a425dae2a
-#f ade-v2-resume.spec.ts bdcfc0fbf154
 -	t	ade-agent-context.spec.ts:9	d	012dd56c9cba	t(id: string); The Context tab: one shared agent context file, edited as plain text.
--	view	ade-agent-context.spec.ts:11	s	b84b601bd359	view(over: Record<string, unknown> = {})
--	openContext	ade-agent-context.spec.ts:26	s	5a9575e6a440	openContext( relaunch: Parameters<typeof openPlan>[0], over: Record<string, unknown> = {}, extra: Parameters<typeof open
+build.fixture.agent-context-view	view	ade-agent-context.spec.ts:11	F	b84b601bd359	Builds an agent context file view with defaults and overrides
+open.dialog.agent-context	openContext	ade-agent-context.spec.ts:26	F	5a9575e6a440	Opens the plan view with a mocked agent context and opens its context dialog
 -	t	ade-agent-port.spec.ts:11	d	012dd56c9cba	t(id: string); Agents > Settings: Import from and Export to a provider's own user-level config; fixtures are the Go flow
--	openSettings	ade-agent-port.spec.ts:50	s	c13283cb1cef	openSettings( relaunch: Parameters<typeof openPlan>[0], extra: Parameters<typeof openPlan>[1] = [], )
--	reveal	ade-agent-port.spec.ts:65	s	127a29187dd2	reveal(dialog: Locator, id: string)
+open.dialog.agent-port-settings	openSettings	ade-agent-port.spec.ts:50	F	c13283cb1cef	Opens agent settings with mocked settings and provider list
+scroll.list.port-item-visible	reveal	ade-agent-port.spec.ts:65	F	127a29187dd2	Scrolls the port item list in steps until a given item renders
 -	row	ade-agent-port.spec.ts:106	s	d3862d0b7ffb	row(id: string)
 -	check	ade-agent-port.spec.ts:107	s	8e4dd1d862b9	check(id: string)
 -	t	ade-agent-settings.spec.ts:16	s	012dd56c9cba	t(id: string)
 -	view	ade-agent-settings.spec.ts:19	s	d348a325990f	view(over: Record<string, unknown> = {})
--	openSettings	ade-agent-settings.spec.ts:22	s	8c39a5815652	openSettings( relaunch: Parameters<typeof openPlan>[0], over: Record<string, unknown> = {}, extra: Parameters<typeof ope
+open.dialog.agent-settings	openSettings	ade-agent-settings.spec.ts:22	F	8c39a5815652	Opens the plan view with mocked agent settings and opens the settings dialog
 -	t	ade-agents-tab.spec.ts:9	d	012dd56c9cba	t(id: string); The Agent config tab: Context and Settings sub-tabs share one unsaved-edits guard.
 -	t	ade-ids.spec.ts:8	d	012dd56c9cba	t(id: string); Contract ade-ids.
 -	t	ade-mobile-approval.spec.ts:12	d	012dd56c9cba	t(id: string); Desktop follows a phone's answer: the queue pushes its list, the board shows the child.
--	afterPhoneApprove	ade-mobile-approval.spec.ts:19	d	a0d54af12a66	afterPhoneApprove(); The desktop board once the phone approved: the orchestrator with its new child.
+build.fixture.phone-approved-board	afterPhoneApprove	ade-mobile-approval.spec.ts:19	F	a0d54af12a66	Builds the board after phone approval: orchestrator task with its new child
 -	pendingTask	ade-mobile-approval.spec.ts:51	s	d47418a20a18	pendingTask(): ApprovalItem
 -	t	ade-readable-names.spec.ts:10	d	012dd56c9cba	t(id: string); The payloads come from the Go flow test (contract ade-readable-names).
 -	node	ade-readable-names.spec.ts:35	s	781566c7b321	node(page: Page, step: string)
@@ -91,9 +88,9 @@
 -	calls	ade-tui-takeover.spec.ts:28	s	a43d8fcc875c	calls(log: { log(): { channel: string; args?: unknown }[] }, channel: string)
 -	phoneLaunch	ade-tui-takeover.spec.ts:32	s	b3489b8c2b23	phoneLaunch(page: import('@playwright/test').Page): Promise<void>
 -	t	ade-v2-action-tone.spec.ts:9	d	012dd56c9cba	t(id: string); Frontend only; no IPC change, so no flow half.
--	token	ade-v2-action-tone.spec.ts:11	s	f41eb8b87f2e	token(page: Page, name: string): Promise<string>
+read.theme-token.computed-color	token	ade-v2-action-tone.spec.ts:11	G	f41eb8b87f2e	Resolves a CSS custom property to its computed color via a temporary span
 -	look	ade-v2-action-tone.spec.ts:22	s	44ce2cf4b632	look(host: Locator)
--	hosts	ade-v2-action-tone.spec.ts:28	s	f6075f5b347a	hosts(page: Page, kind: string)
+select.button.task-action-hosts	hosts	ade-v2-action-tone.spec.ts:28	F	f6075f5b347a	Returns locators for a task action on card, panel and current step block
 -	t	ade-v2-add-link.spec.ts:10	d	012dd56c9cba	t(id: string); Paste a PR or branch link in Add > Existing branch.
 -	added	ade-v2-add-link.spec.ts:17	s	2e048e1bb774	added()
 -	openLinkTab	ade-v2-add-link.spec.ts:22	s	1aa7da8abc21	openLinkTab(page: Page): Promise<void>
@@ -107,7 +104,7 @@
 -	card	ade-v2-agent-ops.spec.ts:11	s	642c896b0796	card(page: Page)
 -	chip	ade-v2-agent-ops.spec.ts:12	s	1dd07be943a3	chip(page: Page)
 -	toast	ade-v2-agent-ops.spec.ts:13	s	788491638259	toast(page: Page)
--	opRecord	ade-v2-agent-ops.spec.ts:15	s	3904b19f4a6f	opRecord(overrides: Record<string, unknown>): Record<string, unknown>
+build.fixture.agent-op-record	opRecord	ade-v2-agent-ops.spec.ts:15	F	3904b19f4a6f	Builds a running agent operation record with overrides
 -	push	ade-v2-agent-ops.spec.ts:42	s	ede2e6b69e2a	push(page: Page, record: Record<string, unknown>)
 -	open	ade-v2-agent-ops.spec.ts:45	s	cf95139c0d66	open(relaunch: Parameters<typeof openPlan>[0])
 -	t	ade-v2-archive.spec.ts:8	s	012dd56c9cba	t(id: string)
@@ -115,26 +112,26 @@
 -	branchRisk	ade-v2-archive.spec.ts:18	s	add671fb25fa	branchRisk(over: Record<string, unknown> = {})
 -	risk	ade-v2-archive.spec.ts:28	s	db8b46504f2c	risk(branches: Record<string, unknown>[])
 -	t	ade-v2-archived.spec.ts:11	d	012dd56c9cba	t(id: string); Archived work stays viewable and read-only; Restore brings it back.
--	sessionsWith	ade-v2-archived.spec.ts:13	s	622bfaa43a19	sessionsWith(branchId: string)
+build.fixture.archived-sessions	sessionsWith	ade-v2-archived.spec.ts:13	F	622bfaa43a19	Builds sessions fixture with a stopped session for an archived task branch
 -	pickArchived	ade-v2-archived.spec.ts:24	s	5d0d105a7a74	pickArchived(page: Page, taskId: string): Promise<void>
 -	openArchivedSessions	ade-v2-archived.spec.ts:181	s	607c7a2287d4	openArchivedSessions(page: Page): Promise<void>
 -	t	ade-v2-artifacts-open.spec.ts:12	d	012dd56c9cba	t(id: string); Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings it.
--	storedIds	ade-v2-artifacts-open.spec.ts:21	d	ae05cadf9c13	storedIds(res: ResultFx): ResultFx; Stored rows get distinct ids: the contract masks them.
+patch.fixture.artifact-ids	storedIds	ade-v2-artifacts-open.spec.ts:21	F	ae05cadf9c13	Gives agent and user artifacts distinct ids, blanking others, since the contract masks them
 -	cold	ade-v2-artifacts-open.spec.ts:31	s	6658727507a3	cold()
 -	warm	ade-v2-artifacts-open.spec.ts:32	s	2ea2c1253185	warm()
 -	t	ade-v2-artifacts.spec.ts:12	d	012dd56c9cba	t(id: string); Task artifacts: Details tab links, manual add and remove, gap warnings, the Done dialog list, the read-on
 -	recorded	ade-v2-artifacts.spec.ts:30	s	570090fc396c	recorded(key: string)
--	withIds	ade-v2-artifacts.spec.ts:33	d	ae05cadf9c13	withIds(res: ResultFx): ResultFx; Stored rows get distinct ids: the contract masks them.
+patch.fixture.artifact-ids	withIds	ade-v2-artifacts.spec.ts:33	F	ae05cadf9c13	Gives agent and user artifacts distinct ids, blanking others, since the contract masks them
 -	snapshot	ade-v2-artifacts.spec.ts:43	s	69e047c3c23e	snapshot(res: ResultFx): ControlSnapshot
 -	t	ade-v2-automations.spec.ts:14	d	012dd56c9cba	t(id: string); Scripts in ADE on the mocked bridge: menus, run dialog, chip, panel, step card.
 -	card	ade-v2-automations.spec.ts:15	s	8fac3cfd5259	card(id: string)
--	preview	ade-v2-automations.spec.ts:27	s	ae8ccb90c4b1	preview(over: Record<string, unknown> = {})
--	run	ade-v2-automations.spec.ts:69	s	231fcf4c7009	run(state: string, extra: Record<string, unknown> = {})
+build.fixture.automation-preview	preview	ade-v2-automations.spec.ts:27	F	ae8ccb90c4b1	Builds a smart-script run preview with worktree dir and overrides
+build.fixture.script-run	run	ade-v2-automations.spec.ts:69	F	231fcf4c7009	Builds a manual smart-script run record in a given state with extras
 -	withBase	ade-v2-automations.spec.ts:107	d	ee16e3016256	withBase(...extra: ControlSnapshot[]): ControlSnapshot[]; BASE with `extra` snapshots replacing a default of the same ch
 -	rightClick	ade-v2-automations.spec.ts:112	s	3a5e174d5cf4	rightClick(page: Page, taskId: string): Promise<void>
 -	smartStepBoard	ade-v2-automations.spec.ts:275	s	42ce7fa4a195	smartStepBoard(): ControlSnapshot
--	param	ade-v2-automations.spec.ts:335	s	24608a091f09	param(name: string, secret: boolean)
--	contractRun	ade-v2-automations.spec.ts:372	s	46b8ac646486	contractRun(key: string, extra: Record<string, unknown> = {})
+build.fixture.script-param	param	ade-v2-automations.spec.ts:335	F	24608a091f09	Builds a required text script parameter, optionally secret
+build.fixture.contract-script-run	contractRun	ade-v2-automations.spec.ts:372	F	46b8ac646486	Pairs the contract custom script with a contract run for a service key
 -	t	ade-v2-background-ops.spec.ts:11	d	012dd56c9cba	t(id: string); Remove branch and archive run in the background: a chip shows progress; failures toast.
 -	toast	ade-v2-background-ops.spec.ts:12	s	788491638259	toast(page: Page)
 -	chip	ade-v2-background-ops.spec.ts:13	s	239c60ed6339	chip(page: Page)
@@ -143,7 +140,7 @@
 -	branch	ade-v2-base-rebase.spec.ts:15	s	02b43f526795	branch(b: AdeBoardFx, id: string)
 -	idleNotif	ade-v2-base-rebase.spec.ts:18	s	86e25fa96608	idleNotif(b)
 -	onDevelop	ade-v2-base-rebase.spec.ts:22	s	360f9587188b	onDevelop(b)
--	rebaseRun	ade-v2-base-rebase.spec.ts:26	s	384f67f7bc40	rebaseRun(id: string, branchId: string, taskId: string, over: Record<string, unknown>)
+build.fixture.rebase-run	rebaseRun	ade-v2-base-rebase.spec.ts:26	F	384f67f7bc40	Builds a failed rebase run record for a task branch with overrides
 -	open	ade-v2-base-rebase.spec.ts:77	s	f887a0d0379c	open(relaunch: Parameters<typeof openPlan>[0], edit: Edit, extra = [])
 -	authTask	ade-v2-base-rebase.spec.ts:82	s	56acc0028778	authTask(page: Page)
 -	forTask	ade-v2-board-coalesce.spec.ts:9	d	2c2bc707f882	forTask(control: Parameters<typeof calls>[0], taskId: string); A burst of board pushes costs one refetch behind the runn
@@ -152,20 +149,20 @@
 -	row	ade-v2-card-icons.spec.ts:10	s	93c636dbdbdf	row(id: string)
 -	item	ade-v2-card-icons.spec.ts:11	s	58de4c10b100	item(id: string)
 -	branch	ade-v2-card-icons.spec.ts:14	s	02b43f526795	branch(b: AdeBoardFx, id: string)
--	rebaseRun	ade-v2-card-icons.spec.ts:17	s	611482023533	rebaseRun(over: Record<string, unknown>)
+build.fixture.rebase-run	rebaseRun	ade-v2-card-icons.spec.ts:17	F	611482023533	Builds a failed rebase run record for the auth branch with overrides
 -	failedRebase	ade-v2-card-icons.spec.ts:38	s	6d8c2bc262c1	failedRebase(b)
 -	open	ade-v2-card-icons.spec.ts:43	s	369ddbd4792e	open(relaunch: Parameters<typeof openPlan>[0], edit: Edit)
 -	idx	ade-v2-card-icons.spec.ts:68	s	434ac48b4bd1	idx(id: string)
 -	t	ade-v2-db-audit.spec.ts:13	d	012dd56c9cba	t(id: string); Studio audit trail in the Details list.
--	entries	ade-v2-db-audit.spec.ts:37	s	1a7f9994c303	entries(mutate: (e: Entry[]) => void = () => undefined): Entry[]
--	snapshots	ade-v2-db-audit.spec.ts:59	s	6c13f3c56337	snapshots(list: Entry[] = entries()): ControlSnapshot[]
+build.fixture.db-audit-entries	entries	ade-v2-db-audit.spec.ts:37	F	1a7f9994c303	Builds DB audit entries from the contract with distinct ids and staggered times
+build.snapshot.db-audit-board	snapshots	ade-v2-db-audit.spec.ts:59	F	6c13f3c56337	Builds board and DB audit control snapshots with a fixed task creation time
 -	toggle	ade-v2-db-audit.spec.ts:70	s	70a2853deb2a	toggle(page: Page)
 -	rows	ade-v2-db-audit.spec.ts:71	s	442baf92bba0	rows(page: Page)
 -	openDetails	ade-v2-db-audit.spec.ts:73	s	27ad768a3ff5	openDetails(page: Page): Promise<void>
 -	t	ade-v2-details-autoupdate.spec.ts:12	d	012dd56c9cba	t(id: string); Contract ade-details-autoupdate; backend half: flows/adeflow TestDetailsAutoUpdateIdleSave and TestDetail
 -	board	ade-v2-details-autoupdate.spec.ts:23	s	c33077e4be80	board(key: string)
--	oldProofs	ade-v2-details-autoupdate.spec.ts:26	d	7fed7ccb1bb0	oldProofs(); The proof as the chain fixture holds it (two steps, rev 1).
--	editedProofs	ade-v2-details-autoupdate.spec.ts:39	d	1cc845ed53cb	editedProofs(); The proof after the agent's edit: rev bumped, one step.
+build.fixture.proof-chain	oldProofs	ade-v2-details-autoupdate.spec.ts:26	F	7fed7ccb1bb0	Builds the two-step proof list from the chain contract with stable step ids
+build.fixture.edited-proof	editedProofs	ade-v2-details-autoupdate.spec.ts:39	F	1cc845ed53cb	Builds the edited one-step proof list from the contract with stable step ids
 -	expandProof	ade-v2-details-autoupdate.spec.ts:51	s	6bc223c07012	expandProof(page: Page): Promise<void>
 -	stepRevs	ade-v2-details-autoupdate.spec.ts:131	s	d3b43e27fac9	stepRevs()
 -	handovers	ade-v2-details-autoupdate.spec.ts:145	s	80df2c2a9aae	handovers()
@@ -179,14 +176,14 @@
 -	t	ade-v2-details-links.spec.ts:12	d	012dd56c9cba	t(id: string); Details links: the add popover files typed or pasted text; a row's card edits in place.
 -	listed	ade-v2-details-links.spec.ts:45	s	90b3152b7a5e	listed(): ArtifactFx[]
 -	stored	ade-v2-details-links.spec.ts:49	s	988d27bdade2	stored(title: string): ArtifactFx
--	base	ade-v2-details-links.spec.ts:57	s	ae4b7ae016ff	base(addLink: Partial<ControlSnapshot> = {}): ControlSnapshot[]
+build.snapshot.details-links	base	ade-v2-details-links.spec.ts:57	F	ae4b7ae016ff	Builds artifact, add-link and related control snapshots for the details links view
 -	paste	ade-v2-details-links.spec.ts:70	s	5eee73e88260	paste(page: import('@playwright/test').Page)
 -	openAdd	ade-v2-details-links.spec.ts:71	s	14da950afced	openAdd(page: import('@playwright/test').Page)
--	pasteEvent	ade-v2-details-links.spec.ts:75	s	53eec7235cd0	pasteEvent( page: import('@playwright/test').Page, testid: string, text: string, has = '', )
+patch.field.synthetic-paste	pasteEvent	ade-v2-details-links.spec.ts:75	G	53eec7235cd0	Dispatches a synthetic paste event with text into an element found by test id
 -	sectionIds	ade-v2-details-links.spec.ts:147	s	24a748d8567e	sectionIds(page: import('@playwright/test').Page)
 -	t	ade-v2-details-list.spec.ts:9	d	012dd56c9cba	t(id: string); The contract masks times, so the specs inject them.
 -	fx	ade-v2-details-list.spec.ts:12	s	e5cb7c5f5fe1	fx(call: string)
--	snapshots	ade-v2-details-list.spec.ts:20	d	882ab25c3e9b	snapshots(): ControlSnapshot[]; Oldest to newest: task, branches, stored artifact, note, draft, proof.
+build.snapshot.details-list	snapshots	ade-v2-details-list.spec.ts:20	F	882ab25c3e9b	Builds board and details snapshots ordering task, branches, artifacts, note, draft and proof
 -	toggle	ade-v2-details-list.spec.ts:60	s	bf12959a9275	toggle(page: import('@playwright/test').Page)
 -	openDetails	ade-v2-details-list.spec.ts:63	s	13580c24d216	openDetails(page: import('@playwright/test').Page): Promise<void>
 -	sequence	ade-v2-details-list.spec.ts:69	s	2fcfd5dfc68e	sequence(page: import('@playwright/test').Page)
@@ -219,17 +216,17 @@
 -	rowOf	ade-v2-git-exec.spec.ts:48	s	2092bb62f917	rowOf(page: Page, testid: string)
 -	openPanel	ade-v2-git-exec.spec.ts:50	s	83fe6a76001b	openPanel(page: Page): Promise<void>
 -	t	ade-v2-handover.spec.ts:17	d	012dd56c9cba	t(id: string); Stage handover: the routed prompt, stage dialog, notes chain and Run dialog block.
--	recorded	ade-v2-handover.spec.ts:38	s	3c040593c64a	recorded(): { draft: HandoverFx; handed: HandoverFx[] }
+build.fixture.handover-history	recorded	ade-v2-handover.spec.ts:38	F	3c040593c64a	Returns the contract handover draft and the handed-over history
 -	withDraft	ade-v2-handover.spec.ts:50	d	8acc84fccc30	withDraft(b: AdeBoardFx): void; T_alerts sits on its manual Spec step, with the session's finished draft.
--	snapshots	ade-v2-handover.spec.ts:65	s	626daedd1aff	snapshots(edit: (b: AdeBoardFx) => void): ControlSnapshot[]
--	openRouted	ade-v2-handover.spec.ts:87	s	e236aec54123	openRouted( relaunch: Parameters<typeof openPlan>[0], ): Promise<{ page: Page; control: Awaited<ReturnType<typeof openPl
+build.snapshot.handover-board	snapshots	ade-v2-handover.spec.ts:65	F	626daedd1aff	Builds board and handover list snapshots from an edited board
+open.panel.routed-handover	openRouted	ade-v2-handover.spec.ts:87	F	e236aec54123	Opens the plan with a routed handover prompt and emits it to the page
 -	t	ade-v2-later.spec.ts:13	d	012dd56c9cba	t(id: string); The Later tab: Later and Backlog sections; drag to reorder or switch.
 -	board	ade-v2-later.spec.ts:16	s	9c22ba0a6a85	board()
 -	idOf	ade-v2-later.spec.ts:21	s	66db776f06cf	idOf(title: string): string
 -	row	ade-v2-later.spec.ts:28	s	1df50b64aedf	row(page: Page, title: string)
 -	titles	ade-v2-later.spec.ts:30	s	e0c00364e4b3	titles(page: Page, shelf: 'later' | 'backlog')
--	openLater	ade-v2-later.spec.ts:33	s	b50f32ef92d5	openLater( relaunch: Parameters<typeof openPlan>[0], extra: readonly ControlSnapshot[] = [], )
--	dragOnto	ade-v2-later.spec.ts:44	s	07b4b5688398	dragOnto(page: Page, from: string, onto: string, frac: number): Promise<void>
+open.panel.later	openLater	ade-v2-later.spec.ts:33	F	b50f32ef92d5	Opens the plan and switches to the later tab, waiting for it
+drag.list.row-onto-row	dragOnto	ade-v2-later.spec.ts:44	F	07b4b5688398	Drags one later row onto another at a height fraction via sortable hover
 -	t	ade-v2-launch.spec.ts:9	d	012dd56c9cba	t(id: string); Step and start launches, the task's Take over and the `!` targets.
 -	row	ade-v2-launch.spec.ts:10	s	93c636dbdbdf	row(id: string)
 -	taskEl	ade-v2-launch.spec.ts:11	s	0e6c45e97bbb	taskEl(id: string)
@@ -239,14 +236,14 @@
 -	setupOf	ade-v2-launch.spec.ts:123	s	d65e141c9c63	setupOf(state: string, note = '')
 -	authBoard	ade-v2-launch.spec.ts:131	s	b1116ca5db8f	authBoard(state: string, note = '')
 -	t	ade-v2-link-categories.spec.ts:10	d	012dd56c9cba	t(id: string); Link categories and faces: every link lands in its backend category and shows its host.
--	open	ade-v2-link-categories.spec.ts:50	s	4023c4db4af3	open(relaunch: Parameters<typeof openPlan>[0])
+open.panel.task-details-links	open	ade-v2-link-categories.spec.ts:50	F	4023c4db4af3	Opens the plan with link snapshots and opens the task details
 -	columnsOf	ade-v2-link-categories.spec.ts:98	s	c8b5bb856cfc	columnsOf(page: Page, scope = t('ade-links'))
--	columnsAt	ade-v2-link-categories.spec.ts:103	s	e392a0983315	columnsAt(relaunch: Parameters<typeof openPlan>[0], width: number)
+measure.panel.link-columns-width	columnsAt	ade-v2-link-categories.spec.ts:103	F	e392a0983315	Opens task details at a viewport width and returns its link column layout
 -	r	ade-v2-link-categories.spec.ts:147	s	cd1a7beb18ba	r(el: Element | null | undefined)
 -	t	ade-v2-links-strip.spec.ts:23	d	012dd56c9cba	t(id: string); The link strip: category sections, the click-open card, keyboard, loading, and the strip in the handoff a
 -	listed	ade-v2-links-strip.spec.ts:38	s	aba7744d840d	listed(): ArtifactFx[]
--	base	ade-v2-links-strip.spec.ts:75	s	935cf9a2e930	base(artifacts: ArtifactFx[] = [...listed(), DETECTED_CR]): ControlSnapshot[]
--	ownPrControl	ade-v2-links-strip.spec.ts:98	s	7a438663839d	ownPrControl(): ControlSnapshot[]
+build.snapshot.links-strip	base	ade-v2-links-strip.spec.ts:75	F	935cf9a2e930	Builds artifact, add-link, remove and open-external snapshots for the links strip
+build.snapshot.own-pr-control	ownPrControl	ade-v2-links-strip.spec.ts:98	F	7a438663839d	Builds change-request snapshots giving the task branch its own open PR
 -	focusedTestid	ade-v2-links-strip.spec.ts:110	s	75c6cbd95034	focusedTestid(page: Page)
 -	urlOf	ade-v2-links-strip.spec.ts:235	s	94d4e79a4d24	urlOf(title: string)
 -	texts	ade-v2-links-strip.spec.ts:349	s	0adb69674941	texts(category: string)
@@ -261,7 +258,7 @@
 -	named	ade-v2-main-branches.spec.ts:67	s	1303aab3a77b	named(id: string)
 -	t	ade-v2-merged.spec.ts:8	d	012dd56c9cba	t(id: string); Contract ade-merged.
 -	row	ade-v2-merged.spec.ts:9	s	93c636dbdbdf	row(id: string)
--	open	ade-v2-merged.spec.ts:23	d	bd8b827556d9	open(relaunch: Parameters<typeof openPlan>[0], key: string); The backend's branch facts on the fixture's feat/oauth-logi
+open.panel.merged-branch-fact	open	ade-v2-merged.spec.ts:23	F	bd8b827556d9	Opens the plan with the contract's merge facts applied to the auth branch
 -	t	ade-v2-multi-worktree.spec.ts:9	d	012dd56c9cba	t(id: string); A task with several branches in one repository: each renders its own row.
 -	row	ade-v2-multi-worktree.spec.ts:49	s	b7a5eeefe981	row(id: string)
 -	t	ade-v2-needs.spec.ts:9	d	012dd56c9cba	t(id: string); The Needs you page: its list, each kind's action, the footer and All sessions.
@@ -306,15 +303,15 @@
 -	toneOf	ade-v2-plan.spec.ts:107	s	3eac1f647ec5	toneOf(text: string)
 -	state	ade-v2-plan.spec.ts:128	s	af392b630070	state(id: string)
 -	calls	ade-v2-plan.spec.ts:236	s	aa07fe4f39ca	calls()
--	dragCardToBand	ade-v2-plan.spec.ts:245	d	3281d20a9bbf	dragCardToBand( page: Page, taskId: string, day: number, target: 'ade-band-drop' | 'ade-band-head' = 'ade-band-drop', ):
+drag.panel.card-to-band	dragCardToBand	ade-v2-plan.spec.ts:245	F	3281d20a9bbf	Drags a task card onto a day band drop zone or head after layout settles
 -	geometry	ade-v2-plan.spec.ts:253	s	99614b95290e	geometry()
 -	calls	ade-v2-plan.spec.ts:293	s	ade1a753ea89	calls()
 -	calls	ade-v2-plan.spec.ts:347	s	ade1a753ea89	calls()
 -	calls	ade-v2-plan.spec.ts:361	s	ade1a753ea89	calls()
--	frame	ade-v2-plan.spec.ts:460	s	629690502238	frame(loc: ReturnType<typeof card>)
--	cardFrame	ade-v2-plan.spec.ts:525	s	5185de676d69	cardFrame()
--	state	ade-v2-plan.spec.ts:534	s	162cf2ebc75a	state()
--	expectQuiet	ade-v2-plan.spec.ts:545	s	c3b5bb120f0d	expectQuiet()
+read.focus-ring.card-border	frame	ade-v2-plan.spec.ts:460	F	629690502238	Reads a card's border widths, color and outline style
+read.focus-ring.card-border	cardFrame	ade-v2-plan.spec.ts:525	F	5185de676d69	Reads the card's top border width, color and outline style
+read.focus-ring.card-head-state	state	ade-v2-plan.spec.ts:534	F	162cf2ebc75a	Reads card shadow, outlines, head focus-visible and ring state
+assert.focus-ring.card-quiet	expectQuiet	ade-v2-plan.spec.ts:545	F	c3b5bb120f0d	Expects the card to show no shadow, outline or focus ring
 -	boardWithStates	ade-v2-plan.spec.ts:682	s	1dc623cea758	boardWithStates(phase: 'before' | 'after'): BoardFx
 -	state	ade-v2-plan.spec.ts:684	s	d74519ac9b40	state(name: string, id: string)
 -	refresh	ade-v2-plan.spec.ts:702	s	2ab9a3e3e523	refresh(name: string, id: string)
@@ -326,16 +323,16 @@
 -	lum	ade-v2-plan.spec.ts:823	s	61ba631e696a	lum(c: string)
 -	calls	ade-v2-plan.spec.ts:865	s	ade1a753ea89	calls()
 -	t	ade-v2-pr-glyph.spec.ts:11	d	012dd56c9cba	t(id: string); One PR glyph per branch row.
--	changeRequests	ade-v2-pr-glyph.spec.ts:22	d	4602f80e00f1	changeRequests(): CrResult; The contract is keyed by branch name; the board fixture names the same branches.
+build.fixture.change-requests-rekeyed	changeRequests	ade-v2-pr-glyph.spec.ts:22	F	4602f80e00f1	Rekeys contract change requests from branch names to board branch ids
 -	control	ade-v2-pr-glyph.spec.ts:35	s	209a9bae1f41	control(): ControlSnapshot[]
 -	glyph	ade-v2-pr-glyph.spec.ts:39	s	302fe2e50da6	glyph(id: string)
--	expectStacked	ade-v2-pr-glyph.spec.ts:85	d	b14bd3509c1b	expectStacked(tip: Locator, firstText: RegExp | string, min: number): Promise<void>; Every line of the tooltip body sits
+assert.tooltip.stacked-lines	expectStacked	ade-v2-pr-glyph.spec.ts:85	F	b14bd3509c1b	Expects tooltip body lines left aligned, each below the one before
 -	animation	ade-v2-pr-glyph.spec.ts:130	s	389bfe3e7611	animation()
 -	row	ade-v2-pr-glyph.spec.ts:140	s	95d03bedeb4b	row(id: string)
 -	t	ade-v2-proof-chain.spec.ts:12	d	012dd56c9cba	t(id: string); A proof is a task folder proofs/<slug>/; the contract masks ids and times, so specs fill them.
--	proofs	ade-v2-proof-chain.spec.ts:25	s	e642faac28f5	proofs(closedAt = FIXED_NOW - 2 * HOUR): ProofFx[]
+build.fixture.proof-chain-closed	proofs	ade-v2-proof-chain.spec.ts:25	F	e642faac28f5	Builds the chain proofs with stable ids and a given closed time
 -	otherProof	ade-v2-proof-chain.spec.ts:38	d	1c5abba8bf8c	otherProof(closedAt: number): ProofFx; A second proof with a table step only.
--	note	ade-v2-proof-chain.spec.ts:50	s	56d9ae37e119	note(taskId: string, createdAt: number)
+build.fixture.handover-notes	note	ade-v2-proof-chain.spec.ts:50	F	56d9ae37e119	Builds handover notes from the chain contract for a task and time
 -	proofsSnapshot	ade-v2-proof-chain.spec.ts:64	s	ed855763c87b	proofsSnapshot(list: ProofFx[]): ControlSnapshot
 -	notesSnapshot	ade-v2-proof-chain.spec.ts:68	s	c6e5123ad623	notesSnapshot(taskId: string, createdAt: number): ControlSnapshot
 -	openChain	ade-v2-proof-chain.spec.ts:76	s	68781c35afa9	openChain(page: Page, taskId = 'T_alerts'): Promise<void>
@@ -346,16 +343,3 @@
 -	cellAction	ade-v2-repo-required.spec.ts:14	s	3a8ea758fb48	cellAction(id: string, kind: string)
 -	choose	ade-v2-repo-required.spec.ts:37	d	4aaa672cc090	choose(page: Page, repo = 'repo-api'): Promise<void>; Picks `repo` in the open gate.
 -	t	ade-v2-repo-script.spec.ts:21	s	012dd56c9cba	t(id: string)
--	setupLog	ade-v2-repo-script.spec.ts:23	s	4a48e19bb67a	setupLog(lines: string[], stream: string)
--	openSetup	ade-v2-repo-script.spec.ts:37	s	b1178d7953ca	openSetup(page: Page): Promise<void>
--	row	ade-v2-repo-script.spec.ts:107	s	ff0502cbdcf4	row(env: string)
--	t	ade-v2-required-services.spec.ts:13	d	012dd56c9cba	t(id: string); Starting work asks about required services not running.
--	task	ade-v2-required-services.spec.ts:14	s	0e6c45e97bbb	task(id: string)
--	cellAction	ade-v2-required-services.spec.ts:15	s	3a8ea758fb48	cellAction(id: string, kind: string)
--	remap	ade-v2-required-services.spec.ts:24	s	0276e75c3640	remap(answer: unknown): unknown
--	answer	ade-v2-required-services.spec.ts:27	s	ab37cf42d2fe	answer(a: unknown): ControlSnapshot
--	planBoard	ade-v2-required-services.spec.ts:41	s	1f4864c260c2	planBoard(): ControlSnapshot[]
--	gate	ade-v2-required-services.spec.ts:46	s	d49845d39778	gate(page: Page)
--	t	ade-v2-resume.spec.ts:13	d	012dd56c9cba	t(id: string); A run a restart stopped offers Resume.
--	boardAs	ade-v2-resume.spec.ts:23	s	213409eda1b4	boardAs(key: string): ControlSnapshot[]
--	openCart	ade-v2-resume.spec.ts:38	s	476905c246ea	openCart(page: Page): Promise<void>

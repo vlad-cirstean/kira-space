@@ -1,4 +1,8 @@
 # dir apps/kira-space/tests/ui
+#f copy-coverage-git.spec.ts 121604791e54
+#f copy-coverage.spec.ts 011da4a4e55d
+#f copy-icon-button.spec.ts 91ab5d0bb795
+#f copy-wording-git.spec.ts 98eaec785882
 #f copy-wording.spec.ts 951daee5160d
 #f dialog-surface.spec.ts 071b5aad60b4
 #f docker-logs-copy.spec.ts 70c2904570ab
@@ -75,11 +79,18 @@
 #f settings-capture.spec.ts 13e6515a2de1
 #f settings-cli-tools.spec.ts b32b5eaf058e
 #f settings-file-types.spec.ts 79995c09ceca
-#f settings-legacy-keys.spec.ts d40238d0a8c2
-#f settings-llm-prompts.spec.ts 16f43b3062bb
-#f settings-ops-merged.spec.ts cf4b9932f69a
-#f settings-updates.spec.ts 1cfd72845dee
-#f shortcut-hints.spec.ts ca3aa4cd0b65
+-	openGraph	copy-coverage-git.spec.ts:134	s	ad4acfa3e75e	openGraph(relaunch: Relaunch): Promise<Page>
+-	openCommitMenu	copy-coverage-git.spec.ts:144	s	735fdb0eebf6	openCommitMenu(page: Page): Promise<void>
+-	expectDialogCatalog	copy-coverage-git.spec.ts:149	s	01fe8dc9d683	expectDialogCatalog(page: Page): Promise<void>
+-	t	copy-coverage.spec.ts:55	s	012dd56c9cba	t(id: string)
+-	fixtureData	copy-coverage.spec.ts:57	s	6d8d08e44fe0	fixtureData(): RegExp[]
+-	walk	copy-coverage.spec.ts:59	s	1a86d24d3077	walk(value: unknown): void
+-	change	copy-coverage.spec.ts:173	s	9674be5b2494	change(path: string)
+-	loc	copy-coverage.spec.ts:290	s	7ab811f2cd47	loc(page: Page, testid: string)
+-	openRow	copy-icon-button.spec.ts:33	s	4fadbc67b127	openRow( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], writeText: string, )
+-	tid	copy-wording-git.spec.ts:12	s	2574b2cfd7b3	tid(page: Page, id: string)
+-	featureRow	copy-wording-git.spec.ts:13	s	e216002e0ace	featureRow(page: Page)
+-	t	copy-wording.spec.ts:33	d	012dd56c9cba	t(id: string); The wording of confirm dialogs, empty states, plurals and the reset action; each assertion pins the catal
 -	openReposPage	copy-wording.spec.ts:37	s	934ad7e473a9	openReposPage(relaunch: Relaunch, extra: ControlSnapshot[] = [])
 -	withCount	copy-wording.spec.ts:111	s	68efabdd1369	withCount(n: number): ControlSnapshot
 -	installMocks	fixtures.ts:42	s	432beb7530ba	installMocks(page: Page, options?: RelaunchOptions): Promise<KiraAppExtra>
@@ -363,14 +374,3 @@
 -	azure	settings-cli-tools.spec.ts:59	s	7651d246dd48	azure(key: string)
 -	t	settings-file-types.spec.ts:12	d	012dd56c9cba	t(id: string); The File types settings pane.
 -	status	settings-file-types.spec.ts:23	s	e6fa5c49bf0f	status(key: string)
--	groupOf	settings-file-types.spec.ts:26	s	a4eb8cf19cbd	groupOf(s: Status, ext: string)
--	openPane	settings-file-types.spec.ts:32	s	5b24262af979	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
--	promptList	settings-llm-prompts.spec.ts:82	s	718550a92746	promptList(...prompts: ContractJson[])
--	openPrompts	settings-llm-prompts.spec.ts:89	s	ca4d018cfe8e	openPrompts(page: Page): Promise<void>
--	previewOf	settings-llm-prompts.spec.ts:94	s	25c921e119af	previewOf(id: string, text: string | undefined, response: unknown)
--	dbRecord	settings-ops-merged.spec.ts:37	s	03df4ab38f50	dbRecord(id: string, connectionId: string, command: string)
--	tracking	settings-updates.spec.ts:11	s	793dcb91bd62	tracking()
--	id	settings-updates.spec.ts:13	s	68a267365947	id(s: string)
--	openPane	settings-updates.spec.ts:15	s	7b627d324195	openPane(page: Page): Promise<void>
--	chip	shortcut-hints.spec.ts:76	s	aa6f72bec493	chip(id: string)
--	itemChip	shortcut-hints.spec.ts:77	s	e19f5841e6e9	itemChip(itemId: string)

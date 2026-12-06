@@ -8,14 +8,14 @@
 -	nonGet	mockServer.ts:59	s	81c493cd0aa9	nonGet(): { method: string; path: string }[]
 -	close	mockServer.ts:60	s	61e3403fb125	close(): Promise<void>
 -	json	mockServer.ts:63	s	c42c9f32354d	json(res: ServerResponse, status: number, body: unknown): void
--	readBody	mockServer.ts:68	s	039a0b1708ef	readBody(req: IncomingMessage): Promise<string>
--	serveFile	mockServer.ts:78	s	df0ba08dcb44	serveFile(res: ServerResponse, pathname: string): Promise<void>
--	writeReply	mockServer.ts:99	s	3e9310c35d11	writeReply(path: string, body: string): unknown
--	startMobileServer	mockServer.ts:111	s	d6e472133f71	startMobileServer(): Promise<MobileServer>
--	initial	mockServer.ts:112	s	b4d6bd52be31	initial(): State
--	answerPair	mockServer.ts:127	s	82fc7f5f5436	answerPair(outcome: PairOutcome): void
+read.http-request.body	readBody	mockServer.ts:68	G	039a0b1708ef	Collects a Node request's data chunks into a string, resolving on end
+write.http-response.static-file	serveFile	mockServer.ts:78	G	df0ba08dcb44	Serves a file from the dist dir with traversal guard and content type, falling back to index or 404
+mock.http-response.write-reply	writeReply	mockServer.ts:99	F	3e9310c35d11	Returns canned reply bodies for mobile write endpoints keyed by request path
+mock.http-response.mobile-api	startMobileServer	mockServer.ts:111	F	d6e472133f71	Starts a Node HTTP server faking the mobile API with mutable state, request log and fail-next control
+build.fixture.mobile-state	initial	mockServer.ts:112	F	b4d6bd52be31	Returns fresh unauthorized mock-server state with empty request log and replies
+mock.http-response.pair-outcome	answerPair	mockServer.ts:127	F	82fc7f5f5436	Answers every waiting pair request with approval payload or a denied 403
 -	unauthorized	mockServer.ts:155	s	457380641529	unauthorized(res: ServerResponse): void
--	handle	mockServer.ts:163	s	13d015f7dad2	handle(req: IncomingMessage, res: ServerResponse): Promise<void>
+dispatch.http-request.mobile-mock	handle	mockServer.ts:163	F	13d015f7dad2	Routes mock-server requests by path: static files, auth gate, pairing, reads and canned writes
 -	reset	mockServer.ts:265	s	5ce40362b312	reset()
 -	dropStreams	mockServer.ts:269	s	5076b1eeff89	dropStreams()
 -	emit	mockServer.ts:273	s	8627b9189751	emit(channel, data)

@@ -20,7 +20,7 @@
 -	detailsItem	approvals.spec.ts:17	s	defbaa1e637b	detailsItem(): ApprovalItem
 -	answers	approvals.spec.ts:23	s	170ef9ac6c0d	answers(server: { state: { requests: { method: string; path: string }[] } })
 -	gets	approvals.spec.ts:30	s	37884960bcc5	gets(server: { state: { requests: { method: string; path: string }[] } })
--	pair	approvals.spec.ts:33	s	a5a036b7b3f4	pair( server: { state: { auth: string; permissions: unknown; agentInputGlobal: boolean } }, agentInput = true, ): void
+patch.fixture.paired-device	pair	approvals.spec.ts:33	F	a5a036b7b3f4	Marks mock server state as paired with read-only permissions and the agent-input flag
 -	t	consistency.spec.ts:9	d	012dd56c9cba	t(id: string); Touch targets and shared empty states on the phone.
 -	waitForQuestion	consistency.spec.ts:27	s	c73b5bb0e09e	waitForQuestion(server: MobileServer, item: Locator)
 -	t	copy-wording.spec.ts:7	d	012dd56c9cba	t(id: string); Catalog wording on the phone: take over confirm, empty Later lists, pairing screen.
@@ -29,7 +29,7 @@
 -	t	pairing.spec.ts:6	d	012dd56c9cba	t(id: string); Pairing from a fresh phone: request, match code, and the four endings.
 -	t	plan-prs.spec.ts:5	d	012dd56c9cba	t(id: string); Pull request glyphs on the Plan tab, against the committed change-requests fixture.
 -	t	status.spec.ts:7	d	012dd56c9cba	t(id: string); Activity tab and richer Plan cards.
--	failedRun	status.spec.ts:18	d	67ca5ad5bd7a	failedRun(): Run; Masked ids and zero stamps from the contract, made distinct and recent.
+build.fixture.failed-run	failedRun	status.spec.ts:18	F	67ca5ad5bd7a	Takes the contract's failed run and gives it a distinct id, cleared links and recent timestamps
 -	t	tabs.spec.ts:7	d	012dd56c9cba	t(id: string); The three read-only tabs against the committed ADE fixtures.
 -	titles	tabs.spec.ts:39	s	ff0473e5cb8b	titles(shelf: string)
 -	boardReads	tabs.spec.ts:90	s	f1fb51bf489a	boardReads()

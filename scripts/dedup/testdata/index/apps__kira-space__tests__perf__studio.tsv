@@ -12,29 +12,29 @@
 #f perfProbe.ts e856a86bb677
 #f pureFns.entry.ts ab3da106f12d
 #f tree-scroll.spec.ts 4676824e606d
--	measureAction	blockMeter.ts:15	d	3381f32b7072	measureAction( page: Page, clickSelector: string, doneFn: string, timeoutMs = 120_000, ): Promise<ActionMetrics>; Clicks
+measure.metric.action-block-gaps	measureAction	blockMeter.ts:15	G	3381f32b7072	Clicks a selector and records main-thread block gaps, load and RSS peak until a done predicate settles
 -	tick	blockMeter.ts:29	s	5d9e9262ee22	tick()
 -	med	blockMeter.ts:70	s	a6962b61e2b9	med(xs: Array<number | null>): number | null
 -	fmt	blockMeter.ts:74	s	4026192c9902	fmt(n: number | null): string
 -	actionLine	blockMeter.ts:76	s	0a5d4adeda6b	actionLine(c: string, size: string, run: number, m: ActionMetrics): string
--	actionSummaryLine	blockMeter.ts:83	s	1d104b9b5986	actionSummaryLine(c: string, size: string, runs: ActionMetrics[]): string
+format.metric.action-summary	actionSummaryLine	blockMeter.ts:83	G	1d104b9b5986	Formats a one-line summary with load range and medians of action timing and RSS metrics
 -	oid	documents-flick.spec.ts:27	s	aefed13d2336	oid(i: number): string
--	body	documents-flick.spec.ts:28	s	f3f171ef4b96	body(i: number): string
--	installRecorder	documents-scroll.spec.ts:26	s	b4e26e099e20	installRecorder(page: Page): Promise<void>
+build.fixture.mongo-doc-json	body	documents-flick.spec.ts:28	F	f3f171ef4b96	Returns an extended-JSON widget document body for index i
+measure.scroll-position.uncovered-frames	installRecorder	documents-scroll.spec.ts:26	G	b4e26e099e20	Installs an in-page rAF recorder logging uncovered pixels of a virtual list per frame
 -	tick	documents-scroll.spec.ts:38	s	d024f2c6fc2a	tick(t: number)
 -	mark	documents-scroll.spec.ts:64	s	3ed3dd80ebc3	mark(page: Page, which: 'start' | 'end'): Promise<void>
--	collect	documents-scroll.spec.ts:71	s	f10230645785	collect(page: Page): Promise<Frame[]>
--	gesture	documents-scroll.spec.ts:121	s	a739f9ffb3a9	gesture(g: Gesture): Promise<Frame[]>
+read.metric.recorded-frames	collect	documents-scroll.spec.ts:71	G	f10230645785	Stops the in-page frame recorder and returns frames within the marked window
+measure.scroll-position.wheel-gesture	gesture	documents-scroll.spec.ts:121	F	a739f9ffb3a9	Positions the list, installs recorder, replays wheel deltas and collects frames
 -	hex	documentsFixture.ts:32	s	82e1f781c075	hex(n: number): string
--	makeDocs	documentsFixture.ts:34	s	59f091f2baea	makeDocs(n: number, padBytes = 0): { ids: string[]; bodies: string[] }
--	readSnapshot	documentsFixture.ts:48	s	f545559e77b3	readSnapshot( pageSize: number, docs: { ids: string[]; bodies: string[] }, hasMore: boolean, ): PortSnapshot
--	connectMongo	documentsFixture.ts:84	s	7d0a236a185d	connectMongo(page: Page): Promise<void>
--	openWidgets	documentsFixture.ts:97	d	691ddbcf8d3c	openWidgets(page: Page): Promise<void>; Connects, expands to the widgets collection and opens it (first page rendered).
--	describeUncovered	grid-scroll.spec.ts:29	s	370cef8922ac	describeUncovered(values: number[]): string
+build.fixture.mongo-docs	makeDocs	documentsFixture.ts:34	F	59f091f2baea	Generates n ObjectId-keyed document ids and bodies with optional padding
+build.snapshot.documents-read-page	readSnapshot	documentsFixture.ts:48	F	f545559e77b3	Builds a port snapshot answering a document read with one page of ids and bodies
+connect.connection.mongo-fixture	connectMongo	documentsFixture.ts:84	F	7d0a236a185d	Creates a MongoDB connection, connects it via row menu and expands the tree
+open.table.widgets-collection	openWidgets	documentsFixture.ts:97	F	691ddbcf8d3c	Connects, opens the widgets collection and waits for the first document row
+format.metric.uncovered-percentiles	describeUncovered	grid-scroll.spec.ts:29	G	370cef8922ac	Formats p50, p95, max and share of gap frames over uncovered-pixel samples
 -	at	grid-scroll.spec.ts:32	s	6ec104210b28	at(q: number): number
--	widePage	grid-scroll.spec.ts:37	s	5690c952b42b	widePage(connectionId: string): PortSnapshot
--	makeBody	http-response-body.spec.ts:15	s	aa579ea0e62e	makeBody(): { body: string; contentType: string; needle: string }
--	repeatTo	http-response.spec.ts:16	s	e6a0bd2e8b98	repeatTo(unit: (i: number) => string, bytes: number): string
+build.snapshot.wide-grid-page	widePage	grid-scroll.spec.ts:37	F	5690c952b42b	Builds a huge-page snapshot with wide columns and rows replacing the base page
+build.fixture.http-response-body	makeBody	http-response-body.spec.ts:15	F	aa579ea0e62e	Builds a large response body, content type and search needle for the selected kind
+build.string.repeat-to-bytes	repeatTo	http-response.spec.ts:16	G	e6a0bd2e8b98	Concatenates generated units until the total length reaches a byte target
 -	json	http-response.spec.ts:28	s	22e1cece7856	json(bytes)
 -	text-80col	http-response.spec.ts:38	s	5dba00ed840f	text-80col(bytes)
 -	text-short-lines	http-response.spec.ts:42	s	7558336e2f6c	text-short-lines(bytes)
@@ -45,29 +45,29 @@
 -	jsonOfSize	parse-callers.spec.ts:43	s	e0527eb7b863	jsonOfSize(bytes: number): string
 -	xmlOfSize	parse-callers.spec.ts:54	s	791fad16411c	xmlOfSize(bytes: number): string
 -	sqlScriptOfSize	parse-callers.spec.ts:65	s	07e5ebec16f1	sqlScriptOfSize(bytes: number): string
--	pasteInto	parse-callers.spec.ts:84	d	a24e4ce8c6a3	pasteInto( view: Locator, page: Page, gen: (bytes: number) => string, bytes: number, ): Promise<void>; Builds the text i
--	seedEditor	parse-callers.spec.ts:104	s	272ef139dd30	seedEditor( page: Page, view: Locator, gen: (bytes: number) => string, bytes: number, ): Promise<void>
--	answerOversizedCalls	parse-callers.spec.ts:125	d	20c2e1a4fc99	answerOversizedCalls(page: Page): Promise<void>; The WebKit transport mangles bodies over 512 KiB; answer such calls wit
--	measure	parse-callers.spec.ts:140	s	29d322108a5a	measure( name: string, size: string, open: () => Promise<Page>, click: string, done: string, ): Promise<void>
+patch.editor.synthetic-paste	pasteInto	parse-callers.spec.ts:84	G	a24e4ce8c6a3	Generates text in-page and dispatches a synthetic paste event into the Monaco view
+patch.editor.seed-text	seedEditor	parse-callers.spec.ts:104	G	272ef139dd30	Waits for Monaco to show, pastes generated text and waits for it to land
+mock.ipc-call.oversized-null	answerOversizedCalls	parse-callers.spec.ts:125	F	20c2e1a4fc99	Answers runtime POSTs whose bodies fail JSON parse with null before the mock sees them
+measure.metric.parse-callers-runs	measure	parse-callers.spec.ts:140	F	29d322108a5a	Repeats an open-and-click action, meters each run and prints per-run and summary lines
 -	roundTrip	parse-callers.spec.ts:444	s	71940889fc93	roundTrip(w: Worker, kind: string, input: unknown): Promise<number>
--	load1	perfProbe.ts:16	s	000769e367ce	load1(): number
--	readProc	perfProbe.ts:24	s	5c9635e38bf0	readProc(pid: number): { ppid: number; rssKb: number } | null
--	descendantsRssMb	perfProbe.ts:36	s	caf113ee0b7b	descendantsRssMb(rootPid: number = process.pid): number | null
+read.metric.loadavg	load1	perfProbe.ts:16	G	000769e367ce	Reads the one-minute load average from /proc, NaN on failure
+read.process.proc-stat-rss	readProc	perfProbe.ts:24	G	5c9635e38bf0	Reads parent pid and VmRSS for a pid from /proc stat and status, null on failure
+measure.process.descendant-rss	descendantsRssMb	perfProbe.ts:36	G	caf113ee0b7b	Sums RSS in MB over a process and all its /proc descendants; null off Linux
 -	RssSampler	perfProbe.ts:60	s	e7aca770a972	class RssSampler
--	start	perfProbe.ts:65	s	cf671ec973c3	start(): void
--	stop	perfProbe.ts:74	s	c738715b24b1	stop(): void
+poll.process.rss-peak	start	perfProbe.ts:65	G	cf671ec973c3	Records baseline descendant RSS and samples every 100 ms keeping the peak
+close.timer.rss-sampler	stop	perfProbe.ts:74	G	c738715b24b1	Clears the sampling interval
 -	median	perfProbe.ts:80	s	2721d6862426	median(xs: Array<number | null>): number | null
 -	fmt	perfProbe.ts:86	s	fc68e933b938	fmt(n: number | null): string
 -	runLine	perfProbe.ts:89	s	9eff32227e75	runLine(c: string, size: number, run: number, m: RunMetrics): string
--	summaryLine	perfProbe.ts:97	s	02f1b69c9908	summaryLine(c: string, size: number, runs: RunMetrics[]): string
+format.metric.run-summary	summaryLine	perfProbe.ts:97	G	02f1b69c9908	Formats a one-line summary with load range and medians of render timing and RSS metrics
 -	percentile	perfProbe.ts:129	s	7c8bfcca40cc	percentile(sorted: number[], p: number): number | null
--	frameStats	perfProbe.ts:135	d	9ef3b4f71331	frameStats(frames: Frame[], load: number): FrameMetrics; Stats over frame deltas between consecutive rAF timestamps.
+measure.metric.frame-deltas	frameStats	perfProbe.ts:135	G	9ef3b4f71331	Computes frame count, fps and percentile frame times from consecutive rAF timestamps
 -	frameRunLine	perfProbe.ts:154	s	c700d7955320	frameRunLine(c: string, run: number, params: string, m: FrameMetrics): string
--	frameSummaryLine	perfProbe.ts:162	s	cf63239c711f	frameSummaryLine(c: string, params: string, runs: FrameMetrics[]): string
+format.metric.frame-summary	frameSummaryLine	perfProbe.ts:162	G	cf63239c711f	Formats a one-line summary with load range and medians of frame metrics
 -	med	perfProbe.ts:164	s	5a33e7fd197d	med(f: (r: FrameMetrics) => number | null)
--	time	pureFns.entry.ts:18	d	5be87ff741a5	time(reps: number, fn: () => unknown): number; Probe: pure caller functions timed inside WebKit; returns median ms over
--	jsonOf	pureFns.entry.ts:30	s	ea200321ecea	jsonOf(bytes: number): string
--	xmlOf	pureFns.entry.ts:40	s	ee4392fde457	xmlOf(bytes: number): string
+measure.metric.median-ms	time	pureFns.entry.ts:18	G	5be87ff741a5	Warms a function once then returns median wall time over repeated runs
+generate.json.sized-rows	jsonOf	pureFns.entry.ts:30	G	ea200321ecea	Builds a JSON array of sample user objects up to a byte size
+generate.string.sized-xml	xmlOf	pureFns.entry.ts:40	G	ee4392fde457	Builds an XML document of sample item elements up to a byte size
 -	docOf	pureFns.entry.ts:50	s	c4c3ca19fa97	docOf(bytes: number): string
 -	shellScriptOf	pureFns.entry.ts:52	s	b1dffc04260f	shellScriptOf(bytes: number): string
 -	runAll	pureFns.entry.ts:66	s	a4a5d683eaec	runAll(reps: number): Record<string, number>

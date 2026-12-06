@@ -1,17 +1,17 @@
 # dir apps/kira-space/tests/support
 #f encodeFrame.ts 929d0eb40fcd
--	encodeTypeClass	encodeFrame.ts:63	s	f0fb35582ae4	encodeTypeClass(t: TypeClass): wire.TypeClass
--	encodeStrategy	encodeFrame.ts:82	s	dfd9be13342f	encodeStrategy(s: PagePosition['strategy']): wire.Strategy
--	encodeRedisType	encodeFrame.ts:97	s	feaf69be1ed0	encodeRedisType(t: KeyValuePage['redisType']): wire.RedisType
+encode.enum.type-class	encodeTypeClass	encodeFrame.ts:63	F	f0fb35582ae4	Maps a column type class to its wire enum value
+encode.enum.page-strategy	encodeStrategy	encodeFrame.ts:82	F	dfd9be13342f	Maps a page position strategy to its wire enum value
+encode.enum.redis-type	encodeRedisType	encodeFrame.ts:97	F	feaf69be1ed0	Maps a key-value page Redis type to its wire enum value
 -	encodeSource	encodeFrame.ts:116	s	7da8c712a143	encodeSource(s: 'cache' | 'server'): wire.Source
--	encodeChunk	encodeFrame.ts:120	s	70ead40a34c8	encodeChunk(b: flatbuffers.Builder, c: TextColumnChunk): flatbuffers.Offset
+encode.bytes.text-column-chunk	encodeChunk	encodeFrame.ts:120	F	70ead40a34c8	Writes a text column chunk's data, offsets, nulls, truncated and binary vectors to a flatbuffer
 -	encodeColumnDescriptor	encodeFrame.ts:136	s	c1358f719617	encodeColumnDescriptor(b: flatbuffers.Builder, c: ColumnDescriptor): flatbuffers.Offset
--	encodePagePosition	encodeFrame.ts:150	s	ed75e5f1ce2f	encodePagePosition(b: flatbuffers.Builder, p: PagePosition): flatbuffers.Offset
--	encodeTabularPage	encodeFrame.ts:165	s	6b92ca5ef2c0	encodeTabularPage(b: flatbuffers.Builder, p: TabularPage): flatbuffers.Offset
--	encodeDocumentPage	encodeFrame.ts:183	s	ff061abc1c00	encodeDocumentPage(b: flatbuffers.Builder, p: DocumentPage): flatbuffers.Offset
--	encodeKeyValuePage	encodeFrame.ts:198	s	e2e0e4f651da	encodeKeyValuePage(b: flatbuffers.Builder, p: KeyValuePage): flatbuffers.Offset
--	encodeStreamPage	encodeFrame.ts:216	s	c4915a8c0fbb	encodeStreamPage(b: flatbuffers.Builder, p: StreamPage): flatbuffers.Offset
--	encodePage	encodeFrame.ts:241	s	72b02362e2e3	encodePage(b: flatbuffers.Builder, p: WirePage): flatbuffers.Offset
--	encodePayload	encodeFrame.ts:254	s	e7a4db3c5df7	encodePayload( b: flatbuffers.Builder, payload: FramePayload, ): [flatbuffers.Offset, wire.Payload]
--	finish	encodeFrame.ts:328	s	bd127d1cb2b0	finish(b: flatbuffers.Builder, frameOff: flatbuffers.Offset): EncodedFrame
--	encodeFrame	encodeFrame.ts:337	s	fcdb3e380e00	encodeFrame(spec: FrameSpec): EncodedFrame
+encode.page.position	encodePagePosition	encodeFrame.ts:150	F	ed75e5f1ce2f	Writes a page position with offset, size, more flag, strategy and tokens to a flatbuffer
+encode.page.tabular	encodeTabularPage	encodeFrame.ts:165	F	6b92ca5ef2c0	Writes a tabular page's columns, chunks and position to a flatbuffer
+encode.page.document	encodeDocumentPage	encodeFrame.ts:183	F	ff061abc1c00	Writes a document page's id and body chunks and position to a flatbuffer
+encode.page.key-value	encodeKeyValuePage	encodeFrame.ts:198	F	e2e0e4f651da	Writes a key-value page's fields, values, Redis type and position to a flatbuffer
+encode.page.stream	encodeStreamPage	encodeFrame.ts:216	F	c4915a8c0fbb	Writes a stream page's keys, headers, attrs, timestamps, bodies and position to a flatbuffer
+encode.page.by-kind	encodePage	encodeFrame.ts:241	F	72b02362e2e3	Writes a page union by its kind: tabular, document, key-value or stream
+encode.message.frame-payload	encodePayload	encodeFrame.ts:254	F	e7a4db3c5df7	Writes a frame payload union by type, returning offset and payload tag
+encode.bytes.finish-frame	finish	encodeFrame.ts:328	F	bd127d1cb2b0	Finishes the frame buffer and returns its bytes plus the id field offset
+encode.message.wire-frame	encodeFrame	encodeFrame.ts:337	F	fcdb3e380e00	Encodes an event or reply frame spec into flatbuffer bytes, optionally forcing defaults

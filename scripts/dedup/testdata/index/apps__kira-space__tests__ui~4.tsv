@@ -1,4 +1,9 @@
 # dir apps/kira-space/tests/ui
+#f settings-file-types.spec.ts 79995c09ceca
+#f settings-legacy-keys.spec.ts d40238d0a8c2
+#f settings-llm-prompts.spec.ts 16f43b3062bb
+#f settings-ops-merged.spec.ts cf4b9932f69a
+#f settings-updates.spec.ts 1cfd72845dee
 #f shortcut-hints.spec.ts ca3aa4cd0b65
 #f single-select-toggles.spec.ts 345a063ab392
 #f status-agents.spec.ts 30c5af5c884c
@@ -10,6 +15,17 @@
 #f ui-leftovers.spec.ts e14b9b305182
 #f update-dialog.spec.ts 94a7f958ff76
 #f window-chrome.spec.ts 6a7c3542567e
+-	groupOf	settings-file-types.spec.ts:26	s	a4eb8cf19cbd	groupOf(s: Status, ext: string)
+-	openPane	settings-file-types.spec.ts:32	s	5b24262af979	openPane( relaunch: (o: { control: ControlSnapshot[] }) => Promise<{ window: Page; control: { log(): { channel: string;
+-	promptList	settings-llm-prompts.spec.ts:82	s	718550a92746	promptList(...prompts: ContractJson[])
+-	openPrompts	settings-llm-prompts.spec.ts:89	s	ca4d018cfe8e	openPrompts(page: Page): Promise<void>
+-	previewOf	settings-llm-prompts.spec.ts:94	s	25c921e119af	previewOf(id: string, text: string | undefined, response: unknown)
+-	dbRecord	settings-ops-merged.spec.ts:37	s	03df4ab38f50	dbRecord(id: string, connectionId: string, command: string)
+-	tracking	settings-updates.spec.ts:11	s	793dcb91bd62	tracking()
+-	id	settings-updates.spec.ts:13	s	68a267365947	id(s: string)
+-	openPane	settings-updates.spec.ts:15	s	7b627d324195	openPane(page: Page): Promise<void>
+-	chip	shortcut-hints.spec.ts:76	s	aa6f72bec493	chip(id: string)
+-	itemChip	shortcut-hints.spec.ts:77	s	e19f5841e6e9	itemChip(itemId: string)
 -	expected	shortcut-hints.spec.ts:103	s	060fa2c94826	expected(id: string): string
 -	sweep	shortcut-hints.spec.ts:110	s	79080eb2b8df	sweep(page: Page): Promise<void>
 -	hint	shortcut-hints.spec.ts:119	s	583e4852bddf	hint(page: Page, trigger: Locator, id: string): Promise<void>

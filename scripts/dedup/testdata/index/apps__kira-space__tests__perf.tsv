@@ -5,23 +5,23 @@
 #f review-window.spec.ts 0e61aa257667
 -	sha	graph-scroll.spec.ts:28	s	8bba5d280092	sha(i: number): string
 -	repoRow	heap-ram.spec.ts:78	d	20ce98b16a8a	repoRow(page: import('@playwright/test').Page, id: string); RAM probe, Space worlds.
--	hop	heap-ram.spec.ts:85	s	860ce6086cab	hop(m: string, back: string, snapshot = false): MemStep[]
+build.fixture.mode-hop-steps	hop	heap-ram.spec.ts:85	F	860ce6086cab	Returns memory steps that switch to a mode tab and back, optionally snapshotting
 -	open	heap-ram.spec.ts:186	s	8a86f4181e59	open(i: number): MemStep
--	fileControl	heap-ram.spec.ts:215	s	962e64402ba2	fileControl(kind: 'repo-file' | 'repo-diff'): ControlSnapshot[]
--	openGraphWithFiles	heap-ram.spec.ts:282	s	6e688f084692	openGraphWithFiles( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], kind: 'repo-file' | 'repo-diff', )
--	logAdeDom	heap-ram.spec.ts:405	s	d6a9efbdef9d	logAdeDom(page: Page, label: string): Promise<void>
--	logAdeBreakdown	heap-ram.spec.ts:414	s	0ebba12bfa71	logAdeBreakdown(page: Page, label: string): Promise<void>
+build.snapshot.repo-file-control	fileControl	heap-ram.spec.ts:215	F	962e64402ba2	Builds control snapshots restoring repo file or diff tabs for the heap scenario
+build.fixture.graph-with-files	openGraphWithFiles	heap-ram.spec.ts:282	F	6e688f084692	Opens the port graph with many rows and restored file or diff tabs
+log.metric.ade-dom-counts	logAdeDom	heap-ram.spec.ts:405	F	d6a9efbdef9d	Counts board views, cards and all DOM nodes in the page and prints them tagged
+log.metric.ade-region-breakdown	logAdeBreakdown	heap-ram.spec.ts:414	F	0ebba12bfa71	Counts DOM nodes per board region in the page and prints the breakdown
 -	count	heap-ram.spec.ts:416	s	89d0918db676	count(sel: string)
--	hopTo	heap-ram.spec.ts:473	s	e8ce0e832b30	hopTo(name: string, mode: string, label: string, snapshot?: 'keep'): MemStep
+build.fixture.mode-hop-step	hopTo	heap-ram.spec.ts:473	F	e8ce0e832b30	Returns a memory step that switches mode tab, waits and logs board DOM counts
 -	studioWorld	heap-ram.spec.ts:507	s	5a81d497c1a9	studioWorld(o: TabWorldOptions)
 -	poll	heap-ram.spec.ts:633	s	d954892cfb79	poll()
--	feedLines	heap-ram.spec.ts:727	s	258b4ea66518	feedLines( page: Page, channel: string, streamId: string, from: number, to: number, line: (i: number) => T, ): Promise<v
+write.ipc-event.stream-lines	feedLines	heap-ram.spec.ts:727	G	258b4ea66518	Emits a range of generated line payloads on an event channel for a stream id in batches
 -	logText	heap-ram.spec.ts:743	s	fea9fe2ca3fd	logText(i: number)
--	logsTo	heap-ram.spec.ts:761	s	581f37a12e95	logsTo(name: string, to: number, from: number): MemStep
--	openPanel	heap-ram.spec.ts:853	d	7743dce01c20	openPanel(page: Page, id: string, tab: string): Promise<void>; Selects task `id`'s card, then its panel tab; a selected
+build.fixture.docker-logs-step	logsTo	heap-ram.spec.ts:761	F	581f37a12e95	Returns a memory step feeding container log lines up to a count
+open.panel.task-card	openPanel	heap-ram.spec.ts:853	F	7743dce01c20	Clicks a task card head, retries if panel stays closed, then selects a panel tab
 -	pushes	heap-ram.spec.ts:878	s	83bab68f1275	pushes(n: number): MemStep
 -	text	heap-ram.spec.ts:999	s	4486bd55c59f	text(i: number)
--	hop	heap-ram.spec.ts:1073	s	1a7011853821	hop(name: string, mode: string): MemStep
--	run	heap-tabs.spec.ts:194	s	806411655ccd	run(app: KiraApp, tabs: HeapTab[], away = false, rounds?: number): Promise<void>
+build.fixture.mode-hop-pss	hop	heap-ram.spec.ts:1073	F	1a7011853821	Returns a memory step that switches mode tab and records browser PSS after
+measure.metric.heap-tabs	run	heap-tabs.spec.ts:194	F	806411655ccd	Runs the heap scenario over given tabs with pinned clock, closing tabs and optionally hopping away
 -	settle	review-window.spec.ts:21	s	4b8e9d44b6d0	settle(page: Page)
 -	timed	review-window.spec.ts:26	s	b29a381ff6da	timed(page: Page, label: string, act: () => Promise<void>): Promise<void>

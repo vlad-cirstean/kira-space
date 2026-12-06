@@ -35,203 +35,203 @@
 #f tooltip.ts 7d6577c3905f
 #f tree.ts bf97110f9861
 #f wireOps.ts a209ea1d6ea6
--	modeTab	apiMode.ts:6	d	a3ef246c38be	modeTab(page: Page, mode: 'studio' | 'api' | 'automations' | 'docker'): Locator; One shared copy of ModeTab/openHttpMode
--	openHttpModeAndNewRequest	apiMode.ts:10	s	0c07da3c355c	openHttpModeAndNewRequest(page: Page): Promise<void>
--	grpcTab	apiMode.ts:20	d	5a2b1d04d1be	grpcTab( state: Record<string, unknown> = {}, base: Record<string, unknown> = {}, ): Record<string, unknown>; `base` ove
--	httpResponse	apiMode.ts:58	d	663751e54fb2	httpResponse( overrides: Record<string, unknown> = {}, base: Record<string, unknown> = { status: 200, statusText: 'OK',;
--	openHttpMode	apiMode.ts:77	s	cdc061839381	openHttpMode(page: Page): Promise<void>
--	openHttpRequestView	apiMode.ts:81	s	1d0c45671686	openHttpRequestView(page: Page): Promise<void>
--	collectionRow	apiRows.ts:3	s	bc3dcfaab21d	collectionRow(page: Page, id: string): Locator
--	openVariablesTab	apiRows.ts:7	s	a529dda9b9d9	openVariablesTab(page: Page): Promise<void>
--	matrixRow	apiRows.ts:11	s	726a674b05d2	matrixRow(page: Page, name: string): Locator
--	matrixCell	apiRows.ts:15	s	d10660437d69	matrixCell(page: Page, name: string, ownerId: string): Locator
--	openVariableHistory	apiRows.ts:19	s	de956e4dc02d	openVariableHistory(page: Page, name: string): Promise<void>
+select.tab-strip.mode-locator	modeTab	apiMode.ts:6	F	a3ef246c38be	Returns the locator of the mode tab for a mode
+open.tab-strip.new-http-request	openHttpModeAndNewRequest	apiMode.ts:10	F	0c07da3c355c	Switches to API mode and starts a new request
+build.fixture.grpc-tab	grpcTab	apiMode.ts:20	F	5a2b1d04d1be	Builds a gRPC request tab state with base and state overrides
+build.fixture.http-response	httpResponse	apiMode.ts:58	F	663751e54fb2	Builds an HTTP response fixture, overrides winning over base
+open.tab-strip.api-mode	openHttpMode	apiMode.ts:77	F	cdc061839381	Clicks the API mode tab
+open.editor.http-request-view	openHttpRequestView	apiMode.ts:81	F	1d0c45671686	Starts a new request and waits for the HTTP request view
+select.tree-view.collection-row	collectionRow	apiRows.ts:3	F	bc3dcfaab21d	Returns the locator of a collection row by id
+open.tab-strip.variables	openVariablesTab	apiRows.ts:7	F	a529dda9b9d9	Clicks the API environments entry
+select.table.matrix-row	matrixRow	apiRows.ts:11	F	726a674b05d2	Returns the locator of a variables matrix row by name
+select.table.matrix-cell	matrixCell	apiRows.ts:15	F	d10660437d69	Returns the locator of a variables matrix cell by name and owner
+open.menu.variable-history	openVariableHistory	apiRows.ts:19	F	de956e4dc02d	Opens a matrix row menu and picks history
 -	pick	approvalItems.ts:6	s	864c10af1b61	pick(file: string, key: string): ApprovalItem
 -	recorded	approvalItems.ts:13	s	4e34ab44f63d	recorded(file: string, key = 'ApprovalsService.List'): ApprovalItem
 -	withPayload	approvalItems.ts:16	s	76c5b7386329	withPayload(item: ApprovalItem, payload: Record<string, unknown>): ApprovalItem
--	dbItem	approvalItems.ts:41	s	364c18b28069	dbItem(over: { cls: 'read' | 'write' | 'ddl'; sql: string; readOnly?: boolean; enforcement?: string; plan?: typeof PLAN_
+build.fixture.db-approval-item	dbItem	approvalItems.ts:41	F	364c18b28069	Builds a DB approval item by statement class, SQL, enforcement and plan
 -	exemptionItem	approvalItems.ts:78	s	598f057bfc53	exemptionItem(over: { sql: string; plan?: typeof PLAN_OVER | null }): ApprovalItem
--	scrollBodyToEnd	approvalItems.ts:103	s	e9e67f2605a6	scrollBodyToEnd(page: Page): Promise<{ scrollable: boolean; scrollTop: number; }>
--	editorOverflows	approvalItems.ts:114	s	54be07f3b434	editorOverflows(page: Page): Promise<number[]>
--	primaryChord	chord.ts:7	d	4c09e99d514e	primaryChord(page: Page, key: string): Promise<string>; The app's primary-modifier chord for `key`, read from the UA lik
+scroll.dialog.body-to-end	scrollBodyToEnd	approvalItems.ts:103	F	e9e67f2605a6	Scrolls the approvals dialog body to the end and reports whether it scrolled
+measure.editor.line-overflow	editorOverflows	approvalItems.ts:114	F	54be07f3b434	Measures how far each approvals dialog editor's line spans overflow its right edge
+build.shortcut.primary-chord	primaryChord	chord.ts:7	G	4c09e99d514e	Builds a Meta or Control chord for a key from the page user agent
 -	deleteChord	chord.ts:13	d	c2770a1b6a7d	deleteChord(page: Page): Promise<string>; `tree.delete`: Cmd+Backspace on mac, Delete elsewhere.
--	installClipboardSpy	clipboard.ts:6	d	e38a9bf81d1c	installClipboardSpy( page: Page, opts: { lazy?: boolean; image?: boolean } = {}, ): Promise<void>; One shared copy of in
--	lastClipboardWrite	clipboard.ts:37	s	063778a6e8fa	lastClipboardWrite(page: Page): Promise<string>
--	installClipboardShim	clipboard.ts:56	s	1e88da449fa8	installClipboardShim(page: Page): Promise<void>
--	prepareRealClipboard	clipboard.ts:69	s	1f6dc19d69a5	prepareRealClipboard(page: Page, browserName: string): Promise<void>
--	clipboardReset	clipboard.ts:91	s	bf4548283b79	clipboardReset(page: Page, browserName: string): Promise<void>
--	clipboardRead	clipboard.ts:96	s	aa7228002ae1	clipboardRead(page: Page, browserName: string): Promise<string>
--	newConnectionArgs	connect.ts:8	s	255ff4073e35	newConnectionArgs( name: string, kind: string, database: string | null = null, ): Record<string, unknown>
--	connectionCreateArgs	connect.ts:46	s	d77b4d349870	connectionCreateArgs(name: string, _color?: string): Record<string, unknown>
--	createConnection	connect.ts:51	d	79f5989cfaaa	createConnection( page: Page, kind: string, name: string, database?: string, ): Promise<void>; Creates a connection thro
--	connectAndExpand	connect.ts:71	s	c25e639b71bc	connectAndExpand( page: Page, name: string, _color: string, _options: ConnectAndExpandOptions = {}, ): Promise<void>
--	connectRedis	connect.ts:91	s	1a3a6c281bf8	connectRedis(page: Page, name: string, _color: string): Promise<void>
--	connectMongo	connect.ts:108	s	d8763c9c1cde	connectMongo( page: Page, name: string, _color: string, options: ConnectMongoOptions = {}, ): Promise<void>
--	openConsoleFromMenu	connect.ts:130	s	3e8d55ce2ad8	openConsoleFromMenu(page: Page, path: string): Promise<void>
--	disconnectConnection	connect.ts:135	s	e5914933b5d2	disconnectConnection(page: Page): Promise<void>
--	mongoCreateArgs	connectionArgs.ts:5	d	09ef2f188f8f	mongoCreateArgs(name: string); The `connections.create` args the dialog sends per engine; colour and connection fields l
--	redisCreateArgs	connectionArgs.ts:9	s	3eb5f0becf0e	redisCreateArgs(name: string)
--	postgresCreateArgs	connectionArgs.ts:13	s	4ec51505423a	postgresCreateArgs(name: string, _color?: string)
--	mariadbCreateArgs	connectionArgs.ts:17	s	9603f233873b	mariadbCreateArgs(name: string)
--	executeSnap	consolePages.ts:6	s	3b9883e00844	executeSnap( connectionId: string, statements: string[], pages: LogicalPage[], ): PortSnapshot
--	intColumnPage	consolePages.ts:18	s	af8b7a90533f	intColumnPage(column: string, values: string[]): LogicalPage
--	numberPage	consolePages.ts:45	s	f4a936fe2974	numberPage(column: string, value: string): LogicalPage
--	textPage	consolePages.ts:49	s	0cc5208ad1c9	textPage( columns: readonly string[], rows: readonly (string | null)[][], ): LogicalPage
--	connectPostgres	copyScenarios.ts:36	s	bb15988bee4f	connectPostgres(page: Page): Promise<void>
--	openCompositeTable	copyScenarios.ts:49	s	a64f56459c2f	openCompositeTable(page: Page): Promise<void>
--	openContextMenu	copyScenarios.ts:55	s	21aafdd3cf81	openContextMenu(target: Locator): Promise<Locator>
+mock.clipboard.write-spy	installClipboardSpy	clipboard.ts:6	G	e38a9bf81d1c	Replaces clipboard write APIs in-page with spies logging text and image writes
+read.clipboard.last-spy-write	lastClipboardWrite	clipboard.ts:37	G	063778a6e8fa	Returns the last text the clipboard spy recorded, empty if none
+mock.clipboard.shim-reload	installClipboardShim	clipboard.ts:56	F	1e88da449fa8	Adds the clipboard shim init script, reloads and returns to studio mode
+mock.clipboard.real-permissions	prepareRealClipboard	clipboard.ts:69	G	1f6dc19d69a5	Grants clipboard permissions on Chromium, else installs an in-page clipboard log
+write.clipboard.sentinel	clipboardReset	clipboard.ts:91	G	bf4548283b79	Writes a sentinel to the real clipboard on Chromium
+read.clipboard.real-polled	clipboardRead	clipboard.ts:96	G	aa7228002ae1	Polls the real clipboard until it leaves the sentinel, or reads the in-page log
+build.fixture.connection-args	newConnectionArgs	connect.ts:8	F	255ff4073e35	Builds new-connection args per kind with local host, port and optional database
+build.fixture.postgres-connection-args	connectionCreateArgs	connect.ts:46	F	d77b4d349870	Returns new-connection args for a Postgres connection
+build.fixture.connection-via-dialog	createConnection	connect.ts:51	F	79f5989cfaaa	Creates a connection through the add dialog and closes the file dialog that follows
+connect.connection.postgres-fixture	connectAndExpand	connect.ts:71	F	c25e639b71bc	Creates a Postgres connection, connects via row menu and expands it
+connect.connection.redis-fixture	connectRedis	connect.ts:91	F	1a3a6c281bf8	Creates a Redis connection and connects it via row menu
+connect.connection.mongo-fixture	connectMongo	connect.ts:108	F	d8763c9c1cde	Creates a MongoDB connection, connects via row menu and expands per options
+open.menu.row-console	openConsoleFromMenu	connect.ts:130	F	3e8d55ce2ad8	Opens a tree row's menu and picks open console
+close.connection.row-menu	disconnectConnection	connect.ts:135	F	e5914933b5d2	Disconnects the root connection via its row menu
+build.fixture.mongo-connection-args	mongoCreateArgs	connectionArgs.ts:5	F	09ef2f188f8f	Returns new-connection args for a MongoDB connection
+build.fixture.redis-connection-args	redisCreateArgs	connectionArgs.ts:9	F	3eb5f0becf0e	Returns new-connection args for a Redis connection
+build.fixture.postgres-connection-args	postgresCreateArgs	connectionArgs.ts:13	F	4ec51505423a	Returns new-connection args for a Postgres connection
+build.fixture.mariadb-connection-args	mariadbCreateArgs	connectionArgs.ts:17	F	9603f233873b	Returns new-connection args for a MariaDB connection
+build.snapshot.console-execute	executeSnap	consolePages.ts:6	F	3b9883e00844	Builds a port execute snapshot answering statements with given pages
+build.page.int-column	intColumnPage	consolePages.ts:18	F	af8b7a90533f	Builds a logical page with one int4 column holding given values
+build.page.number-column	numberPage	consolePages.ts:45	F	f4a936fe2974	Builds a one-row int column logical page
+build.page.text-columns	textPage	consolePages.ts:49	F	0cc5208ad1c9	Builds a logical page of text columns from rows with nulls
+connect.connection.postgres-row-menu	connectPostgres	copyScenarios.ts:36	F	bb15988bee4f	Connects the root connection via row menu, waits for connected and expands
+open.table.composite-pk	openCompositeTable	copyScenarios.ts:49	F	a64f56459c2f	Connects Postgres and opens the composite-key table grid
+open.menu.context-retry	openContextMenu	copyScenarios.ts:55	G	21aafdd3cf81	Right-clicks a target after settling frames, retrying up to 4 times until the context menu shows
 -	menuLabels	copyScenarios.ts:74	s	85633e877918	menuLabels(page: Page): Promise<string[]>
 -	openItemsConsole	copyScenarios.ts:149	s	2182ee00dfef	openItemsConsole(page: Page): Promise<void>
--	acceptConfirm	dialogs.ts:4	d	1f0f764f7503	acceptConfirm(page: Page): Promise<void>; Always a Teleported HTML dialog, never Electron's native one.
--	cancelConfirm	dialogs.ts:11	s	88092393e3b8	cancelConfirm(page: Page): Promise<void>
+confirm.dialog.accept	acceptConfirm	dialogs.ts:4	G	1f0f764f7503	Waits for the confirm dialog, clicks confirm and expects it gone
+close.dialog.confirm-cancel	cancelConfirm	dialogs.ts:11	G	88092393e3b8	Waits for the confirm dialog, clicks close and expects it gone
 -	chooseSecondary	dialogs.ts:18	s	2277fa030129	chooseSecondary(page: Page): Promise<void>
--	container	dockerFixture.ts:10	s	9ca45daa8bbd	container( id: string, name: string, state: string, extra: Record<string, unknown> = {}, )
--	seedContainers	dockerFixture.ts:34	s	c5ccdff2f81d	seedContainers()
--	openDocker	dockerFixture.ts:53	s	459b67ebe2f5	openDocker(page: Page): Promise<void>
--	openContainer	dockerFixture.ts:58	s	9a05ede67184	openContainer(page: Page, name: string, tab?: string): Promise<void>
+build.fixture.container	container	dockerFixture.ts:10	F	9ca45daa8bbd	Builds a container summary record with id, name, state and extras
+build.fixture.seed-containers	seedContainers	dockerFixture.ts:34	F	c5ccdff2f81d	Returns seeded compose and standalone containers
+open.panel.docker	openDocker	dockerFixture.ts:53	F	459b67ebe2f5	Switches to Docker mode and waits for the panel
+open.panel.container-detail	openContainer	dockerFixture.ts:58	F	9a05ede67184	Opens a container row's detail and optionally one of its tabs
 -	containerDetailWithSecret	dockerFixture.ts:139	s	ef04b1a71fbe	containerDetailWithSecret(c: ReturnType<typeof container>)
--	setupDocker	dockerFixture.ts:160	s	25bdcd5f0150	setupDocker( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], opts: { status?: unknown; handlers?: Recor
--	containerDetail	dockerFixture.ts:210	s	ccf899809c89	containerDetail(c: ReturnType<typeof container>)
--	containerDetailBare	dockerFixture.ts:231	s	950f78f76d22	containerDetailBare(c: Json): Json
--	surfaces	e2eLeak.ts:3	s	f715f0e43717	surfaces(page: Page, logs: readonly string[]): Promise<Record<string, string>>
--	expectNoLeak	e2eLeak.ts:16	d	e21df4fe5c34	expectNoLeak( page: Page, value: string, logs: readonly string[], ): Promise<void>; Fails when value shows in body text,
--	typeInto	editor.ts:6	d	ffde0016126d	typeInto( view: Locator, page: Page, text: string, options: { paste?: boolean } = {}, ): Promise<void>; One shared copy
--	hoverWord	editor.ts:24	d	3cf966eff923	hoverWord(page: Page, view: Locator, word: string): Promise<void>; Hovers `word` as a genuine leave-then-enter: Monaco a
--	editorText	editorText.ts:9	d	00951f5a373e	editorText(container: Locator): Promise<string>; Monaco virtualises lines: `.view-lines` holds only the rendered subset
--	diffEditorText	editorText.ts:21	d	e8fb11e22476	diffEditorText( container: Locator, ): Promise<{ original: string; modified: string }>; The diff dialog's editor sides s
--	stableBoundingBox	editorText.ts:36	d	669480a34f72	stableBoundingBox( locator: Locator, ): Promise<{ x: number; y: number; width: number; height: number }>; `boundingBox()
+mock.ipc-call.docker-seeded	setupDocker	dockerFixture.ts:160	F	25bdcd5f0150	Relaunches with Docker bridge mocks over seeded containers, status and handlers
+build.fixture.container-detail	containerDetail	dockerFixture.ts:210	F	ccf899809c89	Builds a container detail record around a container summary
+build.fixture.container-detail	containerDetailBare	dockerFixture.ts:231	F	950f78f76d22	Builds a bare container detail record around a container JSON
+read.html.leak-surfaces	surfaces	e2eLeak.ts:3	G	f715f0e43717	Gathers page body text, input values, local and session storage and console lines
+assert.secret.no-leak	expectNoLeak	e2eLeak.ts:16	G	e21df4fe5c34	Fails when a value or its JSON-escaped form appears on any page surface or log
+write.editor.type-or-paste	typeInto	editor.ts:6	G	ffde0016126d	Clicks a Monaco view and types text or inserts it as a paste
+select.editor.hover-word	hoverWord	editor.ts:24	G	3cf966eff923	Locates a word's text range in Monaco lines and moves the mouse out then onto it
+read.editor.full-text	editorText	editorText.ts:9	F	00951f5a373e	Waits for the editor host's text attribute and returns the whole document text
+read.editor.diff-sides	diffEditorText	editorText.ts:21	F	e8fb11e22476	Waits for diff host attributes and returns original and modified texts
+wait.html.bounding-box	stableBoundingBox	editorText.ts:36	G	669480a34f72	Polls a locator until it has a bounding box and returns it
 -	squash	editorText.ts:50	s	090dddb7c1d5	squash(s: string): string
--	connectAndExpandControl	engineFixture.ts:12	s	d172f7fc0311	connectAndExpandControl( connectionId: string, serverVersion: string, caps: unknown, expandSteps: readonly TreeExpandSte
--	orderItemsPage	engineFixture.ts:39	s	69bd4156cc8f	orderItemsPage( columns: ColumnDescriptor[], rows: (string | null)[][], pageSize: number, )
--	orderItemsFixture	engineFixture.ts:70	d	f36f2fb04898	orderItemsFixture( connectionId: string, serverVersion: string, caps: unknown, expandSteps: readonly TreeExpandStep[], o
--	connectionSummary	engineFixture.ts:109	s	8c31056489b8	connectionSummary( kind: ConnectionSummary['kind'], port: number, database: string, username: string, id: string, name:
--	settingsWith	execPane.ts:8	s	ca8712adfe60	settingsWith(dbMcp: object)
--	openExecPane	execPane.ts:13	s	5712157b343d	openExecPane(page: Page): Promise<void>
+build.snapshot.connect-expand-control	connectAndExpandControl	engineFixture.ts:12	F	d172f7fc0311	Builds connect and tree-expand control snapshots for an engine
+build.page.order-items	orderItemsPage	engineFixture.ts:39	F	69bd4156cc8f	Builds a tabular order-items page from columns, rows and page size
+build.snapshot.order-items	orderItemsFixture	engineFixture.ts:70	F	f36f2fb04898	Builds connect, expand, describe and read snapshots opening order_items for an engine
+build.fixture.connection-summary	connectionSummary	engineFixture.ts:109	F	8c31056489b8	Builds an engine connection summary with port, database, user and color
+build.snapshot.exec-settings	settingsWith	execPane.ts:8	F	ca8712adfe60	Builds a settings snapshot with exec MCP settings overridden
+open.panel.exec-settings	openExecPane	execPane.ts:13	F	5712157b343d	Opens settings and the MCP exec section
 -	explainContract	explainContract.ts:31	s	1556897664da	explainContract(key: ExplainKey): ContractExplain
--	explainSnap	explainContract.ts:34	s	a76590bb2c68	explainSnap(key: ExplainKey): ControlSnapshot
+build.snapshot.explain	explainSnap	explainContract.ts:34	F	a76590bb2c68	Builds a console explain control snapshot from the contract
 -	explainFailureSnap	explainContract.ts:39	s	186accb46b34	explainFailureSnap(message: string): ControlSnapshot
--	collectStrings	explainContract.ts:46	s	8af32b7529c9	collectStrings(value: unknown, out: Set<string>): void
+search.string.plan-backend-texts	collectStrings	explainContract.ts:46	F	8af32b7529c9	Recursively gathers plan strings into a set, skipping meta keys and joining metrics
 -	planBackendTexts	explainContract.ts:66	d	803664269eb3	planBackendTexts(key: ExplainKey = 'pg#flagged'): string[]; Every string Go put in the contract plan that the view rende
 -	escapeRe	explainContract.ts:72	s	a80479738fd2	escapeRe(text: string): string
 -	exactly	explainContract.ts:74	s	20f4b68117a9	exactly(texts: string[]): RegExp
--	explainCalls	explainContract.ts:82	s	f285a258ec39	explainCalls( log: LoggedCall[], ): Array<{ statements: string[]; thresholdRows: number; connectionId: string; opId: str
--	gridCellSelector	grid.ts:7	d	69c9fc7fbc17	gridCellSelector(row: number, column: string): string; The raw CSS behind `gridCell()`; `data-row` is on the `.slick-row
--	gridCell	grid.ts:11	s	0674e8f1754a	gridCell(page: Page, row: number, column: string): Locator
--	cellText	grid.ts:15	s	81ae16cf3342	cellText(page: Page, row: number, column: string): Promise<string>
--	gutterCell	grid.ts:19	s	9becb8cb5507	gutterCell(page: Page, row: number): Locator
--	headerCell	grid.ts:25	s	358aac073577	headerCell(page: Page, column: string): Locator
+filter.ipc-call.explain-calls	explainCalls	explainContract.ts:82	F	f285a258ec39	Picks logged explain calls and returns their statements, threshold and ids
+build.string.grid-cell-selector	gridCellSelector	grid.ts:7	F	69c9fc7fbc17	Builds the CSS selector for a grid cell scoped to its row
+select.grid.cell	gridCell	grid.ts:11	F	0674e8f1754a	Returns the locator of a grid cell by row and column
+read.grid.cell-text	cellText	grid.ts:15	F	81ae16cf3342	Returns a grid cell's inner text
+select.grid.gutter-cell	gutterCell	grid.ts:19	F	9becb8cb5507	Returns the locator of a row's gutter cell
+select.grid.header-cell	headerCell	grid.ts:25	F	358aac073577	Returns the locator of a column header cell
 -	headerNames	grid.ts:29	s	8d22e3100133	headerNames(page: Page): Promise<string[]>
--	gridRow	grid.ts:35	s	a21443b9c63a	gridRow(page: Page, row: number): Locator
--	cellNavButton	grid.ts:39	s	ec5ee4f1e7bf	cellNavButton(page: Page, row: number, column: string): Locator
+select.grid.row	gridRow	grid.ts:35	F	a21443b9c63a	Returns the locator of a grid row
+select.button.cell-nav	cellNavButton	grid.ts:39	F	ec5ee4f1e7bf	Returns the locator of a cell's navigation button
 -	clickCellNav	grid.ts:44	d	eb1f4a808659	clickCellNav(page: Page, row: number, column: string): Promise<void>; A cell's nav button appears only while it carries
 -	fkPreview	grid.ts:49	s	e52d6bc73568	fkPreview(page: Page): Locator
 -	insertRow	grid.ts:53	s	43c69a311fb3	insertRow(page: Page): Locator
--	gridScroller	grid.ts:59	s	edaa1f4d29e4	gridScroller(page: Page): Locator
+select.grid.scroller	gridScroller	grid.ts:59	F	edaa1f4d29e4	Returns the locator of the grid scroller
 -	sortIndicators	grid.ts:63	s	a3f7cfba2a11	sortIndicators(page: Page): Locator
--	nullMarker	grid.ts:67	s	43dbe51d4454	nullMarker(cell: Locator): Locator
--	mutationsForScroll	grid.ts:75	d	dea32b707be2	mutationsForScroll( viewport: Locator, deltaPx: number, opts?: { quietFrames?: number; timeoutMs?: number }, ): Promise<
+select.grid.null-marker	nullMarker	grid.ts:67	F	43dbe51d4454	Returns the null marker inside or on a cell
+measure.grid.scroll-mutations	mutationsForScroll	grid.ts:75	G	dea32b707be2	Scrolls a viewport by a delta then counts DOM mutations until quiet frames or timeout
 -	frame	grid.ts:84	s	9bfa9dc5e84a	frame()
 -	tick	grid.ts:93	s	b21816306947	tick()
--	withTimes	keptTimes.ts:8	s	32455f2123cd	withTimes(it: ApprovalItem): ApprovalItem
--	orderItemsRows	mariadbFixture.ts:290	s	3c3f5eff7ae3	orderItemsRows(filtered: boolean)
+patch.fixture.kept-times	withTimes	keptTimes.ts:8	F	32455f2123cd	Restamps an approval's kept entries, top-level or in request, with fresh times
+build.fixture.order-items-rows	orderItemsRows	mariadbFixture.ts:290	F	3c3f5eff7ae3	Returns order_items rows, filtered or full
 -	connectAndExpandControl	mariadbFixture.ts:303	s	65bde326dd09	connectAndExpandControl(connectionId: string): ControlSnapshot[]
--	orderItemsFixture	mariadbFixture.ts:314	d	94f0410e475b	orderItemsFixture(connectionId: string): { control: ControlSnapshot[]; port: PortSnapshot[]; }; Opens `order_items` (des
--	mariadbConnectionSummary	mariadbFixture.ts:336	s	cbdaa7af5097	mariadbConnectionSummary( id: string, name: string, color: ConnectionSummary['color'], ): ConnectionSummary
--	percentile	measure.ts:3	s	b20d87224ddc	percentile(values: number[], p: number): number
+build.snapshot.mariadb-order-items	orderItemsFixture	mariadbFixture.ts:314	F	94f0410e475b	Builds MariaDB order_items snapshots plus a filtered read for autocomplete
+build.fixture.mariadb-connection-summary	mariadbConnectionSummary	mariadbFixture.ts:336	F	cbdaa7af5097	Builds a MariaDB connection summary on port 3306
+measure.number.percentile	percentile	measure.ts:3	G	b20d87224ddc	Returns the floor-index percentile of samples, 0 when empty
 -	percentileNearestRank	measure.ts:11	d	d2717a9a58c7	percentileNearestRank(values: number[], p: number): number; Nearest-rank percentile: the smallest sample with at least p
--	measureClickToDom	measure.ts:21	d	900c427929fa	measureClickToDom( page: Page, opts: { click: string; observe: string; until: { selector: string; text?: string; minCoun
--	isDone	measure.ts:43	s	261d7b0d482a	isDone(): boolean
--	measureScrollResponses	measure.ts:84	d	34ca0d979b3a	measureScrollResponses( page: Page, gridSelector: string, steps: number, axis: 'vertical' | 'horizontal' = 'vertical', )
--	step	measure.ts:102	s	c9e0e723562a	step(target: number): Promise<{ work: number; e2e: number }>
--	measureSustainedScroll	measure.ts:153	d	6a642d35cc3a	measureSustainedScroll( page: Page, gridSelector: string, opts: { pxPerFrame: number; frames: number }, ): Promise<Susta
--	uncoveredPx	measure.ts:166	s	e321d8e792be	uncoveredPx(): number
+measure.metric.click-to-dom	measureClickToDom	measure.ts:21	G	900c427929fa	Clicks a selector and times until observed DOM mutations meet a done condition
+match.html.until-condition	isDone	measure.ts:43	G	261d7b0d482a	Tests whether a selector meets a min count, text or presence
+measure.grid.scroll-response	measureScrollResponses	measure.ts:84	F	34ca0d979b3a	Steps grid scroll and records end-to-end and work-only response deltas per step
+measure.grid.scroll-step	step	measure.ts:102	F	c9e0e723562a	Scrolls to a target and resolves work and end-to-end times on mutation; times out at 5 s
+measure.grid.sustained-scroll	measureSustainedScroll	measure.ts:153	F	6a642d35cc3a	Drives grid scroll per frame and records uncovered pixels and offset agreement
+measure.grid.uncovered-px	uncoveredPx	measure.ts:166	F	e321d8e792be	Computes viewport pixels not covered by mounted grid rows
 -	tick	measure.ts:188	s	5e3ac6bcd6e0	tick(): void
--	pushCacheStats	mockStream.ts:25	s	55ecd594dfda	pushCacheStats( page: Page, stats: { l2Bytes: number; l2BudgetBytes: number; l2Entries: number; l2Hits: number; l2Misses
+write.stream-chunk.cache-stats	pushCacheStats	mockStream.ts:25	F	55ecd594dfda	Encodes a cache stats event frame and pushes it into the mock stream
 -	ops	mockStream.ts:49	s	be04eb0d1a7d	ops(): Promise<SeenPortRequest[]>
 -	toBase64	mockStream.ts:69	s	e4dde55c03a8	toBase64(bytes: Uint8Array): string
 -	toJSON	mockStream.ts:73	s	167987a2d011	toJSON({ bytes, idOffset }: EncodedFrame): EncodedFrameJSON
--	buildPage	mockStream.ts:77	s	407e33624427	buildPage(logical: LogicalPage): WirePage
--	buildFramePayload	mockStream.ts:124	s	d5fe72599ce3	buildFramePayload(response: LogicalPortResponse): FramePayload
+build.page.wire-from-logical	buildPage	mockStream.ts:77	F	407e33624427	Builds a wire page from a logical page per kind via page builders, applying truncation
+build.message.frame-payload	buildFramePayload	mockStream.ts:124	F	d5fe72599ce3	Builds a frame payload from a logical port response by kind
 -	prepareSnapshot	mockStream.ts:146	s	aab871092e11	prepareSnapshot(snap: StudioPortSnapshot): PreparedPortSnapshot
--	installMockStream	mockStream.ts:198	d	2d370f0df01f	installMockStream( page: Page, snapshots: readonly StudioPortSnapshot[], ): Promise<MockStreamHandle>; `bridge/port.ts`
--	LARGE_POSITION	mockStream.ts:217	s	26b3deef0680	LARGE_POSITION(rows: number)
+mock.stream-chunk.engine-port	installMockStream	mockStream.ts:198	F	2d370f0df01f	Installs an init-script mock of the engine stream answering snapshot frames
+build.page.full-position	LARGE_POSITION	mockStream.ts:217	F	26b3deef0680	Builds a single offset page position covering all rows
 -	filler	mockStream.ts:226	s	41ec837ef0c1	filler(seed: number, bytes: number): string
--	largeDocumentPage	mockStream.ts:231	s	77bf61b64d16	largeDocumentPage(rows: number, bodyBytes: number): LogicalPage
--	largeTabularPage	mockStream.ts:248	d	a1a9951906a1	largeTabularPage( rows: number, cols: number, cellBytes: number, truncated = false, ): LogicalPage; A text tabular page
--	connectAndExpandControl	mongoFixture.ts:130	s	65bde326dd09	connectAndExpandControl(connectionId: string): ControlSnapshot[]
--	widgetsFixture	mongoFixture.ts:141	d	9b1ba13785d5	widgetsFixture(connectionId: string): { control: ControlSnapshot[]; port: PortSnapshot[]; }; Connects, expands to `kira_
--	mongoConnectionSummary	mongoFixture.ts:210	s	1ad197798745	mongoConnectionSummary( id: string, name: string, color: ConnectionSummary['color'], ): ConnectionSummary
--	connectAndExpandControl	postgresFixture.ts:197	s	e978add36297	connectAndExpandControl(connectionId: string): ControlSnapshot[]
--	connectionsDisconnectSnapshot	postgresFixture.ts:205	s	b1b8c7561a27	connectionsDisconnectSnapshot(connectionId: string): ControlSnapshot
--	orderItemsFixture	postgresFixture.ts:220	s	6ae826789f47	orderItemsFixture(connectionId: string): { control: ControlSnapshot[]; port: PortSnapshot[]; }
+build.page.large-document	largeDocumentPage	mockStream.ts:231	F	77bf61b64d16	Builds a document page of padded extended-JSON bodies
+build.page.large-tabular	largeTabularPage	mockStream.ts:248	F	a1a9951906a1	Builds a text tabular page of rows by columns of fixed-size cells, optionally truncated
+build.snapshot.mongo-connect-expand	connectAndExpandControl	mongoFixture.ts:130	F	65bde326dd09	Builds MongoDB connect and tree-expand control snapshots
+build.snapshot.mongo-widgets	widgetsFixture	mongoFixture.ts:141	F	9b1ba13785d5	Builds snapshots opening widgets with unfiltered and filtered reads
+build.fixture.mongo-connection-summary	mongoConnectionSummary	mongoFixture.ts:210	F	1ad197798745	Builds a MongoDB connection summary on port 27017
+build.snapshot.postgres-connect-expand	connectAndExpandControl	postgresFixture.ts:197	F	e978add36297	Builds Postgres connect and three-level tree-expand control snapshots
+build.snapshot.connection-disconnect	connectionsDisconnectSnapshot	postgresFixture.ts:205	F	b1b8c7561a27	Builds a disconnect control snapshot answering disconnected status
+build.snapshot.postgres-order-items	orderItemsFixture	postgresFixture.ts:220	F	6ae826789f47	Builds Postgres order_items connect, describe and read snapshots
 -	appSchemaColumnsSnapshot	postgresFixture.ts:278	s	478bd1f75e30	appSchemaColumnsSnapshot(connectionId: string): ControlSnapshot
--	compositePkConnectAndOpen	postgresFixture.ts:369	d	7f7e69358dd0	compositePkConnectAndOpen(connectionId: string): { control: ControlSnapshot[]; port: PortSnapshot[]; }; Real captures of
--	postgresConnectionSummary	postgresFixture.ts:565	s	9e89c1cfc7e7	postgresConnectionSummary( id: string, name: string, color: ConnectionSummary['color'], ): ConnectionSummary
--	bigRowsFixture	postgresFixture.ts:734	s	94e12102d1f5	bigRowsFixture(connectionId: string): { control: ControlSnapshot[]; port: PortSnapshot[]; }
--	nullsAndUnicodeFixture	postgresFixture.ts:765	s	2e37095ec26b	nullsAndUnicodeFixture(connectionId: string): { control: ControlSnapshot[]; port: PortSnapshot[]; }
+build.snapshot.composite-pk	compositePkConnectAndOpen	postgresFixture.ts:369	F	7f7e69358dd0	Builds snapshots opening the composite-key table in its 3-row start state
+build.fixture.postgres-connection-summary	postgresConnectionSummary	postgresFixture.ts:565	F	9e89c1cfc7e7	Builds a Postgres connection summary on port 5432
+build.snapshot.big-rows	bigRowsFixture	postgresFixture.ts:734	F	94e12102d1f5	Builds snapshots opening the big rows table
+build.snapshot.nulls-and-unicode	nullsAndUnicodeFixture	postgresFixture.ts:765	F	2e37095ec26b	Builds snapshots opening the nulls and unicode table
 -	bigRowsRow	postgresFixture.ts:796	s	b896ae75bbfb	bigRowsRow(id: number): [string, string]
--	bigRowsRows	postgresFixture.ts:799	s	dc216d6c0e6b	bigRowsRows(count: number, startId: number): [string, string][]
--	bigRowsHugePage	postgresFixture.ts:804	d	92cfb9ca3960	bigRowsHugePage(connectionId: string): PortSnapshot; `app.big_rows` at pageSize=10000, the page budgets.spec.ts and perf
+build.row.big-rows-range	bigRowsRows	postgresFixture.ts:799	F	dc216d6c0e6b	Builds count big-rows rows starting at an id
+build.snapshot.big-rows-huge	bigRowsHugePage	postgresFixture.ts:804	F	92cfb9ca3960	Builds a read snapshot of the big rows table at page size 10000
 -	list	privacyTab.ts:15	s	2263b28a8b40	list()
 -	view	privacyTab.ts:16	s	e9e65e4a391f	view()
 -	listing	privacyTab.ts:18	s	a8d606c96ff9	listing()
--	draftControl	privacyTab.ts:29	s	77f7169f3846	draftControl(d: Draft)
--	openPrivacyTab	privacyTab.ts:62	s	951475efe60c	openPrivacyTab(relaunch: Relaunch, d: Draft = {})
--	fixture	proof.ts:16	s	119febb82d6e	fixture( name: | 'proof' | 'proof-pending' | 'proof-explained' | 'proof-markdown' | 'proof-image' | 'proof-stale', key:
--	shotFolder	proof.ts:27	s	47fc03b513a4	shotFolder(): Json
+build.snapshot.privacy-draft	draftControl	privacyTab.ts:29	F	77f7169f3846	Builds connection snapshots with optional MCP and reviewed mask columns
+open.dialog.connection-privacy-tab	openPrivacyTab	privacyTab.ts:62	F	951475efe60c	Relaunches with a draft, opens the connection edit dialog on the privacy tab
+load.fixture.proof-contract	fixture	proof.ts:16	F	119febb82d6e	Returns a proof contract entry by scenario and key
+build.fixture.proof-shot-folder	shotFolder	proof.ts:27	F	47fc03b513a4	Builds the shot folder answer with a test id and home path
 -	shotLocation	proof.ts:32	s	a668e6275b6d	shotLocation(custom = false): Json
 -	pngHeight	proof.ts:39	d	e105e7550cad	pngHeight(b64: string): number; Height in pixels from a PNG's IHDR chunk (bytes 20-24), given its base64.
--	jpegHeight	proof.ts:48	d	d644bcffb4c9	jpegHeight(jpegBase64: string): number; JPEG height from the SOF0/SOF2 marker of a base64 image; walks segments so an AP
+parse.bytes.jpeg-height	jpegHeight	proof.ts:48	G	d644bcffb4c9	Walks base64 JPEG segments to the SOF0 or SOF2 marker and reads the frame height
 -	session	proof.ts:62	s	05feacf1b4c8	session(): Json
 -	staleSession	proof.ts:68	s	c45f10854b52	staleSession(key: 'loaded' | 'changed'): Json
--	pendingSession	proof.ts:74	s	a7be353d3dc0	pendingSession(): Json
--	bigTable	proof.ts:80	s	111340e1a27b	bigTable(rows = 160, cols = 12): Json
--	stepSnapshot	proof.ts:97	s	530fb105851d	stepSnapshot( sessionId: string, rev: number, ordinal: number, base: 'table' | 'document' | 'keyvalue', patch: Json = {}
+build.fixture.pending-proof-session	pendingSession	proof.ts:74	F	a7be353d3dc0	Builds the pending proof session with fixed ids and close time
+build.fixture.proof-big-table	bigTable	proof.ts:80	F	111340e1a27b	Builds a proof table of numbered rows and text columns
+build.snapshot.proof-step	stepSnapshot	proof.ts:97	F	530fb105851d	Builds a proof step control snapshot from a base kind with a patch
 -	markdownSession	proof.ts:111	s	98af1d6aa6c4	markdownSession(): Json
 -	markdownPendingSession	proof.ts:117	s	0d5aedcdd0d4	markdownPendingSession(): Json
 -	markdownViewStates	proof.ts:123	s	1ad3e49482cf	markdownViewStates(): ProofViewStateEntry[]
--	markdownStep	proof.ts:128	s	97d1426aedb2	markdownStep( sessionId: string, rev: number, ordinal: number, key: MarkdownKey, patch: Json = {}, ): ControlSnapshot
+build.snapshot.proof-markdown-step	markdownStep	proof.ts:128	F	97d1426aedb2	Builds a markdown proof step control snapshot with a patch
 -	markdownText	proof.ts:142	s	e3c39f201de8	markdownText(key: MarkdownKey): string
--	markdownControl	proof.ts:147	s	38b0cf8dae29	markdownControl( extra: ControlSnapshot[] = [], patches: Record<number, Json> = {}, ): ControlSnapshot[]
--	explainedControl	proof.ts:159	s	a5ff4cf9efcb	explainedControl(): ControlSnapshot[]
--	proofControl	proof.ts:179	s	82f175394588	proofControl(extra: ControlSnapshot[] = []): ControlSnapshot[]
--	viewState	proof.ts:187	s	6dda6530058c	viewState( ordinal: number, state: Partial<ProofViewStateEntry['state']> = {}, ): ProofViewStateEntry
--	openProofWindow	proof.ts:206	s	16c75af536ad	openProofWindow(page: Page, baseUrl: string, key = 'proof-1'): Promise<void>
--	diffClipboardImage	proof.ts:213	s	7903261d5603	diffClipboardImage( page: Page, shot: Buffer, index = 0, ): Promise<{ width: number; height: number; mean: number; over:
--	decode	proof.ts:222	s	c229d24d3250	decode(blob: Blob): Promise<ImageData>
--	imageStep	proof.ts:260	s	19dfd588fced	imageStep( sessionId: string, rev: number, ordinal: number, key: ImageKey, patch: Json = {}, ): ControlSnapshot
--	imageControl	proof.ts:274	s	b2eca421294f	imageControl( extra: ControlSnapshot[] = [], target: Json = { sessionId: SESSION_ID }, ): ControlSnapshot[]
--	threeSteps	proof.ts:294	s	ff3c4dfcd2d9	threeSteps()
--	connectControl	redisFixture.ts:37	s	aedac33e95a0	connectControl(connectionId: string): ControlSnapshot[]
--	redisConnectionSummary	redisFixture.ts:54	s	fe62c88a18b1	redisConnectionSummary( id: string, name: string, color: ConnectionSummary['color'], ): ConnectionSummary
--	openRedisBrowse	redisFixture.ts:98	s	25320aabbd9f	openRedisBrowse(page: Page): Promise<void>
--	summary	s3Fixture.ts:40	s	256534aca2a2	summary(): ConnectionSummary
+build.snapshot.proof-markdown	markdownControl	proof.ts:147	F	38b0cf8dae29	Builds proof window, session and markdown step snapshots
+build.snapshot.proof-explained	explainedControl	proof.ts:159	F	a5ff4cf9efcb	Builds proof window and explained session snapshots
+build.snapshot.proof-session	proofControl	proof.ts:179	F	82f175394588	Builds proof window target and session snapshots plus extras
+build.fixture.proof-view-state	viewState	proof.ts:187	F	6dda6530058c	Builds a proof step view state entry with zeroed scroll defaults
+open.window.proof	openProofWindow	proof.ts:206	F	16c75af536ad	Navigates to the proof window URL and waits for it
+compare.clipboard.image-vs-shot	diffClipboardImage	proof.ts:213	G	7903261d5603	Decodes a spied clipboard image and a screenshot and returns size, mean diff and over-threshold count
+decode.bytes.image-blob-pixels	decode	proof.ts:222	G	c229d24d3250	Decodes an image blob into pixel data via a canvas
+build.snapshot.proof-image-step	imageStep	proof.ts:260	F	19dfd588fced	Builds an image proof step control snapshot with a patch
+build.snapshot.proof-image	imageControl	proof.ts:274	F	b2eca421294f	Builds proof window, image session and image step snapshots
+build.snapshot.proof-three-steps	threeSteps	proof.ts:294	F	ff3c4dfcd2d9	Builds table, document and key-value proof step snapshots
+build.snapshot.redis-connect	connectControl	redisFixture.ts:37	F	aedac33e95a0	Builds Redis connect and tree control snapshots
+build.fixture.redis-connection-summary	redisConnectionSummary	redisFixture.ts:54	F	fe62c88a18b1	Builds a Redis connection summary record
+open.panel.redis-browse	openRedisBrowse	redisFixture.ts:98	F	25320aabbd9f	Connects Redis via row menu, expands and opens the browse view
+build.fixture.s3-connection-summary	summary	s3Fixture.ts:40	F	256534aca2a2	Builds the S3 connection summary record
 -	children	s3Fixture.ts:78	s	ba9324190ecb	children(path: string, nodes: unknown[]): ControlSnapshot
--	openS3Browse	s3Fixture.ts:133	s	176bc5d385d2	openS3Browse(page: Page): Promise<void>
--	openSettings	settings.ts:6	d	c9482425cb03	openSettings(page: Page): Promise<void>; One shared copy of openSettings.
--	openKeptPane	settings.ts:11	s	883bfed44014	openKeptPane(page: Page): Promise<void>
--	readOnlySqsSnapshots	sqsFixture.ts:21	d	bbb2638df061	readOnlySqsSnapshots(visibilityTimeouts: number[]): { control: ControlSnapshot[]; stream: PortSnapshot[]; }; Captured SQ
--	httpTab	tabMove.ts:7	s	d70d79b95abf	httpTab(id: string, order: number, active = false)
--	dataTab	tabMove.ts:30	d	172e428ed22a	dataTab(id: string, order: number, active = false); A restored data tab has no pending edits, so no discard question.
+open.panel.s3-browse	openS3Browse	s3Fixture.ts:133	F	176bc5d385d2	Connects S3 via row menu, expands and opens the browse view
+open.dialog.settings	openSettings	settings.ts:6	F	c9482425cb03	Opens the settings dialog and waits for it
+open.panel.kept-vars-settings	openKeptPane	settings.ts:11	F	883bfed44014	Opens settings and the MCP variables section
+patch.snapshot.sqs-read-only	readOnlySqsSnapshots	sqsFixture.ts:21	F	bbb2638df061	Clones captured SQS snapshots, marks connections read-only and rekeys poll reads
+build.fixture.http-tab	httpTab	tabMove.ts:7	F	d70d79b95abf	Builds a restored HTTP request tab state
+build.fixture.data-tab	dataTab	tabMove.ts:30	F	172e428ed22a	Builds a restored data tab state for a table
 -	sentMoves	tabMove.ts:44	s	c2ffdac39945	sentMoves(control: Control)
--	lastSave	tabMove.ts:47	s	50914b6120cc	lastSave(control: Control): string[]
--	holdOutside	tabMove.ts:53	s	507111640b74	holdOutside(page: Page, chip: Locator): Promise<void>
+read.tab-strip.last-saved-ids	lastSave	tabMove.ts:47	F	50914b6120cc	Returns tab ids from the last logged tabs save call
+drag.tab-strip.hold-outside	holdOutside	tabMove.ts:53	G	507111640b74	Presses on a chip and drags it outside the window, holding the button
 -	primaryModifier	tabMove.ts:63	s	e2a1abe3eebb	primaryModifier(page: Page): Promise<'Meta' | 'Control'>
 -	toggleSelect	tabMove.ts:67	s	94857804d289	toggleSelect(page: Page, chip: Locator): Promise<void>
--	closeAllTabs	tabs.ts:5	d	aacdf159fdc1	closeAllTabs(page: Page): Promise<void>; Same race openRowMenu() guards against, but against the tab strip's own scroll.
--	tabLocator	tabs.ts:14	s	491ce3effe34	tabLocator(page: import('@playwright/test').Page, tabId: string)
+close.tab-strip.all	closeAllTabs	tabs.ts:5	F	aacdf159fdc1	Right-clicks the first tab, picks close all and expects no tabs
+select.tab-strip.tab-by-id	tabLocator	tabs.ts:14	F	491ce3effe34	Returns the locator of a tab by id
 -	tooltipContent	tooltip.ts:4	s	0a00e838fe3f	tooltipContent(page: Page): Locator
--	assertTooltipShows	tooltip.ts:17	d	11d380fc48b9	assertTooltipShows( page: Page, trigger: Locator, text: string | RegExp, timeoutMs = 1_000, ): Promise<void>; Hovers `tr
--	treeContainer	tree.ts:4	s	0554938e595e	treeContainer(page: Page): Locator
--	scrollAndSettle	tree.ts:8	s	f9e12a5426e2	scrollAndSettle( container: Locator, mode: 'reset' | 'advance', ): Promise<void>
--	onScroll	tree.ts:21	s	385e7163f721	onScroll()
--	clearStickyBand	tree.ts:37	d	ecc3b9a39e7c	clearStickyBand(page: Page, container: Locator, target: Locator): Promise<void>; Scroll the row clear of the band's meas
--	findRow	tree.ts:69	s	be732b1a16e2	findRow(page: Page, path: string): Promise<Locator>
--	expandRow	tree.ts:93	s	017764cb8ae9	expandRow(page: Page, path: string): Promise<Locator>
--	settleFrames	tree.ts:105	s	b5f6374499bb	settleFrames(page: Page): Promise<void>
--	openRowMenu	tree.ts:114	s	b906ae133f86	openRowMenu(page: Page, path: string): Promise<void>
--	connectionRow	tree.ts:123	d	59e8396d4886	connectionRow(page: Page, name?: string): Locator; The connection row, optionally filtered by visible name.
--	openBrowseLeaf	tree.ts:128	s	ce0075471465	openBrowseLeaf(page: Page, path: string): Promise<void>
--	dragRow	tree.ts:135	s	9eaedd743064	dragRow( page: Page, from: Locator, to: Locator, fraction: number, ): Promise<void>
--	wireOps	wireOps.ts:2	d	8e9a14753372	wireOps(ops: unknown[], columns: readonly string[]): unknown[]; The stream mock matches requests by JSON text, so contra
+assert.tooltip.hover-shows	assertTooltipShows	tooltip.ts:17	G	11d380fc48b9	Hovers a trigger, retrying until the tooltip content contains the text
+select.tree-view.container	treeContainer	tree.ts:4	F	0554938e595e	Returns the tree's virtual list locator
+scroll.scroll-position.reset-or-advance	scrollAndSettle	tree.ts:8	G	f9e12a5426e2	Scrolls to top or one page down and resolves on the scroll event or after 300 ms
+wait.scroll-position.scroll-once	onScroll	tree.ts:21	G	385e7163f721	One-shot scroll listener that unregisters itself and resolves
+scroll.tree-view.clear-sticky-band	clearStickyBand	tree.ts:37	F	ecc3b9a39e7c	Scrolls a tree row below the sticky band's measured height
+search.tree-view.row-by-path	findRow	tree.ts:69	F	be732b1a16e2	Finds a tree row by path, scrolling the virtual list page by page until it renders
+toggle.tree-view.expand-row	expandRow	tree.ts:93	F	017764cb8ae9	Clicks a row's twisty and waits for its spinner to clear
+wait.window.two-animation-frames	settleFrames	tree.ts:105	G	b5f6374499bb	Resolves after two requestAnimationFrame callbacks in the page
+open.menu.tree-row-context	openRowMenu	tree.ts:114	F	b906ae133f86	Finds a tree row, settles and right-clicks it, expecting the context menu
+select.tree-view.connection-row	connectionRow	tree.ts:123	F	59e8396d4886	Returns connection row locators, optionally filtered by name
+open.menu.browse-leaf	openBrowseLeaf	tree.ts:128	F	ce0075471465	Right-clicks a browse row and picks open
+drag.tree-view.row-to-fraction	dragRow	tree.ts:135	G	9eaedd743064	Presses on a row and drags it to a fraction of another row's height
+normalize.record.column-order-ops	wireOps	wireOps.ts:2	F	8e9a14753372	Rewrites op row objects with keys in table column order so JSON matching works
 -	inOrder	wireOps.ts:3	s	24ec88c00b1b	inOrder(row: unknown): unknown
