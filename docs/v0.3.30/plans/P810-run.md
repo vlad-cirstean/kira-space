@@ -39,3 +39,4 @@ Owner accepted G1 figures. Scope: prefiltered, max 11,645 cards (35 units, 5,969
 - M049 agent ab8a8f2854934ac41, 177771 fresh, ingest clean, codegraph 14
 - M050 agent a7b2d3ff7a0f4fdbf, 223326 fresh, ingest clean, codegraph 14
 - G2 after M050: projected remaining 5,199,008 vs map cap remaining 5,309,544; within band, no re-plan.
+- M051 agent ac1b5c6776f6cde7d, 196733 fresh, ingest clean, codegraph 12

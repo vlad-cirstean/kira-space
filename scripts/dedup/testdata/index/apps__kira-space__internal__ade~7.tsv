@@ -1,53 +1,84 @@
 # dir apps/kira-space/internal/ade
+#f tracker_test.go 07c381cc5a46
 #f updates.go f2f587be2f4e
 #f vars.go 2ab75e121ba8
 #f workflows.go 40d3a2e3986f
 #f workflows_test.go 7e337e43b2e2
 #f worktreedir.go fd88a9f00ea1
 #f worktreeremove.go fc6973c051f5
--	crObservations	updates.go:276	d	14b73d64b497	crObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []
--	crObservation	updates.go:306	d	ba05806d4111	crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.AdeTaskBranch, prev map[model.AdeTrackedKey]mod
--	keepCRCounts	updates.go:327	d	820e159758bb	keepCRCounts(snap *updates.CRSnap, old model.AdeTrackedItem); keepCRCounts fills counts the fallback omits from the same
--	TrackedUpdates	updates.go:342	d	87bf7f1a940c	TrackedUpdates(_ context.Context) (adewire.TrackedUpdatesResult, error); TrackedUpdates returns items whose snapshot dif
--	MarkTrackedSeen	updates.go:392	d	190977e297e5	MarkTrackedSeen(_ context.Context, args adewire.MarkTrackedSeenArgs) error; MarkTrackedSeen marks the given items of a t
--	substitute	vars.go:19	d	3f2eb94b898a	substitute(text string, v runVars, quote bool) string; substitute fills {task} {jira} {repo} {branch} {worktree} in one
--	stepVars	vars.go:51	d	2a5a672ae51b	stepVars(in promptInput) llmprompts.StepVars; stepVars maps a run to the step prompt's template variables; Message and t
+-	TestTracker_ResumeUnknownRecordRefused	tracker_test.go:214	s	d8cb45bd051d	TestTracker_ResumeUnknownRecordRefused(t *testing.T)
+-	TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID	tracker_test.go:221	s	e9db81cfa305	TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID(t *testing.T)
+-	TestTracker_HandleEventUpdatesAgentSessionIDOnClear	tracker_test.go:258	s	72dbbd2f243f	TestTracker_HandleEventUpdatesAgentSessionIDOnClear(t *testing.T)
+-	TestTracker_HandleEventUnknownTerminalIgnored	tracker_test.go:276	s	3f7449fd323d	TestTracker_HandleEventUnknownTerminalIgnored(t *testing.T)
+-	TestTracker_SendWritesBracketedPasteThenEnter	tracker_test.go:282	s	8d7534cf6a3f	TestTracker_SendWritesBracketedPasteThenEnter(t *testing.T)
+-	TestTracker_SendRefusedWhenNotRunning	tracker_test.go:299	s	e86e235cd650	TestTracker_SendRefusedWhenNotRunning(t *testing.T)
+-	TestTracker_ConcurrentComposeReconcileHandleEvent	tracker_test.go:306	s	eadd809fd75c	TestTracker_ConcurrentComposeReconcileHandleEvent(t *testing.T)
+-	TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard	tracker_test.go:355	s	0ebff66f832e	TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard(t *testing.T)
+-	TestTracker_TaskSessionComposeResumeAndStopped	tracker_test.go:399	s	31209b4c3885	TestTracker_TaskSessionComposeResumeAndStopped(t *testing.T)
+-	TestTracker_ResumeRefusesMissingOrNonDirectoryCwd	tracker_test.go:466	s	f0f2234d978b	TestTracker_ResumeRefusesMissingOrNonDirectoryCwd(t *testing.T)
+-	TestTracker_PrepareRequiresTask	tracker_test.go:506	s	40edc1f320c3	TestTracker_PrepareRequiresTask(t *testing.T)
+-	TestTracker_AbortDeletesFreshAndStopsResumed	tracker_test.go:513	s	694c9c22889a	TestTracker_AbortDeletesFreshAndStopsResumed(t *testing.T)
+-	TestTracker_HasPendingIgnoresAbandonedLaunch	tracker_test.go:559	s	ead32617ec09	TestTracker_HasPendingIgnoresAbandonedLaunch(t *testing.T)
+-	TestTracker_ExpiredPendingIntentReleasesItsRecord	tracker_test.go:574	s	ce4279e3b6db	TestTracker_ExpiredPendingIntentReleasesItsRecord(t *testing.T)
+-	TestTracker_StopClearsTurnState	tracker_test.go:592	s	cf2f046a1e5d	TestTracker_StopClearsTurnState(t *testing.T)
+-	ID	tracker_test.go:615	s	07ce679f8a77	ID() string
+-	FindSession	tracker_test.go:617	s	bcd56eba340c	FindSession(_ context.Context, q harness.SessionQuery) (string, error)
+-	TestTracker_learnSessionIDOneIdPerRecord	tracker_test.go:626	d	039789725c7e	TestTracker_learnSessionIDOneIdPerRecord(t *testing.T); Two records of one cwd learn their ids in parallel: the single c
+build.fixture.default-provider	testProvider	tracker_test.go:660	F	46e8def727ab	Returns the default agent provider from the test registry
+normalize.config.updates-defaults	withDefaults	updates.go:40	F	04a6dab96e1b	Fills missing min-gap and interval with defaults
+-	newUpdateWatcher	updates.go:64	s	83f10f25631a	newUpdateWatcher(b *TaskBoard, cfg UpdatesConfig) *updateWatcher
+schedule.timer.update-watcher	start	updates.go:68	F	48d353e8d86e	Runs a first observe and schedules periodic ticks unless disabled
+-	tick	updates.go:78	s	03a0b2a073ea	tick()
+close.timer.update-watcher	close	updates.go:87	G	9869395a6c12	Stops the interval and pending timers under the mutex
+-	boardChanged	updates.go:98	s	cc7ced8bafb5	boardChanged()
+poll.record.tracked-updates	run	updates.go:117	F	d6dda323c54a	Observes once, logging errors unless cancelled
+poll.flight.tracked-updates	observe	updates.go:123	F	319c77540a49	Runs one serialized observe pass shared by concurrent callers via singleflight
+diff.record.tracked-items	pass	updates.go:145	F	1f6b3389a6d3	Snapshots live tasks and change requests, diffs against stored items and notifies
+-	notifyUpdates	updates.go:229	s	588ab37c0327	notifyUpdates()
+-	branchObservations	updates.go:236	d	38621e2105c4	branchObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem
+fetch.record.change-request-observations	crObservations	updates.go:276	F	14b73d64b497	Resolves change requests per repo concurrently with a fan-out limit
+fetch.record.change-request-observation	crObservation	updates.go:306	F	ba05806d4111	Resolves one branch's change request into an encoded snapshot
+merge.record.keep-cr-counts	keepCRCounts	updates.go:327	F	820e159758bb	Fills missing counts from the same change request's previous snapshot
+diff.record.tracked-updates	TrackedUpdates	updates.go:342	F	87bf7f1a940c	Returns tracked items whose current snapshot differs from the seen one
+patch.record.tracked-seen	MarkTrackedSeen	updates.go:392	F	190977e297e5	Marks a task's tracked items seen and notifies on change
+render.template.run-vars	substitute	vars.go:19	F	3f2eb94b898a	Fills task, jira, repo, branch and worktree placeholders in one pass, optionally shell-quoted
+build.template.step-vars	stepVars	vars.go:51	F	2a5a672ae51b	Maps a run's prompt input to step prompt template variables
 -	composePrompt	vars.go:67	s	920a871b9b9f	composePrompt(src llmprompts.Source, in promptInput) string
--	composeResumePrompt	vars.go:73	d	a4c87f7bd2d0	composeResumePrompt(src llmprompts.Source, line string, files llmprompts.FilesVars, results []adewire.StepResult, space;
+build.message.resume-prompt	composeResumePrompt	vars.go:73	F	a4c87f7bd2d0	Composes a resume message: line, task files reminder, finish instruction
 -	repoLineVars	vars.go:92	s	646ac723e955	repoLineVars(repos []repoLine) []llmprompts.RepoLineVars
--	composeManualMessage	vars.go:102	d	f68ea96601f8	composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, title, jiraKey, jiraURL, notes string, repos []re
--	repoVars	vars.go:113	s	25eedeb71f74	repoVars(title, jiraKey string, repos []repoLine) runVars
+build.message.manual-step	composeManualMessage	vars.go:102	F	f68ea96601f8	Composes a manual step session's first message with repos, notes and handover
+build.template.repo-vars	repoVars	vars.go:113	F	25eedeb71f74	Builds run variables from writable repos' nicks, branches and worktrees
 -	capNotes	vars.go:127	s	a4fc8b372d0b	capNotes(notes string) string
 -	composeReviewMessage	vars.go:134	s	d706808395ac	composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes string, repos []repoLine, in handoverText, fi
 -	composeStartMessage	vars.go:143	d	cd67e5017a0d	composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, context []string,
--	wfErr	workflows.go:22	s	ce47f482486e	wfErr(err error) error
--	workflowUsage	workflows.go:32	s	d209e507f9ad	workflowUsage() (func(id string) int, error)
--	withUsage	workflows.go:46	s	d76a8fb9f2fa	withUsage(e adewire.WorkflowEntry) adewire.WorkflowEntry
--	scheduleWorkflows	workflows.go:56	s	d438521217a9	scheduleWorkflows()
+map-error.error.workflow	wfErr	workflows.go:22	F	ce47f482486e	Maps config conflict and invalid errors to workflow sentinel errors
+measure.record.workflow-usage	workflowUsage	workflows.go:32	F	d209e507f9ad	Counts live tasks per workflow id, returning a lookup
+patch.record.workflow-usage	withUsage	workflows.go:46	F	d76a8fb9f2fa	Sets a workflow entry's used-by count
+debounce.ipc-event.workflows	scheduleWorkflows	workflows.go:56	F	d438521217a9	Invalidates the board and debounces a workflows-changed emit
 -	workflowsFileChanged	workflows.go:73	d	b2a78fa1d949	workflowsFileChanged(); List records valid files as last-valid before the channel fires.
 -	stepsFileChanged	workflows.go:79	d	544e16e9ec1f	stepsFileChanged(); stepsFileChanged re-reads both folders, since a step edit changes referencing workflows.
 -	WorkflowYaml	workflows.go:85	d	54d38effd4b1	WorkflowYaml(_ context.Context, file string) (adewire.WorkflowYaml, error); WorkflowYaml returns one workflow file's raw
 -	ValidateWorkflowYaml	workflows.go:91	d	4279e41849ef	ValidateWorkflowYaml(_ context.Context, src string) adewire.WorkflowValidation; ValidateWorkflowYaml parses text without
--	secretParamMsg	workflows.go:99	s	79270cfb39ce	secretParamMsg(step, param string) string
--	SaveWorkflow	workflows.go:105	d	1d17c559fe09	SaveWorkflow(_ context.Context, args adewire.SaveWorkflowArgs) (adewire.WorkflowEntry, error); SaveWorkflow rewrites a f
--	SaveWorkflowYaml	workflows.go:118	d	242006019b34	SaveWorkflowYaml(_ context.Context, args adewire.SaveWorkflowYamlArgs) (adewire.WorkflowEntry, error); SaveWorkflowYaml
--	ImportWorkflow	workflows.go:128	d	524fda4baff5	ImportWorkflow(_ context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error); ImportWorkflow copies
--	NewWorkflow	workflows.go:138	d	1160b7c33b3c	NewWorkflow(_ context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error); NewWorkflow creates a minim
--	Start	workflows.go:148	d	443c55eaffb8	Start(); Start begins the workflows folder watch and the watched repo folders; Close stops it.
--	stopWatchers	workflows.go:188	s	c2eacee636e7	stopWatchers()
--	keepStem	workflows.go:207	d	a38847ae1c7a	keepStem(module, file string) bool; keepStem: a shared-repo file keeps its stem on rename.
--	settleNames	workflows.go:212	d	a4bd86ac7ff3	settleNames(); settleNames finishes a crash-interrupted rename, then runs the one-time names migration.
--	waitUntil	workflows_test.go:22	s	f6be0cef8a80	waitUntil(t *testing.T, what string, ok func() bool)
+format.error.secret-param	secretParamMsg	workflows.go:99	F	79270cfb39ce	Formats the secret-param-in-workflow refusal message
+save.config.workflow	SaveWorkflow	workflows.go:105	F	1d17c559fe09	Saves a structured workflow, renaming and retargeting tasks; refuses secret params
+save.yaml.workflow-raw	SaveWorkflowYaml	workflows.go:118	F	242006019b34	Writes workflow YAML text as given and schedules an emit
+copy.file.import-workflow	ImportWorkflow	workflows.go:128	F	524fda4baff5	Copies a workflow file into the workflows folder
+build.config.new-workflow	NewWorkflow	workflows.go:138	F	1160b7c33b3c	Creates a minimal valid workflow file with the given name
+spawn.worker.task-board	Start	workflows.go:148	F	443c55eaffb8	Once starts reconcile, name migration, docs, step library and folder watches
+close.worker.folder-watchers	stopWatchers	workflows.go:188	F	c2eacee636e7	Stops workflow, step and repo folder watchers
+match.path.keep-stem	keepStem	workflows.go:207	F	a38847ae1c7a	Reports whether a shared-repo file keeps its stem on rename
+migrate.config.workflow-names	settleNames	workflows.go:212	F	a4bd86ac7ff3	Finishes an interrupted rename, then runs the one-time names migration
+wait.result.until	waitUntil	workflows_test.go:22	G	f6be0cef8a80	Polls a condition every 20ms for 45s, failing the test on timeout
 -	TestWorkflows_writesAndExternalEdits	workflows_test.go:35	d	4d234e333fb8	TestWorkflows_writesAndExternalEdits(t *testing.T); Workflow files: app writes and external edits reach Workflows and th
 -	WorktreesBase	worktreedir.go:20	s	41d691f3144d	WorktreesBase(home string) string
--	worktreeDirFor	worktreedir.go:24	d	a3d673cadfeb	worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error); worktreeDirFor returns <home>/kira-space
--	ownWorktreePath	worktreedir.go:56	s	6ebbdead2c26	ownWorktreePath(repoName string, sb model.AdeTaskBranch) string
--	worktreeOwners	worktreedir.go:63	s	08a76ed483d8	worktreeOwners(repoName string, live []model.AdeTaskBranch, codeRepoID string) map[string]model.AdeTaskBranch
--	headIn	worktreedir.go:87	s	b4917cf0af2b	headIn(inv []porcelain.InventoryRef, own string) string
--	resolveAttachment	worktreedir.go:102	d	0f2faaa69c3f	resolveAttachment(sb model.AdeTaskBranch, own, holder string, owners map[string]model.AdeTaskBranch, ownExists bool) att
--	newAttachCache	worktreedir.go:140	s	31bcc54d27e7	newAttachCache() *attachCache
+resolve.directory.worktree-dir	worktreeDirFor	worktreedir.go:24	F	a3d673cadfeb	Returns and reserves a branch's worktree folder under the repo, retrying taken names
+resolve.path.own-worktree	ownWorktreePath	worktreedir.go:56	F	6ebbdead2c26	Returns a branch's own worktree path when its dir id is valid
+build.map.worktree-owners	worktreeOwners	worktreedir.go:63	F	08a76ed483d8	Maps cleaned own worktree paths to the live branch rows of a repo
+search.list.worktree-head	headIn	worktreedir.go:87	F	b4917cf0af2b	Returns the local branch checked out at a worktree path
+classify.record.worktree-attachment	resolveAttachment	worktreedir.go:102	F	0f2faaa69c3f	Derives a branch's attach state from git holder, row folders and disk
+build.cache.attach-cache	newAttachCache	worktreedir.go:140	F	31bcc54d27e7	Builds an empty per-repo attach facts cache
 -	seed	worktreedir.go:144	s	5e7f93bd69ef	seed(codeRepoID string, inv []porcelain.InventoryRef)
--	load	worktreedir.go:148	s	81abb37d5f01	load(ctx context.Context, codeRepoID string) (*attachFacts, error)
+cache.record.attach-facts	load	worktreedir.go:148	F	81abb37d5f01	Loads and memoises a repo's inventory, live rows and worktree owners
 -	worktree	worktreedir.go:180	s	2851049e5b91	worktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
 -	rowWorktree	worktreedir.go:206	s	9ef8ab2856a4	rowWorktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
 -	RemoveWorktree	worktreeremove.go:21	d	4f721836e494	RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeR

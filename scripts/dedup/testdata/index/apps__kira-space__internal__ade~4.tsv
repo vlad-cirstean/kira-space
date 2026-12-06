@@ -175,52 +175,52 @@ register.directory.import-repos	importFolder	repoconfig.go:259	F	b0c24fdbd117	Im
 -	id	restore.go:66	s	60fc0e7e9052	id() string
 -	set	restore.go:78	s	08291bfec020	set(items []offerItem)
 -	list	restore.go:84	s	1037dc63cb0b	list() []offerItem
--	find	restore.go:90	s	bb7a06338e34	find(id string) (offerItem, bool)
+search.list.restore-offer-item	find	restore.go:90	F	bb7a06338e34	Under the mutex, scans offered agent items for one whose kind-prefixed id matches
 -	drop	restore.go:101	s	893a5988c5f6	drop(id string)
--	fillRestoreOffer	restore.go:109	d	1d588f419c6f	fillRestoreOffer(runs []model.AdeRun); fillRestoreOffer builds the offer after boot recovery: resumable runs, then marke
+build.list.restore-offer	fillRestoreOffer	restore.go:109	F	1d588f419c6f	Collects resumable runs not held by a marked TUI session, then the marked sessions, into the offer
 -	CloseAgentOffer	restore.go:132	s	42dc3655524a	CloseAgentOffer()
 -	AgentRestoreState	restore.go:136	d	7e83842baec6	AgentRestoreState() []AgentItem; AgentRestoreState plans every offered agent against the board as it is now; an item alr
--	restoreItem	restore.go:150	s	52d6bd8d2ff7	restoreItem(it offerItem, ctxs map[string]*taskCtx) (item AgentItem, keep bool)
--	isLatestAttempt	restore.go:219	s	7e671d63db07	isLatestAttempt(tc *taskCtx, run model.AdeRun) bool
+build.record.restore-agent-item	restoreItem	restore.go:150	F	52d6bd8d2ff7	Plans one offered run or session as an agent row with task, branch, step, provider and availability reason
+match.record.latest-attempt	isLatestAttempt	restore.go:219	F	7e671d63db07	Reports whether a run is the plan's latest run of its step on its branch
 -	RestoreAgent	restore.go:234	d	aadbcabe3810	RestoreAgent(ctx context.Context, c AgentChoice) AgentOutcome; RestoreAgent restores one offered agent: a step run resum
 -	reopenSession	restore.go:257	s	e6ff295590ba	reopenSession(ctx context.Context, sessionID string, cont bool) (*adewire.Launch, error)
--	resumeRunInTUI	restore.go:285	d	d5e7c08cbe08	resumeRunInTUI(ctx context.Context, runID string) (*adewire.Launch, error); resumeRunInTUI opens a stopped run's convers
--	refSpelling	review.go:26	s	53baefb58764	refSpelling(row porcelain.InventoryRef) string
--	reviewRefs	review.go:41	s	ab61455e948c	reviewRefs(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (reviewRefs, error)
--	reviewSpellings	review.go:70	s	1a6a0d369b06	reviewSpellings(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (branch, base string, err erro
--	reviewTarget	review.go:78	s	1b4996ee993e	reviewTarget(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (adewire.ReviewWindowTarget, error)
+open.terminal.resume-run	resumeRunInTUI	restore.go:285	F	d5e7c08cbe08	Takes over a stopped resumable run's session in a terminal and clears its resume spec
+format.git-ref.remote-short	refSpelling	review.go:26	F	53baefb58764	Spells an inventory ref as remote/short, or short alone for a local ref
+resolve.git-ref.review-refs	reviewRefs	review.go:41	F	ab61455e948c	Resolves a task branch and its base from the repo's branch inventory and default remote
+resolve.git-ref.review-spellings	reviewSpellings	review.go:70	F	1a6a0d369b06	Returns the display spellings of a task branch and its review base
+build.record.review-window-target	reviewTarget	review.go:78	F	1b4996ee993e	Assembles the review window target: repo, branch, base, worktree and linked change request
 -	linkedChangeRequest	review.go:100	d	fadf4d237329	linkedChangeRequest(ctx context.Context, entry *gitsession.RepoEntry, hostURL string) int; linkedChangeRequest is the ch
--	changeRequestURL	review.go:120	d	d50568b520f9	changeRequestURL(ctx context.Context, sb model.AdeTaskBranch, hostURL string) string; changeRequestURL is the branch's c
--	reviewableBranch	review.go:138	s	9f81b9af5325	reviewableBranch(tc *taskCtx, sb model.AdeTaskBranch) error
+resolve.url.change-request	changeRequestURL	review.go:120	F	d50568b520f9	Returns a mine or review branch's change request link, from task link else host lookup
+validate.git-ref.reviewable-branch	reviewableBranch	review.go:138	F	9f81b9af5325	Refuses archived, unnamed or non mine/review task branches for review
 -	OpenReviewWindow	review.go:151	s	356d762ee3d1	OpenReviewWindow(ctx context.Context, branchID string) (ReviewWindowOpen, error)
 -	ReviewWindowTarget	review.go:211	d	aca8806a6236	ReviewWindowTarget(ctx context.Context, key string) (*adewire.ReviewWindowTarget, error); ReviewWindowTarget returns wha
--	reviewWorktree	review.go:237	s	f12b7d00bcae	reviewWorktree(ctx context.Context, branchID string) (*gitsession.RepoEntry, model.AdeTaskBranch, string, error)
+resolve.directory.review-worktree	reviewWorktree	review.go:237	F	f12b7d00bcae	Opens a task branch's repo and worktree after the reviewable-branch check
 -	ReviewWorking	review.go:243	d	127777119a3c	ReviewWorking(ctx context.Context, branchID string) (adewire.ReviewWorking, error); ReviewWorking lists a worktree's unc
 -	ReviewWorkingDiff	review.go:300	s	907769de3fa3	ReviewWorkingDiff(ctx context.Context, branchID, path string) (codeworkspace.DiffContent, error)
 -	closeTaskWindows	review.go:333	d	4edf8163f48e	closeTaskWindows(tc *taskCtx); closeTaskWindows closes the task's review and Files windows and drops their records; revi
--	launchReviewAgent	review_agent.go:20	d	f37e25d9827d	launchReviewAgent(ctx context.Context, tc *taskCtx, tr *Tracker, message string, step *adewire.WorkflowStep) (adewire.La
+spawn.process.review-agent	launchReviewAgent	review_agent.go:20	F	f37e25d9827d	Starts or resumes a review agent conversation with add-dir directories and composed review message
 -	LaunchReviewAgent	review_agent.go:78	d	87ab58d055a3	LaunchReviewAgent(ctx context.Context, taskID string) (adewire.ReviewAgentLaunch, error); LaunchReviewAgent starts or re
 -	ReviewAgent	review_agent.go:98	d	6c4d4afc1fee	ReviewAgent(taskID string) (*adewire.Session, error); ReviewAgent returns the task's review agent row, nil if none.
--	forwardMessage	review_agent.go:108	d	766a53fdb506	forwardMessage(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (string, []gitreview.Comment, adewire.ReviewWin
+build.message.review-forward	forwardMessage	review_agent.go:108	F	766a53fdb506	Composes the forward message from a branch's open review comments, with target and store
 -	ReviewForwardText	review_agent.go:141	d	cb6470ae7b85	ReviewForwardText(ctx context.Context, branchID string) (string, error); ReviewForwardText returns the message ForwardRe
 -	ForwardReviewComments	review_agent.go:159	d	051c99832737	ForwardReviewComments(ctx context.Context, branchID string) (int, error); ForwardReviewComments pastes the branch's open
--	syncSideOf	review_sync.go:34	s	4d31d6c958d4	syncSideOf(ctx context.Context, entry *gitsession.RepoEntry, refs reviewRefs, side string) (syncSide, error)
--	syncSideFor	review_sync.go:50	s	253a268e64a4	syncSideFor(ctx context.Context, entry *gitsession.RepoEntry, refs reviewRefs, row porcelain.InventoryRef, name string)
--	wire	review_sync.go:63	s	8f772641140d	wire() adewire.RefSync
+resolve.git-ref.sync-side	syncSideOf	review_sync.go:34	F	4d31d6c958d4	Picks the branch or base side of a review and resolves its sync state, marking a missing base
+resolve.git-ref.remote-twin	syncSideFor	review_sync.go:50	F	253a268e64a4	Fills a local ref's remote twin with ahead and behind counts
+convert.record.ref-sync-wire	wire	review_sync.go:63	F	8f772641140d	Converts a sync side to its wire form with a state of noRemote, remote, ahead, behind or synced
 -	reviewSyncFacts	review_sync.go:89	s	8d609f441d26	reviewSyncFacts(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (adewire.ReviewSync, reviewRef
 -	ReviewSync	review_sync.go:110	d	60fe394f37a7	ReviewSync(ctx context.Context, branchID string) (adewire.ReviewSync, error); ReviewSync reports branch and base freshne
 -	ReviewFetch	review_sync.go:120	d	cfc333df791a	ReviewFetch(ctx context.Context, branchID string) (adewire.ReviewFetchResult, error); ReviewFetch fetches the default an
 -	reviewFetchRemotes	review_sync.go:146	d	e5dcec70f81b	reviewFetchRemotes(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) ([]string, error); reviewFe
 -	ReviewUpdateLocal	review_sync.go:181	d	c40622191227	ReviewUpdateLocal(ctx context.Context, branchID, side string) (adewire.ReviewSync, error); ReviewUpdateLocal fast-forwar
--	checkFastForward	review_sync.go:220	d	0f39d27fc5b5	checkFastForward(ctx context.Context, entry *gitsession.RepoEntry, s syncSide) error; checkFastForward needs a local ref
--	checkWorktreeIdle	review_sync.go:257	d	8d518ae5fd06	checkWorktreeIdle(ctx context.Context, entry *gitsession.RepoEntry, codeRepoID string, s syncSide) error; checkWorktreeI
--	workingReview	review_working.go:28	s	85d4aa0b9c25	workingReview(ctx context.Context, branchID string) (*workingReview, error)
--	workingSide	review_working.go:47	s	5f7a2e7672a9	workingSide(s codeworkspace.DiffSide) gitsession.WorkingContent
--	wireHash	review_working.go:63	d	184dcffcd31e	wireHash(c gitsession.WorkingContent) string; wireHash is the client-echoed content hash; absent content hashes to a fix
--	read	review_working.go:70	s	bfebc0f4103f	read(ctx context.Context, path string) (head, cur gitsession.WorkingContent, err error)
--	current	review_working.go:89	s	092283bb73a4	current(ctx context.Context, path string) (gitsession.WorkingContent, error)
--	promote	review_working.go:94	s	d0f9a31bb834	promote(ctx context.Context) ([]string, error)
--	promoteBranchReview	review_working.go:102	s	5c6571ac555d	promoteBranchReview(ctx context.Context, sb model.AdeTaskBranch) error
+validate.git-ref.fast-forward	checkFastForward	review_sync.go:220	F	0f39d27fc5b5	Refuses fast-forward unless a local ref is strictly behind its twin and its worktree is clean
+guard.directory.worktree-idle	checkWorktreeIdle	review_sync.go:257	F	8d518ae5fd06	Refuses while task activity holds the side's worktree, since fast-forward rewrites its files
+build.record.working-review	workingReview	review_working.go:28	F	85d4aa0b9c25	Opens a branch's worktree and head for reviewing uncommitted working changes
+convert.record.working-content	workingSide	review_working.go:47	F	5f7a2e7672a9	Maps a diff side to working content: text, too-large over the snapshot cap, binary or absent
+format.id.content-hash	wireHash	review_working.go:63	F	184dcffcd31e	Returns the content hash, or a fixed absent token for missing content
+read.file.working-review-sides	read	review_working.go:70	F	bfebc0f4103f	Validates the path in the worktree and reads its head and current working contents
+read.file.working-current	current	review_working.go:89	F	092283bb73a4	Returns only the current working content of a path
+patch.git-commit.promote-working-review	promote	review_working.go:94	F	d0f9a31bb834	Promotes the working review onto the branch head, returning touched paths, never nil
+patch.git-commit.promote-branch-review	promoteBranchReview	review_working.go:102	F	5c6571ac555d	Opens the branch's repo and worktree and promotes its working review at the current head
 -	ReviewWorkingFile	review_working.go:124	d	683880b26c5c	ReviewWorkingFile(ctx context.Context, branchID, path string) (adewire.ReviewWorkingFileReview, error); ReviewWorkingFil
 -	ReviewWorkingMark	review_working.go:143	d	2218dd021065	ReviewWorkingMark(ctx context.Context, args adewire.ReviewWorkingMarkArgs) (adewire.ReviewWorkingMarkResult, error); Rev
 -	ReviewWorkingComments	review_working.go:176	d	490c7fca625c	ReviewWorkingComments(ctx context.Context, branchID string) (adewire.ReviewWorkingCommentsResult, error); ReviewWorkingC
@@ -228,34 +228,27 @@ register.directory.import-repos	importFolder	repoconfig.go:259	F	b0c24fdbd117	Im
 -	warnPromote	review_working.go:212	s	16cab937cd95	warnPromote(branchID string, err error)
 -	ReviewWorkingStamp	review_working.go:218	d	8b3a3778786a	ReviewWorkingStamp(ctx context.Context, branchID string, paths []string) (string, error); ReviewWorkingStamp digests a s
 -	reviewSession	reviewcomments.go:36	d	53820f6a4a26	reviewSession(ctx context.Context, sb model.AdeTaskBranch) (repoID, branch string, err error); reviewSession is the row'
--	snapshotReviewComments	reviewcomments.go:49	d	ffc128f9b3ed	snapshotReviewComments(ctx context.Context, rows []model.AdeTaskBranch); snapshotReviewComments stores each row's commen
--	snapshotRowComments	reviewcomments.go:64	s	f16efe2eeae3	snapshotRowComments(ctx context.Context, store *gitreview.Store, sb model.AdeTaskBranch) error
--	storedComments	reviewcomments.go:105	d	7aac1b844f14	storedComments(sb model.AdeTaskBranch) (cs []storedComment, ok bool); storedComments decodes a row's snapshot; ok is fal
+save.record.review-comments-snapshot	snapshotReviewComments	reviewcomments.go:49	F	ffc128f9b3ed	Best effort: stores each named branch row's review comments on the row and clears the session
+save.record.row-review-comments	snapshotRowComments	reviewcomments.go:64	F	f16efe2eeae3	Encodes one branch's review comments to its row, then clears its review session comments
+decode.json.stored-comments	storedComments	reviewcomments.go:105	F	7aac1b844f14	Decodes a branch row's review comment snapshot; false when empty or malformed
 -	restoreReviewComments	reviewcomments.go:118	d	bcc36fc6971c	restoreReviewComments(ctx context.Context, rows []model.AdeTaskBranch); restoreReviewComments moves row snapshots back i
--	restoreRowComments	reviewcomments.go:134	s	9328e10b8db5	restoreRowComments(ctx context.Context, store *gitreview.Store, sb model.AdeTaskBranch, cs []storedComment) error
+load.record.restore-row-comments	restoreRowComments	reviewcomments.go:134	F	9328e10b8db5	Clears the review session and re-adds stored comments and replies, then clears the row snapshot
 -	TestSendReview_changeBetweenPhases	reviewsend_test.go:17	d	a7a5d6b396df	TestSendReview_changeBetweenPhases(t *testing.T); SendReview gathers before the task lock and rechecks under it, so a ch
--	reviewStore	reviewstep.go:27	s	15ed61503510	reviewStore() (*gitreview.Store, error)
--	emitReview	reviewstep.go:34	s	e36d5447a7f7	emitReview(taskID, branchID string)
--	roundSpec	reviewstep.go:40	s	771201fc1c01	roundSpec(run model.AdeRun) (model.AdeReviewSpec, error)
--	latestRoundOf	reviewstep.go:48	s	c2eeac918e20	latestRoundOf(runs []model.AdeRun, reviewRunID string) *model.AdeRun
--	reviewWire	reviewstep.go:66	s	f835d612625d	reviewWire(run model.AdeRun, rev model.AdeReview, round *model.AdeRun) *adewire.RunReview
--	newWireBatch	reviewstep.go:101	s	da9e738baaf3	newWireBatch(runs []model.AdeRun) *wireBatch
+resolve.config.review-store	reviewStore	reviewstep.go:27	F	15ed61503510	Returns the registry's review store or an invalid error when unavailable
+publish.ipc-event.review	emitReview	reviewstep.go:34	F	e36d5447a7f7	Emits a review event for a task and branch when a listener is set
+decode.json.review-round-spec	roundSpec	reviewstep.go:40	F	771201fc1c01	Decodes a run's review spec JSON, wrapping the error with the run id
+search.list.latest-review-round	latestRoundOf	reviewstep.go:48	F	c2eeac918e20	Finds the newest review-purpose run whose spec targets the given review run
+convert.record.run-review-wire	reviewWire	reviewstep.go:66	F	f835d612625d	Builds a run's review wire: phase waiting, running or done from its state and latest round
+build.record.wire-batch	newWireBatch	reviewstep.go:101	F	da9e738baaf3	Prepares a batch converter with sandbox badges loaded for the given runs
 -	review	reviewstep.go:119	s	b8acbc8c448f	review(runID string) *model.AdeReview
 -	taskRounds	reviewstep.go:131	s	753f0431c2ce	taskRounds(taskID string) ([]model.AdeRun, bool)
--	wireRun	reviewstep.go:143	s	52af0bc49c25	wireRun(r model.AdeRun) adewire.Run
+convert.record.run-wire	wireRun	reviewstep.go:143	F	52af0bc49c25	Converts a run to wire form with sandbox badge and, for review runs, its review state
 -	enterReview	reviewstep.go:168	d	40fc680e7173	enterReview(ctx context.Context, tc *taskCtx, def stepDef, run model.AdeRun, sb model.AdeTaskBranch) (model.AdeRun, erro
 -	reviewCandidates	reviewstep.go:201	d	8a15323c4c5b	reviewCandidates(tc *taskCtx, review model.AdeRun) ([]reviewCandidate, error); reviewCandidates lists agent runs on the
--	defaultCandidate	reviewstep.go:232	s	6e73aa5b47fd	defaultCandidate(cands []reviewCandidate, def stepDef) int
+select.record.default-review-candidate	defaultCandidate	reviewstep.go:232	F	6e73aa5b47fd	Picks the candidate run of the step's configured implementer, else a fallback index
 -	reviewRun	reviewstep.go:257	d	86c53ded5341	reviewRun(runID string) (*reviewCtx, error); reviewRun loads a review step run that is the latest of the current pass; t
--	liveRound	reviewstep.go:294	s	c82fdeadc848	liveRound(taskID, reviewRunID string) (*model.AdeRun, error)
+search.record.live-review-round	liveRound	reviewstep.go:294	F	c82fdeadc848	Returns a review run's latest round when still pending or running
 -	ReviewStep	reviewstep.go:308	d	1aa3c6e7e909	ReviewStep(_ context.Context, branchID string) (adewire.ReviewStepState, error); ReviewStep describes a branch's review
--	roundCommits	reviewstep.go:381	s	e3f17fca8fa8	roundCommits(tc *taskCtx, sb model.AdeTaskBranch, spec model.AdeReviewSpec) *int
--	commentVars	reviewstep.go:394	s	9cd225a4f13a	commentVars(comments []gitreview.Comment) []llmprompts.ReviewCommentVar
+measure.git-commit.review-round	roundCommits	reviewstep.go:381	F	e3f17fca8fa8	Counts commits between a round's head before and after; nil on error
+convert.list.review-comment-vars	commentVars	reviewstep.go:394	F	9cd225a4f13a	Maps review comments to prompt variables with a line or line-range label
 -	roundMessage	reviewstep.go:408	d	f5246030fe05	roundMessage(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment, changeRequestURL st
--	roundVars	reviewstep.go:414	s	586a78f4596c	roundVars(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment) llmprompts.ReviewRound
--	SendReview	reviewstep.go:422	s	07a140da3b7d	SendReview(ctx context.Context, args adewire.SendReviewArgs) error
--	sendReview	reviewstep.go:436	d	add1f6ce53c1	sendReview(ctx context.Context, args adewire.SendReviewArgs) error; sendReview gathers outside the task lock (git and ho
--	gatherReviewSend	reviewstep.go:455	s	f39b5f6a313c	gatherReviewSend(ctx context.Context, args adewire.SendReviewArgs) (*reviewSendGather, error)
--	reviewMoved	reviewstep.go:478	d	bfbd054f0816	reviewMoved(args adewire.SendReviewArgs, rc, was *reviewCtx) bool; reviewMoved reports whether run, round count, branch,
--	applyReviewSend	reviewstep.go:490	d	49f862330b0d	applyReviewSend(ctx context.Context, args adewire.SendReviewArgs, g *reviewSendGather) error; applyReviewSend is SendRev
--	agentBusy	reviewstep.go:584	s	656b80d0a898	agentBusy(agentSessionID string) (bool, error)

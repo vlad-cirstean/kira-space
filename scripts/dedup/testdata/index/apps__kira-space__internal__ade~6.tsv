@@ -1,4 +1,5 @@
 # dir apps/kira-space/internal/ade
+#f setup.go 483b0235cab2
 #f smartstep.go aea965348dc8
 #f stagesessions.go 07d60c4bd01e
 #f stagesettings.go 7c1ef1e63be9
@@ -20,84 +21,103 @@
 #f toolnames_test.go 006099baf1ae
 #f tracker.go 715625bc2047
 #f tracker_test.go 07c381cc5a46
-#f updates.go f2f587be2f4e
--	workflowSecretParam	smartstep.go:181	d	3a52783f1755	workflowSecretParam(wf *adewire.Workflow) (step, param string); workflowSecretParam names the first secret param a smart
--	stageSessions	stagesessions.go:12	d	14a73bb3a1e5	stageSessions(taskID, from, to string) ([]model.AdeSession, error); stageSessions lists the running interactive sessions
--	closeStageSessionsLocked	stagesessions.go:32	d	7db5471898cc	closeStageSessionsLocked(taskID, from, to string) error; closeStageSessionsLocked closes a move's stage sessions, skippi
--	stageValues	stagesettings.go:14	d	b8f28312b1a8	stageValues(settings map[string]map[string]string, agent harness.Provider) harness.StageValues; stageValues are the step
--	stepSettingsOf	stagesettings.go:32	d	ae1204041269	stepSettingsOf(tc *taskCtx, stepID string) map[string]map[string]string; stepSettingsOf are a step's settings; nil if no
--	stepAgentOf	stagesettings.go:45	d	1e1338799cf5	stepAgentOf(tc *taskCtx, stepID string) string; stepAgentOf is a step's agent id; "" means the Agent setting.
--	stageCatalog	stagesettings.go:58	d	ac9fcd5e1205	stageCatalog() []adewire.StageSettingSpec; stageCatalog lists every stage setting the registered providers take, copy re
--	markStateDirty	statefile.go:163	d	8fb920e61ca0	markStateDirty(taskID string, touch bool); markStateDirty schedules a rewrite; touch marks agent activity, which keeps t
--	markStateFor	statefile.go:203	d	38c4042ae599	markStateFor(ch adewire.BoardChangedEvent); markStateFor is the board trigger: the named tasks' writers, or every live w
--	markAllStateDirty	statefile.go:213	s	c858f27cd59c	markAllStateDirty()
+search.list.registered-worktree	registeredWorktree	setup.go:193	G	f954744282af	Reports whether a path is among the repo's registered worktrees after cleaning
+-	claimBranchName	setup.go:210	d	2c2b6e445339	claimBranchName(sb model.AdeTaskBranch, n newBranchName, inv []porcelain.InventoryRef) (string, error); claimBranchName
+-	branchNameErr	setup.go:239	s	6c4ce6530720	branchNameErr(err error, name string) error
+-	newBranchBase	setup.go:248	d	9fd78fbdfb7f	newBranchBase(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (full, display, refusal string,;
+resolve.git-ref.start-point	startPoint	setup.go:271	F	10003ba4466f	Returns the ref a new branch starts from, remote-first base else main; refuses missing base
+write.git-ref.add-worktree	addWorktree	setup.go:282	F	232fe6473a92	Runs a worktree-add git op, mapping a refusal to an invalid error
+resolve.directory.branch-worktree	worktreeOf	setup.go:299	F	c796b1f8da5b	Returns where a task branch is checked out for it, empty when elsewhere
+-	setupReadyOf	setup.go:304	s	b91cbe74b44d	setupReadyOf(worktree string, s *model.AdeWorktreeSetup) bool
+spawn.process.setup-script	startSetup	setup.go:313	F	e84237085b67	Records the setup and runs the repo's prepare script in the background, firing onReady
+lock.flight.setup-claim	claimSetup	setup.go:373	F	a97e79697a59	Claims a branch's setup slot with a cancellable context unless already busy
+-	refSetupScript	setup.go:391	d	2b12665f3554	refSetupScript(sb model.AdeTaskBranch, path string, ref *model.ScriptRef) (setupScript, error); refSetupScript resolves
+spawn.process.run-setup	runSetup	setup.go:410	F	a96534210bec	Runs the prepare script in the shell with env, masking and timeout, logging and storing setup state
+save.record.setup-failure	recordSetupFailure	setup.go:478	F	0bd3f54b81bb	Resets the setup log, writes the note and stores a failed setup with pending notes
+-	planSmartStep	smartstep.go:34	d	988b6fd55e4a	planSmartStep(tc *taskCtx, sb model.AdeTaskBranch, path string, def stepDef) (*smartStep, error); planSmartStep resolves
+match.record.smart-step	smartStepOf	smartstep.go:68	F	810f8c7d9140	Reports whether the named workflow step runs a smart script
+-	secretParams	smartstep.go:82	d	2f2f1b281f45	secretParams(script scripts.CustomScript, given map[string][]string, file string) (map[string][]string, error); secretPa
+list.string.smart-mcp-names	mcpNames	smartstep.go:119	F	40316999f950	Returns the MCP server names a smart script declares
+-	checkMCP	smartstep.go:129	d	74bfeff70e91	checkMCP(ctx context.Context, src agentcfg.ServerSource, agent harness.Provider, home string) error; checkMCP fails with
+build.config.smart-step-spec	spec	smartstep.go:144	F	e8e0df14fac5	Sets a headless spec's dir, model, budget, isolation and tool policy for a smart step
+resolve.result.smart-step-outcome	smartOutcome	smartstep.go:161	F	9da9f9e80c4f	Picks the outcome: finish call, then lost resume, then result event, then process end
+search.record.workflow-secret-param	workflowSecretParam	smartstep.go:181	F	3a52783f1755	Names the first smart step param that holds a value for a secret script param
+list.record.stage-sessions	stageSessions	stagesessions.go:12	F	14a73bb3a1e5	Lists a task's running TUI sessions a step move leaves behind
+close.terminal.stage-sessions	closeStageSessionsLocked	stagesessions.go:32	F	7db5471898cc	Closes a step move's stage sessions, skipping exited ones
+filter.setting.stage-values	stageValues	stagesettings.go:14	F	b8f28312b1a8	Keeps a step's settings for the provider only when declared and parsed valid
+search.setting.step-settings	stepSettingsOf	stagesettings.go:32	F	ae1204041269	Returns the named workflow step's settings, nil when none
+search.config.step-agent	stepAgentOf	stagesettings.go:45	F	1e1338799cf5	Returns the named workflow step's agent id, empty for the default
+list.setting.stage-catalog	stageCatalog	stagesettings.go:58	F	ac9fcd5e1205	Lists every provider stage setting with translated label and min/max hint
+schedule.file.state-rewrite	markStateDirty	statefile.go:163	F	8fb920e61ca0	Marks a task's state file dirty and starts or wakes its writer, tracking activity
+schedule.file.state-for-event	markStateFor	statefile.go:203	F	38c4042ae599	Marks named tasks' state files dirty, or every live writer when none named
+schedule.file.all-state	markAllStateDirty	statefile.go:213	F	c858f27cd59c	Marks every live state writer's task dirty
 -	agentLive	statefile.go:227	d	c9fcb98b4769	agentLive(taskID string) bool; agentLive reports whether the task has a running session or run; true on lookup error.
--	runStateWriter	statefile.go:235	s	fe65e1ca2035	runStateWriter(taskID string, w *stateWriter)
--	writeStateNow	statefile.go:286	d	cd41637d2f8d	writeStateNow(taskID string); writeStateNow writes state.yaml before returning, so the file exists when an agent starts.
--	stateWriterOf	statefile.go:298	s	33fe5268ae4f	stateWriterOf(taskID string) *stateWriter
--	writeState	statefile.go:306	d	5be49bfc7fc1	writeState(taskID string, w *stateWriter); writeState renders and writes the file when its body changed; one task's call
--	writeStateLocked	statefile.go:315	s	67ae2869a85e	writeStateLocked(df *detailsFiles, taskID string, w *stateWriter) error
--	writeArchivedState	statefile.go:350	s	f35dc38f1a0d	writeArchivedState(taskID string)
--	diskRev	statefile.go:393	s	349e625ef341	diskRev(ctx context.Context, taskID string) int
--	writeKira	statefile.go:410	s	6a1b11da414e	writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error
--	setKira	statefile.go:429	s	9176d549f319	setKira(taskID, rel string, data []byte)
+schedule.worker.state-writer	runStateWriter	statefile.go:235	F	fe65e1ca2035	Loop writing a task's state file on dirty marks, exiting after idle without agent
+write.file.state-now	writeStateNow	statefile.go:286	F	cd41637d2f8d	Writes a task's state.yaml synchronously so it exists when an agent starts
+load.worker.state-writer	stateWriterOf	statefile.go:298	F	33fe5268ae4f	Returns a task's state writer under the mutex
+write.file.state-serialized	writeState	statefile.go:306	F	5be49bfc7fc1	Serializes one task's state file write, logging non-cancel errors
+write.file.state-if-changed	writeStateLocked	statefile.go:315	F	67ae2869a85e	Renders the task state document and writes it when its body changed
+write.file.archived-state	writeArchivedState	statefile.go:350	F	f35dc38f1a0d	Writes a final archived state file for a task
+read.version.state-file-rev	diskRev	statefile.go:393	F	349e625ef341	Reads the revision stored in a task's state file on disk, 0 when unreadable
+write.file.kira-file	writeKira	statefile.go:410	F	6a1b11da414e	Caches and writes a Kira-owned task file through the file store
+cache.bytes.kira-file	setKira	statefile.go:429	F	9176d549f319	Remembers a Kira file's bytes per task and path under the mutex
 -	kiraBytes	statefile.go:442	s	2a82d62414da	kiraBytes(taskID, rel string) []byte
--	sharedAttach	statefile.go:449	s	08dfda6fd633	sharedAttach() *attachCache
--	renderState	statefile.go:459	s	725a3e89e8d3	renderState(ctx context.Context, taskID string) (stateDoc, error)
--	stateStepOf	statefile.go:517	s	6a275cc96164	stateStepOf(tc *taskCtx) stateStep
--	setupOfInfo	statefile.go:536	s	dc9fc4f64327	setupOfInfo(s agentmcp.SetupInfo) *stateSetup
--	runStatus	statefile.go:548	s	df871d3ca581	runStatus(state string) string
--	outcomeText	statefile.go:560	s	d53dba04a20a	outcomeText(o any) string
--	stateChain	statefile.go:571	s	7b2218d6ea87	stateChain(tc *taskCtx) (*stateChain, error)
--	stateChildren	statefile.go:595	s	1b8b214c2a47	stateChildren(children []model.AdeTask) ([]stateChild, error)
--	childStep	statefile.go:635	s	7aeedc5b8d88	childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) (step string, finished bool)
--	statePending	statefile.go:657	s	3a1687673750	statePending(taskID string) []statePending
--	cmpString	statefile.go:683	s	4294788a6061	cmpString(a, b string) int
--	taskYAML	statefile.go:693	s	a482cc0e5c1d	taskYAML(tc *taskCtx) []byte
--	stateBoard	statewriter_test.go:16	d	4775dd09eca7	stateBoard(t *testing.T) (*boardHarness, string); stateBoard is a board harness with the task file layer on and one task
+cache.cache.shared-attach	sharedAttach	statefile.go:449	F	08dfda6fd633	Returns the shared attach cache, creating it lazily under the mutex
+render.yaml.task-state	renderState	statefile.go:459	F	725a3e89e8d3	Builds a task's state document: step, branches, runs, setup, chain and pending requests
+resolve.record.state-step	stateStepOf	statefile.go:517	F	6a275cc96164	Returns the state file's current step entry from the plan
+convert.enum.setup-status	setupOfInfo	statefile.go:536	F	dc9fc4f64327	Maps a setup state to a done, waiting or failed status with note
+convert.enum.run-status	runStatus	statefile.go:548	F	df871d3ca581	Maps a run state to the agent-facing status word
+encode.json.capped-outcome	outcomeText	statefile.go:560	F	d53dba04a20a	Encodes a value as JSON capped in bytes, empty on nil or error
+build.tree.task-chain	stateChain	statefile.go:571	F	7b2218d6ea87	Builds a task's parent and child task chain with relative paths
+build.list.child-task-states	stateChildren	statefile.go:595	F	1b8b214c2a47	Builds child task entries with status names, current step and finished flag
+resolve.record.child-step	childStep	statefile.go:635	F	7aeedc5b8d88	Returns a child task's step name and finished flag, archived or live
+list.record.pending-requests	statePending	statefile.go:657	F	3a1687673750	Lists pending task-create and other requests of a task, sorted by id
+compare.string.three-way	cmpString	statefile.go:683	G	4294788a6061	Returns -1, 0 or 1 comparing two strings
+encode.yaml.task-file	taskYAML	statefile.go:693	F	a482cc0e5c1d	Encodes a task's id, title, repos, branches and dates as a task YAML file
+build.test-harness.state-board	stateBoard	statewriter_test.go:16	F	4775dd09eca7	Board harness with task file layer on and one branchless task
 -	hasWriter	statewriter_test.go:27	s	4ae377f34e24	hasWriter(b *TaskBoard, id string) bool
--	eventually	statewriter_test.go:29	s	3593360ec26d	eventually(t *testing.T, what string, ok func() bool)
+wait.result.eventually	eventually	statewriter_test.go:29	G	3593360ec26d	Polls a condition every 10ms for 5s, failing the test on timeout
 -	TestStateWriterIdleKeepsLiveAgent	statewriter_test.go:41	d	a26d2f9c71b6	TestStateWriterIdleKeepsLiveAgent(t *testing.T); An idle writer stays while a session runs and leaves once the agent sto
 -	TestArchiveWaitsForInFlightRender	statewriter_test.go:65	d	1cabd574f10f	TestArchiveWaitsForInFlightRender(t *testing.T); An archive waits for a render in flight, so the final file is the archi
--	resolveStepStatus	status.go:15	d	aff520252c04	resolveStepStatus(set []model.AdeTaskStatus, defaults model.AdeStatusDefaults, step adewire.WorkflowStep) string; resolv
--	notStarted	status.go:26	d	fbb20fdc7630	notStarted(tc *taskCtx, plan []stepView) bool; notStarted: the task sits at its first non-skipped step, nothing run in t
--	statusKey	status.go:37	d	8a17430225a4	statusKey(tc *taskCtx) (key string, ok bool); statusKey names the status-showing workflow position: "done" when finished
+resolve.enum.step-status	resolveStepStatus	status.go:15	F	aff520252c04	Returns the step's status if in the set, else its kind's default
+match.record.task-not-started	notStarted	status.go:26	F	fbb20fdc7630	Reports whether the task sits at its first non-skipped step with nothing run
+resolve.id.status-key	statusKey	status.go:37	F	8a17430225a4	Names the status-showing position: done, empty before start, else step id
 -	syncStatus	status.go:70	d	45664c498cef	syncStatus(taskID string); syncStatus applies the status of the task's workflow position when it changed since the last
--	loadStatusConfig	status.go:77	s	8236f7da44f0	loadStatusConfig() (statusConfig, error)
--	syncStatusWith	status.go:89	s	1cc8c8c8afb0	syncStatusWith(taskID string, cfg *statusConfig)
+load.config.task-statuses	loadStatusConfig	status.go:77	F	8236f7da44f0	Loads the task status set and its defaults
+sync.record.task-status	syncStatusWith	status.go:89	F	1cc8c8c8afb0	Updates a work task's status to match its workflow position and notifies
 -	OnTUIStarted	status.go:131	d	7399808f8262	OnTUIStarted(taskID string); OnTUIStarted is Tracker.OnStarted's target: a first session of a task counts as started.
--	SaveStatuses	status.go:140	d	da7b1fe17685	SaveStatuses(_ context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error); SaveStatuses rewrite
--	toWireStatuses	status.go:154	s	1454abf680bc	toWireStatuses(set []model.AdeTaskStatus) []adewire.TaskStatusDef
--	toWireDefaults	status.go:162	s	400a4b6deed9	toWireDefaults(d model.AdeStatusDefaults) adewire.StatusDefaults
+save.config.task-statuses	SaveStatuses	status.go:140	F	da7b1fe17685	Saves the status set and defaults, reassigning tasks on removed statuses
+convert.list.status-wire	toWireStatuses	status.go:154	F	1454abf680bc	Maps task statuses to wire definitions
+convert.record.status-defaults-wire	toWireDefaults	status.go:162	F	400a4b6deed9	Maps status defaults to wire form
 -	steps	steplib.go:14	d	8a1ae75f4b53	steps() (*adeflow.StepLibrary, error); steps is the library the workflows reader resolves against.
--	startStepLibrary	steplib.go:22	d	54e9a1f8afdc	startStepLibrary(); startStepLibrary writes the library's AGENTS.md and watches its folder.
+watch.directory.step-library	startStepLibrary	steplib.go:22	F	54e9a1f8afdc	Writes the step library's AGENTS.md and watches its folder
 -	stepUsers	steplib.go:41	d	39230e8241c2	stepUsers() map[string][]string; stepUsers returns sorted ids of workflows referencing each library step.
 -	stepList	steplib.go:50	d	c97c8a92f87c	stepList() []adewire.StepEntry; stepList lists the library with referencing workflows.
 -	stepSecretParam	steplib.go:58	s	b455cbeb8018	stepSecretParam(step adewire.WorkflowStep) error
 -	withStepUsage	steplib.go:65	s	815d848af939	withStepUsage(e adewire.StepEntry) adewire.StepEntry
--	StepYaml	steplib.go:73	d	ef6c8d182374	StepYaml(_ context.Context, file string) (adewire.StepYaml, error); StepYaml returns one library file's raw text.
--	ValidateStepYaml	steplib.go:83	d	a5d7c4f5d4e3	ValidateStepYaml(_ context.Context, src string) adewire.StepValidation; ValidateStepYaml parses text without touching di
--	SaveStep	steplib.go:95	d	5b90a046d504	SaveStep(_ context.Context, args adewire.SaveStepArgs) (adewire.StepEntry, error); SaveStep rewrites a library file from
--	SaveStepYaml	steplib.go:111	d	76666f548865	SaveStepYaml(_ context.Context, args adewire.SaveStepYamlArgs) (adewire.StepEntry, error); SaveStepYaml writes text as g
--	NewStep	steplib.go:125	d	4a492e9fe7e1	NewStep(_ context.Context, args adewire.NewStepArgs) (adewire.StepEntry, error); NewStep creates a library step, or save
--	DeleteStep	steplib.go:144	d	05d7d3258dfc	DeleteStep(_ context.Context, args adewire.DeleteStepArgs) error; DeleteStep removes a library file no workflow referenc
+read.yaml.library-step	StepYaml	steplib.go:73	F	ef6c8d182374	Returns one step library file's raw text
+validate.yaml.library-step	ValidateStepYaml	steplib.go:83	F	a5d7c4f5d4e3	Parses step YAML without disk and refuses secret param values
+save.file.library-step	SaveStep	steplib.go:95	F	5b90a046d504	Rewrites a library step file, renaming it and referencing workflows on a new name
+save.yaml.library-step-raw	SaveStepYaml	steplib.go:111	F	76666f548865	Writes step YAML text as given, valid or not, with usage
+build.file.library-step	NewStep	steplib.go:125	F	4a492e9fe7e1	Creates a library step file, or saves a given step to it
+delete.file.library-step	DeleteStep	steplib.go:144	F	05d7d3258dfc	Removes a library step file unless a workflow references it
 -	manual	steps.go:37	s	0cf278612924	manual() bool
--	workflowSteps	steps.go:39	s	79bb05f55bd6	workflowSteps(wf adewire.Workflow) []stepDef
+convert.list.workflow-steps	workflowSteps	steps.go:39	F	79bb05f55bd6	Converts workflow steps to step definitions with default results and prompts
 -	firstStep	steps.go:70	s	3925254745ec	firstStep(wf adewire.Workflow) (int, bool)
--	nextStep	steps.go:72	s	748b9f062331	nextStep(wf adewire.Workflow, from int) (int, bool)
--	stepTargets	steps.go:89	d	9372484088da	stepTargets(runsOn string, review bool, mine []mineBranch, hasBranch, folderOK bool) ([]string, error); stepTargets reso
--	state	steps.go:137	d	becf654c1b09	state() string; state is the worst-of aggregate: stuck > failed > running/back > pending; done when all targets are.
+search.list.next-step	nextStep	steps.go:72	F	748b9f062331	Returns the next non-skipped step index after from
+resolve.list.step-targets	stepTargets	steps.go:89	F	9372484088da	Resolves a step's target branches for once, each or only-nick runs-on modes
+classify.enum.step-state	state	steps.go:137	F	becf654c1b09	Aggregates target run states worst-of: stuck, failed, running, pending or done
 -	started	steps.go:167	s	e4302aa4d1f1	started() bool
--	resultOf	steps.go:184	s	bbae7c8a8dae	resultOf(id string) (adewire.StepResult, bool)
--	routeIndex	steps.go:194	d	312af5b858f0	routeIndex(steps []stepView, i int, route string) int; routeIndex resolves a run's stored forward route to the next step
+search.list.step-result	resultOf	steps.go:184	F	bbae7c8a8dae	Finds a step result definition by id
+resolve.id.route-index	routeIndex	steps.go:194	F	312af5b858f0	Resolves a stored forward route to the next step index, or len for complete
 -	runRoute	steps.go:207	s	af28684cfd78	runRoute(r model.AdeRun) string
--	forwardTarget	steps.go:215	d	d83524029596	forwardTarget(steps []stepView, i int, branches []string) int; forwardTarget is the earliest forward route among the don
--	walkPath	steps.go:230	d	3d698d8b4f09	walkPath(steps []stepView, entry int) (path []int, skipped []bool); walkPath follows routes from the entry: skipped step
--	currentStep	steps.go:253	d	bce10c076fe8	currentStep(steps []stepView, entry int) int; currentStep is the end of the route path from the entry; -1 past the last
--	chainRerun	steps.go:273	d	3c817f819f52	chainRerun(steps []stepView, entry int) []rerun; chainRerun finds, per target branch, the first step to rerun after a se
--	targetBranches	steps.go:283	s	13a12ed26bd4	targetBranches(steps []stepView) []string
+resolve.id.forward-target	forwardTarget	steps.go:215	F	d83524029596	Returns the earliest forward route index among a done step's branch runs
+route.list.walk-path	walkPath	steps.go:230	F	3d698d8b4f09	Follows routes from the entry, passing skipped steps and jumping done steps forward
+resolve.id.current-step-index	currentStep	steps.go:253	F	bce10c076fe8	Returns the last step on the route path, -1 when past the last step
+search.list.chain-rerun	chainRerun	steps.go:273	F	3c817f819f52	Finds per target branch the first step to rerun after a send-back fix
+list.id.target-branches	targetBranches	steps.go:283	F	13a12ed26bd4	Collects distinct target branch ids across steps in order
 -	chainRerunBranch	steps.go:297	s	8101802a052b	chainRerunBranch(steps []stepView, entry int, bid string) (rerun, bool)
--	nextAction	steps.go:326	s	950e0dd975a3	nextAction(steps []stepView, entry int) action
+resolve.record.next-action	nextAction	steps.go:326	F	950e0dd975a3	Decides the step machine's next action: complete, wait, approve or start
 -	view	steps_test.go:11	s	633cd7e5b0b7	view(def stepDef, targets []string, runs ...model.AdeRun) stepView
 -	run	steps_test.go:19	s	343c3262dfa0	run(branch, state string, attempt int) model.AdeRun
 -	TestStepState	steps_test.go:23	s	7c1204e10a5a	TestStepState(t *testing.T)
@@ -111,24 +131,24 @@
 -	TestNextAction_route	steps_test.go:209	s	89c5284fada1	TestNextAction_route(t *testing.T)
 -	TestChainRerun_route	steps_test.go:222	s	516924e60997	TestChainRerun_route(t *testing.T)
 -	TestWalkPath_entry	steps_test.go:237	s	d9ec02d972da	TestWalkPath_entry(t *testing.T)
--	editableRow	taskbranches.go:21	d	1b322e774093	editableRow(ctx context.Context, taskID, branchID string) (*taskCtx, model.AdeTaskBranch, error); editableRow loads the
--	ownKind	taskbranches.go:63	d	ccefb73921d5	ownKind(kind string) string; ownKind is the kind a row keeps when replaced by a branch this app creates: never review.
--	detachRow	taskbranches.go:70	s	e3f5bbac81e4	detachRow(ctx context.Context, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktree
--	detachLinked	taskbranches.go:92	d	392f0be4a4b4	detachLinked(ctx context.Context, lb linkedBranch, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardTok
--	discardRefusal	taskbranches.go:125	d	f1053aa3a1b0	discardRefusal(name string, count int, current, token string) error; discardRefusal is nil when token confirms the workt
--	refuseDiscard	taskbranches.go:139	d	f50c7cbccf6d	refuseDiscard(name string, count int, current, token string) error; refuseDiscard is discardRefusal that also pushes the
--	blockedText	taskbranches.go:147	s	dfaad15d6f61	blockedText(ctx context.Context, lb linkedBranch) (string, error)
--	removeRowBranch	taskbranches.go:157	d	b17440874dc7	removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error)
--	checkFreshName	taskbranches.go:168	s	8e8c99ec1dd5	checkFreshName(ctx context.Context, repoID, name string) error
+guard.record.editable-branch-row	editableRow	taskbranches.go:21	F	1b322e774093	Loads a branch row's task and refuses edits while archiving or work is active
+convert.enum.own-branch-kind	ownKind	taskbranches.go:63	F	ccefb73921d5	Maps a review branch kind to mine, keeping other kinds
+delete.record.detach-branch-row	detachRow	taskbranches.go:70	F	e3f5bbac81e4	Snapshots review data and detaches a branch row, removing its worktree when linked
+delete.directory.detach-linked	detachLinked	taskbranches.go:92	F	392f0be4a4b4	Under repo lock checks risk, detaches the row then removes its worktree
+validate.record.discard-token	discardRefusal	taskbranches.go:125	F	f1053aa3a1b0	Refuses discard unless the token matches the uncommitted changes fingerprint
+validate.record.discard-refusal	refuseDiscard	taskbranches.go:139	F	f50c7cbccf6d	Checks the discard token and pushes the board on a stale one
+format.string.worktree-blocked	blockedText	taskbranches.go:147	F	dfaad15d6f61	Returns the message for why a worktree removal is blocked
+delete.record.remove-branch-row	removeRowBranch	taskbranches.go:157	F	b17440874dc7	Takes a branch off the task, leaving a draft row when last of its repo
+validate.git-ref.fresh-name	checkFreshName	taskbranches.go:168	F	8e8c99ec1dd5	Refuses a branch name that exists in the repo or on a live task row
 -	SetTaskBranch	taskbranches.go:209	d	219b1bf1292f	SetTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error); SetTaskBranch gives a row it
 -	setTaskBranch	taskbranches.go:213	s	9da81e398c6a	setTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error)
--	createNamed	taskbranches.go:262	s	8a1fedffbb6e	createNamed(ctx context.Context, tc *taskCtx, rec model.CodeRepo, row *model.AdeTaskBranch, name string) error
--	wireRow	taskbranches.go:278	s	0fa7ba9baf6f	wireRow(ctx context.Context, branchID string) (adewire.Branch, error)
+build.git-ref.named-branch	createNamed	taskbranches.go:262	F	8a1fedffbb6e	Ensures a named branch worktree for a row and starts setup when fresh
+convert.record.branch-wire	wireRow	taskbranches.go:278	F	0fa7ba9baf6f	Loads a branch row and converts it to wire form with repo facts and checks
 -	RemoveTaskBranch	taskbranches.go:288	s	d496129f8c43	RemoveTaskBranch(ctx context.Context, args adewire.RemoveTaskRowArgs) error
 -	RemoveTaskRepo	taskbranches.go:311	s	4bd4d93a548a	RemoveTaskRepo(ctx context.Context, args adewire.RemoveTaskRowArgs) error
 -	UpdateTaskRepo	taskbranches.go:333	d	affb4bf3456d	UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskRepoArgs) (adewire.Branch, error); UpdateTaskRepo swaps the r
 -	taskCreateItemID	taskcreate.go:81	s	f418c15ec199	taskCreateItemID(ref string) string
--	Answer	taskcreate.go:87	d	88df6ed01d4d	Answer(ref string, a approvals.Answer) error; Answer approves or denies; the item has no options.
+confirm.record.task-create-answer	Answer	taskcreate.go:87	F	88df6ed01d4d	Resolves a task-create approval as approved or denied, not-found when gone
 -	taskRequestWait	taskcreate.go:98	s	54da01d4c6c7	taskRequestWait() time.Duration
 -	resolveTaskRequest	taskcreate.go:107	d	cf8f2242ead9	resolveTaskRequest(ref string, v taskVerdict) bool; resolveTaskRequest withdraws the item and hands the call the verdict
 -	abandonTaskRequests	taskcreate.go:123	s	290a54a5294c	abandonTaskRequests(taskID string)
@@ -137,144 +157,114 @@
 -	SpawnTask	taskcreate.go:190	d	d536559039e6	SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error)
 -	finishWait	taskcreate.go:230	d	fb3d79244020	finishWait(r *taskRequest, v taskVerdict) taskVerdict; finishWait withdraws a call whose wait ended; the verdict is the
 -	planChildTask	taskcreate.go:235	s	270ffc81187d	planChildTask(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.CreateTaskArgs) (childPlan, error)
--	resolveWorkflowRef	taskcreate.go:282	d	32b87137a618	resolveWorkflowRef(ref string) (adewire.Workflow, error); resolveWorkflowRef finds a workflow by id, then exact name, wi
--	createChild	taskcreate.go:311	d	18344efaf839	createChild(call agentmcp.SpaceCall, p childPlan, res agentmcp.CreateTaskResult) (agentmcp.CreateTaskResult, error); cre
--	taskDir	taskdir.go:12	d	cc28bab38561	taskDir(taskID string) (string, error); taskDir is where a run or session works while its task has no branch; created on
+resolve.config.workflow-ref	resolveWorkflowRef	taskcreate.go:282	F	32b87137a618	Finds a workflow by id, then unique exact name, with a start step
+build.record.approved-child-task	createChild	taskcreate.go:311	F	18344efaf839	Under parent lock rechecks and creates an approved child task inheriting the plan day
+build.directory.task-folder	taskDir	taskdir.go:12	F	cc28bab38561	Returns and creates a branchless task's working folder under the tasks root
 -	removeTaskDir	taskdir.go:24	d	1d19e4a0e01e	removeTaskDir(taskID string); removeTaskDir drops the task folder, best effort.
--	taskWorktree	taskfiles.go:18	d	2f951cc37648	taskWorktree(ctx context.Context, branchID string, gate func(tc *taskCtx, sb model.AdeTaskBranch) error) (*gitsession.Re
--	mainWorktree	taskfiles.go:52	d	8d3916b894d1	mainWorktree(ctx context.Context, entry *gitsession.RepoEntry) (string, error); mainWorktree is the repo's main worktree
+load.record.task-branch-worktree	taskWorktree	taskfiles.go:18	F	2f951cc37648	Loads a task branch, gates it, and returns its repo entry and worktree path
+resolve.directory.main-worktree	mainWorktree	taskfiles.go:52	F	8d3916b894d1	Returns the repo's main worktree: imported root or git's first record; errors when bare or missing
 -	taskSession	taskfiles.go:79	d	dabde2d2dbb2	taskSession(ctx context.Context, branchID string) (sess *codeworkspace.Session, main bool, err error); taskSession opens
 -	badPath	taskfiles.go:94	d	0cb4ead4ab3e	badPath(err error) error; badPath maps a path escape to ErrBadPath; callers map fs.ErrNotExist first.
 -	TaskFiles	taskfiles.go:109	s	e90ad13e2d2a	TaskFiles(ctx context.Context, branchID string) (TaskFileListing, error)
 -	TaskFileRead	taskfiles.go:121	s	ad51b659cfc9	TaskFileRead(ctx context.Context, branchID, rel string, ifStat *codeworkspace.FileStat) (codeworkspace.FileContent, erro
 -	TaskFileBlame	taskfiles.go:138	d	a0ae8da04668	TaskFileBlame(ctx context.Context, branchID, rel string, line int) (porcelain.BlameLine, error); TaskFileBlame blames on
 -	TaskFilesSession	taskfiles.go:158	s	2ce183f3d237	TaskFilesSession(ctx context.Context, branchID string) (*codeworkspace.Session, error)
--	TaskFilesPeek	taskfiles.go:163	s	65bc1fa2b1ba	TaskFilesPeek(branchID string) *codeworkspace.Session
+load.record.task-files-session	TaskFilesPeek	taskfiles.go:163	F	65bc1fa2b1ba	Returns an existing task files session for a branch without opening one
 -	TaskFilesClose	taskfiles.go:167	s	f432917e2fba	TaskFilesClose(branchID string)
 -	TaskFileTarget	taskfiles.go:169	s	430a1aa0f65c	TaskFileTarget(ctx context.Context, branchID, rel string) (root, abs string, err error)
--	filesDir	taskfolder.go:20	d	85c3fa596077	filesDir(taskID string) (string, error); filesDir is the task's file folder, created; "" means no files root.
--	childFolders	taskfolder.go:33	d	3cac6418cfc8	childFolders(taskID string) []string; childFolders are an orchestrator's existing children's folders; fixed at launch, l
--	taskFolderDenyFiles	taskfolder.go:51	s	8d83cc1ff6d8	taskFolderDenyFiles(dir string) []string
+build.directory.task-files	filesDir	taskfolder.go:20	F	85c3fa596077	Returns and creates a task's file folder; empty without a files root
+list.directory.child-task-folders	childFolders	taskfolder.go:33	F	3cac6418cfc8	Lists an orchestrator's existing children's file folders
+list.path.task-folder-deny	taskFolderDenyFiles	taskfolder.go:51	F	8d83cc1ff6d8	Joins Kira-owned file names under a task folder for sandbox deny
 -	taskFolderDenies	taskfolder.go:61	d	e2714490dd03	taskFolderDenies(dirs ...string) []string; taskFolderDenies back the sandbox on a host without Seatbelt; Claude's absolu
--	taskFolderAllows	taskfolder.go:73	d	1af09e9c7630	taskFolderAllows(dir string) []string; taskFolderAllows let a headless run write its draft and files with no prompt; Kir
--	withTaskFolder	taskfolder.go:78	s	78bf088afa75	withTaskFolder(spec harness.HeadlessSpec, taskID string) (harness.HeadlessSpec, error)
--	withTaskFolderArgs	taskfolder.go:94	s	e54d675fa9b5	withTaskFolderArgs(pa *PrepareArgs, taskID string) error
--	appendMissing	taskfolder.go:109	s	4cb23aa2e85b	appendMissing(dst []string, add ...string) []string
+build.list.task-folder-allows	taskFolderAllows	taskfolder.go:73	F	1af09e9c7630	Builds Edit and Write permission globs for a task folder
+patch.config.headless-task-folder	withTaskFolder	taskfolder.go:78	F	78bf088afa75	Adds task folder dir, handovers folder, allow and deny rules to a headless spec
+patch.config.tui-task-folder	withTaskFolderArgs	taskfolder.go:94	F	e54d675fa9b5	Adds task folder dir, handovers folder and deny rules to manual launch args
+merge.list.append-missing	appendMissing	taskfolder.go:109	G	4cb23aa2e85b	Appends values not already present in the slice
 -	TestWithTaskFolder	taskfolder_test.go:11	s	36cfa67960dd	TestWithTaskFolder(t *testing.T)
 -	spaceCallOf	taskwatch.go:53	s	fd091f245520	spaceCallOf(g agentmcp.Grant) agentmcp.SpaceCall
 -	callerKey	taskwatch.go:57	s	b89e7f457dc3	callerKey(c agentmcp.SpaceCall) string
--	registerSpaceGrant	taskwatch.go:61	d	d95d753688d2	registerSpaceGrant(g agentmcp.Grant) (string, func(), error); registerSpaceGrant registers an agent grant and, for a Spa
+register.credential.space-grant	registerSpaceGrant	taskwatch.go:61	F	d95d753688d2	Registers an agent grant, watching the task folder until release for Space grants
 -	watchTask	taskwatch.go:74	s	6902f4f8e88b	watchTask(call agentmcp.SpaceCall)
 -	newTaskWatch	taskwatch.go:103	s	549239f87524	newTaskWatch(taskID string) (*taskWatch, error)
 -	unwatchTask	taskwatch.go:119	s	eb841e4bd2fc	unwatchTask(call agentmcp.SpaceCall)
 -	stopTaskWatches	taskwatch.go:162	s	7f22e2761f5f	stopTaskWatches()
 -	skipDir	taskwatch.go:178	s	6e6759572a52	skipDir(p string) bool
--	hasHiddenSegment	taskwatch.go:186	s	1bc9248cb540	hasHiddenSegment(rel string) bool
--	walkFiles	taskwatch.go:195	s	c4e124c2d86f	walkFiles(dir string) []string
+match.path.hidden-segment	hasHiddenSegment	taskwatch.go:186	G	1bc9248cb540	Reports whether any slash segment of a relative path starts with a dot
+list.file.task-watch-walk	walkFiles	taskwatch.go:195	F	c4e124c2d86f	Walks a task folder subtree returning relative file paths, skipping ignored ones
 -	skipRel	taskwatch.go:226	s	8458be6d5954	skipRel(rel string) bool
 -	slashRel	taskwatch.go:231	s	579e994b9e8f	slashRel(name string) string
 -	relOf	taskwatch.go:239	s	ba72b5e31dd3	relOf(name string) string
--	keepTaskFile	taskwatch.go:241	s	fa588a46db61	keepTaskFile(rel string) string
+filter.path.task-file	keepTaskFile	taskwatch.go:241	F	fa588a46db61	Keeps a task file path unless hidden, Kira-owned or unclassified
 -	loop	taskwatch.go:255	s	4c5a2d0e618e	loop()
--	handle	taskwatch.go:262	s	3f75ef5f52b7	handle(ev fileservice.Event)
--	queue	taskwatch.go:285	s	4b0e71131530	queue(rel string)
+dispatch.event-bus.task-folder-event	handle	taskwatch.go:262	F	3f75ef5f52b7	Routes a task folder fs event: rescan notifies board, paths queue for sync
+debounce.path.task-watch-queue	queue	taskwatch.go:285	F	4b0e71131530	Adds a changed path and schedules a debounced sync unless stopped
 -	fire	taskwatch.go:299	s	a1453b652146	fire()
--	take	taskwatch.go:304	s	ca11bddec2cd	take() (rels []string, call agentmcp.SpaceCall, one bool)
--	run	taskwatch.go:323	d	8f751a4a7870	run(rels []string, call agentmcp.SpaceCall, one bool); run applies the paths as the one live caller; with none or severa
+queue.path.task-watch-take	take	taskwatch.go:304	F	ca11bddec2cd	Drains queued paths sorted, with the single live caller if exactly one
+sync.file.task-watch-run	run	taskwatch.go:323	F	8f751a4a7870	Applies changed paths as the single live caller's edits, else notifies the board
 -	stop	taskwatch.go:337	d	5a9ffd264530	stop(last *agentmcp.SpaceCall); stop ends the watcher; with last set, queued edits apply as that caller first.
 -	workflowHash	taskwf.go:21	d	ee399baceae6	workflowHash(js []byte) string; workflowHash hashes the canonical JSON adeflow.Reader records.
 -	newWorkflowMemo	taskwf.go:34	s	b7be415c5abb	newWorkflowMemo() *lru.Cache[string, wfMemoEntry]
 -	workflow	taskwf.go:41	d	25ca0179f001	workflow() adewire.Workflow; workflow returns a copy to reorder or replace steps in; map and slice step fields stay shar
--	decodedSnapshot	taskwf.go:49	d	7e46f4eb0597	decodedSnapshot(t model.AdeTask) (wfMemoEntry, bool); decodedSnapshot decodes a started task's snapshot, memoised by has
--	taskWorkflow	taskwf.go:74	d	d0df4421c554	taskWorkflow(t model.AdeTask) (adewire.Workflow, bool); taskWorkflow returns the task's snapshot once started, else the
--	snapshotWorkflow	taskwf.go:89	d	548aef147a5d	snapshotWorkflow(t *model.AdeTask) error; snapshotWorkflow stores the effective workflow on a task without one; task mut
--	decorateTask	taskwf.go:117	d	20c2a378fd32	decorateTask(out *adewire.Task, t model.AdeTask, live func(id string) liveInfo); decorateTask fills workflow-dependent w
--	liveWorkflows	taskwf.go:142	d	f61944bc43aa	liveWorkflows() func(id string) liveInfo; liveWorkflows returns a memoised id lookup of live workflows.
+cache.json.workflow-snapshot	decodedSnapshot	taskwf.go:49	F	7e46f4eb0597	Decodes a task's workflow snapshot memoised by hash and length
+load.config.task-workflow	taskWorkflow	taskwf.go:74	F	d0df4421c554	Returns a started task's snapshot workflow, else the live workflow file
+save.config.workflow-snapshot	snapshotWorkflow	taskwf.go:89	F	548aef147a5d	Stores the effective workflow snapshot on a task lacking one
+patch.record.task-wire-workflow	decorateTask	taskwf.go:117	F	20c2a378fd32	Fills workflow-dependent wire task fields from the snapshot or live lookup
+cache.config.live-workflows	liveWorkflows	taskwf.go:142	F	f61944bc43aa	Returns a memoised lookup of live workflows' hash and first step by id
 -	Error	taskworkflow.go:14	s	653b9c109ba0	Error() string
--	SetTaskWorkflow	taskworkflow.go:20	d	ac53cdf0f15d	SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkflowArgs) (adewire.Task, error); SetTaskWorkflow switches the
--	clearStepMessages	taskworkflow.go:71	s	f947e4139aaa	clearStepMessages(taskID string)
+patch.config.task-workflow	SetTaskWorkflow	taskworkflow.go:20	F	ac53cdf0f15d	Switches a task's workflow and restarts at the first step, refusing busy tasks
+delete.map.task-step-messages	clearStepMessages	taskworkflow.go:71	F	f947e4139aaa	Removes saved step messages of a task by key prefix
 -	toolName	toolnames_test.go:9	d	7926a39316f3	toolName(t harness.MCPTool) string; toolName is the claude --allowedTools name of a Kira tool.
 -	learnLock	tracker.go:187	s	253ef8e70261	learnLock(cwd string) *sync.Mutex
--	NewTracker	tracker.go:194	d	ae7f2ab96e59	NewTracker(deps TrackerDeps) *Tracker; NewTracker applies TrackerDeps defaults.
+build.worker.tracker	NewTracker	tracker.go:194	F	ae7f2ab96e59	Builds a session tracker applying grace, clock and pending TTL defaults
 -	SetStartedHandler	tracker.go:223	d	feb61dec823e	SetStartedHandler(fn func(taskID string)); SetStartedHandler installs TrackerDeps.OnStarted after construction.
 -	SetAgentStartedHandler	tracker.go:230	d	4295951dfb5a	SetAgentStartedHandler(fn func(recordID string, pid int)); SetAgentStartedHandler installs TrackerDeps.OnAgentStarted af
 -	OnAgentStarted	tracker.go:237	d	8118dcb8cb03	OnAgentStarted(terminalID string, pid int); OnAgentStarted reports a composed launch's shell pid to the handler, keyed b
--	SetStoppedHandler	tracker.go:249	d	7d5a555a1640	SetStoppedHandler(fn func(recordID string)); SetStoppedHandler installs TrackerDeps.OnStopped; call before any window ex
--	SetHooks	tracker.go:256	d	f1627401b53a	SetHooks(fn func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)); Se
+register.worker.stopped-handler	SetStoppedHandler	tracker.go:249	F	7d5a555a1640	Installs the record-stopped callback under the mutex
+register.worker.launch-hooks	SetHooks	tracker.go:256	F	f1627401b53a	Installs the launch-composition hooks callback under the mutex
 -	hooksFn	tracker.go:262	s	a7e32cc4e276	hooksFn() func(string, string, string, string, string, []string) (string, []string, error)
--	pruneExpiredPendingLocked	tracker.go:269	d	5c14f479333c	pruneExpiredPendingLocked(now time.Time) []string; pruneExpiredPendingLocked drops intents older than PendingTTL (mu hel
--	releaseExpired	tracker.go:282	d	ae482d1d5012	releaseExpired(recordIDs []string); releaseExpired tells OnStopped about intents that never composed; mu must not be hel
--	Prepare	tracker.go:298	d	99a26b60a744	Prepare(args PrepareArgs) (PrepareResult, error); Prepare validates a launch request, mints a terminalId and records a p
--	resumeTarget	tracker.go:379	d	5afd3a8de28b	resumeTarget(args PrepareArgs) (recordID, agentSessionID, cwd string, agent harness.Provider, err error); resumeTarget v
--	errSessionIDUnknown	tracker.go:419	s	a19df8f4acc9	errSessionIDUnknown() error
--	learnSessionID	tracker.go:426	d	5e9876f788a4	learnSessionID(recordID string) (string, error); learnSessionID returns recordID's stored agent session id.
--	learnAsync	tracker.go:470	d	3134b89643ee	learnAsync(recordIDs ...string); learnAsync runs learnSessionID in the background; FindSession takes seconds, so Stop ne
--	learnOne	tracker.go:484	s	c0d9173e3070	learnOne(id string)
--	expirePending	tracker.go:506	d	106c3fce41b9	expirePending(terminalID string); expirePending releases a never-composed intent after PendingTTL so its grant is not he
--	hasPending	tracker.go:523	d	de1c2a90cc3f	hasPending(match func(pendingIntent) bool) bool; hasPending reports whether a matching launch awaits Compose within laun
--	Compose	tracker.go:541	d	f6698ec19a40	Compose(terminalID, cwd, command string) (_ string, _ []string, composeErr error); Compose is BoundService.ComposeAgent'
--	Abort	tracker.go:650	d	3155c66bb866	Abort(terminalID string); Abort is BoundService.AbortAgent's target after Open failed: a fresh record is deleted, a resu
--	armGraceLocked	tracker.go:696	d	83976dc2ae5d	armGraceLocked(recordID string); armGraceLocked schedules the Reconcile after a record's grace window; mu is held.
+delete.map.expired-pending	pruneExpiredPendingLocked	tracker.go:269	F	5c14f479333c	Drops pending launch intents older than the TTL, finishing their ops, returning ids
+publish.ipc-event.expired-intents	releaseExpired	tracker.go:282	F	ae482d1d5012	Notifies the stopped handler of intents that never composed
+build.command-line.launch-prepare	Prepare	tracker.go:298	F	99a26b60a744	Validates a launch, mints a terminal id and records a pending intent for compose
+resolve.record.resume-target	resumeTarget	tracker.go:379	F	5afd3a8de28b	Validates a resume request and returns the recorded session, cwd and provider
+build.error.session-id-unknown	errSessionIDUnknown	tracker.go:419	F	a19df8f4acc9	Returns the translated session-id-unknown invalid error
+resolve.id.learn-session	learnSessionID	tracker.go:426	F	5e9876f788a4	Returns a record's agent session id, discovering it from the provider when unknown
+spawn.worker.learn-session-ids	learnAsync	tracker.go:470	F	3134b89643ee	Starts background session id discovery per record, skipping closed or in-flight ones
+resolve.id.learn-one-session	learnOne	tracker.go:484	F	c0d9173e3070	Discovers one record's session id and clears its in-flight mark
+delete.map.expire-pending	expirePending	tracker.go:506	F	106c3fce41b9	Drops a never-composed intent after TTL and releases it
+search.map.pending-launch	hasPending	tracker.go:523	F	de1c2a90cc3f	Reports whether a matching launch intent is within the guard window, pruning expired
+build.command-line.launch-compose	Compose	tracker.go:541	F	f6698ec19a40	Turns a pending intent into the agent command, inserting the TUI session record
+delete.record.abort-launch	Abort	tracker.go:650	F	3155c66bb866	After a failed open deletes a fresh record or returns a resumed one to stopped
+schedule.timer.grace-reconcile	armGraceLocked	tracker.go:696	F	83976dc2ae5d	Schedules reconcile after a record's grace window, replacing an old timer
 -	clearTurnLocked	tracker.go:717	s	1091f5d76f8f	clearTurnLocked(recordID string)
--	forgetLocked	tracker.go:724	d	dc9afdde143d	forgetLocked(recordID string, now time.Time) (lastActive int64, ok bool); forgetLocked drops a live record's in-memory s
--	Stop	tracker.go:751	d	64af6a9250c5	Stop(recordID string) error; Stop ends a live record now, skipping grace, for a deliberate terminal close (Restart).
--	Reconcile	tracker.go:784	d	0704331214d7	Reconcile(); Reconcile stops tracked records whose terminal is gone and grace elapsed; idempotent.
--	HandleEvent	tracker.go:839	d	0c25bd7c9260	HandleEvent(ev harness.AgentEvent); HandleEvent is the hooks listener's OnEvent target; events for unknown terminals are
--	trackStatusLocked	tracker.go:882	d	ec3f7b37b7f0	trackStatusLocked(recordID string, ev harness.AgentEvent) (backgroundChanged, markUnseen bool); trackStatusLocked update
--	setBackgroundLocked	tracker.go:930	s	d3d8b275e444	setBackgroundLocked(recordID string, n int) bool
+delete.map.forget-record	forgetLocked	tracker.go:724	F	dc9afdde143d	Drops a live record's in-memory state and returns its activity clock
+close.terminal.stop-record	Stop	tracker.go:751	F	64af6a9250c5	Ends a live record now, skipping grace, and records its session end
+sync.process.reconcile-sessions	Reconcile	tracker.go:784	F	0704331214d7	Stops tracked records whose terminal is gone past grace; idempotent
+dispatch.ipc-event.agent-hook	HandleEvent	tracker.go:839	F	0c25bd7c9260	Handles an agent hook event: session id, activity, turn state and unseen marks
+patch.record.turn-status	trackStatusLocked	tracker.go:882	F	ec3f7b37b7f0	Updates turn, open tools, wake flag and background count from an agent event
+patch.map.count-or-delete	setBackgroundLocked	tracker.go:930	G	d3d8b275e444	Sets a count for a key, deleting it at zero; reports whether it changed
 -	Background	tracker.go:943	d	15594b6e77ca	Background(recordID string) int; Background is a running record's live background task count, 0 when none or unknown.
--	Send	tracker.go:951	d	0a2ca6f3ca61	Send(sessionID, message string) error; Send pastes message into a record's live terminal plus Enter; the record id is st
+write.terminal.paste-message	Send	tracker.go:951	F	0a2ca6f3ca61	Pastes a message plus Enter into a record's live terminal
 -	count	tracker.go:984	s	398382b35724	count() int
--	start	tracker.go:986	s	c7e6b86455c4	start(id string) openTools
--	end	tracker.go:998	s	d5ea1f158a05	end(id string) openTools
--	TerminalOf	tracker.go:1010	d	12a3199b7a22	TerminalOf(recordID string) (string, bool); TerminalOf returns the live terminal bound to recordID.
--	RecordOf	tracker.go:1018	d	a0403d0c816c	RecordOf(terminalID string) (string, bool); RecordOf returns the ade session record bound to a live terminal.
+patch.set.open-id-start	start	tracker.go:986	G	c7e6b86455c4	Adds an id to the open set, or counts an anonymous open
+patch.set.open-id-end	end	tracker.go:998	G	d5ea1f158a05	Removes an id from the open set, or decrements the anonymous count
+resolve.id.record-terminal	TerminalOf	tracker.go:1010	F	12a3199b7a22	Returns the live terminal id bound to a record
+resolve.id.terminal-record	RecordOf	tracker.go:1018	F	a0403d0c816c	Returns the session record bound to a live terminal
 -	Get	tracker.go:1027	d	bb43dfcb43f9	Get(id string) (*model.AdeSession, error); Get returns the recorded session, nil if none; it reads State and TerminalID
--	MarkQuit	tracker.go:1033	d	02abd3ba29ef	MarkQuit(); MarkQuit flags live TUI records for the next start's restore offer; call before terminals shut down.
--	Close	tracker.go:1047	d	7017d9973088	Close() error; Close flushes lastActive values to the store, after terminals closed and before the database closes.
+save.record.restore-marks	MarkQuit	tracker.go:1033	F	02abd3ba29ef	Flags live TUI records with busy state for the next start's restore offer
+close.worker.tracker	Close	tracker.go:1047	F	7017d9973088	Stops grace timers, waits for learners and flushes last-active values
 -	newFakeLive	tracker_test.go:27	s	bbffa78476ef	newFakeLive() *fakeLive
--	add	tracker_test.go:29	s	b745088a93ee	add(id string)
--	remove	tracker_test.go:35	s	e7476ab6d5d2	remove(id string)
+mock.terminal.fake-live-add	add	tracker_test.go:29	G	b745088a93ee	Marks an id live in the fake live set under the mutex
+mock.terminal.fake-live-remove	remove	tracker_test.go:35	G	e7476ab6d5d2	Removes an id from the fake live set under the mutex
 -	AgentSessions	tracker_test.go:41	s	b19b1cc49008	AgentSessions() []terminal.AgentSession
 -	Write	tracker_test.go:51	s	6e1c35440389	Write(id string, b []byte) error
 -	newFakeClock	tracker_test.go:63	s	a1c4abdb6fbd	newFakeClock() *fakeClock
--	Now	tracker_test.go:65	s	be465b19c165	Now() time.Time
+mock.clock.fake-now	Now	tracker_test.go:65	G	be465b19c165	Returns the fake clock's current time under the mutex
 -	advance	tracker_test.go:71	s	ada494d0366b	advance(d time.Duration)
--	newTestTracker	tracker_test.go:77	s	e7f06edb3bd7	newTestTracker(t *testing.T) (*Tracker, *repos.AdeSessionsRepo, *fakeLive, *fakeClock)
--	composeAndSpawn	tracker_test.go:106	s	0d1ace9bdce9	composeAndSpawn(t *testing.T, tr *Tracker, live *fakeLive, args PrepareArgs) PrepareResult
+build.test-harness.tracker	newTestTracker	tracker_test.go:77	F	e7f06edb3bd7	Opens a temp DB with seed tasks and builds a tracker with fake live set and clock
+build.fixture.compose-and-spawn	composeAndSpawn	tracker_test.go:106	F	0d1ace9bdce9	Prepares and composes a launch, then marks its terminal live
 -	listSessions	tracker_test.go:119	s	c3044d165e67	listSessions(tr *Tracker) ([]model.AdeSession, error)
 -	TestTracker_PrepareComposeReconcileLive	tracker_test.go:123	s	b2d7ff9c97d0	TestTracker_PrepareComposeReconcileLive(t *testing.T)
 -	TestTracker_ReconcileStopsOnExitAfterGrace	tracker_test.go:149	s	9c082a4aad06	TestTracker_ReconcileStopsOnExitAfterGrace(t *testing.T)
 -	TestTracker_ComposeMismatchedCommandRefused	tracker_test.go:172	s	901a6d77e2dc	TestTracker_ComposeMismatchedCommandRefused(t *testing.T)
 -	TestTracker_SpawnNeverRegisteredStopsAfterGrace	tracker_test.go:183	s	f6e590af3c27	TestTracker_SpawnNeverRegisteredStopsAfterGrace(t *testing.T)
 -	TestTracker_ResumeRejectsRunningRecord	tracker_test.go:202	s	5d6fc534dbde	TestTracker_ResumeRejectsRunningRecord(t *testing.T)
--	TestTracker_ResumeUnknownRecordRefused	tracker_test.go:214	s	d8cb45bd051d	TestTracker_ResumeUnknownRecordRefused(t *testing.T)
--	TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID	tracker_test.go:221	s	e9db81cfa305	TestTracker_ResumeUsesRecordedCwdAndReusesAgentSessionID(t *testing.T)
--	TestTracker_HandleEventUpdatesAgentSessionIDOnClear	tracker_test.go:258	s	72dbbd2f243f	TestTracker_HandleEventUpdatesAgentSessionIDOnClear(t *testing.T)
--	TestTracker_HandleEventUnknownTerminalIgnored	tracker_test.go:276	s	3f7449fd323d	TestTracker_HandleEventUnknownTerminalIgnored(t *testing.T)
--	TestTracker_SendWritesBracketedPasteThenEnter	tracker_test.go:282	s	8d7534cf6a3f	TestTracker_SendWritesBracketedPasteThenEnter(t *testing.T)
--	TestTracker_SendRefusedWhenNotRunning	tracker_test.go:299	s	e86e235cd650	TestTracker_SendRefusedWhenNotRunning(t *testing.T)
--	TestTracker_ConcurrentComposeReconcileHandleEvent	tracker_test.go:306	s	eadd809fd75c	TestTracker_ConcurrentComposeReconcileHandleEvent(t *testing.T)
--	TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard	tracker_test.go:355	s	0ebff66f832e	TestTracker_ResumeAfterAbandonedLaunchAndDoubleComposeGuard(t *testing.T)
--	TestTracker_TaskSessionComposeResumeAndStopped	tracker_test.go:399	s	31209b4c3885	TestTracker_TaskSessionComposeResumeAndStopped(t *testing.T)
--	TestTracker_ResumeRefusesMissingOrNonDirectoryCwd	tracker_test.go:466	s	f0f2234d978b	TestTracker_ResumeRefusesMissingOrNonDirectoryCwd(t *testing.T)
--	TestTracker_PrepareRequiresTask	tracker_test.go:506	s	40edc1f320c3	TestTracker_PrepareRequiresTask(t *testing.T)
--	TestTracker_AbortDeletesFreshAndStopsResumed	tracker_test.go:513	s	694c9c22889a	TestTracker_AbortDeletesFreshAndStopsResumed(t *testing.T)
--	TestTracker_HasPendingIgnoresAbandonedLaunch	tracker_test.go:559	s	ead32617ec09	TestTracker_HasPendingIgnoresAbandonedLaunch(t *testing.T)
--	TestTracker_ExpiredPendingIntentReleasesItsRecord	tracker_test.go:574	s	ce4279e3b6db	TestTracker_ExpiredPendingIntentReleasesItsRecord(t *testing.T)
--	TestTracker_StopClearsTurnState	tracker_test.go:592	s	cf2f046a1e5d	TestTracker_StopClearsTurnState(t *testing.T)
--	ID	tracker_test.go:615	s	07ce679f8a77	ID() string
--	FindSession	tracker_test.go:617	s	bcd56eba340c	FindSession(_ context.Context, q harness.SessionQuery) (string, error)
--	TestTracker_learnSessionIDOneIdPerRecord	tracker_test.go:626	d	039789725c7e	TestTracker_learnSessionIDOneIdPerRecord(t *testing.T); Two records of one cwd learn their ids in parallel: the single c
--	testProvider	tracker_test.go:660	s	46e8def727ab	testProvider(t *testing.T) harness.Provider
--	withDefaults	updates.go:40	s	04a6dab96e1b	withDefaults() UpdatesConfig
--	newUpdateWatcher	updates.go:64	s	83f10f25631a	newUpdateWatcher(b *TaskBoard, cfg UpdatesConfig) *updateWatcher
--	start	updates.go:68	s	48d353e8d86e	start()
--	tick	updates.go:78	s	03a0b2a073ea	tick()
--	close	updates.go:87	s	9869395a6c12	close()
--	boardChanged	updates.go:98	s	cc7ced8bafb5	boardChanged()
--	run	updates.go:117	d	d6dda323c54a	run(ctx context.Context, fresh bool); run observes once; concurrent passes of one kind share a result.
--	observe	updates.go:123	s	319c77540a49	observe(ctx context.Context, fresh bool) error
--	pass	updates.go:145	s	1f6b3389a6d3	pass(ctx context.Context, fresh bool) error
--	notifyUpdates	updates.go:229	s	588ab37c0327	notifyUpdates()
--	branchObservations	updates.go:236	d	38621e2105c4	branchObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem
