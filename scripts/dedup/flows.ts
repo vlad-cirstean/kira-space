@@ -384,10 +384,7 @@ export interface FlowText {
   words: string;
   /** FTS `description` column: flow or entry description plus member descriptions. */
   fullDesc: string;
-  embed: string;
 }
-
-const labelWords = (r: Row): string => splitWords(r.label === '-' ? r.symbol : r.label).join(' ');
 
 /** Search text of a flow; null when the entry is no row. Members that are no row are skipped. */
 export function composeFlowText(f: Flow, rowOf: (key: string) => Row | undefined): FlowText | null {
@@ -401,24 +398,17 @@ export function composeFlowText(f: Flow, rowOf: (key: string) => Row | undefined
     ...members.map((m) => splitWords(m.symbol).join(' ')),
     ...members.filter((m) => m.label !== '-').map((m) => splitWords(m.label).join(' ')),
   ].join(' ');
-  const steps = members.map((m) => `${labelWords(m)}: ${m.desc}`).join('; ');
-  const head = splitWords(label === '-' ? entry.symbol : label).join(' ');
   return {
     label,
     desc,
     words,
     fullDesc: [desc, ...members.map((m) => m.desc)].join(' '),
-    embed: `${head}: ${desc}. steps: ${steps}`,
   };
 }
 
-/** Texts embedded for `dup:find`: symbol rows first, then flows in order. */
+/** Texts embedded for `dup:find`: symbol rows; a flow's vector is the mean of its rows' vectors. */
 export function indexTexts(index: Index): string[] {
-  const at = new Map(rowKeys(index.rows).map((k, i) => [k, index.rows[i]]));
-  return [
-    ...index.rows.map(embedText),
-    ...index.flows.flatMap((f) => composeFlowText(f, (k) => at.get(k))?.embed ?? []),
-  ];
+  return index.rows.map(embedText);
 }
 
 export interface TrimStep {

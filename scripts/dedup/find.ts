@@ -398,7 +398,18 @@ export function createFinder(index: Index, o: FinderOptions = {}): Finder {
       return null;
     }
     if (missing > 0) embedMissing(texts, have);
-    rowVecs = hashes.map((h) => have.get(h) as Float32Array);
+    const symbolVecs = hashes.map((h) => have.get(h) as Float32Array);
+    const at = new Map(pool.rows.slice(0, symbols).map((r, i) => [r.key, i]));
+    const flowVecs = pool.rows.slice(symbols).map((r) => {
+      const sum = new Float32Array(symbolVecs[0].length);
+      for (const k of r.covers) {
+        const v = symbolVecs[at.get(k) ?? -1];
+        if (v) for (let d = 0; d < sum.length; d++) sum[d] += v[d];
+      }
+      const norm = Math.sqrt(dot(sum, sum)) || 1;
+      return sum.map((x) => x / norm);
+    });
+    rowVecs = [...symbolVecs, ...flowVecs];
     return rowVecs;
   };
   const fts = (text: string, limit: number, kind?: Kind): number[] => {

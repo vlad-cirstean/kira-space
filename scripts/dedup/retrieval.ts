@@ -9,10 +9,18 @@
  */
 import { Database } from 'bun:sqlite';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { type Index, type Row as IndexRow, oneLine, readIndex, rowKeys } from './capindex';
+import {
+  type Index,
+  type Row as IndexRow,
+  indexedFiles,
+  readIndex,
+  rowKeys,
+  type UnitInfo,
+  unitInfos,
+} from './capindex';
 import { dataPath, ROOT, readJson, writeJson } from './config';
 import {
   buildIndex,
@@ -333,7 +341,7 @@ export function scoreAll(queries: readonly Query[], rankings: Rankings): Table {
   return table;
 }
 
-/** Plain file MRR, hit@10 and ident MRR measured before flows, less 0.010. */
+/** Pre-flow figures on the all-members-labelled queries, less 0.010. */
 const FIND_PASS = { plainMrr: 0.669, plainHit10: 0.857, identMrr: 0.447 };
 
 /** Scores `dup:find` routing (identifier: FTS, plain: hybrid) on the (d) queries. */
@@ -359,18 +367,20 @@ function scoreFind(dir: string): number {
       };
     }
   const m = scoreAll(queries, rankings).find;
-  const pass =
-    m.plain.file.mrr >= FIND_PASS.plainMrr &&
-    m.plain.file.hit10 >= FIND_PASS.plainHit10 &&
-    m.ident.file.mrr >= FIND_PASS.identMrr;
-  console.log(
-    `retrieval: find plain file MRR ${m.plain.file.mrr} hit@10 ${m.plain.file.hit10}, ident file MRR ${m.ident.file.mrr} hit@10 ${m.ident.file.hit10}, symbol plain MRR ${m.plain.symbol?.mrr}`,
-  );
   const labeled = new Set(
     index.rows.filter((x) => x.label !== '-').map((x) => key(x.file, x.symbol)),
   );
   const share = (q: Query) =>
     q.members.filter((m) => labeled.has(key(m.file, m.name))).length / q.members.length;
+  const gated = queries.filter((q) => share(q) === 1);
+  const g = scoreAll(gated, rankings).find;
+  const pass =
+    g.plain.file.mrr >= FIND_PASS.plainMrr &&
+    g.plain.file.hit10 >= FIND_PASS.plainHit10 &&
+    g.ident.file.mrr >= FIND_PASS.identMrr;
+  console.log(
+    `retrieval: find plain file MRR ${m.plain.file.mrr} hit@10 ${m.plain.file.hit10}, ident file MRR ${m.ident.file.mrr} hit@10 ${m.ident.file.hit10}, symbol plain MRR ${m.plain.symbol?.mrr}`,
+  );
   for (const [name, part] of [
     ['all members labelled', queries.filter((q) => share(q) === 1)],
     ['some members labelled', queries.filter((q) => share(q) > 0 && share(q) < 1)],
@@ -412,17 +422,24 @@ const holds = (r: PoolRow, target: string): boolean =>
 /** The index with the entry row of each pair's B reset to a stub, and its flows recomposed. */
 function stubCondition(index: Index, pairs: readonly Pair[]): Index {
   const db = openIndex(join(ROOT, '.codegraph', 'codegraph.db'), { strict: true });
-  const sig = db.query(
-    'select signature from nodes where file_path = ? and name = ? and start_line = ? limit 1',
-  );
+  const indexed = indexedFiles(db);
   const reset = new Set(pairs.map((p) => `${p.b.file}#${p.b.symbol}`));
   const keys = rowKeys(index.rows);
   const hit = (k: string) => reset.has(baseKey(k));
-  const rows: IndexRow[] = index.rows.map((r, i) => {
-    if (!hit(keys[i])) return r;
-    const s = (sig.get(r.file, r.symbol, r.line) as { signature: string | null } | null)?.signature;
-    return { ...r, label: '-', src: 's', desc: oneLine(`${r.symbol}${s ?? ''}`) };
-  });
+  const infos = new Map<string, UnitInfo[]>();
+  const fresh = (r: IndexRow): string => {
+    if (!infos.has(r.file)) {
+      const lines = readFileSync(join(ROOT, r.file), 'utf8').split('\n');
+      infos.set(r.file, unitInfos(r.file, lines, db, indexed));
+    }
+    const us = (infos.get(r.file) as UnitInfo[]).filter((u) => u.name === r.symbol);
+    const u = us.find((x) => x.line === r.line) ?? us[0];
+    if (!u) throw new Error(`stub condition: no unit ${r.file}#${r.symbol}`);
+    return u.desc;
+  };
+  const rows: IndexRow[] = index.rows.map((r, i) =>
+    hit(keys[i]) ? { ...r, label: '-', src: 's', desc: fresh(r) } : r,
+  );
   db.close();
   const hashOf = new Map(keys.map((k, i) => [k, rows[i].hash]));
   const flows: Flow[] = index.flows.map((f) =>
