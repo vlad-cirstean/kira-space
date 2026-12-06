@@ -109,7 +109,7 @@ classify.enum.operation-tone	toneOf	approval_item.go:270	F	e53aa019dd3b	Maps an 
 encode.json.must	mustJSON	approval_item.go:280	G	cf7e945efd80	Marshals a value to raw JSON
 format.i18n-text.approval-title	promptTitle	approval_item.go:290	F	eaf4d3f9cad8	Picks the localised router title by subject, stage and whether the connection is named
 -	recvApprovalOrTimeout	approval_test.go:14	s	eac67e1a5b6e	recvApprovalOrTimeout(t *testing.T, ch chan ApprovalOutcome) ApprovalOutcome
--	waitItems	approval_test.go:26	d	6608d22bb072	waitItems(t *testing.T, b *ApprovalBroker, n int) []approvals.Item; waitItems blocks until the broker's queue holds n it
+wait.queue.approval-items	waitItems	approval_test.go:26	F	6608d22bb072	Polls until the approval broker queue holds n items and returns them oldest first.
 -	requestAsync	approval_test.go:36	s	735cfd3dc223	requestAsync(b *ApprovalBroker, ctx context.Context, connectionID string) chan ApprovalOutcome
 -	requestID	approval_test.go:42	s	8c307b1d62dd	requestID(it approvals.Item) string
 -	TestApprovalBroker_AnswersEachItemIndependently	approval_test.go:45	d	125ff75f8b30	TestApprovalBroker_AnswersEachItemIndependently(t *testing.T); Every pending request is an item at once, and each answer

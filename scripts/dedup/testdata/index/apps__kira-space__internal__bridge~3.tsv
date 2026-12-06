@@ -28,7 +28,6 @@
 #f proof.go 8c45cf4b1dce
 #f proofclip.go 435b642d467a
 #f proofshots.go 3a265c5bc1cf
-#f queries.go 597180fd50c8
 validate.directory.worktree-add	PreflightWorktreeAdd	gitservice_writes.go:134	F	d8faab8cf9f6	Returns worktree-add preflight checks over gitrpc
 validate.directory.worktree-remove	PreflightWorktreeRemove	gitservice_writes.go:139	F	7fb1b65a04ca	Returns worktree-remove preflight checks over gitrpc
 -	newStreamConnID	gitwindows.go:25	d	f05e9f4bc1ac	newStreamConnID() gitsession.ConnID; newStreamConnID keys a window's repo holds and walk state.
@@ -271,21 +270,17 @@ write.clipboard.png-batch	CommitShotClip	proofclip.go:113	F	d957b2c7b8c4	Puts a 
 delete.temp-dir.shot-clip	CloseShotClip	proofclip.go:149	F	ea57c62fb2d3	Drops an uncommitted batch and its dir; committed or unknown ids no-op
 register.directory.shot-folder	add	proofshots.go:41	F	d806cc622443	Registers path under fresh id; past the cap evicts and returns the oldest
 filter.list.unclosed-folders	unclosed	proofshots.go:59	G	eefe567d60e4	Returns paths of tracked folders not yet closed, under lock
--	get	proofshots.go:71	s	c040aea29603	get(id string) (shotFolder, bool)
--	close	proofshots.go:81	s	fbc3d7b13a1f	close(id string) (string, bool)
--	desktopDir	proofshots.go:128	d	239d6a4b984f	desktopDir() (string, error); desktopDir resolves the default parent per call, following HOME; never creates ~/Desktop.
+load.directory.shot-folder-lookup	get	proofshots.go:71	F	c040aea29603	Looks up a registered shot folder by opaque id under lock; returns a copy and found flag.
+patch.directory.mark-shot-closed	close	proofshots.go:81	F	fbc3d7b13a1f	Marks a registered shot folder closed under lock and returns its path.
+resolve.directory.desktop-default	desktopDir	proofshots.go:128	G	239d6a4b984f	Picks XDG_DESKTOP_DIR, else ~/Desktop, else home, following HOME per call without creating anything.
 -	isDir	proofshots.go:142	s	bea33a901711	isDir(path string) bool
--	shotLocation	proofshots.go:147	s	aad68b8fc133	shotLocation() (ProofShotLocation, error)
+resolve.directory.proof-shot-location	shotLocation	proofshots.go:147	F	aad68b8fc133	Returns the custom screenshot parent folder with existence flag, else the Desktop default.
 -	ShotLocation	proofshots.go:162	s	88e66cb62a3d	ShotLocation() (ProofShotLocation, error)
--	ChooseShotLocation	proofshots.go:165	d	a46f920975e0	ChooseShotLocation() (ProofChooseShotLocationResult, error); ChooseShotLocation stores a new parent folder; cancel and a
--	checkWritableDir	proofshots.go:185	s	25f59aaee04f	checkWritableDir(path string) error
+select.directory.proof-shot-location	ChooseShotLocation	proofshots.go:165	F	a46f920975e0	Opens a folder picker, checks the pick is writable, stores it; cancel returns current location unchanged.
+validate.directory.writable	checkWritableDir	proofshots.go:185	G	25f59aaee04f	Rejects non-absolute or missing dirs, then proves writability by creating and removing a temp dir inside.
 -	ResetShotLocation	proofshots.go:197	s	d1a019dcdf6f	ResetShotLocation() (ProofShotLocation, error)
--	OpenShotFolder	proofshots.go:204	s	6e22fdf6baf0	OpenShotFolder(args ProofOpenShotFolderArgs) (ProofShotFolderResult, error)
+build.directory.proof-shot-folder	OpenShotFolder	proofshots.go:204	F	6e22fdf6baf0	Creates a fresh session-named folder under the shot location and registers it under an opaque id.
 -	missingLocationErr	proofshots.go:220	s	e12451332c29	missingLocationErr(path string) error
--	mkFreshDir	proofshots.go:226	d	0e996e54a121	mkFreshDir(parent, name string) (string, error); mkFreshDir creates parent/name, or name-2 ...
--	decodeShot	proofshots.go:251	d	8f4ad2e847f4	decodeShot(b64 string, magic []byte, notKey string) ([]byte, error); decodeShot decodes a base64 screenshot, capping enc
--	SaveJpegTo	proofshots.go:263	d	1ac66ddb048f	SaveJpegTo(args ProofSaveJpegToArgs) (ProofSaveJpegToResult, error); SaveJpegTo writes one screenshot into an OpenShotFo
--	CloseShotFolder	proofshots.go:286	d	d5d9d40c921c	CloseShotFolder(args ProofShotFolderArgs) error; CloseShotFolder ends a save walk and removes the folder when nothing wa
--	RevealShotFolder	proofshots.go:295	s	8052ad536a38	RevealShotFolder(args ProofShotFolderArgs) error
--	notifySaved	queries.go:31	d	dae901a77734	notifySaved(q model.SavedQuery, err error); notifySaved broadcasts a successful write; a failed one changed nothing.
--	List	queries.go:42	s	410feb019a8f	List(args QueriesListArgs) ([]model.SavedQuery, error)
+build.directory.fresh-suffixed	mkFreshDir	proofshots.go:226	F	0e996e54a121	Mkdirs parent/name or name-2..99 when taken, mapping missing, unwritable and exhausted cases to proof errors.
+decode.bytes.capped-base64-image	decodeShot	proofshots.go:251	F	8f4ad2e847f4	Base64-decodes a screenshot with encoded and decoded size caps and a magic-byte prefix check.
+write.file.proof-jpeg	SaveJpegTo	proofshots.go:263	F	1ac66ddb048f	Decodes a JPEG and writes it into an open shot folder, refusing closed folders and existing files.

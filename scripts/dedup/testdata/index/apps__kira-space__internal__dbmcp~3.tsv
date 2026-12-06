@@ -102,8 +102,8 @@ delete.credential.session-grant	release	sessions.go:207	F	12cabd341b7c	Revokes t
 close.connection.session-pool	Close	sessions.go:225	F	4cc269e5a20f	Revokes all tokens, abandons approvals, stops server and refuses later grants
 load.connection.session-running	Running	sessions.go:239	F	1b170d15d702	Reports whether session server is listening
 load.url.session-server	URL	sessions.go:246	F	4745d95eb26d	Returns session server endpoint or empty when stopped
--	newTestPool	sessions_test.go:18	s	33ac78e09282	newTestPool(t *testing.T) *SessionPool
--	status	sessions_test.go:30	s	2a32ea6ea4bf	status(t *testing.T, url, bearer string) int
+build.test-harness.dbmcp-session-pool	newTestPool	sessions_test.go:18	F	33ac78e09282	Builds a DB MCP session pool over a temp home, approval broker and stub dependencies.
+fetch.http-response.bearer-post-status	status	sessions_test.go:30	G	2a32ea6ea4bf	POSTs an empty JSON body with a bearer token and returns the HTTP status, failing on transport error.
 -	TestSessionPoolLifecycle	sessions_test.go:43	s	09c06c08d308	TestSessionPoolLifecycle(t *testing.T)
 -	TestNewRefusesBadSessionConfig	sessions_test.go:109	s	f7ee4b559205	TestNewRefusesBadSessionConfig(t *testing.T)
 -	For	settle_result_test.go:24	s	ca6fa3bba226	For(context.Context, model.ConnectionSummary) maskreview.Withheld
@@ -136,7 +136,7 @@ patch.query.statement-timeout	Apply	timeout.go:21	F	87c655225507	Sets connection
 map-error.error.timeout-limit-hit	Hit	timeout.go:30	F	95f9d8fc6042	Maps typed timeout error to a limit hit in milliseconds
 patch.query.statement-timeout-fields	applyStatementTimeout	timeout.go:44	F	5bb467916d10	Sets request timeout and engine-enforced flag from connection settings and mode
 classify.connection.timeout-enforcement	TimeoutEnforcementOf	timeout.go:54	F	f0f9b99c94d6	Names session, app or none timeout enforcement per engine kind and mode
--	listTools	toollist_budget_test.go:26	d	bf453b091093	listTools(t *testing.T, s *Server) (*mcp.ClientSession, *mcp.ListToolsResult); listTools connects an in-memory client to
+connect.channel.mcp-in-memory	listTools	toollist_budget_test.go:26	F	bf453b091093	Connects an in-memory MCP client to the server's tool set and lists its tools.
 -	TestToolListWithinBudget	toollist_budget_test.go:46	d	50e9884816e6	TestToolListWithinBudget(t *testing.T); TestToolListWithinBudget guards the full tool set (every feature on) against gro
 guard.connection.read-gated	resolveReadGated	tools.go:22	F	b4e2a2379ed9	Resolves connection and refuses when read and masked reads are both denied
 validate.path.database-required	needsDatabasePath	tools.go:41	F	b00d283d4906	Refusal text when engine kind needs a database path and none given
@@ -171,6 +171,6 @@ read.query.explain-plan-tool	explainQuery	tools.go:714	F	aeb0aee9d67e	Plans one 
 -	Describe	tools_test.go:35	s	c8054c79ec83	Describe(context.Context, string, string, bool, *string) (tree.DescribeResult, error)
 -	SchemaColumns	tools_test.go:40	s	1cc9e74a19e3	SchemaColumns(context.Context, string, string, bool) (tree.SchemaColumnsResult, error)
 -	mcpEnabledSummary	tools_test.go:45	s	4ae8f7213a0d	mcpEnabledSummary(id, readMode string) model.ConnectionSummary
--	isErrorResult	tools_test.go:54	s	4c9bf1a9b846	isErrorResult(t *testing.T, res *mcp.CallToolResult) string
+assert.result.mcp-error-text	isErrorResult	tools_test.go:54	G	4c9bf1a9b846	Fails unless an MCP tool result is an error with content; returns its text.
 -	TestSchemaBrowsingToolsRefuseWhenReadModeDeny	tools_test.go:69	s	0320db2d1f13	TestSchemaBrowsingToolsRefuseWhenReadModeDeny(t *testing.T)
 -	TestSchemaBrowsingToolsAllowWhenReadModeAllow	tools_test.go:100	s	fa992a9d2e0b	TestSchemaBrowsingToolsAllowWhenReadModeAllow(t *testing.T)

@@ -26,13 +26,13 @@ delete.cache.connection	DropConnection	cache.go:192	F	44dfc6140d9c	Drops every p
 delete.cache.all	Clear	cache.go:202	G	ecff836857f7	Drops all pages and counts, bumps global generation, schedules emit
 measure.cache.stats	Stats	cache.go:212	G	71a84fedb92f	Returns current stats under lock
 subscribe.metric.stats-listener	OnStatsChanged	cache.go:219	G	810a91ce35e7	Registers a listener under an id and returns its unsubscribe func
--	fakePage	cache_test.go:11	s	f17c83d6fd9d	fakePage(byteSize int) page.Page
+build.fixture.page-byte-size	fakePage	cache_test.go:11	F	f17c83d6fd9d	Returns a tabular page stub with a given byte size.
 -	TestCache_L2NeverExceedsBudgetAfterEviction	cache_test.go:15	s	ad0e118e4947	TestCache_L2NeverExceedsBudgetAfterEviction(t *testing.T)
 -	TestCache_L3BoundedAtExactly2048Entries	cache_test.go:31	s	921318471519	TestCache_L3BoundedAtExactly2048Entries(t *testing.T)
 -	TestCache_InvalidateAfterMutation_DropsPagesButOnlyStalesCounts	cache_test.go:43	s	2a90f80b84ba	TestCache_InvalidateAfterMutation_DropsPagesButOnlyStalesCounts(t *testing.T)
 -	TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder	cache_test.go:67	s	f26ceb531f54	TestCache_InvalidateAfterMutation_DoesNotPromoteAStaleFlipInEvictionOrder(t *testing.T)
 -	filterFor	cache_test.go:93	s	5cd5d01a91a8	filterFor(i int) string
--	pageOffsetCursor	cache_test.go:97	s	7d68ab322792	pageOffsetCursor(offset int) model.PageCursor
+build.cursor.offset-page	pageOffsetCursor	cache_test.go:97	F	7d68ab322792	Returns an offset-mode page cursor at an offset.
 build.string.count-cache-key	countKey	counts.go:32	F	fda2c95ec22e	Joins connection id, path and filter with NUL separators
 build.cache.count-store	newCountStore	counts.go:44	F	0e975e2b61ad	Builds count store over a byte LRU with L3 budget
 load.cache.row-count-ttl	get	counts.go:50	F	572ec5373505	Returns count, dropping past 30 min and marking stale past TTL or mark

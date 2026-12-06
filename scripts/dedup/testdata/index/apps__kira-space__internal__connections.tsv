@@ -70,7 +70,7 @@ subscribe.connection.list-changed	OnListChanged	service.go:847	F	b04c3a5a6eef	Su
 -	strPtr	service_test.go:27	s	2f3d1f18000c	strPtr(s string) *string
 -	intPtr	service_test.go:28	s	08cfd20f29e5	intPtr(i int) *int
 -	newFakeBackend	service_test.go:51	s	b682cccfd7a5	newFakeBackend() *fakeBackend
--	Connect	service_test.go:55	s	0603f0a2e298	Connect(ctx context.Context, cfg model.ResolvedConnectionConfig) (connections.ConnectResult, error)
+mock.connection.backend-connect	Connect	service_test.go:55	F	0603f0a2e298	Fake backend connect recording config and ctx, with name-keyed slow, failing and normal outcomes.
 -	Test	service_test.go:82	s	35366523fe69	Test(ctx context.Context, cfg model.ResolvedConnectionConfig) (string, error)
 -	Disconnect	service_test.go:90	s	697bb37ea849	Disconnect(ctx context.Context, connectionID string) error
 -	RunPreconnect	service_test.go:98	s	3cfcd31511b4	RunPreconnect(ctx context.Context, _ *string, _ string, _ time.Duration, run func(context.Context) error) error
@@ -81,13 +81,13 @@ subscribe.connection.list-changed	OnListChanged	service.go:847	F	b04c3a5a6eef	Su
 -	disconnectCount	service_test.go:118	s	fe9b91f079eb	disconnectCount() int
 -	lastConnectConfig	service_test.go:120	s	4351bb975ccd	lastConnectConfig() model.ResolvedConnectionConfig
 -	newFakeAuthorizer	service_test.go:134	s	73be2d0b0b31	newFakeAuthorizer() *fakeAuthorizer
--	Authorize	service_test.go:136	s	e0dc6476e64a	Authorize(reason string, confirmed bool) (localauth.Outcome, error)
--	newHarness	service_test.go:154	s	ceaf0d52ca4a	newHarness(t *testing.T) *harness
+mock.credential.local-authorizer	Authorize	service_test.go:136	F	e0dc6476e64a	Fake authorizer counting calls, recording confirmed flag and returning a preset outcome.
+build.test-harness.connections-service	newHarness	service_test.go:154	F	ceaf0d52ca4a	Sets temp home and insecure secrets, opens storage and wires a connections service with fakes.
 -	edit	service_test.go:201	s	c1bddc3cd1a9	edit(t *testing.T, id string, sets ...configfs.NodeSet)
 -	set	service_test.go:208	s	150b4f656c67	set(key string, value any) configfs.NodeSet
 -	reconnected	service_test.go:213	d	b05a41eabe4b	reconnected(t *testing.T, id string, connects, disconnects int); reconnected waits out the async reconnect a file change
--	fieldsInput	service_test.go:221	s	2fbe4dc8132d	fieldsInput(name string) connections.Input
--	mustCreate	service_test.go:231	s	fe465af4020c	mustCreate(t *testing.T, svc *connections.Service, in connections.Input) model.ConnectionSummary
+build.fixture.connection-input	fieldsInput	service_test.go:221	F	2fbe4dc8132d	Returns a fields-mode connection input with given name and preset MCP modes.
+build.fixture.connection-created	mustCreate	service_test.go:231	F	fe465af4020c	Creates a connection via the service, failing the test on error.
 -	TestInFlightConnectDedupe	service_test.go:240	s	1ee125d58e95	TestInFlightConnectDedupe(t *testing.T)
 -	TestDisconnectWhileConnectingAbortsTheInFlightAttempt	service_test.go:277	s	63cd37774ea9	TestDisconnectWhileConnectingAbortsTheInFlightAttempt(t *testing.T)
 -	TestRemoveWhileConnectingAbortsTheInFlightAttemptAndLeavesNoStateEntry	service_test.go:319	s	ec1e554c0463	TestRemoveWhileConnectingAbortsTheInFlightAttemptAndLeavesNoStateEntry(t *testing.T)

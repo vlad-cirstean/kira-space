@@ -245,7 +245,7 @@ validate.column.withheld-settle	settleResult	review_gate.go:65	F	27cd9fd9cf5a	Re
 validate.column.column-review	checkColumnReview	review_gate.go:90	F	944b6a6cdd31	Refuses a call whose connection columns cannot be checked
 match.connection.masked	maskedConnection	review_gate.go:99	F	e628dc7b4180	Reports a connection with mask rules or withheld columns; read failure counts as masked
 -	List	run_query_approval_test.go:27	s	1f220887c071	List() ([]model.ConnectionSummary, error)
--	StateOf	run_query_approval_test.go:33	s	8d71b863c3d1	StateOf(string) model.ConnectionState
+mock.connection.always-connected	StateOf	run_query_approval_test.go:33	F	8d71b863c3d1	Fake connection state source reporting every connection connected.
 -	ConnectContext	run_query_approval_test.go:37	s	fb87c0fc9cf6	ConnectContext(context.Context, string) (model.ConnectionState, error)
 -	setWriteMode	run_query_approval_test.go:41	s	1bc988c67f9a	setWriteMode(mode string)
 -	setReadMode	run_query_approval_test.go:47	s	be31246badb8	setReadMode(mode string)
