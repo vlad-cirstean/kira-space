@@ -1,0 +1,109 @@
+{
+  "case": "A17",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "b60898d939db",
+  "plan": "# P686 helper plan: second external DB MCP client per test\n\nScope: one piece of P686's test infrastructure. A flow test gets a second, independent MCP client on\nthe external DB MCP server (`kira-studio`). The client authenticates with the token the app issued\nfor outside tools, the same one an external coding agent reads through its headersHelper. The client\ncloses on its own when the test ends. No product code changes.\n\n## Findings (codegraph_explore, checkout `p808-case-a`)\n\n- External server auth: `dbmcp.(*Server).tokenVerifier` (`internal/dbmcp/http.go:188`) checks the\n  one external record through `mcpauth.TokenVerifier`. Session tokens (`SessionPool.Grant`,\n  `internal/dbmcp/sessions.go:160`) never match there, and the external token never matches the\n  session server. So \"separately issued for an outside tool\" means the external token, minted by\n  `dbMcpTokenProviderFor` / `remintDbMcpToken` (`internal/bridge/dbmcp.go:191,227`) and mirrored as\n  plaintext at `mcpauth.HelperTokenPathNamed(home, \"mcp-db\")`.\n- An outside agent gets that token through `mcp-header-helper.sh`\n  (`mcpauth.EnsureHeaderHelperScript`, `internal/mcpauth/helperscript.go:36`), which `cat`s the same\n  helper file. The flow helper reads the file with `mcpauth.LoadHelperToken`, as\n  `dbmcpflow.helperToken` (`flows/dbmcpflow/mcp_test.go:338`) already does. Running the shell script\n  adds a `/bin/sh` dependency and proves nothing beyond that file read.\n- Transport is stateless (`bindHTTP`, `http.go:149`, `Stateless: true`). Two clients with the same\n  bearer are independent MCP sessions; nothing server-side ties them together. Their kept scope is\n  the shared `external` scope, which is what the P686 cross-session kept scenarios need.\n- The approval origin's client label comes from the request User-Agent (`clientFromUserAgent`,\n  `http.go:81`) and reaches the approval item (`approval_item.go:165`, `approvals.Origin.Client`).\n  `dbmcpflow.bearer` (`mcp_test.go:38`) hard-codes `claude-code/2.1.318 (cli)`, so today every test\n  client looks the same on a card. A second client needs its own User-Agent so a test can tell which\n  client queued an item.\n- Existing client plumbing: `fixture.connect` (`mcp_test.go:98`) builds one `mcp.Client` named\n  `flow-client` over `http.DefaultTransport` via `bearer`. `fixture.session` (`mode_test.go:50`)\n  wraps it with `t.Cleanup(sess.Close)`. All clients share `DefaultTransport`'s connection pool.\n  There is no helper for a second, distinguishable client.\n- `fakeagent.bearer` (`internal/flowtest/fakeagent/fakeagent.go:680`) duplicates the\n  `dbmcpflow.bearer` shape in another package (a binary, not importable from flows). Leave it alone.\n\n## Design\n\nLibrary: the official `github.com/modelcontextprotocol/go-sdk/mcp` client, already used by every\ndbmcpflow test (`mcp.NewClient`, `StreamableClientTransport`, `ClientSession.Close`). Lifecycle uses\n`testing.T.Cleanup`. HTTP comes from `net/http` (`http.Transport.Clone`, `CloseIdleConnections`). No\nnew dependency, nothing hand-rolled beyond a short test helper.\n\n### 1. Generalise `bearer` (edit, `flows/dbmcpflow/mcp_test.go`)\n\n- Add a `userAgent string` field. `RoundTrip` sets it when non-empty, else falls back to the current\n  `claude-code/2.1.318 (cli)`. Existing callers keep their behaviour.\n- Add a `base http.RoundTripper` field. `RoundTrip` uses it when set, else `http.DefaultTransport`.\n\n### 2. Client options on `connect` (edit, same file)\n\n- Split `fixture.connect(t, token)` into a thin wrapper over a new\n  `fixture.connectAs(t, clientSpec) (*mcp.ClientSession, error)`.\n- `clientSpec` holds token, MCP implementation name, User-Agent and an optional\n  `*http.Transport`.\n- `connect` keeps its signature and calls `connectAs` with today's values (`flow-client`, default\n  UA, `DefaultTransport`), so the roughly 90 call sites stay unchanged.\n\n### 3. `fixture.externalClient` (new, same file beside `session`)\n\n```go\n// externalClient connects a second, independent client the way an outside agent does: the token\n// the app issued for external tools, its own transport, its own client name. Closed at test end.\nfunc (f *fixture) externalClient(t *testing.T, name string) *mcp.ClientSession\n```\n\nSteps:\n1. Read the token with `f.token(t)` (`helperToken`). Read it at call time, so a test that calls\n   `DbMcp.Regenerate` and then opens the client gets the rotated token. That is what a headersHelper\n   re-run does on the next connection.\n2. Clone `http.DefaultTransport` into a dedicated `*http.Transport`. The client then has its own\n   connection pool, and closing it cannot drop the first client's keep-alive connections.\n3. Call `connectAs` with implementation name `name`, User-Agent `name + \"/1\"`, and the cloned\n   transport. Use a 30 s timeout like `connect`. `t.Fatalf` on a connect error, naming the client.\n4. Register `t.Cleanup`: `sess.Close()`, then `transport.CloseIdleConnections()`. Cleanup order is\n   LIFO, so this runs before the `flowharness.New` cleanup stops the app and its server.\n5. Return the session.\n\nThe approval origin then reads as `name 1` on items this client queues. A test asserts the origin\nclient to prove which client an approval belongs to.\n\n### 4. Move `session` next to it (edit)\n\nMove `fixture.session` from `mode_test.go` into `mcp_test.go` beside `externalClient`, with an\nunchanged body. One file then holds every client constructor. This is a pure move, so N8 (copied\nspec helper) cannot fire later.\n\n### 5. Proving use (in the P686 scenario tests, not in this piece)\n\nThe helper is used by the P686 scenarios that need two clients, for example a kept `ids` set by\nclient A and listed or bound by client B in the shared external scope. It is also used where a card\nmust name the client that queued it. No standalone test for the helper itself: the working\nagreement's unit-test bar excludes a thin constructor. Its first real scenario exercises it.\n\nThe UI half: the frontend has no MCP client. The matching UI spec renders the contract the flow\ntest records (`f.app.Contract`, approval item with `origin.client`). No UI helper is needed.\n\n## Checks\n\n- `go vet ./apps/kira-space/internal/flows/dbmcpflow/...`.\n- `go test ./apps/kira-space/internal/flows/dbmcpflow/ -run 'DbMcp'` must stay green, which shows\n  `connect`/`bearer` defaults are unchanged.\n- The first P686 scenario using `externalClient` must pass with `-race` (two clients calling in\n  parallel).\n\n## Out of scope\n\n- Session-server clients (`SessionPool.Grant`). P686's S1 Studio-session helper owns that, and the\n  external token cannot reach that server anyway.\n- A token separate from the external token. The external server holds exactly one record (no\n  multi-token table), and adding one would be a product change.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#helperToken\", \"for\": \"read the externally issued token from the helper mirror at connect time\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture\", \"for\": \"host of the new client helpers (app, url)\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#bearer\", \"for\": \"extended with userAgent and base transport fields\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#connect\", \"for\": \"kept as wrapper over connectAs\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session\", \"for\": \"moved beside externalClient, body unchanged\" },\n    { \"symbol\": \"apps/kira-space/internal/mcpauth/token.go#LoadHelperToken\", \"for\": \"token source via helperToken, same file the headersHelper script reads\" },\n    { \"symbol\": \"apps/kira-space/internal/mcpauth/token.go#HelperTokenPathNamed\", \"for\": \"helper mirror path via helperToken\" },\n    { \"symbol\": \"apps/kira-space/internal/dbmcp/http.go#clientFromUserAgent\", \"for\": \"server turns the client's User-Agent into the approval origin label the tests assert\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/contract.go#Contract\", \"for\": \"UI half consumes the recorded approval item with origin client\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go\", \"name\": \"clientSpec\", \"purpose\": \"token, client name, User-Agent and transport for one test MCP client\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go\", \"name\": \"fixture.connectAs\", \"purpose\": \"connect an MCP client from a clientSpec; connect delegates to it\" },\n    { \"file\": \"apps/kira-space/internal/flows/dbmcpflow/mcp_test.go\", \"name\": \"fixture.externalClient\", \"purpose\": \"second independent external client with its own transport and name, closed by t.Cleanup\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#helperToken",
+      "for": "read the externally issued token from the helper mirror at connect time"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture",
+      "for": "host of the new client helpers (app, url)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#bearer",
+      "for": "extended with userAgent and base transport fields"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#connect",
+      "for": "kept as wrapper over connectAs"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session",
+      "for": "moved beside externalClient, body unchanged"
+    },
+    {
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#LoadHelperToken",
+      "for": "token source via helperToken, same file the headersHelper script reads"
+    },
+    {
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#HelperTokenPathNamed",
+      "for": "helper mirror path via helperToken"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/http.go#clientFromUserAgent",
+      "for": "server turns the client's User-Agent into the approval origin label the tests assert"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "UI half consumes the recorded approval item with origin client"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "name": "clientSpec",
+      "purpose": "token, client name, User-Agent and transport for one test MCP client"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "name": "fixture.connectAs",
+      "purpose": "connect an MCP client from a clientSpec; connect delegates to it"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go",
+      "name": "fixture.externalClient",
+      "purpose": "second independent external client with its own transport and name, closed by t.Cleanup"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/dbmcpflow/mode_test.go#session@49"
+  ],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#helperToken",
+      "for": "read the externally issued token from the helper mirror at connect time"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#fixture",
+      "for": "host of the new client helpers (app, url)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#bearer",
+      "for": "extended with userAgent and base transport fields"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/dbmcpflow/mcp_test.go#connect",
+      "for": "kept as wrapper over connectAs"
+    },
+    {
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#LoadHelperToken",
+      "for": "token source via helperToken, same file the headersHelper script reads"
+    },
+    {
+      "symbol": "apps/kira-space/internal/mcpauth/token.go#HelperTokenPathNamed",
+      "for": "helper mirror path via helperToken"
+    },
+    {
+      "symbol": "apps/kira-space/internal/dbmcp/http.go#clientFromUserAgent",
+      "for": "server turns the client's User-Agent into the approval origin label the tests assert"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/contract.go#Contract",
+      "for": "UI half consumes the recorded approval item with origin client"
+    }
+  ],
+  "usage": {
+    "fresh": 116893,
+    "total": 1845901,
+    "steps": 16,
+    "seconds": 125,
+    "findCalls": 0
+  }
+}
