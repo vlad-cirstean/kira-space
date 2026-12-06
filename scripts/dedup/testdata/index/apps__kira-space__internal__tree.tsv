@@ -7,7 +7,7 @@
 -	Definition	service.go:28	s	3e4f6a39bb81	Definition(ctx context.Context, connectionID string, path model.NodePath, tabID *string) (model.ObjectDefinition, error)
 -	SchemaColumns	service.go:30	s	b79ae8c238fe	SchemaColumns(ctx context.Context, connectionID string, path model.NodePath) ([]model.RelationColumns, error)
 -	KeyTypes	service.go:32	s	8690a951e1c6	KeyTypes(ctx context.Context, connectionID string, paths []model.NodePath) ([]string, error)
-build.record.tree-service	New	service.go:64	F	86d713a44f7d	Constructs the tree service from connections repo, metadata cache, backend and states
+build.service.tree	New	service.go:64	F	86d713a44f7d	Constructs the tree service from connections repo, metadata cache, backend and states
 -	wrapErr	service.go:69	d	9233a46b7a98	wrapErr(err error) error; wrapErr ensures every error crossing out of this package is an *ipcerr.Error.
 validate.connection.connected	requireConnected	service.go:79	F	64b6b6398ae8	Errors with the connection name unless its state is connected
 -	freshnessFloor	service.go:91	d	b63fa3464d11	freshnessFloor(connectionID string) (string, bool); freshnessFloor is the connection's latest establish time; a cached p

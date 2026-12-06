@@ -104,7 +104,7 @@ build.fixture.base-policy	basePolicy	profile_test.go:46	F	0acd1140a31e	Test writ
 -	TestProfileGolden	profile_test.go:55	s	015f38e7b73a	TestProfileGolden(t *testing.T)
 -	TestProfileAllowsMCPConfigs	profile_test.go:142	d	f99137f20228	TestProfileAllowsMCPConfigs(t *testing.T); Every --mcp-config file a run gets must be readable inside its sandbox.
 match.url.host-allowlist	HostAllowlist	proxy.go:22	G	4e16716f3229	Allowlist func matching hosts exactly or by domain suffix, case-insensitive
-spawn.connection.sandbox-proxy	StartProxy	proxy.go:52	F	e70adefdd680	Starts a loopback HTTP proxy chaining to HTTPS_PROXY, refusing hosts outside the run allowlist
+spawn.server.sandbox-proxy	StartProxy	proxy.go:52	F	e70adefdd680	Starts a loopback HTTP proxy chaining to HTTPS_PROXY, refusing hosts outside the run allowlist
 parse.number.listen-port	Port	proxy.go:94	G	bd92dd3e15ae	Parses the port digits from the proxy address
 register.credential.proxy-run-token	Register	proxy.go:104	F	2dcb2dbaafbe	Mints a random token for a run's allowlist and returns its proxy URL
 authenticate.credential.proxy-basic-auth	runFor	proxy.go:114	G	0021295f7bd8	Decodes a Basic proxy auth header and finds the run for its token

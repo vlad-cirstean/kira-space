@@ -17,16 +17,16 @@ build.command-line.az-org-argv	argv	client.go:31	F	305ecf25b05e	Joins subcommand
 build.error.invalid-azure-repo	invalidRepo	client.go:58	F	fec733d3ccc8	Returns a forbidden host status naming the owner/name that is not an Azure Repos repository
 spawn.process.az-auth-gated	call	client.go:63	F	4bc2dd02d41b	Checks cached org auth, runs az with a timeout and classifies the exit into a status; returns stdout
 decode.json.az-response	callJSON	client.go:75	F	8706f5b6a719	Runs an az call and unmarshals stdout into out; unreadable JSON becomes a forbidden status
-list.record.azure-pull-requests	prList	client.go:88	F	80d3cc7c0782	Splits org/project, builds az repos pr list argv with query and extras, decodes raw pull requests
+list.pull-request.azure	prList	client.go:88	F	80d3cc7c0782	Splits org/project, builds az repos pr list argv with query and extras, decodes raw pull requests
 -	forBranch	client.go:100	s	7d64414a4980	forBranch(ctx context.Context, r githost.Repo, branch string) ([]githost.ChangeRequest, githost.Status)
-paginate.record.active-pull-requests	openPRs	client.go:117	F	10ba63758acc	Pages active pull requests with top/skip up to a page cap, stopping on a short page
+paginate.pull-request.active	openPRs	client.go:117	F	10ba63758acc	Pages active pull requests with top/skip up to a page cap, stopping on a short page
 -	open	client.go:134	s	1b75dc020cda	open(ctx context.Context, r githost.Repo) ([]githost.ChangeRequest, githost.Status)
-search.record.prs-for-commit	forCommit	client.go:144	F	a347ad45c3b7	Queries the pull-request query REST resource for a sha as source or merge commit and maps results
+search.pull-request.for-commit	forCommit	client.go:144	F	a347ad45c3b7	Queries the pull-request query REST resource for a sha as source or merge commit and maps results
 write.http-request.az-devops-invoke	invoke	client.go:182	F	a0906a526bf9	Calls a git-area REST resource through az devops invoke, body via private temp file, decodes response
-read.record.pull-request-id	prShow	client.go:204	F	3a80b202c504	Reads one pull request by id with az repos pr show and a projection query
+read.pull-request.by-id	prShow	client.go:204	F	3a80b202c504	Reads one pull request by id with az repos pr show and a projection query
 -	head	client.go:215	s	88341df4fbc5	head(ctx context.Context, r githost.Repo, number int) (githost.ChangeRequestHead, githost.Status)
 -	policies	client.go:223	s	698ad1c393fd	policies(ctx context.Context, org string, number int) ([]rawPolicy, githost.Status)
-fetch.record.pr-checks-refresh	checks	client.go:232	F	ad66067be4d6	Refreshes pull requests by id: active ones with policy rollup, others shown by id, missing ones dropped
+fetch.pull-request.checks	checks	client.go:232	F	ad66067be4d6	Refreshes pull requests by id: active ones with policy rollup, others shown by id, missing ones dropped
 build.cache.az-discovery	NewDiscovery	discovery.go:42	F	b5a204cbe188	Builds discovery with org, tool and defaults caches using asymmetric success/failure TTLs
 resolve.credential.az-org-status	Status	discovery.go:61	F	fcbed8d7e30e	Returns cached az readiness for an organization, probing on miss; empty org means default
 -	Forget	discovery.go:66	d	436de57ffd80	Forget(org string); Forget drops org's cached probe ("" is the default), so the next Status asks az again.
@@ -114,6 +114,6 @@ write.message.pr-line-thread	CommentOnLines	review.go:47	F	886e2c11759a	Posts a 
 -	Run	runner.go:12	s	9c60a38aa3cb	Run(ctx context.Context, path string, args []string) ([]byte, error)
 -	NewExecRunner	runner.go:28	d	d96014d60bc3	NewExecRunner() Runner; NewExecRunner returns the real runner.
 -	Run	runner.go:30	s	f6b6f7117e64	Run(ctx context.Context, path string, args []string) ([]byte, error)
-paginate.page.pull-requests-skip	Page	sync.go:14	F	66aea9b26b1a	Reads one page of all pull requests newest first, using the cursor as a skip offset
+paginate.pull-request.skip-cursor	Page	sync.go:14	F	66aea9b26b1a	Reads one page of all pull requests newest first, using the cursor as a skip offset
 fetch.id.newest-pull-request	Probe	sync.go:43	F	3e89891ea259	Reads the newest pull request id as change marker, compared against the previous etag value
-fetch.record.pr-checks-node	Checks	sync.go:63	F	28a6d0ad6871	Parses positive numeric node ids and refreshes those pull requests' current state
+fetch.pull-request.checks	Checks	sync.go:63	F	28a6d0ad6871	Parses positive numeric node ids and refreshes those pull requests' current state

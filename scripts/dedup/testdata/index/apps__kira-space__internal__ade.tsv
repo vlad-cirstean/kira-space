@@ -46,7 +46,7 @@ filter.string.drop-empty	nonEmpty	agenttools.go:399	G	f34b40f3e762	Returns the s
 list.record.recent-runs	recentRuns	agenttools.go:417	F	8c52cf53aff8	Lists a task's recent runs as step or purpose summaries.
 spawn.process.git-command	RunGit	agenttools.go:439	F	6f354850bb56	Runs one agent git command through the shared runner when git is usable; returns output and exit code.
 list.process.git-operations	ListOperations	agenttools.go:455	F	dc9cfd95aae9	Lists a task's running cancellable git ops with elapsed time.
-close.process.git-operation	CancelOperation	agenttools.go:473	F	8d3d4213b4b7	Cancels a running git op only when it belongs to the task; else reports unknown.
+cancel.process.git-operation	CancelOperation	agenttools.go:473	F	8d3d4213b4b7	Cancels a running git op only when it belongs to the task; else reports unknown.
 -	toolErrText	agenttools_test.go:14	s	80debd5732cc	toolErrText(t *testing.T, err error) string
 -	TestSpaceTools_declareIsAdditiveAndIdempotent	agenttools_test.go:23	s	26a1e400f2df	TestSpaceTools_declareIsAdditiveAndIdempotent(t *testing.T)
 -	branch	agenttools_test.go:57	s	3f9691f07c79	branch(t *testing.T, taskID, repo string) model.AdeTaskBranch

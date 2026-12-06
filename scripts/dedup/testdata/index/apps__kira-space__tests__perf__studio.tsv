@@ -67,7 +67,7 @@ format.metric.frame-summary	frameSummaryLine	perfProbe.ts:162	G	cf63239c711f	For
 -	med	perfProbe.ts:164	s	5a33e7fd197d	med(f: (r: FrameMetrics) => number | null)
 measure.metric.median-ms	time	pureFns.entry.ts:18	G	5be87ff741a5	Warms a function once then returns median wall time over repeated runs
 generate.json.sized-rows	jsonOf	pureFns.entry.ts:30	G	ea200321ecea	Builds a JSON array of sample user objects up to a byte size
-generate.string.sized-xml	xmlOf	pureFns.entry.ts:40	G	ee4392fde457	Builds an XML document of sample item elements up to a byte size
+generate.xml.sized-rows	xmlOf	pureFns.entry.ts:40	G	ee4392fde457	Builds an XML document of sample item elements up to a byte size
 -	docOf	pureFns.entry.ts:50	s	c4c3ca19fa97	docOf(bytes: number): string
 -	shellScriptOf	pureFns.entry.ts:52	s	b1dffc04260f	shellScriptOf(bytes: number): string
 -	runAll	pureFns.entry.ts:66	s	a4a5d683eaec	runAll(reps: number): Record<string, number>

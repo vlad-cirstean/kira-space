@@ -32,7 +32,7 @@ write.message.sqs-plan	Mutate	adapter.go:217	F	be190a5f7105	Resolves the queue U
 -	Execute	adapter.go:234	d	a533758bde40	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute is never reache
 -	DownloadObject	adapter.go:239	d	3da5a2390be9	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
 -	KeyTypes	adapter.go:245	d	34bcb4bed371	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
-close.query.noop-cancel	Cancel	adapter.go:250	F	97aeb4944fba	Always reports nothing cancelled: SQS has no server-side kill, the op context is the mechanism
+cancel.query.noop	Cancel	adapter.go:250	F	97aeb4944fba	Always reports nothing cancelled: SQS has no server-side kill, the op context is the mechanism
 -	TestSqs_AuthMatrix	authmatrix_test.go:23	s	0fdfe04416f8	TestSqs_AuthMatrix(t *testing.T)
 list.queue.sqs-paged	listQueues	catalog.go:24	F	659b305e3e9c	Pages ListQueues into queue tree nodes plus a name-to-URL map for caching
 resolve.url.sqs-queue	resolveQueueURL	catalog.go:54	G	ec7dffe51447	Resolves a queue name to its URL with one GetQueueUrl call, mapping a nil URL to not found

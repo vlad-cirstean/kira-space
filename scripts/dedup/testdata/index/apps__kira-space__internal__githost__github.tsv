@@ -70,7 +70,7 @@ fetch.json.gh-graphql-timeout	graphqlWithin	graphql.go:54	F	33e4820f3b22	Runs a 
 parse.url.github-branch-link	ParseBranchLink	links.go:23	F	6745d2d679e7	Parses a pull, tree or issue link on a claimed host, ignoring query, fragment and trailing slash
 validate.path.pull-tab-tail	validPullTail	links.go:77	F	eecc96ecc9b6	Accepts an empty tail or a known pull tab, allowing sub-paths only for tabs that take them
 match.string.digits-only	digitsOnly	links.go:93	G	f874e6db8a7b	Reports whether a non-empty string is all ASCII digits
-fetch.record.pull-head	PullHead	links.go:110	F	a457b37490d5	Reads one pull request once, returning it with its author login
+fetch.pull-request.head	PullHead	links.go:110	F	a457b37490d5	Reads one pull request once, returning it with its author login
 -	ChangeRequestHead	links.go:123	s	7360caeaa1e0	ChangeRequestHead(ctx context.Context, r githost.Repo, number int) (githost.ChangeRequestHead, githost.Status)
 -	ChangeRequestRef	links.go:131	s	f047971d8870	ChangeRequestRef(number int) string
 -	ParseChangeRequestLink	links.go:136	d	8b043f87a6f3	ParseChangeRequestLink(ctx context.Context, raw string) (githost.Repo, int, bool); ParseChangeRequestLink reads a pull r
@@ -78,9 +78,9 @@ fetch.record.pull-head	PullHead	links.go:110	F	a457b37490d5	Reads one pull reque
 classify.enum.pr-state	deriveState	pr.go:58	F	3e52937f2af2	Picks merged, draft, open or closed from state, draft flag and merged_at; merged wins
 convert.record.raw-pull-pr	toPR	pr.go:71	F	26a412bf76b1	Converts a raw GitHub pull into the PR model, parsing update time and head repo owner
 -	toPRs	pr.go:94	s	1473dd388ef5	toPRs(raw []rawPull) []PR
-search.record.pulls-for-commit	PullsForCommit	pr.go:104	F	bde7c2e9337f	Lists pull requests containing a path-escaped commit sha, finding fork-opened ones
-search.record.pulls-for-branch	PullsForBranch	pr.go:118	F	ed8f931a09e5	Lists pull requests for owner:branch head in any state, newest updated first
-paginate.record.open-pulls	OpenPulls	pr.go:137	F	e404610fedf7	Reads up to a page cap of open pull requests 100 at a time, stopping at the first short page
+search.pull-request.for-commit	PullsForCommit	pr.go:104	F	bde7c2e9337f	Lists pull requests containing a path-escaped commit sha, finding fork-opened ones
+search.pull-request.for-branch	PullsForBranch	pr.go:118	F	ed8f931a09e5	Lists pull requests for owner:branch head in any state, newest updated first
+paginate.pull-request.open	OpenPulls	pr.go:137	F	e404610fedf7	Reads up to a page cap of open pull requests 100 at a time, stopping at the first short page
 -	strPtr	pr_test.go:11	s	2f3d1f18000c	strPtr(s string) *string
 -	TestDeriveState_FourOutcomes	pr_test.go:14	d	7b1af6affb69	TestDeriveState_FourOutcomes(t *testing.T); TestDeriveState_FourOutcomes guards derivation order: merged_at wins over ev
 -	Run	pr_test.go:44	s	ddb73f7e02f7	Run(_ context.Context, _ string, spec Spec) (Result, error)
@@ -153,7 +153,7 @@ build.fixture.fake-cli-script	writeScript	runner_test.go:33	G	22c82c77debc	Write
 -	toPR	sync.go:70	s	a60b63e2e1c6	toPR() PR
 -	parse	sync.go:113	s	aa653ef5b5b0	parse() (remaining int, resetAt time.Time)
 build.result.repo-gone	gone	sync.go:141	F	7b55b0f3af00	Returns a forbidden, gone status for a repository the viewer cannot see
-paginate.page.github-pulls-graphql	PullsPage	sync.go:146	F	935fcd18d818	Reads one GraphQL page of all pull requests newest updated first, mapping not-found to gone
+paginate.pull-request.graphql	PullsPage	sync.go:146	F	935fcd18d818	Reads one GraphQL page of all pull requests newest updated first, mapping not-found to gone
 -	withRateLimitReset	sync.go:177	s	8b2585597182	withRateLimitReset(s Status, rl gqlRateLimit) Status
 -	PullsByNodeID	sync.go:186	d	c089aa6a7537	PullsByNodeID(ctx context.Context, repo Repo, ids []string) ([]PR, Status); PullsByNodeID reads current state of the pul
 fetch.http-response.etag-probe	Probe	sync.go:213	F	832a34704c3e	Asks whether the newest-updated pull listing changed since an etag, using a conditional request

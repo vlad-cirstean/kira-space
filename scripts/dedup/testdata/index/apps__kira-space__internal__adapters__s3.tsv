@@ -33,7 +33,7 @@ write.file.s3-mutation	Mutate	adapter.go:209	F	b2f2524e5ac7	Applies a mutation p
 -	Execute	adapter.go:219	d	9b11cb1417d4	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute is never reache
 copy.file.s3-download	DownloadObject	adapter.go:224	F	12fc1f9fb3f9	Resolves bucket and key and downloads the object to a local path without a writable check
 -	KeyTypes	adapter.go:237	d	268eb7ea0588	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: ca
-close.query.noop-cancel	Cancel	adapter.go:243	F	97aeb4944fba	Always reports nothing cancelled: S3 has no server-side kill, op context cancels SDK calls
+cancel.query.noop	Cancel	adapter.go:243	F	97aeb4944fba	Always reports nothing cancelled: S3 has no server-side kill, op context cancels SDK calls
 -	TestS3_AuthMatrix	authmatrix_test.go:20	s	08fa7bfae168	TestS3_AuthMatrix(t *testing.T)
 merge.map.with-key	mergeOptions	authmatrix_test.go:163	G	93e5c4b021b4	Copies a map and sets one extra key on the copy, leaving the input untouched
 list.tree.s3-buckets	listBuckets	catalog.go:19	F	b1feb496e5b3	Lists buckets as tree nodes, or HeadBuckets only the scoped bucket for one-bucket IAM credentials

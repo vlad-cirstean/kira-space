@@ -40,12 +40,12 @@ close.queue.drain	close	eventqueue.go:132	G	f17a7abaa2cc	Stops intake, waits for
 -	Locate	harness.go:42	s	607919dc0ae4	Locate(ctx context.Context, bin string) (string, error)
 -	Available	harness.go:43	s	42a73bffa955	Available() error
 -	Valid	harness.go:52	s	855f3c0a297f	Valid(m string) bool
-register.process.agent-providers	NewRegistry	harness.go:60	F	83f264c50b66	Registers agent providers in order, panicking on duplicate ID.
-load.process.provider-by-id	Get	harness.go:73	F	3b9bad99ec97	Returns registered agent provider by ID.
+register.provider.agent	NewRegistry	harness.go:60	F	83f264c50b66	Registers agent providers in order, panicking on duplicate ID.
+load.provider.by-id	Get	harness.go:73	F	3b9bad99ec97	Returns registered agent provider by ID.
 -	IDs	harness.go:78	s	90afa6b71e8c	IDs() []string
 merge.list.model-catalog	Models	harness.go:82	F	57407e5888d0	Merges every provider's model aliases in order, deduplicated, with default provider's default.
-resolve.process.active-provider	Active	harness.go:106	F	4fcb7ba39eb2	Returns configured agent provider, falling back to default with warning on error or unknown ID.
-resolve.process.provider-for-conversation	For	harness.go:133	F	42f7493b28b6	Resolves provider a stored conversation ran under; empty means default, missing is an error.
+resolve.provider.active	Active	harness.go:106	F	4fcb7ba39eb2	Returns configured agent provider, falling back to default with warning on error or unknown ID.
+resolve.provider.for-conversation	For	harness.go:133	F	42f7493b28b6	Resolves provider a stored conversation ran under; empty means default, missing is an error.
 format.error.missing-agent-role	Error	harness.go:152	F	d02e292df894	Renders localized message naming the agent and its missing role.
 -	Is	harness.go:156	s	700015934bee	Is(target error) bool
 convert.process.headless-provider	HeadlessOf	harness.go:158	F	cb69655061ca	Type-asserts a provider to its headless capability.

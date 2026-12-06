@@ -43,3 +43,4 @@
 {"unit":"M074","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a4d617471cfd96058","fresh":156960,"total":1743839,"steps":15,"seconds":237,"cards":246}
 {"unit":"M075","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"abbd90a1cb51a990f","fresh":202427,"total":2524727,"steps":21,"seconds":244,"cards":373}
 {"unit":"M076","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a1697b4347ddd3ede","fresh":93301,"total":693553,"steps":8,"seconds":114,"cards":91}
+{"unit":"TUNE-1","kind":"tune","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a93cd1b65eedd5a78","fresh":49539,"total":741527,"steps":10,"seconds":47,"cards":0}

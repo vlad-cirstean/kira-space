@@ -5,13 +5,13 @@
 #f server_test.go 47509486c743
 #f shim.go 869d3e8e0a04
 #f statusline.go fe9a00d322d4
-spawn.process.hook-server	New	agenthooks.go:42	F	88ded3ed8f96	Binds private socket, writes curl shim and hooks doc, starts HTTP server reporting agent events
+spawn.server.hook-server	New	agenthooks.go:42	F	88ded3ed8f96	Binds private socket, writes curl shim and hooks doc, starts HTTP server reporting agent events
 -	Status	agenthooks.go:106	s	5268dfcfb7b7	Status() harness.HookStatus
 build.command-line.hooked-terminal	Compose	agenthooks.go:116	F	dda5054fe8fe	Appends quoted --settings with hooks, status line and dirs to command; returns hook env
 merge.config.terminal-settings	ComposeInto	agenthooks.go:129	F	6aec07181998	Reads user settings file, adds dirs and wraps status line, writes merged settings for the launch
 -	SettingsPath	agenthooks.go:179	d	e9d36006705a	SettingsPath() string; SettingsPath is the generated hooks.json's absolute path: the `--settings` flag value and the Set
 -	Env	agenthooks.go:184	d	b655c10779e3	Env(terminalID string) []string; Env is the three variables a launch's shell needs: the tab id, and the shim's socket an
-close.process.http-server	Close	agenthooks.go:195	G	aaf4241a3e39	Shuts HTTP server down within a grace timeout, force-closing on failure, then removes its temp dir
+close.server.http-temp-dir	Close	agenthooks.go:195	G	aaf4241a3e39	Shuts HTTP server down within a grace timeout, force-closing on failure, then removes its temp dir
 merge.json.additional-directories	withAdditionalDirectories	agenthooks.go:211	F	c3bbc9f1915e	Unions dirs into settings permissions additionalDirectories, existing first, without duplicates
 build.config.hooks-document	buildHooksDocument	config.go:44	F	911a8c4bcb7d	Marshals hooks doc wiring the shim command to every hook event, with status line and dirs
 quote.shell-arg.reject-unsafe	shellSingleQuote	config.go:63	G	1bf27fd96e53	Wraps value in single quotes; errors when it contains a single quote or newline

@@ -37,7 +37,7 @@ read.page.mysql-table-rows	Read	adapter.go:293	F	3173379ed8f9	Resolves the read 
 measure.row.mysql-count	Count	adapter.go:328	F	4b709167f700	Resolves the target, applies an optional timeout and counts rows under filter
 -	Preview	adapter.go:365	d	787e6dfa86ae	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation statements without executing.
 write.row.mysql-transaction	Mutate	adapter.go:368	F	96d7db8edebd	Checks the root database segment and applies the plan in one transaction
-read.result-set.console-batch	Execute	adapter.go:381	F	1e3dc10a28ab	Acquires the database connection and runs the console batch, reporting transaction state
+execute.query	Execute	adapter.go:381	F	1e3dc10a28ab	Acquires the database connection and runs the console batch, reporting transaction state
 -	DownloadObject	adapter.go:398	d	e6cb9719d73d	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
 -	KeyTypes	adapter.go:403	d	ec613ea1fbd5	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: Ca
 close.query.kill-side-connection	Cancel	adapter.go:409	F	c4f4ac5c3e64	Pops the running query and issues KILL QUERY over a short-lived side connection

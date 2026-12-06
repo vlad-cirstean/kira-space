@@ -15,13 +15,13 @@ format.json.pretty-or-raw	prettyJson	beautify.ts:117	G	b90a40b44ba0	Re-indents J
 -	parseXmlTree	beautify.ts:159	s	e62e39d588ac	parseXmlTree(text: string): XmlNode[]
 -	children	beautify.ts:162	s	b168ed590ef3	children()
 -	endOf	beautify.ts:165	s	bcbababcee3c	endOf(close: string, from: number)
-parse.html.xml-skipped-input	skipped	beautify.ts:170	G	b6d191ba3ef7	Throws the right scan error for skipped input: unterminated, malformed or mismatched close tag.
+parse.xml.skipped-input	skipped	beautify.ts:170	G	b6d191ba3ef7	Throws the right scan error for skipped input: unterminated, malformed or mismatched close tag.
 -	take	beautify.ts:186	d	724ef42ac608	take(end = p.endIndex + 1): string | null; Source from `done` to `end`; null when an earlier event already took it.
-parse.html.xml-leaf	leaf	beautify.ts:193	G	8b72cf7adf6a	Consumes a leaf node up to its terminator, failing with the given reason when missing.
-parse.html.xml-tree	tryParseXml	beautify.ts:281	G	86be9ff5325c	Parses XML into nodes or returns the scan error reason.
-validate.html.xml-balanced	scanXml	beautify.ts:293	G	2cdd4589e61d	True only when every XML tag balances.
-format.html.xml-nodes	renderXml	beautify.ts:297	G	7fc6faa2a7d0	Writes XML nodes to lines, indented by depth or compact, skipping whitespace-only text.
-format.html.xml-beautify	beautifyXml	beautify.ts:316	G	0a3aa4aceb1a	Reformats XML indented or compact, or returns text with the parse failure reason.
+parse.xml.leaf-node	leaf	beautify.ts:193	G	8b72cf7adf6a	Consumes a leaf node up to its terminator, failing with the given reason when missing.
+parse.xml.tree	tryParseXml	beautify.ts:281	G	86be9ff5325c	Parses XML into nodes or returns the scan error reason.
+validate.xml.balanced	scanXml	beautify.ts:293	G	2cdd4589e61d	True only when every XML tag balances.
+format.xml.nodes	renderXml	beautify.ts:297	G	7fc6faa2a7d0	Writes XML nodes to lines, indented by depth or compact, skipping whitespace-only text.
+format.xml.beautify	beautifyXml	beautify.ts:316	G	0a3aa4aceb1a	Reformats XML indented or compact, or returns text with the parse failure reason.
 subscribe.ipc-event.studio-sync-init	startStudioSync	boot.ts:17	F	9b11fa0ee76f	Starts studio data, connection, tree, schema, mask and saved query syncs before panels mount.
 -	hydrateStudio	boot.ts:29	d	7c7da663453c	hydrateStudio(): Promise<unknown[]>; The database and API modules' own boot state.
 measure.cache.page-store-stats	storeStats	debugHooks.ts:71	F	db2b4432a8ea	Sums page bytes and decode and view cache rows across page store entries.

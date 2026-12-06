@@ -185,7 +185,7 @@ assert.snapshot.golden-file	golden	readme_test.go:14	G	517ed08dda93	Compares out
 -	TestReadmeCapHoldsForAnyTask	readme_test.go:44	s	c434b1533622	TestReadmeCapHoldsForAnyTask(t *testing.T)
 measure.result.submit-counts	Counts	submit.go:52	F	8cfeb180d380	Tallies accepted, pending, invalid and other statuses, skipping ignored and unchanged
 search.result.state-changed	Touched	submit.go:68	F	7da762a665af	Reports whether any file result is neither unchanged nor ignored
-build.record.taskfiles-service	New	submit.go:109	F	4d4fc28ee813	Constructs the task files service, defaulting the clock to time.Now
+build.service.taskfiles	New	submit.go:109	F	4d4fc28ee813	Constructs the task files service, defaulting the clock to time.Now
 -	Sum	submit.go:118	s	c8bab3f541c1	Sum(b []byte) string
 hash.bytes.sha256-hex	sum	submit.go:120	G	370f61a79e22	Returns hex SHA-256 of bytes
 -	nowMs	submit.go:125	s	806e7ce7bbc6	nowMs() int64

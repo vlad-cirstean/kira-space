@@ -37,7 +37,7 @@ build.command-line.git-plain-flags	gitArgv	gittool.go:287	F	353d85983ca2	Inserts
 -	TestGitArgvPlain	gittool_test.go:95	s	e1b6df1fe2f7	TestGitArgvPlain(t *testing.T)
 match.result.implicit-results	IsImplicit	mcp.go:84	F	b56f998c13bb	True when step results are empty or equal the implicit default set
 resolve.result.default-implicit	resultsOrImplicit	mcp.go:88	F	102961fae413	Returns the implicit result set when the given one is empty
-build.config.agent-mcp-server	NewServer	mcp.go:149	F	5926697e98cc	Constructs a stopped server from options, defaulting prompts
+build.server.agent-mcp	NewServer	mcp.go:149	F	5926697e98cc	Constructs a stopped server from options, defaulting prompts
 validate.field.finish-text-bounds	checkFinish	mcp.go:165	F	6f1daf580389	Bounds reason, tried and last-git-error lengths; message names the offending field
 list.enum.finish-status	statusIDs	mcp.go:187	F	ead7c2a50d66	Result ids followed by needs_input as the allowed status values
 match.result.needs-reason	needsReason	mcp.go:197	F	fda0c5fa21fe	True when status is needs_input or a not-ok result that must explain why
@@ -55,7 +55,7 @@ save.result.finish-step	finishStep	mcp.go:338	F	3aa42dfe123d	Handles finish_step
 save.result.finish-run	finishRun	mcp.go:358	F	2df8ae52ab9d	Checks status, reason and text bounds, then records the run's finish; refusal vs engine error split
 match.result.ok-status	isOKStatus	mcp.go:403	F	1e168fdd4d06	True when status names a result marked ok
 authenticate.credential.bearer-token	verify	mcp.go:412	F	13a151d6cee7	Checks a bearer token against stored salted hashes and returns token info with 24h expiry
-spawn.connection.mcp-listener	startLocked	mcp.go:424	F	964b07398594	Binds a loopback listener and serves streamable MCP with per-grant tool sets; s.mu held
+spawn.server.mcp-listener	startLocked	mcp.go:424	F	964b07398594	Binds a loopback listener and serves streamable MCP with per-grant tool sets; s.mu held
 cache.config.shared-tool-server	sharedServer	mcp.go:456	F	981e7e12ef8c	Returns a cached MCP server per tool-set key, rebuilding all when prompt revision moves
 validate.config.grant	checkGrant	mcp.go:472	F	62aa064f1a3a	Rejects a grant the server cannot serve and normalizes its parts
 register.credential.mcp-grant	Register	mcp.go:512	F	d641468bd577	Mints a token, writes the grant's MCP config file, returns path and a release func

@@ -35,7 +35,7 @@ read.page.redis-key	Read	adapter.go:192	F	b97e3e3eb110	Rejects conditions, resol
 measure.row.redis-key	Count	adapter.go:217	F	f91e9abc4383	Rejects conditions, resolves the key target and counts its elements
 -	Preview	adapter.go:238	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation without executing.
 write.row.redis-set-del	Mutate	adapter.go:243	F	61338c022698	Applies a SET/DEL mutation plan to the database's connection
-read.result-set.console-batch	Execute	adapter.go:264	F	3c91a1a6bb0f	Refuses params, picks the database index and runs the console command batch
+execute.query	Execute	adapter.go:264	F	3c91a1a6bb0f	Refuses params, picks the database index and runs the console command batch
 -	DownloadObject	adapter.go:284	d	2031f6bd2750	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
 read.enum.redis-key-types	KeyTypes	adapter.go:289	F	9c1a4f96c68c	Returns each path's TYPE in input order, one pipeline per database index
 close.query.redis-no-op	Cancel	adapter.go:334	F	97aeb4944fba	Permanent no-op cancel: CLIENT KILL is unsafe under shared clients

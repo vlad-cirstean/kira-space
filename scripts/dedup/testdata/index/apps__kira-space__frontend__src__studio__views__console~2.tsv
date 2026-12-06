@@ -12,7 +12,7 @@
 -	pushPlanResult	state.ts:401	d	15d1401fa2df	pushPlanResult( tabId: string, statement: string, plan: QueryPlan, thresholdRows: number, ): void; Pushes a plan result
 log.transaction.console-run	recordRun	state.ts:420	F	800ee57e408d	Applies a run's statements and outcome to the tab's transaction tracking
 fetch.result-set.console-run	run	state.ts:433	F	1f36aa939498	Runs console statements as one op with auto-explain gate, storing results and handling failures
-close.flight.console-run	stop	state.ts:505	F	9cbcaf4b2fdc	Marks running op cancelled synchronously and cancels explain and run ops
+cancel.flight.console-run	stop	state.ts:505	F	9cbcaf4b2fdc	Marks running op cancelled synchronously and cancels explain and run ops
 -	clearAutoExplain	state.ts:518	d	a7e5d480bd58	clearAutoExplain(tabId: string): void; The strip clears on the next run and document edit; ConsoleView.vue's `onDocChang
 -	showAutoExplainPlan	state.ts:524	d	ea9153bb2ee4	showAutoExplainPlan(tabId: string): void; "Show plan": `pushPlanResult` over the already-parsed plan, no second round tr
 fetch.result.explain-plan	explain	state.ts:538	F	547d4ef9ed61	Runs backend EXPLAIN for a statement as cancellable op and stores the plan result

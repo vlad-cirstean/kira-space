@@ -16,7 +16,7 @@
 #f servers.go 0e6da02488ba
 #f session.go f65301db926b
 #f yamledit.go 0ad38494bfe6
-build.config.agent-port-service	New	agentport.go:60	F	4902ca0328c0	Constructs the agent port service with a default clock and session store
+build.service.agent-port	New	agentport.go:60	F	4902ca0328c0	Constructs the agent port service with a default clock and session store
 close.cache.port-sessions	Close	agentport.go:67	F	1ee586e7f871	Clears export/import sessions on shutdown
 resolve.directory.home-override	home	agentport.go:72	G	415da9c51e4f	Returns the configured home or the OS user home, empty on error
 read.env.override-or-probe	env	agentport.go:83	G	6ea9d90453cc	Reads named env vars from an override lookup or by probing the login shell

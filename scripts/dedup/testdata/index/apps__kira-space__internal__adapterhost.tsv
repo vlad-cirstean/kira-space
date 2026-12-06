@@ -34,8 +34,8 @@ measure.row.cache-first	Count	data.go:90	F	25ea07c0f896	Returns cached row count
 render.sql-statement.mutation-preview	Preview	data.go:127	F	471e2dc64ae5	Renders literal SQL for a mutation plan via the live adapter, without touching the server
 write.row.mutation-plan	Mutate	data.go:145	F	49fed39fd092	Runs a mutation plan as an op and always invalidates cached pages afterwards
 read.file.object-download	ObjectDownload	data.go:169	F	90f0e8c76268	Runs an object download op on the live adapter, bypassing the cache
-write.sql-statement.execute	Execute	data.go:190	F	d8e05056a7ec	Resolves the live adapter and runs free-form SQL with no cache interaction
-write.sql-statement.on-lane	executeOn	data.go:199	F	96db5f1320dd	Runs an execute request as an op on an adapter, optionally via a cancellable read lane
+execute.sql-statement	Execute	data.go:190	F	d8e05056a7ec	Resolves the live adapter and runs free-form SQL with no cache interaction
+execute.sql-statement.on-lane	executeOn	data.go:199	F	96db5f1320dd	Runs an execute request as an op on an adapter, optionally via a cancellable read lane
 invalidate.cache.target-scope	Invalidate	data.go:239	F	3e4c6f4aad11	Drops cached pages only, or pages and counts, for a table depending on the request scope
 mock.page.fake-adapter-read	Read	data_test.go:29	F	96b6900985ab	Test fake: counts read calls and returns the configured page or context-aware result
 mock.result.fake-adapter-mutate	Mutate	data_test.go:36	F	ce9133ed2f47	Test fake: returns the configured mutation result
@@ -108,12 +108,12 @@ register.context.cancellable-op	Cancellable	host.go:318	F	400512ddc7b1	Registers
 guard.error.panic-recover	safeRun	host.go:346	F	d576ac87e45c	Recovers an adapter panic, logs the stack and returns the adapter error or an internal error
 publish.ipc-event.json	emitJSON	host.go:362	F	56dfd64c5a21	Marshals a payload to JSON and emits it as an op event on a topic
 cache.id.early-cancel	rememberEarlyCancelLocked	host.go:371	F	f4cca4fae9c8	Records an unknown op id with expiry, pruning expired and capping entries
-close.context.cancel-op	CancelOp	host.go:392	F	c5858e1af144	Cancels a running op locally then on the server; unknown ids are remembered as early cancels
-close.context.cancel-op-tail	stopOp	host.go:410	F	9ecee62db65a	Cancels op context then asks its adapter to kill server work under a bounded timeout
+cancel.context.op	CancelOp	host.go:392	F	c5858e1af144	Cancels a running op locally then on the server; unknown ids are remembered as early cancels
+cancel.context.op-tail	stopOp	host.go:410	F	9ecee62db65a	Cancels op context then asks its adapter to kill server work under a bounded timeout
 list.record.running-ops	RunningOps	host.go:425	F	65c3cbfadd2f	Snapshots listed running ops sorted oldest first
-close.context.listed-op	CancelRunning	host.go:445	F	b9384321beab	Cancels a running op only when it is listed; misses record nothing
+cancel.context.listed-op	CancelRunning	host.go:445	F	b9384321beab	Cancels a running op only when it is listed; misses record nothing
 -	CancelOpsForConnection	host.go:458	d	7d5a8691d3e7	CancelOpsForConnection(connectionID, exceptOpID string); CancelOpsForConnection cancels all ops but exceptOpID before te
-close.context.adapter-ops	CancelOpsOnAdapter	host.go:474	F	07415ffa044b	Cancels every running op whose adapter is the given read lane
+cancel.context.adapter-ops	CancelOpsOnAdapter	host.go:474	F	07415ffa044b	Cancels every running op whose adapter is the given read lane
 subscribe.ipc-event.op-events	Subscribe	host.go:490	F	473b65433056	Returns a channel of op start/end events plus an unsubscribe func that closes it
 search.connection.busy-primary	busyOnPrimary	host.go:500	F	3adcea68926c	Scans running ops for one on the connection's primary adapter
 mock.connection.cancel	Cancel	host_test.go:23	F	9689694b76ce	Test fake: delegates cancel to a configured func
@@ -186,12 +186,12 @@ load.schema.object-meta	Describe	router.go:285	F	16ba7230f061	Describes an objec
 load.schema.object-definition	Definition	router.go:303	F	bcafc0eacd33	Fetches an object's definition via an op, validating the result
 list.column.schema-wide	SchemaColumns	router.go:323	F	17d8aae9b4fb	Lists columns of every relation under a schema path via an op
 read.enum.key-types	KeyTypes	router.go:355	F	36c3dbc3da0f	Fetches key types for node paths via an uncached op
-write.sql-statement.execute-forward	Execute	router.go:381	F	5e056521c87b	Forwards an execute request to the dispatcher
+execute.sql-statement.forward	Execute	router.go:381	F	5e056521c87b	Forwards an execute request to the dispatcher
 classify.sql-statement.permission-gate	ClassifyStatement	router.go:387	F	630c0da551f2	Classifies a statement via the live adapter's classifier, taking a throttle slot when it reaches the server
 filter.sql-statement.audit-redact	RedactStatement	router.go:409	F	a966ca0d7feb	Returns the statement as the live adapter would audit it, or not ok without a redactor
-close.context.cancel-forward	Cancel	router.go:424	F	1f1ccf1bc4ce	Forwards an op cancel to the in-process host scheduler
+cancel.context.forward	Cancel	router.go:424	F	1f1ccf1bc4ce	Forwards an op cancel to the in-process host scheduler
 -	RunningOps	router.go:429	d	92a23af1456d	RunningOps() []RunningOp; RunningOps lists started ops (see Host.RunningOps).
-close.context.listed-op-forward	CancelRunning	router.go:432	F	174a8264c963	Forwards a started-op cancel to the host without early-cancel memory
+cancel.context.listed-op-forward	CancelRunning	router.go:432	F	174a8264c963	Forwards a started-op cancel to the host without early-cancel memory
 mock.connection.connect-noop	Connect	router_reconnect_race_test.go:21	F	a2857a2c9e3b	Test fake: connect succeeds with empty info
 mock.connection.disconnect-hang	Disconnect	router_reconnect_race_test.go:24	F	dd7d6302b667	Test fake: disconnect blocks until in-flight work finishes
 -	Caps	router_reconnect_race_test.go:28	s	2c4c273e434a	Caps() adapters.Caps

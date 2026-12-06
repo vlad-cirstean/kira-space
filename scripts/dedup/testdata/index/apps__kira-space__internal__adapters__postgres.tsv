@@ -35,7 +35,7 @@ read.page.postgres-table-rows	Read	adapter.go:283	F	0394197a2827	Checks read-onl
 measure.row.postgres-count	Count	adapter.go:322	F	298abd827064	Resolves the qualified name, applies timeout and counts rows under filter
 -	Preview	adapter.go:362	d	a2e22a81e0c5	Preview(plan model.MutationPlan) ([]string, error); Preview renders the mutation statements without executing.
 write.row.postgres-transaction	Mutate	adapter.go:367	F	84956adeb0d5	Checks the root database segment and applies the plan in one transaction
-read.result-set.console-batch	Execute	adapter.go:380	F	6a0d7451d76e	Acquires the database connection and runs the console batch, reporting transaction state
+execute.query	Execute	adapter.go:380	F	6a0d7451d76e	Acquires the database connection and runs the console batch, reporting transaction state
 -	DownloadObject	adapter.go:396	d	0f9f2b8e3a2e	DownloadObject(ctx context.Context, req model.ObjectDownloadRequest, op *adapters.OpCtx) (model.ObjectTransferResult, er
 -	KeyTypes	adapter.go:401	d	42ddefa3618f	KeyTypes(ctx context.Context, paths []model.NodePath, op *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: Ca
 close.query.postgres-cancel-backend	Cancel	adapter.go:406	F	e461161cbc55	Pops the running query and cancels its backend PID over a side connection

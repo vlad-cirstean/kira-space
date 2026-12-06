@@ -29,7 +29,7 @@ connect.connection.sqlite	Connect	adapter.go:95	F	8ed9df8b8578	Resolves and chec
 -	connectError	adapter.go:157	d	b5f6924bc805	connectError(ctx context.Context, err error) error; connectError reports a cancelled Connect as E_CANCELLED, not whateve
 close.connection.sqlite-drain	Disconnect	adapter.go:165	F	a5da47b14667	Cancels every running statement, waits for in-flight ops bounded by ctx, then closes the DB
 wrap.connection.op-scoped-conn	runOnConn	adapter.go:203	F	939152a09810	Runs a callback on a pooled conn under an adapter-owned cancellable ctx registered by op id
-close.query.sqlite-interrupt	Cancel	adapter.go:251	F	ed21a6b5b812	Pops the op's cancel func and fires it to interrupt the running statement
+cancel.query.sqlite-interrupt	Cancel	adapter.go:251	F	ed21a6b5b812	Pops the op's cancel func and fires it to interrupt the running statement
 list.tree.sqlite-level	Children	adapter.go:264	F	f543fd307b07	Lists databases at root, tables and views under a database, empty for leaves
 read.schema.sqlite-object-meta	Describe	adapter.go:302	F	1c24e01a3220	Returns columns, keys, indexes, foreign keys, referencing keys and row estimate for one table or view
 list.column.schema-columns-op	SchemaColumns	adapter.go:348	F	51f9ac7c51f9	Checks a database path and lists every relation's columns in one round trip
