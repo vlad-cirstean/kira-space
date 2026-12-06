@@ -97,3 +97,4 @@
 {"key":"packages/workbench/src/testing/ui/panelResize.ts#center~1","label":"build.record.box-center","proposed":"build.+point.box-center"}
 {"key":"packages/workbench/src/testing/ui/scenarios/scrollbars.ts#thumbPixels~1","label":"measure.number.scrollbar-thumb","proposed":"measure.+scrollbar.thumb-pixels"}
 {"key":"packages/workbench/src/testing/unit/async.ts#deferred~1","label":"build.record.deferred-promise","proposed":"build.+promise.deferred"}
+{"key":"scripts/dedup/audit-sample.ts#allocate~1","label":"build.list.proportional-allocation","proposed":"+allocate.number.largest-remainder"}

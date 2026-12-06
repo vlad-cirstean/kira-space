@@ -24,304 +24,264 @@
 #f manifest.ts ac19a5c78ca5
 #f mapper.spec.ts 6ff3aaf2904e
 #f mapper.ts f262ef02c6ef
-#f maprefresh.spec.ts 0ded3a15f55b
 -	rank	adjsample.ts:21	s	faab8845fa3c	rank(id: string)
--	main	adjsample.ts:23	s	59a8286487b9	main(): number
+select.record.adjudication-sample	main	adjsample.ts:23	F	59a8286487b9	Picks ranked ledger candidates per stratum, skipping gate clusters, and writes the sample JSON
 -	entry	audit-sample.spec.ts:18	s	709caedcacdd	entry(path: string, lang: string, klass: string)
 -	count	audit-sample.spec.ts:88	s	145cdfd400ee	count(c: string)
--	allocate	audit-sample.ts:34	d	a71e9267cd0f	allocate(sizes: readonly number[], total: number): number[]; Share `total` over pools proportionally (largest remainder)
--	collect	audit-sample.ts:53	s	71eef9057ae5	collect(tree: string): Map<string, Pick[]>
--	pickSample	audit-sample.ts:87	s	e07fd81585d7	pickSample(pools: Map<string, Pick[]>, seed: string, only: Set<string>): Pick[]
--	evaluate	audit-sample.ts:108	s	1c9c5e6b589d	evaluate(tree: string): number
--	main	audit-sample.ts:144	s	6d3aae1ed9fd	main(): number
+build.list.proportional-allocation	allocate	audit-sample.ts:34	G	a71e9267cd0f	Splits a total over pools by largest remainder, at least 1 per non-empty pool, capped by pool size
+load.record.audit-pools	collect	audit-sample.ts:53	F	71eef9057ae5	Reads each slice's inventory JSONL and pools records by category and slice class
+select.record.audit-sample	pickSample	audit-sample.ts:87	F	e07fd81585d7	Seeded random draw of records per category, split over class pools by proportional allocation
+measure.result.audit-accuracy	evaluate	audit-sample.ts:108	F	1c9c5e6b589d	Joins audit picks with verdicts and reports pass rates per category
+dispatch.command-line.audit-sample-cli	main	audit-sample.ts:144	F	6d3aae1ed9fd	Parses flags, then either evaluates verdicts or draws and writes a seeded audit sample
 -	count	audit-sample.ts:163	s	0c659861623b	count(c: Category)
--	readRecords	calibrate.ts:33	s	f913c9e998ec	readRecords(path: string): Map<string, Rec>
--	kappa	calibrate.ts:44	s	ce7c1d41123c	kappa(pairs: readonly [boolean, boolean][]): number
+read.record.inventory-jsonl	readRecords	calibrate.ts:33	F	f913c9e998ec	Loads JSONL records into a map by id, skipping slice-done and file-none markers; empty when missing
+measure.number.cohen-kappa	kappa	calibrate.ts:44	G	ce7c1d41123c	Cohen's kappa over paired boolean ratings; 0 for no pairs, handles full-chance agreement
 -	verbObject	calibrate.ts:54	s	44c4bc9c130c	verbObject(label: string)
 -	ratio	calibrate.ts:55	s	17282507fc18	ratio(num: number, den: number)
 -	round3	calibrate.ts:56	s	0445411e4750	round3(v: number)
--	pairMetrics	calibrate.ts:74	d	b37c089435c1	pairMetrics(pairs: [Rec, Rec][], opusGeneric: Set<string>); Pair count, kappa, recall and label agreement over Sonnet-Op
--	measureClass	calibrate.ts:90	s	d33433d0f2cc	measureClass(t: Tree, cls: SliceClass, round: number): ClassResult | null
+measure.record.pair-agreement	pairMetrics	calibrate.ts:74	F	b37c089435c1	Computes pair count, kappa, generic recall and verb.object agreement for Sonnet-Opus record pairs
+measure.record.class-calibration	measureClass	calibrate.ts:90	F	d33433d0f2cc	Pairs Sonnet and Opus calibration records for a slice class and returns agreement metrics
 -	pick	calibrate.ts:122	s	3ef8a20e9398	pick(r: Rec)
 -	disagreement	calibrate.ts:139	s	7630c84dfdd4	disagreement(a: Rec, b: Rec): Disagreement['why'] | null
--	runClass	calibrate.ts:153	d	b68544781cdc	runClass( t: Tree, cls: SliceClass, dir: string, spend: readonly { unit: string; fresh: number }[], seen: { sonnet: Map<
--	runMetrics	calibrate.ts:213	d	6cff6f8a7ff3	runMetrics(t: Tree, dir: string): number; b: one directory of Sonnet records per slice against Opus round 2 and round 1.
--	againstRound2	calibrate.ts:256	d	1aaa046fa69e	againstRound2(mine: Map<string, Rec>, round2: Map<string, Rec>, core: Set<string>); Metrics of one record set against Op
--	collectLean	calibrate.ts:285	d	06df404319c3	collectLean( t: Tree, dir: string, slices: readonly { id: string }[], fan: ReturnType<typeof fanInOf>, ): LeanSet; Recor
--	leanMetrics	calibrate.ts:321	d	10506d862c10	leanMetrics(t: Tree, dir: string, out: string): number; Lean records per class against Opus round 2, with Opus round 1 a
--	decide	calibrate.ts:358	s	d553a759af2e	decide(tree: string, reportPath: string): number
--	main	calibrate.ts:368	s	6b4ea3fb59de	main(): number
--	loadCandidates	candidates.ts:57	s	9d70f04c50d5	loadCandidates(tree: string = ROOT): Candidate[]
--	toMember	candidates.ts:64	s	d7a02432a016	toMember(r: InventoryRecord, label: string): CandidateMember
--	resolveMember	candidates.ts:77	d	76dffbb67d75	resolveMember( byFile: Map<string, InventoryRecord[]>, m: SignalMember, ): InventoryRecord[]; Records overlapping a sign
+measure.record.run-class	runClass	calibrate.ts:153	F	b68544781cdc	Scores one class of a calibration run against Opus rounds 1 and 2, with token spend
+measure.record.run-metrics	runMetrics	calibrate.ts:213	F	6cff6f8a7ff3	Runs class metrics for a Sonnet record directory, adds cluster recall and writes the report JSON
+compare.record.against-round-two	againstRound2	calibrate.ts:256	F	1aaa046fa69e	Pairs a record set with Opus round 2 by id and returns agreement and core-set recall
+load.record.lean-set	collectLean	calibrate.ts:285	F	06df404319c3	Gathers lean and Opus round records for slices and counts Opus-generic units the prefilter keeps
+measure.record.lean-calibration	leanMetrics	calibrate.ts:321	F	10506d862c10	Scores lean records per class against Opus round 2 using fan-in from the code index, writes report
+save.config.calibration-decision	decide	calibrate.ts:358	F	d553a759af2e	Maps each slice class to sonnet or opus from report pass flags and writes decision.json
+dispatch.command-line.calibrate-cli	main	calibrate.ts:368	F	6b4ea3fb59de	Parses calibration flags and runs round metrics, lean metrics, run metrics or the model decision
+load.record.candidates	loadCandidates	candidates.ts:57	F	9d70f04c50d5	Reads candidates.json, accepting a bare array or a wrapped candidates object
+convert.record.candidate-member	toMember	candidates.ts:64	F	d7a02432a016	Copies an inventory record's location and verdict fields into a candidate member with a label
+search.record.overlapping-member	resolveMember	candidates.ts:77	F	76dffbb67d75	Finds records overlapping a signal span; for a single line keeps only the innermost record
 -	candidateId	candidates.ts:86	s	41cbdf64f47b	candidateId(ids: readonly string[]): string
 -	estimate	candidates.ts:91	s	8874517eb8cf	estimate(type: CandidateType, members: readonly CandidateMember[]): number
 -	variantOf	candidates.ts:97	s	11e53f683f27	variantOf(label: string)
--	capabilityKind	candidates.ts:100	d	3f17187fb6ed	capabilityKind(members: readonly CandidateMember[]): 'dup' | 'pattern' | null; At least 2 members in 2 files; a capabili
--	chunk	candidates.ts:107	d	b48aadce18e5	chunk(members: readonly CandidateMember[]): CandidateMember[][]; Chunks of at most 25 sorted by language and file; a stu
--	capabilityDrafts	candidates.ts:120	s	47c6a9b4d0c0	capabilityDrafts(ctx: Ctx, canon: Canon, records: readonly InventoryRecord[]): Draft[]
--	readSignals	candidates.ts:147	s	c4d439673eab	readSignals(tree: string): SignalRecord[]
--	tagInside	candidates.ts:162	d	74dfc231e71f	tagInside(capDrafts: readonly Draft[], ids: ReadonlySet<string>, source: string): boolean; Marks `source` on the one cap
--	attachShare	candidates.ts:174	d	bc8a01ec9797	attachShare( capDrafts: readonly Draft[], ids: ReadonlySet<string>, source: string, ): boolean; Tags the draft sharing a
--	membersOf	candidates.ts:191	s	261d882545fb	membersOf( ctx: Ctx, s: SignalRecord, only?: (m: SignalMember) => boolean, ): CandidateMember[]
--	signalDrafts	candidates.ts:206	s	1e28de61e7ed	signalDrafts( ctx: Ctx, signals: readonly SignalRecord[], capDrafts: readonly Draft[], ): Draft[]
--	syntheticMember	candidates.ts:222	s	38566000f49c	syntheticMember(m: SignalMember): CandidateMember
--	deadDrafts	candidates.ts:234	s	c82fd66451c2	deadDrafts( ctx: Ctx, signals: readonly SignalRecord[], capDrafts: readonly Draft[], ): Draft[]
--	familyDrafts	candidates.ts:256	s	1666efd99f88	familyDrafts( ctx: Ctx, signals: readonly SignalRecord[], capDrafts: readonly Draft[], ): Draft[]
+classify.record.capability-kind	capabilityKind	candidates.ts:100	F	3f17187fb6ed	Returns dup for a generic group over 2 files, pattern for 3+ feature-specific members, else null
+group.record.member-chunks	chunk	candidates.ts:107	F	b48aadce18e5	Sorts members by language and file and splits into chunks of 25, folding a stub tail chunk back
+build.record.capability-drafts	capabilityDrafts	candidates.ts:120	F	47c6a9b4d0c0	Groups unwrapped records per canonical capability label and variant into dup or pattern drafts
+read.record.signal-files	readSignals	candidates.ts:147	F	c4d439673eab	Reads every signals JSONL file in sorted order into parsed signal records; empty when dir missing
+patch.record.tag-holding-draft	tagInside	candidates.ts:162	F	74dfc231e71f	Adds a source tag to the first draft containing every given id; false when none does
+patch.record.tag-best-share	attachShare	candidates.ts:174	F	bc8a01ec9797	Tags the draft sharing the largest share, at least half, of given ids with a source
+resolve.record.signal-members	membersOf	candidates.ts:191	F	261d882545fb	Maps signal members to inventory records, optionally filtered, deduplicated by id
+build.record.signal-drafts	signalDrafts	candidates.ts:206	F	1e28de61e7ed	Turns duplicate-tool signals into drafts unless a capability draft already covers them
+build.record.synthetic-member	syntheticMember	candidates.ts:222	F	38566000f49c	Builds a feature-specific candidate member from a signal span with no inventory record
+build.record.dead-code-drafts	deadDrafts	candidates.ts:234	F	c82fd66451c2	Turns knip and deadcode signals into dead drafts, tagging capability drafts that already hold them
+build.record.family-drafts	familyDrafts	candidates.ts:256	F	1666efd99f88	Turns library-family signals into chunked drafts of prod members unless a capability draft holds them
 -	prod	candidates.ts:263	s	0e42319a19f9	prod(m: SignalMember)
 -	isUiCandidate	candidates.ts:289	d	e289a10541cb	isUiCandidate(g: UiGroup): boolean; A group with 2+ signatures from different components, or a hand-rolled primitive.
--	uiDrafts	candidates.ts:295	s	e9bb7ad564cd	uiDrafts(ctx: Ctx, groups: readonly UiGroup[], capDrafts: readonly Draft[]): Draft[]
--	uiauditDrafts	candidates.ts:316	s	df64b04d6ab1	uiauditDrafts( ctx: Ctx, signals: readonly SignalRecord[], capDrafts: readonly Draft[], ): Draft[]
--	applyPaths	candidates.ts:332	d	2cfde93ae846	applyPaths(d: Draft): { exempt: string | null; keep: boolean }; Removes path-exempt members; whole-candidate match retur
+build.record.ui-drafts	uiDrafts	candidates.ts:295	F	e9bb7ad564cd	Turns UI signature groups into drafts of their component records
+build.record.uiaudit-drafts	uiauditDrafts	candidates.ts:316	F	df64b04d6ab1	Turns uiaudit signals into drafts unless a capability draft already holds their members
+filter.record.path-exemptions	applyPaths	candidates.ts:332	F	2cfde93ae846	Drops path-exempt members from a draft; returns the exemption id when every member matches one rule
 -	matches	candidates.ts:339	s	e2091f27a876	matches(file: string)
--	interfaceParallel	candidates.ts:346	d	36c17ee39808	interfaceParallel(db: Database, members: readonly CandidateMember[]): boolean; Methods implementing one interface method
+match.record.interface-parallel	interfaceParallel	candidates.ts:346	F	36c17ee39808	True when members implement the same interface method from distinct packages per code index edges
 -	keysOf	candidates.ts:348	s	c908cee6e63a	keysOf(m: CandidateMember): Set<string>
--	finalize	candidates.ts:369	s	bdf8f135f94f	finalize( drafts: readonly Draft[], entries: readonly Exemption[], db: Database | null, ): Candidate[]
--	main	candidates.ts:403	s	0b8ef57f35b1	main(): number
+build.record.final-candidates	finalize	candidates.ts:369	F	bdf8f135f94f	Merges drafts by id, applies path and design exemptions, marks interface parallels, adds estimates
+generate.record.candidates-cli	main	candidates.ts:403	F	0b8ef57f35b1	Loads records, vocabulary and signals, builds every draft kind and writes finalized candidates
 -	count	candidates.ts:443	s	f4181586ec73	count(t: CandidateType)
 -	defaultDir	capindex.ts:58	s	f3b9f2f4de96	defaultDir(tree: string = ROOT): string
 -	isAi	capindex.ts:59	s	029850359392	isAi(src: Src): boolean
 -	upper	capindex.ts:60	s	072dce55b75c	upper(src: Src): Src
 -	lower	capindex.ts:61	s	021df86811ed	lower(src: Src): Src
 -	embedText	capindex.ts:64	d	3f4871a5cac0	embedText(r: Row): string; Text of a row for embedding: label (or symbol) words, description, directory words.
--	oneLine	capindex.ts:70	d	a6d46dc5f940	oneLine(text: string): string; One-line text of at most `MAX_DESC` chars.
+truncate.string.one-line	oneLine	capindex.ts:70	G	a6d46dc5f940	Collapses whitespace and cuts text to the description length cap
 -	dirOf	capindex.ts:75	s	ea8621e363da	dirOf(file: string)
 -	baseOf	capindex.ts:76	s	704616ff8425	baseOf(file: string)
 -	joinPath	capindex.ts:77	s	ea051bb6cf58	joinPath(dir: string, base: string)
 -	slugOf	capindex.ts:78	s	83ed4a9a9066	slugOf(dir: string)
--	rowKeys	capindex.ts:81	d	e340cd6719ec	rowKeys(rows: readonly Row[]): string[]; Row keys `file#symbol~n`: n counts same-named rows of a file in order.
--	serialize	capindex.ts:92	d	a02dd9a72987	serialize(index: Index): Map<string, string>; Dir files and their text: `<slug>.tsv`, split at 32 KB (`<slug>~2.tsv`).
+build.id.row-keys	rowKeys	capindex.ts:81	F	e340cd6719ec	Keys rows as file#symbol~n, numbering same-named rows of a file in order
+encode.table-data.index-tsv	serialize	capindex.ts:92	F	a02dd9a72987	Renders index rows per directory into sorted TSV files, splitting a dir file at 32 KB
 -	size	capindex.ts:106	s	160c62b238e8	size()
 -	flush	capindex.ts:107	s	4504cff5adc9	flush()
 -	totalBytes	capindex.ts:138	s	46b9b53a4de9	totalBytes(files: ReadonlyMap<string, string>): number
--	writeIndex	capindex.ts:141	s	241e8ad9d6e5	writeIndex(dir: string, index: Index): Map<string, string>
+write.file.index-dir	writeIndex	capindex.ts:141	F	241e8ad9d6e5	Writes serialized index files, removes stale TSVs and writes the meta file
 -	dirFileNames	capindex.ts:155	s	38df27b82375	dirFileNames(dir: string): string[]
--	parseFileLine	capindex.ts:176	s	25f3d43279c0	parseFileLine(raw: string, at: string, st: ChunkState, index: Index, problems: string[])
--	parseRowLine	capindex.ts:188	s	55469b5d5351	parseRowLine(raw: string, at: string, st: ChunkState, index: Index, problems: string[])
--	parsePart	capindex.ts:219	s	a5cd791bd381	parsePart(name: string, text: string, index: Index, problems: string[])
--	readIndex	capindex.ts:244	d	20edeb09b481	readIndex(dir: string): Parsed; Reads the index directory; syntax and sort problems are collected, never thrown.
--	labelProblems	capindex.ts:262	d	37b0f049fd93	labelProblems(rows: readonly Row[], v: Vocabulary): string[]; Label problems of rows against the vocabulary; `-` is vali
--	scanTree	capindex.ts:275	d	56f8565af697	scanTree(tree: string): Map<string, string>; In-scope tracked or new files of a tree: path to working-tree blob id (40 h
--	compareBlobs	capindex.ts:297	s	caca7ba59eda	compareBlobs(index: Index, scan: ReadonlyMap<string, string>): FreshDiff
+parse.line.index-file-line	parseFileLine	capindex.ts:176	F	25f3d43279c0	Parses a #f line into a file blob entry, recording bad format and sort-order problems
+parse.line.index-row	parseRowLine	capindex.ts:188	F	55469b5d5351	Parses a 6-column TSV row into an index row, recording column, location and order problems
+parse.file.index-part	parsePart	capindex.ts:219	F	a5cd791bd381	Parses one index TSV file: size cap, dir header, then file and row lines with problems collected
+read.directory.capability-index	readIndex	capindex.ts:244	F	20edeb09b481	Reads meta and every TSV part into one index, collecting syntax and sort problems instead of throwing
+validate.record.label-vocabulary	labelProblems	capindex.ts:262	F	37b0f049fd93	Lists rows whose verb or object is not in the vocabulary; dash labels pass
+list.file.git-tree-blobs	scanTree	capindex.ts:275	F	56f8565af697	Lists tracked and untracked in-scope source files with their working-tree blob ids
+diff.map.blob-freshness	compareBlobs	capindex.ts:297	F	caca7ba59eda	Splits files into changed, added and removed by comparing index blob prefixes with a scan
 -	stripDoc	capindex.ts:318	s	255250bf8f71	stripDoc(doc: string): string
 -	firstSentence	capindex.ts:324	s	b0cf9fc45934	firstSentence(doc: string): string
--	unitInfos	capindex.ts:334	d	877a302da842	unitInfos( file: string, lines: readonly string[], db: Database, indexed: ReadonlySet<string>, ): UnitInfo[]; In-scope u
--	stubRow	capindex.ts:368	s	31e229f4da4a	stubRow(file: string, u: UnitInfo): Row
--	pairRecords	capindex.ts:379	d	e70110d4a14f	pairRecords( units: readonly { id: string; file: string; name: string }[], records: readonly InventoryRecord[], ): Map<s
+build.record.unit-infos	unitInfos	capindex.ts:334	F	877a302da842	Lists a file's in-scope units with body hash, stub source and first-sentence description
+build.record.stub-row	stubRow	capindex.ts:368	F	31e229f4da4a	Makes an unlabeled index row from a unit's location, stub, hash and description
+match.record.unit-record-pairs	pairRecords	capindex.ts:379	F	e70110d4a14f	Pairs each unit with its record by exact id, else by order among same-named records
 -	fileLines	capindex.ts:406	s	fe179097ee9d	fileLines(text: string): string[]
 -	indexedFiles	capindex.ts:412	s	c93b919102da	indexedFiles(db: Database): Set<string>
 -	readLines	capindex.ts:416	d	5aa50c8da643	readLines(tree: string, file: string): string[]; Lines of a working-tree file.
--	trimToCap	capindex.ts:423	d	424710077b04	trimToCap(index: Index, short: ReadonlySet<Row>): number; Rows trimmed to the byte cap: first rows of at most 2 lines (`
+truncate.record.index-byte-cap	trimToCap	capindex.ts:423	F	424710077b04	Drops short stub rows, then test-helper stub rows, until the serialized index fits the byte cap
 -	size	capindex.ts:424	s	9a3df64fb6cf	size()
--	carryLabel	capindex.ts:440	d	868db84613cb	carryLabel( row: Row, u: UnitInfo, rec: InventoryRecord, baseLines: readonly string[] | undefined, vocab: Vocabulary, se
--	buildIndex	capindex.ts:476	d	47301f35eb9a	buildIndex(opts: InitOptions): { index: Index; report: InitReport }; Builds a full index of a tree: stub rows, plus carr
--	check	capindex.ts:532	s	1541adf33994	check(dir: string, tree: string, warn: boolean): number
--	stats	capindex.ts:561	s	35b2687e09c0	stats(dir: string): number
--	applyProposals	capindex.ts:596	d	aef6a393608e	applyProposals(dir: string): number; Applies `proposed.jsonl` through the record label rules; proposals still unaccepted
--	capabilities	capindex.ts:630	d	20266c13f914	capabilities(dir: string): number; `capabilities.tsv`: keeps agent rows (auto 0), regenerates one auto row per verb.obje
--	indexSha	capindex.ts:658	d	1fcdd1d512fb	indexSha(dir: string): string; SHA-1 of the index files, for caches keyed by index content.
--	main	capindex.ts:668	s	2d7caf33a775	main(): number
--	cardText	cards.ts:35	s	cbf1775d86ba	cardText(n: number, u: CardUnit, src: CardSource): string
+patch.record.carry-label	carryLabel	capindex.ts:440	F	868db84613cb	Copies a record's final label onto a stub row when valid and the body hash still matches
+build.record.capability-index	buildIndex	capindex.ts:476	F	47301f35eb9a	Scans a tree into stub rows per unit, carries inventory labels, trims to cap and reports counts
+validate.file.index-freshness	check	capindex.ts:532	F	1541adf33994	Checks index syntax, labels and blob freshness against the tree; warn mode exits clean
+measure.file.index-stats	stats	capindex.ts:561	F	35b2687e09c0	Prints row, file and dir-file counts, rows per source kind and largest file size
+patch.record.apply-proposals	applyProposals	capindex.ts:596	F	aef6a393608e	Relabels index rows from proposed.jsonl via vocabulary rules, keeping unaccepted proposals
+write.file.capabilities-tsv	capabilities	capindex.ts:630	F	20266c13f914	Keeps manual rows and regenerates one auto row per verb.object in capabilities.tsv
+hash.directory.index-files	indexSha	capindex.ts:658	F	1fcdd1d512fb	SHA-1 over index file names and contents, for content-keyed caches
+dispatch.command-line.capindex-cli	main	capindex.ts:668	F	2d7caf33a775	Parses flags and runs index check, init, stats, proposal apply or capabilities regeneration
+format.record.card-text	cardText	cards.ts:35	F	cbf1775d86ba	Renders a unit card: location, signature, doc, body head, callees and body hash
 -	renderCards	cards.ts:69	s	fe93b8309df2	renderCards(units: readonly CardUnit[], src: CardSource): string
--	resolveKeys	cards.ts:73	d	bc3933e4e4d4	resolveKeys( keys: readonly string[], db: Database, lines: (file: string) => string[], ): (CardUnit | null)[]; Card unit
+resolve.record.row-key-units	resolveKeys	cards.ts:73	F	bc3933e4e4d4	Maps index row keys to the n-th same-named unit of each file as on disk now
 -	normalizeRepoUrl	catalog.ts:31	d	72cae657e4f6	normalizeRepoUrl(remote: string): string; `git@host:o/r.git`, `ssh://git@host/o/r` and credentialed https URLs, as a pla
 -	fileLink	catalog.ts:39	s	28ceed5666d9	fileLink(repoUrl: string, base: string, file: string, line: number, end: number)
 -	readSignalFile	catalog.ts:43	s	467dc1c00c2c	readSignalFile(name: string): SignalRecord[]
 -	loadCanons	catalog.ts:52	s	c4849ea991c7	loadCanons(): Canon['capabilities']
 -	optional	catalog.ts:61	s	e8bb8680f451	optional(path: string, fallback: T): T
--	capabilitySection	catalog.ts:65	s	140c843e4a2a	capabilitySection( canons: Canon['capabilities'], candidates: readonly Candidate[], records: readonly InventoryRecord[],
--	deadSection	catalog.ts:102	s	475089296656	deadSection(candidates: readonly Candidate[])
+build.record.catalog-capabilities	capabilitySection	catalog.ts:65	F	140c843e4a2a	Builds catalog capability entries with member counts, languages and candidate links
+build.record.catalog-dead	deadSection	catalog.ts:102	F	475089296656	Lists knip and deadcode signals with location and owning dead candidate
 -	owner	catalog.ts:104	s	2602e8946de4	owner(file: string, line: number)
--	familySection	catalog.ts:121	s	c83657b57aa3	familySection(candidates: readonly Candidate[])
--	main	catalog.ts:131	s	53d90a07fcf7	main(): number
+build.record.catalog-families	familySection	catalog.ts:121	F	c83657b57aa3	Lists library-family signals with impl counts, hand-rolled count, library and candidate
+generate.record.catalog-cli	main	catalog.ts:131	F	53d90a07fcf7	Reads ledger, candidates and records and writes the duplication catalog
 -	labelOf	catalog.ts:148	s	696149e1fd66	labelOf(r: InventoryRecord)
 -	dataDir	config.ts:38	s	37e5b6c31fea	dataDir(tree: string = ROOT): string
--	dataPath	config.ts:42	s	252c72f43933	dataPath(tree: string, ...parts: string[]): string
--	tryJson	config.ts:47	d	516e1e6b8da9	tryJson(text: string): unknown; Parsed JSON, `undefined` when `text` is not JSON.
--	readJson	config.ts:55	s	3d25aa600c27	readJson(path: string): T
--	writeJson	config.ts:60	d	1771dee31de9	writeJson(path: string, value: unknown): void; Biome-style layout: two-space indent and a trailing newline.
--	git	config.ts:65	s	4302cdbd9800	git(args: string[], cwd: string = ROOT): string
--	gitOk	config.ts:71	s	b1c62d979b54	gitOk(args: string[], cwd: string = ROOT): boolean
+build.path.data-file	dataPath	config.ts:42	F	252c72f43933	Joins parts under the tree's dedup data directory
+parse.json.try	tryJson	config.ts:47	G	516e1e6b8da9	Parses JSON, returning undefined instead of throwing on bad input
+read.json.typed-file	readJson	config.ts:55	G	3d25aa600c27	Reads a UTF-8 file and parses it as JSON of the given type
+write.json.pretty-file	writeJson	config.ts:60	G	1771dee31de9	Creates parent dirs and writes two-space indented JSON with trailing newline
+spawn.process.git-stdout	git	config.ts:65	G	4302cdbd9800	Runs git synchronously with a large buffer, returns stdout, throws with stderr on non-zero exit
+spawn.process.git-ok	gitOk	config.ts:71	G	b1c62d979b54	Runs git with output ignored and reports whether it exited zero
 -	resolveRev	config.ts:75	s	cfbe786d422e	resolveRev(rev: string, cwd: string = ROOT): string
--	treeFiles	config.ts:79	s	43f51f5b42d1	treeFiles(base: string, cwd: string = ROOT): string[]
--	byCodepoint	config.ts:86	s	cf87b5f78511	byCodepoint(a: string, b: string): number
--	readBlobs	config.ts:91	d	c25b7a7d4c03	readBlobs( base: string, paths: readonly string[], cwd: string = ROOT, ): Map<string, Buffer | null>; Blob contents at `
--	countLines	config.ts:123	d	908b833a53b6	countLines(text: string): number; Line count of text: a final unterminated line counts, a trailing newline does not.
--	areaOfDir	config.ts:130	d	30344ae1d76d	areaOfDir(dirParts: readonly string[]): string; Area key of directory segments: first 4 under `apps/`, else the first 2.
--	areaOf	config.ts:134	s	d07245a94df7	areaOf(path: string): string
--	langOf	config.ts:177	s	6c8bc040b725	langOf(path: string): Lang
--	seededRandom	config.ts:194	d	d270d0191a48	seededRandom(seed: string): () => number; Deterministic PRNG (mulberry32) seeded from any string.
--	shuffled	config.ts:204	s	9e9fc5aa5fdb	shuffled(items: readonly T[], rand: () => number): T[]
--	runCmd	config.ts:214	d	af5c7201f23b	runCmd( cmd: readonly string[], cwd: string, opts: { input?: string; okCodes?: readonly number[] } = {}, ): Promise<stri
+list.file.git-ls-tree	treeFiles	config.ts:79	G	43f51f5b42d1	Lists every file path at a git revision, sorted by codepoint
+compare.string.codepoint	byCodepoint	config.ts:86	G	cf87b5f78511	Orders two strings by raw code units, locale-independent
+read.bytes.git-batch-blobs	readBlobs	config.ts:91	G	c25b7a7d4c03	Reads many blobs at a revision through one git cat-file --batch process; null for non-blobs
+measure.line.text-lines	countLines	config.ts:123	G	908b833a53b6	Counts lines; an unterminated last line counts, a trailing newline adds none
+build.path.area-key	areaOfDir	config.ts:130	F	30344ae1d76d	Joins the first 4 dir segments under apps, else the first 2, into an area key
+build.path.area-of-file	areaOf	config.ts:134	F	d07245a94df7	Area key of a file path's directory segments
+classify.path.language	langOf	config.ts:177	G	6c8bc040b725	Maps a file extension to a language, treating extensionless git hooks as shell; other otherwise
+generate.number.seeded-prng	seededRandom	config.ts:194	G	d270d0191a48	Mulberry32 random generator seeded from a SHA-1 of any string
+sort.list.fisher-yates-shuffle	shuffled	config.ts:204	G	9e9fc5aa5fdb	Returns a shuffled copy using a supplied random source
+spawn.process.async-stdout	runCmd	config.ts:214	G	af5c7201f23b	Runs a command with optional stdin, resolves stdout, rejects on exit codes outside the allowed set
 -	parseId	dquery.ts:44	s	51c4bb7a840b	parseId(id: string)
--	derive	dquery.ts:49	s	6d0cd7325c1d	derive(): { targets: Target[]; reserve: Target[] }
+select.record.query-targets	derive	dquery.ts:49	F	6d0cd7325c1d	Picks seeded query targets and a reserve from gate clusters and unledgered single units
 -	single	dquery.ts:92	s	188c72550e63	single(r: (typeof pool)[number])
--	rejectReason	dquery.ts:109	d	90dc99f49bf5	rejectReason(q: { plain: string; ident: string }, seed: Seed): string | null; A query breaks the rules when it names the
+validate.string.query-leak	rejectReason	dquery.ts:109	F	90dc99f49bf5	Rejects a query whose text names the seed symbol or file stem, or whose identifier equals it
 -	word	dquery.ts:110	s	a3ac6b214ff9	word(w: string)
 -	batches	dquery.ts:119	s	c6f6e968965a	batches(targets: readonly Target[]): Map<string, Target[]>
 -	authoredPath	dquery.ts:126	s	3c0309aeb126	authoredPath(b: string)
 -	unitFor	dquery.ts:127	s	426c4e7e09fa	unitFor(b: string)
 -	plan	dquery.ts:133	s	f3ca7d9aafd8	plan(extra: boolean): number
 -	readAuthored	dquery.ts:161	s	c227b6836071	readAuthored(b: string): Authored[]
--	ingest	dquery.ts:166	s	04f349bbfb69	ingest(): number
--	main	dquery.ts:222	s	ebbf9964523d	main(): number
--	loadExemptions	exempt.ts:14	s	08f5c359d75e	loadExemptions(): Exemption[]
+load.record.authored-queries	ingest	dquery.ts:166	F	04f349bbfb69	Reads authored query batches, validates each against its target, writes accepted and rejected sets
+dispatch.command-line.dquery-cli	main	dquery.ts:222	F	ebbf9964523d	Parses flags and runs query-target planning or ingestion
+load.config.exemptions	loadExemptions	exempt.ts:14	F	08f5c359d75e	Reads the tool's exemptions.json
 -	globRegExp	exempt.ts:18	s	09cd02f9e982	globRegExp(glob: string): RegExp
--	pathExemptions	exempt.ts:28	d	996ff060b6a5	pathExemptions( entries: readonly Exemption[] = loadExemptions(), ): { id: string; res: RegExp[] }[]; Path exemptions wi
+build.regex.path-exemptions	pathExemptions	exempt.ts:28	F	996ff060b6a5	Compiles the globs of path-kind exemptions into regexes keyed by exemption id
 -	n	families.ts:30	s	7702c4c17c47	n(src: string): RegExp
--	unitEnd	families.ts:249	d	30f9dc6db9ed	unitEnd(lines: readonly string[], from: number, braceLang: boolean): number; End line (1-based) of the unit at 0-based `
--	extractUnits	families.ts:265	d	e8279b28664e	extractUnits(file: string, text: string): Unit[]; Line-based unit extractor for Go, TS/JS and Vue (one component unit pe
--	matchFamilies	families.ts:295	s	b190eb7bcb69	matchFamilies(units: readonly Unit[]): FamilyMatch[]
--	classify	files.ts:71	d	713901ffcebb	classify( path: string, head: readonly string[] | null, generated: ReadonlySet<string>, ): Verdict; First match wins.
--	generatedFromIndex	files.ts:113	s	5ee01a58d919	generatedFromIndex(dbPath: string | undefined): Set<string>
--	buildFileEntries	files.ts:124	s	1cf4fa83b75c	buildFileEntries(base: string, generated: ReadonlySet<string>): FileEntry[]
--	main	files.ts:144	s	a573cb85c7dc	main(): void
--	openRows	find.ts:85	s	b8f0e9096f83	openRows(path: string, rows: readonly Row[]): void
--	search	find.ts:112	s	eaa89f248724	search(db: Database, text: string, limit = 10): Hit[]
+parse.line.unit-end	unitEnd	families.ts:249	G	30f9dc6db9ed	Finds a code unit's end line: next column-0 closer, next unit start, or the line itself
+parse.file.code-units	extractUnits	families.ts:265	G	e8279b28664e	Line-based split of Go, TS/JS source into named units; one whole-file unit per Vue SFC
+match.record.library-families	matchFamilies	families.ts:295	F	b190eb7bcb69	Matches units against library-family name and body rules per language
+classify.path.file-class	classify	files.ts:71	F	713901ffcebb	Classifies a repo file as prod, test, generated, docs, data or binary; first matching rule wins
+read.set.generated-files	generatedFromIndex	files.ts:113	G	5ee01a58d919	Queries a code index SQLite for paths flagged generated; empty set when missing
+build.record.file-entries	buildFileEntries	files.ts:124	F	1cf4fa83b75c	Classifies every file at a revision with header test and line count from batched blobs
+write.file.file-entries	main	files.ts:144	F	a573cb85c7dc	Resolves base revision, builds file entries and writes them one per line
+write.row.fts-unit-index	openRows	find.ts:85	F	b8f0e9096f83	Recreates a SQLite FTS5 table with porter tokenizer and inserts every unit row
+search.query.fts-bm25	search	find.ts:112	F	eaa89f248724	Runs an OR match of query words over the unit FTS table ranked by weighted bm25
 -	rowText	find.ts:124	d	05d0e5c933ab	rowText(r: Row): string; Text embedded or shown for a row.
 -	firstSentence	find.ts:127	s	4f0eb89a8f30	firstSentence(s: string | null): string
 -	treeSource	find.ts:130	d	ee8ef8b8ad3f	treeSource(tree: string): string[]; Source files of a tree in scope: tracked source files outside data and build directo
--	collectRows	find.ts:144	s	8746c86794c2	collectRows( tree: string, db: Database, records: readonly InventoryRecord[], ): Row[]
--	buildIndex	find.ts:195	s	244df6357e73	buildIndex(tree: string, out: string, layer: 'map' | 'stub'): number
--	fuse	find.ts:204	d	a9add9e8808f	fuse(lists: readonly (readonly string[])[]): string[]; Reciprocal rank fusion, k = 60.
+build.record.find-rows	collectRows	find.ts:144	F	8746c86794c2	Builds search rows from indexed source units, merging inventory labels and behaviors
+build.record.find-index	buildIndex	find.ts:195	F	244df6357e73	Collects rows from the code index, with or without inventory records, into the FTS database
+merge.list.reciprocal-rank-fusion	fuse	find.ts:204	G	a9add9e8808f	Fuses ranked key lists by reciprocal rank with k=60, ties broken by key
 -	isIdentifier	find.ts:217	d	3590cc9a5100	isIdentifier(text: string): boolean; One token without spaces is an identifier: FTS only.
--	openFts	find.ts:220	d	c28d49ac4733	openFts(dir: string, rows: readonly IndexRow[]): Database; FTS5 database of the index rows in the shared cache, rebuilt
+cache.file.fts-index	openFts	find.ts:220	F	c28d49ac4733	Builds a shared FTS5 database of index rows keyed by index hash, written via temp file then renamed
 -	expandWords	find.ts:259	d	701e677f7212	expandWords(text: string): string[]; Query words plus the canonical verb of each alias word.
 -	dot	find.ts:265	s	bf450e2a946b	dot(a: Float32Array, b: Float32Array)
--	createFinder	find.ts:280	d	670782eaaa97	createFinder(dir: string, index: Index, maxInline = MAX_INLINE): Finder; Search over an index directory.
--	prepareRows	find.ts:290	s	e2c1ef71114a	prepareRows(): Float32Array[] | null
+build.record.index-finder	createFinder	find.ts:280	F	670782eaaa97	Builds a finder over index rows combining FTS and optional semantic ranks by fusion
+load.cache.row-vectors	prepareRows	find.ts:290	F	e2c1ef71114a	Lazily loads embedding vectors for index rows, embedding missing ones; off when model not installed
 -	fts	find.ts:306	s	efcfdf7aac9b	fts(text: string, limit: number): number[]
--	semantic	find.ts:312	s	1d89b1160d81	semantic(text: string, limit: number): number[] | null
--	guardsFor	find.ts:355	d	d4fcb0a47a41	guardsFor(words: readonly string[]): Guard[]; Guards, conventions and library families whose text holds a query word.
+search.record.semantic-rank	semantic	find.ts:312	F	1d89b1160d81	Embeds the query once, scores rows by dot product and returns top row ids
+search.file.guards-for-words	guardsFor	find.ts:355	F	d4fcb0a47a41	Finds guard, convention and library-family rules whose text holds a query word
 -	read	find.ts:356	s	608603813721	read(p: string)
 -	hit	find.ts:359	s	2d080f1914ea	hit(text: string)
--	capabilityOf	find.ts:381	s	7b9ec3114dac	capabilityOf(dir: string): Map<string, string[]>
--	siblingsOf	find.ts:394	d	5153816d51ed	siblingsOf( rows: readonly IndexRow[], hit: IndexRow, shown: ReadonlySet<number>, caps: ReadonlyMap<string, string[]>, )
+read.file.capability-groups	capabilityOf	find.ts:381	F	7b9ec3114dac	Maps each label in capabilities.tsv to its label group
+search.record.label-siblings	siblingsOf	find.ts:394	F	5153816d51ed	Lists rows sharing a hit's capability group or verb.object that were not already shown
 -	same	find.ts:403	s	170baa8247a6	same(l: string)
--	findMain	find.ts:413	s	32323e7b3be6	findMain(positionals: string[], o: Record<string, string | boolean | undefined>): number
--	main	find.ts:471	s	85c9d99277bb	main(): number
+search.record.find-cli	findMain	find.ts:413	F	32323e7b3be6	Runs a find query over the index and prints hits with siblings as text or JSON
+dispatch.command-line.find-cli	main	find.ts:471	F	85c9d99277bb	Parses flags and builds the FTS index, searches a built index, or runs index find
 -	ownerOf	followups.ts:39	d	b0506b689bda	ownerOf(entry: LedgerEntry): string; Go package dir, or a TS package source dir cut after the first 3 directories under
 -	guardsOf	followups.ts:49	d	3ca482d32fbf	guardsOf(entries: readonly LedgerEntry[]): string[]; One `<kind>: <rule>` per distinct guard; entries answering `none` g
 -	sum	followups.ts:63	s	78d2b7186197	sum(xs: readonly LedgerEntry[], f: (e: LedgerEntry) => number)
 -	touched	followups.ts:66	s	7a31f7e27c99	touched(xs: readonly LedgerEntry[])
--	split	followups.ts:69	d	4f1fb99b950a	split(entries: readonly LedgerEntry[]): LedgerEntry[][]; Greedy chunks under the LOC and file caps; one over-cap entry s
--	proposePhases	followups.ts:87	d	838b641df93c	proposePhases(ledger: readonly LedgerEntry[]): Phase[]; Groups by owner, merges one subsystem's groups up to the minimum
--	flush	followups.ts:100	s	5c94f9c04f9e	flush()
--	renderPhases	followups.ts:145	s	1a3e4e91febb	renderPhases(phases: readonly Phase[]): string
--	withSection	followups.ts:172	d	2f7c7ddb0e8a	withSection(plan: string, section: string): string; Plan with its follow-up section replaced (later `## ` sections kept)
--	main	followups.ts:181	s	970ab19fa8c1	main(): number
+group.record.phase-chunks	split	followups.ts:69	F	4f1fb99b950a	Greedily chunks ledger entries under phase LOC and file caps; an over-cap entry stands alone
+group.record.follow-up-phases	proposePhases	followups.ts:87	F	838b641df93c	Groups ranked entries by owner, merges small subsystem groups, splits, and orders proposed phases
+merge.record.small-group	flush	followups.ts:100	F	5c94f9c04f9e	Folds a below-minimum group into the previous group of its subsystem, else appends it
+format.markdown.follow-up-phases	renderPhases	followups.ts:145	F	1a3e4e91febb	Renders proposed phases as a markdown section with candidates, LOC, risk and guards
+patch.markdown.replace-section	withSection	followups.ts:172	G	2f7c7ddb0e8a	Replaces a markdown section up to the next level-2 heading, or appends it when absent
+write.file.follow-ups	main	followups.ts:181	F	970ab19fa8c1	Proposes phases from the ledger, writes followups.json and updates the plan section
 -	readIf	fscore.ts:38	s	11b01fd6ede5	readIf(path: string): T[]
 -	labelsOf	fscore.ts:39	s	abb57fbb1612	labelsOf(batch: string): Label[]
 -	refutesOf	fscore.ts:41	s	cb40377f6a76	refutesOf(batch: string): Holds[]
 -	range	fscore.ts:43	s	7d90d8e434c2	range(m: Candidate['members'][number])
 -	ledgerIsX	fscore.ts:46	d	675e04eaffe4	ledgerIsX(batch: string, id: string): boolean; Seeded order: true when the ledger side is position X for this candidate.
--	positions	fscore.ts:57	d	4e52583b6ce4	positions( batch: string, id: string, entry: LedgerEntry, cand: Candidate, label: Label, confirmed: boolean, ): { X: Pos
--	load	fscore.ts:80	s	9619dae14b9d	load()
--	disagreeing	fscore.ts:92	s	0da319eeed6a	disagreeing(batch: string, sample: Sample): string[]
+build.record.disagreement-positions	positions	fscore.ts:57	F	4e52583b6ce4	Builds ledger and label positions of a disagreeing candidate, assigned X and Y in seeded order
+load.record.fscore-inputs	load	fscore.ts:80	F	9619dae14b9d	Loads the F sample, ledger entries by candidate and candidates by id
+filter.record.disagreeing	disagreeing	fscore.ts:92	F	0da319eeed6a	Lists batch candidates whose label actionability differs from their sampled stratum
 -	planRefute	fscore.ts:99	s	99418d65e1b8	planRefute(): number
 -	round3	fscore.ts:115	s	0445411e4750	round3(v: number)
--	score	fscore.ts:117	s	e535407589b8	score(): number
+measure.result.ledger-fscore	score	fscore.ts:117	F	e535407589b8	Scores ledger verdicts against sample labels and refute holds, computing precision, recall and F
 -	conf2	fscore.ts:192	s	20f30bee364b	conf2(r: (typeof rows)[number])
 -	byConf	fscore.ts:193	s	5a3b4e463074	byConf(a: (typeof rows)[number], b: (typeof rows)[number])
 -	unsettled	fscore.ts:195	s	be3984902836	unsettled(r: (typeof rows)[number])
--	main	fscore.ts:222	s	b6ed24d1112a	main(): number
+dispatch.command-line.fscore-cli	main	fscore.ts:222	F	b6ed24d1112a	Parses flags and runs refute planning or scoring
 -	two	gate.spec.ts:36	s	3d6cbd7d0504	two(E: number, C: number, fam = 2)
 -	c	gate.spec.ts:54	s	5de16b154447	c(id: string, netLoc: number): Confirmed
--	isGateCluster	gate.ts:34	d	a968148bf8d8	isGateCluster(e: LedgerEntry): boolean; Gate rule for a confirmed cluster: actionable decision, positive net LOC, not re
+match.record.gate-cluster	isGateCluster	gate.ts:34	F	a968148bf8d8	True for a non-dead, unexempt, unrefuted confirmed decision with positive net LOC
 -	isSignalSourced	gate.ts:48	s	7c4103d9b1a4	isSignalSourced(c: Pick<Candidate, 'sources'>): boolean
--	sharesOf	gate.ts:53	d	290984b2435d	sharesOf(manifest: Manifest): PassNumbers; Calibration share of each pass: sample lines over repo lines at base.
+measure.number.calibration-share	sharesOf	gate.ts:53	F	290984b2435d	Computes calibration sample lines over all lines per pass
 -	sum	gate.ts:54	s	95cb78de7d42	sum(pass: Pass, sample: boolean)
--	extrapolate	gate.ts:76	d	c68f138940c1	extrapolate( N: PassNumbers, shares: PassNumbers, d: { cal: PassNumbers; repo: PassNumbers }, ): Extrapolation; `N` conf
--	decide	gate.ts:91	d	9e70cea04870	decide(E: number, C: number, families: number, prodLoc: number): Decision; Which of the three outcomes: no-go checks fir
+measure.number.gate-extrapolation	extrapolate	gate.ts:76	F	c68f138940c1	Extrapolates confirmed net LOC and signal estimates from sample to repo per pass
+classify.result.gate-decision	decide	gate.ts:91	F	9e70cea04870	Picks no-go, go or limited from extrapolated LOC, cluster count and family count thresholds
 -	sumPasses	gate.ts:106	s	056597263974	sumPasses(items: readonly Pick<Confirmed, 'byPass'>[]): PassNumbers
--	flaggedCluster	gate.ts:114	d	8c0003716adb	flaggedCluster(items: readonly Confirmed[]): Confirmed | null; The candidate whose net LOC exceeds half of the total, if
--	splitByPass	gate.ts:120	d	d20fb17f1939	splitByPass( netLoc: number, members: readonly { lines: number; pass: Pass }[], ): PassNumbers; netLoc split between pas
--	objectFamily	gate.ts:132	d	1929e66ec755	objectFamily(capability: string | null): string | null; Capability ids are `K-<family>-NN`.
--	hitSet	gate.ts:137	d	4831f2b1bbcb	hitSet(confirmed: readonly Candidate[]): string[]; Hit set H: object families of confirmed capability candidates and fam
--	limitedScope	gate.ts:152	d	106f379862bb	limitedScope( all: readonly Candidate[], H: readonly string[], sliceOf: ReadonlyMap<string, string>, ): GateScope; Slice
--	loadGate	gate.ts:172	d	d343269b901c	loadGate(tree: string): Pick<GateRecord, 'decision' | 'scope'> | null; The committed gate record of a tree, or null befo
+search.record.dominant-cluster	flaggedCluster	gate.ts:114	F	8c0003716adb	Finds the candidate whose net LOC exceeds the flag share of the total
+measure.number.split-by-pass	splitByPass	gate.ts:120	F	d20fb17f1939	Splits net LOC between prod and test passes in proportion to member lines
+parse.id.capability-family	objectFamily	gate.ts:132	F	1929e66ec755	Extracts the family from a K-family-NN capability id; null otherwise
+build.set.gate-hit-families	hitSet	gate.ts:137	F	4831f2b1bbcb	Collects sorted object families of confirmed capability candidates and family ids
+select.record.limited-scope	limitedScope	gate.ts:152	F	106f379862bb	Picks slices holding members of hit-family or signal-sourced unexempt candidates
+load.record.gate	loadGate	gate.ts:172	F	d343269b901c	Reads the tree's committed gate.json; null before the gate ran
 -	loadTree	gate.ts:177	s	aaefba13fb02	loadTree(tree: string)
--	scopeMode	gate.ts:183	s	b85fb933c2fa	scopeMode(): number
--	signalInstances	gate.ts:198	s	b8f7ee38518f	signalInstances(): { file: string; start: number; end: number }[]
+filter.record.gate-scope	scopeMode	gate.ts:183	F	b85fb933c2fa	Keeps candidates fully inside calibration slices and writes scoped and full candidate files
+read.record.clone-signals	signalInstances	gate.ts:198	F	b8f7ee38518f	Reads jscpd and dupl signal members as file spans; throws when a signal file is missing
 -	fmt	gate.ts:213	s	a93b681b1d55	fmt(n: number)
 -	pct	gate.ts:214	s	147642c1b5c1	pct(n: number)
--	render	gate.ts:239	s	a818f7620da3	render(g: GateRecord, confirmed: readonly Confirmed[], dead: number): string
--	reportMode	gate.ts:287	s	2406ebf1d851	reportMode(chapterTree: string): number
+format.markdown.gate-report	render	gate.ts:239	F	a818f7620da3	Renders the gate decision report with numbers and a confirmed-cluster table
+build.record.gate-report	reportMode	gate.ts:287	F	2406ebf1d851	Computes gate numbers from candidates, ledger and signals, decides, writes gate.json and report
 -	density	gate.ts:323	s	2d3ddf35f5bc	density(keep: (file: string) => boolean): PassNumbers
--	main	gate.ts:383	s	740f6b91a44d	main(): number
--	priorityOf	ledger.ts:48	s	2a2202b05f43	priorityOf( decision: DecisionKind | null, netLoc: number, confidence: number, risk: Risk | null, ): number
--	finalVerdict	ledger.ts:59	d	9d6a872759d0	finalVerdict( c: Candidate, adj: AdjudicateEntry | undefined, ref: RefuteEntry | undefined, ): LedgerEntry; Refuted mean
--	loadVerdicts	ledger.ts:112	s	92f5523a4e35	loadVerdicts(tree: string = ROOT): { adjudicate: Map<string, AdjudicateEntry>; refute: Map<string, RefuteEntry>; }
--	byDesignExemptions	ledger.ts:136	d	5a13f18eff70	byDesignExemptions( entries: readonly LedgerEntry[], candidates: readonly Candidate[], existing: readonly Exemption[], )
+dispatch.command-line.gate-cli	main	gate.ts:383	F	740f6b91a44d	Parses flags and runs gate scope or report mode; usage error otherwise
+measure.number.ledger-priority	priorityOf	ledger.ts:48	F	2a2202b05f43	Priority from net LOC, confidence and risk factor for ranked decisions; 0 otherwise
+merge.record.final-verdict	finalVerdict	ledger.ts:59	F	9d6a872759d0	Combines a candidate with adjudication and refute results into a ledger entry
+load.record.shard-verdicts	loadVerdicts	ledger.ts:112	F	92f5523a4e35	Reads adjudicate and refute shard outputs into maps by candidate
+build.record.by-design-exemptions	byDesignExemptions	ledger.ts:136	F	5a13f18eff70	Creates new exemption entries for by-design keeps the refuter left standing, once per id
 -	cell	ledger.ts:155	s	acea29d06b0c	cell(s: string)
--	renderLedger	ledger.ts:157	s	114f8d6310e0	renderLedger(entries: readonly LedgerEntry[]): string
+format.markdown.ledger	renderLedger	ledger.ts:157	F	114f8d6310e0	Renders ledger summary counts, risk totals and per-entry table as markdown
 -	count	ledger.ts:159	s	14acb938c91c	count(key: (e: LedgerEntry) => string)
--	main	ledger.ts:199	s	b737bb19f2b6	main(): number
+write.file.ledger	main	ledger.ts:199	F	b737bb19f2b6	Builds ledger entries from candidates and verdicts, writes ledger JSON, markdown and new exemptions
 -	commentOnly	loc.ts:26	d	e0b37720ae89	commentOnly(path: string, line: string): boolean; Lines holding only a comment; a trailing comment after code stays code
--	countKinds	loc.ts:32	s	a648b632183a	countKinds(path: string, text: string): { blank: number; comment: number }
--	buildRows	loc.ts:44	s	2000e809ab5b	buildRows( entries: readonly FileEntry[], read: (path: string) => string | null, ): LocRow[]
--	sum	loc.ts:78	s	20ef6084af4c	sum(rows: readonly LocRow[], pick: (r: LocRow) => boolean)
+measure.line.blank-comment	countKinds	loc.ts:32	G	a648b632183a	Counts blank and comment-only lines of a source text
+build.record.loc-rows	buildRows	loc.ts:44	F	2000e809ab5b	Aggregates total, blank, comment and code lines per area, language and class
+measure.number.loc-totals	sum	loc.ts:78	F	20ef6084af4c	Sums file, total, blank, comment and code counts over rows a predicate picks
 -	n	loc.ts:91	s	97ff4fb246cb	n(v: number)
--	renderReport	loc.ts:93	s	346708ab1348	renderReport(base: string, rows: readonly LocRow[]): string
--	main	loc.ts:162	s	faf7f9b9f318	main(): void
+format.markdown.loc-report	renderReport	loc.ts:93	F	346708ab1348	Renders the LOC baseline report with totals by class, language and area
+write.file.loc-baseline	main	loc.ts:162	F	faf7f9b9f318	Reads non-binary blobs at base, builds LOC rows, writes loc.json and the markdown report
 -	cls	manifest.spec.ts:9	s	8c33bdc003c3	cls(p: string, head: string[] | null = null)
 -	entry	manifest.spec.ts:28	s	ee2dedfc7d8d	entry(path: string, lines: number): FileEntry
--	atomicUnits	manifest.ts:52	d	b3dbc583ddc9	atomicUnits(files: readonly FileEntry[], max: number): Unit[]; Atomic units: the shortest ancestor directory that fits `
--	cutSlices	manifest.ts:87	s	7e14a796b95d	cutSlices(units: readonly Unit[], pass: Pass): Omit<Slice, 'stream' | 'calibration'>[]
--	close	manifest.ts:92	s	d0f870a9ed66	close()
--	assignStreams	manifest.ts:122	d	a3fe066756f3	assignStreams(slices: Omit<Slice, 'stream' | 'calibration'>[]): Stream[]; Contiguous runs of near-equal line totals: a s
--	buildSlices	manifest.ts:132	s	a787749d9cd5	buildSlices(entries: readonly FileEntry[], pass: Pass): Slice[]
--	buildManifest	manifest.ts:143	s	ea15a4bf9fdb	buildManifest(base: string, entries: readonly FileEntry[]): Manifest
--	coverageProblems	manifest.ts:159	d	5e47bc32f587	coverageProblems(m: Manifest, tracked: readonly string[]): string[]; Problems when the tracked files are not exactly sli
+group.file.atomic-units	atomicUnits	manifest.ts:52	F	b3dbc583ddc9	Groups files under the shortest ancestor directory whose line total fits the max, else per file
+group.file.pass-slices	cutSlices	manifest.ts:87	F	7e14a796b95d	Packs atomic units into numbered slices within the pass's line bounds
+build.record.close-slice	close	manifest.ts:92	F	d0f870a9ed66	Emits the current units as a padded-id slice with line total and file list
+group.list.balanced-streams	assignStreams	manifest.ts:122	G	a3fe066756f3	Assigns contiguous items to buckets by the cumulative midpoint of their sizes
+build.record.slices	buildSlices	manifest.ts:132	F	a787749d9cd5	Sorts a pass's files, cuts slices, assigns streams and flags calibration slices
+build.record.manifest	buildManifest	manifest.ts:143	F	ea15a4bf9fdb	Builds the versioned manifest with pass parameters and prod and test slices
+validate.file.manifest-coverage	coverageProblems	manifest.ts:159	F	5e47bc32f587	Reports tracked files missing, duplicated or extra across slices and named exclusions
 -	note	manifest.ts:162	s	b0993df42641	note(path: string, where: string)
--	sliceClass	manifest.ts:182	d	2e07cdfb04f9	sliceClass( s: Slice, entries: ReadonlyMap<string, FileEntry>, ): 'go' | 'frontend' | 'test'; Class of a slice for model
+classify.record.slice-class	sliceClass	manifest.ts:182	F	2e07cdfb04f9	Classes a slice as test, go or frontend by its pass and dominant language lines
 -	inventoryExists	manifest.ts:197	s	12994d7ccc3c	inventoryExists(): boolean
--	summary	manifest.ts:202	s	84e20ee00ce1	summary(m: Manifest): string[]
--	main	manifest.ts:230	s	f287e556c0c9	main(): number
+format.string.manifest-summary	summary	manifest.ts:202	F	84e20ee00ce1	Summarizes slice counts and line min, max and mean per pass and stream
+write.file.manifest	main	manifest.ts:230	F	f287e556c0c9	Builds and writes manifest.json, or checks coverage of an existing one
 -	unit	mapper.spec.ts:4	s	5ec78e928d11	unit(u: string, kind: PlanUnit['kind'] = 'map'): PlanUnit
--	spend	mapper.spec.ts:10	s	e87a23bd0eff	spend(u: string, discarded = false): SpendLine
+build.fixture.spend-line	spend	mapper.spec.ts:10	F	e87a23bd0eff	Builds a map spend line for a unit with unit token counts and optional discard flag
 -	unitDir	mapper.ts:116	s	1e340a350142	unitDir(unit: string)
 -	chapterName	mapper.ts:117	s	061e04244a0b	chapterName()
 -	readPlan	mapper.ts:119	s	e11279474694	readPlan(): PlanUnit[]
 -	readBudget	mapper.ts:120	s	3842afb82095	readBudget(): Budget
 -	readSpend	mapper.ts:122	s	4b5bfe56998d	readSpend(): SpendLine[]
--	sumFresh	mapper.ts:131	d	69dd99acb12a	sumFresh(spend: readonly SpendLine[], chapter: string); Fresh tokens per kind and in all, over every spend line (discard
--	pendingUnits	mapper.ts:144	d	1aa17add7410	pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLine[]): PlanUnit[]; First unit without a kept spend line.
--	dirOfKey	mapper.ts:149	s	5edaae33fe5d	dirOfKey(k: string)
--	groupByDir	mapper.ts:153	d	2593fefb10e5	groupByDir(keys: readonly string[]): string[][]; Units of about 380 cards in path order; a directory moves whole to the
--	sourceOf	mapper.ts:179	s	179fd6cd7b53	sourceOf(tree: string)
--	lines	mapper.ts:182	s	077a47f7380a	lines(file: string)
--	dropReason	mapper.ts:204	d	7b883e56609e	dropReason(f: UnitFacts): DropReason | null; Why the prefilter drops a unit; null when it stays.
--	fanInOf	mapper.ts:213	d	6e4d3befbd37	fanInOf(db: Database); Number of distinct files with a `calls` edge to the unit at (file, name, line).
--	prefilter	mapper.ts:230	d	6fbfae66c512	prefilter( keys: readonly string[], maxCards: number, ): { keys: string[]; eligible: number; dropped: Record<string, num
--	mapNumber	mapper.ts:272	s	ff41fec5c744	mapNumber(unit: string): number
--	mergePlan	mapper.ts:277	d	1491ef319e4b	mergePlan( old: readonly PlanUnit[], spend: readonly SpendLine[], fresh: readonly PlanUnit[], rendered: (unit: string) =
--	unfinished	mapper.ts:298	d	53a322820eb8	unfinished( plan0: readonly PlanUnit[], spend: readonly SpendLine[], rendered: (unit: string) => boolean, ): PlanUnit[];
--	plan	mapper.ts:307	s	013cd28771a6	plan(o: { scope: string; max?: number; ref?: string; force: boolean; dir: string; }): number
--	baseRows	mapper.ts:376	d	ca9f150b8fc0	baseRows(base: string): Map<string, Baseline>; Index rows at a commit, read from a throwaway `git archive` extract.
--	changedIn	mapper.ts:394	d	e9a74e23beb2	changedIn( hunks: ReturnType<typeof changedRanges>, file: string, line: number, end: number, ): number; Added lines of t
--	planClose	mapper.ts:408	s	5d78338d36c8	planClose(dir: string): number
--	byDesc	mapper.ts:445	s	b6d678589f90	byDesc(a: { size: number }, b: { size: number })
--	addExtra	mapper.ts:471	s	d86c5c538b4a	addExtra(kind: string): number
--	renderTune	mapper.ts:491	s	dd5fa70f4b99	renderTune(u: PlanUnit, dir: string): Rendered
--	renderCardUnit	mapper.ts:508	s	0f8964ef6402	renderCardUnit(u: PlanUnit): Rendered
--	lines	mapper.ts:517	s	a7fae7ac328f	lines(f: string)
--	projectedCost	mapper.ts:567	d	7622d872116c	projectedCost(spend: readonly SpendLine[], kind: Kind, cards: number): number; Fresh tokens a unit of `cards` cards is e
--	next	mapper.ts:574	s	f239639e086a	next(dir: string, only?: string): number
--	list	mapper.ts:635	d	3f72312cb84e	list(): number; One line per pending unit: unit, kind, cards, most common directory, test-file share.
--	sample	mapper.ts:651	d	a1261a4a183e	sample(n: number, only: string | undefined, dir: string): number; Rows written by kept map units, shuffled with a fixed
--	checkCompact	mapper.ts:675	d	1a95d38fd815	checkCompact( text: string, count: number, kind: Kind, v: Vocabulary, ): { problems: string[]; entries: Compact[] }; Pro
--	readCards	mapper.ts:716	s	6726306a5193	readCards(unit: string): CardMeta[]
--	check	mapper.ts:720	s	1ae55d8480a9	check(unit: string): number
--	auditTranscript	mapper.ts:746	d	46b1d7bf9b25	auditTranscript(text: string, out: string, project: string, kind: Kind): string[]; Audit of an agent transcript: discove
--	toRecord	mapper.ts:761	s	1d429f2b0f59	toRecord(c: CardMeta, e: Compact, sk: SkeletonUnit, v: Vocabulary): InventoryRecord
--	ingestRef	mapper.ts:778	s	accf937ff726	ingestRef(unit: string, entries: Compact[]): number
--	ingestRows	mapper.ts:794	s	06498404fd77	ingestRows(unit: string, entries: Compact[], dir: string): number
--	tuneProblems	mapper.ts:849	d	b819e9f027ee	tuneProblems(out: unknown, v: Vocabulary): string[]; Problems of a tune output against the vocabulary it extends.
--	applyTune	mapper.ts:880	d	bcbf01bbdfab	applyTune(out: TuneOut, v: Vocabulary): Vocabulary; Next vocabulary version: accepted terms and aliases merged, version
--	ingestTune	mapper.ts:892	d	6f5406792c80	ingestTune(out: string, dir: string): void; Writes the tuned vocabulary (biome-formatted), then re-applies `proposed.jso
--	ingest	mapper.ts:911	s	1b91b28fefc9	ingest(unit: string, transcript: string, dir: string): number
--	discard	mapper.ts:948	s	bfad179ab666	discard(why: string[])
--	status	mapper.ts:969	s	495bdea8d34d	status(): number
--	main	mapper.ts:994	s	6fdac7611fcf	main(): number
--	h	maprefresh.spec.ts:6	s	11a50f40b0ad	h(c: string)
+measure.number.fresh-tokens	sumFresh	mapper.ts:131	F	69dd99acb12a	Totals fresh tokens per kind, overall and for close runs of the chapter

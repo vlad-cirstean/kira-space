@@ -1,4 +1,5 @@
 # dir scripts/dedup
+#f mapper.ts f262ef02c6ef
 #f maprefresh.spec.ts 0ded3a15f55b
 #f maprefresh.ts 81e9f484688b
 #f marginal.ts 2204ab339071
@@ -21,49 +22,80 @@
 #f shards.ts b1224ba6935e
 #f signals.ts 455912e8ad67
 #f skeleton.ts f0502edddde3
-#f stale.spec.ts 60548d52a707
-#f stale.ts abc46294c4df
-#f status.ts 6fe86efe34aa
-#f ui.ts 3250924f266d
-#f usage.spec.ts 90db6ebc227a
-#f usage.ts ce82538748de
-#f validate.spec.ts d52c9fc243d5
-#f validate.ts 160337d30dd0
--	unit	maprefresh.spec.ts:7	s	0b917d087410	unit(name: string, line: number, hash: string): UnitInfo
--	row	maprefresh.spec.ts:16	s	ec4f31c66c39	row(file: string, symbol: string, line: number, src: Row['src'], hash: string): Row
+-	pendingUnits	mapper.ts:144	d	1aa17add7410	pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLine[]): PlanUnit[]; First unit without a kept spend line.
+-	dirOfKey	mapper.ts:149	s	5edaae33fe5d	dirOfKey(k: string)
+group.list.dir-units	groupByDir	mapper.ts:153	F	2593fefb10e5	Packs keys in path order into units of about 380 cards, moving a directory whole when it overflows
+load.cache.tree-source	sourceOf	mapper.ts:179	F	179fd6cd7b53	Opens a tree's code index and a memoized per-file line reader
+-	lines	mapper.ts:182	s	077a47f7380a	lines(file: string)
+classify.record.prefilter-drop	dropReason	mapper.ts:204	F	7b883e56609e	Returns why a unit is dropped: short, file kind, Go test func or low fan-in domain name
+measure.number.call-fan-in	fanInOf	mapper.ts:213	G	6e4d3befbd37	Builds a counter of distinct caller files per symbol from a code index's call edges
+filter.record.card-prefilter	prefilter	mapper.ts:230	F	6fbfae66c512	Drops ineligible units, ranks the rest by fan-in then size and cuts to the card limit
+-	mapNumber	mapper.ts:272	s	ff41fec5c744	mapNumber(unit: string): number
+merge.record.map-plan	mergePlan	mapper.ts:277	F	1491ef319e4b	Keeps map units with a kept spend line, numbering fresh units after the highest kept number
+filter.record.unfinished-units	unfinished	mapper.ts:298	F	53a322820eb8	Lists rendered map units with no spend line yet
+-	plan	mapper.ts:307	s	013cd28771a6	plan(o: { scope: string; max?: number; ref?: string; force: boolean; dir: string; }): number
+read.row.index-at-commit	baseRows	mapper.ts:376	F	ca9f150b8fc0	Extracts the index dir at a commit via git archive and returns rows by key
+measure.diff-hunk.added-in-range	changedIn	mapper.ts:394	G	e9a74e23beb2	Counts added diff lines of a file that fall inside a line range
+-	planClose	mapper.ts:408	s	5d78338d36c8	planClose(dir: string): number
+-	byDesc	mapper.ts:445	s	b6d678589f90	byDesc(a: { size: number }, b: { size: number })
+patch.record.add-tune-unit	addExtra	mapper.ts:471	F	d86c5c538b4a	Appends a numbered tune unit to the plan; rejects other kinds
+render.template.tune-prompt	renderTune	mapper.ts:491	F	dd5fa70f4b99	Writes a tune unit's prompt from the template with round and paths
+render.template.card-unit-prompt	renderCardUnit	mapper.ts:508	F	0f8964ef6402	Writes card text and prompt for a map or reference unit from base or current tree
+-	lines	mapper.ts:517	s	a7fae7ac328f	lines(f: string)
+-	projectedCost	mapper.ts:567	d	7622d872116c	projectedCost(spend: readonly SpendLine[], kind: Kind, cards: number): number; Fresh tokens a unit of `cards` cards is e
+render.template.next-unit	next	mapper.ts:574	F	f239639e086a	Picks the next pending unit within budget, renders it and prints its prompt path
+list.record.pending-units	list	mapper.ts:635	F	3f72312cb84e	Prints each pending unit with kind, card count, top directory and test-file share
+select.row.mapped-sample	sample	mapper.ts:651	F	a1261a4a183e	Prints a seeded shuffle of index rows written by kept map units
+validate.json.compact-output	checkCompact	mapper.ts:675	F	1a95d38fd815	Checks compact output lines for order, count, label vocabulary and behavior length
+-	readCards	mapper.ts:716	s	6726306a5193	readCards(unit: string): CardMeta[]
+validate.file.unit-output	check	mapper.ts:720	F	1ae55d8480a9	Validates a unit's out.jsonl against its cards and vocabulary, printing problems
+validate.log.agent-transcript	auditTranscript	mapper.ts:746	F	46b1d7bf9b25	Flags missing code-graph discovery, writes outside the output, VCS writes and answer-key reads
+convert.record.compact-to-inventory	toRecord	mapper.ts:761	F	1d429f2b0f59	Builds an inventory record from a card, compact entry and skeleton unit
+write.file.reference-records	ingestRef	mapper.ts:778	F	accf937ff726	Turns a reference unit's compact entries into inventory records and writes its JSONL
+patch.row.ingest-labels	ingestRows	mapper.ts:794	F	06498404fd77	Applies a unit's compact labels to current index rows, rechecking keys and hashes
+validate.json.tune-output	tuneProblems	mapper.ts:849	F	b819e9f027ee	Checks tune output shape, duplicate or existing terms and alias targets against the vocabulary
+merge.record.vocabulary-tune	applyTune	mapper.ts:880	F	bcbf01bbdfab	Returns the next vocabulary version with accepted terms and aliases merged
+save.config.tuned-vocabulary	ingestTune	mapper.ts:892	F	6f5406792c80	Writes the tuned vocabulary and re-applies proposed labels at the new version
+load.record.unit-ingest	ingest	mapper.ts:911	F	1b91b28fefc9	Audits the transcript, validates and ingests a unit's output, logging spend or discarding
+log.record.discard-unit	discard	mapper.ts:948	F	bfad179ab666	Logs a discarded spend line, removes the output and prints the reasons
+format.status-line.mapper-progress	status	mapper.ts:969	F	495bdea8d34d	Prints done and pending units, cards and fresh-token spend against budget
+dispatch.command-line.mapper-cli	main	mapper.ts:994	F	6fdac7611fcf	Parses mapper flags and runs plan, next, list, check, ingest, sample, status or add
+-	h	maprefresh.spec.ts:6	s	11a50f40b0ad	h(c: string)
+build.fixture.unit-info	unit	maprefresh.spec.ts:7	F	0b917d087410	Builds a function unit info with a stub description and given hash
+build.fixture.index-row	row	maprefresh.spec.ts:16	F	ec4f31c66c39	Builds an index row, unlabeled for stub sources and labeled otherwise
 -	index	maprefresh.spec.ts:25	s	ae8754cd39a7	index(blobs: Record<string, string>, rows: Row[]): Index
 -	now	maprefresh.spec.ts:30	s	994199e785b7	now(files: Record<string, FileNow>)
 -	find	maprefresh.spec.ts:31	s	8e4e01bcbb33	find(i: Index, file: string, symbol: string)
 -	bySymbol	maprefresh.ts:60	s	69458e925b4b	bySymbol(items: readonly T[], name: (t: T) => string): Map<string, number[]>
--	matchInFile	maprefresh.ts:69	d	0b2da1679b6f	matchInFile( oldRows: readonly Row[], units: readonly UnitInfo[], ): Map<number, number>; Old row index to unit index: s
+match.record.rows-to-units	matchInFile	maprefresh.ts:69	F	0b2da1679b6f	Pairs old rows with current units by name and hash, then occurrence order, then rename
 -	free	maprefresh.ts:75	s	260c8d21a05a	free(i: number)
 -	carried	maprefresh.ts:109	d	d1fc9ee2c0cf	carried(old: Row, file: string, u: UnitInfo): Row; Row of a matched unit: AI rows keep label and description, stub rows
--	refreshIndex	maprefresh.ts:115	s	0606125ed4e7	refreshIndex( old: Index, now: ReadonlyMap<string, FileNow>, ): { index: Index; report: Report; queue: QueueItem[] }
+patch.record.refresh-index	refreshIndex	maprefresh.ts:115	F	0606125ed4e7	Updates index for moved, changed and new files, keeping or lowering labels and queueing relabels
 -	setCommand	maprefresh.ts:209	s	d5d6be3ce05d	setCommand(q: QueueItem): string
--	unitsOf	maprefresh.ts:215	s	c400fa49f8d6	unitsOf(tree: string, files: readonly string[]): Map<string, UnitInfo[]>
--	refresh	maprefresh.ts:232	s	62600a3af16a	refresh(tree: string, dir: string): number
--	setLabel	maprefresh.ts:279	s	75b3cbe16824	setLabel(tree: string, dir: string, o: SetOptions): number
--	main	maprefresh.ts:318	s	f62dacfe9d56	main(): number
--	classify	marginal.ts:25	d	8604ccea316e	classify(c: Candidate, signals: readonly SignalRecord[]): MarginalClass; Det-found: one signal group resolves to 2+ dist
+load.record.current-units	unitsOf	maprefresh.ts:215	F	c400fa49f8d6	Syncs the code index and returns current units of files, failing on unindexed sources
+sync.record.index-refresh	refresh	maprefresh.ts:232	F	62600a3af16a	Refreshes the index against the tree, writes it and the relabel queue, prints a report
+patch.record.set-label	setLabel	maprefresh.ts:279	F	75b3cbe16824	Sets a validated label and description on one index row matching the current unit
+dispatch.command-line.maprefresh-cli	main	maprefresh.ts:318	F	f62dacfe9d56	Parses flags and runs a label set or an index refresh
+classify.record.marginal-class	classify	marginal.ts:25	F	8604ccea316e	Classes a candidate det-found when one signal group resolves to 2+ distinct members
 -	add	marginal.ts:45	s	4e4c1490a0be	add(t: Tally, e: LedgerEntry)
--	main	marginal.ts:50	s	cd8bcdaccc02	main(): number
+measure.record.marginal-value	main	marginal.ts:50	F	cd8bcdaccc02	Counts confirmed clusters and net LOC per marginal class and writes the verdict
 -	zero	marginal.ts:58	s	5dd9d98b1d24	zero()
 -	planB	p808.ts:22	s	a5d8df0ce9c1	planB(): number
 -	planRuns	p808.ts:33	s	e745c01d0612	planRuns(arms: string[]): number
--	check	p808.ts:52	s	96c32a2869d4	check(unit: string): number
--	main	p808.ts:108	s	71f2ed39fa26	main(): number
+validate.file.experiment-unit	check	p808.ts:52	F	96c32a2869d4	Validates an experiment unit's output file by unit kind, printing problems
+dispatch.command-line.p808-cli	main	p808.ts:108	F	71f2ed39fa26	Parses flags and runs experiment planning, check, report or runbook
 -	p808	p808common.ts:14	s	5e6115d6a977	p808(...parts: string[]): string
 -	rel	p808common.ts:16	d	9f7f99918dc0	rel(...parts: string[]): string; Repo-relative path of a data file, as `units.json` stores it.
--	readUnits	p808common.ts:30	s	649863acd294	readUnits(): P808Unit[]
+load.record.experiment-units	readUnits	p808common.ts:30	F	649863acd294	Reads experiment units JSON; empty when absent
 -	setUnits	p808common.ts:35	d	d4fd6a925642	setUnits(exp: string, units: Omit<P808Unit, 'exp' | 'stream' | 'steps'>[]): void; Replaces every unit of `exp` (idempote
--	upsertUnits	p808common.ts:46	d	625bd4dfb576	upsertUnits( exp: string, units: (Omit<P808Unit, 'exp' | 'stream' | 'steps'> & { step?: string; stream?: string })[], ):
+save.record.upsert-units	upsertUnits	p808common.ts:46	F	625bd4dfb576	Adds or replaces an experiment's units by id, leaving other units untouched
 -	readJsonl	p808common.ts:67	s	e5c92d0293aa	readJsonl(path: string): T[]
--	writeText	p808common.ts:74	s	215041a22fbb	writeText(path: string, text: string): void
--	render	p808common.ts:80	d	348576569a0b	render(template: string, vars: Record<string, string>): string; Replaces `{{key}}`; a missing key throws so a prompt nev
+write.file.ensure-dir	writeText	p808common.ts:74	G	215041a22fbb	Creates parent directories and writes text to a file
+render.template.double-brace	render	p808common.ts:80	G	348576569a0b	Substitutes double-brace keys; throws on a key with no value
 -	promptTemplate	p808common.ts:87	s	bf909563df0f	promptTemplate(name: string): string
 -	abs	p808prompt.ts:34	s	082957bb8371	abs(rel: string): string
 -	section	p808prompt.ts:37	d	23a057dce6d9	section(text: string, title: string): string; Text of a markdown section from `## <title>` to the next `## ` heading, he
--	reuseRules	p808prompt.ts:44	d	3e7cc90def32	reuseRules(): string; Today's reuse rules, verbatim: the library bullet of the working agreement, CLAUDE.md CodeGraph.
+read.markdown.reuse-rules	reuseRules	p808prompt.ts:44	F	3e7cc90def32	Extracts the library-reuse bullet and CodeGraph section from repo process docs
 -	range	p808prompt.ts:54	s	db5bfc45a91a	range(m: { file: string; line: number; end: number })
 -	renderF	p808prompt.ts:56	s	e3aea634be9b	renderF(u: P808Unit): Parts
 -	renderD	p808prompt.ts:121	s	4c6ed47dca19	renderD(u: P808Unit): Parts
@@ -72,27 +104,27 @@
 -	renderPlanner	p808prompt.ts:199	s	47f3f4ee4a19	renderPlanner(u: P808Unit): Parts
 -	renderRefresh	p808prompt.ts:227	s	8f8a4e8389d0	renderRefresh(u: P808Unit): Parts
 -	renderJudge	p808prompt.ts:247	s	5ff4fc027322	renderJudge(u: P808Unit): Parts
--	renderUnit	p808prompt.ts:266	d	6574af1288cb	renderUnit( u: P808Unit, note?: string, ): { prompt: string; out: string; model: string }; Prompt text, model and output
--	main	p808prompt.ts:290	s	ca515f795f9c	main(): number
+render.template.experiment-unit	renderUnit	p808prompt.ts:266	F	6574af1288cb	Picks a unit's renderer by id pattern and returns prompt text, model and output path
+write.file.experiment-prompts	main	p808prompt.ts:290	F	ca515f795f9c	Renders and writes prompts for named units or an experiment's units
 -	opt	p808report.ts:12	s	5e609847df1b	opt(...parts: string[]): Json | null
 -	fmt	p808report.ts:16	s	a577f1b0caaa	fmt(n: number): string
 -	M	p808report.ts:17	s	c26a6f9fbe3b	M(n: number): string
 -	st	p808report.ts:18	s	44fb35af739b	st(v: unknown): Status
 -	pct	p808report.ts:19	s	04ea80467ed2	pct(n: number): string
 -	eStatus	p808report.ts:31	s	8352dbb74f03	eStatus(e: Json | null, refresh: Json | null): Status
--	decide	p808report.ts:39	d	60f3f1fd5002	decide( s: Record<'a' | 'a3' | 'c' | 'e' | 'f', Status>, harmFail: boolean, ): { row: string; outcome: string }; Section
--	sectionC	p808report.ts:74	s	a2f1b2e06211	sectionC(c: Json | null): string[]
+classify.result.experiment-outcome	decide	p808report.ts:39	F	60f3f1fd5002	Picks the first matching decision row from experiment statuses and harm check
+format.markdown.marginal-section	sectionC	p808report.ts:74	F	a2f1b2e06211	Renders the marginal-value report section with counts and thresholds
 -	k	p808report.ts:76	s	29f7e0c64bfc	k(x: string)
--	sectionE	p808report.ts:88	s	543d4c36085f	sectionE(r: Results): string[]
--	sectionF	p808report.ts:111	s	09fd4b357aef	sectionF(f: Json | null, spot: Json[] | null): string[]
--	sectionD	p808report.ts:129	s	f789f43664ad	sectionD( d: Json | null, queries: Json | null, rejects: Json | null, smoke: Json | null, ): string[]
+format.markdown.refresh-section	sectionE	p808report.ts:88	F	543d4c36085f	Renders the refresh-cost report section with stale stats and status
+format.markdown.precision-section	sectionF	p808report.ts:111	F	09fd4b357aef	Renders the adjudicator precision section with spot-check list
+format.markdown.retrieval-section	sectionD	p808report.ts:129	F	f789f43664ad	Renders the retrieval section with per-arm rows, query rejects and smoke results
 -	row	p808report.ts:136	s	5f4364afd632	row(arm: string)
 -	m	p808report.ts:139	s	ddbe6cdec7f6	m(s: string, k: 'file' | 'symbol')
--	sectionB	p808report.ts:163	s	6730b47ce5be	sectionB(b: Json | null): string[]
--	sectionA	p808report.ts:180	s	f88d0fe4f8c1	sectionA(a: Json | null, cases: Json | null): string[]
--	spendLines	p808report.ts:207	s	e1a6347bcc58	spendLines(): string[]
--	estimate	p808report.ts:222	s	74753a91e334	estimate(r: Results, sonnetOk: boolean | null): string[]
--	renderReport	p808report.ts:262	s	5354332a0014	renderReport(runbook: boolean): string
+format.markdown.mapper-model-section	sectionB	p808report.ts:163	F	6730b47ce5be	Renders the mapper-model section with per-class metrics against thresholds
+format.markdown.replay-section	sectionA	p808report.ts:180	F	f88d0fe4f8c1	Renders the replay section with case counts and harm checks
+format.markdown.spend-lines	spendLines	p808report.ts:207	F	e1a6347bcc58	Renders fresh and total token spend per experiment against its cap
+format.markdown.full-run-estimate	estimate	p808report.ts:222	F	74753a91e334	Estimates full-run token cost from remaining slice counts per model choice
+format.markdown.experiment-report	renderReport	p808report.ts:262	F	5354332a0014	Loads every experiment's results and renders the full report with decision and spend
 -	section	p808report.ts:298	s	ad2c84b3ec36	section(title: string, file: string): string[]
 -	f	p808validate.ts:25	s	3ab89425472b	f(r)
 -	frefute	p808validate.ts:31	s	45388b350734	frefute(r)
@@ -100,247 +132,169 @@
 -	d	p808validate.ts:34	s	70ea7ef8a15f	d(r)
 -	parseRows	p808validate.ts:40	s	d2113c5a333d	parseRows(text: string, lines: boolean): Record<string, unknown>[]
 -	rowKey	p808validate.ts:49	s	82371a3ed5b5	rowKey(r: Record<string, unknown>): string
--	checkUnitFile	p808validate.ts:53	d	d264a2f5253a	checkUnitFile(kind: string, path: string, ids: readonly string[] = []): string[]; Problems of one unit output file; `kin
+validate.file.unit-output-rows	checkUnitFile	p808validate.ts:53	F	d264a2f5253a	Checks a unit output file exists, parses, and has required fields and ids for its kind
 -	read	primitives.ts:15	s	7a834e5fa303	read(path: string): string
--	uiRules	primitives.ts:18	d	ef0749c93798	uiRules(script: string): { id: string; message: string; owners: string }[]; `U<n>` ids with their message, from the `id@
--	conventionRules	primitives.ts:27	d	72c01a5719f3	conventionRules(source: string): { id: string; text: string }[]; `N<n>` rules from the header comment: each starts a sen
--	behaviourExports	primitives.ts:41	s	94cc15e9a7e7	behaviourExports(root: string): string[]
--	main	primitives.ts:56	s	bc0a0853c290	main(): number
+parse.template.ui-guard-heredoc	uiRules	primitives.ts:18	F	ef0749c93798	Extracts U-numbered rule ids, messages and owners from a guard script heredoc
+parse.markdown.convention-rules	conventionRules	primitives.ts:27	F	72c01a5719f3	Extracts N-numbered rules from a source header comment, keeping each first sentence
+list.identifier-case.behaviour-exports	behaviourExports	primitives.ts:41	F	94cc15e9a7e7	Lists exported names of workbench behaviour modules, skipping spec files
+format.string.primitives-list	main	primitives.ts:56	F	bc0a0853c290	Prints UI guard rules, convention rules and behaviour exports as one reference list
 -	at	ratchet.spec.ts:4	s	0c2947ade270	at(file: string, start: number, end: number)
--	unionLines	ratchet.ts:45	d	aa304b372169	unionLines(instances: readonly Instance[]): number; Distinct (file, line) pairs covered by any instance: interval union
--	parseJscpd	ratchet.ts:76	d	c7c4453c5f57	parseJscpd( report: { duplicates: { firstFile: JscpdSide; secondFile: JscpdSide }[] }, resolve: (name: string) => string
--	parseDupl	ratchet.ts:88	d	309ef6e48aec	parseDupl(text: string): Instance[]; Both sides of every `-plumbing` line from dupl.
--	raisedMetrics	ratchet.ts:100	d	01fafedd6ab7	raisedMetrics(baseline: Metrics, measured: Metrics): string[]; Metrics measured above their baseline; metrics without a
--	lowerBaseline	ratchet.ts:107	d	064a9634f64f	lowerBaseline( baseline: Metrics, measured: Metrics, ): { next: Metrics; refused: string[]; changed: boolean }; Baseline
+measure.line.interval-union	unionLines	ratchet.ts:45	G	aa304b372169	Counts distinct lines covered by file-scoped line intervals, merging overlaps per file
+parse.json.jscpd-report	parseJscpd	ratchet.ts:76	G	c7c4453c5f57	Flattens both sides of each jscpd clone into file spans, mapping names to repo paths
+parse.line.dupl-output	parseDupl	ratchet.ts:88	G	309ef6e48aec	Parses dupl plumbing lines into both clone sides as file spans
+compare.map.raised-metrics	raisedMetrics	ratchet.ts:100	G	01fafedd6ab7	Lists sorted keys whose measured value exceeds a present baseline value
+patch.map.ratchet-baseline	lowerBaseline	ratchet.ts:107	G	064a9634f64f	Lowers baseline metrics to measured values, refusing raises and reporting change
 -	exemptPaths	ratchet.ts:127	s	3f5b52043b59	exemptPaths(): RegExp[]
--	scopeFiles	ratchet.ts:136	s	15d02a7a2436	scopeFiles(): Scope
+list.file.ratchet-scope	scopeFiles	ratchet.ts:136	F	15d02a7a2436	Splits tracked, non-exempt files into prod and test by classification
 -	run	ratchet.ts:151	s	aacf1a76f184	run(cmd: string[], input?: string)
--	jscpd	ratchet.ts:153	s	42ceaf78deff	jscpd(files: string[]): Promise<Instance[]>
+spawn.process.jscpd-scan	jscpd	ratchet.ts:153	G	42ceaf78deff	Runs jscpd on JS/TS/Vue files in a temp dir and returns clone spans; cleans the dir
 -	dupl	ratchet.ts:187	s	46a68c9acab3	dupl(files: string[]): Promise<Instance[]>
--	familyMembers	ratchet.ts:196	s	fe007a26573c	familyMembers(files: readonly string[]): Map<string, { file: string; start: number }[]>
--	measure	ratchet.ts:216	s	b774b920eeab	measure(): Promise<Measured>
+group.record.family-members	familyMembers	ratchet.ts:196	F	fe007a26573c	Extracts units from source files and groups library-family matches by family
+measure.metric.duplication	measure	ratchet.ts:216	F	b774b920eeab	Runs jscpd and dupl per pass in parallel, counts clone lines and family members
 -	changedFiles	ratchet.ts:237	s	54112f8db28e	changedFiles(): Set<string> | null
--	report	ratchet.ts:242	s	30db1b00e2cc	report(baseline: Metrics, m: Measured, raised: string[]): void
--	main	ratchet.ts:258	s	ca0240ce75a0	main(): Promise<number>
--	canonLabels	recovery.ts:14	d	e397097e86f3	canonLabels(tree: string = ROOT): Map<string, string>; Canon label to K-id over every family file.
+log.metric.raised-duplication	report	ratchet.ts:242	F	30db1b00e2cc	Prints each raised metric with instances, marking those in changed files
+validate.metric.duplication-ratchet	main	ratchet.ts:258	F	ca0240ce75a0	Measures duplication, fails on metrics above baseline, or lowers and saves the baseline
+load.map.canon-labels	canonLabels	recovery.ts:14	F	e397097e86f3	Maps each canon label to its capability id across family canon files
 -	sureClusters	recovery.ts:30	d	b5f4363ed7c7	sureClusters(tree: string = ROOT): ClusterRef[]; Confirmed clusters (gate rule) with their member ids and files.
--	recovered	recovery.ts:42	d	9817f014b02c	recovered( members: readonly { id: string }[], records: ReadonlyMap<string, Rec>, vocab: Vocabulary, canon: ReadonlyMap<
--	loadRecords	reduce.ts:25	s	7e6379463c7b	loadRecords(tree: string = ROOT): InventoryRecord[]
--	readRecordsDir	reduce.ts:30	d	2ca0a0ec295f	readRecordsDir(dir: string): InventoryRecord[]; Records of every `*.jsonl` of an inventory-shaped directory.
--	finalLabel	reduce.ts:46	d	207355dc2db4	finalLabel(r: InventoryRecord, v: Vocabulary): string; Label after aliases and, when every `+` term is accepted, the rec
+match.record.cluster-recovered	recovered	recovery.ts:42	F	9817f014b02c	True when 2+ members in distinct files share a canon id or verb.object and form a capability
+load.record.inventory	loadRecords	reduce.ts:25	F	7e6379463c7b	Reads every inventory record of a tree
+read.record.jsonl-dir	readRecordsDir	reduce.ts:30	F	2ca0a0ec295f	Reads records from every sorted JSONL file in a directory, skipping markers; empty when missing
+resolve.record.final-label	finalLabel	reduce.ts:46	F	207355dc2db4	Applies vocabulary aliases and takes the proposal when all its new terms are accepted
 -	familyOf	reduce.ts:61	s	77aa26d290df	familyOf(object: string, v: Vocabulary): string
--	groupLabels	reduce.ts:76	s	da5c5de2ffa9	groupLabels( records: readonly InventoryRecord[], v: Vocabulary, samples: number = SAMPLES, ): Map<string, LabelGroup[]>
--	findWraps	reduce.ts:110	d	57425dc5856f	findWraps( records: readonly InventoryRecord[], v: Vocabulary, db: Database, ): Record<string, string>; Record A wraps r
+group.record.label-families	groupLabels	reduce.ts:76	F	da5c5de2ffa9	Groups records by final label into object families with member samples
+search.record.label-wraps	findWraps	reduce.ts:110	F	57425dc5856f	Finds records that call another record with the same verb.object via code index edges
 -	key	reduce.ts:115	s	f208815dbb43	key(file: string, line: number)
 -	vo	reduce.ts:135	s	15a6ee2b3efc	vo(r: InventoryRecord)
--	autoCanon	reduce.ts:142	d	2a1412922e24	autoCanon(families: Map<string, LabelGroup[]>, want: string, out: string): void; One capability per `verb.object` for th
--	main	reduce.ts:161	s	087f23bb6578	main(): number
+generate.record.auto-canon	autoCanon	reduce.ts:142	F	2a1412922e24	Writes one capability per verb.object for families lacking an agent canon file
+write.file.reduce-output	main	reduce.ts:161	F	087f23bb6578	Groups labels, finds wraps, writes family files and optional auto canon
 -	samplePath	refresh.ts:23	s	270b785e51f9	samplePath()
 -	outRel	refresh.ts:24	s	0ef70e6d03fe	outRel(m: string)
 -	readJsonl	refresh.ts:26	s	692a4e854a10	readJsonl(path: string): { id?: string }[]
 -	plan	refresh.ts:33	s	783c26c48b81	plan(): number
--	ingest	refresh.ts:52	s	1f3cd07edbf6	ingest(): number
--	main	refresh.ts:88	s	a53034b90ca0	main(): number
+measure.result.refresh-ingest	ingest	refresh.ts:52	F	1f3cd07edbf6	Checks refresh outputs per model cover the sample and records per-entry spend
+dispatch.command-line.refresh-cli	main	refresh.ts:88	F	a53034b90ca0	Parses flags and runs refresh planning or ingestion
 -	esc	replay.ts:67	s	ca261008ec8a	esc(s: string)
--	defRegex	replay.ts:70	d	a607cfd65531	defRegex(file: string, name: string, line: number): string | null; Definition regex of a symbol by language; null means
+build.regex.symbol-definition	defRegex	replay.ts:70	G	a607cfd65531	Builds a per-language definition regex for a symbol; null when file creation defines it
 -	git	replay.ts:87	s	b819c086232d	git(args: string[], cwd = HISTORY, ok: number[] = [])
--	firstCommit	replay.ts:90	s	28cdcc7217e6	firstCommit(args: string[]): Promise<{ sha: string; ct: number } | null>
+search.git-commit.first-match	firstCommit	replay.ts:90	G	28cdcc7217e6	Returns sha and time of the oldest non-merge commit matching git log args
 -	introOf	replay.ts:108	d	7f4e97e36a07	introOf(d: Def): Promise<Intro | null>; Intro commit of a definition at `file` (path as at base).
--	pool	replay.ts:117	s	c1be66e83c33	pool( items: readonly T[], size: number, fn: (x: T) => Promise<R>, ): Promise<R[]>
+queue.worker.async-pool	pool	replay.ts:117	G	c1be66e83c33	Maps items through an async function with bounded concurrency, keeping input order
 -	parseId	replay.ts:135	s	53ed70e6c377	parseId(id: string, lines: { line: number; end: number }): Def
--	existsAt	replay.ts:140	s	5d92607c8188	existsAt(rev: string, d: Def): Promise<boolean>
--	taintedPre	replay.ts:150	s	08851af20cfb	taintedPre(pre: string): Promise<boolean>
--	caseOf	replay.ts:163	d	ee04433c74ab	caseOf( origin: string, kind: Case['kind'], source: Case['source'], members: readonly Def[], intros: Map<string, Intro |
+match.git-ref.definition-exists	existsAt	replay.ts:140	G	5d92607c8188	Checks whether a symbol definition, or its file, exists at a revision via git grep
+match.git-ref.tainted-pre	taintedPre	replay.ts:150	F	08851af20cfb	True when a revision already holds the dedup testdata or chapter docs
+build.record.replay-case	caseOf	replay.ts:163	F	ee04433c74ab	Builds a replay case from a candidate's newest member and members existing before it, or a reason
 -	at	replay.ts:173	s	e32c6c9bb9fa	at(m: Def)
--	groups	replay.ts:206	s	ec2e299f01ba	groups(): Group[]
+select.record.replay-groups	groups	replay.ts:206	F	ec2e299f01ba	Picks seeded positive gate clusters and negative groups from the ledger
 -	members	replay.ts:209	s	c2a21d39c85c	members(e: LedgerEntry)
--	derive	replay.ts:235	s	4337b1e38099	derive(): Promise<number>
+generate.record.replay-cases	derive	replay.ts:235	F	4337b1e38099	Finds member intro commits in a bounded pool with cache, builds cases and writes them
 -	loadCases	replay.ts:286	s	16fe18135fad	loadCases(): Case[]
--	authorFiles	replay.ts:289	d	beb6dcaf2cba	authorFiles(c: Case): Promise<{ code: string; diff: string }>; Files the case author reads: B's code at its intro commit
+write.file.case-author-inputs	authorFiles	replay.ts:289	F	beb6dcaf2cba	Writes the newest member's code at its intro commit and the file diff for the case author
 -	authorUnit	replay.ts:303	s	dfd2e504079a	authorUnit(i: number)
 -	planAuthors	replay.ts:305	s	678b9990974d	planAuthors(): Promise<number>
--	phaseRow	replay.ts:326	d	009dc51f143a	phaseRow(c: Case): Promise<string>; Phase row of SPEC.md at `pre` for the case's P-number, else the commit subject; capp
+read.markdown.phase-row	phaseRow	replay.ts:326	F	009dc51f143a	Reads the case's phase row from docs at pre, else the commit subject, capped
 -	leaks	replay.ts:340	d	991c1c9a9cec	leaks(text: string, c: Case): string | null; True when any member name or file basename (stem) shows in the text.
--	cards	replay.ts:348	s	811bf2080029	cards(): Promise<number>
+render.template.replay-cards	cards	replay.ts:348	F	811bf2080029	Merges authored case focuses, drops or queues rewrites, and writes replay unit cards
 -	authored	replay.ts:353	s	45b33685ba0f	authored(n: string)
 -	build	replay.ts:371	s	cbee73a0a432	build(focus: string)
--	prep	replay.ts:417	d	f6ee91bab184	prep(caseId: string, name: string, indexes: boolean): Promise<number>; Case worktree at `pre`, CodeGraph index, primitiv
--	main	replay.ts:444	s	f972a1307e86	main(): Promise<number>
--	parseDecl	replayscore.ts:63	d	78f25b5713ae	parseDecl(plan: string): Decl; Last fenced `reuse-decl` block of a plan, parsed; throws with the reason.
+build.test-harness.replay-worktree	prep	replay.ts:417	F	f6ee91bab184	Prepares a case worktree at pre with code index, primitives text and map and stub indexes
+dispatch.command-line.replay-cli	main	replay.ts:444	F	f972a1307e86	Parses flags and runs derive, author planning, cards or case prep
+parse.markdown.reuse-declaration	parseDecl	replayscore.ts:63	F	78f25b5713ae	Parses the last fenced reuse-decl JSON block of a plan; throws with the reason
 -	split	replayscore.ts:75	s	0cc8b44e37c0	split(symbol: string)
 -	base	replayscore.ts:79	s	0ffae2beb05f	base(p: string)
 -	matches	replayscore.ts:80	s	8633280d5e05	matches(e: ReuseEntry, d: Def): boolean
--	absentAt	replayscore.ts:86	d	852a5ab16a3d	absentAt(pre: string, e: ReuseEntry): Promise<boolean>; True when the name is not in the file at `pre` (a missing file c
--	scoreRun	replayscore.ts:98	s	f0b14e0ba1c4	scoreRun(c: Case, decl: Decl | null, plan: string)
+match.git-ref.name-absent	absentAt	replayscore.ts:86	G	852a5ab16a3d	True when a word is not in a file at a revision per git grep; missing file counts absent
+measure.result.replay-run	scoreRun	replayscore.ts:98	F	f0b14e0ba1c4	Scores a run's reuse declaration: target hits, seen targets and invented reuse names
 -	sha	replayscore.ts:123	s	630baac6eec4	sha(s: string)
 -	planPath	replayscore.ts:124	s	90dd6500e8ce	planPath(c: string, arm: string)
 -	runPath	replayscore.ts:125	s	4d615c533a98	runPath(c: string, arm: string)
--	ingest	replayscore.ts:127	s	a3b1d6579fb8	ingest( caseId: string, arm: ArmA, files: string[], retry: boolean, allowLeak: boolean, ): Promise<number>
+load.record.replay-run	ingest	replayscore.ts:127	F	a3b1d6579fb8	Audits a replay run's transcript and plan, scores it and records the run row
 -	loadRuns	replayscore.ts:191	s	33d9dacdb29e	loadRuns(arm: ArmA): Map<string, RunRow>
 -	median	replayscore.ts:198	s	57f750291d53	median(xs: number[]): number
 -	r3	replayscore.ts:206	s	0445411e4750	r3(v: number)
--	signTest	replayscore.ts:209	d	bf19a28e18fb	signTest(wins: number, losses: number): number; One-sided exact sign test: P(X >= wins) for X ~ Binomial(wins + losses,
--	pilot	replayscore.ts:221	s	5fd3b692576c	pilot(): number
--	symbolCode	replayscore.ts:262	s	38a02abea68f	symbolCode(c: Case, symbol: string): Promise<string>
+measure.number.sign-test	signTest	replayscore.ts:209	G	bf19a28e18fb	One-sided exact binomial sign test p-value for wins over wins plus losses
+measure.result.replay-pilot	pilot	replayscore.ts:221	F	5fd3b692576c	Summarizes first positive cases' base and map runs with spend for the pilot check
+read.string.symbol-code	symbolCode	replayscore.ts:262	F	38a02abea68f	Reads a symbol's code at the case revision by locating its definition line
 -	planJudge	replayscore.ts:274	s	729674f1aa1e	planJudge(): Promise<number>
--	ingestJudge	replayscore.ts:337	s	99d6494563b1	ingestJudge(): number
+validate.file.judge-output	ingestJudge	replayscore.ts:337	F	99d6494563b1	Validates every judge output against its entry map and counts bad files
 -	readdirJudge	replayscore.ts:354	s	4f1b036bfbd5	readdirJudge(): string[]
--	unfitByRun	replayscore.ts:360	d	6b8c0d2eecb5	unfitByRun(): Map<string, string[]>; Unfit verdicts per run, from the judge files.
+load.map.unfit-verdicts	unfitByRun	replayscore.ts:360	F	6b8c0d2eecb5	Collects unfit judge verdicts per run from judge files
 -	rate	replayscore.ts:376	s	227c5392bf3f	rate(rows: readonly RunRow[])
 -	wrongOf	replayscore.ts:379	s	58ca9e9c59d5	wrongOf(rows: readonly RunRow[], unfit: Map<string, string[]>)
--	pairs	replayscore.ts:392	s	62a35649e28d	pairs(a: Map<string, RunRow>, b: Map<string, RunRow>, ids: readonly string[]): Pair
--	score	replayscore.ts:402	s	21cd49034cd3	score(): number
+compare.record.arm-wins	pairs	replayscore.ts:392	F	62a35649e28d	Counts cases one arm hits and the other misses and runs a sign test
+measure.result.replay-score	score	replayscore.ts:402	F	21cd49034cd3	Scores base, map and stub runs: hit rates, wins, cost ratios and harm checks
 -	ok	replayscore.ts:407	s	c64668c9214a	ok(m: Map<string, RunRow>, id: string)
 -	pick	replayscore.ts:416	s	d0b04793a3bb	pick(m: Map<string, RunRow>, ids: readonly string[])
--	ratio	replayscore.ts:418	s	c4f25cf6793d	ratio(key: 'fresh' | 'steps')
--	main	replayscore.ts:526	s	5361b7243f8b	main(): Promise<number>
+measure.number.median-cost-ratio	ratio	replayscore.ts:418	F	c4f25cf6793d	Median map-over-base usage ratio for fresh tokens or steps
+dispatch.command-line.replayscore-cli	main	replayscore.ts:526	F	5361b7243f8b	Parses flags and runs ingest, pilot, judge planning or ingest, or scoring
 -	unique	retrieval.ts:52	s	0e80d675248a	unique(xs: readonly string[])
 -	key	retrieval.ts:53	s	7967094ab596	key(file: string, name: string)
 -	run	retrieval.ts:55	s	577c824302da	run(cmd: string[], cwd: string): string
 -	rgArm	retrieval.ts:60	s	b558a3bbbaf4	rgArm(text: string): Ranked
 -	cgQueryArm	retrieval.ts:83	s	0fd36467084f	cgQueryArm(text: string): Ranked
--	parseExplore	retrieval.ts:100	d	a2e9fec9d911	parseExplore(out: string): Ranked; Files and defined symbols of `codegraph explore` output, in order of first appearance
+parse.markdown.explore-output	parseExplore	retrieval.ts:100	F	a2e9fec9d911	Extracts files and defined symbols from code-graph explore output in first-seen order
 -	cgExploreArm	retrieval.ts:111	s	84604c1d4753	cgExploreArm(text: string): Ranked
 -	ftsRank	retrieval.ts:114	s	7db7f7a9d514	ftsRank(db: Database, text: string, limit: number): Ranked
 -	firstHit	retrieval.ts:131	d	ed2621e0c372	firstHit(ranked: readonly string[], targets: ReadonlySet<string>): number; 1-based rank of the first target key within t
--	aggregate	retrieval.ts:136	s	b0ee84644c37	aggregate(ranks: readonly number[]): Metrics
+measure.number.rank-metrics	aggregate	retrieval.ts:136	G	b0ee84644c37	Computes hit@k shares and mean reciprocal rank over first-hit ranks
 -	share	retrieval.ts:138	s	15715819a566	share(pred: (r: number) => boolean)
--	pickLayer	retrieval.ts:164	d	efdd194e568b	pickLayer(table: Table): { layer: string; why: string }; Search layer per the plan: floor, embedding margin, then cheape
+select.record.search-layer	pickLayer	retrieval.ts:164	F	efdd194e568b	Picks the search arm by hit@10 floor, embedding margin, then cheapest near the best
 -	plain	retrieval.ts:165	s	e23ed49c049e	plain(a: string)
--	mapHelps	retrieval.ts:180	d	615ec420cca0	mapHelps(table: Table): { delta: { mrr: number; hit10: number } | null; pass: boolean; }; Map text helps when the best m
+compare.metric.map-vs-stub	mapHelps	retrieval.ts:180	F	615ec420cca0	Passes when the best map arm beats the best stub arm by 0.10 on MRR and hit@10
 -	best	retrieval.ts:184	s	3c2c8af989d1	best(names: string[])
--	smoke	retrieval.ts:201	s	9e31aa2d0cb2	smoke(): number
+validate.process.embedding-smoke	smoke	retrieval.ts:201	F	9e31aa2d0cb2	Tries embedding sample texts per runtime and records the first that yields 384 dims
 -	dot	retrieval.ts:222	s	910da695a132	dot(a: readonly number[], b: readonly number[])
--	embedRank	retrieval.ts:224	s	2ccc87efeb25	embedRank(rows: readonly Row[], vecs: number[][], q: number[], limit: number): Ranked
--	runArms	retrieval.ts:238	s	e1ab446c41c4	runArms(queries: readonly Query[]): { rankings: Rankings; notRun: Record<string, string>; }
+sort.record.embedding-rank	embedRank	retrieval.ts:224	G	2ccc87efeb25	Ranks rows by dot product with a query vector and returns unique files and symbols
+search.record.retrieval-arms	runArms	retrieval.ts:238	F	e1ab446c41c4	Runs every search arm over plain and identifier queries, noting arms that could not run
 -	texts	retrieval.ts:244	s	b9a96596e1a1	texts(q: Query): Record<Style, string>
 -	each	retrieval.ts:245	s	1a78cc1291d5	each(arm: string, fn: (text: string) => Ranked)
 -	embOf	retrieval.ts:281	s	44d394cf9fce	embOf(t: string)
--	scoreAll	retrieval.ts:302	s	c3ebfaf7d43d	scoreAll(queries: readonly Query[], rankings: Rankings): Table
--	scoreFind	retrieval.ts:326	d	c65b9a15d36d	scoreFind(dir: string): number; Scores `dup:find` routing (identifier: FTS, plain: hybrid) on the (d) queries.
+measure.result.arm-table	scoreAll	retrieval.ts:302	F	c3ebfaf7d43d	Scores each arm and query style by first file and symbol hit ranks
+measure.result.find-routing	scoreFind	retrieval.ts:326	F	c65b9a15d36d	Scores find routing, FTS for identifiers and hybrid for plain text, over the queries
 -	share	retrieval.ts:358	s	62c6e8b88490	share(q: Query)
--	main	retrieval.ts:376	s	6ce192818d90	main(): number
--	loadVocabulary	schema.ts:109	s	b9d92922f8eb	loadVocabulary(path: string = join(TOOL_DIR, 'vocabulary.json')): Vocabulary
--	termSets	schema.ts:114	d	dceb6423dd92	termSets( v: Vocabulary, version: number, ): { verbs: Set<string>; objects: Set<string> }; Verb and object sets valid at
--	parseLabel	schema.ts:130	d	e09ff1a848fa	parseLabel( label: string, allowNew: boolean, ): { verb: string; object: string; variant: string | null } | null; Splits
--	schemaSummary	schema.ts:143	d	5fd38c62b7e8	schemaSummary(): string; One-line statement of the record contract, for prompts.
--	candidate	shards.spec.ts:5	s	09c30263a421	candidate(id: string, type: CandidateType, lines: number[], exempt: string | null = null)
+dispatch.command-line.retrieval-cli	main	retrieval.ts:376	F	6ce192818d90	Parses flags and runs embed smoke, arm scoring with layer pick, or find scoring
+load.config.vocabulary	loadVocabulary	schema.ts:109	F	b9d92922f8eb	Reads the label vocabulary JSON
+build.set.vocabulary-terms	termSets	schema.ts:114	F	dceb6423dd92	Builds verb and object sets from base lists plus accepted terms up to a version
+parse.string.label	parseLabel	schema.ts:130	F	e09ff1a848fa	Splits verb.object.variant into parts, checking kebab case and optional plus marks; null if bad
+format.string.record-contract	schemaSummary	schema.ts:143	F	5fd38c62b7e8	Returns the record contract text with field caps and kinds for prompts
+build.fixture.candidate	candidate	shards.spec.ts:5	F	09c30263a421	Builds a candidate with members of given line counts and optional exemption
 -	lines	shards.spec.ts:35	s	63a0fb9c7b3d	lines(ids: string[])
 -	memberLines	shards.ts:16	s	94bd55d73813	memberLines(c: Candidate)
--	pack	shards.ts:19	d	02121da3e9d6	pack(items: readonly Candidate[], maxCount: number, maxLines: number): Candidate[][]; Next-fit packing in order; an over
--	appendShards	shards.ts:49	d	616af2808e5b	appendShards( existing: readonly Shard[], candidates: readonly Candidate[], ): Shard[]; Shards for candidates no shard h
--	buildShards	shards.ts:79	d	dd87ee627acf	buildShards(candidates: readonly Candidate[]): Shard[]; Non-exempt candidates by `estLines` desc; dead and library ones
+group.record.next-fit-shards	pack	shards.ts:19	F	02121da3e9d6	Next-fit packs items under count and line caps; an oversized item stands alone
+build.record.append-shards	appendShards	shards.ts:49	F	616af2808e5b	Packs unsharded live candidates into new shards continuing ids and stream round-robin
+build.record.shards	buildShards	shards.ts:79	F	dd87ee627acf	Packs live candidates by size desc into shards, dead and library ones apart
 -	light	shards.ts:83	s	ce3022986d7b	light(c: Candidate)
--	append	shards.ts:100	s	d544b336b464	append(list: readonly Candidate[]): number
--	main	shards.ts:115	s	08812763a443	main(): number
+save.record.append-shards	append	shards.ts:100	F	d544b336b464	Appends shards for new candidates, refusing when existing shard candidates are gone
+write.file.shards	main	shards.ts:115	F	08812763a443	Builds and writes shards, refusing a rewrite once verdict files exist
 -	loadScope	signals.ts:25	s	72c26ea78742	loadScope(): Scope
 -	byLines	signals.ts:32	s	c076b41a123b	byLines(a: SignalRecord, b: SignalRecord)
--	scoped	signals.ts:35	d	8a482cff3a9f	scoped( members: readonly SignalMember[], scope: Scope, min: number, ): SignalMember[] | null; Keeps in-scope members, t
--	pairRecord	signals.ts:48	s	6d4f42288bde	pairRecord( source: string, index: number, a: SignalMember, b: SignalMember, score: number, scope: Scope, ): SignalRecor
--	jscpdRecords	signals.ts:68	s	00280e8cf2af	jscpdRecords( report: { duplicates: { tokens: number; firstFile: JscpdSide; secondFile: JscpdSide }[] }, toPath: (name:
+filter.record.in-scope-members	scoped	signals.ts:35	F	8a482cff3a9f	Keeps in-scope signal members tagged with their class; null when fewer than the minimum remain
+build.record.pair-signal	pairRecord	signals.ts:48	F	6d4f42288bde	Builds a two-member signal record with score when both sides stay in scope
+convert.json.jscpd-signals	jscpdRecords	signals.ts:68	F	00280e8cf2af	Turns jscpd report duplicates into scoped pair signal records with token scores
 -	side	signals.ts:76	s	b650d9d72060	side(s: JscpdSide)
--	duplRecords	signals.ts:92	s	49807aab2768	duplRecords(text: string, scope: Scope, offset: number): SignalRecord[]
+parse.line.dupl-signals	duplRecords	signals.ts:92	F	49807aab2768	Parses dupl output lines into scoped pair signal records scored by span length
 -	toolBin	signals.ts:105	s	133ddbc5fd92	toolBin(tree: string, name: string): string
--	jscpdSignals	signals.ts:110	s	2a3105402b9c	jscpdSignals(tree: string, scope: Scope): Promise<SignalRecord[]>
--	duplSignals	signals.ts:149	s	2b7b2cc56e74	duplSignals(tree: string, scope: Scope): Promise<SignalRecord[]>
+spawn.process.jscpd-signals	jscpdSignals	signals.ts:110	F	2a3105402b9c	Runs jscpd per prod and test class in temp dirs and collects scoped signal records
+spawn.process.dupl-signals	duplSignals	signals.ts:149	F	2b7b2cc56e74	Runs dupl via go tool per class over Go files and parses its output into signals
 -	modfileFlag	signals.ts:173	d	736285b1ae09	modfileFlag(tree: string): string[]; A base worktree predates the `tool` lines of go.mod; borrow this checkout's.
--	codegraphRecords	signals.ts:184	s	2599a25faada	codegraphRecords(groups: readonly CodegraphGroup[], scope: Scope): SignalRecord[]
--	codegraphSignals	signals.ts:215	s	6074d74b6864	codegraphSignals( tree: string, scope: Scope, db: string | undefined, ): Promise<SignalRecord[]>
--	familySignals	signals.ts:236	s	09917cbbf932	familySignals(tree: string, scope: Scope): SignalRecord[]
--	knipMembers	signals.ts:274	s	1c813e405f23	knipMembers(report: { issues: KnipIssue[] }): Map<string, SignalMember>
+convert.record.codegraph-signals	codegraphRecords	signals.ts:184	F	2599a25faada	Turns code-graph duplicate groups into scoped signal records numbered per kind
+spawn.process.codegraph-duplicates	codegraphSignals	signals.ts:215	F	6074d74b6864	Runs the code-graph duplicates script and converts its groups into signals
+build.record.family-signals	familySignals	signals.ts:236	F	09917cbbf932	Matches library families across scoped source files and emits one signal per family
+parse.json.knip-issues	knipMembers	signals.ts:274	G	1c813e405f23	Flattens a knip report's unused files, exports and types into members keyed by file or symbol
 -	knipRun	signals.ts:285	s	6935a23efe9a	knipRun(tree: string, args: string[]): Promise<{ issues: KnipIssue[] }>
--	knipSignals	signals.ts:292	s	82d75020d0d5	knipSignals(tree: string, scope: Scope): Promise<SignalRecord[]>
--	deadcodeFuncs	signals.ts:316	s	84ea5e7714b3	deadcodeFuncs( packages: readonly DeadcodePackage[], ): Map<string, { file: string; line: number; name: string }>
+spawn.process.knip-signals	knipSignals	signals.ts:292	F	82d75020d0d5	Runs knip in production and full modes and turns unused items into scoped dead signals
+parse.json.deadcode-funcs	deadcodeFuncs	signals.ts:316	G	84ea5e7714b3	Maps non-generated deadcode functions by file and line to name and position
 -	deadcodeRun	signals.ts:333	s	ff10ba3025f6	deadcodeRun(tree: string, test: boolean)
--	deadcodeSignals	signals.ts:341	s	1b2f15efc718	deadcodeSignals( tree: string, scope: Scope, prod: ReturnType<typeof deadcodeFuncs>, withTests: ReturnType<typeof deadco
--	uiauditRecords	signals.ts:379	s	3bfe1c37347b	uiauditRecords(raw: UiauditRaw, scope: Scope): SignalRecord[]
+build.record.deadcode-signals	deadcodeSignals	signals.ts:341	F	1b2f15efc718	Builds dead signals for funcs dead in prod and with tests, skipping darwin-only dirs
+convert.record.uiaudit-signals	uiauditRecords	signals.ts:379	F	3bfe1c37347b	Turns UI audit channel clusters into scoped signal records
 -	uiauditSignals	signals.ts:401	s	0fdc9dd53639	uiauditSignals(tree: string, scope: Scope): Promise<SignalRecord[]>
--	write	signals.ts:408	s	3c1860f62229	write(source: Source, records: readonly SignalRecord[]): void
--	main	signals.ts:418	s	136b3dc32fa4	main(): Promise<number>
+write.file.signal-jsonl	write	signals.ts:408	F	3c1860f62229	Writes a source's signal records as JSONL and logs the count
+dispatch.command-line.signals-cli	main	signals.ts:418	F	136b3dc32fa4	Parses flags, builds file scope and runs each wanted signal source, writing results
 -	want	signals.ts:434	s	87396696451e	want(s: Source)
 -	mainCheckoutDb	skeleton.ts:43	s	e7ba6ff22372	mainCheckoutDb(): string | undefined
--	openIndex	skeleton.ts:51	d	ccd9e1949863	openIndex(explicit: string | undefined, opts: { strict?: boolean } = {}): Database; `strict`: exactly the given path, no
--	indexProblems	skeleton.ts:67	d	cd2e31f53c9a	indexProblems( indexed: ReadonlySet<string>, sliceFiles: readonly string[], allSlices: boolean, excluded: ReadonlySet<st
+open.connection.code-index-db	openIndex	skeleton.ts:51	F	ccd9e1949863	Opens the code-graph SQLite read-only, strict path or falling back to the main checkout
+validate.file.index-coverage	indexProblems	skeleton.ts:67	F	cd2e31f53c9a	Lists slice files in indexed languages missing from the index and indexed files in no slice
 -	lastNonBlank	skeleton.ts:90	s	f913539dccfb	lastNonBlank(lines: readonly string[], from: number, to: number): number
--	shellUnits	skeleton.ts:96	s	9c55bc48326f	shellUnits(file: string, lines: readonly string[]): SkeletonUnit[]
--	ciJobUnits	skeleton.ts:113	s	2168573890ae	ciJobUnits(file: string, lines: readonly string[]): SkeletonUnit[]
+parse.file.shell-functions	shellUnits	skeleton.ts:96	G	9c55bc48326f	Finds shell function definitions and their closing brace lines as units
+parse.yaml.ci-jobs	ciJobUnits	skeleton.ts:113	G	2168573890ae	Splits a workflow file's jobs block into one unit per job key
 -	fileUnit	skeleton.ts:136	s	cca6e712cbee	fileUnit(file: string, lines: readonly string[], kind: SkeletonKind): SkeletonUnit
--	regexUnits	skeleton.ts:141	d	1a4c15389c5e	regexUnits( file: string, lines: readonly string[], isIndexed: boolean, ): SkeletonUnit[]; Regex or whole-file units for
--	assignIds	skeleton.ts:161	d	01fa224cf326	assignIds(units: SkeletonUnit[]): SkeletonUnit[]; `<file>#<name>@<line>`; repeats of one id get `~2`, `~3` in line order
--	fileUnits	skeleton.ts:180	d	725f1e4e64fe	fileUnits( file: string, lines: readonly string[], db: Database, indexed: ReadonlySet<string>, ): SkeletonUnit[]; Units
--	sliceSkeleton	skeleton.ts:214	s	e1985b1b2296	sliceSkeleton( slice: Slice, db: Database, indexed: ReadonlySet<string>, text: (file: string) => string[], ): SkeletonUn
--	main	skeleton.ts:223	s	9ba0b1eaf82a	main(): number
--	text	skeleton.ts:258	s	a1f3d1e5514d	text(f: string)
--	unit	stale.spec.ts:5	s	8cac49c90a48	unit(name: string, line: number, end: number): SkeletonUnit
--	snap	stale.spec.ts:14	s	25de47f1a15b	snap( blob: string, units: Record<string, string>, ): { blob: string; units: Record<string, string> }
--	h	stale.spec.ts:35	s	367105019333	h(l: string[])
--	gitBlob	stale.ts:36	d	9441440e68a8	gitBlob(buf: Buffer): string; Git blob id of file content, so snapshots agree with `git hash-object`.
--	collapse	stale.ts:40	s	5abca4c85e9a	collapse(line: string)
--	bodyHash	stale.ts:46	d	01115f7b0b9f	bodyHash( lines: readonly string[], from: number, to: number, name?: string, ): string; Whitespace-collapsed body, blank
--	keyUnits	stale.ts:63	d	abee26b070a2	keyUnits( units: readonly SkeletonUnit[], lines: readonly string[], ): { key: string; hash: string; line: number; end: n
--	rekey	stale.ts:82	d	a7a99d5a4e14	rekey(key: string, to: string); Rewrites the file part of a key.
--	pairMoves	stale.ts:85	d	ed16c7893539	pairMoves( old: ReadonlyMap<string, string>, next: ReadonlyMap<string, string>, ): Map<string, string>; Deleted file to
--	compareSnapshots	stale.ts:104	d	f96da5df7ab1	compareSnapshots(old: Snapshot, next: Snapshot): Diff; Diff of two snapshots; a deleted file whose blob equals an added
--	blobs	stale.ts:106	s	1bf43d5af733	blobs(s: Snapshot)
--	changedRanges	stale.ts:139	s	42d97dece43d	changedRanges(diff: string): Hunk[]
--	nonBlank	stale.ts:166	s	aa4bd8d0e6ae	nonBlank(s: string)
--	runCg	stale.ts:172	s	0e9c25edf146	runCg(tree: string, args: string[]): void
--	readUnits	stale.ts:183	d	a89b126f227e	readUnits( tree: string, files: readonly string[], db: Database, ): Map<string, KeyedFile>; Units of the given files as
--	toSnap	stale.ts:204	s	0d45ba93c133	toSnap(m: Map<string, KeyedFile>): Snapshot
--	measureCommit	stale.ts:226	s	d6a0007f5aa1	measureCommit(history: string, tree: string, sha: string): CommitRow
--	checkout	stale.ts:233	s	e720e215007b	checkout(rev: string)
--	read	stale.ts:237	s	0b9b0ecb7aef	read()
--	withDb	stale.ts:282	s	e6cea10df1c8	withDb(tree: string, fn: (db: Database) => T): T
--	snapshotTree	stale.ts:291	s	7a15125c2f7a	snapshotTree(tree: string): Snapshot
--	blobs	stale.ts:299	d	ef804d1f0508	blobs(tree: string): Map<string, string>; File blob ids from the working tree, so unstaged edits count.
--	percentile	stale.ts:306	s	585126a0ff1e	percentile(xs: number[], p: number)
--	summarize	stale.ts:312	d	ecb611f80177	summarize(commits28: number): number; Writes e/results.json from the per-commit rows; `--week` counts source commits in
--	main	stale.ts:348	s	035e658d7a7c	main(): number
--	save	stale.ts:372	s	91e85dc7bc82	save()
--	calibrationPath	status.ts:47	s	8c997a5ce4d2	calibrationPath(slice: string, model: Model, round: number): string
--	listUnits	status.ts:52	s	9ca77df92c62	listUnits(t: Tree, stage: Stage, round: number): Unit[]
--	verdictProblems	status.ts:108	d	0973952c25d3	verdictProblems( kind: 'adjudicate' | 'refute', text: string, ids: string[], ): string[]; Problems of a verdict file: on
--	committed	status.ts:143	s	b5450b5869b5	committed(tree: string, path: string): boolean
--	fileState	status.ts:148	s	1f657279729b	fileState(t: Tree, u: Unit, i: number): UnitState
--	unitStatus	status.ts:177	s	e60465f0abbe	unitStatus(t: Tree, u: Unit): UnitStatus
--	main	status.ts:185	s	d9a77f519fc9	main(): number
--	n	status.ts:233	s	07d4a3087805	n(state: UnitState)
--	bySort	ui.ts:25	s	1f5548e688bc	bySort(a: string, b: string)
--	groupRecords	ui.ts:27	s	ae724906b3bd	groupRecords(records: readonly RawRecord[]): UiGroup[]
--	main	ui.ts:61	s	2be23593fbe8	main(): number
--	lines	usage.spec.ts:16	s	6bffa2016913	lines(...l: object[]): string
--	result	usage.spec.ts:18	s	5f57df129d40	result(t: string): object
--	use	usage.spec.ts:46	s	4cf6999bfb93	use(id: string): object
--	toolUsesById	usage.ts:53	d	e90c4e638116	toolUsesById(text: string): Map<string, ToolUse[]>; tool_use blocks per message id, merged across the lines that share t
--	findAgentFile	usage.ts:73	s	079531c28082	findAgentFile(id: string, base: string = PROJECTS): string | null
--	walk	usage.ts:74	s	a897ad43adb6	walk(dir: string): string | null
--	sumUsage	usage.ts:89	d	c820c108ea52	sumUsage(text: string): Omit<Spend, 'exp' | 'unit' | 'agent'>; Sums usage of one agent file; the last usage line of a re
--	toolCalls	usage.ts:121	d	64752382dcbb	toolCalls( text: string, re: RegExp, name?: RegExp, ): { name: string; input: string }[]; Tool calls of the transcript w
--	touchedText	usage.ts:135	d	1bd33a378c40	touchedText(text: string): string; Text the agent touched: its own text, tool_use inputs and tool_result contents.
--	auditProblems	usage.ts:163	d	fc5b3e55a1ba	auditProblems(text: string, exp: string): string[]; Problems of a transcript for one experiment: forbidden text, missing
--	readSpend	usage.ts:177	s	e2de115275cc	readSpend(): Spend[]
--	spendByExp	usage.ts:186	d	71f412ba82d5	spendByExp(): Map<string, { fresh: number; total: number }>; Fresh and total tokens per experiment, from the spend log.
--	sums	usage.ts:197	s	fc1f04a181a2	sums(): { by: Map<string, { fresh: number; total: number }>; fresh: number; total: number; }
--	logSpend	usage.ts:224	s	17535d709ff3	logSpend(o: Opts): number
--	auditExp	usage.ts:256	s	df71f5706d9c	auditExp(exp: string, files: readonly string[]): number
--	auditId	usage.ts:267	s	f3ea9b6601b9	auditId(id: string, patterns: readonly string[]): number
--	summarize	usage.ts:279	s	763509d1be39	summarize(exp: string | undefined): number
--	main	usage.ts:291	s	53cd4b1f201c	main(): number
--	lines	validate.spec.ts:53	s	b84e84630980	lines(...rows: unknown[])
--	problems	validate.spec.ts:54	s	e563eb8972ec	problems(rows: string[], c: UnitContext = ctx)
--	isObj	validate.ts:55	s	d2f07cb8cd99	isObj(v: unknown): v is Obj
--	isInt	validate.ts:56	s	1b36ada43edf	isInt(v: unknown): v is number
--	checkLabel	validate.ts:58	s	d65e40106bf8	checkLabel(at: string, r: Obj, ctx: UnitContext, out: string[]): void
--	checkEdge	validate.ts:82	s	14d7f8b9689b	checkEdge(at: string, edge: unknown, out: string[]): void
--	checkTypes	validate.ts:98	s	f68f3764aa57	checkTypes(at: string, r: Obj, out: string[]): void
--	checkRange	validate.ts:117	s	dba1bd4e68d8	checkRange(at: string, r: Obj, ctx: UnitContext, out: string[]): void
--	checkRecord	validate.ts:127	s	bd26ea000af1	checkRecord(at: string, r: Obj, ctx: UnitContext, out: string[]): void
--	checkDone	validate.ts:142	s	5aa491ff9e73	checkDone(at: string, d: Obj, ctx: UnitContext, records: number, out: string[]): void
--	parseRows	validate.ts:155	s	319e882ba694	parseRows(raw: readonly string[], out: string[]): Row[]
--	checkAgainstSkeleton	validate.ts:167	s	08b0289eaa11	checkAgainstSkeleton(at: string, obj: Obj, unit: SkeletonUnit, out: string[]): void
--	checkRecords	validate.ts:178	d	36354d2fb7a1	checkRecords(records: readonly Row[], ctx: UnitContext, out: string[]): Set<string>; Checks every record; returns the fi
--	checkMarkers	validate.ts:202	s	6de295981cfa	checkMarkers( markers: readonly Row[], covered: Set<string>, ctx: UnitContext, out: string[], )
--	validateLines	validate.ts:224	d	7d6e2dcd86df	validateLines(raw: readonly string[], ctx: UnitContext): string[]; Pure check of a slice file's lines against the skelet
--	loadTree	validate.ts:248	s	78583d27da61	loadTree(tree: string): Tree
--	expectedModel	validate.ts:262	d	255d2efac0d9	expectedModel(t: Tree, s: Slice): Model | null; Model the finished slice must name: calibration slices are Opus, else th
--	validateSliceFile	validate.ts:267	s	835586666f32	validateSliceFile( t: Tree, slice: Slice, path: string, model: Model | null, ): string[]
+parse.file.regex-units	regexUnits	skeleton.ts:141	F	1a4c15389c5e	Returns CI job, shell or whole-file units for files the code index does not cover

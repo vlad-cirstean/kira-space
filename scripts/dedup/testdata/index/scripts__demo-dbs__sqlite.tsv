@@ -4,4 +4,4 @@
 -	pick	seed.ts:188	s	ce53b1f9da62	pick(items: readonly T[]): T
 -	randomDate	seed.ts:192	s	fcafc96da09c	randomDate(startMs: number, spanMs: number): string
 -	fakeUuid	seed.ts:196	s	e99f9ed0819e	fakeUuid(seed: number): string
--	main	seed.ts:201	s	08aa626d562a	main()
+generate.fixture.demo-sqlite	main	seed.ts:201	F	08aa626d562a	Recreates the demo SQLite DB with schema and randomized seed data
