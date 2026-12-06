@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
- * Reduce the inventory to clustering input.
- * Usage: bun scripts/dedup/reduce.ts [--db <codegraph.db>]
+ * Reduce the inventory (or, with `--from-index <dir>`, the capability index) to clustering input.
+ * Usage: bun scripts/dedup/reduce.ts [--db <codegraph.db>] [--from-index <dir>] [--out <dir>]
+ * [--samples <n>] [--auto-canon <family|all>]
  * Applies accepted proposals and aliases, groups records by exact label per object family
  * (testdata/reduce/labels-<family>.json) and, with a CodeGraph index, marks wrapper links
  * (testdata/reduce/wraps.json: record id to the record it wraps).
@@ -10,6 +11,7 @@ import { Database } from 'bun:sqlite';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { readIndex } from './capindex';
 import { dataPath, ROOT, writeJson } from './config';
 import {
   type InventoryRecord,
@@ -20,6 +22,21 @@ import {
 } from './schema';
 
 const SAMPLES = 3;
+
+/** Labelled index rows as inventory-shaped records, so grouping works on the index too. */
+export function recordsFromIndex(dir: string): InventoryRecord[] {
+  return readIndex(dir)
+    .index.rows.filter((r) => r.label !== '-')
+    .map(
+      (r) =>
+        ({
+          id: `${r.file}#${r.symbol}@${r.line}`,
+          label: r.label,
+          behavior: r.desc,
+          generic: r.src === 'G' || r.src === 'g',
+        }) as InventoryRecord,
+    );
+}
 
 export function loadRecords(tree: string = ROOT): InventoryRecord[] {
   return readRecordsDir(dataPath(tree, 'inventory'));
@@ -75,6 +92,7 @@ interface LabelGroup {
 export function groupLabels(
   records: readonly InventoryRecord[],
   v: Vocabulary,
+  samples: number = SAMPLES,
 ): Map<string, LabelGroup[]> {
   const byLabel = new Map<string, LabelGroup>();
   for (const r of records) {
@@ -89,7 +107,7 @@ export function groupLabels(
     };
     g.count += 1;
     g.generic += r.generic ? 1 : 0;
-    if (g.sample.length < SAMPLES) g.sample.push(r.behavior);
+    if (g.sample.length < samples) g.sample.push(r.behavior);
     g.ids.push(r.id);
     byLabel.set(label, g);
   }
@@ -136,25 +154,55 @@ export function findWraps(
   return wraps;
 }
 
+/** One capability per `verb.object` for the families no cluster agent wrote a canon file for. */
+function autoCanon(families: Map<string, LabelGroup[]>, want: string, out: string): void {
+  for (const [family, groups] of families) {
+    if (want !== 'all' && want !== family) continue;
+    const path = resolve(out, 'canon', `${family}.json`);
+    if (existsSync(path)) continue;
+    const byVo = new Map<string, string[]>();
+    for (const g of groups) byVo.set(g.verbObject, [...(byVo.get(g.verbObject) ?? []), g.label]);
+    const capabilities = [...byVo].map(([name, labels], i) => ({
+      id: `K-${family}-${String(i + 1).padStart(2, '0')}`,
+      name,
+      description: '',
+      labels,
+      auto: true,
+    }));
+    writeJson(path, { capabilities, singletons: [] });
+    console.log(`reduce: canon ${family}: ${capabilities.length} auto capabilities`);
+  }
+}
+
 function main(): number {
-  const { values: o } = parseArgs({ options: { db: { type: 'string' } } });
-  const records = loadRecords();
+  const { values: o } = parseArgs({
+    options: {
+      db: { type: 'string' },
+      'from-index': { type: 'string' },
+      out: { type: 'string' },
+      samples: { type: 'string' },
+      'auto-canon': { type: 'string' },
+    },
+  });
+  const out = resolve(o.out ?? dataPath(ROOT, 'reduce'));
+  const records = o['from-index'] ? recordsFromIndex(resolve(o['from-index'])) : loadRecords();
   if (records.length === 0) {
-    console.error('reduce: no inventory records');
+    console.error('reduce: no records');
     return 1;
   }
   const v = loadVocabulary();
-  const families = groupLabels(records, v);
+  const families = groupLabels(records, v, o.samples ? Number(o.samples) : SAMPLES);
   for (const [family, groups] of families) {
-    writeJson(dataPath(ROOT, 'reduce', `labels-${family}.json`), groups);
+    writeJson(resolve(out, `labels-${family}.json`), groups);
     console.log(
       `reduce: ${family}: ${groups.length} labels, ${groups.reduce((a, g) => a + g.count, 0)} records`,
     );
   }
+  if (o['auto-canon']) autoCanon(families, o['auto-canon'], out);
   if (o.db) {
     const db = new Database(resolve(o.db), { readonly: true });
     const wraps = findWraps(records, v, db);
-    writeJson(dataPath(ROOT, 'reduce', 'wraps.json'), wraps);
+    writeJson(resolve(out, 'wraps.json'), wraps);
     console.log(`reduce: ${Object.keys(wraps).length} wrapper links`);
   }
   return 0;

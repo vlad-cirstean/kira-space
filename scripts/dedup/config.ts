@@ -226,3 +226,21 @@ export function runCmd(
 }
 
 export const PLANS_DIR = join(ROOT, 'docs', 'v0.3.30', 'plans');
+
+/**
+ * Product-concept words of this app. A symbol whose name holds one is feature-specific by default,
+ * so the prefiltered map keeps it only when callers from at least two files show it is shared.
+ * Seeded from the generic-rule nouns of prompts/map-prod.md and the commonest name tokens of
+ * feature-specific records in the inventory.
+ */
+export const DOMAIN_NOUNS: ReadonlySet<string> = new Set(
+  'task approval exemption connection branch agent proof board collection variable variables node tree tool mcp tab review repo query session workspace container console script secret grid column dialog menu plan request browse'.split(
+    ' ',
+  ),
+);
+
+/**
+ * Chapter-close relabel queue: a new unit needs this many lines; a changed AI row needs the larger
+ * of `minChanged` lines and `share` of the unit changed in the chapter diff.
+ */
+export const CLOSE_QUEUE = { minNewLines: 3, minChanged: 5, share: 0.3 };
