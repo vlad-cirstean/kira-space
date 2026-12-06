@@ -27,7 +27,7 @@
 -	reorderGroups	AutomationsPanel.vue:131	s	fcb63af71108	reorderGroups(from: string, to: string): void
 -	freeCollectionName	AutomationsPanel.vue:135	s	8aa83433739e	freeCollectionName(): string
 -	moveToNewCollection	AutomationsPanel.vue:143	s	be9471eeb961	moveToNewCollection(script: CustomScript): Promise<void>
--	commitRename	AutomationsPanel.vue:152	s	df476abcf2a4	commitRename(name: string, next: string): void
+patch.record.collection-rename	commitRename	AutomationsPanel.vue:152	F	df476abcf2a4	Renames a script collection and keeps its collapsed state under the new name.
 -	confirmDeleteCollection	AutomationsPanel.vue:162	s	929fe157fa35	confirmDeleteCollection(name: string): Promise<void>
 -	guarded	AutomationsPanel.vue:175	s	790f8b19c20b	guarded(fn: () => Promise<unknown>): Promise<void>
 -	createScript	AutomationsPanel.vue:190	d	0cfc1ac67ecb	createScript(kind: ScriptKind, collection = ''): Promise<void>; A new run starts from a small valid example, opened as t
@@ -38,7 +38,7 @@
 -	runScript	AutomationsPanel.vue:318	s	dd1cc0a8f723	runScript(script: CustomScript): Promise<void>
 -	onRemove	AutomationsPanel.vue:325	d	7d777cdec17b	onRemove(script: CustomScript): Promise<void>; Both surfaces named: a script removed here also stops launching from the
 -	openMenu	AutomationsPanel.vue:331	s	7d5c14c3ca38	openMenu(item: NavItem, e: MouseEvent, items: MenuItem[]): void
--	navItemOf	AutomationsPanel.vue:336	s	7a6c8c8fac3e	navItemOf(id: string): NavItem
+search.list.script-nav-item	navItemOf	AutomationsPanel.vue:336	F	7a6c8c8fac3e	Finds a script's nav item by id, else builds a depth-0 placeholder item.
 -	runNow	AutomationsPanel.vue:349	s	fc8fdc339dd4	runNow(script)
 -	editTarget	AutomationsPanel.vue:356	s	4e287ee307e7	editTarget(script)
 -	collections	AutomationsPanel.vue:360	s	e008b4a77f98	collections()
@@ -49,7 +49,7 @@
 -	RunFileDialog	RunFileDialog.vue:1	s	b2ad36b3b1e5	component RunFileDialog
 -	flushSecrets	RunFileDialog.vue:66	s	695e8c54405a	flushSecrets(): Promise<void>
 -	clientErrors	RunFileDialog.vue:182	d	e3d4b0d3a258	clientErrors(s: Section): number; Client-side checks, on top of the server problem's pointer count.
--	RunSecretsSection	RunSecretsSection.vue:1	s	492427770164	component RunSecretsSection
+render.panel.run-secrets	RunSecretsSection	RunSecretsSection.vue:1	F	492427770164	Renders the run secrets section for a script with its saved secret values.
 -	ScriptBrokenRow	ScriptBrokenRow.vue:1	s	1f3578fa6e71	component ScriptBrokenRow
 -	ScriptGroupHeader	ScriptGroupHeader.vue:1	s	98d2b1c6a703	component ScriptGroupHeader
 -	ScriptRow	ScriptRow.vue:1	s	1ab17b078338	component ScriptRow
@@ -96,10 +96,10 @@
 -	openRunTab	module.ts:120	d	d6075541c15a	openRunTab(state: ScriptRunTabState, replace?: string): void; `replace` names a tab it takes over.
 -	showAutomations	module.ts:129	s	5488f7ca62f4	showAutomations(): void
 -	showOperations	module.ts:130	s	5488f7ca62f4	showOperations(): void
--	useAutomationsModule	module.ts:136	s	2aba089ef412	useAutomationsModule(): AutomationsModuleContext
--	useNewTerminal	module.ts:143	d	612cdb74d666	useNewTerminal(): { canOpen: ComputedRef<boolean>; open(): void }; Shared `cwd === ''` guard: disabled until the default
+resolve.context.automations-module	useAutomationsModule	module.ts:136	F	2aba089ef412	Injects the automations module context, throwing when none is provided.
+open.terminal.default-cwd	useNewTerminal	module.ts:143	F	612cdb74d666	Exposes whether a terminal can open and opens one at the default cwd once known.
 -	open	module.ts:146	s	866707597501	open(): void
--	useNewScriptRequestStore	newScriptRequest.ts:7	d	db3c4169f00b	useNewScriptRequestStore= defineStore('newScriptRequest', () => { const requested = ref<ScriptKind | null>(null); functi
+queue.record.new-script-request	useNewScriptRequestStore	newScriptRequest.ts:7	F	db3c4169f00b	Pinia store holding one pending new-script kind request that the panel takes once.
 -	request	newScriptRequest.ts:10	s	8e555849ddb5	request(kind: ScriptKind): void
 -	take	newScriptRequest.ts:14	s	37885c65c9d8	take(): ScriptKind | null
 -	run	panelMenus.ts:11	s	33ca5374fa54	run(script: CustomScript): void | Promise<void>
@@ -114,40 +114,40 @@
 -	rename	panelMenus.ts:25	s	5488f7ca62f4	rename(): void
 -	remove	panelMenus.ts:26	s	1d8a3b25e41f	remove(): void | Promise<void>
 -	groupMenu	panelMenus.ts:29	s	c56bd6fcfbc6	groupMenu(actions: GroupMenuActions): MenuItem[]
--	newScriptItems	panelMenus.ts:55	d	a8883b76d7f7	newScriptItems( create: (kind: ScriptKind) => void, { root }: { root: boolean }, ): MenuItem[]; `root`: the item creates
+build.menu.new-script-items	newScriptItems	panelMenus.ts:55	F	a8883b76d7f7	Builds new shell and smart script menu items with their module shortcuts.
 -	scriptMenu	panelMenus.ts:79	s	ccb9fe85ed8f	scriptMenu(script: CustomScript, actions: ScriptMenuActions): MenuItem[]
 -	runFileKey	runFileQueries.ts:8	d	eff1c78e1ebd	runFileKey(file: string); Server state for one run file: text, hash and validity.
 -	useRunFile	runFileQueries.ts:10	s	2eb65155d851	useRunFile(file: MaybeRefOrGetter<string>)
--	useSaveRunFile	runFileQueries.ts:19	s	49febefa3a60	useSaveRunFile()
+save.file.run-file	useSaveRunFile	runFileQueries.ts:19	F	49febefa3a60	Mutation that saves a run file on its base hash and caches the returned view.
 -	useRunForm	runFileQueries.ts:30	d	7d54f9449f58	useRunForm(file: MaybeRefOrGetter<string>); Applies form edits to a draft text and decodes it; a stateless call, nothing
--	applyRunFileEdits	runFileQueries.ts:41	d	9b3ad31eeb41	applyRunFileEdits( scripts: Pick<ScriptsSeam, 'readFile' | 'form' | 'saveFile'>, file: string, edits: FormEdit[], ): Pro
--	useRunScript	runScript.ts:15	d	cbd4588c38a4	useRunScript(): ( script: CustomScript, prefill?: Record<string, string[]>, context?: RunContext, ) => Promise<void>; St
--	useRerun	runScript.ts:63	d	479216c7683f	useRerun(): (run: ScriptRun) => Promise<void>; Run again: reopens the script with the run's non-secret params; a multise
--	runFileName	scriptActions.ts:6	s	64b6d596d886	runFileName(id: string): string
+patch.file.run-file-edits	applyRunFileEdits	runFileQueries.ts:41	F	9b3ad31eeb41	Reads a run file, applies form edits, and saves on the read hash; throws on a problem.
+spawn.process.script-run	useRunScript	runScript.ts:15	F	cbd4588c38a4	Starts a script in a terminal tab when paramless, else opens the run dialog; focuses live ones.
+spawn.process.script-rerun	useRerun	runScript.ts:63	F	479216c7683f	Reopens a run's script prefilled with its non-secret params, joining multiselect values.
+build.path.run-file-name	runFileName	scriptActions.ts:6	F	64b6d596d886	Returns the YAML run file name for a script id.
 -	useRemoveScript	scriptActions.ts:11	d	4e5f785bd192	useRemoveScript(): ( scripts: ScriptsSeam, script: CustomScript, ) => Promise<boolean>; One copy of the confirm-then-rem
--	keyOf	scriptTabs.ts:19	s	398c04798425	keyOf(run: Pick<ScriptRun, 'scriptId' | 'taskId' | 'branchId'>): ScriptTabKey
--	sameKey	scriptTabs.ts:23	s	3da0c0f54163	sameKey(a: ScriptTabKey, b: ScriptTabKey): boolean
+build.record.script-tab-key	keyOf	scriptTabs.ts:19	F	398c04798425	Picks script, task and branch ids from a run as a tab key.
+compare.record.script-tab-key	sameKey	scriptTabs.ts:23	F	3da0c0f54163	Tests two script tab keys for equal script, task and branch ids.
 -	tabKey	scriptTabs.ts:27	s	4b8019f0641c	tabKey(tab: ScriptTabLike): ScriptTabKey | null
--	isLiveTab	scriptTabs.ts:47	d	8d3b2d65a9d4	isLiveTab( tab: ScriptTabLike, terminalStatus: (tabId: string) => string | undefined, ): boolean; Live: a terminal with
+match.tab-strip.live-script-tab	isLiveTab	scriptTabs.ts:47	F	8d3b2d65a9d4	Tests whether a terminal or run tab still has an unended session or unfinished run.
 -	pickKeyTab	scriptTabs.ts:62	d	6c503b31e51b	pickKeyTab( tabs: readonly ScriptTabLike[], key: ScriptTabKey, live: (tab: ScriptTabLike) => boolean, ): { focus?: strin
--	placeRunTab	scriptTabs.ts:75	d	b6fe507614e6	placeRunTab( tabs: readonly ScriptTabLike[], state: ScriptRunTabState, live: (tab: ScriptTabLike) => boolean, ): { activ
+resolve.tab-strip.run-tab-placement	placeRunTab	scriptTabs.ts:75	F	b6fe507614e6	Decides whether opening a run tab activates an existing tab or replaces a non-live one.
 -	focusLive	scriptTabs.ts:89	d	7371712ffeae	focusLive(key: ScriptTabKey): boolean; Focuses the live tab of `key`; false when none is live.
 -	isLive	scriptTabs.ts:90	s	7371712ffeae	isLive(key: ScriptTabKey): boolean
 -	replaceTarget	scriptTabs.ts:91	s	87ca4722c5ea	replaceTarget(key: ScriptTabKey): string | undefined
 -	openRun	scriptTabs.ts:93	d	2fa24c178e3d	openRun(target: ScriptTabKey & { runId: string; label: string }): void; Opens a run's tab: the tab already showing it, e
--	useScriptTabs	scriptTabs.ts:96	s	c74b24114d6a	useScriptTabs(): ScriptTabs
+build.tab-strip.script-tabs	useScriptTabs	scriptTabs.ts:96	F	c74b24114d6a	Returns script tab helpers to test liveness, focus, place and open run tabs.
 -	live	scriptTabs.ts:98	s	00ac3a92663d	live(tab: ScriptTabLike): boolean
 -	isLive	scriptTabs.ts:101	s	bfb595ec2f1e	isLive(key: ScriptTabKey): boolean
--	paramEnvName	scriptVars.ts:18	s	80110deb9bd0	paramEnvName(name: string): string
+format.env.param-name	paramEnvName	scriptVars.ts:18	F	80110deb9bd0	Returns the prefixed upper-case environment variable name for a script param.
 -	builtinEnvName	scriptVars.ts:22	s	128fb4a202a5	builtinEnvName(name: string): string
 -	paramDetail	scriptVars.ts:29	s	81065359888f	paramDetail(p: ScriptParam): string
 -	scriptCandidates	scriptVars.ts:34	d	260e11f8a9cc	scriptCandidates( src: ScriptVarSource, ): (ctx: { text: string; from: number; word: string }) => Completion[]; Suggests
--	refsIn	scriptVars.ts:88	s	750403f5e4c9	refsIn(text: string, src: ScriptVarSource): VarRef[]
+parse.template.script-var-refs	refsIn	scriptVars.ts:88	F	750403f5e4c9	Finds prompt or env variable references in script text, resolving params and builtins.
 -	paramBy	scriptVars.ts:90	s	c148f353ae57	paramBy(n: string)
 -	isBuiltin	scriptVars.ts:91	s	8b85ff1f4a81	isBuiltin(n: string)
 -	scriptHighlights	scriptVars.ts:119	d	8810db24149f	scriptHighlights(src: ScriptVarSource): (doc: string) => RangeHighlight[]; Known vars paint as variables; a secret param
 -	scriptHover	scriptVars.ts:131	s	8470c1c48c08	scriptHover( src: ScriptVarSource, ): (text: string, offset: number) => string[] | null
 -	envVarsUsed	scriptVars.ts:152	d	839a2deaf8fb	envVarsUsed(command: string, params: readonly ScriptParam[]): string[]; Names of the params and built-ins the body uses,
 -	promptVarsUsed	scriptVars.ts:161	d	1fddaaffe3a3	promptVarsUsed(prompt: string, params: readonly ScriptParam[]): string[]; Names a prompt uses in `{…}`, restricted to th
--	usesValue	scriptVars.ts:169	s	cfdca320acd4	usesValue(name: string, src: ScriptVarSource): string
--	usesParts	scriptVars.ts:181	d	a1b07f3a1b41	usesParts(src: ScriptVarSource, body: string): TextPart[]; The "Uses:" line: each used var with what the run gets withou
+format.i18n-text.script-var-value	usesValue	scriptVars.ts:169	F	cfdca320acd4	Describes what a used variable gets without input: task, saved secret, or defaults.
+build.list.script-uses-parts	usesParts	scriptVars.ts:181	F	a1b07f3a1b41	Builds the Uses line text parts listing each used variable and its default value.

@@ -5,8 +5,8 @@
 #f TagsInputItemDelete.vue 5d4621bf2389
 #f TagsInputItemText.vue 32a8ae5a1945
 #f index.ts 8a6bc40716bf
--	TagsInput	TagsInput.vue:1	s	b70ceb866902	component TagsInput
--	TagsInputInput	TagsInputInput.vue:1	s	7884c4359882	component TagsInputInput
--	TagsInputItem	TagsInputItem.vue:1	s	e900aa5a22de	component TagsInputItem
--	TagsInputItemDelete	TagsInputItemDelete.vue:1	s	e8805a43e885	component TagsInputItemDelete
--	TagsInputItemText	TagsInputItemText.vue:1	s	5269184e6f35	component TagsInputItemText
+render.field.tags-input	TagsInput	TagsInput.vue:1	G	b70ceb866902	Renders a styled reka tags input root forwarding props and emits.
+render.field.tags-input-input	TagsInputInput	TagsInputInput.vue:1	G	7884c4359882	Renders the text entry of a tags input.
+render.badge.tag-item	TagsInputItem	TagsInputItem.vue:1	G	e900aa5a22de	Renders a styled tag item in a tags input.
+render.button.tag-delete	TagsInputItemDelete	TagsInputItemDelete.vue:1	G	e8805a43e885	Renders a tag's delete button with a close icon.
+render.badge.tag-text	TagsInputItemText	TagsInputItemText.vue:1	G	5269184e6f35	Renders the styled text of a tag item.

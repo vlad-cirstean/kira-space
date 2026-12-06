@@ -14,17 +14,17 @@
 #f DropdownMenuSubTrigger.vue b8a4ab9d9bad
 #f DropdownMenuTrigger.vue 511e81c29c59
 #f index.ts 9ebab065527d
--	DropdownMenu	DropdownMenu.vue:1	s	1b6f72ca48da	component DropdownMenu
+render.menu.dropdown	DropdownMenu	DropdownMenu.vue:1	G	1b6f72ca48da	Forwards props and emits to the reka dropdown menu root.
 -	DropdownMenuCheckboxItem	DropdownMenuCheckboxItem.vue:1	s	5d374c4f4da1	component DropdownMenuCheckboxItem
--	DropdownMenuContent	DropdownMenuContent.vue:1	s	1597ef668eed	component DropdownMenuContent
+render.menu.dropdown-content	DropdownMenuContent	DropdownMenuContent.vue:1	G	1597ef668eed	Renders dropdown menu content in a portal with the floating surface style.
 -	DropdownMenuGroup	DropdownMenuGroup.vue:1	s	ea7276a74ff4	component DropdownMenuGroup
--	DropdownMenuItem	DropdownMenuItem.vue:1	s	4e79dfe04c47	component DropdownMenuItem
--	DropdownMenuLabel	DropdownMenuLabel.vue:1	s	7db8ed045cd0	component DropdownMenuLabel
--	DropdownMenuRadioGroup	DropdownMenuRadioGroup.vue:1	s	11c2de0246ff	component DropdownMenuRadioGroup
--	DropdownMenuRadioItem	DropdownMenuRadioItem.vue:1	s	051ad0504f9a	component DropdownMenuRadioItem
+render.menu.dropdown-item	DropdownMenuItem	DropdownMenuItem.vue:1	G	4e79dfe04c47	Renders a styled dropdown menu item with variant and inset options.
+render.menu.dropdown-label	DropdownMenuLabel	DropdownMenuLabel.vue:1	G	7db8ed045cd0	Renders a styled dropdown menu label, optionally inset.
+render.menu.dropdown-radio-group	DropdownMenuRadioGroup	DropdownMenuRadioGroup.vue:1	G	11c2de0246ff	Forwards props and emits to the reka dropdown radio group.
+render.menu.dropdown-radio-item	DropdownMenuRadioItem	DropdownMenuRadioItem.vue:1	G	051ad0504f9a	Renders a dropdown radio item with a check indicator icon.
 -	DropdownMenuSeparator	DropdownMenuSeparator.vue:1	s	468c24661435	component DropdownMenuSeparator
 -	DropdownMenuShortcut	DropdownMenuShortcut.vue:1	s	5d43d0365158	component DropdownMenuShortcut
 -	DropdownMenuSub	DropdownMenuSub.vue:1	s	c44693c39454	component DropdownMenuSub
 -	DropdownMenuSubContent	DropdownMenuSubContent.vue:1	s	156223c9d938	component DropdownMenuSubContent
 -	DropdownMenuSubTrigger	DropdownMenuSubTrigger.vue:1	s	4c6310c9c8ff	component DropdownMenuSubTrigger
--	DropdownMenuTrigger	DropdownMenuTrigger.vue:1	s	0e6dc22fb761	component DropdownMenuTrigger
+render.menu.dropdown-trigger	DropdownMenuTrigger	DropdownMenuTrigger.vue:1	G	0e6dc22fb761	Forwards props to the reka dropdown menu trigger.

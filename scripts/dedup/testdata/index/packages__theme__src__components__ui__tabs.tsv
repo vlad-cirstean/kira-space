@@ -4,7 +4,7 @@
 #f TabsList.vue 5c0264bbbeca
 #f TabsTrigger.vue 911b6f46dc3b
 #f index.ts 2f548ad7a842
--	Tabs	Tabs.vue:1	s	8c1fd0e9422f	component Tabs
--	TabsContent	TabsContent.vue:1	s	2d29be54b131	component TabsContent
--	TabsList	TabsList.vue:1	s	4a54edf1e0c6	component TabsList
--	TabsTrigger	TabsTrigger.vue:1	s	7df8938bc6cc	component TabsTrigger
+render.tab-strip.tabs	Tabs	Tabs.vue:1	G	8c1fd0e9422f	Renders a styled reka tabs root forwarding props and emits.
+render.tab-strip.content	TabsContent	TabsContent.vue:1	G	2d29be54b131	Renders a styled reka tabs content panel.
+render.tab-strip.list	TabsList	TabsList.vue:1	G	4a54edf1e0c6	Renders the styled reka tabs list.
+render.tab-strip.trigger	TabsTrigger	TabsTrigger.vue:1	G	7df8938bc6cc	Renders a styled reka tab trigger.

@@ -17,37 +17,37 @@
 #f registry.ts 224397feb468
 #f safeKind.ts 7555031fa239
 #f useCountdown.ts a91ce96577c0
--	ApprovalBox	ApprovalBox.vue:1	s	8f3b75bb9413	component ApprovalBox
--	ApprovalCode	ApprovalCode.vue:1	s	01f24e381c67	component ApprovalCode
--	ApprovalDetailItem	ApprovalDetailItem.vue:1	s	f5761fbe616e	component ApprovalDetailItem
--	ApprovalDetails	ApprovalDetails.vue:1	s	11012326dc6e	component ApprovalDetails
+render.panel.approval-box	ApprovalBox	ApprovalBox.vue:1	F	8f3b75bb9413	Renders one framed section of an approval card.
+render.panel.approval-code	ApprovalCode	ApprovalCode.vue:1	F	01f24e381c67	Renders approval text colourized by language, or plain slot content.
+render.grid.approval-detail-item	ApprovalDetailItem	ApprovalDetailItem.vue:1	F	f5761fbe616e	Renders one label/value dt-dd pair of approval details.
+render.grid.approval-details	ApprovalDetails	ApprovalDetails.vue:1	F	11012326dc6e	Renders a key-value list with the fixed approval label column.
 -	ApprovalItemActions	ApprovalItemActions.vue:1	s	ac7f7f176164	component ApprovalItemActions
--	ApprovalItemCard	ApprovalItemCard.vue:1	s	2e648563704e	component ApprovalItemCard
--	ApprovalPairs	ApprovalPairs.vue:1	s	14edc72b9426	component ApprovalPairs
+render.panel.approval-item-card	ApprovalItemCard	ApprovalItemCard.vue:1	F	2e648563704e	Renders a collapsible approval card with badges, details, and approve or deny actions.
+render.grid.approval-pairs	ApprovalPairs	ApprovalPairs.vue:1	F	14edc72b9426	Renders approval key-value pairs with highlighted matches and a show-more collapse.
 -	ApprovalValues	ApprovalValues.vue:1	s	1fecbe0013ac	component ApprovalValues
 -	ApprovalsDialog	ApprovalsDialog.vue:1	s	1cc6fd43bd01	component ApprovalsDialog
 -	pickGroup	ApprovalsDialog.vue:80	s	0d7adb73c41f	pickGroup(key: string): void
 -	denyAll	ApprovalsDialog.vue:86	d	36b2f7116555	denyAll(): void; Only the shown item can be approved, by its own click; Deny is safe in bulk.
 -	onChord	ApprovalsDialog.vue:113	s	5cad16fdc8aa	onChord(event: KeyboardEvent): void
--	ApprovalsSurface	ApprovalsSurface.vue:1	s	ae65e708ea3a	component ApprovalsSurface
+render.dialog.approvals-surface	ApprovalsSurface	ApprovalsSurface.vue:1	F	ae65e708ea3a	Hosts the approvals toast and dialog, wiring prompt visibility and the approvals store.
 -	show	ApprovalsSurface.vue:49	s	9dcf456c627f	show(): void
--	ApprovalsToast	ApprovalsToast.vue:1	s	30845ccb9bc1	component ApprovalsToast
--	approvalRequester	approvalFooter.ts:7	d	e85698c8a5e5	approvalRequester( def: ApprovalKindDef | undefined, item: ApprovalItem, ): Safe<string>; Footer text for desktop and ph
--	approvalLabels	approvalFooter.ts:16	s	edc550ec84e2	approvalLabels( def: ApprovalKindDef | undefined, item: ApprovalItem, ): Safe<{ approve: string; deny: string } | undefi
+render.toast.approvals-pending	ApprovalsToast	ApprovalsToast.vue:1	F	30845ccb9bc1	Renders a pending toast with approval count and countdown to the soonest expiry.
+format.string.approval-requester	approvalRequester	approvalFooter.ts:7	F	e85698c8a5e5	Returns kind-specific requester text, falling back to the joined origin when the kind throws.
+resolve.i18n-text.approval-labels	approvalLabels	approvalFooter.ts:16	F	edc550ec84e2	Returns the kind's custom approve/deny labels, guarded against a throwing kind.
 -	approvalGroupKey	approvalGroups.ts:9	d	78717c3488bf	approvalGroupKey(item: ApprovalItem): string; The group of an item: its agent session, else its ADE task, else client an
 -	groupApprovals	approvalGroups.ts:17	d	8711718b19e1	groupApprovals(items: readonly ApprovalItem[]): ApprovalGroup[]; Items grouped by requester.
 -	approvalsList	approvalsQueries.ts:12	s	9aaae7867b99	approvalsList(): Promise<ApprovalItem[]>
 -	approvalsAnswer	approvalsQueries.ts:13	s	229640cdc76d	approvalsAnswer(args: ApprovalAnswerArgs): Promise<ApprovalResult[]>
 -	onApprovalsChanged	approvalsQueries.ts:14	s	086a4e5c7ea7	onApprovalsChanged(cb: (items: ApprovalItem[]) => void): () => void
 -	useApprovalsControl	approvalsQueries.ts:19	s	7c9f1d2c9639	useApprovalsControl(): ApprovalsControl
--	useApprovals	approvalsQueries.ts:28	d	fc7822b3e99f	useApprovals(); Every pending item, oldest first.
--	useAnswerApprovals	approvalsQueries.ts:44	d	a8fc9e513f07	useAnswerApprovals(); Answers ids with one decision.
--	answerOptions	approvalsQueries.ts:55	d	228c154839b4	answerOptions( store: ReturnType<typeof useApprovalsStore>, ids: string[], approve: boolean, ): Record<string, unknown>;
--	useApprovalActions	approvalsQueries.ts:76	d	97b7373f1eb8	useApprovalActions(); Answers with each body's collected options; a refused item stays listed with its error.
--	answer	approvalsQueries.ts:80	s	0c9a158e0b5d	answer(ids: string[], approve: boolean): Promise<void>
--	blankInput	blankInput.ts:6	d	4a6480a1664b	blankInput( def: ApprovalKindDef | undefined, item: ApprovalItem, typed: Record<string, string> | undefined, ): string |
--	provideApprovalKinds	registry.ts:75	s	1a0a152d2b4d	provideApprovalKinds(kinds: ApprovalKinds): void
--	useApprovalKinds	registry.ts:79	s	e905e469e18e	useApprovalKinds(): ApprovalKinds
--	useApprovalKind	registry.ts:83	s	6a27286b63c7	useApprovalKind(kind: string): ApprovalKindDef | undefined
--	safeKind	safeKind.ts:9	d	b803bf341be0	safeKind(kind: string, fn: () => T, fallback: T): Safe<T>; Kind code parses an uncontrolled payload; one throw must not
--	useCountdown	useCountdown.ts:7	d	0593735349fd	useCountdown(expiresAt: () => number | null); Seconds left until `expiresAt` (ms), or null when it never expires; the ba
+fetch.list.approvals	useApprovals	approvalsQueries.ts:28	F	fc7822b3e99f	Queries pending approvals and overwrites the cache on pushed changes, cancelling stale fetches.
+write.ipc-call.approval-answer	useAnswerApprovals	approvalsQueries.ts:44	F	a8fc9e513f07	Mutation that sends one decision for a set of approval ids, keeping no cached copy.
+build.map.approval-answer-options	answerOptions	approvalsQueries.ts:55	F	228c154839b4	Collects per-id answer options, attaching typed input values only on approve.
+build.record.approval-actions	useApprovalActions	approvalsQueries.ts:76	F	97b7373f1eb8	Returns an answer action that marks items busy, submits, and records per-item results or errors.
+write.ipc-call.approval-answer-batch	answer	approvalsQueries.ts:80	F	0c9a158e0b5d	Answers ids with options, marking each done or failed from results and errors.
+validate.form.approval-required-input	blankInput	blankInput.ts:6	F	4a6480a1664b	Returns the label of the first required approval input still blank, or null.
+register.context.approval-kinds	provideApprovalKinds	registry.ts:75	F	1a0a152d2b4d	Provides the approval kind registry to descendant components.
+resolve.context.approval-kinds	useApprovalKinds	registry.ts:79	F	e905e469e18e	Injects the approval kind registry, defaulting to empty.
+resolve.context.approval-kind	useApprovalKind	registry.ts:83	F	6a27286b63c7	Looks up one approval kind definition by name from the injected registry.
+guard.error.approval-kind	safeKind	safeKind.ts:9	F	b803bf341be0	Runs a kind callback, logging a throw and returning a fallback with a failed flag.
+measure.duration.countdown	useCountdown	useCountdown.ts:7	G	0593735349fd	Returns reactive seconds left until an expiry time, ticking on an interval; null if none.

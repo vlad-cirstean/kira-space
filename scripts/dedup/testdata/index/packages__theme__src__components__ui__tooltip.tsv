@@ -6,8 +6,8 @@
 #f TooltipTrigger.vue 8bef43ca3616
 #f index.ts c3d1c5541ac0
 #f timing.ts 86373469967c
--	Tooltip	Tooltip.vue:1	s	c9c788652cb8	component Tooltip
--	TooltipContent	TooltipContent.vue:1	s	9e086925d946	component TooltipContent
--	TooltipDisabledTrigger	TooltipDisabledTrigger.vue:1	s	cf1526da454f	component TooltipDisabledTrigger
--	TooltipProvider	TooltipProvider.vue:1	s	513400e80849	component TooltipProvider
--	TooltipTrigger	TooltipTrigger.vue:1	s	6073e3b6f181	component TooltipTrigger
+render.tooltip	Tooltip	Tooltip.vue:1	G	c9c788652cb8	Forwards props and emits to the reka tooltip root.
+render.tooltip.content	TooltipContent	TooltipContent.vue:1	G	9e086925d946	Renders tooltip content in a portal, styled by variant.
+render.tooltip.disabled-trigger	TooltipDisabledTrigger	TooltipDisabledTrigger.vue:1	G	cf1526da454f	Wraps a control in a focusable span only while disabled so its tooltip still fires.
+render.tooltip.provider	TooltipProvider	TooltipProvider.vue:1	G	513400e80849	Provides tooltip context with the app's open and skip delays.
+render.tooltip.trigger	TooltipTrigger	TooltipTrigger.vue:1	G	6073e3b6f181	Forwards props to the reka tooltip trigger.

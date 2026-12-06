@@ -3,6 +3,6 @@
 #f CollapsibleContent.vue 6a6c843639b7
 #f CollapsibleTrigger.vue d10540dc0349
 #f index.ts 642738c026e7
--	Collapsible	Collapsible.vue:1	s	31f7c70c0434	component Collapsible
--	CollapsibleContent	CollapsibleContent.vue:1	s	0f2aa3c6cff9	component CollapsibleContent
--	CollapsibleTrigger	CollapsibleTrigger.vue:1	s	861b7dc5f20a	component CollapsibleTrigger
+render.panel.collapsible	Collapsible	Collapsible.vue:1	G	31f7c70c0434	Forwards props and emits to the reka collapsible root.
+render.panel.collapsible-content	CollapsibleContent	CollapsibleContent.vue:1	G	0f2aa3c6cff9	Forwards props to the reka collapsible content.
+render.button.collapsible-trigger	CollapsibleTrigger	CollapsibleTrigger.vue:1	G	861b7dc5f20a	Forwards props to the reka collapsible trigger.

@@ -6,9 +6,9 @@
 #f EmptyMedia.vue 770a3adddd9e
 #f EmptyTitle.vue 901883a98905
 #f index.ts b111a496520b
--	Empty	Empty.vue:1	s	4eb5fb3d0cc1	component Empty
--	EmptyContent	EmptyContent.vue:1	s	0604f7709edf	component EmptyContent
--	EmptyDescription	EmptyDescription.vue:1	s	7f2b442c1c3d	component EmptyDescription
--	EmptyHeader	EmptyHeader.vue:1	s	293696614db0	component EmptyHeader
--	EmptyMedia	EmptyMedia.vue:1	s	4a1aee9f6341	component EmptyMedia
--	EmptyTitle	EmptyTitle.vue:1	s	d4dfcfffdaeb	component EmptyTitle
+render.empty-state.root	Empty	Empty.vue:1	G	4eb5fb3d0cc1	Renders the styled empty-state container.
+render.empty-state.content	EmptyContent	EmptyContent.vue:1	G	0604f7709edf	Renders the styled content slot of an empty state.
+render.empty-state.description	EmptyDescription	EmptyDescription.vue:1	G	7f2b442c1c3d	Renders the styled description text of an empty state.
+render.empty-state.header	EmptyHeader	EmptyHeader.vue:1	G	293696614db0	Renders the styled header container of an empty state.
+render.empty-state.media	EmptyMedia	EmptyMedia.vue:1	G	4a1aee9f6341	Renders an empty state's media slot with variant styling.
+render.empty-state.title	EmptyTitle	EmptyTitle.vue:1	G	d4dfcfffdaeb	Renders the styled title of an empty state.

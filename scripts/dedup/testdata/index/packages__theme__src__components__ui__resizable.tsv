@@ -5,14 +5,14 @@
 #f paneResizeMath.ts debaa047f196
 #f useLiveSize.ts 4548481e1ce7
 #f usePaneResize.ts 0c34e1e14d12
--	ResizeHandle	ResizeHandle.vue:1	s	faf831ac6289	component ResizeHandle
--	clampSize	paneResizeMath.ts:18	s	b6b0ef61d538	clampSize(size: number, { min, max, unit }: ResizeBounds): number
+render.splitter.resize-handle	ResizeHandle	ResizeHandle.vue:1	G	faf831ac6289	Renders a pointer and keyboard pane resize handle that emits size changes.
+normalize.number.clamp-size	clampSize	paneResizeMath.ts:18	G	b6b0ef61d538	Clamps a size to bounds, rounding to whole px or two decimals for percent.
 -	toUnit	paneResizeMath.ts:23	s	4cc26d21a943	toUnit(deltaPx: number, { unit, containerPx }: ResizeBounds): number
 -	signOf	paneResizeMath.ts:28	s	c386bc2b7976	signOf(direction: ResizeDirection): 1 | -1
--	sizeAfterDrag	paneResizeMath.ts:31	d	a741ae091518	sizeAfterDrag( startSize: number, deltaPx: number, direction: ResizeDirection, bounds: ResizeBounds, ): number; Size aft
--	sizeAfterKey	paneResizeMath.ts:42	d	7bfb9ef8307f	sizeAfterKey( key: string, size: number, axis: ResizeAxis, direction: ResizeDirection, stepPx: number, bounds: ResizeBou
--	useLiveSize	useLiveSize.ts:6	d	8db958dccf3d	useLiveSize(committed: () => number, onCommit: (size: number) => void); A pane size that previews live during a drag and
--	usePaneResize	usePaneResize.ts:44	d	49c9936d9384	usePaneResize(options: PaneResizeOptions); One pane-resize gesture for every splitter and column handle.
+resize.splitter.drag	sizeAfterDrag	paneResizeMath.ts:31	G	a741ae091518	Computes a clamped pane size from drag start size, pointer delta and direction.
+resize.splitter.key	sizeAfterKey	paneResizeMath.ts:42	G	7bfb9ef8307f	Computes the clamped size after an arrow, Home or End key, or null when not a resize key.
+resize.splitter.live-size	useLiveSize	useLiveSize.ts:6	G	8db958dccf3d	Holds a live preview size during drag and commits it on release.
+resize.splitter.pane-gesture	usePaneResize	usePaneResize.ts:44	G	49c9936d9384	Wires pointer drag and keyboard steps into pane size updates with cursor and bounds handling.
 -	containerPx	usePaneResize.ts:51	s	aa298d92a9f8	containerPx(): number
 -	bounds	usePaneResize.ts:59	s	eade36c24917	bounds(): ResizeBounds
 -	setCursor	usePaneResize.ts:70	s	79f88e51c01a	setCursor(on: boolean): void

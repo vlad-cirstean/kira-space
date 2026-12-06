@@ -5,8 +5,8 @@
 #f viteAppConfig.ts a3b3d80351f4
 #f workbench.css 1b5d7bc2f28d
 -	confirmDiscard	bootstrapShell.ts:12	d	f0c3ea34c9d5	confirmDiscard({ title, body, confirmLabel }); Theme dialogs cannot import the confirm store, so the shell hands them a
--	provideShellServices	bootstrapShell.ts:17	d	ba48ce4b9614	provideShellServices(app: App, queryClient: QueryClient): void; `useAsyncAction` is a TanStack mutation, so every app ru
--	bootstrapShell	bootstrapShell.ts:24	d	4062f983bd6f	bootstrapShell( mountShell: () => Promise<void>, appName: string, ): Promise<void>; mountShell's hydrates can reject (DB
+register.context.shell-services	provideShellServices	bootstrapShell.ts:17	G	ba48ce4b9614	Installs the Vue Query plugin with a client and provides the discard-confirm function.
+spawn.window.shell-bootstrap	bootstrapShell	bootstrapShell.ts:24	G	4062f983bd6f	Mounts the shell, and on hydrate failure logs and mounts a boot-failure view instead.
 -	isPreview	host.ts:20	s	f021fd33e0a1	isPreview(id: string): boolean
 -	tabsForWorkspace	host.ts:21	s	326bf6ac4446	tabsForWorkspace(key: WK): R[]
 -	activateTab	host.ts:22	s	8f4e91969736	activateTab(id: string): void
@@ -37,7 +37,7 @@
 -	railColorFor	host.ts:87	s	0a1f5f94550b	railColorFor(tab: R): string | undefined
 -	tabBadge	host.ts:90	s	a72c5e209b06	tabBadge(tab: R): { icon: string; tooltip: string } | null
 -	tabIndicator	host.ts:92	d	a72c5e209b06	tabIndicator(tab: R): { icon: string; tooltip: string } | null; Uniform across kinds (the incognito eye); `iconFor` and
--	useWorkbenchHost	host.ts:108	s	b855f4d96a6e	useWorkbenchHost(): WorkbenchHost<WK, R>
--	uiInventoryFilePlugin	viteAppConfig.ts:18	d	060063f15973	uiInventoryFilePlugin(configUrl: string): Plugin; A production build keeps only the basename in a component's `__file`;
--	defineAppViteConfig	viteAppConfig.ts:33	d	6e391760fe56	defineAppViteConfig({ app, port, configUrl, }: DefineAppViteConfigOptions): UserConfigExport; Shared vite config: only t
+resolve.context.workbench-host	useWorkbenchHost	host.ts:108	G	b855f4d96a6e	Injects the provided workbench host, throwing when none is provided.
+patch.file.ui-inventory-path	uiInventoryFilePlugin	viteAppConfig.ts:18	G	060063f15973	Vite plugin that rewrites a .vue component's __file to its repo-relative path.
+build.config.vite-app	defineAppViteConfig	viteAppConfig.ts:33	G	6e391760fe56	Returns the shared Vite config, varying dev port, bindings and debug hooks per app.
 -	workbench.css	workbench.css:1	s	310d7553e621	css-file workbench.css

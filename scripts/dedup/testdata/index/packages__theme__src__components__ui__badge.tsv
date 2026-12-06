@@ -2,4 +2,4 @@
 #f Badge.vue 18ac12b43fc7
 #f index.ts 5133a8e34325
 #f variants.ts c4c698e67e06
--	Badge	Badge.vue:1	s	1918bcfa2b0b	component Badge
+render.badge	Badge	Badge.vue:1	G	1918bcfa2b0b	Renders a reka Primitive styled with badge variant classes.

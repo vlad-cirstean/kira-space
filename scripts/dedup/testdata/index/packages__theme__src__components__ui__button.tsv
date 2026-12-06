@@ -1,4 +1,4 @@
 # dir packages/theme/src/components/ui/button
 #f Button.vue 16351ec9fd6f
 #f index.ts c32e2dfd6864
--	Button	Button.vue:1	s	daa4f69297db	component Button
+render.button	Button	Button.vue:1	G	daa4f69297db	Renders a variant-styled button with optional loading spinner and shortcut chip.

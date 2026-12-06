@@ -10,13 +10,13 @@
 #f FieldSet.vue eedb617ff571
 #f FieldTitle.vue b0ca8ac5f223
 #f index.ts 4c7429a5c9fa
--	Field	Field.vue:1	s	0e9876ebcff4	component Field
--	FieldContent	FieldContent.vue:1	s	cfa46eca2284	component FieldContent
--	FieldDescription	FieldDescription.vue:1	s	3fb26c02b102	component FieldDescription
--	FieldError	FieldError.vue:1	s	92d2f7d625dc	component FieldError
--	FieldGroup	FieldGroup.vue:1	s	e345f16420e6	component FieldGroup
--	FieldLabel	FieldLabel.vue:1	s	c4adca2c42c2	component FieldLabel
--	FieldLegend	FieldLegend.vue:1	s	8ed6854b9026	component FieldLegend
+render.field	Field	Field.vue:1	G	0e9876ebcff4	Renders a form field container with orientation variant classes.
+render.field.content	FieldContent	FieldContent.vue:1	G	cfa46eca2284	Renders the styled content column of a form field.
+render.field.description	FieldDescription	FieldDescription.vue:1	G	3fb26c02b102	Renders the styled helper text of a form field.
+render.field.error	FieldError	FieldError.vue:1	G	92d2f7d625dc	Renders deduplicated field error messages as text or a list.
+render.field.group	FieldGroup	FieldGroup.vue:1	G	e345f16420e6	Renders a styled container grouping form fields.
+render.field.label	FieldLabel	FieldLabel.vue:1	G	c4adca2c42c2	Renders a field label, appending the required marker when flagged.
+render.field.legend	FieldLegend	FieldLegend.vue:1	G	8ed6854b9026	Renders a fieldset legend styled by variant.
 -	FieldSeparator	FieldSeparator.vue:1	s	670b4b289a64	component FieldSeparator
--	FieldSet	FieldSet.vue:1	s	d697622f5c27	component FieldSet
+render.field.set	FieldSet	FieldSet.vue:1	G	d697622f5c27	Renders a styled fieldset container.
 -	FieldTitle	FieldTitle.vue:1	s	d6f9ccb3f2cd	component FieldTitle

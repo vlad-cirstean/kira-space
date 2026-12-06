@@ -2,5 +2,5 @@
 #f ToggleGroup.vue 0df87a3b813d
 #f ToggleGroupItem.vue f659b90708af
 #f index.ts 6c7663981ce5
--	ToggleGroup	ToggleGroup.vue:1	s	e04258f39735	component ToggleGroup
--	ToggleGroupItem	ToggleGroupItem.vue:1	s	4856caa20bff	component ToggleGroupItem
+render.tab-strip.toggle-group	ToggleGroup	ToggleGroup.vue:1	G	e04258f39735	Renders a reka toggle group that provides variant and size to its items.
+render.button.toggle-group-item	ToggleGroupItem	ToggleGroupItem.vue:1	G	4856caa20bff	Renders a toggle group item styled from the group's or own variant and size.

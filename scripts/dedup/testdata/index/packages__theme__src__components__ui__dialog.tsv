@@ -13,22 +13,22 @@
 #f discard.ts 46443c1b0273
 #f index.ts 401b37a2fa8f
 #f resizeSize.ts 3dfcf3102a76
--	Dialog	Dialog.vue:1	s	3bdbc4bb13e8	component Dialog
--	DialogBody	DialogBody.vue:1	s	02ff3fe44ec4	component DialogBody
+render.dialog	Dialog	Dialog.vue:1	G	3bdbc4bb13e8	Forwards props and emits to the reka dialog root.
+render.dialog.body	DialogBody	DialogBody.vue:1	G	02ff3fe44ec4	Renders a dialog body container, optionally flush.
 -	DialogClose	DialogClose.vue:1	s	9f96e8bc059b	component DialogClose
--	DialogContent	DialogContent.vue:1	s	0a187901951f	component DialogContent
--	onOpenAutoFocus	DialogContent.vue:74	d	a7cb8d6ecf62	onOpenAutoFocus(event: Event): void; Initial focus: a destructive dialog opens on its header X (`data-dialog-dismiss`) s
--	requestClose	DialogContent.vue:96	d	196ab58582f0	requestClose(): Promise<void>; The X, Esc and the prompt hide chord close through here; the X is the only dismiss button
--	onEscapeKeyDown	DialogContent.vue:116	s	2958fd615e34	onEscapeKeyDown(event: KeyboardEvent): void
+render.dialog.content	DialogContent	DialogContent.vue:1	G	0a187901951f	Renders the dialog surface with overlay, resize handles, focus rules and dirty-discard close.
+focus.dialog.initial-target	onOpenAutoFocus	DialogContent.vue:74	G	a7cb8d6ecf62	On open, focuses the dismiss X for destructive dialogs, else the marked initial element.
+close.dialog.confirm-discard	requestClose	DialogContent.vue:96	G	196ab58582f0	Closes the dialog, first asking to discard when dirty; ignores re-entry while asking.
+guard.dialog.escape-key	onEscapeKeyDown	DialogContent.vue:116	G	2958fd615e34	Blocks Escape on prompts and routes it through the discard check when dirty.
 -	onPromptKeydown	DialogContent.vue:127	s	f9bfc08c1ed3	onPromptKeydown(event: KeyboardEvent): void
 -	onPointerDownOutside	DialogContent.vue:175	s	a891d9c7e5c7	onPointerDownOutside(event: Event): void
--	DialogDescription	DialogDescription.vue:1	s	7752e8abcc34	component DialogDescription
--	DialogFooter	DialogFooter.vue:1	s	c9a943ff1540	component DialogFooter
--	DialogHeader	DialogHeader.vue:1	s	cab3d058ad8b	component DialogHeader
--	DialogOverlay	DialogOverlay.vue:1	s	bb9e9b1e2800	component DialogOverlay
+render.dialog.description	DialogDescription	DialogDescription.vue:1	G	7752e8abcc34	Renders a styled reka dialog description.
+render.dialog.footer	DialogFooter	DialogFooter.vue:1	G	c9a943ff1540	Renders the styled dialog footer container.
+render.dialog.header	DialogHeader	DialogHeader.vue:1	G	cab3d058ad8b	Renders a dialog header with icon, title and the close X button.
+render.dialog.overlay	DialogOverlay	DialogOverlay.vue:1	G	bb9e9b1e2800	Renders the styled reka dialog overlay.
 -	DialogResizeHandles	DialogResizeHandles.vue:1	s	b924c3693269	component DialogResizeHandles
 -	set	DialogResizeHandles.vue:23	s	52d181f9d456	set(axis: 'width' | 'height', v: number): void
 -	commit	DialogResizeHandles.vue:26	s	7d230aa924c7	commit(axis: 'width' | 'height', v: number): void
 -	cancel	DialogResizeHandles.vue:30	s	ba70ff5629cc	cancel(axis: 'width' | 'height'): void
--	DialogTitle	DialogTitle.vue:1	s	faf7968b6795	component DialogTitle
+render.dialog.title	DialogTitle	DialogTitle.vue:1	G	faf7968b6795	Renders a styled reka dialog title.
 -	DialogTrigger	DialogTrigger.vue:1	s	f6dd88683732	component DialogTrigger

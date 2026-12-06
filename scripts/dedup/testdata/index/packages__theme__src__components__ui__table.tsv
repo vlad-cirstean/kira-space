@@ -7,10 +7,10 @@
 #f TableHeader.vue f49412203dc0
 #f TableRow.vue ab63e3860473
 #f index.ts c3ce6cf759e9
--	Table	Table.vue:1	s	a65f41cafbcb	component Table
--	TableBody	TableBody.vue:1	s	d9bf0873a7a6	component TableBody
--	TableCell	TableCell.vue:1	s	460729e5349c	component TableCell
--	TableEmpty	TableEmpty.vue:1	s	0d819da744c6	component TableEmpty
--	TableHead	TableHead.vue:1	s	c6abe8bf18fe	component TableHead
--	TableHeader	TableHeader.vue:1	s	74b01fbb3789	component TableHeader
--	TableRow	TableRow.vue:1	s	cfe7d4d50722	component TableRow
+render.table	Table	Table.vue:1	G	a65f41cafbcb	Renders a table, adding cell dividers when in data-table mode.
+render.table.body	TableBody	TableBody.vue:1	G	d9bf0873a7a6	Renders the styled tbody of a table.
+render.table.cell	TableCell	TableCell.vue:1	G	460729e5349c	Renders a styled td with column divider classes.
+render.table.empty-row	TableEmpty	TableEmpty.vue:1	G	0d819da744c6	Renders a full-width row with a centered empty message spanning colspan.
+render.table.head-cell	TableHead	TableHead.vue:1	G	c6abe8bf18fe	Renders a styled th with column divider classes.
+render.table.header	TableHeader	TableHeader.vue:1	G	74b01fbb3789	Renders the styled thead of a table.
+render.table.row	TableRow	TableRow.vue:1	G	cfe7d4d50722	Renders a styled tr.

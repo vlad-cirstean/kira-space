@@ -6,9 +6,9 @@
 #f CardHeader.vue b76e7ef291fb
 #f CardTitle.vue fcb354a5b23d
 #f index.ts 52b49aaada1e
--	Card	Card.vue:1	s	ab2960c15e14	component Card
--	CardAction	CardAction.vue:1	s	6358e44d9da6	component CardAction
--	CardContent	CardContent.vue:1	s	6959cabb00d2	component CardContent
+render.panel.card	Card	Card.vue:1	G	ab2960c15e14	Renders a div styled by card variant classes.
+render.panel.card-action	CardAction	CardAction.vue:1	G	6358e44d9da6	Renders the action slot container of a card header.
+render.panel.card-content	CardContent	CardContent.vue:1	G	6959cabb00d2	Renders a card's content slot, optionally flush.
 -	CardFooter	CardFooter.vue:1	s	b55f3177abc1	component CardFooter
--	CardHeader	CardHeader.vue:1	s	25544dcd29bb	component CardHeader
--	CardTitle	CardTitle.vue:1	s	b211f42aa976	component CardTitle
+render.panel.card-header	CardHeader	CardHeader.vue:1	G	25544dcd29bb	Renders the styled header container of a card.
+render.panel.card-title	CardTitle	CardTitle.vue:1	G	b211f42aa976	Renders a card title as a configurable element.

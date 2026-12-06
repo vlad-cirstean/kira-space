@@ -1,4 +1,4 @@
 # dir packages/theme/src/components/ui/progress
 #f Progress.vue c344d17f4f1d
 #f index.ts 63f2d58f65aa
--	Progress	Progress.vue:1	s	fe5efe6192f6	component Progress
+render.progress.bar	Progress	Progress.vue:1	G	fe5efe6192f6	Renders a reka progress bar whose indicator translates by the value.

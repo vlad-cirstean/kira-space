@@ -30,44 +30,44 @@
 #f ValueChip.vue 4699e2d17c91
 #f ValueRevealButton.vue 500b3b4cd7dc
 #f VarText.vue 76a602d54d71
--	AttributeTooltip	AttributeTooltip.vue:1	s	f202271d2d2e	component AttributeTooltip
--	readParts	AttributeTooltip.vue:41	s	758543e32064	readParts(el: HTMLElement): TooltipContentShape | null
+render.tooltip.attribute	AttributeTooltip	AttributeTooltip.vue:1	G	f202271d2d2e	Renders one shared tooltip whose content comes from hovered elements' data attributes.
+decode.json.tooltip-parts	readParts	AttributeTooltip.vue:41	G	758543e32064	Parses an element's JSON tooltip-parts attribute, returning null when absent or invalid.
 -	leave	AttributeTooltip.vue:54	s	bdcb81f35f7d	leave(): void
--	enter	AttributeTooltip.vue:62	s	b8aeabcb8694	enter(el: HTMLElement): void
+patch.tooltip.hover-enter	enter	AttributeTooltip.vue:62	G	b8aeabcb8694	Moves the shared tooltip to a newly hovered element and sets aria-describedby.
 -	onPointerMove	AttributeTooltip.vue:72	s	0acd426bc22a	onPointerMove(e: PointerEvent): void
 -	onFocusIn	AttributeTooltip.vue:80	d	2787f85ba1dc	onFocusIn(e: FocusEvent): void; A focusable row/checkbox behind `data-kira-tip` opens its tip on keyboard focus, like re
 -	onFocusOut	AttributeTooltip.vue:87	s	a70b59842636	onFocusOut(e: FocusEvent): void
--	BranchChip	BranchChip.vue:1	s	f5c4cb18373e	component BranchChip
--	ClampedContent	ClampedContent.vue:1	s	4a054c85b27d	component ClampedContent
--	CodeBlock	CodeBlock.vue:1	s	17759f04c678	component CodeBlock
--	DetailHeader	DetailHeader.vue:1	s	ace1ab940017	component DetailHeader
--	DetailSection	DetailSection.vue:1	s	ba8a93f10518	component DetailSection
--	Disclosure	Disclosure.vue:1	s	8b71bb8b37d6	component Disclosure
--	EmptyState	EmptyState.vue:1	s	16231a9cd798	component EmptyState
--	HighlightedText	HighlightedText.vue:1	s	7dd1cd00565d	component HighlightedText
--	InlineState	InlineState.vue:1	s	97c31da09902	component InlineState
--	KeyValueList	KeyValueList.vue:1	s	53017c9783c1	component KeyValueList
--	MaskedValue	MaskedValue.vue:1	s	0a098590d622	component MaskedValue
--	PathChip	PathChip.vue:1	s	efed04077874	component PathChip
--	PickerTrigger	PickerTrigger.vue:1	s	ba162661d2f3	component PickerTrigger
--	ResetToDefaultButton	ResetToDefaultButton.vue:1	s	2cbc17bc1ce0	component ResetToDefaultButton
+render.badge.branch-chip	BranchChip	BranchChip.vue:1	F	f5c4cb18373e	Renders a branch name inside a value chip with a variant tone.
+render.panel.clamped-content	ClampedContent	ClampedContent.vue:1	G	4a054c85b27d	Renders content clamped to N lines under a fade with a show more/less toggle.
+render.panel.code-block	CodeBlock	CodeBlock.vue:1	G	17759f04c678	Renders literal text in the data font inside a card.
+render.panel.detail-header	DetailHeader	DetailHeader.vue:1	G	ace1ab940017	Renders a pane title strip with icon, optional wrap and inline-edit control slot.
+render.panel.detail-section	DetailSection	DetailSection.vue:1	G	ba8a93f10518	Renders a titled section card with action and content slots.
+render.panel.disclosure	Disclosure	Disclosure.vue:1	G	8b71bb8b37d6	Renders a collapsible section with chevron trigger and translated toggle label.
+render.empty-state	EmptyState	EmptyState.vue:1	G	16231a9cd798	Renders an empty-state block with icon or spinner, title, description and actions.
+render.string.highlighted-matches	HighlightedText	HighlightedText.vue:1	G	7dd1cd00565d	Renders pre-split text parts with matches marked and the current match emphasised.
+render.status-line.inline-state	InlineState	InlineState.vue:1	G	97c31da09902	Renders a loading, empty or error line, delaying the spinner so fast loads never flash.
+render.grid.key-value-list	KeyValueList	KeyValueList.vue:1	G	53017c9783c1	Renders a dt/dd key-value grid with compact, fixed, approval and annotated variants.
+render.secret.masked-value	MaskedValue	MaskedValue.vue:1	G	0a098590d622	Renders the fixed mask text in place of a hidden secret value.
+render.badge.path-chip	PathChip	PathChip.vue:1	G	efed04077874	Renders a filesystem path truncated inside a value chip.
+render.button.picker-trigger	PickerTrigger	PickerTrigger.vue:1	G	ba162661d2f3	Renders a select-styled trigger with label, leading slot and chevron.
+render.button.reset-to-default	ResetToDefaultButton	ResetToDefaultButton.vue:1	G	2cbc17bc1ce0	Renders an icon button that resets a settings field, disabled at default.
 -	ScriptProgress	ScriptProgress.vue:1	s	2419b0602307	component ScriptProgress
--	SearchField	SearchField.vue:1	s	8568d547d68b	component SearchField
+render.field.search	SearchField	SearchField.vue:1	G	8568d547d68b	Renders a search input group with icon, shortcut hint and clear button.
 -	focus	SearchField.vue:40	s	7684613addf1	focus(): void
 -	onEscape	SearchField.vue:44	s	bd761702fe26	onEscape(e: KeyboardEvent): void
 -	clear	SearchField.vue:50	s	41c7a488ce75	clear(): void
--	SecondaryTabs	SecondaryTabs.vue:1	s	0cb5ddef5b3b	component SecondaryTabs
+render.tab-strip.secondary	SecondaryTabs	SecondaryTabs.vue:1	G	0cb5ddef5b3b	Renders a segmented toggle group of tabs with icons, badges and tooltips.
 -	onUpdate	SecondaryTabs.vue:48	s	7506eea494ce	onUpdate(v: unknown): void
--	SectionHeading	SectionHeading.vue:1	s	639550eae929	component SectionHeading
--	ShortcutKbd	ShortcutKbd.vue:1	s	022924206d65	component ShortcutKbd
--	Spinner	Spinner.vue:1	s	9855108bd45b	component Spinner
--	SplitButton	SplitButton.vue:1	s	80d852ba9a28	component SplitButton
--	StatusDot	StatusDot.vue:1	s	db5c11fc35b4	component StatusDot
--	TextTooltip	TextTooltip.vue:1	s	72d53e9f3d04	component TextTooltip
--	TooltipAnchorBridge	TooltipAnchorBridge.vue:1	s	b7e887506f22	component TooltipAnchorBridge
--	TooltipDetails	TooltipDetails.vue:1	s	a11b2d3e9e01	component TooltipDetails
--	TooltipIconButton	TooltipIconButton.vue:1	s	6bfefeaaf545	component TooltipIconButton
--	TruncatedText	TruncatedText.vue:1	s	b721bc961bd6	component TruncatedText
--	ValueChip	ValueChip.vue:1	s	f9b8b733423c	component ValueChip
--	ValueRevealButton	ValueRevealButton.vue:1	s	0a1e244b6497	component ValueRevealButton
--	VarText	VarText.vue:1	s	45ed283d1dd9	component VarText
+render.panel.section-heading	SectionHeading	SectionHeading.vue:1	G	639550eae929	Renders a section heading with optional collapse chevron, count and right-aligned actions.
+render.shortcut.kbd-chip	ShortcutKbd	ShortcutKbd.vue:1	G	022924206d65	Renders a keyboard chip whose chord text comes from the shortcut registry.
+render.progress.spinner	Spinner	Spinner.vue:1	G	9855108bd45b	Renders the spinning loading glyph at a size, optionally an action icon, with an a11y label.
+render.button.split	SplitButton	SplitButton.vue:1	G	80d852ba9a28	Renders a primary action button joined to a dropdown menu trigger.
+render.badge.status-dot	StatusDot	StatusDot.vue:1	G	db5c11fc35b4	Renders an 8px status dot by tone or class, optionally pulsing, with an a11y label.
+render.tooltip.text	TextTooltip	TextTooltip.vue:1	G	72d53e9f3d04	Wraps a trigger in a tooltip showing text parts and an optional shortcut chip.
+wrap.tooltip.anchor-bridge	TooltipAnchorBridge	TooltipAnchorBridge.vue:1	G	b7e887506f22	Renders nothing; exposes the reka tooltip root context and assigns its content id by hand.
+render.tooltip.details	TooltipDetails	TooltipDetails.vue:1	G	a11b2d3e9e01	Renders a tooltip body with title, label/value rows and a closing hint.
+render.button.tooltip-icon	TooltipIconButton	TooltipIconButton.vue:1	G	6bfefeaaf545	Renders an icon-only button with tooltip label and optional shortcut chip.
+render.string.truncated	TruncatedText	TruncatedText.vue:1	G	b721bc961bd6	Renders a single-line truncating span whose tooltip shows full text only when cut.
+render.badge.value-chip	ValueChip	ValueChip.vue:1	G	f9b8b733423c	Renders a badge-styled chip with optional leading icon and variant.
+render.button.value-reveal	ValueRevealButton	ValueRevealButton.vue:1	G	0a1e244b6497	Renders the eye toggle button that shows or hides a masked value.
+render.string.var-text	VarText	VarText.vue:1	F	45ed283d1dd9	Renders text parts with inline icon, path chip and branch chip segments.

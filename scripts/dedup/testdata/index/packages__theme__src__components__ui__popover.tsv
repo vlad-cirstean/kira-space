@@ -11,15 +11,15 @@
 #f PopoverTitle.vue f2fd27e4a1f7
 #f PopoverTrigger.vue a89f7e557f6b
 #f index.ts e3bfddd8add6
--	Popover	Popover.vue:1	s	8ffe1110a25a	component Popover
--	PopoverAnchor	PopoverAnchor.vue:1	s	bcb9dc44ce6e	component PopoverAnchor
--	PopoverBar	PopoverBar.vue:1	s	540ee4ef8b80	component PopoverBar
--	PopoverBody	PopoverBody.vue:1	s	7b02ea3c7605	component PopoverBody
--	PopoverContent	PopoverContent.vue:1	s	c7d9f99930dd	component PopoverContent
--	onOpenAutoFocus	PopoverContent.vue:35	d	0eb4c3deb051	onOpenAutoFocus(event: Event): void; Same rule as DialogContent: a destructive popover opens with focus on `data-dialog-
+render.popover	Popover	Popover.vue:1	G	8ffe1110a25a	Forwards props and emits to the reka popover root.
+render.popover.anchor	PopoverAnchor	PopoverAnchor.vue:1	G	bcb9dc44ce6e	Forwards props to the reka popover anchor.
+render.popover.bar	PopoverBar	PopoverBar.vue:1	G	540ee4ef8b80	Renders the styled bar strip of a popover.
+render.popover.body	PopoverBody	PopoverBody.vue:1	G	7b02ea3c7605	Renders a form block inset to match a non-flush popover's padding.
+render.popover.content	PopoverContent	PopoverContent.vue:1	G	c7d9f99930dd	Renders popover content in a portal with the floating surface and destructive focus rule.
+focus.popover.dismiss-button	onOpenAutoFocus	PopoverContent.vue:35	G	0eb4c3deb051	On open of a destructive popover, moves focus to its dismiss control.
 -	PopoverDescription	PopoverDescription.vue:1	s	491ab1c358d6	component PopoverDescription
--	PopoverFooter	PopoverFooter.vue:1	s	dc8adc2cf410	component PopoverFooter
--	PopoverHeader	PopoverHeader.vue:1	s	c644ac6ef2de	component PopoverHeader
--	PopoverList	PopoverList.vue:1	s	7bee6b403e6b	component PopoverList
--	PopoverTitle	PopoverTitle.vue:1	s	93c868366380	component PopoverTitle
--	PopoverTrigger	PopoverTrigger.vue:1	s	9baf8c0eccf5	component PopoverTrigger
+render.popover.footer	PopoverFooter	PopoverFooter.vue:1	G	dc8adc2cf410	Renders the styled footer container of a popover.
+render.popover.header	PopoverHeader	PopoverHeader.vue:1	G	c644ac6ef2de	Renders the styled header container of a popover.
+render.popover.list	PopoverList	PopoverList.vue:1	G	7bee6b403e6b	Renders the styled list container of a popover.
+render.popover.title	PopoverTitle	PopoverTitle.vue:1	G	93c868366380	Renders the styled title of a popover.
+render.popover.trigger	PopoverTrigger	PopoverTrigger.vue:1	G	9baf8c0eccf5	Forwards props to the reka popover trigger.

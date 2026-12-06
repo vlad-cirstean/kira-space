@@ -9,13 +9,13 @@
 #f CommandSeparator.vue a72977abe6c1
 #f CommandShortcut.vue 1e1556d8926b
 #f index.ts 34c93d00acea
--	Command	Command.vue:1	s	d4fbcec1c3ed	component Command
--	filterItems	Command.vue:43	s	3aae6590f22b	filterItems()
+render.menu.command	Command	Command.vue:1	G	d4fbcec1c3ed	Renders a filterable listbox command palette that provides search and filter context.
+filter.list.command-items	filterItems	Command.vue:43	G	3aae6590f22b	Scores items against the search, updates filtered count and visible groups.
 -	CommandDialog	CommandDialog.vue:1	s	de998ac7aeff	component CommandDialog
--	CommandEmpty	CommandEmpty.vue:1	s	d3b4af195ab6	component CommandEmpty
--	CommandGroup	CommandGroup.vue:1	s	0c42c54863e6	component CommandGroup
--	CommandInput	CommandInput.vue:1	s	b2bca6c53563	component CommandInput
--	CommandItem	CommandItem.vue:1	s	986cdf576906	component CommandItem
--	CommandList	CommandList.vue:1	s	e409a80696dc	component CommandList
+render.empty-state.command	CommandEmpty	CommandEmpty.vue:1	G	d3b4af195ab6	Renders the no-results message only when the command filter matches nothing.
+render.menu.command-group	CommandGroup	CommandGroup.vue:1	G	0c42c54863e6	Renders a labelled listbox group that registers itself and hides when no items match.
+render.field.command-input	CommandInput	CommandInput.vue:1	G	b2bca6c53563	Renders the command palette's search filter input with a search icon.
+render.menu.command-item	CommandItem	CommandItem.vue:1	G	986cdf576906	Renders a listbox item that registers with the filter and hides when not matched.
+render.menu.command-list	CommandList	CommandList.vue:1	G	e409a80696dc	Renders the scrollable listbox content of a command palette.
 -	CommandSeparator	CommandSeparator.vue:1	s	18becb89e964	component CommandSeparator
 -	CommandShortcut	CommandShortcut.vue:1	s	5bf4db860207	component CommandShortcut

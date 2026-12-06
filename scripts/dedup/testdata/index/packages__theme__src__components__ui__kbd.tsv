@@ -1,4 +1,4 @@
 # dir packages/theme/src/components/ui/kbd
 #f Kbd.vue 2b682de5a9de
 #f index.ts 0ce5f85deadd
--	Kbd	Kbd.vue:1	s	d1a0fb312a01	component Kbd
+render.shortcut.kbd	Kbd	Kbd.vue:1	G	d1a0fb312a01	Renders a styled kbd element.
