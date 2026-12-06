@@ -48,3 +48,4 @@
 {"unit":"F003","kind":"flow","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a0d78c734b78a7293","fresh":161219,"total":1887553,"steps":20,"seconds":215,"cards":180}
 {"unit":"F004","kind":"flow","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a99f0f875f64d3ca3","fresh":181000,"total":1733920,"steps":13,"seconds":190,"cards":189}
 {"unit":"F005","kind":"flow","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a1c49bdfb37bf4bb6","fresh":163463,"total":1916000,"steps":18,"seconds":251,"cards":186}
+{"unit":"F006","kind":"flow","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a2fd60c0512523547","fresh":49719,"total":617783,"steps":9,"seconds":24,"cards":13}
