@@ -33,14 +33,14 @@
 #f workflowForm.ts 4798e82fc0fb
 #f workflowGraph.ts 47c6d107ccbe
 -	archiveTip	actions.ts:53	s	e1ce1928af50	archiveTip(): string
--	advanceAction	actions.ts:55	s	6df1cf053114	advanceAction(p: TaskProgress): TaskAction
+build.button.advance-action	advanceAction	actions.ts:55	F	6df1cf053114	Picks finish or advance-to-next-step action from task progress, skipping skipped segments
 -	resumableSession	actions.ts:75	s	5d741e80e729	resumableSession(sessions: readonly Session[], step: { id: string }): Session | undefined
--	manualAction	actions.ts:88	s	3a4753c7eae6	manualAction(i: TaskCellInput): TaskAction
--	automaticAction	actions.ts:122	s	75c3f988659e	automaticAction(p: TaskProgress): TaskAction | null
+build.button.manual-action	manualAction	actions.ts:88	F	3a4753c7eae6	Chooses action for a manual step: resume live session, start review agent, or advance
+build.button.automatic-action	automaticAction	actions.ts:122	F	75c3f988659e	Chooses run, approve or retry action for an automatic step from its state; null when none applies
 -	stepAction	actions.ts:187	s	f490319a2cd2	stepAction(i: TaskCellInput): TaskAction | null
--	taskCell	actions.ts:193	s	709427116793	taskCell(i: TaskCellInput): TaskCell | null
--	tagLabel	actions.ts:313	s	750188029780	tagLabel(tag: { label: string; since?: number }, nowMs: number): string
--	tag	actions.ts:337	s	d498261b1d1b	tag( kind: BranchTagKind, label: string, tone: Tone, tip: string, actions: BranchAction[] = [], ): BranchTag
+build.badge.task-cell	taskCell	actions.ts:193	F	709427116793	Builds task cell tag and step action; null for review tasks, not-merging tag for parked ones
+format.badge.tag-label	tagLabel	actions.ts:313	F	750188029780	Returns tag text, or preparing text with compact elapsed duration when tag has a start time
+build.badge.branch-tag	tag	actions.ts:337	F	d498261b1d1b	Assembles branch tag object from kind, label, tone, tooltip and actions
 -	nameOf	actions.ts:351	s	a22bb3154085	nameOf(i: BranchTagInput, id: string): string
 -	rootIsMain	actions.ts:355	s	a64a60633bf3	rootIsMain(i: BranchTagInput): boolean
 -	baseLabel	actions.ts:360	s	0165775a7584	baseLabel(i: BranchTagInput): string
@@ -54,10 +54,10 @@
 -	conflict	actions.ts:453	s	dc5185205db5	conflict(i)
 -	actionOf	actions.ts:473	s	4d65145fa690	actionOf(act: RebaseAct): BranchAction
 -	plain	actions.ts:486	s	edc698527c2c	plain(parts: readonly TextPart[]): string
--	actsOf	actions.ts:489	s	c5277adbb337	actsOf(i: BranchTagInput, ...ids: string[]): BranchAction[]
--	lastRebase	actions.ts:501	s	ad3bcb36a389	lastRebase(i: BranchTagInput): Run | null
+filter.button.rebase-acts	actsOf	actions.ts:489	F	c5277adbb337	Computes rebase actions for the branch and keeps only those with given ids
+search.record.latest-rebase-run	lastRebase	actions.ts:501	F	ad3bcb36a389	Scans runs for the highest-attempt rebase run of this branch
 -	seeLog	actions.ts:515	s	bca431c4dcc2	seeLog(): BranchAction
--	takeOverOf	actions.ts:521	s	c6433e28fc0b	takeOverOf(run: Run | null): BranchAction[]
+build.button.take-over	takeOverOf	actions.ts:521	F	c6433e28fc0b	Returns take-over action for run with a session, else empty list
 -	rebasing	actions.ts:534	s	6523977f7bea	rebasing(i)
 -	rebasePending	actions.ts:547	s	8bdd95a2e363	rebasePending(i)
 -	rebaseRunFailed	actions.ts:575	s	c4288f5b23e4	rebaseRunFailed(i)
@@ -73,184 +73,184 @@
 -	checkFailed	actions.ts:729	s	f8f25bbc0d36	checkFailed(i)
 -	pairCheckFailed	actions.ts:741	d	07674c4ec579	pairCheckFailed(i); Above notPushed, behindMain and sharesFiles: shared files are filled independently of a failed check
 -	clean	actions.ts:751	s	35cbcfc2376d	clean()
--	branchTag	actions.ts:785	s	c991ca1a7b86	branchTag(i: BranchTagInput): BranchTag
+classify.badge.branch-tag	branchTag	actions.ts:785	F	c991ca1a7b86	Applies branch rules in order, first match wins; clean green tag as fallback
 -	base	baseMarker.ts:20	s	7fdb9f100487	base(value: string): TextPart
 -	withVariant	baseMarker.ts:22	s	60b5301c7185	withVariant(tip: TextPart[], tone: 'grey' | 'blue', pending: boolean): TextPart[]
--	baseMarker	baseMarker.ts:28	d	e46f3a58c342	baseMarker(b: Branch, graph: BranchGraph, mainName: string): BaseMarker | null; `null` when the branch starts from main.
+build.badge.base-marker	baseMarker	baseMarker.ts:28	F	e46f3a58c342	Builds base marker with stacking parent hue and tooltip; null when branch starts from main
 -	baseContext	baseMarker.ts:84	d	d975fa97bea7	baseContext(b: Branch, graph: BranchGraph): string; Second-line context of a branch not created yet: `Forks from <base>`
 -	ancestors	branchGraph.ts:24	s	8a7dceae02e4	ancestors(id: string): string[]
 -	rootOf	branchGraph.ts:25	s	204934082c7c	rootOf(id: string): string
 -	shared	branchGraph.ts:27	d	7d1012968b91	shared(a: string, b: string): readonly string[]; Files two branches both change, `[]` when the pair is unknown.
--	isDraft	branchGraph.ts:30	s	488c598730af	isDraft(b: Branch): boolean
--	buildConflicts	branchGraph.ts:34	s	df14059e6053	buildConflicts( planBranches: readonly Branch[], ancestors: (id: string) => string[], pairs: ReadonlyMap<string, Pair>,
+match.record.draft-branch	isDraft	branchGraph.ts:30	F	488c598730af	True when branch has no name yet
+build.map.branch-conflicts	buildConflicts	branchGraph.ts:34	F	df14059e6053	Pairs own and review branches per repo, records conflict files both ways, tracks checking and failed pairs
 -	push	branchGraph.ts:43	s	be4a7f060fe5	push(id: string, c: BranchConflict): void
--	buildBranchGraph	branchGraph.ts:71	s	503966f85aa1	buildBranchGraph(board: GraphInput): BranchGraph
--	ancestors	branchGraph.ts:95	s	fa994e00d0c5	ancestors(id: string): string[]
+build.tree.branch-graph	buildBranchGraph	branchGraph.ts:71	F	503966f85aa1	Indexes branches and tasks, derives stacking parents, children, pair lookups and conflicts per board snapshot
+search.tree.ancestors	ancestors	branchGraph.ts:95	G	fa994e00d0c5	Walks parent map upward collecting ancestors, stopping on cycles
 -	rootOf	branchGraph.ts:104	s	b33ec62f6736	rootOf(id: string): string
 -	pairKey	branchGraph.ts:106	s	df1a9c442022	pairKey(a: string, b: string): string
 -	shared	branchGraph.ts:112	s	1c39270dc763	shared(a: string, b: string): readonly string[]
--	shortBranchName	branchGraph.ts:141	d	1c569bb2d898	shortBranchName(name: string): string; `feat/x` becomes `x`: the branch name without its first path segment.
--	parseEst	calendar.ts:14	s	578ab8d34898	parseEst( raw: string, workdayHours: number, spanDayShare: number, ): { hours: number; days: number } | null
--	isoToDays	calendar.ts:45	d	4b8a0a15d3b3	isoToDays(iso: string): number; Days since epoch for an ISO date via `Date.UTC`, immune to DST.
--	offsetToIso	calendar.ts:52	d	207da4ff8b23	offsetToIso(today: string, k: number): string; Day offset from `today` as ISO `YYYY-MM-DD`; undefined for `LATER`.
--	isoToOffset	calendar.ts:57	s	88dce41d40ef	isoToOffset(today: string, iso: string): number
--	buildCalendar	calendar.ts:67	s	1c0880f773e2	buildCalendar(today: string, settings: Settings['ade']): Calendar
+format.git-ref.short-name	shortBranchName	branchGraph.ts:141	G	1c569bb2d898	Strips first slash-separated segment from a ref name
+parse.duration.estimate	parseEst	calendar.ts:14	G	578ab8d34898	Parses hour or day estimate text into hours and days using workday length and span share
+convert.timestamp.iso-to-days	isoToDays	calendar.ts:45	G	4b8a0a15d3b3	Converts ISO date to days since epoch via UTC, DST-safe
+convert.timestamp.offset-to-iso	offsetToIso	calendar.ts:52	G	207da4ff8b23	Adds day offset to an ISO date and formats result as YYYY-MM-DD
+measure.duration.day-offset	isoToOffset	calendar.ts:57	G	88dce41d40ef	Days between two ISO dates
+build.config.calendar	buildCalendar	calendar.ts:67	F	1c0880f773e2	Builds calendar with today and day-off and work-weekend offsets from ADE settings
 -	toOffsets	calendar.ts:69	s	202f18d5f985	toOffsets(dates: readonly string[]): Set<number>
--	civilFromDays	calendar.ts:80	d	880913638d09	civilFromDays(daysSinceEpoch: number): { year: number; month0: number; date: number; }; Days since epoch to proleptic-Gr
--	dateParts	calendar.ts:99	s	b3fb2c478ee2	dateParts(cal: Calendar, k: number): { dow: number; date: number; month: number }
--	isWeekend	calendar.ts:106	s	07b3de22d339	isWeekend(cal: Calendar, k: number): boolean
--	isDayOff	calendar.ts:111	s	8aeaaf9148f8	isDayOff(cal: Calendar, k: number): boolean
+convert.timestamp.civil-from-days	civilFromDays	calendar.ts:80	G	880913638d09	Converts days since epoch to proleptic Gregorian year, month and date (Hinnant algorithm)
+convert.timestamp.date-parts	dateParts	calendar.ts:99	F	b3fb2c478ee2	Returns weekday, date and month for a calendar day offset
+match.timestamp.weekend	isWeekend	calendar.ts:106	F	07b3de22d339	True when calendar day offset falls on Saturday or Sunday
+match.timestamp.day-off	isDayOff	calendar.ts:111	F	8aeaaf9148f8	True when day offset is in calendar's off days
 -	isOff	calendar.ts:115	s	f6cc88026895	isOff(cal: Calendar, k: number): boolean
--	nextWork	calendar.ts:119	s	3bcae7728832	nextWork(cal: Calendar, k: number): number
--	firstWork	calendar.ts:125	s	1e237f5c7256	firstWork(cal: Calendar, k: number): number
--	monthLabel	calendar.ts:129	s	e413d1dbaf73	monthLabel(month: number): string
--	dayLabel	calendar.ts:133	s	56b1b28ab9d8	dayLabel(cal: Calendar, k: number): string
--	spanDays	calendar.ts:140	s	f3cc575ec9d5	spanDays(cal: Calendar, start: number, n: number): number[]
--	catalogParts	catalogParts.ts:8	d	ade98f6824b5	catalogParts( key: MessageKey, vars: Record<string, string> = {}, text: Record<string, string | number> = {}, branchVars
--	branchParts	catalogParts.ts:29	s	04e776a5e584	branchParts( key: MessageKey, vars: Record<string, string> = {}, text: Record<string, string | number> = {}, ): TextPart
--	changeBaseChoices	changeBase.ts:22	s	08ca1df27274	changeBaseChoices(card: CardModel, c: Ctx): ChangeBaseChoice[]
+search.timestamp.next-workday	nextWork	calendar.ts:119	F	3bcae7728832	Steps forward from offset to the next day that is not off
+search.timestamp.first-workday	firstWork	calendar.ts:125	F	1e237f5c7256	Returns offset itself when a workday, else next workday
+format.i18n-text.month-label	monthLabel	calendar.ts:129	G	e413d1dbaf73	Returns localized short month name for month index, empty when out of range
+format.i18n-text.day-label	dayLabel	calendar.ts:133	F	56b1b28ab9d8	Labels a day offset as later, today, or weekday plus date
+list.timestamp.workday-span	spanDays	calendar.ts:140	F	f3cc575ec9d5	Lists n workday offsets starting at a given day
+render.i18n-text.catalog-parts	catalogParts	catalogParts.ts:8	F	ade98f6824b5	Translates message with marker probes and splits result into text and variable parts, flagging branch chips
+render.i18n-text.branch-parts	branchParts	catalogParts.ts:29	F	04e776a5e584	Renders catalog parts with every variable shown as a branch chip
+build.menu.change-base-choices	changeBaseChoices	changeBase.ts:22	F	08ca1df27274	Builds change-base choice per card branch row from its rebase actions and repo main name
 -	isoOf	dropPlan.ts:13	s	049dc764f7c6	isoOf(today: string, day: number): string | null
--	movePlanArgs	dropPlan.ts:18	d	0be202d0f703	movePlanArgs( plan: Plan, today: string, taskId: string, before: string | null, day: number, ): SetPlanArgs; `taskId` mo
--	shiftPlanArgs	dropPlan.ts:33	d	d45fc61c55b0	shiftPlanArgs( plan: Plan, today: string, ids: readonly string[], toDay: number, ): SetPlanArgs; `ids` move together, in
--	dropVerdict	dropPlan.ts:51	d	9314459e344e	dropVerdict( view: { bands: readonly Pick<TimelineBand, 'key' | 'isPast' | 'dayOff'>[]; entries: ReadonlyMap<string, Pic
--	isWorkKind	kind.ts:5	d	cab803689c5e	isWorkKind(kind: Task['kind']): boolean; A work task: a plain task or an orchestrator; review and parked tasks are neith
--	orchestratorToggle	kind.ts:15	d	1efa94af49a9	orchestratorToggle(card: { task: Pick<Task, 'kind'>; parent: unknown; children: readonly unknown[]; archivedChildren: re
+patch.list.plan-order-move	movePlanArgs	dropPlan.ts:18	F	0be202d0f703	Moves a task before another (or to end) in plan order and sets its day, returning set-plan args
+patch.list.plan-order-shift	shiftPlanArgs	dropPlan.ts:33	F	d45fc61c55b0	Moves several tasks together before the first remaining task on target day
+validate.record.plan-drop	dropVerdict	dropPlan.ts:51	F	9314459e344e	Decides whether a timeline drop is allowed and returns resulting plan args; refuses past, off and self drops
+match.enum.work-kind	isWorkKind	kind.ts:5	F	cab803689c5e	True for plain and orchestrator task kinds
+build.button.orchestrator-toggle	orchestratorToggle	kind.ts:15	F	1efa94af49a9	Builds kind toggle action with disabled reason mirroring backend refusals
 -	integrationLabel	labels.ts:9	d	8337f3406162	integrationLabel(target: string): string; Integration branch short label: `develop` -> `dev`, `staging` -> `stg`, `relea
 -	chipsApply	labels.ts:20	s	4a6781169550	chipsApply(b: Branch): boolean
--	integrationChips	labels.ts:25	d	a2e473288efc	integrationChips(b: Branch): LabelChip[]; `dev ✓` / `stg ⚠`; nothing for a target the branch is not merged into.
--	deploymentChips	labels.ts:45	d	1c051c823f3b	deploymentChips(b: Branch): LabelChip[]; `▲staging ✓` / `▲prod ⚠`; nothing for an environment the branch is not deployed
--	branchLine2	labels.ts:86	s	a29e47ecdc10	branchLine2(b: Branch, graph: BranchGraph, prTitle: string): BranchLine2
--	taskTitle	labels.ts:98	d	f857a8ed7e91	taskTitle(task: Task, firstBranch: Branch | undefined, prTitle: string): string; Task title: its own, else Jira key, PR
+build.badge.integration-chips	integrationChips	labels.ts:25	F	a2e473288efc	Builds merged or warning chips per integration target the branch is merged into
+build.badge.deployment-chips	deploymentChips	labels.ts:45	F	1c051c823f3b	Builds chips per environment the branch is deployed to, with unknown and warning states
+build.status-line.branch-line	branchLine2	labels.ts:86	F	a29e47ecdc10	Builds branch second line: context text, merged and deployed chips, divider flag
+resolve.string.task-title	taskTitle	labels.ts:98	F	f857a8ed7e91	Picks first non-empty of task title, Jira key, PR title, branch name, else default text
 -	liveHint	menu.ts:93	s	ab1690bbda6f	liveHint(): string
--	copyItems	menu.ts:95	s	e690c5a0f566	copyItems(c: CardModel, sessions: readonly Session[]): TaskMenuItem[]
--	stepEntries	menu.ts:138	s	ca562f49c227	stepEntries(c: CardModel, live: boolean): TaskMenuEntry[]
+build.menu.copy-items	copyItems	menu.ts:95	F	e690c5a0f566	Builds copy menu items for title, Jira key, URLs, branch names and session ids
+build.menu.step-entries	stepEntries	menu.ts:138	F	ca562f49c227	Builds step radio submenu and skip/next entries for task workflow, hinting when a run is live
 -	skipped	menu.ts:141	s	f5a428bdf886	skipped(b: CardModel['blocks'][number]): boolean
--	statusEntry	menu.ts:183	s	eacc65e4c490	statusEntry(c: CardModel, statuses: readonly TaskStatusDef[]): TaskMenuEntry
+build.menu.status-entry	statusEntry	menu.ts:183	F	eacc65e4c490	Builds status submenu with radio option per status definition
 -	reviewEntry	menu.ts:204	s	e7fcdf48df91	reviewEntry(choices: readonly ReviewChoice[]): TaskMenuEntry[]
 -	item	menu.ts:205	s	76af14bc7a2e	item(c: ReviewChoice, id: string, label: string): TaskMenuItem
--	changeBaseEntry	menu.ts:232	s	e3bb2be40ec9	changeBaseEntry(choices: readonly ChangeBaseChoice[]): TaskMenuEntry[]
+build.menu.change-base	changeBaseEntry	menu.ts:232	F	e3bb2be40ec9	Builds change-base item or submenu from choices
 -	item	menu.ts:233	s	56eff9526fc6	item(c: ChangeBaseChoice, id: string, label: string): TaskMenuItem
 -	planEntry	menu.ts:259	s	b1625794860b	planEntry(i: TaskMenuInput): TaskMenuEntry
 -	here	menu.ts:261	s	585e1c552fa6	here(to: number): boolean
 -	taskMenuModel	menu.ts:294	s	06f643e67949	taskMenuModel(i: TaskMenuInput): TaskMenuEntry[]
 -	dayMenuFor	menu.ts:509	d	aaacb0ec7186	dayMenuFor( cal: Calendar, settings: Settings['ade'], today: string, day: number, startCount: number, ): DayMenu | null;
 -	plain	menu.ts:563	s	edc698527c2c	plain(parts: readonly TextPart[]): string
--	fixItems	menu.ts:567	d	07d5caba9d1e	fixItems(i: FixInput): FixItem[] | null; `null` for a draft or a branch that is not mine: those get no menu.
--	needsKindLabel	needsYou.ts:75	s	c1fc4ee2a734	needsKindLabel(kind: NeedsKind): string
+build.menu.fix-items	fixItems	menu.ts:567	F	07d5caba9d1e	Builds fix-integration items per unmerged target; null for drafts and branches not mine
+format.i18n-text.needs-kind	needsKindLabel	needsYou.ts:75	F	c1fc4ee2a734	Translates needs-you kind to its label
 -	needsActionLabel	needsYou.ts:79	s	63dfef18e207	needsActionLabel(action: NeedsItem['action']): string
--	item	needsYou.ts:135	s	cc8bbccd7170	item(kind: NeedsKind, o: Extra): NeedsItem
+build.record.needs-item	item	needsYou.ts:135	F	cc8bbccd7170	Builds needs-you item with tone and action for kind, defaults overlaid by extras
 -	nick	needsYou.ts:154	s	b85b71ece35b	nick(branchId: string): string
 -	nameOf	needsYou.ts:155	s	b85b71ece35b	nameOf(branchId: string): string
 -	age	needsYou.ts:156	s	f1ffadbcb32f	age(at: number | null | undefined): number | null
 -	failedWhat	needsYou.ts:161	d	012f0de5bb16	failedWhat(name: string, result: string): string; `Step "x" failed`, or `ended <result>` when the step declared its own
 -	reviewItems	needsYou.ts:168	d	674c84e36b84	reviewItems(c: Ctx, taskId: string, step: StepProgress): NeedsItem[]; A review step run waiting for the user, or whose a
 -	stepItems	needsYou.ts:190	s	74bf8e113267	stepItems(c: Ctx): NeedsItem[]
--	currentStepItems	needsYou.ts:197	s	562af7ebd497	currentStepItems(c: Ctx, task: Board['tasks'][number], step: StepProgress): NeedsItem[]
--	questionItems	needsYou.ts:247	s	0e8b4367346a	questionItems(c: Ctx): NeedsItem[]
--	latestRebases	needsYou.ts:272	s	036c4e704d32	latestRebases(board: Pick<Board, 'tasks'>): Map<string, Run>
--	rebaseItem	needsYou.ts:283	s	413e0cd51fe9	rebaseItem(c: Ctx, b: Branch, run: Run | undefined): NeedsItem | null
+build.list.step-needs-items	currentStepItems	needsYou.ts:197	F	562af7ebd497	Builds needs-you items for stuck, failed and review runs of the current step
+build.list.question-needs-items	questionItems	needsYou.ts:247	F	0e8b4367346a	Builds needs-you items for running TUI sessions of board tasks waiting on input
+group.map.latest-rebase-runs	latestRebases	needsYou.ts:272	F	036c4e704d32	Maps each branch to its highest-attempt rebase run across tasks
+build.record.rebase-needs-item	rebaseItem	needsYou.ts:283	F	413e0cd51fe9	Builds needs-you item for failed, stuck or pending rebase; null while running
 -	branchItems	needsYou.ts:305	s	b7f9ece6e8a9	branchItems(c: Ctx): NeedsItem[]
--	buildNeedsYou	needsYou.ts:349	s	315664d08369	buildNeedsYou(i: NeedsYouInput): NeedsYou
+build.list.needs-you	buildNeedsYou	needsYou.ts:349	F	315664d08369	Collects step, branch and question items, ranks them into the needs-you list
 -	nick	needsYou.ts:353	s	fb3d172a2942	nick(id)
 -	nameOf	needsYou.ts:357	s	e70c5f150f84	nameOf(id)
 -	age	needsYou.ts:361	s	5075d6518af6	age(at)
 -	rank	needsYou.ts:364	s	74ad3f6c26ed	rank(k: NeedsKind): number
--	statusWhy	panelFacts.ts:5	s	6ad755f0f4ed	statusWhy(task: Task, blocked: boolean, progress: TaskProgress): string
--	remoteErrorText	panelFacts.ts:16	d	27e85dc8ff6c	remoteErrorText(e: RemoteOpError): string; The remote's own words when it sent any.
+format.i18n-text.status-why	statusWhy	panelFacts.ts:5	F	6ad755f0f4ed	Explains why task shows its status: review, parked, manual, finished, stuck, step
+format.error.remote-message	remoteErrorText	panelFacts.ts:16	F	27e85dc8ff6c	Joins error message with remote's own message when present
 -	throwOnRemoteError	panelFacts.ts:31	d	ed1c5bbc8303	throwOnRemoteError(res: T): T; Rejects with the remote's failure line, so an op raises its error toast.
--	taskPatch	panelFacts.ts:37	d	fb51d0a03a30	taskPatch(over: Partial<TaskPatch>): TaskPatch; Spread the fields to write over it (null = unchanged).
--	stepTargets	progress.ts:131	d	e2058e7ffd0a	stepTargets( i: ProgressInput, runsOn: RunsOn | '', kind: StepKind, outsideRepo: boolean, pinned: boolean, ): string[];
--	aggregate	progress.ts:153	s	f575fb0faa19	aggregate(states: readonly RunState[]): StepState
+build.record.task-patch	taskPatch	panelFacts.ts:37	F	fb51d0a03a30	Builds task patch with every field unchanged, overlaid by given fields
+resolve.list.step-targets	stepTargets	progress.ts:131	F	e2058e7ffd0a	Picks branches a step runs on from runs-on rule, kind, pinning and outside-repo flag
+classify.enum.step-state	aggregate	progress.ts:153	F	f575fb0faa19	Reduces run states to one step state by precedence stuck, failed, review, running
 -	runFraction	progress.ts:162	s	e0e510f287f4	runFraction(r: StepRun): number
--	stepDef	progress.ts:167	d	d8c886a4ecce	stepDef( s: WorkflowStep, ): Omit<StepProgress, 'n' | 'state' | 'runs' | 'approval' | 'frac' | 'needsRepo'>; The step de
--	emptyRun	progress.ts:188	s	855fab357dee	emptyRun(branchId: string): StepRun
--	latestRun	progress.ts:208	d	07fc188b0690	latestRun(task: Task, stepId: string, branchId: string): StepRun | null; Latest-attempt run of `(step, branch)` in the c
--	forwardTarget	progress.ts:237	d	e6d8454e6b41	forwardTarget(ids: readonly string[], i: number, runs: readonly StepRun[]): number; Index after done step `i`: the earli
--	walkPath	progress.ts:253	d	605e0e686cf0	walkPath( ids: readonly string[], steps: readonly { state: StepState; kind: StepKind; skip: boolean; runs: readonly Step
+build.record.step-defaults	stepDef	progress.ts:167	F	d8c886a4ecce	Builds step display defaults with kind-fixed fields filled
+build.record.empty-run	emptyRun	progress.ts:188	F	855fab357dee	Builds pending step run with zeroed fields for a branch
+search.record.latest-run	latestRun	progress.ts:208	F	07fc188b0690	Finds highest-attempt run of step and branch after the pass start, mapped to step run
+resolve.number.forward-target	forwardTarget	progress.ts:237	F	e6d8454e6b41	Returns earliest forward step index among a done step's run routes
+resolve.list.workflow-route-path	walkPath	progress.ts:253	F	605e0e686cf0	Walks steps from entry along forward routes, marking skipped ones, stopping at first not-done step
 -	stepNeedsRepo	progress.ts:279	d	683d5b5d2874	stepNeedsRepo(i: ProgressInput, s: WorkflowStep, runs: readonly StepRun[]): boolean; The step cannot start until the tas
--	buildSteps	progress.ts:286	s	511fa1ea2411	buildSteps(i: ProgressInput, workflow: Workflow): StepProgress[]
+build.list.step-progress	buildSteps	progress.ts:286	F	511fa1ea2411	Builds per-step progress with runs per target branch and skip flags from route path
 -	entryIndex	progress.ts:325	s	913ce3f30e3f	entryIndex(task: Task, steps: readonly { id: string }[]): number
--	buildTaskProgress	progress.ts:332	s	a64148d333a2	buildTaskProgress(i: ProgressInput): TaskProgress
+build.record.task-progress	buildTaskProgress	progress.ts:332	F	a64148d333a2	Builds task workflow progress: current step, segments, fraction, finished and bad flags
 -	nick	progress.ts:380	s	5196c9ae2fbd	nick(id: string): string
 -	stepKindLabel	progress.ts:430	s	55646c54b873	stepKindLabel(s: { kind: StepKind; name: string }): string
--	branchProgress	progress.ts:444	d	d5e3d4a78a65	branchProgress(p: TaskProgress, branchId: string): BranchProgress | null; One branch's own line while the task is at an
--	baseOf	rebaseActions.ts:35	d	a92cc344314a	baseOf(b: Branch, graph: BranchGraph, mainName: string): string; The base a branch shows: its stacking parent, else its
--	stackIds	rebaseActions.ts:42	d	e36b652438ed	stackIds(graph: BranchGraph, rootId: string): string[]; The branch plus every created branch of mine stacked on it, dept
--	down	rebaseActions.ts:44	s	a5d54d0012cb	down(id: string): void
+build.status-line.branch-progress	branchProgress	progress.ts:444	F	d5e3d4a78a65	Builds one branch's progress line at an automatic step; null on manual steps
+resolve.git-ref.branch-base	baseOf	rebaseActions.ts:35	F	a92cc344314a	Returns stacking parent name, else stored base, else main
+list.git-ref.branch-stack	stackIds	rebaseActions.ts:42	F	e36b652438ed	Lists branch plus created own branches stacked on it, depth first
+list.git-ref.stack-descendants	down	rebaseActions.ts:44	F	a5d54d0012cb	Recursively appends named own child branches
 -	workingOn	rebaseActions.ts:57	s	2999d95cfa51	workingOn(i: RebaseActInput, rootId: string): Branch | null
--	blocker	rebaseActions.ts:66	d	6001affea398	blocker(i: RebaseActInput, rootId: string, needsBase: boolean): TextPart[] | null; Why an act on `rootId` cannot start n
+guard.button.rebase-blocker	blocker	rebaseActions.ts:66	F	6001affea398	Returns reason parts why a rebase act cannot start (busy, base missing); null when it can
 -	baseLabel	rebaseActions.ts:77	s	9d58d3e8cfd5	baseLabel(i: RebaseActInput, id: string): string
 -	lastRebaseRun	rebaseActions.ts:81	s	e22c000e7da7	lastRebaseRun(i: RebaseActInput, branchId: string): Run | null
--	rebaseTargets	rebaseActions.ts:87	s	325f536d4192	rebaseTargets(i: RebaseActInput, rootId: string): { id: string; isRetry: boolean }[]
--	rebaseBaseActs	rebaseActions.ts:104	s	cb03954aaa8e	rebaseBaseActs(i: RebaseActInput, rootId: string): RebaseAct[]
--	followAct	rebaseActions.ts:132	s	50ee926a2a68	followAct(i: RebaseActInput): RebaseAct[]
--	queueAct	rebaseActions.ts:158	s	c1f2b3eb0ed0	queueAct(i: RebaseActInput, rootId: string): RebaseAct[]
--	baseActs	rebaseActions.ts:198	s	eef040221579	baseActs(i: RebaseActInput): RebaseAct[]
--	rebaseActs	rebaseActions.ts:231	s	5a07875a132b	rebaseActs(i: RebaseActInput): RebaseAct[]
--	baseNameOf	reviewCode.ts:19	d	caa2cd24d04d	baseNameOf(row: BranchRowModel, graph: BranchGraph): string; The branch the review diffs against: its stacking parent, e
--	enabledTip	reviewCode.ts:24	s	715eb656f687	enabledTip( ahead: number, dirty: number, vars: { base: string; branch: string }, ): TextPart[]
--	reviewChoice	reviewCode.ts:40	s	678ba6239a96	reviewChoice( row: BranchRowModel, task: Task, graph: BranchGraph, ): ReviewChoice | null
+resolve.list.rebase-targets	rebaseTargets	rebaseActions.ts:87	F	325f536d4192	Picks branches to rebase and whether each is a retry, from conflicts and last run
+build.button.rebase-base-acts	rebaseBaseActs	rebaseActions.ts:104	F	cb03954aaa8e	Builds rebase-onto-base actions per target with id, label and blocker tooltip
+build.button.follow-act	followAct	rebaseActions.ts:132	F	50ee926a2a68	Builds rebase-after action for a branch that must follow another; empty when none
+build.button.queue-act	queueAct	rebaseActions.ts:158	F	c1f2b3eb0ed0	Builds queue-after action for a branch conflicting with a review branch
+build.button.base-acts	baseActs	rebaseActions.ts:198	F	eef040221579	Builds change-base and related actions with blocker tooltips
+build.button.rebase-acts	rebaseActs	rebaseActions.ts:231	F	5a07875a132b	Combines rebase, follow, queue and base actions for an own unmerged branch
+resolve.git-ref.review-base	baseNameOf	reviewCode.ts:19	F	caa2cd24d04d	Returns stacking parent name, else branch base, else main, as review diff base
+format.tooltip.review-enabled	enabledTip	reviewCode.ts:24	F	715eb656f687	Builds review tooltip parts for uncommitted, committed or mixed changes
+build.button.review-choice	reviewChoice	reviewCode.ts:40	F	678ba6239a96	Builds review choice for a branch row with enabled state and tooltip; null for parked
 -	choice	reviewCode.ts:48	s	03de7b966dcf	choice(disabled: boolean, tip: readonly TextPart[]): ReviewChoice
--	reviewChoices	reviewCode.ts:69	s	7fef4eec3228	reviewChoices(card: CardModel, graph: BranchGraph): ReviewChoice[]
--	taskReviewTip	reviewCode.ts:73	s	95d7d27fce1a	taskReviewTip(choices: readonly ReviewChoice[]): readonly TextPart[]
--	isImplicit	runMessage.ts:6	d	eb4c470c9f52	isImplicit(results: readonly ResultLike[]): boolean; True for no results or the implicit done/failed pair; mirrors Go `a
--	finishVars	runMessage.ts:21	d	4689b76b876d	finishVars(results: readonly ResultLike[]): Record<string, unknown>; Vars of `headless.finishStep.suffix` (text renders
--	previewPlain	runMessage.ts:28	s	3780041f532c	previewPlain( parts: readonly { text: string; var: string; value: string }[], ): string
+list.button.review-choices	reviewChoices	reviewCode.ts:69	F	7fef4eec3228	Collects review choices across card branch rows
+format.tooltip.task-review	taskReviewTip	reviewCode.ts:73	F	95d7d27fce1a	Uses single choice tooltip, else pick-a-branch tooltip
+match.result.implicit-results	isImplicit	runMessage.ts:6	F	eb4c470c9f52	True for no results or the implicit done/failed pair
+build.map.finish-vars	finishVars	runMessage.ts:21	F	4689b76b876d	Builds finish-step template vars: implicit flag and result list
+render.template.preview-plain	previewPlain	runMessage.ts:28	G	3780041f532c	Joins parts into plain text, substituting each variable part with its value
 -	previewTextParts	runMessage.ts:34	s	4aca3fe33b67	previewTextParts( parts: readonly { text: string; var: string; value: string }[], ): TextPart[]
 -	branchSlug	runMessage.ts:43	d	d1576ef80ef2	branchSlug(title: string): string; Mirrors Go `slug` (internal/ade/setup.go).
--	runMessageVars	runMessage.ts:65	d	137a23a743e0	runMessageVars(i: RunMessageInput): Record<string, unknown>; Per-run placeholders (`{repo}` `{branch}` `{worktree}`) sta
+render.template.run-message-vars	runMessageVars	runMessage.ts:65	F	137a23a743e0	Fills task and Jira placeholders in step prompt and builds run message vars
 -	editablePart	runMessage.ts:91	d	5f79630999bf	editablePart(rendered: string, suffix: string): string; The dialog shows the trailing blank line, finish instruction and
--	blockingSetups	setupGate.ts:5	d	afd4b0aa7b38	blockingSetups( board: Pick<Board, 'branches'> | null | undefined, taskId: string, branchIds?: readonly string[], ): Bra
--	setupStatus	setupStatus.ts:10	s	fac7ebf0cea9	setupStatus(setup: WorktreeSetup, repo: string, branch: string, timeout: string)
--	shelfOf	shelf.ts:8	d	9a5209f9cb81	shelfOf(board: ShelfBoard, taskId: string): TaskShelf; Backlog by flag; Later is any undated task but a review item (kee
--	shelfIds	shelf.ts:16	d	df4bb4e975e1	shelfIds(board: ShelfBoard, shelf: TaskShelf): string[]; Ids of one shelf in plan order; a live task without a plan row
+filter.git-ref.blocking-setups	blockingSetups	setupGate.ts:5	F	afd4b0aa7b38	Selects task's created own branches whose prepare script runs or failed
+build.status-line.setup-status	setupStatus	setupStatus.ts:10	F	fac7ebf0cea9	Builds worktree setup status view: state, title, start time, tooltip
+classify.enum.task-shelf	shelfOf	shelf.ts:8	F	9a5209f9cb81	Places task on backlog, later or plan shelf from flags and plan day
+list.id.shelf-ids	shelfIds	shelf.ts:16	F	df4bb4e975e1	Lists task ids on one shelf in plan order, unplanned tasks last
 -	withShelved	shelf.ts:26	d	16b914f2b3c9	withShelved(board: B, args: ShelveTaskArgs): B; Placed as the backend does: before `beforeId`, else after the shelf's la
 -	stageSessions	stageSessions.ts:7	d	f17d801637c2	stageSessions( sessions: readonly Session[], taskId: string, from: string, to: string, ): Session[]; Running terminal se
--	setStageValue	stageSettings.ts:6	d	8abaeb155679	setStageValue( settings: Settings, provider: string, key: string, text: string, ): Settings; An empty text removes the k
+patch.setting.stage-value	setStageValue	stageSettings.ts:6	G	8abaeb155679	Sets nested provider key; empty text removes key and drops emptied provider block
 -	stageValueValid	stageSettings.ts:18	s	8ee971c8a019	stageValueValid(spec: StageSettingSpec, text: string): boolean
--	statusOf	status.ts:6	d	246e5e2023a2	statusOf(task: Task, statuses: readonly TaskStatusDef[]): TaskStatusDef; An id missing from the set (transient cache sta
--	blocked	status.ts:17	d	fadaac2605cc	blocked(task: Task, progress: TaskProgress, branches: readonly Branch[]): boolean; Not a status: it shows beside the sta
--	stepStatusText	stepBlocks.ts:61	s	0b99a764b2de	stepStatusText(s: StepProgress, now: boolean): string
--	routeText	stepBlocks.ts:76	d	e2437b56b561	routeText(s: StepProgress, steps: readonly StepProgress[]): string; The step's non-default routes (`changes ↩ Implement`
+resolve.enum.task-status	statusOf	status.ts:6	F	246e5e2023a2	Finds task's status definition, grey placeholder when id is missing
+match.enum.task-blocked	blocked	status.ts:17	F	fadaac2605cc	True when a live work task has bad progress or a failed branch setup
+format.status-line.step-status	stepStatusText	stepBlocks.ts:61	F	0b99a764b2de	Builds step status text for manual, stuck, needs-repo and other states
+format.string.step-routes	routeText	stepBlocks.ts:76	F	e2437b56b561	Describes step's non-default result routes, empty when none
 -	nameOf	stepBlocks.ts:79	s	33f9860764bd	nameOf(id: string): string
--	runStatus	stepBlocks.ts:93	s	c64c95bac1b9	runStatus(r: StepRun): string
+format.status-line.run-status	runStatus	stepBlocks.ts:93	F	c64c95bac1b9	Builds run status text for done, back, retry and review states
 -	backLimit	stepBlocks.ts:107	d	f9a7bb102f7b	backLimit(steps: readonly StepProgress[], id: string): number; Limit of steps sending the task back to step `id`: the la
 -	fixRound	stepBlocks.ts:115	s	0b19534830e5	fixRound(loops: number, max: number): string
--	returnsChip	stepBlocks.ts:122	s	f562cddaea0b	returnsChip( r: StepRun, limit: number, ): Pick<RunLine, 'returns' | 'returnsTip' | 'returnsSpent'>
--	runLine	stepBlocks.ts:142	s	424e2a640b48	runLine(r: StepRun, max: number, limit: number): RunLine
--	showRuns	stepBlocks.ts:159	s	958f36738cb1	showRuns(s: StepProgress): boolean
--	modeText	stepBlocks.ts:169	s	6e56a7f7a087	modeText(s: StepProgress): string
--	buildStepBlocks	stepBlocks.ts:182	s	f0752a7a7809	buildStepBlocks(p: TaskProgress, workflow: Workflow | null): StepBlock[]
--	nextStepId	stepBlocks.ts:206	d	5ab0c14058dc	nextStepId(blocks: readonly StepBlock[], fromId: string): string; Step a skip or Next from `fromId` lands on: the next s
+build.badge.returns-chip	returnsChip	stepBlocks.ts:122	F	f562cddaea0b	Builds returns count chip with limit tooltip and spent flag
+build.record.run-line	runLine	stepBlocks.ts:142	F	424e2a640b48	Builds run line view: glyph, tone, status, returns chip, fix round
+match.record.show-runs	showRuns	stepBlocks.ts:159	F	958f36738cb1	True when a started step has several runs, is a script or a run differs from step
+format.i18n-text.step-mode	modeText	stepBlocks.ts:169	F	6e56a7f7a087	Translates step kind to its mode label
+build.list.step-blocks	buildStepBlocks	stepBlocks.ts:182	F	f0752a7a7809	Builds step blocks with past/now/next state, command, run lines and status text
+search.id.next-step	nextStepId	stepBlocks.ts:206	F	5ab0c14058dc	Finds next non-skipped step after given id, else done
 -	stable	stepLibrary.ts:29	s	cdb17b577298	stable(v: unknown): string
 -	overriddenKeys	stepLibrary.ts:37	s	0786359627c3	overriddenKeys(step: WorkflowStep, lib: WorkflowStep): Overridable[]
 -	resetKey	stepLibrary.ts:41	s	66619be672fc	resetKey(step: WorkflowStep, lib: WorkflowStep, key: Overridable): WorkflowStep
--	referenceStep	stepLibrary.ts:46	d	8d0e9749b012	referenceStep( lib: WorkflowStep, taken: readonly string[], fresh: string, ): WorkflowStep; The id is the library id whe
+clone.record.library-step-reference	referenceStep	stepLibrary.ts:46	F	8d0e9749b012	Deep-copies library step as reference, using library id unless taken
 -	detachedStep	stepLibrary.ts:62	d	ef868f4863b2	detachedStep(step: WorkflowStep): WorkflowStep; The extra prompt folds into the prompt.
 -	libraryWorkflow	stepLibrary.ts:70	d	41166033f482	libraryWorkflow(step: WorkflowStep): Workflow; So the step inspector edits it through the workflow draft.
--	stepMoves	stepMoves.ts:23	d	020ce4cc93d8	stepMoves( blocks: readonly StepBlock[], stepId: string, runs: readonly Pick<Run, 'state'>[], ): StepMoves; Where a task
--	defaultRoute	stepResults.ts:8	s	3c9f4a2dbe3b	defaultRoute(ok: boolean): string
+build.record.step-moves	stepMoves	stepMoves.ts:23	F	020ce4cc93d8	Lists step options plus Done, current index, previous and next unskipped, live-run flag
+resolve.enum.default-route	defaultRoute	stepResults.ts:8	F	3c9f4a2dbe3b	Returns next for ok results, stop otherwise
 -	reviewDefaultResults	stepResults.ts:12	s	bb4331bad8f5	reviewDefaultResults(): StepResult[]
--	defaultResults	stepResults.ts:19	s	3bef847a7229	defaultResults(): StepResult[]
--	defaultSandbox	stepSandbox.ts:3	s	4fb255325240	defaultSandbox(): StepSandbox
+build.list.default-results	defaultResults	stepResults.ts:19	F	3bef847a7229	Returns default done and failed step results
+build.config.default-sandbox	defaultSandbox	stepSandbox.ts:3	F	4fb255325240	Returns default step sandbox: access off, no paths, network on
 -	isDefaultSandbox	stepSandbox.ts:7	s	ab83b1b86048	isDefaultSandbox(sb: StepSandbox): boolean
 -	parsePaths	stepSandbox.ts:21	s	2a440b4bab44	parsePaths(text: string): string[]
 -	formatPaths	stepSandbox.ts:28	s	7c98ad0d26dc	formatPaths(paths: readonly string[]): string
--	cleanPath	stepSandbox.ts:33	d	7676c711eee9	cleanPath(p: string): string; Normalizes `.` and `..` segments, like Go's `path.Clean`.
+normalize.path.clean	cleanPath	stepSandbox.ts:33	G	7676c711eee9	Resolves dot and dot-dot segments like Go path.Clean
 -	isProtectedPath	stepSandbox.ts:50	d	a565a19b0621	isProtectedPath(p: string): boolean; Mirrors the workflow parser's refused paths (roots, home, ~/Library, ~/.claude, key
 -	isProtectedAbsoluteHome	stepSandbox.ts:58	s	7a180c015563	isProtectedAbsoluteHome(c: string): boolean
 -	pathsValid	stepSandbox.ts:66	s	df718975df41	pathsValid(paths: readonly string[]): boolean
 -	addPaths	stepSandbox.ts:72	s	99101abecaca	addPaths(paths: readonly string[], add: readonly string[]): string[]
 -	off	taskLaunch.ts:20	s	c12aa38083d5	off(reason: MessageKey): Gate
--	launchTargets	taskLaunch.ts:24	d	b6e771940811	launchTargets( rows: readonly { branch: Branch; repo: string }[], sessions: readonly Session[], ): LaunchTarget[]; Both
+build.list.launch-targets	launchTargets	taskLaunch.ts:24	F	b6e771940811	Builds terminal and agent launch availability per named branch from setup and sessions
 -	isDoneTask	taskOrder.ts:25	d	d721cdee12e0	isDoneTask(t: Task, graph: BranchGraph, kind: 'mine' | 'review' = 'mine'): boolean; Done when every branch of the task's
 -	reviewEntry	taskOrder.ts:30	s	5d9ac2e75ba1	reviewEntry(taskId: string, day: number, end: number): TimelineEntry
--	buildMineEntries	taskOrder.ts:46	d	9688a1f975d8	buildMineEntries( board: GraphInput, settings: Settings['ade'], today: string, graph: BranchGraph, cal: Calendar, ): Tim
+build.list.mine-timeline-entries	buildMineEntries	taskOrder.ts:46	F	9688a1f975d8	Builds own task timeline entries with day spans, sorted by merge day, start day, plan position
 -	buildsOnOrConflicts	taskOrder.ts:79	s	d3df0ae2ad44	buildsOnOrConflicts(t: Task, rb: string, graph: BranchGraph): boolean
--	placeReviews	taskOrder.ts:89	d	ae639c76bb58	placeReviews( mine: TimelineEntry[], reviews: readonly Task[], graph: BranchGraph, ): TimelineEntry[]; Merge order: a re
+sort.list.place-reviews	placeReviews	taskOrder.ts:89	F	ae639c76bb58	Inserts each review item above first task building on or conflicting with it
 -	planSequence	taskOrder.ts:122	d	ce6ee94f630d	planSequence( board: GraphInput, settings: Settings['ade'], today: string, ): PlanSequence; Includes review items, befor
 -	onPlan	taskOrder.ts:131	d	29798dd4b016	onPlan(e: TimelineEntry): boolean; Shelved tasks (Later, Backlog) leave the Plan sequence but keep a panel and menu entr
--	taskSessionsOf	taskSessions.ts:12	d	9eeb243da14b	taskSessionsOf(sessions: readonly Session[]): TaskSessions | null; Review sessions belong to the review agent and never
+classify.enum.task-sessions	taskSessionsOf	taskSessions.ts:12	F	9eeb243da14b	Summarizes non-review sessions as input, working or finished; null when none
 -	bandKey	timeline.ts:27	s	9be22e54e857	bandKey(e: TimelineEntry): number
 -	branchRows	timeline.ts:93	s	dbbe43f9136e	branchRows(taskId: string): { id: string; depth: number }[]
 -	makeBranchRows	timeline.ts:102	s	45bd1007e0bd	makeBranchRows( graph: BranchGraph, repoLabel: (id: string) => string, ): (taskId: string) => { id: string; depth: numbe
@@ -258,56 +258,42 @@
 -	label	timeline.ts:110	s	980667910105	label(id: string): string
 -	walk	timeline.ts:116	s	68334dd4046f	walk(id: string, depth: number): void
 -	isLiveMine	timeline.ts:132	s	c3a10a2c5372	isLiveMine(b: Branch | undefined): b is Branch
--	computeAfter	timeline.ts:137	d	2a3e44a393b4	computeAfter( seq: readonly TimelineEntry[], branchRows: (taskId: string) => { id: string }[], graph: BranchGraph, ): Ma
+build.map.rebase-after	computeAfter	timeline.ts:137	F	2a3e44a393b4	Maps each live own branch to earlier-merging branch in same repo sharing files
 -	overflowOf	timeline.ts:163	s	e04f25a9108a	overflowOf(dk: number): string[]
--	buildHours	timeline.ts:166	s	c2363beffe2d	buildHours(seq: readonly TimelineEntry[], cap: number): Hours
+measure.duration.timeline-hours	buildHours	timeline.ts:166	F	c2363beffe2d	Sums estimated hours per day and per task across timeline entries with daily cap
 -	add	timeline.ts:169	s	a120b6ee7791	add(k: number, h: number): void
 -	overflowOf	timeline.ts:182	s	d849a2257950	overflowOf(dk: number): string[]
--	spansOn	timeline.ts:210	s	cef48fdd66bd	spansOn(ctx: BandCtx, dk: number): TimelineSpan[]
--	buildBand	timeline.ts:227	s	ec9bcf1e97ee	buildBand(ctx: BandCtx, dk: number, label: string): TimelineBand
--	bandLabels	timeline.ts:261	s	c35bd1fdd8f6	bandLabels(cal: Calendar, dayKeys: readonly number[]): string[]
--	collectDayKeys	timeline.ts:277	s	9485948c6662	collectDayKeys( input: TimelineInput, seq: readonly TimelineEntry[], shown: ReadonlySet<string>, hiddenCount: number, la
--	buildTimeline	timeline.ts:303	s	34a054447e93	buildTimeline(input: TimelineInput): TimelineView
+build.list.day-spans	spansOn	timeline.ts:210	F	cef48fdd66bd	Lists multi-day task spans continuing on a given day
+build.record.timeline-band	buildBand	timeline.ts:227	F	ec9bcf1e97ee	Builds day band with hours, load, past, weekend and day-off flags and spans
+format.i18n-text.band-labels	bandLabels	timeline.ts:261	F	c35bd1fdd8f6	Labels day bands, adding month name at month changes and further label for later
+list.timestamp.timeline-day-keys	collectDayKeys	timeline.ts:277	F	9485948c6662	Collects day keys to show from window, entries and hidden count
+build.record.timeline-view	buildTimeline	timeline.ts:303	F	34a054447e93	Builds timeline view: entries, merge order, bands, branch rows
 -	historyLabel	timeline.ts:361	s	0a74629aab57	historyLabel(count: number, days: number): string
--	historyItems	timeline.ts:368	s	9b5307907d88	historyItems( history: readonly HistoryEntry[], today: string, localDayOf: (ms: number) => string, ): TimelineHistoryIte
--	runsOnLabel	workflowForm.ts:11	s	4009610141e9	runsOnLabel(value: string): string
--	usesRepoTokens	workflowForm.ts:23	s	f229882eeb43	usesRepoTokens(text: string): boolean
--	kindLabel	workflowForm.ts:27	s	d88f7f0bb91a	kindLabel(kind: StepKind): string
--	slugOf	workflowForm.ts:35	d	b47d0f82fe1e	slugOf(text: string): string; Lowercase `text` to the id alphabet (the Go side's `slug`); `step` when nothing is left.
--	stepIdFor	workflowForm.ts:46	d	56688ba6ef99	stepIdFor(name: string, taken: readonly string[]): string; Step id: slug of `name`, suffixed `-2`, `-3` ...
--	kindDefaults	workflowForm.ts:61	d	03950c4f903c	kindDefaults(kind: StepKind): Omit<WorkflowStep, 'id' | 'name'>; The fields a kind owns at their defaults; the other kin
+build.list.history-items	historyItems	timeline.ts:368	F	9b5307907d88	Maps history entries to timeline items with local day offsets
+format.i18n-text.runs-on	runsOnLabel	workflowForm.ts:11	F	4009610141e9	Translates runs-on value (once, each repo, only repo)
+match.template.repo-tokens	usesRepoTokens	workflowForm.ts:23	F	f229882eeb43	True when text uses repo or branch placeholder
+format.i18n-text.step-kind	kindLabel	workflowForm.ts:27	F	d88f7f0bb91a	Translates step kind option label
+normalize.id.step-slug	slugOf	workflowForm.ts:35	F	b47d0f82fe1e	Lowercases text to id alphabet, trims dashes, caps length, step when empty
+generate.id.unique-step-id	stepIdFor	workflowForm.ts:46	F	56688ba6ef99	Slugs name and appends numeric suffix until unused within length cap
+build.record.kind-defaults	kindDefaults	workflowForm.ts:61	F	03950c4f903c	Builds step fields owned by a kind at defaults, others zeroed
 -	newStep	workflowForm.ts:101	s	0329a1827a53	newStep(kind: StepKind, taken: readonly string[]): WorkflowStep
--	withKind	workflowForm.ts:108	d	6edc87ab1669	withKind(step: WorkflowStep, kind: StepKind): WorkflowStep; Step switched to `kind`: id, name, status, skip and `runs_on
+patch.record.step-kind	withKind	workflowForm.ts:108	F	6edc87ab1669	Switches step kind, keeping identity fields and resetting the rest to kind defaults
 -	hasContent	workflowForm.ts:125	d	7abee2f009ac	hasContent(step: WorkflowStep): string; Whether changing the kind would drop typed content: a prompt, command or session
 -	runnableSteps	workflowForm.ts:131	s	68442526cd4b	runnableSteps(steps: readonly WorkflowStep[]): number
 -	parseTools	workflowForm.ts:135	s	040d929900bd	parseTools(text: string): string[]
 -	formatTools	workflowForm.ts:142	s	4c769be9bbe6	formatTools(tools: readonly string[]): string
--	cloneWorkflow	workflowForm.ts:146	s	876708e48ce4	cloneWorkflow(wf: Workflow): Workflow
+clone.record.workflow	cloneWorkflow	workflowForm.ts:146	G	876708e48ce4	Deep-copies value via JSON round-trip
 -	stepNodeId	workflowGraph.ts:15	s	8f23274ec043	stepNodeId(stepId: string): string
 -	resultHandleId	workflowGraph.ts:16	s	726230084300	resultHandleId(resultId: string): string
 -	clone	workflowGraph.ts:57	s	fd2f4c084eb7	clone(v: T): T
 -	resultsOf	workflowGraph.ts:68	d	ab204136971a	resultsOf(step: WorkflowStep): readonly StepResult[]; A manual step has one implicit `done` to the next step.
--	routeIndex	workflowGraph.ts:72	d	fbf8614ff17f	routeIndex(steps: readonly WorkflowStep[], i: number, next: string): number; `steps.length` is the end of the workflow,
--	aggregateEdges	workflowGraph.ts:80	d	a0f193bbde2b	aggregateEdges(steps: readonly WorkflowStep[], i: number): GraphEdge[]; One edge per target, toned by the results on it.
+resolve.number.route-index	routeIndex	workflowGraph.ts:72	F	fbf8614ff17f	Maps route target to step index: next, end, stop as -1, or step id
+group.record.route-edges	aggregateEdges	workflowGraph.ts:80	F	a0f193bbde2b	Groups step results by target into one toned edge each
 -	expand	workflowGraph.ts:107	d	699ff9e6aaf3	expand(steps: WorkflowStep[]): void; `next` becomes the following step's id, or `end` after the last.
--	reclassify	workflowGraph.ts:113	s	04d922eb064b	reclassify(steps: WorkflowStep[]): void
--	collapse	workflowGraph.ts:124	d	4bfec9401160	collapse(steps: WorkflowStep[]): void; Back to short form: a route to the following step is `next`.
--	reaches	workflowGraph.ts:138	d	1026a3b499fd	reaches(steps: readonly WorkflowStep[], from: string, to: string): boolean; Forward path: `next` chain and forward ids,
--	walk	workflowGraph.ts:140	s	fdb31ceefca2	walk(id: string): boolean
--	normalizeOrder	workflowGraph.ts:158	d	1ff616cf88a7	normalizeOrder(steps: readonly WorkflowStep[]): WorkflowStep[]; First stays the start, the rest follow a stable topologi
+patch.record.route-loop-flags	reclassify	workflowGraph.ts:113	F	04d922eb064b	Marks each result as loop when it routes to same or earlier step
+normalize.record.route-short-form	collapse	workflowGraph.ts:124	F	4bfec9401160	Rewrites routes to the following step as next, and last step's end route likewise
+search.tree.forward-reach	reaches	workflowGraph.ts:138	F	1026a3b499fd	True when a forward route path leads from one step to another, ignoring loops
+search.tree.forward-walk	walk	workflowGraph.ts:140	F	fdb31ceefca2	Recursive visit over non-loop result routes with seen set, true on reaching target
+sort.list.workflow-topological	normalizeOrder	workflowGraph.ts:158	F	1ff616cf88a7	Keeps start first and orders rest stably topological so forward routes point later; re-derives loops
 -	mapSteps	workflowGraph.ts:183	s	f374a9a8506b	mapSteps(wf: Workflow, f: (steps: WorkflowStep[]) => WorkflowStep[]): Workflow
--	setRoute	workflowGraph.ts:189	d	2bf1ce9f8fe1	setRoute(wf: Workflow, stepId: string, resultId: string, target: string): Workflow; A target the step already leads back
--	clearRoute	workflowGraph.ts:202	s	467075887779	clearRoute(wf: Workflow, stepId: string, resultIds: string[]): Workflow
--	freeResultId	workflowGraph.ts:215	s	9042116fc302	freeResultId(results: readonly StepResult[]): string
--	addResult	workflowGraph.ts:222	s	34f89e598fa8	addResult(wf: Workflow, stepId: string): Workflow
--	removeResult	workflowGraph.ts:237	s	384ff85f5173	removeResult(wf: Workflow, stepId: string, resultId: string): Workflow
--	patchResult	workflowGraph.ts:246	s	e0bfacb78832	patchResult( wf: Workflow, stepId: string, resultId: string, patch: Partial<Pick<StepResult, 'id' | 'ok' | 'description'
--	addStep	workflowGraph.ts:262	s	960499bf5dbb	addStep( wf: Workflow, kind: StepKind, afterStepId?: string, ): { wf: Workflow; stepId: string }
--	insertStep	workflowGraph.ts:270	s	8521de70aa37	insertStep( wf: Workflow, make: (taken: readonly string[]) => WorkflowStep, afterStepId?: string, ): { wf: Workflow; ste
--	renameStepRefs	workflowGraph.ts:287	d	2f828056b534	renameStepRefs(wf: Workflow, oldId: string, newId: string): Workflow; Also renames every result route and review impleme
--	removeStep	workflowGraph.ts:299	d	7036137b6053	removeStep(wf: Workflow, stepId: string): Workflow; Routes that went to it fall back to their default.
--	clearStaleImplementers	workflowGraph.ts:313	d	de2b89331316	clearStaleImplementers(wf: Workflow): Workflow; The save would refuse it; '' means the nearest one.
--	stale	workflowGraph.ts:314	s	790655876994	stale(steps: readonly WorkflowStep[], i: number): boolean
--	setStart	workflowGraph.ts:330	s	ab8ef9d4d737	setStart(wf: Workflow, stepId: string): Workflow
--	canMove	workflowGraph.ts:341	d	37bd3d08fe29	canMove(wf: Workflow, stepId: string, delta: -1 | 1): boolean; Not when a result routes to the neighbour by id: a forwar
--	moveStep	workflowGraph.ts:350	s	c25101742f79	moveStep(wf: Workflow, stepId: string, delta: -1 | 1): Workflow
+patch.record.result-route	setRoute	workflowGraph.ts:189	F	2bf1ce9f8fe1	Sets a result's target; loop if target reaches back, else moves earlier target after source

@@ -12,5 +12,5 @@
 -	options	requiredServices.ts:12	s	830a7229a0fe	options(taskId: string)
 -	needsStart	requiredServices.ts:18	s	34fefac78601	needsStart(s: RequiredService): boolean
 -	fetchRequiredServices	requiredServices.ts:22	d	f0324211d203	fetchRequiredServices(taskId: string): Promise<RequiredServices>; Never the cache.
--	useRequiredServices	requiredServices.ts:26	s	df2147f09f71	useRequiredServices(taskId: MaybeRefOrGetter<string>)
+fetch.record.required-services	useRequiredServices	requiredServices.ts:26	F	df2147f09f71	Query for task's required services, invalidated on script run and repo config changes
 -	refresh	requiredServices.ts:27	s	a19878cac271	refresh(): void

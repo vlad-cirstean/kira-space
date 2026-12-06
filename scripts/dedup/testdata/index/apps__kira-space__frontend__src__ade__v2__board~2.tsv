@@ -1,13 +1,28 @@
 # dir apps/kira-space/frontend/src/ade/v2/board
+#f workflowGraph.ts 47c6d107ccbe
 #f workflowLayout.ts 681101485069
--	spineIds	workflowLayout.ts:28	d	57d042e0afc8	spineIds(steps: readonly WorkflowStep[]): Set<string>; Main success path: from the start step, each step's first `ok` fo
--	loopLanes	workflowLayout.ts:43	d	b20cc26a61b9	loopLanes( loops: readonly GraphEdge[], rowOf: (nodeId: string) => number, ): { lanes: Map<string, number>; count: numbe
+patch.record.clear-route	clearRoute	workflowGraph.ts:202	F	467075887779	Resets chosen results to default route without loop and renormalizes order
+-	freeResultId	workflowGraph.ts:215	s	9042116fc302	freeResultId(results: readonly StepResult[]): string
+patch.record.add-result	addResult	workflowGraph.ts:222	F	34f89e598fa8	Appends a fresh result to a step, capped at 12
+patch.record.remove-result	removeResult	workflowGraph.ts:237	F	384ff85f5173	Drops a result from a step unless it is the last one
+patch.record.step-result	patchResult	workflowGraph.ts:246	F	e0bfacb78832	Updates a result's id, ok or description, resetting default route when ok flips
+patch.record.add-step	addStep	workflowGraph.ts:262	F	960499bf5dbb	Inserts a new step of a kind after given step
+patch.record.insert-step	insertStep	workflowGraph.ts:270	F	8521de70aa37	Inserts made step after given id or at end, renormalizes, returns new step id
+patch.record.rename-step-refs	renameStepRefs	workflowGraph.ts:287	F	2f828056b534	Renames step id and every route and review implementer pointing to it
+patch.record.remove-step	removeStep	workflowGraph.ts:299	F	7036137b6053	Removes step, resets routes to it to default and renormalizes
+patch.record.stale-implementers	clearStaleImplementers	workflowGraph.ts:313	F	de2b89331316	Clears review implementer refs to missing, later or non-agent steps
+-	stale	workflowGraph.ts:314	s	790655876994	stale(steps: readonly WorkflowStep[], i: number): boolean
+patch.record.start-step	setStart	workflowGraph.ts:330	F	ab8ef9d4d737	Moves chosen step to front as start and renormalizes order
+validate.record.step-move	canMove	workflowGraph.ts:341	F	37bd3d08fe29	True when swapping with neighbour keeps forward routes from turning into returns
+patch.list.move-step	moveStep	workflowGraph.ts:350	F	c25101742f79	Swaps step with neighbour when allowed and re-derives loop flags
+resolve.set.workflow-spine	spineIds	workflowLayout.ts:28	F	57d042e0afc8	Collects node ids along the main success path from start via first ok forward result
+build.map.loop-lanes	loopLanes	workflowLayout.ts:43	F	b20cc26a61b9	Assigns gutter lanes to loop edges by row interval, inner loops nearest nodes
 -	span	workflowLayout.ts:47	s	6aeadd3208be	span(e: GraphEdge): [number, number]
--	snapSpine	workflowLayout.ts:70	d	25dc59a767bc	snapSpine( node: (id: string) => Point, ids: readonly string[], spine: ReadonlySet<string>, waypoints: Point[], ): void;
+patch.record.snap-spine	snapSpine	workflowLayout.ts:70	F	25dc59a767bc	Pins spine nodes to start column and pushes other nodes of their rank outward
 -	layer	workflowLayout.ts:83	s	c2679d5fbf85	layer(y: number): { items: Item[]; pin?: Item }
 -	gap	workflowLayout.ts:97	s	ca6edd874795	gap(a: Item, b: Item): number
--	layoutWorkflow	workflowLayout.ts:125	d	5b2d1c34c5ba	layoutWorkflow(wf: Workflow): Graph; Steps ranked top to bottom, main path on one column, loop edges in a left gutter; o
+render.tree-view.workflow-layout	layoutWorkflow	workflowLayout.ts:125	F	5b2d1c34c5ba	Lays out workflow with dagre: ranked steps, spine column, loop edges in gutter, End node
 -	route	workflowLayout.ts:149	s	219a330fa89e	route(e: GraphEdge): Point[]
 -	centre	workflowLayout.ts:164	s	8dfbf4932277	centre(id: string): Point
 -	rowOf	workflowLayout.ts:172	s	04c77b7a97ff	rowOf(id: string): number
--	topologyKey	workflowLayout.ts:210	d	19674c2d18d5	topologyKey(wf: Workflow): string; Every workflow field `layoutWorkflow` reads, as one string: equal keys lay out identi
+hash.string.workflow-topology	topologyKey	workflowLayout.ts:210	F	19674c2d18d5	Serializes layout-relevant step fields into one key so equal keys lay out identically

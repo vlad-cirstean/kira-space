@@ -2,12 +2,12 @@
 #f PrGlyph.vue 41137c92c7db
 #f PrStatusLines.vue 133131dbdfe1
 #f prGlyph.ts de3456acedc9
--	PrGlyph	PrGlyph.vue:1	s	64be101ee0cf	component PrGlyph
--	PrStatusLines	PrStatusLines.vue:1	s	b16a3fb9f00c	component PrStatusLines
+render.icon.pr-glyph	PrGlyph	PrGlyph.vue:1	F	64be101ee0cf	PR state icon with status dot and tooltip of status lines
+render.list.pr-status-lines	PrStatusLines	PrStatusLines.vue:1	F	b16a3fb9f00c	Renders PR status lines, optionally tone tinted
 -	isPrState	prGlyph.ts:26	s	e3b4e65f1e45	isPrState(state: string): state is PrState
 -	prStateLabel	prGlyph.ts:28	s	540a7509e9cc	prStateLabel(state: string): string
 -	checkKey	prGlyph.ts:83	s	db83c97dd841	checkKey(raw: string | undefined): CheckKey | null
 -	reviewKey	prGlyph.ts:136	d	1e0f0c0a21ce	reviewKey(raw: string | undefined): ReviewKey | null; The host's review rollup; `''` and unknown are `null`.
 -	isMergeable	prGlyph.ts:145	s	2d18537c315e	isMergeable(raw: string | undefined): raw is MergeableKey
--	prGlyph	prGlyph.ts:166	d	50acf6b037b1	prGlyph(s: PrStatus): PrGlyphModel; Shape is the state; tone is the first of conflicts (red), changes requested (amber),
--	prStatusText	prGlyph.ts:211	d	7f4dd6e8e098	prStatusText(s: PrStatus): string; State and every status line as one sentence, for an accessible name.
+classify.icon.pr-glyph	prGlyph	prGlyph.ts:166	F	50acf6b037b1	Picks PR icon by state and tone by conflicts, changes, auto-merge, approval; builds status lines
+format.string.pr-status	prStatusText	prGlyph.ts:211	F	7f4dd6e8e098	Joins PR state and status lines into one accessible sentence

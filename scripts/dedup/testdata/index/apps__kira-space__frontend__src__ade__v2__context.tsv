@@ -2,6 +2,6 @@
 #f AdeContextPane.vue 83a298349245
 #f queries.ts c9d3f569c3ac
 #f types.ts d49951f96013
--	AdeContextPane	AdeContextPane.vue:1	s	aabc533f6a38	component AdeContextPane
+render.editor.context-pane	AdeContextPane	AdeContextPane.vue:1	F	aabc533f6a38	Edits task context file in code editor with save bar, conflict and problem alerts, save shortcut
 -	useAgentContext	queries.ts:7	s	b88a70051877	useAgentContext()
 -	useSaveAgentContext	queries.ts:11	s	49ab70286125	useSaveAgentContext()

@@ -3,8 +3,8 @@
 #f filesUi.ts 94bca4a6b085
 -	defaultOptions	fileSearch.ts:18	s	da9ab01a6adf	defaultOptions(): FileSearchOptions
 -	emptySearchState	fileSearch.ts:37	s	b50a225cacd3	emptySearchState(): FileSearchState
--	insertByPath	fileSearch.ts:53	d	c7c7fe325221	insertByPath(files: FileMatches[], group: FileMatches): void; Workers emit out of order; inserting at the sorted positio
--	useAdeFileSearchStore	fileSearch.ts:83	s	3dce41a365de	useAdeFileSearchStore= defineStore('adeFileSearch', () => { const perBranch = createPerRepoState(emptySearchState); con.
+patch.list.sorted-insert	insertByPath	fileSearch.ts:53	G	c7c7fe325221	Binary-searches path order and inserts group at its sorted position
+search.file.file-search-store	useAdeFileSearchStore	fileSearch.ts:83	F	3dce41a365de	Per-branch content search state: query, streamed matches, collapse, start and cancel
 -	searchQuery	fileSearch.ts:88	s	bc8552651f8d	searchQuery(branchId: string): string
 -	setSearchQuery	fileSearch.ts:92	s	cf3c9bb7b761	setSearchQuery(branchId: string, query: string): void
 -	searchOptions	fileSearch.ts:96	s	34d4cb0ce32b	searchOptions(branchId: string): FileSearchOptions
@@ -13,13 +13,13 @@
 -	searchStats	fileSearch.ts:109	s	f549e349ab27	searchStats(branchId: string): SearchStats | null
 -	searchError	fileSearch.ts:113	s	34480a20b83f	searchError(branchId: string): string | null
 -	ensureSubscribed	fileSearch.ts:123	s	52ffbd1bb2a4	ensureSubscribed(): void
--	handleCodeSearchEvent	fileSearch.ts:132	s	0cb22721d115	handleCodeSearchEvent(event: CodeSearchEvent): void
--	startSearch	fileSearch.ts:156	d	d604f126cc22	startSearch(branchId: string): Promise<void>; A rejected call (bad regex, git unavailable) sets `error` and leaves `runn
--	cancelSearch	fileSearch.ts:199	d	abec27d1e314	cancelSearch(branchId: string): void; Fire-and-forget: the terminal event it still owes clears `running`.
+dispatch.ipc-event.code-search	handleCodeSearchEvent	fileSearch.ts:132	F	0cb22721d115	Routes search event batches to branch state; buffers early ones, drops superseded
+search.file.start-content-search	startSearch	fileSearch.ts:156	F	d604f126cc22	Starts worktree search superseding previous; error on rejection leaves running false
+close.ipc-call.cancel-search	cancelSearch	fileSearch.ts:199	F	abec27d1e314	Fire-and-forget cancel of branch search
 -	toggleSearchCollapse	fileSearch.ts:203	s	fc1e7d583a38	toggleSearchCollapse(branchId: string, path: string): void
--	searchRows	fileSearch.ts:209	s	bfffe381fcdd	searchRows(branchId: string): FileSearchRowVm[]
+build.list.search-rows	searchRows	fileSearch.ts:209	F	bfffe381fcdd	Flattens match groups into file and line rows, honoring collapsed groups
 -	dropSearch	fileSearch.ts:243	s	350c66598b2b	dropSearch(branchId: string): void
--	useAdeFilesUiStore	filesUi.ts:13	d	bc015cbd583f	useAdeFilesUiStore= defineStore('adeFilesUi', () => { const view = ref<TaskFilesView>({ branchId: '', mode: 'files', f..
+toggle.tree-view.files-ui-store	useAdeFilesUiStore	filesUi.ts:13	F	bc015cbd583f	In-memory store of files view: mode, filter, expanded dirs, selection, open file, launch errors per branch
 -	patch	filesUi.ts:22	s	b93ebb5658ba	patch(p: Partial<TaskFilesView>): void
 -	expandedOf	filesUi.ts:26	s	cc1be233d726	expandedOf(branchId: string): Set<string> | undefined
 -	toggleDir	filesUi.ts:27	s	2cf5ac21bca0	toggleDir(branchId: string, path: string): void

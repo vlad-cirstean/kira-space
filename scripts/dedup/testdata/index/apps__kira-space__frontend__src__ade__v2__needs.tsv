@@ -6,13 +6,13 @@
 #f useNeedsAction.ts e379bd6993e0
 -	AdeAllSessionRow	AdeAllSessionRow.vue:1	s	78f0a245aca1	component AdeAllSessionRow
 -	open	AdeAllSessionRow.vue:37	s	3c89cc2c3a18	open(): void
--	AdeAllSessions	AdeAllSessions.vue:1	s	2ef99db9f457	component AdeAllSessions
+render.list.all-sessions	AdeAllSessions	AdeAllSessions.vue:1	F	2ef99db9f457	Lists all agent sessions grouped with activity icons, tabs and natural sort
 -	describe	AdeAllSessions.vue:55	s	4d8d665d715f	describe(taskId: string): Pick<Group, 'title' | 'hue' | 'archived'>
 -	rank	AdeAllSessions.vue:72	s	02ea6a8d18d3	rank(rows: SessionView[]): number
--	AdeNeedsPage	AdeNeedsPage.vue:1	s	7351c848c4c4	component AdeNeedsPage
+render.panel.needs-page	AdeNeedsPage	AdeNeedsPage.vue:1	F	7351c848c4c4	Needs-you page with rows, empty state and all-sessions section
 -	taskOf	AdeNeedsPage.vue:22	s	872b90b3360d	taskOf(taskId: string): { title: string; hue: Hue }
--	AdeNeedsRow	AdeNeedsRow.vue:1	s	bd82acd68ab1	component AdeNeedsRow
--	useNeedsAction	useNeedsAction.ts:18	d	37f1412c9cd5	useNeedsAction(); The Needs you row button and the `!` circle share it.
--	op	useNeedsAction.ts:32	d	6ebc7423d4eb	op( kind: 'retry' | 'resume' | 'approve', target: string, n: NeedsItem, call: () => Promise<unknown>, ): Promise<void>;
+render.list.needs-row	AdeNeedsRow	AdeNeedsRow.vue:1	F	bd82acd68ab1	Needs-you row with kind badge, relative age, run log and action button
+dispatch.button.needs-action	useNeedsAction	useNeedsAction.ts:18	F	37f1412c9cd5	Performs a needs-you item's action: open session, dialog, retry, resume, approve, take over
+wrap.ipc-call.task-op	op	useNeedsAction.ts:32	F	6ebc7423d4eb	Runs a write as task op with chip and failure toast, then selects task
 -	run	useNeedsAction.ts:44	s	9fedda3350a6	run(n: NeedsItem): Promise<void>
--	perform	useNeedsAction.ts:87	s	73b64a2a8a90	perform(n: NeedsItem): Promise<void>
+guard.ipc-call.needs-perform	perform	useNeedsAction.ts:87	F	73b64a2a8a90	Runs guarded action unless one is busy

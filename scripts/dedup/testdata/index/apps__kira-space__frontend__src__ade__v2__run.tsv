@@ -11,13 +11,13 @@
 -	openRepos	AdeRepoGateDialog.vue:59	s	4c6c68b119c3	openRepos(): void
 -	AdeRunDialog	AdeRunDialog.vue:1	s	13b13ea895ac	component AdeRunDialog
 -	close	AdeRunDialog.vue:55	s	d291c445c909	close(): void
--	send	AdeRunDialog.vue:148	d	798f1a00e99a	send(): Promise<void>; Closes at once; a prompt refusal reopens the dialog with the typed input, a late one keeps it for
--	AdeTaskActionButton	AdeTaskActionButton.vue:1	s	f14542015324	component AdeTaskActionButton
+write.ipc-call.run-dialog-send	send	AdeRunDialog.vue:148	F	798f1a00e99a	Sends run with branch names and message; refusal reopens dialog with typed input
+render.button.task-action	AdeTaskActionButton	AdeTaskActionButton.vue:1	F	f14542015324	Task action button with tooltip that prefetches run preview on hover
 -	warm	AdeTaskActionButton.vue:16	d	3c72e5f9b366	warm(): void; Hovering an agent step's Run warms the dialog's previews, so its message is there on open.
--	runPreviewVars	runPreview.ts:19	d	ed81715e0ea1	runPreviewVars(card: CardModel | null): RunPreviewVars; The dialog and the hover prefetch share it.
--	usePrefetchRunPreview	runPreview.ts:39	s	a7af24159cb7	usePrefetchRunPreview(): (card: CardModel) => void
--	useTaskAction	useTaskAction.ts:17	s	1efdd6232e16	useTaskAction(card: MaybeRefOrGetter<CardModel>)
--	runOp	useTaskAction.ts:34	d	20e17f98a6a2	runOp( kind: AdeOpKind, target: string, c: CardModel, call: () => Promise<unknown>, ): Promise<void>; A repeat click of
--	runStep	useTaskAction.ts:47	s	e0a41d75a811	runStep( c: CardModel, a: TaskAction, step: NonNullable<CardModel['progress']['step']>, ): Promise<void>
+build.map.run-preview-vars	runPreviewVars	runPreview.ts:19	F	ed81715e0ea1	Builds step, finish and space preview vars for card's current step
+fetch.template.run-preview-prefetch	usePrefetchRunPreview	runPreview.ts:39	F	a7af24159cb7	Prefetches prompt previews for each non-null preview var set
+dispatch.button.task-action	useTaskAction	useTaskAction.ts:17	F	1efdd6232e16	Composable performing task action: run, approve, retry, resume, session, stage move
+wrap.ipc-call.task-op-run	runOp	useTaskAction.ts:34	F	20e17f98a6a2	Runs call as task op after repo gate; ignores repeat click of live op
+dispatch.ipc-call.run-step	runStep	useTaskAction.ts:47	F	e0a41d75a811	Runs, approves or retries step after repo and services gates
 -	run	useTaskAction.ts:85	s	95cd21d5d6c0	run(): Promise<void>
--	startNew	useTaskAction.ts:107	s	01d4446d9f9c	startNew(): Promise<void>
+open.dialog.new-session	startNew	useTaskAction.ts:107	F	01d4446d9f9c	Opens new session dialog after repo gate; errors set action error

@@ -1,6 +1,6 @@
 # dir apps/kira-space/frontend/src/ade/v2/repos
 #f AdeReposPage.vue 456a817107d8
--	AdeReposPage	AdeReposPage.vue:1	s	1faf6009676c	component AdeReposPage
+render.panel.repos-page	AdeReposPage	AdeReposPage.vue:1	F	1faf6009676c	Repos page listing code repos with settings, status dots and toggles
 -	hasProblem	AdeReposPage.vue:68	s	aeeed103bfc8	hasProblem(id: string)
 -	nickOf	AdeReposPage.vue:69	s	6d551e3079e8	nickOf(id: string)
 -	pickOtherFile	AdeReposPage.vue:83	s	192f6f429d18	pickOtherFile(file: string): Promise<void>
@@ -14,5 +14,5 @@
 -	onHideRepo	AdeReposPage.vue:161	s	2ca5ba3d263a	onHideRepo(id: string, hidden: boolean)
 -	onRemoveRepo	AdeReposPage.vue:164	s	33b9abbddfda	onRemoveRepo(id: string, name: string)
 -	parentDir	AdeReposPage.vue:167	s	0e23ab435bd0	parentDir(root: string): string
--	baseName	AdeReposPage.vue:173	s	f44de0a03c16	baseName(path: string): string
+format.path.base-name	baseName	AdeReposPage.vue:173	G	f44de0a03c16	Last segment of a slash or backslash path, trailing separators dropped
 -	repoRowClass	AdeReposPage.vue:182	s	3b43de8ccfcb	repoRowClass(r: { id: string; hidden: boolean; color: string }): string

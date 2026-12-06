@@ -9,6 +9,6 @@
 -	toggle	DetailsEditBody.vue:22	s	afc3e9e1ac16	toggle(path: string): void
 -	TaskCreateBody	TaskCreateBody.vue:1	s	49a6799254b5	component TaskCreateBody
 -	TaskCreateDetails	TaskCreateDetails.vue:1	s	2771810e989a	component TaskCreateDetails
--	taskCreateKind	kindDefs.ts:10	d	3872f82f467e	taskCreateKind(content: Component): ApprovalKindDef; Desktop renders the brief in the notes editor, a chunk the phone bu
--	detailsEditKind	kindDefs.ts:22	s	b883f911ffc5	detailsEditKind(): ApprovalKindDef
+build.record.task-create-kind	taskCreateKind	kindDefs.ts:10	F	3872f82f467e	Approval kind def for task creation with injected content and payload parsing
+build.record.details-edit-kind	detailsEditKind	kindDefs.ts:22	F	b883f911ffc5	Approval kind def for details edits with count and task title
 -	spaceApprovalKinds	kinds.ts:7	d	f530e2eef0f9	spaceApprovalKinds(): ApprovalKinds; Mirrors the internal/approvals Kind* constants.

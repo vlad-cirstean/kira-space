@@ -2,9 +2,9 @@
 #f AdeLaterPage.vue 23cc64797940
 #f AdeShelfRow.vue eeb26aadf1f2
 #f AdeShelfSection.vue 9b340ab89106
--	AdeLaterPage	AdeLaterPage.vue:1	s	70637ae1f1de	component AdeLaterPage
+render.panel.later-page	AdeLaterPage	AdeLaterPage.vue:1	F	70637ae1f1de	Page listing backlog and later shelves with kept scroll and action errors
 -	cardsOf	AdeLaterPage.vue:22	s	fe15223af029	cardsOf(shelf: 'later' | 'backlog')
--	AdeShelfRow	AdeShelfRow.vue:1	s	121eb8cce237	component AdeShelfRow
+render.list.shelf-row	AdeShelfRow	AdeShelfRow.vue:1	F	121eb8cce237	Shelf row with title, key, status menu, estimate chip and relative time
 -	openMore	AdeShelfRow.vue:23	s	8788afea13dd	openMore(ev: MouseEvent): void
--	AdeShelfSection	AdeShelfSection.vue:1	s	404dd017ecbb	component AdeShelfSection
+render.list.shelf-section	AdeShelfSection	AdeShelfSection.vue:1	F	404dd017ecbb	Shelf section with sortable reorder of task rows that shelves tasks on drop
 -	put	AdeShelfSection.vue:21	s	0f98ac5b6be6	put(taskId: string, beforeId: string): void
