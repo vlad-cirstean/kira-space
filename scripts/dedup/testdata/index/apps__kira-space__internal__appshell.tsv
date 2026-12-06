@@ -8,7 +8,7 @@
 -	OpenDirectory	dialogs.go:24	s	f93266bd2bd2	OpenDirectory(req bridge.OpenDirectoryRequest) (string, error)
 -	OpenFile	dialogs.go:28	s	3147e2e6a3dc	OpenFile(req bridge.OpenFileRequest) (string, error)
 -	OpenFiles	dialogs.go:32	s	e880affda2cc	OpenFiles(req bridge.OpenFilesRequest) ([]string, error)
--	BuildTemplate	menu.go:14	d	a5f426ce279a	BuildTemplate(appName string, isDev bool) []shell.Section; BuildTemplate is the merged app menu: Space's items, then Stu
+build.menu.app-menu	BuildTemplate	menu.go:14	F	a5f426ce279a	Builds the merged app menu: app items, Studio connection, request and import items, edit, view, window.
 -	TestBuildTemplateGlobalChordItems	menu_test.go:12	d	2b467ad96e0d	TestBuildTemplateGlobalChordItems(t *testing.T); Each global chord is a menu accelerator on an item emitting its channel
 -	TestBuildTemplateShowsEveryGlobalChord	menu_test.go:52	d	6aeabd4392bc	TestBuildTemplateShowsEveryGlobalChord(t *testing.T); The native menu bar is where a global chord shows (macOS draws the
 -	RegisterGitGraphStream	stream.go:13	d	0ff434e2b094	RegisterGitGraphStream(app *application.App, windows *bridge.GitWindows); RegisterGitGraphStream registers the graph dat

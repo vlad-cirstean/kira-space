@@ -1,7 +1,7 @@
 # dir apps/kira-space/internal/apifiles/apifilestest
 #f apifilestest.go e62676197234
--	New	apifilestest.go:28	d	b6f8f6b46264	New(t testing.TB, db *sql.DB, cipher *secrets.Cipher) *Fixture; New builds a store over a temp folder; its cipher never
--	WriteFile	apifilestest.go:41	d	a44b02124d28	WriteFile(t testing.TB, file string, text []byte); WriteFile writes and loads a file in the api folder, as an external e
--	vars	apifilestest.go:49	s	535858aa03ce	vars(t testing.TB, stem string, vars []Var) []apifiles.Variable
--	Collection	apifilestest.go:67	d	9253904b19a5	Collection(t testing.TB, name string, vars ...Var) string; Collection writes an empty collection file named after name,
--	Environment	apifilestest.go:80	d	a9ad1c5c36be	Environment(t testing.TB, name string, vars ...Var) string; Environment writes an environment file named after name, wit
+build.fixture.api-store	New	apifilestest.go:28	F	b6f8f6b46264	Test: builds an api store and secrets over a temp folder; its watch never starts.
+write.fixture.api-file	WriteFile	apifilestest.go:41	F	a44b02124d28	Test: writes a file into the api folder and syncs, as an external edit would.
+build.fixture.variables	vars	apifilestest.go:49	F	535858aa03ce	Test: converts seed vars to file variables, sealing secret ones under derived names.
+build.fixture.collection-file	Collection	apifilestest.go:67	F	9253904b19a5	Test: writes an empty collection file with variables and returns its file name.
+build.fixture.environment-file	Environment	apifilestest.go:80	F	a9ad1c5c36be	Test: writes an environment file with variables and returns its file name.

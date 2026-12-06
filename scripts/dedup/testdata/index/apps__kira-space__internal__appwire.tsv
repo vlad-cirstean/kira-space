@@ -12,61 +12,61 @@
 -	Focus	appwire.go:162	s	e42ce7764f28	Focus(key string) bool
 -	Focused	appwire.go:170	s	87e42f654c64	Focused(key string) bool
 -	Focus	appwire.go:171	s	0da5ce51c1e0	Focus(key string) bool
--	Build	appwire.go:328	d	4a662d35adc6	Build(opts Options) (*Wired, error); Build wires every service; only a Studio settings read failure errors, which main t
--	BindShell	appwire.go:630	d	cb5418b74327	BindShell(h ShellHooks); BindShell points the window-manager seams at the shell, which exists only after Build.
--	bindCapture	appwire.go:668	d	6e5501c71515	bindCapture(h ShellHooks, closeWindow, focusWindow func(string) bool); bindCapture points capture at the shell and regis
+build.config.app-wiring	Build	appwire.go:328	F	4a662d35adc6	Wires every app service; only a Studio settings read failure errors.
+register.window.shell-hooks	BindShell	appwire.go:630	F	cb5418b74327	Points window-manager seams at the shell after build, with fallbacks for missing hooks.
+register.shortcut.capture-hotkey	bindCapture	appwire.go:668	F	6e5501c71515	Points capture at shell popups and clipboard and registers the hotkey from stored settings.
 -	SetAppFocused	appwire.go:687	d	e06180fa14ec	SetAppFocused(fn func() bool); SetAppFocused swaps the any-window-focused probe; atomic as hook events read it concurren
 -	SetReopen	appwire.go:690	d	b10d1e93210f	SetReopen(fn func()); SetReopen sets what a notification click runs when no window is open.
 -	reopenWindow	appwire.go:692	s	8f4c0b642396	reopenWindow()
 -	StartMobile	appwire.go:699	d	2649ebf07319	StartMobile(); StartMobile starts the phone server if settings enable it; call after the shell.
--	Bound	appwire.go:703	d	6d7beee5ffa8	Bound() []application.Service; Bound returns Space's then Studio's services, merged ones once.
+list.ipc-call.bound-services	Bound	appwire.go:703	F	6d7beee5ffa8	Returns Space's then Studio's bound services, merged ones once.
 -	BeforeFlush	appwire.go:726	d	83cec2f6015a	BeforeFlush(); BeforeFlush stops the metrics ticker and detaches window listeners.
 -	Teardown	appwire.go:728	s	2082bd78fc1a	Teardown()
--	teardown	appwire.go:730	s	1fab55ca1e07	teardown(db io.Closer)
--	keepsContextOnResume	appwire.go:780	d	c41361e6f4f7	keepsContextOnResume(r *harness.Registry) []string; keepsContextOnResume lists providers whose resumed conversation keep
+close.worker.app-teardown	teardown	appwire.go:730	F	1fab55ca1e07	Cancels updates and stops DB, agents, tracker, mobile, bound services and storage in order on quit.
+list.context.resume-providers	keepsContextOnResume	appwire.go:780	F	c41361e6f4f7	Lists product labels of providers whose resumed conversation keeps its agent context.
 -	wireAgentSettings	appwire.go:792	d	b2ebb1ebc302	wireAgentSettings(registry *harness.Registry, repositories *repos.Repos, home string, cipher *secrets.Cipher, events *br
 -	watchAgentContext	appwire.go:826	s	54f284d2c963	watchAgentContext(events *bridge.Events) func()
 -	agentConfig	appwire.go:839	d	489d5902e3cf	agentConfig() agentcfg.PrepareFunc; agentConfig prepares agent settings at launch; nil when the store did not build.
 -	closeAgentSettings	appwire.go:846	s	3fcfbe8039e4	closeAgentSettings()
 -	codeRepoIDs	appwire.go:859	d	4b13a5142a44	codeRepoIDs(repositories *repos.Repos) func() map[string]string; codeRepoIDs maps each registered repo's repo id to its
--	phoneComputer	appwire.go:875	d	f0638c9f34e5	phoneComputer(w *Wired) func(context.Context) (mobileweb.Computer, error); phoneComputer is the phone's computer summary
+read.container.phone-summary	phoneComputer	appwire.go:875	F	f0638c9f34e5	Builds the phone's computer summary from Docker status counts; empty when Docker is off.
 -	Ask	configsync.go:22	s	44ca7bac56c2	Ask(ctx context.Context, req gitaskpass.Request) (string, bool)
--	wireConfigSync	configsync.go:27	d	550352d514e7	wireConfigSync(git gitWired, repositories *repos.Repos, home string, emitter appevent.Emitter); Start runs from Wired.St
--	Targets	configsync_repos.go:16	s	80296c8db91b	Targets() []configsync.RepoTarget
+register.config.config-sync	wireConfigSync	configsync.go:27	F	550352d514e7	Wires config sync with git runner, git path, repo targets and change events.
+list.config.repo-sync-targets	Targets	configsync_repos.go:16	F	80296c8db91b	Lists config sync targets for each registered code repo with its file info.
 -	CheckShared	configsync_repos.go:30	s	f2bddfa68aee	CheckShared(data []byte) string
 -	CheckLocal	configsync_repos.go:32	s	b7775780c13a	CheckLocal(file string, data []byte) string
 -	NewFile	configsync_repos.go:36	s	2590f9eab4be	NewFile(repoID string, taken map[string]bool) (string, []byte, error)
 -	SharedText	configsync_repos.go:40	s	379105b9c633	SharedText(repoID, origin string) ([]byte, error)
 -	Reload	configsync_repos.go:44	s	56ca689b7fe0	Reload()
--	wireAdapters	dbmodule.go:65	d	9ceaaa873b81	wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log) (*dbModule, error); wireAdapters wires the database mod
--	wireEmbedded	dbmodule.go:204	d	cbee4deba54d	wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, connectionsSvc *connections.Service, oplogWiring *oplog.
--	wireDbServices	dbmodule.go:240	d	806ace5247a0	wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *dbmcp.SessionPool); wireDbServices builds the proof store,
+build.connection.db-module	wireAdapters	dbmodule.go:65	F	9ceaaa873b81	Wires the database module backbone: authorizer, adapters, connections, api store; settings read can fail.
+register.worker.db-embedded	wireEmbedded	dbmodule.go:204	F	cbee4deba54d	Wires DB MCP with its approval broker and Docker services, starting them when enabled.
+register.worker.db-services	wireDbServices	dbmodule.go:240	F	806ace5247a0	Builds proof store, audit, embedded and bound DB services, starts config folders, registers teardown.
 -	Keys	dbmodule.go:347	s	cad8bad527cb	Keys() []string
 -	Focus	dbmodule.go:348	s	a2a3aefd1ee2	Focus(key string) bool
 -	SetTitle	dbmodule.go:349	s	ff4288ba1a99	SetTitle(key, t string) bool
 -	Open	dbmodule.go:350	s	a18b88b8ded0	Open(rec shell.WindowRecord)
 -	BindProofShell	dbmodule.go:356	s	c0cd120a7f3d	BindProofShell(open func(shell.WindowRecord))
 -	dockerOptions	dbmodule.go:358	s	3c18c01d33b9	dockerOptions(opts Options, restore docker.RestoreStore) []docker.Option
--	RunArgvShim	wire.go:48	d	55dcb9c95ecb	RunArgvShim(args []string) (code int, ok bool); RunArgvShim runs the askpass subcommand before anything Wails-related, s
--	retiredMemoryCommand	wire.go:63	d	ee51477f9c4f	retiredMemoryCommand(word string, stderr io.Writer) int; retiredMemoryCommand answers subcommands v0.3.18 wrote into use
+dispatch.command-line.argv-shim	RunArgvShim	wire.go:48	F	55dcb9c95ecb	Runs askpass or retired memory subcommands before any window starts; reports whether it handled argv.
+log.error.retired-command	retiredMemoryCommand	wire.go:63	F	ee51477f9c4f	Prints removal guidance for a retired memory subcommand; memory-check exits 0, others 1.
 -	Registry	wire.go:82	d	877a2aac2fa9	Registry() *gitsession.Registry; Registry is the shared git session registry; flow tests acquire repo entries through it
--	wireTracker	wire.go:86	d	69437dc3a549	wireTracker( repositories *repos.Repos, registry *terminal.Registry, emitter appevent.Emitter, events *bridge.Events, gr
+spawn.worker.ade-tracker	wireTracker	wire.go:86	F	69437dc3a549	Starts the ADE tracker and agent hooks hub before any window, wiring notify and usage feeds.
 -	agentSessionCount	wire.go:126	d	47e3a63dc847	agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) func() int; agentSessionCount feeds keep-awake
--	liveWork	wire.go:140	d	fd0da0425827	liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLive func() int) func() shell.QuitStatus; liveWo
+measure.process.quit-status	liveWork	wire.go:140	F	fd0da0425827	Counts agent PTYs, running ADE runs and script runs a quit would stop.
 -	wireAdeTask	wire.go:153	d	45ea9222f7ac	wireAdeTask( repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(st
--	adeGitPathSetting	wire.go:255	d	f558cbd7768a	adeGitPathSetting(repositories *repos.Repos) func() string; adeGitPathSetting reads git.gitPath verbatim; only Discovery
--	adeAutofetchMinutes	wire.go:266	d	6d6cd9f65c14	adeAutofetchMinutes(repositories *repos.Repos) func() int; adeAutofetchMinutes echoes git.fetchAutoIntervalMinutes into
+read.setting.git-path	adeGitPathSetting	wire.go:255	F	f558cbd7768a	Getter reading the git path setting verbatim; empty on read failure.
+read.setting.autofetch-minutes	adeAutofetchMinutes	wire.go:266	F	6d6cd9f65c14	Getter reading the git auto-fetch interval minutes; 0 on read failure.
 -	adeCloseTerminal	wire.go:277	d	f89d750c63e0	adeCloseTerminal(registry *terminal.Registry) func(id string) error; adeCloseTerminal is the board's CloseTerminal seam;
--	shutdownTracker	wire.go:286	d	b50c9ea0b45c	shutdownTracker(tracker *ade.Tracker, hooks *harness.Hooks); shutdownTracker stops the hooks listener, drains its worker
--	newOpLog	wire.go:297	d	116b18ecf594	newOpLog(repositories *repos.Repos) *oplog.Log; newOpLog opens the persisted op log: interrupted rows become errors, old
--	wireGit	wire.go:314	s	c809da053ea6	wireGit(repositories *repos.Repos, locator cliprobe.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, re
--	wireTermBroker	wire.go:362	d	e870512bdccc	wireTermBroker(tracker *ade.Tracker, registry *terminal.Registry, emitter appevent.Emitter) *mobileterm.Broker; wireTerm
--	usageEnabled	wire.go:381	d	873a0f72fe58	usageEnabled(repositories *repos.Repos) func() bool; usageEnabled reads agent.usageEnabled fresh; a read failure counts
--	notifyPrefs	wire.go:392	d	b944c28fe09e	notifyPrefs(repositories *repos.Repos) func() agentnotify.Prefs; notifyPrefs reads agent.notify*; a read failure turns n
+close.worker.ade-tracker	shutdownTracker	wire.go:286	F	b50c9ea0b45c	Stops the hooks listener, then closes the tracker so drained events count; errors logged.
+load.log.op-log	newOpLog	wire.go:297	F	116b18ecf594	Opens the persisted op log: reconciles interrupted rows, prunes old ones, falls back to memory.
+build.worker.git-services	wireGit	wire.go:314	F	c809da053ea6	Wires op-log recording git runner, discovery, session registry and host selector.
+build.terminal.phone-broker	wireTermBroker	wire.go:362	F	e870512bdccc	Builds the broker arbitrating phone-attached agent terminals for running TUI task sessions.
+read.setting.usage-enabled	usageEnabled	wire.go:381	F	873a0f72fe58	Getter reading the agent usage setting fresh; a read failure counts as on.
+read.setting.notify-prefs	notifyPrefs	wire.go:392	F	b944c28fe09e	Getter reading agent notification preferences; a read failure turns notifications off.
 -	describeAgent	wire.go:408	d	ea7b6af96aef	describeAgent(terminalID, cwd string) agentnotify.Target; describeAgent names the ADE task, else the repository holding
--	taskTitle	wire.go:429	s	4b8881033b5e	taskTitle(taskID string) string
+read.record.task-title	taskTitle	wire.go:429	F	4b8881033b5e	Returns an ADE task's title, empty when lookup fails.
 -	repoNameFor	wire.go:437	s	4465b871f082	repoNameFor(cwd string) string
--	revealNote	wire.go:457	d	91cc414b4799	revealNote(n agentnotify.Note); revealNote answers a notification click: focus the owning window and say what to show.
+focus.window.notification-target	revealNote	wire.go:457	F	91cc414b4799	Answers a notification click by focusing the owning session, task or main window and emitting what to show.
 -	wireRepoConfig	wire.go:486	d	5d00bf112fdc	wireRepoConfig(repositories *repos.Repos, hosts *githost.Registry) *repocfg.Store; wireRepoConfig builds the repo config
 -	watchRepoConfig	wire.go:505	d	c5b02b651140	watchRepoConfig(events *bridge.Events); watchRepoConfig routes repo file changes to git clients, board and renderer.
 -	repoFile	wire.go:518	s	27930a36a646	repoFile(store *repocfg.Store) func(repoID string) (string, *adewire.RepoProblem)

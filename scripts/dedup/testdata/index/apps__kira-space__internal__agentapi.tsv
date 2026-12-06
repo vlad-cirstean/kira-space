@@ -10,16 +10,16 @@
 #f tail.go e32b1f7fb769
 #f tail_test.go 5127bdc418bc
 #f types.go 058773506235
--	MissingInputs	inputs.go:43	d	50626f60bf63	MissingInputs() int; MissingInputs counts declared inputs without a stored value.
--	UsesUserValue	inputs.go:54	d	30ca58a90a9c	UsesUserValue() bool; UsesUserValue reports whether the request inserts a user-supplied value or one derived from it.
--	OriginOf	inputs.go:65	d	59ea1ad97205	OriginOf(u *url.URL) string; OriginOf is scheme://host[:port], lowercase, default port dropped: the key a user value bin
+measure.field.missing-inputs	MissingInputs	inputs.go:43	F	50626f60bf63	Counts declared request inputs still awaiting a stored value.
+search.secret.user-value	UsesUserValue	inputs.go:54	F	30ca58a90a9c	Reports whether any kept value the request uses is user-supplied or origin-bound.
+normalize.url.origin	OriginOf	inputs.go:65	G	59ea1ad97205	Lowercases scheme and host, drops default port, returns scheme://host[:port]; empty without a host.
 -	originOfText	inputs.go:82	s	d04ed413be22	originOfText(raw string) string
--	checkDecls	inputs.go:90	s	82139f579fc8	checkDecls(decls []InputDecl) (map[string]InputDecl, error)
--	judgeInput	inputs.go:107	s	3ede541cf3a2	judgeInput(d InputDecl, e keptvars.Entry, live bool, origin string) (InputUse, error)
--	otherOriginError	inputs.go:122	s	383c9ee30ec9	otherOriginError(name, supplied, now string) error
--	checkRoom	inputs.go:127	d	862cbfa21d13	checkRoom(scope string, missing int) error; checkRoom refuses a request whose missing inputs would not fit in the scope.
+validate.field.input-decls	checkDecls	inputs.go:90	F	82139f579fc8	Caps input count, validates names, rejects duplicates and returns declarations keyed by name.
+classify.secret.input-state	judgeInput	inputs.go:107	F	3ede541cf3a2	Decides a declared input is needed or stored; rejects script-made names and values bound to another origin.
+build.error.other-origin	otherOriginError	inputs.go:122	F	383c9ee30ec9	Error saying a supplied value is bound to another origin and another input name is needed.
+validate.secret.scope-room	checkRoom	inputs.go:127	F	862cbfa21d13	Refuses when missing inputs would push the kept-variable scope past its entry limit.
 -	pendingEntry	inputs.go:139	s	2f67c461f292	pendingEntry(name, origin string) keptvars.Entry
--	inputSvc	inputs_test.go:20	s	ef93079d9de5	inputSvc(t *testing.T, seeds ...seed) *Service
+build.fixture.input-service	inputSvc	inputs_test.go:20	F	ef93079d9de5	Test: seeds a kept-variable store with typed entries and returns an agentapi service over it.
 -	withInputs	inputs_test.go:36	s	0edbe2d3da26	withInputs(in Input, decls ...InputDecl) Input
 -	TestInputDecisionTable	inputs_test.go:45	s	dfd21d9327ea	TestInputDecisionTable(t *testing.T)
 -	TestUndeclaredReferenceToUserEntry	inputs_test.go:86	s	6fc4417caf60	TestUndeclaredReferenceToUserEntry(t *testing.T)
@@ -33,37 +33,37 @@
 -	List	kept.go:26	s	328cd8e99993	List(scope string) []keptvars.Meta
 -	Secrets	kept.go:27	s	64abb2f75aa7	Secrets() []keptvars.Entry
 -	Bound	kept.go:61	s	bdfa1f844ad1	Bound() bool
--	keptTexts	kept.go:76	s	de97aad71fc0	keptTexts(urlText string, headers, query []NameValue, body string, form []NameValue, contentType string) []keptText
+list.string.request-fields	keptTexts	kept.go:76	F	de97aad71fc0	Collects url, header, query, body, form and content-type texts tagged by field for ref scanning.
 -	appendPairs	kept.go:89	s	53aa0c25d768	appendPairs(out []keptText, field string, list []NameValue) []keptText
 -	inputKeptTexts	kept.go:96	s	a1508eec1813	inputKeptTexts(in Input) []keptText
 -	keptErr	kept.go:107	s	2a86932870d8	keptErr(format string, args ...any) error
--	lookupStore	kept.go:109	s	a3b630555df3	lookupStore(in Input, name string) (keptvars.Entry, bool)
--	admit	kept.go:119	s	95638575798a	admit(kp *keptPlan, in Input, sp keptvars.RefSpan, decls map[string]InputDecl, origin string) error
+resolve.secret.kept-entry	lookupStore	kept.go:109	F	a3b630555df3	Looks up a kept entry in staged values first, then the scope store when the name is valid.
+validate.secret.kept-reference	admit	kept.go:119	F	95638575798a	Admits one kept ref: declared inputs judged and staged pending, undeclared ones checked for existence and kind.
 -	kindErr	kept.go:143	s	8f22cb9a3744	kindErr(name string, isSecret bool) error
--	admitUnreferenced	kept.go:150	s	48133aa4db95	admitUnreferenced(kp *keptPlan, in Input) error
--	checkKept	kept.go:168	s	d2b122f3feba	checkKept(in Input) (*keptPlan, error)
--	requestContentType	kept.go:216	s	b2a6146e26e1	requestContentType(contentType string, headers []NameValue) string
+validate.field.unused-inputs	admitUnreferenced	kept.go:150	F	48133aa4db95	Rejects declared inputs no ref uses, then orders input uses by declaration order.
+validate.template.kept-references	checkKept	kept.go:168	F	d2b122f3feba	Scans request texts for kept refs, admits each, checks scope room, count cap and per-field placement.
+resolve.http-request.content-type	requestContentType	kept.go:216	G	b2a6146e26e1	Returns the explicit content type, else the first Content-Type header value matched case-insensitively.
 -	isJSONType	kept.go:228	s	4bcf95fe90e3	isJSONType(ct string) bool
--	checkField	kept.go:230	s	ba39f45fe5ce	checkField(t keptText, isJSON bool) error
--	authorityEnd	kept.go:266	d	6a19a3eac719	authorityEnd(u string) int; authorityEnd is the byte offset where scheme, host and port end: the first /, ? or # after t
--	scalarOK	kept.go:277	s	e89b883edb2e	scalarOK(name string) error
--	checkBody	kept.go:287	s	e48b3d1b536d	checkBody(text string, spans []keptvars.RefSpan, isJSON bool) error
--	insideJSONString	kept.go:310	s	29831c814330	insideJSONString(text string, at int) bool
+validate.template.kept-placement	checkField	kept.go:230	F	ba39f45fe5ce	Checks kept refs in one field: JSON body rules, none in the URL authority, scalar values only.
+parse.url.authority-end	authorityEnd	kept.go:266	G	6a19a3eac719	Byte offset where scheme, host and port end: first /, ? or # after the :// separator.
+validate.secret.scalar-kind	scalarOK	kept.go:277	F	e89b883edb2e	Rejects a kept variable of list or object type in a scalar field, with guidance text.
+validate.template.json-body-refs	checkBody	kept.go:287	F	e48b3d1b536d	In a JSON body, rejects kept refs written inside a quoted string.
+match.json.inside-string	insideJSONString	kept.go:310	G	29831c814330	Scans to an offset tracking quotes and backslash escapes; true when the offset lies inside a JSON string.
 -	expand	kept.go:333	d	e1c96a7ca1df	expand(text string, mode insertMode, lit func(string) string) (string, error); expand replaces each kept span with its v
--	expandWith	kept.go:340	s	30647c32168b	expandWith(text string, mode insertMode, lit func(string) string, value func(string) (keptValue, bool)) (string, error)
--	insertion	kept.go:364	s	fd363541ce29	insertion(v keptValue, mode insertMode, afterQuery bool, name string) (string, error)
--	scalarText	kept.go:387	s	633b3a3e1b48	scalarText(v keptValue) string
--	apply	kept.go:401	d	5ff30f853c1d	apply(p *Planned, withValues bool); apply records the uses on p, with sites computed on the plan's text; with values it
--	checkKeptCurrent	kept.go:436	s	d43f69160305	checkKeptCurrent(approved Planned) error
--	secretKeptTexts	kept.go:449	s	153a0d002809	secretKeptTexts() []string
+render.template.kept-spans	expandWith	kept.go:340	F	30647c32168b	Replaces each kept ref span with its insertion text, literal parts through lit; a missing value errors.
+encode.string.kept-insertion	insertion	kept.go:364	F	fd363541ce29	Renders a kept value per mode: raw JSON, plain text, or path/query-escaped scalar; rejects lists in scalars.
+decode.json.scalar-text	scalarText	kept.go:387	G	633b3a3e1b48	Unquotes a JSON string, empties null, otherwise returns the raw JSON text.
+build.record.kept-uses	apply	kept.go:401	F	5ff30f853c1d	Records input and kept uses with UTF-16 sites on the plan, optionally holding values for the send.
+compare.secret.kept-ids	checkKeptCurrent	kept.go:436	F	d43f69160305	Fails when any approved kept variable's id changed while waiting for approval.
+list.secret.kept-spellings	secretKeptTexts	kept.go:449	F	153a0d002809	Lists every text form of the plan's secret kept values for masking.
 -	keptResolver	kept.go:462	s	e0ac56e1c80f	keptResolver() *keptResolver
--	text	kept.go:469	s	7625391bf39e	text(text string, mode insertMode, lit func(string) string) (string, error)
--	checkFinal	kept.go:479	s	d9429876ba7b	checkFinal(req httpclient.Request) error
+render.template.kept-values	text	kept.go:469	F	7625391bf39e	Expands kept refs from the resolver's held values; a nil resolver passes literal text through.
+validate.http-request.final-size	checkFinal	kept.go:479	F	d9429876ba7b	After insertion, caps URL at 64 KiB, body at 8 MiB and checks header limits.
 -	refKind	kept.go:494	s	dfbf4720f4a9	refKind(sp keptvars.RefSpan) string
--	checkUndeclared	kept.go:501	s	2cd55820995d	checkUndeclared(name string, sp keptvars.RefSpan, e keptvars.Entry, ok bool, origin string) error
--	keptSvc	kept_test.go:13	s	44006b063ec3	keptSvc(t *testing.T, values map[string]string) *Service
+validate.secret.undeclared-ref	checkUndeclared	kept.go:501	F	2cd55820995d	Rejects an undeclared kept ref that is missing, the wrong kind or bound to another origin.
+build.fixture.kept-service	keptSvc	kept_test.go:13	F	44006b063ec3	Test: seeds script-made kept values into a store and returns an agentapi service over it.
 -	get	kept_test.go:25	s	1ff131bd247e	get(url string) Input
--	build	kept_test.go:27	s	d94c289d8b43	build(t *testing.T, s *Service, in Input) (httpclient.Request, error)
+build.http-request.test-plan	build	kept_test.go:27	F	d94c289d8b43	Test: plans input with values and builds the final HTTP request from it.
 -	TestKeptInsertionByPositionAndType	kept_test.go:37	s	cb59256425d8	TestKeptInsertionByPositionAndType(t *testing.T)
 -	TestKeptFormAndHeader	kept_test.go:74	s	248b24f1fdac	TestKeptFormAndHeader(t *testing.T)
 -	TestKeptRefusals	kept_test.go:86	s	4ba6d925c701	TestKeptRefusals(t *testing.T)
@@ -71,55 +71,55 @@
 -	TestKeptSecretValueIsMasked	kept_test.go:140	s	cba41ecc16e6	TestKeptSecretValueIsMasked(t *testing.T)
 -	TestKeptPlanCarriesNoValueAndSitesFollowText	kept_test.go:156	s	4e36f28e45e9	TestKeptPlanCarriesNoValueAndSitesFollowText(t *testing.T)
 -	TestSendRefusesAChangedKeptValueButNotSameRequest	kept_test.go:174	s	24803524632d	TestSendRefusesAChangedKeptValueButNotSameRequest(t *testing.T)
--	NewKeptUse	kept_use.go:7	d	2616c0323624	NewKeptUse(e keptvars.Entry, sites []KeptSite) KeptUse; NewKeptUse is the approval view of a kept entry at request sites
+build.record.kept-use	NewKeptUse	kept_use.go:7	F	2616c0323624	Builds the approval view of a kept entry at its sites; preview only for non-secret values.
 -	hostStrings	policy.go:19	s	bc6115e2f3cd	hostStrings() []string
--	availableOf	policy.go:29	d	44a6428f5052	availableOf(ref apifiles.EnvironmentRef) map[string]available; availableOf collects an environment's opted-in variables;
+list.secret.agent-variables	availableOf	policy.go:29	F	44a6428f5052	Collects an environment's agent-opted variables with parsed host rules, skipping unparseable secret refs.
 -	envInfoOf	policy.go:54	s	e5cc496fe14d	envInfoOf(ref apifiles.EnvironmentRef) EnvInfo
 -	reviewOf	policy.go:58	s	ebdce3d00e4c	reviewOf(f apifiles.EnvironmentFile) ReviewSetting
--	Environments	policy.go:66	d	edd15086bd7d	Environments() ([]EnvView, error); Environments lists the environments sharing at least one variable with agents; never
+list.env.agent-shared	Environments	policy.go:66	F	edd15086bd7d	Lists environments sharing at least one variable with agents, with review and hosts, never a value.
 -	Plan	resolve.go:42	d	67a974416514	Plan(in Input) (Planned, error); Plan checks in against the policy without sending; a problem is an error the agent can
--	plan	resolve.go:44	s	d290e3bb46a8	plan(in Input, withValues bool) (Planned, error)
--	checkAccess	resolve.go:72	s	ff2a0702b89a	checkAccess(p *Planned) error
--	environmentOf	resolve.go:91	s	cae4bd08c22b	environmentOf(id string) (EnvInfo, map[string]available, error)
+build.http-request.plan	plan	resolve.go:44	F	d290e3bb46a8	Normalizes input, checks names and kept refs, resolves plain variables and builds the planned request.
+guard.http-request.access-policy	checkAccess	resolve.go:72	F	ff2a0702b89a	Applies the access policy's decision to the planned request when a policy source is set.
+resolve.env.by-id	environmentOf	resolve.go:91	F	cae4bd08c22b	Loads environment info and its available variables by id; empty id means no environment.
 -	clone	resolve.go:102	s	2664f91728cb	clone() Input
--	texts	resolve.go:109	s	ee40321280e4	texts(fn func(*string))
--	normalize	resolve.go:121	s	79d74a816792	normalize(in Input) (Input, error)
+list.string.input-fields	texts	resolve.go:109	F	ee40321280e4	Calls fn with a pointer to every editable text of the input: url, body, content type, headers, query, form.
+normalize.http-request.agent-input	normalize	resolve.go:121	F	79d74a816792	Clones input, uppercases method, trims URL, then checks method, sizes, headers and body arguments.
 -	clampOr	resolve.go:143	s	9469458b5fcb	clampOr(v, lo, hi, def int) int
--	checkSizes	resolve.go:150	s	62279aae1d27	checkSizes(in Input) error
--	checkBodyArgs	resolve.go:171	s	9ef8e1432ac5	checkBodyArgs(in Input) error
--	hasHeader	resolve.go:183	s	622e7e6ba890	hasHeader(list []NameValue, name string) bool
--	checkHeaders	resolve.go:192	s	9189ae08495d	checkHeaders(list []NameValue) error
--	checkNames	resolve.go:208	d	13b278ca5bd1	checkNames(in Input, env EnvInfo, avail map[string]available) error; checkNames refuses any reference the agent may not
+validate.http-request.size-limits	checkSizes	resolve.go:150	F	62279aae1d27	Rejects input over URL, header count, body, query or form size limits.
+validate.http-request.body-args	checkBodyArgs	resolve.go:171	F	9ef8e1432ac5	Rejects body with form, content type without body, or Content-Type given twice.
+search.http-request.header	hasHeader	resolve.go:183	G	622e7e6ba890	Case-insensitive scan of name/value pairs for a header name.
+validate.http-request.headers	checkHeaders	resolve.go:192	G	9189ae08495d	Rejects invalid header names, a Host override and CR/LF in header values.
+validate.template.agent-names	checkNames	resolve.go:208	F	13b278ca5bd1	Refuses dynamic or unavailable variable refs in any input text, same error for missing and un-opted names.
 -	unavailable	resolve.go:226	s	72fad2a25b4f	unavailable(name string, env EnvInfo) error
--	resolvePlain	resolve.go:235	d	783994b8893e	resolvePlain(in Input, avail map[string]available) (Input, []string); resolvePlain substitutes plain variables, leaving
--	buildPlanned	resolve.go:260	s	b7880a435862	buildPlanned(env EnvInfo, in Input, avail map[string]available, usedBefore []string) (Planned, error)
+resolve.template.plain-variables	resolvePlain	resolve.go:235	F	783994b8893e	Substitutes plain variables in every input text, leaves secret refs as written, returns names referenced.
+build.http-request.planned	buildPlanned	resolve.go:260	F	b7880a435862	Parses display URL, checks target, collects credentials, used variables and origin into the planned request.
 -	followOf	resolve.go:287	s	5b5aec8a989e	followOf(in Input) bool
--	checkTarget	resolve.go:289	s	9b6661b2132c	checkTarget(u *url.URL) error
+validate.url.http-target	checkTarget	resolve.go:289	G	9b6661b2132c	Requires an http or https scheme, a host and no userinfo in the URL.
 -	escapeKeepingRefs	resolve.go:303	s	b2f677ebf85b	escapeKeepingRefs(s string) string
--	withQuery	resolve.go:317	d	d7fa2820da2a	withQuery(base string, q []NameValue, keepRefs bool) string; withQuery appends the agent's query entries to base: with k
+build.url.with-query	withQuery	resolve.go:317	F	d7fa2820da2a	Appends query pairs to a base URL, escaping values or keeping {{name}} spans for display.
 -	queryOf	resolve.go:339	s	fa972754b0ad	queryOf(u *url.URL) []NameValue
 -	unescapeOr	resolve.go:354	s	bd984ddd6f9f	unescapeOr(s string) string
--	referencedCredentials	resolve.go:361	s	2409b43920b4	referencedCredentials(in Input, avail map[string]available) []credential
+list.credential.referenced	referencedCredentials	resolve.go:361	F	2409b43920b4	Collects each distinct secret variable the input texts reference, with its host rules.
 -	variablesUsed	resolve.go:378	s	78c7fbdc0ea3	variablesUsed(before []string, creds []credential, avail map[string]available) []VarUse
--	checkCredentials	resolve.go:402	s	c7215f5d504b	checkCredentials(p Planned) error
--	allowsAny	resolve.go:416	s	373da9132382	allowsAny(rules []apiaccess.HostRule, u *url.URL) bool
--	hostList	resolve.go:425	s	e758643d0468	hostList(rules []apiaccess.HostRule) string
--	redirectGuard	resolve.go:438	d	a00c8dd02dc6	redirectGuard(method string, creds []credential, access execrules.HTTPPolicy, origin *url.URL, approved bool, userOrigin
--	Send	send.go:32	d	6794243e0609	Send(ctx context.Context, in Input, approved *Planned) (Result, error); Send re-plans against the current policy, so a r
--	buildRequest	send.go:71	d	50662be993a3	buildRequest(p Planned, opened *apifiles.Opened) (httpclient.Request, []apivars.UsedSecret, error); buildRequest resolve
+validate.credential.allowed-hosts	checkCredentials	resolve.go:402	F	c7215f5d504b	Rejects the request when a referenced credential's host rules do not allow the target URL.
+search.url.host-rules	allowsAny	resolve.go:416	G	373da9132382	True when any host rule in the list allows the URL.
+format.string.host-rules	hostList	resolve.go:425	G	e758643d0468	Joins host rules as display text, 'none' when the list is empty.
+guard.url.redirect	redirectGuard	resolve.go:438	F	a00c8dd02dc6	Builds a redirect check blocking hops off a bound origin, credentials to disallowed hosts, or policy-refused hops.
+write.http-request.agent-send	Send	send.go:32	F	6794243e0609	Re-plans against current policy, checks inputs and approval match, builds, sends and masks the request.
+build.http-request.with-secrets	buildRequest	send.go:71	F	50662be993a3	Resolves secrets and kept values into URL, headers and body; the only holder of plaintext.
 -	sameTarget	send.go:127	s	d62e234753f9	sameTarget(p Planned, final string) error
--	optionsFor	send.go:135	s	e568f2704aea	optionsFor(p Planned, g Globals, m mask) httpclient.Options
--	run	send.go:159	d	0e7220cb679e	run(ctx context.Context, p Planned, req httpclient.Request, opts httpclient.Options, m mask, recorded bool) (Result, err
--	keptSecrets	send.go:196	d	fe39f95ea5fa	keptSecrets() []keptvars.Entry; keptSecrets is every live secret kept value of every scope: a response may echo a value
--	newMask	send.go:205	d	d9d1d17262ee	newMask(opened *apifiles.Opened, used []apivars.UsedSecret, kept []keptvars.Entry, extra []string) mask; newMask builds
+build.config.http-options	optionsFor	send.go:135	F	e568f2704aea	Derives timeout, response cap, redirect limit and redirect guard options for one send.
+write.http-request.recorded-op	run	send.go:159	F	0e7220cb679e	Sends the request under its own op-log row unless the caller records it, returning a masked result.
+list.secret.kept-live	keptSecrets	send.go:196	F	fe39f95ea5fa	Returns every live secret kept entry across scopes, nil without a store.
+build.secret.request-masker	newMask	send.go:205	F	d9d1d17262ee	Builds the request masker from Api secrets, secret kept entries and extra texts, tracking longest value.
 -	secretSpellings	send.go:216	d	bb663863dcd1	secretSpellings(used []apivars.UsedSecret) []string; secretSpellings maps every echoable spelling of a used API secret t
--	mergedReplacer	send.go:229	s	c055a1c37d54	mergedReplacer(lists ...[]string) *strings.Replacer
--	text	send.go:248	s	58d0495c2b11	text(s string) string
--	maskResult	send.go:255	s	1b7951dd2aef	maskResult(resp httpclient.Response, m mask, capBytes int, tail bool) Result
--	capText	send.go:287	s	1243ce3d5cd7	capText(s string, n int) (string, bool)
--	TailLines	tail.go:6	d	7aeb55a4caae	TailLines(s string, n int) (string, bool); TailLines keeps the last whole lines of s within n bytes; the bool says s was
+build.string.merged-replacer	mergedReplacer	send.go:229	G	c055a1c37d54	Merges old/new pair lists into one strings.Replacer ordered longest first.
+filter.secret.mask-text	text	send.go:248	G	58d0495c2b11	Applies the pair replacer, then the plaintext masker, to a string.
+filter.http-response.masked-result	maskResult	send.go:255	F	1b7951dd2aef	Masks status, final URL, headers, redirects and body, capping body by bytes or tail lines.
+truncate.string.utf8-boundary	capText	send.go:287	G	1243ce3d5cd7	Cuts a string to n bytes on a rune boundary and reports whether it cut.
+truncate.string.tail-lines	TailLines	tail.go:6	G	7aeb55a4caae	Keeps the last whole lines within n bytes; reports whether the string was cut.
 -	TestTailLinesKeepsWholeLines	tail_test.go:5	s	944d73d56355	TestTailLinesKeepsWholeLines(t *testing.T)
--	sameRequest	types.go:125	s	76572bd68d6e	sameRequest(o Planned) bool
+compare.http-request.planned	sameRequest	types.go:125	F	76572bd68d6e	Field-wise equality of method, URL, body, content type, headers, query and form.
 -	HasBody	types.go:131	d	e80218200630	HasBody() bool; HasBody reports whether the request sends a body.
 -	EnvironmentList	types.go:196	s	c4bf1ef825a4	EnvironmentList() ([]apifiles.EnvironmentRef, error)
 -	EnvironmentByID	types.go:197	s	0ef851c418d7	EnvironmentByID(id string) (apifiles.EnvironmentRef, error)

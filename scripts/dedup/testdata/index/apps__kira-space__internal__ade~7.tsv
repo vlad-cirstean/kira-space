@@ -79,9 +79,9 @@ classify.record.worktree-attachment	resolveAttachment	worktreedir.go:102	F	0f2fa
 build.cache.attach-cache	newAttachCache	worktreedir.go:140	F	31bcc54d27e7	Builds an empty per-repo attach facts cache
 -	seed	worktreedir.go:144	s	5e7f93bd69ef	seed(codeRepoID string, inv []porcelain.InventoryRef)
 cache.record.attach-facts	load	worktreedir.go:148	F	81abb37d5f01	Loads and memoises a repo's inventory, live rows and worktree owners
--	worktree	worktreedir.go:180	s	2851049e5b91	worktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
--	rowWorktree	worktreedir.go:206	s	9ef8ab2856a4	rowWorktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error)
--	RemoveWorktree	worktreeremove.go:21	d	4f721836e494	RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RemoveWorktreeArgs) (agentmcp.RemoveWorktreeR
--	callerCwd	worktreeremove.go:108	d	016d49b804bb	callerCwd(call agentmcp.SpaceCall) string; callerCwd is the working directory behind call, "" if unknown.
+resolve.directory.worktree-attachment	worktree	worktreedir.go:180	F	2851049e5b91	Loads repo facts once, finds branch holder and own folder on disk, derives the task row's attach state.
+resolve.directory.row-worktree	rowWorktree	worktreedir.go:206	F	9ef8ab2856a4	Resolves one task branch's worktree attach state through a fresh per-call cache.
+delete.directory.agent-worktree	RemoveWorktree	worktreeremove.go:21	F	4f721836e494	Agent tool: refuses foreign, busy, dirty or caller-cwd worktrees, else removes the task branch's worktree.
+resolve.path.caller-cwd	callerCwd	worktreeremove.go:108	F	016d49b804bb	Finds the calling agent's working directory by session id or running run id; empty when unknown.
 -	inside	worktreeremove.go:131	d	1cd7b5fc8d3b	inside(dir, path string) bool; inside reports whether dir is path or under it.
--	dirtyPaths	worktreeremove.go:140	d	a4ecbc99c6c6	dirtyPaths(entries []adewire.DirtyEntry) string; dirtyPaths names the first three changed paths and counts the rest.
+format.string.dirty-paths	dirtyPaths	worktreeremove.go:140	F	a4ecbc99c6c6	Joins the first three changed paths and appends 'and N more' for the rest.

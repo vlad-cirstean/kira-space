@@ -6,45 +6,45 @@
 #f transforms.go b5b9f378b3ad
 #f transforms_test.go 36ee5494603b
 #f vars.go 53190607ca6c
--	Replacer	mask.go:12	d	4d49e5fe1375	Replacer(used []UsedSecret) *strings.Replacer; Replacer masks each secret's Rendered wire text, not its plaintext: a pip
--	ReplacerPairs	mask.go:21	d	5371358a3325	ReplacerPairs(used []UsedSecret) []string; ReplacerPairs is Replacer's argument list, for callers merging it with anothe
+build.secret.replacer	Replacer	mask.go:12	F	4d49e5fe1375	Builds a replacer masking each used secret's rendered wire text; nil when none.
+build.secret.replacer-pairs	ReplacerPairs	mask.go:21	F	5371358a3325	Old/new pairs masking used secrets, longest rendered text first, for merging with other lists.
 -	DistinctNames	mask.go:51	d	0e56f3d1acfe	DistinctNames(used []UsedSecret) int; DistinctNames counts distinct Names, so a secret used plain and piped counts once
--	IsDynamicReference	resolve.go:26	d	5a214dded55f	IsDynamicReference(name string) bool; IsDynamicReference reports a dynamic-shaped name: `$`-prefixed (Postman) or `fake.
--	ParseReference	resolve.go:54	d	60b2f732cd5c	ParseReference(inner string) ParsedReference; ParseReference splits inner text into a name and optional pipeline, all-or
--	Resolve	resolve.go:87	d	3100c2e9f92a	Resolve(text string, values map[string]string, secretNames []string) SubstitutionResult; Resolve runs one pass: a resolv
--	resolveWithSanitizer	resolve.go:102	d	9ba7cede8e10	resolveWithSanitizer(text string, values map[string]string, secretNames []string, sanitize func(string) string, onResolv
--	resolveOneSpan	resolve.go:148	d	ff1f3a02db3a	resolveOneSpan( parsed ParsedReference, span string, values map[string]string, secrets map[string]bool, secretNames []st
--	resolvePlainOrUnknown	resolve.go:178	d	011bc7931976	resolvePlainOrUnknown( parsed ParsedReference, span string, values map[string]string, secrets map[string]bool, secretNam
+match.template.dynamic-ref	IsDynamicReference	resolve.go:26	F	5a214dded55f	True for a $-prefixed or fake.-prefixed variable name.
+parse.template.pipeline-ref	ParseReference	resolve.go:54	F	60b2f732cd5c	Splits reference text into a name and transform pipeline, all-or-nothing on known transforms.
+resolve.template.one-pass	Resolve	resolve.go:87	F	3100c2e9f92a	Substitutes variables in one pass without re-expanding resolved values, reporting each reference.
+resolve.template.sanitized	resolveWithSanitizer	resolve.go:102	F	9ba7cede8e10	Walks {{...}} spans, resolving each with an optional sanitizer and resolved callback.
+resolve.template.one-span	resolveOneSpan	resolve.go:148	F	ff1f3a02db3a	Resolves one {{...}} occurrence as dynamic, secret, plain or unknown.
+resolve.template.plain-or-unknown	resolvePlainOrUnknown	resolve.go:178	F	011bc7931976	Looks a name up in values and applies its pipeline, else marks it unknown or deferred.
 -	nestedDeferredSecretRefs	resolve.go:214	d	39d052901a38	nestedDeferredSecretRefs(value string, pipeline []string, secrets map[string]bool, secretNames []string) []Reference; ne
--	unresolvedNames	resolve.go:229	d	041f0396254a	unresolvedNames(fields []string, secrets map[string]string) []string; unresolvedNames lists, first-seen, every reference
--	Names	resolve.go:245	d	99e75fb3d9f4	Names(text string) []string; Names returns every distinct {{name}} reference in text, first-seen, with no lookup.
--	referencedFields	resolve.go:277	d	ce2c9a7ea1f7	referencedFields(url string, headers []httpclient.Header, body httpclient.Body) []string; referencedFields lists the fie
--	NewResolver	resolve.go:328	d	bb5df01b22ee	NewResolver(collectionID, environmentID string) (*Resolver, error); NewResolver names every secret variable reachable fr
+list.template.unresolved	unresolvedNames	resolve.go:229	F	041f0396254a	Lists, first-seen, referenced names in fields that are not secret keys.
+list.template.ref-names	Names	resolve.go:245	F	99e75fb3d9f4	Returns every distinct {{name}} reference in text, first-seen, with no lookup.
+list.string.http-fields	referencedFields	resolve.go:277	G	ce2c9a7ea1f7	Lists URL, header names and values and body texts by body mode.
+build.secret.resolver	NewResolver	resolve.go:328	F	bb5df01b22ee	Builds a resolver naming every secret reachable from collection and environment scope.
 -	NewResolverFor	resolve.go:338	d	99851a663ec0	NewResolverFor(refs map[string]string, src configfs.SecretSource) *Resolver; NewResolverFor is NewResolver over an expli
--	Any	resolve.go:343	d	86a7b35a3354	Any() bool; Any reports whether this scope has any secret; false lets a caller skip walking its fields.
+match.secret.any-ref	Any	resolve.go:343	F	86a7b35a3354	Reports whether the scope has any secret reference.
 -	Err	resolve.go:349	d	6a534aa7eea6	Err() error; Err is the first referenced secret that is unset or unreadable; the send must fail with it, never leaving t
--	Text	resolve.go:353	d	d7f9eeb51656	Text(text string) string; Text resolves every {{name}} naming one of this scope's secrets and records it in Used(); an u
+resolve.template.secret-text	Text	resolve.go:353	F	d7f9eeb51656	Substitutes the scope's secret refs in text and records them as used.
 -	URLText	resolve.go:359	d	731c566ff1d0	URLText(text string) string; URLText is Text for the URL field: an unknown span stays verbatim but injects no raw space,
--	load	resolve.go:364	d	edc68cd25c1f	load(text string); load opens each referenced secret once.
--	text	resolve.go:387	s	5894fae7fb49	text(text string, sanitize func(string) string) string
--	Used	resolve.go:405	d	8445277c5117	Used() []UsedSecret; Used is every substituted secret span, one entry per distinct (Name, Placeholder), so apivars.Repla
--	ResolveRequest	resolve.go:415	d	e322030d5f86	ResolveRequest( url string, headers []httpclient.Header, body httpclient.Body, collectionID, environmentID string, ) (st
--	loadCorpus	resolve_test.go:32	s	cc130d37c0df	loadCorpus(t *testing.T) []corpusCase
+decrypt.secret.referenced	load	resolve.go:364	F	edc68cd25c1f	Opens each secret the text references once, caching values.
+resolve.template.record-used	text	resolve.go:387	F	5894fae7fb49	Loads referenced secrets, resolves text and records each distinct name and placeholder used.
+list.secret.used	Used	resolve.go:405	F	8445277c5117	Returns every substituted secret span, nil when none.
+resolve.http-request.secret-stage	ResolveRequest	resolve.go:415	F	e322030d5f86	Stage 2: resolves secret refs in URL, headers and body after the command is set; unresolved names error.
+load.fixture.substitution-corpus	loadCorpus	resolve_test.go:32	F	cc130d37c0df	Test: reads and decodes the substitution corpus JSON from testdata.
 -	TestResolveAgainstTheSharedCorpus	resolve_test.go:48	s	270c78e9fe82	TestResolveAgainstTheSharedCorpus(t *testing.T)
--	newResolveService	resolve_test.go:79	d	ff185e09de5c	newResolveService(t *testing.T) (svc *apivars.Service, collectionID string, addSecret func(name, value string)); newReso
--	findUsed	resolve_test.go:105	d	7a159d278fd6	findUsed(used []apivars.UsedSecret, name string) (apivars.UsedSecret, bool); findUsed reports whether name is in used an
+build.fixture.resolve-service	newResolveService	resolve_test.go:79	F	ff185e09de5c	Test: opens a migrated SQLite DB with one collection; returns a helper that saves referenced secrets.
+search.secret.used-by-name	findUsed	resolve_test.go:105	F	7a159d278fd6	Test: finds a used secret entry by name, ignoring order.
 -	TestResolveRequestReturnsExactlyTheSecretsItSubstituted	resolve_test.go:114	s	7c90522472d9	TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T)
 -	TestNamesFindsEveryDistinctReferenceOnce	resolve_test.go:234	s	d96364e06e8e	TestNamesFindsEveryDistinctReferenceOnce(t *testing.T)
 -	Reveal	reveal.go:31	d	31d5fc4732a7	Reveal(variableID string, confirmed bool) RevealResult; Reveal never errors: every failure comes back as a RevealResult
 -	RevealHistory	reveal.go:41	d	2b88eede15d8	RevealHistory(historyID string, confirmed bool) RevealResult; RevealHistory is Reveal for api_variable_history: an old v
 -	revealVariable	reveal.go:51	d	6b162c7d24f7	revealVariable(variableID string) (string, error); revealVariable opens the secret a variable row points at; an unset se
--	reveal	reveal.go:63	s	9512b24c04c0	reveal(reason, id string, confirmed bool, decrypt func(string) (string, error), subject string) RevealResult
+decrypt.secret.gated-reveal	reveal	reveal.go:63	F	9512b24c04c0	Decrypts a value behind local authorization and maps outcome and error into a reveal result.
 -	IsTransformName	transforms.go:25	s	05ba471187d7	IsTransformName(name string) bool
--	forgivingBase64Decode	transforms.go:38	d	e5429acc8363	forgivingBase64Decode(s string) ([]byte, error); forgivingBase64Decode mirrors WHATWG atob: strip whitespace, strip up t
--	applyTransform	transforms.go:67	d	091d2fc45c1a	applyTransform(name, s string) (string, bool); applyTransform is one ApplyPipeline step; base64decode and urldecode also
--	ApplyPipeline	transforms.go:96	d	cbd399d25805	ApplyPipeline(pipeline []string, value string) (string, bool); ApplyPipeline applies transforms left to right, returning
+decode.bytes.forgiving-base64	forgivingBase64Decode	transforms.go:38	G	e5429acc8363	WHATWG atob decoding: strips whitespace and valid padding, decodes standard base64.
+convert.string.pipeline-step	applyTransform	transforms.go:67	G	091d2fc45c1a	Applies one named transform (base64, base64decode, urlencode, urldecode ...); invalid UTF-8 fails.
+convert.string.transform-pipeline	ApplyPipeline	transforms.go:96	G	cbd399d25805	Applies transforms left to right, failing at the first error or unknown name.
 -	TestBase64DecodeTransform_MatchesWHATWGForgivingBase64	transforms_test.go:9	s	a4532f47f03a	TestBase64DecodeTransform_MatchesWHATWGForgivingBase64(t *testing.T)
 -	Snapshot	vars.go:14	s	ccbe062eb520	Snapshot() configfs.SecretSource
 -	Reveal	vars.go:16	s	41c5a4c81c6f	Reveal(name string) (string, error)
 -	Authorize	vars.go:22	s	dafba59a8020	Authorize(reason string, confirmed bool) (localauth.Outcome, error)
--	New	vars.go:41	d	6c1bbcf6b58e	New(repo *repos.VariablesRepo, auth *localauth.Authorizer, secrets SecretStore) *Service; New takes the *localauth.Autho
+build.record.vars-service	New	vars.go:41	F	6c1bbcf6b58e	Builds the variables service over repo, shared authorizer and secret store.
