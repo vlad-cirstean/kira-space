@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/gitreview
-#f comments.go ff2986caed79
+#f comments.go 2bbd8bccf042
 #f db.go de0db15a2c25
 #f export.go b21de6ce4b8c
 #f main_test.go 23a718db19b5
@@ -9,27 +9,27 @@
 #f ranges.go 90be5548bb03
 #f ranges_test.go 19fbb8fa0382
 #f reaper.go 2232f5293706
-#f removed.go 78e71ef718a4
+#f removed.go 543131a593ed
 #f resolve.go 69ac2d66ed77
 #f resolve_test.go 4d83e3779d97
 #f snapshot.go ed36300ec5fd
-#f store.go c889a1a2d39e
+#f store.go 45cc46fafea4
 #f store_test.go c4e235e24ae4
-#f working.go 8d0d8baf09b7
+#f working.go d1c3340594ca
 save.record.review-comment	AddComment	comments.go:47	F	b2c54c10aadc	Inserts a comment with compressed anchor content in a transaction, upserting its session
-load.record.review-comments	Comments	comments.go:97	F	3d563f8917d4	Loads every comment of a repo branch session in stored order, empty when no session
-load.record.open-review-comments	OpenComments	comments.go:113	F	6d61f0311e97	Loads the open comments of a repo branch session
--	queryComments	comments.go:128	s	dd2b75a8d9eb	queryComments(ctx context.Context, db *sql.DB, sessionID int64, openOnly bool) ([]Comment, error)
-patch.record.review-comment-state	SetCommentState	comments.go:177	F	d51f84068d1f	Sets one comment's state; false when the id matches nothing in this session
--	EditComment	comments.go:182	d	d400921de21a	EditComment(ctx context.Context, repoID, branch string, id, body, kind string) (bool, error); EditComment replaces body
-patch.record.review-comment-reply	ReplyComment	comments.go:186	F	29942e6a00b4	Stores a reply with time and sets state addressed or open by resolved flag
-patch.record.comments-sent-at	MarkSent	comments.go:195	F	147630204bd2	Stamps sent time on the given comments, no-op on an empty list
-patch.record.one-review-comment	updateComment	comments.go:203	F	3207170eb45e	Applies a SET clause to one comment id within the session
-write.sql-statement.comment-update	updateComments	comments.go:207	F	48e38d32db03	Runs one UPDATE with placeholders over comment ids scoped to the repo branch session
-delete.record.review-comment	RemoveComment	comments.go:233	F	a7e2d623031b	Deletes one comment scoped to its session; false when already gone
-delete.record.review-comments-batch	RemoveComments	comments.go:255	F	b04d7d8a2139	Deletes the given comments of a session in one statement and returns the count
-delete.record.session-comments	ClearComments	comments.go:284	F	935d62a84a24	Removes every comment of one session without vacuuming and returns the count
-decode.bytes.flate-capped	decompressAnchor	comments.go:306	F	3bf0e96cd603	Inflates stored anchor bytes with a reader capped one byte past the snapshot limit, erroring when over
+load.record.review-comments	Comments	comments.go:97	F	34d93d5da319	Loads every comment of a repo branch session in stored order, empty when no session
+load.record.open-review-comments	OpenComments	comments.go:109	F	6a72497da593	Loads the open comments of a repo branch session
+-	queryComments	comments.go:120	s	dd2b75a8d9eb	queryComments(ctx context.Context, db *sql.DB, sessionID int64, openOnly bool) ([]Comment, error)
+patch.record.review-comment-state	SetCommentState	comments.go:169	F	d51f84068d1f	Sets one comment's state; false when the id matches nothing in this session
+-	EditComment	comments.go:174	d	d400921de21a	EditComment(ctx context.Context, repoID, branch string, id, body, kind string) (bool, error); EditComment replaces body
+patch.record.review-comment-reply	ReplyComment	comments.go:178	F	29942e6a00b4	Stores a reply with time and sets state addressed or open by resolved flag
+patch.record.comments-sent-at	MarkSent	comments.go:187	F	147630204bd2	Stamps sent time on the given comments, no-op on an empty list
+patch.record.one-review-comment	updateComment	comments.go:195	F	3207170eb45e	Applies a SET clause to one comment id within the session
+write.sql-statement.comment-update	updateComments	comments.go:199	F	48e38d32db03	Runs one UPDATE with placeholders over comment ids scoped to the repo branch session
+delete.record.review-comment	RemoveComment	comments.go:225	F	a7e2d623031b	Deletes one comment scoped to its session; false when already gone
+delete.record.review-comments-batch	RemoveComments	comments.go:247	F	b04d7d8a2139	Deletes the given comments of a session in one statement and returns the count
+delete.record.session-comments	ClearComments	comments.go:276	F	935d62a84a24	Removes every comment of one session without vacuuming and returns the count
+decode.bytes.flate-capped	decompressAnchor	comments.go:298	F	3bf0e96cd603	Inflates stored anchor bytes with a reader capped one byte past the snapshot limit, erroring when over
 -	DefaultPath	db.go:16	d	db02148dfc0f	DefaultPath() string; DefaultPath is review.db's location under KIRA_SPACE_HOME: a separate SQLite file since its lifecy
 open.connection.review-db-lazy	ensureOpen	db.go:25	F	df5d014945da	Lazily opens review DB, migrates, sweeps and starts reaper; failures are retried next call
 load.connection.review-db-snapshot	conn	db.go:65	F	fca2f801b72c	Ensures the store is open and returns a snapshot of its DB handle under lock
@@ -71,9 +71,9 @@ read.line.byte-range	SnapshotLines	removed.go:40	G	4f3a5d314835	Slices 1-based l
 save.record.removed-ranges	CaptureRemoved	removed.go:66	F	68813fb30407	Stores compressed text for removed ranges not yet stored for the source, idempotently
 save.record.removed-file	CaptureRemovedFile	removed.go:83	F	4b36ef5b378a	Stores a textless whole-file removal row unless one exists for the source
 write.transaction.removed-rows	captureRemoved	removed.go:98	F	56a9cd510919	In one transaction reads existing ranges for the source, plans new rows and inserts them
-load.record.removed-blocks	Removed	removed.go:166	F	05366aace995	Lists undismissed removed blocks ordered by path, origin and start line, decompressing text
-patch.record.dismiss-removed	DismissRemoved	removed.go:219	F	248204bd9efc	Marks given removed blocks of a session dismissed and drops their text
-patch.record.removal-checked	SetRemovalChecked	removed.go:248	F	16b7f96e7cc0	Records last checked current-side key, no-op when reviewed time moved since
+load.record.removed-blocks	Removed	removed.go:166	F	d895c0d7bb39	Lists undismissed removed blocks ordered by path, origin and start line, decompressing text
+patch.record.dismiss-removed	DismissRemoved	removed.go:215	F	d933769639e1	Marks given removed blocks of a session dismissed and drops their text
+patch.record.removal-checked	SetRemovalChecked	removed.go:240	F	881c05d23878	Records last checked current-side key, no-op when reviewed time moved since
 normalize.git-ref.bare-upstream	bareUpstreamName	resolve.go:71	G	d7d15ec053d6	Strips heads or remotes namespace and the remote name from an upstream ref
 normalize.git-ref.short-name	upstreamRefShortName	resolve.go:90	G	2c5750f47ec6	Strips only the heads or remotes namespace, keeping the remote name
 search.git-ref.by-short-name	findRef	resolve.go:102	G	88eb8891c185	Finds a ref by short name among local branches, then remote branches
@@ -92,14 +92,15 @@ close.connection.once	Close	store.go:62	G	3529ce0ae356	Closes exactly once and r
 close.connection.stop-reaper	close	store.go:67	F	5b7b40b247f8	Marks closed, stops and joins the reaper goroutine, then closes the DB
 lock.lock.review-path-key	Lock	store.go:89	F	ba82a9e2c6b9	Locks the mutex keyed by repo, branch and path joined with NUL bytes
 read.id.review-session	sessionID	store.go:108	F	42e2e1480843	Selects the session row id for a repo branch; false when no row
--	rangesForSession	store.go:122	s	a3bcd9b0fea5	rangesForSession(ctx context.Context, db *sql.DB, id int64) (map[string][]LineRange, error)
-read.row.review-ranges	pathRanges	store.go:147	F	b1a84421f5fb	Queries reviewed start/end line rows for a session path ordered by start
-load.record.review-files	Records	store.go:173	F	d7b098ac627e	Loads every reviewed file record and ranges by path without the content blob
-load.record.review-file-content	Record	store.go:224	F	f4d77747da4c	Loads one path's reviewed record with ranges and decompressed text content
-write.sql-statement.session-upsert	upsertSession	store.go:269	F	3e67b29b91d5	Inserts a session row or bumps last-used, then reads back its id
-save.record.review-file	Put	store.go:292	F	823eeb3a9b3d	Saves one file record with content via the batch path
-save.record.review-files-batch	PutMany	store.go:298	F	1adbbd502567	Replaces each item's record and normalized ranges in one transaction with compressed content
-delete.record.review-file	Delete	store.go:374	F	a4f64d964bc7	Deletes one path's reviewed record, ranges cascading
+load.record.review-session	session	store.go:123	F	eee38b8433f1	Opens the review DB and finds a repo branch session row id; false when none
+-	rangesForSession	store.go:134	d	bf853a33f542	rangesForSession(ctx context.Context, db *sql.DB, table string, id int64) (map[string][]LineRange, error); rangesForSess
+read.row.review-ranges	pathRanges	store.go:159	F	b1a84421f5fb	Queries reviewed start/end line rows for a session path ordered by start
+load.record.review-files	Records	store.go:185	F	04d82ff93772	Loads every reviewed file record and ranges by path without the content blob
+load.record.review-file-content	Record	store.go:232	F	93e2c4929ce1	Loads one path's reviewed record with ranges and decompressed text content
+write.sql-statement.session-upsert	upsertSession	store.go:273	F	3e67b29b91d5	Inserts a session row or bumps last-used, then reads back its id
+save.record.review-file	Put	store.go:296	F	823eeb3a9b3d	Saves one file record with content via the batch path
+save.record.review-files-batch	PutMany	store.go:302	F	1adbbd502567	Replaces each item's record and normalized ranges in one transaction with compressed content
+delete.record.review-file	Delete	store.go:378	F	fc9c7bfb06ee	Deletes one path's reviewed record, ranges cascading
 patch.timestamp.session-last-used	Touch	store.go:391	F	1932385eda3b	Updates a session's last-used time to now
 build.lock.keyed-mutex	newKeyedMutex	store.go:416	G	896ab172a548	Builds an empty map of refcounted mutexes
 lock.lock.keyed-refcounted	lock	store.go:421	G	bbb2525988b0	Locks the refcounted mutex for a key and returns a release that frees the entry at zero refs
@@ -116,9 +117,9 @@ build.test-harness.review-store	newTestStore	store_test.go:14	F	e656eaaa61c3	Bui
 -	TestStoreClose_ConcurrentCloseIsSafeAndStoreStaysClosed	store_test.go:371	s	43e87fe3acd0	TestStoreClose_ConcurrentCloseIsSafeAndStoreStaysClosed(t *testing.T)
 -	TestDecompress_RejectsOversizedStreamWithoutFullInflate	store_test.go:396	s	e736ed53a282	TestDecompress_RejectsOversizedStreamWithoutFullInflate(t *testing.T)
 -	ContentHash	working.go:20	d	f6fd2e3d2534	ContentHash(raw []byte) string; ContentHash is the sha256 hex of raw, the identity of uncommitted content.
-load.record.working-files	WorkingRecords	working.go:42	F	69f83e841897	Loads every working-tree review record and ranges by path without content
-load.record.working-file-content	WorkingRecord	working.go:104	F	546fb43d3056	Loads one path's working review record with ranges and decompressed snapshot
-read.row.working-ranges	workingPathRanges	working.go:141	F	15b1b726a7de	Queries working-tree reviewed line rows for a session path ordered by start
-save.record.working-file	PutWorking	working.go:160	F	da209b078e37	Replaces one path's working record and normalized ranges in a transaction, creating the session
-delete.record.working-file	DeleteWorking	working.go:209	F	19430ea08c60	Deletes one path's working review record, no-op when absent
--	PromoteComment	working.go:227	d	b65a0b8bff95	PromoteComment(ctx context.Context, repoID, branch string, id string, anchorSHA, blobOID string, rng LineRange) (bool, e
+load.record.working-files	WorkingRecords	working.go:42	F	8bf691cedcb0	Loads every working-tree review record and ranges by path without content
+load.record.working-file-content	WorkingRecord	working.go:88	F	b18317658f41	Loads one path's working review record with ranges and decompressed snapshot
+read.row.working-ranges	workingPathRanges	working.go:121	F	15b1b726a7de	Queries working-tree reviewed line rows for a session path ordered by start
+save.record.working-file	PutWorking	working.go:140	F	da209b078e37	Replaces one path's working record and normalized ranges in a transaction, creating the session
+delete.record.working-file	DeleteWorking	working.go:189	F	230c01186a90	Deletes one path's working review record, no-op when absent
+-	PromoteComment	working.go:203	d	b65a0b8bff95	PromoteComment(ctx context.Context, repoID, branch string, id string, anchorSHA, blobOID string, rng LineRange) (bool, e

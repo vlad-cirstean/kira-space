@@ -164,11 +164,7 @@ func (s *Store) captureRemoved(ctx context.Context, repoID, branch string, src R
 
 // Removed lists a branch's undismissed blocks by path, origin and start line; never nil.
 func (s *Store) Removed(ctx context.Context, repoID, branch string) ([]Removed, error) {
-	db, err := s.conn()
-	if err != nil {
-		return nil, err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
+	db, id, ok, err := s.session(ctx, repoID, branch)
 	if err != nil {
 		return nil, err
 	}
@@ -220,11 +216,7 @@ func (s *Store) DismissRemoved(ctx context.Context, repoID, branch string, remov
 	if len(removedIDs) == 0 {
 		return 0, nil
 	}
-	db, err := s.conn()
-	if err != nil {
-		return 0, err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
+	db, id, ok, err := s.session(ctx, repoID, branch)
 	if err != nil || !ok {
 		return 0, err
 	}
@@ -246,11 +238,7 @@ func (s *Store) DismissRemoved(ctx context.Context, repoID, branch string, remov
 // SetRemovalChecked records the last checked current-side identity; the reviewed_at guard makes it
 // a no-op after a re-mark.
 func (s *Store) SetRemovalChecked(ctx context.Context, repoID, branch, origin, path string, reviewedAt time.Time, key string) error {
-	db, err := s.conn()
-	if err != nil {
-		return err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
+	db, id, ok, err := s.session(ctx, repoID, branch)
 	if err != nil || !ok {
 		return err
 	}

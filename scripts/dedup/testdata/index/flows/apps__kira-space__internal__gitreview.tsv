@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/gitreview
--	Comments	comments.go:97	c	79c52e928aae	-	queryComments decompressAnchor
--	OpenComments	comments.go:113	c	59f41b99d1e9	-	queryComments decompressAnchor
+-	Comments	comments.go:97	c	6d1296ac08b5	-	queryComments decompressAnchor
+-	OpenComments	comments.go:109	c	42ac39543fc7	-	queryComments decompressAnchor
 -	conn	db.go:65	c	67b7f4e8a96b	-	ensureOpen migrate.go#migrate reaper.go#sweepDB reaper.go#startReaperLocked reaper.go#sweep
 -	ProjectRanges	project.go:11	c	4606fd2f7d57	-	clampToLineCount projectOne intersect mapWithinHunk pointsToRanges
 -	projectOne	project.go:28	c	35c348e7c28c	-	intersect mapWithinHunk pointsToRanges
