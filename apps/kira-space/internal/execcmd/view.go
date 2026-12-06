@@ -73,6 +73,15 @@ func ShellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
+// ShellJoin renders argv as one POSIX shell line, quoting each word with ShellQuote.
+func ShellJoin(argv []string) string {
+	q := make([]string, len(argv))
+	for i, a := range argv {
+		q[i] = ShellQuote(a)
+	}
+	return strings.Join(q, " ")
+}
+
 // ViewOf builds the command view from argv then redirects; ok is false when the walk refuses argv.
 func ViewOf(res Result) (View, bool) {
 	argv := res.Argv
@@ -588,12 +597,8 @@ func emitTableFlags(b *builder, fb *fieldBuilder, r Renderer, sc scanResult, ev 
 }
 
 func finishView(b *builder, fb *fieldBuilder, masked []string) (View, bool) {
-	q := make([]string, len(masked))
-	for i, m := range masked {
-		q[i] = ShellQuote(m)
-	}
 	flagLine := b.markWraps()
-	return View{Tokens: b.toks, Raw: strings.Join(q, " "), Fields: fb.fields(), flagLine: flagLine}, true
+	return View{Tokens: b.toks, Raw: ShellJoin(masked), Fields: fb.fields(), flagLine: flagLine}, true
 }
 
 func viewGit(ent Entry, argv []string) (View, bool) {

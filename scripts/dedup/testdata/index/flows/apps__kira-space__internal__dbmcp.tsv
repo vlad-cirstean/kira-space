@@ -22,8 +22,8 @@
 -	planBrowse	browse.go:214	c	c557282cf22c	-	filter project order stabilize unknownColumnMessage render.go#newColumnUnreviewedRefusedError masked keyColumns
 -	preview	browse.go:394	c	327098d8ae43	-	quoteIdent conditionPreview literalPreview
 -	resolveBrowse	browse.go:556	c	fd3d7e02f5de	-	permissions.go#HasBrowse permissions.go#modeVerdict checkBrowseShape permissions.go#of checkFilterShape browseDepth relationOf tables_gate.go#containerDepth
--	execItemParts	exec_approval.go:133	c	3e14a508be98	-	first commandView api_tools.go#apiTargetOp api_tools.go#apiPayloadOf api_inputs.go#apiInputsPayload approval_item.go#mustJSON execTone api_tools.go#methodTone
--	execResponseParts	exec_approval.go:104	c	8d2e4162f35d	-	first exec_http.go#apiResponsePayloadOf commandView execItemParts approval_item.go#mustJSON api_tools.go#maskedNames api_tools.go#apiPayloadOf api_tools.go#apiTargetOp
+-	execItemParts	exec_approval.go:129	c	93c7beebb583	-	first commandView api_tools.go#apiTargetOp api_tools.go#apiPayloadOf api_inputs.go#apiInputsPayload approval_item.go#mustJSON execTone api_tools.go#methodTone
+-	execResponseParts	exec_approval.go:100	c	eaedef40b35a	-	first exec_http.go#apiResponsePayloadOf commandView execItemParts approval_item.go#mustJSON api_tools.go#maskedNames api_tools.go#apiPayloadOf api_tools.go#apiTargetOp
 -	cli	exec_cli.go:58	c	4bf7645dbea8	-	dockerContext exec_tools.go#runGated cardServer exec_tools.go#decideOrDeny exec_tools.go#keepNames exec_tools.go#spawn exec_tools.go#decide exec_tools.go#execDenyText
 -	PlanGit	exec_git.go:32	c	2a396b526fb8	-	PlanGit~2 get
 -	ProtectedFiles	exec_git.go:37	c	3aa916081463	-	ProtectedFiles~2 get

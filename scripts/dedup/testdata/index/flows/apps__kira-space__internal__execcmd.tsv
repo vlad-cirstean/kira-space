@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/execcmd
 -	Classify	classify.go:37	c	ef01a1804103	-	renderCmd table.go#MaxEffect binaryNames grammar.go#verbNames table.go#rank
--	Outside	classify.go:86	c	9562a81e6990	-	outside.go#OutsideView outside.go#OutsideNotes outside.go#outsideBool outside.go#outsideVerb outside.go#outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects
+-	Outside	classify.go:86	c	15661bc614f5	-	outside.go#OutsideView outside.go#OutsideNotes outside.go#outsideBool outside.go#outsideVerb outside.go#outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects
 -	Title	classify.go:29	c	b78b40ad1581	-	view.go#Title view.go#partsText
 register.command-line.curl-renderer	init	curl.go:36	F	67614243645c	Registers curl as a builtin host command whose renderer checks URL, method and JSON body flags	renderCurl checkURL curlPayload table.go#name jsonBodyRequired
 -	Detect	detect.go:32	c	cb0acbc550ee	-	run.go#LookPath run.go#Run itoa
@@ -47,7 +47,7 @@ register.command-line.kubectl-renderer	init	kubectl.go:76	F	1ae6db75bcee	Registe
 render.command-line.kubectl	renderKubectl	kubectl.go:152	F	3ab370fc7d30	Splits args at --, finds the verb and checks its flags and guards, quoting grammar on refusal	splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey table.go#checkFlags
 -	OutsideNotes	outside.go:184	c	e723c8540bb4	-	verbPresent noteHits
 -	OutsideProbe	outside.go:100	c	7cde64edc7d7	-	flag norm outsideVerb outsideShortOverride outsideKnownFlag outsideBool gh.go#ghTarget
--	OutsideView	outside.go:11	c	3fd39ebab3a5	-	outsideBool outsideVerb outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects view.go#markWraps fields.go#fields
+-	OutsideView	outside.go:11	c	0d77d2e21055	-	outsideBool outsideVerb outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects view.go#markWraps fields.go#fields
 -	flag	outside.go:156	c	5974ece7f59b	-	norm outsideShortOverride outsideKnownFlag outsideBool gh.go#ghTarget
 -	Parse	parse.go:55	c	70e1e48c1bfc	-	stmt call word redirect
 -	call	parse.go:108	c	14f4b8530af7	-	word redirect unquotedLit expansionRefusal dblLit InsideWorktree inGitDir resolveExisting
@@ -70,15 +70,15 @@ build.error.verb-refusal	denyVerb	table.go:415	F	b08a22a86aa6	Builds a refusal e
 -	short	table.go:328	c	1301331a5e5d	-	splitHint add saw
 -	split	table.go:469	c	6c7937209178	-	withFlags hasSubs lookup
 -	withForm	table.go:422	c	cdc51ebd761c	-	grammar.go#verbForm grammar.go#grammarHead grammar.go#grammarVerb display grammar.go#grammarNeed grammar.go#gitFlagText grammar.go#optional
--	ViewOf	view.go:77	c	fbe9a596aaad	-	viewGit viewTable withRedirects fields.go#newFieldBuilder fields.go#action fields.go#path emitGitFlag fields.go#positional
--	emitGitFlag	view.go:662	c	5df080665725	-	emitGitOne fields.go#gitFlag noteFor notes.go#gitOrder notes.go#gitRank
--	emitTableFlags	view.go:574	c	220476262a1a	-	shapeParts fields.go#flag portParts kindParts noteFor
--	finishView	view.go:590	c	17c9188217ec	-	markWraps fields.go#fields fields.go#fieldLabel fields.go#band fields.go#cmpFields table.go#index fields.go#valued
--	maskScan	view.go:538	c	29afe43838c5	-	maskedValue maskHeader maskField capBody maskWord
--	scanTable	view.go:405	c	98aa6d76b364	-	table.go#split table.go#forVerb kubectl.go#splitRemote table.go#match table.go#withFlags table.go#hasSubs table.go#lookup table.go#denyVerb
--	viewGit	view.go:599	c	eb3366c6de89	-	fields.go#newFieldBuilder fields.go#action fields.go#path emitGitFlag fields.go#positional finishView fields.go#get emitGitOne
--	viewTable	view.go:479	c	cf5bbdf67165	-	scanTable maskScan fields.go#newFieldBuilder emitTableFlags fields.go#cmd fields.go#action fields.go#positional positionalKind
--	withRedirects	view.go:98	c	3c156acf6d87	-	fields.go#redirectField fields.go#fieldLabel
+-	ViewOf	view.go:86	c	fbe9a596aaad	-	viewGit viewTable withRedirects fields.go#newFieldBuilder fields.go#action fields.go#path emitGitFlag fields.go#positional
+-	emitGitFlag	view.go:667	c	5df080665725	-	emitGitOne fields.go#gitFlag noteFor notes.go#gitOrder notes.go#gitRank
+-	emitTableFlags	view.go:583	c	220476262a1a	-	shapeParts fields.go#flag portParts kindParts noteFor
+-	finishView	view.go:599	c	01770f647845	-	markWraps fields.go#fields ShellJoin fields.go#fieldLabel fields.go#band fields.go#cmpFields table.go#index fields.go#valued
+-	maskScan	view.go:547	c	29afe43838c5	-	maskedValue maskHeader maskField capBody maskWord
+-	scanTable	view.go:414	c	98aa6d76b364	-	table.go#split table.go#forVerb kubectl.go#splitRemote table.go#match table.go#withFlags table.go#hasSubs table.go#lookup table.go#denyVerb
+-	viewGit	view.go:604	c	e479b42f7edc	-	fields.go#newFieldBuilder fields.go#action fields.go#path emitGitFlag fields.go#positional finishView fields.go#get emitGitOne
+-	viewTable	view.go:488	c	cf5bbdf67165	-	scanTable maskScan fields.go#newFieldBuilder emitTableFlags fields.go#cmd fields.go#action fields.go#positional positionalKind
+-	withRedirects	view.go:107	c	3c156acf6d87	-	fields.go#redirectField fields.go#fieldLabel
 -	TestViewCurlMasks	view_test.go:327	c	339ed2651253	-	fieldSum joined
 -	TestViewEveryVerb	view_test.go:157	c	e5116450d32f	-	joined registry_test.go#verbKeys
 -	TestViewFields	view_test.go:474	c	a353a079ab47	-	fieldSum fieldParts

@@ -2,7 +2,7 @@
 #f selectq.go 48254e1bf50f
 #f selectq_test.go f778ddc9c8c0
 #f table.go 34d6bf32a4f7
-#f view.go 0c3a021385b6
+#f view.go c1f20d172c65
 #f view_test.go bac92106bcb0
 watch.metric.heap-growth-cancel	watchHeap	selectq.go:109	G	5e0ca1a4a696	Ticks every 10 ms and cancels the context with a cause once heap grows past the limit above base.
 measure.json.size-budget	spend	selectq.go:127	G	3f18a4c6c7aa	Subtracts a lower bound of a value's JSON size from a budget, reporting whether budget remains.
@@ -52,33 +52,34 @@ build.error.credential-refusal	credential	table.go:552	F	4a2d6c4d70ac	Builds the
 validate.shell-arg.verb-flags	checkFlags	table.go:558	F	229923b51828	Refuses flags a verb does not allow and enforces its required flag groups.
 search.list.verb-by-positionals	match	table.go:587	F	e252dcea5cb4	Finds the verb matching the leading positionals and returns the positionals after its words.
 quote.shell-arg.posix	ShellQuote	view.go:69	G	b4a40f01d30d	Leaves a shell-safe word as is, else wraps it in single quotes escaping embedded quotes.
-render.command-line.view	ViewOf	view.go:77	F	58fec63bfb4d	Builds the command view from argv via git or table walk, then adds redirects; false when refused.
-patch.command-line.view-redirects	withRedirects	view.go:98	F	9620debe383e	Appends redirect tokens, raw text and redirect field values to a view.
-format.string.command-title	Title	view.go:116	F	20a77f38638e	Returns a command's one-line name: curl method and host, else binary, action and head positionals.
-format.string.token-join	partsText	view.go:137	F	8e42c01e07cc	Joins token texts, adding a space before each token not marked as joined.
-build.command-line.view-element	elem	view.go:170	F	e32ac68a75a1	Adds one argv element's tokens to the view, shell-quoting them when needed.
-patch.command-line.token-wraps	markWraps	view.go:195	F	eed41aeb5b05	Sets token wrap marks by element role and reports whether the last element sits on a flag line.
-parse.template.variable-split	textParts	view.go:221	F	d3e4e509d719	Splits text into tokens around double-brace variables; the mask text stays one masked token.
--	sepTok	view.go:244	s	ae1e9e14dea0	sepTok(s string) Token
-merge.list.joined-token-slices	concat	view.go:247	F	78c4dc602c18	Concatenates token slices, marking each slice's first token as joined to the previous.
-parse.string.docker-port-spec	portParts	view.go:261	F	305cc356fc2f	Splits a [IP:][HOST:]CONTAINER[/proto] port spec into number tokens and separators.
-parse.string.kubectl-kind-name	kindParts	view.go:285	F	8382d6646ad5	Splits kind[,kind] or kind/name into value tokens for kinds and an arg for the name.
-parse.string.flag-value-shape	shapeParts	view.go:301	F	42561a45d2db	Splits one flag value into tokens by the flag's shape: path, body, key=value, port, kind.
-match.secret.credential-word	maskWord	view.go:340	G	8142cd233376	Reports whether a word looks like a credential, or follows a credential-named header and is no scheme word.
-filter.secret.http-header	maskHeader	view.go:351	G	a22e5f9b9376	Replaces credential-shaped words in the value of one Name: value header with a mask.
-filter.secret.form-field	maskField	view.go:367	G	565c372b73b4	Masks the value of a name=value field whose name or value looks like a credential.
-truncate.string.utf8-body-cap	capBody	view.go:378	F	0eaa0b561a00	Cuts a body to the view size cap on a UTF-8 rune boundary.
-parse.command-line.flag-events	scanTable	view.go:405	F	31a54c9aa604	Walks argv through the renderer's verb split and flag parsers, recording each flag event's positions.
-search.list.flag-note	noteFor	view.go:466	F	d0e00a0076bd	Returns the first note matching flag, verb key and value pattern; zero when none.
-render.command-line.table-view	viewTable	view.go:479	F	4c2b42fb340e	Builds a table CLI's view: scans and masks flags, emits tokens and fields per argv element.
--	positionalKind	view.go:529	s	9a23beabf5cd	positionalKind(v Verb) TokenKind
-filter.secret.argv-flag-values	maskScan	view.go:538	F	b8f06aaa5c71	Masks credential-shaped and oversized flag values in an argv copy and indexes flag events by element.
-filter.secret.flag-value-shape	maskedValue	view.go:561	F	260e0aba826b	Masks or caps a flag value by its shape: header, key=value field or body.
-render.command-line.table-flag-element	emitTableFlags	view.go:574	F	80cf9ad024e0	Emits a flag element with an attached or separate value as tokens and adds it to fields.
-build.command-line.view-finish	finishView	view.go:590	F	c339db8f8286	Assembles the final view: shell-quoted raw text, wrap marks and labelled fields.
-render.command-line.git-view	viewGit	view.go:599	F	81506d5e5ef2	Builds a git command's view from parsed git argv: verb, flags, positionals and fields.
-render.command-line.git-flag-element	emitGitFlag	view.go:662	F	c48f63c0eca0	Emits a git flag element and any separate value, adding it to fields; returns last index used.
-render.command-line.git-flag-one	emitGitOne	view.go:687	F	29d038132933	Emits one flag token with an optional attached =value as one view element.
+quote.shell-arg.argv-join	ShellJoin	view.go:77	G	def17b235c36	Joins argv into one POSIX shell line, single-quoting words that need it
+render.command-line.view	ViewOf	view.go:86	F	58fec63bfb4d	Builds the command view from argv via git or table walk, then adds redirects; false when refused.
+patch.command-line.view-redirects	withRedirects	view.go:107	F	9620debe383e	Appends redirect tokens, raw text and redirect field values to a view.
+format.string.command-title	Title	view.go:125	F	20a77f38638e	Returns a command's one-line name: curl method and host, else binary, action and head positionals.
+format.string.token-join	partsText	view.go:146	F	8e42c01e07cc	Joins token texts, adding a space before each token not marked as joined.
+build.command-line.view-element	elem	view.go:179	F	e32ac68a75a1	Adds one argv element's tokens to the view, shell-quoting them when needed.
+patch.command-line.token-wraps	markWraps	view.go:204	F	eed41aeb5b05	Sets token wrap marks by element role and reports whether the last element sits on a flag line.
+parse.template.variable-split	textParts	view.go:230	F	d3e4e509d719	Splits text into tokens around double-brace variables; the mask text stays one masked token.
+-	sepTok	view.go:253	s	ae1e9e14dea0	sepTok(s string) Token
+merge.list.joined-token-slices	concat	view.go:256	F	78c4dc602c18	Concatenates token slices, marking each slice's first token as joined to the previous.
+parse.string.docker-port-spec	portParts	view.go:270	F	305cc356fc2f	Splits a [IP:][HOST:]CONTAINER[/proto] port spec into number tokens and separators.
+parse.string.kubectl-kind-name	kindParts	view.go:294	F	8382d6646ad5	Splits kind[,kind] or kind/name into value tokens for kinds and an arg for the name.
+parse.string.flag-value-shape	shapeParts	view.go:310	F	42561a45d2db	Splits one flag value into tokens by the flag's shape: path, body, key=value, port, kind.
+match.secret.credential-word	maskWord	view.go:349	G	8142cd233376	Reports whether a word looks like a credential, or follows a credential-named header and is no scheme word.
+filter.secret.http-header	maskHeader	view.go:360	G	a22e5f9b9376	Replaces credential-shaped words in the value of one Name: value header with a mask.
+filter.secret.form-field	maskField	view.go:376	G	565c372b73b4	Masks the value of a name=value field whose name or value looks like a credential.
+truncate.string.utf8-body-cap	capBody	view.go:387	F	0eaa0b561a00	Cuts a body to the view size cap on a UTF-8 rune boundary.
+parse.command-line.flag-events	scanTable	view.go:414	F	31a54c9aa604	Walks argv through the renderer's verb split and flag parsers, recording each flag event's positions.
+search.list.flag-note	noteFor	view.go:475	F	d0e00a0076bd	Returns the first note matching flag, verb key and value pattern; zero when none.
+render.command-line.table-view	viewTable	view.go:488	F	4c2b42fb340e	Builds a table CLI's view: scans and masks flags, emits tokens and fields per argv element.
+-	positionalKind	view.go:538	s	9a23beabf5cd	positionalKind(v Verb) TokenKind
+filter.secret.argv-flag-values	maskScan	view.go:547	F	b8f06aaa5c71	Masks credential-shaped and oversized flag values in an argv copy and indexes flag events by element.
+filter.secret.flag-value-shape	maskedValue	view.go:570	F	260e0aba826b	Masks or caps a flag value by its shape: header, key=value field or body.
+render.command-line.table-flag-element	emitTableFlags	view.go:583	F	80cf9ad024e0	Emits a flag element with an attached or separate value as tokens and adds it to fields.
+build.command-line.view-finish	finishView	view.go:599	F	ee1b4d6f1e8c	Assembles the final view: shell-quoted raw text, wrap marks and labelled fields.
+render.command-line.git-view	viewGit	view.go:604	F	81506d5e5ef2	Builds a git command's view from parsed git argv: verb, flags, positionals and fields.
+render.command-line.git-flag-element	emitGitFlag	view.go:667	F	c48f63c0eca0	Emits a git flag element and any separate value, adding it to fields; returns last index used.
+render.command-line.git-flag-one	emitGitOne	view.go:692	F	29d038132933	Emits one flag token with an optional attached =value as one view element.
 render.command-line.test-line-view	viewOfLine	view_test.go:94	F	008d90c76795	Test helper: parses one line in a worktree and builds its view, failing on refusal.
 build.fixture.view-worktree	viewWorktree	view_test.go:116	F	b16c9749832f	Test helper: makes a temp worktree with two files and a data directory.
 format.string.view-token-line	joined	view_test.go:130	F	3f1fd66354b9	Test helper: rebuilds one-line view text, spacing before each non-joined token.

@@ -54,11 +54,7 @@ func commandView(res execcmd.Result) (string, *execcmd.View) {
 	if res.Curl != nil {
 		return "", nil
 	}
-	q := make([]string, len(res.Argv))
-	for i, a := range res.Argv {
-		q[i] = execcmd.ShellQuote(a)
-	}
-	return strings.Join(q, " "), nil
+	return execcmd.ShellJoin(res.Argv), nil
 }
 
 type execPayload struct {

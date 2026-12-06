@@ -10,7 +10,7 @@
 #f browse.go f92d95276e04
 #f browse_test.go 5f278c6cc96d
 #f confirm.go 3e6d9386aef4
-#f exec_approval.go 692c2c666567
+#f exec_approval.go f0d659e12795
 #f exec_cli.go 73382281b17c
 #f exec_git.go 227c22b549e6
 #f exec_http.go f98e615016a3
@@ -160,10 +160,10 @@ validate.string.confirm-sentence	confirmText	confirm.go:14	F	fb0fa20ebe16	Trims 
 classify.enum.confirm-reason	confirmReason	confirm.go:23	F	ccf2c5aeca3c	Returns permission reason when policy asks, else confirm
 load.command-line.first-stage	first	exec_approval.go:26	F	ebdd068e5d6c	Returns the first command of the plan's first stage, zero when the plan has none
 format.string.exec-title	title	exec_approval.go:34	F	714d679f5771	Returns the plan title plus its cluster or repo target in parentheses when not outside
-format.command-line.card-view	commandView	exec_approval.go:50	F	b4eaf52c3330	Builds the card's raw command line and view; viewless curl gets none, else shell-quoted argv
-build.record.exec-response-item	execResponseParts	exec_approval.go:104	F	fcaca1885fee	Builds an exec.response item's target, operation and payload with exit, review reason and HTTP facts
-build.record.exec-run-item	execItemParts	exec_approval.go:133	F	00cb2f19fe1d	Builds an exec.run item's payload and target by binary: curl request, docker, git, gh or kubernetes
-classify.enum.exec-effect-tone	execTone	exec_approval.go:177	F	f6a90d6254ea	Maps an exec effect to a tone: read neutral, write caution, else danger
+format.command-line.card-view	commandView	exec_approval.go:50	F	7b038d4f4207	Builds the card's raw command line and view; viewless curl gets none, else shell-quoted argv
+build.record.exec-response-item	execResponseParts	exec_approval.go:100	F	fcaca1885fee	Builds an exec.response item's target, operation and payload with exit, review reason and HTTP facts
+build.record.exec-run-item	execItemParts	exec_approval.go:129	F	00cb2f19fe1d	Builds an exec.run item's payload and target by binary: curl request, docker, git, gh or kubernetes
+classify.enum.exec-effect-tone	execTone	exec_approval.go:173	F	f6a90d6254ea	Maps an exec effect to a tone: read neutral, write caution, else danger
 resolve.env.exec-path	execPath	exec_cli.go:14	F	618a9901828f	Returns the PATH from the exec env provider, else the process PATH
 resolve.container.docker-context	dockerContext	exec_cli.go:24	F	61e41db22fe7	Checks a docker --context against known contexts and returns its host, or a refusal listing names
 resolve.url.card-server	cardServer	exec_cli.go:49	F	757c266cfd2e	Returns the docker endpoint, else the host part of the repo
