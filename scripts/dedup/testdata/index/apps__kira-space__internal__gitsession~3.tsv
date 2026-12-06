@@ -1,4 +1,7 @@
 # dir apps/kira-space/internal/gitsession
+#f queuefacts.go 73a2e29f2f3f
+#f refs.go ec5b575d95f8
+#f refs_test.go 37ba044d40fc
 #f registry.go 98bf651d8cb4
 #f registry_test.go 5ff1efec5c22
 #f remote.go 08d3cae0c1e4
@@ -19,28 +22,49 @@
 #f working.go 285d46d80388
 #f working_review.go ecc590de37b9
 #f working_review_test.go 98c02b1169e7
-#f working_test.go c2b9cfdcad80
-#f worktree.go 1060fe66c8d5
-#f worktree_state.go 282816cdbe9a
+read.config.git-value	ConfigValue	queuefacts.go:185	G	2bb48b735eae	Reads git config --get for a key, cached briefly; empty when unset
+match.git-commit.is-ancestor	IsAncestor	queuefacts.go:199	G	c6b92e07bd1e	Reports whether a is reachable from b; unresolvable refs read as false
+measure.git-commit.range-count	CountRange	queuefacts.go:203	G	2f7f1d72f52a	Public pass-through counting commits in base..tip
+measure.git-commit.cherry	Cherry	queuefacts.go:209	G	c62c703c3393	Runs git cherry and counts commits with and without an equivalent upstream patch
+-	DiffPatchID	queuefacts.go:219	d	b19d94187d98	DiffPatchID(ctx context.Context, base, tip string) (string, error); DiffPatchID is the patch id of the PR-shaped diff ba
+-	RecentPatchIDs	queuefacts.go:227	s	e81ba6025743	RecentPatchIDs(ctx context.Context, ref string, n int) ([]string, error)
+stream.patch-text.patch-id	pipePatchID	queuefacts.go:232	G	ad812b668fcb	Pipes a patch-producing git read into git patch-id --stable and parses the ids
+resolve.git-commit.full-sha	ResolveCommit	queuefacts.go:275	G	f07465c5fabb	Expands an abbreviated sha to its full commit id; false when this clone lacks it
+list.remote.names	Remotes	queuefacts.go:286	G	48a55558e772	Runs git remote and returns the remote names
+search.remote.for-host-repo	RemoteFor	queuefacts.go:296	F	705508bda5b6	Names the remote whose URL parses to the given host repo, origin first, honouring the host setting
+load.url.remote-urls	remoteURLList	queuefacts.go:313	F	0a1b832308ed	Returns every remote's URL origin first, cached until refs change, keeping the result only if still current
+validate.git-ref.branch-name	CheckBranchName	queuefacts.go:347	G	4e6888612aec	Checks a branch name with git check-ref-format, rejecting empty or dash-prefixed names
+-	WorktreeHeadRef	queuefacts.go:358	s	c3a7a731594a	WorktreeHeadRef(ctx context.Context, dir string) (string, error)
+load.git-ref.refs-cached	Refs	refs.go:22	F	b738d8e0e4e2	Returns cached refs, else takes a fresh snapshot and caches it if the generation held
+read.git-ref.refs-snapshot	refsSnapshot	refs.go:41	F	03f1e0e31b5c	Reads heads, remotes and tags uncached, hiding own worktree, and resolves head
+filter.git-ref.own-worktree	subtractOwnWorktree	refs.go:104	G	7e268d7e4b45	Clears the checked-out-in field on ref rows whose worktree path equals the own root
+resolve.git-ref.checkout-target	resolveCheckoutTarget	refs.go:125	F	c7477389cc7a	Resolves a bare checkout target to a branch, tag or remote branch in that order, else a commit
+-	localNameForRemoteBranch	refs.go:146	d	218eccbc123c	localNameForRemoteBranch(remoteBranchName string) string; localNameForRemoteBranch picks the created branch name ("origi
+-	TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot	refs_test.go:12	d	16d3203c98b1	TestSubtractOwnWorktree_NFDWorktreePathMatchesNFCOwnRoot(t *testing.T); Regression: both sides are NFC by now (Identify
+-	TestSubtractOwnWorktree_DifferentWorktreeIsKept	refs_test.go:39	d	8eb152b30138	TestSubtractOwnWorktree_DifferentWorktreeIsKept(t *testing.T); Negative twin: a genuinely different worktree's CheckedOu
+build.test-harness.git-registry	NewRegistry	registry.go:70	F	269f5868239b	Constructs a repo registry with default watcher, linger, settings and review store
+open.connection.repo-registry	Acquire	registry.go:90	F	4e26b9b7bf8a	Public acquire of a repo entry including initial auto-fetch
+-	AcquireQuiet	registry.go:95	d	614ada439708	AcquireQuiet(ctx context.Context, gitPath, path string) (*RepoEntry, func(), error); AcquireQuiet is Acquire without arm
+open.connection.repo-entry	acquire	registry.go:99	F	fd6e59038ae7	Identifies a repo outside the lock, then joins or constructs its shared entry and returns a release
 -	crShared	registry.go:139	s	b11d472b7f7a	crShared() *crShared
--	pruneChangeRequests	registry.go:148	d	721c31e9898a	pruneChangeRequests(); pruneChangeRequests runs once per process before any syncer reads state: a prune racing a run wou
+delete.row.idle-change-requests	pruneChangeRequests	registry.go:148	F	721c31e9898a	Once per process prunes change-request index rows idle past retention, logging failures
 -	releaseFunc	registry.go:160	s	31ed1e396d4f	releaseFunc(repoID string) func()
--	release	registry.go:169	d	d41232206e60	release(repoID string); release drops one ref; at zero it closes the cat-file session and arms the linger timer, so a qu
--	expire	registry.go:198	d	adf9960ff0ae	expire(repoID string); expire tears an entry down once its linger elapsed, re-checking refs == 0: a re-acquire racing th
+close.connection.repo-release	release	registry.go:169	F	d41232206e60	Drops one ref; at zero closes the cat-file session and arms the linger timer
+close.connection.repo-expire	expire	registry.go:198	F	adf9960ff0ae	Tears down an entry after linger only if it still has no refs
 -	IsOpen	registry.go:212	d	74f464d2c09b	IsOpen(repoID string) bool; IsOpen reports whether repoID has a live holding connection; pass the worktree's own repoID.
--	ReconcileAutoFetch	registry.go:221	d	b35e77cc9c86	ReconcileAutoFetch(); ReconcileAutoFetch calls EnsureAutoFetch on every entry; main.go composes it when fetch.autoInterv
--	Close	registry.go:234	d	35374f4d94bf	Close(); Close tears down every entry immediately (app shutdown), and closes Review; idempotent.
+sync.timer.auto-fetch-all	ReconcileAutoFetch	registry.go:221	F	b35e77cc9c86	Snapshots every entry and re-runs auto-fetch arming on each
+close.connection.registry-all	Close	registry.go:234	F	35374f4d94bf	Tears down every entry at shutdown, stopping linger timers, and closes the review store
 -	Stdout	registry_test.go:17	s	51e503940a28	Stdout() io.ReadCloser
 -	Stdin	registry_test.go:18	s	535b819358f8	Stdin() io.WriteCloser
 -	Wait	registry_test.go:20	s	0a1dd025b4dd	Wait() (gitclient.Result, error)
 -	Close	registry_test.go:23	s	bbf4c1a8000c	Close() error
--	Start	registry_test.go:29	s	36eb0f63b5ef	Start(_ context.Context, _ string, spec gitclient.Spec) (gitclient.Process, error)
--	newFakeWatcher	registry_test.go:58	s	865fdcdfb844	newFakeWatcher() *fakeWatcher
+mock.process.git-identify	Start	registry_test.go:29	F	36eb0f63b5ef	Fake runner answering rev-parse identify queries with canned repo paths
+mock.signal.fake-watcher	newFakeWatcher	registry_test.go:58	G	865fdcdfb844	Constructs a fake repo watcher with a signal channel and closed channel
 -	Signals	registry_test.go:62	s	d824b209483e	Signals() <-chan gitclient.Signal
 -	Close	registry_test.go:64	s	aeaefb851688	Close() error
 -	Fire	registry_test.go:72	s	b6d4ca1ce05b	Fire(sig gitclient.Signal)
--	newFakeWatcherFactory	registry_test.go:76	d	1713132b66d6	newFakeWatcherFactory() (func(gitclient.RepoSummary) (Watcher, error), *int32); newFakeWatcherFactory returns a factory
--	newTestRegistry	registry_test.go:85	s	4ac21aad4746	newTestRegistry() *Registry
+mock.signal.watcher-factory	newFakeWatcherFactory	registry_test.go:76	G	1713132b66d6	Returns a fake watcher factory plus a counter of watchers built
+build.test-harness.fake-registry	newTestRegistry	registry_test.go:85	F	4ac21aad4746	Builds a registry over the identify fake runner with a fake watcher factory
 -	TestRegistry_TwoAcquiresSameRepoOneEntry	registry_test.go:92	s	19db74c7ca43	TestRegistry_TwoAcquiresSameRepoOneEntry(t *testing.T)
 -	TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds	registry_test.go:110	s	8e87be28cb98	TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds(t *testing.T)
 -	TestRegistry_ReleaseToZeroArmsLingerNotImmediateTeardown	registry_test.go:137	s	b822493cd344	TestRegistry_ReleaseToZeroArmsLingerNotImmediateTeardown(t *testing.T)
@@ -52,26 +76,26 @@
 -	CancelRemote	remote.go:20	d	aaff2a9ae9a2	CancelRemote() bool; CancelRemote cancels the repository's one remote op; a second remote.run is refused, not queued.
 -	Ask	remote.go:87	s	56303bab5e69	Ask(ctx context.Context, req gitaskpass.Request) (string, bool)
 -	repoLabel	remote.go:94	d	636c047795a0	repoLabel(s gitclient.RepoSummary) string; repoLabel is the folder name shown beside a prompt; a bare repo has none.
--	coreAskPass	remote.go:102	d	ffcf7e3d70eb	coreAskPass(ctx context.Context) string; coreAskPass reads `core.askPass` once per RepoEntry and caches it.
--	withAskpass	remote.go:121	d	200ab9abe32c	withAskpass(ctx context.Context, conn *Conn, deps RemoteDeps, fn func(env []string) error) error; withAskpass runs fn wi
+load.config.core-askpass	coreAskPass	remote.go:102	G	ffcf7e3d70eb	Reads core.askPass once per entry and caches it
+wrap.env.askpass-shim	withAskpass	remote.go:121	F	200ab9abe32c	Runs a function with the askpass shim env unless core.askPass wins, no broker or no connection
 -	runRemoteSpawn	remote.go:136	d	6559c9bb78d1	runRemoteSpawn(ctx context.Context, argv, env []string, onStderr func([]byte)) (gitclient.Result, error); runRemoteSpawn
 -	sPtr	remote.go:142	s	2f3d1f18000c	sPtr(s string) *string
--	readRemoteTip	remote.go:145	d	567bdaeafb41	readRemoteTip(ctx context.Context, remote, branch string) (*string, error); readRemoteTip resolves refs/remotes/<remote>
+read.git-ref.remote-tip	readRemoteTip	remote.go:145	G	567bdaeafb41	Resolves refs/remotes/remote/branch to a sha, nil when absent
 -	remoteTipsEqual	remote.go:157	s	2a98c010ca90	remoteTipsEqual(current, expected *string) bool
--	resolveUpstreamRemoteBranch	remote.go:166	d	fe8ab6b849c9	resolveUpstreamRemoteBranch(ctx context.Context, remote, branch string) (remoteBranch string, hasUpstream bool, err erro
+resolve.git-ref.upstream-branch	resolveUpstreamRemoteBranch	remote.go:166	G	fe8ab6b849c9	Returns the remote branch a local branch tracks on a remote, else the branch name with no upstream
 -	refSnapshot	remote.go:195	d	084b471252ad	refSnapshot(ctx context.Context) (map[string]string, error); refSnapshot is a narrow ref-to-sha map, distinct from refs.
--	diffRefSnapshots	remote.go:205	d	28e4c47bcc36	diffRefSnapshots(ctx context.Context, before, after map[string]string) ([]gitops.RefUpdate, error); diffRefSnapshots der
+diff.git-ref.snapshots	diffRefSnapshots	remote.go:205	G	28e4c47bcc36	Derives created, deleted and moved ref updates between two snapshots, flagging forced moves
 -	wasForced	remote.go:231	d	29362e836741	wasForced(ctx context.Context, before, after string) (bool, error); wasForced runs `merge-base --is-ancestor <before> <a
--	remoteResultNoSpawn	remote.go:241	d	af5b9eb56dc7	remoteResultNoSpawn(ctx context.Context, opErr *RemoteOpError) (RemoteOpResult, error); remoteResultNoSpawn answers a re
--	RunRemote	remote.go:255	d	ac8e5df734d4	RunRemote(ctx context.Context, conn *Conn, params RemoteOpParams, deps RemoteDeps) (result RemoteOpResult, runErr error)
--	runFetch	remote.go:374	d	659ee4834420	runFetch(roCtx, spawnCtx context.Context, conn *Conn, deps RemoteDeps, params RemoteOpParams, onStderr func([]byte)) ([]
--	runPushFamily	remote.go:415	d	007458f94d15	runPushFamily(ctx context.Context, conn *Conn, deps RemoteDeps, params RemoteOpParams, forcePushRemoteBranch string, onS
--	runPullOp	remote.go:475	d	4c1486bef0be	runPullOp(roCtx, spawnCtx context.Context, conn *Conn, deps RemoteDeps, params RemoteOpParams, onStderr func([]byte)) ([
--	parseAheadBehind	remote.go:570	d	4cb88e71c629	parseAheadBehind(raw []byte) (ahead, behind int, err error); parseAheadBehind parses `rev-list --left-right --count` out
--	PushPreflight	remote.go:586	d	a8d72ab5b35b	PushPreflight(ctx context.Context, remote, branch string) (gitpreflight.PushPreflight, error); PushPreflight takes the r
--	PushPreflightTo	remote.go:595	d	549ead04a6d7	PushPreflightTo(ctx context.Context, remote, branch, remoteBranch string) (gitpreflight.PushPreflight, error); PushPrefl
--	parsePullConfig	remote.go:630	d	39479f8f6514	parsePullConfig(raw []byte, branch string) gitpreflight.PullConfigValues; parsePullConfig parses PullConfigArgs' `--null
--	PullPreflight	remote.go:658	d	a054d8ee9d5c	PullPreflight(ctx context.Context, branch, strategySetting string) (gitpreflight.PullPreflight, error); PullPreflight fe
+build.result.remote-refusal	remoteResultNoSpawn	remote.go:241	F	af5b9eb56dc7	Builds a refused remote op result with fresh head and in-progress state, spawning nothing
+write.remote.op	RunRemote	remote.go:255	F	ac8e5df734d4	Runs one remote op under the shared slot with protected-branch and lease checks, logging and progress
+fetch.remote.git-fetch	runFetch	remote.go:374	F	659ee4834420	Runs a killable git fetch with askpass and reports ref updates from before and after snapshots
+write.remote.push-family	runPushFamily	remote.go:415	F	007458f94d15	Runs push, force push or remote branch delete with porcelain output, never killable
+fetch.remote.git-pull	runPullOp	remote.go:475	F	4c1486bef0be	Fetches the branch killably, then fast-forwards, merges or rebases unkillably
+parse.number.ahead-behind	parseAheadBehind	remote.go:570	G	4cb88e71c629	Parses rev-list left-right count output into two integers, erroring unless exactly two fields
+validate.git-ref.push-preflight	PushPreflight	remote.go:586	F	a8d72ab5b35b	Resolves the upstream remote branch, then runs the push preflight against it
+classify.result.push-preflight	PushPreflightTo	remote.go:595	F	549ead04a6d7	Reads the remote tip and ahead/behind counts, then classifies a push against protected branches
+parse.config.pull-config	parsePullConfig	remote.go:630	G	39479f8f6514	Parses NUL-separated git config records into pull.rebase, pull.ff and branch rebase values
+classify.result.pull-preflight	PullPreflight	remote.go:658	F	a054d8ee9d5c	Reads pull config and the branch row, resolves pull strategy and classifies the pull
 -	TestRemoteOpSlot_SecondClaimIsRefused	remote_test.go:14	s	d5338f054dff	TestRemoteOpSlot_SecondClaimIsRefused(t *testing.T)
 -	TestRemoteOpSlot_CancelOnIdleReportsFalse	remote_test.go:29	s	41beb1dcad2d	TestRemoteOpSlot_CancelOnIdleReportsFalse(t *testing.T)
 -	TestRemoteOpSlot_CancelOnNonKillablePhaseReportsFalseAndNeverCancels	remote_test.go:37	s	46a459d2a4e4	TestRemoteOpSlot_CancelOnNonKillablePhaseReportsFalseAndNeverCancels(t *testing.T)
@@ -82,39 +106,39 @@
 -	TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName	remote_test.go:147	d	6090bbe82905	TestRunRemote_ForcePush_ProtectedGateChecksUpstreamName(t *testing.T); TestRunRemote_ForcePush_ProtectedGateChecksUpstre
 -	TestPushPreflight_ProtectedByChecksUpstreamName	remote_test.go:209	s	b155431f2161	TestPushPreflight_ProtectedByChecksUpstreamName(t *testing.T)
 -	TestPushPreflight_ResolvedBranchIsUpstreamName	remote_test.go:248	s	c505db260ffb	TestPushPreflight_ResolvedBranchIsUpstreamName(t *testing.T)
--	runGitStackOutput	remote_test.go:273	s	f884f54fd6c0	runGitStackOutput(t *testing.T, dir string, args ...string) string
+spawn.process.git-test-stdout	runGitStackOutput	remote_test.go:273	G	f884f54fd6c0	Runs git in a dir and returns stdout, failing the test on error
 -	TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite	remote_test.go:284	s	7c45b81228f2	TestRunRemote_Pull_BranchChangedIsDetectedInsideTheWrite(t *testing.T)
 -	TestConn_RouteCredentials_DelegatesAndEndsOnCtxOrClose	remote_test.go:316	d	2266e07b849b	TestConn_RouteCredentials_DelegatesAndEndsOnCtxOrClose(t *testing.T); A Conn routes credential prompts; the routed ctx e
 -	commitSource	removed.go:44	s	8e185a13c221	commitSource(rec gitreview.FileRecord) gitreview.RemovedSource
 -	workingSource	removed.go:51	s	5e5e8343a008	workingSource(rec gitreview.WorkingRecord) gitreview.RemovedSource
--	captureCommitted	removed.go:60	d	dc063e5edaab	captureCommitted(ctx context.Context, branch string, rec gitreview.FileRecord, snapshot []byte, hunks []porcelain.DiffHu
--	captureWorking	removed.go:84	d	2fb4cae2268c	captureWorking(ctx context.Context, branch string, rec gitreview.WorkingRecord, snapshot []byte, cur WorkingContent, hun
+save.record.removed-committed-lines	captureCommitted	removed.go:60	F	dc063e5edaab	Stores a record's reviewed lines deleted by hunks, or a whole-file row for a gone non-text record
+save.record.removed-working-lines	captureWorking	removed.go:84	F	2fb4cae2268c	Stores reviewed uncommitted lines deleted against current content, or a whole-file row
 -	DismissRemoved	removed.go:108	d	4bb440c7714b	DismissRemoved(ctx context.Context, branch string, ids []string) (int, error); DismissRemoved hides removed entries of b
 -	hasCommittedReview	removed.go:112	s	e02fbc9021fa	hasCommittedReview(rec gitreview.FileRecord) bool
 -	hasWorkingReview	removed.go:122	s	9608354e1e14	hasWorkingReview(rec gitreview.WorkingRecord) bool
--	unparsedBody	removed.go:132	s	0206daaf883c	unparsedBody(b porcelain.FileDiffBody) bool
+match.git-diff.unparsed-body	unparsedBody	removed.go:132	F	0206daaf883c	Reports whether a diff body is too large, binary or an LFS pointer
 -	oidKey	removed.go:136	s	93781e57d1fb	oidKey(oid string) string
 -	RemovedSinceReview	removed.go:145	d	394c1a2884d4	RemovedSinceReview(ctx context.Context, base, branch string) (ReviewRemovedResult, error); RemovedSinceReview captures r
--	captureCommittedRemoved	removed.go:159	s	1e9a24a122fe	captureCommittedRemoved(ctx context.Context, base, branch string) error
--	captureCommittedRecord	removed.go:206	s	99a5bb26c0d0	captureCommittedRecord(ctx context.Context, branch, tip string, listed gitreview.FileRecord, currentPath, oid string) er
--	CaptureWorkingRemoved	removed.go:248	d	7ea05c8ffd97	CaptureWorkingRemoved(ctx context.Context, branch string, read func(path string) (WorkingContent, error)) error; Capture
--	captureWorkingRecord	removed.go:280	s	e999c096c93e	captureWorkingRecord(ctx context.Context, branch string, listed gitreview.WorkingRecord, cur WorkingContent, key string)
--	toRemovedEntries	removed.go:306	s	b8e3ab8344e9	toRemovedEntries(stored []gitreview.Removed) []ReviewRemovedEntry
--	capRemovedText	removed.go:323	s	0874467ed6b5	capRemovedText(text []byte) (string, bool)
+save.list.removed-committed	captureCommittedRemoved	removed.go:159	F	1e9a24a122fe	Walks reviewed records against the branch range and captures removed lines for changed files
+save.record.removed-committed-record	captureCommittedRecord	removed.go:206	F	99a5bb26c0d0	Under the path lock, diffs a reviewed record against tip and captures removed lines once per oid
+save.list.removed-working	CaptureWorkingRemoved	removed.go:248	F	7ea05c8ffd97	Captures removed reviewed lines for every uncommitted record in path order using a content reader
+save.record.removed-working-record	captureWorkingRecord	removed.go:280	F	e999c096c93e	Under the path lock, diffs a working record's snapshot against current content and captures removals
+convert.list.removed-entries	toRemovedEntries	removed.go:306	F	b8e3ab8344e9	Maps stored removed-line rows to wire entries with millis timestamps and capped text
+truncate.string.removed-text-cap	capRemovedText	removed.go:323	F	0874467ed6b5	Caps text at the removed-text byte limit, cutting at the last newline, and flags truncation
 -	remember	review.go:21	s	f98762f71510	remember(base, branch string, n int)
--	take	review.go:28	d	555fc303ff24	take(base, branch string) *int; take peeks without consuming the slot.
+load.cache.range-count-slot	take	review.go:28	F	555fc303ff24	Returns a copy of the cached commit count when base and branch match, without consuming it
 -	drop	review.go:38	s	a67447c899dc	drop()
 -	RememberRangeCount	review.go:45	d	b8c6a40021ae	RememberRangeCount(base, branch string, n int); RememberRangeCount records n for base..branch on a "ready" outcome.
 -	TakeRangeCount	review.go:51	d	91b4eda478c3	TakeRangeCount(base, branch string) *int; TakeRangeCount peeks the slot without blocking: nil on a miss, so gitrpc falls
--	originHead	review.go:57	d	5a772355ef01	originHead(ctx context.Context) (string, error); originHead is `symbolic-ref --short refs/remotes/origin/HEAD`: exit 128
--	readOriginHead	review.go:61	s	3c1b63006d6b	readOriginHead(ctx context.Context) (string, error)
+load.git-ref.origin-head-cached	originHead	review.go:57	G	5a772355ef01	Returns origin/HEAD's short name through the entry's TTL cache
+read.git-ref.origin-head	readOriginHead	review.go:61	G	3c1b63006d6b	Runs symbolic-ref for origin/HEAD, folding exit 128 to empty unless the context ended
 -	sharesHistory	review.go:77	d	79c2d5c821f5	sharesHistory(ctx context.Context, base, branch string) (bool, error); sharesHistory is `merge-base`: exit 0 shares hist
--	countRange	review.go:83	d	105cb7bcacd7	countRange(ctx context.Context, base, branch string) (int, error); countRange is `rev-list --count <base>..<branch>`; ex
--	findBranchRef	review.go:92	d	c8ad39e78908	findBranchRef(snapshot RefsResult, shortName string) (porcelain.RefRow, bool); findBranchRef resolves a short name again
--	naturalResolution	review.go:108	d	32a06cf93c6c	naturalResolution(ctx context.Context, branchRef porcelain.RefRow, snapshot RefsResult, candidates []string) (gitreview.
+measure.git-commit.range	countRange	review.go:83	G	105cb7bcacd7	Counts commits in base..branch via rev-list --count
+search.git-ref.branch-short-name	findBranchRef	review.go:92	G	c8ad39e78908	Finds a ref row by short name among local branches, then remote branches
+resolve.git-ref.review-base	naturalResolution	review.go:108	F	32a06cf93c6c	Probes review base without git; only when not upstream reads origin/HEAD and resolves again
 -	ResolveReviewBase	review.go:127	d	1675349b2f80	ResolveReviewBase(ctx context.Context, branch string, base *string) (gitreview.BaseResolution, error); ResolveReviewBase
--	RunGit	rungit.go:26	d	1b7db707e7e2	RunGit(ctx context.Context, dir string, args, env []string, kind GitRunKind) (gitclient.Result, error); RunGit runs one
--	Search	search.go:13	d	4c867be75e0d	Search(ctx context.Context, q gitsearch.Query, limit int) (gitsearch.Result, error); Search runs gitsearch.Scan over w.s
+spawn.process.agent-git	RunGit	rungit.go:26	F	1b7db707e7e2	Runs an agent-requested git command with a stdout tail under read or write lock, invalidating after writes
+search.git-commit.walk-scan	Search	search.go:13	F	4c867be75e0d	Compiles a query and scans the walk's rev set under the read lock, cancelling any previous scan
 -	initSearchRepo	search_test.go:22	d	49edcdc4f2fc	initSearchRepo(t *testing.T, commits []searchCommitSpec) string; initSearchRepo builds a repo from commits in order, eac
 -	TestWalkSearch_HitInNotYetLoadedTail	search_test.go:52	s	a294e05bc438	TestWalkSearch_HitInNotYetLoadedTail(t *testing.T)
 -	TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow	search_test.go:84	s	716597e83828	TestWalkSearch_BodyOnlyHitOnAlreadyLoadedRow(t *testing.T)
@@ -122,44 +146,44 @@
 -	TestWalkSearch_ResetCancelsInFlightScan	search_test.go:155	d	2eb9d7763b77	TestWalkSearch_ResetCancelsInFlightScan(t *testing.T); TestWalkSearch_ResetCancelsInFlightScan: a walk rebuild cancels a
 -	TestWalkSearch_RunsInsideTheReadGate	search_test.go:180	s	eb084a63f516	TestWalkSearch_RunsInsideTheReadGate(t *testing.T)
 -	TestWalkSearch_UsesTheWalksOwnRevSet	search_test.go:232	d	a6c5e38d3175	TestWalkSearch_UsesTheWalksOwnRevSet(t *testing.T); TestWalkSearch_UsesTheWalksOwnRevSet: Search's argv comes from this
--	distinctBaseShas	stash.go:16	s	8ab00883a97f	distinctBaseShas(entries []porcelain.StashEntry) []string
--	resolveBaseSubjects	stash.go:30	d	89b15b27fca0	resolveBaseSubjects(ctx context.Context, provisional []porcelain.StashEntry) (map[string]string, error); resolveBaseSubj
--	StashList	stash.go:44	d	de2cbb4f6259	StashList(ctx context.Context) ([]porcelain.StashEntry, error); StashList is deliberately uncached: mutating stash ops a
--	resolveStashEntry	stash.go:71	d	af5b7676ee64	resolveStashEntry(ctx context.Context, sha string) (porcelain.StashEntry, error); resolveStashEntry re-reads stash.list
--	StashShow	stash.go:92	d	891fe5f99593	StashShow(ctx context.Context, sha string) (StashShowResult, error); StashShow is stash.show: commit.detail's NameStatus
+filter.list.distinct-base-shas	distinctBaseShas	stash.go:16	G	8ab00883a97f	Returns each stash entry's base sha once, in first-seen order
+resolve.git-commit.stash-base-subjects	resolveBaseSubjects	stash.go:30	G	89b15b27fca0	Resolves distinct stash base shas to commit subjects in one git spawn
+list.git-commit.stash	StashList	stash.go:44	G	de2cbb4f6259	Reads the stash list uncached and fills each entry's base commit subject
+search.git-commit.stash-entry	resolveStashEntry	stash.go:71	G	af5b7676ee64	Re-reads the stash list and returns the entry for a sha, erroring when gone
+load.git-diff.stash-show	StashShow	stash.go:92	G	891fe5f99593	Lists a stash's changed files from its base plus untracked paths
 -	headStateFromStatusBranch	status.go:15	d	1e2420e8f11d	headStateFromStatusBranch(b porcelain.StatusBranchInfo) gitclient.HeadState; headStateFromStatusBranch derives HEAD stat
--	statusAndInProgress	status.go:21	d	77d6638664f7	statusAndInProgress(ctx context.Context) (porcelain.StatusResult, *gitpreflight.InProgressOperation, error); statusAndIn
--	Status	status.go:60	d	e2e76acde62a	Status(ctx context.Context) (gitpreflight.StatusSummary, error); Status is status.get: the wire-shaped, display-capped s
--	newSubscriber	subscriber.go:26	s	95c4be927a21	newSubscriber(repoID string, deliver func(Event)) *subscriber
--	note	subscriber.go:38	d	65a34bec37b9	note(sig gitclient.Signal); note is called from the watcher's goroutine and must never block.
--	run	subscriber.go:56	s	26eada9705f4	run()
--	close	subscriber.go:80	s	f95754be4e2a	close()
+read.result.status-in-progress	statusAndInProgress	status.go:21	F	77d6638664f7	Runs one git status and reads in-progress state files, classifying the operation and updating head
+build.result.status-summary	Status	status.go:60	F	e2e76acde62a	Summarises status with auto-fetch state, capping dirty paths for display
+spawn.worker.coalescing-subscriber	newSubscriber	subscriber.go:26	G	95c4be927a21	Constructs a subscriber with a one-slot wake channel and starts its delivery goroutine
+queue.signal.coalesce	note	subscriber.go:38	F	65a34bec37b9	Sets the pending flag for a refs, worktree or change-request signal and wakes the worker without blocking
+dispatch.ipc-event.coalesced	run	subscriber.go:56	F	26eada9705f4	Delivery loop: on wake swaps out pending flags and delivers one event per flag until done
+close.worker.subscriber	close	subscriber.go:80	G	f95754be4e2a	Closes the done channel to stop the delivery goroutine
 -	TestSubscriber_BurstCoalescesFarBelowSignalCount	subscriber_test.go:13	d	f1b19fdfc391	TestSubscriber_BurstCoalescesFarBelowSignalCount(t *testing.T); A burst to a subscriber whose first delivery is held yie
 -	TestSubscriber_SlowSubscriberDoesNotDelayAnother	subscriber_test.go:65	d	5e913498bddc	TestSubscriber_SlowSubscriberDoesNotDelayAnother(t *testing.T); TestSubscriber_SlowSubscriberDoesNotDelayAnother: a stuc
 -	TestSubscriber_CloseStopsFurtherDelivery	subscriber_test.go:88	s	d77a08ad4584	TestSubscriber_CloseStopsFurtherDelivery(t *testing.T)
--	newTestEntry	testentry_test.go:18	s	c6ddb552f30e	newTestEntry(t *testing.T, connID ConnID, repoDir string, opts testEntryOpts) (*Conn, *RepoEntry)
--	runGitStack	testhelpers_test.go:12	s	0cce759ef502	runGitStack(t *testing.T, dir string, args ...string)
--	writeFileStack	testhelpers_test.go:25	s	a084e033c8ab	writeFileStack(t *testing.T, dir, name, content string)
--	newStackTestEntryWithRunner	testhelpers_test.go:32	s	90405e1e454a	newStackTestEntryWithRunner(t *testing.T, runner gitclient.Runner, repoDir string) *RepoEntry
--	newStackTestConnAndEntry	testhelpers_test.go:38	s	7727b43ac5cd	newStackTestConnAndEntry(t *testing.T, runner gitclient.Runner, repoDir string) (*Conn, *RepoEntry)
+build.test-harness.repo-entry	newTestEntry	testentry_test.go:18	F	c6ddb552f30e	Opens a repo through a fresh registry and connection with optional runner, op log and review store
+spawn.process.git-test-author	runGitStack	testhelpers_test.go:12	G	0cce759ef502	Runs git in a dir with fixed author identity, failing the test on error
+write.file.test-fixture	writeFileStack	testhelpers_test.go:25	G	a084e033c8ab	Writes a file into a dir, failing the test on error
+build.test-harness.stack-entry	newStackTestEntryWithRunner	testhelpers_test.go:32	F	90405e1e454a	Returns the repo entry of a stack test connection over a given runner
+build.test-harness.stack-conn	newStackTestConnAndEntry	testhelpers_test.go:38	F	7727b43ac5cd	Opens a stack test connection and repo entry over a given runner
 -	newWalk	walk.go:61	s	0794c8748b35	newWalk(entry *RepoEntry, gitPath string, spec porcelain.WalkSpec, pageSize int, precomputedTotal *int) *Walk
--	matchesSpec	walk.go:69	d	1bbb8a486091	matchesSpec(spec porcelain.WalkSpec) bool; matchesSpec reports whether spec is the rev-set selection this walk was built
--	walkDir	walk.go:94	s	0165b7056f59	walkDir(s gitclient.RepoSummary) string
--	resetLocked	walk.go:101	s	b022d1074975	resetLocked()
--	ensureFreshLocked	walk.go:134	d	09817f61b481	ensureFreshLocked(); ensureFreshLocked clears staleRefs/staleRefresh; either resets the walk.
+compare.record.walk-spec	matchesSpec	walk.go:69	F	1bbb8a486091	Reports whether a rev-set spec equals the one this walk was built with
+resolve.path.repo-working-dir	walkDir	walk.go:94	G	0165b7056f59	Returns git dir for a bare repo, else the worktree root
+build.cursor.walk-reset	resetLocked	walk.go:101	F	b022d1074975	Closes the log session, cancels scans, and reopens the walk's log and row store
+invalidate.cursor.walk-stale	ensureFreshLocked	walk.go:134	F	09817f61b481	Clears stale flags and resets the walk when either was set
 -	MarkStale	walk.go:143	d	732662c73d28	MarkStale(); MarkStale flags that refs moved; never takes mu.
 -	MarkRefresh	walk.go:146	d	7629635ddb71	MarkRefresh(); MarkRefresh flags an explicit graph.refresh; never takes mu.
--	dispose	walk.go:149	d	023ea4396d90	dispose(); dispose stops the log session (killing its git log); Conn calls it before releasing the repo ref.
+close.cursor.walk	dispose	walk.go:149	F	023ea4396d90	Marks the walk disposed, closing its log session and cancelling any scan
 -	Spec	walk.go:163	d	6ff2355c35b4	Spec() porcelain.WalkSpec; Spec returns a copy of this walk's WalkSpec, the rev set gitsearch.Scan runs against.
--	Status	walk.go:169	s	14fa8f8a2aaf	Status(ctx context.Context) (loaded, remaining int, exhausted bool, err error)
--	ReadPage	walk.go:186	d	60e1fd2a982d	ReadPage(ctx context.Context, pages int) (started bool, err error); ReadPage reads up to `pages` pages into the store (g
--	readPageLocked	walk.go:209	d	c3541442cdfc	readPageLocked(ctx context.Context) (appended int, err error); readPageLocked reads one page, retrying once if the recla
--	readFirstPagesLocked	walk.go:232	d	7f30a97a60cc	readFirstPagesLocked(ctx context.Context, keepRows int) error; readFirstPagesLocked reads pages until the store holds ke
--	Stream	walk.go:243	d	8cd2d09dfb66	Stream(ctx context.Context, resumeThroughRow *int, chunkRows int, emit func(StreamChunk) error) error; Stream replays ca
--	initWalkRepo	walk_test.go:24	s	f126fad09367	initWalkRepo(t *testing.T, n int) string
--	newWalkTestConn	walk_test.go:50	s	2be6b824b4ff	newWalkTestConn(t *testing.T, repoDir string) (*Conn, *Registry, string)
+measure.cursor.walk-status	Status	walk.go:169	F	14fa8f8a2aaf	Returns loaded rows, remaining count and exhausted flag after freshening the walk
+paginate.cursor.walk-load-more	ReadPage	walk.go:186	F	60e1fd2a982d	Reads up to n pages into the row store; false only when already exhausted
+read.page.walk-retry	readPageLocked	walk.go:209	F	c3541442cdfc	Reads one log page into the store, retrying once after a resume found refs moved
+read.page.walk-refill	readFirstPagesLocked	walk.go:232	F	7f30a97a60cc	Reads pages until the store holds the kept row count again or the log is exhausted
+stream.stream-chunk.walk-rows	Stream	walk.go:243	F	8cd2d09dfb66	Replays cached rows in chunks from a resume point, reading git pages only when none remain
+build.fixture.git-repo-commits	initWalkRepo	walk_test.go:24	G	f126fad09367	Creates a temp git repo with n sequential commits
+build.test-harness.walk-conn	newWalkTestConn	walk_test.go:50	F	2be6b824b4ff	Opens a walk test connection over the real exec runner
 -	Start	walk_test.go:60	s	b13206a2f62a	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
--	newWalkTestConnWithRunner	walk_test.go:67	s	87cb29392438	newWalkTestConnWithRunner(t *testing.T, runner gitclient.Runner, repoDir string) (*Conn, *Registry, string)
+build.test-harness.walk-conn-runner	newWalkTestConnWithRunner	walk_test.go:67	F	87cb29392438	Builds a registry and connection, opens the repo, registers cleanup; returns repo id
 -	TestWalk_StreamAndLoadMoreRaceProduceConsistentStore	walk_test.go:79	s	902cb53cddcb	TestWalk_StreamAndLoadMoreRaceProduceConsistentStore(t *testing.T)
 -	newBytesProcess	walk_test.go:128	s	48386310d9ee	newBytesProcess(b []byte) *scriptedProcess
 -	Stdout	walk_test.go:131	s	15aed5e49b2b	Stdout() io.ReadCloser
@@ -170,9 +194,9 @@
 -	Stdin	walk_test.go:142	s	965679df5d8e	Stdin() io.WriteCloser
 -	Wait	walk_test.go:143	s	f2cfb051d289	Wait() (gitclient.Result, error)
 -	Close	walk_test.go:144	s	c7de5095bace	Close() error
--	argvEqual	walk_test.go:149	s	73b872018810	argvEqual(a, b []string) bool
--	Start	walk_test.go:168	s	4077ebd14f43	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
--	captureGitOutput	walk_test.go:185	s	af3fa9ee233d	captureGitOutput(t *testing.T, dir string, args []string) []byte
+compare.list.string-slices	argvEqual	walk_test.go:149	G	73b872018810	Reports whether two string slices are equal element by element
+mock.process.scripted-walk	Start	walk_test.go:168	G	4077ebd14f43	Fake runner answering ref and log argv with canned bytes, leaving the log pipe open
+spawn.process.git-test-nullconfig	captureGitOutput	walk_test.go:185	G	af3fa9ee233d	Runs git with null global and system config and returns stdout, failing the test on error
 -	TestWalk_ReadPageCancelDoesNotDiscardLoadedStore	walk_test.go:197	s	368e596fd8ac	TestWalk_ReadPageCancelDoesNotDiscardLoadedStore(t *testing.T)
 -	TestWalk_RefsChangedResetsToRowZero	walk_test.go:289	s	028a3afbd50a	TestWalk_RefsChangedResetsToRowZero(t *testing.T)
 -	TestWalk_MarklessRowReplaysFromZeroWithBaseZero	walk_test.go:326	s	5f3630cfef49	TestWalk_MarklessRowReplaysFromZeroWithBaseZero(t *testing.T)
@@ -182,68 +206,40 @@
 -	TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo	walk_test.go:505	s	2de982e15d98	TestWalk_DisposingConnDoesNotBlockAFreshOpenOfTheSameRepo(t *testing.T)
 -	TestConn_WalkReplaceDoesNotBlockOtherConnOps	walk_test.go:529	s	2ed813e5bedf	TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T)
 -	TestWalk_DisposedRefusesEveryOperation	walk_test.go:598	d	08c9d2d7af20	TestWalk_DisposedRefusesEveryOperation(t *testing.T); A disposed walk must refuse ReadPage, Stream, Status and Search: n
--	WorkingDetail	working.go:11	d	825b0350acec	WorkingDetail(ctx context.Context) ([]porcelain.FileChange, error); WorkingDetail is working.detail: a status spawn, the
--	WorktreeChanges	working.go:38	d	9405c6d66cb2	WorktreeChanges(ctx context.Context, dir string) (head string, changes []porcelain.FileChange, err error); WorktreeChang
--	appendUntracked	working.go:72	d	2cfbab158f31	appendUntracked(changes []porcelain.FileChange, entries []porcelain.StatusEntry) ([]porcelain.FileChange, error); append
--	NewWorkingContent	working_review.go:26	s	d5a1da1b4727	NewWorkingContent(kind gitreview.ContentKind, text []byte, size int) WorkingContent
+diff.git-diff.working-detail	WorkingDetail	working.go:11	G	825b0350acec	Lists uncommitted changes from status, staged and unstaged diffs, plus untracked files
+diff.git-diff.worktree-changes	WorktreeChanges	working.go:38	G	9405c6d66cb2	Lists a linked worktree's changes against its head, or the empty tree when detached or unborn
+merge.list.untracked-changes	appendUntracked	working.go:72	G	2cfbab158f31	Appends a bare file change per untracked status entry, erroring on empty paths
+build.record.working-content	NewWorkingContent	working_review.go:26	F	d5a1da1b4727	Builds working content by kind, hashing text and recording its byte size
 -	lineCount	working_review.go:41	s	0ce3a83e8426	lineCount() int
--	workingStatus	working_review.go:58	d	8844b0c187fc	workingStatus(rec gitreview.WorkingRecord, found, changed bool) ReviewFileStatus; workingStatus folds a working record i
--	workingRecordRanges	working_review.go:77	s	a04e9359664a	workingRecordRanges(rec gitreview.WorkingRecord) []gitreview.LineRange
--	projectWorkingRanges	working_review.go:86	d	b27ed97b0f12	projectWorkingRanges(ctx context.Context, rec gitreview.WorkingRecord, snapshot []byte, cur WorkingContent) ([]gitreview
--	workingBody	working_review.go:104	s	d0308afa7f83	workingBody(ctx context.Context, head, cur WorkingContent) (porcelain.FileDiffBody, error)
--	WorkingFileReview	working_review.go:123	d	e3b99dafdea1	WorkingFileReview(ctx context.Context, branch, path string, head, cur WorkingContent) (WorkingReviewResult, error); Work
--	MarkWorkingFile	working_review.go:150	d	bda1193c9444	MarkWorkingFile(ctx context.Context, branch, path string, cur WorkingContent, headSHA string, reviewed bool, ranges []gi
--	markWorkingLocked	working_review.go:156	s	c636e3767d44	markWorkingLocked(ctx context.Context, branch, path string, cur WorkingContent, headSHA string, reviewed bool, ranges []
+classify.record.working-review-status	workingStatus	working_review.go:58	F	8844b0c187fc	Folds a working review record into none, full, partial or changed status
+resolve.list.working-record-ranges	workingRecordRanges	working_review.go:77	F	a04e9359664a	Returns a working record's ranges, expanding a full record to its whole line span
+convert.list.working-ranges-projection	projectWorkingRanges	working_review.go:86	F	b27ed97b0f12	Projects a working record's reviewed ranges from its snapshot onto current text via a content diff
+diff.git-diff.working-body	workingBody	working_review.go:104	F	d0308afa7f83	Diffs head and current content when both textual, else returns a binary or oversized body
+diff.git-diff.working-file-review	WorkingFileReview	working_review.go:123	F	e3b99dafdea1	Diffs an uncommitted file against head and projects the user's reviewed ranges onto current content
+save.record.working-review-mark	MarkWorkingFile	working_review.go:150	F	bda1193c9444	Marks or unmarks an uncommitted file while holding the path's review lock
+save.record.working-mark-locked	markWorkingLocked	working_review.go:156	F	c636e3767d44	Merges or subtracts reviewed ranges for an uncommitted file and stores the record; caller holds lock
 -	WorkingReviewStates	working_review.go:207	d	6c225940ae94	WorkingReviewStates(ctx context.Context, branch string, paths []string, read func(path string) (WorkingContent, error));
--	AddWorkingComment	working_review.go:228	s	8c19948dc0c3	AddWorkingComment(ctx context.Context, branch, path string, cur WorkingContent, headSHA string, r gitreview.LineRange, b
--	ListWorkingComments	working_review.go:247	d	05fc8250b31b	ListWorkingComments(ctx context.Context, branch string, contents func(path string) (WorkingContent, error)) ([]CommentEn
--	anchorWorking	working_review.go:279	s	90881d31c847	anchorWorking(ctx context.Context, c gitreview.Comment, cur WorkingContent, memo map[string][]porcelain.DiffHunk) (gitre
--	tipWorkingContent	working_review.go:305	d	1509512361f7	tipWorkingContent(ctx context.Context, rev, path string) (WorkingContent, string, error); tipWorkingContent reads rev:pa
--	addedLines	working_review.go:322	s	c684ee282bbd	addedLines(hunks []porcelain.DiffHunk) []gitreview.LineRange
--	PromoteWorkingReview	working_review.go:336	d	8dad7a213c4b	PromoteWorkingReview(ctx context.Context, branch, tip string) ([]string, error); PromoteWorkingReview carries uncommitte
--	promoteWorkingPath	working_review.go:375	s	486b58bec185	promoteWorkingPath(ctx context.Context, tip, branch, path string, comments []gitreview.Comment) (bool, error)
--	committedSince	working_review.go:394	s	2aeae7d3c5d2	committedSince(ctx context.Context, anchorSHA, tip, tipOID, path string) (bool, error)
--	promoteWorkingMarks	working_review.go:408	s	1eb6d11e0a26	promoteWorkingMarks(ctx context.Context, tip, branch, path string, tipContent WorkingContent) (bool, error)
--	promoteNonTextMark	working_review.go:445	d	0c5d5d20267d	promoteNonTextMark(ctx context.Context, tip, branch, path string, rec gitreview.WorkingRecord, snapshot []byte, tipConte
--	landedWorkingRanges	working_review.go:457	s	d2f9e55f9cfe	landedWorkingRanges(ctx context.Context, rec gitreview.WorkingRecord, snapshot []byte, tipContent WorkingContent, path s
--	keepUnlandedWorking	working_review.go:488	d	9fea49adaba2	keepUnlandedWorking(ctx context.Context, tip, branch string, rec gitreview.WorkingRecord, snapshot []byte, tipContent Wo
+save.record.working-comment	AddWorkingComment	working_review.go:228	F	8c19948dc0c3	Validates text content and range, then stores a comment anchored to the current working content
+list.record.working-comments	ListWorkingComments	working_review.go:247	F	05fc8250b31b	Anchors every working-origin comment against current content per path, sorted, as wire entries
+resolve.record.working-comment-anchor	anchorWorking	working_review.go:279	F	90881d31c847	Anchors a working comment exactly by hash, else projects it via a content diff, else marks it removed
+read.file.tip-working-content	tipWorkingContent	working_review.go:305	F	1509512361f7	Reads rev:path as working content, mapping missing, too-large and binary blobs to their kinds
+filter.diff-hunk.added-lines	addedLines	working_review.go:322	G	c684ee282bbd	Collects the new-side line numbers of added lines across hunks into normalized ranges
+migrate.record.working-review-promote	PromoteWorkingReview	working_review.go:336	F	8dad7a213c4b	Carries uncommitted review marks and comments onto a later commit for each changed path
+migrate.record.working-path-promote	promoteWorkingPath	working_review.go:375	F	486b58bec185	Under the path lock, promotes a path's working comments and marks onto the tip
+compare.id.committed-since	committedSince	working_review.go:394	F	2aeae7d3c5d2	Reports whether a file's blob at the anchor commit differs from its tip blob
+migrate.record.working-marks-promote	promoteWorkingMarks	working_review.go:408	F	1eb6d11e0a26	Moves landed working marks to a committed record, keeping or deleting unlanded ones
+migrate.record.nontext-mark-promote	promoteNonTextMark	working_review.go:445	F	0c5d5d20267d	Moves a whole-file mark of a binary, oversized or absent file once the commit holds the same content
+resolve.list.landed-working-ranges	landedWorkingRanges	working_review.go:457	F	d2f9e55f9cfe	Finds reviewed working ranges that the commit added, by projecting through head and tip diffs
+save.record.unlanded-working	keepUnlandedWorking	working_review.go:488	F	9fea49adaba2	Rewrites a working record to the marks the commit did not take, or deletes it when none remain
 -	rebaseWorkingRecord	working_review.go:506	s	bd84d8bff5f3	rebaseWorkingRecord(ctx context.Context, branch string, rec gitreview.WorkingRecord, snapshot []byte, tip string) error
--	promoteWorkingComments	working_review.go:511	s	79902751b128	promoteWorkingComments(ctx context.Context, tip, branch string, comments []gitreview.Comment, tipContent WorkingContent,
+migrate.record.working-comments-promote	promoteWorkingComments	working_review.go:511	F	79902751b128	Projects working comments onto tip content and promotes those whose anchor survives
 -	textContent	working_review_test.go:13	s	b9e8ff196afc	textContent(s string) WorkingContent
 -	headOf	working_review_test.go:17	s	ee9b68ac022b	headOf(t *testing.T, dir string) string
 -	lr	working_review_test.go:22	s	59f946d1222a	lr(s, e int) gitreview.LineRange
--	workingFixture	working_review_test.go:25	d	01f9ebc592b7	workingFixture(t *testing.T) (dir, base string, entry *RepoEntry); workingFixture is a repo with a.txt committed as work
--	reviewedOf	working_review_test.go:35	s	08bc872a05c5	reviewedOf(t *testing.T, entry *RepoEntry, head, cur WorkingContent) []gitreview.LineRange
+build.fixture.working-repo	workingFixture	working_review_test.go:25	F	01f9ebc592b7	Creates a repo with a.txt committed as the working base and a test entry
+assert.record.working-reviewed-ranges	reviewedOf	working_review_test.go:35	F	08bc872a05c5	Returns a.txt's reviewed ranges from the working file review, failing the test on error
 -	TestWorkingMarkProjection	working_review_test.go:44	s	78fa3d28c2c5	TestWorkingMarkProjection(t *testing.T)
--	commitWorktree	working_review_test.go:66	s	ff3065bc9dc6	commitWorktree(t *testing.T, entry *RepoEntry, dir, content string) string
+write.git-commit.worktree-content	commitWorktree	working_review_test.go:66	F	ff3065bc9dc6	Writes and commits a.txt with given content, then waits for the refs cache to drop
 -	TestPromoteExactCommitMovesRangesAndDeletesRecord	working_review_test.go:75	s	1d8d8d3652d6	TestPromoteExactCommitMovesRangesAndDeletesRecord(t *testing.T)
 -	TestPromotePartialCommitKeepsUncommittedRanges	working_review_test.go:116	s	c74345ae24a0	TestPromotePartialCommitKeepsUncommittedRanges(t *testing.T)
 -	TestPromoteWorkingComments	working_review_test.go:140	s	02bfe3a5cf1d	TestPromoteWorkingComments(t *testing.T)
--	byPath	working_test.go:12	s	37755dd88255	byPath(changes []porcelain.FileChange) map[string]porcelain.FileChange
--	TestWorkingDetail_StagedUnstagedAndUntracked	working_test.go:20	s	9ffa0965bd27	TestWorkingDetail_StagedUnstagedAndUntracked(t *testing.T)
--	TestWorkingDetail_CleanTree	working_test.go:64	d	b8e424e88a4f	TestWorkingDetail_CleanTree(t *testing.T); TestWorkingDetail_CleanTree: a clean checkout returns an empty result, no err
--	TestWorkingDetail_UnbornHead	working_test.go:85	s	5e39af6d8c3e	TestWorkingDetail_UnbornHead(t *testing.T)
--	TestWorkingDetail_UnstagedRename	working_test.go:106	d	3095fbdc684c	TestWorkingDetail_UnstagedRename(t *testing.T); TestWorkingDetail_UnstagedRename: an on-disk-only rename is detected.
--	nonEmpty	worktree.go:46	s	981a8c65afa0	nonEmpty(s string) *string
--	rawWorktreeList	worktree.go:55	d	a11f1b6cd9b3	rawWorktreeList(ctx context.Context) ([]porcelain.WorktreeRecord, error); rawWorktreeList spawns WorktreeListArgs and pa
--	findWorktree	worktree.go:63	s	aa3cee68f41f	findWorktree(records []porcelain.WorktreeRecord, path string) (porcelain.WorktreeRecord, bool)
--	Worktrees	worktree.go:75	d	30eb77c0cf02	Worktrees(ctx context.Context) ([]WorktreeEntry, error); Worktrees: the first `worktree list` record is main, so IsMain
--	isPathInsideRepo	worktree.go:113	d	9db1323712c6	isPathInsideRepo(path, root string) bool; isPathInsideRepo: path (Abs, not symlink-resolved: a nesting question, not a s
--	WorktreeAddPreflight	worktree.go:128	d	e570c2e1624e	WorktreeAddPreflight(ctx context.Context, p WorktreeAddParams) (gitpreflight.WorktreeAddPreflight, error); WorktreeAddPr
--	runOneInDir	worktree.go:192	d	047d860d9139	runOneInDir(ctx context.Context, dir string, args []string) ([]byte, error); runOneInDir runs a read-only spawn in anoth
--	DirtyToken	worktree.go:209	d	834e70a1ef46	DirtyToken(entries []porcelain.StatusEntry) string; DirtyToken fingerprints the uncommitted set the user saw (kind, stat
--	WorktreeRemovePreflight	worktree.go:225	s	0fcc0a71d147	WorktreeRemovePreflight(ctx context.Context, path string) (gitpreflight.WorktreeRemovePreflight, error)
--	worktreeAddBlockedError	worktree.go:263	d	fa1b9c70f8fb	worktreeAddBlockedError(pf gitpreflight.WorktreeAddPreflight) *OpError; worktreeAddBlockedError maps ClassifyWorktreeAdd
--	prepareWorktreeAdd	worktree.go:284	d	2412ac05535b	prepareWorktreeAdd(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error); prepareWorktreeAdd re-runs the pr
--	worktreeRemoveBlockedError	worktree.go:311	d	1bc4126fd968	worktreeRemoveBlockedError(pf gitpreflight.WorktreeRemovePreflight) *OpError; worktreeRemoveBlockedError maps ClassifyWo
--	WorktreeRemoveBlockedMessage	worktree.go:331	d	3c7ea410fa4f	WorktreeRemoveBlockedMessage(pf gitpreflight.WorktreeRemovePreflight) string; WorktreeRemoveBlockedMessage is the plain-
--	prepareWorktreeRemove	worktree.go:337	d	54afb7fe5938	prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error); prepareWorktreeRemove re-runs
--	ParsePrepareTimeout	worktree.go:367	d	308a487ff239	ParsePrepareTimeout(stored string) (time.Duration, string); ParsePrepareTimeout parses the per-repo worktreePrepareTimeo
--	worktreeGitDir	worktree_state.go:18	d	49937b709e19	worktreeGitDir(path string) string; worktreeGitDir reads a worktree's git dir from its `.git` entry without a spawn: a d
--	WorktreeInProgress	worktree_state.go:44	d	b6f9145b8147	WorktreeInProgress(path string, status []porcelain.StatusEntry) *gitpreflight.InProgressOperation; WorktreeInProgress cl
--	WorktreeAbort	worktree_state.go:54	d	b9194b22748b	WorktreeAbort(ctx context.Context, path string) error; WorktreeAbort aborts the operation in progress at path; errors wh
--	FastForwardWorktree	worktree_state.go:84	d	89aa42e3b5ef	FastForwardWorktree(ctx context.Context, dir, target string) error; FastForwardWorktree runs `git merge --ff-only` to ta
--	DetachWorktree	worktree_state.go:90	d	a8a450b249eb	DetachWorktree(ctx context.Context, dir string) error; DetachWorktree detaches (`git switch --detach`) at the same commi
--	SwitchWorktree	worktree_state.go:97	d	231d54ac9a99	SwitchWorktree(ctx context.Context, dir, branch string) error; SwitchWorktree runs `git switch --no-guess` for branch at
--	FastForwardRef	worktree_state.go:104	d	3319b0975d50	FastForwardRef(ctx context.Context, ref, newSha, oldSha string) error; FastForwardRef moves an unchecked-out branch from
--	writeIn	worktree_state.go:110	d	d42f091e2e72	writeIn(ctx context.Context, dir string, args []string) error; writeIn runs one write spawn in dir through the write gat

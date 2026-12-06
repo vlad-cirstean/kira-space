@@ -1,9 +1,39 @@
 # dir apps/kira-space/internal/gitsession
+#f working_test.go c2b9cfdcad80
+#f worktree.go 1060fe66c8d5
 #f worktree_state.go 282816cdbe9a
 #f worktree_test.go 903c3aeac565
--	runInDirAllowing	worktree_state.go:127	d	4529e9bcb4c1	runInDirAllowing(ctx context.Context, dir string, args []string, ok ...int) (gitclient.Result, error); runInDirAllowing
--	WorktreeHead	worktree_state.go:146	d	40dcd9a36c6b	WorktreeHead(ctx context.Context, path string) (ref, tip string, err error); WorktreeHead returns the full ref HEAD poin
--	WorktreeUpstreamTip	worktree_state.go:165	d	a76e68f3adff	WorktreeUpstreamTip(ctx context.Context, path string) (string, error); WorktreeUpstreamTip returns the upstream commit o
+-	byPath	working_test.go:12	s	37755dd88255	byPath(changes []porcelain.FileChange) map[string]porcelain.FileChange
+-	TestWorkingDetail_StagedUnstagedAndUntracked	working_test.go:20	s	9ffa0965bd27	TestWorkingDetail_StagedUnstagedAndUntracked(t *testing.T)
+-	TestWorkingDetail_CleanTree	working_test.go:64	d	b8e424e88a4f	TestWorkingDetail_CleanTree(t *testing.T); TestWorkingDetail_CleanTree: a clean checkout returns an empty result, no err
+-	TestWorkingDetail_UnbornHead	working_test.go:85	s	5e39af6d8c3e	TestWorkingDetail_UnbornHead(t *testing.T)
+-	TestWorkingDetail_UnstagedRename	working_test.go:106	d	3095fbdc684c	TestWorkingDetail_UnstagedRename(t *testing.T); TestWorkingDetail_UnstagedRename: an on-disk-only rename is detected.
+-	nonEmpty	worktree.go:46	s	981a8c65afa0	nonEmpty(s string) *string
+list.directory.worktrees	rawWorktreeList	worktree.go:55	G	a11f1b6cd9b3	Runs git worktree list and parses its records
+search.directory.worktree-by-path	findWorktree	worktree.go:63	G	aa3cee68f41f	Finds the worktree record whose cleaned path equals the given path
+list.directory.worktree-entries	Worktrees	worktree.go:75	F	30eb77c0cf02	Lists worktrees as wire entries, flagging main by position, own root and open elsewhere
+-	isPathInsideRepo	worktree.go:113	d	9db1323712c6	isPathInsideRepo(path, root string) bool; isPathInsideRepo: path (Abs, not symlink-resolved: a nesting question, not a s
+classify.result.worktree-add-preflight	WorktreeAddPreflight	worktree.go:128	F	e570c2e1624e	Checks refs, path existence and target commit, then classifies a worktree add
+read.process.git-in-dir	runOneInDir	worktree.go:192	G	047d860d9139	Runs a read-only git command in another dir under the repo read lock, classifying failures
+hash.string.dirty-token	DirtyToken	worktree.go:209	G	834e70a1ef46	Fingerprints the non-ignored uncommitted entries by kind, status and path; empty when clean
+classify.result.worktree-remove-preflight	WorktreeRemovePreflight	worktree.go:225	F	0fcc0a71d147	Finds the worktree, reads its status and dirty token, then classifies its removal
+map-error.error.worktree-add-blocked	worktreeAddBlockedError	worktree.go:263	F	fa1b9c70f8fb	Maps the first worktree-add blocker to an op error kind and user message
+-	prepareWorktreeAdd	worktree.go:284	d	2412ac05535b	prepareWorktreeAdd(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error); prepareWorktreeAdd re-runs the pr
+map-error.error.worktree-remove-blocked	worktreeRemoveBlockedError	worktree.go:311	F	1bc4126fd968	Maps the first worktree-remove blocker to an op error kind and user message
+-	WorktreeRemoveBlockedMessage	worktree.go:331	d	3c7ea410fa4f	WorktreeRemoveBlockedMessage(pf gitpreflight.WorktreeRemovePreflight) string; WorktreeRemoveBlockedMessage is the plain-
+-	prepareWorktreeRemove	worktree.go:337	d	54afb7fe5938	prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (prepared, error); prepareWorktreeRemove re-runs
+parse.duration.prepare-timeout	ParsePrepareTimeout	worktree.go:367	F	308a487ff239	Parses the stored worktree prepare timeout, falling back to the default with a warning
+resolve.directory.worktree-git-dir	worktreeGitDir	worktree_state.go:18	G	49937b709e19	Reads a worktree's git dir from its .git entry without spawning; empty when absent
+classify.result.worktree-in-progress	WorktreeInProgress	worktree_state.go:44	G	b6f9145b8147	Classifies the half-done operation in a worktree from its state files and unmerged paths
+write.process.worktree-abort	WorktreeAbort	worktree_state.go:54	G	b9194b22748b	Aborts the operation in progress in a worktree; errors when none or it has no abort
+-	FastForwardWorktree	worktree_state.go:84	d	89aa42e3b5ef	FastForwardWorktree(ctx context.Context, dir, target string) error; FastForwardWorktree runs `git merge --ff-only` to ta
+-	DetachWorktree	worktree_state.go:90	d	a8a450b249eb	DetachWorktree(ctx context.Context, dir string) error; DetachWorktree detaches (`git switch --detach`) at the same commi
+-	SwitchWorktree	worktree_state.go:97	d	231d54ac9a99	SwitchWorktree(ctx context.Context, dir, branch string) error; SwitchWorktree runs `git switch --no-guess` for branch at
+-	FastForwardRef	worktree_state.go:104	d	3319b0975d50	FastForwardRef(ctx context.Context, ref, newSha, oldSha string) error; FastForwardRef moves an unchecked-out branch from
+write.process.git-in-dir	writeIn	worktree_state.go:110	G	d42f091e2e72	Runs one git write in a dir under the repo write lock, classifying failures
+read.process.git-dir-allowing	runInDirAllowing	worktree_state.go:127	G	4529e9bcb4c1	Runs a read-only git command in a dir tolerating given exit codes
+read.git-ref.worktree-head	WorktreeHead	worktree_state.go:146	G	40dcd9a36c6b	Returns the ref a worktree's HEAD points to, empty when detached, and its commit
+read.git-commit.worktree-upstream	WorktreeUpstreamTip	worktree_state.go:165	G	a76e68f3adff	Returns the upstream commit of a worktree's branch, empty when none
 -	newWorktreeTestEntry	worktree_test.go:11	d	54e296aabfa6	newWorktreeTestEntry(t *testing.T, repoDir string) *RepoEntry; newWorktreeTestEntry opens repoDir like newQueriesTestEnt
 -	initWorktreeTestRepo	worktree_test.go:18	d	d6419e2ff528	initWorktreeTestRepo(t *testing.T) string; initWorktreeTestRepo builds a one-commit repo on "main".
 -	TestWorktrees_MainAndLinked	worktree_test.go:30	s	7f1741e627f9	TestWorktrees_MainAndLinked(t *testing.T)

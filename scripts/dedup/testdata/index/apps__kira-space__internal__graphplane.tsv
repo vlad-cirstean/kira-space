@@ -3,27 +3,27 @@
 #f plane.go 033f74f1415f
 #f plane_test.go 322df5ce0bbc
 -	newCreditGate	credit.go:16	s	971fd99d456d	newCreditGate() *creditGate
--	grant	credit.go:18	s	8ace9064bc42	grant(n int)
--	acquire	credit.go:31	d	e692bb41e70e	acquire(ctx context.Context) error; acquire blocks until a credit is free or ctx is done, so a cancelled stream's emit u
+throttle.flight.credit-grant	grant	credit.go:18	G	8ace9064bc42	Adds credits and wakes queued waiters in order while credits remain
+throttle.flight.credit-acquire	acquire	credit.go:31	G	e692bb41e70e	Takes a credit or blocks until one is granted or the context ends
 -	Send	plane.go:27	s	76c968f22479	Send(frame []byte) error
 -	Receive	plane.go:28	s	1367ea4d8fda	Receive() ([]byte, error)
--	Serve	plane.go:82	d	6daf14c17cd9	Serve(ctx context.Context, conn Conn, open OpenFunc, maxFrameBytes int); Serve runs a connection until peer close or ctx
--	writeLoop	plane.go:112	s	51e4d854d3cb	writeLoop()
+stream.channel.serve-plane	Serve	plane.go:82	G	6daf14c17cd9	Runs a stream plane connection until peer close or context end, then cancels every stream
+write.channel.send-loop	writeLoop	plane.go:112	G	51e4d854d3cb	Sends queued frames to the connection until done closes
 -	enqueue	plane.go:123	s	5e0f613c64ed	enqueue(b []byte)
--	handle	plane.go:130	s	d0ee498fddd9	handle(raw []byte)
--	handleOpen	plane.go:156	s	974abc90d06b	handleOpen(f inFrame)
--	run	plane.go:175	s	7ee2dd67f634	run(ctx context.Context, f inFrame, s *stream)
--	sendEnd	plane.go:210	s	2b2a749f2f34	sendEnd(id int, err error)
--	encodeChunk	plane.go:224	d	d76de95f8ea9	encodeChunk(h outHeader, blob []byte) ([]byte, error); encodeChunk lays out 0x00 | uint32BE headerLen | header | blob (p
+dispatch.message.inbound-frame	handle	plane.go:130	G	d0ee498fddd9	Decodes an inbound JSON frame and routes open, credit and cancel to the stream
+open.stream-chunk.stream-handle	handleOpen	plane.go:156	G	974abc90d06b	Registers a new stream with a credit gate, rejecting live ids, and runs it
+stream.stream-chunk.credit-gated-emit	run	plane.go:175	G	7ee2dd67f634	Runs a stream's open func, emitting credit-gated chunks capped by max frame, then an end frame
+write.message.stream-end	sendEnd	plane.go:210	G	2b2a749f2f34	Encodes and queues an end frame for a stream, with a wire error when given
+encode.bytes.length-prefixed-chunk	encodeChunk	plane.go:224	G	d76de95f8ea9	Lays out discriminator byte, big-endian header length, JSON header and blob; plain JSON when no blob
 -	wireErrorFrom	plane.go:241	s	33820cf358cd	wireErrorFrom(err error) *wireError
 -	newPipe	plane_test.go:18	s	647338f6770c	newPipe() *pipe
--	Send	plane_test.go:22	s	87c2ba98440c	Send(b []byte) error
--	Receive	plane_test.go:31	s	20acb08184a6	Receive() ([]byte, error)
--	send	plane_test.go:40	s	b7604a783c14	send(t *testing.T, v any)
--	next	plane_test.go:50	d	eeb9ac6453ce	next(t *testing.T) (outHeader, []byte); next reads one outbound frame and splits a blob frame into header and blob.
--	quiet	plane_test.go:70	s	b0e45df6a4b0	quiet(t *testing.T)
--	serve	plane_test.go:79	s	c1cf490059c6	serve(t *testing.T, p *pipe, open OpenFunc, maxFrame int) (stop func())
--	chunksOf	plane_test.go:96	s	a5a5b6feba90	chunksOf(n int) OpenFunc
+mock.channel.pipe-send	Send	plane_test.go:22	G	87c2ba98440c	Fake connection send that queues bytes or errors once closed
+mock.channel.pipe-receive	Receive	plane_test.go:31	G	20acb08184a6	Fake connection receive returning the next inbound bytes or an error once closed
+mock.channel.pipe-send-json	send	plane_test.go:40	G	b7604a783c14	Encodes a value as JSON and pushes it as an inbound frame, failing the test on error
+read.message.pipe-next-frame	next	plane_test.go:50	G	eeb9ac6453ce	Reads one outbound frame and splits a blob frame into header and blob, failing on timeout
+assert.message.no-frame	quiet	plane_test.go:70	G	b0e45df6a4b0	Fails the test when any outbound frame arrives within 100ms
+spawn.worker.serve-test	serve	plane_test.go:79	G	c1cf490059c6	Runs the plane server on a pipe in a goroutine and returns a stop func that waits for it
+mock.stream-chunk.n-chunks	chunksOf	plane_test.go:96	G	a5a5b6feba90	Returns an open func emitting n small chunks with a fixed blob
 -	TestPlane_CreditGatesChunks	plane_test.go:107	s	3faa65943a46	TestPlane_CreditGatesChunks(t *testing.T)
 -	TestPlane_CancelUnblocksCreditWait	plane_test.go:130	s	7513a19f4b84	TestPlane_CancelUnblocksCreditWait(t *testing.T)
 -	TestPlane_OpenErrorEndsStream	plane_test.go:153	s	123a92c1ff9b	TestPlane_OpenErrorEndsStream(t *testing.T)
