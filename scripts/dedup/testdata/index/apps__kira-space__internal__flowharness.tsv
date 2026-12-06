@@ -18,12 +18,12 @@
 #f shellfakes.go 84954e409e3c
 #f stream.go e3aea0d281c4
 -	seeder	apiseed.go:15	s	8987c2921e1b	seeder() apifilestest.Seeder
--	WriteAPIFile	apiseed.go:18	d	02041c146ed2	WriteAPIFile(t testing.TB, file string, text []byte); WriteAPIFile writes a file into the api config folder and loads it
--	RemoveAPIFile	apiseed.go:24	d	1965c08c085d	RemoveAPIFile(t testing.TB, file string); RemoveAPIFile deletes a file from the api config folder and reloads.
--	SeedCollection	apiseed.go:33	d	b541067bb87e	SeedCollection(t testing.TB, name string, vars ...APIVar) model.Collection; SeedCollection writes a collection file name
--	SeedEnvironment	apiseed.go:50	d	5c4cf3e7f26b	SeedEnvironment(t testing.TB, name string, vars ...APIVar) model.Environment; SeedEnvironment writes an environment file
--	boundCall	boundgit.go:16	s	6be88c073228	boundCall(method string) (boundFn, bool)
--	bind	boundgit.go:192	s	3ed4c65132a0	bind(call func(ctx context.Context, key string, p P) (any, error)) boundFn
+write.file.api-config	WriteAPIFile	apiseed.go:18	F	02041c146ed2	Writes bytes into the api config folder through the seeder, which reloads it like an external edit
+delete.file.api-config	RemoveAPIFile	apiseed.go:24	F	1965c08c085d	Removes one file from the api config folder and resyncs the folder watcher
+build.fixture.collection	SeedCollection	apiseed.go:33	F	b541067bb87e	Seeds a collection file with vars, then lists collections and returns the matching row
+build.fixture.environment	SeedEnvironment	apiseed.go:50	F	5c4cf3e7f26b	Seeds an environment file with vars, then lists environments and returns the matching row
+dispatch.ipc-call.git-method-table	boundCall	boundgit.go:16	F	6be88c073228	Maps a git method name to a bound GitService call taking window key and raw params
+wrap.ipc-call.typed-params	bind	boundgit.go:192	G	3ed4c65132a0	Wraps a typed handler so it unmarshals raw JSON params first, failing with a contract error
 -	requestBound	boundgit.go:202	s	817057f1a431	requestBound(call boundFn, method string, params, out any) error
 -	SetText	capturefakes.go:19	d	7585647fdc89	SetText(s string); SetText puts text on the clipboard.
 -	SetEmpty	capturefakes.go:26	d	84550d876063	SetEmpty(); SetEmpty leaves nothing (or non-text content) on the clipboard.
@@ -31,106 +31,106 @@
 -	Reads	capturefakes.go:41	d	0736a940f976	Reads() int; Reads is how many times the app read the clipboard.
 -	newShortcuts	capturefakes.go:54	s	dbef5defbae6	newShortcuts() *Shortcuts
 -	reset	capturefakes.go:57	d	213e93b4ab95	reset(); reset forgets every registration, as a relaunched process starts with none.
--	Register	capturefakes.go:63	s	ce0bed005d1f	Register(accel string, cb func()) error
--	Unregister	capturefakes.go:78	s	0c97762deb95	Unregister(accel string) error
+mock.shortcut.register	Register	capturefakes.go:63	G	ce0bed005d1f	Fake global hotkey registration: counts calls, returns a queued one-shot error, stores the callback
+mock.shortcut.unregister	Unregister	capturefakes.go:78	G	0c97762deb95	Fake hotkey removal; errors when the accelerator has no callback
 -	FailNext	capturefakes.go:89	d	ffa0c60be984	FailNext(err error); FailNext makes the next Register return err.
--	Registered	capturefakes.go:96	d	9d4a4796df58	Registered() []string; Registered lists the registered accelerators, sorted.
+list.shortcut.registered-sorted	Registered	capturefakes.go:96	G	9d4a4796df58	Returns registered accelerators as a sorted slice under the lock
 -	Registers	capturefakes.go:108	d	1e9bb9f117b9	Registers() int; Registers is how many Register calls the app made, failed ones included.
--	Fire	capturefakes.go:114	s	0c5e394267af	Fire(t testing.TB, accel string)
--	Contract	contract.go:23	d	a788e7c5a171	Contract(t testing.TB, scenario, key string, got any, opts ...ContractOption); Contract compares got with key in apps/ki
--	ContractEvent	contract.go:29	d	4c5f87023929	ContractEvent(t testing.TB, scenario string, ev Event, opts ...ContractOption); ContractEvent stores ev's payload under
--	contract	contract.go:34	s	b5f4c5d71c4d	contract(t testing.TB, scenario, key string, got any, opts ...ContractOption)
+dispatch.shortcut.fake-fire	Fire	capturefakes.go:114	G	0c5e394267af	Invokes the callback bound to an accelerator, failing the test when none is registered
+assert.snapshot.contract	Contract	contract.go:23	G	a788e7c5a171	Compares a value with the stored contract JSON for a scenario key, or writes it in write mode
+assert.snapshot.contract-event	ContractEvent	contract.go:29	G	4c5f87023929	Contract-checks an event payload under the key event:<channel>
+assert.snapshot.contract-path-placeholders	contract	contract.go:34	G	b5f4c5d71c4d	Adds replacements of harness temp dirs with placeholders, then compares or writes the contract file
 -	contractDir	contract.go:45	s	2bcc3476eb90	contractDir() string
--	Snapshot	crash.go:14	d	97dcdd98bb3f	Snapshot() *Snapshot; Snapshot copies every file under SpaceHome while the app runs: what a SIGKILL leaves, with no chec
--	CrashTo	crash.go:37	d	8a512a551d83	CrashTo(s *Snapshot); CrashTo restores s as a SIGKILL leaves it: later writes are lost and SQLite recovers from the main
--	Has	crash.go:56	d	fec9a06e9232	Has(suffix string) bool; Has reports whether the snapshot holds a non-empty file whose path ends in suffix.
+build.snapshot.file-tree	Snapshot	crash.go:14	G	97dcdd98bb3f	Walks the app home dir and copies every regular file's bytes into an in-memory snapshot
+mock.process.crash-restore	CrashTo	crash.go:37	F	8a512a551d83	Quits the app, replaces its home dir with snapshot files as SIGKILL leaves them, and reboots
+search.file.non-empty-extension	Has	crash.go:56	G	fec9a06e9232	Reports whether any non-empty snapshot file has the given extension
 -	Error	datastream.go:61	s	13c459a52884	Error() string
--	DataStream	datastream.go:65	s	0a89d2868b73	DataStream(t testing.TB) *DataStream
+build.test-harness.data-stream	DataStream	datastream.go:65	F	0a89d2868b73	Wires an in-memory pipe pair to the engine stream server and starts reply-routing goroutines
 -	Close	datastream.go:99	s	582ca9270b72	Close()
--	send	datastream.go:110	s	3440b3dfd8ed	send(op string, payload any) (*wire.Frame, error)
--	fire	datastream.go:122	s	ddf33316f313	fire(op string, payload any) (chan []byte, int)
--	decodeResponse	datastream.go:139	s	736daac719a7	decodeResponse(id int, raw []byte) (*wire.Frame, error)
--	wire	datastream.go:163	s	240603ede3c9	wire() adapterhost.ReadRequestWire
--	Read	datastream.go:178	d	61af3fc15f34	Read(args ReadArgs) (DataPage, string, error); Read sends data:read and decodes the page.
--	ReadFire	datastream.go:193	s	e53c31e2f5fe	ReadFire(args ReadArgs) (opID string, wait func() (DataPage, error))
--	Count	datastream.go:212	d	0fe59e74a170	Count(connID, path string, filter *string, refresh bool) (value int64, exact bool, err error); Count sends data:count.
--	Preview	datastream.go:224	s	9a4456eadcde	Preview(connID, path string, ops []model.MutationRowOp) ([]string, error)
--	MutateWire	datastream.go:240	s	754c316106c8	MutateWire(connID, path string, ops []model.MutationRowOp) adapterhost.MutateRequestWire
--	Mutate	datastream.go:245	d	f2256d4c82ab	Mutate(connID, path string, ops []model.MutationRowOp) (int, error); Mutate sends data:mutate.
--	MutateOp	datastream.go:250	s	4766430e6d0f	MutateOp(opID, connID, path string, ops []model.MutationRowOp) (int, error)
--	Invalidate	datastream.go:262	s	44f2e0cb1ca3	Invalidate(connID, path, scope string) error
--	Execute	datastream.go:269	d	d774018d6049	Execute(connID, path string, stmts ...string) ([]DataPage, error); Execute sends data:execute.
--	ExecuteTx	datastream.go:275	s	c9e3425ffb0a	ExecuteTx(connID, path string, stmts ...string) ([]DataPage, adapters.TxState, error)
--	ExecuteFire	datastream.go:293	s	2fe4c5746afc	ExecuteFire(connID, path string, stmts ...string) (opID string, wait func() ([]DataPage, error))
+write.message.await-reply	send	datastream.go:110	G	3440b3dfd8ed	Fires a request frame and waits up to 60s for its reply, decoding it or failing the test
+write.message.register-waiter	fire	datastream.go:122	G	ddf33316f313	Marshals payload, assigns the next request id, registers a reply channel and sends the frame
+decode.error.response-frame	decodeResponse	datastream.go:139	G	736daac719a7	Turns a failed response frame into a typed error with code, message and details
+build.ipc-call.read-request-defaults	wire	datastream.go:163	F	240603ede3c9	Converts read args to the wire request, filling op id, page size 100 and default cursor mode
+read.page.data-stream	Read	datastream.go:178	F	61af3fc15f34	Sends data:read and decodes the response into a data page and source name
+read.page.fire-and-wait	ReadFire	datastream.go:193	F	e53c31e2f5fe	Sends data:read without waiting; returns the op id and a func that awaits and decodes the page
+measure.row.data-count	Count	datastream.go:212	F	0fe59e74a170	Sends data:count for a connection path and filter, returning value and exactness
+read.sql-statement.mutation-preview	Preview	datastream.go:224	F	9a4456eadcde	Sends data:preview with row ops and returns the statements the engine would run
+build.ipc-call.mutate-request	MutateWire	datastream.go:240	F	754c316106c8	Builds a mutate wire request with a placeholder op id for contract comparison
+write.row.mutate	Mutate	datastream.go:245	F	f2256d4c82ab	Sends data:mutate under a fresh op id and returns affected row count
+write.row.mutate-given-op	MutateOp	datastream.go:250	F	4766430e6d0f	Sends data:mutate with a caller-given op id and returns affected rows
+invalidate.cache.data-path	Invalidate	datastream.go:262	F	44f2e0cb1ca3	Sends data:invalidate for a connection path and scope
+write.sql-statement.execute	Execute	datastream.go:269	F	d774018d6049	Runs statements through data:execute and returns result pages, dropping tx state
+write.sql-statement.execute-tx-state	ExecuteTx	datastream.go:275	F	c9e3425ffb0a	Sends data:execute and decodes result pages plus resulting transaction state
+write.sql-statement.execute-fire	ExecuteFire	datastream.go:293	F	2fe4c5746afc	Sends data:execute without waiting; returns op id and a func that awaits the pages
 -	payloadTab	datastream.go:315	s	91c3eb824bcc	payloadTab(t testing.TB, f *wire.Frame) flatbuffers.Table
 -	sourceName	datastream.go:324	s	d97e358ab936	sourceName(s wire.Source) string
--	decodeChunk	datastream.go:326	s	084eb0de72e7	decodeChunk(c *wire.Chunk) (cells []any, trunc, binary []bool)
--	decodePosition	datastream.go:353	s	60639a4573b4	decodePosition(dp *DataPage, pos *wire.PagePosition)
--	decodePage	datastream.go:364	s	4df954a0693c	decodePage(t testing.TB, p *wire.Page) DataPage
--	zipChunks	datastream.go:432	s	c121ab6a7a71	zipChunks(chunks ...*wire.Chunk) [][]any
--	DownloadFire	datastream.go:451	s	fb2f6ee0d6bd	DownloadFire(connID, path, dest string) (opID string, wait func() (int64, error))
+decode.column.chunk-cells	decodeChunk	datastream.go:326	G	084eb0de72e7	Decodes a columnar chunk into cell values with per-cell truncated and binary flags
+decode.cursor.page-position	decodePosition	datastream.go:353	F	60639a4573b4	Copies has-more, next/prev tokens, strategy and truncation from wire position into a page
+decode.page.flatbuffer	decodePage	datastream.go:364	F	4df954a0693c	Decodes a wire page body by type into columns, rows and position, failing on missing body
+convert.row.zip-column-chunks	zipChunks	datastream.go:432	G	c121ab6a7a71	Transposes decoded column chunks into row slices, padding to the longest column
+read.file.object-download-fire	DownloadFire	datastream.go:451	F	fb2f6ee0d6bd	Sends data:objectDownload to a dest path without waiting; returns op id and byte-count waiter
 -	Download	datastream.go:468	d	8d6e106d29b5	Download(connID, path, dest string) (int64, error); Download sends data:objectDownload and waits.
--	resolveDockerHost	docker.go:45	d	310110710418	resolveDockerHost() string; resolveDockerHost finds the engine like a user's shell: DOCKER_HOST, else docker context, el
--	useDockerHost	docker.go:68	s	b6932afffac1	useDockerHost(t testing.TB)
--	RequireDocker	docker.go:81	d	64a0709a1044	RequireDocker(t testing.TB) *Docker; RequireDocker returns a client to the engine, or skips (fails under KIRA_FLOW_DOCKE
+resolve.url.docker-host	resolveDockerHost	docker.go:45	G	310110710418	Finds the engine endpoint from DOCKER_HOST, then docker context inspect, then usual socket paths
+patch.env.docker-host	useDockerHost	docker.go:68	G	b6932afffac1	Sets DOCKER_HOST for the test when an engine host was resolved
+connect.container.require-engine	RequireDocker	docker.go:81	G	64a0709a1044	Pings the engine, sweeps stale resources and pulls the image once; skips or fails when absent
 -	newClient	docker.go:113	s	f34ca0dc7c27	newClient(host string) (*client.Client, error)
--	pullImage	docker.go:120	s	5856c1219c75	pullImage(cli *client.Client) error
+fetch.image.pull-if-missing	pullImage	docker.go:120	G	5856c1219c75	Pulls the test image unless inspect shows it with repo digests, within two minutes
 -	labelled	docker.go:138	s	9a6ce78c5fa7	labelled(extra map[string]string) map[string]string
--	Run	docker.go:147	d	f5b28b3f6943	Run(name string, cmd []string, labels map[string]string) string; Run creates and starts a container from Image running c
--	RunWith	docker.go:152	s	657f65d06def	RunWith(name string, cfg container.Config, host *container.HostConfig, labels map[string]string) string
+spawn.container.labelled	Run	docker.go:147	G	f5b28b3f6943	Creates and starts a container from the test image with a command and cleanup labels
+spawn.container.prefixed-name	RunWith	docker.go:152	G	657f65d06def	Starts a container with custom config under the run-prefixed name
 -	Prefix	docker.go:157	s	1409e6565caa	Prefix() string
--	RunNamed	docker.go:159	s	06c4d2285ae6	RunNamed(fullName string, cfg container.Config, host *container.HostConfig, labels map[string]string) string
--	Volume	docker.go:179	s	a6c924c938da	Volume(name string, labels map[string]string) string
--	Network	docker.go:191	s	4f7d4c29f04a	Network(name string) (id, fullName string)
--	Tag	docker.go:202	s	23b068e104ee	Tag(name string) string
--	sweep	docker.go:212	s	e1c440c7ccbd	sweep(host string)
--	Bump	docker.go:254	s	6db30c1f645a	Bump()
--	Probe	docker.go:259	s	bba27eb31900	Probe() docker.BootProbe
+spawn.container.named	RunNamed	docker.go:159	G	06c4d2285ae6	Creates and starts a container with exact name, labels and host config; removes it at cleanup
+build.container.volume	Volume	docker.go:179	G	a6c924c938da	Creates a run-scoped labelled volume and force-removes it at cleanup
+build.container.network	Network	docker.go:191	G	4f7d4c29f04a	Creates a run-scoped labelled network and removes it at cleanup
+build.image.tag-cleanup	Tag	docker.go:202	G	23b068e104ee	Tags the test image under a run-scoped ref and removes the tag at cleanup
+delete.container.stale-sweep	sweep	docker.go:212	G	e1c440c7ccbd	Removes leftover labelled containers, volumes and networks from earlier runs
+mock.container.engine-restart	Bump	docker.go:254	G	6db30c1f645a	Advances a generation counter and timestamp so the boot probe reports a new boot
+mock.container.boot-probe	Probe	docker.go:259	G	bba27eb31900	Returns a boot probe that suffixes the real bridge id with the fake generation once bumped
 -	NewFakeHandlers	filehandlersfake.go:21	d	7a5ba8ff3b56	NewFakeHandlers() *FakeHandlers; NewFakeHandlers returns a database whose only installed app is Kira Space.
 -	uti	filehandlersfake.go:29	s	d56a12034662	uti(ext string) string
 -	Share	filehandlersfake.go:37	d	b4dc82d0a306	Share(ext, with string); Share makes ext resolve to the same type as with (yml and yaml); both must be Declare'd.
--	Declare	filehandlersfake.go:44	d	76e02e630465	Declare(ext string, app filehandlers.App); Declare makes ext resolve to a real type, handled by app (zero App means no h
+mock.file.declare-handler	Declare	filehandlersfake.go:44	G	76e02e630465	Marks an extension as a known type and records its default handler app when given
 -	Install	filehandlersfake.go:54	d	006fe77abd2e	Install(app filehandlers.App); Install makes app a valid target for SetDefault.
 -	Uninstall	filehandlersfake.go:61	d	4b56517e2ccb	Uninstall(app filehandlers.App); Uninstall removes app, as dragging it to the Trash does.
 -	HandlerOf	filehandlersfake.go:68	d	1a3e895ed1b1	HandlerOf(ext string) filehandlers.App; HandlerOf returns the current handler of ext.
 -	Supported	filehandlersfake.go:74	s	58186344f146	Supported() bool
--	Resolve	filehandlersfake.go:76	s	9a66653886ed	Resolve(ext string) (string, bool)
+mock.file.resolve-type	Resolve	filehandlersfake.go:76	G	9a66653886ed	Returns the fake type id for an extension and whether it is undeclared
 -	Default	filehandlersfake.go:82	s	61e26d09bb37	Default(uti string) (filehandlers.App, error)
--	SetDefault	filehandlersfake.go:88	s	4cbe68634639	SetDefault(uti, appPath string) error
+patch.setting.fake-default-handler	SetDefault	filehandlersfake.go:88	G	4cbe68634639	Sets the default app for a type id, erroring when the app is not installed
 -	Self	filehandlersfake.go:99	s	d614101275fe	Self() filehandlers.App
--	gitEnv	gitrepo.go:23	s	d062f3e0f807	gitEnv(ts int) []string
--	runGit	gitrepo.go:33	s	40bc064afe32	runGit(t testing.TB, dir string, env []string, stdin []byte, args ...string) (string, error)
--	NewRepo	gitrepo.go:49	s	2a930496cd01	NewRepo(t testing.TB, dir string) *Repo
--	Git	gitrepo.go:59	s	94cb5d1944c9	Git(args ...string) string
--	GitErr	gitrepo.go:68	s	fc3424755581	GitErr(args ...string) (string, error)
--	Write	gitrepo.go:73	s	17b9ef6aba05	Write(rel, content string)
--	Commit	gitrepo.go:84	s	bf3b271ef259	Commit(msg string, files map[string]string) string
--	Branch	gitrepo.go:95	s	872db4e59a10	Branch(name, from string)
+build.env.git-fixed-identity	gitEnv	gitrepo.go:23	G	d062f3e0f807	Returns process env plus fixed git author, committer, date and no terminal prompt
+spawn.process.git	runGit	gitrepo.go:33	G	40bc064afe32	Runs git in a dir with env and optional stdin, returning trimmed output or error with stderr
+build.fixture.git-repo	NewRepo	gitrepo.go:49	G	2a930496cd01	Creates the dir and initializes a git repo on main
+spawn.process.git-or-fail	Git	gitrepo.go:59	G	94cb5d1944c9	Runs git in the repo, failing the test on error
+spawn.process.git-timestamped	GitErr	gitrepo.go:68	G	fc3424755581	Runs git with a deterministic timestamp derived from the commit counter
+write.file.repo-relative	Write	gitrepo.go:73	G	17b9ef6aba05	Writes text to a repo-relative path, creating parent dirs
+write.git-commit.files	Commit	gitrepo.go:84	G	bf3b271ef259	Writes given files, stages all and commits (empty allowed), returning the HEAD sha
+build.git-ref.branch	Branch	gitrepo.go:95	G	872db4e59a10	Creates a branch at a start point, defaulting to HEAD
 -	Tag	gitrepo.go:104	d	9f0e93c961eb	Tag(name string); Tag creates a lightweight tag at HEAD.
 -	Checkout	gitrepo.go:107	d	3860d498a2d2	Checkout(ref string); Checkout switches to ref.
--	Merge	gitrepo.go:109	s	378c88044569	Merge(branch, msg string) string
--	Rename	gitrepo.go:116	s	f0b2ddf2fda9	Rename(oldRel, newRel, msg string) string
--	WriteBinary	gitrepo.go:127	s	6dee373509c9	WriteBinary(rel string, size int)
--	Conflict	gitrepo.go:146	d	851c359b8f4c	Conflict(branchA, branchB, path string); Conflict leaves the tree mid-merge: branchA and branchB changed path differentl
--	RevList	gitrepo.go:159	s	eebd75498bd9	RevList(args ...string) []string
+merge.git-commit.no-ff	Merge	gitrepo.go:109	G	378c88044569	Merges a branch with a no-ff merge commit and returns HEAD
+write.git-commit.rename	Rename	gitrepo.go:116	G	f0b2ddf2fda9	Moves a file with git mv and commits, returning HEAD
+write.file.binary-pattern	WriteBinary	gitrepo.go:127	G	6dee373509c9	Writes a file of given size with a NUL-led repeating byte pattern
+build.fixture.merge-conflict	Conflict	gitrepo.go:146	G	851c359b8f4c	Commits differing edits of one path on two branches and merges them, leaving the tree mid-conflict
+list.git-commit.rev-list	RevList	gitrepo.go:159	G	eebd75498bd9	Runs git rev-list with args and splits output into shas
 -	AddRemote	gitrepo.go:169	d	7ea83686687f	AddRemote(url string); AddRemote adds origin pointing at url.
 -	BadRemote	gitrepo.go:171	s	5ddd97cae030	BadRemote()
--	LinkedWorktree	gitrepo.go:176	s	aa30c0a1e224	LinkedWorktree(branch string) *Repo
--	BareRemote	gitrepo.go:188	s	72e486bf6ea2	BareRemote(t testing.TB, dir string) *Bare
--	Git	gitrepo.go:200	d	c1282a73f14c	Git(args ...string) string; Git runs git in the bare repository.
--	Clone	gitrepo.go:209	s	86843fc3575a	Clone(dir string) *Repo
--	PushFrom	gitrepo.go:217	s	1e16daf77181	PushFrom(r *Repo)
--	History	gitrepo.go:235	d	3e63d871d598	History(t testing.TB, dir string, spec HistorySpec) *Repo; History builds a repository from spec with git fast-import; b
--	buildHistory	gitrepo.go:244	s	2948b7a510e7	buildHistory(t testing.TB, dir string, spec HistorySpec)
--	template	gitrepo.go:299	s	2fb8863e807f	template(t testing.TB, key string, build func(dst string)) string
--	removeTemplates	gitrepo.go:319	s	2477a4613fb8	removeTemplates()
+build.fixture.linked-worktree	LinkedWorktree	gitrepo.go:176	G	aa30c0a1e224	Adds a linked worktree on a new branch beside the repo and returns it
+build.remote.bare-repo	BareRemote	gitrepo.go:188	G	72e486bf6ea2	Creates the dir and initializes a bare repo on main
+spawn.process.git-bare	Git	gitrepo.go:200	G	c1282a73f14c	Runs git in the bare repo with the base timestamp, failing the test on error
+clone.remote.local	Clone	gitrepo.go:209	G	86843fc3575a	Clones the bare repo into a dir and returns it with a high commit counter
+write.remote.push-all	PushFrom	gitrepo.go:217	G	1e16daf77181	Adds the bare repo as origin when missing and pushes all branches
+build.fixture.git-history-cached	History	gitrepo.go:235	G	3e63d871d598	Builds a repo per history spec once per binary, then copies the cached template to dir
+build.git-commit.fast-import-history	buildHistory	gitrepo.go:244	G	2948b7a510e7	Generates commits, branches and periodic merges per spec via git fast-import
+cache.directory.build-once	template	gitrepo.go:299	G	2fb8863e807f	Builds a template dir once per key under a shared temp root and returns its path
+delete.temp-dir.templates	removeTemplates	gitrepo.go:319	G	2477a4613fb8	Removes the shared template root and resets it
 -	copyTree	gitrepo.go:328	s	20e3f24b12af	copyTree(t testing.TB, src, dst string)
 -	WithoutSecretStore	harness.go:100	d	dab3871cb510	WithoutSecretStore() Opt; WithoutSecretStore boots with an unavailable cipher on every OS.
 -	WithFileHandlers	harness.go:106	d	74c1f7d38464	WithFileHandlers(r filehandlers.Registry) Opt; WithFileHandlers swaps the default-app seam for a fake; without it defaul
 -	WithFakeDocker	harness.go:109	d	8d9b6d775d19	WithFakeDocker() Opt; WithFakeDocker links the test binary as `docker`, answered by the scenario's Docker rules.
 -	WithoutGh	harness.go:112	d	fe27f2136292	WithoutGh() Opt; WithoutGh leaves gh off PATH entirely, system installs included.
 -	WithAzure	harness.go:115	d	c44e2eaddb86	WithAzure(o azure.Options) Opt; WithAzure replaces the Azure Repos provider's az seams; without it no az is found.
--	WithGitHost	harness.go:118	d	c4152910674a	WithGitHost(p githost.Provider) Opt; WithGitHost registers an extra code-host provider after GitHub and Azure Repos.
+register.config.git-host-option	WithGitHost	harness.go:118	F	c4152910674a	Option appending an extra code-host provider after the built-in ones
 -	WithChangeRequestSync	harness.go:124	d	ddeea46646aa	WithChangeRequestSync(c gitsession.CRSyncConfig) Opt; WithChangeRequestSync replaces the manual default sync config, so
 -	WithTrackedUpdates	harness.go:128	d	9ddad0857560	WithTrackedUpdates(c ade.UpdatesConfig) Opt; WithTrackedUpdates replaces the tracked item watcher config; default Disabl
 -	WithWayland	harness.go:131	d	847b231b9e22	WithWayland() Opt; WithWayland makes the capture hotkey report a Wayland session.
@@ -151,92 +151,92 @@
 -	WithProvider	harness.go:174	d	ee98b92cab64	WithProvider(ps ...harness.Provider) Opt; WithProvider registers test-only agent providers next to claude, in order.
 -	WithWindowFocus	harness.go:177	d	2fd7667ddcc0	WithWindowFocus() Opt; WithWindowFocus replaces the window registry's focus state and raise with App.Focus.
 -	WithDockerOptions	harness.go:179	s	fba2867fd0e3	WithDockerOptions(opts ...docker.Option) Opt
--	WithDbMcpLimits	harness.go:184	d	9906815aeec5	WithDbMcpLimits(ls ...dbmcp.Limit) Opt; WithDbMcpLimits adds run_query limits no real engine trips deterministically.
+register.config.db-mcp-limits	WithDbMcpLimits	harness.go:184	F	9906815aeec5	Option appending run_query limits to the harness
 -	WithApprovalHeldCaps	harness.go:189	d	629f5a5d12f3	WithApprovalHeldCaps(perResult, total int) Opt; WithApprovalHeldCaps replaces the DB MCP held result caps (per result, t
 -	WithApprovalTimeout	harness.go:194	d	259f0699522c	WithApprovalTimeout(d time.Duration) Opt; WithApprovalTimeout replaces how long a DB MCP approval waits.
 -	execEnv	harness.go:197	d	dfc3bc771f46	execEnv() execcmd.Env; execEnv hands exec the test process environment, not the user's login shell.
 -	Locate	harness.go:205	s	acddf1afd4d3	Locate(string) (string, []string, bool)
 -	Locate	harness.go:209	s	882eb9ff2947	Locate(string) (string, []string, bool)
--	New	harness.go:251	d	1efde6c9c745	New(t *testing.T, opts ...Opt) *App; New boots the app, skipped without git on PATH, and tears down in main's order at c
--	writeHome	harness.go:318	d	7892895238c4	writeHome(); writeHome writes a git identity and the PTY login-shell PATH fix: login shells reorder PATH, losing an env
--	writeBin	harness.go:334	d	f10bf24e21da	writeBin(o options); writeBin links the test binary as claude, gh and kubectl; Main plays the fake agent under either na
--	pathTail	harness.go:361	d	41b22ad4e97e	pathTail(o options) string; pathTail is the inherited PATH, or for WithoutGh/WithoutClaude a wrapper directory for every
+build.test-harness.app-boot	New	harness.go:251	F	1efde6c9c745	Applies options, prepares temp dirs, fakes and env, boots the app and registers ordered teardown
+write.config.home-dotfiles	writeHome	harness.go:318	G	7892895238c4	Writes a test gitconfig and shell profiles that prepend the fake bin dir to PATH
+build.file.fake-tool-links	writeBin	harness.go:334	F	f10bf24e21da	Links the test binary as claude, gh, kubectl and fake tools in the bin dir
+build.directory.path-without-tools	pathTail	harness.go:361	F	41b22ad4e97e	Returns PATH, or a dir of exec wrappers for every executable except gh, claude and opencode
 -	shellQuote	harness.go:396	s	f5e6ce06c34d	shellQuote(s string) string
--	loopbackNetwork	harness.go:398	s	be9005f62bb1	loopbackNetwork() lannet.Network
+build.config.loopback-network	loopbackNetwork	harness.go:398	G	be9005f62bb1	Returns a fixed LAN network description on the loopback interface
 -	ConfigDir	harness.go:408	s	0ce7f0965caa	ConfigDir(module string) string
--	build	harness.go:410	s	2d420fefb6a4	build()
--	stop	harness.go:506	s	524891c18124	stop()
--	Quit	harness.go:517	d	d3f9b6cbdf08	Quit(t testing.TB); Quit runs the app-quit sequence: BeforeFlush, Teardown, then ServiceShutdown on each bound service,
+build.test-harness.wire-app	build	harness.go:410	F	2d420fefb6a4	Ensures layout, opens storage, runs the before-boot hook and wires every service with fakes
+close.test-harness.stop-once	stop	harness.go:506	F	524891c18124	Runs flush and teardown once
+close.test-harness.quit-sequence	Quit	harness.go:517	F	d3f9b6cbdf08	Stops the app then calls service shutdown on bound services in reverse order
 -	Restart	harness.go:532	d	a9f7390b352e	Restart(); Restart tears the app down and rebuilds it on the same home; earlier streams and services are dead.
--	RestartAfter	harness.go:535	d	6d53b8f63f98	RestartAfter(between func(*sql.DB)); RestartAfter is Restart running between on the reopened database before anything bo
--	CloseWindow	harness.go:547	d	865986b6051a	CloseWindow(key string); CloseWindow runs what closing a window runs: terminal registry CloseWindow, then each OnWindowC
+spawn.test-harness.restart-hook	RestartAfter	harness.go:535	F	6d53b8f63f98	Keeps the db MCP port, quits, and rebuilds the app after running a hook on the reopened DB
+close.window.hooks	CloseWindow	harness.go:547	F	865986b6051a	Closes a window's terminals then runs each window-closing hook
 -	Unregister	harness.go:555	d	ca989e8ef59d	Unregister(); Unregister drops the test provider from the next boot (Restart).
 -	DB	harness.go:558	d	c0f0885ea21d	DB() *sql.DB; DB is the live application database, for tests that plant or inspect rows no bound call reaches.
--	Scenario	harness.go:561	d	5e3af42b675f	Scenario(s fakeagent.Scenario); Scenario installs the fake agent's scenario; later processes read it.
+patch.fixture.fake-agent-scenario	Scenario	harness.go:561	F	5e3af42b675f	Stores the fake agent scenario in env and in the scenario file for later processes
 -	writeScenarioFile	harness.go:570	d	e9b53e4f1d35	writeScenarioFile(); writeScenarioFile mirrors the scenario for the fake kubectl and docker, which run without the harne
--	NewRepo	harness.go:576	s	64b677634517	NewRepo(name string) *Repo
--	NewBare	harness.go:581	s	4385f884060e	NewBare(name string) *Bare
--	NewHistory	harness.go:586	s	ffa1dcc6ff11	NewHistory(name string, spec HistorySpec) *Repo
+build.fixture.work-git-repo	NewRepo	harness.go:576	G	64b677634517	Creates a git repo under the harness work dir
+build.remote.bare-in-work	NewBare	harness.go:581	G	4385f884060e	Creates a bare repo named <name>.git under the harness work dir
+build.fixture.work-git-history	NewHistory	harness.go:586	G	ffa1dcc6ff11	Builds a spec history repo under the harness work dir
 -	TestMain	harness_test.go:16	s	ed7fe1b23c60	TestMain(m *testing.M)
 -	TestHarnessBootsWithDefaultSettings	harness_test.go:20	d	2d474654127a	TestHarnessBootsWithDefaultSettings(t *testing.T); Boots the real composition root and opens a real repo through the git
 -	TestHarnessBootsStudioSide	harness_test.go:65	d	356e2bdfde60	TestHarnessBootsStudioSide(t *testing.T); Sends a Studio request over the real HTTP stack and drives a real PTY through
 -	TestDockerPing	harness_test.go:96	d	96ff5cd14b71	TestDockerPing(t *testing.T); A Docker ping through the helper: skips without an engine.
--	SetHermetic	hermetic.go:12	d	89ad234f177a	SetHermetic(t testing.TB, on bool); SetHermetic sets agent.hermetic through SettingsService.Set, the way the UI does.
--	Main	main.go:14	d	1cb0bc98fedf	Main(m *testing.M) int; Main is every flow package's TestMain body: os.Exit(flowharness.Main(m)).
--	WaitMetrics	metrics.go:12	d	941610231f00	WaitMetrics(t testing.TB, mark int, pred func(metrics.Sample) bool, timeout time.Duration) metrics.Sample; WaitMetrics b
--	CheckMetricsTotals	metrics.go:24	d	ad5af6da936e	CheckMetricsTotals(t testing.TB, s metrics.Sample); CheckMetricsTotals fails unless top-level memory and process count e
--	sharedCA	servers.go:22	s	9de5ffa2341e	sharedCA(t testing.TB) *servers.CA
--	CAFile	servers.go:32	d	c07dbd8253b8	CAFile(t testing.TB) string; CAFile writes the test CA certificate to a temp file and returns its path.
--	HTTP	servers.go:44	s	4847321f12a4	HTTP(t testing.TB) *HTTPServer
--	HTTPS	servers.go:61	d	5b0ba8e8feaa	HTTPS(t testing.TB, sans ...string) *HTTPSServer; HTTPS starts a TLS server with the same routes as HTTP; sans replace t
+patch.setting.agent-hermetic	SetHermetic	hermetic.go:12	F	89ad234f177a	Sets agent.hermetic through the settings service like the UI
+build.test-harness.test-main	Main	main.go:14	F	1cb0bc98fedf	TestMain body: runs argv shims or fake tool personas by binary name, else the suite with cleanup
+wait.metric.sample-match	WaitMetrics	metrics.go:12	F	941610231f00	Blocks until an app metrics event after a mark satisfies a predicate, returning the sample
+assert.metric.totals-sum	CheckMetricsTotals	metrics.go:24	F	ad5af6da936e	Fails unless total memory and process count equal app plus agents plus scripts
+build.credential.shared-test-ca	sharedCA	servers.go:22	G	9de5ffa2341e	Mints one test CA per binary and fails the test on error
+write.file.ca-cert	CAFile	servers.go:32	G	c07dbd8253b8	Writes the shared CA certificate into a temp dir and returns its path
+mock.http-response.server	HTTP	servers.go:44	G	4847321f12a4	Starts a local HTTP test server closed at cleanup
+mock.http-response.tls-server	HTTPS	servers.go:61	G	5b0ba8e8feaa	Starts a TLS test server signed by the shared CA with optional SANs and its CA file
 -	WithGRPCTLS	servers.go:81	s	528563510a16	WithGRPCTLS(t testing.TB, sans ...string) GRPCOpt
--	WithRequiredMetadata	servers.go:85	s	4fa37035bffa	WithRequiredMetadata(key, value string) GRPCOpt
+patch.config.grpc-required-metadata	WithRequiredMetadata	servers.go:85	G	4fa37035bffa	Option requiring a metadata key/value on gRPC test server calls
 -	WithExtraMethod	servers.go:94	s	d4c09bf48c34	WithExtraMethod() GRPCOpt
 -	WithGRPCAddr	servers.go:96	s	780f1a0e9b72	WithGRPCAddr(addr string) GRPCOpt
--	GRPC	servers.go:98	s	3f467f09a553	GRPC(t testing.TB, opts ...GRPCOpt) *GRPCServer
--	Silent	servers.go:120	s	b671539a9a5c	Silent(t testing.TB) string
--	SilentAccepting	servers.go:126	s	dae008218594	SilentAccepting(t testing.TB) (string, <-chan struct{})
+mock.remote.grpc-server	GRPC	servers.go:98	G	3f467f09a553	Starts a gRPC test server with options, proto dir and CA file, closed at cleanup
+mock.remote.silent-server	Silent	servers.go:120	G	b671539a9a5c	Returns the address of a server that accepts but never answers
+mock.remote.silent-accepting	SilentAccepting	servers.go:126	G	dae008218594	Starts a never-answering server, returns address and accept signal, invalidates descriptor cache
 -	Complete	shared.go:19	d	15801bd4eaa8	Complete(t testing.TB); Complete skips a test unless the complete suite is on.
 -	newEvents	shared.go:21	s	aa172aaf3e3c	newEvents() *Events
--	OpenURL	shellfakes.go:24	s	2ba292313292	OpenURL(url string) error
--	Opened	shellfakes.go:31	s	1447739ecb9f	Opened() []string
+mock.url.browser-open	OpenURL	shellfakes.go:24	G	2ba292313292	Records an opened URL and returns the configured error
+list.url.opened-copy	Opened	shellfakes.go:31	G	1447739ecb9f	Returns a copy of recorded opened URLs under the lock
 -	OpenFile	shellfakes.go:43	s	5fa543eae9e5	OpenFile(path string) error
--	RevealFile	shellfakes.go:50	s	473782efa3cf	RevealFile(path string) error
+mock.file.reveal	RevealFile	shellfakes.go:50	G	473782efa3cf	Records a path revealed in the file manager
 -	OpenedFiles	shellfakes.go:57	s	18c6c042458a	OpenedFiles() []string
--	RevealedFiles	shellfakes.go:63	s	0cc9ee689df9	RevealedFiles() []string
--	Open	shellfakes.go:77	s	5f420030a17b	Open(paths []string) error
+list.file.revealed-copy	RevealedFiles	shellfakes.go:63	G	0cc9ee689df9	Returns a copy of revealed paths under the lock
+mock.process.editor-launch	Open	shellfakes.go:77	G	5f420030a17b	Records editor launch paths or returns not-found when the editor is marked missing
 -	Opened	shellfakes.go:87	s	aafe49b68c6b	Opened() [][]string
 -	SetMissing	shellfakes.go:93	s	5a89da7da659	SetMissing(missing bool)
 -	SetMulti	shellfakes.go:113	d	5a014a8e83fe	SetMulti(v bool); SetMulti turns multi-image support on or off.
 -	SetFail	shellfakes.go:119	s	52ad8e036835	SetFail(err error)
 -	MultiImage	shellfakes.go:125	s	718a0c210f57	MultiImage() bool
--	WriteImages	shellfakes.go:132	d	8558a47f7581	WriteImages(paths []string) error; WriteImages reads each file now, as the real clipboard does.
+mock.clipboard.image-write	WriteImages	shellfakes.go:132	G	8558a47f7581	Reads each image file now and records the batch as a clipboard write
 -	Writes	shellfakes.go:150	s	17fc87e81890	Writes() [][]ClipImage
 -	AnswerSave	shellfakes.go:170	s	e5f80fb20beb	AnswerSave(path string)
--	SaveFile	shellfakes.go:176	s	ab38ba85a45a	SaveFile(req bridge.SaveFileRequest) (string, error)
+mock.dialog.save-file-answer	SaveFile	shellfakes.go:176	G	ab38ba85a45a	Records a save dialog request and pops the next queued answer, empty when none
 -	AnswerFile	shellfakes.go:188	s	f5e5954aba26	AnswerFile(path string)
--	OpenFile	shellfakes.go:194	s	9413bba37a97	OpenFile(req bridge.OpenFileRequest) (string, error)
--	AnswerDirectory	shellfakes.go:206	s	605982614bf7	AnswerDirectory(path string)
+mock.dialog.open-file-answer	OpenFile	shellfakes.go:194	G	9413bba37a97	Records an open-file dialog request and pops the next queued path
+queue.dialog.directory-answer	AnswerDirectory	shellfakes.go:206	G	605982614bf7	Queues a path to answer the next directory dialog
 -	AnswerFiles	shellfakes.go:212	s	aa231a3f8ea1	AnswerFiles(paths ...string)
--	OpenDirectory	shellfakes.go:218	s	3df6de09b334	OpenDirectory(req bridge.OpenDirectoryRequest) (string, error)
--	OpenFiles	shellfakes.go:230	s	c539169c50f3	OpenFiles(req bridge.OpenFilesRequest) ([]string, error)
--	SetGeometry	shellfakes.go:257	s	29b612bd8f29	SetGeometry(geoms ...shell.WindowGeom)
+mock.dialog.open-directory-answer	OpenDirectory	shellfakes.go:218	G	3df6de09b334	Records a directory dialog request and pops the next queued directory
+mock.dialog.open-files-answer	OpenFiles	shellfakes.go:230	G	c539169c50f3	Records a multi-file dialog request and pops the next queued path list
+patch.window.fake-geometry	SetGeometry	shellfakes.go:257	G	29b612bd8f29	Replaces stored window geometries and marks their keys known
 -	geometry	shellfakes.go:266	s	10c0ac071774	geometry() []shell.WindowGeom
 -	openTorn	shellfakes.go:272	s	492631baaa1e	openTorn(rec shell.WindowRecord)
 -	SetAppFocused	shellfakes.go:285	d	df62eacb375a	SetAppFocused(v bool); SetAppFocused sets what AppFocused reports; default false.
 -	AppFocused	shellfakes.go:291	s	1bb8c8735152	AppFocused() bool
 -	newWindowManager	shellfakes.go:297	s	a1b996fe27fe	newWindowManager() *WindowManager
--	OpenWindow	shellfakes.go:301	s	90ef11a62521	OpenWindow(rec shell.WindowRecord)
--	CloseWindow	shellfakes.go:308	s	516e89a0a8a2	CloseWindow(key string) bool
--	FocusWindow	shellfakes.go:317	s	d31a014e098d	FocusWindow(key string) bool
--	SetWindowTitle	shellfakes.go:324	s	a78c614534c0	SetWindowTitle(key, title string)
+mock.window.open-record	OpenWindow	shellfakes.go:301	G	90ef11a62521	Records an opened window and marks its key known
+mock.window.close-record	CloseWindow	shellfakes.go:308	G	516e89a0a8a2	Records a close, forgets the key and reports whether it was known
+mock.window.focus-record	FocusWindow	shellfakes.go:317	G	d31a014e098d	Records a focus request and reports whether the key is known
+patch.window.fake-title	SetWindowTitle	shellfakes.go:324	G	a78c614534c0	Stores a window title by key
 -	openKeyed	shellfakes.go:330	s	1e4ffe4c0c50	openKeyed(key string)
 -	openPopup	shellfakes.go:337	s	d4e058b28d3e	openPopup(key string)
 -	openNew	shellfakes.go:345	d	ceb934f062cc	openNew(); openNew counts OpenNewWindow invocations into NewWindows.
 -	Acquire	shellfakes.go:358	s	c6e29564eaea	Acquire() error
 -	Release	shellfakes.go:366	s	4978aa749224	Release()
 -	Supported	shellfakes.go:373	s	203e159883ec	Supported() bool
--	Held	shellfakes.go:375	s	019186000b74	Held() bool
+read.lock.keep-awake-held	Held	shellfakes.go:375	G	019186000b74	Reports under the lock whether the fake keep-awake assertion is held
 -	Status	shellfakes.go:391	s	9382c301cff6	Status() harness.InstallStatus
 -	Install	shellfakes.go:393	s	9ac8c4bed273	Install(_ context.Context, name, url, token string) harness.InstallResult
 -	InstallCalls	shellfakes.go:400	s	488cfebd670d	InstallCalls() []McpInstall
@@ -246,45 +246,33 @@
 -	evaluate	shellfakes.go:431	s	67d88ab192f2	evaluate(reason string) (localauth.Outcome, error)
 -	isAvailable	shellfakes.go:438	s	1c95ea983960	isAvailable() bool
 -	Focused	shellfakes.go:451	s	947974d42e0c	Focused(key string) bool
--	Focus	shellfakes.go:457	s	54f95a2ad638	Focus(key string) bool
+mock.window.focus-key	Focus	shellfakes.go:457	G	54f95a2ad638	Records a focus key and marks it focused
 -	Blur	shellfakes.go:468	s	108095b11f1b	Blur()
--	Keys	shellfakes.go:474	s	28c9ed310280	Keys() []string
--	Keys	shellfakes.go:489	s	ddaf83cfdc48	Keys() []string
+list.window.focused-keys	Keys	shellfakes.go:474	G	28c9ed310280	Returns a copy of recorded focus keys
+list.window.live-proof-keys	Keys	shellfakes.go:489	F	ddaf83cfdc48	Returns keys of live fake proof windows
 -	Focus	shellfakes.go:499	s	6ffd86116026	Focus(key string) bool
--	SetTitle	shellfakes.go:506	s	5fed8abb70f2	SetTitle(key, title string) bool
--	Open	shellfakes.go:516	s	72ec225eb90b	Open(rec shell.WindowRecord)
+patch.window.proof-title	SetTitle	shellfakes.go:506	F	5fed8abb70f2	Stores a proof window title and reports whether the window is live
+mock.window.proof-open	Open	shellfakes.go:516	F	72ec225eb90b	Marks a proof window live and records the open
 -	Close	shellfakes.go:526	s	46d2764efe52	Close(key string)
--	Send	stream.go:31	d	43a1f31f1406	Send(frame []byte) error; Send drops the frame once closeOut ran, as a write to a dead socket would.
--	closeOut	stream.go:41	s	3a1fbce39c1f	closeOut()
--	Receive	stream.go:50	s	aad4b3827a98	Receive() ([]byte, error)
+write.channel.drop-after-close	Send	stream.go:31	G	43a1f31f1406	Copies a frame onto the out channel, silently dropping it once closed
+close.channel.once	closeOut	stream.go:41	G	3a1fbce39c1f	Marks the pipe closed and closes its out channel exactly once
+read.channel.eof-on-close	Receive	stream.go:50	G	aad4b3827a98	Receives the next frame, returning io.EOF once the in channel closes
 -	Error	stream.go:60	s	1cac5c345eb9	Error() string
--	Graph	stream.go:91	s	b463aec8f271	Graph(t testing.TB) (GraphMeta, []GraphRow)
--	OpenGitStream	stream.go:181	s	9c2d12ec5870	OpenGitStream() *GitStream
--	OpenGitStreamFor	stream.go:186	d	911184710cea	OpenGitStreamFor(windowKey string) *GitStream; OpenGitStreamFor opens a stream on windowKey's connection; streams on one
+decode.git-commit.graph-chunk	Graph	stream.go:91	G	b463aec8f271	Decodes a graph chunk's JSON meta and flatbuffer blob into graph rows, failing on bad identifier
+open.channel.git-stream	OpenGitStream	stream.go:181	F	9c2d12ec5870	Opens a git stream on a fresh sequential window key
+open.channel.git-stream-window	OpenGitStreamFor	stream.go:186	F	911184710cea	Builds a git stream for a window key with an event mark and waiter map
 -	Key	stream.go:200	s	f260c0931e4c	Key() string
--	Fire	stream.go:203	d	60bd2e2b8c3c	Fire(method string, params any) (cancel func()); Fire sends a request without waiting and returns its cancel, as a UI ab
--	openPlane	stream.go:212	s	7b57f5123cff	openPlane() *pipeConn
--	ClosePlane	stream.go:235	d	38001b142adb	ClosePlane(); ClosePlane drops the data plane connection, as a closing socket does; the next Stream redials.
--	Close	stream.go:245	s	9494ba507923	Close()
--	readLoop	stream.go:269	s	f0228cd8f62d	readLoop(conn *pipeConn)
+write.ipc-call.fire-cancelable	Fire	stream.go:203	F	60bd2e2b8c3c	Starts a bound git call in a goroutine and returns its cancel func
+open.channel.data-plane	openPlane	stream.go:212	F	7b57f5123cff	Lazily wires an in-memory pipe to the git graph server and starts the read loop
+close.channel.data-plane	ClosePlane	stream.go:235	F	38001b142adb	Drops the data plane pipe so the next stream redials
+close.channel.git-stream-release	Close	stream.go:245	F	9494ba507923	Once: closes held repos and the data plane pipe
+dispatch.message.plane-frames	readLoop	stream.go:269	F	f0228cd8f62d	Splits each inbound frame into JSON body and length-prefixed blob and routes it to its waiter
 -	send	stream.go:291	s	0bc9cdc5d7fa	send(f planeFrame)
--	register	stream.go:299	s	eb1e38aecd67	register() (int, chan frameIn)
+register.channel.waiter-id	register	stream.go:299	G	eb1e38aecd67	Allocates the next request id and a buffered reply channel in the waiter map
 -	unregister	stream.go:309	s	68b47bb8d72f	unregister(id int)
--	rawParams	stream.go:315	s	fe24722f62d8	rawParams(t testing.TB, params any) json.RawMessage
--	mustBound	stream.go:329	s	30809e4c2ea3	mustBound(method string) boundFn
--	Request	stream.go:340	d	03b5fcecf25b	Request(method string, params, out any) error; Request sends one request through GitService and decodes into out (nil di
--	MustRequest	stream.go:345	s	8aa65028afc8	MustRequest(method string, params, out any)
--	ErrorCode	stream.go:352	s	6b5ad5a2956f	ErrorCode(err error) string
--	Stream	stream.go:367	s	6e84fe240edf	Stream(method string, params any, credit int) *StreamCall
--	Credit	stream.go:378	d	0398f2f94a44	Credit(n int); Credit grants n more chunks.
--	Cancel	stream.go:381	d	db7559a2efb1	Cancel(); Cancel aborts the stream.
--	Next	stream.go:387	d	d9d60b85a9df	Next() (chunk Chunk, ok bool, err error); Next returns the next chunk; ok is false once the stream ended, err its failur
--	NextRaw	stream.go:397	d	5366ba0ba792	NextRaw() (raw []byte, ok bool, err error); NextRaw is Next returning the frame as sent, blob header included.
--	nextFrame	stream.go:406	s	e2e298d74fdb	nextFrame() (frameIn, bool, error)
--	Quiet	stream.go:425	d	b3192aa62c14	Quiet(d time.Duration) bool; Quiet reports whether no frame arrives within d; arriving frames stay unread.
--	OpenAgain	stream.go:437	d	03fc20608329	OpenAgain(params any) error; OpenAgain sends a second open with this stream's id and returns the plane's end error.
--	Drain	stream.go:452	s	d8fbccdc139e	Drain() []Chunk
--	Events	stream.go:470	d	600abcce12a1	Events(method string) []Event; Events returns git events pushed to this stream's window since it opened for method; "" r
--	eventName	stream.go:481	s	a4b087667b21	eventName(e Event) (string, bool)
--	rawData	stream.go:488	s	6e48f4f1b2af	rawData(e Event) json.RawMessage
--	WaitEvent	stream.go:496	s	e3b07f8ba53b	WaitEvent(method string, pred func(json.RawMessage) bool, timeout time.Duration) json.RawMessage
+encode.json.params-or-empty	rawParams	stream.go:315	G	fe24722f62d8	Marshals params to raw JSON, using {} for nil and failing the test on error
+resolve.ipc-call.bound-or-fail	mustBound	stream.go:329	F	30809e4c2ea3	Looks up the bound git call for a method, failing the test when unknown
+write.ipc-call.git-request	Request	stream.go:340	F	03b5fcecf25b	Sends one git service request and decodes into out; refusals return a wire error
+write.ipc-call.git-request-must	MustRequest	stream.go:345	F	8aa65028afc8	Sends a git request, failing the test on any error
+convert.error-code.wire-error	ErrorCode	stream.go:352	G	6b5ad5a2956f	Extracts the code of a wrapped wire error, empty otherwise
+stream.stream-chunk.graph-open	Stream	stream.go:367	F	6e84fe240edf	Opens a graph.stream on the data plane with credit and returns the call handle

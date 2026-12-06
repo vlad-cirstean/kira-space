@@ -2,9 +2,9 @@
 #f doc.go cb69585c9b56
 #f llmprompts_test.go fded237dab58
 #f main_test.go 9e9438a1e24a
--	find	llmprompts_test.go:26	s	292bb0e5b533	find(t *testing.T, l llmprompts.PromptList, id llmprompts.ID) llmprompts.PromptView
--	list	llmprompts_test.go:37	s	df8a2e169381	list(t *testing.T, app *flowharness.App) llmprompts.PromptList
--	failure	llmprompts_test.go:46	s	8cc00b0ad838	failure(t *testing.T, err error) map[string]any
+search.record.llm-prompt	find	llmprompts_test.go:26	F	292bb0e5b533	Finds a prompt view by id in the prompt list, failing when absent
+list.record.llm-prompts	list	llmprompts_test.go:37	F	df8a2e169381	Lists LLM prompts through the service, failing on error
+convert.error.ipc-error-map	failure	llmprompts_test.go:46	G	8cc00b0ad838	Turns an ipcerr.Error into a code, message and details map, failing on other errors
 -	TestList	llmprompts_test.go:64	d	3e9142fbbd21	TestList(t *testing.T); List returns every entry, all at their defaults on a fresh home.
 -	TestPreview	llmprompts_test.go:79	d	7b4d9bde39ff	TestPreview(t *testing.T); Preview renders a draft without saving it and reports a broken one without failing.
 -	TestSaveAndReset	llmprompts_test.go:107	d	a0fd56d5993e	TestSaveAndReset(t *testing.T); Save overrides a prompt, pushes the revision, and saving the default text resets it.

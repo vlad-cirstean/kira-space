@@ -4,26 +4,26 @@
 #f main_test.go 242472befd31
 #f notify_test.go 46e526de90f3
 -	Send	helpers_test.go:37	s	ce8ddb103186	Send(n agentnotify.Note) error
--	all	helpers_test.go:44	s	142417376ab3	all() []agentnotify.Note
--	ofKind	helpers_test.go:51	d	0c2612bdc5ee	ofKind(k agentnotify.Kind) []agentnotify.Note; ofKind returns the notes of one kind.
--	only	helpers_test.go:62	d	e3d4d149091a	only(t *testing.T) agentnotify.Note; only fails unless exactly one note was posted, and returns it.
+list.message.notes-copy	all	helpers_test.go:44	F	142417376ab3	Returns a copy of recorded notes under the lock
+filter.message.notes-by-kind	ofKind	helpers_test.go:51	F	0c2612bdc5ee	Returns recorded notes of one kind
+assert.message.single-note	only	helpers_test.go:62	F	e3d4d149091a	Fails unless exactly one note was posted and returns it
 -	none	helpers_test.go:71	s	f66cb9f946f4	none(t *testing.T)
--	newApp	helpers_test.go:79	d	6432945cc808	newApp(t *testing.T, opts ...flowharness.Opt) (*flowharness.App, *recSink); newApp boots the app with a recording sink a
+build.test-harness.notify-sink	newApp	helpers_test.go:79	F	6432945cc808	Boots the app with a recording notify sink and a known window
 -	setCooldown	helpers_test.go:88	s	f90c5f993bef	setCooldown(t *testing.T, d time.Duration)
--	importRepo	helpers_test.go:95	s	a621b868106e	importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo
+build.fixture.import-repo	importRepo	helpers_test.go:95	F	a621b868106e	Imports a repo dir into the code workspace, failing the test on error
 -	openAgent	helpers_test.go:105	d	4c6efd2edd50	openAgent(t *testing.T, app *flowharness.App, id, cwd string); openAgent opens a Claude Code terminal tab in window, as
--	hook	helpers_test.go:117	d	2e3463726ff7	hook(t *testing.T, app *flowharness.App, terminalID, payload string); hook pipes one hook payload through the real shim,
+spawn.process.hook-shim	hook	helpers_test.go:117	F	2e3463726ff7	Pipes a hook payload through the real hook shim with composed env, then flushes the hub
 -	stop	helpers_test.go:133	s	c49e1075a420	stop(t *testing.T, app *flowharness.App, id, cwd, reply string)
 -	event	helpers_test.go:138	s	90d28ad4e919	event(t *testing.T, app *flowharness.App, id, name string)
--	quote	helpers_test.go:143	s	df41753efd86	quote(s string) string
+encode.json.string-literal	quote	helpers_test.go:143	G	df41753efd86	Returns a string as a JSON-quoted literal, panicking on error
 -	focus	helpers_test.go:151	s	bce892f7b5a1	focus(t *testing.T, app *flowharness.App, f bridge.ReportFocusArgs)
 -	setNotify	helpers_test.go:159	s	4c55980511b2	setNotify(t *testing.T, app *flowharness.App, p model.AgentPatch)
 -	off	helpers_test.go:166	s	c76cd73acf12	off() *bool
 -	claude	helpers_test.go:168	s	f297390f1673	claude(app *flowharness.App, byRepo map[string][]fakeagent.Action)
--	cloneWithMain	helpers_test.go:172	s	ce186fae0fe4	cloneWithMain(app *flowharness.App, dir string) *flowharness.Repo
+build.fixture.clone-with-main	cloneWithMain	helpers_test.go:172	G	ce186fae0fe4	Seeds a bare remote with one commit on main and clones it into dir
 -	adeTask	helpers_test.go:186	d	71c0a4aa2f1a	adeTask(t *testing.T, app *flowharness.App) (adewire.Task, model.CodeRepo); adeTask imports a clone, saves the two-step
--	waitRunDone	helpers_test.go:201	s	b6ebb72bb97e	waitRunDone(t *testing.T, app *flowharness.App, taskID string)
--	startRun	helpers_test.go:222	s	3b7f2728fc3c	startRun(t *testing.T, app *flowharness.App, task adewire.Task, repoID string)
+wait.record.task-run-done	waitRunDone	helpers_test.go:201	F	b6ebb72bb97e	Waits until the task's runs on the board are no longer running
+spawn.process.task-run	startRun	helpers_test.go:222	F	3b7f2728fc3c	Finds the task's branch for a repo on the board and starts a run on it
 -	openAgent2	helpers_test.go:240	d	cbfdadd5baf3	openAgent2(t *testing.T, app *flowharness.App, l adewire.Launch); openAgent2 opens a manual step or take-over launch's t
 -	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
 -	agentTab	notify_test.go:25	d	79d53a3e6d0b	agentTab(t *testing.T, app *flowharness.App, id string) (cwd string); agentTab imports a repo "proj" and opens a Claude
@@ -44,14 +44,14 @@
 -	TestClickRevealsAdeSession	notify_test.go:291	s	4e43d7200476	TestClickRevealsAdeSession(t *testing.T)
 -	TestClickRevealsTask	notify_test.go:320	s	4daa3ac583c7	TestClickRevealsTask(t *testing.T)
 -	TestSendTest	notify_test.go:343	s	16c556cbe7a0	TestSendTest(t *testing.T)
--	smartRun	notify_test.go:363	s	51bb2a433049	smartRun(t *testing.T, app *flowharness.App) string
+spawn.process.smart-script-run	smartRun	notify_test.go:363	F	51bb2a433049	Creates a smart script, previews and starts it, returning the run id
 -	TestAutomationNotifies	notify_test.go:383	s	6b1066bef8cc	TestAutomationNotifies(t *testing.T)
 -	TestAutomationQuietCases	notify_test.go:407	s	cbf9530bcc36	TestAutomationQuietCases(t *testing.T)
 -	fakeEntries	notify_test.go:445	s	7ae745cc6514	fakeEntries(app *flowharness.App) []os.DirEntry
 -	waitScriptState	notify_test.go:450	s	b9fc0ee43cdb	waitScriptState(t *testing.T, app *flowharness.App, id, state string)
 -	TestClickRevealsScriptRun	notify_test.go:458	s	e862a9680ec3	TestClickRevealsScriptRun(t *testing.T)
--	recurring	notify_test.go:478	s	53709df5c2b5	recurring(t *testing.T, app *flowharness.App, command string, confirm bool) string
--	scheduledStates	notify_test.go:490	s	436f719ed6de	scheduledStates(t *testing.T, app *flowharness.App, scriptID string) []string
+build.fixture.recurring-script	recurring	notify_test.go:478	F	53709df5c2b5	Creates an every-minute scheduled script with optional confirm; returns its id
+list.record.scheduled-run-states	scheduledStates	notify_test.go:490	F	436f719ed6de	Lists states of recent runs of one script
 -	TestRecurringScriptNotifies	notify_test.go:505	s	40db834f8196	TestRecurringScriptNotifies(t *testing.T)
 -	TestNotifyFocusMatrix	notify_test.go:565	d	604863408b07	TestNotifyFocusMatrix(t *testing.T); Finished notes drop when focused or tab shown; needs-input notes only when the tab
 -	TestFinishedHeldAcrossMonitorWaits	notify_test.go:609	d	f2f5ac7d15e4	TestFinishedHeldAcrossMonitorWaits(t *testing.T); J-NOTE-011: a Monitor wait and background tasks hold back the finished

@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/flows/coverage
 #f coverage_test.go 83e5f01b044c
 -	TestMain	coverage_test.go:17	s	ed7fe1b23c60	TestMain(m *testing.M)
--	gitRequests	coverage_test.go:21	d	0a41c907cf01	gitRequests(t *testing.T) []string; gitRequests reads the request names the git router serves: requestHandlers keys plus
+parse.ipc-call.git-router-methods	gitRequests	coverage_test.go:21	F	0a41c907cf01	Parses the git router source AST for handler table keys and stream case names
 -	TestEveryBoundMethodAndRequestHasAFlow	coverage_test.go:57	s	0af6cc496480	TestEveryBoundMethodAndRequestHasAFlow(t *testing.T)

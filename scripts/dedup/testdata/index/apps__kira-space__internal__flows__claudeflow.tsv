@@ -4,18 +4,18 @@
 #f hermetic_test.go 83768c23326a
 #f isolation_test.go 8245ee355044
 #f main_test.go 8804035370d8
--	writeFile	helpers_test.go:32	s	d4858f98bb5f	writeFile(t *testing.T, path, body string)
--	seedClaudeConfig	helpers_test.go:43	d	752d1a8182c8	seedClaudeConfig(t *testing.T, home, repo string); seedClaudeConfig writes the user's own Claude Code configuration, glo
--	snapshot	helpers_test.go:57	d	c676cbe0c91c	snapshot(t *testing.T, home, repo string) map[string]string; snapshot maps every Claude Code configuration file to its m
--	diff	helpers_test.go:86	d	1578706fbfc1	diff(before, after map[string]string) []string; diff names every path that differs between two snapshots.
--	claude	helpers_test.go:104	s	f297390f1673	claude(app *flowharness.App, byRepo map[string][]fakeagent.Action)
--	agentArgv	helpers_test.go:110	d	25d110846e03	agentArgv(t *testing.T, app *flowharness.App, open func()) []string; agentArgv returns the argv of the next agent launch
--	flagValues	helpers_test.go:146	d	a63fcc8bc002	flagValues(argv []string, flag string) []string; flagValues returns every value following flag in argv.
+write.file.mkdir-parents	writeFile	helpers_test.go:32	G	d4858f98bb5f	Writes text to a path after creating parent dirs, failing on error
+build.fixture.claude-user-config	seedClaudeConfig	helpers_test.go:43	F	752d1a8182c8	Writes user-level and project-level Claude Code settings, local settings and .claude.json
+build.snapshot.config-file-digests	snapshot	helpers_test.go:57	F	c676cbe0c91c	Maps each Claude Code config file under home and repo to its mode and content digest
+diff.map.snapshot-changes	diff	helpers_test.go:86	G	1578706fbfc1	Lists keys created, changed or removed between two string maps, sorted
+mock.process.claude-scenario	claude	helpers_test.go:104	F	f297390f1673	Installs a fake claude scenario keyed by repo
+wait.command-line.next-agent-launch	agentArgv	helpers_test.go:110	F	25d110846e03	Runs an opener, then waits for the first new fake claude args file and returns its argv
+parse.shell-arg.all-flag-values	flagValues	helpers_test.go:146	G	a63fcc8bc002	Returns every argument that follows a given flag
 -	openAgent	helpers_test.go:156	s	4c6efd2edd50	openAgent(t *testing.T, app *flowharness.App, id, cwd string)
--	importRepo	helpers_test.go:166	s	a621b868106e	importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo
--	saveWorkflow	helpers_test.go:175	s	a77676061379	saveWorkflow(t *testing.T, app *flowharness.App, id, yaml string)
+build.fixture.import-repo	importRepo	helpers_test.go:166	F	a621b868106e	Imports a repo dir into the code workspace, failing the test on error
+save.fixture.workflow-yaml	saveWorkflow	helpers_test.go:175	F	a77676061379	Saves workflow YAML under an id, failing on error or entry error
 -	saveAgentSettings	hermetic_test.go:30	s	fc33e2dcbce7	saveAgentSettings(t *testing.T, app *flowharness.App, text string)
 -	TestHermeticClaude	hermetic_test.go:44	d	7450971715cb	TestHermeticClaude(t *testing.T); TestHermeticClaude: a hermetic launch reads project and local settings only, drops use
--	launchArgv	hermetic_test.go:197	d	e619304245a0	launchArgv(t *testing.T, app *flowharness.App, rec model.CodeRepo, flow string) []string; launchArgv starts a task step
+spawn.command-line.task-step-launch	launchArgv	hermetic_test.go:197	F	e619304245a0	Saves a manual workflow, creates a task, launches its step and returns the claude argv
 -	TestClaudeSettingsUntouched	isolation_test.go:18	s	7058b89e9ef2	TestClaudeSettingsUntouched(t *testing.T)
 -	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)

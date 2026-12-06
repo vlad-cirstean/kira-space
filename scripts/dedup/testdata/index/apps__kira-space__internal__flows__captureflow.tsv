@@ -2,13 +2,13 @@
 #f capture_test.go c66e37e694cc
 #f doc.go e4a845fe2e24
 #f main_test.go 2af286051845
--	newRig	capture_test.go:38	s	ae7fce326588	newRig(t *testing.T, opts ...flowharness.Opt) *rig
+build.test-harness.capture-rig	newRig	capture_test.go:38	F	ae7fce326588	Boots the app with fake forge, fake az defaults and a fake clock for capture tests
 -	press	capture_test.go:52	d	a30c89a1ecea	press(t *testing.T, text string) (string, bridge.CaptureItem); press copies text and presses the default hotkey; it retu
--	fire	capture_test.go:58	s	6c2a92384a54	fire(t *testing.T) (string, bridge.CaptureItem)
--	item	capture_test.go:69	s	09b0c3c951ab	item(t *testing.T, key string) bridge.CaptureItem
--	confirm	capture_test.go:78	s	c036fe76ed2a	confirm(t *testing.T, key string, it bridge.CaptureItem, title string, day *string) bridge.CaptureResult
+dispatch.shortcut.capture-popup	fire	capture_test.go:58	F	6c2a92384a54	Fires the capture hotkey and returns the newest popup key with its capture item
+load.record.capture-item	item	capture_test.go:69	F	09b0c3c951ab	Loads the capture item bound to a popup window, failing when missing
+confirm.record.capture-item	confirm	capture_test.go:78	F	c036fe76ed2a	Confirms a capture item with title and optional day, failing on error
 -	task	capture_test.go:87	s	19da6fc59204	task(t *testing.T, id string) adewire.Task
--	status	capture_test.go:102	s	3e2652b6ef0f	status(t *testing.T) shell.HotkeyState
+load.shortcut.capture-hotkey-state	status	capture_test.go:102	F	3e2652b6ef0f	Returns the capture hotkey state, failing on error
 -	setCapture	capture_test.go:111	s	00ab087443be	setCapture(p model.CapturePatch) error
 -	str	capture_test.go:116	s	2f3d1f18000c	str(s string) *string
 -	yes	capture_test.go:117	s	2218cdc78c33	yes(b bool) *bool

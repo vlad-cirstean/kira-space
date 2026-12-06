@@ -9,31 +9,31 @@
 #f wire_test.go 7f540e7314fc
 -	TestCurlReplayMatchesSend	curl_test.go:19	d	be8ef209b244	TestCurlReplayMatchesSend(t *testing.T); Same scenario as tests/ui/http-curl.spec.ts "an imported curl sends as written,
 -	TestCurlCopyEveryBodyMode	curl_test.go:65	d	4f2b9e0e1be5	TestCurlCopyEveryBodyMode(t *testing.T); J-HTTP-065: copy-as-curl for every body mode.
--	samePartsOf	curl_test.go:145	d	fb0977848e84	samePartsOf(t *testing.T, a, b flowharness.Request) bool; samePartsOf compares two multipart requests part by part (name
+compare.http-request.multipart-parts	samePartsOf	curl_test.go:145	G	fb0977848e84	Compares two multipart bodies part by part on name, filename, type and bytes
 -	ptr	helpers_test.go:26	s	6cffd4c6d5e6	ptr(v T) *T
 -	newOp	helpers_test.go:28	s	008fe91d2384	newOp() string
--	get	helpers_test.go:31	d	b149cf24dc81	get(url string) bridge.HttpSendArgs; get builds a GET send on the scratch tab.
--	send	helpers_test.go:35	s	968cc066e589	send(t *testing.T, app *flowharness.App, args bridge.HttpSendArgs) httpclient.Response
--	sendErr	helpers_test.go:44	s	55c89f84cdbe	sendErr(t *testing.T, app *flowharness.App, args bridge.HttpSendArgs) *ipcerr.Error
--	setApi	helpers_test.go:57	s	6de7f60ff4ce	setApi(t *testing.T, app *flowharness.App, patch model.ApiPatch)
--	waitOp	helpers_test.go:65	d	88f25ac4a597	waitOp(t *testing.T, app *flowharness.App, opID string) oplog.Record; waitOp returns the op-log row of opID once it left
--	dbBytes	helpers_test.go:86	d	8479e1054bac	dbBytes(t *testing.T, app *flowharness.App) []byte; dbBytes is every byte of the app database, WAL included.
--	mustNotContain	helpers_test.go:111	s	7f3ea39b5f8c	mustNotContain(t *testing.T, what, haystack, needle string)
--	writeFile	helpers_test.go:118	s	9e77e3b4f478	writeFile(t *testing.T, name string, data []byte) string
+build.http-request.scratch-get	get	helpers_test.go:31	F	b149cf24dc81	Builds a GET send on the scratch tab with a fresh op id
+write.http-request.via-service	send	helpers_test.go:35	F	968cc066e589	Sends an HTTP request through the service, failing on error
+assert.error.http-send-ipc	sendErr	helpers_test.go:44	F	55c89f84cdbe	Sends an HTTP request and fails unless it returns an ipcerr.Error
+patch.setting.api	setApi	helpers_test.go:57	F	6de7f60ff4ce	Applies an api settings patch through the settings service
+wait.log.op-record-done	waitOp	helpers_test.go:65	F	88f25ac4a597	Polls recent ops until the op id leaves running, failing after 10s
+read.file.db-bytes	dbBytes	helpers_test.go:86	F	8479e1054bac	Concatenates bytes of every kira.db* file under the app home, WAL included
+assert.string.not-contains	mustNotContain	helpers_test.go:111	G	7f3ea39b5f8c	Reports an error when a haystack contains a needle
+write.file.temp	writeFile	helpers_test.go:118	G	9e77e3b4f478	Writes bytes to a named file in a fresh temp dir with mode 0600; returns path
 -	ipcCode	helpers_test.go:131	s	e5c5bb18f456	ipcCode(err error) string
--	waitUntil	helpers_test.go:139	s	0f3df93ba112	waitUntil(t *testing.T, what string, cond func() bool)
+wait.timer.condition-poll	waitUntil	helpers_test.go:139	G	0f3df93ba112	Polls a condition every 20ms up to 10s, failing with a description on timeout
 -	TestMain	main_test.go:10	s	ed7fe1b23c60	TestMain(m *testing.M)
 -	TestRedirectOriginChangeStripsTypedHeaders	redirect_test.go:14	d	4704b79aeb50	TestRedirectOriginChangeStripsTypedHeaders(t *testing.T); J-HTTP-041: typed headers (secret-looking or not) never follow
 -	TestRedirectLimits	redirect_test.go:96	d	f4d4d305b115	TestRedirectLimits(t *testing.T); J-HTTP-044: redirect bound edges; the bound clamps to 0..100.
 -	TestSendResolvesSecretsOnlyOnTheWire	send_test.go:20	s	e73d02e45af7	TestSendResolvesSecretsOnlyOnTheWire(t *testing.T)
 -	TestRedirects	send_test.go:108	s	4580775b6a6a	TestRedirects(t *testing.T)
--	mustAtoi	send_test.go:205	s	3acac740d34e	mustAtoi(t *testing.T, s string) int
+parse.number.digits	mustAtoi	send_test.go:205	G	3acac740d34e	Converts a digit string to int without validation
 -	TestCookieJar	send_test.go:216	d	b6e3da8e3e7d	TestCookieJar(t *testing.T); UI half: tests/ui/studio/http-request.spec.ts "cookie jar is opt-in per request" and "Clear
 -	TestTLSAndHTTPVersion	send_test.go:290	s	39656c6f0ed1	TestTLSAndHTTPVersion(t *testing.T)
 -	TestConcurrentSendsSharedJar	send_test.go:332	s	0e52f458c46d	TestConcurrentSendsSharedJar(t *testing.T)
 -	TestRestartDropsInFlightSend	send_test.go:369	d	010b0654b80d	TestRestartDropsInFlightSend(t *testing.T); J-BC-070: a send in flight at quit leaves no history entry, and the relaunch
 -	TestUnresolvedVariableBlocksSend	unresolved_test.go:13	d	a8b040fe42d1	TestUnresolvedVariableBlocksSend(t *testing.T); J-HTTP-048 (OQ-API-2): a {{name}} no variable defines blocks the send be
--	secretVar	wire_test.go:25	s	499bfe84c923	secretVar(t *testing.T, app *flowharness.App, name, value string) (collectionID, envID string)
+build.fixture.secret-var	secretVar	wire_test.go:25	F	499bfe84c923	Seeds a collection and an environment with one secret var; returns their ids
 -	TestAuthHeaders	wire_test.go:32	s	06ce2d089d8f	TestAuthHeaders(t *testing.T)
 -	TestBodies	wire_test.go:67	s	cbb4716d5f77	TestBodies(t *testing.T)
 -	TestTimeoutAndCancel	wire_test.go:188	s	fecf2f88463a	TestTimeoutAndCancel(t *testing.T)
