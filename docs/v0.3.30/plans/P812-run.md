@@ -23,3 +23,4 @@
 - J008 agent a1611d1239bf394de DISCARDED twice: keep key menuFor~1 should be ~2, then leak (resumed agent grepped testdata/sweep clusters.json); 276,884 + 345,613 fresh counted. Rerun, fresh agent, no reading of sweep data or validator.
 - J008 agent af3706d83b2c51c32, 258991 fresh, ingest clean, codegraph 25
 - X008 agent ab286e94de7c5cd1c, 123620 fresh, ingest clean, codegraph 22
+- J009 agent a8d8ee7a8c2952571, 273383 fresh, ingest clean, codegraph 29
