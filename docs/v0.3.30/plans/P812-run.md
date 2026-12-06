@@ -9,3 +9,4 @@
 - J003 agent aa59508038660ff90 DISCARDED: keep keys missing ~n suffix; 61,608 fresh counted. Agent resumed to fix keys.
 - J003 agent aa59508038660ff90, 81103 fresh, ingest clean, codegraph 12
 - X003 agent a656aa508905f5837, 38357 fresh, ingest clean, codegraph 10
+- G1 (calibration J001-J003 + X001-X003, 83 clusters): FAIL. End-to-end recall 19/39 (bar 28). Rejected agreement 39/42 (bar 30) ok. Judge slope k 1.99 (bar 1.8), inflated by 3 discarded attempts (665k fresh: J001 key suffix, J002 helper files, J003 key suffix); refute k 0.97. New finds in calibration 3 (net 25; calibration set is P807-centred, not representative). Judge verdict not-duplicate on 11 P807 confirmed candidates (mostly merge-partial). Plan default (P810 owner question 4): stop, report, owner decides. Spend 11.26M of 16.0M total; sweep judge 1.50M, refute 0.23M.
