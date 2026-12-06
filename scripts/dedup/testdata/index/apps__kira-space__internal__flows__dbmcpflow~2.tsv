@@ -6,7 +6,7 @@
 #f exec_test.go c24853b3f545
 #f exec_view_test.go b6463076c8db
 #f exemption_test.go e3eb266df7ee
-#f expensive_test.go 63959b5fc884
+#f expensive_test.go bec61039eb9d
 #f explain_threshold_test.go 355dbf6e4331
 #f focus_test.go b08d73c33029
 #f ids_test.go 3f054083d09b
@@ -17,7 +17,7 @@
 #f mask_journey_test.go da7d86fe57de
 #f maskreview_test.go 7bc6ac2b4a32
 #f mcp_test.go 86ccf8cf2169
-#f mode_test.go a2f4d78005ce
+#f mode_test.go a14ed9b111fa
 #f norace_test.go 061166fb1797
 #f opguard_test.go f2ea6a80e638
 #f ops_test.go 90cdb48a8ace
@@ -81,15 +81,15 @@ assert.query.exemption-denied	TestDbMcpExemptionDenied	exemption_test.go:167	F	b
 assert.query.exemption-mismatch	TestDbMcpExemptionMismatch	exemption_test.go:186	F	0cc3aaa4eeda	An exemption for another call is spent; bad ids and reasons are refused without items
 assert.query.exemption-keeps-gates	TestDbMcpExemptionNeverSkipsGates	exemption_test.go:218	F	13ead7f3462d	An exemption lifts limits only; mode gates refuse first, prompt mode raises one item
 assert.query.exemption-union	TestDbMcpExemptionUnion	exemption_test.go:252	F	e5d5945e1b52	A second limit tripping after the first refuses with an id covering both
-patch.setting.expensive-threshold	setExpensiveThreshold	expensive_test.go:35	F	669f89831291	Sets the app-wide expensive query row threshold
-watch.event-bus.mcp-op-commands	mcpCommands	expensive_test.go:40	F	e056e0f3c16d	Collects commands of MCP execute ops from host events; returns a getter and a stop
-patch.config.auto-explain	setAutoExplain	expensive_test.go:80	F	cc27ee863ea5	Adds or removes auto_explain false in the connection YAML mcp block and saves it
-patch.config.explain-threshold	setExplainThreshold	expensive_test.go:87	F	75364282f4b4	Rewrites explain_threshold_rows in the connection YAML and returns any save problem
-decode.json.plan-rows	resultPlan	expensive_test.go:118	F	386d11b71d2a	Reads plan.estimatedRowsRead from a result, reporting false when absent
-assert.query.expensive-postgres	TestDbMcpExpensiveQueryPostgres	expensive_test.go:134	F	e8448695c56a	Postgres reads planned over the threshold are refused; exemption, explain and per-connection threshold
-assert.query.expensive-no-estimate	TestDbMcpExpensiveQueryNoEstimate	expensive_test.go:287	F	5a217e24c583	SQLite has no estimate, so nothing is refused as expensive
-list.connection.mcp-list-tool	listViews	expensive_test.go:327	F	d1d10a9fe74d	Calls list for connections and decodes their expensiveRows
-assert.connection.list-expensive-rows	TestDbMcpListConnectionsExpensiveQuery	expensive_test.go:342	F	6c22669ba961	list shows expensiveRows only while the expensive check plans
+patch.setting.expensive-threshold	setExpensiveThreshold	expensive_test.go:36	F	669f89831291	Sets the app-wide expensive query row threshold
+watch.event-bus.mcp-op-commands	mcpCommands	expensive_test.go:41	F	e056e0f3c16d	Collects commands of MCP execute ops from host events; returns a getter and a stop
+patch.config.auto-explain	setAutoExplain	expensive_test.go:81	F	cc27ee863ea5	Adds or removes auto_explain false in the connection YAML mcp block and saves it
+patch.config.explain-threshold	setExplainThreshold	expensive_test.go:88	F	75364282f4b4	Rewrites explain_threshold_rows in the connection YAML and returns any save problem
+decode.json.plan-rows	resultPlan	expensive_test.go:119	F	386d11b71d2a	Reads plan.estimatedRowsRead from a result, reporting false when absent
+assert.query.expensive-postgres	TestDbMcpExpensiveQueryPostgres	expensive_test.go:135	F	0fe2de965406	Postgres reads planned over the threshold are refused; exemption, explain and per-connection threshold
+assert.query.expensive-no-estimate	TestDbMcpExpensiveQueryNoEstimate	expensive_test.go:288	F	5a217e24c583	SQLite has no estimate, so nothing is refused as expensive
+list.connection.mcp-list-tool	listViews	expensive_test.go:328	F	d1d10a9fe74d	Calls list for connections and decodes their expensiveRows
+assert.connection.list-expensive-rows	TestDbMcpListConnectionsExpensiveQuery	expensive_test.go:343	F	6c22669ba961	list shows expensiveRows only while the expensive check plans
 assert.config.explain-threshold	TestDbMcpConnectionExplainThreshold	explain_threshold_test.go:17	F	2ac4149c6c50	A connection explain_threshold_rows replaces the default live; out of range is a problem
 assert.window.approval-focus	TestDbMcpApprovalFocus	focus_test.go:18	F	439b5204eda7	An approval raises the window once per burst for both stages until focus is off
 assert.id.op-ids	TestOpIDs	ids_test.go:15	F	90c825153027	Go mints an op id when the wire has none; the history key is a UUID
@@ -144,21 +144,20 @@ wait.result.channel-timeout	wait	mcp_test.go:381	G	6227b943c8a7	Receives a call 
 assert.result.response-preview	TestDbMcpResponsePreview	mcp_test.go:397	F	2c63b3eb24f3	With previewResponses on, a result is held for the user before reaching the agent
 assert.result.review-per-connection	TestDbMcpReviewPerConnection	mcp_test.go:475	F	ac705ee059c0	A connection review setting overrides previewResponses: review holds, send never, inherit follows
 assert.connection.survives-restart	TestDbMcpSurvivesRestart	mcp_test.go:562	F	2e548fccf59c	After restart the MCP server keeps its port and agents reconnect; stop leaves no listener
-build.fixture.connection	addConn	mode_test.go:23	F	ce6cdd565e89	Creates an MCP SQLite connection on the fixture file with given modes and read-only flag
-fetch.result.run-query	call	mode_test.go:36	F	ace6194c0e0f	Calls run_query with given arguments, failing on transport error
-build.map.run-query-args	withMode	mode_test.go:45	F	2d463de37ef5	Builds run_query arguments with an empty path and a mode
-connect.test-harness.external-session	session	mode_test.go:50	F	8217b4c600ab	Connects a helper-token MCP client closed at cleanup
-assert.query.mode-required	TestDbMcpModeRequired	mode_test.go:60	F	fd30e992ab78	run_query without a mode is refused
-assert.query.mode-read-lane	TestDbMcpModeReadOnLane	mode_test.go:78	F	279b22d09fe1	mode=read runs on the read lane, refusing a misdeclared write
-assert.query.mode-tighten-only	TestDbMcpModeTightenOnly	mode_test.go:102	F	220e85fc6fd8	A higher declared mode is allowed and shown; a lower one is refused
-assert.query.mode-gate	TestDbMcpModeGate	mode_test.go:142	F	ffb24473a064	The declared mode permission gates; read-only connections deny write and ddl
-assert.connection.list-access	TestDbMcpListConnectionsAccess	mode_test.go:170	F	2cc7b8d488fb	list reports the access summary and engine enforcement per connection
-assert.connection.read-lane-lifecycle	TestDbMcpReadLaneLifecycle	mode_test.go:212	F	17c7f85071e7	A read lane opens on first read, rebuilds after reconnect, closes on disconnect
-assert.query.cancel-read-lane	TestDbMcpCancelReadLaneOp	mode_test.go:239	F	7171589b6748	Cancelling a read-lane op ends it
-spawn.container.postgres	startPostgres	mode_test.go:266	G	36682bc44bbc	Starts a Postgres testcontainer with a database and password; returns host and mapped port
-assert.query.read-lane-postgres	TestDbMcpReadLanePostgres	mode_test.go:288	F	f428ef9b5376	Postgres refuses a write hidden in a function under mode=read
-assert.connection.exposure-off-lane	TestDbMcpExposureOffClosesLane	mode_test.go:326	F	abf6f8445d07	Turning exposure off closes the read lane
-assert.query.explain-approval	TestDbMcpExplainApproval	mode_test.go:359	F	87dd0545fdd1	Prompt-mode explain raises a read approval carrying the SQL flagged explain
+build.fixture.connection	addConn	mode_test.go:20	F	ce6cdd565e89	Creates an MCP SQLite connection on the fixture file with given modes and read-only flag
+fetch.result.run-query	call	mode_test.go:33	F	ace6194c0e0f	Calls run_query with given arguments, failing on transport error
+build.map.run-query-args	withMode	mode_test.go:42	F	2d463de37ef5	Builds run_query arguments with an empty path and a mode
+connect.test-harness.external-session	session	mode_test.go:47	F	8217b4c600ab	Connects a helper-token MCP client closed at cleanup
+assert.query.mode-required	TestDbMcpModeRequired	mode_test.go:57	F	fd30e992ab78	run_query without a mode is refused
+assert.query.mode-read-lane	TestDbMcpModeReadOnLane	mode_test.go:75	F	279b22d09fe1	mode=read runs on the read lane, refusing a misdeclared write
+assert.query.mode-tighten-only	TestDbMcpModeTightenOnly	mode_test.go:99	F	220e85fc6fd8	A higher declared mode is allowed and shown; a lower one is refused
+assert.query.mode-gate	TestDbMcpModeGate	mode_test.go:139	F	ffb24473a064	The declared mode permission gates; read-only connections deny write and ddl
+assert.connection.list-access	TestDbMcpListConnectionsAccess	mode_test.go:167	F	2cc7b8d488fb	list reports the access summary and engine enforcement per connection
+assert.connection.read-lane-lifecycle	TestDbMcpReadLaneLifecycle	mode_test.go:209	F	17c7f85071e7	A read lane opens on first read, rebuilds after reconnect, closes on disconnect
+assert.query.cancel-read-lane	TestDbMcpCancelReadLaneOp	mode_test.go:236	F	7171589b6748	Cancelling a read-lane op ends it
+assert.query.read-lane-postgres	TestDbMcpReadLanePostgres	mode_test.go:264	F	6bd3874d8054	Postgres refuses a write hidden in a function under mode=read
+assert.connection.exposure-off-lane	TestDbMcpExposureOffClosesLane	mode_test.go:302	F	abf6f8445d07	Turning exposure off closes the read lane
+assert.query.explain-approval	TestDbMcpExplainApproval	mode_test.go:335	F	87dd0545fdd1	Prompt-mode explain raises a read approval carrying the SQL flagged explain
 write.sql-statement.router-execute	exec	opguard_test.go:16	F	a7fe3a208e73	Executes one statement on the fixture connection through the router with an op id
 assert.id.op-id-guard	TestOpIDGuard	opguard_test.go:22	F	db72d3126b9f	A reused op id fails its history write and leaves the first row intact; early cancel works
 list.record.mcp-operations	listOps	ops_test.go:39	F	2a2582dbe21c	Calls the operations tool and decodes the listed ops
@@ -237,3 +236,4 @@ assert.connection.unreachable	wantUnreachable	unreachable_test.go:54	F	e195cc388
 assert.connection.unreachable-no-approval	TestDbMcpUnreachableRaisesNoApproval	unreachable_test.go:73	F	a54ee5852ef3	Prompting write, read, explain, masked browse and exempted calls on a dead connection raise no approval
 build.ipc-call.approval-input-answer	inputAnswer	userinput_test.go:18	F	fc4664b57a49	Builds approve answer args carrying the typed apikey input as the item's option
 assert.secret.kept-var-reveal	TestKeptVarsUserReveal	userinput_test.go:34	F	a82ee6123415	User kept entry lists origin without value; reveal needs confirmation then shows it once
+assert.log.op-log-redacted	noValueAnywhere	userinput_test.go:79	F	20e42e7f42a0	Fails when the recent op log JSON contains the given value

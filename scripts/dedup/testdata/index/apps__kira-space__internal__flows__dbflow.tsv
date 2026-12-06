@@ -28,7 +28,7 @@
 #f main_test.go c8f3cf417937
 #f mkfifo_test.go f79dfb1a4891
 #f order_test.go 6031e100649c
-#f postgres_test.go 2c9846a13e62
+#f postgres_test.go 240870ea8295
 #f preconnect_test.go de8ccba4ef87
 #f readonly_test.go 5344828945b2
 #f redis_edit_test.go 9ea0d30800e6
@@ -156,9 +156,9 @@ build.test-harness.test-main	TestMain	main_test.go:10	F	ed7fe1b23c60	Runs the pa
 build.file.fifo	syscallMkfifo	mkfifo_test.go:5	G	4023b63ebf1e	Creates a named pipe with mode 0600
 assert.list.connection-order	connOrder	order_test.go:13	F	e5f55fc340b0	Fails unless the connection list ids equal the wanted order
 assert.list.connection-reorder	TestConnectionOrder	order_test.go:25	F	3710e83c714a	Reorder persists, emits an event and new connections append at the end
-spawn.container.postgres	startPostgres	postgres_test.go:20	F	3d332ab86722	Starts a throwaway Postgres container and returns a connection input for it
-assert.connection.postgres-journey	TestPostgresJourney	postgres_test.go:47	F	6406c55cf668	Drives a Postgres connection through the full journey: create to restart
-assert.credential.update-reconnects	TestPostgresUpdateCredentials	postgres_test.go:70	F	fcd85fdc7adc	Updating a stale password reconnects a live connection; records contract
+spawn.container.postgres	startPostgres	postgres_test.go:15	F	276b13af369b	Starts a throwaway Postgres container and returns a connection input for it
+assert.connection.postgres-journey	TestPostgresJourney	postgres_test.go:27	F	6406c55cf668	Drives a Postgres connection through the full journey: create to restart
+assert.credential.update-reconnects	TestPostgresUpdateCredentials	postgres_test.go:50	F	fcd85fdc7adc	Updating a stale password reconnects a live connection; records contract
 list.ipc-event.op-updates	opUpdates	preconnect_test.go:20	F	4526d9ea46dd	Collects op-log records from op-update events since a mark
 wait.ipc-event.op-update	waitOp	preconnect_test.go:32	F	64d16b504431	Waits up to 5 s for an op update of kind and status after a mark
 search.log.op-record-index	indexOf	preconnect_test.go:40	F	57f5bafc80c1	Returns the index of the first op record with kind and status, or -1

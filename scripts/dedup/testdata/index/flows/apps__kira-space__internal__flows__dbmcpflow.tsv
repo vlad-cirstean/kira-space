@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/flows/dbmcpflow
--	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:538	c	dfbf53aa6b53	-	mode_test.go#startPostgres expensive_test.go#resultPlan expensive_test.go#setAutoExplain
+-	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:539	c	0accd4e25ed5	-	expensive_test.go#resultPlan expensive_test.go#setAutoExplain
 -	TestE2EConcurrency	e2e_concurrency_test.go:62	c	4dd50b1495fc	-	raiseFive userinput_test.go#inputAnswer e2e_exec_util_test.go#execInputGet
 -	TestE2EDenyTimeout	e2e_deny_timeout_test.go:38	c	902769ac26c7	-	exec_input_test.go#execKeyArgs exec_restored_test.go#keptNames
 -	TestE2EExecKept	e2e_exec_kept_test.go:18	c	8c943c612cc1	-	exec_restored_test.go#studioGrant exec_kept_test.go#setExecAsk exec_restored_test.go#keepNames exec_restored_test.go#keptNames
@@ -31,7 +31,7 @@
 -	TestExecReviewKube	exec_review_test.go:261	c	c46daf4b783f	-	fakeagentScenario recordExecReview
 -	TestExecStop	exec_stop_test.go:23	c	d9c69fa40c96	-	execRow readPids execStopMasks rowByID assertGone ops_test.go#opRow
 -	TestExecTool	exec_test.go:38	c	415c75749b2f	-	kubectlArgs contractExec exec_view_test.go#firstStage exec_view_test.go#fieldText exec_view_test.go#field exec_view_test.go#hasField exec_view_test.go#fieldNote exec_view_test.go#fieldOrder
--	TestDbMcpExpensiveQueryPostgres	expensive_test.go:134	c	1210ffe202b9	-	mode_test.go#startPostgres mcpCommands resultPlan setExplainThreshold setAutoExplain
+-	TestDbMcpExpensiveQueryPostgres	expensive_test.go:135	c	ed3f3766aeef	-	mcpCommands resultPlan setExplainThreshold setAutoExplain
 -	TestDbMcpColumnReview	maskreview_test.go:106	c	734cffea8347	-	columnReview maskingPrompt
 -	TestDbMcpMaskRuleMatchesEveryTable	maskreview_test.go:244	c	56e07c4f85c8	-	maskingPrompt contains
 -	TestInstallAgentWithoutCli	mcp_test.go:303	c	283e3f429ad7	-	noClaude helperToken

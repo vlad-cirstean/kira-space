@@ -2,7 +2,7 @@
 #f approvals_helpers_test.go 29b3ce4ace6a
 #f approvals_test.go a651154e4946
 #f browse_paging_test.go f2500bfa16bb
-#f browse_test.go 7db3d5143132
+#f browse_test.go cc69b2c34b2b
 #f confirm_test.go a048836b32fb
 #f doc.go ec6679f32351
 #f e2e_approvals_sessions_test.go cfdc31492589
@@ -59,37 +59,37 @@ assert.queue.approvals-mixed-answer	TestApprovalsAnswerAllMixed	approvals_test.g
 assert.log.mcp-write-journey	TestMcpWriteJourneyLeavesOpLogTrail	approvals_test.go:120	F	94eb8b5e7b58	Rejected agent write never runs, approved lands for every client; op log records each
 read.log.op-statement	stmtOf	approvals_test.go:179	F	f34ccfb14fa4	Returns an op record's command, falling back to its subject
 assert.page.mcp-browse-inserts	TestDbMcpBrowsePagingUnderInserts	browse_paging_test.go:11	F	79733898473e	Key-ordered browse pages hold every pre-existing row once under inserts; offset cap refused
-encode.path.table-node	tablePath	browse_test.go:28	F	71a88cba229d	Encodes a database/schema/table or database/table node path
-build.fixture.people-table	seedPeople	browse_test.go:40	F	47dea6c376bd	Creates and seeds a 5-row people table on the fixture connection
-patch.setting.mask-rule	maskPeople	browse_test.go:48	F	dfb3a9d9bfdf	Upserts a redact mask rule on a people column
-dispatch.ipc-call.browse-table	browseCall	browse_test.go:58	F	ddcd4fe01c21	Calls browse_table on the people path with extra args merged
-dispatch.ipc-call.browse-table-sync	browse	browse_test.go:66	F	ae83cb718f38	Calls browse_table, failing the test on transport error
-dispatch.ipc-call.browse-table-async	browseAsync	browse_test.go:75	F	437b37469005	Calls browse_table in a goroutine, delivering the outcome on a channel
-decode.result.browse-count	decodeCount	browse_test.go:106	F	96fdd2bbdee7	Decodes a browse_table count result, failing on a tool error
-build.query.id-filter	idFilter	browse_test.go:118	F	f506dc2fce6c	Builds an id column filter spec with op and values
-search.column.index-by-name	col	browse_test.go:122	G	546829886985	Returns the index of a named column in a browse result, or -1
-read.column.non-null-values	names	browse_test.go:131	G	63e5af7db3de	Returns the non-null values of a column across browse result rows
-decode.result.browse-rows	decodeBrowse	browse_test.go:142	F	30b1ecc98a39	Decodes a browse_table rows result, failing on a tool error
-assert.result.tool-refusal	wantRefusal	browse_test.go:154	G	d053b593e41f	Fails unless a tool result is an error whose text contains every wanted fragment
-subscribe.event-bus.mcp-read-ops	readOps	browse_test.go:167	F	ff0fadca47c7	Counts MCP read op starts from the host event stream; returns counter and stop
-assert.query.mcp-browse-inherit	TestDbMcpBrowseInherit	browse_test.go:187	F	7f0e8da3cda9	Browse inherits read mode, returns all rows and runs one read op
-assert.query.mcp-browse-masked	TestDbMcpBrowseMaskedOnly	browse_test.go:211	F	ef94e669b199	Masked-only mode browses with masked columns and refuses raw reads
-assert.query.mcp-browse-filters	TestDbMcpBrowseFilters	browse_test.go:236	F	7af2a0c2ed49	Browse filters by op, value and null, refusing masked-column filters
-assert.column.mcp-browse-review	TestDbMcpBrowseColumnReview	browse_test.go:302	F	73e0764bb682	An unreviewed new column is withheld from browse and refused when requested
-assert.query.mcp-browse-tables	TestDbMcpBrowseTables	browse_test.go:320	F	cf1c4df0174c	A table outside the MCP table list is refused without any read op
-assert.query.mcp-browse-view	TestDbMcpBrowseView	browse_test.go:336	F	e75c3136ba34	Browsing a view over a masked column refuses or masks per settings
-assert.query.mcp-browse-prompt	TestDbMcpBrowsePrompt	browse_test.go:354	F	d3858e1fd99c	Prompt mode raises an approval showing the browse preview; records contract
-assert.query.mcp-browse-review	TestDbMcpBrowseReview	browse_test.go:389	F	96bcb72c23bb	Review settings hold a browse response for review, per masked and read setting
-assert.connection.mcp-browse-list	TestDbMcpBrowseList	browse_test.go:435	F	1bbef2337403	Connection list reports browse capability per kind; non-structured kinds refuse browse
-validate.config.mcp-masked	TestDbMcpBrowseInvalidMasked	browse_test.go:475	F	36968cfdcf58	Patching mcp.masked to an unknown value is refused naming the field
-mock.query.browse-limit-name	Name	browse_test.go:486	F	99b2e5c082ac	Names the fake limit as the expensive-query limit
-mock.query.browse-limit-check	Check	browse_test.go:488	F	48c625bad6dc	Reports a limit hit for masked previews filtering on big, else none
-assert.query.mcp-browse-exemption	TestDbMcpBrowseExemption	browse_test.go:497	F	6e1ac4c53097	A browse over a limit refuses with an exemption; approve runs it, deny keeps the limit
-assert.query.mcp-browse-explain	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:538	F	3fa43f29fe96	Real EXPLAIN refuses an unfiltered big-table browse; a selective one passes
-assert.query.mcp-browse-count	TestDbMcpBrowseCount	browse_test.go:599	F	88d2c32a7be6	Browse count returns exact counts across filters
-assert.query.mcp-count-prompt	TestDbMcpBrowseCountPrompt	browse_test.go:645	F	e273c28ac63b	A prompted count shows its SELECT count(*) statement in the approval
-assert.query.mcp-count-exemption	TestDbMcpBrowseCountExemption	browse_test.go:663	F	4eee1ffcc83e	A count over a limit takes an exemption bound to count
-assert.page.mcp-browse-paging	TestDbMcpBrowsePaging	browse_test.go:691	F	5cff77996af5	Browse pages report order, stable-order flag and paging note, incl. key-less tables
+encode.path.table-node	tablePath	browse_test.go:29	F	71a88cba229d	Encodes a database/schema/table or database/table node path
+build.fixture.people-table	seedPeople	browse_test.go:41	F	47dea6c376bd	Creates and seeds a 5-row people table on the fixture connection
+patch.setting.mask-rule	maskPeople	browse_test.go:49	F	dfb3a9d9bfdf	Upserts a redact mask rule on a people column
+dispatch.ipc-call.browse-table	browseCall	browse_test.go:59	F	ddcd4fe01c21	Calls browse_table on the people path with extra args merged
+dispatch.ipc-call.browse-table-sync	browse	browse_test.go:67	F	ae83cb718f38	Calls browse_table, failing the test on transport error
+dispatch.ipc-call.browse-table-async	browseAsync	browse_test.go:76	F	437b37469005	Calls browse_table in a goroutine, delivering the outcome on a channel
+decode.result.browse-count	decodeCount	browse_test.go:107	F	96fdd2bbdee7	Decodes a browse_table count result, failing on a tool error
+build.query.id-filter	idFilter	browse_test.go:119	F	f506dc2fce6c	Builds an id column filter spec with op and values
+search.column.index-by-name	col	browse_test.go:123	G	546829886985	Returns the index of a named column in a browse result, or -1
+read.column.non-null-values	names	browse_test.go:132	G	63e5af7db3de	Returns the non-null values of a column across browse result rows
+decode.result.browse-rows	decodeBrowse	browse_test.go:143	F	30b1ecc98a39	Decodes a browse_table rows result, failing on a tool error
+assert.result.tool-refusal	wantRefusal	browse_test.go:155	G	d053b593e41f	Fails unless a tool result is an error whose text contains every wanted fragment
+subscribe.event-bus.mcp-read-ops	readOps	browse_test.go:168	F	ff0fadca47c7	Counts MCP read op starts from the host event stream; returns counter and stop
+assert.query.mcp-browse-inherit	TestDbMcpBrowseInherit	browse_test.go:188	F	7f0e8da3cda9	Browse inherits read mode, returns all rows and runs one read op
+assert.query.mcp-browse-masked	TestDbMcpBrowseMaskedOnly	browse_test.go:212	F	ef94e669b199	Masked-only mode browses with masked columns and refuses raw reads
+assert.query.mcp-browse-filters	TestDbMcpBrowseFilters	browse_test.go:237	F	7af2a0c2ed49	Browse filters by op, value and null, refusing masked-column filters
+assert.column.mcp-browse-review	TestDbMcpBrowseColumnReview	browse_test.go:303	F	73e0764bb682	An unreviewed new column is withheld from browse and refused when requested
+assert.query.mcp-browse-tables	TestDbMcpBrowseTables	browse_test.go:321	F	cf1c4df0174c	A table outside the MCP table list is refused without any read op
+assert.query.mcp-browse-view	TestDbMcpBrowseView	browse_test.go:337	F	e75c3136ba34	Browsing a view over a masked column refuses or masks per settings
+assert.query.mcp-browse-prompt	TestDbMcpBrowsePrompt	browse_test.go:355	F	d3858e1fd99c	Prompt mode raises an approval showing the browse preview; records contract
+assert.query.mcp-browse-review	TestDbMcpBrowseReview	browse_test.go:390	F	96bcb72c23bb	Review settings hold a browse response for review, per masked and read setting
+assert.connection.mcp-browse-list	TestDbMcpBrowseList	browse_test.go:436	F	1bbef2337403	Connection list reports browse capability per kind; non-structured kinds refuse browse
+validate.config.mcp-masked	TestDbMcpBrowseInvalidMasked	browse_test.go:476	F	36968cfdcf58	Patching mcp.masked to an unknown value is refused naming the field
+mock.query.browse-limit-name	Name	browse_test.go:487	F	99b2e5c082ac	Names the fake limit as the expensive-query limit
+mock.query.browse-limit-check	Check	browse_test.go:489	F	48c625bad6dc	Reports a limit hit for masked previews filtering on big, else none
+assert.query.mcp-browse-exemption	TestDbMcpBrowseExemption	browse_test.go:498	F	6e1ac4c53097	A browse over a limit refuses with an exemption; approve runs it, deny keeps the limit
+assert.query.mcp-browse-explain	TestDbMcpBrowseExpensiveQueryPostgres	browse_test.go:539	F	f4c36ab21db4	Real EXPLAIN refuses an unfiltered big-table browse; a selective one passes
+assert.query.mcp-browse-count	TestDbMcpBrowseCount	browse_test.go:600	F	88d2c32a7be6	Browse count returns exact counts across filters
+assert.query.mcp-count-prompt	TestDbMcpBrowseCountPrompt	browse_test.go:646	F	e273c28ac63b	A prompted count shows its SELECT count(*) statement in the approval
+assert.query.mcp-count-exemption	TestDbMcpBrowseCountExemption	browse_test.go:664	F	4eee1ffcc83e	A count over a limit takes an exemption bound to count
+assert.page.mcp-browse-paging	TestDbMcpBrowsePaging	browse_test.go:692	F	5cff77996af5	Browse pages report order, stable-order flag and paging note, incl. key-less tables
 build.ipc-call.confirm-args	confirmArgs	confirm_test.go:18	F	03c052861877	Builds run_query args with a padded confirm note
 assert.queue.confirm-allowed	TestDbMcpConfirmAllowedQuery	confirm_test.go:22	F	9ec44b913e33	Confirm on an allowed query raises a confirm item with the trimmed note
 assert.queue.confirm-never-relaxes	TestDbMcpConfirmNeverRelaxes	confirm_test.go:52	F	592e794c43db	Confirm never relaxes a denied mode: the usual refusal, no item

@@ -13,6 +13,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
@@ -135,7 +136,7 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 	flowharness.Complete(t)
 	flowharness.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
-	host, port := startPostgres(t, pass, dbName)
+	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
 	f.setExpensiveThreshold(t, expensiveThreshold)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{

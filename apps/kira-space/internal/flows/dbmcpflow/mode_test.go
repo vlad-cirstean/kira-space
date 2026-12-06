@@ -8,9 +8,6 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/testcontainers/testcontainers-go"
-	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
-	tcwait "github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -263,33 +260,12 @@ func TestDbMcpCancelReadLaneOp(t *testing.T) {
 	}
 }
 
-func startPostgres(t *testing.T, pass, dbName string) (string, int) {
-	t.Helper()
-	c, err := tcpostgres.Run(ctx, testsupport.ImageFor("postgres", "postgres:17.11-alpine"),
-		tcpostgres.WithDatabase(dbName), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword(pass),
-		testcontainers.WithWaitStrategy(tcwait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(120*time.Second)),
-	)
-	if err != nil {
-		t.Fatalf("start postgres: %v", err)
-	}
-	t.Cleanup(func() { _ = testcontainers.TerminateContainer(c) })
-	host, err := c.Host(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mapped, err := c.MappedPort(ctx, "5432/tcp")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return host, int(mapped.Num())
-}
-
 // The database itself refuses a write hidden in a function under mode=read (SQLSTATE 25006).
 func TestDbMcpReadLanePostgres(t *testing.T) {
 	flowharness.Complete(t)
 	flowharness.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
-	host, port := startPostgres(t, pass, dbName)
+	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",

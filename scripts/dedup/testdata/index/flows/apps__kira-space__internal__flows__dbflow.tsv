@@ -4,7 +4,7 @@
 -	TestConnectionFileSkyColor	connfiles_test.go:193	c	9fd54561aeb1	-	connectionNamed fileProblem
 -	TestConsoleMariaDBDelimiter	console_delimiter_test.go:101	c	f33bc906b81d	-	runConsoleDelimiter rootDB console_script_test.go#summaries rootRows console_script_test.go#pageSummary second_client_test.go#scanRows
 -	TestConsoleMySQLDelimiter	console_delimiter_test.go:96	c	b85377d7710d	-	runConsoleDelimiter rootDB console_script_test.go#summaries rootRows console_script_test.go#pageSummary second_client_test.go#scanRows
--	TestConsoleExplainPostgres	console_explain_test.go:110	c	16d08e11d8b5	-	postgres_test.go#startPostgres explainArgs issueCodes
+-	TestConsoleExplainPostgres	console_explain_test.go:110	c	345dd2124224	-	postgres_test.go#startPostgres explainArgs issueCodes
 -	TestConsoleExplainSQLite	console_explain_test.go:34	c	d7b99d7cfd02	-	explainArgs issueCodes
 -	TestConsoleMongo	console_mongo_test.go:64	c	04039eee1abe	-	jsonArray indented
 -	TestConsoleMySQLScript	console_mysql_test.go:37	c	cc4613154ef1	-	console_script_test.go#summaries mysqlRows console_script_test.go#pageSummary second_client_test.go#scanRows
@@ -25,7 +25,7 @@
 -	TestKafkaProduceKeepsHeadersKeysAndBodies	kafka_produce_test.go:72	c	b5f39c76d43d	-	produceOp kafkaConsume kafkaEnd
 -	TestKafkaProducePartialBatchAndResend	kafka_produce_test.go:143	c	dcc707eb8c7d	-	produceOp kafkaEnd kafkaConsume
 -	TestKafkaProduceRefusedOnReadOnlyConnection	kafka_produce_test.go:190	c	b69db74ec593	-	produceOp kafkaEnd
--	TestPostgresJourney	postgres_test.go:47	c	db0bafd02e72	-	startPostgres sqlite_test.go#run sqlite_test.go#browse sqlite_test.go#savedQueries sqlite_test.go#filtersAndMasks sqlite_test.go#manage sqlite_test.go#wantSavedEvent sqlite_test.go#snapshot
+-	TestPostgresJourney	postgres_test.go:27	c	8ac67863b382	-	startPostgres sqlite_test.go#run sqlite_test.go#browse sqlite_test.go#savedQueries sqlite_test.go#filtersAndMasks sqlite_test.go#manage sqlite_test.go#wantSavedEvent sqlite_test.go#snapshot
 -	TestSQLitePreconnectDelay	preconnect_test.go:113	c	a0052ce54156	-	waitOp opUpdates indexOf
 -	TestSQLitePreconnectOp	preconnect_test.go:49	c	3522fda772c7	-	waitOp opUpdates indexOf
 -	TestReadOnlyMongoRefusesEdit	readonly_test.go:63	c	917f023d0b95	-	document_test.go#docOp refusal

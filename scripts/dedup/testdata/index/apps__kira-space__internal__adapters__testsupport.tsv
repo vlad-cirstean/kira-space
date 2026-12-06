@@ -19,7 +19,7 @@
 #f mysqlfamily.go dd9b1fba9c5a
 #f mysqlfamily_seed.go 5936fb43073d
 #f params.go b2d56b3a501a
-#f postgres.go a1f5c6a41212
+#f postgres.go fe17795b4719
 #f prewarm.go 4aa7dc7d9142
 #f proxy.go 2ec6021e11b1
 #f readlane.go 0596deb6a8d4
@@ -136,8 +136,9 @@ validate.container.docker-available	IsDockerAvailable	postgres.go:34	G	b4e6958d3
 -	ConnectionID	postgres.go:51	d	abb168d87326	ConnectionID() string; ConnectionID satisfies hasConnectionID.
 resolve.path.repo-root	repoRoot	postgres.go:57	G	2c689a3ebb9c	Derives the repo root from this source file location, independent of working directory
 spawn.container.postgres-fixture	StartPostgres	postgres.go:69	F	9867cbb56ce4	Starts or reuses the memoized Postgres container fixture
--	StopPostgres	postgres.go:74	d	ce60ab93130a	StopPostgres(); StopPostgres terminates the memoized container; call once from TestMain after m.Run().
--	startPostgres	postgres.go:78	s	92aa0103f9d8	startPostgres() (*PgFixture, error)
+spawn.container.postgres	RunPostgres	postgres.go:75	G	28029d5a0080	Starts a private unseeded Postgres with the given password and database, ended with the test
+-	StopPostgres	postgres.go:98	d	ce60ab93130a	StopPostgres(); StopPostgres terminates the memoized container; call once from TestMain after m.Run().
+-	startPostgres	postgres.go:102	s	92aa0103f9d8	startPostgres() (*PgFixture, error)
 spawn.container.prewarm-concurrent	Prewarm	prewarm.go:21	F	f7a913029afe	Starts named registered fixtures concurrently when Docker is available
 close.fixture.concurrent-stops	StopConcurrently	prewarm.go:42	G	2ed4d9a1bfb7	Runs several stop functions in parallel goroutines and waits for all
 mock.connection.pausable-proxy	StartPausableProxy	proxy.go:29	F	8b817ed31943	Starts a pausable TCP proxy to the config host and port for the test
