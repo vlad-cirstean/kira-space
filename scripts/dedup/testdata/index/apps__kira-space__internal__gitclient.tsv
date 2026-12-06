@@ -13,15 +13,15 @@
 #f watcher_test.go f555d5902fbc
 -	NewDarwinLocator	discovery.go:46	s	d92672e42c40	NewDarwinLocator() cliprobe.Locator
 -	commandLineToolsInstalled	discovery.go:52	d	a0f2a314c23d	commandLineToolsInstalled() bool; commandLineToolsInstalled runs `xcode-select -p`: exit 0 is installed; any other failu
--	Locate	discovery.go:56	s	57b5ca774e13	Locate(configuredPath string) (string, []string, bool)
+search.path.git-binary-darwin	Locate	discovery.go:56	G	57b5ca774e13	Probes configured path, Homebrew paths and Command Line Tools for an executable git
 -	Locate	discovery.go:95	s	5539fb9dc2d3	Locate(string) (string, []string, bool)
 -	NewPlatformLocator	discovery.go:99	s	609fa0ef984f	NewPlatformLocator() cliprobe.Locator
--	NewHostLocator	discovery.go:108	d	d0d562bba30a	NewHostLocator() cliprobe.Locator; NewHostLocator is the locator for builds that run real git off macOS (tests); never u
--	NewDiscovery	discovery.go:127	s	602ddb8a5e3b	NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery
--	Status	discovery.go:136	d	e24965f85994	Status(ctx context.Context, configuredPath string) GitStatus; Status resolves and classifies git for configuredPath (""
--	probe	discovery.go:144	s	5570c6e5c8f8	probe(ctx context.Context, configuredPath string) GitStatus
+build.path.git-locator-host	NewHostLocator	discovery.go:108	G	d0d562bba30a	Picks the darwin locator on macOS, else a PATH lookup for git
+build.cache.git-discovery	NewDiscovery	discovery.go:127	F	602ddb8a5e3b	Builds git discovery with a clock-driven cache using the discovery TTL
+cache.result.git-discovery	Status	discovery.go:136	F	e24965f85994	Returns cached git status for a configured path, probing on miss
+classify.version.git-status	probe	discovery.go:144	F	5570c6e5c8f8	Locates git, runs --version under timeout and classifies found, too-old or failing
 -	Locate	discovery_test.go:19	s	0ef5ade04603	Locate(string) (string, []string, bool)
--	Start	discovery_test.go:29	s	0f78af1651d1	Start(ctx context.Context, gitPath string, spec Spec) (Process, error)
+mock.process.git-runner	Start	discovery_test.go:29	G	0f78af1651d1	Counts starts and returns a scripted process, error or blocks until ctx cancel
 -	Stdout	discovery_test.go:46	s	5a4ef5ef0d66	Stdout() io.ReadCloser
 -	Stdin	discovery_test.go:47	s	535b819358f8	Stdin() io.WriteCloser
 -	Wait	discovery_test.go:48	s	fde84c80e2ce	Wait() (Result, error)
@@ -38,7 +38,7 @@
 -	TestDiscovery_CachesWithinTTL	discovery_test.go:159	s	297b76664d25	TestDiscovery_CachesWithinTTL(t *testing.T)
 -	TestDiscovery_ReprobesAfterTTL	discovery_test.go:173	s	28f9059bf01f	TestDiscovery_ReprobesAfterTTL(t *testing.T)
 -	TestDiscovery_ConfiguredPathChangeBypassesCache	discovery_test.go:187	s	97f418ddc80c	TestDiscovery_ConfiguredPathChangeBypassesCache(t *testing.T)
--	fakeStat	discovery_test.go:200	s	6f3cc4971f90	fakeStat(files map[string]bool) func(string) (os.FileInfo, error)
+mock.file.stat-executable	fakeStat	discovery_test.go:200	G	6f3cc4971f90	Returns a stat func reporting listed paths as executable files, else not-exist
 -	IsDir	discovery_test.go:211	s	07e7722c640f	IsDir() bool
 -	Mode	discovery_test.go:212	s	89202576d1b4	Mode() os.FileMode
 -	TestDarwinLocator_ConfiguredPathWins	discovery_test.go:214	s	181e388cacaa	TestDarwinLocator_ConfiguredPathWins(t *testing.T)
@@ -48,10 +48,10 @@
 -	TestDarwinLocator_HomebrewBeforeUsrLocalBeforeShim	discovery_test.go:284	s	5e7b446d3b6d	TestDarwinLocator_HomebrewBeforeUsrLocalBeforeShim(t *testing.T)
 -	TestDarwinLocator_NotFoundListsEveryStepProbed	discovery_test.go:300	s	f7eef15b1103	TestDarwinLocator_NotFoundListsEveryStepProbed(t *testing.T)
 -	Error	errors.go:42	d	bdea819ea2c4	Error() string; Error returns a one-line summary: argv, kind and the first non-empty stderr line or exit code; raw stder
--	summary	errors.go:46	s	1e1eeffae22d	summary() string
+format.error.first-stderr-line	summary	errors.go:46	G	1e1eeffae22d	Returns the first non-blank stderr line, else the cause's message
 -	Unwrap	errors.go:58	s	ea86b87cc064	Unwrap() error
--	KindOf	errors.go:61	d	af0c953b74d9	KindOf(err error) (ErrorKind, bool); KindOf reports err's ErrorKind via errors.As.
--	Classify	errors.go:82	d	306ca2f1d7b5	Classify(ctx context.Context, command []string, res Result, runErr error) error; Classify turns a spawn outcome into an
+convert.error.kind	KindOf	errors.go:61	G	af0c953b74d9	Unwraps a git client error and returns its kind with a found flag
+classify.error.git-spawn	Classify	errors.go:82	G	306ca2f1d7b5	Turns a git spawn outcome into a typed error; context cancel checked first
 -	TestClassify_Success	errors_test.go:10	s	d23dfb9c0c4f	TestClassify_Success(t *testing.T)
 -	TestClassify_NotARepository	errors_test.go:16	s	1491362d7529	TestClassify_NotARepository(t *testing.T)
 -	TestClassify_PermissionDenied	errors_test.go:25	s	b4fedc3d14aa	TestClassify_PermissionDenied(t *testing.T)
@@ -66,15 +66,15 @@
 -	Writing	repo.go:56	d	0ac1194655c6	Writing() bool; Writing reports whether a Write is in progress; auto-fetch skips while an op holds the write queue.
 -	GitPath	repo.go:63	d	7388faf9c691	GitPath() string; GitPath returns the resolved git binary path this repo spawns.
 -	SetGitPath	repo.go:66	d	f35ee39214ad	SetGitPath(p string); SetGitPath repoints later spawns at a changed git.path setting.
--	NewRepo	repo.go:68	s	b9991d47016c	NewRepo(summary RepoSummary, runner Runner, gitPath string) *Repo
+build.record.repo-handle	NewRepo	repo.go:68	G	b9991d47016c	Constructs a repo handle with runner, wait channel and git path
 -	notifyLocked	repo.go:82	d	00e34159a541	notifyLocked(); notifyLocked wakes goroutines parked in Read/Write; call it with mu held.
--	Write	repo.go:88	d	418e666fd39e	Write(ctx context.Context, fn func(ctx context.Context) error) error; Write runs fn with exclusive access to this repo —
--	Read	repo.go:126	d	8e271b2cc44f	Read(ctx context.Context, fn func(ctx context.Context) error) error; Read runs fn with a read slot, never alongside a Wr
--	WorktreeIdentity	repo.go:153	d	3cc7d37b8e34	WorktreeIdentity(ctx context.Context, runner Runner, gitPath, dir string) (gitDir, commonDir string, err error); Worktre
--	Identify	repo.go:170	d	c20da6fc4ee7	Identify(ctx context.Context, runner Runner, gitPath, path string) (RepoSummary, error); Identify runs the `rev-parse` q
--	revParseLine	repo.go:213	s	e6aa0be52ab7	revParseLine(ctx context.Context, runner Runner, gitPath, dir string, args ...string) (string, error)
+lock.lock.exclusive-writer	Write	repo.go:88	G	418e666fd39e	Runs fn with exclusive access, waking parked readers when a cancelled writer leaves
+lock.lock.shared-reader	Read	repo.go:126	G	8e271b2cc44f	Runs fn in a bounded read slot, waiting while a writer runs or is pending
+read.path.git-common-dir	WorktreeIdentity	repo.go:153	G	3cc7d37b8e34	Reads absolute git dir and common dir via rev-parse, NFC-cleaned
+read.record.git-repo-summary	Identify	repo.go:170	G	c20da6fc4ee7	Runs rev-parse queries for bare flag, dirs, toplevel and HEAD into a repo summary
+read.line.git-rev-parse	revParseLine	repo.go:213	G	e6aa0be52ab7	Runs read-only git rev-parse with args and returns its trimmed output
 -	revParseBool	repo.go:222	s	e9b7112edddf	revParseBool(ctx context.Context, runner Runner, gitPath, dir string, flag string) (bool, error)
--	ResolveHead	repo.go:232	d	1c2809f19abd	ResolveHead(ctx context.Context, runner Runner, gitPath, dir string) (HeadState, error); ResolveHead gives HeadState: a
+resolve.git-ref.head-state	ResolveHead	repo.go:232	G	1c2809f19abd	Resolves HEAD as branch, unborn or detached via symbolic-ref and rev-parse
 -	newTestRepo	repo_test.go:17	s	096614f803c4	newTestRepo() *Repo
 -	TestRepo_WriteSerialises	repo_test.go:21	s	8583f9808a09	TestRepo_WriteSerialises(t *testing.T)
 -	TestRepo_WriteQueuesWithoutLossOrOverlap	repo_test.go:53	d	4c7b584df46f	TestRepo_WriteQueuesWithoutLossOrOverlap(t *testing.T); Queued Writes each run once without overlap; FIFO is not asserte
@@ -82,9 +82,9 @@
 -	TestRepo_PendingWriteBlocksNewReadAdmission	repo_test.go:122	d	aa4dad9c645d	TestRepo_PendingWriteBlocksNewReadAdmission(t *testing.T); Regression: continuous overlapping Reads starved a Write; onc
 -	TestRepo_WriteCancelledWhileQueued	repo_test.go:175	s	459180adb687	TestRepo_WriteCancelledWhileQueued(t *testing.T)
 -	TestRepo_ReadAndWriteAreMutuallyExclusive	repo_test.go:202	s	921a87e06ef4	TestRepo_ReadAndWriteAreMutuallyExclusive(t *testing.T)
--	requireRealGit	repo_test.go:241	s	55effb3348f5	requireRealGit(t *testing.T) string
--	runGit	repo_test.go:250	s	762017acb275	runGit(t *testing.T, dir string, args ...string) string
--	initFixtureRepo	repo_test.go:267	s	e0d1cb210d95	initFixtureRepo(t *testing.T) string
+resolve.path.git-or-skip	requireRealGit	repo_test.go:241	G	55effb3348f5	Returns git's PATH location, skipping the test when absent
+spawn.process.git-test-env	runGit	repo_test.go:250	G	762017acb275	Runs real git in a dir with fixed author env and no prompts; fails on error
+build.fixture.git-repo	initFixtureRepo	repo_test.go:267	G	e0d1cb210d95	Inits a temp git repo on main with one committed README
 -	TestIdentify_OrdinaryRepoOnBranch	repo_test.go:280	s	8caa503845e2	TestIdentify_OrdinaryRepoOnBranch(t *testing.T)
 -	TestIdentify_UnbornBranch	repo_test.go:315	s	f2bceab8f63d	TestIdentify_UnbornBranch(t *testing.T)
 -	TestIdentify_DetachedHead	repo_test.go:329	s	778f14f0908f	TestIdentify_DetachedHead(t *testing.T)
@@ -92,44 +92,44 @@
 -	TestIdentify_BareRepo	repo_test.go:358	s	4e98a02bebe5	TestIdentify_BareRepo(t *testing.T)
 -	TestIdentify_LinkedWorktree	repo_test.go:381	s	447218281be2	TestIdentify_LinkedWorktree(t *testing.T)
 -	TestIdentify_NotARepository	repo_test.go:416	s	41d3c483da96	TestIdentify_NotARepository(t *testing.T)
--	Start	repo_test.go:433	s	7edf9ab19104	Start(_ context.Context, _ string, spec Spec) (Process, error)
+mock.process.argv-scripted	Start	repo_test.go:433	G	7edf9ab19104	Returns a fake process with the result scripted for the joined argv; panics when none
 -	TestIdentify_DecomposedRevParseOutputComposesEverything	repo_test.go:442	s	e305d15d291d	TestIdentify_DecomposedRevParseOutputComposesEverything(t *testing.T)
--	stripEnvKeys	runner.go:111	s	29e4d3be6112	stripEnvKeys(base []string, keys []string) []string
--	buildEnv	runner.go:131	d	508ab4e3f7f6	buildEnv(base []string, extra []string) []string; buildEnv returns one spawn's environment, pure for tests: base minus g
--	buildArgv	runner.go:142	d	9b9ff3302e40	buildArgv(spec Spec) []string; buildArgv puts configOverrides first, then --no-pager (a missing pager must never run), n
+filter.env.strip-keys	stripEnvKeys	runner.go:111	G	29e4d3be6112	Drops KEY=value entries whose key is in the given list
+build.env.git-spawn	buildEnv	runner.go:131	G	508ab4e3f7f6	Builds spawn env: base minus redirect keys, then hygiene vars, then extras
+build.command-line.git-argv	buildArgv	runner.go:142	G	9b9ff3302e40	Prepends config overrides, --no-pager and no-optional-locks for reads to git args
 -	Stdout	runner.go:158	s	c180bdd23bb2	Stdout() io.ReadCloser
 -	Stdin	runner.go:160	s	3669b17c8cab	Stdin() io.WriteCloser
 -	Wait	runner.go:162	s	2a0fae59f6fb	Wait() (Result, error)
 -	Close	runner.go:165	s	42a73bffa955	Close() error
 -	Start	runner.go:170	s	44f6b66b0875	Start(ctx context.Context, gitPath string, spec Spec) (Process, error)
--	Run	runner.go:175	d	3e09253058bd	Run(ctx context.Context, r Runner, gitPath string, spec Spec) (Result, error); Run starts spec, captures output and wait
--	killAndWait	runner.go:194	d	5c0514c9039b	killAndWait(pid int, wait func()); killAndWait is Close's path: group SIGTERM, armed SIGKILL, wait, disarm; cmd.Cancel's
+spawn.process.buffered-run	Run	runner.go:175	G	3e09253058bd	Starts a buffered git process and waits for its captured result
+close.process.term-then-kill	killAndWait	runner.go:194	G	5c0514c9039b	Sends group SIGTERM, arms delayed SIGKILL, waits, then disarms
 -	NewExecRunner	runner.go:205	s	d96014d60bc3	NewExecRunner() Runner
--	Start	runner.go:207	s	5397e09e400a	Start(ctx context.Context, gitPath string, spec Spec) (Process, error)
--	startStreaming	runner.go:234	d	db174cc2cb7f	startStreaming(cmd *exec.Cmd, spec Spec, stopEscalate func()) (Process, error); startStreaming is Start's non-buffered p
--	startBuffered	runner.go:267	d	5a2b35036e79	startBuffered(cmd *exec.Cmd, spec Spec, stopEscalate func()) (Process, error); startBuffered is Run's path: plain io.Wri
--	Write	runner.go:297	s	9f8bac05cfd5	Write(p []byte) (int, error)
--	bytes	runner.go:312	s	941b40b55493	bytes() ([]byte, bool)
+spawn.process.git-exec	Start	runner.go:207	G	5397e09e400a	Checks the dir exists, builds argv and env, then starts git buffered or streaming
+stream.process.stdout-pipe	startStreaming	runner.go:234	G	db174cc2cb7f	Starts with stdout/stdin pipes for incremental readers and drains stderr in background
+spawn.process.buffered-output	startBuffered	runner.go:267	G	5a2b35036e79	Starts with in-memory stdout and capped stderr writers; refuses stdin
+write.bytes.tail-capped	Write	runner.go:297	G	9f8bac05cfd5	Appends bytes keeping only the last max, flagging truncation
+truncate.bytes.tail	bytes	runner.go:312	G	941b40b55493	Returns the last max buffered bytes and whether anything was dropped
 -	Write	runner.go:325	s	46a1c65e1606	Write(p []byte) (int, error)
--	Write	runner.go:339	s	be0a72657ebf	Write(p []byte) (int, error)
+write.bytes.head-capped	Write	runner.go:339	G	be0a72657ebf	Buffers bytes up to a cap and appends a truncation marker once past it
 -	Stdout	runner.go:376	s	65dcb2662eee	Stdout() io.ReadCloser
 -	Stdin	runner.go:377	s	f3daf46a4e92	Stdin() io.WriteCloser
--	drainStderr	runner.go:381	d	56f408607e71	drainStderr(r io.Reader); drainStderr reads fixed chunks, not io.Copy, so onStderr sees each chunk once from the same re
+stream.stream-chunk.stderr-drain	drainStderr	runner.go:381	G	56f408607e71	Reads fixed chunks, passing each to a callback and a capped buffer until EOF
 -	reap	runner.go:399	s	078e63ebda6b	reap()
 -	Wait	runner.go:418	s	a17636217c87	Wait() (Result, error)
--	Close	runner.go:423	s	6d83dff2b3d4	Close() error
+close.process.streaming	Close	runner.go:423	G	6d83dff2b3d4	Closes pipes once, then kills the process group and waits
 -	Stdout	runner.go:453	s	a898cf94132a	Stdout() io.ReadCloser
 -	Stdin	runner.go:454	s	4cd6c64bc00c	Stdin() io.WriteCloser
 -	reap	runner.go:456	s	21ab7fc21012	reap()
 -	Wait	runner.go:472	s	b19b976f7ddc	Wait() (Result, error)
--	Close	runner.go:477	s	576fc5bcc368	Close() error
+close.process.buffered	Close	runner.go:477	G	576fc5bcc368	Once only, kills the process group and waits for exit
 -	TestBuildEnv_AppendsHygieneOntoBase	runner_test.go:17	s	20db748b56d1	TestBuildEnv_AppendsHygieneOntoBase(t *testing.T)
 -	TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey	runner_test.go:27	s	7ae6817638ee	TestBuildEnv_ExtraWinsOverHygieneOnDuplicateKey(t *testing.T)
 -	TestBuildEnv_StripsGitRedirectEnvKeys	runner_test.go:35	s	1ca8e58a3b2d	TestBuildEnv_StripsGitRedirectEnvKeys(t *testing.T)
 -	TestBuildArgv_ConfigOverridesThenNoPagerFirst	runner_test.go:56	s	7dcf1e854652	TestBuildArgv_ConfigOverridesThenNoPagerFirst(t *testing.T)
 -	TestBuildArgv_ReadOnlyAddsNoOptionalLocks	runner_test.go:74	s	7642726111a1	TestBuildArgv_ReadOnlyAddsNoOptionalLocks(t *testing.T)
 -	TestBuildArgv_WriteOmitsNoOptionalLocks	runner_test.go:91	s	1956f2b3bf6f	TestBuildArgv_WriteOmitsNoOptionalLocks(t *testing.T)
--	requireExecGit	runner_test.go:101	d	bc99bf11a65f	requireExecGit(t *testing.T) string; requireExecGit skips without git on PATH.
+resolve.path.git-or-skip	requireExecGit	runner_test.go:101	G	bc99bf11a65f	Returns git's PATH location, skipping the test when absent
 -	TestRun	runner_test.go:112	d	b5bd32726bb7	TestRun(t *testing.T); TestRun spawns a real process via Run, proving execRunner's env/argv reaches a child; a fake cann
 -	TestStart_StdoutStreamsBeforeWait	runner_test.go:157	d	fbd3408cc9c3	TestStart_StdoutStreamsBeforeWait(t *testing.T); TestStart_StdoutStreamsBeforeWait: bytes are readable before Wait retur
 -	TestStart_CancellationKillsAndUnblocksReader	runner_test.go:181	s	13c70bf5a60e	TestStart_CancellationKillsAndUnblocksReader(t *testing.T)
@@ -137,25 +137,25 @@
 -	TestExecProcess_CloseIsIdempotentAndSafeAfterWait	runner_test.go:268	s	9d2c4f79ddbf	TestExecProcess_CloseIsIdempotentAndSafeAfterWait(t *testing.T)
 -	TestStart_GrandchildDoesNotHoldPipeOpen	runner_test.go:292	d	3ce8d9405dc1	TestStart_GrandchildDoesNotHoldPipeOpen(t *testing.T); Proves Setpgid: a backgrounded grandchild holds stdout; cancel mu
 -	TestRun_DoesNotHangOnGrandchildHoldingPipesOpen	runner_test.go:328	d	07215abf2cbf	TestRun_DoesNotHangOnGrandchildHoldingPipesOpen(t *testing.T); Regression: Run's buffered path must not block on a hook'
--	writeSleepyGitShim	runner_test.go:359	d	9395b5925a97	writeSleepyGitShim(t *testing.T, dir string, seconds int) string; writeSleepyGitShim writes a shell script posing as git
--	writeGrandchildGitShim	runner_test.go:369	s	cb45b8b8f9bd	writeGrandchildGitShim(t *testing.T, dir string) string
--	ShortSHA	sha.go:7	d	29777ed32170	ShortSHA(sha string) string; ShortSHA abbreviates a commit id to ShortSHALen characters.
+mock.process.sleepy-git-shim	writeSleepyGitShim	runner_test.go:359	G	9395b5925a97	Writes a shell script posing as git that sleeps before output, for cancel tests
+mock.process.grandchild-git-shim	writeGrandchildGitShim	runner_test.go:369	G	cb45b8b8f9bd	Writes a git shim that prints and leaves a background grandchild sleeping
+truncate.git-commit.short-sha	ShortSHA	sha.go:7	G	29777ed32170	Cuts a commit id to the short length
 -	TestTailWriter	tail_test.go:10	d	91de80110b87	TestTailWriter(t *testing.T); tailWriter keeps the last max bytes across chunk sizes below, at and above the cap and its
--	stripLockSuffix	watcher.go:47	d	c00e1c850f7e	stripLockSuffix(name string) string; stripLockSuffix undoes git's write-by-rename: the rename's source event names "<nam
--	classify	watcher.go:53	d	e1f9b4732c41	classify(summary RepoSummary, path string) (Signal, bool); classify maps a changed path to a signal; both sides are NFC-
+normalize.path.lock-suffix	stripLockSuffix	watcher.go:47	G	c00e1c850f7e	Trims a trailing .lock from a file name
+classify.path.git-change-signal	classify	watcher.go:53	G	e1f9b4732c41	Maps a changed path under git dirs to a refs or worktree signal, NFC-normalized
 -	Events	watcher.go:82	s	3f66b02cfe64	Events() <-chan fileservice.Event
 -	Close	watcher.go:83	s	42a73bffa955	Close() error
--	NewRepoWatcher	watcher.go:101	d	78747f9bd9b7	NewRepoWatcher(summary RepoSummary) (*RepoWatcher, error); NewRepoWatcher watches commonDir's top, refs/**, worktrees an
--	newRepoWatcherWith	watcher.go:131	d	308e01439d8a	newRepoWatcherWith(summary RepoSummary, src source) *RepoWatcher; newRepoWatcherWith is the shared constructor; watcher_
+watch.directory.git-repo	NewRepoWatcher	watcher.go:101	G	78747f9bd9b7	Watches common dir top, refs, worktrees and git dir for changes
+watch.directory.repo-source	newRepoWatcherWith	watcher.go:131	G	308e01439d8a	Builds a repo watcher over an event source and starts its loop
 -	Signals	watcher.go:153	d	56e82dff290f	Signals() <-chan Signal; Signals is the debounced output (at most one refsChanged and one worktreeChanged per firing), c
 -	Close	watcher.go:155	s	aac9cb2d272a	Close() error
 -	emit	watcher.go:163	s	3e3ba6083387	emit(sig Signal)
--	run	watcher.go:172	d	b44b6871e907	run(); run is the watcher's single goroutine: it owns the pending flags and debounce timer, so no lock is needed.
+debounce.signal.git-watch	run	watcher.go:172	G	b44b6871e907	Single-goroutine loop classifying events into pending flags and emitting on debounce
 -	TestClassify	watcher_test.go:15	s	1c865def7e05	TestClassify(t *testing.T)
 -	TestClassify_NFDEventPathMatchesNFCCommonDir	watcher_test.go:74	s	93f884aed94c	TestClassify_NFDEventPathMatchesNFCCommonDir(t *testing.T)
 -	TestStripLockSuffix	watcher_test.go:99	s	761c688bdb76	TestStripLockSuffix(t *testing.T)
--	awaitSignal	watcher_test.go:109	d	5c3bfb409dc5	awaitSignal(t *testing.T, ch <-chan Signal, want Signal); awaitSignal reads ch until it sees want or the timeout elapses
--	newWatcherFixture	watcher_test.go:124	s	dd44c7fc7672	newWatcherFixture(t *testing.T) (dir string, summary RepoSummary, w *RepoWatcher)
+wait.signal.channel-want	awaitSignal	watcher_test.go:109	G	5c3bfb409dc5	Reads a channel until the wanted signal arrives or 5s pass, ignoring others
+build.fixture.git-watcher	newWatcherFixture	watcher_test.go:124	G	dd44c7fc7672	Inits a git repo, identifies it and starts a repo watcher
 -	TestRepoWatcher_CommitProducesRefsChanged	watcher_test.go:140	s	27bfdcdd1470	TestRepoWatcher_CommitProducesRefsChanged(t *testing.T)
 -	TestRepoWatcher_AddProducesWorktreeChanged	watcher_test.go:146	s	95b7e97590f3	TestRepoWatcher_AddProducesWorktreeChanged(t *testing.T)
 -	TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged	watcher_test.go:155	s	aa2be96fc39c	TestRepoWatcher_DetachedWorktreeAddProducesRefsChanged(t *testing.T)

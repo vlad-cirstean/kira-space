@@ -13,35 +13,35 @@
 #f stale_test.go 81de9c7cce85
 -	pngB64	clip_test.go:16	s	1a2d16666534	pngB64(extra string) string
 -	clipPNG	clip_test.go:20	s	8aafd2906bca	clipPNG(extra string) []byte
--	clipDirs	clip_test.go:25	d	1c46b0a9f936	clipDirs(t *testing.T, tmp string) map[string]bool; clipDirs lists the batch dirs under the test's private TMPDIR.
+list.directory.batch-dirs	clipDirs	clip_test.go:25	G	1c46b0a9f936	Reads entries of a temp dir and returns their names as a set; fails the test on read error
 -	TestProofShotCopyAll	clip_test.go:40	s	889d8cbe4ef7	TestProofShotCopyAll(t *testing.T)
--	onlyDir	clip_test.go:176	s	ac6e99e9f9a5	onlyDir(t *testing.T, dirs map[string]bool) string
+assert.directory.single	onlyDir	clip_test.go:176	G	ac6e99e9f9a5	Fails unless the set holds exactly one dir, then returns that dir
 -	TestProofShotClipLeavesNoFiles	clip_test.go:189	d	5078c6436c9a	TestProofShotClipLeavesNoFiles(t *testing.T); Eviction past the batch cap removes an abandoned batch; quit removes the r
 -	TestProofExplanation	explanation_test.go:10	s	57a9d0e58c49	TestProofExplanation(t *testing.T)
--	put	files_test.go:24	s	cc43de1647a0	put(t *testing.T, rel string, data []byte)
--	read	files_test.go:35	s	3c6c74bf7e99	read(t *testing.T, rel string) []byte
+write.file.fixture-folder	put	files_test.go:24	G	cc43de1647a0	Writes bytes to a relative path under the fixture folder, creating parent dirs
+read.file.fixture-folder	read	files_test.go:35	G	3c6c74bf7e99	Reads a relative file under the fixture folder, failing the test on error
 -	exists	files_test.go:44	s	f79df47cac68	exists(rel string) bool
--	mustHave	files_test.go:49	s	417f69f35e89	mustHave(t *testing.T, what, got string, want ...string)
+assert.string.contains-all	mustHave	files_test.go:49	G	417f69f35e89	Fails the test when the text lacks any of the wanted substrings
 -	TestProofFiles	files_test.go:85	s	80934efc4b73	TestProofFiles(t *testing.T)
 -	TestProofRemovals	files_test.go:236	s	db2a8dfe6d25	TestProofRemovals(t *testing.T)
--	newFixture	helpers_test.go:37	s	00c27e8710f5	newFixture(t *testing.T) *fixture
+build.fixture.task-proof-folder	newFixture	helpers_test.go:37	F	00c27e8710f5	Starts a flow app, creates a task and resolves its details folder for proof tests
 -	slugOf	helpers_test.go:58	s	a5f1ad28f05c	slugOf(name string) string
--	write	helpers_test.go:61	d	0b9b9a168c3e	write(t *testing.T, name string, steps []map[string]any) string; write renders proof.md and a side file per image or dat
+render.markdown.proof-folder	write	helpers_test.go:61	F	0b9b9a168c3e	Writes proof.md plus a side file per image or data step into the proof's slug folder
 -	submit	helpers_test.go:154	d	f0e89ce4026f	submit(t *testing.T) string; submit saves every task proof as agent session-1 and returns the reply.
--	submitAs	helpers_test.go:156	s	1a148d7b2af0	submitAs(t *testing.T, session string) string
--	save	helpers_test.go:173	d	90e8d879b1b8	save(t *testing.T, name string, steps ...map[string]any) saved; save writes a proof and submits it; the proof must be ac
--	saveFail	helpers_test.go:184	d	59020e4bd6e1	saveFail(t *testing.T, name string, steps ...map[string]any) string; saveFail writes a proof that must be refused and re
--	edit	helpers_test.go:201	d	e3dd4ab22c28	edit(t *testing.T, name string, steps ...map[string]any) saved; edit rewrites an accepted proof as agent session-2; an o
--	newest	helpers_test.go:209	d	548dc32e97da	newest(t *testing.T); newest saves a later proof, so every earlier one is older.
--	proofs	helpers_test.go:214	s	602579176916	proofs(t *testing.T) []adewire.TaskProof
--	idOf	helpers_test.go:223	s	9a37299632f4	idOf(t *testing.T, name string) string
--	tableStep	helpers_test.go:234	s	1c661dda4e5f	tableStep(desc string) map[string]any
--	documentStep	helpers_test.go:244	s	67aec9f94c7b	documentStep(desc string) map[string]any
--	keyValueStep	helpers_test.go:255	s	f830b9cd108c	keyValueStep(desc string) map[string]any
--	reviewItems	helpers_test.go:265	s	a83e27d078e7	reviewItems(t *testing.T, app *flowharness.App) []approvals.Item
--	session	helpers_test.go:280	s	ba473bd94a31	session(t *testing.T, app *flowharness.App, id string) proof.Detail
--	jpegBytes	image_test.go:21	d	a3f1c880e7e8	jpegBytes(t *testing.T, w, h int) []byte; jpegBytes encodes a w x h image: a solid fill with a contrasting top-left bloc
--	pngBytes	image_test.go:40	s	18cb1e16d6e7	pngBytes(t *testing.T) []byte
+sync.file.proof-submit	submitAs	helpers_test.go:156	F	1a148d7b2af0	Collects files under proofs/ and syncs them as task files for a given agent session; returns the reply
+save.fixture.accepted-proof	save	helpers_test.go:173	F	90e8d879b1b8	Writes a proof, submits it and fails unless accepted; returns its id, slug and reply
+assert.result.refused-proof	saveFail	helpers_test.go:184	F	59020e4bd6e1	Writes a proof that must be refused, clears the invalid folder and returns the reply
+patch.fixture.proof-edit	edit	helpers_test.go:201	F	e3dd4ab22c28	Rewrites a proof as a second agent session and reports whether the edit awaits review
+build.fixture.newest-proof	newest	helpers_test.go:209	F	548dc32e97da	Saves a later key-value proof so every earlier proof becomes older
+list.record.task-proofs	proofs	helpers_test.go:214	F	602579176916	Fetches the proofs of the fixture's task over the bridge
+search.id.proof-by-name	idOf	helpers_test.go:223	F	9a37299632f4	Finds the proof id whose name matches, failing the test when absent
+build.fixture.table-step	tableStep	helpers_test.go:234	F	1c661dda4e5f	Returns a table-view proof step with SQL query and rows covering json, nil and big ints
+build.fixture.document-step	documentStep	helpers_test.go:244	F	67aec9f94c7b	Returns a document-view proof step with two Elasticsearch-style documents
+build.fixture.key-value-step	keyValueStep	helpers_test.go:255	F	f830b9cd108c	Returns a key-value proof step with status and latency entries
+filter.record.review-approvals	reviewItems	helpers_test.go:265	F	a83e27d078e7	Lists approval items and keeps only the proof review ones
+load.record.proof-session	session	helpers_test.go:280	F	ba473bd94a31	Loads a proof session detail by id, failing the test on error
+encode.bytes.jpeg-test-image	jpegBytes	image_test.go:21	G	a3f1c880e7e8	Encodes a solid-fill JPEG of given size with a contrasting top-left block
+encode.bytes.png-blank	pngBytes	image_test.go:40	G	18cb1e16d6e7	Encodes a blank 8x8 PNG image
 -	imageStep	image_test.go:49	s	30dce06f2c7b	imageStep(desc string, raw []byte, ext string) map[string]any
 -	TestProofImage	image_test.go:55	d	42dae9465bc8	TestProofImage(t *testing.T); An image is a file beside proof.md: PNG, JPEG and SVG all open through the proof window's
 -	TestProofImageRefused	image_test.go:111	d	9db2be7f514d	TestProofImageRefused(t *testing.T); Every refusal names the proof file, the step and the rule, and leaves no proof behi
@@ -49,7 +49,7 @@
 -	markdownStep	markdown_test.go:12	s	d3be2fed018d	markdownStep(desc, text string) map[string]any
 -	mermaidFence	markdown_test.go:16	s	12a7d64e2782	mermaidFence(src string) string
 -	tableBarText	markdown_test.go:23	s	ea5c3ae49706	tableBarText(rows ...string) string
--	stepText	markdown_test.go:27	s	b79a885a6313	stepText(t *testing.T, f *fixture, id string, rev, ordinal int) (proof.StepDetail, string)
+load.record.proof-step-text	stepText	markdown_test.go:27	F	b79a885a6313	Loads one proof step by revision and ordinal and decodes its text payload
 -	TestProofMarkdown	markdown_test.go:40	s	a7f8e554fab6	TestProofMarkdown(t *testing.T)
 -	TestProofMarkdownRefused	markdown_test.go:114	s	8cf832448231	TestProofMarkdownRefused(t *testing.T)
 -	legacyProof	migrate_test.go:22	d	a1f9e2760d71	legacyProof(t *testing.T, f *fixture, id, name string, taskID string, steps []legacyStep, pending []legacyStep); legacyP
@@ -59,9 +59,9 @@
 -	TestProofEditFlow	proof_test.go:72	s	100196a72585	TestProofEditFlow(t *testing.T)
 -	TestProofDelete	proof_test.go:158	s	1be1e738cfda	TestProofDelete(t *testing.T)
 -	TestProofWindow	proof_test.go:174	s	5651ae0037fe	TestProofWindow(t *testing.T)
--	jpegB64	shots_test.go:15	s	0c6ad5707b97	jpegB64(extra string) string
+encode.bytes.jpeg-magic-base64	jpegB64	shots_test.go:15	G	0c6ad5707b97	Base64-encodes JPEG magic bytes followed by extra text
 -	TestProofShotSaveAll	shots_test.go:19	s	8b4ae0ab06d5	TestProofShotSaveAll(t *testing.T)
--	named	stale_test.go:26	d	04198d7e9d0b	named(id string) func(flowharness.Event) bool; named reports an event that names the session.
--	namedSince	stale_test.go:34	d	4ea3c009c561	namedSince(f *fixture, mark int, id string) int; namedSince counts the events naming the session since mark.
+match.ipc-event.proof-session	named	stale_test.go:26	F	04198d7e9d0b	Returns a predicate true for proof-changed events naming the session
+measure.ipc-event.proof-session	namedSince	stale_test.go:34	F	4ea3c009c561	Counts proof-changed events since a mark that name the session
 -	TestProofStaleSignal	stale_test.go:44	s	7956955941c4	TestProofStaleSignal(t *testing.T)
 -	TestProofStaleUserPaths	stale_test.go:75	s	d4aa31a14a8e	TestProofStaleUserPaths(t *testing.T)

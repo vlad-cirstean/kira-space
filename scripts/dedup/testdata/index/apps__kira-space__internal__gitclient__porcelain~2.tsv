@@ -11,18 +11,18 @@
 -	TestParseStatus_UnrecognisedMarker	status_test.go:146	s	a70955d1b591	TestParseStatus_UnrecognisedMarker(t *testing.T)
 -	TestParseStatus_UntrackedPathStaysDecomposed	status_test.go:153	s	48c84a738ac6	TestParseStatus_UntrackedPathStaysDecomposed(t *testing.T)
 -	TestParseStatus_RenamedMissingOriginalPathChunk	status_test.go:168	s	bafee22b4a24	TestParseStatus_RenamedMissingOriginalPathChunk(t *testing.T)
--	EmptyTreeHashArgs	workingdiff.go:7	d	8bc14a7b6447	EmptyTreeHashArgs() []string; EmptyTreeHashArgs builds `hash-object -t tree /dev/null`: the empty-tree id depends on the
--	ParseEmptyTreeHash	workingdiff.go:12	d	da4ba280be08	ParseEmptyTreeHash(stdout []byte) string; ParseEmptyTreeHash trims EmptyTreeHashArgs' stdout into the object id.
--	WorkingNameStatusArgs	workingdiff.go:18	d	35ebfea7ce67	WorkingNameStatusArgs(base string) []string; WorkingNameStatusArgs is NameStatusArgs for the working tree: plain `git di
+build.command-line.empty-tree-hash	EmptyTreeHashArgs	workingdiff.go:7	G	8bc14a7b6447	Builds hash-object -t tree /dev/null argv
+parse.id.empty-tree-hash	ParseEmptyTreeHash	workingdiff.go:12	G	da4ba280be08	Trims stdout into the empty tree object id
+build.command-line.working-name-status	WorkingNameStatusArgs	workingdiff.go:18	G	35ebfea7ce67	Builds diff --name-status argv of the working tree against a base
 -	TestParseWorkingDiff_Mixed	workingdiff_test.go:13	s	40c5e5b04940	TestParseWorkingDiff_Mixed(t *testing.T)
 -	TestParseWorkingDiff_UnstagedRename	workingdiff_test.go:34	s	80d9539c13a4	TestParseWorkingDiff_UnstagedRename(t *testing.T)
 -	TestParseWorkingDiff_UnbornHead	workingdiff_test.go:49	s	24991d31ba2e	TestParseWorkingDiff_UnbornHead(t *testing.T)
 -	TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat	workingdiff_test.go:60	s	ef9847b6a04e	TestEmptyTreeHashArgs_MatchesRepositoryObjectFormat(t *testing.T)
--	requireGitInit	workingdiff_test.go:99	s	71f71804e5f9	requireGitInit(t *testing.T, dir string)
+build.fixture.git-init-isolated	requireGitInit	workingdiff_test.go:99	G	71f71804e5f9	Runs git init on main with global and system config disabled
 -	WorktreeListArgs	worktree.go:11	d	4f99ac10f376	WorktreeListArgs() []string; WorktreeListArgs is `git worktree list --porcelain -z` (-z since git 2.36, below the 2.38 f
--	ParseWorktreeList	worktree.go:31	d	daf9c7d3cb77	ParseWorktreeList(raw []byte) ([]WorktreeRecord, error); ParseWorktreeList parses -z output: attribute lines end in NUL,
--	cutFirstSpace	worktree.go:84	d	08efb37efde2	cutFirstSpace(s string) (key, value string, found bool); cutFirstSpace splits "key value" at the first space; value is "
--	nul	worktree_test.go:10	d	185b590a8a65	nul(parts ...string) []byte; nul joins parts with a trailing NUL each, matching git's `worktree list --porcelain -z` fra
+parse.record.worktree-list	ParseWorktreeList	worktree.go:31	G	daf9c7d3cb77	Parses NUL worktree list output into records; double NUL ends a record
+parse.string.first-space	cutFirstSpace	worktree.go:84	G	08efb37efde2	Splits a string at its first space into key and value
+encode.bytes.nul-terminated	nul	worktree_test.go:10	G	185b590a8a65	Joins parts each followed by a NUL byte
 -	TestParseWorktreeList_Golden	worktree_test.go:19	s	061f9e1a0c83	TestParseWorktreeList_Golden(t *testing.T)
 -	TestParseWorktreeList_LockedAndPrunable	worktree_test.go:45	s	f9b8a9036ea6	TestParseWorktreeList_LockedAndPrunable(t *testing.T)
 -	TestParseWorktreeList_DetachedAndBare	worktree_test.go:72	d	03bee669dc73	TestParseWorktreeList_DetachedAndBare(t *testing.T); TestParseWorktreeList_DetachedAndBare covers the two boolean-only a

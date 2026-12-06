@@ -20,18 +20,18 @@
 -	TestCommentKindStateExport	comments_test.go:196	d	d650a9e0a877	TestCommentKindStateExport(t *testing.T); Guards kind, state and export markers: questions list as open, setState addres
 -	TestCommentEdit	comments_test.go:244	d	24300ccbae61	TestCommentEdit(t *testing.T); Contract git-review-edit; UI half: tests/ui/ade-v2-review.spec.ts.
 -	TestDeletedFileReads	deleted_test.go:12	d	90e9e8cb61f6	TestDeletedFileReads(t *testing.T); A file the branch deleted lists as deleted, found at the merge base, missing at the
--	refsChanged	helpers_test.go:20	s	b9e0d75d8615	refsChanged(gs *flowharness.GitStream) int
--	external	helpers_test.go:35	d	bbb336dd41e3	external(t *testing.T, gs *flowharness.GitStream, fn func()); external runs an outside git change and waits for the watc
--	badRequest	helpers_test.go:43	d	3303f47c1247	badRequest(t *testing.T, gs *flowharness.GitStream, method string, params any, field string); badRequest asserts err is
+measure.ipc-event.refs-changed	refsChanged	helpers_test.go:20	F	b9e0d75d8615	Counts repo.changed stream events whose kind is refsChanged
+wait.ipc-event.refs-changed	external	helpers_test.go:35	F	bbb336dd41e3	Runs an outside git change and waits until a new refsChanged event reaches the stream
+assert.error-code.bad-request	badRequest	helpers_test.go:43	G	3303f47c1247	Fails unless a request returns a wire error E_BAD_REQUEST or E_CONTRACT naming the field
 -	addComment	helpers_test.go:55	s	27076624dbbe	addComment(t *testing.T, gs *flowharness.GitStream, id, branch, path, at string, r gitreview.LineRange, body string) git
 -	listComments	helpers_test.go:62	s	8a08fadc0c28	listComments(t *testing.T, gs *flowharness.GitStream, id, branch string) []gitsession.CommentEntry
 -	removeComment	helpers_test.go:67	s	69b15674224d	removeComment(t *testing.T, gs *flowharness.GitStream, id, branch string, commentID string) bool
--	markFile	helpers_test.go:72	s	79ae5365b407	markFile(t *testing.T, gs *flowharness.GitStream, id, branch, path string, reviewed bool, ranges []gitreview.LineRange)
--	reviewFiles	helpers_test.go:79	s	c9d050ade16a	reviewFiles(t *testing.T, gs *flowharness.GitStream, id, branch, base string) []gitsession.ReviewFileEntry
--	fileEntry	helpers_test.go:84	s	75bc20864f1a	fileEntry(t *testing.T, files []gitsession.ReviewFileEntry, path string) gitsession.ReviewFileEntry
--	sinceReview	helpers_test.go:95	s	add93568cb96	sinceReview(t *testing.T, gs *flowharness.GitStream, id, branch, path string) gitsession.ReviewFileDiffResult
--	twoFileFeature	helpers_test.go:103	d	c5fb2681cc7b	twoFileFeature(app *flowharness.App) (repo *flowharness.Repo, featureSha string); twoFileFeature is main with a.txt (5 l
--	mainFeature	incremental_test.go:14	s	b796d95e04b9	mainFeature(app *flowharness.App) *flowharness.Repo
+patch.record.review-mark	markFile	helpers_test.go:72	F	79ae5365b407	Marks a file or line ranges reviewed on a branch via review.mark and returns its status
+list.file.review-range	reviewFiles	helpers_test.go:79	F	c9d050ade16a	Lists review file entries of a branch against a base via review.files
+search.file.review-entry	fileEntry	helpers_test.go:84	F	75bc20864f1a	Finds the review file entry for a path, failing the test when absent
+read.git-diff.since-review	sinceReview	helpers_test.go:95	F	add93568cb96	Requests a file's diff in sinceReview mode against main
+build.fixture.two-file-feature	twoFileFeature	helpers_test.go:103	F	c5fb2681cc7b	Creates a repo with two files on main and a feature branch adding a line; returns its sha
+build.fixture.main-feature-repo	mainFeature	incremental_test.go:14	F	b796d95e04b9	Creates a repo with one base commit and a feature branch adding one line
 -	TestPartialRangesSurviveAnInsertion	incremental_test.go:23	d	79f20748f5ef	TestPartialRangesSurviveAnInsertion(t *testing.T); Guards partial marks: ranges shift with lines inserted above them.
 -	TestUnmarkingPartOfAFullFileDemotesIt	incremental_test.go:46	d	b71b6ad3249b	TestUnmarkingPartOfAFullFileDemotesIt(t *testing.T); Guards demotion: unmarking part of a fully reviewed file leaves the
 -	TestMarkFilesWithoutLines	incremental_test.go:66	d	cc853760aa8f	TestMarkFilesWithoutLines(t *testing.T); Guards snapshotless files: binary and deleted files mark full, unmark to none;
@@ -46,7 +46,7 @@
 -	ptr	ranged_test.go:49	s	6cffd4c6d5e6	ptr(v T) *T
 -	rangeStatus	ranged_test.go:51	s	e7d2ff1395f8	rangeStatus(t *testing.T, gs *flowharness.GitStream, id string, rng m) gitrpc.GraphStatusResult
 -	graphStatus	ranged_test.go:56	s	90e356b8db02	graphStatus(t *testing.T, gs *flowharness.GitStream, id string) gitrpc.GraphStatusResult
--	rangedShas	ranged_test.go:61	s	f538468ee494	rangedShas(t *testing.T, gs *flowharness.GitStream, id string, rng m) []string
+list.git-commit.ranged-graph	rangedShas	ranged_test.go:61	F	f538468ee494	Drains a ranged graph stream and collects every row's commit sha
 -	TestResolveBaseFourOutcomes	ranged_test.go:74	d	b86fb224ac86	TestResolveBaseFourOutcomes(t *testing.T); Guards the base resolver's four outcomes over the wire.
 -	TestResolveBaseReasonsAndCandidates	ranged_test.go:103	d	8c53ed7eeb75	TestResolveBaseReasonsAndCandidates(t *testing.T); Guards the reason attached to each resolution and the candidate list
 -	TestResolveBaseUsesStoredCandidates	ranged_test.go:126	d	e07376547785	TestResolveBaseUsesStoredCandidates(t *testing.T); Guards the repo's stored base candidates feeding the resolver when th
@@ -58,12 +58,12 @@
 -	TestRangedRefusals	ranged_test.go:268	d	72039ff4b2ef	TestRangedRefusals(t *testing.T); Guards the range validation on graph.status.
 -	TestReviewRemovedSinceReview	removed_test.go:18	d	849dfaed1b46	TestReviewRemovedSinceReview(t *testing.T); Backend half of the review window's "Removed since review" section: reviewed
 -	TestReviewRemovedUnparsedDelta	removed_test.go:105	d	b8011776c14d	TestReviewRemovedUnparsedDelta(t *testing.T); A reviewed file rewritten past the patch cap has no hunks, yet every revie
--	waitTip	removed_test.go:148	d	d1c4d5d65f82	waitTip(t *testing.T, gs *flowharness.GitStream, repoID, want string); waitTip blocks until the session's cached refs sh
--	call	review_test.go:14	s	603cf3880bbc	call(t *testing.T, gs *flowharness.GitStream, method string, params any) T
--	openRepo	review_test.go:21	s	8f7c1b24c936	openRepo(t *testing.T, gs *flowharness.GitStream, dir string) string
+wait.git-ref.branch-tip	waitTip	removed_test.go:148	F	d1c4d5d65f82	Polls review.files until the session's cached feat tip equals want, failing after 10s
+wrap.ipc-call.typed-request	call	review_test.go:14	G	603cf3880bbc	Sends a stream request and decodes the result into a generic type, failing on error
+load.id.repo-open	openRepo	review_test.go:21	F	8f7c1b24c936	Opens a repo dir via repo.open and returns its repo id, failing unless kind is ok
 -	TestReviewSessionRoundTrip	review_test.go:32	d	2cf5b7188882	TestReviewSessionRoundTrip(t *testing.T); A reviewer's work on one branch: diff, mark, snapshot, comment, relaunch, clea
 -	TestReviewDiffLargeFileHunks	review_test.go:106	d	bee5a699cbd5	TestReviewDiffLargeFileHunks(t *testing.T); A one-line edit in a 200-line file: the diff carries one hunk, not the file.
--	wireErrCode	review_test.go:138	s	2bf1a6b20329	wireErrCode(gs *flowharness.GitStream, method string, params any) string
+read.error-code.wire-request	wireErrCode	review_test.go:138	G	2bf1a6b20329	Sends a request and returns the wire error code it fails with
 -	TestReviewMarkFolder	review_test.go:143	d	d16c12bcb234	TestReviewMarkFolder(t *testing.T); Folder mark: one batch marks every distinct path at one tip; unmark touches only its
 -	TestReviewNavigationFiles	review_test.go:188	d	bf21e73180b1	TestReviewNavigationFiles(t *testing.T); Two files, one with two separate hunks: the data next/previous change walks acr
 -	TestSinceReviewSides	since_test.go:15	d	8c66e716ab84	TestSinceReviewSides(t *testing.T); A file marked reviewed, then changed: the since-review view reads the reviewed text

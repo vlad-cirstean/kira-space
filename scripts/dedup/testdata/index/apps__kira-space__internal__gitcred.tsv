@@ -1,18 +1,18 @@
 # dir apps/kira-space/internal/gitcred
 #f relay.go f2d9109b0ed2
 #f relay_test.go f491d25eff2f
--	New	relay.go:47	s	e1882a6e81e0	New() *Relay
--	Subscribe	relay.go:51	s	ad371947ee01	Subscribe(fn func(Snapshot)) (unsubscribe func())
--	Pending	relay.go:55	s	cc13bca5167e	Pending() Snapshot
--	snapshotLocked	relay.go:61	s	9992f6689a1a	snapshotLocked() Snapshot
--	Ask	relay.go:70	s	e75312a77ac0	Ask(ctx context.Context, source string, req gitaskpass.Request) (string, bool)
--	AskFrom	relay.go:76	d	b27d002ac0c6	AskFrom(ctx context.Context, origin, source string, req gitaskpass.Request) (string, bool); AskFrom enqueues req, publis
--	withdraw	relay.go:105	s	346122a69028	withdraw(id string)
--	Provide	relay.go:118	d	9075eb60c582	Provide(requestID string, secret *string) bool; Provide answers requestID (nil dismisses); the entry leaves the queue fi
--	openPromptLocked	relay.go:138	d	79aea738b0f9	openPromptLocked(p Prompt); openPromptLocked registers the prompt with the router; the title carries the repository only
+build.queue.credential-relay	New	relay.go:47	F	e1882a6e81e0	Constructs a credential relay with an empty pending queue
+subscribe.subscription.relay-snapshot	Subscribe	relay.go:51	F	ad371947ee01	Subscribes a callback to pending prompt snapshots
+load.snapshot.pending-prompts	Pending	relay.go:55	F	cc13bca5167e	Under lock, returns a snapshot of pending credential prompts
+convert.list.pending-prompts	snapshotLocked	relay.go:61	F	9992f6689a1a	Maps queued entries to their prompts
+read.credential.ask-default-origin	Ask	relay.go:70	F	e75312a77ac0	Asks for a credential with no origin window
+queue.credential.prompt-ask	AskFrom	relay.go:76	F	b27d002ac0c6	Enqueues a prompt, publishes it and blocks until a window answers or ctx ends
+delete.queue.prompt-withdraw	withdraw	relay.go:105	F	346122a69028	Removes a prompt from the queue, closes its dialog and emits a new snapshot
+write.credential.prompt-answer	Provide	relay.go:118	F	9075eb60c582	Removes the request and delivers the secret or dismissal; false for unknown or answered ids
+register.dialog.credential-prompt	openPromptLocked	relay.go:138	F	79aea738b0f9	Registers a prompt with the router, titled by repository only
 -	closePromptLocked	relay.go:152	s	649279ce9496	closePromptLocked(requestID string)
--	ask	relay_test.go:17	s	82e5e5dce957	ask(ctx context.Context, r *Relay, source, prompt string) <-chan askResult
--	waitPending	relay_test.go:26	s	54d676d9c681	waitPending(t *testing.T, r *Relay, n int) Snapshot
--	result	relay_test.go:39	s	3c9144c89665	result(t *testing.T, ch <-chan askResult) askResult
+wrap.channel.async-ask	ask	relay_test.go:17	F	82e5e5dce957	Runs a masked Ask in a goroutine and returns a channel for its result
+wait.queue.pending-count	waitPending	relay_test.go:26	F	54d676d9c681	Polls pending prompts until n are queued, failing after 2s
+wait.channel.result-timeout	result	relay_test.go:39	G	3c9144c89665	Receives from a result channel, failing the test after 2s
 -	TestCtxCancelWithdrawsAndEmits	relay_test.go:50	s	6ae2206b0165	TestCtxCancelWithdrawsAndEmits(t *testing.T)
 -	TestConcurrentAsksAllResolve	relay_test.go:74	s	98cf6e01648e	TestConcurrentAsksAllResolve(t *testing.T)

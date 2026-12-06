@@ -14,18 +14,18 @@
 #f workspace_test.go 662751c93379
 -	repoWire	configfile_test.go:21	s	dd832c5a8e37	repoWire(t *testing.T, app *flowharness.App, codeRepoID string) adewire.Repo
 -	waitRepo	configfile_test.go:36	s	be9e18f10c49	waitRepo(t *testing.T, app *flowharness.App, codeRepoID string, cond func(adewire.Repo) bool) adewire.Repo
--	repoText	configfile_test.go:46	s	ad38522dd466	repoText(key string, lines ...string) string
+build.config.repo-file-text	repoText	configfile_test.go:46	F	ad38522dd466	Joins a path key line and extra lines into repo config file text
 -	TestRepoConfigFile	configfile_test.go:50	s	4bea3ecafdff	TestRepoConfigFile(t *testing.T)
 -	TestRepoConfigForm	configform_test.go:14	d	e81a6979f415	TestRepoConfigForm(t *testing.T); TestRepoConfigForm: the form edits a repo file as node edits (comments and key order s
 -	sha	edit_test.go:20	s	70803c9e1ce9	sha(b []byte) string
--	failure	edit_test.go:25	s	8cc00b0ad838	failure(t *testing.T, err error) map[string]any
+convert.error.ipc-error-map	failure	edit_test.go:25	G	8cc00b0ad838	Fails unless err is an ipcerr.Error, then returns its code, message and details as a map
 -	TestEditFile	edit_test.go:42	s	57a199421049	TestEditFile(t *testing.T)
--	importVia	helpers_test.go:20	d	74737e506081	importVia(t *testing.T, app *flowharness.App, dir string) model.CodeRepo; importVia imports dir as the ADE Repositories
--	errCode	helpers_test.go:34	s	a9bf7b19378d	errCode(err error) string
+build.fixture.imported-repo	importVia	helpers_test.go:20	F	74737e506081	Scripts the folder picker and imports the dir as a code repo like the Repositories page
+convert.error-code.ipc-error	errCode	helpers_test.go:34	G	a9bf7b19378d	Returns the ipcerr code of an error, or empty when it is not one
 -	real	helpers_test.go:42	s	4c3dd804d96b	real(t *testing.T, p string) string
 -	idArgs	helpers_test.go:51	s	53c5bcdfa608	idArgs(id string) bridge.CodeWorkspaceIDArgs
--	waitFor	helpers_test.go:53	s	a8f6a07c11c0	waitFor(t *testing.T, d time.Duration, cond func() bool)
--	mustWrite	helpers_test.go:65	s	12508b1aa72d	mustWrite(t *testing.T, path string, data []byte)
+wait.timer.poll-condition	waitFor	helpers_test.go:53	G	a8f6a07c11c0	Polls a condition every 10ms until true or the deadline passes, then fails
+write.file.mkdir-parents	mustWrite	helpers_test.go:65	G	12508b1aa72d	Creates parent dirs and writes bytes to a path, failing the test on error
 -	TestHideRepo	hidden_test.go:12	s	11c57b754ac8	TestHideRepo(t *testing.T)
 -	TestImportViaFolderPicker	import_test.go:13	s	45a0cf2a6f5f	TestImportViaFolderPicker(t *testing.T)
 -	TestImportEdgeCases	import_test.go:76	s	78e7afcb522e	TestImportEdgeCases(t *testing.T)
@@ -37,7 +37,7 @@
 -	TestRepoScriptRefFile	scriptref_test.go:17	d	16ba14a7f21e	TestRepoScriptRefFile(t *testing.T); Contract repo-script-ref: tests/ui/ade-v2-repo-script.spec.ts reads these.
 -	TestRepoServicesFile	services_test.go:13	d	234cd3476277	TestRepoServicesFile(t *testing.T); Contract repo-services: tests/ui/repo-services.spec.ts reads these.
 -	TestHeadsAndWorktreeLinks	sessions_test.go:15	s	0d2795fede40	TestHeadsAndWorktreeLinks(t *testing.T)
--	catFileCount	sessions_test.go:97	d	3d9afb8e56e2	catFileCount(t *testing.T, root string) int; catFileCount counts running `git cat-file` processes whose working director
+measure.process.git-cat-file	catFileCount	sessions_test.go:97	G	3d9afb8e56e2	Counts running git cat-file processes whose cwd sits under root via /proc; skips without /proc
 -	TestRemoveRepoClosesSessions	sessions_test.go:120	s	821c660cb481	TestRemoveRepoClosesSessions(t *testing.T)
 -	TestBrowseReadDiff	workspace_test.go:15	s	e82c55cdec00	TestBrowseReadDiff(t *testing.T)
 -	TestCloseWorkspace	workspace_test.go:187	d	2002cd4a7fc8	TestCloseWorkspace(t *testing.T); Closing a workspace twice, or one never opened, is harmless; an empty id is refused; a

@@ -47,3 +47,4 @@
 {"key":"apps/kira-space/internal/execcmd/selectq.go#runValues~1","label":"guard.query.jq-run-limits","proposed":"+run.query.jq-limits"}
 {"key":"apps/kira-space/internal/execcmd/selectq.go#RunSelect~1","label":"convert.query.output-shape","proposed":"+run.query.output-shape"}
 {"key":"apps/kira-space/internal/execcmd/selectq.go#RunKeep~1","label":"validate.query.single-value","proposed":"+run.query.single-value"}
+{"key":"apps/kira-space/internal/flows/repoflow/helpers_test.go#waitFor~1","label":"wait.timer.poll-condition","proposed":"wait.+condition"}

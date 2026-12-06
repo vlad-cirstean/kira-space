@@ -32,18 +32,18 @@
 -	ParseChangeRequestLink	githost.go:202	s	2cf1c606a97e	ParseChangeRequestLink(ctx context.Context, raw string) (Repo, int, bool)
 -	Setup	githost.go:220	s	d1e847545c66	Setup() clisetup.Setup
 -	CLIStatus	githost.go:222	s	d3784929b152	CLIStatus(ctx context.Context, refresh bool) Status
--	Describe	info.go:19	d	24489840ec25	Describe(p Provider) Info; Describe projects p onto Info.
--	RefPath	refpath.go:10	d	2b5b598f4a48	RefPath(branch string) string; RefPath escapes a branch name for a URL path: each "/"-separated segment is escaped, the
--	NewRegistry	registry.go:23	d	a6a55fab79af	NewRegistry(ps ...Provider) *Registry; NewRegistry registers ps; a duplicate ID panics.
+convert.record.provider-info	Describe	info.go:19	F	24489840ec25	Projects a host provider onto its id and terms
+encode.url.ref-path-segments	RefPath	refpath.go:10	G	2b5b598f4a48	Path-escapes each slash-separated segment of a ref name, keeping separators
+register.map.providers-unique	NewRegistry	registry.go:23	F	a6a55fab79af	Indexes providers by id in registration order; panics on duplicate id
 -	Get	registry.go:36	d	b7e35a74ab1b	Get(id string) (Provider, bool); Get returns the provider registered under id.
--	All	registry.go:45	d	4531ce322b63	All() []Provider; All lists providers in registration order.
+list.record.providers	All	registry.go:45	F	4531ce322b63	Returns providers in registration order; nil registry gives nil
 -	Labels	registry.go:57	d	07ed51d742bb	Labels() string; Labels joins the providers' labels with " or ".
 -	ChangeRequestLabels	registry.go:67	d	ecb3292b87ed	ChangeRequestLabels() string; ChangeRequestLabels joins per-provider noun labels with " or ".
--	LinkLabels	registry.go:78	d	a3cbcd9c2172	LinkLabels() string; LinkLabels joins per-provider issue-link labels with " or ".
--	Infos	registry.go:89	d	9c0f38e1d2c3	Infos() []Info; Infos describes every provider.
--	ParseLink	registry.go:99	d	28ceba7d3b1a	ParseLink(raw string) (Link, bool); ParseLink asks each provider in order.
--	ParseBranchLink	registry.go:109	d	c65b0d274b70	ParseBranchLink(ctx context.Context, raw string) (Provider, BranchLinks, BranchLink, bool); ParseBranchLink asks each br
+format.string.provider-link-labels	LinkLabels	registry.go:78	F	a3cbcd9c2172	Joins each provider's change-request and issue link label with or
+list.record.provider-infos	Infos	registry.go:89	F	9c0f38e1d2c3	Describes every registered provider
+parse.url.provider-link	ParseLink	registry.go:99	F	28ceba7d3b1a	Tries each provider's link parser in order, returning the first match
+parse.url.branch-link	ParseBranchLink	registry.go:109	F	c65b0d274b70	Tries each branch-link capable provider in order, returning provider and link
 -	BranchLinkLabels	registry.go:123	d	e5c9589d5042	BranchLinkLabels() string; BranchLinkLabels joins per-provider branch-link labels with " or ".
 -	ParseChangeRequestLink	registry.go:136	d	6768dd3d83ed	ParseChangeRequestLink(ctx context.Context, raw string) (Provider, Repo, int, bool); ParseChangeRequestLink asks each ch
 -	IsChangeRequestURL	registry.go:150	d	01d6f974461d	IsChangeRequestURL(ctx context.Context, u *url.URL) bool; IsChangeRequestURL is true when any provider accepts u.
--	Resolve	registry.go:163	d	35554ce40023	Resolve(ctx context.Context, setting, remoteURL string) (Provider, Repo, bool); Resolve picks the host for one repositor
+resolve.remote.git-host	Resolve	registry.go:163	F	35554ce40023	Picks the host provider for a repo from the setting or by probing the remote URL

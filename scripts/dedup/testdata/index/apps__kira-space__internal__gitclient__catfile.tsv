@@ -3,8 +3,8 @@
 #f batch_test.go c6048a7dec6f
 #f catfile_test.go 770271507bad
 #f session.go 28d04fce28c2
--	readHeader	batch.go:25	d	9b0f1d7331fd	readHeader(r *bufio.Reader) (ObjectInfo, bool, error); readHeader reads one header line and reports found; non-found is
--	readContent	batch.go:46	d	430369f86118	readContent(r *bufio.Reader, n int64) ([]byte, error); readContent reads n bytes of object content plus the trailing LF
+parse.line.cat-file-header	readHeader	batch.go:25	G	9b0f1d7331fd	Reads one batch header line; missing or ambiguous suffix means not found
+read.bytes.cat-file-content	readContent	batch.go:46	G	430369f86118	Reads n content bytes plus the trailing LF of a batch frame
 -	Read	batch_test.go:15	s	dd74334ef3c5	Read(p []byte) (int, error)
 -	TestBatchFraming_ResponseSplitAcrossArbitraryReadBoundaries	batch_test.go:34	s	56c3d39c13f8	TestBatchFraming_ResponseSplitAcrossArbitraryReadBoundaries(t *testing.T)
 -	TestBatchFraming_MissingWithSpacesInEchoedInput	batch_test.go:56	s	8f09328c7138	TestBatchFraming_MissingWithSpacesInEchoedInput(t *testing.T)
@@ -18,13 +18,13 @@
 -	TestSession_CheckMany_Empty	catfile_test.go:133	d	919175dd04a8	TestSession_CheckMany_Empty(t *testing.T); TestSession_CheckMany_Empty: zero revs is a no-op, not a hang.
 -	TestSession_Read_FoundBlob_PathWithSpace	catfile_test.go:145	s	1cc9495e16a6	TestSession_Read_FoundBlob_PathWithSpace(t *testing.T)
 -	TestSession_Check_MissingWithSpacesInEchoedInput	catfile_test.go:178	s	6adbc19e188a	TestSession_Check_MissingWithSpacesInEchoedInput(t *testing.T)
--	Start	catfile_test.go:197	s	cd7efc648146	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+mock.process.batch-forbidden	Start	catfile_test.go:197	G	cd7efc648146	Fails the test if a --batch spawn is requested, else delegates to the real runner
 -	TestSession_ReadOneShot_NewlinePath	catfile_test.go:206	s	3ca1efde19fb	TestSession_ReadOneShot_NewlinePath(t *testing.T)
 -	TestSession_ReadOneShot_Missing	catfile_test.go:240	s	1fe6b516e205	TestSession_ReadOneShot_Missing(t *testing.T)
 -	TestSession_CheckOneShot_NewlineRev	catfile_test.go:254	d	81330e24cab5	TestSession_CheckOneShot_NewlineRev(t *testing.T); A newline in the rev cannot use --batch-check; it resolves through th
 -	TestSession_CheckOneShot_Missing	catfile_test.go:295	s	789ab4d7702e	TestSession_CheckOneShot_Missing(t *testing.T)
 -	TestSession_Read_TooLarge_AnsweredFromCheckAlone	catfile_test.go:307	s	260feb624e33	TestSession_Read_TooLarge_AnsweredFromCheckAlone(t *testing.T)
--	Start	catfile_test.go:325	s	6093d5753c70	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+mock.process.blob-read-forbidden	Start	catfile_test.go:325	G	6093d5753c70	Fails the test if cat-file blob is spawned, else delegates to the real runner
 -	TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck	catfile_test.go:334	s	d3c1e880a655	TestSession_ReadOneShot_TooLarge_NeverReadsPastTheSizeCheck(t *testing.T)
 -	Stdout	catfile_test.go:379	s	c9347755f2e7	Stdout() io.ReadCloser
 -	Stdin	catfile_test.go:380	s	3fe666453834	Stdin() io.WriteCloser
@@ -32,7 +32,7 @@
 -	Close	catfile_test.go:384	s	01b232d9bcde	Close() error
 -	Close	catfile_test.go:388	s	ba181b1a4dc4	Close() error
 -	Read	catfile_test.go:392	s	07e1bf308c3b	Read(p []byte) (int, error)
--	Start	catfile_test.go:400	s	fac3826dfcbc	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
+mock.process.killable-cat-file	Start	catfile_test.go:400	G	fac3826dfcbc	Counts starts and returns a killable process with one scripted blob, or a permanent error
 -	TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging	catfile_test.go:410	s	651b48c3a5ea	TestSession_KilledProcess_FailsQueuedRequestsRatherThanHanging(t *testing.T)
 -	TestSession_CheckMany_LargeBatchDoesNotDeadlock	catfile_test.go:443	d	c3ae17caaef6	TestSession_CheckMany_LargeBatchDoesNotDeadlock(t *testing.T); Large batches must not deadlock: writing all revs before
 -	Write	catfile_test.go:487	s	628adaabad25	Write(p []byte) (int, error)
@@ -41,7 +41,7 @@
 -	Stdout	catfile_test.go:501	s	3ba2e40223c5	Stdout() io.ReadCloser
 -	Stdin	catfile_test.go:502	s	7038d3706811	Stdin() io.WriteCloser
 -	Wait	catfile_test.go:503	s	cf93d3ba7814	Wait() (gitclient.Result, error)
--	Close	catfile_test.go:506	s	afbb12a573aa	Close() error
+close.channel.unblock-once	Close	catfile_test.go:506	G	afbb12a573aa	Closes the unblock channel unless already closed
 -	Start	catfile_test.go:517	s	32b45edbe65b	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
 -	TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite	catfile_test.go:523	d	5b47f0fddb0c	TestSession_CheckMany_RespErrDoesNotDeadlockOnBlockedWrite(t *testing.T); On respErr, requestPipelined must fail() befor
 -	Stdout	catfile_test.go:549	s	8bf593a9cad4	Stdout() io.ReadCloser
@@ -51,7 +51,7 @@
 -	Start	catfile_test.go:561	s	4b8b0a3e5fbe	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
 -	TestSession_Read_ReCheckBatchSizeAgainstGate	catfile_test.go:570	d	d5e70e48e495	TestSession_Read_ReCheckBatchSizeAgainstGate(t *testing.T); batch-check and --batch are separate processes: a mutable re
 -	Read	catfile_test.go:612	s	23b302861c84	Read(p []byte) (int, error)
--	Close	catfile_test.go:616	s	ba9aad9d9a95	Close() error
+close.channel.unblock-once	Close	catfile_test.go:616	G	ba9aad9d9a95	Closes the blocking channel unless already closed
 -	Stdout	catfile_test.go:627	s	bc2de9bbdff0	Stdout() io.ReadCloser
 -	Stdin	catfile_test.go:628	s	61da388904d7	Stdin() io.WriteCloser
 -	Wait	catfile_test.go:629	s	5d0b3ddba725	Wait() (gitclient.Result, error)
@@ -62,18 +62,18 @@
 -	Start	catfile_test.go:687	s	1080647964e7	Start(ctx context.Context, gitPath string, spec gitclient.Spec) (gitclient.Process, error)
 -	TestSession_CancelMidReadDoesNotTripCircuitBreaker	catfile_test.go:694	d	0fef6659e000	TestSession_CancelMidReadDoesNotTripCircuitBreaker(t *testing.T); A cancel mid-read kills the child but is no process fa
 -	TestSession_NewlineRevRejectedAndStreamStaysInStep	catfile_test.go:713	d	d53e3ce7fa95	TestSession_NewlineRevRejectedAndStreamStaysInStep(t *testing.T); A newline in a rev would make git answer twice, leavin
--	ensureStarted	session.go:57	s	6c32cfd826ec	ensureStarted() error
+spawn.process.circuit-breaker	ensureStarted	session.go:57	G	6c32cfd826ec	Starts the persistent process with pipes unless running or failures tripped the circuit
 -	fail	session.go:79	d	6f972f9fabc3	fail(); fail tears the child down so the next call respawns, and counts toward the circuit breaker.
--	watchCtx	session.go:89	d	b32013c6b8a4	watchCtx(ctx context.Context, proc gitclient.Process) (stop func() (fired bool)); watchCtx closes proc once ctx is done.
+watch.context.close-on-done	watchCtx	session.go:89	G	b32013c6b8a4	Closes a process when ctx ends; stop reports whether the close fired
 -	drop	session.go:106	d	7b60ba354d8f	drop(); drop discards the child without counting a failure: a ctx cancel is not a process fault.
--	failOrCancel	session.go:111	d	909ae566fb35	failOrCancel(ctx context.Context, stop func() bool, err error) error; failOrCancel handles an I/O error mid-request; a f
+map-error.error.cancel-or-fault	failOrCancel	session.go:111	G	909ae566fb35	Drops the process and returns ctx error when the watcher fired, else counts a failure
 -	request	session.go:122	d	6f46714e80e7	request(ctx context.Context, line string, readResp func(*bufio.Reader) error) error; request runs under mu, so callers q
 -	requestPipelined	session.go:147	d	437d0967dc5d	requestPipelined(ctx context.Context, lines string, readResp func(*bufio.Reader) error) error; requestPipelined is Check
--	close	session.go:184	s	886159416962	close()
--	NewSession	session.go:206	d	197c4e4e9aaa	NewSession(deps Deps, maxBlobBytes int64) *Session; NewSession constructs a Session; nothing spawns until first use.
--	Check	session.go:228	d	30a28f5736c9	Check(ctx context.Context, rev string) (ObjectInfo, error); Check resolves rev via --batch-check alone; ErrMissing when
--	CheckMany	session.go:249	d	1903d5987d58	CheckMany(ctx context.Context, revs []string) ([]ObjectInfo, error); CheckMany resolves revs in one round trip, in order
--	Read	session.go:281	d	b31471a8ae4e	Read(ctx context.Context, rev string) (ObjectInfo, []byte, error); Read resolves rev and returns its content; ErrTooLarg
--	CheckOneShot	session.go:321	d	4e13d8672e61	CheckOneShot(ctx context.Context, rev string) (ObjectInfo, error); CheckOneShot is Check for a rev the batch protocol ca
--	ReadOneShot	session.go:335	d	b33cdb4c36d0	ReadOneShot(ctx context.Context, rev string) (ObjectInfo, []byte, error); ReadOneShot answers a newline-bearing rev, gat
--	Close	session.go:371	s	bc4561812429	Close()
+close.process.persistent	close	session.go:184	G	886159416962	Under lock, closes the process and clears its pipes and reader
+build.process.cat-file-session	NewSession	session.go:206	G	197c4e4e9aaa	Builds a lazy cat-file session with check and batch processes and a blob size gate
+resolve.git-ref.batch-check	Check	session.go:228	G	30a28f5736c9	Resolves a rev to object info via the batch-check process; rejects newline revs
+resolve.git-ref.pipelined-batch	CheckMany	session.go:249	G	1903d5987d58	Resolves many revs in one pipelined round trip; unresolvable ones get zero info
+read.bytes.size-gated-object	Read	session.go:281	G	b31471a8ae4e	Resolves a rev and reads its content unless it exceeds the size gate
+resolve.git-ref.one-shot	CheckOneShot	session.go:321	G	4e13d8672e61	Resolves a rev with rev-parse --verify; non-zero exit means missing
+read.bytes.one-shot-object	ReadOneShot	session.go:335	G	b33cdb4c36d0	Pins a rev's OID, gates on cat-file -s size, then reads the object content
+close.process.cat-file-session	Close	session.go:371	G	bc4561812429	Cancels spawning and closes the check and batch processes
