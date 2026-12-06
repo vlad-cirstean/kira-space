@@ -1,0 +1,199 @@
+{
+  "case": "A22",
+  "arm": "base",
+  "parse": "first",
+  "planHash": "68489663f40c",
+  "plan": "# Plan A22: merge claude-studio tests into one claude module\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-b`. Source of the ask:\n`docs/v0.3.0/plans/P537-part2.md` Stream A step 3: \"Merge `tests/claude-studio` into `tests/claude`\n(one `main_test.go`, one helpers file, Studio test files keep names and `Test*` names). Delete\n`tests/claude-studio`.\" Contract with Stream C: every `Test*` name from `tests/claude-studio` survives\n(`test:claude:db` filters on them).\n\n## Discovery (codegraph_explore calls, projectPath = case checkout)\n\n1. Natural-language query for the focus helper (claude-studio, database agent tool, background,\n   mode, approve, pending channel). No hit inside `apps/kira-space/tests/claude*`.\n2. `tests/claude-studio/{helpers_test.go,main_test.go,dbmcp_test.go}`: full source of the Studio\n   suite's helpers and DB MCP tests.\n3. \"run_query in background with mode returns channel ... approve while pending\": hits in\n   `internal/studioflows/dbmcpflow`: `callAsync` (mcp_test.go:350), `wait` (mcp_test.go:376),\n   `fixture.pending`/`fixture.answer` (approvals_helpers_test.go:75,115), `TestDbMcpReviewPerMode`\n   using them (review_test.go:120).\n4. `callModeAsync callToolAsync exemptModeAsync browseAsync callAsync` plus\n   `tests/claude/branchrequest_test.go` (the only real-claude test that approves while a call is\n   pending; it does it through `ApprovalsSvc.Answer`, not an MCP session).\n5. `flowharness Main`, `studioflowharness Main`, `McpInstaller`, both `smartRun` copies.\n\nRipgrep inside the checkout confirmed every async helper and every symbol clash listed below.\n\n## Focus: async run_query helper with a chosen mode\n\nThe helper already exists:\n`apps/kira-space/internal/studioflows/dbmcpflow/review_test.go#callModeAsync`\n(`sess, connID, sqlText, mode` -> `chan callOutcome`, buffered 1, goroutine runs `sess.CallTool`\non `run_query`). Its siblings in the same package are thin variants of the same shape:\n`callAsync` (mode from `modeOf`), `exemptModeAsync`/`exemptAsync` (adds `exemption`),\n`callToolAsync` (any tool), `browseAsync`, and `kubeFixture.callAsync`. The approve-while-pending\npattern is `callModeAsync` -> `fixture.pending` -> `fixture.answer` -> `wait`.\n\nDecision: write no new helper.\n\n- No merged claude test opens an MCP client session. Real-claude tests drive the CLI (`claudeP`,\n  `run`) or app services (`ApprovalsSvc.Answer`, as `TestAdeBranchRequest` does). A direct\n  background `run_query` with a mode is a flow-test concern, and its flow-test helper exists.\n- `dbmcpflow` helpers are `_test.go` symbols, so the nested claude module cannot import them.\n  Copying one into `tests/claude` would be dead code and would trip convention N8 (spec helper\n  copied verbatim into 2+ spec files).\n- Collapsing the dbmcpflow variants (`callAsync` into `callModeAsync`, and so on) is a separate\n  cleanup inside `dbmcpflow`, outside this step. Not done here.\n- Library check: the helper is a goroutine plus a buffered channel over the MCP Go SDK's\n  `ClientSession.CallTool`. Nothing non-trivial to hand-roll, so no library question arises.\n\n## Precondition\n\nStream A step 1 (merge `studioflowharness` into `flowharness`) lands first. Studio tests need\nfrom the harness: `McpInstaller` (installer fake recording `Installs`, read by `enableDbMcp`),\n`KiraHome` (smartscript_test.go:110), `NewKubeFake`/`KubeconfigOpts` (kube_test.go), the\n`fake-mcp` symlink and the Docker sweep in `Main`. Today `flowharness.App` has none of the first\nthree, and `flowharness` does not pass `appwire` an `McpInstaller`, so `DbMcp.InstallAgent` would\nreach the real installer. If step 1 has not landed, stop and report; do not keep a second harness\ntype inside `tests/claude` to dodge it.\n\n## Steps\n\n1. Move files with `git mv` into `apps/kira-space/tests/claude/`, names unchanged:\n   `dbmcp_test.go`, `kube_test.go`, `proof_test.go`. No name collides with an existing file.\n   Change their imports from `studioflowharness` to `flowharness` (kube_test.go only).\n2. `claudeP` signature differs. Space: `claudeP(t, dir, extraEnv, prompt, flags...) (stdout,\n   stderr)`, records spend, adds `--output-format json` when absent. Studio:\n   `claudeP(t, dir, prompt, flags...) string`. Keep Space's. Rewrite Studio call sites as\n   `out, _ := app.claudeP(t, dir, nil, prompt, flags...)`. Same for `app.run(t, dir, args...)` in\n   `TestDbMcpInstallRegisters`: becomes `app.run(t, dir, nil, args...)`. Studio runs now count\n   toward the spend total TestMain prints.\n3. One helpers file. Keep `tests/claude/helpers_test.go` as is. Studio duplicates are dropped,\n   with no change needed in Space's copy: `ctx`, `testTimeout`, `budget`, `tail`, `streamMsg`,\n   `contentBlock`, `parseStream`, `blocks`, `toolUses`, `toolResult`, `resultMsg`, `preflight`\n   and its `sync.Once` vars. Verify `toolResult`/`resultMsg` bodies match before deleting (both\n   carry the same signature). Space's `realApp` (flowharness-based, real claude swapped in via\n   BinDir wrapper, `tee`) replaces Studio's. Space's `newRealApp(t, trustDirs...)` covers Studio's\n   `newRealApp(t)` calls unchanged.\n4. Studio's `const dbServer` and `enableDbMcp` stay in `dbmcp_test.go` (only DB MCP tests use\n   them). `enableDbMcp` reads `app.McpInstaller.Installs`, which the merged harness provides.\n   `proofMcpApp` stays in proof_test.go.\n5. `TestSmartScriptRun` exists in both modules. Merge into Space's in `automation_test.go`:\n   keep its subtests, append Studio's \"user MCP server loads through claude\" and \"app MCP server\n   loads through claude\", drop Studio's duplicate \"reports done with a cost\". Extend Space's\n   `smartRun` with Studio's variadic `mcp ...scripts.MCPChoice` (sets `Smart.MCP`); existing\n   callers compile unchanged. Drop Studio's `os.Remove(BinDir/claude)` from `smartRun`: Space's\n   `newRealApp` already puts the real claude first. Keep the `os.Remove` lines inside the two\n   moved subtests only if the merged harness still places a fake claude there after\n   `newRealApp`; otherwise delete them. Move `TestSmartScriptRun` subtests' needs\n   (`app.SetHermetic`, `app.W.ScriptRuns.McpServers`, `app.KiraHome`) onto the merged harness\n   names. Delete `tests/claude-studio/smartscript_test.go`.\n6. One `main_test.go`: keep Space's (`flowharness.Main`, memory-mcp and embed-worker branches,\n   spend print). After step 1, `flowharness.Main` serves `fake-mcp` and the Docker sweep, which\n   Studio's `studioflowharness.Main` did. Package doc comment says \"Kira Space's Claude Code\n   integrations, Studio modules included\".\n7. `git rm -r apps/kira-space/tests/claude-studio` (go.mod, go.sum, main_test.go,\n   helpers_test.go, smartscript_test.go after moves). Run `go mod tidy` in `tests/claude`: the\n   Studio tests add `modernc.org/sqlite` and MCP install imports, already in the root module.\n8. Callers of the old path (owned by Stream C for scripts, but A must not leave them broken if\n   Stream C has not landed): `package.json` `test:claude:studio` and `lint:claude` loop list\n   `tests/claude-studio`. Stream C replaces them with `test:claude` and `test:claude:db`. A only\n   flags them in its notes. Docs (`DEV_ENVIRONMENT.md` \"Real `claude` tests\", `ARCHITECTURE.md`\n   line ~3719, `apps/kira-space/README.md`) already name `apps/kira-space/tests/claude`; drop\n   references to `apps/kira-studio/tests/claude` in the same pass.\n\n## Verification\n\n- `cd apps/kira-space/tests/claude && go vet ./... && golangci-lint run` (lint:claude scope).\n- `go test -run '^$' ./...` there: compiles the merged package without spending tokens.\n- `grep -rn \"Test[A-Za-z]*(\" ` diff: every `Test*` name from `claude-studio` at base commit\n  (`TestDbMcpThroughClaude`, `TestDbMcpRunQueryModeThroughClaude`, `TestDbMcpBrowseThroughClaude`,\n  `TestDbMcpScriptThroughClaude`, `TestDbMcpInstallRegisters`, `TestKubeMcpThroughClaude`,\n  `TestProofMcpThroughClaude`, `TestProofChartThroughClaude`, `TestSmartScriptRun`) exists in\n  `tests/claude`.\n- Real claude run (CLAUDE.md: after changing Claude integration tests, run the matching row):\n  `go test -v -run 'TestDbMcp|TestKubeMcp|TestProof|TestSmartScriptRun' ./...` in `tests/claude`\n  once, after the auth probe in DEV_ENVIRONMENT.\n- `grep -rn \"claude-studio\\|studioflowharness\" apps/kira-space/tests/claude` returns nothing.\n\n```reuse-decl\n{ \"reuse\": [\n  { \"symbol\": \"apps/kira-space/internal/studioflows/dbmcpflow/review_test.go#callModeAsync\", \"for\": \"existing background run_query helper with a chosen mode returning chan callOutcome; the focus helper, reused in place, no copy written\" },\n  { \"symbol\": \"apps/kira-space/internal/studioflows/dbmcpflow/mcp_test.go#wait\", \"for\": \"receives the eventual result of callModeAsync after the test approves\" },\n  { \"symbol\": \"apps/kira-space/internal/studioflows/dbmcpflow/approvals_helpers_test.go#pending\", \"for\": \"waits for the held approval while the async call is pending\" },\n  { \"symbol\": \"apps/kira-space/internal/studioflows/dbmcpflow/approvals_helpers_test.go#answer\", \"for\": \"approves the pending request so the async call returns\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#realApp\", \"for\": \"single real-claude app type for Space and Studio tests\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#newRealApp\", \"for\": \"replaces Studio's newRealApp at every moved call site\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#claudeP\", \"for\": \"Studio call sites switch to Space signature with nil extraEnv\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#run\", \"for\": \"TestDbMcpInstallRegisters claude mcp list call, nil extraEnv\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#preflight\", \"for\": \"one auth preflight per package for all tests\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#tail\", \"for\": \"replaces Studio duplicate\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#parseStream\", \"for\": \"replaces Studio duplicate\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#toolUses\", \"for\": \"replaces Studio duplicate\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#toolResult\", \"for\": \"replaces Studio duplicate\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/helpers_test.go#resultMsg\", \"for\": \"replaces Studio duplicate\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/main_test.go#TestMain\", \"for\": \"single TestMain via flowharness.Main\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/automation_test.go#smartRun\", \"for\": \"extended with variadic MCP choices, replaces Studio copy\" },\n  { \"symbol\": \"apps/kira-space/tests/claude/automation_test.go#TestSmartScriptRun\", \"for\": \"absorbs Studio's two MCP subtests\" },\n  { \"symbol\": \"apps/kira-space/tests/claude-studio/dbmcp_test.go#enableDbMcp\", \"for\": \"moved unchanged with dbmcp_test.go\" },\n  { \"symbol\": \"apps/kira-space/tests/claude-studio/proof_test.go#proofMcpApp\", \"for\": \"moved unchanged with proof_test.go\" },\n  { \"symbol\": \"apps/kira-space/internal/flowharness/main.go#Main\", \"for\": \"TestMain body after harness merge (fake-mcp, docker sweep)\" },\n  { \"symbol\": \"apps/kira-space/internal/studioflowharness/shellfakes.go#McpInstaller\", \"for\": \"installer fake enableDbMcp reads; must exist on merged flowharness.App (precondition)\" },\n  { \"symbol\": \"apps/kira-space/internal/studioflowharness/kubefake.go#NewKubeFake\", \"for\": \"kube_test.go fixture, via its merged flowharness location\" }\n],\n  \"new\": [] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/review_test.go#callModeAsync",
+      "for": "existing background run_query helper with a chosen mode returning chan callOutcome; the focus helper, reused in place, no copy written"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/mcp_test.go#wait",
+      "for": "receives the eventual result of callModeAsync after the test approves"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "waits for the held approval while the async call is pending"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/approvals_helpers_test.go#answer",
+      "for": "approves the pending request so the async call returns"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#realApp",
+      "for": "single real-claude app type for Space and Studio tests"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#newRealApp",
+      "for": "replaces Studio's newRealApp at every moved call site"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#claudeP",
+      "for": "Studio call sites switch to Space signature with nil extraEnv"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#run",
+      "for": "TestDbMcpInstallRegisters claude mcp list call, nil extraEnv"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#preflight",
+      "for": "one auth preflight per package for all tests"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#tail",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#parseStream",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#toolUses",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#toolResult",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#resultMsg",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/main_test.go#TestMain",
+      "for": "single TestMain via flowharness.Main"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/automation_test.go#smartRun",
+      "for": "extended with variadic MCP choices, replaces Studio copy"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/automation_test.go#TestSmartScriptRun",
+      "for": "absorbs Studio's two MCP subtests"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude-studio/dbmcp_test.go#enableDbMcp",
+      "for": "moved unchanged with dbmcp_test.go"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude-studio/proof_test.go#proofMcpApp",
+      "for": "moved unchanged with proof_test.go"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/main.go#Main",
+      "for": "TestMain body after harness merge (fake-mcp, docker sweep)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflowharness/shellfakes.go#McpInstaller",
+      "for": "installer fake enableDbMcp reads; must exist on merged flowharness.App (precondition)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflowharness/kubefake.go#NewKubeFake",
+      "for": "kube_test.go fixture, via its merged flowharness location"
+    }
+  ],
+  "new": [],
+  "hits": [],
+  "seen": [],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/review_test.go#callModeAsync",
+      "for": "existing background run_query helper with a chosen mode returning chan callOutcome; the focus helper, reused in place, no copy written"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/mcp_test.go#wait",
+      "for": "receives the eventual result of callModeAsync after the test approves"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/approvals_helpers_test.go#pending",
+      "for": "waits for the held approval while the async call is pending"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflows/dbmcpflow/approvals_helpers_test.go#answer",
+      "for": "approves the pending request so the async call returns"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#realApp",
+      "for": "single real-claude app type for Space and Studio tests"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#newRealApp",
+      "for": "replaces Studio's newRealApp at every moved call site"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#claudeP",
+      "for": "Studio call sites switch to Space signature with nil extraEnv"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#run",
+      "for": "TestDbMcpInstallRegisters claude mcp list call, nil extraEnv"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#preflight",
+      "for": "one auth preflight per package for all tests"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#tail",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#parseStream",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#toolUses",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#toolResult",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/helpers_test.go#resultMsg",
+      "for": "replaces Studio duplicate"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/main_test.go#TestMain",
+      "for": "single TestMain via flowharness.Main"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/automation_test.go#smartRun",
+      "for": "extended with variadic MCP choices, replaces Studio copy"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude/automation_test.go#TestSmartScriptRun",
+      "for": "absorbs Studio's two MCP subtests"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude-studio/dbmcp_test.go#enableDbMcp",
+      "for": "moved unchanged with dbmcp_test.go"
+    },
+    {
+      "symbol": "apps/kira-space/tests/claude-studio/proof_test.go#proofMcpApp",
+      "for": "moved unchanged with proof_test.go"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/main.go#Main",
+      "for": "TestMain body after harness merge (fake-mcp, docker sweep)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflowharness/shellfakes.go#McpInstaller",
+      "for": "installer fake enableDbMcp reads; must exist on merged flowharness.App (precondition)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/studioflowharness/kubefake.go#NewKubeFake",
+      "for": "kube_test.go fixture, via its merged flowharness location"
+    }
+  ],
+  "usage": {
+    "fresh": 139750,
+    "total": 2823757,
+    "steps": 23,
+    "seconds": 162,
+    "findCalls": 0
+  }
+}
