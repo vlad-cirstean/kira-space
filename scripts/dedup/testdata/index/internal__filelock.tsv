@@ -1,3 +1,3 @@
 # dir internal/filelock
 #f filelock.go 4f5da58d619c
--	TryLock	filelock.go:11	d	45c189ef2463	TryLock(path string) (f *os.File, ok bool, err error); TryLock takes an exclusive non-blocking flock on path.
+lock.file.flock-try	TryLock	filelock.go:11	G	45c189ef2463	Opens or creates a file and takes an exclusive non-blocking flock; busy returns ok false.

@@ -33,3 +33,4 @@
 {"unit":"M064","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"ab22fd3976592c884","fresh":221849,"total":3475060,"steps":29,"seconds":316,"cards":378}
 {"unit":"M065","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"af0145c31b0ef67ec","fresh":147952,"total":1467490,"steps":13,"seconds":189,"cards":234}
 {"unit":"M066","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"ac7aee6be45fd9ee7","fresh":213810,"total":2660158,"steps":24,"seconds":300,"cards":378}
+{"unit":"M067","kind":"map","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a6050f4fb34fc0445","fresh":202247,"total":2655583,"steps":36,"seconds":289,"cards":369}

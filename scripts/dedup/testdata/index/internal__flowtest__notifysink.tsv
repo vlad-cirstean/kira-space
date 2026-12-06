@@ -1,9 +1,9 @@
 # dir internal/flowtest/notifysink
 #f notifysink.go 24add51cbdef
 -	New	notifysink.go:20	d	98e3989203a8	New() *Sink; New returns an empty Sink.
--	Send	notifysink.go:23	d	fb115a033af8	Send(n desknotify.Note) error; Send records a post; a same-id post replaces the shown one.
+mock.toast.notify-sink-send	Send	notifysink.go:23	G	fb115a033af8	Records a sent note; a same-ID note replaces the shown one.
 -	Remove	notifysink.go:31	s	775e9ca2d350	Remove(id string) error
--	Shown	notifysink.go:40	d	0113f02308a2	Shown(id string) (desknotify.Note, bool); Shown is the note currently shown under id.
+load.toast.shown-by-id	Shown	notifysink.go:40	G	0113f02308a2	Returns note currently shown under an ID.
 -	ShownIDs	notifysink.go:48	d	2f1c218035a3	ShownIDs() []string; ShownIDs lists the ids currently shown, sorted.
 -	Sends	notifysink.go:59	s	dfcc157e894a	Sends() int
 -	Removed	notifysink.go:66	d	f484bb4a7320	Removed() []string; Removed lists the withdrawn ids in order.

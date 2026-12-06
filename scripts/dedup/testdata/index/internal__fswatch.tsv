@@ -15,23 +15,23 @@
 -	startFSEvents	backend_fsevents_darwin.go:28	s	58802d109949	startFSEvents(o backendOptions) (backend, error)
 -	add	backend_fsevents_darwin.go:48	s	2fca4a50725f	add(string) error
 -	remove	backend_fsevents_darwin.go:49	s	a0649ab781a2	remove(string)
--	run	backend_fsevents_darwin.go:51	s	468bc0fa5756	run(w *Watcher)
--	stop	backend_fsevents_darwin.go:82	s	fa02ab4c1475	stop(done <-chan struct{}) error
--	fromFSEvents	backend_fsevents_darwin.go:92	s	35b0f6acf376	fromFSEvents(ev fsevents.Event) (rawEvent, bool)
+watch.file.fsevents-loop	run	backend_fsevents_darwin.go:51	G	468bc0fa5756	Forwards FSEvents batches to watcher, honoring pending rescan and flush acknowledgements.
+close.file.fsevents-backend	stop	backend_fsevents_darwin.go:82	G	fa02ab4c1475	Stops FSEvents stream once in safe order, then waits for run loop to exit.
+convert.file.fsevents-event	fromFSEvents	backend_fsevents_darwin.go:92	G	35b0f6acf376	Maps FSEvents flags to watcher op bits and rescan marker, dropping irrelevant events.
 -	startFSNotify	backend_fsnotify.go:15	s	4a3ac6633508	startFSNotify(backendOptions) (backend, error)
 -	add	backend_fsnotify.go:23	s	7eebeb6880c3	add(dir string) error
 -	remove	backend_fsnotify.go:26	d	a5dd23ee2db6	remove(dir string); remove drops a watch the kernel may already have dropped: a renamed dir keeps its inotify watch.
--	run	backend_fsnotify.go:28	s	ae7f7c8abb76	run(w *Watcher)
+watch.file.fsnotify-loop	run	backend_fsnotify.go:28	G	ae7f7c8abb76	Forwards fsnotify events and errors to watcher, turning overflow into rescan.
 -	stop	backend_fsnotify.go:54	d	19f07da11e88	stop(done <-chan struct{}) error; stop closes fsw only after run returns, so run never adds to a closed watcher.
--	fromFSNotify	backend_fsnotify.go:59	s	149b7786c412	fromFSNotify(ev fsnotify.Event) rawEvent
+convert.file.fsnotify-event	fromFSNotify	backend_fsnotify.go:59	G	149b7786c412	Maps fsnotify op flags to watcher op bits.
 -	eachBackend	contract_test.go:22	s	046989bd20d0	eachBackend(t *testing.T, fn func(t *testing.T, start startFunc))
--	newWatch	contract_test.go:29	s	03c97406590e	newWatch(t *testing.T, start startFunc, o Options) *Watcher
--	waitEvent	contract_test.go:39	s	a95d6a00c50b	waitEvent(t *testing.T, w *Watcher, what string, pred func(Event) bool) Event
--	waitEvents	contract_test.go:59	d	ad48a0219382	waitEvents(t *testing.T, w *Watcher, what string, preds map[string]func(Event) bool); waitEvents waits until every predi
--	atPath	contract_test.go:83	s	a7a765461aa8	atPath(p string, op Op) func(Event) bool
--	collect	contract_test.go:91	d	1c443c3df3b0	collect(t *testing.T, w *Watcher, root string) []Event; collect writes a sentinel in root and returns every event before
--	write	contract_test.go:106	s	42f6c4a5449c	write(t *testing.T, p string)
--	mkdirs	contract_test.go:113	s	38f4ed05a9cf	mkdirs(t *testing.T, p string)
+build.test-harness.watcher	newWatch	contract_test.go:29	G	03c97406590e	Starts a watcher with given backend, failing test on error and closing on cleanup.
+wait.file.watch-event	waitEvent	contract_test.go:39	G	a95d6a00c50b	Reads watcher events until one meets a predicate, failing on close or 10s timeout.
+wait.file.watch-events-unordered	waitEvents	contract_test.go:59	G	ad48a0219382	Reads watcher events until every predicate matched one, in any order, within 10s.
+match.file.event-at-path	atPath	contract_test.go:83	G	a7a765461aa8	Builds predicate matching events on a path with optional op.
+wait.file.events-until-sentinel	collect	contract_test.go:91	G	1c443c3df3b0	Writes a sentinel file and returns all events seen before it arrives.
+write.file.test-byte	write	contract_test.go:106	G	42f6c4a5449c	Writes one byte to a file, failing test on error.
+build.directory.test-mkdirs	mkdirs	contract_test.go:113	G	38f4ed05a9cf	Creates a directory tree, failing test on error.
 -	TestFileOpsInRoot	contract_test.go:120	s	22892967e8e1	TestFileOpsInRoot(t *testing.T)
 -	TestNewDirWithinDepth	contract_test.go:140	s	a84953ede91e	TestNewDirWithinDepth(t *testing.T)
 -	TestDepthAndSkip	contract_test.go:158	s	7f450a00d35b	TestDepthAndSkip(t *testing.T)
@@ -44,13 +44,13 @@
 -	TestCloseWhileConsumerStalled	contract_test.go:273	s	ec1ba20bcd08	TestCloseWhileConsumerStalled(t *testing.T)
 -	init	darwin_test.go:13	s	1e155ff9bab2	init()
 -	openFDs	darwin_test.go:20	s	4293b787a430	openFDs(t *testing.T) int
--	startStreams	darwin_test.go:29	s	9d3e6eb7e9fc	startStreams(t *testing.T, n, files int) ([]string, []*Watcher)
+build.fixture.watch-streams	startStreams	darwin_test.go:29	G	9d3e6eb7e9fc	Creates n temp roots with files and starts a watcher on each.
 -	TestFSEventsManyStreamsNoFDPerFile	darwin_test.go:50	d	dac9568a2725	TestFSEventsManyStreamsNoFDPerFile(t *testing.T); A stream holds a fixed handful of OS descriptors (about 11), so the bo
 -	TestFSEventsCaseInsensitiveRoot	darwin_test.go:67	s	d4ae9b07292a	TestFSEventsCaseInsensitiveRoot(t *testing.T)
--	NewDebouncer	debounce.go:23	d	4ef00ac905f8	NewDebouncer(quiet, maxWait time.Duration, fn func()) *Debouncer; NewDebouncer returns a Debouncer; maxWait 0 means no c
--	Schedule	debounce.go:29	d	2b6648f08658	Schedule(); Schedule (re)arms the timer: wait is quiet, capped at first+maxWait-now, floor 0; a no-op after Stop.
+build.timer.debouncer	NewDebouncer	debounce.go:23	G	4ef00ac905f8	Constructs debouncer with quiet period and optional max wait.
+debounce.timer.schedule	Schedule	debounce.go:29	G	2b6648f08658	Re-arms timer for quiet period capped by max wait since first call; no-op after stop.
 -	fire	debounce.go:50	s	44bd3887655c	fire()
--	Stop	debounce.go:63	s	54539dddc0fe	Stop()
+close.timer.debouncer	Stop	debounce.go:63	G	54539dddc0fe	Marks debouncer stopped, stops timer and waits for a running callback.
 -	TestDebouncerMaxWaitCapsSteadyStream	debounce_test.go:10	d	c52c0789cc1d	TestDebouncerMaxWaitCapsSteadyStream(t *testing.T); A steady Schedule stream never goes quiet: maxWait must still fire f
 -	TestDebouncerStopWaitsAndSilences	debounce_test.go:34	d	808c1963d047	TestDebouncerStopWaitsAndSilences(t *testing.T); Stop waits for an in-flight fn, and nothing fires after it returns.
 -	Has	fswatch.go:23	s	498f8264ef00	Has(x Op) bool
@@ -60,25 +60,25 @@
 -	add	fswatch.go:93	s	5a9417e99d14	add(dir string) error
 -	remove	fswatch.go:94	s	2df35e4f1b3e	remove(dir string)
 -	stop	fswatch.go:95	s	959ab99fe451	stop(done <-chan struct{}) error
--	watch	fswatch.go:100	s	836de1cc0423	watch(o Options, start startFunc) (*Watcher, error)
+watch.directory.start	watch	fswatch.go:100	G	836de1cc0423	Builds scope, starts backend on top roots, walks trees and runs event loop.
 -	Events	fswatch.go:128	d	9161be06ef5c	Events() <-chan Event; Events yields changes; it closes after Close.
--	Close	fswatch.go:131	d	8f7c52a58b51	Close() error; Close stops the watch; see Watch.
--	handle	fswatch.go:139	s	c46abc457922	handle(batch []rawEvent)
+close.subscription.watcher	Close	fswatch.go:131	G	8f7c52a58b51	Stops watch once, returning backend stop error.
+dispatch.file.watch-batch	handle	fswatch.go:139	G	c46abc457922	Applies scope to each raw event, rescanning on overflow and offering admitted events.
 -	clean	scope.go:19	d	12ac85e75135	clean(p string) string; clean is Clean plus NFC: the spelling every comparison and every reported path uses.
--	newScope	scope.go:44	s	710825741886	newScope(o Options) (*scope, error)
--	topRoots	scope.go:72	s	c42d616bd3bf	topRoots() []string
--	under	scope.go:89	s	fa0b535a4684	under(path, root string, fold bool) (rel string, ok bool)
--	locate	scope.go:110	d	2b5634a5df67	locate(key string, fold bool) (idx int, rel string, ok bool); locate finds the deepest root holding key.
+build.record.watch-scope	newScope	scope.go:44	G	710825741886	Validates roots exist as dirs, dedupes them and builds scope with depth, skip and case fold.
+filter.path.top-roots	topRoots	scope.go:72	G	c42d616bd3bf	Returns roots not nested under another root.
+match.path.under-root	under	scope.go:89	G	fa0b535a4684	Reports whether path lies under root, optionally case-folded, returning relative rest.
+search.path.deepest-root	locate	scope.go:110	G	2b5634a5df67	Finds deepest root holding a key and its relative path.
 -	isRoot	scope.go:120	s	7089374c6dce	isRoot(key string) bool
--	watched	scope.go:131	d	08b09cf067ee	watched(key, disk string) bool; watched decides a dir once and adds it to the backend on a yes; add receives disk, the s
+classify.directory.watch-verdict	watched	scope.go:131	G	08b09cf067ee	Decides once whether a dir is in scope by depth and skip rules, adding it to backend on yes.
 -	watchTree	scope.go:158	s	34297416bcfb	watchTree(key, disk string)
--	walkAll	scope.go:177	s	abc00721894f	walkAll() error
--	rescan	scope.go:187	s	7a565c1abfe5	rescan()
--	forget	scope.go:196	d	23e5e569e98f	forget(key string, unwatch bool); A Create keeps them: its dir is fresh or already walked, and removing a live watch wou
--	admit	scope.go:212	d	c7a06de6da7a	admit(r rawEvent) (Event, bool); admit applies scope to one backend event: re-roots it, keeps verdicts current and filte
--	newScopeFixture	scope_test.go:17	s	cea51c3d2ec4	newScopeFixture(t *testing.T, o Options, dirs ...string) *scopeFixture
+watch.file-tree.all-roots	walkAll	scope.go:177	G	abc00721894f	Adds each root to backend and walks its tree for subdirectories.
+invalidate.cache.watch-rescan	rescan	scope.go:187	G	7a565c1abfe5	Clears directory verdicts and rewalks all roots, logging non-missing errors.
+invalidate.cache.watch-subtree	forget	scope.go:196	G	23e5e569e98f	Drops verdicts of a dir and its descendants, optionally unwatching them.
+filter.file.watch-admit	admit	scope.go:212	G	c7a06de6da7a	Re-roots a backend event, keeps verdicts current and filters out-of-scope paths.
+build.fixture.watch-scope	newScopeFixture	scope_test.go:17	G	cea51c3d2ec4	Creates temp root with dirs and builds a walked scope recording added watches.
 -	path	scope_test.go:39	d	50932d2c54d6	path(rel string) string; path spells rel as the OS reports it, symlink-resolved (macOS /var is /private/var); backend ev
--	watchedRels	scope_test.go:41	s	493caad0f1a1	watchedRels() []string
+list.path.watched-relative	watchedRels	scope_test.go:41	G	493caad0f1a1	Returns sorted root-relative paths of dirs added to backend.
 -	TestScopeWalkRespectsDepthAndSkip	scope_test.go:51	s	4b944dc98a69	TestScopeWalkRespectsDepthAndSkip(t *testing.T)
 -	TestScopeDeliveryFilter	scope_test.go:66	s	1351117960ed	TestScopeDeliveryFilter(t *testing.T)
 -	TestScopeVerdictPersistsAndForgets	scope_test.go:92	d	aeabf33b87a5	TestScopeVerdictPersistsAndForgets(t *testing.T); A verdict holds across events and is forgotten, with its subtree and b
@@ -86,8 +86,8 @@
 -	TestScopeRescanRewalks	scope_test.go:120	s	8da2ba2c1f04	TestScopeRescanRewalks(t *testing.T)
 -	TestScopeDeepestRootAndCaseFold	scope_test.go:129	s	480a29b9c5fb	TestScopeDeepestRootAndCaseFold(t *testing.T)
 -	newSink	sink.go:9	s	fe711519327a	newSink(n int) *sink
--	offer	sink.go:11	s	7c6f4e6f6bd3	offer(ev Event)
--	pendingC	sink.go:23	d	09d618e53425	pendingC() chan<- Event; pendingC is out while a Rescan is owed, else nil (a nil select case never fires).
+queue.channel.offer-or-rescan	offer	sink.go:11	G	7c6f4e6f6bd3	Non-blocking send of an event; on full channel marks a rescan owed and drops events.
+select.channel.pending-rescan	pendingC	sink.go:23	G	09d618e53425	Returns output channel while a rescan is owed, else nil to disable select case.
 -	flushed	sink.go:30	s	d4ede0202ce2	flushed()
 -	TestSinkOverflowDeliversOneRescan	sink_test.go:6	d	1fea47058bfc	TestSinkOverflowDeliversOneRescan(t *testing.T); A full buffer drops path events and owes exactly one Rescan, sent once
 -	TestSinkPendingAbsorbs	sink_test.go:36	d	d95020687109	TestSinkPendingAbsorbs(t *testing.T); While a Rescan is owed, further events (Rescans included) are absorbed, not queued

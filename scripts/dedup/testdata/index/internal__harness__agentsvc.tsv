@@ -2,5 +2,5 @@
 #f agentsvc.go 1ee1b6810171
 -	Info	agentsvc.go:32	s	1fe9b8899c32	Info() (Info, error)
 -	InfoFor	agentsvc.go:35	d	0464c09f0791	InfoFor(id string) (Info, error); InfoFor describes the provider a stored conversation ran under ("" is the default prov
--	List	agentsvc.go:50	d	775c51ec0ece	List() ([]Entry, error); List describes every registered provider in registration order; Available is the quick probe wi
--	describe	agentsvc.go:61	s	bcfb3b5594c4	describe(p harness.Provider) Info
+list.process.agent-providers	List	agentsvc.go:50	F	775c51ec0ece	Describes every registered agent provider in order with quick availability probe.
+build.record.provider-info	describe	agentsvc.go:61	F	bcfb3b5594c4	Builds provider info with model options, labels, hook and usage capabilities.

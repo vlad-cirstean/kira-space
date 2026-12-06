@@ -1,9 +1,9 @@
 # dir internal/embedded
 #f embedded.go bde58cfb16eb
--	StatusLocked	embedded.go:22	s	87629b7cfb56	StatusLocked() ST
--	Status	embedded.go:26	s	9ea4de5bf6de	Status() ST
--	startLocked	embedded.go:32	s	de283355045e	startLocked(enable bool) error
--	stopLocked	embedded.go:47	s	9ac33541efb6	stopLocked()
--	StartIfEnabled	embedded.go:59	d	aa49420b1cce	StartIfEnabled(scope string, enabledSetting func() (bool, error)); StartIfEnabled is the boot-time call: a failure (curl
--	Stop	embedded.go:76	d	000247d4a84f	Stop(); stop is main.go's own shutdown call.
--	SetRunning	embedded.go:84	d	5606774d54e3	SetRunning(enable bool) (ST, error); SetRunning starts or stops the instance under the mutex after the caller persists a
+load.process.embedded-status-locked	StatusLocked	embedded.go:22	G	87629b7cfb56	Returns status from server and last error; caller holds lock.
+load.process.embedded-status	Status	embedded.go:26	G	9ea4de5bf6de	Returns embedded service status under its mutex.
+spawn.process.embedded-locked	startLocked	embedded.go:32	G	de283355045e	Starts server unless one runs, recording any start error; caller holds lock.
+close.process.embedded-locked	stopLocked	embedded.go:47	G	9ac33541efb6	Clears last error and stops running server; caller holds lock.
+spawn.process.embedded-at-boot	StartIfEnabled	embedded.go:59	G	aa49420b1cce	Starts service at boot when setting says enabled; logs failures instead of failing.
+close.process.embedded	Stop	embedded.go:76	G	000247d4a84f	Stops embedded server under mutex.
+toggle.process.embedded-running	SetRunning	embedded.go:84	G	5606774d54e3	Starts or stops instance under mutex and returns resulting status.

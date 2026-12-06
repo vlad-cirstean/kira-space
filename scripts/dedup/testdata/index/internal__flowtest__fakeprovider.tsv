@@ -2,8 +2,8 @@
 #f fakeprovider.go 010099c302f2
 #f lean.go 02bfcf3799c1
 -	ScrubEnv	fakeprovider.go:42	s	994d8d48282c	ScrubEnv(environ []string) []string
--	New	fakeprovider.go:53	s	d32a80fe8337	New() *Provider
--	Headless	fakeprovider.go:57	s	814ac276cc52	Headless() []HeadlessCall
+mock.process.fake-agent-provider	New	fakeprovider.go:53	F	d32a80fe8337	Builds fake agent provider wrapping real claude provider.
+list.record.headless-calls	Headless	fakeprovider.go:57	G	814ac276cc52	Returns copy of recorded headless calls under lock.
 -	MCPConfigs	fakeprovider.go:63	s	9f7bcd8f1790	MCPConfigs() int
 -	MCPConfig	fakeprovider.go:70	d	849aeee1f5c5	MCPConfig(servers []harness.MCPServer) ([]byte, error); MCPConfig renders as Claude does and counts the call: a run pinn
 -	ID	fakeprovider.go:77	s	5178826b9042	ID() string
@@ -14,15 +14,15 @@
 -	ModelLabel	fakeprovider.go:83	s	50da6e0440bb	ModelLabel(alias string) string
 -	StageSettings	fakeprovider.go:86	d	86a410708197	StageSettings() []harness.StageSetting; StageSettings: the fake takes none, so a step's values always fall to provider d
 -	Models	fakeprovider.go:88	s	65d2e7553f90	Models() harness.Catalog
--	Locate	fakeprovider.go:92	s	9cdc37c4fa49	Locate(_ context.Context, _ string) (string, error)
+resolve.path.fake-persona-binary	Locate	fakeprovider.go:92	F	9cdc37c4fa49	Looks up fake agent persona binary on PATH.
 -	Available	fakeprovider.go:96	s	753cddc03d42	Available() error
--	RunHeadless	fakeprovider.go:101	s	f9c0126af538	RunHeadless(_ context.Context, s harness.HeadlessSpec, h harness.Handler) (harness.Exit, error)
+mock.process.fake-headless-run	RunHeadless	fakeprovider.go:101	F	f9c0126af538	Records a headless agent call with context file and app MCP calls, then reports exit.
 -	ResumeLost	fakeprovider.go:128	s	bcde56c11062	ResumeLost(string) bool
--	InteractiveCommand	fakeprovider.go:130	s	a088c895b4c4	InteractiveCommand(s harness.InteractiveSpec) harness.Launch
--	sandboxPrefix	fakeprovider.go:158	d	363a21d86c71	sandboxPrefix(sb *harness.SandboxExec) string; sandboxPrefix is the wrapper words in front of the persona: env overrides
+build.command-line.fake-interactive	InteractiveCommand	fakeprovider.go:130	F	a088c895b4c4	Builds persona launch command with sandbox prefix, session or resume flag and disallowed tools.
+build.command-line.sandbox-prefix	sandboxPrefix	fakeprovider.go:158	G	363a21d86c71	Builds env -u overrides, sandbox runner and profile words placed before a command.
 -	SettingsSchema	fakeprovider.go:177	s	8ca7f655dcef	SettingsSchema() []byte
 -	KiraAdds	fakeprovider.go:181	s	ec3be0ba0617	KiraAdds() []string
--	RenderSettings	fakeprovider.go:185	d	eeffbea1c22f	RenderSettings(s harness.AgentSettings, _ harness.LaunchKind) (harness.NativeConfig, error); RenderSettings writes the w
+render.config.fake-agent-settings	RenderSettings	fakeprovider.go:185	F	eeffbea1c22f	Writes whole agent settings as one indented JSON config file; empty settings yield none.
 -	WithPrompt	fakeprovider.go:205	s	3be3b411792f	WithPrompt(command, prompt string) string
 -	NewLean	lean.go:30	s	a5f071378cc6	NewLean() *Lean
 -	ID	lean.go:35	s	eb3d74ed0f26	ID() string
@@ -33,8 +33,8 @@
 -	ModelLabel	lean.go:41	s	4f41e21dcd0d	ModelLabel(alias string) string
 -	StageSettings	lean.go:43	s	1079d0f47d80	StageSettings() []harness.StageSetting
 -	Models	lean.go:45	s	d7a9d064674f	Models() harness.Catalog
--	Locate	lean.go:49	s	9b1715b2c401	Locate(_ context.Context, _ string) (string, error)
+resolve.path.lean-persona-binary	Locate	lean.go:49	F	9b1715b2c401	Looks up fake agent persona binary on PATH for lean provider.
 -	Available	lean.go:53	s	ccdb0aa22ce3	Available() error
--	InteractiveCommand	lean.go:59	d	b8919b3ada5e	InteractiveCommand(s harness.InteractiveSpec) harness.Launch; InteractiveCommand starts a session with no id up front; a
+build.command-line.lean-interactive	InteractiveCommand	lean.go:59	F	b8919b3ada5e	Builds lean persona launch with no initial session ID; resume names the continued ID.
 -	WithPrompt	lean.go:71	s	497de34d2d4f	WithPrompt(command, prompt string) string
 -	FindSession	lean.go:74	d	033d498b1f7d	FindSession(_ context.Context, q harness.SessionQuery) (string, error); FindSession returns the newest session the perso

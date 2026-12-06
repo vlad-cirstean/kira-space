@@ -6,28 +6,28 @@
 #f events.go 4eb21f419f51
 -	Complete	complete.go:12	d	0581a93d9fd5	Complete(t testing.TB); Complete skips a test unless the complete suite is on: permutation matrix, large histories and s
 -	Replace	contract.go:45	d	6dcb5f41e3f6	Replace(from, to string) ContractOption; Replace rewrites every occurrence of from inside string values with placeholder
--	Mask	contract.go:55	d	db7b99649192	Mask(keys ...string) ContractOption; Mask replaces each named key's value at any depth with a typed placeholder, for vol
+filter.json.contract-mask-keys	Mask	contract.go:55	G	db7b99649192	Option marking keys whose values get typed placeholders at any depth.
 -	Omit	contract.go:65	d	a2b015298178	Omit(keys ...string) ContractOption; Omit drops each named object key, at any depth, from the stored value: large or vol
--	Contract	contract.go:75	d	dc5b38b005a4	Contract(t testing.TB, dir, scenario, key string, got any, opts ...ContractOption); Contract compares got, as the bridge
+assert.snapshot.json-contract	Contract	contract.go:75	G	dc5b38b005a4	Compares normalized value against a key in a scenario JSON golden file, failing on difference.
 -	NormalizeContract	contract.go:123	d	2b7e79c8d20b	NormalizeContract(t testing.TB, got any, opts ...ContractOption) any; NormalizeContract returns got marshalled, decoded
--	normalizeContract	contract.go:128	s	cee1846ee740	normalizeContract(t testing.TB, got any, nums *numbers, opts []ContractOption) any
--	walk	contract.go:154	s	3e05ac31ff14	walk(v any) any
--	str	contract.go:193	s	cb47071a7359	str(s string) string
--	zero	contract.go:204	d	53a47f92ca1c	zero(v any) any; zero keeps the JSON type of a masked value so the renderer still parses it.
+normalize.json.contract-value	normalizeContract	contract.go:128	G	cee1846ee740	Marshals value, applies options and normalizes volatile IDs, times and masked keys.
+normalize.json.walk	walk	contract.go:154	G	3e05ac31ff14	Recursively normalizes JSON maps and arrays, masking or omitting keys and rewriting strings.
+normalize.string.volatile-tokens	str	contract.go:193	G	cb47071a7359	Applies replacements, numbers UUIDs and nano IDs, and masks worktree paths and timestamps.
+build.json.typed-placeholder	zero	contract.go:204	G	53a47f92ca1c	Returns a zero-like placeholder keeping the JSON type of a masked value.
 -	number	contract.go:220	s	bd960bdc4219	number(seen map[string]int, kind, m string) string
--	encodeContract	contract.go:229	s	fedcfc437be1	encodeContract(t testing.TB, doc map[string]any) []byte
+encode.json.contract-indent	encodeContract	contract.go:229	G	fedcfc437be1	Encodes a document as indented JSON without HTML escaping, failing test on error.
 -	TestNormalizeContract	contract_test.go:9	s	34c27600ddf3	TestNormalizeContract(t *testing.T)
--	BoundMethods	coverage.go:21	s	9107580bfdcb	BoundMethods(svcs []application.Service) []string
--	CheckCoverage	coverage.go:38	d	67aa27b3e5e5	CheckCoverage(t *testing.T, label string, names []string, flowsDir, skipDir, exemptFile string); CheckCoverage fails for
+list.ipc-call.bound-methods	BoundMethods	coverage.go:21	G	9107580bfdcb	Lists Service.Method names of bound services via reflection, skipping lifecycle methods.
+assert.ipc-call.flow-coverage	CheckCoverage	coverage.go:38	F	67aa27b3e5e5	Fails for each bound name no flow test references or exempt line covers, and stale exempts.
 -	isBoundName	coverage.go:99	d	42a7186140b4	isBoundName(n string) bool; bound names are CamelCase "Type.Method"; request names are lowercase-first "group.verb".
--	readExempt	coverage.go:101	s	698df27a7f03	readExempt(t *testing.T, path string) map[string]string
--	Decode	events.go:21	s	2f5da5bfe4e9	Decode(t testing.TB, out any)
+read.file.exempt-list	readExempt	coverage.go:101	G	698df27a7f03	Reads name-to-reason lines from an exempt file, skipping blanks and comments.
+decode.ipc-event.data	Decode	events.go:21	G	2f5da5bfe4e9	Round-trips event data through JSON into a target value, failing test on error.
 -	NewEvents	events.go:38	s	a0a0da5a246d	NewEvents() *Events
--	add	events.go:40	s	a603c33a31e4	add(ev Event)
+write.ipc-event.record	add	events.go:40	G	a603c33a31e4	Appends event with sequence number and wakes waiters by swapping notify channel.
 -	Emit	events.go:50	s	80556838f40c	Emit(name string, data any)
 -	EmitTo	events.go:52	s	5b35aa470c42	EmitTo(windowKey, name string, data any)
 -	EmitFocused	events.go:56	s	d9a51d80cb95	EmitFocused(name string, data any)
--	Mark	events.go:61	d	1535a1633d56	Mark() int; Mark returns a cursor for Since and WaitAfter.
--	Since	events.go:68	d	ec9abd4082e5	Since(mark int, channel string) []Event; Since returns the events on channel recorded at or after mark; channel "" match
--	Wait	events.go:82	d	27dd8b8f0458	Wait(t testing.TB, channel string, pred func(Event) bool, timeout time.Duration) Event; Wait blocks until an event on ch
--	WaitAfter	events.go:88	d	394c61971236	WaitAfter(t testing.TB, mark int, channel string, pred func(Event) bool, timeout time.Duration) Event; WaitAfter is Wait
+load.cursor.event-mark	Mark	events.go:61	G	1535a1633d56	Returns current event count as a cursor for later reads.
+filter.ipc-event.since-mark	Since	events.go:68	G	ec9abd4082e5	Returns recorded events at or after a mark on a channel; empty channel matches all.
+wait.ipc-event.match	Wait	events.go:82	G	27dd8b8f0458	Blocks until any recorded event on a channel meets a predicate, failing on timeout.
+wait.ipc-event.match-after	WaitAfter	events.go:88	G	394c61971236	Blocks until an event after a mark on a channel meets a predicate, failing on timeout.

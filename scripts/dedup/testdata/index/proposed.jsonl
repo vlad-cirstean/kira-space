@@ -78,3 +78,13 @@
 {"key":"apps/kira-space/tests/claude/details_spike1b_test.go#listTools~1","label":"list.ipc-call.mcp-tools","proposed":"list.+tool.mcp"}
 {"key":"apps/kira-space/tests/perf/studio/pureFns.entry.ts#xmlOf~1","label":"generate.string.sized-xml","proposed":"generate.+xml.sized-rows"}
 {"key":"apps/kira-space/tests/ui/studio/support/editor.ts#hoverWord~1","label":"select.editor.hover-word","proposed":"+hover.editor.word"}
+{"key":"internal/conventiontest/conventions_test.go#isFormatted~1","label":"match.string.fmt-format-call","proposed":"match.+ast-node.fmt-format-call"}
+{"key":"internal/conventiontest/conventions_test.go#hasAdjacent~1","label":"search.list.adjacent-literals","proposed":"search.+ast-node.adjacent-literals"}
+{"key":"internal/docker/edit_apply.go#rollback~1","label":"sync.container.recreate-rollback","proposed":"+rollback.container.recreate"}
+{"key":"internal/fileservice/fileservice.go#New~1","label":"build.file.rooted-service","proposed":"build.+file-service.rooted"}
+{"key":"internal/fileservice/write.go#Discard~1","label":"delete.temp-dir.pending-discard","proposed":"delete.+temp-file.pending-discard"}
+{"key":"internal/harness/harness.go#NewRegistry~1","label":"register.process.agent-providers","proposed":"register.+provider.agent"}
+{"key":"internal/harness/harness.go#Get~1","label":"load.process.provider-by-id","proposed":"load.+provider.by-id"}
+{"key":"internal/harness/harness.go#Active~1","label":"resolve.process.active-provider","proposed":"resolve.+provider.active"}
+{"key":"internal/harness/harness.go#For~1","label":"resolve.process.provider-for-conversation","proposed":"resolve.+provider.for-conversation"}
+{"key":"internal/harness/agentsvc/agentsvc.go#List~1","label":"list.process.agent-providers","proposed":"list.+provider.agent"}

@@ -1,24 +1,24 @@
 # dir internal/conventiontest
 #f conventions_test.go 23519a5d4171
--	fileCallAllowed	conventions_test.go:80	d	b17045f2b43c	fileCallAllowed(rel string) string; fileCallAllowed returns the allowlist key that exempts rel from G8, or "".
+match.path.call-allowlist	fileCallAllowed	conventions_test.go:80	F	b17045f2b43c	Returns allowlist key (exact file or directory prefix) that exempts a repo path from rule G8, or empty.
 -	repoRoot	conventions_test.go:115	s	818d1c81e04e	repoRoot(t *testing.T) string
 -	isString	conventions_test.go:124	s	c240be6be8b7	isString(e ast.Expr) bool
--	isFormatted	conventions_test.go:129	s	585586f500b8	isFormatted(e ast.Expr) bool
+match.string.fmt-format-call	isFormatted	conventions_test.go:129	G	585586f500b8	Reports whether an AST expression is a fmt.Sprintf or fmt.Errorf call.
 -	literalMessage	conventions_test.go:142	s	9fae5d67d758	literalMessage(e ast.Expr) bool
 -	hasScopeKey	conventions_test.go:144	s	0ffe5af14de9	hasScopeKey(args []ast.Expr) bool
--	scan	conventions_test.go:155	s	90dcf6e2cc6d	scan(t *testing.T, root, rel string) []finding
--	credentialLiteral	conventions_test.go:359	d	3aed8923925a	credentialLiteral(v string) string; credentialLiteral names why a string literal in a host adapter touches a CLI credent
--	openCodeCredential	conventions_test.go:374	d	460337a6787c	openCodeCredential(v string) string; openCodeCredential names why a string literal in the OpenCode provider touches its
+validate.file.go-conventions	scan	conventions_test.go:155	F	90dcf6e2cc6d	Parses one Go file and collects G1-G8 convention findings by walking its AST with path-scoped rules.
+match.credential.host-adapter-literal	credentialLiteral	conventions_test.go:359	F	3aed8923925a	Names forbidden CLI-credential substring or auth header a string literal holds, or empty.
+match.credential.opencode-literal	openCodeCredential	conventions_test.go:374	F	460337a6787c	Names OpenCode auth file, env or auth/providers argv a string literal holds, or empty.
 -	agentPortCredential	conventions_test.go:388	d	6886b977ea0d	agentPortCredential(v string) string; agentPortCredential names why a string literal in internal/agentport reaches a dri
 -	startsWith	conventions_test.go:399	d	529175cda2de	startsWith(c *ast.CompositeLit, first ...string) bool; startsWith reports a composite literal whose first element is one
--	runsApiKeyHelper	conventions_test.go:407	s	188a24cd401f	runsApiKeyHelper(x *ast.CallExpr) bool
+match.command-line.api-key-helper	runsApiKeyHelper	conventions_test.go:407	F	188a24cd401f	Reports a Command/Run call whose string argument mentions apiKeyHelper.
 -	isOSFileRead	conventions_test.go:425	s	5921933f7e83	isOSFileRead(x *ast.CallExpr) bool
--	hasAdjacent	conventions_test.go:435	d	e5d11908d8ae	hasAdjacent(c *ast.CompositeLit, first, second string) bool; hasAdjacent reports adjacent elements first, second, such a
+search.list.adjacent-literals	hasAdjacent	conventions_test.go:435	G	e5d11908d8ae	Scans a composite literal for two adjacent basic-literal elements equal to given values.
 -	isHeaderWrite	conventions_test.go:446	s	b97c886b68b0	isHeaderWrite(x *ast.CallExpr) bool
--	credentialCall	conventions_test.go:455	s	320d4b3b46b3	credentialCall(x *ast.CallExpr) string
--	dockerCredential	conventions_test.go:471	d	2da839cad1a5	dockerCredential(x *ast.CallExpr) string; dockerCredential flags TLS key/cert loading in Kira code (go-connections opens
--	isErrorCodeLiteral	conventions_test.go:483	s	3176cef04331	isErrorCodeLiteral(v string) bool
--	checkCall	conventions_test.go:495	s	12e4879d0930	checkCall(x *ast.CallExpr, inAdapters, inHTTPClient bool, add func(string, token.Pos, string))
--	goFiles	conventions_test.go:533	s	5ccbacdd8a8e	goFiles(t *testing.T, root string) []string
+match.env.os-credential-call	credentialCall	conventions_test.go:455	F	320d4b3b46b3	Returns os.Getenv, LookupEnv, UserHomeDir or UserConfigDir call name when matched, else empty.
+match.credential.tls-key-load	dockerCredential	conventions_test.go:471	F	2da839cad1a5	Returns name of a TLS key or cert loading call (LoadX509KeyPair, X509KeyPair, AppendCertsFromPEM), else empty.
+match.error-code.literal	isErrorCodeLiteral	conventions_test.go:483	G	3176cef04331	Reports whether a quoted literal looks like an E_ code of uppercase letters, digits and underscores.
+validate.error.call-conventions	checkCall	conventions_test.go:495	F	12e4879d0930	Flags literal ipcerr messages, slog calls without scope key and other per-call convention breaches.
+list.file.go-sources	goFiles	conventions_test.go:533	F	5ccbacdd8a8e	Walks apps and internal directories collecting Go source file paths relative to repo root.
 -	TestWatchLibsOnlyInFswatch	conventions_test.go:561	s	e22e81762c40	TestWatchLibsOnlyInFswatch(t *testing.T)
 -	TestGoConventions	conventions_test.go:591	s	f6dbc1a0249a	TestGoConventions(t *testing.T)

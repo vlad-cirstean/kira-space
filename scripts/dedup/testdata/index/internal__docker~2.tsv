@@ -1,0 +1,36 @@
+# dir internal/docker
+#f restore_tracker.go 226d284c837a
+#f stats.go f9b427c4677b
+#f stats_test.go 5968b9fe99dc
+watch.container.restore-loop	run	restore_tracker.go:135	F	dadd9dec3205	Prunes old snapshots, then ticks on interval or kick, slowing down while engine is down.
+-	tickGated	restore_tracker.go:171	d	3da52561eb49	tickGated(ctx context.Context); tickGated skips background ticks on a remote endpoint no window watches: an ssh endpoint
+patch.snapshot.engine-down	markDown	restore_tracker.go:180	F	21f33246f5dc	Marks engine unreachable, stamps outage start and drops fallback client after a fail streak.
+sync.snapshot.restore-tick	tick	restore_tracker.go:199	F	7ff2630d8d08	Observes engine once, reconciles snapshot, saves when changed and publishes state.
+save.snapshot.restore	save	restore_tracker.go:252	F	0a511b98dc07	Persists snapshot, logging and reporting false on failure so next tick retries.
+publish.snapshot.restore-state	publish	restore_tracker.go:260	F	ca287dc0efae	Builds and caches wire state, emitting it when its key changed or it turned pending.
+-	stateKey	restore_tracker.go:284	s	14e165252971	stateKey(st RestoreState) string
+-	annotateLocked	restore_tracker.go:289	s	4077f2a4f4ed	annotateLocked(st *RestoreState)
+load.snapshot.restore-cached	snapshot	restore_tracker.go:295	F	204acf4f7546	Returns cached snapshot for engine, loading from store on first use.
+read.container.restore-observation	observe	restore_tracker.go:315	F	eb4c386e00b8	Turns container list into observations, inspecting only gaps for restart policy and finish time.
+measure.metric.cpu-percent	cpuPercent	stats.go:38	G	d8d9d7c3d1fa	Computes CPU percent with docker CLI formula from current and previous sample; 0 without previous.
+measure.metric.memory-usage	memUsage	stats.go:56	G	dd3e455857de	Returns memory usage minus inactive page cache (cgroup v1 or v2 key) and limit.
+convert.metric.stats-sample	sampleFrom	stats.go:70	G	05160c599047	Maps an engine stats response into sample with CPU, memory, pids, network and block IO totals.
+-	open	stats.go:93	s	933c025cb33a	open(ctx context.Context, id string) (io.ReadCloser, error)
+open.stream-chunk.container-stats	open	stats.go:98	G	315a7880d12a	Opens streaming stats body for one container from engine client.
+build.subscription.stats-hub	newStatsHub	stats.go:132	G	07a94953bdb8	Constructs stats hub with source, emitter, interval and empty window and stream maps.
+subscribe.metric.window-ids	subscribe	stats.go:136	G	757fc45abedb	Sets a window's watched IDs, starting its ticker and reconciling streams; empty list unsubscribes.
+subscribe.metric.unsubscribe-window	unsubscribe	stats.go:159	G	6e23de8e28c0	Drops a window's subscription and reconciles streams under lock.
+close.subscription.stats-all	reset	stats.go:166	G	63a58063ec06	Drops every window subscription and reconciles streams.
+-	dropWindowLocked	stats.go:175	s	6b462cc0bda8	dropWindowLocked(windowKey string)
+sync.stream-chunk.wanted-streams	reconcileLocked	stats.go:183	G	5049afba77e3	Starts a stream for each wanted ID and cancels any nobody wants; caller holds lock.
+stream.metric.stats-decode	run	stats.go:207	G	fe539f79e137	Decodes JSON stats frames from a stream, storing latest sample until end, then clears entry.
+schedule.metric.window-emit	tick	stats.go:234	G	c404ba3f629a	On each interval tick, emits latest samples of a window's IDs until context ends.
+-	TestCPUPercent	stats_test.go:13	s	616425f11c7c	TestCPUPercent(t *testing.T)
+-	TestMemUsage	stats_test.go:44	s	3f0e709f76f2	TestMemUsage(t *testing.T)
+-	newFakeStats	stats_test.go:77	s	d03a0ecd50b6	newFakeStats() *fakeStats
+mock.stream-chunk.stats-source	open	stats_test.go:81	G	c8913ab373b9	Fake stats source counting opens and returning a pipe closed when context cancels.
+-	openCount	stats_test.go:97	s	d562300d9d74	openCount(id string) int
+wait.stream-chunk.cancelled	cancelled	stats_test.go:103	G	02644c07923a	Waits up to one second for a fake stream's done channel to close.
+-	TestStatsHubSharesAndCancels	stats_test.go:115	s	75461cace929	TestStatsHubSharesAndCancels(t *testing.T)
+-	TestStatsHubReplacesSet	stats_test.go:152	s	66fccd004884	TestStatsHubReplacesSet(t *testing.T)
+wait.test-harness.condition	waitFor	stats_test.go:171	G	15c6cfc76668	Polls a condition every 5ms for up to 2s, failing the test on timeout.

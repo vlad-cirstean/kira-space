@@ -9,6 +9,6 @@
 -	RemoveDeliveredNotification	wails.go:15	s	99f2378c5607	RemoveDeliveredNotification(id string) error
 -	RemovePendingNotification	wails.go:16	s	99f2378c5607	RemovePendingNotification(id string) error
 -	NewWailsSink	wails.go:27	s	02899969952b	NewWailsSink(svc Notifier) *WailsSink
--	authorized	wails.go:30	d	8b22baab1812	authorized() bool; authorized asks the OS once; the OS shows its own permission prompt on the first request.
--	Send	wails.go:52	s	176eeaa3e7f4	Send(n Note) error
+guard.toast.os-notification-permission	authorized	wails.go:30	G	8b22baab1812	Asks OS once for notification permission under lock, remembering a denial.
+write.toast.os-notification	Send	wails.go:52	G	176eeaa3e7f4	Copies note data and sends a desktop notification via Wails when OS permission is granted.
 -	Remove	wails.go:65	s	cfa305098228	Remove(id string) error
