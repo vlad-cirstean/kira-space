@@ -5,7 +5,7 @@
 #f response_history.go 86c6baa25512
 #f response_history_internal_test.go d8a7283ce3c7
 #f response_history_test.go 81c7654fd65f
-#f saved_queries.go 44b8ff685934
+#f saved_queries.go c8ad8ae37d47
 #f secret_scope_test.go bcc1a18062e4
 #f settings.go 98935548d5b2
 #f tabs.go 70391bb47d56
@@ -14,7 +14,6 @@
 #f trackeditems.go fe5a7498e489
 #f variables.go d27de72310c4
 #f windows.go e205fecbfa94
-delete.row.proof-session	Delete	proofcache.go:195	F	33c87da5150f	Deletes a proof session row, cascading everything under it
 write.row.proof-steps	insertSteps	proofcache.go:203	F	8c4eba5c4fff	Inserts each step of a revision, defaulting diff to added and resolving origin ordinal
 -	originOf	proofcache.go:220	s	7c41a39ef5d7	originOf(m map[int]int, i int) any
 read.row.proof-task-link	LinkOf	proofcache.go:228	F	36140580b088	Reads task id and folder slug linked to a proof session; ok false when unlinked
@@ -65,11 +64,11 @@ write.row.saved-query	insert	saved_queries.go:138	F	f07d2f1ea658	Validates name 
 -	Get	saved_queries.go:155	d	6637323f51ca	Get(queryID string) (model.SavedQuery, error); Get returns one saved query, ErrSavedQueryNotFound when it does not exist
 read.row.saved-query	mustGet	saved_queries.go:157	F	21e81d974ddb	Reads one saved query by id; not-found error when absent
 save.row.saved-query-encoded	save	saved_queries.go:176	F	540047db9496	JSON-encodes body, inserts it under kind and applies the pinned flag
--	SaveFilter	saved_queries.go:194	s	f2efbda78d12	SaveFilter(connectionID, path, name string, body model.FilterBody, pinned bool) (model.SavedQuery, error)
--	SaveConsole	saved_queries.go:198	s	967718c17ae2	SaveConsole(connectionID, path, name string, body model.ConsoleBody, pinned bool) (model.SavedQuery, error)
+save.row.saved-filter-query	SaveFilter	saved_queries.go:194	F	f2efbda78d12	JSON-encodes a filter body and inserts it as a saved query with fresh id, then sets its pinned flag
+save.row.saved-console-query	SaveConsole	saved_queries.go:198	F	967718c17ae2	JSON-encodes a console body and inserts it as a saved query with fresh id, then sets its pinned flag
 classify.error.saved-query-miss	missOrChanged	saved_queries.go:203	F	b6b0dedea424	Explains a guarded update touching no row: not found or changed
-patch.row.saved-query-pinned	setPinned	saved_queries.go:213	F	3e0650fde7b9	Sets a saved query's pinned flag
-patch.row.saved-query-guarded	Update	saved_queries.go:225	F	c3ffa1fa1137	Patches a saved query, optionally only while expected fields still hold
+patch.row.saved-query-pinned	setPinned	saved_queries.go:213	F	b76328e6ef70	Sets a saved query's pinned flag
+patch.row.saved-query-guarded	Update	saved_queries.go:225	F	11af93b59358	Patches a saved query, optionally only while expected fields still hold
 delete.row.saved-query	Delete	saved_queries.go:263	F	7f513e698f37	Deletes a saved query by id
 patch.row.saved-query-touch	Touch	saved_queries.go:273	F	2a9186b804bf	Stamps a saved query's last-used time with now
 -	TestAHistorySecretOpensOnlyUnderItsOwnScope	secret_scope_test.go:14	d	7cde168cbe00	TestAHistorySecretOpensOnlyUnderItsOwnScope(t *testing.T); A history entry opens only under its own cipher scope: cipher

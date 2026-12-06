@@ -2,7 +2,7 @@
 #f ade_sqlb.go 290fa91f5796
 #f adeartifact.go 94fe61f0e264
 #f adefacts.go 57486b835e82
-#f adehandover.go b9d7a6ed5618
+#f adehandover.go ef4ddafc92c8
 #f adelogs.go b3f663d370d2
 #f adelogs_test.go b1c0640cdeb4
 #f aderepoconfig.go acbdda448c63
@@ -60,13 +60,12 @@ delete.record.handover	DeleteHandover	adehandover.go:337	F	d224056ddad3	Deletes 
 patch.record.dismiss-draft	DismissHandoverDraft	adehandover.go:348	F	421c97102eff	Marks a stage's open draft dismissed, reporting whether one existed.
 save.record.run-handover	RecordRunHandover	adehandover.go:362	F	42e047f06ad1	Stores a finished run's handover and mirrors it to the parent without moving the task.
 write.row.handoff	applyHandoff	adehandover.go:382	F	1bb84544c770	Turns a handoff into a handed row, promoting or replacing an open draft; returns body and written flag.
-write.row.orchestrator-brief	insertBrief	adehandover.go:448	F	1aa2175d014b	Inserts a child task's first handed row from parent orchestrator to first step.
-convert.sql-literal.nil-if-empty	nilIfEmpty	adehandover.go:460	G	9c1e2150315b	Returns nil for an empty string, else the string, for nullable SQL args.
-truncate.string.mirror-body	capMirrorBody	adehandover.go:470	F	d93d62844704	Cuts a body to the mirror byte cap, backing off to valid UTF-8.
-write.row.mirror-finish	mirrorFinish	adehandover.go:482	F	a1f6c1a95d62	Inserts a child finish row into the parent task chain; parentless tasks do nothing.
-search.row.mirrored-finish	finishMirrored	adehandover.go:505	F	cc385f00bded	Reports whether parent chain holds a child row of the task since its latest run ended.
-save.record.mirror-finish	MirrorFinish	adehandover.go:524	F	73c676869db8	Mirrors a child's finish without handover into the parent chain in a transaction.
-build.sql-statement.delete-handover	deleteHandoverByID	adehandover.go:536	F	322fa0f852c9	Builds a delete statement for one handover row by id.
+write.row.orchestrator-brief	insertBrief	adehandover.go:448	F	9c47d9e74edd	Inserts a child task's first handed row from parent orchestrator to first step.
+truncate.string.mirror-body	capMirrorBody	adehandover.go:463	F	d93d62844704	Cuts a body to the mirror byte cap, backing off to valid UTF-8.
+write.row.mirror-finish	mirrorFinish	adehandover.go:475	F	a1f6c1a95d62	Inserts a child finish row into the parent task chain; parentless tasks do nothing.
+search.row.mirrored-finish	finishMirrored	adehandover.go:498	F	cc385f00bded	Reports whether parent chain holds a child row of the task since its latest run ended.
+save.record.mirror-finish	MirrorFinish	adehandover.go:517	F	73c676869db8	Mirrors a child's finish without handover into the parent chain in a transaction.
+build.sql-statement.delete-handover	deleteHandoverByID	adehandover.go:529	F	322fa0f852c9	Builds a delete statement for one handover row by id.
 delete.log.reset-ade-log	Reset	adelogs.go:53	F	2fe1defdbfd0	Empties a log's chunks, creating its row, and zeroes its counters in a transaction.
 write.log.ade-log-chunks	Append	adelogs.go:78	F	ddbfac285f98	Appends clipped chunks with assigned seq in one transaction, trimming past tail byte cap.
 truncate.log.ade-log-tail	trimLogTail	adelogs.go:130	F	abcc0000cb66	Drops oldest chunks covering excess bytes, reading a prefix that grows fourfold until it fits.
@@ -165,8 +164,8 @@ select.color.task-slot	pickColorSlot	adetask.go:383	F	d0ce29925595	Picks first u
 -	insertTaskBranch	adetask.go:398	s	8b37da470ba4	insertTaskBranch(tx *sql.Tx, d sqlb.Dialect, b model.AdeTaskBranch) error
 match.error.unique-violation	isUniqueViolation	adetask.go:416	G	c290108ebe7d	Reports whether an error message is a SQLite UNIQUE constraint failure.
 save.record.ade-task	CreateTask	adetask.go:422	F	5a60cd7d2bd1	Inserts task, branches, plan row and optional note atomically.
--	CreateChildTask	adetask.go:439	d	1805e057dcf5	CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, e
--	CaptureTask	adetask.go:474	d	4735aef813af	CaptureTask(t model.AdeTask, day *string) (model.AdeTask, error); CaptureTask inserts a branchless task at the top of La
+write.row.child-task	CreateChildTask	adetask.go:439	F	1805e057dcf5	Inserts a child task under a live orchestrator with branches and its first brief handover in one transaction
+write.row.capture-task	CaptureTask	adetask.go:474	F	4735aef813af	Inserts a branchless task at the top of Later or a day in one transaction with color slot, status and note
 patch.record.ade-task	UpdateTask	adetask.go:492	F	0b759e2deefd	Applies a task patch in a transaction, handling kind moves and status changes.
 validate.record.status-exists	checkStatusExists	adetask.go:554	F	f8a522b8d517	Refuses a status id outside the status set; nil passes.
 patch.record.task-text-leaves	patchLeaves	adetask.go:570	F	75cc949b6df6	Copies non-nil plain text leaves of a task patch onto the current task.

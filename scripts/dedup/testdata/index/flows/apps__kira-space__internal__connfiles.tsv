@@ -3,20 +3,18 @@
 -	Fields	file.go:172	c	bb0f9d4800e6	-	nilIfEmpty boolOr reviewFields dedupe
 -	FileOf	file.go:281	c	6d9035785797	-	deref TreeOf nonDefault reviewFileOf MaskOf
 -	DeleteFile	lifecycle.go:13	c	f952fb706d0a	-	loader.go#Reload loader.go#noteProblems loader.go#problemSig
--	CreateAt	loader.go:537	c	6c24d81e44c5	-	create stemTaken noteProblem problemSig
--	Delete	loader.go:638	c	e20ebcb93c4e	-	Reload noteProblems problemSig
--	Duplicate	loader.go:574	c	723e7bf8a0e8	-	freeStemLocked duplicateAt stemClaimed trimDash secrets.go#Copy dropCopies create stemTaken
--	File	loader.go:386	c	7272ac2b5f01	-	detail problemView refsOf secretViews referenced secrets.go#Names
--	FreeStem	loader.go:514	c	9c3999bb31e9	-	freeStemLocked stemClaimed trimDash stemTaken secrets.go#Taken
--	New	loader.go:68	c	7c0197895c6e	-	schema.go#newDecoder schema.go#assembleSchema validate.go#Problem validate.go#checkIdentity validate.go#checkMCP schema.go#withStem validate.go#Error validate.go#invalid
--	Patch	loader.go:652	c	181371888172	-	editLocked noteProblem problemSig
--	SaveFile	loader.go:429	c	de727960d337	-	noteProblem detail problemSig problemView refsOf secretViews referenced secrets.go#Names
--	Slug	loader.go:457	c	534b15543d1a	-	toLower trimDash
--	Start	loader.go:85	c	00435dde5cb0	-	Reload docs.go#DocModel noteProblems schema.go#newDecoder problemSig schema.go#assembleSchema validate.go#Problem validate.go#checkIdentity
--	View	loader.go:250	c	ca6a03ff07cc	-	noteProblems problemView secretViews secrets.go#Status problemSig referenced secrets.go#Names refsOf
--	duplicateAt	loader.go:597	c	f1585d432fd2	-	secrets.go#Copy dropCopies create secrets.go#Delete stemTaken noteProblem problemSig
--	secretViews	loader.go:281	c	0ef9f273ce2c	-	referenced secrets.go#Names refsOf
--	stemClaimed	loader.go:501	c	0531617b610e	-	stemTaken secrets.go#Taken
+-	CreateAt	loader.go:528	c	6c24d81e44c5	-	create stemTaken noteProblem problemSig
+-	Delete	loader.go:629	c	e20ebcb93c4e	-	Reload noteProblems problemSig
+-	Duplicate	loader.go:565	c	3b1cdf5c584d	-	freeStemLocked duplicateAt stemClaimed secrets.go#Copy dropCopies create stemTaken secrets.go#Taken
+-	File	loader.go:387	c	7272ac2b5f01	-	detail problemView refsOf secretViews referenced secrets.go#Names
+-	FreeStem	loader.go:505	c	9d4807a769d1	-	freeStemLocked stemClaimed stemTaken secrets.go#Taken
+-	New	loader.go:69	c	7c0197895c6e	-	schema.go#newDecoder schema.go#assembleSchema validate.go#Problem validate.go#checkIdentity validate.go#checkMCP schema.go#withStem validate.go#Error validate.go#invalid
+-	Patch	loader.go:643	c	181371888172	-	editLocked noteProblem problemSig
+-	SaveFile	loader.go:430	c	de727960d337	-	noteProblem detail problemSig problemView refsOf secretViews referenced secrets.go#Names
+-	Start	loader.go:86	c	00435dde5cb0	-	Reload docs.go#DocModel noteProblems schema.go#newDecoder problemSig schema.go#assembleSchema validate.go#Problem validate.go#checkIdentity
+-	View	loader.go:251	c	ca6a03ff07cc	-	noteProblems problemView secretViews secrets.go#Status problemSig referenced secrets.go#Names refsOf
+-	duplicateAt	loader.go:588	c	f1585d432fd2	-	secrets.go#Copy dropCopies create secrets.go#Delete stemTaken noteProblem problemSig
+-	secretViews	loader.go:282	c	0ef9f273ce2c	-	referenced secrets.go#Names refsOf
 -	MaskReview	projection.go:26	c	e305785f6e7e	-	reviewOf sameJSON
 -	Masks	projection.go:24	c	43a21500e56f	-	masksOf sameJSON
 -	Record	projection.go:89	c	0123fb986cc4	-	upsert file.go#Fields configArgs loader.go#newID syncMasks file.go#ReviewedColumns syncReviewed file.go#nilIfEmpty

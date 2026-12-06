@@ -5,7 +5,7 @@
 -	AddNote	adehandover.go:143	c	b39e6377de87	-	insertNote GetHandover
 paginate.row.task-handovers	HandoverPage	adehandover.go:94	F	dbdfea5770b0	Lists a task's handover rows older than a cursor key, up to a limit, reporting whether more remain	selectHandoversTitled handoverKey queryHandoversTitled ade_sqlb.go#adeQual scanHandoverInto
 -	Handovers	adehandover.go:82	c	12fd2801dbf8	-	selectHandoversTitled handoverKey queryHandoversTitled ade_sqlb.go#adeQual scanHandoverInto
--	MirrorFinish	adehandover.go:524	c	6be24e838c38	-	mirrorFinish capMirrorBody
+-	MirrorFinish	adehandover.go:517	c	6be24e838c38	-	mirrorFinish capMirrorBody
 -	RecordRunHandover	adehandover.go:362	c	7fcfb9272b77	-	applyHandoff mirrorFinish deleteHandoverByID capMirrorBody
 -	Append	adelogs.go:78	c	33942ec9e8bc	-	clipChunk trimLogTail scanPrefix
 read.row.branch-review-window	ByBranch	adereview.go:52	F	1b8ab2f974a2	Selects a branch's open review window row, nil when none	selectWindow scanReviewWindow
@@ -15,10 +15,10 @@ match.id.review-window-key	IsReviewKey	adereview.go:85	F	fc41d67097de	Reports wh
 list.row.archived-task-branches	BranchesArchived	adetask.go:793	F	b586c14fad08	Queries branches belonging to archived tasks	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
 -	BranchesLive	adetask.go:786	c	226fd69d12e1	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
 -	BranchesOfTask	adetask.go:800	c	8e26c025e06c	-	queryBranches ade_sqlb.go#adeQual scanAdeTaskBranch
-write.row.capture-task	CaptureTask	adetask.go:474	F	270b59495824	Inserts a branchless task at the top of Later or a day in one transaction with color slot, status and note	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
+write.row.capture-task	CaptureTask	adetask.go:474	f	91e825950849	Inserts a branchless task at the top of Later or a day in one transaction with color slot, status and note	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf
 -	ChildTasks	adetask.go:245	c	6161cd6890bd	-	queryTasks scanTasks
-write.row.child-task	CreateChildTask	adetask.go:439	F	23f005d256bc	Inserts a child task under a live orchestrator with branches and its first brief handover in one transaction	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
--	CreateTask	adetask.go:422	c	9d2d7f8666af	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf adehandover.go#nilIfEmpty
+write.row.child-task	CreateChildTask	adetask.go:439	f	ebf584c684e3	Inserts a child task under a live orchestrator with branches and its first brief handover in one transaction	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf
+-	CreateTask	adetask.go:422	c	af7a18dee77b	-	insertTask pickColorSlot adestatus.go#statusForNew insertTaskBranch adehandover.go#insertNote adehandover.go#insertBrief adestatus.go#defaultsOf
 -	DetachBranch	adetask.go:688	c	6a83134ebd30	-	ade_sqlb.go#adeLiveTaskIDs scanAdeTaskBranch insertTaskBranch
 -	GetSetup	adetask.go:1749	c	08167f745b48	-	selectSetup nullIntPtr
 -	ListArchived	adetask.go:222	c	69c8b6587bc2	-	queryTasks scanTasks
@@ -53,9 +53,8 @@ read.row.proof-by-slug	ByTaskSlug~2	proofcache.go:253	F	798d929e02f6	Reads the p
 -	capBody	response_history.go:106	c	e5d5fce78af1	-	filter_history.go#capUTF8 filter_history.go#truncateUTF8ToBoundary
 list.query.saved-console	ListConsole	saved_queries.go:134	F	e919aa6b3ad7	Lists saved console queries for a connection and path	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
 list.query.saved-filters	ListFilters	saved_queries.go:130	F	efb1360ed171	Lists saved filters for a connection and path	listByKind listByKindQuery queryRows savedQueryList scanSavedQueryRow
-save.row.saved-console-query	SaveConsole	saved_queries.go:198	F	5c0f81460ebb	JSON-encodes a console body and inserts it as a saved query with fresh id, then sets its pinned flag	save insert setPinned connections.go#boolToInt
-save.row.saved-filter-query	SaveFilter	saved_queries.go:194	F	7e433591fb88	JSON-encodes a filter body and inserts it as a saved query with fresh id, then sets its pinned flag	save insert setPinned connections.go#boolToInt
--	Update	saved_queries.go:225	c	105b2be0e1ac	-	connections.go#boolToInt missOrChanged
+save.row.saved-console-query	SaveConsole	saved_queries.go:198	f	af52a35cd2f9	JSON-encodes a console body and inserts it as a saved query with fresh id, then sets its pinned flag	save insert setPinned
+save.row.saved-filter-query	SaveFilter	saved_queries.go:194	f	3bdf1f1b4c65	JSON-encodes a filter body and inserts it as a saved query with fresh id, then sets its pinned flag	save insert setPinned
 -	GetAll	settings.go:36	c	72bb02af7194	-	readAppearance readGit readAde readMobile readCapture readAgent readTracking readExecRules
 -	Set	settings.go:357	c	eeec29cae53f	-	upsertAppearance upsertAdvancedSection upsertGit upsertAde upsertMobile upsertCapture upsertTracking upsertDataSection
 read.row.task-file	File	taskfiles.go:53	F	28cd92858980	Selects one task file row by task and relative path, nil when absent	selectFiles taskFileOne

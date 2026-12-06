@@ -61,7 +61,7 @@ func (c DetailsCache) InsertHandover(q sqlb.Querier, h model.AdeHandover) error 
 	ib := c.Dialect.InsertInto(k.Table).Cols(k.ID, k.TaskID, k.FromStepID, k.FromStepName, k.ToStepID, k.ToStepName, k.Body, k.Source,
 		k.State, k.Finished, k.Edited, k.CreatedAt, k.UpdatedAt, k.SessionID, k.FromTaskID, k.RelPath).
 		Values(h.ID, h.TaskID, h.FromStepID, h.FromStepName, h.ToStepID, h.ToStepName, h.Body, h.Source,
-			h.State, h.Finished, h.Edited, h.CreatedAt, h.UpdatedAt, h.SessionID, nilIfEmpty(h.FromTaskID), h.RelPath)
+			h.State, h.Finished, h.Edited, h.CreatedAt, h.UpdatedAt, h.SessionID, nullableString(h.FromTaskID), h.RelPath)
 	if _, err := sqlb.Exec(q, ib); err != nil {
 		return fmt.Errorf("repos: insert handover %s: %w", h.TaskID, err)
 	}

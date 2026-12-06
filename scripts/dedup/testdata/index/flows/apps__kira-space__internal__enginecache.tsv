@@ -14,4 +14,3 @@
 -	scheduleEmitLocked	cache.go:64	c	a176d07f33e8	-	currentStatsLocked equal pages.go#stats counts.go#entryCount lru.go#BudgetBytes
 -	markTargetStale	counts.go:81	c	799447913182	-	lru.go#Entries lru.go#Update lru.go#evictToBudget
 -	Set	lru.go:75	c	0c659b3ea38a	-	warnMessage evictToBudget
--	PageCacheKey	pages.go:59	c	ab8a87d06900	-	trimmed canonicalSort isSpace

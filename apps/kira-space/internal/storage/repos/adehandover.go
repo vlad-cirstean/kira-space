@@ -450,18 +450,11 @@ func insertBrief(tx *sql.Tx, d sqlb.Dialect, h model.AdeHandover) error {
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.FromStepID, c.FromStepName, c.ToStepID, c.ToStepName, c.Body, c.Source,
 		c.State, c.CreatedAt, c.UpdatedAt, c.FromTaskID).
 		Values(h.ID, h.TaskID, "", h.FromStepName, h.ToStepID, h.ToStepName, h.Body, model.AdeHandoverSourceOrchestrator,
-			handoverHanded, h.CreatedAt, h.CreatedAt, nilIfEmpty(h.FromTaskID))
+			handoverHanded, h.CreatedAt, h.CreatedAt, nullableString(h.FromTaskID))
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		return fmt.Errorf("repos: insert brief %s: %w", h.TaskID, err)
 	}
 	return nil
-}
-
-func nilIfEmpty(s string) any {
-	if s == "" {
-		return nil
-	}
-	return s
 }
 
 // mirrorMaxBytes caps a mirrored body (agentmcp.MaxHandoverBytes).

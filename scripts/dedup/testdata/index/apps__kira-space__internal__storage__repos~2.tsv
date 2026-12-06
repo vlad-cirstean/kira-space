@@ -4,9 +4,9 @@
 #f coderepos.go 1d5736d55cd7
 #f coderepos_test.go 567fd5f93962
 #f collections.go 872ab07d8f9c
-#f connections.go 6e1f6d51923b
+#f connections.go cc59fd401139
 #f dbaudit.go e530379b3d04
-#f detailscache.go e75b1e568808
+#f detailscache.go 259ad89200aa
 #f docker_restore.go 8c266c95125a
 #f filehandlerprevious.go 479312725f58
 #f filter_history.go 477d5e516a20
@@ -68,7 +68,6 @@ list.connection.summaries	List	connections.go:151	F	6528f8802d1f	Lists connectio
 -	KindOf	connections.go:178	d	ff074a233f13	KindOf(connID string) (string, bool); KindOf satisfies adapterhost.KindLookup — the router's per-connection native/Node-
 read.connection.summary	Get	connections.go:187	F	193a8a3c02b9	Reads one connection summary, nil when absent or invalid.
 patch.connection.order	Reorder	connections.go:202	F	b5f987cd8527	Applies a drag order and rewrites connection sort order densely in a transaction.
--	boolToInt	connections.go:221	s	71dc1d35f4bc	boolToInt(b bool) int
 save.record.db-audit-call	StartCall	dbaudit.go:27	F	13e36804b04b	Inserts a running audit call row and drops the task's oldest calls past the cap.
 patch.record.db-audit-finish	FinishCall	dbaudit.go:55	F	3a70f03f2556	Sets an audit call's final status, end time and error text.
 patch.record.db-audit-statement	SetStatement	dbaudit.go:67	F	4f5c0fb4162c	Stores an audit call's redacted statement with length, withheld and truncated flags.
@@ -81,7 +80,7 @@ read.record.handover-by-file	HandoverByRel	detailscache.go:18	F	5ecdcc1761bc	Rea
 read.path.latest-handover-file	LatestRel	detailscache.go:26	F	ffed653e49f9	Returns the newest non-mirrored handover row's file path for a state, empty when none.
 read.record.stage-draft	DraftOf	detailscache.go:40	F	0a931776e96c	Reads a stage's open draft handover, nil when none.
 read.row.one-handover	oneHandover	detailscache.go:47	F	aa06ea0143c1	Runs a query and scans one handover, nil when no row.
-write.row.handover-cache	InsertHandover	detailscache.go:59	F	8a490ce5e789	Inserts a handover row with every cache field including file path.
+write.row.handover-cache	InsertHandover	detailscache.go:59	F	67e3021418f6	Inserts a handover row with every cache field including file path.
 patch.record.handover-body-cache	SetHandoverBody	detailscache.go:72	F	e4ead0f3f17c	Replaces a handover body and edited flag, requiring one row.
 patch.record.draft-finished	SetDraftFinished	detailscache.go:84	F	5af21f9f1480	Sets or clears a draft's finished mark and undismisses it.
 patch.record.handover-file	SetHandoverRel	detailscache.go:96	F	fc9ecf25ce24	Records the file path of a handover row.
@@ -254,3 +253,4 @@ list.row.proof-steps-payload	Steps	proofcache.go:78	F	c1e59ab33f02	Lists a revis
 write.row.new-proof	Create	proofcache.go:114	F	f53bcef431aa	Inserts a closed proof session with revision 1 current, its task link and steps
 write.row.pending-revision	Propose	proofcache.go:145	F	87e1a7b71316	Stores a pending revision with its steps, replacing any earlier pending one
 delete.row.pending-revision	DropPending	proofcache.go:172	F	95a4034f7816	Deletes the session's pending revision if one exists and clears the pointer
+delete.row.proof-session	Delete	proofcache.go:195	F	33c87da5150f	Deletes a proof session row, cascading everything under it

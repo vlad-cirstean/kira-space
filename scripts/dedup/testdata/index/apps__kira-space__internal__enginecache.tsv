@@ -6,7 +6,7 @@
 #f generation_test.go 35c1f19b4037
 #f lru.go 7270696696ea
 #f lru_test.go bd8e692d8d2c
-#f pages.go 8cd6dc7647f0
+#f pages.go 27df30d4323f
 compare.metric.cache-stats	equal	cache.go:21	G	9550b05aafea	Struct equality of two stats values
 build.cache.engine-cache	NewCache	cache.go:41	F	76e4e96c1110	Builds page and count stores, generation tracker and listener map with L2 budget
 measure.cache.stats-snapshot	currentStatsLocked	cache.go:55	F	bc4196b9f539	Assembles L2 page stats and L3 count entries; caller holds lock
@@ -78,14 +78,12 @@ delete.cache.evict-oldest	evictToBudget	lru.go:157	G	3b92d78cc1aa	Evicts oldest 
 -	TestByteLru_UpdateOnMissingKeyIsNoop	lru_test.go:115	s	9f67cf6ee852	TestByteLru_UpdateOnMissingKeyIsNoop(t *testing.T)
 -	TestByteLru_SetBudgetShrinksImmediately	lru_test.go:125	s	3ece8238ad57	TestByteLru_SetBudgetShrinksImmediately(t *testing.T)
 encode.string.canonical-sort	canonicalSort	pages.go:29	F	d8c8262ad9ff	Encodes a sort spec as text or structured column:direction form
-hash.query.page-cache-key	PageCacheKey	pages.go:59	F	e51bd978302b	Normalizes a read request to canonical JSON and returns its sha1 hex key
-normalize.string.trim-ascii-space	trimmed	pages.go:89	G	2d2312ffab53	Trims ASCII whitespace from both ends
-match.string.ascii-space	isSpace	pages.go:100	G	661318fad78f	Reports whether a byte is ASCII whitespace
-build.cache.page-store	newPageStore	pages.go:109	F	5ec71f0b13c3	Builds page store over byte LRU with default 64 MiB budget
-patch.cache.budget	configureBudget	pages.go:113	G	473cff799fc6	Sets underlying LRU byte budget
-read.cache.page-hit-count	get	pages.go:115	F	d358cb52c88d	Returns cached page, counting hits and misses
-save.cache.page	put	pages.go:125	F	f31902474af0	Stores a page sized by its byte size with request meta
-delete.cache.target-pages	dropTarget	pages.go:129	F	13cd2cf0f73c	Deletes pages of one connection and path
-delete.cache.connection-pages	dropConnection	pages.go:133	F	9561a9a53b8b	Deletes pages of one connection
-delete.cache.all-reset-stats	clear	pages.go:138	G	879ab70b019d	Clears LRU and resets hit and miss counters
-measure.cache.lru-stats	stats	pages.go:147	G	f4e6678165e8	Returns bytes, budget, entries, hits and misses
+hash.query.page-cache-key	PageCacheKey	pages.go:63	F	b38c4ff5f366	Normalizes a read request to canonical JSON and returns its sha1 hex key
+build.cache.page-store	newPageStore	pages.go:98	F	5ec71f0b13c3	Builds page store over byte LRU with default 64 MiB budget
+patch.cache.budget	configureBudget	pages.go:102	G	473cff799fc6	Sets underlying LRU byte budget
+read.cache.page-hit-count	get	pages.go:104	F	d358cb52c88d	Returns cached page, counting hits and misses
+save.cache.page	put	pages.go:114	F	f31902474af0	Stores a page sized by its byte size with request meta
+delete.cache.target-pages	dropTarget	pages.go:118	F	13cd2cf0f73c	Deletes pages of one connection and path
+delete.cache.connection-pages	dropConnection	pages.go:122	F	9561a9a53b8b	Deletes pages of one connection
+delete.cache.all-reset-stats	clear	pages.go:127	G	879ab70b019d	Clears LRU and resets hit and miss counters
+measure.cache.lru-stats	stats	pages.go:136	G	f4e6678165e8	Returns bytes, budget, entries, hits and misses

@@ -4,10 +4,10 @@
 #f file.go e14f390e0c08
 #f form.go 959e76a444be
 #f lifecycle.go f51b4eb00fae
-#f loader.go 85358c6dbf45
+#f loader.go 7a6d9c0c5838
 #f projection.go 956dfc57b882
 #f schema.go 32b0d748205a
-#f secrets.go dc9944d60a74
+#f secrets.go 59b265b65bc3
 #f validate.go 58f3d37f0ad2
 build.markdown.connections-agents-doc	DocModel	docs.go:13	F	deb3c44bee90	Builds the connections folder AGENTS.md model from the decoder plus title, pattern and intro
 map-error.error.connection-file	IPCError	errors.go:14	F	f5832a40d94b	Maps not-found, conflict, broken and invalid file errors to localized IPC errors; ErrExists passes
@@ -33,50 +33,49 @@ build.path.connection-file-name	FileName	file.go:346	F	90e53cb50d4f	Appends the 
 validate.path.connection-stem	StemOf	file.go:349	F	8896f5f5c641	Strips .yaml and checks the rest against the stem pattern
 validate.form.connection-draft	Form	form.go:7	F	85fd43c92ad8	Applies form edits to draft YAML and decodes it by connection file rules; nothing written
 delete.file.orphan-connection	DeleteFile	lifecycle.go:13	F	174d387ddf82	Removes a file with no connection row, refusing one that backs a connection, then reloads
-match.list.empty-changes	Empty	loader.go:32	F	59bc1afd4851	Reports a change batch with no items and no config flag
-generate.id.connection-row	newID	loader.go:49	F	9b842b54d163	Returns the injected id minter result, else a new UUID
-build.directory.connection-loader	New	loader.go:68	F	4070e7f7727b	Builds the loader with its decoder and a configfs folder projecting into the DB
-load.directory.connections	Dir	loader.go:79	F	b68d521c0d18	Returns the connections folder path
-watch.directory.connections	Start	loader.go:85	F	2d05b7e87305	Reloads, writes AGENTS.md, then watches the folder; docs or watch failures only logged
-close.subscription.folder-watch	Close	loader.go:105	F	5dfce60adaee	Takes and runs the stop func of the folder watch once
-load.directory.connections-reload	Reload	loader.go:115	F	d5403eab1820	Lists folder entries, records their problems, flushes pending changes
-publish.queue.pending-changes	flush	loader.go:122	F	9128c4966953	Drains pending changes and config flag, calling OnChange outside the lock when non-empty
-format.error.problem-signature	problemSig	loader.go:132	F	42ab8f4d14cb	Formats a decode problem as line:message, empty for nil
-diff.map.problem-set	noteProblems	loader.go:140	F	bf10859fe8f7	Replaces the per-file problem map, flagging a config change when any signature differs
-patch.map.file-problem	noteProblem	loader.go:160	F	118b4162ce43	Updates one file problem signature, flagging a config change when it changed
-load.connection.record	RecordOf	loader.go:179	F	1048f356d2a1	Reads the stem and config JSON for an id and decodes the file; false on any failure
-convert.error.problem-view	problemView	loader.go:201	F	c55f428c289c	Copies a decode problem line and message into a view; nil for nil
-read.row.ids-by-stem	idsByStem	loader.go:230	F	a94b633099e7	Queries rows that have a stem into a stem-to-id map
-list.file.connections-view	View	loader.go:250	F	42b5c45b1d90	Refreshes problems, lists files with ids, names and problems, plus secret views and storage status
-list.secret.saved-and-referenced	secretViews	loader.go:281	F	d8171eedbf6d	Merges saved and referenced secret names per kind, optionally limited, sorted by name
-read.secret.referenced-names	referenced	loader.go:314	F	5949806c8fe0	Scans stored file JSON for password and URI secret refs, grouped by kind
-list.secret.file-refs	refsOf	loader.go:340	F	e0a09967017f	Maps secret kind to referenced name for the file password and URI
-list.secret.file-refs-method	Refs	loader.go:351	F	c41fce8ab13f	Returns the file secret refs by kind
-format.error.broken-file	Error	loader.go:373	F	b9b8f93490f5	Formats the broken file name and problem line
-format.error.invalid-edit	Error	loader.go:380	F	b92643c8cf40	Formats the problem message of an edit that would invalidate the file
-load.file.connection-detail	File	loader.go:386	F	bfd3ada3dc5a	Looks up a folder entry and returns its detail, else not-found
-read.file.connection-detail	detail	loader.go:397	F	a7fb1f00105f	Reads file text and hash, attaches id, problem and views of its referenced secrets
-save.file.connection-text	SaveFile	loader.go:429	F	5f5ed14ff816	Writes text as content even when invalid, with a hash conflict check, then returns detail
-normalize.path.connection-slug	Slug	loader.go:457	F	c6b74da4b7ca	Lowercases, collapses non-alnum runs to dashes, trims, caps at 50; "connection" when empty
-normalize.string.trim-dashes	trimDash	loader.go:468	G	08afe0b8e9f0	Strips leading and trailing dashes
-normalize.string.ascii-lower	toLower	loader.go:478	G	2af57d9c63ef	Lowercases ASCII letters bytewise
-search.file.stem-taken	stemTaken	loader.go:488	F	ac3556daea9c	Reports a stem used by an existing file or a connection row
-search.secret.stem-claimed	stemClaimed	loader.go:501	F	647cae4e1326	Reports a stem taken by a file, row or a secret named after it
-generate.path.free-stem	FreeStem	loader.go:514	F	e40ee2a3cf8f	Under lock returns the first unclaimed stem: base, base-2 and so on
-generate.path.free-stem-numbered	freeStemLocked	loader.go:520	F	6b9af607c444	Tries base then base-N, trimming the head to keep 60 chars, until one is unclaimed
-save.file.connection-new	CreateAt	loader.go:537	F	75dd9b83a7f2	Renders the file to YAML with a header and creates it at the stem
-save.file.connection-create	create	loader.go:545	F	398c125e7f4c	Writes text under a free stem, flushes, returns the projected row id; errors when invalid
-clone.file.connection	Duplicate	loader.go:574	F	d842a7c9f696	Copies the file to a free -copy stem with its own secret copies, retrying name races up to 3
-clone.secret.duplicate-under-stem	duplicateAt	loader.go:597	F	49328ee48875	Copies secrets under the stem, edits name and refs in YAML, creates the file; drops copies on failure
-delete.secret.copied	dropCopies	loader.go:632	F	e4eaaa67bf1a	Deletes each copied secret, ignoring errors
-delete.file.connection	Delete	loader.go:638	F	3ff1f27f7ba7	Removes the connection file and reloads; an already missing file is fine
-patch.yaml.connection-file	Patch	loader.go:652	F	6f52ada60ad1	Applies YAML node edits to the connection file under lock, then flushes
-patch.file.validated-edit	editLocked	loader.go:665	F	0b08445740d9	Refuses broken files, applies the edit, rejects invalid output, saves with one retry on conflict
-save.secret.new-name	PutNewSecret	loader.go:701	F	dc155fabd6fc	Seals a value only when the name is free
-save.secret.overwrite	PutSecret	loader.go:705	F	4f3b4053973a	Seals a value under the name, overwriting
-delete.secret.by-name	DeleteSecret	loader.go:707	F	799ef16895b7	Deletes a sealed value by kind and name
-load.secret.store	Secrets	loader.go:709	F	78587d2f3234	Returns the loader secrets accessor
-match.template.secret-name	ValidSecretName	loader.go:711	G	5159d6b360c1	Reports a name that round-trips through a ${secret:name} reference
+match.list.empty-changes	Empty	loader.go:33	F	59bc1afd4851	Reports a change batch with no items and no config flag
+generate.id.connection-row	newID	loader.go:50	F	9b842b54d163	Returns the injected id minter result, else a new UUID
+build.directory.connection-loader	New	loader.go:69	F	4070e7f7727b	Builds the loader with its decoder and a configfs folder projecting into the DB
+load.directory.connections	Dir	loader.go:80	F	b68d521c0d18	Returns the connections folder path
+watch.directory.connections	Start	loader.go:86	F	2d05b7e87305	Reloads, writes AGENTS.md, then watches the folder; docs or watch failures only logged
+close.subscription.folder-watch	Close	loader.go:106	F	5dfce60adaee	Takes and runs the stop func of the folder watch once
+load.directory.connections-reload	Reload	loader.go:116	F	d5403eab1820	Lists folder entries, records their problems, flushes pending changes
+publish.queue.pending-changes	flush	loader.go:123	F	9128c4966953	Drains pending changes and config flag, calling OnChange outside the lock when non-empty
+format.error.problem-signature	problemSig	loader.go:133	F	42ab8f4d14cb	Formats a decode problem as line:message, empty for nil
+diff.map.problem-set	noteProblems	loader.go:141	F	bf10859fe8f7	Replaces the per-file problem map, flagging a config change when any signature differs
+patch.map.file-problem	noteProblem	loader.go:161	F	118b4162ce43	Updates one file problem signature, flagging a config change when it changed
+load.connection.record	RecordOf	loader.go:180	F	1048f356d2a1	Reads the stem and config JSON for an id and decodes the file; false on any failure
+convert.error.problem-view	problemView	loader.go:202	F	c55f428c289c	Copies a decode problem line and message into a view; nil for nil
+read.row.ids-by-stem	idsByStem	loader.go:231	F	a94b633099e7	Queries rows that have a stem into a stem-to-id map
+list.file.connections-view	View	loader.go:251	F	42b5c45b1d90	Refreshes problems, lists files with ids, names and problems, plus secret views and storage status
+list.secret.saved-and-referenced	secretViews	loader.go:282	F	d8171eedbf6d	Merges saved and referenced secret names per kind, optionally limited, sorted by name
+read.secret.referenced-names	referenced	loader.go:315	F	5949806c8fe0	Scans stored file JSON for password and URI secret refs, grouped by kind
+list.secret.file-refs	refsOf	loader.go:341	F	e0a09967017f	Maps secret kind to referenced name for the file password and URI
+list.secret.file-refs-method	Refs	loader.go:352	F	c41fce8ab13f	Returns the file secret refs by kind
+format.error.broken-file	Error	loader.go:374	F	b9b8f93490f5	Formats the broken file name and problem line
+format.error.invalid-edit	Error	loader.go:381	F	b92643c8cf40	Formats the problem message of an edit that would invalidate the file
+load.file.connection-detail	File	loader.go:387	F	bfd3ada3dc5a	Looks up a folder entry and returns its detail, else not-found
+read.file.connection-detail	detail	loader.go:398	F	a7fb1f00105f	Reads file text and hash, attaches id, problem and views of its referenced secrets
+save.file.connection-text	SaveFile	loader.go:430	F	5f5ed14ff816	Writes text as content even when invalid, with a hash conflict check, then returns detail
+normalize.path.connection-slug	Slug	loader.go:458	F	d6d41ec54f21	Lowercases, collapses non-alnum runs to dashes, trims, caps at 50; "connection" when empty
+normalize.string.ascii-lower	toLower	loader.go:469	G	2af57d9c63ef	Lowercases ASCII letters bytewise
+search.file.stem-taken	stemTaken	loader.go:479	F	ac3556daea9c	Reports a stem used by an existing file or a connection row
+search.secret.stem-claimed	stemClaimed	loader.go:492	F	647cae4e1326	Reports a stem taken by a file, row or a secret named after it
+generate.path.free-stem	FreeStem	loader.go:505	F	e40ee2a3cf8f	Under lock returns the first unclaimed stem: base, base-2 and so on
+generate.path.free-stem-numbered	freeStemLocked	loader.go:511	F	524343e3d008	Tries base then base-N, trimming the head to keep 60 chars, until one is unclaimed
+save.file.connection-new	CreateAt	loader.go:528	F	75dd9b83a7f2	Renders the file to YAML with a header and creates it at the stem
+save.file.connection-create	create	loader.go:536	F	398c125e7f4c	Writes text under a free stem, flushes, returns the projected row id; errors when invalid
+clone.file.connection	Duplicate	loader.go:565	F	d842a7c9f696	Copies the file to a free -copy stem with its own secret copies, retrying name races up to 3
+clone.secret.duplicate-under-stem	duplicateAt	loader.go:588	F	49328ee48875	Copies secrets under the stem, edits name and refs in YAML, creates the file; drops copies on failure
+delete.secret.copied	dropCopies	loader.go:623	F	e4eaaa67bf1a	Deletes each copied secret, ignoring errors
+delete.file.connection	Delete	loader.go:629	F	3ff1f27f7ba7	Removes the connection file and reloads; an already missing file is fine
+patch.yaml.connection-file	Patch	loader.go:643	F	6f52ada60ad1	Applies YAML node edits to the connection file under lock, then flushes
+patch.file.validated-edit	editLocked	loader.go:656	F	0b08445740d9	Refuses broken files, applies the edit, rejects invalid output, saves with one retry on conflict
+save.secret.new-name	PutNewSecret	loader.go:692	F	dc155fabd6fc	Seals a value only when the name is free
+save.secret.overwrite	PutSecret	loader.go:696	F	4f3b4053973a	Seals a value under the name, overwriting
+delete.secret.by-name	DeleteSecret	loader.go:698	F	799ef16895b7	Deletes a sealed value by kind and name
+load.secret.store	Secrets	loader.go:700	F	78587d2f3234	Returns the loader secrets accessor
+match.template.secret-name	ValidSecretName	loader.go:702	G	5159d6b360c1	Reports a name that round-trips through a ${secret:name} reference
 compare.column.mask-change	Masks	projection.go:24	F	3da20888cd1b	Reports whether masks differ between old and new file, by JSON
 compare.column.mask-review-change	MaskReview	projection.go:26	F	c8c760718de8	Reports whether the mask review section differs between old and new file
 compare.schema.ddl-change	DDL	projection.go:28	F	ee4ba214643b	Reports whether the schema DDL differs between old and new file
@@ -105,8 +104,7 @@ search.secret.name-taken	Taken	secrets.go:82	F	faa8ada30aff	Reports whether the 
 delete.secret.by-scope	Delete	secrets.go:91	F	bdae9914daff	Deletes the sealed row for a kind and name
 copy.secret.sealed-verbatim	Copy	secrets.go:105	F	82320d2bb56b	Copies a sealed value under a new name via INSERT SELECT; tells inserted, taken and missing apart
 list.secret.saved-names	Names	secrets.go:132	F	78cb1bb33259	Lists sealed names of a kind owned by connections
-decrypt.secret.single	Reveal	secrets.go:145	F	ace48c01689d	Opens one value through a fresh snapshot
-cache.secret.per-kind-open	Snapshot	secrets.go:151	F	7b2549f38d87	Returns a source that decrypts each kind once and serves later lookups from that copy
+cache.secret.per-kind-open	Snapshot	secrets.go:146	F	7b2549f38d87	Returns a source that decrypts each kind once and serves later lookups from that copy
 format.error.validation	Error	validate.go:25	F	198b6fda0619	Localizes the catalog key with its args
 build.error.validation	bad	validate.go:27	F	f987bf195c29	Builds a validation error from a JSON pointer, catalog key and args
 build.error.invalid-field	invalid	validate.go:31	F	c1027f6eb23c	Builds a config-invalid error naming the dotted field path

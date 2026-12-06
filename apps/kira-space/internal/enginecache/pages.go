@@ -55,6 +55,10 @@ type normalizedRequest struct {
 	Cursor       model.PageCursor `json:"cursor"`
 }
 
+// asciiSpace is the filter trim set; strings.TrimSpace would also trim Unicode space and change
+// keys.
+const asciiSpace = " \t\n\r\v\f"
+
 // PageCacheKey returns the canonical JSON label of req and its sha1 hex key.
 func PageCacheKey(req ReadRequest) (key, label string) {
 	var projection []string
@@ -63,8 +67,8 @@ func PageCacheKey(req ReadRequest) (key, label string) {
 		sort.Strings(projection)
 	}
 	var filter *string
-	if req.Filter != nil && trimmed(*req.Filter) != "" {
-		f := trimmed(*req.Filter)
+	if req.Filter != nil && strings.Trim(*req.Filter, asciiSpace) != "" {
+		f := strings.Trim(*req.Filter, asciiSpace)
 		filter = &f
 	}
 	norm := normalizedRequest{
@@ -84,21 +88,6 @@ func PageCacheKey(req ReadRequest) (key, label string) {
 	sum := sha1.Sum(labelBytes) //nolint:gosec
 	key = hex.EncodeToString(sum[:])
 	return key, label
-}
-
-func trimmed(s string) string {
-	start, end := 0, len(s)
-	for start < end && isSpace(s[start]) {
-		start++
-	}
-	for end > start && isSpace(s[end-1]) {
-		end--
-	}
-	return s[start:end]
-}
-
-func isSpace(b byte) bool {
-	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\v' || b == '\f'
 }
 
 type pageStore struct {

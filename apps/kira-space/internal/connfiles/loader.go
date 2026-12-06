@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 
 	"github.com/kirathecat/kira-studio/internal/configfs"
@@ -455,24 +456,14 @@ var (
 // Slug lowercases s into a stem of letters, digits and single dashes; "connection" if nothing
 // usable.
 func Slug(s string) string {
-	out := trimDash(nonSlug.ReplaceAllString(toLower(s), "-"))
+	out := strings.Trim(nonSlug.ReplaceAllString(toLower(s), "-"), "-")
 	if len(out) > slugMax {
-		out = trimDash(out[:slugMax])
+		out = strings.Trim(out[:slugMax], "-")
 	}
 	if out == "" {
 		return "connection"
 	}
 	return out
-}
-
-func trimDash(s string) string {
-	for len(s) > 0 && s[0] == '-' {
-		s = s[1:]
-	}
-	for len(s) > 0 && s[len(s)-1] == '-' {
-		s = s[:len(s)-1]
-	}
-	return s
 }
 
 func toLower(s string) string {
@@ -525,7 +516,7 @@ func (l *Loader) freeStemLocked(base string) string {
 		suffix := fmt.Sprintf("-%d", n)
 		head := base
 		if len(head)+len(suffix) > 60 {
-			head = trimDash(head[:60-len(suffix)])
+			head = strings.Trim(head[:60-len(suffix)], "-")
 		}
 		if cand := head + suffix; !l.stemClaimed(cand) {
 			return cand
