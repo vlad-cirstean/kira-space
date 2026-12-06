@@ -3,3 +3,4 @@
 - J001 agent afd2050badaa7b89d DISCARDED: keep key exec_git.go#RunGit~1 is no member (S-93b32ee7); 327,612 fresh counted. Rerun once with problem appended.
 - J001 agent afd2050badaa7b89d, 392681 fresh, ingest clean, codegraph 35
 - X001 agent acaf215d3f97b316e, 140627 fresh, ingest clean, codegraph 17
+- J002 agent af2f9b7014035396a DISCARDED: write outside out.jsonl (build.py, members.txt in scratchpad); 275,882 fresh counted. Rerun once, fresh agent, no helper files.
