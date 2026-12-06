@@ -9,7 +9,7 @@
 #f stale.ts abc46294c4df
 #f status.ts 6fe86efe34aa
 #f sweep.spec.ts ae827d1f226d
-#f sweep.ts 6695cdb48c45
+#f sweep.ts f73d08af8645
 #f ui.ts 3250924f266d
 #f usage.spec.ts 90db6ebc227a
 #f usage.ts ce82538748de
@@ -210,9 +210,9 @@ select.record.next-unit	nextCommand	sweep.ts:1596	F	61e8f4931cea	The --next comm
 -	cardMembers	sweep.ts:1638	d	48f0c72ffdaa	cardMembers(u: SweepUnit, dir: string): Map<string, string[]>; Member keys per cluster id of a unit.
 validate.json.unit-output	checkCommand	sweep.ts:1643	F	a4238aba3594	The --check command
 save.json.unit-verdicts	ingestCommand	sweep.ts:1657	F	b422c6b283ed	The --ingest command
-write.json.refute-unit	addRefuteUnit	sweep.ts:1693	F	9c0db8c0dc2c	Queue a refute unit for confirmed clusters
+write.json.refute-unit	addRefuteUnit	sweep.ts:1693	F	c9fcecf1eb2d	Queue a refute unit for confirmed clusters
 -	pct	sweep.ts:1720	d	66ed587e5be1	pct(a: number, b: number): string; Status, score, ledger.
-log.record.sweep-status	statusCommand	sweep.ts:1722	F	acfebaf347b8	The --status command
+log.record.sweep-status	statusCommand	sweep.ts:1722	F	8ee6bcf73cf4	The --status command
 classify.string.key-area	areaOfKeys	sweep.ts:1776	F	b38e698a53a4	Area of a key set
 -	classOfKeys	sweep.ts:1782	s	1e74ffb54697	classOfKeys(keys: readonly string[]): Cluster['class']
 -	finals	sweep.ts:1787	s	b66e9f59ca08	finals(): Map<string, Final>

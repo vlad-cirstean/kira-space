@@ -133,11 +133,11 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	clustersCommand	sweep.ts:1120	c	777b2d184341	-	indexFresh scanPairs buildClusters allPairs buildEdges symbolClusters flowClusters sourceReader
 -	finals	sweep.ts:1787	c	be7a481a8953	-	finalOf judgeMerges ledger.ts#priorityOf
 -	flowClusters	sweep.ts:761	c	0563afb373e7	-	flowVector allPairs components lines splitMembers meanCos norm scanBlocks
--	ingestCommand	sweep.ts:1657	c	52550cc2fecc	-	mapper.ts#openIngest mapper.ts#auditTranscript cardMembers outputProblems jsonLines addRefuteUnit usage.ts#sumUsage mapper.ts#spendLineOf
+-	ingestCommand	sweep.ts:1657	c	71bce9d4ee2d	-	mapper.ts#openIngest mapper.ts#auditTranscript cardMembers outputProblems jsonLines addRefuteUnit usage.ts#sumUsage mapper.ts#spendLineOf
 -	keep	sweep.ts:624	c	9767f65bb780	-	edgeDrop add
 -	ledgerCommand	sweep.ts:1964	c	b2e94c2fd4f0	-	areaOfKeys classOfKeys finals mergeLedger ledgerProblems renderLedger classOfFile finalOf
 -	loadRowVectors	sweep.ts:473	c	00184e8e4be9	-	vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm vectors.ts#installDir vectors.ts#openStore vectors.ts#fromBlob
--	main	sweep.ts:2045	c	13dfa85ea474	-	clustersCommand recallCommand planCommand nextCommand checkCommand mapper.ts#transcriptOf ingestCommand statusCommand
+-	main	sweep.ts:2045	c	6823b393e149	-	clustersCommand recallCommand planCommand nextCommand checkCommand mapper.ts#transcriptOf ingestCommand statusCommand
 -	memberCard	sweep.ts:888	c	ea40842329ed	-	headerOf sigOf callersText fenceOf bodyText
 -	nextCommand	sweep.ts:1596	c	196fd8696582	-	runState mapper.ts#pickUnit slopes unitCost renderUnit mapper.ts#sumFresh measuredK per
 -	outputProblems	sweep.ts:1416	c	70dc6f37d000	-	judgeLineProblems refuteLineProblems inUnit strList mergeProblems
@@ -152,7 +152,7 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	scoreCommand	sweep.ts:1816	c	39c5cddb8af0	-	finals holdsChanged calibrationSet areaOfKeys classOfKeys tally finalOf holds
 -	signalGroups	sweep.ts:557	c	1cbd75adf174	-	rowsByFile candidates.ts#readSignals resolveSpan overlap
 -	slopes	sweep.ts:1307	c	46d31ca17ec8	-	measuredK per
--	statusCommand	sweep.ts:1722	c	73afce8239f2	-	runState judgeMerges slopes unitCost pct mapper.ts#sumFresh measuredK per
+-	statusCommand	sweep.ts:1722	c	5bafa9de6f1c	-	runState judgeMerges slopes unitCost pct mapper.ts#sumFresh measuredK per
 -	symbolClusters	sweep.ts:716	c	056f8099a88a	-	partition meanCos components splitMembers find
 -	auditExp	usage.ts:256	c	154728b443cd	-	auditProblems touchedText toolCalls toolUsesById
 -	auditId	usage.ts:267	c	e81d55db8bf5	-	findAgentFile walk

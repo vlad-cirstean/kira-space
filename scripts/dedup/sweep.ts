@@ -1690,8 +1690,8 @@ function ingestCommand(unit: string, transcript: string, dir: string): number {
 }
 
 /** Refute unit `X<n>` right after judge unit `J<n>`, holding the clusters the judge confirmed. */
-function addRefuteUnit(j: SweepUnit, verdicts: readonly JudgeVerdict[], dir: string): void {
-  const ids = verdicts.filter(judgeMerges).map((v) => v.cluster);
+export function addRefuteUnit(j: SweepUnit, verdicts: readonly JudgeVerdict[], dir: string): void {
+  const ids = verdicts.filter((v) => judgeMerges(v)).map((v) => v.cluster);
   const name = `X${j.unit.slice(1)}`;
   const units = readUnits().filter((u) => u.unit !== name);
   if (ids.length === 0) {
@@ -1723,7 +1723,7 @@ function statusCommand(): number {
   const { units, spend, budget, sums, pending } = runState();
   const verdicts = loadSweepVerdicts();
   const judged = verdicts.judge.size;
-  const confirmed = [...verdicts.judge.values()].filter(judgeMerges).length;
+  const confirmed = [...verdicts.judge.values()].filter((v) => judgeMerges(v)).length;
   const rate = judged > 0 ? confirmed / judged : UNIT.confirmRate;
   const k = slopes(spend, units);
   console.log(
