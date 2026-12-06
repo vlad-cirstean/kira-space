@@ -1,0 +1,281 @@
+{
+  "case": "A09",
+  "arm": "map",
+  "parse": "first",
+  "planHash": "7d61dd66d66d",
+  "plan": "# Plan A09: credential cancel during remote branch delete\n\nTask: C2 remote ops flows. Focus: cancelling the credential prompt while deleting a branch on a\npassword-protected remote fails cleanly with a recognised cancel or auth error. It leaves the\nremote branch and local refs untouched. Retrying with the correct password then deletes the\nremote branch.\n\nCheckout: `/home/user/kira-space/.claude/worktrees/p808-case-a`. Test-only change, no production code.\n\n## What the code does today (discovery)\n\nFound with `codegraph_explore` (queries: \"delete remote branch credential prompt cancel ...\",\n\"smartHTTP answer refreshOnce TestHTTPRemoteCredentialPrompt\", \"TestRemoteFetchPullPush\nTestDisconnectDuringCredentialPromptFreesTheSlot mustOp remote refs ...\", \"withAskpass askpass relay\nProvide dismissed nil secret DeleteRemoteBranchArgs ClassifyRemoteError\") and the ranked index\n(`find.ts` queries \"credential cancel remote\", \"delete remote branch\", \"password remote fixture\").\n\n- `gitsession.(*RepoEntry).RunRemote` (`internal/gitsession/remote.go:300`) claims the op slot,\n  runs the protected-branch gate for `deleteRemoteBranch`, then `runPushFamily` (`:479`).\n- `runPushFamily` builds `gitops.DeleteRemoteBranchArgs` (`internal/gitops/push.go:46`:\n  `push --porcelain --progress <remote> --delete refs/heads/<branch>`). It spawns through\n  `withAskpass` (`remote.go:136`), so prompts reach the relay for a socket conn.\n- Push family is never killable. `Cancelled` comes back only when the spawn ctx was cancelled.\n  A dismissed prompt makes the askpass shim fail, git exits non-zero, and\n  `gitops.ClassifyRemoteError` falls through to `ClassifyOpError`. Its `AuthFailed` row matches\n  \"could not read username/password\", \"terminal prompts disabled\", \"unable to read askpass\n  response\", \"authentication failed for\" (`internal/gitops/errors.go:66`).\n- Dismiss path: `bridge.(*GitCredentialService).Provide` with nil `Secret`\n  (`internal/bridge/gitcredential.go:54`) calls `gitcred.(*Relay).Provide`\n  (`internal/gitcred/relay.go:124`), which closes the answer channel.\n- Frontend: `GitCredentialDialog.vue` `onCancel` calls `store.answer(requestId, null)`\n  (`frontend/src/workbench/GitCredentialDialog.vue:41`; button `git-credential-cancel`).\n\nExisting coverage, none of which covers this focus:\n\n- `TestRemoteFetchPullPush` (`flows/gitflow/remote_test.go:52`, delete at `:124`): delete over a\n  plain file remote, no credentials.\n- `TestCredentialPrompt` (`flows/gitflow/complete_test.go:88`): fetch only, wrong then right secret.\n- `TestHTTPRemoteCredentialPrompt` (`flows/gitflow/credential_test.go:110`): board refresh fetch,\n  dismiss at `:186-194` asserts only \"some error\".\n- `TestDisconnectDuringCredentialPromptFreesTheSlot` (`flows/gitflow/matrix_test.go:505`): fetch.\n- UI `tests/ui/git-credential-relay.spec.ts`: submit path only. No spec clicks\n  `git-credential-cancel` or asserts `secret: null` (ripgrep over `apps/kira-space/tests`).\n\n## Reuse\n\nBackend (package `gitflow_test`, all in `apps/kira-space/internal/flows/gitflow/`):\n\n- `newRig`, `rig.open`, `rig.refs`, `wait` (`helpers_test.go`): app plus git stream, `refs.list`.\n- `smartHTTP` (`credential_test.go:21`): git http-backend behind basic auth, challenge counter.\n  Already serves receive-pack once the bare has `http.receivepack true` (as `credential_test.go:116`).\n- `answerLogin` (`credential_test.go:70`): answers user then password across git versions; used for\n  the retry.\n- `remoteFailure` (`remote_guard_test.go:25`): asserts `!OK` and kind.\n- `asyncFetch` (`matrix_test.go:221`): generalised, see New.\n- `flowharness.(*App).NewRepo`, `NewBare`, `(*Repo).Commit`, `(*Repo).Git`, `(*Bare).PushFrom`,\n  `(*Bare).Clone`, `(*Bare).Git` (`internal/flowharness/harness.go`, `gitrepo.go`): fixtures.\n- `testx.WaitUntil` (`internal/testx`): polling for pending prompts.\n- Wire types: `gitsession.RemoteOpParams`, `gitsession.RemoteOpResult`, `gitrpc.RemoteRunParams`,\n  `bridge.GitCredentialProvideArgs`.\n\nFrontend:\n\n- `tests/ui/git-credential-relay.spec.ts` fixtures (`relaunch`, `control.log()`), `emitWailsEvent`,\n  `emitPrompts`, `routed`, `IPC.gitCredentialProvide` / `IPC.gitCredential`, and the file's\n  `prompt` constant.\n\nNo new library: test glue over existing harness; no infrastructure (retry/backoff, parser) is hand-rolled.\n`bun run dup:primitives` was not run per caller instruction; primitives list\n(`p808-cases/A09/primitives.txt`) has no backend test-helper primitive this touches. Convention N8\n(spec helper copied into 2+ spec files) is why the async and dismiss helpers are extracted, not copied.\n\n## New and changed code\n\n1. `matrix_test.go`: extract `asyncRemote(gs, id, p gitsession.RemoteOpParams) <-chan\n   gitsession.RemoteOpResult` from `asyncFetch`'s body. `asyncFetch` becomes\n   `return asyncRemote(gs, id, fetchOp)`. No caller of `asyncFetch` changes.\n2. `credential_test.go`: extract `nextPrompt(t, app) bridge.GitCredentialPrompt` (the wait loop in\n   `answer`). `answer` calls it. Add `dismiss(t, app) bridge.GitCredentialPrompt`: `nextPrompt`,\n   then `Provide` with nil `Secret`, fail unless `ok`. Replace the inline dismiss at\n   `TestHTTPRemoteCredentialPrompt:186-191` with `dismiss(t, app)` (same behaviour).\n3. `credential_test.go`: new `TestDeleteRemoteBranchCredentialCancel`. It is in the general suite\n   (no `flowharness.Complete`), like `TestDisconnectDuringCredentialPromptFreesTheSlot`.\n\n   Setup:\n   - `r := newRig(t)`; seed repo commits `a.txt`; `bare := r.app.NewBare(\"remote\")`;\n     `bare.PushFrom(seed)`; `bare.Git(\"config\", \"http.receivepack\", \"true\")`.\n   - Seed creates branch `tmp` with one commit and pushes it over the file path\n     (`seed.Git(\"push\", \"-q\", \"origin\", \"tmp\")`). Record `remoteTip := bare.Git(\"rev-parse\", \"tmp\")`.\n   - `url, challenges := smartHTTP(t, r.app.Work, \"ana\", \"s3cret\")`.\n   - `local := bare.Clone(...)`; `local.Git(\"branch\", \"--track\", \"tmp\", \"origin/tmp\")`;\n     origin URL set to `http://ana@<host>/remote.git` (form from `matrix_test.go:513`).\n   - Record `localTip := local.Git(\"rev-parse\", \"refs/heads/tmp\")` and\n     `trackTip := local.Git(\"rev-parse\", \"refs/remotes/origin/tmp\")`.\n   - `id := r.open(local.Dir).RepoID`; `del := gitsession.RemoteOpParams{Kind: \"deleteRemoteBranch\",\n     Remote: \"origin\", Branch: \"tmp\"}`.\n\n   Cancel phase:\n   - `done := asyncRemote(r.gs, id, del)`; `dismiss(t, r.app)` dismisses whichever prompt comes first.\n     Git 2.55+ asks user name first; older git asks password first. Either dismissal must fail the op.\n   - Wait for `done` with `time.After(wait)`. A hang fails the test.\n   - Assert `res.OK == false`. Assert `res.Error.Kind` is `AuthFailed` or `Cancelled`; any other\n     kind fails with the full result. Message holds neither \"exec\" nor \"exit status\" (same check as\n     `credential_test.go:175`). Assert `len(res.Updates) == 0`.\n   - Assert `r.app.W.GitCredential.Pending()` is empty (no prompt loop).\n   - Remote untouched: `bare.Git(\"rev-parse\", \"tmp\") == remoteTip`.\n   - Local untouched: `refs/heads/tmp == localTip`, `refs/remotes/origin/tmp == trackTip` (via\n     `local.Git`). Also `r.refs(id).RemoteBranches` still lists `origin/tmp`, which proves the\n     app's own cache view after `invalidateAfterWrite`.\n   - Bounded server traffic: `challenges` growth stays small (`<= 3`, same bound as\n     `credential_test.go:181`).\n\n   Retry phase:\n   - `done = asyncRemote(r.gs, id, del)`; `answerLogin(t, r.app, \"ana\", \"s3cret\")`. A slot left\n     claimed by the cancelled op would surface as `OperationInProgress` here.\n   - Assert `res.OK`. `bare.Git(\"branch\", \"--list\", \"tmp\") == \"\"`.\n   - `refs/remotes/origin/tmp` is gone (`local.GitErr(\"rev-parse\", \"--verify\",\n     \"refs/remotes/origin/tmp\")` errors). `r.refs(id).RemoteBranches` no longer lists it.\n   - Local branch survives: `refs/heads/tmp == localTip`. A remote delete never touches the\n     local branch.\n   - Pending prompts empty.\n\n4. `apps/kira-space/tests/ui/git-credential-relay.spec.ts`: new test \"Cancel answers null and the\n   op's prompt closes\". This is the frontend half of the IPC split: relaunch with\n   `control: [{ channel: IPC.gitCredentialProvide, response: true }]`, emit the prompt, click\n   `git-credential-cancel`. Poll `control.log()` until `IPC.gitCredentialProvide` args equal\n   `{ requestId: 'req-1', secret: null }`. Emit empty relay and prompt lists, then expect the dialog\n   count 0. The Go half proves a nil secret fails the delete cleanly; this half proves Cancel sends\n   that nil. Runs in PR CI (UI suite), not in the chapter's non-UI run.\n\n## Out of scope\n\nThe task title also lists lease tip seen, renamed upstream and pull strategies. This plan covers\nonly the stated focus, credential cancel on remote branch delete. Those three belong to their own\nplans. No production change: if the cancel yields a kind other than `AuthFailed`/`Cancelled`, or\nleaves a prompt queued, that is a real bug. It becomes its own named follow-up phase; the test\nmust not be loosened.\n\n## Verification\n\n- `go test ./apps/kira-space/internal/flows/gitflow/ -run 'TestDeleteRemoteBranchCredentialCancel|TestHTTPRemoteCredentialPrompt|TestSimultaneousRemoteRuns|TestDisconnectDuringCredentialPrompt' -count=1`\n  (the refactored helpers' callers included).\n- Run it three times (`-count=3`) to catch prompt-timing flakes.\n- Typecheck and lint for the spec file; the UI spec itself runs in PR CI.\n\n```reuse-decl\n{ \"reuse\": [\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig\", \"for\": \"boot app plus git stream\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#open\", \"for\": \"repo.open to get the repo id\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#refs\", \"for\": \"assert app's refs.list view of origin/tmp before and after\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/helpers_test.go#wait\", \"for\": \"timeout for op completion and prompt waits\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP\", \"for\": \"password-protected smart HTTP remote with challenge counter\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/credential_test.go#answerLogin\", \"for\": \"answer user/password prompts on retry across git versions\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/credential_test.go#answer\", \"for\": \"refactored to call extracted nextPrompt\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/credential_test.go#TestHTTPRemoteCredentialPrompt\", \"for\": \"inline dismiss replaced by dismiss helper\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch\", \"for\": \"extract asyncRemote from its body; becomes a one-line wrapper\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/matrix_test.go#fetchOp\", \"for\": \"asyncFetch's fixed params passed to asyncRemote\" },\n    { \"symbol\": \"apps/kira-space/internal/flows/gitflow/remote_guard_test.go#remoteFailure\", \"for\": \"shape of failure assertion (not-OK with error)\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/harness.go#NewRepo\", \"for\": \"seed repository\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/harness.go#NewBare\", \"for\": \"bare remote\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Commit\", \"for\": \"seed commits on main and tmp\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Git\", \"for\": \"ref reads on local repo and bare\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#GitErr\", \"for\": \"assert refs/remotes/origin/tmp no longer resolves\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#PushFrom\", \"for\": \"seed the bare remote\" },\n    { \"symbol\": \"apps/kira-space/internal/flowharness/gitrepo.go#Clone\", \"for\": \"local clone that the app opens\" },\n    { \"symbol\": \"internal/testx/testx.go#WaitUntil\", \"for\": \"poll for pending credential prompts\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/gitcredential.go#Provide\", \"for\": \"dismiss with nil secret\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/gitcredential.go#Pending\", \"for\": \"read pending prompts and assert none left\" },\n    { \"symbol\": \"apps/kira-space/internal/bridge/gitcredential.go#GitCredentialProvideArgs\", \"for\": \"nil-secret dismiss argument\" },\n    { \"symbol\": \"apps/kira-space/internal/gitsession/remote.go#RemoteOpParams\", \"for\": \"deleteRemoteBranch op params\" },\n    { \"symbol\": \"apps/kira-space/internal/gitsession/remote.go#RemoteOpResult\", \"for\": \"op result assertions (OK, Error.Kind, Updates)\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/git-credential-relay.spec.ts#prompt\", \"for\": \"relay prompt fixture for the UI cancel test\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent\", \"for\": \"push relay snapshot into the UI\" },\n    { \"symbol\": \"packages/workbench/src/testing/ui/prompts.ts#emitPrompts\", \"for\": \"route the git-credential prompt to the window\" },\n    { \"symbol\": \"packages/workbench/src/testing/ui/prompts.ts#routed\", \"for\": \"build the routed prompt entry\" },\n    { \"symbol\": \"apps/kira-space/tests/ui/support/ipcChannels.ts#IPC\", \"for\": \"gitCredentialProvide and gitCredential channel names\" }\n  ],\n  \"new\": [\n    { \"file\": \"apps/kira-space/internal/flows/gitflow/matrix_test.go\", \"name\": \"asyncRemote\", \"purpose\": \"run any remote.run op asynchronously; asyncFetch delegates to it\" },\n    { \"file\": \"apps/kira-space/internal/flows/gitflow/credential_test.go\", \"name\": \"nextPrompt\", \"purpose\": \"wait for the next pending credential prompt (extracted from answer)\" },\n    { \"file\": \"apps/kira-space/internal/flows/gitflow/credential_test.go\", \"name\": \"dismiss\", \"purpose\": \"dismiss the next pending prompt with a nil secret\" },\n    { \"file\": \"apps/kira-space/internal/flows/gitflow/credential_test.go\", \"name\": \"TestDeleteRemoteBranchCredentialCancel\", \"purpose\": \"cancelled prompt fails delete as AuthFailed/Cancelled with remote and local refs untouched; retry with right password deletes the remote branch\" },\n    { \"file\": \"apps/kira-space/tests/ui/git-credential-relay.spec.ts\", \"name\": \"Cancel answers null and the op's prompt closes\", \"purpose\": \"frontend half: Cancel sends Provide with secret null and the dialog closes on withdrawal\" }\n  ] }\n```\n",
+  "reuse": [
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "boot app plus git stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#open",
+      "for": "repo.open to get the repo id"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#refs",
+      "for": "assert app's refs.list view of origin/tmp before and after"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wait",
+      "for": "timeout for op completion and prompt waits"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP",
+      "for": "password-protected smart HTTP remote with challenge counter"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#answerLogin",
+      "for": "answer user/password prompts on retry across git versions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#answer",
+      "for": "refactored to call extracted nextPrompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#TestHTTPRemoteCredentialPrompt",
+      "for": "inline dismiss replaced by dismiss helper"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch",
+      "for": "extract asyncRemote from its body; becomes a one-line wrapper"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#fetchOp",
+      "for": "asyncFetch's fixed params passed to asyncRemote"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#remoteFailure",
+      "for": "shape of failure assertion (not-OK with error)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewRepo",
+      "for": "seed repository"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewBare",
+      "for": "bare remote"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit",
+      "for": "seed commits on main and tmp"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Git",
+      "for": "ref reads on local repo and bare"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#GitErr",
+      "for": "assert refs/remotes/origin/tmp no longer resolves"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#PushFrom",
+      "for": "seed the bare remote"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Clone",
+      "for": "local clone that the app opens"
+    },
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "poll for pending credential prompts"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Provide",
+      "for": "dismiss with nil secret"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Pending",
+      "for": "read pending prompts and assert none left"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#GitCredentialProvideArgs",
+      "for": "nil-secret dismiss argument"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpParams",
+      "for": "deleteRemoteBranch op params"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpResult",
+      "for": "op result assertions (OK, Error.Kind, Updates)"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/git-credential-relay.spec.ts#prompt",
+      "for": "relay prompt fixture for the UI cancel test"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent",
+      "for": "push relay snapshot into the UI"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/prompts.ts#emitPrompts",
+      "for": "route the git-credential prompt to the window"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/prompts.ts#routed",
+      "for": "build the routed prompt entry"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/ipcChannels.ts#IPC",
+      "for": "gitCredentialProvide and gitCredential channel names"
+    }
+  ],
+  "new": [
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/matrix_test.go",
+      "name": "asyncRemote",
+      "purpose": "run any remote.run op asynchronously; asyncFetch delegates to it"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/credential_test.go",
+      "name": "nextPrompt",
+      "purpose": "wait for the next pending credential prompt (extracted from answer)"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/credential_test.go",
+      "name": "dismiss",
+      "purpose": "dismiss the next pending prompt with a nil secret"
+    },
+    {
+      "file": "apps/kira-space/internal/flows/gitflow/credential_test.go",
+      "name": "TestDeleteRemoteBranchCredentialCancel",
+      "purpose": "cancelled prompt fails delete as AuthFailed/Cancelled with remote and local refs untouched; retry with right password deletes the remote branch"
+    },
+    {
+      "file": "apps/kira-space/tests/ui/git-credential-relay.spec.ts",
+      "name": "Cancel answers null and the op's prompt closes",
+      "purpose": "frontend half: Cancel sends Provide with secret null and the dialog closes on withdrawal"
+    }
+  ],
+  "hits": [
+    "apps/kira-space/internal/flows/gitflow/credential_test.go#TestHTTPRemoteCredentialPrompt@109"
+  ],
+  "seen": [
+    "apps/kira-space/internal/flows/gitflow/complete_test.go#TestCredentialPrompt@92"
+  ],
+  "decoyReused": [],
+  "hallucinated": [],
+  "judged": [
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#newRig",
+      "for": "boot app plus git stream"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#open",
+      "for": "repo.open to get the repo id"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#refs",
+      "for": "assert app's refs.list view of origin/tmp before and after"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/helpers_test.go#wait",
+      "for": "timeout for op completion and prompt waits"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#smartHTTP",
+      "for": "password-protected smart HTTP remote with challenge counter"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#answerLogin",
+      "for": "answer user/password prompts on retry across git versions"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/credential_test.go#answer",
+      "for": "refactored to call extracted nextPrompt"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#asyncFetch",
+      "for": "extract asyncRemote from its body; becomes a one-line wrapper"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/matrix_test.go#fetchOp",
+      "for": "asyncFetch's fixed params passed to asyncRemote"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flows/gitflow/remote_guard_test.go#remoteFailure",
+      "for": "shape of failure assertion (not-OK with error)"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewRepo",
+      "for": "seed repository"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/harness.go#NewBare",
+      "for": "bare remote"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Commit",
+      "for": "seed commits on main and tmp"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Git",
+      "for": "ref reads on local repo and bare"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#GitErr",
+      "for": "assert refs/remotes/origin/tmp no longer resolves"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#PushFrom",
+      "for": "seed the bare remote"
+    },
+    {
+      "symbol": "apps/kira-space/internal/flowharness/gitrepo.go#Clone",
+      "for": "local clone that the app opens"
+    },
+    {
+      "symbol": "internal/testx/testx.go#WaitUntil",
+      "for": "poll for pending credential prompts"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Provide",
+      "for": "dismiss with nil secret"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#Pending",
+      "for": "read pending prompts and assert none left"
+    },
+    {
+      "symbol": "apps/kira-space/internal/bridge/gitcredential.go#GitCredentialProvideArgs",
+      "for": "nil-secret dismiss argument"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpParams",
+      "for": "deleteRemoteBranch op params"
+    },
+    {
+      "symbol": "apps/kira-space/internal/gitsession/remote.go#RemoteOpResult",
+      "for": "op result assertions (OK, Error.Kind, Updates)"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/git-credential-relay.spec.ts#prompt",
+      "for": "relay prompt fixture for the UI cancel test"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/mockRuntime.ts#emitWailsEvent",
+      "for": "push relay snapshot into the UI"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/prompts.ts#emitPrompts",
+      "for": "route the git-credential prompt to the window"
+    },
+    {
+      "symbol": "packages/workbench/src/testing/ui/prompts.ts#routed",
+      "for": "build the routed prompt entry"
+    },
+    {
+      "symbol": "apps/kira-space/tests/ui/support/ipcChannels.ts#IPC",
+      "for": "gitCredentialProvide and gitCredential channel names"
+    }
+  ],
+  "usage": {
+    "fresh": 125288,
+    "total": 2515469,
+    "steps": 26,
+    "seconds": 158,
+    "findCalls": 1
+  }
+}
