@@ -3,6 +3,7 @@ package gitflow_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,15 +15,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 )
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
-}
 
 func TestCheckoutDirtyAutostash(t *testing.T) {
 	r := newRig(t)
@@ -37,7 +29,7 @@ func TestCheckoutDirtyAutostash(t *testing.T) {
 
 	pf := flowharness.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "feature", Mode: "switch"})
 	r.app.Contract(t, "git-stash", "git:preflight.checkout#dirty", pf)
-	if pf.Verdict != "blocked" || !contains(pf.Routes, "autoStash") {
+	if pf.Verdict != "blocked" || !slices.Contains(pf.Routes, "autoStash") {
 		t.Fatalf("preflight = verdict %q routes %v, want blocked with the autoStash route", pf.Verdict, pf.Routes)
 	}
 	on := true

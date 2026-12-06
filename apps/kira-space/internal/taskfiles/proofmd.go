@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -284,7 +285,7 @@ func (p *proofParser) step(n *yaml.Node, ids map[string]bool) (proofStep, bool) 
 		p.add(n.Line, "%s.view: view diagram was removed. Write a markdown step holding a ```mermaid block.", label)
 		return st, false
 	}
-	if !contains(proofViews, st.View) {
+	if !slices.Contains(proofViews, st.View) {
 		p.add(n.Line, "%s.view: must be one of %s.", label, strings.Join(proofViews, ", "))
 		return st, false
 	}
@@ -439,13 +440,4 @@ func (p *proofParser) image(st *proofStep, label string, n *yaml.Node) {
 	}
 	meta, _ := json.Marshal(proof.ImageMeta{Format: info.Format, Width: info.Width, Height: info.Height, Bytes: info.Bytes, File: st.File, SHA256: sum(raw)})
 	st.Payload = meta
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }

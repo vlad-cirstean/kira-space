@@ -4,7 +4,7 @@
 #f inline.go 46646cff220d
 #f inline_test.go 19adf580fd9b
 #f markdown.go 0ee20a8c775b
-#f mermaid.go 2f0c282fa48a
+#f mermaid.go 31bde1002eee
 #f service.go e3f54f7df8c6
 #f svg.go edb873d70020
 #f svg_test.go 23c8e8614643
@@ -39,8 +39,7 @@ validate.markdown.proof-step	checkMarkdown	markdown.go:34	F	4b61c66c0cd8	Checks 
 -	isMermaid	markdown.go:106	s	28fa9b72a162	isMermaid(fb *ast.CodeBlock, src []byte) bool
 -	fenceBody	markdown.go:114	s	a5bd2045f290	fenceBody(fb *ast.CodeBlock, src []byte) string
 -	lineAt	markdown.go:119	d	cfe734f4a552	lineAt(s string, off int) int; lineAt is the 1-based line of byte offset off in s.
-validate.markdown.mermaid-block	checkMermaid	mermaid.go:25	F	cd3028405082	Checks a mermaid block's size, line count and diagram type against limits
-search.list.string-member	contains	mermaid.go:61	G	a0830a8728cb	Reports whether a string slice contains a value
+validate.markdown.mermaid-block	checkMermaid	mermaid.go:26	F	cb79acaaef7a	Checks a mermaid block's size, line count and diagram type against limits
 -	IsWindowKey	service.go:29	d	a3398af00a6d	IsWindowKey(key string) bool; IsWindowKey reports whether key names a proof window.
 build.config.proof-service	New	service.go:54	F	354392f48f31	Creates the service with a default clock and registers its review approval owner
 -	Answer	service.go:68	s	ec8e21c27a74	Answer(ref string, a approvals.Answer) error

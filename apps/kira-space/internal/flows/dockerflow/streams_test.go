@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -35,7 +36,7 @@ func TestEngineEvents(t *testing.T) {
 			for _, ev := range app.Events.Since(mark, docker.ChannelChanged) {
 				var ce docker.ChangedEvent
 				ev.Decode(t, &ce)
-				seen = seen || contains(ce.Kinds, "container")
+				seen = seen || slices.Contains(ce.Kinds, "container")
 			}
 			time.Sleep(20 * time.Millisecond)
 		}

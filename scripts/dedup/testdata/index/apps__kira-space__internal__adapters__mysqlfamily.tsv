@@ -11,7 +11,7 @@
 #f definition.go e52b9e82ecbc
 #f errors.go 30f2b6ac9ae6
 #f mutate.go f955a9d50572
-#f mysqlfamily_test.go 6c79373d5462
+#f mysqlfamily_test.go 3d42a33eab44
 #f profile.go a5027755b2a5
 #f query.go e7f746b21992
 #f read.go e6e9eb9ff14f
@@ -118,7 +118,7 @@ map-error.error.mysql	mapError	errors.go:14	G	f6901f6ae9b3	Maps MySQL driver and
 -	expectColumn	mutate.go:26	s	2d172360f4a1	expectColumn(c model.ColumnMeta, quoted string) (string, bool)
 format.sql-statement.mysql-mutation-preview	preview	mutate.go:31	F	da7928ddb237	Renders plan ops as SQL text against the quoted database.table without network
 write.row.mysql-relational-mutate	mutate	mutate.go:41	F	2c616f20521b	Resolves the target fresh and runs the plan through the shared relational mutate
--	TestMain	mysqlfamily_test.go:29	s	eb9bdfd122ac	TestMain(m *testing.M)
+-	TestMain	mysqlfamily_test.go:30	s	eb9bdfd122ac	TestMain(m *testing.M)
 -	Err	mysqlfamily_test.go:54	s	13924b2bf834	Err() error
 -	Done	mysqlfamily_test.go:60	s	f1c6011f1b5b	Done() <-chan struct{}
 build.url.mysql-side-dsn	sideDSN	mysqlfamily_test.go:65	F	0e2d734bda50	Builds a plain DSN from config credentials for test-only side DDL
@@ -126,7 +126,7 @@ build.fixture.adapter-by-kind	newAdapter	mysqlfamily_test.go:89	F	2b91d5988027	C
 build.fixture.connected-adapter	connectedAdapter	mysqlfamily_test.go:98	F	b97218af0cf0	Creates and connects an adapter of the given kind, disconnecting on cleanup
 -	TestMariaDB	mysqlfamily_test.go:108	s	e97be58ea116	TestMariaDB(t *testing.T)
 -	TestMySQL	mysqlfamily_test.go:113	s	065ce4bbc9dd	TestMySQL(t *testing.T)
-assert.connection.mysql-family-suite	runFamilySuite	mysqlfamily_test.go:121	F	bd0916269567	Shared MariaDB and MySQL scenario suite: lifecycle, browse, console, mutate, cancel
+assert.connection.mysql-family-suite	runFamilySuite	mysqlfamily_test.go:121	F	60330fe725ce	Shared MariaDB and MySQL scenario suite: lifecycle, browse, console, mutate, cancel
 wait.process.processlist-clean	waitForProcesslistClean	mysqlfamily_test.go:1185	F	7380c44f1eb1	Polls PROCESSLIST via a side adapter until no SLEEP query runs or timeout
 -	familyCode	mysqlfamily_test.go:1208	d	8cd3d7c60384	familyCode(kind string) string; familyCode is the engine's statement-timeout error: MySQL 3024 (SELECT only), MariaDB 19
 build.fixture.read-timeout-case	familyReadTimeoutCase	mysqlfamily_test.go:1216	F	e770dc49daf3	Browse-page timeout case over a view whose rows sleep 5 s, main or lane

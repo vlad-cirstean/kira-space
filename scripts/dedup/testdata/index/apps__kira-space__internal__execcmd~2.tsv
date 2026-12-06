@@ -4,8 +4,6 @@
 #f table.go 34d6bf32a4f7
 #f view.go 0c3a021385b6
 #f view_test.go bac92106bcb0
-measure.metric.heap-object-bytes	heapObjects	selectq.go:93	G	93ccb1948496	Reads current heap object bytes from runtime metrics; zero when unavailable.
--	heapOver	selectq.go:102	s	eb7bd41f5c9c	heapOver(base, limit uint64) bool
 watch.metric.heap-growth-cancel	watchHeap	selectq.go:109	G	5e0ca1a4a696	Ticks every 10 ms and cancels the context with a cause once heap grows past the limit above base.
 measure.json.size-budget	spend	selectq.go:127	G	3f18a4c6c7aa	Subtracts a lower bound of a value's JSON size from a budget, reporting whether budget remains.
 -	RunValues	selectq.go:153	d	0e34cb07bb15	RunValues(ctx context.Context, code *gojq.Code, input any) ([]any, error); RunValues returns every output of code on inp

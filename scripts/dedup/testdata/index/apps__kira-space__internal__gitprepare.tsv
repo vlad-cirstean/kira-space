@@ -6,7 +6,7 @@
 #f runner_internal_test.go 078772b5dfe4
 #f runner_test.go 24a0160a3bd6
 #f script.go aa7a3752bfd3
-#f script_test.go 4361121a0f3d
+#f script_test.go 3bcfec7f4765
 build.stream-chunk.output-collector	newOutputCollector	output.go:57	G	dfeb0903e01d	Builds an output collector with per-stream buffers and a delivery condition variable
 -	Write	output.go:72	s	53c48b1f2e1b	Write(p []byte) (int, error)
 -	stdoutWriter	output.go:77	s	2c8f6016c5cd	stdoutWriter() *streamWriter
@@ -47,8 +47,7 @@ spawn.process.prepare-script	Run	runner.go:62	F	9b63f655fc7d	Runs the prepare sc
 -	TestRun_OnBatchDeliveredDuringRun	runner_test.go:112	d	64606d9d78e2	TestRun_OnBatchDeliveredDuringRun(t *testing.T); TestRun_OnBatchDeliveredDuringRun guards streaming to OnBatch while the
 -	TestOSRunner_perSpecTimeout	runner_test.go:139	s	2bdb55ee1598	TestOSRunner_perSpecTimeout(t *testing.T)
 build.env.prepare-script	BuildEnv	script.go:16	F	1396ee8b8e45	Scrubs git variables from base env, then adds hygiene values and worktree variables
--	TestBuildEnv_ScrubsEveryNamedKey	script_test.go:20	d	fdfea4813cdf	TestBuildEnv_ScrubsEveryNamedKey(t *testing.T); TestBuildEnv_ScrubsEveryNamedKey: a base holding all named keys yields a
-search.env.exact-entry	hasExact	script_test.go:45	G	b2eaf3f14390	Reports whether the env slice holds exactly the given key=value entry
--	TestBuildEnv_AddsHygieneAndKiraVars	script_test.go:54	s	000a6d4cb2ba	TestBuildEnv_AddsHygieneAndKiraVars(t *testing.T)
--	TestBuildEnv_OmitsBranchWhenDetached	script_test.go:70	d	857523a0668f	TestBuildEnv_OmitsBranchWhenDetached(t *testing.T); TestBuildEnv_OmitsBranchWhenDetached: KIRA_WORKTREE_BRANCH is absent
--	TestBuildEnv_MaliciousBranchNameStaysOneEnvValue	script_test.go:79	s	0157f3dbb6cc	TestBuildEnv_MaliciousBranchNameStaysOneEnvValue(t *testing.T)
+-	TestBuildEnv_ScrubsEveryNamedKey	script_test.go:21	d	fdfea4813cdf	TestBuildEnv_ScrubsEveryNamedKey(t *testing.T); TestBuildEnv_ScrubsEveryNamedKey: a base holding all named keys yields a
+-	TestBuildEnv_AddsHygieneAndKiraVars	script_test.go:46	s	5ca8fa6eca19	TestBuildEnv_AddsHygieneAndKiraVars(t *testing.T)
+-	TestBuildEnv_OmitsBranchWhenDetached	script_test.go:62	d	857523a0668f	TestBuildEnv_OmitsBranchWhenDetached(t *testing.T); TestBuildEnv_OmitsBranchWhenDetached: KIRA_WORKTREE_BRANCH is absent
+-	TestBuildEnv_MaliciousBranchNameStaysOneEnvValue	script_test.go:71	s	213a58770c60	TestBuildEnv_MaliciousBranchNameStaysOneEnvValue(t *testing.T)

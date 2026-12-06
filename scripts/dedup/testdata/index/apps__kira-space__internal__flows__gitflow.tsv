@@ -18,11 +18,11 @@
 #f helpers_test.go afbd578e0949
 #f main_test.go becb487e9ff4
 #f matrix_test.go b9e4222edbb0
-#f misc_test.go e0ded8c69a6f
+#f misc_test.go a9a24399d08b
 #f open_test.go 690ace725bac
-#f ops_local_test.go 1c12072a37b9
+#f ops_local_test.go 14607688def6
 #f perf_test.go 4e1058121630
-#f preflight_test.go 4783b89fc1a1
+#f preflight_test.go 4f6e3a7b4fed
 #f remote_guard_test.go 42c647cb6210
 #f remote_test.go 2e34e7aa81c4
 #f review_perf_test.go 0745ee0c4339
@@ -108,24 +108,23 @@ build.fixture.checkout-gate-hook	blockCheckouts	matrix_test.go:346	G	6d90b7adad5
 assert.git-ref.write-survives-cancel	TestWriteSurvivesCancelAndDisconnect	matrix_test.go:361	F	2f9b887ec064	A held checkout still lands after client cancel, disconnect or window close
 lock.remote.slot-outlives-disconnect	TestDisconnectDuringRemoteOpKeepsTheSlotUntilItEnds	matrix_test.go:397	F	b19479344bbf	Disconnecting mid-fetch keeps the remote slot busy until the fetch ends; no git process left
 lock.remote.prompt-disconnect-frees	TestDisconnectDuringCredentialPromptFreesTheSlot	matrix_test.go:426	F	ad1b19083a35	Disconnecting during a credential prompt frees the slot; the other connection prompts and fails auth
-list.git-commit.search-hit-shas	hitShas	misc_test.go:23	F	f747bc554cd7	Collects search hit SHAs from a search.run result, sorted
-sort.line.split-sorted	sortedLines	misc_test.go:32	G	3733e590db20	Splits text into lines and returns them sorted
-search.git-commit.history-oracle	TestSearchHistory	misc_test.go:39	F	b6d890b4d0b2	search.run message, author, sha-prefix and regex hits match git log on a 2500-commit history
-assert.setting.graph-page-size	TestRepoSettingsAffectStream	misc_test.go:109	F	6b5e6be883ed	graphPageSize setting sizes the first stream page; restricted or out-of-range patches refused
-persist.setting.repo-settings-file	TestRepoSettingsLiveInFile	misc_test.go:152	F	a89ff43d7e12	Repo settings write a YAML file keeping comments; external edits apply; broken file blocks writes
-assert.git-diff.review-session	TestReviewSession	misc_test.go:204	F	d1a515ba57e3	Review base, files, mark and comments match git and survive reopening the connection
-classify.git-diff.review-copy-added	TestReviewFilesCopyIsAdded	misc_test.go:282	F	61a13856ce3c	review.files lists a copy as added and a rename as renamed with its original path
-assert.git-diff.review-mark-concurrent	TestReviewMarkManyChunksAndConcurrentMark	misc_test.go:315	F	60a66021e52e	600-path markMany and a concurrent ranged mark both finish with consistent review states
-assert.remote.no-remote-preflight	TestNoRemoteAndPr	misc_test.go:373	F	6a9b67f526df	Without a remote, preflights return data, fetch classifies an error and PR lookups stay empty
-assert.connection.two-windows-share	TestTwoConnectionsShareRepo	misc_test.go:415	F	cff08c35fcaf	Two connections share a repo id, both hear changes, and one stays streaming after the other closes
+list.git-commit.search-hit-shas	hitShas	misc_test.go:24	F	f747bc554cd7	Collects search hit SHAs from a search.run result, sorted
+sort.line.split-sorted	sortedLines	misc_test.go:33	G	3733e590db20	Splits text into lines and returns them sorted
+search.git-commit.history-oracle	TestSearchHistory	misc_test.go:40	F	ea1498802445	search.run message, author, sha-prefix and regex hits match git log on a 2500-commit history
+assert.setting.graph-page-size	TestRepoSettingsAffectStream	misc_test.go:110	F	6b5e6be883ed	graphPageSize setting sizes the first stream page; restricted or out-of-range patches refused
+persist.setting.repo-settings-file	TestRepoSettingsLiveInFile	misc_test.go:153	F	a89ff43d7e12	Repo settings write a YAML file keeping comments; external edits apply; broken file blocks writes
+assert.git-diff.review-session	TestReviewSession	misc_test.go:205	F	d1a515ba57e3	Review base, files, mark and comments match git and survive reopening the connection
+classify.git-diff.review-copy-added	TestReviewFilesCopyIsAdded	misc_test.go:283	F	61a13856ce3c	review.files lists a copy as added and a rename as renamed with its original path
+assert.git-diff.review-mark-concurrent	TestReviewMarkManyChunksAndConcurrentMark	misc_test.go:316	F	60a66021e52e	600-path markMany and a concurrent ranged mark both finish with consistent review states
+assert.remote.no-remote-preflight	TestNoRemoteAndPr	misc_test.go:374	F	6a9b67f526df	Without a remote, preflights return data, fetch classifies an error and PR lookups stay empty
+assert.connection.two-windows-share	TestTwoConnectionsShareRepo	misc_test.go:416	F	cff08c35fcaf	Two connections share a repo id, both hear changes, and one stays streaming after the other closes
 resolve.path.default-git-path	TestOpenDefaultGitPath	open_test.go:15	F	cab777c6fa60	Empty gitPath resolves to an absolute git; repo.open returns id, root and branch head
 resolve.directory.repo-open-shapes	TestOpenShapes	open_test.go:41	F	dcfd1f896b81	repo.open root and common dir match git for plain, subdir, linked, bare and NFD repos
-search.list.string-contains	contains	ops_local_test.go:18	G	b784e710e1b6	Reports whether a string slice holds a value
-assert.git-ref.checkout-autostash	TestCheckoutDirtyAutostash	ops_local_test.go:27	F	97a7cd4749d7	Dirty checkout preflight offers autoStash; autostash checkout stashes the edit and logs an ok op
-assert.git-commit.stash-flows	TestStashFlows	ops_local_test.go:86	F	ff46d611f38e	Stash push, list, show, conflicting pop keeps stash, and stash branch restores untracked file
-build.pointer.generic	ptr	ops_local_test.go:144	G	6cffd4c6d5e6	Returns a pointer to a copy of its argument
-assert.directory.worktree-add-remove	TestWorktreeAddRemove	ops_local_test.go:146	F	2aef8af8ab3c	Worktree add lists it; duplicate add blocked; dirty remove refused; clean remove deletes it
-assert.git-commit.status-cherry-pick	TestStatusInProgressCherryPick	ops_local_test.go:207	F	d710a04b3f86	status.get reports an in-progress cherry-pick after a conflicting pick
+assert.git-ref.checkout-autostash	TestCheckoutDirtyAutostash	ops_local_test.go:19	F	ebea43b82816	Dirty checkout preflight offers autoStash; autostash checkout stashes the edit and logs an ok op
+assert.git-commit.stash-flows	TestStashFlows	ops_local_test.go:78	F	ff46d611f38e	Stash push, list, show, conflicting pop keeps stash, and stash branch restores untracked file
+build.pointer.generic	ptr	ops_local_test.go:136	G	6cffd4c6d5e6	Returns a pointer to a copy of its argument
+assert.directory.worktree-add-remove	TestWorktreeAddRemove	ops_local_test.go:138	F	2aef8af8ab3c	Worktree add lists it; duplicate add blocked; dirty remove refused; clean remove deletes it
+assert.git-commit.status-cherry-pick	TestStatusInProgressCherryPick	ops_local_test.go:199	F	d710a04b3f86	status.get reports an in-progress cherry-pick after a conflicting pick
 guard.test-harness.perf-opt-in	skipUnlessPerf	perf_test.go:22	F	32ce6984a5cf	Skips unless KIRA_GIT_PERF=1 and not in short mode
 measure.stream-chunk.graph-stream-timing	streamOnce	perf_test.go:38	F	98f2ea6424f7	Drains one graph.stream recording first-chunk latency, total time, chunk count and blob sizes
 measure.duration.percentile	percentile	perf_test.go:62	G	e5f0c03f60c8	Picks the p-th percentile from a sorted duration slice by floor index
@@ -134,8 +133,8 @@ measure.stream-chunk.concurrent-graph-streams	concurrently	perf_test.go:79	F	c6d
 measure.stream-chunk.graph-stream-perf	TestGraphStreamPerf	perf_test.go:95	F	7434438359eb	Opt-in probe logs graph stream timing and chunk sizes on a 20000-commit history
 measure.stream-chunk.g8-perf-baseline	TestG8PerfBaseline	perf_test.go:110	F	43632c3d7203	Opt-in probes log multi-connection streams, detail latency, large patch, fanout and inotify counts
 measure.process.inotify-watches	inotifyWatchCount	perf_test.go:259	G	4e665bdeaf5f	Counts this process's inotify watches by reading /proc/self/fd links and fdinfo wd lines
-assert.git-ref.checkout-preflight-stale	TestCheckoutPreflightGoesStale	preflight_test.go:17	F	29c4a3bbe5cc	Stale switch preflight: clean tree makes no empty stash; outside merge refuses with OperationInProgress
-assert.git-ref.checkout-targets	TestCheckoutTargets	preflight_test.go:88	F	86b5b87f8238	Tag or sha detaches, remote branch tracks, diverged local not reset, option-shaped target refused
+assert.git-ref.checkout-preflight-stale	TestCheckoutPreflightGoesStale	preflight_test.go:18	F	725907fcedae	Stale switch preflight: clean tree makes no empty stash; outside merge refuses with OperationInProgress
+assert.git-ref.checkout-targets	TestCheckoutTargets	preflight_test.go:89	F	86b5b87f8238	Tag or sha detaches, remote branch tracks, diverged local not reset, option-shaped target refused
 build.fixture.git-remote-feat	featPair	remote_guard_test.go:15	G	481344ad112a	Builds a remote pair with feat pushed and tracked from x and checked out from origin in y
 assert.error.remote-op-kind	remoteFailure	remote_guard_test.go:26	F	d57f28bd1f96	Fails unless a remote.run result failed with the given error kind; returns that error
 assert.remote.force-push-lease	TestForcePushLeaseGuards	remote_guard_test.go:34	F	bd632243a808	Force push refused as LeaseViolation or RemoteRefUpdated when never fetched, unintegrated or stale tip

@@ -9,7 +9,7 @@ write.row.sqlite-mutation-plan	Mutate	adapter.go:425	F	6458a52a658a	Commits a mu
 format.sql-statement.sqlite-mutation-preview	Preview	adapter.go:420	F	b77a99ab08fb	Renders mutation plan ops as SQLite SQL text against the quoted table without executing	mutate.go#preview mutate.go#literalRenderer
 -	Read	adapter.go:374	c	6ba6bcccf098	-	read.go#readPage read.go#resolveKeysetColumnMeta read.go#selectExpr read.go#questionPlaceholder query.go#streamArrayQuery read.go#toCellText
 -	SchemaColumns	adapter.go:348	c	ea9ea7d125ed	-	catalog.go#listSchemaColumns catalog.go#relevantTables
--	TestSqlite_AuthMatrix	authmatrix_test.go:15	c	9cbf6e8990d1	-	sqlite_test.go#sqliteBoundParams sqlite_test.go#sqliteExplainPlan
+-	TestSqlite_AuthMatrix	authmatrix_test.go:16	c	251b16145f15	-	sqlite_test.go#sqliteBoundParams sqlite_test.go#sqliteExplainPlan
 -	getReadTarget	catalog.go:632	c	3f365306dfb3	-	listColumns primaryKeyFromColumns listIndexes pickRowidColumn pkIsKeysetEligible scanXInfoRow
 -	listForeignKeys	catalog.go:470	c	57f2a6ab37d0	-	fetchForeignKeyList groupByID synthesizeFkName
 -	listReferencedBy	catalog.go:525	c	88b9140ee23c	-	fetchReferencingForeignKeys synthesizeFkName

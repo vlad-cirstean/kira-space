@@ -10,10 +10,10 @@
 #f fields.go 2d60c3051e1f
 #f gh.go 408fc44c7a50
 #f gh_test.go c71cf6a5783c
-#f git.go dfa690825873
+#f git.go 7ffe7985dd93
 #f git_test.go 6d0df2b662cd
 #f grammar.go cae3ee520cd7
-#f kubectl.go 44e86e582dc8
+#f kubectl.go 389aeb1062c7
 #f notes.go f2ce3c2c4c75
 #f outside.go f2efafa6b7a8
 #f outside_test.go 575c42ca3dd3
@@ -135,33 +135,32 @@ validate.command-line.git-rm	gitRm	git.go:478	F	1bd71b660523	Parses git rm flags
 validate.command-line.git-mv	gitMv	git.go:491	F	bad8fba427fb	Parses git mv flags, requires source and destination, and sets its effect.
 validate.command-line.git-restore	gitRestore	git.go:504	F	1cf5baf1d4ce	Parses git restore flags, checks any source revision and paths, and sets its effect.
 validate.command-line.git-commit	gitCommit	git.go:522	F	9e00da0734e1	Refuses amend, fixup and squash as history rewrites, then parses commit flags and sets effect.
-validate.command-line.git-switch	gitSwitch	git.go:542	F	91fd6272a95b	Checks switch/checkout forms: branch creation names, start revisions, refusing forced history changes.
-search.list.string-member	containsStr	git.go:597	G	12b9a9c32bec	Reports whether a string slice holds a value.
-validate.command-line.git-merge	gitMerge	git.go:606	F	7bafce18794e	Parses git merge flags, handling abort/continue forms and checking revisions, and sets effect.
-validate.command-line.git-cherry-pick	gitPick	git.go:631	F	812d40bfab11	Parses cherry-pick or revert flags, handling continue/abort and checking revisions.
--	gitBranch	git.go:657	s	e0e2f063e955	gitBranch(g *GitCmd, rest []string) error
-validate.git-ref.name-list	gitNames	git.go:687	F	b045a7baecb5	Checks each name against the git name rule for its kind, stopping at the first failure.
--	gitBranchDelete	git.go:696	s	67ffd72f32c9	gitBranchDelete(g *GitCmd, a gitArgs) error
--	gitBranchMove	git.go:709	s	fc746fc7a929	gitBranchMove(g *GitCmd, a gitArgs) error
--	gitBranchUpstream	git.go:725	s	009feac54232	gitBranchUpstream(g *GitCmd, a gitArgs) error
--	gitBranchList	git.go:741	s	53d4a913b306	gitBranchList(g *GitCmd, a gitArgs) error
--	gitBranchNew	git.go:749	s	e5d30907264e	gitBranchNew(g *GitCmd, a gitArgs) error
--	cmpStr	git.go:768	s	481f37ead32e	cmpStr(a, b string) string
-validate.command-line.git-tag	gitTag	git.go:775	F	6669a52bcebb	Refuses forced tags, parses tag flags, checks names and revisions, and sets effect.
-dispatch.command-line.git-worktree-sub	gitWorktree	git.go:823	F	b9183e1d077f	Routes git worktree list, add, prune or remove to its checker.
-validate.command-line.git-worktree-add	gitWorktreeAdd	git.go:852	F	198c570148dd	Refuses forced, detached or orphan forms, then checks worktree add path, branch and revision.
-validate.command-line.git-worktree-remove	gitWorktreeRemove	git.go:884	F	212fd4de1b41	Requires exactly one path for git worktree remove and sets its effect.
-validate.command-line.git-remote	gitRemote	git.go:897	F	b01a2d8f223c	Accepts only listing or showing remotes as reads, refusing other git remote forms.
-validate.command-line.git-stash	gitStash	git.go:910	F	03a32ec9aa54	Checks git stash subcommands and their flags and stash names, setting each one's effect.
-validate.command-line.git-clean	gitClean	git.go:965	F	71cd1c9d28a2	Treats dry-run clean as read; otherwise requires force and sets destructive effect.
-dispatch.command-line.git-remote-op	gitRemoteOp	git.go:981	F	91c1b7735a43	Guards force flags, then routes fetch, pull or push to its checker.
-guard.command-line.git-force-flags	gitRemoteGuard	git.go:1002	F	a4ab9423ccdf	Refuses force flags and forced refspecs on fetch, pull and push before parsing.
-validate.command-line.git-fetch	gitFetch	git.go:1021	F	1dcc400ec152	Parses git fetch flags, allowing at most remote and refspec, checking names.
-validate.command-line.git-pull	gitPull	git.go:1043	F	b6208d3e43af	Requires --ff-only for git pull, checks remote and branch names, and sets effect.
--	branchShort	git.go:1072	d	ab9f5f2006e5	branchShort(name string) string; branchShort drops one refs/heads/ or heads/ qualifier: git reads both as the same branc
-validate.command-line.git-push	gitPush	git.go:1079	F	72f018e18de0	Requires REMOTE BRANCH[:BRANCH] or delete form for git push, checking names and target branch.
-format.command-line.git-flag-grammar	grammar	git.go:1118	F	bad58165c56f	Renders a git flag table as bracketed optional flags, preferring the short spelling.
-list.id.git-verb-keys	gitVerbKeys	git.go:1144	F	ddf2193e41b7	Lists the git flag-table keys one verb entry covers, with sub-verbs appended.
+validate.command-line.git-switch	gitSwitch	git.go:542	F	194c3edabaed	Checks switch/checkout forms: branch creation names, start revisions, refusing forced history changes.
+validate.command-line.git-merge	gitMerge	git.go:597	F	7bafce18794e	Parses git merge flags, handling abort/continue forms and checking revisions, and sets effect.
+validate.command-line.git-cherry-pick	gitPick	git.go:622	F	812d40bfab11	Parses cherry-pick or revert flags, handling continue/abort and checking revisions.
+-	gitBranch	git.go:648	s	e0e2f063e955	gitBranch(g *GitCmd, rest []string) error
+validate.git-ref.name-list	gitNames	git.go:678	F	b045a7baecb5	Checks each name against the git name rule for its kind, stopping at the first failure.
+-	gitBranchDelete	git.go:687	s	67ffd72f32c9	gitBranchDelete(g *GitCmd, a gitArgs) error
+-	gitBranchMove	git.go:700	s	fc746fc7a929	gitBranchMove(g *GitCmd, a gitArgs) error
+-	gitBranchUpstream	git.go:716	s	009feac54232	gitBranchUpstream(g *GitCmd, a gitArgs) error
+-	gitBranchList	git.go:732	s	53d4a913b306	gitBranchList(g *GitCmd, a gitArgs) error
+-	gitBranchNew	git.go:740	s	e5d30907264e	gitBranchNew(g *GitCmd, a gitArgs) error
+-	cmpStr	git.go:759	s	481f37ead32e	cmpStr(a, b string) string
+validate.command-line.git-tag	gitTag	git.go:766	F	6669a52bcebb	Refuses forced tags, parses tag flags, checks names and revisions, and sets effect.
+dispatch.command-line.git-worktree-sub	gitWorktree	git.go:814	F	b9183e1d077f	Routes git worktree list, add, prune or remove to its checker.
+validate.command-line.git-worktree-add	gitWorktreeAdd	git.go:843	F	198c570148dd	Refuses forced, detached or orphan forms, then checks worktree add path, branch and revision.
+validate.command-line.git-worktree-remove	gitWorktreeRemove	git.go:875	F	212fd4de1b41	Requires exactly one path for git worktree remove and sets its effect.
+validate.command-line.git-remote	gitRemote	git.go:888	F	b01a2d8f223c	Accepts only listing or showing remotes as reads, refusing other git remote forms.
+validate.command-line.git-stash	gitStash	git.go:901	F	03a32ec9aa54	Checks git stash subcommands and their flags and stash names, setting each one's effect.
+validate.command-line.git-clean	gitClean	git.go:956	F	71cd1c9d28a2	Treats dry-run clean as read; otherwise requires force and sets destructive effect.
+dispatch.command-line.git-remote-op	gitRemoteOp	git.go:972	F	91c1b7735a43	Guards force flags, then routes fetch, pull or push to its checker.
+guard.command-line.git-force-flags	gitRemoteGuard	git.go:993	F	a4ab9423ccdf	Refuses force flags and forced refspecs on fetch, pull and push before parsing.
+validate.command-line.git-fetch	gitFetch	git.go:1012	F	1dcc400ec152	Parses git fetch flags, allowing at most remote and refspec, checking names.
+validate.command-line.git-pull	gitPull	git.go:1034	F	b6208d3e43af	Requires --ff-only for git pull, checks remote and branch names, and sets effect.
+-	branchShort	git.go:1063	d	ab9f5f2006e5	branchShort(name string) string; branchShort drops one refs/heads/ or heads/ qualifier: git reads both as the same branc
+validate.command-line.git-push	gitPush	git.go:1070	F	72f018e18de0	Requires REMOTE BRANCH[:BRANCH] or delete form for git push, checking names and target branch.
+format.command-line.git-flag-grammar	grammar	git.go:1109	F	bad58165c56f	Renders a git flag table as bracketed optional flags, preferring the short spelling.
+list.id.git-verb-keys	gitVerbKeys	git.go:1135	F	ddf2193e41b7	Lists the git flag-table keys one verb entry covers, with sub-verbs appended.
 -	TestParseGit	git_test.go:10	d	e87563929cc0	TestParseGit(t *testing.T); One table over verb, flag and refspec interplay: what is read, write, destructive or refused
 format.command-line.all-binaries-grammar	Grammar	grammar.go:9	F	a9957f5041bc	Joins every binary's compact grammar line, sorted by binary.
 format.command-line.binary-grammar	GrammarLine	grammar.go:20	F	1a80bf8da53c	Renders one binary's table as compact grammar text by effect; empty for an unknown binary.
@@ -174,31 +173,30 @@ format.command-line.verb-grammar	grammarVerb	grammar.go:113	F	dbeeb3fbbf9f	Rende
 format.command-line.required-flag-groups	grammarNeed	grammar.go:135	F	e3c17ec5dfda	Renders a verb's required flag groups and returns the set of flags they cover.
 format.command-line.git-verb-flags	gitFlagText	grammar.go:155	F	0197d4451fd5	Lists flags of a verb's git tables, each table once via a seen set.
 -	Error	grammar.go:174	d	52d764348f38	Error() string; Error is the agents' refusal text: grammar refusals name cause, form and next step, reductions only the
--	init	kubectl.go:75	s	8649881aeb28	init()
-parse.command-line.split-double-dash	splitRemote	kubectl.go:97	G	530d4f937772	Splits args at the first -- into local args and the remote command after it.
-validate.command-line.kubectl-context	kubectlGuards	kubectl.go:107	F	e0f6a6399481	Requires --context except on config verbs and checks the -- remote command against the verb.
-search.command-line.kubectl-verb-guess	guessVerb	kubectl.go:124	F	c1fb26c4fc62	Finds the verb among non-flag words of args that failed flag parsing, to quote its form.
--	kubectlKey	kubectl.go:144	d	13110170c4b0	kubectlKey(pos []string, v Verb) string; kubectlKey is the verb as written: `rollout undo`, `get`.
--	renderKubectl	kubectl.go:151	s	93dd304e47fc	renderKubectl(argv []string, rc RenderCtx) (Result, error)
-render.command-line.kubectl-call	renderKubectlCall	kubectl.go:170	F	fc569b762e7d	Checks verb flags and context guards, then renders verb args, target and prompt facts.
-dispatch.command-line.kubectl-verb	renderKubectlVerb	kubectl.go:191	F	e1ceb76d7467	Routes a kubectl verb to its argument checker and sets its facts and prompt.
-validate.command-line.kubectl-get	renderKubeGet	kubectl.go:214	F	cb8ddc12a9ed	Checks kind and names for get/describe, with extra handling for secret kinds.
--	renderKubeTop	kubectl.go:230	s	03d33a8e79f6	renderKubeTop(r Renderer, rest []string) error
-validate.command-line.kubectl-delete	renderDelete	kubectl.go:237	F	cfb47b2d010f	Checks delete by manifest file or kind and names, recording manifest kinds.
-validate.command-line.kubectl-apply	renderApply	kubectl.go:260	F	df3cf5d54e80	Checks apply -f or -k path in the worktree and records the manifest's kinds.
-validate.path.kubectl-file-arg	fileArg	kubectl.go:279	F	4ef7b5331fe1	Refuses stdin, URLs or missing worktree for -f/-k and returns the path resolved inside the worktree.
-read.yaml.manifest-kinds	manifestKinds	kubectl.go:294	F	97a66f04fcc8	Reads a size-capped manifest file and lists its distinct kinds in order; nil on any problem.
--	checkKind	kubectl.go:316	s	a3b0c2e0b0c8	checkKind(r Renderer, s string) error
--	checkRef	kubectl.go:323	s	a261bedc91fc	checkRef(r Renderer, s string) error
-validate.shell-arg.kubectl-names	checkNames	kubectl.go:330	F	5bc1ee6a496a	Refuses the first resource name not matching the name pattern.
-validate.shell-arg.kubectl-kind-name	checkTarget	kubectl.go:340	F	5dbdb00803cd	Accepts KIND/NAME as one arg or KIND followed by names.
-search.list.string-member	contains	kubectl.go:353	G	73674300e3ed	Reports whether a string slice holds a value.
-patch.command-line.kubectl-json-output	WithJSONOutput	kubectl.go:364	F	d139558953dd	Adds -o json to a kubectl get with no output format so select receives parsed JSON.
-parse.command-line.kubectl-output-flag	kubectlOutput	kubectl.go:375	F	9deb62800bab	Reads the -o format from kubectl argv in any spelling; ok false when flags fail to parse.
-patch.command-line.append-output-json	withOutputJSON	kubectl.go:386	G	2f76279c0544	Inserts a final -o json before any -- so the last value wins.
--	secretKinds	kubectl.go:400	d	75e68a2f7ac9	secretKinds(arg string) bool; secretKinds reports whether a get/describe kind argument names Secrets in any spelling.
-patch.command-line.secret-json-output	SecretOutput	kubectl.go:413	F	c93b8e79cc2d	Rewrites a Secrets get to JSON output for redaction; unparsable argv fails closed as JSON.
-patch.command-line.output-flag-value	replaceOutput	kubectl.go:427	G	3f63517fac6d	Copies argv and replaces the -o/--output value in whichever spelling it holds, stopping at --.
+-	init	kubectl.go:76	s	8649881aeb28	init()
+parse.command-line.split-double-dash	splitRemote	kubectl.go:98	G	530d4f937772	Splits args at the first -- into local args and the remote command after it.
+validate.command-line.kubectl-context	kubectlGuards	kubectl.go:108	F	e0f6a6399481	Requires --context except on config verbs and checks the -- remote command against the verb.
+search.command-line.kubectl-verb-guess	guessVerb	kubectl.go:125	F	c1fb26c4fc62	Finds the verb among non-flag words of args that failed flag parsing, to quote its form.
+-	kubectlKey	kubectl.go:145	d	13110170c4b0	kubectlKey(pos []string, v Verb) string; kubectlKey is the verb as written: `rollout undo`, `get`.
+-	renderKubectl	kubectl.go:152	s	93dd304e47fc	renderKubectl(argv []string, rc RenderCtx) (Result, error)
+render.command-line.kubectl-call	renderKubectlCall	kubectl.go:171	F	fc569b762e7d	Checks verb flags and context guards, then renders verb args, target and prompt facts.
+dispatch.command-line.kubectl-verb	renderKubectlVerb	kubectl.go:192	F	e1ceb76d7467	Routes a kubectl verb to its argument checker and sets its facts and prompt.
+validate.command-line.kubectl-get	renderKubeGet	kubectl.go:215	F	cb8ddc12a9ed	Checks kind and names for get/describe, with extra handling for secret kinds.
+-	renderKubeTop	kubectl.go:231	s	6164892a474c	renderKubeTop(r Renderer, rest []string) error
+validate.command-line.kubectl-delete	renderDelete	kubectl.go:238	F	cfb47b2d010f	Checks delete by manifest file or kind and names, recording manifest kinds.
+validate.command-line.kubectl-apply	renderApply	kubectl.go:261	F	df3cf5d54e80	Checks apply -f or -k path in the worktree and records the manifest's kinds.
+validate.path.kubectl-file-arg	fileArg	kubectl.go:280	F	4ef7b5331fe1	Refuses stdin, URLs or missing worktree for -f/-k and returns the path resolved inside the worktree.
+read.yaml.manifest-kinds	manifestKinds	kubectl.go:295	F	722933382960	Reads a size-capped manifest file and lists its distinct kinds in order; nil on any problem.
+-	checkKind	kubectl.go:317	s	a3b0c2e0b0c8	checkKind(r Renderer, s string) error
+-	checkRef	kubectl.go:324	s	a261bedc91fc	checkRef(r Renderer, s string) error
+validate.shell-arg.kubectl-names	checkNames	kubectl.go:331	F	5bc1ee6a496a	Refuses the first resource name not matching the name pattern.
+validate.shell-arg.kubectl-kind-name	checkTarget	kubectl.go:341	F	5dbdb00803cd	Accepts KIND/NAME as one arg or KIND followed by names.
+patch.command-line.kubectl-json-output	WithJSONOutput	kubectl.go:356	F	d139558953dd	Adds -o json to a kubectl get with no output format so select receives parsed JSON.
+parse.command-line.kubectl-output-flag	kubectlOutput	kubectl.go:367	F	9deb62800bab	Reads the -o format from kubectl argv in any spelling; ok false when flags fail to parse.
+patch.command-line.append-output-json	withOutputJSON	kubectl.go:378	G	2f76279c0544	Inserts a final -o json before any -- so the last value wins.
+-	secretKinds	kubectl.go:392	d	75e68a2f7ac9	secretKinds(arg string) bool; secretKinds reports whether a get/describe kind argument names Secrets in any spelling.
+patch.command-line.secret-json-output	SecretOutput	kubectl.go:405	F	c93b8e79cc2d	Rewrites a Secrets get to JSON output for redaction; unparsable argv fails closed as JSON.
+patch.command-line.output-flag-value	replaceOutput	kubectl.go:419	G	3f63517fac6d	Copies argv and replaces the -o/--output value in whichever spelling it holds, stopping at --.
 -	rx	notes.go:10	s	b97d92d2e423	rx(s string) *regexp.Regexp
 resolve.enum.git-flag-rank	gitRank	notes.go:105	F	f31d1a78bb41	Returns a git flag's band from its verb:canon entry, else the canon entry.
 -	gitOrder	notes.go:113	d	224ac43f69d6	gitOrder(key, canon string) int; gitOrder is the flag's position in its verb's table: the order inside a band.
@@ -265,3 +263,5 @@ write.file.redirect-append-replace	writeRedirect	run.go:108	F	181ed3262350	Repla
 parse.query.jq-sandboxed	CompileSelect	selectq.go:32	F	a482a7a6c604	Compiles a size-capped jq expression with no env, module or input access, refusing unsafe multiply.
 validate.query.jq-multiply	checkMul	selectq.go:55	F	0b1fec30b385	Walks a jq AST refusing * and *= unless one side is a small number literal.
 -	smallFactor	selectq.go:83	s	60ecb3545644	smallFactor(q *gojq.Query) bool
+measure.metric.heap-object-bytes	heapObjects	selectq.go:93	G	93ccb1948496	Reads current heap object bytes from runtime metrics; zero when unavailable.
+-	heapOver	selectq.go:102	s	eb7bd41f5c9c	heapOver(base, limit uint64) bool

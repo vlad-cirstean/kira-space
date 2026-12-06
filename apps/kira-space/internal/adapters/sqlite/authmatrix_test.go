@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -158,7 +159,7 @@ func TestSqlite_AuthMatrix(t *testing.T) {
 						if err != nil {
 							t.Fatalf("second Children: %v", err)
 						}
-						if !testsupport.ContainsName(testsupport.ChildNames(t, children), "p26_two_conn") {
+						if !slices.Contains(testsupport.ChildNames(t, children), "p26_two_conn") {
 							t.Errorf("second connection's Children(main) = %v, want p26_two_conn present", testsupport.ChildNames(t, children))
 						}
 					},

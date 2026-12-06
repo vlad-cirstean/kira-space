@@ -3,6 +3,7 @@ package dbmcpflow
 import (
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -254,7 +255,7 @@ func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	for _, stmt := range []string{"select * from notes", "select secret from other"} {
 		r := runQuery(t, sess, f.connID, stmt)
 		cols, w := f.resultColumns(t, r)
-		if r.IsError || len(w) != 0 || strings.Contains(text(r), local) || !contains(cols, "secret") {
+		if r.IsError || len(w) != 0 || strings.Contains(text(r), local) || !slices.Contains(cols, "secret") {
 			t.Fatalf("%q = %q withheld %v, want secret returned masked", stmt, text(r), w)
 		}
 	}
@@ -267,17 +268,8 @@ func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	for _, c := range listing.Columns {
 		refs = append(refs, c.Ref)
 	}
-	if !contains(refs, "notes.secret") || !contains(refs, "other.secret") {
+	if !slices.Contains(refs, "notes.secret") || !slices.Contains(refs, "other.secret") {
 		t.Fatalf("ReviewColumns refs = %v, want notes.secret and other.secret", refs)
 	}
 	f.app.Contract(t, "privacy-masking", "MaskRulesService.ReviewColumns", listing, flowharness.Mask("checkedAt"))
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }

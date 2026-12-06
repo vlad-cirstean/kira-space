@@ -10,7 +10,7 @@
 #f definition.go 595d50803779
 #f errors.go 1b7468de7bf5
 #f mutate.go 8a2548fa9c87
-#f postgres_test.go 8b1c3a88320d
+#f postgres_test.go db83f9f14ef8
 #f query.go 46035069e91b
 #f read.go fb97c4a177e7
 #f tablerefs.go f02931592a03
@@ -113,14 +113,14 @@ map-error.error.postgres	mapError	errors.go:14	G	3f1bf2ce929a	Maps pgx and serve
 -	resolveTablePath	mutate.go:34	d	212212e1ad57	resolveTablePath(path model.NodePath) (schema, table string, err error); resolveTablePath is the three-segment database/
 format.sql-statement.postgres-mutation-preview	preview	mutate.go:43	F	3c44944f77d5	Renders plan ops as SQL text against the quoted schema.table without network
 write.row.postgres-relational-mutate	mutate	mutate.go:53	F	ba0194594e6e	Resolves the target fresh from the catalog and runs the shared relational mutate
--	TestMain	postgres_test.go:33	d	1ad45d56c27e	TestMain(m *testing.M); The shared container is torn down once after all tests, never in a test's t.Cleanup.
-build.fixture.adapter-by-kind	newAdapter	postgres_test.go:41	F	637af2df0ca6	Creates a postgres adapter from the registry, failing the test on error
-build.fixture.connected-adapter	connectedAdapter	postgres_test.go:50	F	bb2a8ae05b86	Creates and connects an adapter to the fixture config, disconnecting on cleanup
+-	TestMain	postgres_test.go:34	d	1ad45d56c27e	TestMain(m *testing.M); The shared container is torn down once after all tests, never in a test's t.Cleanup.
+build.fixture.adapter-by-kind	newAdapter	postgres_test.go:42	F	637af2df0ca6	Creates a postgres adapter from the registry, failing the test on error
+build.fixture.connected-adapter	connectedAdapter	postgres_test.go:51	F	bb2a8ae05b86	Creates and connects an adapter to the fixture config, disconnecting on cleanup
 -	TestPostgres_ConnectDisconnect	postgres_test.go:70	s	109d7518eaaf	TestPostgres_ConnectDisconnect(t *testing.T)
 -	TestPostgres_AuthFailure	postgres_test.go:101	s	00c55557a3ac	TestPostgres_AuthFailure(t *testing.T)
 -	TestPostgres_ConnectProbeFailureDoesNotDeadlock	postgres_test.go:120	d	89049f18a0b1	TestPostgres_ConnectProbeFailureDoesNotDeadlock(t *testing.T); A probe-query failure after a successful auth must not de
 -	TestPostgres_ConnectWithNoDatabaseDefaultsToMaintenanceDB	postgres_test.go:187	d	a212e06f3578	TestPostgres_ConnectWithNoDatabaseDefaultsToMaintenanceDB(t *testing.T); A connection with no database connects: least-p
--	TestPostgres_TreeEnumeration	postgres_test.go:222	s	a5a6b4eaf2e6	TestPostgres_TreeEnumeration(t *testing.T)
+-	TestPostgres_TreeEnumeration	postgres_test.go:222	s	0b2ce896b5dc	TestPostgres_TreeEnumeration(t *testing.T)
 -	TestPostgres_Quoting	postgres_test.go:279	s	4bc399e340ec	TestPostgres_Quoting(t *testing.T)
 -	TestPostgres_Describe	postgres_test.go:297	s	06f55c05bded	TestPostgres_Describe(t *testing.T)
 -	TestPostgres_SchemaColumns	postgres_test.go:315	d	1755491842b0	TestPostgres_SchemaColumns(t *testing.T); TestPostgres_SchemaColumns checks one round trip returns every relation's colu
@@ -142,7 +142,7 @@ build.fixture.connected-adapter	connectedAdapter	postgres_test.go:50	F	bb2a8ae05
 -	TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction	postgres_test.go:807	d	e863568d9502	TestPostgres_ReadOnlyConnectionExecuteCannotEscapeReadOnlyTransaction(t *testing.T); default_transaction_read_only=on go
 -	TestPostgres_PreviewNeverExecutes	postgres_test.go:905	s	800494afa615	TestPostgres_PreviewNeverExecutes(t *testing.T)
 -	TestPostgres_MutateUpdate	postgres_test.go:937	s	c2f8cb7d22d0	TestPostgres_MutateUpdate(t *testing.T)
--	TestPostgres_ExecuteDDLRoundTrip	postgres_test.go:957	d	a8f5dd5e3f89	TestPostgres_ExecuteDDLRoundTrip(t *testing.T); Object DDL created must become visible to Children and Describe on the s
+-	TestPostgres_ExecuteDDLRoundTrip	postgres_test.go:957	d	aabdf5f90086	TestPostgres_ExecuteDDLRoundTrip(t *testing.T); Object DDL created must become visible to Children and Describe on the s
 -	TestPostgres_MutateDeleteRemovesTheRow	postgres_test.go:1027	s	a522407f585a	TestPostgres_MutateDeleteRemovesTheRow(t *testing.T)
 -	TestPostgres_ConcurrentOpsOnOneConnectionAreSerialized	postgres_test.go:1101	d	b26d307377fd	TestPostgres_ConcurrentOpsOnOneConnectionAreSerialized(t *testing.T); Only ConnSet.Acquire's lock serializes ops on one
 -	TestPostgres_MutateUnknownColumn	postgres_test.go:1156	s	d868aa7dd4e8	TestPostgres_MutateUnknownColumn(t *testing.T)

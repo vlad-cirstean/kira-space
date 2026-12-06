@@ -12,7 +12,7 @@
 #f migrate.go aecb18115c0e
 #f migrate_test.go b13637179552
 #f norace_test.go a70fbf02d4a1
-#f proofmd.go 6de5fc18ea53
+#f proofmd.go 4a6432b720d4
 #f proofmd_test.go 7f82d9228b7d
 #f proofmigrate.go 3cbc51b3b165
 #f proofunit.go 459102345297
@@ -99,23 +99,22 @@ mock.migration.exporter	Export	migrate_test.go:23	F	5851aec07b0b	Fake exporter: 
 -	Verify	migrate_test.go:36	s	67da1efe429d	Verify(context.Context, string, store.Store, Manifest) error
 -	Record	migrate_test.go:40	s	af8852badfde	Record(context.Context, Tx, string, Manifest) error
 -	TestMigrator	migrate_test.go:45	s	6438be92cca0	TestMigrator(t *testing.T)
-format.error.proof-problem	text	proofmd.go:33	F	569518ae1a27	Formats a proof problem as folder file path, optional line and message
-hash.record.proof-step	hash	proofmd.go:50	F	86e89b446180	Hashes a step's description, query, language, source, view and payload
-build.record.proof-head	head	proofmd.go:60	F	168015d40edb	Builds the proof head of name, summary and step id hashes
-parse.yaml.frontmatter	splitFrontmatter	proofmd.go:77	G	56eabd57e84f	Extracts YAML between leading --- lines, stripping BOM and CRLF
-map-error.yaml.fix-hint	yamlHint	proofmd.go:107	G	0351698c2c29	Maps a yaml.v3 parse error to a line number and one fix hint per known class
--	leadingSpace	proofmd.go:130	s	0e7e56582ec7	leadingSpace(s string) string
-parse.markdown.proof-md	parseProofMD	proofmd.go:136	F	157ce82fdfdf	Validates proof.md frontmatter against side files, returning document or every problem
--	add	proofmd.go:166	s	d84767a1609b	add(line int, format string, args ...any)
--	scalarOf	proofmd.go:173	s	231b53e772ff	scalarOf(n *yaml.Node) (string, bool)
-parse.yaml.proof-doc	run	proofmd.go:180	F	49bc9648e362	Walks the proof mapping, checking keys, name, summary and steps, collecting problems
-parse.yaml.proof-step	step	proofmd.go:252	F	c568b0f50a23	Parses one step mapping, validating id, view, language and inline or file data
-parse.yaml.proof-step-fields	stepFields	proofmd.go:319	F	dad5959ea64c	Reads keys of one step mapping, flagging duplicates, returning inline and data nodes
-patch.record.proof-step-field	setStepText	proofmd.go:354	F	33b44ca87b79	Assigns a scalar to the named step field, trimming description
-validate.json.proof-step-inline	inline	proofmd.go:371	F	41d84c417657	Converts a step's inline YAML to JSON payload and validates it for the view
-validate.file.proof-step-data	dataFile	proofmd.go:409	F	387924fd175f	Checks a step's data file exists, is named right and validates as step payload
-validate.file.proof-step-image	image	proofmd.go:428	F	bb1e1e5c4830	Checks a step's image file exists and is a valid image, recording its metadata
-search.list.contains-string	contains	proofmd.go:444	G	b784e710e1b6	Reports whether a string slice holds a value
+format.error.proof-problem	text	proofmd.go:34	F	569518ae1a27	Formats a proof problem as folder file path, optional line and message
+hash.record.proof-step	hash	proofmd.go:51	F	86e89b446180	Hashes a step's description, query, language, source, view and payload
+build.record.proof-head	head	proofmd.go:61	F	168015d40edb	Builds the proof head of name, summary and step id hashes
+parse.yaml.frontmatter	splitFrontmatter	proofmd.go:78	G	56eabd57e84f	Extracts YAML between leading --- lines, stripping BOM and CRLF
+map-error.yaml.fix-hint	yamlHint	proofmd.go:108	G	0351698c2c29	Maps a yaml.v3 parse error to a line number and one fix hint per known class
+-	leadingSpace	proofmd.go:131	s	0e7e56582ec7	leadingSpace(s string) string
+parse.markdown.proof-md	parseProofMD	proofmd.go:137	F	157ce82fdfdf	Validates proof.md frontmatter against side files, returning document or every problem
+-	add	proofmd.go:167	s	d84767a1609b	add(line int, format string, args ...any)
+-	scalarOf	proofmd.go:174	s	231b53e772ff	scalarOf(n *yaml.Node) (string, bool)
+parse.yaml.proof-doc	run	proofmd.go:181	F	49bc9648e362	Walks the proof mapping, checking keys, name, summary and steps, collecting problems
+parse.yaml.proof-step	step	proofmd.go:253	F	1de28bcaea80	Parses one step mapping, validating id, view, language and inline or file data
+parse.yaml.proof-step-fields	stepFields	proofmd.go:320	F	dad5959ea64c	Reads keys of one step mapping, flagging duplicates, returning inline and data nodes
+patch.record.proof-step-field	setStepText	proofmd.go:355	F	33b44ca87b79	Assigns a scalar to the named step field, trimming description
+validate.json.proof-step-inline	inline	proofmd.go:372	F	41d84c417657	Converts a step's inline YAML to JSON payload and validates it for the view
+validate.file.proof-step-data	dataFile	proofmd.go:410	F	387924fd175f	Checks a step's data file exists, is named right and validates as step payload
+validate.file.proof-step-image	image	proofmd.go:429	F	bb1e1e5c4830	Checks a step's image file exists and is a valid image, recording its metadata
 -	TestProofMDYamlHints	proofmd_test.go:12	d	4240ff377700	TestProofMDYamlHints(t *testing.T); One row per YAML fix-hint class: the problem carries the line in the file and a hint
 -	TestProofMDSideFiles	proofmd_test.go:43	d	616b84f87e60	TestProofMDSideFiles(t *testing.T); The unit is judged whole: a missing, invalid or unused side file each fails it, and
 -	LegacyProofs	proofmigrate.go:27	s	1e96707770f9	LegacyProofs(taskID string) ([]repos.LegacyProof, error)

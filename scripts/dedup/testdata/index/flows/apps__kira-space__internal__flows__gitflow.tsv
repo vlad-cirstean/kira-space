@@ -9,7 +9,7 @@
 -	TestDetailCacheDropsForEveryWindowOnRefsChanged	matrix_test.go:22	c	375f89820faf	-	helpers_test.go#externalOn helpers_test.go#refsChangedCount
 -	TestDisconnectDuringCredentialPromptFreesTheSlot	matrix_test.go:426	c	fea7b3cc578e	-	credential_routes_test.go#credentialRemote credential_routes_test.go#retryFetch
 -	TestTwoRepositoriesShareNothing	matrix_test.go:243	c	8b0fb1bba10c	-	helpers_test.go#externalOn helpers_test.go#refsChangedCount
--	TestSearchHistory	misc_test.go:39	c	37d4b97abf6b	-	sortedLines hitShas ops_local_test.go#contains
+-	TestSearchHistory	misc_test.go:40	c	b0ea78be10e9	-	sortedLines hitShas
 -	TestG8PerfBaseline	perf_test.go:110	c	a15a54c5022c	-	skipUnlessPerf concurrently meanOf percentile streamOnce inotifyWatchCount
 -	TestGraphStreamPerf	perf_test.go:95	c	ace5747c4854	-	skipUnlessPerf streamOnce
 -	TestForcePushLeaseTipSeen	remote_test.go:190	c	6181698858df	-	remote_guard_test.go#featPair helpers_test.go#gitNow

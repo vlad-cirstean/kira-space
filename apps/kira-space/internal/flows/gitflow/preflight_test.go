@@ -3,6 +3,7 @@ package gitflow_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,7 +32,7 @@ func TestCheckoutPreflightGoesStale(t *testing.T) {
 	t.Run("tree goes clean", func(t *testing.T) {
 		r, repo, id := setup(t)
 		pf := flowharness.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
-		if !contains(pf.Routes, "autoStash") {
+		if !slices.Contains(pf.Routes, "autoStash") {
 			t.Fatalf("preflight routes = %v, want autoStash", pf.Routes)
 		}
 		r.external(func() {

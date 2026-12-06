@@ -11,7 +11,7 @@
 #f errors.go 7514e8ce1876
 #f literal.go 380f2a2d1a53
 #f literal_test.go 1946eb6d8ddc
-#f mongo_test.go 455e0a02a4a7
+#f mongo_test.go 3eab8086b2bf
 #f mutate.go c76aea8150c8
 #f read.go fb42cfab1644
 #f read_internal_test.go 16a66e45598f
@@ -154,7 +154,7 @@ search.map.key-present	looksStillWrapped	literal_test.go:301	G	db9d03d64ac4	Repo
 -	TestLiteral_DeepNestingReturnsErrorNotOverflow	literal_test.go:389	s	6a9dfecf3d3a	TestLiteral_DeepNestingReturnsErrorNotOverflow(t *testing.T)
 -	TestLiteral_NumberIntRejectsOutOfRangeAndFractions	literal_test.go:401	s	314d42e960cd	TestLiteral_NumberIntRejectsOutOfRangeAndFractions(t *testing.T)
 -	TestLiteral_DeprecatedEJSONTypesResolve	literal_test.go:412	s	fec2e086860b	TestLiteral_DeprecatedEJSONTypesResolve(t *testing.T)
--	TestMain	mongo_test.go:24	d	f7464426ee20	TestMain(m *testing.M); TestMain tears the shared container down once, after every test, never from a test's t.Cleanup.
+-	TestMain	mongo_test.go:25	d	f7464426ee20	TestMain(m *testing.M); TestMain tears the shared container down once, after every test, never from a test's t.Cleanup.
 -	slowFilter	mongo_test.go:45	d	ded1e384ac5c	slowFilter() string; slowFilter is a $where busy loop, giving Cancel a window to find the op in $currentOp.
 -	derefStr	mongo_test.go:49	s	9059c1d51a2d	derefStr(s *string) any
 build.fixture.adapter-by-kind	newAdapter	mongo_test.go:56	F	245ec3c0b68f	Creates a mongodb adapter from the registry, failing the test on error
@@ -163,8 +163,8 @@ connect.connection.mongo-root-client	rootClient	mongo_test.go:79	G	f3fe3c017699	
 -	TestMongo_ConnectDisconnect	mongo_test.go:89	s	7fe4e3d51491	TestMongo_ConnectDisconnect(t *testing.T)
 -	TestMongo_Connect_AuthFailure	mongo_test.go:110	d	cb0b72167faf	TestMongo_Connect_AuthFailure(t *testing.T); Wrong password is E_AUTH.
 -	TestMongo_Connect_AuthSourceOption	mongo_test.go:128	d	e531200b46db	TestMongo_Connect_AuthSourceOption(t *testing.T); A user created in `admin` needs options.authSource to authenticate in
--	TestMongo_Children_ListDatabases	mongo_test.go:163	s	dd4970847c6e	TestMongo_Children_ListDatabases(t *testing.T)
--	TestMongo_Children_ListCollections	mongo_test.go:183	d	516d90d6e105	TestMongo_Children_ListCollections(t *testing.T); Collections are sorted, and a view differs from a collection via Detai
+-	TestMongo_Children_ListDatabases	mongo_test.go:163	s	141a93843f65	TestMongo_Children_ListDatabases(t *testing.T)
+-	TestMongo_Children_ListCollections	mongo_test.go:183	d	48ee902ef548	TestMongo_Children_ListCollections(t *testing.T); Collections are sorted, and a view differs from a collection via Detai
 -	TestMongo_Children_CollectionIsLeaf	mongo_test.go:211	d	ebd4e7f3e933	TestMongo_Children_CollectionIsLeaf(t *testing.T); A collection is a leaf: Children returns [], which must marshal as []
 -	TestMongo_Describe_Indexes	mongo_test.go:230	d	7e38ff38627f	TestMongo_Describe_Indexes(t *testing.T); describe: indexes, including the primary _id_ index and the unique name index
 -	TestMongo_Definition_NoOptions	mongo_test.go:264	d	491052d6ad76	TestMongo_Definition_NoOptions(t *testing.T); definition: no options -> the NO_OPTIONS_NOTE
@@ -183,7 +183,7 @@ assert.map.key-lookup	mustLookup	mongo_test.go:559	G	7c388471bfdb	Returns a docu
 -	TestMongo_Mutate_InsertWithoutDocumentSentinelIsUnsupported	mongo_test.go:706	d	0baaddfc4175	TestMongo_Mutate_InsertWithoutDocumentSentinelIsUnsupported(t *testing.T); An insert whose values carry no $document sen
 -	TestMongo_Mutate_DeleteZeroRowsIsError	mongo_test.go:729	d	489f1e6893d6	TestMongo_Mutate_DeleteZeroRowsIsError(t *testing.T); mutate: exact-affected-row guards, message verbatim
 -	TestMongo_ReadOnlyConnectionCannotWrite	mongo_test.go:753	d	c8629c71d2dd	TestMongo_ReadOnlyConnectionCannotWrite(t *testing.T); A read-only connection cannot write; Preview is unasserted since
--	TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree	mongo_test.go:800	d	b3cbc9106b22	TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree(t *testing.T); Mongo's DDL analogue: insert into a new
+-	TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree	mongo_test.go:800	d	fe1f2a91aa9d	TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree(t *testing.T); Mongo's DDL analogue: insert into a new
 -	TestMongo_Console_Execute	mongo_test.go:864	d	984adfe571a4	TestMongo_Console_Execute(t *testing.T); console: find / insertOne / countDocuments through the shell statement grammar
 -	TestMongo_Console_StopsAtResultCap	mongo_test.go:890	d	c32ffaee252e	TestMongo_Console_StopsAtResultCap(t *testing.T); Find stops at the result cap; exactly-cap results are not flagged.
 -	TestMongo_Console_UnsupportedMethod	mongo_test.go:918	d	dcb8f284764c	TestMongo_Console_UnsupportedMethod(t *testing.T); console: an unsupported method is rejected

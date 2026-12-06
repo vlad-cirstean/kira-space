@@ -27,7 +27,7 @@
 #f s3.go ad0454dda9c1
 #f scenarios.go d77c8cd88b3a
 #f seed.go 526d13b5bcbc
-#f spec.go 76bd3c8d57bd
+#f spec.go 009aa6ddea38
 #f sqlite.go d490f0530775
 #f sqs.go a6ef096b3872
 #f timeout.go 9ba067fac845
@@ -197,21 +197,20 @@ build.path.node-path	NodePath	spec.go:16	F	fdd92243b743	Builds a node path from 
 build.query.offset-read	OffsetRead	spec.go:33	F	ca7293434f76	Builds an offset-mode read request starting at zero for a path and page size
 assert.row.insert-delete-roundtrip	InsertDeleteRoundTrip	spec.go:39	F	9cf7ea7f62c0	Inserts two rows, deletes one by key and checks only the survivor reads back
 list.tree.child-names	ChildNames	spec.go:94	F	b7bedbf14ed5	Extracts node names from a children result in order
-search.list.contains-string	ContainsName	spec.go:104	G	3727211f519f	Reports whether a string slice holds the wanted value
-read.row.tabular-cell	CellAt	spec.go:114	F	4a9ea23ef37f	Reads one tabular page cell as a string pointer, nil for NULL
-read.row.chunk-cell	chunkCellAt	spec.go:125	F	85d8f912fa4f	Reads one page chunk cell as a string pointer, keeping NULL distinct from empty
--	DocIDAt	spec.go:135	d	d75e02124f86	DocIDAt(t *testing.T, p page.DocumentPage, row int) *string; DocIDAt reads row's pre-serialized EJSON _id text from a Do
--	DocBodyAt	spec.go:141	d	9227ef312584	DocBodyAt(t *testing.T, p page.DocumentPage, row int) *string; DocBodyAt reads row's pre-serialized EJSON document body
-convert.map.key-value-page	KVPairs	spec.go:148	F	a42ac794877e	Reads key-value page pairs into a map, failing on a null field name
--	KVValueAt	spec.go:167	d	0ca396c679d8	KVValueAt(t *testing.T, p page.KeyValuePage, row int) *string; KVValueAt reads row's value text from a KeyValuePage, kee
--	KVFieldAt	spec.go:173	d	5e9d2224386d	KVFieldAt(t *testing.T, p page.KeyValuePage, row int) *string; KVFieldAt is KVValueAt for the field column, such as a re
--	Strp	spec.go:179	d	2f3d1f18000c	Strp(s string) *string; Strp returns a pointer to s.
-read.row.stream-key	StreamKeyAt	spec.go:182	F	0aee9a8827e5	Reads a stream page row's key cell text, nil for NULL
-read.row.stream-headers	StreamHeadersAt	spec.go:188	F	541d976c1ea8	Reads a stream page row's headers cell text, nil for NULL
-read.row.stream-attrs	StreamAttrsAt	spec.go:194	F	1f3c8324517b	Reads a stream page row's serialized system-attributes cell text
-read.row.stream-timestamp	StreamTimestampAt	spec.go:200	F	77483d3707c2	Reads a stream page row's ISO-8601 timestamp cell text
-read.row.stream-body	StreamBodyAt	spec.go:206	F	5e80c0fc9609	Reads a stream page row's body cell text
-paginate.page.keyset-forward-ids	KeysetForwardIDs	spec.go:213	F	002f689fa6fd	Follows next tokens from page one collecting first-column ids, failing on a runaway loop
+read.row.tabular-cell	CellAt	spec.go:104	F	4a9ea23ef37f	Reads one tabular page cell as a string pointer, nil for NULL
+read.row.chunk-cell	chunkCellAt	spec.go:115	F	85d8f912fa4f	Reads one page chunk cell as a string pointer, keeping NULL distinct from empty
+-	DocIDAt	spec.go:125	d	d75e02124f86	DocIDAt(t *testing.T, p page.DocumentPage, row int) *string; DocIDAt reads row's pre-serialized EJSON _id text from a Do
+-	DocBodyAt	spec.go:131	d	9227ef312584	DocBodyAt(t *testing.T, p page.DocumentPage, row int) *string; DocBodyAt reads row's pre-serialized EJSON document body
+convert.map.key-value-page	KVPairs	spec.go:138	F	a42ac794877e	Reads key-value page pairs into a map, failing on a null field name
+-	KVValueAt	spec.go:157	d	0ca396c679d8	KVValueAt(t *testing.T, p page.KeyValuePage, row int) *string; KVValueAt reads row's value text from a KeyValuePage, kee
+-	KVFieldAt	spec.go:163	d	5e9d2224386d	KVFieldAt(t *testing.T, p page.KeyValuePage, row int) *string; KVFieldAt is KVValueAt for the field column, such as a re
+-	Strp	spec.go:169	d	2f3d1f18000c	Strp(s string) *string; Strp returns a pointer to s.
+read.row.stream-key	StreamKeyAt	spec.go:172	F	0aee9a8827e5	Reads a stream page row's key cell text, nil for NULL
+read.row.stream-headers	StreamHeadersAt	spec.go:178	F	541d976c1ea8	Reads a stream page row's headers cell text, nil for NULL
+read.row.stream-attrs	StreamAttrsAt	spec.go:184	F	1f3c8324517b	Reads a stream page row's serialized system-attributes cell text
+read.row.stream-timestamp	StreamTimestampAt	spec.go:190	F	77483d3707c2	Reads a stream page row's ISO-8601 timestamp cell text
+read.row.stream-body	StreamBodyAt	spec.go:196	F	5e80c0fc9609	Reads a stream page row's body cell text
+paginate.page.keyset-forward-ids	KeysetForwardIDs	spec.go:203	F	002f689fa6fd	Follows next tokens from page one collecting first-column ids, failing on a runaway loop
 build.fixture.sqlite-start	StartSqlite	sqlite.go:30	F	a5accbe766d0	Returns the memoized SQLite fixture without a Docker gate, failing the test on error
 -	StopSqlite	sqlite.go:40	d	7f1536cbea8e	StopSqlite(); StopSqlite removes the memoized temp directory; call once from TestMain after m.Run().
 -	startSqlite	sqlite.go:44	s	62ced3a5c450	startSqlite() (*SqliteFixture, error)

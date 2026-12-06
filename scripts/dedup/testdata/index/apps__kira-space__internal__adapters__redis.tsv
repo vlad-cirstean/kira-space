@@ -16,7 +16,7 @@
 #f mutate.go 6b82a902fd4d
 #f mutate_path_test.go 58e7d08c817e
 #f read.go abcf1cd6c556
-#f redis_test.go 9fad730db547
+#f redis_test.go 507a2ac7e506
 -	init	adapter.go:13	s	82e39aed7744	init()
 -	setConnected	adapter.go:34	d	570a8160b743	setConnected(set *dbConnectionSet, defaultDbIndex int, readOnly bool); setConnected writes, under lock, every field a su
 -	clearConnected	adapter.go:44	d	1cebf59314c5	clearConnected(); clearConnected writes under lock after closeAll (a network call run unlocked); readOnly stays set.
@@ -150,14 +150,14 @@ parse.record.xrange-entry	parseStreamEntry	read.go:244	G	391d5642ff53	Reads one 
 paginate.page.redis-stream-xrange	readStream	read.go:273	F	eaea74af72f8	Pages a stream via raw XRANGE with a probe row, forward only, keeping field order
 read.page.redis-by-type	readKey	read.go:345	F	c538b0e45440	Reads key meta then dispatches the page read per Redis type
 measure.row.redis-type-length	countKey	read.go:376	F	5b99f29d93f0	Counts a key's elements exactly via the O(1) length command for its type
--	TestMain	redis_test.go:25	s	14a3b0d209ba	TestMain(m *testing.M)
+-	TestMain	redis_test.go:26	s	14a3b0d209ba	TestMain(m *testing.M)
 build.fixture.adapter-by-kind	newAdapter	redis_test.go:42	F	e12cd1c3304b	Creates a redis adapter from the registry, failing the test on error
 build.fixture.connected-adapter	connectedAdapter	redis_test.go:51	F	b5d3ac423dd8	Creates and connects an adapter to the fixture config, disconnecting on cleanup
 -	TestRedis_ConnectDisconnect	redis_test.go:65	d	ac14d6de3203	TestRedis_ConnectDisconnect(t *testing.T); 1.
 -	TestRedis_Connect_WrongPasswordIsAuthError	redis_test.go:85	d	ffc0e1116ce2	TestRedis_Connect_WrongPasswordIsAuthError(t *testing.T); 2 (re-baselined against the Go driver): wrong password is E_AU
 -	TestRedis_Connect_LeastPrivilegeAclUser	redis_test.go:104	d	ade9c5a074bc	TestRedis_Connect_LeastPrivilegeAclUser(t *testing.T); A least-privilege ACL user (~* +@all -@dangerous, the commonly re
--	TestRedis_Children_Databases	redis_test.go:135	d	6d0b64a44942	TestRedis_Children_Databases(t *testing.T); 3.
--	TestRedis_Children_RootNamespacesAndKeys	redis_test.go:149	s	b6c79b255eea	TestRedis_Children_RootNamespacesAndKeys(t *testing.T)
+-	TestRedis_Children_Databases	redis_test.go:135	d	456b0dc44289	TestRedis_Children_Databases(t *testing.T); 3.
+-	TestRedis_Children_RootNamespacesAndKeys	redis_test.go:149	s	2f0cde6aba8f	TestRedis_Children_RootNamespacesAndKeys(t *testing.T)
 -	TestRedis_Children_KeyIsLeaf	redis_test.go:180	d	8a36c2444782	TestRedis_Children_KeyIsLeaf(t *testing.T); children() of a key leaf marshals as "nodes":[], never null.
 -	TestRedis_Read_Hash_Small	redis_test.go:204	d	5ae479d2e05f	TestRedis_Read_Hash_Small(t *testing.T); 8/9/10: no exact row count on the paged case, as HSCAN's COUNT is a hint that r
 -	TestRedis_Read_Hash_Big	redis_test.go:224	s	69598e26a4db	TestRedis_Read_Hash_Big(t *testing.T)
@@ -176,7 +176,7 @@ build.fixture.connected-adapter	connectedAdapter	redis_test.go:51	F	b5d3ac423dd8
 -	TestRedis_Console_Execute	redis_test.go:631	d	feaf8aa6af70	TestRedis_Console_Execute(t *testing.T); console: a generic command dispatch through client.Do.
 -	TestRedis_Console_CollectionReadsStopAtResultCap	redis_test.go:657	d	70be2b5b2660	TestRedis_Console_CollectionReadsStopAtResultCap(t *testing.T); Collection reads stop at the cap through their bounded f
 -	TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites	redis_test.go:692	d	9ba6679b3861	TestRedis_ReadOnlyConnection_ConsoleAllowsReadsRefusesWrites(t *testing.T); Redis alone enforces read-only per command v
--	TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads	redis_test.go:742	d	ca2a0a562328	TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T); Redis's implicit-creation analogue: the one place consol
+-	TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads	redis_test.go:742	d	33680620332f	TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T); Redis's implicit-creation analogue: the one place consol
 -	TestRedis_Caps	redis_test.go:799	d	867e69878ea5	TestRedis_Caps(t *testing.T); caps honesty.
 -	TestRedis_SchemaColumns_Unsupported	redis_test.go:820	d	6d24f5addcc2	TestRedis_SchemaColumns_Unsupported(t *testing.T); the non-SQL kinds report the capability false and the method is not i
 -	consoleRun	redis_test.go:829	s	9b31242fcf6d	consoleRun(a adapters.Adapter, fixture *testsupport.RedisFixture, ctx context.Context, opID string, statements ...string

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -35,11 +36,10 @@ func TestMain(m *testing.M) {
 var deps = adapters.Deps{Log: func(level, message string) {}}
 
 var (
-	seg          = testsupport.Seg
-	childNames   = testsupport.ChildNames
-	containsName = testsupport.ContainsName
-	cellAt       = testsupport.CellAt
-	strp         = testsupport.Strp
+	seg        = testsupport.Seg
+	childNames = testsupport.ChildNames
+	cellAt     = testsupport.CellAt
+	strp       = testsupport.Strp
 )
 
 var nodePath = testsupport.NodePath
@@ -172,7 +172,7 @@ func TestSqlite(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Children(root): %v", err)
 		}
-		if !containsName(childNames(t, dbs), "main") {
+		if !slices.Contains(childNames(t, dbs), "main") {
 			t.Errorf("databases = %v, want main", childNames(t, dbs))
 		}
 
@@ -620,7 +620,7 @@ func TestSqlite(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Children: %v", err)
 		}
-		if !containsName(childNames(t, children), "p26_scratch") {
+		if !slices.Contains(childNames(t, children), "p26_scratch") {
 			t.Fatalf("Children(main) = %v, want p26_scratch present", childNames(t, children))
 		}
 
@@ -672,7 +672,7 @@ func TestSqlite(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Children after DROP: %v", err)
 		}
-		if containsName(childNames(t, childrenAfter), "p26_scratch") {
+		if slices.Contains(childNames(t, childrenAfter), "p26_scratch") {
 			t.Errorf("Children(main) after DROP = %v, must not contain p26_scratch", childNames(t, childrenAfter))
 		}
 	})

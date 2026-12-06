@@ -5,6 +5,7 @@ package mongo_test
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -33,12 +34,11 @@ var (
 )
 
 var (
-	seg          = testsupport.Seg
-	childNames   = testsupport.ChildNames
-	containsName = testsupport.ContainsName
-	docIDAt      = testsupport.DocIDAt
-	docBodyAt    = testsupport.DocBodyAt
-	strp         = testsupport.Strp
+	seg        = testsupport.Seg
+	childNames = testsupport.ChildNames
+	docIDAt    = testsupport.DocIDAt
+	docBodyAt  = testsupport.DocBodyAt
+	strp       = testsupport.Strp
 )
 
 // slowFilter is a $where busy loop, giving Cancel a window to find the op in $currentOp.
@@ -169,11 +169,11 @@ func TestMongo_Children_ListDatabases(t *testing.T) {
 		t.Fatalf("Children: %v", err)
 	}
 	names := childNames(t, children)
-	if !containsName(names, testsupport.MongoDatabase) || !containsName(names, testsupport.MongoAnalyticsDatabase) {
+	if !slices.Contains(names, testsupport.MongoDatabase) || !slices.Contains(names, testsupport.MongoAnalyticsDatabase) {
 		t.Errorf("names = %v, want both %q and %q", names, testsupport.MongoDatabase, testsupport.MongoAnalyticsDatabase)
 	}
 	for _, sys := range []string{"admin", "local", "config"} {
-		if containsName(names, sys) {
+		if slices.Contains(names, sys) {
 			t.Errorf("names = %v, must not contain system database %q", names, sys)
 		}
 	}
@@ -190,7 +190,7 @@ func TestMongo_Children_ListCollections(t *testing.T) {
 	}
 	names := childNames(t, children)
 	for _, want := range []string{"widgets", "empty_collection", "oversized_widgets", "big_widgets", "validated_widgets"} {
-		if !containsName(names, want) {
+		if !slices.Contains(names, want) {
 			t.Errorf("names = %v, want to contain %q", names, want)
 		}
 	}
@@ -822,7 +822,7 @@ func TestMongo_Mutate_InsertCreatesTheCollectionAndItAppearsInTheTree(t *testing
 	if err != nil {
 		t.Fatalf("Children: %v", err)
 	}
-	if !containsName(childNames(t, children), collectionName) {
+	if !slices.Contains(childNames(t, children), collectionName) {
 		t.Fatalf("Children(%s) = %v, want %s present", testsupport.MongoDatabase, childNames(t, children), collectionName)
 	}
 

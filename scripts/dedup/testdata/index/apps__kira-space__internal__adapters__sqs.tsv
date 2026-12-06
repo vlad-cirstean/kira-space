@@ -10,7 +10,7 @@
 #f mutate_internal_test.go d68441f9f48e
 #f read.go 766eeb766374
 #f read_internal_test.go acaf6e69214e
-#f sqs_test.go fe86a02b397d
+#f sqs_test.go ef9f27501790
 -	init	adapter.go:13	s	d34b806a4134	init()
 -	Kind	adapter.go:37	s	3ec38928aa83	Kind() string
 -	Caps	adapter.go:38	s	4efff7c23981	Caps() adapters.Caps
@@ -70,30 +70,30 @@ measure.queue.sqs-approx-messages	countQueue	read.go:349	F	17da276fef8b	Reads Ap
 -	TestReceiptHandles_ForDelete_StillValid	read_internal_test.go:32	d	d40ac93a1f15	TestReceiptHandles_ForDelete_StillValid(t *testing.T); Control case: a handle well inside its visibility timeout is retu
 -	TestReceiptHandles_ForDelete_UnknownMessageIsQueryError	read_internal_test.go:46	d	3e7eaa719328	TestReceiptHandles_ForDelete_UnknownMessageIsQueryError(t *testing.T); A message never received is still a query error,
 -	TestReceiptHandles_ForDelete_ExactlyAtBoundary	read_internal_test.go:58	s	b67381dcba5a	TestReceiptHandles_ForDelete_ExactlyAtBoundary(t *testing.T)
--	TestMain	sqs_test.go:21	s	1b9ca6d72581	TestMain(m *testing.M)
-build.fixture.sqs-adapter	newAdapter	sqs_test.go:29	F	57220a46ca8c	Creates an sqs adapter from test deps, failing the test on error
-build.fixture.sqs-connected-adapter	connectedAdapter	sqs_test.go:38	F	3d4be24b6820	Creates and connects an sqs adapter to the fixture, disconnecting on test cleanup
--	queuePath	sqs_test.go:51	s	13eae2d982b7	queuePath(fixture *testsupport.SqsFixture, name string) model.NodePath
--	TestSqs_ConnectDisconnect	sqs_test.go:59	d	80d363aa67f9	TestSqs_ConnectDisconnect(t *testing.T); 1.
--	TestSqs_Connect_UnparseableURI	sqs_test.go:77	d	7d18fd583255	TestSqs_Connect_UnparseableURI(t *testing.T); 2: an unparseable URI fails at connect time as E_CONNECT, a configuration
--	TestSqs_Caps	sqs_test.go:94	d	70ee3a54ff68	TestSqs_Caps(t *testing.T); 3.
--	TestSqs_SchemaColumns_Unsupported	sqs_test.go:130	d	063ee85c6fc7	TestSqs_SchemaColumns_Unsupported(t *testing.T); the non-SQL kinds report the capability false and the method is not imp
--	TestSqs_Children_RootIsFlatQueueList	sqs_test.go:139	d	612cfadc7178	TestSqs_Children_RootIsFlatQueueList(t *testing.T); 4.
--	TestSqs_Children_QueueIsLeaf	sqs_test.go:161	d	8faaaf3274c5	TestSqs_Children_QueueIsLeaf(t *testing.T); 5.
--	TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived	sqs_test.go:175	d	d36bd38479be	TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(t *testing.T); 6: describe stays unsupported;
--	TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder	sqs_test.go:236	d	b50f857ea2de	TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder(t *testing.T); 7: read polls messages off a queue with batch pa
--	TestSqs_Read_RepeatedSmallPollsSeeEveryMessage	sqs_test.go:280	d	6de8686742b2	TestSqs_Read_RepeatedSmallPollsSeeEveryMessage(t *testing.T); 8.
--	TestSqs_Read_EmptyQueueIsEmptyPage	sqs_test.go:302	d	005a432fc806	TestSqs_Read_EmptyQueueIsEmptyPage(t *testing.T); 9.
--	TestSqs_Read_NonexistentQueueIsQueryError	sqs_test.go:317	d	ac63fcaaacf9	TestSqs_Read_NonexistentQueueIsQueryError(t *testing.T); 10.
--	TestSqs_Count_ApproximateNeverExact	sqs_test.go:331	d	0658b3dd9287	TestSqs_Count_ApproximateNeverExact(t *testing.T); 11.
--	TestSqs_UpdateUnsupported_NoConsole	sqs_test.go:345	d	14fc686d7fde	TestSqs_UpdateUnsupported_NoConsole(t *testing.T); 12.
--	TestSqs_Cancel_PermanentNoOp	sqs_test.go:371	d	2e3a76b7e4c2	TestSqs_Cancel_PermanentNoOp(t *testing.T); 13.
--	TestSqs_Read_AlreadyCancelledContext	sqs_test.go:382	d	072bef531eda	TestSqs_Read_AlreadyCancelledContext(t *testing.T); 14.
--	TestSqs_QueueURLCache_NoRepeatGetQueueUrl	sqs_test.go:398	d	4aa9644f4527	TestSqs_QueueURLCache_NoRepeatGetQueueUrl(t *testing.T); 15: a second read/count on the same queue issues no second GetQ
--	TestSqs_Disconnect_ClearsQueueURLCache	sqs_test.go:426	d	925e0785756b	TestSqs_Disconnect_ClearsQueueURLCache(t *testing.T); 16.
--	TestSqs_Read_ReadOnlyPollKeepsMessagesVisible	sqs_test.go:456	d	8023b92e0914	TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T); A read-only poll keeps no receipt handles, so a second poll
--	TestSqs_Read_RejectsInvalidVisibilityTimeout	sqs_test.go:515	d	c20cb7b59e9f	TestSqs_Read_RejectsInvalidVisibilityTimeout(t *testing.T); A bad filter is refused before connecting: out-of-range is a
--	TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout	sqs_test.go:540	d	d889c8910c55	TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout(t *testing.T); A read-only poll hides messages for the filter's tim
--	TestSqs_Mutate_SendThenDeleteRoundTrips	sqs_test.go:594	d	faa14e37ac80	TestSqs_Mutate_SendThenDeleteRoundTrips(t *testing.T); Sending then deleting a message round-trips through the queue, on
--	TestSqs_Mutate_DeleteWithoutReceiptHandleIsQueryError	sqs_test.go:647	d	621049cb7abd	TestSqs_Mutate_DeleteWithoutReceiptHandleIsQueryError(t *testing.T); 18.
--	TestSqs_Connect_CancelledCtxReturns	sqs_test.go:664	s	e65278f4f5c3	TestSqs_Connect_CancelledCtxReturns(t *testing.T)
+-	TestMain	sqs_test.go:22	s	1b9ca6d72581	TestMain(m *testing.M)
+build.fixture.sqs-adapter	newAdapter	sqs_test.go:30	F	57220a46ca8c	Creates an sqs adapter from test deps, failing the test on error
+build.fixture.sqs-connected-adapter	connectedAdapter	sqs_test.go:39	F	3d4be24b6820	Creates and connects an sqs adapter to the fixture, disconnecting on test cleanup
+-	queuePath	sqs_test.go:52	s	13eae2d982b7	queuePath(fixture *testsupport.SqsFixture, name string) model.NodePath
+-	TestSqs_ConnectDisconnect	sqs_test.go:60	d	80d363aa67f9	TestSqs_ConnectDisconnect(t *testing.T); 1.
+-	TestSqs_Connect_UnparseableURI	sqs_test.go:78	d	7d18fd583255	TestSqs_Connect_UnparseableURI(t *testing.T); 2: an unparseable URI fails at connect time as E_CONNECT, a configuration
+-	TestSqs_Caps	sqs_test.go:95	d	70ee3a54ff68	TestSqs_Caps(t *testing.T); 3.
+-	TestSqs_SchemaColumns_Unsupported	sqs_test.go:131	d	063ee85c6fc7	TestSqs_SchemaColumns_Unsupported(t *testing.T); the non-SQL kinds report the capability false and the method is not imp
+-	TestSqs_Children_RootIsFlatQueueList	sqs_test.go:140	d	c0825c44def9	TestSqs_Children_RootIsFlatQueueList(t *testing.T); 4.
+-	TestSqs_Children_QueueIsLeaf	sqs_test.go:162	d	8faaaf3274c5	TestSqs_Children_QueueIsLeaf(t *testing.T); 5.
+-	TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived	sqs_test.go:176	d	d36bd38479be	TestSqs_DescribeUnsupported_DefinitionShowsAttributesWithNoMessageReceived(t *testing.T); 6: describe stays unsupported;
+-	TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder	sqs_test.go:237	d	b50f857ea2de	TestSqs_Read_PollsMessages_HeadersCellMatchesHandEncoder(t *testing.T); 7: read polls messages off a queue with batch pa
+-	TestSqs_Read_RepeatedSmallPollsSeeEveryMessage	sqs_test.go:281	d	6de8686742b2	TestSqs_Read_RepeatedSmallPollsSeeEveryMessage(t *testing.T); 8.
+-	TestSqs_Read_EmptyQueueIsEmptyPage	sqs_test.go:303	d	005a432fc806	TestSqs_Read_EmptyQueueIsEmptyPage(t *testing.T); 9.
+-	TestSqs_Read_NonexistentQueueIsQueryError	sqs_test.go:318	d	ac63fcaaacf9	TestSqs_Read_NonexistentQueueIsQueryError(t *testing.T); 10.
+-	TestSqs_Count_ApproximateNeverExact	sqs_test.go:332	d	0658b3dd9287	TestSqs_Count_ApproximateNeverExact(t *testing.T); 11.
+-	TestSqs_UpdateUnsupported_NoConsole	sqs_test.go:346	d	14fc686d7fde	TestSqs_UpdateUnsupported_NoConsole(t *testing.T); 12.
+-	TestSqs_Cancel_PermanentNoOp	sqs_test.go:372	d	2e3a76b7e4c2	TestSqs_Cancel_PermanentNoOp(t *testing.T); 13.
+-	TestSqs_Read_AlreadyCancelledContext	sqs_test.go:383	d	072bef531eda	TestSqs_Read_AlreadyCancelledContext(t *testing.T); 14.
+-	TestSqs_QueueURLCache_NoRepeatGetQueueUrl	sqs_test.go:399	d	4aa9644f4527	TestSqs_QueueURLCache_NoRepeatGetQueueUrl(t *testing.T); 15: a second read/count on the same queue issues no second GetQ
+-	TestSqs_Disconnect_ClearsQueueURLCache	sqs_test.go:427	d	925e0785756b	TestSqs_Disconnect_ClearsQueueURLCache(t *testing.T); 16.
+-	TestSqs_Read_ReadOnlyPollKeepsMessagesVisible	sqs_test.go:457	d	8023b92e0914	TestSqs_Read_ReadOnlyPollKeepsMessagesVisible(t *testing.T); A read-only poll keeps no receipt handles, so a second poll
+-	TestSqs_Read_RejectsInvalidVisibilityTimeout	sqs_test.go:516	d	c20cb7b59e9f	TestSqs_Read_RejectsInvalidVisibilityTimeout(t *testing.T); A bad filter is refused before connecting: out-of-range is a
+-	TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout	sqs_test.go:541	d	d889c8910c55	TestSqs_Read_ReadOnlyPollUsesChosenVisibilityTimeout(t *testing.T); A read-only poll hides messages for the filter's tim
+-	TestSqs_Mutate_SendThenDeleteRoundTrips	sqs_test.go:595	d	faa14e37ac80	TestSqs_Mutate_SendThenDeleteRoundTrips(t *testing.T); Sending then deleting a message round-trips through the queue, on
+-	TestSqs_Mutate_DeleteWithoutReceiptHandleIsQueryError	sqs_test.go:648	d	621049cb7abd	TestSqs_Mutate_DeleteWithoutReceiptHandleIsQueryError(t *testing.T); 18.
+-	TestSqs_Connect_CancelledCtxReturns	sqs_test.go:665	s	e65278f4f5c3	TestSqs_Connect_CancelledCtxReturns(t *testing.T)

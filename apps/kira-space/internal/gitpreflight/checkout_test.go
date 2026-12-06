@@ -2,6 +2,7 @@ package gitpreflight_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
@@ -137,7 +138,7 @@ func TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth(t *testing.T
 		Dirty: []gitpreflight.DirtyPath{{Path: "t.txt", Tracked: true}}, Rewritten: []string{"t.txt"},
 		StashAvailable: true,
 	})
-	if !containsRoute(trackedOnly.Routes, "autoStash") {
+	if !slices.Contains(trackedOnly.Routes, "autoStash") {
 		t.Fatalf("tracked-only routes = %v, want autoStash present", trackedOnly.Routes)
 	}
 
@@ -162,15 +163,6 @@ func TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth(t *testing.T
 	}
 }
 
-func containsRoute(routes []string, want string) bool {
-	for _, r := range routes {
-		if r == want {
-			return true
-		}
-	}
-	return false
-}
-
 func TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *testing.T) {
 	t.Parallel()
 	op := &gitpreflight.InProgressOperation{Kind: gitpreflight.InProgressMerge, ConflictedPaths: []string{}}
@@ -179,7 +171,7 @@ func TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *tes
 		Dirty: []gitpreflight.DirtyPath{{Path: "t.txt", Tracked: true}}, Rewritten: []string{"t.txt"},
 		StashAvailable: true,
 	})
-	if containsRoute(withInProgress.Routes, "autoStash") {
+	if slices.Contains(withInProgress.Routes, "autoStash") {
 		t.Fatalf("routes = %v, must not contain autoStash while an operation is in progress (F15)", withInProgress.Routes)
 	}
 
@@ -188,7 +180,7 @@ func TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *tes
 		Dirty: []gitpreflight.DirtyPath{{Path: "t.txt", Tracked: true}}, Rewritten: []string{"t.txt"},
 		StashAvailable: false,
 	})
-	if containsRoute(withoutStash.Routes, "autoStash") {
+	if slices.Contains(withoutStash.Routes, "autoStash") {
 		t.Fatalf("routes = %v, must not contain autoStash when StashAvailable is false", withoutStash.Routes)
 	}
 }
@@ -212,7 +204,7 @@ func TestClassifyCheckout_DetachHere_ComposesWithAutoStash(t *testing.T) {
 		Dirty: []gitpreflight.DirtyPath{{Path: "t.txt", Tracked: true}}, Rewritten: []string{"t.txt"},
 		StashAvailable: true,
 	})
-	if !containsRoute(got.Routes, "detachHere") || !containsRoute(got.Routes, "autoStash") {
+	if !slices.Contains(got.Routes, "detachHere") || !slices.Contains(got.Routes, "autoStash") {
 		t.Fatalf("routes = %v, want both detachHere and autoStash present", got.Routes)
 	}
 }
@@ -223,14 +215,14 @@ func TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget(t *test
 	detachMode := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
 		Target: branchTarget("topic"), Mode: "detach", CheckedOutIn: &path,
 	})
-	if containsRoute(detachMode.Routes, "detachHere") {
+	if slices.Contains(detachMode.Routes, "detachHere") {
 		t.Fatalf("routes = %v, must not contain detachHere under an explicit mode:detach request", detachMode.Routes)
 	}
 
 	shaTarget := gitpreflight.ClassifyCheckout(gitpreflight.ClassifyCheckoutInput{
 		Target: gitpreflight.CheckoutTarget{Kind: "sha", Name: "abc1234"}, Mode: "switch", CheckedOutIn: &path,
 	})
-	if containsRoute(shaTarget.Routes, "detachHere") {
+	if slices.Contains(shaTarget.Routes, "detachHere") {
 		t.Fatalf("routes = %v, must not contain detachHere for a sha target", shaTarget.Routes)
 	}
 }

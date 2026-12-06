@@ -1,6 +1,7 @@
 package gitprepare_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
@@ -42,15 +43,6 @@ func TestBuildEnv_ScrubsEveryNamedKey(t *testing.T) {
 	}
 }
 
-func hasExact(env []string, kv string) bool {
-	for _, e := range env {
-		if e == kv {
-			return true
-		}
-	}
-	return false
-}
-
 func TestBuildEnv_AddsHygieneAndKiraVars(t *testing.T) {
 	env := gitprepare.BuildEnv(nil, gitprepare.Vars{
 		WorktreePath: "/repos/wt", WorktreeBranch: "feature/x", RepoRoot: "/repos/main", RepoCommonDir: "/repos/main/.git",
@@ -60,7 +52,7 @@ func TestBuildEnv_AddsHygieneAndKiraVars(t *testing.T) {
 		"KIRA_WORKTREE_PATH=/repos/wt", "KIRA_WORKTREE_BRANCH=feature/x",
 		"KIRA_REPO_ROOT=/repos/main", "KIRA_REPO_COMMON_DIR=/repos/main/.git",
 	} {
-		if !hasExact(env, want) {
+		if !slices.Contains(env, want) {
 			t.Fatalf("missing %q in %v", want, env)
 		}
 	}
@@ -79,7 +71,7 @@ func TestBuildEnv_OmitsBranchWhenDetached(t *testing.T) {
 func TestBuildEnv_MaliciousBranchNameStaysOneEnvValue(t *testing.T) {
 	evil := "x$(rm -rf /); echo pwned"
 	env := gitprepare.BuildEnv(nil, gitprepare.Vars{WorktreePath: "/repos/wt", WorktreeBranch: evil, RepoRoot: "/repos/wt", RepoCommonDir: "/repos/.git"})
-	if !hasExact(env, "KIRA_WORKTREE_BRANCH="+evil) {
+	if !slices.Contains(env, "KIRA_WORKTREE_BRANCH="+evil) {
 		t.Fatalf("branch value was not passed through verbatim as one env entry: %v", env)
 	}
 }

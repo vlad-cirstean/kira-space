@@ -3,6 +3,7 @@ package proof
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -41,7 +42,7 @@ func checkMermaid(src string) error {
 		return errors.New("front matter is not allowed; put the title in description")
 	}
 	typ := strings.FieldsFunc(first, func(r rune) bool { return r == ' ' || r == '\t' || r == ';' })
-	if len(typ) == 0 || !contains(mermaidTypes, typ[0]) {
+	if len(typ) == 0 || !slices.Contains(mermaidTypes, typ[0]) {
 		return fmt.Errorf("must start with one of %s", strings.Join(mermaidTypes, ", "))
 	}
 	if strings.Contains(src, "%%{") {
@@ -56,13 +57,4 @@ func checkMermaid(src string) error {
 		return errors.New("CSS url() and @import are not allowed")
 	}
 	return nil
-}
-
-func contains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
 }

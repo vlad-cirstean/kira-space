@@ -1,5 +1,5 @@
 # dir apps/kira-space/internal/flows/dockerflow
-#f containers_test.go b6e5f52bb685
+#f containers_test.go 6061b89cb261
 #f disk_test.go f5d604fdb9a0
 #f doc.go b40bbddfd8b9
 #f edit_test.go c37d5989454c
@@ -10,11 +10,10 @@
 #f restore_test.go a35d306fdc90
 #f sessionrestore_test.go 41eb31f5b7b6
 #f status_test.go 27a47cfbcfcd
-#f streams_test.go 4b79394b9517
-assert.container.lifecycle-actions	TestContainerActions	containers_test.go:17	F	0a39fc38caf1	List shows compose project/service; stop, start, restart and inspect work; unknown id is E_NOT_FOUND
-search.list.string-member	contains	containers_test.go:100	G	6e93744cde8b	Reports whether a string slice holds the wanted value
-assert.container.images-volumes-networks	TestImagesVolumesNetworks	containers_test.go:109	F	5b2868649f1b	Images, volumes and networks list with sizes, labels and users; inspect per kind; bad kind E_CONTRACT
-assert.container.double-restart	TestDoubleRestartRefused	containers_test.go:180	F	54c003758ef9	Second concurrent restart is refused as conflict; a later restart succeeds
+#f streams_test.go 7ff1f74461c4
+assert.container.lifecycle-actions	TestContainerActions	containers_test.go:18	F	4961927f03b1	List shows compose project/service; stop, start, restart and inspect work; unknown id is E_NOT_FOUND
+assert.container.images-volumes-networks	TestImagesVolumesNetworks	containers_test.go:101	F	b016f9efbacf	Images, volumes and networks list with sizes, labels and users; inspect per kind; bad kind E_CONTRACT
+assert.container.double-restart	TestDoubleRestartRefused	containers_test.go:172	F	54c003758ef9	Second concurrent restart is refused as conflict; a later restart succeeds
 spawn.container.disk-writer	writer	disk_test.go:22	G	e0c30f91be11	Runs a container writing 1 MiB into an optional volume and 512 KiB into its own layer, then sleeping
 assert.container.disk-usage	TestDiskUsage	disk_test.go:30	F	f55ff6d419fb	Disk usage totals add up, volumes sort by size desc, written volume counted; records contract
 assert.container.size	TestContainerSize	disk_test.go:76	F	aa60a7f716a7	Container size reports rw and root fs bytes; empty id E_CONTRACT, unknown E_NOT_FOUND
@@ -82,11 +81,11 @@ wait.test-harness.poll-condition	waitFor	restore_test.go:434	G	6c28d0c67369	Poll
 assert.container.restore-dismiss-relaunch	TestRestoreDismissSurvivesRelaunch	restore_test.go:445	F	4e6e35d3c799	Dismissed pending restore stays dismissed after quit and relaunch
 assert.container.session-restore	TestSessionRestoreDocker	sessionrestore_test.go:14	F	ae29903f2453	Session restore aggregator reads Docker pending state and restores the picked container
 classify.error.docker-status	TestStatusClasses	status_test.go:20	F	64e39050d918	DOCKER_HOST variants classify as daemon-down, unreachable, tls, not-installed or ok with engine facts
-assert.event-bus.engine-changed	TestEngineEvents	streams_test.go:22	F	9f3164525896	Watch emits changed events naming containers; after Unwatch none arrive
-assert.log.container-logs-stream	TestLogsStream	streams_test.go:59	F	ef9a1bbf2da3	Follow stream keeps stdout/stderr order with timestamps, ends on close or exit; 100k lines in order
-assert.pty.exec-session	TestExecSession	streams_test.go:138	F	b7a114c1ba9a	Exec session echoes, resizes, reports exit code; close is idempotent; stopped container refused
-assert.metric.stats-two-windows	TestStatsTwoWindows	streams_test.go:190	F	78ae711744e9	Two windows get stats samples; after A unsubscribes only B keeps receiving
-assert.stream-chunk.window-close	TestWindowCloseEndsStreams	streams_test.go:224	F	e26dc9c0650d	Closing window A ends its logs, exec and stats while window B's logs continue
-assert.config.docker-contexts	TestContexts	streams_test.go:268	F	f533011c5b95	Contexts list default and a written meta; UseContext switches, ends streams; bogus refused; empty resets
-assert.stream-chunk.quit-ends	TestQuitEndsStreams	streams_test.go:324	F	d5548f8b8d21	App quit ends logs and exec streams; a fresh app still lists the container
-group.container.compose-project	TestComposeGrouping	streams_test.go:355	F	b545c23a34d1	docker compose up project lists its web and cache services under the project
+assert.event-bus.engine-changed	TestEngineEvents	streams_test.go:23	F	d095d7ee3f03	Watch emits changed events naming containers; after Unwatch none arrive
+assert.log.container-logs-stream	TestLogsStream	streams_test.go:60	F	ef9a1bbf2da3	Follow stream keeps stdout/stderr order with timestamps, ends on close or exit; 100k lines in order
+assert.pty.exec-session	TestExecSession	streams_test.go:139	F	b7a114c1ba9a	Exec session echoes, resizes, reports exit code; close is idempotent; stopped container refused
+assert.metric.stats-two-windows	TestStatsTwoWindows	streams_test.go:191	F	78ae711744e9	Two windows get stats samples; after A unsubscribes only B keeps receiving
+assert.stream-chunk.window-close	TestWindowCloseEndsStreams	streams_test.go:225	F	e26dc9c0650d	Closing window A ends its logs, exec and stats while window B's logs continue
+assert.config.docker-contexts	TestContexts	streams_test.go:269	F	f533011c5b95	Contexts list default and a written meta; UseContext switches, ends streams; bogus refused; empty resets
+assert.stream-chunk.quit-ends	TestQuitEndsStreams	streams_test.go:325	F	d5548f8b8d21	App quit ends logs and exec streams; a fresh app still lists the container
+group.container.compose-project	TestComposeGrouping	streams_test.go:356	F	b545c23a34d1	docker compose up project lists its web and cache services under the project

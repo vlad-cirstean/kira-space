@@ -4,9 +4,9 @@ migrate.file.legacy-proofs	Export	migrate.go:28	F	48c708e76d26	Exports a task's 
 save.row.migrated-proofs	Record	migrate.go:33	F	883ad96bc479	Points the proof cache at migrated folders: slug, step ids, payloads, pending text and file rows	proofmigrate.go#Record proofmigrate.go#now proofmigrate.go#recordSteps proofmigrate.go#recordFiles proofmigrate.go#disk
 -	Run	migrate.go:54	c	393793aab7b6	-	migrate Part Migration SetMigration Export Verify mergeAbsent Record
 validate.file.staged-proofs	Verify	migrate.go:30	F	df968ab431f6	Re-reads staged proof folders, parses them like a submit and compares heads and step hashes to the rows	proofmigrate.go#Verify proofmigrate.go#disk proofmd.go#text proofmd.go#head proofmd.go#hash
--	parseProofMD	proofmd.go:136	c	09855398ceab	-	splitFrontmatter yamlHint run leadingSpace scalarOf step stepFields contains
--	run	proofmd.go:180	c	ece1b5de3f3b	-	scalarOf step stepFields contains inline image dataFile setStepText
--	stepFields	proofmd.go:319	c	47d2298462e0	-	scalarOf setStepText
+-	parseProofMD	proofmd.go:137	c	8be32f5b3241	-	splitFrontmatter yamlHint run leadingSpace scalarOf step stepFields inline
+-	run	proofmd.go:181	c	4c282a0087f4	-	scalarOf step stepFields inline image dataFile setStepText
+-	stepFields	proofmd.go:320	c	47d2298462e0	-	scalarOf setStepText
 -	Export	proofmigrate.go:70	c	32ce224c8576	-	LegacyProofs plan disk uniqueSlug buildUnit pendingIDs classify.go#SuggestSlug renderStep
 -	buildUnit	proofmigrate.go:280	c	671f9c728b48	-	renderStep str proofmd.go#text sameStep unstyle
 build.record.proof-migration-plan	plan	proofmigrate.go:102	F	045c971c4b8b	Plans one legacy proof's export: unique slug, step ids, rendered folder, rejecting a proof with no current revision	uniqueSlug buildUnit pendingIDs classify.go#SuggestSlug renderStep str proofmd.go#text sameStep

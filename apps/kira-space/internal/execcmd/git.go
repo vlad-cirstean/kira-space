@@ -559,7 +559,7 @@ func gitSwitch(g *GitCmd, rest []string) error {
 	}
 	newName := a.val(canon)
 	switch {
-	case v == "checkout" && containsStr(rest, "--"):
+	case v == "checkout" && slices.Contains(rest, "--"):
 		if len(a.pos) > 0 || len(a.after) == 0 || newName != "" {
 			return gitRefuse("git checkout -- takes paths only; use git restore --source REV PATH for another revision")
 		}
@@ -592,15 +592,6 @@ func gitSwitch(g *GitCmd, rest []string) error {
 		return nil
 	}
 	return gitRefuse("git %s needs one branch, or %s NEW [START]", v, flag)
-}
-
-func containsStr(s []string, x string) bool {
-	for _, v := range s {
-		if v == x {
-			return true
-		}
-	}
-	return false
 }
 
 func gitMerge(g *GitCmd, rest []string) error {

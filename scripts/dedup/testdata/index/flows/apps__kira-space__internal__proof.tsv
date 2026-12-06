@@ -3,7 +3,7 @@
 -	apng	image_test.go:54	c	0d1077effe74	-	pngOf pngChunk
 -	InlineToJSON	inline.go:13	c	2d72f870518b	-	writeJSON inlineErr writeMapping writeScalar
 -	writeMapping	inline.go:56	c	67dc8dbf0963	-	inlineErr writeJSON writeScalar
--	checkMarkdown	markdown.go:34	c	566fe8b3a2bf	-	lineAt isMermaid isHTML fenceBody mermaid.go#checkMermaid mermaid.go#contains
+-	checkMarkdown	markdown.go:34	c	2e6210a95901	-	lineAt isMermaid isHTML fenceBody mermaid.go#checkMermaid
 confirm.record.proof-edit-answer	Answer	service.go:68	F	e7e69da62f7a	Applies an approval answer: accepts or rejects the agent's pending proof revision and withdraws its review item	AcceptEdit RejectEdit
 -	RaisePendingReviews	service.go:143	c	0ee4de6ff3ab	-	putReview Session reviewID notFound revision version
 queue.record.proof-review	RaiseReview	service.go:443	F	2abc4f756818	Puts a pending proof edit's review into the approvals queue, replacing an earlier one, then emits a change	putReview Session reviewID notFound revision version

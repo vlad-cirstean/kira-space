@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -56,7 +57,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 							t.Fatalf("Children: %v", err)
 						}
 						names := testsupport.ChildNames(t, children)
-						if !testsupport.ContainsName(names, "system") {
+						if !slices.Contains(names, "system") {
 							t.Errorf("names = %v, want to contain %q", names, "system")
 						}
 					},
@@ -145,7 +146,7 @@ func TestClickHouse_AuthMatrix(t *testing.T) {
 						if err != nil {
 							t.Fatalf("Children: %v", err)
 						}
-						if names := testsupport.ChildNames(t, children); !testsupport.ContainsName(names, "kira_test") {
+						if names := testsupport.ChildNames(t, children); !slices.Contains(names, "kira_test") {
 							t.Errorf("names = %v, want to contain %q", names, "kira_test")
 						}
 					},

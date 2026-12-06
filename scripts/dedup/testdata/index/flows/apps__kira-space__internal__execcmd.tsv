@@ -20,11 +20,11 @@ register.command-line.gh-renderer	init	gh.go:112	F	7eb1f2c58d48	Registers gh who
 -	renderGhVerb	gh.go:197	c	2c3ce71cd43e	-	ghCheckArg table.go#worktreePath parse.go#InsideWorktree parse.go#resolveExisting
 -	renderGh	gh.go:137	c	8163890ca617	-	table.go#noTemplates table.go#split table.go#credential renderGhCall table.go#withForm table.go#withFlags table.go#hasSubs table.go#lookup
 -	ParseGit	git.go:354	c	1a3e0d750b93	-	table.go#noTemplates gitDispatch table.go#credential gitReadGeneric gitAdd gitRm gitMv gitRestore
-validate.command-line.git-branch	gitBranch	git.go:657	F	0e87d1dc98f1	Refuses history-rewriting branch flags, then checks names and routes to delete, move, upstream, list or new	gitBranchDelete gitBranchMove gitBranchUpstream hasAny gitBranchList gitBranchNew gitNames
--	gitDispatch	git.go:388	c	e75cd699bcab	-	table.go#credential gitReadGeneric gitAdd gitRm gitMv gitRestore gitCommit gitSwitch
--	gitPush	git.go:1079	c	14b896de3d34	-	branchShort cmpStr
--	gitRemoteOp	git.go:981	c	9659b9a6a6e9	-	gitRemoteGuard gitFetch gitPull gitPush branchShort cmpStr
--	gitWorktree	git.go:823	c	2499ee8d361e	-	gitWorktreeAdd gitWorktreeRemove
+validate.command-line.git-branch	gitBranch	git.go:648	F	0e87d1dc98f1	Refuses history-rewriting branch flags, then checks names and routes to delete, move, upstream, list or new	gitBranchDelete gitBranchMove gitBranchUpstream hasAny gitBranchList gitBranchNew gitNames
+-	gitDispatch	git.go:388	c	23ff13e9d76f	-	table.go#credential gitReadGeneric gitAdd gitRm gitMv gitRestore gitCommit gitSwitch
+-	gitPush	git.go:1070	c	14b896de3d34	-	branchShort cmpStr
+-	gitRemoteOp	git.go:972	c	9659b9a6a6e9	-	gitRemoteGuard gitFetch gitPull gitPush branchShort cmpStr
+-	gitWorktree	git.go:814	c	2499ee8d361e	-	gitWorktreeAdd gitWorktreeRemove
 -	parse	git.go:157	c	596015623458	-	record splitHint
 -	GrammarLine	grammar.go:20	c	2c1ade775637	-	grammarHead optional grammarVerbs table.go#display grammarVerb table.go#name grammarNeed gitFlagText
 -	gitFlagText	grammar.go:155	c	7034383124fe	-	git.go#gitVerbKeys git.go#grammar
@@ -34,16 +34,16 @@ validate.command-line.git-branch	gitBranch	git.go:657	F	0e87d1dc98f1	Refuses his
 -	grammarVerb	grammar.go:113	c	f85f03f8c974	-	grammarNeed gitFlagText optional table.go#display git.go#gitVerbKeys git.go#grammar table.go#name
 format.shell-arg.optional-flag	optional	grammar.go:94	G	47d9fb7bfce8	Spells an optional flag for grammar text in brackets, with a repeat marker when it repeats	table.go#display table.go#name
 format.command-line.verb-grammar	verbForm	grammar.go:61	G	adc2cf24edd0	Renders one verb's grammar with the binary's global flags, required groups and git flag tables	grammarHead grammarVerb table.go#display grammarNeed gitFlagText optional table.go#name git.go#gitVerbKeys
--	SecretOutput	kubectl.go:413	c	71aaf2fe5670	-	kubectlOutput withOutputJSON replaceOutput splitRemote
--	WithJSONOutput	kubectl.go:364	c	0ed78e55f19a	-	kubectlOutput withOutputJSON splitRemote
--	fileArg	kubectl.go:279	c	da90062cd626	-	parse.go#InsideWorktree parse.go#resolveExisting
-register.command-line.kubectl-renderer	init	kubectl.go:75	F	1ae6db75bcee	Registers kubectl whose renderer splits remote args, guesses the verb and checks flags and context	renderKubectl splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey
--	renderApply	kubectl.go:260	c	93d89879b363	-	fileArg manifestKinds parse.go#InsideWorktree contains parse.go#resolveExisting
--	renderDelete	kubectl.go:237	c	04b4adb17608	-	fileArg manifestKinds checkKind parse.go#InsideWorktree contains parse.go#resolveExisting
--	renderKubeGet	kubectl.go:214	c	ed0513438dc1	-	checkKind secretKinds
--	renderKubectlCall	kubectl.go:170	c	118df481f9dc	-	kubectlKey table.go#checkFlags kubectlGuards renderKubectlVerb table.go#denyVerb table.go#name renderKubeGet checkRef
--	renderKubectlVerb	kubectl.go:191	c	52a6b253bf22	-	renderKubeGet checkRef renderKubeTop checkTarget renderDelete renderApply checkKind secretKinds
-render.command-line.kubectl	renderKubectl	kubectl.go:151	F	3ab370fc7d30	Splits args at --, finds the verb and checks its flags and guards, quoting grammar on refusal	splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey table.go#checkFlags
+-	SecretOutput	kubectl.go:405	c	71aaf2fe5670	-	kubectlOutput withOutputJSON replaceOutput splitRemote
+-	WithJSONOutput	kubectl.go:356	c	0ed78e55f19a	-	kubectlOutput withOutputJSON splitRemote
+-	fileArg	kubectl.go:280	c	da90062cd626	-	parse.go#InsideWorktree parse.go#resolveExisting
+register.command-line.kubectl-renderer	init	kubectl.go:76	F	1ae6db75bcee	Registers kubectl whose renderer splits remote args, guesses the verb and checks flags and context	renderKubectl splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey
+-	renderApply	kubectl.go:261	c	c142fdfd1d16	-	fileArg manifestKinds parse.go#InsideWorktree parse.go#resolveExisting
+-	renderDelete	kubectl.go:238	c	d77172b6f390	-	fileArg manifestKinds checkKind parse.go#InsideWorktree parse.go#resolveExisting
+-	renderKubeGet	kubectl.go:215	c	ed0513438dc1	-	checkKind secretKinds
+-	renderKubectlCall	kubectl.go:171	c	118df481f9dc	-	kubectlKey table.go#checkFlags kubectlGuards renderKubectlVerb table.go#denyVerb table.go#name renderKubeGet checkRef
+-	renderKubectlVerb	kubectl.go:192	c	3351d7fa2c0f	-	renderKubeGet checkRef renderKubeTop checkTarget renderDelete renderApply checkKind secretKinds
+render.command-line.kubectl	renderKubectl	kubectl.go:152	F	3ab370fc7d30	Splits args at --, finds the verb and checks its flags and guards, quoting grammar on refusal	splitRemote guessVerb table.go#withForm renderKubectlCall table.go#lookup grammar.go#verbForm kubectlKey table.go#checkFlags
 -	OutsideNotes	outside.go:184	c	e723c8540bb4	-	verbPresent noteHits
 -	OutsideProbe	outside.go:100	c	7cde64edc7d7	-	flag norm outsideVerb outsideShortOverride outsideKnownFlag outsideBool gh.go#ghTarget
 -	OutsideView	outside.go:11	c	3fd39ebab3a5	-	outsideBool outsideVerb outsideSub fields.go#newFieldBuilder view.go#finishView view.go#withRedirects view.go#markWraps fields.go#fields

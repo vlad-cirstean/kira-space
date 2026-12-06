@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/gitpreflight
 #f checkout.go a9b4ae2ad7ee
-#f checkout_test.go 6455d36c5dab
+#f checkout_test.go d5f0f1b8ff30
 #f operation.go d3a0e7323eeb
 #f operation_test.go 3f4df2669698
 #f pull.go 40315f87563c
@@ -15,27 +15,26 @@
 #f worktree_test.go b1fb3c3512b3
 classify.result.checkout-preflight	ClassifyCheckout	checkout.go:60	F	ab1c24d9d37c	Intersects dirty paths with paths the target rewrites to list tracked and untracked blockers and routes
 -	stripRemotePrefix	checkout.go:139	d	218eccbc123c	stripRemotePrefix(remoteBranchName string) string; stripRemotePrefix maps "origin/topic" to "topic"; a remote name with
-build.fixture.checkout-branch-target	branchTarget	checkout_test.go:10	F	aa0d820c2820	Returns a checkout target of kind branch with the given name
--	TestClassifyCheckout_Clean	checkout_test.go:14	s	9ad629933442	TestClassifyCheckout_Clean(t *testing.T)
--	TestClassifyCheckout_DirtyDisjointFromTarget	checkout_test.go:32	d	4be398028bdb	TestClassifyCheckout_DirtyDisjointFromTarget(t *testing.T); TestClassifyCheckout_DirtyDisjointFromTarget guards the set
--	TestClassifyCheckout_BlockedByTracked	checkout_test.go:50	s	e91dbbb2cbed	TestClassifyCheckout_BlockedByTracked(t *testing.T)
--	TestClassifyCheckout_BlockedByUntracked	checkout_test.go:68	s	4187e9eeda84	TestClassifyCheckout_BlockedByUntracked(t *testing.T)
--	TestClassifyCheckout_BothBlockerKindsSuppressRoutes	checkout_test.go:89	d	d392cd626bb1	TestClassifyCheckout_BothBlockerKindsSuppressRoutes(t *testing.T); TestClassifyCheckout_BothBlockerKindsSuppressRoutes:
--	TestClassifyCheckout_StashAvailableAddsRoute	checkout_test.go:110	s	54b2b303be84	TestClassifyCheckout_StashAvailableAddsRoute(t *testing.T)
--	TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth	checkout_test.go:133	s	212351b2623e	TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth(t *testing.T)
-search.list.string-member	containsRoute	checkout_test.go:165	G	fd7b62a8fdd0	Reports whether a string slice contains the wanted value
--	TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable	checkout_test.go:174	s	c785a22b69a3	TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *testing.T)
--	TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch	checkout_test.go:196	s	3edea0d9b019	TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch(t *testing.T)
--	TestClassifyCheckout_DetachHere_ComposesWithAutoStash	checkout_test.go:207	s	6ae438c7b12f	TestClassifyCheckout_DetachHere_ComposesWithAutoStash(t *testing.T)
--	TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget	checkout_test.go:220	s	706fc4089571	TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget(t *testing.T)
--	TestClassifyCheckout_NonPathBlockersOrder	checkout_test.go:239	d	54a2c28052f8	TestClassifyCheckout_NonPathBlockersOrder(t *testing.T); TestClassifyCheckout_NonPathBlockersOrder guards the blocker or
--	TestClassifyCheckout_InProgressAlone	checkout_test.go:267	s	c00fef2377f1	TestClassifyCheckout_InProgressAlone(t *testing.T)
--	TestClassifyCheckout_WorktreeConflictAlone	checkout_test.go:278	s	1251afbba1fe	TestClassifyCheckout_WorktreeConflictAlone(t *testing.T)
--	TestClassifyCheckout_ShaTargetDetaches	checkout_test.go:292	s	52e6387efc52	TestClassifyCheckout_ShaTargetDetaches(t *testing.T)
--	TestClassifyCheckout_TagTargetDetaches	checkout_test.go:305	s	fe925653d30c	TestClassifyCheckout_TagTargetDetaches(t *testing.T)
--	TestClassifyCheckout_RemoteBranchSwitchCreatesTracking	checkout_test.go:315	s	5d55e73e3a7b	TestClassifyCheckout_RemoteBranchSwitchCreatesTracking(t *testing.T)
--	TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking	checkout_test.go:330	d	41aed1f21fac	TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking(t *testing.T); TestClassifyCheckout_RemoteBranchDetachModeSkips
--	TestClassifyCheckout_EmptyRewrittenSet	checkout_test.go:343	s	9e40770538e6	TestClassifyCheckout_EmptyRewrittenSet(t *testing.T)
+build.fixture.checkout-branch-target	branchTarget	checkout_test.go:11	F	aa0d820c2820	Returns a checkout target of kind branch with the given name
+-	TestClassifyCheckout_Clean	checkout_test.go:15	s	9ad629933442	TestClassifyCheckout_Clean(t *testing.T)
+-	TestClassifyCheckout_DirtyDisjointFromTarget	checkout_test.go:33	d	4be398028bdb	TestClassifyCheckout_DirtyDisjointFromTarget(t *testing.T); TestClassifyCheckout_DirtyDisjointFromTarget guards the set
+-	TestClassifyCheckout_BlockedByTracked	checkout_test.go:51	s	e91dbbb2cbed	TestClassifyCheckout_BlockedByTracked(t *testing.T)
+-	TestClassifyCheckout_BlockedByUntracked	checkout_test.go:69	s	4187e9eeda84	TestClassifyCheckout_BlockedByUntracked(t *testing.T)
+-	TestClassifyCheckout_BothBlockerKindsSuppressRoutes	checkout_test.go:90	d	d392cd626bb1	TestClassifyCheckout_BothBlockerKindsSuppressRoutes(t *testing.T); TestClassifyCheckout_BothBlockerKindsSuppressRoutes:
+-	TestClassifyCheckout_StashAvailableAddsRoute	checkout_test.go:111	s	54b2b303be84	TestClassifyCheckout_StashAvailableAddsRoute(t *testing.T)
+-	TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth	checkout_test.go:134	s	97ad965a4e76	TestClassifyCheckout_AutoStash_TrackedOnlyUntrackedOnlyAndBoth(t *testing.T)
+-	TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable	checkout_test.go:166	s	1408ad1f84f4	TestClassifyCheckout_AutoStash_NeverWithInProgressOrStashUnavailable(t *testing.T)
+-	TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch	checkout_test.go:188	s	3edea0d9b019	TestClassifyCheckout_DetachHere_WorktreeConflictAlone_SwitchToBranch(t *testing.T)
+-	TestClassifyCheckout_DetachHere_ComposesWithAutoStash	checkout_test.go:199	s	567a7aa77978	TestClassifyCheckout_DetachHere_ComposesWithAutoStash(t *testing.T)
+-	TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget	checkout_test.go:212	s	720cca893e9f	TestClassifyCheckout_DetachHere_NeverForDetachModeOrNonBranchTarget(t *testing.T)
+-	TestClassifyCheckout_NonPathBlockersOrder	checkout_test.go:231	d	54a2c28052f8	TestClassifyCheckout_NonPathBlockersOrder(t *testing.T); TestClassifyCheckout_NonPathBlockersOrder guards the blocker or
+-	TestClassifyCheckout_InProgressAlone	checkout_test.go:259	s	c00fef2377f1	TestClassifyCheckout_InProgressAlone(t *testing.T)
+-	TestClassifyCheckout_WorktreeConflictAlone	checkout_test.go:270	s	1251afbba1fe	TestClassifyCheckout_WorktreeConflictAlone(t *testing.T)
+-	TestClassifyCheckout_ShaTargetDetaches	checkout_test.go:284	s	52e6387efc52	TestClassifyCheckout_ShaTargetDetaches(t *testing.T)
+-	TestClassifyCheckout_TagTargetDetaches	checkout_test.go:297	s	fe925653d30c	TestClassifyCheckout_TagTargetDetaches(t *testing.T)
+-	TestClassifyCheckout_RemoteBranchSwitchCreatesTracking	checkout_test.go:307	s	5d55e73e3a7b	TestClassifyCheckout_RemoteBranchSwitchCreatesTracking(t *testing.T)
+-	TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking	checkout_test.go:322	d	41aed1f21fac	TestClassifyCheckout_RemoteBranchDetachModeSkipsTracking(t *testing.T); TestClassifyCheckout_RemoteBranchDetachModeSkips
+-	TestClassifyCheckout_EmptyRewrittenSet	checkout_test.go:335	s	9e40770538e6	TestClassifyCheckout_EmptyRewrittenSet(t *testing.T)
 build.record.in-progress-operation	operationOf	operation.go:70	F	d0fdcc1c53c9	Builds an in-progress operation record, defaulting conflicted paths to empty
 classify.result.in-progress-operation	ClassifyInProgress	operation.go:86	F	f82a83675237	Picks rebase, am, merge, cherry-pick, revert or bisect from state files by precedence
 format.string.in-progress-operation	DescribeInProgress	operation.go:153	F	26180e041b4b	Describes an in-progress operation in user terms with branch or short sha

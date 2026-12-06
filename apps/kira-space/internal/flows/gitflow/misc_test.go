@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -83,7 +84,7 @@ func TestSearchHistory(t *testing.T) {
 		if len(got.Hits) != 1 || got.Hits[0].SHA != want {
 			t.Fatalf("sha search = %v, want exactly %s", hitShas(got), want)
 		}
-		if !contains(got.Hits[0].Fields, "sha") {
+		if !slices.Contains(got.Hits[0].Fields, "sha") {
 			t.Fatalf("sha hit fields = %v", got.Hits[0].Fields)
 		}
 	})

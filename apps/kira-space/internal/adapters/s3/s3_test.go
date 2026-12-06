@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -169,7 +170,7 @@ func TestS3_Children_RootIsFlatBucketList(t *testing.T) {
 		t.Fatalf("Children: %v", err)
 	}
 	for _, want := range []string{testsupport.S3EmptyBucket, testsupport.S3MainBucket, testsupport.S3MutableBucket} {
-		if !testsupport.ContainsName(testsupport.ChildNames(t, children), want) {
+		if !slices.Contains(testsupport.ChildNames(t, children), want) {
 			t.Errorf("children = %v, want to contain %q", testsupport.ChildNames(t, children), want)
 		}
 	}

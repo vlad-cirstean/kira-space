@@ -1,6 +1,6 @@
 # dir apps/kira-space/internal/adapters/sqlite
 #f adapter.go 6bc3add11e83
-#f authmatrix_test.go 4abac117775e
+#f authmatrix_test.go f64b09a170cf
 #f caps.go c7129c5496f4
 #f catalog.go 40f63bc3e834
 #f catalog_internal_test.go 33486b77e773
@@ -15,7 +15,7 @@
 #f query_internal_test.go 3b8e51551cbd
 #f read.go be8a174d20cc
 #f referenced_by_internal_test.go c45fbb155325
-#f sqlite_test.go 9f3271337d7f
+#f sqlite_test.go cb05d6fd365b
 #f tablerefs.go 32708cfd1bc2
 #f tablerefs_parse_test.go 60950077c207
 -	init	adapter.go:15	s	5385b730ea7f	init()
@@ -41,7 +41,7 @@ measure.row.sqlite-table	Count	adapter.go:398	F	281c84e6ea69	Checks the path, re
 -	Execute	adapter.go:432	d	1d076e6648f4	Execute(ctx context.Context, req model.ConsoleRequest, op *adapters.OpCtx) ([]page.Page, error); Execute runs the consol
 -	DownloadObject	adapter.go:441	d	0d1b69fc8402	DownloadObject(context.Context, model.ObjectDownloadRequest, *adapters.OpCtx) (model.ObjectTransferResult, error); Downl
 -	KeyTypes	adapter.go:446	d	772124e6b67f	KeyTypes(context.Context, []model.NodePath, *adapters.OpCtx) ([]string, error); KeyTypes is unreachable: Caps.KeyTypes i
--	TestSqlite_AuthMatrix	authmatrix_test.go:15	s	5a57b28c880b	TestSqlite_AuthMatrix(t *testing.T)
+-	TestSqlite_AuthMatrix	authmatrix_test.go:16	s	b2a098ddeea8	TestSqlite_AuthMatrix(t *testing.T)
 wrap.query.conn-executor	execFor	catalog.go:21	F	c3651343acc0	Returns a query executor closure bound to one conn and op context
 list.schema.sqlite-databases	listDatabases	catalog.go:35	F	b081d6bd45d7	Reads PRAGMA database_list into database tree nodes
 list.sql-identifier.sqlite-tables	relevantTables	catalog.go:69	G	259488336e8b	Reads PRAGMA table_list for one schema, dropping FTS5/RTREE shadow tables
@@ -122,10 +122,10 @@ build.fixture.referenced-by-schema	setupReferencedBySchema	referenced_by_interna
 -	TestListReferencedBy_OneQueryFindsEveryReferencingTable	referenced_by_internal_test.go:71	s	1310b014d071	TestListReferencedBy_OneQueryFindsEveryReferencingTable(t *testing.T)
 -	TestListReferencedBy_SelfReferencingTableAppearsInItsOwnReferencedBy	referenced_by_internal_test.go:111	s	23f184e44a42	TestListReferencedBy_SelfReferencingTableAppearsInItsOwnReferencedBy(t *testing.T)
 -	TestListReferencedBy_TableWithNoReferencersIsEmpty	referenced_by_internal_test.go:129	s	49455ced263b	TestListReferencedBy_TableWithNoReferencersIsEmpty(t *testing.T)
--	TestMain	sqlite_test.go:29	s	dfe4049d5292	TestMain(m *testing.M)
+-	TestMain	sqlite_test.go:30	s	dfe4049d5292	TestMain(m *testing.M)
 build.fixture.sqlite-adapter	newAdapter	sqlite_test.go:47	F	49f90ee3ec48	Creates a sqlite adapter from test deps, failing the test on error
 build.fixture.sqlite-connected-adapter	connectedAdapter	sqlite_test.go:56	F	ef37c9bbe0a0	Creates and connects a sqlite adapter to a config, disconnecting on test cleanup
--	TestSqlite	sqlite_test.go:68	s	e920f09a43ce	TestSqlite(t *testing.T)
+-	TestSqlite	sqlite_test.go:68	s	20fa3809daa3	TestSqlite(t *testing.T)
 -	TestSqlite_ReadLane	sqlite_test.go:1076	d	489d59394829	TestSqlite_ReadLane(t *testing.T); DB MCP read lane: the file is opened read-only, so the engine refuses the write.
 -	TestSqlite_PingFileRemoved	sqlite_test.go:1096	d	9c4ba52f35df	TestSqlite_PingFileRemoved(t *testing.T); An open handle survives an unlinked file; Ping must still report the database
 -	TestSqlite_ExplainPlan	sqlite_test.go:1123	d	ee8004ea5a40	TestSqlite_ExplainPlan(t *testing.T); TestSqlite_ExplainPlan: EXPLAIN QUERY PLAN parses, and with no row estimate never
