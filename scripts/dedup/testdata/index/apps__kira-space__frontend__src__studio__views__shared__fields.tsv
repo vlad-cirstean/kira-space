@@ -1,8 +1,8 @@
 # dir apps/kira-space/frontend/src/studio/views/shared/fields
 #f FieldRowsTable.vue 7b994d0f2dba
--	FieldRowsTable	FieldRowsTable.vue:1	s	e367ec742f68	component FieldRowsTable
+render.table.field-rows	FieldRowsTable	FieldRowsTable.vue:1	F	e367ec742f68	Editable name/value rows with enable checkbox, description and variable completions
 -	headerValueToken	FieldRowsTable.vue:93	d	32da9e79a80d	headerValueToken( text: string, caret: number, ): { from: number; to: number; word: string } | null; Composes with `temp
--	rowValueCandidates	FieldRowsTable.vue:100	s	5a9e05d2c750	rowValueCandidates( row: T, ): (ctx: { text: string; from: number; word: string }) => readonly Completion[]
+build.field.value-completions	rowValueCandidates	FieldRowsTable.vue:100	F	5a9e05d2c750	Completion source for a row value: variables inside braces, else name-specific plus variables
 -	updateField	FieldRowsTable.vue:110	s	ee8920f4c7c0	updateField(index: number, field: 'name' | 'value' | 'description', value: string): void
 -	toggleEnabled	FieldRowsTable.vue:117	s	e72bb01ea120	toggleEnabled(index: number): void
 -	removeRow	FieldRowsTable.vue:124	s	61decec034ae	removeRow(index: number): void

@@ -2,8 +2,8 @@
 #f dataSource.ts d79556eb00b7
 #f editor.ts 64436b04b22c
 #f rowValues.ts 3fbc197122d5
--	createDisplayValueExtractor	dataSource.ts:21	d	6a05ac37f243	createDisplayValueExtractor( tabId: string, page: TabularPage, columnOrder: string[], // Resolved by SlickGridHost.vue f
--	pendingRowClasses	dataSource.ts:58	d	241725cbdb2a	pendingRowClasses( tabId: string, row: number, pageRowCount: number, ): string | undefined; Dirty/deleted-rail classes f
+build.table-data.display-extractor	createDisplayValueExtractor	dataSource.ts:21	F	6a05ac37f243	Returns the cell value extractor layering staged values and mask preview over page cells
+classify.row.pending-css	pendingRowClasses	dataSource.ts:58	F	241725cbdb2a	Picks inserted, deleted or dirty row classes from the row's staged change
 -	readValue	editor.ts:19	s	122f2f16d489	readValue()
 -	commit	editor.ts:20	s	d8444930e03e	commit()
 -	blockModifiedEnter	editor.ts:23	s	17323310bc61	blockModifiedEnter(e: KeyboardEvent): void
@@ -16,14 +16,14 @@
 -	applyValue	editor.ts:99	d	d0e00ee2cd1b	applyValue(_item: unknown, state: string): void; Never write `item`: `RowHandle` is frozen.
 -	isValueChanged	editor.ts:105	s	d5d826902266	isValueChanged(): boolean
 -	validate	editor.ts:109	s	595c090dec75	validate(): EditorValidationResult
--	focus	editor.ts:113	s	f8395d2a158b	focus(): void
+focus.field.input	focus	editor.ts:113	G	f8395d2a158b	Moves keyboard focus to the editor's input element
 -	destroy	editor.ts:117	s	08a7fb05f421	destroy(): void
--	displayCell	rowValues.ts:20	s	6e5f2f480ab6	displayCell( tabId: string, page: TabularPage | null, order: readonly string[], row: number, displayCol: number, ): Disp
--	rowSnapshot	rowValues.ts:39	s	1d4c22a7b2fa	rowSnapshot( tabId: string, page: TabularPage | null, order: readonly string[], row: number, ): RowSnapshot
--	pasteTargetRows	rowValues.ts:72	d	67735892cb74	pasteTargetRows( displayRows: readonly number[] | null, rowCount: number, startRow: number, count: number, ): number[];
--	rowsForSelection	rowValues.ts:94	d	6080407f6238	rowsForSelection( sel: Selection, displayRows: readonly number[] | null, rowCount: number, ): number[]; Every "act on th
+resolve.table-data.display-cell	displayCell	rowValues.ts:20	F	6e5f2f480ab6	Cell view at a display column with any staged value overlaid and a staged flag
+build.row.snapshot	rowSnapshot	rowValues.ts:39	F	1d4c22a7b2fa	Snapshots a row's displayed values by column with the set of truncated columns
+resolve.row.paste-targets	pasteTargetRows	rowValues.ts:72	F	67735892cb74	Lists page rows paste lands on, skipping filter-hidden rows and extending past the page
+convert.selection.to-rows	rowsForSelection	rowValues.ts:94	F	6080407f6238	Sorted page rows covered by any selection kind, respecting the filter
 -	columnValuesFor	rowValues.ts:113	s	0e52e8b44ce8	columnValuesFor( tabId: string, page: TabularPage | null, order: readonly string[], displayRows: readonly number[] | nul
--	navColumnsFor	rowValues.ts:136	d	3006e7ba9acf	navColumnsFor(meta: ObjectMeta | null): NavColumns; Precheck for cellNavEntry: menu.ts predicates computed once, not per
--	numericNavColumns	rowValues.ts:158	d	528dc336ec28	numericNavColumns(page: TabularPage | null, navColumns: NavColumns): Set<string>; Numeric nav columns: an FK filter writ
--	navValuesFor	rowValues.ts:167	s	13f94e1e345e	navValuesFor( tabId: string, page: TabularPage | null, order: readonly string[], navColumns: NavColumns, row: number, ca
--	cellNavEntry	rowValues.ts:197	d	ef546d224a7e	cellNavEntry( tabId: string, page: TabularPage | null, order: readonly string[], meta: ObjectMeta | null, connectionId:;
+build.column.nav-sets	navColumnsFor	rowValues.ts:136	F	3006e7ba9acf	Precomputes FK, PK and value column sets from object meta for nav checks
+filter.column.numeric-nav	numericNavColumns	rowValues.ts:158	F	528dc336ec28	Nav value columns whose page type class is number
+load.row.nav-values	navValuesFor	rowValues.ts:167	F	13f94e1e345e	Displayed values of a row's nav columns, optionally memoized per row
+resolve.column.cell-nav-entry	cellNavEntry	rowValues.ts:197	F	ef546d224a7e	Single source for a cell's FK or referenced-by nav menu items; FK wins over PK

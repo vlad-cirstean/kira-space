@@ -15,8 +15,8 @@
 #f useDockReady.ts 2a82ddcb780c
 #f validate.ts 3802cc5464cc
 #f valueDiff.ts 33737c958582
--	CellEditorDock	CellEditorDock.vue:1	s	7b26920d27f2	component CellEditorDock
--	CellEditorView	CellEditorView.vue:1	s	59b72e039a00	component CellEditorView
+render.panel.cell-editor-dock	CellEditorDock	CellEditorDock.vue:1	F	7b26920d27f2	Resizable dock hosting the cell editor view
+render.editor.cell-editor	CellEditorView	CellEditorView.vue:1	F	59b72e039a00	Cell editor with format detection, decode, diff, generate and save/revert controls
 -	onMainDocInput	CellEditorView.vue:136	s	535d4ebf692c	onMainDocInput(text: string): void
 -	syncDecodedFromDoc	CellEditorView.vue:186	s	8e3ef51502c0	syncDecodedFromDoc(): void
 -	onDecodedInput	CellEditorView.vue:206	s	9f1fc3d3efea	onDecodedInput(text: string): void
@@ -33,71 +33,71 @@
 -	applyGenerator	CellEditorView.vue:337	s	91ec6abad5ab	applyGenerator(gen: Generator): void
 -	CellGenerateMenu	CellGenerateMenu.vue:1	s	29af1eb33f9e	component CellGenerateMenu
 -	apply	CellGenerateMenu.vue:17	s	cb6228319e67	apply(gen: Generator): void
--	TimestampPane	TimestampPane.vue:1	s	04c9997802d3	component TimestampPane
+render.panel.timestamp	TimestampPane	TimestampPane.vue:1	F	04c9997802d3	Timestamp pane showing local/UTC readings and an editable translated value
 -	setZone	TimestampPane.vue:30	s	cf180b8f561c	setZone(v: string): void
 -	shapeOrDefault	TimestampPane.vue:50	s	2d17580571e3	shapeOrDefault()
 -	syncFieldFromDoc	TimestampPane.vue:59	s	16afd52eab38	syncFieldFromDoc(): void
 -	onFieldInput	TimestampPane.vue:67	s	06420a2106d2	onFieldInput(text: string): void
 -	onPick	TimestampPane.vue:74	s	5435d267f0ba	onPick(date: Date): void
--	TimestampReading	TimestampReading.vue:1	s	2ee02d1b813f	component TimestampReading
--	decodeToText	binary.ts:8	d	f1ddd5a8c56a	decodeToText(format: 'hex' | 'base64', text: string): string | null; `null` means not decodable as text (invalid UTF-8);
--	hexToBytes	binary.ts:20	s	bc425d54271e	hexToBytes(t: string): Uint8Array | null
--	base64ToBytes	binary.ts:31	s	3586872a00d0	base64ToBytes(t: string): Uint8Array | null
--	encodeFromText	binary.ts:45	d	53e8bd9ef9ef	encodeFromText( format: 'hex' | 'base64', text: string, previousEncoded: string, ): string; Re-encodes edited plaintext
+render.string.timestamp-reading	TimestampReading	TimestampReading.vue:1	G	2ee02d1b813f	No-wrap span with optional subtle text styling around slotted content
+decode.bytes.hex-base64-text	decodeToText	binary.ts:8	G	f1ddd5a8c56a	Decodes hex or base64 text to UTF-8 string, null when not decodable
+decode.bytes.hex	hexToBytes	binary.ts:20	G	bc425d54271e	Parses optional-0x hex digits into bytes, null on odd length or bad digit
+decode.bytes.base64	base64ToBytes	binary.ts:31	G	3586872a00d0	Decodes standard or URL-safe base64 into bytes, null when invalid
+encode.bytes.hex-base64-text	encodeFromText	binary.ts:45	G	53e8bd9ef9ef	Re-encodes edited UTF-8 text as hex or base64 matching the previous spelling
 -	trimmed	detect.ts:48	s	d6ba675bcca2	trimmed(input: DetectInput): string
 -	detectJson	detect.ts:52	s	f55ed3930075	detectJson(input: DetectInput): FormatGuess | null
 -	detectXml	detect.ts:79	s	69dca41917af	detectXml(input: DetectInput): FormatGuess | null
 -	detectSql	detect.ts:135	s	2e2220f5318c	detectSql(input: DetectInput): FormatGuess | null
 -	detectHex	detect.ts:155	s	d363371f92a0	detectHex(input: DetectInput): FormatGuess | null
--	base64ToStd	detect.ts:172	s	3eea2584c6d5	base64ToStd(value: string, isUrlSafe: boolean): string
+normalize.string.base64-url-safe	base64ToStd	detect.ts:172	G	3eea2584c6d5	Converts URL-safe base64 alphabet characters to the standard alphabet
 -	detectBase64	detect.ts:176	s	305d7dfde466	detectBase64(input: DetectInput): FormatGuess | null
 -	detectEpochSeconds	detect.ts:202	s	a3e4066304e8	detectEpochSeconds(input: DetectInput): FormatGuess | null
 -	detectEpochMillis	detect.ts:215	s	c92e00957682	detectEpochMillis(input: DetectInput): FormatGuess | null
 -	detectIso8601	detect.ts:233	s	502a5aef0028	detectIso8601(input: DetectInput): FormatGuess | null
--	splitCsvLine	detect.ts:242	d	f5598f4175e5	splitCsvLine(line: string, delim: string): string[] | null; A `"` opens a field ending at the next unescaped `"`; `""` i
--	pickCsvShape	detect.ts:283	d	cfb1a91f9653	pickCsvShape(lines: string[]): { delim: string; fieldCount: number } | null; Exported so validate.ts applies the same CS
+parse.csv.split-line	splitCsvLine	detect.ts:242	G	f5598f4175e5	Splits one CSV line on a delimiter with quoted fields and doubled quotes; null when malformed
+classify.csv.delimiter-shape	pickCsvShape	detect.ts:283	G	cfb1a91f9653	Picks the first delimiter giving every line the same field count of at least two
 -	nonEmptyLines	detect.ts:295	s	8d758f0d9f23	nonEmptyLines(text: string): string[]
 -	detectCsv	detect.ts:299	s	400787fc0cf5	detectCsv(input: DetectInput): FormatGuess | null
 -	detectText	detect.ts:315	s	deac93b1f9ad	detectText(): FormatGuess
--	detectFormat	detect.ts:336	d	8ae8e5b875e6	detectFormat(input: DetectInput): FormatGuess[]; Synchronous and allocation-light (50 ms selection path, up to 64 KB); s
--	describeValue	detect.ts:354	d	5cfc1f1cfabc	describeValue(format: CellFormat, text: string): string | null; The one-line reading, or null when the format implies no
--	formatLabel	formats.ts:45	d	7a0b6bfa3de4	formatLabel(format: CellFormat): string; The key stays `iso8601` (a stored override and a Playwright attribute); only th
+classify.string.cell-format	detectFormat	detect.ts:336	F	8ae8e5b875e6	Scores eligible formats for a cell value by type class, sorted by score then precedence
+format.i18n-text.cell-value-reading	describeValue	detect.ts:354	F	5cfc1f1cfabc	One-line reading of a value in its format (bytes, timestamp, CSV shape), never throwing
+format.i18n-text.cell-format-label	formatLabel	formats.ts:45	F	7a0b6bfa3de4	Translated label for a cell format
 -	formatAutoLabel	formats.ts:49	s	7ed16dd49aff	formatAutoLabel(format: CellFormat): string
 -	formatHelp	formats.ts:57	d	92cc90a8200e	formatHelp(format: CellFormat): string; One sentence per format, read by picker rows (hover) and the trigger tooltip; di
--	canBeautify	formats.ts:83	d	5396ea25baf3	canBeautify(format: CellFormat): boolean; True only where a lossless reformatter exists: json and xml.
--	beautifyFor	formats.ts:91	d	dacef73eaf19	beautifyFor(format: CellFormat, text: string, mode: BeautifyMode): BeautifyResult; Applies to the current edit buffer, s
--	encodeUlidTime	generate.ts:11	d	732de75a4c9f	encodeUlidTime(ms: number): string; Four values a developer types by hand; pure, Vue-free, never format-gated.
+match.enum.beautifiable-format	canBeautify	formats.ts:83	F	5396ea25baf3	True only for formats with a lossless reformatter: json and xml
+format.string.beautify-by-format	beautifyFor	formats.ts:91	G	dacef73eaf19	Beautifies JSON or XML text, else returns a no-formatter failure
+encode.timestamp.ulid-time	encodeUlidTime	generate.ts:11	G	732de75a4c9f	Encodes milliseconds as the 10-char Crockford base32 ULID time part
 -	generateUlid	generate.ts:24	d	2eee3c5f944b	generateUlid(): string; 48-bit timestamp (10 chars) + 80 random bits (16 chars); the random half is a multiple of 5 bits
 -	generateToken	generate.ts:30	s	42318f1394eb	generateToken(): string
 -	generateNow	generate.ts:35	s	0d77ab69c829	generateNow(format: CellFormat): string
 -	run	generate.ts:46	s	72fec486be1a	run(format: CellFormat): string
--	readOnlyChipText	readOnlyChip.ts:5	s	dacb291a907a	readOnlyChipText(reason: ReadOnlyReason | null): string
--	readOnlyChipTitle	readOnlyChip.ts:26	s	efb7e921c929	readOnlyChipTitle(reason: ReadOnlyReason | null): string | undefined
--	useCellEditorFormatStore	state.ts:21	s	b9e3b1ba6f9d	useCellEditorFormatStore= defineStore('cellEditorFormat', () => { // Session-only, never persisted. A `\0` separator, as
+format.i18n-text.read-only-chip	readOnlyChipText	readOnlyChip.ts:5	F	dacb291a907a	Chip text for why the cell editor is read-only
+format.tooltip.read-only-chip	readOnlyChipTitle	readOnlyChip.ts:26	F	efb7e921c929	Tooltip hint explaining the read-only reason, sizing the truncation limit
+cache.setting.cell-format-store	useCellEditorFormatStore	state.ts:21	F	b9e3b1ba6f9d	Session-only Pinia store of per-cell format overrides and read-only reasons
 -	overrideKey	state.ts:25	s	ee64b0354b86	overrideKey(cell: SelectedCell): string
 -	overrideFor	state.ts:29	s	5b558c7fdd75	overrideFor(cell: SelectedCell): CellFormat | null
 -	setOverride	state.ts:33	s	1ee3191c662f	setOverride(cell: SelectedCell, format: CellFormat | null): void
--	readOnlyReasonFor	state.ts:43	d	0299536db2b3	readOnlyReasonFor(cell: SelectedCell): ReadOnlyReason | null; connection-read-only wins, so the forced case is the visib
+classify.field.read-only-reason	readOnlyReasonFor	state.ts:43	F	0299536db2b3	Picks the read-only reason for a selected cell in fixed precedence order
 -	pad	timestamp.ts:6	d	d4d3abb42f8a	pad(n: number, len = 2): string; Timestamp parsing, formatting and shifting.
--	defaultShapeFor	timestamp.ts:46	d	f629b28da539	defaultShapeFor(kind: TimestampShape['kind']): TimestampShape; A plain shape for a format with no existing spelling to p
--	parseOffsetPart	timestamp.ts:58	s	ce91a52b96ea	parseOffsetPart(raw: string | undefined): { style: TimestampShape['offset']; minutes: number; }
--	parseIso8601Shaped	timestamp.ts:78	s	42544eb24af8	parseIso8601Shaped(text: string): { date: Date; shape: TimestampShape } | null
--	parseTimestamp	timestamp.ts:126	d	09e6e8ae150f	parseTimestamp( format: CellFormat, text: string, ): { date: Date; shape: TimestampShape } | null; The Date a timestamp-
--	encodeTimestamp	timestamp.ts:155	d	b996937a195d	encodeTimestamp(shape: TimestampShape, date: Date): string; Exact inverse of parseTimestamp: re-encodes to the original
--	formatUtcAndLocal	timestamp.ts:232	d	015b61f5ca46	formatUtcAndLocal(d: Date): { local: string; utc: string }; No query: the local half uses the runtime timezone; only the
+build.timestamp.default-shape	defaultShapeFor	timestamp.ts:46	G	f629b28da539	Plain timestamp shape for a kind: T separator, Z or no offset, no fraction
+parse.timestamp.offset	parseOffsetPart	timestamp.ts:58	G	ce91a52b96ea	Parses a Z or signed hh[:]mm offset into style and minutes
+parse.timestamp.iso8601-shaped	parseIso8601Shaped	timestamp.ts:78	G	42544eb24af8	Parses ISO 8601 text into a Date plus its separator, precision and offset shape
+parse.timestamp.cell-shaped	parseTimestamp	timestamp.ts:126	G	09e6e8ae150f	Parses epoch seconds/millis or ISO text into a Date with its original spelling shape
+encode.timestamp.shaped	encodeTimestamp	timestamp.ts:155	G	b996937a195d	Re-encodes a Date in the original separator, offset spelling and precision
+format.timestamp.utc-and-local	formatUtcAndLocal	timestamp.ts:232	G	015b61f5ca46	Formats a Date as readable UTC and local strings with the zone abbreviation
 -	describeTimestamp	timestamp.ts:243	d	94574dfa9ba4	describeTimestamp(format: CellFormat, text: string): TimestampReading | null; The translate-pane reading; CellEditorView
--	toEditableText	timestamp.ts:251	d	4bcc5fd8f8a7	toEditableText(date: Date, zone: 'local' | 'utc', fractionDigits: number): string; 'YYYY-MM-DD HH:mm:ss[.fff]' in the ch
--	fromEditableText	timestamp.ts:272	d	556e5b249992	fromEditableText(text: string, zone: 'local' | 'utc'): Date | null; Inverse of toEditableText; `null` unless a complete,
--	useCellDiff	useCellDiff.ts:6	s	a554555ca1c4	useCellDiff( cell: () => SelectedCell, doc: Ref<string>, isDirty: ComputedRef<boolean>, )
+format.timestamp.editable-text	toEditableText	timestamp.ts:251	G	4bcc5fd8f8a7	Formats a Date as YYYY-MM-DD HH:mm:ss with optional fraction in local or UTC
+parse.timestamp.editable-text	fromEditableText	timestamp.ts:272	G	556e5b249992	Parses YYYY-MM-DD HH:mm:ss[.fff] text in a zone, null unless complete and in range
+diff.string.cell-value	useCellDiff	useCellDiff.ts:6	F	a554555ca1c4	Open state and before/after sides for diffing an edited cell against its original
 -	close	useCellDiff.ts:25	s	72ee5490be5f	close(): void
 -	toggle	useCellDiff.ts:28	s	1eed296c4d7c	toggle(): void
--	useDockReady	useDockReady.ts:7	d	639c3922d7bb	useDockReady( diffShown: Ref<boolean>, decodedShown: Ref<boolean>, onReady: () => void, ); `ready` once every Monaco hos
--	validateJson	validate.ts:16	s	ae0dab33771d	validateJson(text: string): FormatProblem | null
+wait.editor.dock-ready	useDockReady	useDockReady.ts:7	F	639c3922d7bb	Signals ready once every shown Monaco host in the editor has painted
+validate.json.cell-format	validateJson	validate.ts:16	F	ae0dab33771d	Scans JSON and returns a translated problem with the failing offset
 -	validateXml	validate.ts:26	s	d7006619b393	validateXml(text: string): FormatProblem | null
 -	validateCsv	validate.ts:31	s	a200e3a66ece	validateCsv(text: string): FormatProblem | null
 -	validateSql	validate.ts:37	s	2628b18e72dc	validateSql(text: string): FormatProblem | null
 -	validateTimestamp	validate.ts:42	s	1f2a46d2b7c4	validateTimestamp(format: CellFormat, text: string): FormatProblem | null
--	validateBase64	validate.ts:50	d	f69af32db33c	validateBase64(text: string): FormatProblem | null; Same shape check as the detector, minus the score: a failing value i
+validate.bytes.base64	validateBase64	validate.ts:50	F	f69af32db33c	Rejects text that is not standard or URL-safe base64 decodable
 -	validateHex	validate.ts:62	s	d242132b9a9e	validateHex(text: string): FormatProblem | null
--	validateFormat	validate.ts:72	d	0b1f7efd17c1	validateFormat( format: CellFormat, text: string, truncated?: boolean, ): FormatProblem | null; `truncated` short-circui
--	valueDiffSides	valueDiff.ts:16	d	ffb4c7d7c34e	valueDiffSides( before: string | null, after: string | null, column: { typeClass: TypeClass; dataType: string; name: str
+validate.string.cell-format	validateFormat	validate.ts:72	F	0b1f7efd17c1	Validates a cell value against its format, skipping truncated or empty values
+build.string.value-diff-sides	valueDiffSides	valueDiff.ts:16	F	ffb4c7d7c34e	Detects format and beautifies both values to produce diff texts and language

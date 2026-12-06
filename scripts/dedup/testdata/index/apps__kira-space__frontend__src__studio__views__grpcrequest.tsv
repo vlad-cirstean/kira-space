@@ -8,12 +8,12 @@
 #f resolve.ts d23f3c656a5e
 #f schemaQuery.ts 463b6b3c2e99
 #f state.ts d0ebba5159b3
--	CallHistoryList	CallHistoryList.vue:1	s	2dcdd013e0ef	component CallHistoryList
+render.list.grpc-call-history	CallHistoryList	CallHistoryList.vue:1	F	2dcdd013e0ef	Searchable list of past gRPC calls with view, delete and clear actions
 -	onRowClick	CallHistoryList.vue:67	s	53b9281d55a4	onRowClick(id: string): void
 -	onRowKeydown	CallHistoryList.vue:73	d	e8540d9d1d25	onRowKeydown(e: KeyboardEvent, id: string): void; List navigation claims Enter and arrows; Space mirrors a click.
 -	onDelete	CallHistoryList.vue:89	s	bb814b2055d5	onDelete(id: string): void
--	onClear	CallHistoryList.vue:93	s	acc2bf651f10	onClear(): Promise<void>
--	GrpcMetadataTable	GrpcMetadataTable.vue:1	s	71aabfa67cb2	component GrpcMetadataTable
+confirm.dialog.clear-grpc-history	onClear	CallHistoryList.vue:93	F	acc2bf651f10	Asks for irreversible confirmation, then clears the gRPC call history
+render.table.grpc-metadata	GrpcMetadataTable	GrpcMetadataTable.vue:1	F	71aabfa67cb2	Editable gRPC metadata rows with well-known key and value completions
 -	blankMetadata	GrpcMetadataTable.vue:22	s	d7372deb8921	blankMetadata(): GrpcMetadataState
 -	onUpdateRows	GrpcMetadataTable.vue:26	s	35c6a787cfc1	onUpdateRows(metadata: GrpcMetadataState[]): void
 -	GrpcRequestView	GrpcRequestView.vue:1	s	75c7bfb977c6	component GrpcRequestView
@@ -26,8 +26,8 @@
 -	toggleFieldFilter	GrpcRequestView.vue:208	s	35896a7bc7d3	toggleFieldFilter(): void
 -	toggleFieldDescriptions	GrpcRequestView.vue:213	s	2e3f6a01aebc	toggleFieldDescriptions(): void
 -	onMessageInput	GrpcRequestView.vue:223	s	9db7276199be	onMessageInput(value: string): void
--	onBeautify	GrpcRequestView.vue:235	s	0f78f71665c3	onBeautify(): Promise<void>
--	ResponsePane	ResponsePane.vue:1	s	f15a4c32409d	component ResponsePane
+format.json.grpc-message	onBeautify	GrpcRequestView.vue:235	F	0f78f71665c3	Beautifies the request message inline or in the worker, applying only if unchanged meanwhile
+render.panel.grpc-response	ResponsePane	ResponsePane.vue:1	F	f15a4c32409d	Response pane: status, messages, headers, trailers and call history tabs
 -	setResponsePane	ResponsePane.vue:136	s	fc18e2dee354	setResponsePane(pane: GrpcResponsePane): void
 -	viewHistory	ResponsePane.vue:140	s	5db8f4ec53b0	viewHistory(): void
 -	toggleExpanded	ResponsePane.vue:145	s	dabb031ffcef	toggleExpanded(seq: number): void
@@ -35,28 +35,28 @@
 -	toggleFind	ResponsePane.vue:193	s	41fb9566e99a	toggleFind(): void
 -	closeFind	ResponsePane.vue:196	s	a18920291cfb	closeFind(): void
 -	setMessageHost	ResponsePane.vue:209	s	74e0851847ec	setMessageHost(seq: number, el: unknown): void
--	SchemaBrowser	SchemaBrowser.vue:1	s	d9bdb82f6a42	component SchemaBrowser
+render.panel.grpc-schema	SchemaBrowser	SchemaBrowser.vue:1	F	d9bdb82f6a42	Schema browser: reflection or proto source, import paths and service/method tree
 -	setDescriptorMode	SchemaBrowser.vue:50	s	1098a00aa765	setDescriptorMode(mode: 'reflection' | 'proto'): void
 -	onTargetInput	SchemaBrowser.vue:54	s	72af0dfd8c1c	onTargetInput(value: string): void
--	chooseProtoFile	SchemaBrowser.vue:58	s	e9ab7be7d4d5	chooseProtoFile(): Promise<void>
--	addImportPath	SchemaBrowser.vue:70	s	7855485954be	addImportPath(): void
+open.dialog.choose-proto-file	chooseProtoFile	SchemaBrowser.vue:58	F	e9ab7be7d4d5	Opens a .proto file picker and stores the chosen path on the tab
+patch.path.grpc-import	addImportPath	SchemaBrowser.vue:70	F	7855485954be	Appends the trimmed import path to the tab's list and clears the input
 -	removeImportPath	SchemaBrowser.vue:79	s	15211025d2b0	removeImportPath(i: number): void
--	selectMethod	SchemaBrowser.vue:104	s	5c41d4c62ee5	selectMethod(service: string, method: string): void
--	useGrpcCallHistoryStore	history.ts:26	s	2b8658a91de1	useGrpcCallHistoryStore= defineStore('grpcCallHistory', () => { const { ui, view: viewGrpcHistoryEntry, backToL...
+select.schema.grpc-method	selectMethod	SchemaBrowser.vue:104	F	5c41d4c62ee5	Sets service and method on the tab, seeding the message from the method template
+cache.list.grpc-history-store	useGrpcCallHistoryStore	history.ts:26	F	2b8658a91de1	Pinia store exposing gRPC call history view, record, delete and clear actions
 -	setFilterQuery	history.ts:37	s	bce17333bb1c	setFilterQuery(tabId: string, query: string): void
--	resolveGrpcTabState	resolve.ts:20	d	dee057d3aa54	resolveGrpcTabState( state: Pick<GrpcRequestTabState, 'target' | 'metadata' | 'message'>, values: Readonly<Record<string
--	grpcSchemaSourceFor	schemaQuery.ts:38	s	d0b7009edbfa	grpcSchemaSourceFor(tab: GrpcRequestTabRecord): GrpcSchemaSource
--	grpcSchemaKey	schemaQuery.ts:56	s	29e4a602f9a3	grpcSchemaKey(source: GrpcSchemaSource)
+resolve.template.grpc-tab-state	resolveGrpcTabState	resolve.ts:20	F	dee057d3aa54	Substitutes non-secret variables into target, metadata and message; secrets stay deferred
+build.config.grpc-schema-source	grpcSchemaSourceFor	schemaQuery.ts:38	F	d0b7009edbfa	Collects descriptor mode, target, TLS, proto and metadata settings for schema lookup
+build.id.grpc-schema-key	grpcSchemaKey	schemaQuery.ts:56	F	29e4a602f9a3	Query key from proto path and imports, or from target, TLS and enabled metadata names
 -	isComplete	schemaQuery.ts:77	s	85ec9ff9010a	isComplete(source: GrpcSchemaSource): boolean
--	describeSchema	schemaQuery.ts:82	d	49c5dc5f1ed2	describeSchema( source: GrpcSchemaSource, reload: boolean, signal?: AbortSignal, ): Promise<GrpcSchemaWire>; Describe ha
+fetch.schema.grpc-describe	describeSchema	schemaQuery.ts:82	F	49c5dc5f1ed2	Resolves variables then describes the gRPC schema via reflection or proto files
 -	dropSchemaKey	schemaQuery.ts:128	s	114d00be3f0d	dropSchemaKey(key: readonly unknown[]): void
--	useGrpcSchema	schemaQuery.ts:142	d	9e12ca69a8b3	useGrpcSchema(tab: MaybeRefOrGetter<GrpcRequestTabRecord>); The tab's schema, fetched once its source is complete and de
+fetch.schema.grpc-query	useGrpcSchema	schemaQuery.ts:142	F	9e12ca69a8b3	TanStack query for the tab's schema, debounced and enabled once its source is complete
 -	reload	schemaQuery.ts:167	d	47b2e36e6be6	reload(): Promise<void>; Go invalidates its descriptor cache on `reload`; the reply replaces this key's data.
 -	defaultRuntime	state.ts:65	s	058294d593ed	defaultRuntime(): GrpcRequestViewRuntime
--	findMethod	state.ts:80	d	7fd4759967d4	findMethod( schema: GrpcSchemaWire | null, service: string, method: string, ): { clientStreaming: boolean; serverStreami
--	applyGrpcEvent	state.ts:93	d	f247c5f1a26f	applyGrpcEvent(tabId: string, rt: GrpcRequestViewRuntime, event: GrpcCallEvent): void; Per-call apply step: the subscrip
--	useGrpcRequestViewStore	state.ts:121	s	55da26670b2d	useGrpcRequestViewStore= defineStore('grpcRequestView', () => { // dropResources is noDrop: the runtime lives here, so a
--	ensureGrpcCallSubscription	state.ts:129	s	53a92c702783	ensureGrpcCallSubscription(): void
--	call	state.ts:146	d	a8de6ca984cb	call(tabId: string): Promise<void>; One Call op via GrpcService.Call and the op scheduler, unary or streaming; `streamin
+search.schema.grpc-method	findMethod	state.ts:80	F	7fd4759967d4	Finds a method by service and name in a loaded schema, returning streaming flags and template
+patch.message.grpc-call-event	applyGrpcEvent	state.ts:93	F	f247c5f1a26f	Appends call event messages with a live cap, updates counts, status and records history
+cache.message.grpc-view-store	useGrpcRequestViewStore	state.ts:121	F	55da26670b2d	Pinia store of gRPC tab runtime: call status, messages and the call subscription
+subscribe.ipc-event.grpc-call	ensureGrpcCallSubscription	state.ts:129	F	53a92c702783	Subscribes once to gRPC call events and routes each to the tab whose last call matches
+write.ipc-call.grpc-call	call	state.ts:146	F	a8de6ca984cb	Resolves variables and schema, then starts one unary or streaming gRPC call op
 -	stop	state.ts:232	s	39c6f5d2879c	stop(tabId: string): void
 -	setSchemaFilter	state.ts:236	s	b0feb1a0d089	setSchemaFilter(tabId: string, query: string): void

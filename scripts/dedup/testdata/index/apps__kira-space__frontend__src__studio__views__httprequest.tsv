@@ -18,23 +18,23 @@
 #f useRequestFind.ts 4f986edcd682
 #f useResponseBody.ts f52c8952a956
 #f useSeenSaved.ts ecf7ddfd576a
--	BinaryBodyPicker	BinaryBodyPicker.vue:1	s	5e1c82a04e76	component BinaryBodyPicker
+render.field.binary-body-picker	BinaryBodyPicker	BinaryBodyPicker.vue:1	F	5e1c82a04e76	Picker showing the chosen binary body file with size, choose and clear actions
 -	onChooseFile	BinaryBodyPicker.vue:25	s	27ac47e8ef0f	onChooseFile(): Promise<void>
 -	onClearFile	BinaryBodyPicker.vue:31	s	f6f9bca53574	onClearFile(): void
--	FormDataTable	FormDataTable.vue:1	s	169fc8259df7	component FormDataTable
--	blankField	FormDataTable.vue:37	s	638ac9140636	blankField(): HttpFormDataFieldState
+render.table.form-data	FormDataTable	FormDataTable.vue:1	F	169fc8259df7	Editable multipart form rows with text or file values and content type
+build.field.blank-form-data	blankField	FormDataTable.vue:37	F	638ac9140636	Returns an empty enabled text form-data field
 -	onUpdateRows	FormDataTable.vue:51	s	ca872c7bfa68	onUpdateRows(formData: HttpFormDataFieldState[]): void
 -	updateRow	FormDataTable.vue:55	s	41e44cc0da52	updateRow(index: number, patch: Partial<HttpFormDataFieldState>): void
 -	onKindChange	FormDataTable.vue:68	s	1cde4187de4e	onKindChange(index: number, value: unknown): void
--	onChooseFile	FormDataTable.vue:74	d	5879f2266821	onChooseFile(index: number): Promise<void>; chooseBodyFile is Go's picker, wrapped once; the result never carries bytes.
+patch.field.form-data-file	onChooseFile	FormDataTable.vue:74	F	5879f2266821	Picks a file for a form-data row and stores its path, name, size and content type
 -	onClearFile	FormDataTable.vue:85	s	877d08698810	onClearFile(index: number): void
 -	HttpRequestView	HttpRequestView.vue:1	s	578937355c8f	component HttpRequestView
 -	onMethodChange	HttpRequestView.vue:84	s	ba5e52293ffe	onMethodChange(method: HttpMethod): void
 -	onUrlInput	HttpRequestView.vue:98	s	91ec15730353	onUrlInput(value: string): void
 -	onUrlPaste	HttpRequestView.vue:102	s	cfbaf909a62d	onUrlPaste(text: string, e: ClipboardEvent): void
 -	onSend	HttpRequestView.vue:129	s	447ac319da27	onSend(): void
--	onCopyAsCurl	HttpRequestView.vue:133	s	a884af87fb87	onCopyAsCurl(): Promise<void>
--	onEditRaw	HttpRequestView.vue:151	s	229505efe934	onEditRaw(): void
+open.dialog.copy-as-curl	onCopyAsCurl	HttpRequestView.vue:133	F	a884af87fb87	Resolves the request for export and opens the copy-as-curl dialog
+open.dialog.edit-raw-request	onEditRaw	HttpRequestView.vue:151	F	229505efe934	Generates raw request text from tab state and opens the edit-raw dialog
 -	onStop	HttpRequestView.vue:189	s	e933d9f184c2	onStop(): void
 -	countOrUndefined	HttpRequestView.vue:200	s	95db79df70b1	countOrUndefined(n: number): number | undefined
 -	setRequestPane	HttpRequestView.vue:223	s	33237bee7d06	setRequestPane(pane: HttpRequestPane): void
@@ -43,21 +43,21 @@
 -	QueryParamsTable	QueryParamsTable.vue:1	s	8e41e3d1f917	component QueryParamsTable
 -	blankParam	QueryParamsTable.vue:41	s	646c0fcbd9cf	blankParam(): ParamRow
 -	onUpdateRows	QueryParamsTable.vue:45	s	f5e99cd270b1	onUpdateRows(next: ParamRow[]): void
--	RawExchangePane	RawExchangePane.vue:1	s	21dd9a3406c3	component RawExchangePane
+render.panel.raw-exchange	RawExchangePane	RawExchangePane.vue:1	F	21dd9a3406c3	Shows the raw HTTP request and response text with fidelity notes
 -	buildResponseHead	RawExchangePane.vue:55	s	ae05b6bf7317	buildResponseHead(r: HttpResponseWire): string
 -	setHostRef	RawExchangePane.vue:178	s	f574b28af070	setHostRef(key: RawSection['key'], instance: unknown): void
 -	RequestBodyPane	RequestBodyPane.vue:1	s	56be35d40fb9	component RequestBodyPane
--	setSelection	RequestBodyPane.vue:95	s	1546e2bec1ab	setSelection(next: HttpBodySelection): void
+patch.setting.http-body-mode	setSelection	RequestBodyPane.vue:95	F	1546e2bec1ab	Maps the body segment choice onto body mode and code language, keeping JSON distinct
 -	onCodeLanguageChange	RequestBodyPane.vue:109	s	3cdaf6856335	onCodeLanguageChange(value: unknown): void
 -	onRawChange	RequestBodyPane.vue:115	s	98c26fe1327c	onRawChange(text: string): void
 -	onCodeChange	RequestBodyPane.vue:119	s	20b4968b0204	onCodeChange(text: string): void
--	onBeautifyBody	RequestBodyPane.vue:133	s	8eb05b8c3c98	onBeautifyBody(): Promise<void>
+format.string.http-body	onBeautifyBody	RequestBodyPane.vue:133	F	8eb05b8c3c98	Beautifies the code body inline or in the worker and stores it if unchanged
 -	RequestHeadersTable	RequestHeadersTable.vue:1	s	9dc5be4b4b23	component RequestHeadersTable
 -	blankHeader	RequestHeadersTable.vue:22	s	3a885c885af7	blankHeader(): HttpHeaderState
 -	onUpdateRows	RequestHeadersTable.vue:26	s	d2a1c60532eb	onUpdateRows(headers: HttpHeaderState[]): void
 -	RequestSettingsPane	RequestSettingsPane.vue:1	s	927026924e7d	component RequestSettingsPane
 -	patch	RequestSettingsPane.vue:30	s	a5a940c3a28f	patch(fields: Partial<HttpRequestTabRecord['state']['settings']>): void
--	boundedInt	RequestSettingsPane.vue:36	d	50b24190cd3f	boundedInt( e: Event, range: { readonly min: number; readonly max: number }, ): number | undefined; The schema persists
+parse.number.clamped-int	boundedInt	RequestSettingsPane.vue:36	G	50b24190cd3f	Reads an input's value as an integer clamped to a range; undefined for blank or non-finite
 -	onHttpVersionChange	RequestSettingsPane.vue:51	s	8826fade0ce7	onHttpVersionChange(value: unknown): void
 -	onHttpVersionInherit	RequestSettingsPane.vue:54	s	532926481242	onHttpVersionInherit(inherit: boolean): void
 -	onRequestTimeoutMsInput	RequestSettingsPane.vue:58	s	1f3c88fd5e84	onRequestTimeoutMsInput(e: Event): void
@@ -72,23 +72,23 @@
 -	onMaxRedirectsInherit	RequestSettingsPane.vue:92	s	a0b2c66e41f8	onMaxRedirectsInherit(inherit: boolean): void
 -	onDisableCookieJarChange	RequestSettingsPane.vue:96	s	0dbdef39f473	onDisableCookieJarChange(checked: boolean): void
 -	onDisableCookieJarInherit	RequestSettingsPane.vue:99	s	2b1e18149e17	onDisableCookieJarInherit(inherit: boolean): void
--	onClearJar	RequestSettingsPane.vue:110	s	203af12995c9	onClearJar(): Promise<void>
+confirm.dialog.clear-cookie-jar	onClearJar	RequestSettingsPane.vue:110	F	203af12995c9	Confirms then clears the process-wide HTTP cookie jar
 -	onEditGlobalDefaults	RequestSettingsPane.vue:130	s	53ca1e7596ed	onEditGlobalDefaults(): void
 -	ResponseDiffDialog	ResponseDiffDialog.vue:1	s	c49525e08a84	component ResponseDiffDialog
--	disposeMergeView	ResponseDiffDialog.vue:51	s	7cdfb80a2c1b	disposeMergeView(): void
+close.editor.dispose-merge	disposeMergeView	ResponseDiffDialog.vue:51	F	7cdfb80a2c1b	Disposes the diff editor and both text models, nulling the refs
 -	ordered	ResponseDiffDialog.vue:61	d	c94691e9203e	ordered( s1: ResponseHistorySnapshot, s2: ResponseHistorySnapshot, ): { a: ResponseHistorySnapshot; b: ResponseHistorySn
--	detectAndBeautify	ResponseDiffDialog.vue:87	d	405e5c6af348	detectAndBeautify(body: string): DetectedBody; beautifyJson/beautifyXml parse as scanJson/scanXml, detected once per bod
+format.string.detect-beautify	detectAndBeautify	ResponseDiffDialog.vue:87	G	405e5c6af348	Beautifies a body as JSON, else as XML when angle-bracketed, recording the detected format
 -	headerStatusText	ResponseDiffDialog.vue:140	s	624e1652571e	headerStatusText(status: HeaderRow['status']): string
 -	headerStatusClass	ResponseDiffDialog.vue:143	s	0ee4fbf41170	headerStatusClass(status: HeaderRow['status']): string
--	buildMergeView	ResponseDiffDialog.vue:181	d	0a5fe9e0daae	buildMergeView(): Promise<void>; Body level: Monaco's scroll-locked line-aligned diff, both sides read-only; `renderMarg
--	ResponseHistoryList	ResponseHistoryList.vue:1	s	be70e7e9ec19	component ResponseHistoryList
+render.editor.response-diff	buildMergeView	ResponseDiffDialog.vue:181	F	0a5fe9e0daae	Mounts a read-only Monaco diff of two stored response bodies in a common language
+render.list.http-response-history	ResponseHistoryList	ResponseHistoryList.vue:1	F	be70e7e9ec19	Searchable response history list with compare selection, delete and clear
 -	showUrl	ResponseHistoryList.vue:79	d	377cfb49b2f7	showUrl(i: number): boolean; URL shows on a second line only when it differs from the visibly preceding row.
 -	onRowClick	ResponseHistoryList.vue:84	d	bd4cd3cf55bd	onRowClick(id: string): void; Click swaps the response pane back to Body, else nothing visibly happens.
 -	onRowKeydown	ResponseHistoryList.vue:91	d	e8540d9d1d25	onRowKeydown(e: KeyboardEvent, id: string): void; List navigation claims Enter and arrows; Space mirrors a click.
 -	onToggle	ResponseHistoryList.vue:107	s	6f463256e545	onToggle(id: string): void
 -	onDelete	ResponseHistoryList.vue:111	s	151bef85db4c	onDelete(id: string): void
 -	onCompare	ResponseHistoryList.vue:115	s	6886d9aac789	onCompare(): void
--	onClear	ResponseHistoryList.vue:120	s	e45d55389e89	onClear(): Promise<void>
+confirm.dialog.clear-http-history	onClear	ResponseHistoryList.vue:120	F	e45d55389e89	Asks for irreversible confirmation, then clears the request's response history
 -	ResponsePane	ResponsePane.vue:1	s	2d21dd348072	component ResponsePane
 -	onCompare	ResponsePane.vue:49	s	fdf150b69d9f	onCompare(ids: [string, string]): void
 -	closeCompare	ResponsePane.vue:52	s	d57b39fa8276	closeCompare(): void
@@ -98,30 +98,30 @@
 -	onBackToLatest	ResponsePane.vue:135	s	0a3c04f72bb4	onBackToLatest(): void
 -	toggleFind	ResponsePane.vue:155	s	41fb9566e99a	toggleFind(): void
 -	closeFind	ResponsePane.vue:158	s	a18920291cfb	closeFind(): void
--	UrlEncodedTable	UrlEncodedTable.vue:1	s	8ee2be822fff	component UrlEncodedTable
+render.table.url-encoded	UrlEncodedTable	UrlEncodedTable.vue:1	F	8ee2be822fff	Editable URL-encoded body rows bound to the HTTP tab state
 -	blankField	UrlEncodedTable.vue:21	s	f90f64c81b68	blankField(): HttpUrlEncodedFieldState
 -	onUpdateRows	UrlEncodedTable.vue:25	s	93a5a35bdec6	onUpdateRows(urlEncoded: HttpUrlEncodedFieldState[]): void
 -	isNamed	bodyTabItem.ts:4	s	ae35da0f20ee	isNamed(f: { enabled: boolean; name: string }): boolean
 -	bodyTabItem	bodyTabItem.ts:8	d	474f7d4270a7	bodyTabItem(state: HttpRequestTabState): { label: string; count?: number }; The Body segment's label, with a row count f
--	chooseBodyFile	files.ts:11	s	093df2a0f267	chooseBodyFile(title?: string): Promise<PickedFile | null>
--	useHttpHistoryStore	history.ts:29	s	4c99d5ecd497	useHttpHistoryStore= defineStore('httpHistory', () => { const { ui, ensure, view: viewHistoryEntry, bac...
+open.dialog.choose-body-file	chooseBodyFile	files.ts:11	F	093df2a0f267	Opens the native file picker and returns path, name and size, or null on cancel
+cache.list.http-history-store	useHttpHistoryStore	history.ts:29	F	4c99d5ecd497	Pinia store for HTTP response history view, selection and recorded sends
 -	deleteHistoryEntry	history.ts:38	s	168934be7b31	deleteHistoryEntry(tabId: string, id: string): Promise<void>
 -	clearHistory	history.ts:45	d	6f94088c6526	clearHistory(tabId: string): Promise<void>; Destructive and unrecoverable: the caller gates it behind confirm().
 -	setFilterQuery	history.ts:51	s	bce17333bb1c	setFilterQuery(tabId: string, query: string): void
--	toggleSelected	history.ts:56	d	7de0d38f633c	toggleSelected(tabId: string, id: string): void; A checkbox per row, capped at two: a third toggle is a no-op, not an ev
--	buildBodyWire	state.ts:33	d	f85e134049b9	buildBodyWire(state: HttpRequestTabState): HttpBodyWire; Five-mode fields onto the wire union; only the active mode's fi
--	resolveTabState	state.ts:81	d	cd8f24a6af6e	resolveTabState( state: HttpRequestTabState, values: Readonly<Record<string, string>>, secretNames: readonly string[], d
+toggle.selection.history-compare-pair	toggleSelected	history.ts:56	F	7de0d38f633c	Toggles a history entry's checkbox, capped at two selected
+build.http-request.body-wire	buildBodyWire	state.ts:33	F	f85e134049b9	Maps the active body mode's fields onto the wire union, keeping only enabled named rows
+resolve.template.http-tab-state	resolveTabState	state.ts:81	F	cd8f24a6af6e	Substitutes non-secret variables into URL, headers, params, auth and body; secrets deferred
 -	defaultRuntime	state.ts:105	s	dacb80d58bca	defaultRuntime(): HttpRequestViewRuntime
 -	buildSettingsWire	state.ts:114	d	cda28b7b88cc	buildSettingsWire(s: HttpRequestSettingsState): HttpRequestSettingsWire; Drops null (inherit) leaves so Go sees only ove
--	useHttpRequestViewStore	state.ts:122	s	64ec781a9c17	useHttpRequestViewStore= defineStore('httpRequestView', () => { // Close cancels an in-flight send, which otherwise reco
--	send	state.ts:132	d	e709bf4fd380	send(tabId: string): Promise<void>; One Send op via HttpService.Send, mirroring console run(); no applyLoadFailure, sinc
+cache.http-response.view-store	useHttpRequestViewStore	state.ts:122	F	64ec781a9c17	Pinia store of HTTP tab runtime: send status, response and cancel on close
+write.http-request.send	send	state.ts:132	F	e709bf4fd380	Resolves variables and sends one HTTP request op, storing response and recording history
 -	stop	state.ts:205	s	39c6f5d2879c	stop(tabId: string): void
 -	setHeaderFilter	state.ts:209	s	33777bfc2c26	setHeaderFilter(tabId: string, query: string): void
--	resolveForExport	state.ts:232	s	31cc35064bb6	resolveForExport(tabId: string): Promise<ExportResolution | null>
+resolve.template.http-export	resolveForExport	state.ts:232	F	31cc35064bb6	Loads variables and resolves the tab's request for export with deferred secret names
 -	useRequestFind	useRequestFind.ts:18	s	331116a25ce7	useRequestFind( requestBodyRef: Readonly<ShallowRef<RequestBodyHandle | null>>, requestFindBarRef: Readonly<ShallowRef<F
 -	toggleRequestFind	useRequestFind.ts:24	s	c85021d75f30	toggleRequestFind(): void
 -	closeRequestFind	useRequestFind.ts:27	s	a9d950c082fd	closeRequestFind(): void
--	useResponseBody	useResponseBody.ts:16	d	7ec697e098e7	useResponseBody(response: Ref<BodySource | null>, view: Ref<HttpResponseView>); One format pass per received body (worke
+format.http-response.body	useResponseBody	useResponseBody.ts:16	F	7ec697e098e7	Pretty-prints a received body once per view, in the parse worker for large bodies
 -	apply	useResponseBody.ts:23	s	e55a488dd685	apply(r: PrettyResult): void
 -	request	useResponseBody.ts:28	s	f7d787c4a670	request(body: string, wantText: boolean): void
--	useSeenSaved	useSeenSaved.ts:7	d	5a682f79a5fe	useSeenSaved( tabId: string, saved: Ref<T | null>, edited: (against: T | null) => boolean, ): Ref<T | null>; Saved reque
+sync.record.seen-saved-request	useSeenSaved	useSeenSaved.ts:7	F	5a682f79a5fe	Tracks the saved request a tab last synced with, for use as the save guard

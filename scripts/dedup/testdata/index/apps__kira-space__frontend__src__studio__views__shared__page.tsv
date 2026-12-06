@@ -14,37 +14,37 @@
 #f sizes.ts e8707a2323b9
 #f store.ts 13e0b69b69ce
 #f visibleRows.ts 25aa3f18ef04
--	PagerControls	PagerControls.vue:1	s	4960d15b4d83	component PagerControls
--	onJump	PagerControls.vue:38	d	776a73ad3213	onJump(e: Event): void; A rejected jump (non-numeric, < 1) must resync `pageInputValue`, which the watch skips.
--	SearchFilterNotice	SearchFilterNotice.vue:1	s	c05a6dddaae9	component SearchFilterNotice
--	SearchToolbar	SearchToolbar.vue:1	s	9def59f68d12	component SearchToolbar
+render.page.pager-controls	PagerControls	PagerControls.vue:1	F	4960d15b4d83	Pager with prev/next, page jump input and count-first controls
+paginate.page.jump	onJump	PagerControls.vue:38	F	776a73ad3213	Jumps to a typed page clamped to page count, resyncing input when invalid
+render.empty-state.search-filter	SearchFilterNotice	SearchFilterNotice.vue:1	F	c05a6dddaae9	Notice that search filtering hides rows, with a show-all button
+render.panel.search-toolbar	SearchToolbar	SearchToolbar.vue:1	F	9def59f68d12	In-page search toolbar with options, match count, prev/next and filter toggle
 -	toggleFilter	SearchToolbar.vue:52	s	0ddf11914b6c	toggleFilter(): void
 -	findField	SearchToolbar.vue:57	d	3f5d0a01d7cc	findField(key: K); Inputs live in the store so a tab switch restores them.
--	startSearch	SearchToolbar.vue:77	d	8b5d979259b7	startSearch(autoScroll = true): void; autoScroll is false for page-replaced re-scans: a background refresh must not move
+search.page.start-scan	startSearch	SearchToolbar.vue:77	F	8b5d979259b7	Cancels any scan and starts a new page search, optionally jumping to the first match
 -	onQuery	SearchToolbar.vue:145	s	2a2c1b070ae4	onQuery(): void
 -	goNext	SearchToolbar.vue:164	d	a9f563afd381	goNext(): void; `searchState` is shallowReactive: nested mutation goes untracked, so replace the whole entry.
 -	goPrev	SearchToolbar.vue:171	s	1b95eea16c3e	goPrev(): void
--	close	SearchToolbar.vue:179	s	45217355738f	close(): void
--	nullCellText	cellText.ts:8	s	19bddcf1a186	nullCellText(): string
--	truncatedCellTip	cellText.ts:13	s	191a90d268fb	truncatedCellTip(): string
--	getMeasureCtx	columns.ts:29	s	5886d68c2d51	getMeasureCtx(sizeToken = '--kira-font-size'): CanvasRenderingContext2D
--	resetMeasureCtx	columns.ts:47	d	670ef5ae3028	resetMeasureCtx(): void; Drops the memoized measuring contexts and width caches so a font change re-reads appearance tok
--	measureTextColumns	columns.ts:57	d	5f0530e962a8	measureTextColumns( headers: readonly string[], rows: readonly (readonly (string | null)[])[], opts: { min: number; max:
--	headerAwareMinWidth	columns.ts:107	d	c1600e5342d5	headerAwareMinWidth(name: string, chrome: HeaderChrome): number; Narrowest width a column may be drawn without ellipsisi
--	measuredWidths	columns.ts:127	d	0d31b7247e1c	measuredWidths(page: TabularPage): number[]; Wider of header and sample rows, clamped to `[MIN_INITIAL_WIDTH, MAX_WIDTH]
--	initialWidths	columns.ts:155	d	ca4df867c500	initialWidths(page: TabularPage): Record<string, number>; Name-keyed view of `measuredWidths` (last wins on duplicates),
+close.panel.search-toolbar	close	SearchToolbar.vue:179	F	45217355738f	Cancels the scan, clears search and find filter state and emits close
+format.i18n-text.null-cell	nullCellText	cellText.ts:8	F	19bddcf1a186	Memoized translated NULL label for cells
+format.tooltip.truncated-cell	truncatedCellTip	cellText.ts:13	F	191a90d268fb	Memoized tooltip for a cell cut at the 64 KiB limit
+cache.theme-token.measure-context	getMeasureCtx	columns.ts:29	G	5886d68c2d51	Memoized 2D canvas context with the theme's data font at a size token for text measuring
+invalidate.cache.measure-context	resetMeasureCtx	columns.ts:47	G	670ef5ae3028	Drops memoized measuring contexts and width caches after a font change
+measure.column.text-widths	measureTextColumns	columns.ts:57	G	5f0530e962a8	Content widths per column from header and sampled rows, clamped to min/max
+measure.column.header-min-width	headerAwareMinWidth	columns.ts:107	F	c1600e5342d5	Narrowest column width that keeps the header plus chrome unellipsised, capped
+measure.column.page-widths	measuredWidths	columns.ts:127	F	0d31b7247e1c	Per-column widths from header and sample rows of a page, clamped and cached
+measure.column.named-widths	initialWidths	columns.ts:155	F	ca4df867c500	Name-keyed cached view of measured page column widths
 -	initialWidthsByIndex	columns.ts:168	d	aabf8d9ac126	initialWidthsByIndex(page: TabularPage): number[]; Position-keyed view of `measuredWidths`; duplicate column names canno
--	rowRangeBounds	columns.ts:209	d	d4c2719a3dc4	rowRangeBounds( range: { startIndex: number; endIndex: number; count: number }, rowHeight: number, velocityPxPerFrame: n
--	alignmentFor	columns.ts:246	s	217a1a785ece	alignmentFor(descriptor: ColumnDescriptor): 'left' | 'right'
--	resolveColumnOrder	columns.ts:259	s	a1e43cdd1da6	resolveColumnOrder(page: TabularPage, stored: string[] | null): string[]
--	nameIndexFor	columns.ts:287	s	e8609345e723	nameIndexFor(page: TabularPage): Map<string, number>
--	pageColumnIndexFor	columns.ts:296	s	640b42c7cf68	pageColumnIndexFor(page: TabularPage, order: string[], displayCol: number): number
--	columnHeaderTooltip	columns.ts:320	s	3645cad3f493	columnHeaderTooltip( col: { name: string; typeClass: TypeClass }, dataType: string, facts: ColumnTipFacts = {}, ): Colum
--	tooltipAttrs	columns.ts:342	s	5c4d8041759f	tooltipAttrs(content: ColumnTooltipParts): Record<string, string>
--	displayText	display.ts:5	s	89ea957c2c9b	displayText(text: string): string
--	runPagedLoad	load.ts:14	s	1f37948a3339	runPagedLoad(opts: { rt: LoadFrameRuntime; /** * The store's runtime map; the read is dropped once `runtime[id]` is gone
--	pageOffsetCursor	navigation.ts:13	s	bcfd8a540920	pageOffsetCursor(pageIndex: number, pageSize: number): PageCursor
--	firstPageCursor	navigation.ts:17	s	7bb524ad0ce2	firstPageCursor(): PageCursor
+virtualize.row.range-bounds	rowRangeBounds	columns.ts:209	G	d4c2719a3dc4	Velocity-adaptive, direction-biased, cell-capped overscan reduced to inclusive row bounds
+classify.column.alignment	alignmentFor	columns.ts:246	F	217a1a785ece	Right-aligns number columns, left otherwise
+resolve.column.order-cached	resolveColumnOrder	columns.ts:259	F	a1e43cdd1da6	Resolves display column order from stored order and page columns, cached per page
+cache.column.name-index	nameIndexFor	columns.ts:287	F	e8609345e723	Memoized column name to index map per page
+resolve.column.page-index	pageColumnIndexFor	columns.ts:296	F	640b42c7cf68	Maps a display column to its page column index, -1 when unknown
+build.tooltip.column-header	columnHeaderTooltip	columns.ts:320	F	3645cad3f493	Column header tooltip parts: type, key tags, glossary description and color
+encode.tooltip.attrs	tooltipAttrs	columns.ts:342	F	5c4d8041759f	Flattens tooltip parts into data attributes plus a plain-text fallback
+truncate.string.cell-display	displayText	display.ts:5	F	89ea957c2c9b	Cuts text to the cell display character cap with an ellipsis
+fetch.page.paged-load	runPagedLoad	load.ts:14	F	1f37948a3339	Runs a page read with op stamping, dropping closed tabs and applying failure tail
+build.cursor.page-offset	pageOffsetCursor	navigation.ts:13	G	bcfd8a540920	Offset cursor for a page index and size
+build.cursor.first-page	firstPageCursor	navigation.ts:17	G	7bb524ad0ce2	Offset cursor at zero
 -	tab	navigation.ts:25	s	1107cc49426a	tab(id: string): S | undefined
 -	patch	navigation.ts:27	d	5fdbb79e7221	patch(id: string, patch: Partial<S>): void; Method syntax keeps the parameter bivariant, so a host patching a wider tab
 -	runtime	navigation.ts:28	s	4ba2eafecd5c	runtime(id: string): R | undefined
@@ -58,7 +58,7 @@
 -	goToPage	navigation.ts:39	s	f5251391b62e	goToPage(id: string, n: number): Promise<void>
 -	resetTokens	navigation.ts:40	s	8f4e91969736	resetTokens(id: string): void
 -	restart	navigation.ts:42	d	9d61ebb9576c	restart(id: string, change: Partial<S>): Promise<void>; Query-state change: drop tokens, apply `change`, reload page 0.
--	createPageNavigation	navigation.ts:45	s	45f5ad2efea9	createPageNavigation(host: PageNavHost<R, S>): PageNavigation<S>
+paginate.page.navigation	createPageNavigation	navigation.ts:45	F	45f5ad2efea9	Page navigation ops for a host: next, prev, jump, size change and restart with tokens
 -	stop	navigation.ts:49	s	4032cf326e6d	stop(id: string): void
 -	goNext	navigation.ts:55	d	94ad08b7d0a3	goNext(id: string): Promise<void>; Prefer the token, else offset; `rt.opId !== null` (load in flight) ignores a second N
 -	goPrev	navigation.ts:70	d	b125ed3ff1ec	goPrev(id: string): Promise<void>; Same in-flight guard as goNext: a second click must not stack another optimistic move
@@ -66,46 +66,46 @@
 -	goLast	navigation.ts:90	s	34a5f877c9d5	goLast(id: string): Promise<void>
 -	goToPage	navigation.ts:101	s	c346fb90c06f	goToPage(id: string, n: number): Promise<void>
 -	resetTokens	navigation.ts:112	d	b501ae5bb015	resetTokens(id: string): void; A keyset token only fits the query that produced it: every state-changing control resets
--	restart	navigation.ts:118	s	bdc6103e9281	restart(id: string, change: Partial<S>): Promise<void>
+paginate.page.restart	restart	navigation.ts:118	F	bdc6103e9281	Resets tokens, applies a change at page zero and loads the first page
 -	outOfRange	rowViews.ts:36	s	ad4f67ec517b	outOfRange(page: { rowCount: number }, row: number): boolean
--	tabularCell	rowViews.ts:40	d	412b4843825e	tabularCell( store: RowStore, scope: string, page: TabularPage, row: number, col: number, ): CellView; Hot path: no row
--	documentIdOf	rowViews.ts:59	d	8a00a35dc332	documentIdOf( store: RowStore, scope: string, page: DocumentPage, row: number, ): string | null; One document's id, deco
--	documentRowOf	rowViews.ts:69	s	596a1341f1a4	documentRowOf( store: RowStore, scope: string, page: DocumentPage, row: number, ): DocumentRow | null
--	keyValueRowOf	rowViews.ts:85	s	378e623b87f8	keyValueRowOf( store: RowStore, scope: string, page: KeyValuePage, row: number, ): KeyValueRow | null
+read.table-data.cell-view	tabularCell	rowViews.ts:40	F	412b4843825e	Decodes one tabular cell's text, null and truncated flags, cached per scope
+read.id.document-id	documentIdOf	rowViews.ts:59	F	8a00a35dc332	Decodes one document's id without its body, cached
+read.row.document-row	documentRowOf	rowViews.ts:69	F	596a1341f1a4	Decodes a document row's id, body, truncation and byte length, cached
+read.row.key-value-row	keyValueRowOf	rowViews.ts:85	F	378e623b87f8	Decodes a key-value row's field and value with truncation, cached
 -	cancel	scan.ts:26	s	5488f7ca62f4	cancel(): void
--	chunkRowsForColumns	scan.ts:35	d	34d50289eb4d	chunkRowsForColumns(columnCount: number): number; keyValueRowScanner (2 columns) is unaffected
+measure.row.scan-chunk-size	chunkRowsForColumns	scan.ts:35	G	34d50289eb4d	Rows per scan chunk so cells per frame stay within budget
 -	compilePattern	scan.ts:47	d	60ac37ece2ee	compilePattern(q: SearchQuery): RegExp; Compiles via editor/searchPattern.ts so toggles match the find bar; throws Synta
--	regexTextCap	scan.ts:55	s	893307b8b1b9	regexTextCap(q: SearchQuery): number | undefined
+truncate.regex.scan-text-cap	regexTextCap	scan.ts:55	F	893307b8b1b9	Text length cap for regex scans, none for plain queries
 -	cellMatch	scan.ts:59	s	a58d7c0f54ff	cellMatch( row: number, col: C, start: number, end: number, ): { row: number; col: C; start: number; end: number }
--	eachMatch	scan.ts:72	d	3406f72a4c9d	eachMatch( pattern: RegExp, text: string, emit: (start: number, end: number) => void, maxLength?: number, ): void; Calls
--	runChunkedScan	scan.ts:91	d	3dfa810c355c	runChunkedScan( totalRows: number, scanRow: (row: number, pattern: RegExp, out: M[]) => void, q: SearchQuery, onProgress
+search.regex.each-match	eachMatch	scan.ts:72	G	3406f72a4c9d	Emits every regex match range, guarding zero-width matches and optional text cap
+search.row.chunked-scan	runChunkedScan	scan.ts:91	G	3dfa810c355c	Cancellable chunked row scan, priority window first then ascending, with progress and cap
 -	appendCapped	scan.ts:107	s	0c192ff1e889	appendCapped(into: M[], rowMatches: readonly M[]): void
--	runMainPass	scan.ts:115	s	b5eee774e9a7	runMainPass(): void
+search.row.chunked-main-pass	runMainPass	scan.ts:115	G	b5eee774e9a7	Scans rows in chunks across frames until done or cancelled, resolving matches
 -	step	scan.ts:117	s	a5622e34a965	step(): void
--	emptyScan	scan.ts:169	s	42a2ac74a7b3	emptyScan(): SearchHandle<M>
--	runPageScan	scan.ts:174	d	da87e8abd954	runPageScan( page: Pg | null | undefined, tabId: string, makeScanRow: (page: Pg) => (row: number, pattern: RegExp, out:;
--	tabularRowScanner	scan.ts:190	d	6f04e399b3cf	tabularRowScanner( page: Pick<TabularPage, 'columns' | 'chunks'>, make: (row: number, col: number, start: number, end: n
--	keyValueRowScanner	scan.ts:209	d	447f6cc4a536	keyValueRowScanner( page: { fields: TextColumnChunk; values: TextColumnChunk }, cols: [C, C], make: (row: number, col: C
+build.result.empty-scan	emptyScan	scan.ts:169	G	42a2ac74a7b3	Already-finished scan handle with no matches
+search.page.visible-priority-scan	runPageScan	scan.ts:174	F	da87e8abd954	Starts a page scan prioritising the tab's visible rows
+search.table-data.row-scanner	tabularRowScanner	scan.ts:190	F	6f04e399b3cf	Row scanner matching every non-null tabular cell's text
+search.row.key-value-scanner	keyValueRowScanner	scan.ts:209	F	447f6cc4a536	Row scanner matching key-value field and value text
 -	runSearch	search.ts:8	s	856a1a78b528	runSearch( tabId: string, q: SearchQuery, onProgress: ( found: number, rowsScanned: number, totalRows: number, soFar: re
 -	clearSearchState	search.ts:18	s	f03d8d090e8a	clearSearchState(tabId: string): void
 -	matchedRows	search.ts:35	s	0870d947bb2d	matchedRows(tabId: string): number[] | null
 -	pageOf	search.ts:38	d	106debbcbbbe	pageOf(tabId: string): unknown; This tab's own page object; lets the toolbar ignore `pageVersion` bumps from other tabs.
 -	loadedRowCount	search.ts:39	s	630299bd22ad	loadedRowCount(tabId: string): number
--	createSearchState	search.ts:48	d	e66975a72b9e	createSearchState(): { searchState: PageSearchApi<M>['searchState']; clearSearchState(tabId: string): void; matchedRows(
+cache.row.search-state	createSearchState	search.ts:48	F	e66975a72b9e	Per-tab match state with clear and matched-rows lookup, cleaned on tab close
 -	clearSearchState	search.ts:57	s	63193bf3231c	clearSearchState(tabId: string): void
 -	matchedRows	search.ts:67	d	d3e7fa46bbf7	matchedRows(tabId: string): number[] | null; A partial publication filters nothing: hiding on matches found so far would
--	createPageSearch	search.ts:76	s	e97ffe32df04	createPageSearch(opts: { runSearch: RunSearch<M>; pageVersion: { n: number }; pageOf?: PageSearchApi<M>['pageOf']; loade
--	createSinglePageSearch	search.ts:105	d	55e2ab189e19	createSinglePageSearch( runSearch: RunSearch<M>, page: { getPage(tabId: string): { rowCount: number } | null; pageVersio
--	createMatchIndex	search.ts:119	d	cfbb195a3401	createMatchIndex( state: Record<string, { matches: { row: number; col: C }[]; index: number }>, tabId: () => string, ):;
--	usePageSearchFilterStore	searchFilter.ts:21	s	ffd46bc29c97	usePageSearchFilterStore= defineStore('pageSearchFilter', () => { const state = reactive<Record<string, boolean>>({}); c
--	findInput	searchFilter.ts:25	s	b7d46c905c5d	findInput(tabId: string): FindInput
+search.page.page-search-api	createPageSearch	search.ts:76	F	e97ffe32df04	Page search API: run, rerun on page change, state and matched rows
+search.page.single-page-search	createSinglePageSearch	search.ts:105	F	55e2ab189e19	Page search wired to a single page store keyed by tab id
+build.set.match-index	createMatchIndex	search.ts:119	G	cfbb195a3401	Computed has/isCurrent lookup over a tab's matches, memoized on the matches array
+cache.setting.search-filter-store	usePageSearchFilterStore	searchFilter.ts:21	F	ffd46bc29c97	Pinia store of per-tab search filtering flags and find inputs
+load.setting.find-input	findInput	searchFilter.ts:25	F	b7d46c905c5d	Returns the tab's find input or the empty default
 -	setFindInput	searchFilter.ts:29	s	49735cf58e7d	setFindInput(tabId: string, patch: Partial<FindInput>): void
 -	clearFind	searchFilter.ts:33	s	5e6c209f522c	clearFind(tabId: string): void
--	isSearchFiltering	searchFilter.ts:38	s	d330dc7f79eb	isSearchFiltering(tabId: string): boolean
--	setSearchFiltering	searchFilter.ts:42	s	40fe8f761ebc	setSearchFiltering(tabId: string, on: boolean): void
+match.setting.search-filtering	isSearchFiltering	searchFilter.ts:38	F	d330dc7f79eb	True when search filtering is on for the tab
+toggle.setting.search-filtering	setSearchFiltering	searchFilter.ts:42	F	40fe8f761ebc	Turns search filtering on or off for a tab
 -	clearSearchFilterState	searchFilter.ts:47	s	b4d1ab715809	clearSearchFilterState(tabId: string): void
 -	matchedRowsOf	searchFilter.ts:59	d	7011a7e0645a	matchedRowsOf( tabId: string, matches: ReadonlyArray<{ row: number }> | undefined, scannedRows?: number[], ): number[] |
--	pageSizeOptions	sizes.ts:5	d	83c195d0e081	pageSizeOptions( testidPrefix: '' | 'document-' | 'keyvalue-' | 'stream-', maxPageSize?: number | null, ): { value: Page
+build.list.page-size-options	pageSizeOptions	sizes.ts:5	F	83c195d0e081	Page-size options 10/100/1k/10k with test ids, capped by max page size
 -	bumpPageVersion	store.ts:19	d	5488f7ca62f4	bumpPageVersion(): void; Raises "the page this scope resolves to changed" for setActiveResult, which has no page to set
 -	setPage	store.ts:20	s	e9360e862642	setPage(scope: string, page: P): void
 -	getPage	store.ts:21	s	c926d98dd223	getPage(scope: string): P | null
@@ -116,7 +116,7 @@
 -	cachedView	store.ts:40	d	481d51bea2dc	cachedView(scope: string, row: number, subKey: string, build: () => V): V; Memoizes a page accessor's built row/cell obj
 -	setVisibleWindow	store.ts:45	d	4f11fe67d574	setVisibleWindow(scope: string, startRow: number, endRow: number): void; Prunes the decode cache to the visible window i
 -	retentionEntries	store.ts:67	d	673dc655a130	retentionEntries( store: PageStore<P>, ): RetentionEntry<P>[]; Playwright-only (`window.__kiraRetention`): per-scope cac
--	createPageStore	store.ts:74	s	a246a2ba8a85	createPageStore(opts?: { onSet?(scope: string): void; }): PageStore<P>
+cache.page.page-store	createPageStore	store.ts:74	F	a246a2ba8a85	Scope-keyed page store with version bump, decoded-cell caches and retention
 -	bumpPageVersion	store.ts:84	s	7e79202d42c6	bumpPageVersion()
 -	setPage	store.ts:88	s	acdae8af414f	setPage(scope, page)
 -	getPage	store.ts:103	s	18e04b08cfb5	getPage(scope)
@@ -134,8 +134,8 @@
 -	totalRetainedBytes	store.ts:201	s	8bb4a3c0998e	totalRetainedBytes(): number
 -	setVisibleWindow	store.ts:202	s	4f11fe67d574	setVisibleWindow(scope: string, startRow: number, endRow: number): void
 -	pageStoreEntries	store.ts:204	d	92342b12fc8d	pageStoreEntries(): RetentionEntry<P>[]; Playwright-only (main.ts's `window.__kiraRetention`, C1).
--	pageModuleApi	store.ts:208	d	6d7be9529785	pageModuleApi( store: PageStore<P>, ): PageModuleApi<P>; The public surface every page module re-exports; `cached`/`cach
--	pageRowWindow	visibleRows.ts:11	d	29f7e37bc2cd	pageRowWindow( items: readonly { index: number }[], rowIndices: readonly number[], ): { from: number; to: number } | nul
--	reportVisibleWindow	visibleRows.ts:23	d	5a679be8ad43	reportVisibleWindow( scope: string, from: number, to: number, setVisibleWindow: (pageScope: string, from: number, to: nu
--	visibleRowsOf	visibleRows.ts:34	s	a531d50ed95a	visibleRowsOf(scope: string): { from: number; to: number } | null
+build.record.page-module-api	pageModuleApi	store.ts:208	F	6d7be9529785	Public subset of a page store that page modules re-export
+virtualize.row.page-window	pageRowWindow	visibleRows.ts:11	G	29f7e37bc2cd	First and one-past-last row of rendered virtual items, null when none
+patch.row.visible-window	reportVisibleWindow	visibleRows.ts:23	F	5a679be8ad43	Records a scope's visible rows and forwards them for decode-cache prune
+load.row.visible-window	visibleRowsOf	visibleRows.ts:34	F	a531d50ed95a	Returns a scope's last reported visible row window
 -	clearVisibleRows	visibleRows.ts:38	s	9c4b473cbc82	clearVisibleRows(scope: string): void

@@ -8,83 +8,83 @@
 #f rawTree.ts 2393bd62a49f
 #f rows.ts 9f1113c3798c
 #f useHeightAnchor.ts e04faee3b339
--	DocumentRow	DocumentRow.vue:1	s	813473c4f91c	component DocumentRow
+render.tree-view.document-row	DocumentRow	DocumentRow.vue:1	F	813473c4f91c	Document row head with id label, size badge and expand twisty
 -	onHeadKeydown	DocumentRow.vue:27	d	9187a597e6c9	onHeadKeydown(e: KeyboardEvent): void; Container list navigation claims Enter and arrows; Space mirrors a click.
--	DocumentTree	DocumentTree.vue:1	s	813e6ebd8911	component DocumentTree
+render.tree-view.document-lines	DocumentTree	DocumentTree.vue:1	F	813e6ebd8911	Flat indented key/value lines for an expanded document
 -	onWheel	DocumentTree.vue:23	s	4557fa73ce72	onWheel(e: WheelEvent): void
 -	isPlainObject	ejson.ts:64	s	729799c44c55	isPlainObject(value: unknown): value is Record<string, unknown>
 -	objectKeys	ejson.ts:68	s	fcc160224c12	objectKeys(value: Record<string, unknown>): string[]
 -	inDateRange	ejson.ts:77	s	fb9477eb21c3	inDateRange(n: number): number | null
--	dateMillis	ejson.ts:80	s	05ed4633dd17	dateMillis(value: unknown): number | null
+parse.timestamp.ejson-date-millis	dateMillis	ejson.ts:80	G	05ed4633dd17	Reads milliseconds from an EJSON date payload when in Date range
 -	match	ejson.ts:94	s	00448c896797	match(keys: readonly string[], value: Record<string, unknown>): boolean
 -	render	ejson.ts:99	d	78b9a9cadee9	render(value: Record<string, unknown>): ScalarRender | null; `null`: matched the key shape but not a renderable value (o
--	detectWrapper	ejson.ts:223	d	0d66ed26089b	detectWrapper(value: Record<string, unknown>): ScalarRender | null; Recognises a single-purpose EJSON wrapper by shape a
--	renderScalar	ejson.ts:233	s	c0bed98ef0bf	renderScalar(value: string | number | boolean | null): ScalarRender
--	summaryFor	ejson.ts:246	s	402fc53acfbc	summaryFor(kind: 'object' | 'array', count: number): string
+classify.json.ejson-wrapper	detectWrapper	ejson.ts:223	G	0d66ed26089b	Matches a single-purpose EJSON wrapper by key shape and renders its shell text
+format.json.ejson-scalar	renderScalar	ejson.ts:233	G	c0bed98ef0bf	Renders a JSON scalar as display text with token and BSON type
+format.i18n-text.container-summary	summaryFor	ejson.ts:246	G	402fc53acfbc	Collapsed object or array summary with a translated member count
 -	buildNode	ejson.ts:255	s	2d542666ca27	buildNode(value: unknown, key: string, path: string): DocNode
--	parseDocument	ejson.ts:316	d	8e177277bd0d	parseDocument(body: string): DocNode | null; `null` for a body that is not a parseable JSON object (truncated past the 6
--	documentFromValue	ejson.ts:330	d	a505ce5b9c7b	documentFromValue(parsed: unknown): DocNode | null; `parseDocument` after the `JSON.parse`: the page-stats worker parses
--	parseIdLabel	ejson.ts:341	d	7a26a80f8134	parseIdLabel(idEjson: string): { text: string; bsonType: BsonType }; The one-line label for a document's `_id` from its
+parse.json.ejson-document	parseDocument	ejson.ts:316	G	8e177277bd0d	Parses a body into a document node tree, null when not a JSON object
+build.tree.ejson-document	documentFromValue	ejson.ts:330	G	a505ce5b9c7b	Builds the document node tree from an already parsed plain object
+format.id.ejson-id-label	parseIdLabel	ejson.ts:341	G	7a26a80f8134	One-line label for an EJSON _id, e.g. ObjectId(...), with its BSON type
 -	shellNodeText	ejson.ts:359	s	84c6da21cc1e	shellNodeText(node: DocNode, depth: number): string
--	toShellText	ejson.ts:380	d	481ae5cdff9b	toShellText(body: string): string; Editable buffer text: the document as an indented Mongo shell literal (constructor ca
--	canonicalToRelaxed	ejson.ts:388	d	2d88fb222d3f	canonicalToRelaxed(value: unknown): unknown; Canonical to Relaxed EJSON v2 without BSON: only number/date representation
--	toRelaxedText	ejson.ts:420	d	c41e06f4440d	toRelaxedText(body: string): string; The document as Relaxed Extended JSON; the raw body when it does not parse, as toSh
--	ejsonToPlain	ejson.ts:433	d	0c57ece2a13d	ejsonToPlain(value: unknown): unknown; Plain-JSON copy (Canonical and Relaxed keep `$` annotations that mongoimport/mong
--	toPlainJson	ejson.ts:494	d	7524e0296ed5	toPlainJson(body: string): string; The document as genuinely plain JSON: no `$`-prefixed BSON wrapper anywhere; the raw
+format.json.mongo-shell-literal	toShellText	ejson.ts:380	G	481ae5cdff9b	Renders a document body as an indented Mongo shell literal, raw body on parse failure
+convert.json.ejson-canonical-relaxed	canonicalToRelaxed	ejson.ts:388	G	2d88fb222d3f	Recursively converts canonical EJSON number and date wrappers to relaxed form
+encode.json.ejson-relaxed	toRelaxedText	ejson.ts:420	G	c41e06f4440d	Encodes a body as indented relaxed EJSON, raw body when unparseable
+convert.json.ejson-to-plain	ejsonToPlain	ejson.ts:433	G	0c57ece2a13d	Recursively strips EJSON wrappers into plain JSON values
+encode.json.ejson-plain	toPlainJson	ejson.ts:494	G	7524e0296ed5	Encodes a body as indented plain JSON with no $ wrappers, raw body when unparseable
 -	ShellScanError	ejson.ts:508	d	c4f43ea1e1fe	Beautify/Minify for the shell-literal buffer: `beautify.ts`'s JSON scanner cannot reindent `ObjectId("...")`, so this sc
 -	constructor	ejson.ts:509	s	6f425e3fe85a	constructor(readonly offset: number)
--	parseShellString	ejson.ts:514	s	74de21aeced9	parseShellString(c: Cursor): string
+parse.string.mongo-shell-quoted	parseShellString	ejson.ts:514	G	74de21aeced9	Scans a single or double quoted shell string with escapes, throwing at bad offset
 -	parseShellNumber	ejson.ts:528	s	bb9c991b3f10	parseShellNumber(c: Cursor): string
 -	parseShellIdentWord	ejson.ts:536	s	38596674f749	parseShellIdentWord(c: Cursor): string
--	parseShellCall	ejson.ts:544	d	205ef46ca639	parseShellCall(c: Cursor, identStart: number): string; A constructor call's argument is opaque: find the matching close
+parse.json.mongo-shell-call	parseShellCall	ejson.ts:544	G	205ef46ca639	Scans an opaque constructor call to its matching paren, tracking nesting and quotes
 -	parseShellValue	ejson.ts:575	s	16ba842d72f4	parseShellValue(c: Cursor): RawNode
 -	parseShellKey	ejson.ts:595	s	f5e15741cf99	parseShellKey(c: Cursor): string
--	parseShellObject	ejson.ts:603	s	990efbe30287	parseShellObject(c: Cursor): RawNode
+parse.json.mongo-shell-object	parseShellObject	ejson.ts:603	G	990efbe30287	Parses a shell object literal through the shared container grammar
 -	parseShellArray	ejson.ts:612	s	c45f85a5300d	parseShellArray(c: Cursor): RawNode
--	tryParseShellText	ejson.ts:623	d	340ecf433b2c	tryParseShellText(text: string): ParseResult; Exported so views/console/lint.ts validates a Mongo statement's argument a
+parse.json.mongo-shell-text	tryParseShellText	ejson.ts:623	G	340ecf433b2c	Parses whole text as one Mongo shell literal value, reporting error offset
 -	shellKeyText	ejson.ts:629	d	72f374bbf28c	shellKeyText(raw: string): string; An unquoted/single-quoted raw key goes through JSON.stringify: beautify/minify always
--	beautifyShellText	ejson.ts:635	d	84884f6acd91	beautifyShellText(text: string, mode: BeautifyMode): BeautifyResult; Beautify/Minify for the edit buffer: reindents shel
--	documentIdRows	idIndex.ts:7	d	6454c85e7813	documentIdRows(page: DocumentPage): ReadonlyMap<string, number>; Document `_id` text to row, decoded once per page.
--	rowsOfIds	idIndex.ts:23	d	b6772c6f0f7b	rowsOfIds(page: DocumentPage | null, ids: readonly string[]): Set<number>; Rows of `page` whose `_id` is in `ids`; other
--	documentPageStats	pageStats.ts:17	d	7f70bed09708	documentPageStats({ data, offsets }: PageStatsInput): PageStats; One decode and one `JSON.parse` per body, whole page, o
--	useDocumentPageStatsStore	pageStatsStore.ts:21	s	d1777dcf16bc	useDocumentPageStatsStore= defineStore('documentPageStats', () => { const fieldNames = shallowReactive<Record<string, re
--	compute	pageStatsStore.ts:25	s	60b2d72157c2	compute(scope: string, page: DocumentPage, signal: AbortSignal): Promise<void>
+format.json.mongo-shell-beautify	beautifyShellText	ejson.ts:635	G	84884f6acd91	Reindents or minifies shell literal text without reserialising values
+cache.id.document-id-index	documentIdRows	idIndex.ts:7	F	6454c85e7813	Memoizes per page a map from document _id text to its first row
+search.row.document-ids	rowsOfIds	idIndex.ts:23	F	b6772c6f0f7b	Rows of a page whose document _id is in the given list
+measure.json.document-page-stats	documentPageStats	pageStats.ts:17	F	7f70bed09708	Decodes and parses each document body once for line counts and field names
+cache.field.page-stats-store	useDocumentPageStatsStore	pageStatsStore.ts:21	F	d1777dcf16bc	Pinia store computing and holding per-scope field names and line counts off-thread
+measure.field.document-page-stats	compute	pageStatsStore.ts:25	F	60b2d72157c2	Runs page stats in worker chunks, priming line counts while generation is current
 -	request	pageStatsStore.ts:49	d	d725953c7075	request(scope: string, page: DocumentPage): void; Starts the job for the scope's current page; no-op while that page is
 -	fieldNamesFor	pageStatsStore.ts:64	d	340f5792b464	fieldNamesFor(scope: string): readonly string[] | null; `null` until the worker answers for the current page.
 -	drop	pageStatsStore.ts:68	s	70c1f2b4862a	drop(scope: string): void
 -	isWs	rawTree.ts:15	s	55a4d32f8fa7	isWs(c: string | undefined): boolean
 -	skipWs	rawTree.ts:19	s	000d9713d1cc	skipWs(c: Cursor): void
--	consumeSeparator	rawTree.ts:38	d	31c63ebe3e17	consumeSeparator( c: C, close: string, grammar: Pick<ContainerGrammar<C>, 'skipWs' | 'error'>, ): { done: boolean }; Con
+parse.json.container-separator	consumeSeparator	rawTree.ts:38	G	31c63ebe3e17	Consumes a comma or closing bracket after an item, allowing a trailing comma
 -	parseObjectContainer	rawTree.ts:60	s	b1d2260a868d	parseObjectContainer( c: C, parseKey: (c: C) => string, grammar: ContainerGrammar<C>, ): RawNode
 -	parseArrayContainer	rawTree.ts:81	s	4827573688d4	parseArrayContainer( c: C, grammar: ContainerGrammar<C>, ): RawNode
 -	parseContainer	rawTree.ts:98	d	11a71d9c7dc6	parseContainer( c: C, grammar: ContainerGrammar<C>, ): RawNode; Object when `grammar.parseKey` is present, else array; `
--	renderIndented	rawTree.ts:109	s	ddf688c6d25b	renderIndented(node: RawNode, keyText: (raw: string) => string): string
--	build	rawTree.ts:114	s	ff74654f9a09	build(n: RawNode, depth: number): void
--	renderCompact	rawTree.ts:151	s	05abce9b650b	renderCompact(node: RawNode, keyText: (raw: string) => string): string
--	build	rawTree.ts:156	s	aa521c1be11d	build(n: RawNode): void
--	tryParse	rawTree.ts:186	d	78e15e898353	tryParse( text: string, parseValue: (c: C) => RawNode, skipWsFn: (c: C) => void, ErrorClass: new (offset: number) => E,;
--	beautifyWith	rawTree.ts:206	s	762f23bbd5fc	beautifyWith( text: string, mode: BeautifyMode, tryParseText: (text: string) => ParseResult, keyText: (raw: string) => s
+format.json.raw-tree-indented	renderIndented	rawTree.ts:109	G	ddf688c6d25b	Renders a raw literal tree with two-space indentation
+format.json.indented-node	build	rawTree.ts:114	G	ff74654f9a09	Recursively appends one node's indented text at a depth
+format.json.raw-tree-compact	renderCompact	rawTree.ts:151	G	05abce9b650b	Renders a raw literal tree with no whitespace
+format.json.compact-node	build	rawTree.ts:156	G	aa521c1be11d	Recursively appends one node's compact text
+parse.json.raw-tree-full	tryParse	rawTree.ts:186	G	78e15e898353	Parses one value consuming all input, returning ok node or error offset
+format.json.raw-tree-beautify	beautifyWith	rawTree.ts:206	G	762f23bbd5fc	Parses text with a given grammar then renders indented or compact, reporting failures
 -	countNodes	rows.ts:73	d	0363006f7754	countNodes(node: DocNode): number; an expanded row's line count before any row on the page is counted
--	useDocumentRowsStore	rows.ts:79	s	1af7899d4207	useDocumentRowsStore= defineStore('documentRows', () => { const rowSources = new Map<string, RowSource>(); const tabRo..
--	registerDocumentRows	rows.ts:98	d	7e0970e8466a	registerDocumentRows( scope: string, source: RowSource, opts?: { openNested?: boolean }, ): void; Where `scope`'s rows c
--	unregisterDocumentRows	rows.ts:107	s	372a2c70abc8	unregisterDocumentRows(scope: string): void
--	documentRow	rows.ts:112	s	47626d8c0488	documentRow( tabId: string, row: number, ): { id: string; body: string; isTruncated: boolean; bodyByteLength: number } |
+cache.row.document-rows-store	useDocumentRowsStore	rows.ts:79	F	1af7899d4207	Pinia store of document row sources, parse cache, expansion state and line counts
+register.row.document-source	registerDocumentRows	rows.ts:98	F	7e0970e8466a	Registers a scope's row source, optionally opening nested nodes
+delete.row.document-source	unregisterDocumentRows	rows.ts:107	F	372a2c70abc8	Unregisters a scope's row source and open flag
+load.row.document	documentRow	rows.ts:112	F	47626d8c0488	Reads id, body, truncation and byte length of a document row from its source
 -	ensureTabRows	rows.ts:127	s	1f96a276d89d	ensureTabRows(tabId: string): TabRows
 -	recordLineCount	rows.ts:143	s	58b5c52da63c	recordLineCount(entry: TabRows, row: number, lines: number | null): void
--	parseRow	rows.ts:151	s	2c98021c6e00	parseRow(tabId: string, row: number): Parsed | null
--	rowView	rows.ts:168	s	75a468e8e299	rowView(tabId: string, row: number): DocumentRowView | null
--	expandedPathsFor	rows.ts:184	s	86056f6037f6	expandedPathsFor(tabId: string, row: number): Set<string>
+parse.json.document-row-cached	parseRow	rows.ts:151	F	2c98021c6e00	Parses a document row into id label, node tree and size, cached per row
+build.row.document-view	rowView	rows.ts:168	F	75a468e8e299	Row view combining document id, label, size and parsed root
+load.path.expanded-set	expandedPathsFor	rows.ts:184	F	86056f6037f6	Returns the expanded node path set for a row, creating it when absent
 -	isPathExpanded	rows.ts:194	s	d0a3ccd793ba	isPathExpanded(tabId: string, row: number, path: string): boolean
--	togglePath	rows.ts:198	s	4112f58deb4d	togglePath(tabId: string, row: number, path: string): void
--	walk	rows.ts:212	s	161f78eef03e	walk(tabId: string, row: number, node: DocNode, depth: number, out: DocLine[]): void
--	visibleLines	rows.ts:221	s	510992903c39	visibleLines(tabId: string, row: number): readonly DocLine[]
--	resetRows	rows.ts:229	s	faff0e864f15	resetRows(tabId: string): void
--	pruneRows	rows.ts:246	d	7122e5ec6c41	pruneRows(scope: string, start: number, end: number): void; Prunes `parseCache` to the visible window.
--	dropRows	rows.ts:261	d	ff1faa8960ac	dropRows(scope: string): void; Releases everything for a scope no key can match again; unlike `resetRows`, it never retu
+toggle.path.expanded	togglePath	rows.ts:198	F	4112f58deb4d	Toggles a node path's expansion and adjusts known line count totals
+list.line.visible-tree-walk	walk	rows.ts:212	F	161f78eef03e	Depth-first collects child lines, descending into expanded nodes
+list.line.visible-document	visibleLines	rows.ts:221	F	510992903c39	Visible lines of a row's document tree under current expansion
+invalidate.cache.document-rows	resetRows	rows.ts:229	F	faff0e864f15	Clears parse cache, expansion and line counts for a tab and bumps its generation
+delete.cache.outside-window	pruneRows	rows.ts:246	F	7122e5ec6c41	Prunes parse cache and empty expansion entries outside the visible row window
+delete.cache.document-scope	dropRows	rows.ts:261	F	ff1faa8960ac	Drops all row state for a scope permanently and bumps the version
 -	retentionSnapshot	rows.ts:273	d	672b69dbdcc5	retentionSnapshot(): { tabScopes: number; parseCacheRows: number; docNodeCount: number; }; Playwright-only (`window.__ki
--	rowHeight	rows.ts:293	d	1cd14a5df6e1	rowHeight( tabId: string, row: number, editingRow: number | null, isExpanded: boolean, hasSearchPreview = false, ): numb
--	knownRowHeight	rows.ts:317	d	ee61b9818183	knownRowHeight( tabId: string, row: number, editingRow: number | null, isExpanded: boolean, hasSearchPreview = false, ):
--	fillLineCounts	rows.ts:335	s	b777ac4847f0	fillLineCounts(tabId: string, rows: Iterable<number>): void
--	generationOf	rows.ts:347	s	518cd6017ba0	generationOf(tabId: string): number
--	primeLineCounts	rows.ts:355	d	0425af8072dc	primeLineCounts( tabId: string, generation: number, from: number, counts: Int32Array, ): void; Fills line counts from th
--	useHeightAnchor	useHeightAnchor.ts:7	d	2fcfa79fbaf2	useHeightAnchor( scrollEl: Ref<HTMLElement | null>, heights: () => readonly number[] | undefined, ): void; Keeps the fir
+measure.row.document-height	rowHeight	rows.ts:293	F	1cd14a5df6e1	Exact pixel height of a document row from edit, expansion and line count
+measure.row.document-height-estimate	knownRowHeight	rows.ts:317	F	ee61b9818183	Row height using the mean counted line count for uncounted expanded rows
+measure.line.document-line-counts	fillLineCounts	rows.ts:335	F	b777ac4847f0	Records visible line counts for uncounted rows by parsing them
+load.version.row-generation	generationOf	rows.ts:347	F	518cd6017ba0	Returns the current parse generation for a tab's rows
+patch.cache.document-line-counts	primeLineCounts	rows.ts:355	F	0425af8072dc	Fills worker-computed line counts from a row onward when the generation still matches
+scroll.scroll-position.height-anchor	useHeightAnchor	useHeightAnchor.ts:7	G	2fcfa79fbaf2	Keeps the first visible row in place by adjusting scrollTop when heights above change
