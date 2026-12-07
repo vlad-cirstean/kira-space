@@ -4,6 +4,10 @@ type Editor = import('monaco-editor').editor.ICodeEditor;
 type Model = import('monaco-editor').editor.ITextModel;
 type Disposable = import('monaco-editor').IDisposable;
 
+// Playwright WebKit on Linux/Windows reports a Macintosh UA (IS_MAC true) but a real platform;
+// keys follow the platform so Ctrl stays primary there.
+const MAC_KEYS = IS_MAC && navigator.platform.startsWith('Mac');
+
 /**
  * Select All, Undo and Redo through the model: their EditorOrNativeTextInputCommand focus check
  * fails in WebKit (Monaco 0.56.0) and falls to a native execCommand that does nothing.
@@ -12,7 +16,7 @@ type Disposable = import('monaco-editor').IDisposable;
  */
 export function attachModelEditKeys(editor: Editor, model: Model): Disposable {
   return editor.onKeyDown((e) => {
-    const primary = IS_MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+    const primary = MAC_KEYS ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
     if (!primary || e.altKey) return;
     // Lowercased: Playwright's `Control+A` sends `key: 'A'`, capital and shiftless.
     const key = e.browserEvent.key.toLowerCase();
@@ -20,7 +24,7 @@ export function attachModelEditKeys(editor: Editor, model: Model): Disposable {
       editor.setSelection(model.getFullModelRange());
     } else if (key === 'z') {
       void (e.shiftKey ? model.redo() : model.undo());
-    } else if (key === 'y' && !IS_MAC && !e.shiftKey) {
+    } else if (key === 'y' && !MAC_KEYS && !e.shiftKey) {
       void model.redo();
     } else {
       return;
