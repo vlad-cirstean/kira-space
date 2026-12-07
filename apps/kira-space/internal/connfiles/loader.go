@@ -365,22 +365,11 @@ type FileDetail struct {
 
 var ErrNotFound = errors.New("connfiles: not found")
 
-// BrokenError means the file has a problem, so Kira does not edit it.
-type BrokenError struct {
-	File string
-	Line int
-}
-
-func (e *BrokenError) Error() string {
-	return fmt.Sprintf("connfiles: %s is invalid at line %d", e.File, e.Line)
-}
-
-// InvalidError means Kira's own edit would make the file invalid, so nothing was written.
-type InvalidError struct{ Problem *configfs.Problem }
-
-func (e *InvalidError) Error() string {
-	return "connfiles: the edit makes the file invalid: " + e.Problem.Message
-}
+// BrokenError and InvalidError are the folder's refusals; errors.As matches either name.
+type (
+	BrokenError  = configfs.BrokenError
+	InvalidError = configfs.InvalidError
+)
 
 var ErrExists = errors.New("connfiles: the file exists")
 
@@ -654,36 +643,17 @@ func (l *Loader) Patch(id string, sets ...configfs.NodeSet) error {
 }
 
 func (l *Loader) editLocked(file string, fn func(src []byte) ([]byte, error)) error {
-	for attempt := 0; ; attempt++ {
-		e, ok := l.folder.Get(file)
-		if !ok {
-			return fmt.Errorf("%w: %s", ErrNotFound, file)
-		}
-		if e.Problem != nil {
-			l.noteProblem(file, e.Problem)
-			return &BrokenError{File: file, Line: e.Problem.Line}
-		}
-		src, hash, err := l.folder.Read(file)
-		if err != nil {
-			return err
-		}
-		out, err := fn(src)
-		if err != nil {
-			return err
-		}
-		if _, p := l.dec.decode(file, out); p != nil {
-			return &InvalidError{Problem: p}
-		}
-		saved, err := l.folder.Save(file, hash, out)
-		if errors.Is(err, configfs.ErrConflict) && attempt == 0 {
-			continue
-		}
-		if err != nil {
-			return err
-		}
-		l.noteProblem(file, saved.Problem)
-		return nil
+	e, err := l.folder.Edit(file, fn, nil)
+	var broken *BrokenError
+	switch {
+	case errors.As(err, &broken):
+		l.noteProblem(file, e.Problem)
+	case errors.Is(err, configfs.ErrNotFound):
+		return fmt.Errorf("%w: %s", ErrNotFound, file)
+	case err == nil:
+		l.noteProblem(file, e.Problem)
 	}
+	return err
 }
 
 // ---- secrets ----

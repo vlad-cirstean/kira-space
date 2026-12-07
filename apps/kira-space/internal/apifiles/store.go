@@ -429,22 +429,11 @@ func (s *Store) takeOrigin(stem, key string) string {
 // Write errors, matched with errors.Is or errors.As.
 var ErrNotFound = errors.New("apifiles: not found")
 
-// BrokenError means the file has a problem, so Kira does not edit it.
-type BrokenError struct {
-	File string
-	Line int
-}
-
-func (e *BrokenError) Error() string {
-	return fmt.Sprintf("apifiles: %s is invalid at line %d", e.File, e.Line)
-}
-
-// InvalidError means Kira's own edit would invalidate the file, so nothing was written.
-type InvalidError struct{ Problem *configfs.Problem }
-
-func (e *InvalidError) Error() string {
-	return "apifiles: the edit makes the file invalid: " + e.Problem.Message
-}
+// BrokenError and InvalidError are the folder's refusals; errors.As matches either name.
+type (
+	BrokenError  = configfs.BrokenError
+	InvalidError = configfs.InvalidError
+)
 
 var (
 	collectionNameRe  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}\.collection\.yaml$`)
@@ -500,37 +489,31 @@ func (s *Store) editCollection(file string, fn func(src []byte) ([]byte, error))
 }
 
 func (s *Store) editLocked(file string, fn func(src []byte) ([]byte, error)) error {
-	for attempt := 0; ; attempt++ {
-		if e, ok := s.collections.Get(file); !ok {
-			return fmt.Errorf("%w: %s", ErrNotFound, file)
-		} else if e.Problem != nil {
-			s.noteProblems1(file, collectionSig(e))
-			return &BrokenError{File: file, Line: e.Problem.Line}
-		} else if e.Value != nil && len(e.Value.Skipped) > 0 {
-			s.noteProblems1(file, collectionSig(e))
-			return &BrokenError{File: file, Line: e.Value.Skipped[0].Line}
-		}
-		src, hash, err := s.collections.Read(file)
-		if err != nil {
-			return err
-		}
-		out, err := fn(src)
-		if err != nil {
-			return err
-		}
-		if _, p := s.dec.collection(file, out); p != nil {
-			return &InvalidError{Problem: p}
-		}
-		e, err := s.collections.Save(file, hash, out)
-		if errors.Is(err, configfs.ErrConflict) && attempt == 0 {
-			continue
-		}
-		if err != nil {
-			return err
-		}
+	if err := s.skippedBroken(file); err != nil {
+		return err
+	}
+	e, err := s.collections.Edit(file, fn, s.dec.collection)
+	var broken *BrokenError
+	switch {
+	case errors.As(err, &broken):
 		s.noteProblems1(file, collectionSig(e))
+	case errors.Is(err, configfs.ErrNotFound):
+		return fmt.Errorf("%w: %s", ErrNotFound, file)
+	case err == nil:
+		s.noteProblems1(file, collectionSig(e))
+	}
+	return err
+}
+
+// skippedBroken refuses a collection whose valid parts load with skipped items: an edit would
+// rewrite them away.
+func (s *Store) skippedBroken(file string) error {
+	e, ok := s.collections.Get(file)
+	if !ok || e.Problem != nil || e.Value == nil || len(e.Value.Skipped) == 0 {
 		return nil
 	}
+	s.noteProblems1(file, collectionSig(e))
+	return &BrokenError{File: file, Line: e.Value.Skipped[0].Line}
 }
 
 // noteProblems1 records one file's problem signature after a write.

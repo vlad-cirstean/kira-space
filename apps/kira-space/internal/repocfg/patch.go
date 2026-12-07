@@ -101,30 +101,27 @@ func (s *Store) patchLocked(id string, p model.GitRepoSettingsPatch) (loaded, er
 		}
 		return s.load(id), nil
 	}
-	for attempt := 0; ; attempt++ {
-		if e, ok := s.folder.Get(file); ok && e.Problem != nil {
-			return loaded{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.repoFiles.fileBroken.body",
-				map[string]string{"line": strconv.Itoa(e.Problem.Line)})
-		}
-		src, hash, err := s.folder.Read(file)
-		if err != nil {
-			return loaded{}, fmt.Errorf("repocfg: read %s: %w", file, err)
-		}
+	_, err := s.folder.Edit(file, func(src []byte) ([]byte, error) {
 		out, err := configfs.EditYAML(src, sets)
 		if err != nil {
-			return loaded{}, fmt.Errorf("repocfg: edit %s: %w", file, err)
+			return nil, fmt.Errorf("repocfg: edit %s: %w", file, err)
 		}
-		_, err = s.folder.Save(file, hash, out)
-		switch {
-		case err == nil:
-			return s.load(id), nil
-		case errors.Is(err, configfs.ErrConflict) && attempt == 0:
-		case errors.Is(err, configfs.ErrConflict):
-			return loaded{}, ipcerr.T(ipcerr.CodeConflict, "backend.space.repoFiles.changed.body", nil)
-		default:
-			return loaded{}, err
-		}
+		return out, nil
+	}, nil)
+	var broken *configfs.BrokenError
+	var invalid *configfs.InvalidError
+	switch {
+	case errors.As(err, &broken):
+		return loaded{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.repoFiles.fileBroken.body",
+			map[string]string{"line": strconv.Itoa(broken.Line)})
+	case errors.As(err, &invalid):
+		return loaded{}, ipcerr.BadRequest(invalid.Problem.Message)
+	case errors.Is(err, configfs.ErrConflict):
+		return loaded{}, ipcerr.T(ipcerr.CodeConflict, "backend.space.repoFiles.changed.body", nil)
+	case err != nil:
+		return loaded{}, err
 	}
+	return s.load(id), nil
 }
 
 var slugRuns = regexp.MustCompile(`[^a-z0-9]+`)

@@ -273,9 +273,9 @@ func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdi
 		case e.Problem != nil:
 			s.noteProblems1(file, collectionSig(e))
 			return nil, &BrokenError{File: file, Line: e.Problem.Line}
-		case e.Value != nil && len(e.Value.Skipped) > 0:
-			s.noteProblems1(file, collectionSig(e))
-			return nil, &BrokenError{File: file, Line: e.Value.Skipped[0].Line}
+		}
+		if err := s.skippedBroken(file); err != nil {
+			return nil, err
 		}
 	} else {
 		e, ok := s.environments.Get(file)
