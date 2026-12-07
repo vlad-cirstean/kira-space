@@ -1,12 +1,12 @@
 package gitsession
 
 import (
-	"container/list"
 	"sync"
 
 	lru "github.com/hashicorp/golang-lru/v2"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
+	"github.com/kirathecat/kira-studio/internal/bytelru"
 )
 
 // detailCacheCap is upstream's 64-entry cap.
@@ -131,77 +131,33 @@ type diffCacheEntry struct {
 }
 
 // diffCache caches a patch by <baseSha>:<sha>:<path>, LRU by total bytes, never invalidated: tree
-// oids and path fix a patch.
+// oids and path fix a patch. A patch over the whole budget is not cached and evicts nothing.
 type diffCache struct {
-	mu       sync.Mutex
-	capacity int64
-	total    int64
-	order    *list.List // front is least recently used
-	elems    map[diffCacheKey]*list.Element
-	byKey    map[diffCacheKey]diffCacheEntry
+	mu  sync.Mutex
+	lru *bytelru.LRU[diffCacheKey, diffCacheEntry, struct{}]
 }
 
 func newDiffCache(capacityBytes int64) *diffCache {
-	return &diffCache{
-		capacity: capacityBytes,
-		order:    list.New(),
-		elems:    make(map[diffCacheKey]*list.Element),
-		byKey:    make(map[diffCacheKey]diffCacheEntry),
-	}
+	return &diffCache{lru: bytelru.New[diffCacheKey, diffCacheEntry, struct{}](
+		bytelru.Options[diffCacheKey, struct{}]{Budget: capacityBytes, MaxShare: 1})}
 }
 
 func (c *diffCache) get(baseSHA, sha, path string) (porcelain.FileDiffBody, int64, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	key := diffCacheKey{baseSHA, sha, path}
-	e, ok := c.byKey[key]
-	if !ok {
-		return porcelain.FileDiffBody{}, 0, false
-	}
-	c.touchLocked(key)
-	return e.body, e.bytes, true
+	e, ok := c.lru.Get(diffCacheKey{baseSHA, sha, path})
+	return e.body, e.bytes, ok
 }
 
 func (c *diffCache) set(baseSHA, sha, path string, body porcelain.FileDiffBody, bytes int64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	key := diffCacheKey{baseSHA, sha, path}
-	if existing, ok := c.byKey[key]; ok {
-		c.total -= existing.bytes
-		c.removeFromOrderLocked(key)
-	}
-	c.byKey[key] = diffCacheEntry{body: body, bytes: bytes}
-	c.elems[key] = c.order.PushBack(key)
-	c.total += bytes
-	for c.total > c.capacity && c.order.Len() > 0 {
-		front := c.order.Front()
-		oldest := front.Value.(diffCacheKey)
-		c.order.Remove(front)
-		delete(c.elems, oldest)
-		c.total -= c.byKey[oldest].bytes
-		delete(c.byKey, oldest)
-	}
+	c.lru.Set(diffCacheKey{baseSHA, sha, path}, diffCacheEntry{body: body, bytes: bytes}, bytes, struct{}{})
 }
 
 // clear drops every entry on RepoEntry.teardown.
 func (c *diffCache) clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.order = list.New()
-	c.elems = make(map[diffCacheKey]*list.Element)
-	c.total = 0
-	c.byKey = make(map[diffCacheKey]diffCacheEntry)
-}
-
-func (c *diffCache) touchLocked(key diffCacheKey) {
-	if elem, ok := c.elems[key]; ok {
-		c.order.MoveToBack(elem)
-	}
-}
-
-func (c *diffCache) removeFromOrderLocked(key diffCacheKey) {
-	if elem, ok := c.elems[key]; ok {
-		c.order.Remove(elem)
-		delete(c.elems, key)
-	}
+	c.lru.Clear()
 }
