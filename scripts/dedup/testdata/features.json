@@ -63,6 +63,68 @@
         "agent": "a365deabc9f08a5a1",
         "fresh": 173626
       }
+    },
+    {
+      "id": "M-56dd82b4",
+      "unit": "D002",
+      "lang": "go",
+      "members": [
+        {
+          "package": "apps/kira-space/internal/gitprepare",
+          "file": "apps/kira-space/internal/gitprepare/runner.go",
+          "line": 62,
+          "lines": 89,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/scriptruns",
+          "file": "internal/scriptruns/headless.go",
+          "line": 146,
+          "lines": 56,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/harness/claude",
+          "file": "internal/harness/claude/headless.go",
+          "line": 177,
+          "lines": 89,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/harness/opencode",
+          "file": "internal/harness/opencode/headless.go",
+          "line": 251,
+          "lines": 93,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": {
+        "module": "internal/procgroup",
+        "offer": "procgroup.RunSession(ctx, argv []string, o Opts) (Exit, error): Opts{Dir, Env, Stdin io.Reader, Stdout, Stderr io.Writer, Timeout, Grace time.Duration, Kill func(int, syscall.Signal) error, OnStart func(pid int) (done func())}. It applies context.WithTimeout, exec.CommandContext with Setsid, GracefulCancel(Grace, Kill), Start, OnStart/done around Wait, stopEscalate after Wait, group SIGKILL when timed out or cancelled, and classifies Exit{Code, TimedOut, Cancelled, Incomplete (ErrWaitDelay), Started}; returns a non-nil error only for a start failure or a wait error that is neither exit, WaitDelay nor own cancel. Callers keep argv building (loginshell.BuildArgv), env, line writers and their flush, gitprepare's batch ticker, scriptruns' endedBy mapping and the harness parsers."
+      },
+      "migrate": [
+        "apps/kira-space/internal/gitprepare/runner.go:62",
+        "internal/scriptruns/headless.go:146",
+        "internal/harness/claude/headless.go:177",
+        "internal/harness/opencode/headless.go:251"
+      ],
+      "net": -60,
+      "risk": "med",
+      "bugRisk": "Copies already diverge on the shared lifecycle: gitprepare flags exec.ErrWaitDelay as Incomplete while claude, opencode and scriptruns silently report the ProcessState code as a clean exit; scriptruns untracks procroots right after Wait, before its group SIGKILL, whereas claude/opencode untrack via defer after the SIGKILL, so a SIGTERM-ignoring grandchild of an Automations run can escape quit-time cleanup; scriptruns also hardwires procgroup.Kill with no test seam. A future fix (e.g. to escalation or WaitDelay) lands in one copy only.",
+      "verdict": "partial",
+      "arms": [
+        "map",
+        "seed",
+        "survey"
+      ],
+      "judge": {
+        "agent": "a4f26674cee0c33b0",
+        "fresh": 84550
+      }
     }
   ],
   "control": {
@@ -167,8 +229,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 16190293,
+    "total": 16274843,
     "survey": 287433,
-    "feature": 173626
+    "feature": 258176
   }
 }
