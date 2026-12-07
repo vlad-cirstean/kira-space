@@ -5,10 +5,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/bytelru"
 )
 
 // DefaultPageBudgetBytes is the default L2 budget (the cache.l2BudgetMb setting default).
@@ -92,14 +94,27 @@ func PageCacheKey(req ReadRequest) (key, label string) {
 
 type pageStore struct {
 	hits, misses int
-	lru          *ByteLru[page.Page]
+	lru          *bytelru.LRU[string, page.Page, EntryMeta]
 }
 
 func newPageStore(warn func(string)) *pageStore {
-	return &pageStore{lru: NewByteLru[page.Page](DefaultPageBudgetBytes, warn)}
+	return &pageStore{lru: newLRU[page.Page](DefaultPageBudgetBytes, warn)}
 }
 
-func (s *pageStore) configureBudget(bytes int) { s.lru.SetBudget(bytes) }
+// newLRU refuses an entry over half the budget, so one big page evicts nothing.
+func newLRU[V any](budget int64, warn func(string)) *bytelru.LRU[string, V, EntryMeta] {
+	return bytelru.New[string, V, EntryMeta](bytelru.Options[string, EntryMeta]{
+		Budget: budget, MaxShare: 2,
+		OnRefuse: func(_ string, b, budget int64, m EntryMeta) { warn(warnMessage(m.Label, b, budget)) },
+	})
+}
+
+func warnMessage(label string, bytes, budget int64) string {
+	return "cache: refusing to store " + label + ": " + strconv.FormatInt(bytes, 10) + " bytes exceeds half the " +
+		strconv.FormatInt(budget, 10) + "-byte budget"
+}
+
+func (s *pageStore) configureBudget(bytes int) { s.lru.SetBudget(int64(bytes)) }
 
 func (s *pageStore) get(key string) (page.Page, bool) {
 	p, ok := s.lru.Get(key)
@@ -112,7 +127,7 @@ func (s *pageStore) get(key string) (page.Page, bool) {
 }
 
 func (s *pageStore) put(key string, req ReadRequest, label string, p page.Page) {
-	s.lru.Set(key, p, p.Size(), EntryMeta{ConnectionID: req.ConnectionID, Path: req.Path, Label: label})
+	s.lru.Set(key, p, int64(p.Size()), EntryMeta{ConnectionID: req.ConnectionID, Path: req.Path, Label: label})
 }
 
 func (s *pageStore) dropTarget(connectionID, path string) int {
@@ -135,7 +150,7 @@ type pageStats struct {
 
 func (s *pageStore) stats() pageStats {
 	return pageStats{
-		bytes: s.lru.Bytes(), budgetBytes: s.lru.BudgetBytes(), entries: s.lru.Size(),
+		bytes: int(s.lru.Bytes()), budgetBytes: int(s.lru.Budget()), entries: s.lru.Size(),
 		hits: s.hits, misses: s.misses,
 	}
 }

@@ -216,6 +216,7 @@ internal/approvals	go	59255616727b	-
 internal/appsettings	go	aa94349583c8	-
 internal/appstorage	go	a6b1cd7029dc	-
 internal/appupdate	go	6df93ec9c2d2	-
+internal/bytelru	go	200c89d62e40	-
 internal/configfs	go	4e1cf0b68b2f	-
 internal/credshape	go	f48b30037955	-
 internal/desknotify	go	fe7f68bca8c5	-

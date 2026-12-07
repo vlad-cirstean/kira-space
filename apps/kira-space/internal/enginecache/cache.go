@@ -1,3 +1,5 @@
+// Package enginecache holds L2 pages and L3 counts; L1 metadata lives in storage so the tree
+// renders offline.
 package enginecache
 
 import (
@@ -6,6 +8,13 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 )
+
+// EntryMeta is the per-entry metadata DeleteWhere matches on.
+type EntryMeta struct {
+	ConnectionID string
+	Path         string
+	Label        string
+}
 
 // CacheStats is the cache-stats wire payload; JSON tags are required, or the renderer's zod parse
 // fails.
