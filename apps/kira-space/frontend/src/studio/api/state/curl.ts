@@ -171,17 +171,10 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
   // Bumped on open and close: a reveal loop from a superseded dialog stops and writes nothing.
   let openSeq = 0;
 
-  function dropRevealed(): void {
-    for (const key of Object.keys(state.revealedSecretValues)) {
-      delete state.revealedSecretValues[key];
-    }
-    revealedSecretValuesExpiry.clearAll();
-  }
-
   /** Re-masks the command; the shared reveal map goes too, so a later Show runs the gate again. */
   function hideSecretValues(): void {
     openSeq++;
-    dropRevealed();
+    revealedSecretValuesExpiry.clearAll();
     useVariableSetStore().clearRevealed();
   }
 
@@ -202,7 +195,7 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     state.environmentId = environmentId;
     state.deferredNames = [...deferredNames];
     state.error = null;
-    dropRevealed();
+    revealedSecretValuesExpiry.clearAll();
   }
 
   function closeCopyAsCurlDialog(): void {
@@ -210,7 +203,7 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     state.open = false;
     state.resolved = null;
     // Nothing generated is persisted: dropped on close, as `revealedValues` is.
-    dropRevealed();
+    revealedSecretValuesExpiry.clearAll();
     // revealSecretValues writes variables.ts's `revealedValues`, not `revealedSecretValues`:
     // closing only the latter left an entry ApiVariablesDialog.vue trusted with no re-auth.
     useVariableSetStore().clearRevealed();
