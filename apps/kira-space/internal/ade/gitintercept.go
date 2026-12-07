@@ -240,12 +240,12 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 			continue
 		}
 		if !slices.ContainsFunc(p.tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == rec.ID }) {
-			return fmt.Errorf("repo %s is not on this task. Declare it with state repo.declare first", rec.Name)
+			return fmt.Errorf("repo %s is not on this task. Send: state %s", rec.Name, agentmcp.DeclareCall(rec.Name))
 		}
 		p.site, p.rec, p.nick = siteMain, rec, repoNick(p.tc, rec)
 		return nil
 	}
-	return fmt.Errorf("folder %s is not a registered repo or a task worktree. Run git in a folder of this task (state.yaml lists them)", p.dir)
+	return fmt.Errorf("folder %s is not a registered repo or a task worktree. Run git in a repos[].path or repos[].nextWorktree folder of state.yaml", p.dir)
 }
 
 func repoNick(tc *taskCtx, rec model.CodeRepo) string {

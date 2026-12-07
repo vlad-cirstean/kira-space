@@ -1,0 +1,5 @@
+Kira reminder (after compaction):
+Task folder: /home/me/.kira-space/tasks/t1. Read README.md and state.yaml there before you continue; fix any fileErrors.
+Run git only through the exec tool, never in Bash. New worktree path: repos[].nextWorktree in state.yaml.
+List each PR, issue, deployment or doc you create in links.yaml.
+Finish with state step.finish after writing your handover draft.

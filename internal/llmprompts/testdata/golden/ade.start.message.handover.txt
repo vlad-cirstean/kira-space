@@ -2,5 +2,8 @@ Task: Add login form
 - Repo: kira-space · Branch: feat/a · Worktree: /wt/kira-space/feat-a
 Handover from Design:
 Form wired; validation missing.
-Kira tool: state. Your working directory may be a repo root: read it, change nothing there. Use git through the exec tool for branches, worktrees and tags. New worktree: git worktree add PATH -b NAME BASE, with PATH the repos[].nextWorktree of state.yaml. Remove one with state worktree.remove. Never rewrite history. Work in your worktrees.
+Run every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.
+Your working directory may be a repo root: read it, change nothing there.
+New worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.
+Never rewrite history. Work in your worktrees.
 When this stage is done, write your handover to its draft file in the task folder. Then call state with action step.finish and args status "done".

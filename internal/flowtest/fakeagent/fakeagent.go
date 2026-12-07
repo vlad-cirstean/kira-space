@@ -491,7 +491,7 @@ func finishAction(action Action, args []string, headless bool) int {
 var (
 	lastPrompt  []byte
 	curStem     string // the picked call's file stem
-	promptFiles = regexp.MustCompile(`This task's Details files live in (.+?); see README\.md there\.`)
+	promptFiles = regexp.MustCompile(`This task's Details files live in (.+?); see README\.md there`)
 	draftNamed  = regexp.MustCompile(`Write your handover to (handovers/draft-\S+?\.md) before you finish`)
 	draftAsked  = regexp.MustCompile(`write (handovers/draft-[^ ,]+?\.md), then call state step\.finish`)
 )

@@ -3,7 +3,10 @@ Task: Add login form
 Step 2/5: Implement
 Implement Add login form in kira-space on feat/login.
 
-Kira tool: state. Your working directory may be a repo root: read it, change nothing there. Use git through the exec tool for branches, worktrees and tags. New worktree: git worktree add PATH -b NAME BASE, with PATH the repos[].nextWorktree of state.yaml. Remove one with state worktree.remove. Never rewrite history. Work in your worktrees.
-This task's Details files live in /home/me/.kira-space/tasks/t1; see README.md there. Kira applies your edits on save; read state.yaml fileErrors after each edit. Write your handover to handovers/draft-implement.md before you finish. When the step is done, call state with step.finish. Load the tools first: ToolSearch with query "select:mcp__kira-space__state".
+Run every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.
+Your working directory may be a repo root: read it, change nothing there.
+New worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.
+Never rewrite history. Work in your worktrees.
+This task's Details files live in /home/me/.kira-space/tasks/t1; see README.md there for the format. Kira applies your edits on save; read state.yaml fileErrors after each edit. Write your handover to handovers/draft-implement.md before you finish. Load the tools first: ToolSearch with query "select:mcp__kira-space__state".
 
 When this step is done, call state with action step.finish and args status "done". If it failed, use status "failed", what failed and the reason. If you need a decision from me, use status "needs_input" and your question. Write a proof for any checkable result before finishing.

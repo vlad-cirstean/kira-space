@@ -393,7 +393,7 @@ func TestHandoverEachRepo(t *testing.T) {
 	f := newHoEach(t, "needs_input")
 	runs := f.runsOne(t)
 	if r := runs[f.apiBr]; r.State != "done" || r.Summary != apiDraft {
-		t.Fatalf("api run = %s %q, want done %q", r.State, r.Summary, apiDraft)
+		t.Fatalf("api run = %s %q, want done %q (outcome %+v)", r.State, r.Summary, apiDraft, r.Outcome)
 	}
 	if r := runs[f.webBr]; r.State != "stuck" || r.Summary != webDraft {
 		t.Fatalf("web run = %s %q, want stuck %q", r.State, r.Summary, webDraft)
@@ -444,7 +444,7 @@ func TestHandoverEachRepoRunsDone(t *testing.T) {
 	f := newHoEach(t, "done")
 	runs := f.runsOne(t)
 	if r := runs[f.apiBr]; r.State != "done" || r.Summary != apiDraft {
-		t.Fatalf("api run = %s %q, want done %q", r.State, r.Summary, apiDraft)
+		t.Fatalf("api run = %s %q, want done %q (outcome %+v)", r.State, r.Summary, apiDraft, r.Outcome)
 	}
 	if r := runs[f.webBr]; r.State != "done" || r.Summary != webDraft {
 		t.Fatalf("web run = %s %q, want done %q", r.State, r.Summary, webDraft)

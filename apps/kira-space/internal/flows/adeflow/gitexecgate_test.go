@@ -100,7 +100,7 @@ func TestGitExecGate(t *testing.T) {
 
 	t.Run("a repo off the task is refused until it is declared", func(t *testing.T) {
 		out, bad := f.git(t, "git -C "+f.webRepo.Dir+" worktree add "+f.wtOf("web")+" -b feat/web")
-		if !bad || !strings.Contains(out, "not on this task") || !strings.Contains(out, "repo.declare") {
+		if !bad || !strings.Contains(out, "not on this task") || !strings.Contains(out, "repo.declare") || !strings.Contains(out, `"repos": ["web"]`) {
 			t.Fatalf("output = %q (error %v), want the declare hint", out, bad)
 		}
 		if _, err := f.app.W.AdeBoard.DeclareRepos(ctx, f.task.ID, []string{"web"}); err != nil {
