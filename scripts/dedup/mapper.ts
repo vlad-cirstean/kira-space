@@ -64,7 +64,16 @@ import { bodyHash, changedRanges, runCg } from './stale';
 import { findAgentFile, sumUsage, toolCalls, touchedText } from './usage';
 import { splitWords } from './words';
 
-export type Kind = 'ref' | 'map' | 'flow' | 'tune' | 'close' | 'judge' | 'refute';
+export type Kind =
+  | 'ref'
+  | 'map'
+  | 'flow'
+  | 'tune'
+  | 'close'
+  | 'judge'
+  | 'refute'
+  | 'survey'
+  | 'feature';
 
 export interface PlanUnit {
   unit: string;
@@ -975,6 +984,10 @@ const SWEEP_LEAKS = [
   '\\b(clusters|recall)\\.json',
 ];
 
+/** Feature pilot agents also stay off the plan, the pilot data and their own answer keys. */
+export const FEATURE_LEAKS = ['plans/P816', 'testdata/features', 'testdata/spend'];
+const SWEEP_KINDS: readonly Kind[] = ['judge', 'refute', 'survey', 'feature'];
+
 /** Audit of an agent transcript: discovery done, nothing written outside `out`, no VCS write, no
  * read of an answer key. */
 export function auditTranscript(text: string, out: string, project: string, kind: Kind): string[] {
@@ -995,7 +1008,8 @@ export function auditTranscript(text: string, out: string, project: string, kind
     ...[...LEAKS, ...(kind === 'ref' ? REF_LEAKS : []), ...(kind === 'flow' ? FLOW_LEAKS : [])].map(
       (p): [string, string] => [p, body],
     ),
-    ...(kind === 'judge' || kind === 'refute' ? SWEEP_LEAKS : []).map((p): [string, string] => [
+    ...(SWEEP_KINDS.includes(kind) ? SWEEP_LEAKS : []).map((p): [string, string] => [p, did]),
+    ...(kind === 'survey' || kind === 'feature' ? FEATURE_LEAKS : []).map((p): [string, string] => [
       p,
       did,
     ]),
