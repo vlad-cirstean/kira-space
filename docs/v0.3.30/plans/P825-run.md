@@ -2826,3 +2826,414 @@ Output (`p825/units/X-ts.jsonl`):
 {"note": "cross-lang mirror", "go": "apps/kira-space/internal/gitsearch/query.go:76", "ts": "packages/git-core/src/search/query.ts:51", "detail": "patternSource ports compileQuery by hand (escape set, whole-word lookaround/\\b choice, hex sha-prefix test 4..40); the two must change together."}
 {"note": "cross-lang mirror", "go": "internal/approvals Kind* constants; apps/kira-space/internal/mobileweb/approvals.go", "ts": "apps/kira-space/frontend/src/ade/v2/request/kinds.ts:7; apps/kira-space/frontend/mobile/approvals/kinds.ts:7", "detail": "approval kind ids ('details.edit', 'task.create') and the mobile allowlist are hand-copied string keys of the Go kind constants and mobileweb allowlist."}
 ```
+
+## Pool and ranking (step 4)
+
+Script `p825/pool.ts` (source below), pool file `scripts/dedup/testdata/features/families.json` (pilot pool copied aside to `families.pilot.json`), details in `p825/pool.json`. `bun p825/pool.ts` is deterministic on HEAD.
+
+Pool: 43 families after exclusions, go 17, ts 26. Input entries 54 (X-go 4, X-ts 6, S1/S2 top 12 per lang = 24, S5 clone groups 3 go + 12 ts = 15, seeds 5: seed 1 split per lang). After Jaccard union 49, after exclusions 43.
+
+Rules as built:
+
+- Rank = sum(min(2000, lines of owning member)) x owning members. Map-arm and clone entries count every member as owning; X families and seeds count `owns` members only (`calls` members and the owner stay in the dossier). Ties by arm count, then name. Owned lines column = the sum.
+- Union by member-set Jaccard >= 0.5 per lang (`unite` logic of `features.ts`); hand-checked sets (X, seed) lead the merge so their member sets survive, arms and signals join. Seed 1 ts merged into X-ts `config file queries` (j 0.83).
+- Exclusions: dropped when every member sits in one pilot family set (any status), or a fixed pilot family with Jaccard >= 0.5; a not-dup family returns when a member outside its set joins. Seeds bypass both (seed 1 is not D001, seed 2 is the known open lead). Primitives rows: map-arm and clone entries dropped when `guardOf` reports every member guarded (map arm `finalize` already dropped 6). X families and seeds are kept even on a `guardOf` word hit, since its prefix word match flagged `config file form queries` as the `format` row.
+- Escape: set when a primitives.md family id matches the family words exactly and some member does not reach its seam (`reachesSeam`); X families and seeds only by hand (seed 2, `process-run`, suspected until the judge confirms). Judges set the real `escape` field.
+- Confirmed function-level clusters (P813/P814) are not used to drop families: pool entries are module sets and the dossier shows HEAD code.
+- Seed members found with `codegraph_explore` on the chapter worktree: seed 1 go repocfg, apifiles, connfiles, scripts, agentcfg (+configfs as seam); seed 1 ts repo/state, studio/api/state, studio/state (+repo, workbench config, shared domain); seed 2 gitclient, githost/github, toolexec (+procgroup as seam); seed 3 repo, ade/v2 settings, context, workflows, agents (+workbench config); seed 4 git-ui dialogs, workbench components (`SettingsShell` `diffSection` is a second diff-draft loop).
+- Dossiers: all 43 render, largest 15,537 bytes (limit 40,000).
+
+Ranked pool (a/ = apps/kira-space/; members = total modules in dossier, owning = rank members):
+
+| id | name | lang | members | owning | owned lines | arms | rank | escape |
+|---|---|---|---|---|---|---|---|---|
+| F001 | co-use configfs (ade,adeflow+7) | go | 9 | 9 | 16994 | map | 152946 | - |
+| F002 | co-use adapters+page (clickhouse,kafka+7) | go | 9 | 9 | 15597 | map | 140373 | - |
+| F003 | co-use adapters+page (kafka,mongo+6) | go | 8 | 8 | 14144 | map | 113152 | - |
+| F004 | co-use members (console,grid+5) | ts | 7 | 7 | 10960 | map | 76720 | - |
+| F005 | co-use editor (files,editor+5) | ts | 7 | 7 | 8125 | map | 56875 | - |
+| F006 | co-use members (request,state+4) | ts | 6 | 6 | 8362 | map | 50172 | - |
+| F007 | config-file-view-save | go | 6 | 5 | 8665 | seed | 43325 | - |
+| F008 | co-use toolexec+loginshell (cliprobe,docker+4) | go | 6 | 6 | 7111 | map | 42666 | singleflight |
+| F009 | co-use adapters+page (clickhouse,mongo+2) | go | 4 | 4 | 8000 | map,clone | 32000 | - |
+| F010 | co-use shared+page (console,grid+2) | ts | 4 | 4 | 8000 | map,clone | 32000 | - |
+| F011 | co-use adapters+page (clickhouse,mysqlfamily+2) | go | 4 | 4 | 8000 | map | 32000 | - |
+| F012 | co-use palette+sqlb (bridge,connfiles+2) | go | 4 | 4 | 8000 | map | 32000 | - |
+| F013 | co-use sqlb (bridge,repos+2) | go | 4 | 4 | 6511 | map | 26044 | - |
+| F014 | co-use tokenauth (dbmcp,mcpauth+2) | go | 4 | 4 | 6229 | map | 24916 | - |
+| F015 | co-use adapters+page (mongo,redis+2) | go | 4 | 4 | 6108 | map | 24432 | - |
+| F016 | co-use members (src,gitwire+2) | ts | 4 | 4 | 6013 | map | 24052 | - |
+| F017 | config-editor-panes | ts | 6 | 5 | 4473 | seed | 22365 | - |
+| F018 | co-use shared+editor (console,grpcrequest+1) | ts | 3 | 3 | 6000 | map,clone | 18000 | - |
+| F019 | co-use slick (console,grid+1) | ts | 3 | 3 | 6000 | map | 18000 | - |
+| F020 | co-use members (ui,screenshots+2) | ts | 4 | 4 | 4466 | map | 17864 | - |
+| F021 | co-use state+resizable (files,panel+1) | ts | 3 | 3 | 5409 | map | 16227 | - |
+| F022 | co-use agent+automations (sessions,workbench+1) | ts | 3 | 3 | 4750 | map | 14250 | - |
+| F023 | config-file-queries / config-file-view-save | ts | 5 | 3 | 4729 | x,seed | 14187 | - |
+| F024 | process-run-remaining | go | 4 | 3 | 3156 | seed | 9468 | process-run |
+| F025 | co-use plan+state (panel,run+1) | ts | 3 | 3 | 2797 | map | 8391 | - |
+| F026 | clone git-ui/src/lib<>git-ui/src/state | ts | 2 | 2 | 4000 | clone | 8000 | - |
+| F027 | clone studio/views/console<>studio/views/shared | ts | 2 | 2 | 4000 | clone | 8000 | - |
+| F028 | conflict-overwrite-resend | ts | 3 | 2 | 4000 | x | 8000 | - |
+| F029 | hash-guarded-draft-save | ts | 4 | 2 | 4000 | x | 8000 | - |
+| F030 | journaled-multi-file-write | go | 3 | 2 | 4000 | x | 8000 | - |
+| F031 | settings-draft-diff-patch | ts | 2 | 2 | 3744 | seed | 7488 | - |
+| F032 | secret-mask-forms | go | 3 | 3 | 2226 | x | 6678 | - |
+| F033 | clone git-core/src/model<>git-ipc/src | ts | 2 | 2 | 3007 | clone | 6014 | - |
+| F034 | clone git-core/src/store<>git-ipc/src | ts | 2 | 2 | 3004 | clone | 6008 | - |
+| F035 | secret-reveal-re-ask | ts | 3 | 2 | 2724 | x | 5448 | - |
+| F036 | ade-task-card-model | ts | 4 | 2 | 2661 | x | 5322 | - |
+| F037 | clone studio/workbench/exec<>git-ui/src/components/dialogs | ts | 2 | 2 | 2376 | clone | 4752 | - |
+| F038 | blocking-approval-broker | go | 3 | 2 | 2362 | x | 4724 | - |
+| F039 | clone git-core/src/preflight<>git-ipc/src | ts | 2 | 2 | 2162 | clone | 4324 | - |
+| F040 | reveal-gate-outcome | go | 3 | 2 | 2061 | x | 4122 | - |
+| F041 | clone internal/agentcfg<>internal/agentctx | go | 2 | 2 | 1571 | clone | 3142 | - |
+| F042 | search-pattern-compile | ts | 2 | 2 | 1383 | x | 2766 | - |
+| F043 | clone workbench/src/automations/run<>workbench/src/automations/schedule | ts | 2 | 2 | 1199 | clone | 2398 | - |
+
+Member modules per family:
+
+- F001: a/internal/ade, a/internal/adeflow, a/internal/apifiles, a/internal/configsync, a/internal/proof, a/internal/repocfg, a/internal/taskfiles, internal/agentport, internal/configfs
+- F002: a/internal/adapters/clickhouse, a/internal/adapters/kafka, a/internal/adapters/mongo, a/internal/adapters/mysqlfamily, a/internal/adapters/postgres, a/internal/adapters/redis, a/internal/adapters/s3, a/internal/adapters/sqlite, a/internal/adapters/sqs
+- F003: a/internal/adapters/kafka, a/internal/adapters/mongo, a/internal/adapters/mysqlfamily, a/internal/adapters/postgres, a/internal/adapters/redis, a/internal/grpcclient, a/internal/httpclient, internal/docker
+- F004: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grid, a/frontend/src/studio/views/grid/slick, a/frontend/src/studio/views/shared/slick, packages/git-ui/src/components, packages/git-ui/src/graph, packages/git-ui/src/lib
+- F005: a/frontend/src/ade/v2/files, a/frontend/src/studio/editor, a/frontend/src/studio/views/httprequest, a/frontend/src/views/repo, packages/workbench/src/editor, packages/workbench/src/editor/monarch, packages/workbench/src/llmPrompts
+- F006: a/frontend/src/ade/v2/request, a/frontend/src/state, a/frontend/src/studio/approvals, a/frontend/src/views/repo, packages/shared, packages/shared/domain
+- F007: a/internal/apifiles, a/internal/connfiles, a/internal/repocfg, internal/agentcfg, internal/configfs (calls), internal/scripts
+- F008: a/internal/cliprobe, internal/docker, internal/harness, internal/harness/claude, internal/harness/claude/mcpinstall, internal/harness/opencode
+- F009: a/internal/adapters/clickhouse, a/internal/adapters/mongo, a/internal/adapters/mysqlfamily, a/internal/adapters/postgres
+- F010: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grid, a/frontend/src/studio/views/grpcrequest, a/frontend/src/studio/views/stream
+- F011: a/internal/adapters/clickhouse, a/internal/adapters/mysqlfamily, a/internal/adapters/redis, a/internal/adapters/sqlite
+- F012: a/internal/bridge, a/internal/connfiles, a/internal/storage/repos, internal/scripts
+- F013: a/internal/bridge, a/internal/storage/repos, internal/scriptruns, internal/secrets
+- F014: a/internal/dbmcp, a/internal/mcpauth, a/internal/mobileweb, internal/agentmcp
+- F015: a/internal/adapters/mongo, a/internal/adapters/redis, a/internal/adapters/s3, a/internal/adapters/sqs
+- F016: packages/git-ipc/src, packages/git-ipc/src/generated/gitwire, packages/shared/protocol, packages/shared/protocol/wire
+- F017: a/frontend/src/ade/v2/agents, a/frontend/src/ade/v2/context, a/frontend/src/ade/v2/settings, a/frontend/src/ade/v2/workflows, a/frontend/src/repo, packages/workbench/src/config (calls)
+- F018: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grpcrequest, a/frontend/src/studio/views/httprequest
+- F019: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grid, packages/git-ui/src/components
+- F020: packages/docker-ui/src/testing/ui, packages/workbench/src/testing/screenshots, packages/workbench/src/testing/ui, packages/workbench/src/testing/ui/scenarios
+- F021: a/frontend/src/ade/v2/files, a/frontend/src/ade/v2/panel, a/frontend/src/ade/v2/review
+- F022: a/frontend/src/ade/v2/sessions, a/frontend/src/workbench, packages/workbench/src/automations/form
+- F023: a/frontend/src/repo (calls), a/frontend/src/repo/state, a/frontend/src/studio/api/state, a/frontend/src/studio/state, packages/workbench/src/config (calls)
+- F024: a/internal/gitclient, a/internal/githost/github, internal/procgroup (calls), internal/toolexec
+- F025: a/frontend/src/ade/v2/panel, a/frontend/src/ade/v2/run, a/frontend/src/ade/v2/services
+- F026: packages/git-ui/src/lib, packages/git-ui/src/state
+- F027: a/frontend/src/studio/views/console, a/frontend/src/studio/views/shared
+- F028: a/frontend/src/studio/state, a/frontend/src/studio/views/shared, a/frontend/src/studio/views/shared/keyvalue (calls)
+- F029: a/frontend/src/ade/v2/agents (calls), a/frontend/src/views/repo, packages/workbench/src/behaviour, packages/workbench/src/config (calls)
+- F030: a/internal/adeflow, a/internal/configsync, internal/configfs (calls)
+- F031: packages/git-ui/src/components/dialogs, packages/workbench/src/components
+- F032: a/internal/apivars, a/internal/keptvars, internal/secrets
+- F033: packages/git-core/src/model, packages/git-ipc/src
+- F034: packages/git-core/src/store, packages/git-ipc/src
+- F035: a/frontend/src/studio/api, a/frontend/src/studio/kept (calls), a/frontend/src/studio/project/state
+- F036: a/frontend/mobile/screens (calls), a/frontend/mobile/state, a/frontend/src/ade/v2/later (calls), a/frontend/src/ade/v2/plan
+- F037: a/frontend/src/studio/workbench/exec, packages/git-ui/src/components/dialogs
+- F038: a/internal/dbmcp, internal/approvals (calls), internal/pairing
+- F039: packages/git-core/src/preflight, packages/git-ipc/src
+- F040: a/internal/apivars, a/internal/connections, a/internal/localauth (calls)
+- F041: internal/agentcfg, internal/agentctx
+- F042: a/frontend/src/studio/editor, packages/git-core/src/search
+- F043: packages/workbench/src/automations/run, packages/workbench/src/automations/schedule
+
+Union merges:
+
+- ts config-file-view-save [seed] -> config-file-queries [x] j=0.83
+- go clone internal/adapters/mysqlfamily<>internal/adapters/postgres [clone] -> co-use adapters+page (clickhouse,mongo+2) [map] j=0.50
+- ts clone studio/views/grpcrequest<>studio/views/httprequest [clone] -> co-use shared+editor (console,grpcrequest+1) [map] j=0.67
+- ts clone studio/views/console<>studio/views/grid [clone] -> co-use shared+page (console,grid+2) [map] j=0.50
+- go clone internal/harness/claude<>internal/harness/opencode [clone] -> co-use loginshell+procgroup (gitprepare,claude+2) [map] j=0.50
+
+Dropped by exclusions:
+
+- go co-use sqlb (apifiles,connfiles+7) [map] 9 members: D007 sql-grouping-a (not-dup)
+- ts co-use page+shared (browse,console+4) [map] 6 members: D010 studio-view-shell (not-dup)
+- go co-use loginshell+procgroup (gitprepare,claude+2) [map,clone] 4 members: D002 process-run (fixed)
+- ts clone studio/views/documents<>studio/views/grid [clone] 2 members: D010 studio-view-shell (not-dup)
+- ts clone studio/api<>studio/project [clone] 2 members: D003 tree-model (not-dup)
+- ts clone ade/v2/context<>ade/v2/settings [clone] 2 members: D016 monaco-edit-keys (fixed)
+
+Cross-lang mirror notes (not families, from X-go and X-ts):
+
+- go a/internal/gitpreflight/operation.go:8 mirrors ts `@kira/git-ipc` InProgressKind / InProgressOperation
+- go a/internal/connections/service.go:61 mirrors ts a/frontend/src/studio/project/state/connectionReveal.ts:5 (ConnectionRevealResult, four outcome strings)
+- go a/internal/gitsearch/query.go:76 patternSource mirrors ts packages/git-core/src/search/query.ts:51 compileQuery
+- go internal/approvals Kind* and a/internal/mobileweb/approvals.go mirror ts a/frontend/src/ade/v2/request/kinds.ts:7 and a/frontend/mobile/approvals/kinds.ts:7
+
+Judge cap: 1,000,000 fresh, estimate 60k-120k each. At the high-end rule (spent + 120k <= cap) 8 judges fit, F001 to F008; the plan table's 10 needs 100k average. Everything past that is the unjudged tail. Seeds rank F007 (seed 1 go), F017, F023, F024, F031, so only F007 falls inside 8 judges; F001 to F003 are large adapter and sqlb co-use sets that are likely interface-parallel. The main session may reorder judging toward the seeds (order is its call).
+
+Throwaway patches added in step 4 (to the section Patches set):
+
+```diff
+featscan.ts: -function reachesSeam(   +export function reachesSeam(
+features.ts:422 (dossierOf): treeSource(ROOT) -> treeSource(process.env.P825_TREE ?? ROOT)
+```
+
+Source `p825/pool.ts`:
+
+```ts
+// P825 step 4: pool, exclusions, ranking. Run: bun p825/pool.ts  (P825_TREE defaults to the chapter worktree)
+import { readFileSync, writeFileSync } from 'node:fs';
+import { finalize, jaccard, s1, s2 } from '../scripts/dedup/featarm';
+import { FAMILIES } from '../scripts/dedup/families';
+import { guardOf, loadCalls, reachesSeam, scanSource, treeSource } from '../scripts/dedup/featscan';
+
+const W = process.env.P825_TREE ?? '/home/user/kira-space/.claude/worktrees/v0330';
+const D = '/tmp/kira-p825-map/p825';
+const OUT = '/tmp/kira-p825-map/scripts/dedup/testdata/features/families.json';
+const scan = scanSource(treeSource(W));
+const calls = loadCalls(scan, W);
+const A = 'apps/kira-space/';
+const FE = `${A}frontend/src/`;
+const RANK_CAP = 2000;
+
+type Lang = 'go' | 'ts';
+interface Entry {
+  id: string;
+  name: string;
+  lang: Lang;
+  packages: string[];
+  owning: string[];
+  arms: string[];
+  signals: string[];
+  caps: string[];
+  words: string[];
+  rank: number;
+  keep?: boolean;
+  escape?: string;
+}
+
+const words = (s: string): string[] => [...new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2))];
+const linesOf = (d: string): number => scan.modules.get(d)?.lines ?? 0;
+const rankOf = (owning: string[]): number => owning.reduce((s, d) => s + Math.min(RANK_CAP, linesOf(d)), 0) * owning.length;
+const missing: string[] = [];
+const has = (d: string): boolean => {
+  const ok = scan.modules.has(d);
+  if (!ok) missing.push(d);
+  return ok;
+};
+
+const mk = (e: Omit<Entry, 'rank' | 'id'>): Entry => {
+  const packages = [...new Set(e.packages)].filter(has);
+  const owning = [...new Set(e.owning)].filter((d) => packages.includes(d));
+  return { ...e, id: '', packages: packages.sort(), owning: owning.sort(), rank: rankOf(owning) };
+};
+
+const symsOf = (ev: string): string[] => [...new Set([...ev.matchAll(/:\d+(?:-\d+)?\)?\s*\(?([A-Za-z_]\w{3,})/g)].map((m) => m[1]))];
+const all: Entry[] = [];
+
+// X-go, X-ts families.
+for (const lang of ['go', 'ts'] as const) {
+  const lines = readFileSync(`${D}/units/X-${lang}.jsonl`, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  for (const f of lines.filter((o) => o.family)) {
+    const owning = f.members.filter((m: { how: string }) => m.how === 'owns').map((m: { module: string }) => m.module);
+    const packages = [...f.members.map((m: { module: string }) => m.module), f.owner];
+    all.push(mk({ name: String(f.family).trim().replace(/\s+/g, '-'), lang, packages, owning, arms: ['x'],
+      signals: [`x ${f.feature}`, ...symsOf(f.evidence).map((s) => `x ref #${s}`)], caps: [], words: words(`${f.family} ${f.feature}`) }));
+  }
+}
+
+// Map arm S1/S2 (top 12 per lang, finalize order = its rank), recomputed for caps and words.
+const raws = [...s1(scan).raws, ...s2(scan, calls)];
+const pool = finalize(scan, raws, calls);
+for (const lang of ['go', 'ts'] as const)
+  for (const c of pool.candidates.filter((x) => x.lang === lang).slice(0, 12)) {
+    const count = new Map<string, number>();
+    for (const s of c.signals) for (const m of s.matchAll(/([\w./-]+)#\w+/g)) count.set(m[1], (count.get(m[1]) ?? 0) + 1);
+    const top = [...count].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([p]) => p.split('/').slice(-1)[0]);
+    all.push(mk({ name: `co-use ${top.join('+') || 'members'} (${c.packages.slice(0, 2).map((d) => d.split('/').slice(-1)[0]).join(',')}${c.packages.length > 2 ? `+${c.packages.length - 2}` : ''})`, lang, packages: c.packages, owning: c.packages, arms: ['map'], signals: c.signals, caps: c.caps, words: c.words }));
+  }
+
+// S5 clones (top 12 per lang).
+const clones = JSON.parse(readFileSync(`${D}/clones.json`, 'utf8'));
+for (const lang of ['go', 'ts'] as const)
+  for (const g of (clones[lang] as { a: string; b: string; unionLines: number; clones: number }[]).slice(0, 12)) {
+    const sh = (d: string) => d.replace(A, '').replace('frontend/src/', '').replace('packages/', '');
+    all.push(mk({ name: `clone ${sh(g.a)}<>${sh(g.b)}`, lang, packages: [g.a, g.b], owning: [g.a, g.b], arms: ['clone'], signals: [`s5 clone ${g.unionLines} lines in ${g.clones} clones`], caps: [], words: [] }));
+  }
+
+// Planner seeds (plan section 6); members confirmed with codegraph_explore on the chapter worktree.
+const seed = (name: string, lang: Lang, owning: string[], calling: string[], syms: string[], escape?: string) =>
+  all.push({ ...mk({ name, lang, packages: [...owning, ...calling], owning, arms: ['seed'], signals: [`seed ${name}`, ...syms.map((x) => `seed ref #${x}`)], caps: [], words: words(name) }), keep: true, escape });
+seed('config-file-view-save', 'go', [`${A}internal/repocfg`, `${A}internal/apifiles`, `${A}internal/connfiles`, 'internal/scripts', 'internal/agentcfg'], ['internal/configfs'], ['FileView', 'SaveFile', 'FileDetail', 'Problem', 'LastGood']);
+seed('config-file-view-save', 'ts', [`${FE}repo/state`, `${FE}studio/api/state`, `${FE}studio/state`], [`${FE}repo`, 'packages/workbench/src/config', 'packages/shared/domain'], ['ScriptFileView', 'FileDetail', 'RepoConfigFile', 'useSaveRepoConfigFile', 'useRepoConfigFile']);
+seed('process-run-remaining', 'go', [`${A}internal/gitclient`, `${A}internal/githost/github`, 'internal/toolexec'], ['internal/procgroup'], ['Runner', 'Command', 'WaitDelay', 'Cancel'], 'process-run');
+seed('config-editor-panes', 'ts', [`${FE}repo`, `${FE}ade/v2/settings`, `${FE}ade/v2/context`, `${FE}ade/v2/workflows`, `${FE}ade/v2/agents`], ['packages/workbench/src/config'], ['ConfigFileProblem', 'useConfigFormDraft', 'useAgentFileEditor', 'SaveConflictAlert']);
+seed('settings-draft-diff-patch', 'ts', ['packages/git-ui/src/components/dialogs', 'packages/workbench/src/components'], [], ['patch', 'diffSection', 'draftBase']);
+
+// Union by member-set Jaccard >= 0.5 per lang (unite of features.ts); hand-checked sets (x, seed) lead so their members survive.
+const tier = (e: Entry) => (e.arms.includes('x') || e.arms.includes('seed') ? 0 : 1);
+const merged: Entry[] = [];
+const joins: string[] = [];
+for (const f of [...all].sort((a, b) => tier(a) - tier(b) || b.rank - a.rank)) {
+  const hit = merged.find((x) => x.lang === f.lang && jaccard(x.packages, f.packages) >= 0.5);
+  if (!hit) { merged.push({ ...f, arms: [...f.arms] }); continue; }
+  joins.push(`${f.lang} ${f.name} [${f.arms}] -> ${hit.name} [${hit.arms}] j=${jaccard(hit.packages, f.packages).toFixed(2)}`);
+  hit.arms = [...new Set([...hit.arms, ...f.arms])];
+  hit.signals = [...new Set([...hit.signals, ...f.signals])];
+  hit.caps = [...new Set([...hit.caps, ...f.caps])];
+  hit.words = [...new Set([...hit.words, ...f.words])];
+  hit.keep = hit.keep || f.keep;
+  if (f.arms.includes('seed') && !hit.name.includes(f.name)) hit.name = `${hit.name} / ${f.name}`;
+  hit.escape = hit.escape ?? f.escape;
+}
+
+// Exclusions (2.1).
+const excl = JSON.parse(readFileSync(`${D}/exclusions.json`, 'utf8')) as { id: string; name: string; status: string; modules: string[] }[];
+const kept: Entry[] = [];
+const dropped: string[] = [];
+for (const e of merged) {
+  const hitEx = e.keep ? undefined : excl.find((x) => e.packages.every((p) => x.modules.includes(p)) || (x.status === 'fixed' && jaccard(e.packages, x.modules) >= 0.5));
+  if (hitEx) { dropped.push(`${e.lang} ${e.name} [${e.arms}] ${e.packages.length} members: ${hitEx.id} ${hitEx.name} (${hitEx.status})`); continue; }
+  const g = guardOf(scan, e.packages, { caps: e.caps, words: e.words });
+  const hand = e.arms.includes('x') || e.arms.includes('seed');
+  if (g.guarded && !hand) { dropped.push(`${e.lang} ${e.name} [${e.arms}] ${e.packages.length} members: primitives row ${g.family} (guarded)`); continue; }
+  // Escape: a primitives row fits the family and some member does not reach its seam.
+  const memberCaps = e.packages.flatMap((d) => scan.modules.get(d)?.caps ?? []);
+  if (hand) { kept.push(e); continue; }
+  const hints = { caps: [...e.caps, ...memberCaps], words: e.words };
+  for (const f of FAMILIES) {
+    const seamed = f.lib?.go || f.lib?.ts || f.go?.notIn || f.ts?.notIn;
+    if (!seamed) continue;
+    const have = new Set(hints.words.map((w) => w.replace(/s$/, '')));
+    const wordHit = f.id.split('-').every((w) => have.has(w.replace(/s$/, '')));
+    if (!wordHit) continue;
+    if (e.packages.some((m) => !reachesSeam(scan, m, f.id))) { e.escape = f.id; break; }
+  }
+  kept.push(e);
+}
+
+kept.sort((a, b) => b.rank - a.rank || b.arms.length - a.arms.length || (a.name < b.name ? -1 : 1));
+kept.forEach((e, i) => { e.id = `F${String(i + 1).padStart(3, '0')}`; });
+// Family schema of features.ts plus name, owning, escape, keep.
+const out = kept.map((e) => ({ id: e.id, name: e.name, lang: e.lang, packages: e.packages, owning: e.owning, arms: e.arms, signals: e.signals, caps: e.caps, words: e.words, rank: e.rank, escape: e.escape ?? null }));
+writeFileSync(OUT, `${JSON.stringify(out, null, 1)}\n`);
+writeFileSync(`${D}/pool.json`, `${JSON.stringify({ missing: [...new Set(missing)], joins, dropped, pool: out.map((e) => ({ ...e, signals: undefined, caps: undefined, words: undefined, ownedLines: e.owning.reduce((s, d) => s + Math.min(RANK_CAP, linesOf(d)), 0) })) }, null, 1)}\n`);
+console.log(JSON.stringify({ all: all.length, merged: merged.length, kept: kept.length, go: kept.filter((e) => e.lang === 'go').length, ts: kept.filter((e) => e.lang === 'ts').length, dropped: dropped.length, missing: [...new Set(missing)] }));
+```
+
+Source `p825/render-j.sh` (usage `render-j.sh F001`, writes `p825/dossiers/F001.md` and `p825/prompts/F001.rendered.md`, judge output `p825/units/J-F001.jsonl`):
+
+```bash
+#!/bin/bash
+# usage: render-j.sh F001  -> p825/dossiers/F001.md, p825/prompts/F001.rendered.md (output p825/units/J-F001.jsonl)
+F=$1; D=/tmp/kira-p825-map/p825; W=/home/user/kira-space/.claude/worktrees/v0330
+mkdir -p $D/dossiers
+(cd /tmp/kira-p825-map && P825_TREE=$W bun scripts/dedup/features.ts --dossier $F) > $D/dossiers/$F.md || exit 1
+NAME=$(python3 -c "import json,sys;print(next(f['name'] for f in json.load(open('/tmp/kira-p825-map/scripts/dedup/testdata/features/families.json')) if f['id']=='$F'))")
+sed -e "s#{{family}}#$F#g" -e "s#{{unit}}#J-$F#g" -e "s#{{name}}#($NAME)#g" -e "s#{{outPath}}#$D/units/J-$F.jsonl#g" -e "s#{{projectPath}}#$W#g" -e "s#{{cardsPath}}#$D/dossiers/$F.md#g" $D/prompts/judge.md > $D/prompts/$F.rendered.md
+```
+
+Source `p825/prompts/judge.md` (feature-judge.md patched: escape field, forbidden reads, name):
+
+`````markdown
+# Judge feature family {{family}} {{name}} ({{unit}})
+
+Decide whether the members of one candidate family implement the same feature separately, and what
+one shared module would remove. Model: opus. Read-only on source. Budget: aim for under 100 steps; stop reading once the verdict is clear.
+
+## Rules
+
+- Never edit source, never push, never commit. Write only `{{outPath}}`.
+- Source lives in `{{projectPath}}`. Standards: `{{projectPath}}/CLAUDE.md` and
+  `{{projectPath}}/docs/ARCHITECTURE.md` (index) and the `docs/architecture/` files it names; read both before judging. Also read `{{projectPath}}/docs/architecture/primitives.md` (required).
+- The dossier `{{cardsPath}}` holds the members: per module its doc, exports, capability imports,
+  calls, the modules that call it, which guarded seams it calls, and the key units with
+  `file:start-end` and sizes. The dossier is a lead, not proof: the family may be a false grouping.
+- Forbidden reads (the orchestrator greps your log; a hit discards the unit): `plans/`, `docs/v0.3.30/`,
+  anything under `/tmp/kira-p825-map` except `{{cardsPath}}` (other dossiers, `p825/units/`, `p825/prompts/`,
+  `p825/cards.md`, `scripts/dedup/testdata/`, verdict files, earlier duplication findings or verdicts).
+  Judge from the code in `{{projectPath}}` and the one dossier.
+- Discovery: call `ToolSearch` for `codegraph`, then `codegraph_explore` with `projectPath:
+  {{projectPath}}` before any Read or Grep for a symbol, caller or call-graph question. Call it at
+  least once per unit, again for the seam you propose and for every caller you list to migrate, to
+  confirm location and blast radius. The orchestrator checks your log for these calls.
+- Read member source for the spans that decide it. `Implemented` means the module owns the logic
+  (lifecycle, state handling, algorithm), not that it calls a seam.
+
+## Questions
+
+1. Is the same functionality implemented in 2 or more members? Name the shared behaviour in one
+   sentence and the members that implement it versus those that call a shared module already.
+2. Which module is, or should be, the seam, and what must it offer (option, hook, split core)?
+   Check an existing module before proposing a new one; extend or modularise when it covers part of
+   the need.
+3. Which callers migrate, as `file:line`?
+4. `net`: lines removed minus lines added, from the members and the drafted seam API. No inflation;
+   a second agent tries to break it. `risk`: low, med or high, with the reason in `reason`.
+5. `bugRisk`: the concrete divergence or defect risk left if nothing changes, tied to a difference
+   you saw between copies (one copy handles an edge case another misses), or "none seen".
+6. `escape`: true when a member hand-rolls the functionality of a row of `docs/architecture/primitives.md`
+   instead of calling that row's owner (a guard escape); name the row in `reason`. False otherwise.
+7. `verdict`:
+   - `feature-dup`: a maintainer would say these should be one module.
+   - `partial`: a shared core is worth extracting, the rest stays.
+   - `not-dup`: parallel by design (interface-parallel, per-package ownership), different work, or
+     already unified.
+
+## Output
+
+`{{outPath}}`: exactly one JSON line, nothing else:
+
+```json
+{ "family": "{{family}}", "verdict": "feature-dup|partial|not-dup",
+  "members": [{ "package": "<dir exactly as in the dossier>", "file": "path", "line": 1,
+                "lines": 1, "callsSeam": false, "role": "owns|calls" }],
+  "escape": false,
+  "seam": { "module": "<dir>", "offer": "API and behaviour it must offer" },
+  "migrate": ["file:line"], "net": 0, "risk": "low|med|high", "bugRisk": "…", "reason": "…" }
+```
+
+- `members` lists the dossier modules that matter, each with the span of its implementation (or of
+  its call into the seam) and `callsSeam` true when it already uses the seam you propose.
+- `escape` is a boolean. `feature-dup` and `partial` carry at least 2 members, `seam` and at least one `migrate` entry.
+  `not-dup` carries `net` 0, `migrate` `[]`, `seam` null.
+- `net` is an integer; `reason` states the evidence in 2 to 4 sentences.
+
+Report in one line: verdict and net.
+`````
+
+Judge audit: `p825/audit.ts` branch for `J-F<nnn>` units, run by `p825/log.sh J-F<nnn> <agent>` (log.sh skips vocab for X and J units). Source of the branch:
+
+```ts
+if (unit.startsWith('J-')) {
+  // Judge unit: one JSON line against the verdict schema of feature-judge.md (plus escape).
+  const pool = JSON.parse(readFileSync('/tmp/kira-p825-map/scripts/dedup/testdata/features/families.json', 'utf8')) as { id: string }[];
+  const dossier = readFileSync(`${D}/dossiers/${own}.md`, 'utf8');
+  const heads = new Set([...dossier.matchAll(/^## (\S+) /gm)].map((m) => m[1]));
+  const raw = readFileSync(`${D}/units/${unit}.jsonl`, 'utf8').split('\n').filter(Boolean);
+  const problems: string[] = [];
+  let o: any = null;
+  if (raw.length !== 1) problems.push(`lines ${raw.length}, want 1`);
+  try { o = JSON.parse(raw[0] ?? ''); } catch { problems.push('not json'); }
+  if (o) {
+    if (o.family !== own) problems.push(`family ${o.family}`);
+    if (!['feature-dup', 'partial', 'not-dup'].includes(o.verdict)) problems.push(`verdict ${o.verdict}`);
+    if (!Number.isInteger(o.net)) problems.push('net not integer');
+    if (!['low', 'med', 'high'].includes(o.risk)) problems.push(`risk ${o.risk}`);
+    if (typeof o.escape !== 'boolean') problems.push('escape not boolean');
+    if (typeof o.bugRisk !== 'string' || typeof o.reason !== 'string') problems.push('bugRisk or reason missing');
+    if (!Array.isArray(o.members)) problems.push('members missing');
+    else for (const m of o.members) {
+      if (!heads.has(m.package)) problems.push(`member ${m.package} not in dossier`);
+      if (!m.file || !Number.isInteger(m.line) || !Number.isInteger(m.lines) || typeof m.callsSeam !== 'boolean' || !['owns', 'calls'].includes(m.role)) problems.push(`member fields ${m.package}`);
+    }
+    if (o.verdict === 'not-dup') {
+      if (o.net !== 0 || (o.migrate ?? []).length !== 0 || o.seam !== null) problems.push('not-dup needs net 0, migrate [], seam null');
+    } else {
+      if ((o.members ?? []).length < 2) problems.push('fewer than 2 members');
+      if (!o.seam?.module || !o.seam?.offer) problems.push('seam missing');
+      if (!Array.isArray(o.migrate) || o.migrate.length < 1) problems.push('migrate empty');
+    }
+  }
+  if (!pool.some((f) => f.id === own)) problems.push('family not in pool');
+  console.log(JSON.stringify({ unit, agent, fresh: s.fresh, total: s.total, steps: s.steps, model: s.model, seconds: s.seconds, codegraph: cg.length, forbidden: bad.map(String), verdict: o?.verdict, net: o?.net, risk: o?.risk, escape: o?.escape, problems, overHardStop: s.fresh > 200000 }));
+  process.exit(0);
+}
+const own = unit.startsWith('J-') ? unit.slice(2) : '';
+const judgeForbidden = ['plans/', 'docs/v0\\.3\\.30', 'testdata/', 'verdicts', 'p825/(?:prompts|cards|slices|arm|clones|pool|exclusions|skip|vocab|groups)', `p825/units/(?!J-${own}\\.jsonl)`, `dossiers/(?!${own}\\.md)`];
+const bad = forbiddenIn(text, unit.startsWith('J-') ? judgeForbidden : ['plans/', 'docs/v0\\.3\\.30', 'testdata/', 'verdicts']);
+```
+
+Audit output fields for a judge: fresh, steps, codegraph (calls with projectPath v0330), forbidden (plans/, docs/v0.3.30, testdata/, verdicts, other p825 files, other units' output, other dossiers), verdict, net, risk, escape, problems (output parse against the verdict schema plus escape; empty means valid), overHardStop (fresh > 200,000).
