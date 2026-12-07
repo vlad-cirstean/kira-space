@@ -1,6 +1,70 @@
 {
   "arms": {},
-  "families": [],
+  "families": [
+    {
+      "id": "M-dc243058",
+      "unit": "D001",
+      "lang": "go",
+      "members": [
+        {
+          "package": "apps/kira-space/internal/connfiles",
+          "file": "apps/kira-space/internal/connfiles/loader.go",
+          "line": 656,
+          "lines": 32,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/apifiles",
+          "file": "apps/kira-space/internal/apifiles/store.go",
+          "line": 502,
+          "lines": 33,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/repocfg",
+          "file": "apps/kira-space/internal/repocfg/patch.go",
+          "line": 104,
+          "lines": 24,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/scripts",
+          "file": "internal/scripts/lifecycle.go",
+          "line": 19,
+          "lines": 25,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": {
+        "module": "internal/configfs",
+        "offer": "func (f *Folder[T]) Edit(file string, fn func(src []byte) ([]byte, error), check DecodeFunc[T]) (Entry[T], error): Get the file (ErrNotFound when absent), refuse a file with a Problem as *configfs.BrokenError{File, Line} (returning the entry so the caller can note its problem), Read text+hash, apply fn, decode the result with check (nil means f.Decode; apifiles passes its strict collection decoder so skipped items count as broken) and refuse as *configfs.InvalidError{Problem}, Save with the hash and retry once on ErrConflict. Move BrokenError/InvalidError into configfs; connfiles and apifiles keep them as type aliases so errors.As callers in bridge stay unchanged."
+      },
+      "migrate": [
+        "apps/kira-space/internal/connfiles/loader.go:656",
+        "apps/kira-space/internal/connfiles/loader.go:369",
+        "apps/kira-space/internal/apifiles/store.go:502",
+        "apps/kira-space/internal/apifiles/store.go:433",
+        "apps/kira-space/internal/repocfg/patch.go:104",
+        "internal/scripts/lifecycle.go:19"
+      ],
+      "net": 50,
+      "risk": "low",
+      "bugRisk": "repocfg patchLocked (patch.go:104-127) and scripts setCollection (lifecycle.go:19-43) never decode the edited text before Folder.Save, which writes valid or not, so a leaf edit that breaks the schema is written to disk and the module silently falls back to the last good value; connfiles and apifiles refuse such an edit with InvalidError. scripts setCollection also has no ErrConflict retry, so RenameCollection's per-member loop stops mid-way on a concurrent editor save and leaves the collection partly renamed.",
+      "verdict": "partial",
+      "arms": [
+        "map",
+        "seed"
+      ],
+      "judge": {
+        "agent": "a365deabc9f08a5a1",
+        "fresh": 173626
+      }
+    }
+  ],
   "control": {
     "preSeam": {
       "rev": "03d33b5ca^",
@@ -101,5 +165,10 @@
     },
     "barMap": "pass",
     "stage": "map arm deterministic part; survey arm agent run pending"
+  },
+  "spend": {
+    "total": 16190293,
+    "survey": 287433,
+    "feature": 173626
   }
 }
