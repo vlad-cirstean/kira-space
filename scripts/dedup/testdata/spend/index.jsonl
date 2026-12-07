@@ -94,3 +94,4 @@
 {"unit":"D013","kind":"feature","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a9d68c50011a47864","fresh":62532,"total":848250,"steps":10,"seconds":42,"cards":1}
 {"unit":"D014","kind":"feature","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"a16a95456a8e8a7ba","fresh":72020,"total":663018,"steps":9,"seconds":20,"cards":1}
 {"unit":"D015","kind":"feature","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"aad88fac6bbafb975","fresh":81300,"total":894092,"steps":11,"seconds":33,"cards":1}
+{"unit":"D016","kind":"feature","chapter":"chapter/v0.3.30","model":"claude-opus-5-5","agent":"af39e7325320004e6","fresh":101469,"total":1286274,"steps":12,"seconds":67,"cards":1}
