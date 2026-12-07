@@ -170,6 +170,7 @@ whatever sandbox a session happens to be in),
 - The MCP server for internal/dbmcp uses github.com/modelcontextprotocol/go-sdk v1.9.0 over the SDK's Streamable HTTP transport, not stdio.
 - The official MCP go-sdk was chosen as the protocol org's reference implementation at stable v1; mark3labs/mcp-go (second implementation) and hand-rolled JSON-RPC framing were declined, since docs/WORKING_AGREEMENT.md's library-first rule finds nothing hand-rolling would earn.
 - The MCP server uses Streamable HTTP rather than stdio because it is one long-running process serving many concurrent clients and tool calls, not a process spawned per client; the SDK's auth.RequireBearerToken middleware gates every request.
+- Both loopback MCP servers (dbmcp, agentmcp) bind through `internal/mcphttp`, which owns the bearer check, 8 MiB body cap, cross-origin guard, timeouts and shutdown grace.
 - mcp.AddTool[In, Out] derives each MCP tool's input schema from a Go struct's tags, so every tool's schema has exactly one source. A tool argument the handler needs carries no `omitempty` (schema-required). A string or array that must be non-empty also goes through `llmprompts.RequireNonEmpty`. go-sdk rejects either before the handler runs.
 - The repo-map MCP server was removed in v1.9 P97.
 - go-git pulls go-billy and a few indirect dependencies for the single gitignore subpackage used.
@@ -4269,7 +4270,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
   masked by `maskSecrets`. Closing this needs the same substituted-secret value set applied as a
   body/message scan.
 
-- **`apps/kira-space/internal/dbmcp/http.go`'s HTTP server leaves `WriteTimeout`/`ReadTimeout` unset** (M7 finding
+- **`internal/mcphttp`'s HTTP server (both dbmcp and agentmcp) leaves `WriteTimeout`/`ReadTimeout` unset** (M7 finding
   #7 gave it `ReadHeaderTimeout`/`IdleTimeout` plus the cross-origin wrapper). Deliberate: the
   Streamable HTTP transport holds long-lived server-to-client streams, and a write/read deadline
   would cut one mid-response; a slow client body on a long POST is not a threat on loopback the way
