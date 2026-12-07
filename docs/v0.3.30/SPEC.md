@@ -1,0 +1,210 @@
+# v0.3.30
+
+Chapter v0.3.30, branch `chapter/v0.3.30`, tag `v0.3.30`. First phase `P806` (highest phase: `P805`,
+chapter v0.3.29 close). Starts from `main` at v0.3.29 (`28c33d055`).
+
+Owner request 2026-12-04. Phases run in table order unless the owner batches them.
+
+Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e653`): P816-P819 added; the re-close after P819 redoes the history block and the removal.
+
+| # | Phase | Status |
+|---|-------|--------|
+| P806 | Fix the failing Pages workflow: `.github/workflows/pages.yml` build job has failed on every push to main since v0.3.28 (runs on `6ac7150bd` and `28c33d055`; last green `4a9850e9f`). Log cause: screenshot spec `apps/kira-space/tests/.../space-files.shot.ts` ("task files window screenshots") fails at `expect(consoleErrors).toEqual([])` (line ~214), so the site screenshots step aborts and `deploy` is skipped. Find the console error, root-cause it in app code (or the spec's fixture) rather than loosening the assertion, verify with the screenshot run locally, confirm the Pages workflow goes green after merge. Also check whether other `*.shot.ts` specs can fail the same way | Done |
+| P807 | Duplication audit toolkit, capability inventory and ranked ledger (plan `plans/P807.md`). Owner suspects the same work is reimplemented across about 452k prod lines (Go 229k, TS 112k, Vue 97k) and 330k test lines. Whole repo, every tracked file in exactly one slice or one named exclusion rule. Toolkit in `scripts/dedup/`; machine data in `scripts/dedup/testdata/` (CLAUDE.md data rule; survives the chapter close); human summaries `plans/P807-{loc,calibration,ledger}.md`. (a) LOC baseline by area, lang and class (prod, test, generated, comment, blank); (b) mechanical slicing (117 prod slices of 2.5-5k lines, 41 test slices of 6-10k) with a CodeGraph skeleton per slice; (c) map: one JSONL record per skeleton symbol (label `verb.object.variant` from a controlled vocabulary, behavior, edge behaviors, generic flag), Sonnet or Opus per language class decided by a calibration on `dbmcp`+`connections`, `studio/api` and `dbmcpflow` slices (Cohen's κ ≥ 0.70 on generic, generic recall ≥ 0.85, verb.object agreement ≥ 0.75); sample audit ≥ 90%; (d) deterministic signals: jscpd, dupl, CodeGraph exact/blind/name/calls plus new callee-set Jaccard sweep, 30 concern-family queries with hand-rolled-vs-library flags, knip `--production`, Go `deadcode`, uiaudit JSON; (e) render-based UI inventory (`KIRA_UI_INVENTORY` collector over the `ui` and mobile Playwright projects); (f) exemptions file with interface-parallel rule (adapters, hosts, trackers, providers) and conformance-suite paths; (g) reduce: exact-label merge, Opus clustering per object family, candidates with stable ids; Opus adjudication per bounded shard plus a separate Opus refute, verdicts per shard on disk, resumable from disk alone; (h) catalog data contract for a browsable Artifact page; (i) duplication ratchet `bun run lint:dup` (jscpd, dupl, family counts; lower-only baseline) in pre-push and CI with spec and ARCHITECTURE entry; (j) ordered follow-up dedupe phases appended to the plan. (k) go/no-go gate (stage Q, plan §20) after calibration and signals, before full map: cluster and adjudicate calibration-slice candidates only, extrapolate confirmed net LOC by LOC share and signal density; GO at ≥ 2% of prod LOC (~9,000) and ≥ 5 confirmed clusters, NO-GO below 0.5% or < 2 clusters (stop before map, keep ratchet and signals, short Result), else GO limited to hit families; result committed in `plans/P807-gate.md` before the map. At most 4 concurrent agents. No refactoring in this phase | Done |
+| P808 | Map value experiments. Calibrate the process before spending tokens on the full capability map (P807 §22, not run). Owner believes a committed map helps agents avoid reimplementing; measure first. Experiments are decided and scored with thresholds fixed before any run, on the 10 calibration slices' data plus past agent re-implementations from the P807 ledger and git history: (a) replay test: past tasks planned by a fresh planner with and without the map, count reuse of existing code; (b) Sonnet recall-first re-map of the calibration slices vs the Opus inventory, to decide the mapper model; (c) marginal value: how many of the 39 confirmed clusters the map finds that deterministic signals alone miss; (d) retrieval: capability queries answered by grep, CodeGraph, FTS over map entries, with and without embeddings, scored hit@k; (e) refresh cost: tokens to update entries after a diff, with the deterministic hash check; (f) adjudicator precision on a labelled sample. Result states per experiment pass or fail against its threshold, the go or no-go on the full map, the mapper model, the search layer, and the token estimate for the full run. Reads scripts/dedup/testdata (inventory, ledger, signals, verdicts), which P814 removes later, so this phase runs first. No product code change; harness goes in scripts/dedup/. Token budget set in the plan. No plan yet. | Done. Plan `plans/P808.md`, results `plans/P808-results.md`. (c) PASS: s_m 0.525 (>= 0.409), 21 map-only clusters in 7 families. (d) PASS: map beats stub by dMRR 0.462 and dhit@10 0.341; hybrid layer picked (MRR 0.837). (f) PASS: precision 0.933, rejected agreement 0.92. (b) FAIL: Sonnet recall below threshold on all classes, mapper stays Opus. (e) deterministic gates PASS (recall 1.00, false flags 0%, check 0.99 s warm); refresh tokens FAIL: 5.24M fresh per week against 1.6M. (a) FAIL on the sign test only: reuse base 0.45 vs map 0.65 (lift 0.20 >= 0.15), p 0.109 (> 0.10), 20 positive cases; harm checks pass (median fresh ratio 0.899, steps ratio 0.895, wrong reuse 33 to 16, decoy reuse 0 of 3). (a3) not run. Section 6 row 3d: LIMITED-GO, one-off lean map for duplicate finding, never committed, never in agent context. Spend 14.98M fresh of 20.0M. Owner spot-check list: `scripts/dedup/testdata/p808/f/spotcheck.json`. Deviations and defaults listed in the results file. |
+| P809 | Committed capability index: toolkit, agent rules, freshness (owner decision 2026-12-06 after P808: build and commit the map; P808 verdict was limited-go, owner overrode to full commit). Implements P807 plan §22.2-§22.5 as amended by `plans/P808-results.md`: index under `scripts/dedup/testdata/index/` (format, `meta.json` blob hashes), `bun run dup:index`, `dup:find` with the hybrid (FTS plus embeddings) search layer P808 picked, `dup:map:refresh` hash-based staleness with no AI, non-blocking stale warning in `.githooks/pre-push` and PR CI. Rules: WORKING_AGREEMENT and CLAUDE.md tell agents to search the index first (`dup:find`), cite hits in plans, and update the index in the same commit as a capability change; `Closing a chapter` in CLAUDE.md gains a step that refreshes the index (changed entries relabelled by one Opus agent at a time) and commits it before the fold. Mapper model is Opus (P808 (b) failed). Every map-building agent runs one at a time, never in parallel (owner: token limits); cards and labelling prompts reuse the P807/P808 toolkit. Plan: Opus plan before implementation. No index content yet (P810 builds it). Plan `plans/P809.md`. | Done |
+| P810 | Build the full capability index (stages F2-F4 of P807 §22.7 under P809's toolkit). One mapper agent at a time, Opus, strictly sequential, resumable: each slice commits its own rows (`chore(dedup): index <slice>`), so a rate-limit stop resumes from git log. Staged start of 8 units first to measure lean cost per unit and label quality against the P807 calibration; the plan then picks lean-all-symbols or prefiltered scope under a hard cap of 9.0M fresh tokens (`testdata/spend`), finishes with `dup:index --check`, deterministic rows (src `d`/`s`) for anything deferred, and a recorded spot check. Result states scope, tokens spent, deferred counts. Depends on P809. Plan `plans/P810.md`. | Done |
+| P811 | Flow-level index. Owner decision 2026-12-06: a capability spanning several functions must be findable, including when two implementations split the work differently. Add flow rows to the committed capability index: group each entry point with the callees it drives (call edges from CodeGraph, bounded depth and size), one row per flow with a verb.object label, a behavior line for the whole flow, member symbols and their blob hashes, so staleness and the chapter-close refresh cover flows too. `dup:find` returns flows next to symbols and a query can match a flow by what it does. Prefer deterministic grouping from the call graph; use mapper agents only where a flow needs a label (one Opus agent at a time, spend cap set by the plan, resumable from git log). Validate on known multi-function duplicates: pairs where one implementation is a single function and the other splits across helpers must retrieve each other at fixed thresholds set in the plan. Rules in CLAUDE.md and WORKING_AGREEMENT.md name flow search. Plan: Opus plan before implementation. No plan yet. Depends on P810. | Done |
+| P812 | Map-based duplicate sweep. Owner decision 2026-12-06: before the dedupe phases, find duplicates from the committed capability index (symbol rows and flow rows) instead of relying only on the P807 ledger. Method: group rows by verb.object label and by behaviour similarity (embeddings from `dup:vectors`, FTS) across directories, rank candidate clusters deterministically, then adjudicate each cluster (real duplicate, near-duplicate worth merging, or intentional) with one Opus agent at a time under a fresh-token cap set by the plan (spend log, resumable from git log, gates like P810). Output: a confirmed-candidate ledger under `scripts/dedup/testdata/` (reader data, not under docs) that merges with the P807 ledger (dedupe by member keys), plus an updated scope and estimate for P813 and P814, which are rescoped to cover all confirmed candidates (rows updated in the same pass). Validate by recall against the 39 confirmed P807 candidates (the sweep must re-find a fixed share set by the plan) and report new finds. Plan `plans/P812.md`, run log `plans/P812-run.md`, ledger `plans/P812-ledger.md`. Depends on P811. | Done |
+| P813 | Dedupe apps/kira-space/internal/flows: apps/kira-space/internal/flows/dbmcpflow, apps/kira-space/internal/flows/gitflow, apps/kira-space/internal/flows/dbflow, apps/kira-space/internal/flows/adeflow, apps/kira-space/internal/flows/dockerflow. Scope: entries of `scripts/dedup/testdata/confirmed.json` with area flows: 30 P807 (C-60ef65e0, C-46cd6cbf, C-3ffd2b1c, C-f8d6dac3, C-61768f28, C-15d50918, C-8edc41d0, C-7ca06739, C-1bc114b2, C-fdd220c5, C-08e89721, C-5164fa08, C-87aeb031, C-ee0f634a, C-48157475, C-9f777bae, C-1b0dc831, C-3bd62c76, C-aa80467e, C-fa8053eb, C-5afed03b, C-6fbc691b, C-56034ad5, C-17429023, C-413eaeca, C-2d567cee, C-d1d4a6a0, C-391d6836, C-7350068b, C-32062aa5; `plans/P807-ledger.md`, `plans/P807.md` "Proposed follow-up phases" items 1, 2, 5) plus 9 P812 (S-669a9827, S-7a996752, S-3a80c4f0, S-31753f0e, S-25649a41, S-06cc0980, S-85f5b733, S-9369124a, S-d6c80190; `plans/P812-ledger.md`). Estimate net 552 lines, risk up to med. No plan yet. | Done |
+| P814 Part 1: Go | Dedupe remaining Go clusters: entries of `scripts/dedup/testdata/confirmed.json` with area go other: 5 P807 (C-739c8de6, C-4f60fc1b, C-11fa8ca8, C-cbdd9992, C-785c9cb6; `plans/P807-ledger.md`, `plans/P807.md` "Proposed follow-up phases" items 3, 4, 6, 7, 8, 9) plus 7 P812 (S-32eb2e5c, S-acc16d36, S-aadd1fc7, S-4b396593, S-a5689f46, S-b02568c7, S-f1dff833; `plans/P812-ledger.md`). Estimate net 190 lines, risk up to med. Runs as sequential sub-steps per directory inside one plan and one implementer pass. | Done. Plan `plans/P814-part1.md`, result below. |
+| P814 Part 2: frontend | Dedupe remaining frontend clusters: entries of `scripts/dedup/testdata/confirmed.json` with area frontend: 4 P807 (C-d4af29e7, C-ade71bbe, C-92207c83, C-276dff46) plus 13 P812 (S-4d0cbb5c, S-5b28e4f3, S-56554894, S-82e714fe, S-7410a22c, S-2e7de109, F-67074a2d, S-b2be6d15, S-6e99ab6c, S-a9ea6eba, S-d337a9a7, S-fd5deaf8, S-7b95b72e; `plans/P812-ledger.md`). Estimate net 654 lines, risk up to med. Split from Part 1: 54 files and 17 entries across apps/kira-space/frontend, apps/kira-space/tests, packages/workbench, packages/docker-ui. Runs as sequential sub-steps per directory inside one plan and one implementer pass. | Done. Plan `plans/P814-part2.md`, result below. |
+| P815 | Remove audit data: delete `scripts/dedup/testdata/{inventory,skeleton,calibration,reduce,signals,verdicts,sweep,gate}` once P813-P814 landed. Keep the toolkit, config, ledger, baseline, `testdata/confirmed.json`, `testdata/index/`, `testdata/spend/`, `testdata/p808/`, `testdata/p811/` and the top-level records (`plans/P807.md` "Proposed follow-up phases" item 10). Plan `plans/P815.md`. | Done. Plan `plans/P815.md`, result below. |
+| P816 | Feature-duplication pilot and map gate. Owner decision 2026-12-07: the per-symbol sweep (P812) found too little; the owner cares about whole features built several times (file watching was built 3 times before `internal/fswatch`). Pilot first, map second: test with least spend whether unguarded feature-level duplicates exist and which discovery method finds them. Two arms on the same scope: map arm (index rows, vectors, label stems aggregated to packages, import fan-in, call-graph co-use of seam primitives; no AI) and survey arm (no map: one Opus agent cross-compares per-package responsibility cards). Exclude families already owned by a guard (`scripts/dedup/families.ts` lib seams, `U`/`N` rules). Control: each arm must rediscover file-watch on the pre-seam tree (`03d33b5ca^`) and classify it guarded at HEAD. One Opus judge per candidate family (dossier), one agent at a time, cap 1.5M fresh (needs owner approval before any spend). Pass bar fixed in `plans/P816.md` section 4: at least 3 confirmed unguarded feature families, each the same functionality in 2+ packages with a clear shared-seam fix and net >= 80 lines or a named bug/maintenance risk, total net >= 300. Output `scripts/dedup/testdata/features.json`, result with arm comparison. Owner then picks BUILD or DROP for P817 and P819. No product code change. Plan `plans/P816.md`. | Planned |
+| P817 | Feature map or drop (owner picks after P816). BUILD: module-level feature map (Go package and frontend module rows: responsibility, feature labels, owning seam, family guard), `dup:find` searches features first and flags non-seam implementers, cheap deterministic freshness (changes only when a module is added, moved, or its seam or doc changes), rules in `CLAUDE.md`, `docs/WORKING_AGREEMENT.md`, `docs/DEV_ENVIRONMENT.md`, `docs/ARCHITECTURE.md`, hooks, PR CI and `package.json` repointed from the symbol index to the feature map; close step 1 rewritten. DROP: rules, hooks, CI and scripts repointed to `codegraph_explore` plus module survey; extend-or-modularise rule re-based. Detail `plans/P816.md` sections 9 and 10. Opus plan before implementation. Depends on P816. | Planned |
+| P818 | Dedupe features: families confirmed in `scripts/dedup/testdata/features.json` by P816 (candidates: supervised process run, config-module lifecycle over `configfs.Folder`, byte-budget LRU, YAML patching, tree model; final list from the pilot). Per family: extend or create the shared seam, migrate callers, add a `families.ts` entry with `lib` and `notIn` so `lint:dup` and `dup:find` guards keep it eliminated, `lint:dup --update`. Sequential sub-steps per family in one plan. Estimate from the pilot ledger. Opus plan before implementation. Depends on P817. | Planned |
+| P819 | Remove dead per-symbol map data and tooling: whatever P817's branch leaves unread (BUILD: symbol and flow index files, `maprefresh`, symbol/flow mapper cards, `flows.ts`, retrieval, sweep, P808 data and harness; DROP: also the search, vectors and feature data). Keep `lint:dup` ratchet, `families.ts`, `primitives.ts`, their deps, and whatever the BUILD map reads. List in `plans/P816.md` section 11. Depends on P818. | Planned |
+
+### P806 Result
+
+Done. Root cause: fixture miss. `space-files.shot.ts` mounted `AdeFileViewer`, whose inline blame (v0.3.28) calls `IPC.adeTaskFileBlame`; no snapshot, so `mockRuntime` answered 422 `E_FIXTURE_MISS` and `consoleErrors` caught it. Fix: add the blame snapshot from the committed `TaskFileBlame#committed` contract with story values (`Ana`, task title, 2h old), wait for `.kira-blame-inline` before `shoot()`. `consoleErrors` assertion untouched. No other shot mounts task-kind blame.
+
+Verified locally (WebKit via playwright): failure reproduced first (422 at `capture.ts:214`); fixed spec passed twice, output webp byte-identical (`cmp`); annotation on line 1, unclipped; `bun run screenshots` 56 passed; `site:shots:fill` (no fallback) and `site:build` exit 0; `typecheck:tests` and `lint` clean.
+
+Not confirmed: Pages green. Runs on `main` after merge; check with the `gh api` calls in `plans/P806.md` "After merge".
+
+### P807 Result
+
+Done at the go/no-go gate (owner closed P807 there, 2026-12-05, for cost). Plan: `plans/P807.md`.
+
+Shipped:
+- Toolkit `scripts/dedup/`: LOC baseline, slicing, skeletons, vocabulary and prompts, validators, signals (jscpd, dupl, CodeGraph, knip, deadcode), candidates, shards, ledger, catalog, follow-ups, ratchet. Machine data in `scripts/dedup/testdata/`.
+- Calibration (`plans/P807-calibration.md`): Opus for every class; no class passed all Sonnet thresholds.
+- Gate (`plans/P807-gate.md`): limited GO. 39 confirmed clusters in 8 families on 10 calibration slices; decision estimate 6,697 lines against a 9,006 GO bar.
+- Ledger (`plans/P807-ledger.md`): 209 candidates adjudicated and refuted. Net 544 lines (low 492, med 52, high 0).
+- Reuse-search rules in `docs/WORKING_AGREEMENT.md` and `CLAUDE.md`; `bun run dup:primitives` lists guarded primitives for a reuse search.
+- Ratchet `bun run lint:dup` (jscpd, dupl, family counts; lower-only baseline) in pre-push and CI; agent-survival limitation in `docs/ARCHITECTURE.md`.
+- Follow-up dedupe phases P813-P814 from the ledger, P815 removes the audit data. No plans yet.
+
+Not done, reason cost: full map of the other 146 slices, repo-wide tool sweep, committed capability index (`plans/P807.md` section 21 and 22 never ran). Full map measured about 31.5M fresh tokens, 10x the early estimate: calibration multiplied the per-slice average by 15.6 instead of 156. Sweep code removed.
+
+### P809 Result
+
+Done. Retrieval gate (`plans/P809.md` section 9.3) passes after a data fix, see below. Plan: `plans/P809.md`.
+
+Shipped, all under `scripts/dedup/` unless noted:
+- `capindex.ts` (`dup:index --check [--warn] | --init | --stats`): TSV format per source dir with `#f` blob lines, 32 KB split, `meta.json`; head build 30,263 rows of 30,263 units, 3,793,229 B, largest file 32,754 B, check 163 ms.
+- `maprefresh.ts` (`dup:map:refresh [--set]`): deterministic refresh, moves by equal blob, rows match by name and body hash, rename carries the label (row hash masks the unit's own name), lowered `src` on edit, queue of rows to label.
+- `find.ts` (`dup:find`): FTS5 bm25 plus bge-small fused by RRF; one token runs FTS only. `vectors.ts` (`dup:vectors`) and the shared cache `~/.cache/kira-dedup`; `vector/node_modules` no longer in the tree.
+- `mapper.ts`, `cards.ts`, `prompts/map-lean.md` (`dup:map:run`): plan, next, check, ingest, status, plan-close; caps in `testdata/spend/budget.json`.
+- Rules in `CLAUDE.md` and `docs/WORKING_AGREEMENT.md`; pre-push and PR CI run `dup:index --check --warn`; docs in `docs/DEV_ENVIRONMENT.md` and `docs/ARCHITECTURE.md`; P815 row and `followups.ts` keep `testdata/index/` and `testdata/spend/`.
+- No index rows committed (P810). Chapter churn `testdata/spend/chapter-churn.json`: mean 13.8, p90 31 changed or added units per chapter over 10 chapters.
+
+Retrieval re-score on the `p808` queries, base index, thresholds fixed (plain MRR 0.807, hit@10 0.885, ident MRR 0.609), plain MRR / hit@10 / ident MRR:
+- first build (stub desc `<sig>; <doc>`, 120 chars): 0.72 / 0.809 / 0.597, fail.
+- lever 1, desc cap 200: 0.713 / 0.809 / 0.597, no gain, +0.3 MB; kept 120.
+- lever 2, edge text: not tried; the lean mapper cards carry no edge field, so only the 1,876 P808 rows could have it.
+- lever 3, keep Go `Test*|Benchmark*|Fuzz*|Example*` funcs (P808 map had them; 9 of 47 queries target them; the first build left them out): 0.81 / 0.894 / 0.666, pass. Cost 3,242 rows, +0.46 MB.
+- Split by label coverage on the first build: 35 queries with every member labelled 0.864 / 0.943, 12 with no member labelled 0.301 / 0.417. Final build: 45 all labelled 0.835 / 0.911 / 0.674, 2 none labelled.
+
+
+### P810 Result
+
+Done with misses: calibration, retrieval re-score and final spot check below bar; owner accepted G1 and decides the rest. Plan `plans/P810.md`, run log `plans/P810-run.md`.
+
+Scope: prefiltered, 11,645 cards (`testdata/spend/scope.json`; 35 units, 5,969 lowest-ranked cut). Measured cost 596 fresh per card put lean-all out of reach (about 28k cards); affordable N was about 11.6k, above the 5,000 stop line. Plus 8 staged units: 12,928 map cards labelled, 919 ref cards.
+
+Spend (`testdata/spend/index.jsonl`, 46 lines, all model opus), fresh vs 9,000,000 cap, 434,145 left:
+- ref 880,555 (cap 800,000; over by 80,555 from 2 discards), map 7,635,761 (cap 7,919,445), tune 49,539 (cap 100,000). Total 8,565,855.
+- Fresh per card: ref 666 kept (958 with discards), map 591, ref plus map kept 596.
+- Units: 44 kept (4 ref, 39 map, 1 tune), 2 discarded and rerun once: R-T010 (wrote scratch files outside `out.jsonl`, 160,367 fresh) and R-S058 (label outside vocabulary, 108,366 fresh).
+
+Rows (`dup:index --stats`): 30,278 rows; 15,148 labelled (AI), 15,130 stubs deferred. Deferred by reason: short 3,940, file kind 76, Go test funcs 2,869, domain-noun 2,276, cut by N 5,969.
+
+Lean calibration vs Opus round 2 (K / R / L, bars 0.70 / 0.85 / 0.75), ceiling is Opus round 1 vs round 2:
+- go: 0.774 / 0.659 / 0.85, FAIL on R; ceiling 0.63 / 0.495 / 0.6.
+- frontend (8 generic units only): 0.217 / 0.111 / 1, FAIL on K and R; ceiling 0.356 / 0.222 / 1.
+- test: 0.912 / 0.865 / 0.911, PASS; ceiling 0.951 / 0.923 / 0.958.
+- Prefilter keeps Opus-generic units: go 0.78, frontend 1, test 0.833 (bar 0.85, S056 0.829).
+- R and K bars exceed what Opus reaches against itself on go and frontend.
+
+Retrieval re-score, FAIL (45 queries all labelled): plain MRR 0.679, hit@10 0.867, ident MRR 0.457 vs 0.807 / 0.885 / 0.609 (P809: 0.81 / 0.894 / 0.666). Owner question 6 default taken: rows stay, owner decides. Sample `dup:find` queries: quote identifier, debounce, parse duration, retry backoff plausible top 10; `copy clipboard` top hits are UI test helpers, production copy helpers weaker.
+
+Spot check: staged 20 of 20 ok (4 units x 5). Final 35 of 40 ok, below the 36 bar. Failures, one per kind: wrong-verb x2 (`useDocumentSearchMatches`, agentcfg rules), inaccurate-behavior (ops.spec `setUp~2`), wrong-object (review_working promote), restates-name (configsync `statusLocked`). No kind reaches 3, so no follow-up phase. Detail `testdata/spend/spotcheck.json`. Discovery agent made 8 `codegraph_explore` calls.
+
+Other figures:
+- Index 4,064,939 B (cap 5,000,000), largest file 32,768 B; `--check` fresh.
+- `close.batch` 338 (200,000 close cap / 596 fresh per card, kept).
+- Vocab tune (TUNE-1, 102 proposals): 7 terms accepted (pull-request, cancel, execute, server, xml, provider, service), alias run to execute; vocabulary v3.
+- `capabilities.tsv`: 2,254 auto rows.
+
+Deviations:
+- G1 failed (first-try ingest 6 of 8 vs 7 needed; go R, frontend K and R; test prefilter keep 0.833). Owner overrode: "It's fine, continue". Plan default was stop.
+- Retrieval re-score and final spot check missed their bars; rows kept per owner question 6.
+- Prompts from M025 on carry one extra rule line (no files other than `out.jsonl`) after the R-T010 discard.
+
+Gain caveat: labelled rows score about 0.86 MRR vs 0.30 for stubs by the P809 split, but the 47 re-score queries already targeted labelled rows. The re-score is a non-regression gate, not a gain measure, and it regressed.
+
+### P811 Result
+
+Done with one miss: stub A→B bar 5 unmet at 4; bar not lowered, owner decides. Plan `plans/P811.md`, run log `plans/P811-run.md`, diagnosis `plans/P811-fix.md`.
+
+Index (`dup:index --stats`): 4,487 flows in 318 flow files (3,553 composed), 30,337 rows, 4,767,134 B (cap 5,000,000), largest file 32,768 B (cap 32,768); `--check` fresh.
+
+Labelling scope `N`: 568 first, then 184 after F006; 942 flow cards labelled, 149 eligible flows left deterministic (flow cap). `c_flow` 1,028 fresh per card measured over 942 cards (F001 1,268, cap 1,500).
+
+Spend (`testdata/spend/index.jsonl`, 52 lines, all model opus): flow 968,024 of 1,000,000; total 9,533,879 of raised 10,000,000 cap. 6 flow units F001, F003, F004, F005, F006, F008, every log with at least 10 `codegraph_explore` calls.
+
+`--score-flows` hit@10 of 10 (bar in parentheses):
+
+| condition | qA | qB | A→B | B→A |
+|---|---|---|---|---|
+| labelled, deterministic centroid run | 9 (9) | 10 (9) | 10 (10) | 9 (9) |
+| labelled, after labels | 9 (9) | 10 (9) | 10 (10) | 9 (9) |
+
+| condition | qB | A→B | B→A |
+|---|---|---|---|
+| stub bar | 6 | 5 | 7 |
+| stub, deterministic centroid run | 8 | 4 | 9 |
+| stub, after labels | 9 | 4 | 9 |
+
+Stub A→B 4 misses bar 5, overall FAIL; cause: B's behavior sits in its unlabelled entry body, not in member labels (`plans/P811-fix.md`).
+
+`--score-find` (bars 0.669 / 0.857 / 0.447, plain MRR / hit@10 / ident MRR): 45-query subset after labels 0.694 / 0.889 / 0.456 PASS; all 47 deterministic 0.676 / 0.872 / 0.479.
+
+Owner-question defaults taken:
+- Cap raised to 10.0M.
+- Stub A→B bar 5 unmet at 4; bar not lowered.
+- Stub condition uses the refresh-written description (`name+signature; first doc sentence`), not bare `name+signature`.
+- `--score-find` scored on the 45-query subset the bars came from.
+- Proceeded to labelling despite the stub bar, per orchestrator default.
+- Go test func entries skipped (stay deterministic).
+
+Deviations:
+- Flow semantic vector is the normalised mean of entry and member row vectors, replacing the flow text embedding (text embedding ranked B-holding flows too low; `plans/P811-fix.md`).
+- `diffFlows` renamed `compareFlows`.
+
+### P812 Result
+
+Done, sweep stopped at the spend cap on purpose (owner decision: judge only the top-ranked units). Plan `plans/P812.md`, run log `plans/P812-run.md`, ledger `plans/P812-ledger.md`, data `scripts/dedup/testdata/confirmed.json`.
+
+Scope: 3,002 clusters planned in 76 units. 19 units run: calibration J004-J006 (J001-J003 superseded after retune, spend kept), ranked J007-J010, refutes X004, X005, X007-X010. 149 clusters judged, 51 confirmed by the judge (rate 0.34; about 0.3 per ranked unit, no decay over J007-J010). 57 tail units stay unjudged; the tail may hold more, open and not run.
+
+Spend (`testdata/spend/index.jsonl`): fresh 15,729,234 of 16,000,000; judge 5,191,385 (cap 4,800,000, unspent refute passed to judge); refute 1,003,970 of 1,200,000. Measured slope k: judge 1.72 (bar 1.8) after discards stopped; refute 0.97.
+
+G1 (calibration, 83 clusters), figures from `--score`:
+- End-to-end recall 20/39 against original bar 28/39: FAIL (floor-on 19/39).
+- Genuine candidates 20/27 against re-based bar 19 (8 over-confirmed and 4 ungenerated excluded; floor-on 19/27). Deviation: bar re-based; owner approved retune cost.
+- Rejected agreement 37/42 against bar 30/42: pass.
+- New finds 24, net 801: flows 5 (64), frontend 12 (606), go other 7 (131); prod 13 (310), test 11 (491).
+- Discarded runs (leak, key format) counted in spend, including 2 J010 false positives from the audit matching cards text (fixed `969b9af61`) and the `judgeMerges` index-as-floor bug (fixed `a8cae2b3d`).
+
+`confirmed.json`: 68 entries (origin p807 21, both 18, p812 29), net 1,396 lines, risk low 61 (net 1,188), med 7 (net 208). Refute outcome per entry kept (upheld, weakened with corrected net and risk; refuted dropped).
+
+By area (entries, net): flows 39 (552), go other 12 (190), frontend 17 (654). Plan-time projection was flows 451+440, go 1,000, frontend 1,040 at 400 clusters; real yield lower (149 judged).
+
+SPEC edits: P813 scope 39 flows entries, net 552; P814 split by number rule (844 net, 82 files over 30 files) into Part 1 Go (12 entries, net 190, 28 files) and Part 2 frontend (17 entries, net 654, 54 files); P815 deletes `sweep` too and keeps `testdata/confirmed.json`. `followups.ts` keeps the same.
+
+### P813 Result
+
+Plan `plans/P813.md`. 11 commits on `chapter/v0.3.30` after base `01424f7c8`: dbmcpflow session and fixture helpers, connection file and exec rule helpers, shared Postgres container (`RunPostgres`), op collectors and decoders, dbmcpflow folds, gitflow folds, `flowharness.GitCall`, dbflow helpers, adeflow helpers, dockerflow `shellBoxWith`, then `slices.Contains`, `slices.Equal` and builtin `new(expr)` as three commits (commit 11 split).
+
+- Net: 162 files, 1,022 insertions, 1,696 deletions under `apps/` (674 lines removed; plan estimate 552). Index files rewritten per commit.
+- Entries: 38 of 39 done, 1 refused, 1 partial refusal. Refused: as the plan's G3 refusal. Partial: `studioGrant` keeps its original body; swapping to `studioSessionAs` timed out TestE2EExecKept "the session ends while its card waits", so the plan's refute of X005 was wrong.
+- Deviations: `flowharness.Call` is `flowharness.GitCall` (`Call` is already a type alias for `servers.Call`). `stagesettings_test.go` `save` closure stays raw (refusal path, expects an error). `lifecycle_test.go` and `reviewforeign_test.go` keep raw review-window calls (not the plain pattern). `new(expr)` and `slices.Contains` also cover the dockerflow and dbmcpflow `contains` copies (the plan's ten members).
+- Checks: `bun run test:flows` pass; `bun run test:flows:complete` pass with Docker; adeflow `-count=3 -timeout 40m` pass (default 10m times out, one run is 295s); `bun run lint:go` 0 issues; `git diff --exit-code apps/kira-space/tests/contract` clean; `dup:index --check` fresh. No TS touched, typecheck not run.
+- Assertion count against `01424f7c8`: 124 removed `t.Fatal/Error` lines, 29 added; removals are repeated copies folded into helpers, the one folded test (`TestConnectionDuplicateOwnsSecret`) kept all assertions in `TestConnectionDuplicateKeepsRenamedFileSecret`.
+- Disk filled once (go build cache 19G); cleared with `go clean -cache`.
+
+### P814 Part 1 Result
+
+Plan `plans/P814-part1.md`. 7 implementation commits on `chapter/v0.3.30` after base `ba1231bbf`: adapters (`runArrayQuery` collector, `LeafChildren`), gitreview (`Store.session`, table-aware `rangesForSession`), adeflow (`rewriteDoc`, `ParseWith` line), dbmcp (`decideOrDeny`, `runGated`), execcmd (`ShellJoin`), dbmcpflow `cancelOp`, stdlib trims and dead helpers. Index refreshed and staged per commit.
+
+- Net: 24 files, 182 insertions, 348 deletions under `apps/` (166 lines removed; plan estimate 190).
+- Entries: 11 of 12 done, 1 partial refusal. Partial: C-cbdd9992 `argvText` half stays (`strconv.Quote` keeps op notes on one line); `ShellJoin` half done.
+- Deviations: `DeleteWorking` (working.go) also uses `Store.session`, same prelude as `Delete`. Delete, `DismissRemoved`, `SetRemovalChecked` all matched exactly and converted. git's two decide blocks use `decideOrDeny`; `runGated` covers cli and kubectl only.
+- Checks: `bun run test:go` pass except `TestAutomationRun/task_and_branch_needs` (20s timeout under full-suite load); lone rerun passed. `bun run test:flows:complete` with Docker pass. Targeted per-commit suites pass (adapters with Docker, `-race` on postgres and mysqlfamily, adeflow `-count=3`, dbmcp, execcmd, dbmcpflow). `bun run lint:go` 0 issues; contract goldens diff clean; `dup:index --check` fresh.
+- Assertions: the only test line removed is the `cancelOp` transport fatal; `callTool` keeps an equivalent fatal naming the tool. No `t.Fatal/Error` added or dropped elsewhere.
+
+### P814 Part 2 Result
+
+Plan `plans/P814-part2.md`. 11 planned commits plus 1 fix on `chapter/v0.3.30` after `4b6f71883`: layout store (ADE width), `rehydrator`, reveal expiry `drop`/`clearAll`, inline edit `trim`, approval body and step field merges, `ResourceList`, `useMonacoTextEditor`, working review tab, docker/summary/read fixtures, `openConnectionTab` and `gitOp`, board parity and script fixtures, then `withoutEmpty` for layout writes. Index refreshed and staged per commit.
+
+- Net: `git diff --shortstat 4b6f71883 HEAD`: 104 files, 1,234 insertions, 1,956 deletions (722 lines removed, index files included). Under `apps/` and `packages/`: 66 files, 840 insertions, 1,536 deletions (696 lines removed; plan estimate 654).
+- Entries: 17 of 17 done, no refusal. Partial as planned: C-ade71bbe leaves `mobileAccess` (three subscriptions) and adds no unit case; S-7b95b72e keeps the other `open*` call sites; S-d337a9a7 keeps board `stepEntries`; S-56554894 leaves `connection-mask-review` `open` and the form/lifecycle `open` alone.
+- Behaviour changes: SecretCellInput no longer commits on Enter during IME composition (matches `InlineValueInput`); a non-pinned reuse of a preview working review tab now runs `evictPreviewCohort` like commit and review diffs.
+- Deviations: `useMonacoTextEditor` takes `options` as a getter, so `overflowWidgetsContainer()` still runs at mount, not setup. `rehydrator` types its options as `Parameters<typeof hydrateThenSubscribe<T>>[0]` (an exported interface or type alias indexed its members as stub rows). `scriptFixtures.ts` and `connectionForm.ts` keep `NOW`, `FILE`, `dlg`, `list`, `view` private (knip). The folded layout store sent empty `modes` and `panel.*` branches with the ADE width, which broke `ade-v2-panel` "dragging the handle" exact patch assertion; fixed in the last commit with `withoutEmpty` in the debounced flush, so the ADE write is again `{ panel: { ade: { width } } }`. Operation fixtures keep `cancellable: false` explicit where the original fixed it (operations, agent ops).
+- Checks: `bun run typecheck`, `bun run lint`, `bun run lint:dead` pass at HEAD; `bun run test:unit` 2075 pass; `dup:index --check` fresh; contract goldens diff clean. Targeted Playwright `ui` (webkit, after `build:test`): 3 runs of the specs for every touched surface, 223 + 361 + 279 passed; the two failures of the second run (`list-keyboard` keyvalue, `grid-lost-ack` resend) passed on lone rerun (load timeouts). Visual and ui-timing suites run in PR CI.
+- Assertions against `4b6f71883`: 9 `expect(` lines removed, 1 added; all 9 are the identical dialog-visible check of the eight connection specs and `openPrivacyTab`, now once in `openConnectionTab`. No other assertion or mocked channel dropped.
+
+### P815 Result
+
+Plan `plans/P815.md`. 1 commit `09dd346bb` on `chapter/v0.3.30` after `1c4b27eef`: `git rm` of `testdata/{inventory,skeleton,calibration,reduce,signals,verdicts,sweep,gate}`, `followups.ts` text, refreshed index, `P807.md` item 10, `docs/DEV_ENVIRONMENT.md` bullet.
+
+- Removed: 340 files, 18,002,032 B. `testdata/` now 1,006 files, 12,251,467 B. `gate/` added beyond the row (audit-time intermediates, sole reader `gate --report`).
+- Kept: toolkit, config, ledger records, `confirmed.json`, `index/`, `spend/`, `p808/`, `p811/`. Stage tools reading deleted dirs unchanged; each regenerates its input by rerunning its writer.
+- Index: `dup:map:refresh` lowered `renderPhases` to a stub; restored with `--set ... --feature`; `dup:index --check` prints `index fresh` (30404 rows, 4516 flows).
+- Checks: `typecheck`, `lint`, `lint:dead` pass; `bun test scripts/dedup` 72 pass; smoke `dup:find debounce`, `dup:map:run --status`, `dup:sweep --status` exit 0 (0 units, spend unchanged); grep for stale `testdata/<dir>/` references in hooks, CI, `package.json`, `CLAUDE.md`, `ARCHITECTURE.md`: no hit.
+- Finding, not fixed: `lint:dup` exits 1 (go.prod 908, baseline 845; `adeflow`, `gitreview`, `storage/repos` clones in Go files changed against origin/main). No Go touched by P815; testdata is not measured. Needs its own dedupe or baseline decision.
+- Deviation: `bun scripts/dedup/followups.ts` also appended `Guard: none` lines to items 1-9 of `P807.md` and `"guards": []` to `followups.json` (tool output drifted from the committed ledger). Reverted both; only item 10 lines changed, as the plan requires.
+- Note: `followups.ts`, `sweep.ts` (`P812-ledger.md`) and `gate.ts` hard-code outputs to `docs/v0.3.30/plans`. Those modes fail after the chapter close removes that folder.
