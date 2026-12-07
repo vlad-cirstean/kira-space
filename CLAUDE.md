@@ -6,7 +6,11 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
 
 ## Locations
 
-- Architecture doc: `docs/ARCHITECTURE.md`. Dev-environment doc: `docs/DEV_ENVIRONMENT.md`.
+- Architecture doc: `docs/ARCHITECTURE.md` plus topic files in `docs/architecture/` (shared
+  primitives `primitives.md`, CLI credentials `cli-credentials.md`). Dev-environment doc:
+  `docs/DEV_ENVIRONMENT.md`.
+- Shared-primitives table: `docs/architecture/primitives.md`. Guard family list:
+  `scripts/dedup/families.ts`. Call-graph search: `codegraph_explore`.
 - `SPEC.md` and `plans/`: open chapter's `docs/v<ch>/SPEC.md` and `docs/v<ch>/plans/`. Between
   chapters no `docs/v*/` exists. Open next chapter with `docs/v<new>/SPEC.md` (intro: first `P` is
   highest plus one, branch `chapter/v<new>`) and `plans/`.
@@ -30,23 +34,18 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
 
 ## Minor bumps drop legacy code
 
-An install is either clean (latest release) or an old install that steps through every minor in
-order (P653): `X.Y.z` goes to the last patch of `X.Y`, then `X.(Y+1).0`, then the last patch of
-`X.(Y+1)`, and so on. The last patch of a minor holds all that minor's migrations, so migration and
-backward-compat code covers only the previous minor's last patch to this minor. On a minor bump,
-drop every path from older minors. Never keep legacy code across a minor bump.
+Installs step one minor at a time (`docs/ARCHITECTURE.md` bullet "Updates step one minor at a time"), so
+migration and backward-compat code covers only the previous minor's last patch to this minor. On a
+minor bump, drop every path from older minors. Never keep legacy code across a minor bump.
 
 ## Closing a chapter
 
 Chapter's last phase closes it by hand. Its Sonnet implementer writes the close itself, never with
 a tool.
 
-1. Feature map fresh, before the fold. Run `bun run dup:features --check`; it must print
-   `features fresh`. Otherwise run `bun run dup:features --refresh`, fix the feature rows it lists
-   by hand, and commit `chore(dedup): feature map v<version>`.
-2. In the commit before the fold, mark the row Done and write its Result in `SPEC.md`, so its entry
+1. In the commit before the fold, mark the row Done and write its Result in `SPEC.md`, so its entry
    folds closed.
-3. Append the `<!-- chapter <ch> -->` block to a history file, copying the previous chapter block's
+2. Append the `<!-- chapter <ch> -->` block to a history file, copying the previous chapter block's
    format: header `Source: docs/<ch>/ at <commit>. N phases.` with the true row count, then one
    `### <ch> <id> (Done)` heading per `SPEC.md` row in table order, distilled from each row's Result.
    Fix links to the chapter by hand. Placement rules (detail and example: `docs/HISTORY.md`), no user
@@ -125,8 +124,7 @@ PR CI:
 Never touch a credential a driven CLI owns (gh, az, acli, …): no token commands, no key or token
 reads, no auth headers. Run the CLI, read its output. Reading non-secret config (host, docker context
 `meta.json`) is fine. Key or token material may be read only by the CLI's own library, never Kira
-code. Rule and facts: `docs/ARCHITECTURE.md` "CLI credentials: never touched". Guard G5 enforces it
-under `githost/`, `issuetracker/`, `internal/docker` and `internal/harness/claude`.
+code. Facts and guard G5 scope: `docs/architecture/cli-credentials.md`.
 
 ## CodeGraph
 
@@ -143,12 +141,9 @@ not the `codegraph` CLI.
   `Read` anyway.
 - CLAUDE.md on disk does not make a subagent follow this. Every discovery subagent's prompt (Opus
   planner, audit agent, reviewer) restates the requirement explicitly, including the reuse search
-  in order: `bun run dup:find <words>` per planned feature and per planned helper (feature rows
-  first, then modules; see "Feature map"), then `codegraph_explore` on each hit's seam module and
-  each planned helper, then `bun run dup:primitives` for UI and concern primitives. Plan cites the
-  hits.
+  order in "Shared primitives". Plan cites the hits.
 - Before accepting a plan or audit's findings, orchestrating session greps that subagent's tool-call
-  log for real `codegraph_explore` and `dup:find` calls; prose claims don't count. Loading via
+  log for real `codegraph_explore` calls; prose claims don't count. Loading via
   `ToolSearch` without calling doesn't count. Discovery subagent that skipped it goes back to redo
   the lookup.
 - Tools aren't in default tool list. Call `ToolSearch` for `"codegraph"` first; it loads
@@ -161,25 +156,21 @@ not the `codegraph` CLI.
   worktree, before a Claude session is spawned into it (not a session hook; setup in
   `docs/DEV_ENVIRONMENT.md`). That is build tooling, not navigation.
 
-## Feature map
+## Shared primitives
 
-Committed map of modules (Go package or frontend module dir, doc hash, responsibility) and features
-(status, owning seam, `families.ts` guard, parallel implementers, contract) in
-`scripts/dedup/testdata/featmap/`. Format and commands: `docs/DEV_ENVIRONMENT.md`.
+`docs/architecture/primitives.md` lists shared seams to extend, never reimplement: functionality,
+owning package or library, guard family in `scripts/dedup/families.ts`, when to extend.
 
-- Search it first: `bun run dup:find <words>` (plain words, or an identifier). Feature hits come
-  first: seam module, its consumers, then modules implementing the feature outside the seam. Hits
-  are leads: open the seam with `codegraph_explore` before reusing or rejecting it.
-- A feature or module hit covering part of the need: extend or modularise its seam, never build
-  parallel. Rule: `docs/WORKING_AGREEMENT.md` reuse-search bullets. Status `open`: extend the named
-  seam, never add another copy. Status `distinct`: the reason is in the hit.
-- `bun run dup:features --check` runs in `lint:rules`. It fails when a module is added, removed or
-  moved, a module doc's first sentence changes, a family seam has no feature row, or a feature row
-  names a missing module. Fix it in the same commit: `bun run dup:features --refresh`; a new module
-  gets a doc comment, or `--set <dir> --resp <text>`.
-- A commit that adds a shared seam adds its `features.tsv` row, and its `families.ts` entry where a
-  pattern can express a hand-rolled copy, in the same commit. Edit `features.tsv` by hand; never
-  `modules.tsv`.
+- Reuse search, per planned feature and per planned helper, in order: read `primitives.md`; run
+  `codegraph_explore` on the need and on each matching owner; check `families.ts` for a guard
+  covering the pattern. Plan cites what it found.
+- A hit covering part of the need: extend or modularise its owner, never build parallel
+  (`docs/WORKING_AGREEMENT.md` reuse-search bullets).
+- A commit that adds a shared seam adds its `primitives.md` row, and its `families.ts` entry where
+  a pattern can express a hand-rolled copy, in the same commit.
+- `bun site/scripts/check-docs.ts` (pre-commit, `lint:rules`) fails on a row whose owner path,
+  package or library is gone, an unknown family id, or a `families.ts` family with a library or
+  owner path and no row.
 
 ## rtk
 

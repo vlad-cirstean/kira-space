@@ -602,94 +602,14 @@ Flow tests run a fake `opencode` (`fakeagent` persona, `flowharness.WithOpenCode
   Run `python3 -I stub.py stub.log &`. In the project `opencode.json` (not the user one: a hermetic probe redirects that away) put `{"provider":{"stub":{"npm":"@ai-sdk/openai-compatible","options":{"baseURL":"http://127.0.0.1:8787/v1","apiKey":"x"},"models":{"m":{}}}}}`. Then `echo hi | $OC run -m stub/m --format json` and grep `stub.log` for markers. The stub answers every POST the same, title requests included. Kill it after. Orchestrator runs saw it work offline on the local stub; the first run fetches provider and plugin packages through npm, which can be slow. Whether it works with no network at all is unconfirmed.
 - Need a model key (still unverified, see Known open items): the `run --format json` tool and cost events (`step_start`, `text`, `step_finish` verified), the error for `-s <unknown id>`, plugin event names (`/tmp/kp.js` writing each event to a file, loaded through `OPENCODE_CONFIG_DIR` (a dir whose `opencode.json` lists the plugin; verified to load)), the MCP tool permission key, and whether a TUI session appears in `session list` before its first prompt.
 
-## Duplication toolkit — `scripts/dedup/`
+## Duplication ratchet — `scripts/dedup/`
 
-Audit of repeated work over every tracked file. Machine data lives in `scripts/dedup/testdata/`;
-config the scripts read (`vocabulary.json`, `exemptions.json`, `baseline.json`) sits beside them.
-Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.sh`).
+Config beside the scripts: `exemptions.json`, `baseline.json`. `families.ts` holds the guard
+families.
 
-- Audit data removed (P815): `testdata/{inventory,skeleton,calibration,reduce,signals,verdicts,sweep,gate}`.
-  A stage reading one regenerates it by rerunning its writer: `skeleton.ts` (skeleton), stage M
-  agents (inventory), stage C agents and `calibrate.ts` (calibration; `lean/` via `dup:map:run
-  --plan --ref`), `dup:reduce` (reduce), `dup:signals` (signals), adjudicate agents (verdicts),
-  `dup:gate --scope` (gate), `dup:sweep` (sweep). Kept results: `ledger.json` and its candidate
-  records, `confirmed.json`, `gate.json`, `index/`, `spend/`, `p808/`, `p811/`.
-  `dup:sweep --clusters` without `signals/` drops `S` edges; run `dup:signals` first.
-
-- Base worktree: `git worktree add --detach <path> <manifest.base>`, then `bun install
-  --frozen-lockfile` and `sh scripts/codegraph-setup.sh` inside it. Agents read source and call
-  `codegraph_explore` there. CodeGraph skips `build/` dirs; `skeleton.ts` gives those files one
-  `file` unit each.
-- Stage T files: `bun scripts/dedup/files.ts [--db <index>]` (class per tracked file, prints each
-  unclassified one), `bun scripts/dedup/manifest.ts [--check]` (slices, streams, coverage),
-  `bun scripts/dedup/loc.ts` (LOC report). `manifest.base` is the commit the three ran at.
-- Skeleton: `bun scripts/dedup/skeleton.ts --all --db <base>/.codegraph/codegraph.db`
-  (`--check` compares the index file set to the slices first).
-- Per unit: `bun run dup:status --stage C|M|J --stream A --next --tree <streamTree>` prints
-  `none` or a JSON line `{unit, state, step, paths}`; states `pending`, `partial` (delete the
-  file, rerun), `uncommitted-valid` (commit it), `done`. `--summary [--require-done]` counts per
-  stream. `bun run dup:validate --unit <slice> --tree <streamTree>` and `--all` validate.
-- Calibration: `bun scripts/dedup/calibrate.ts --round <n>` writes `calibration/round-<n>.json`
-  and a disagreement sample; `--round <n> --decide` writes `calibration/decision.json`.
-- Sample audit: `bun scripts/dedup/audit-sample.ts --seed <base>`, then `--evaluate` on the
-  agent's `audit/sample.json`.
-- Reduce and shards: `bun run dup:reduce --db <base index>` (labels per object family, wrapper
-  links), `bun scripts/dedup/shards.ts` (refuses once a verdict exists).
-- Signals (stage G, from the chapter checkout): `bun run dup:signals --tree <base worktree> --db
-  <base index>` writes `testdata/signals/<source>.jsonl` for jscpd, dupl, codegraph (five sweeps),
-  families, knip, deadcode and uiaudit; `--source <name>` limits it. The tree needs its own
-  `node_modules`; `go tool` borrows this checkout's go.mod through `-modfile` because the base
-  predates the `deadcode` tool line. Takes about a minute.
-- UI inventory (stage U): `KIRA_UI_INVENTORY=<dir> bun run build:test`, then the same env on
-  `playwright test --config=apps/kira-space/playwright.config.ts --project=ui --project=mobile-ios`
-  (set `PLAYWRIGHT_BROWSERS_PATH` where browsers are installed). Each launch writes
-  `<dir>/<slug>.<launch>.json` and one WebP crop per computed-style signature to `<dir>/crops/`.
-  Then `bun scripts/dedup/ui.ts --dir <dir>` writes `testdata/ui/{groups,crops}.json`. The build
-  keeps Vue's component paths only with the env set; crops stay out of git.
-- Candidates and ledger: `bun run dup:candidates [--db <index>]` (needs `reduce/canon/*.json`;
-  without an index the interface exemption E1 is skipped), `bun scripts/dedup/shards.ts`, then
-  `bun run dup:ledger [--allow-missing]` after adjudication, `bun scripts/dedup/followups.ts`
-  (rewrites "## Proposed follow-up phases" in the P807 plan) and `bun run dup:catalog
-  [--repo-url <https url>]` (fails above 8 MB).
-- `bun scripts/dedup/shards.ts --append` shards candidates no shard holds.
 - Primitives: `bun run dup:primitives` prints the guarded UI, convention and library primitives for
-  a reuse search; generated, never committed.
-- Resume: everything derives from disk and git. Rerun the `--next` loop.
-- Feature map: `scripts/dedup/testdata/featmap/`, two TSV files (UTF-8, LF, sorted by first column,
-  line 1 a `# featmap ... v1` header). `modules.tsv` is generated, never hand-edited: `dir \t lang
-  \t doc12 \t resp`, one row per Go package or frontend module dir (`go`/`ts`; first 12 hex of the
-  sha1 of the module doc's first sentence, `-` without a doc). `resp`: `-` doc present (search reads
-  the live doc), `?` no doc when the map was built (allowed), `!` no doc and added later (check
-  fails), else author text up to 160 chars set with `--set`. `features.tsv` is hand-edited: `id \t
-  status \t seam \t family \t impl \t name \t contract`. `status`: `guarded` (shared seam plus a
-  `families.ts` entry), `seam` (shared module, no family), `open` (confirmed duplicate, seam not
-  adopted), `unreviewed` (lead, never judged), `distinct` (judged not one feature; `contract` is the
-  reason). `seam`/`impl` are `|`-joined module dirs, `lib:<package>` or `-`; `family` is a
-  `families.ts` id or `-`. Callers, consumers and hand-rolled members are computed live, never stored.
-- `bun run dup:features` (`featmap.ts`): `--check` prints `features fresh` or one line per problem
-  and exits 1; `--refresh` rewrites `modules.tsv` and moved paths in `features.tsv`, prints moves,
-  adds, removes and doc changes with the feature ids naming each, then checks; `--init` builds
-  `modules.tsv` from HEAD; `--set <dir> --resp <text>` sets the responsibility of a module without a
-  doc; `--stats` counts rows. Check rules: C1 malformed file (header, columns, sort, enums, kebab id,
-  length); C2 module added; C3 module removed or moved; C4 lang differs; C5 doc first sentence
-  changed; C6 `!` row, doc with resp not `-`, no doc with resp `-`; C7 bad feature row (status,
-  required column, seam or impl dir not a module row, unknown family, dir in both columns); C8 family
-  with a live owner module and no feature row. Refresh pairs a removed and an added module as a move
-  when lang and a non-`-` doc hash match uniquely. Only tracked files count (`git ls-files`): `git
-  add` a new module first. `lint:rules` runs the check (pre-commit, CI); about 0.15 s warm.
-- `bun run dup:find <words>` (or an identifier): one token is an identifier and runs FTS5 only;
-  several words fuse FTS5 bm25 over feature and module text with bge-small embeddings by reciprocal
-  rank (k 60, top 30 each). `--fts` or `--semantic` forces one arm, `--limit N` (default 10),
-  `--json`. Without the vector install it falls back to FTS and says so. Prints up to 5 feature hits
-  (status, seam, consumers counted from imports, parallel implementers from the `impl` column and
-  `families.ts` hand-rolled members), then module hits, guards touching the words and a stale note.
-  Exit 1 when the map is unreadable.
-- Symbol index tools (`capindex.ts`, `maprefresh.ts`, `mapper.ts`, `flows.ts`, `retrieval.ts`,
-  `sweep.ts`, `find.ts`): retired, no rule, hook or CI step runs them; removed with their data in P819.
-- `bun run dup:vectors`: embeds feature-map texts into the shared cache `~/.cache/kira-dedup`
-  (`$KIRA_DEDUP_CACHE`): `vector/` install (about 600 MB, `bun install --frozen-lockfile` on first
-  use), `hf/` model files (revision pinned in `vector/embed.mjs`), and `vectors.sqlite`.
-  CI never embeds.
+  a reuse search; generated, never committed. The curated seam table is
+  `docs/architecture/primitives.md`.
 - Ratchet: `bun run lint:dup` measures in about 5s warm (jscpd and dupl run in parallel). It
   needs `go` on PATH. A dedupe phase that lowers a metric runs `bun run lint:dup --update` and
   commits `baseline.json`; `--update` refuses a raise. Exempt paths: `exemptions.json`, kind

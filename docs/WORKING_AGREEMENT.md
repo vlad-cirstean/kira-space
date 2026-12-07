@@ -2,7 +2,8 @@
 
 General rules, independent of any one repo. Root `CLAUDE.md` imports this file and adds repo rules.
 It also names the locations this file refers to generically: `SPEC.md` (current chapter's phasing
-table), its sibling `plans/` dir, architecture doc, dev-environment doc, chapter close procedure.
+table), its sibling `plans/` dir, architecture doc, shared-primitives table, guard family list,
+call-graph search, dev-environment doc, chapter close procedure.
 
 Terms: phase is one `SPEC.md` row. Chapter is the ordered set of phases shipped on one branch as one
 PR.
@@ -48,16 +49,16 @@ saving real tokens, not performing a style.
   Spawn an Opus subagent (`Agent` tool, `model: "opus"`) whose only job is writing it. No plan means
   no implementing straight from spec. Sole exception: chapter close phase, done by one Sonnet
   implementer with no planner and no plan file.
-- Every plan has a reuse-search section. Search starts at the committed feature map (features and modules), then
-  call-graph search. A planned feature searches by what it does, not only per helper. Before adding a module,
-  helper, recipe, component or guard, it lists existing features, seams and guards doing similar work,
-  cites the map hits, and says why each does not fit. Plan without it goes back.
-- The map finds existing functionality (whole features: file handling, watching, caching, retries,
-  dialogs), not only functions. A hit covering part of what a plan needs means the plan extends and
-  modularises that module (generalise it, add an option or seam, split out a shared core). A parallel
+- Every plan has a reuse-search section. Per planned feature and per planned helper: read the
+  shared-primitives table, run call-graph search, check the guard family list. Before adding a
+  module, helper, recipe, component or guard, it lists existing seams and guards doing similar
+  work, cites them, and says why each does not fit. Plan without it goes back.
+- Reuse search looks for whole features (file handling, watching, caching, retries, dialogs), not
+  only functions. A hit covering part of what a plan needs means the plan extends and modularises
+  that owner (generalise it, add an option or seam, split out a shared core). A parallel
   implementation needs a named requirement the existing one cannot meet, written in the reuse-search
   section like a declined library. Planner and reviewer check this at feature level, not only helper level.
-- Planner and reviewer prompts restate the reuse-search and duplication rules, the feature-map
+- Planner and reviewer prompts restate the reuse-search and duplication rules, the shared-primitives
   lookup included; files on disk do not bind a subagent.
 - Once plan lands, spawn a Sonnet subagent (`model: "sonnet"`) to implement it. Default: one
   sequential subagent for whole phase. Fresh subagent starts cold: its prompt carries plan and any
@@ -194,9 +195,8 @@ resume from disk alone.
 - Code review (once a phase or batch is otherwise complete, on request) is one Opus subagent
   covering four dimensions: (1) architecture/structure/maintainability/security, (2) functional
   correctness and business logic, (3) performance and resource efficiency, (4) duplication: does the
-  diff repeat logic, reimplement a feature, or duplicate a recipe or primitive that already exists (found by feature-map and
-  call-graph search, not memory). It
-  reports findings, never fixes.
+  diff repeat logic, reimplement a feature, or duplicate a recipe or primitive that already exists
+  (found by shared-primitives table, guard families and call-graph search, not memory). It reports findings, never fixes.
 - No separate planner step. Reviewer scopes own area at start (owned files, one-hop callers, what
   earlier rounds parked) and goes straight to findings.
 - Scope: everything changed since last review session, not whole repo, not only latest chapter.
@@ -220,11 +220,12 @@ resume from disk alone.
   non-commercial-only tier, no functionality gated behind paid/Enterprise tier. Check license at
   package level *and* for the specific feature used, not only headline badge. Applies to every new
   dependency.
-- A confirmed repeated pattern becomes a guard or lint rule where a pattern can express it, added by
-  the phase that removes the repeats. Where none fits, that phase's plan says why.
-- Repo keeps a committed feature map of its modules and features. A commit that adds,
-  moves or removes a module, or adds a shared seam, updates it in the same commit; a lint check
-  enforces it.
+- A confirmed repeated pattern becomes a guard or lint rule where a pattern can express it, and a
+  shared-primitives row, added by the phase that removes the repeats. Where no guard fits, that
+  phase's plan says why.
+- Repo keeps a committed shared-primitives table. A commit that adds a shared seam adds its row in
+  the same commit; a docs check fails on a row naming a gone owner and on a guarded family without
+  a row.
 - Comments: very concise, only where code can't say it (non-obvious *why*, constraint, workaround).
   Never restate what code shows. Never cite phase, plan section, review round or finding ids; never
   narrate what code used to do.
@@ -235,7 +236,9 @@ resume from disk alone.
 ## Docs upkeep
 
 - This file and `CLAUDE.md` hold process only: how team works. App facts (driver choices, protocol
-  constraints, capability quirks, known open limitations) live in architecture doc. How to build, run
+  constraints, capability quirks, known open limitations) live in architecture docs (architecture
+  doc and its topic folder; `CLAUDE.md` names both), one file per topic; a new topic gets a new file.
+  How to build, run
   and test in current sandbox (credential constraints, container quirks, per-subsystem setup) lives in
   dev-environment doc. Never duplicate either here.
 - Keep both process files lean: prune as you go, don't only append. Phase or review discovery goes in
