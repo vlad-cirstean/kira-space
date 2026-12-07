@@ -1,8 +1,7 @@
-import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
-import { defineConfig, type Plugin, type UserConfigExport } from 'vite';
+import { defineConfig, type UserConfigExport } from 'vite';
 
 interface DefineAppViteConfigOptions {
   /** This app's directory under `apps/`, where wails3's `-b` writes the module's bindings. */
@@ -11,22 +10,6 @@ interface DefineAppViteConfigOptions {
   port: number;
   /** The calling vite.config.ts's `import.meta.url`; every alias resolves relative to it. */
   configUrl: string;
-}
-
-// A production build keeps only the basename in a component's `__file`; the UI inventory
-// (`KIRA_UI_INVENTORY`) needs the repo-relative path to tell same-named components apart.
-function uiInventoryFilePlugin(configUrl: string): Plugin {
-  const root = fileURLToPath(new URL('../../../', configUrl));
-  return {
-    name: 'kira-ui-inventory-file',
-    enforce: 'post',
-    transform(code, id) {
-      const file = id.split('?')[0];
-      if (!file.endsWith('.vue')) return null;
-      const entry = JSON.stringify(['__file', relative(root, file)]);
-      return code.replace(/\[\s*["']__file["']\s*,\s*["'][^"']*["']\s*\]/, entry);
-    },
-  };
 }
 
 // Shared vite config: only the dev-server port and bindings app segment vary.
@@ -53,7 +36,6 @@ export function defineAppViteConfig({
         },
         vue(),
         tailwindcss(),
-        ...(process.env.KIRA_UI_INVENTORY ? [uiInventoryFilePlugin(configUrl)] : []),
       ],
       // `wails3 dev` exports WAILS_VITE_PORT; the Taskfile passes the same port on the CLI.
       server: {
@@ -85,9 +67,6 @@ export function defineAppViteConfig({
         __VUE_I18N_FULL_INSTALL__: false,
         __VUE_I18N_LEGACY_API__: false,
         __INTLIFY_PROD_DEVTOOLS__: false,
-        // Vue keeps `__vueParentComponent` and `__file` on a production build only with this; the
-        // UI inventory (`KIRA_UI_INVENTORY`) reads both.
-        __VUE_PROD_DEVTOOLS__: Boolean(process.env.KIRA_UI_INVENTORY),
       },
       build: {
         outDir: 'dist',

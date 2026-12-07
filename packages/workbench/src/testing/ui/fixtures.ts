@@ -2,7 +2,6 @@ import { join } from 'node:path';
 import { test as base, type Page } from '@playwright/test';
 import { startServer, type UiServer } from './server.ts';
 import { dumpComputedStyles } from './styleProbe.ts';
-import { dumpUiInventory, installUiInventory } from './uiInventory.ts';
 
 /** Shared frame of the app's `tests/ui/fixtures.ts`: static server, console-error collection and
  * `relaunch()`; `installMocks` decides what `KiraApp` carries. */
@@ -80,12 +79,6 @@ export function createUiFixtures<
           const slug = testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
           await dumpComputedStyles(current, join(dir, `${slug}.${launches}.json`));
         }
-        // `KIRA_UI_INVENTORY` names a directory: record elements per page, crops per signature.
-        const inventory = process.env.KIRA_UI_INVENTORY;
-        if (inventory) {
-          const slug = testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
-          await dumpUiInventory(current, inventory, slug, launches, testInfo.file);
-        }
         await current.close();
       };
 
@@ -109,7 +102,6 @@ export function createUiFixtures<
           await page.clock.resume();
         }
 
-        if (process.env.KIRA_UI_INVENTORY) await installUiInventory(page);
         await options?.prepare?.(page);
 
         // Must land before the first navigation — same rule as above.
