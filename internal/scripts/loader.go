@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"sync"
-	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
@@ -264,47 +263,20 @@ func (l *Loader) Delete(id string) error {
 }
 
 type FileView struct {
-	File string `json:"file"`
+	configfs.FileView
 	// ID is "" when the file name is not a valid id.
-	ID       string           `json:"id"`
-	Path     string           `json:"path"`
-	Text     string           `json:"text"`
-	Hash     string           `json:"hash"`
-	Problem  *FileViewProblem `json:"problem"`
-	LastGood bool             `json:"lastGood"`
-	// Editable is false for a file that is not valid UTF-8 or has a bad name: open it in an editor.
-	Editable bool `json:"editable"`
-}
-
-type FileViewProblem struct {
-	Line    int    `json:"line"`
-	Message string `json:"message"`
+	ID string `json:"id"`
 }
 
 func (l *Loader) View(file string) (FileView, error) {
-	e, ok := l.folder.Get(file)
+	fv, ok := l.folder.View(file)
 	if !ok {
 		return FileView{}, fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)
 	}
-	v := FileView{File: file, Path: e.Path, Hash: e.Hash, Editable: true}
-	id, validID := StemOf(file)
-	if validID {
+	v := FileView{FileView: fv}
+	if id, validID := StemOf(file); validID {
 		v.ID = id
 	}
-	if e.Problem != nil {
-		v.Problem = &FileViewProblem{Line: e.Problem.Line, Message: e.Problem.Message}
-		v.LastGood = e.Value != nil
-	}
-	if !validID {
-		v.Editable = false
-		return v, nil
-	}
-	raw, hash, err := l.folder.Read(file)
-	if err != nil || !utf8.Valid(raw) {
-		v.Editable = false
-		return v, nil
-	}
-	v.Text, v.Hash = string(raw), hash
 	return v, nil
 }
 

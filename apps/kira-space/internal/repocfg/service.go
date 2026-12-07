@@ -3,7 +3,6 @@ package repocfg
 import (
 	"errors"
 	"os"
-	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -47,18 +46,12 @@ type Service struct {
 	CodeRepos func() map[string]string
 }
 
-// ViewProblem is why a file is invalid.
-type ViewProblem struct {
-	Line    int    `json:"line"`
-	Message string `json:"message"`
-}
-
 // FileItem is one file of the folder.
 type FileItem struct {
-	File     string       `json:"file"`
-	Path     string       `json:"path"`
-	Problem  *ViewProblem `json:"problem"`
-	LastGood bool         `json:"lastGood"`
+	File     string                `json:"file"`
+	Path     string                `json:"path"`
+	Problem  *configfs.ViewProblem `json:"problem"`
+	LastGood bool                  `json:"lastGood"`
 	// Repo is the code repo the file configures; "" when no registered repo has the path.
 	Repo string `json:"repo"`
 }
@@ -85,22 +78,15 @@ type SaveArgs struct {
 
 // FileView is the editor's state of one file.
 type FileView struct {
-	File     string       `json:"file"`
-	FilePath string       `json:"filePath"`
-	Path     string       `json:"path"`
-	Text     string       `json:"text"`
-	Hash     string       `json:"hash"`
-	Exists   bool         `json:"exists"`
-	Problem  *ViewProblem `json:"problem"`
-	LastGood bool         `json:"lastGood"`
-	Editable bool         `json:"editable"`
-}
-
-func viewProblem(p *configfs.Problem) *ViewProblem {
-	if p == nil {
-		return nil
-	}
-	return &ViewProblem{Line: p.Line, Message: p.Message}
+	File     string                `json:"file"`
+	FilePath string                `json:"filePath"`
+	Path     string                `json:"path"`
+	Text     string                `json:"text"`
+	Hash     string                `json:"hash"`
+	Exists   bool                  `json:"exists"`
+	Problem  *configfs.ViewProblem `json:"problem"`
+	LastGood bool                  `json:"lastGood"`
+	Editable bool                  `json:"editable"`
 }
 
 // List returns every file.
@@ -111,7 +97,7 @@ func (s *Service) List() (ListView, error) {
 	}
 	v := ListView{Dir: s.Store.Dir(), Files: []FileItem{}}
 	for _, f := range s.Store.Files() {
-		item := FileItem{File: f.File, Path: f.Path, Problem: viewProblem(f.Problem), LastGood: f.LastGood}
+		item := FileItem{File: f.File, Path: f.Path, Problem: configfs.ProblemView(f.Problem), LastGood: f.LastGood}
 		if f.Path != "" && !f.Duplicate {
 			item.Repo = codeRepos[f.Path]
 		}
@@ -160,26 +146,22 @@ func (s *Store) view(file, path string) (FileView, error) {
 		v.Text = string(head) + template
 		return v, nil
 	}
-	e, ok := s.folder.Get(file)
+	fv, ok := s.folder.View(file)
 	if !ok {
 		return FileView{}, ipcerr.T(ipcerr.CodeNotFound, "backend.space.repoFiles.gone.body", nil)
 	}
-	v.FilePath, v.Exists = e.Path, true
-	v.Problem, v.LastGood = viewProblem(e.Problem), e.Problem != nil && e.Value != nil
+	v.FilePath, v.Exists, v.Problem, v.LastGood, v.Editable = fv.Path, true, fv.Problem, fv.LastGood, fv.Editable
 	for _, f := range s.Files() {
 		if f.File == file {
-			v.Problem = viewProblem(f.Problem)
+			v.Problem = configfs.ProblemView(f.Problem)
 			if f.Path != "" {
 				v.Path = f.Path
 			}
 		}
 	}
-	raw, hash, err := s.folder.Read(file)
-	if err != nil || !utf8.Valid(raw) {
-		v.Editable = false
-		return v, nil
+	if fv.Editable {
+		v.Text, v.Hash = fv.Text, fv.Hash
 	}
-	v.Text, v.Hash = string(raw), hash
 	return v, nil
 }
 
