@@ -339,6 +339,66 @@
         "agent": "a2bee46e761baf034",
         "fresh": 45342
       }
+    },
+    {
+      "id": "M-b5795879",
+      "unit": "D007",
+      "lang": "go",
+      "members": [
+        {
+          "package": "apps/kira-space/internal/apifiles",
+          "file": "apps/kira-space/internal/apifiles/project.go",
+          "line": 43,
+          "lines": 30,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/configfs",
+          "file": "internal/configfs/table.go",
+          "line": 42,
+          "lines": 19,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/connfiles",
+          "file": "apps/kira-space/internal/connfiles/projection.go",
+          "line": 241,
+          "lines": 107,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/scripts",
+          "file": "internal/scripts/secrets.go",
+          "line": 122,
+          "lines": 39,
+          "callsSeam": false,
+          "role": "calls"
+        },
+        {
+          "package": "internal/secrets",
+          "file": "internal/secrets/store.go",
+          "line": 28,
+          "lines": 92,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "Minor: apifiles projection.Record/Forget (project.go:49-54, 61-66) hand-copy configfs.TableProjection's config_last_valid upsert/delete inside its own tx, while its Snapshot (project.go:40) calls TableProjection with zero Dialect but Record uses s.o.Dialect; harmless while only SQLite exists, could drift if TableProjection's statement changes. Child-row reconcilers (connfiles syncReviewed/syncMasks, apifiles syncVariables) differ by design (case-folded keys, id/created_at retention, variable history, change notes); none seen missing an edge case.",
+      "verdict": "not-dup",
+      "arms": [
+        "map"
+      ],
+      "judge": {
+        "agent": "a92435ca88bb235fa",
+        "fresh": 99158
+      }
     }
   ],
   "control": {
@@ -443,8 +503,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 16561249,
+    "total": 16660407,
     "survey": 287433,
-    "feature": 544582
+    "feature": 643740
   }
 }
