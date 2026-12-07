@@ -8,6 +8,14 @@ interface FileView {
   maxBytes: number;
 }
 
+// What a file pane renders; context and settings views both satisfy it.
+export interface AgentFileView extends FileView {
+  exists: boolean;
+  editable: boolean;
+  problem: { line: number; message: string } | null;
+  lastGood: boolean;
+}
+
 interface SaveArgs {
   text: string;
   baseHash: string;
@@ -42,8 +50,16 @@ export function useAgentFileEditor<V extends FileView>(
     agentsUi.dirty = false;
   });
 
+  // An over-cap file is invalid (agents keep the last good one), so no save path writes it.
+  const canSave = computed(() => core.canSave.value && !over.value);
+
   async function saveNow(): Promise<void> {
+    if (over.value) return;
     await core.save();
+  }
+
+  async function overwrite(): Promise<void> {
+    if (!over.value) await core.overwrite();
   }
 
   function onInput(v: string | number): void {
@@ -59,10 +75,11 @@ export function useAgentFileEditor<V extends FileView>(
     conflict: core.conflict,
     bytes,
     over,
+    canSave,
     saveNow,
     discard: core.discard,
     reload: core.reload,
-    overwrite: core.overwrite,
+    overwrite,
     onInput,
   };
 }

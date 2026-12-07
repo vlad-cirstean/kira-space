@@ -7337,6 +7337,11 @@
           "label": "Undo override"
         }
       },
+      "agentFile": {
+        "size": {
+          "status": "{used} of {max} bytes"
+        }
+      },
       "agentOrigin": {
         "tooltip": "Added or named by the agent"
       },
@@ -7859,9 +7864,6 @@
         },
         "resume": {
           "hint": "A resumed {label} conversation keeps the context it started with until it compacts."
-        },
-        "size": {
-          "status": "{used} of {max} bytes"
         },
         "tab": {
           "label": "Context"
@@ -9553,6 +9555,9 @@
         },
         "field": {
           "aria": "Agent settings YAML"
+        },
+        "lastGood": {
+          "hint": "These settings have an error. Agents get the last good version."
         },
         "none": {
           "hint": "No settings yet. Write them below and save."
