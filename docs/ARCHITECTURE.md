@@ -2525,7 +2525,7 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 
 ### Run engine
 
-- Headless runs execute via a login shell running claude -p with --output-format stream-json, --verbose, --session-id, --mcp-config and --setting-sources, cwd the worktree, prompt on stdin, using Setsid and procgroup.GracefulCancel; no --permission-mode and no --strict-mcp-config.
+- Headless runs execute via a login shell running claude -p with --output-format stream-json, --verbose, --session-id, --mcp-config and --setting-sources, cwd the worktree, prompt on stdin, through procgroup.RunSession; no --permission-mode and no --strict-mcp-config.
 - App setting ade.headlessSettingSources is either all (the default, meaning user,project,local) or user.
 - The agentmcp server (internal/agentmcp) uses one loopback listener with a bearer token per run (tokenauth); the last `finish_step` or `state` `step.finish` call wins and applies at process exit. Its summary is the run's handover (P407). Its reply lists the task's artifacts (P409).
 - The per-run MCP config is <home>/ade/runs/<runId>.mcp.json with mode 0600, deleted at process exit; the token is never put on argv.

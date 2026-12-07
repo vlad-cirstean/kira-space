@@ -259,6 +259,11 @@ export const FAMILIES: readonly Family[] = [
     go: { body: /\.MoveTo(?:Back|Front)\(/, notIn: /(?:^|\/)internal\/bytelru\// },
     lib: { go: /bytelru\./ },
   },
+  {
+    id: 'process-run',
+    go: { body: /procgroup\.GracefulCancel\(/, notIn: /(?:^|\/)internal\/procgroup\// },
+    lib: { go: /procgroup\.RunSession\(/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;

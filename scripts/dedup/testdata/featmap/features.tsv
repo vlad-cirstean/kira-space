@@ -19,7 +19,7 @@ local-server	unreviewed	-	-	apps/kira-space/internal/ade|apps/kira-space/interna
 markdown-render	distinct	-	-	apps/kira-space/frontend/src/studio/proof|apps/kira-space/frontend/src/views/repo	markdown render	Judged distinct: both keep html:false, but link, image and mermaid rules diverge by design; a factory ties two trust policies.
 path-glob	guarded	lib:path/filepath	path-glob	-	path match and glob	filepath and path.Match for path matching; never strings.HasPrefix on a path.
 polling	guarded	lib:@vueuse/core	polling	-	polling	VueUse useIntervalFn and useTimeoutPoll; never setInterval by hand.
-process-run	open	internal/procgroup	-	apps/kira-space/internal/gitprepare|internal/harness/claude|internal/harness/opencode|internal/scriptruns	supervised process run	procgroup.RunSession; copies diverge on ErrWaitDelay and procroots untrack order.
+process-run	guarded	internal/procgroup	process-run	-	supervised process run	procgroup.RunSession: own session, timeout, SIGTERM then SIGKILL, WaitDelay as Incomplete, OnStart done after the group kill.
 quote-escape	guarded	lib:strconv	quote-escape	-	quote and escape strings	strconv.Quote and friends; never a hand-written escaper.
 resize-observe	guarded	lib:@vueuse/core	resize-observe	-	resize and intersection observers	VueUse useResizeObserver and useIntersectionObserver; never new ResizeObserver by hand.
 retry	guarded	lib:github.com/cenkalti/backoff	retry	-	retry with backoff	cenkalti/backoff Retry with a backoff policy; never a hand-written attempts loop.

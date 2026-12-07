@@ -164,7 +164,7 @@ Two budgets needed a documented adjustment for this tier, neither for app-work r
 Not ported: `perf.spec.ts`'s "L2 budget never exceeded after twenty pages", because
 `window.__kiraCacheStats` wraps a real engine request and a mock could only make "usage ≤ budget"
 true by construction. The budget-respecting behaviour is asserted in Go against the real cache,
-`apps/kira-space/internal/enginecache/lru_test.go`'s `TestByteLru_*`. The `leaks.spec.ts`
+`internal/bytelru/bytelru_test.go`. The `leaks.spec.ts`
 sub-scenarios "L3 is bounded" and "clearing the cache resets the hit rate" drop for the same reason;
 "deleting a connection closes its tabs" drops because `tests/ui/support/mockRuntime.ts` has no
 `Events.On` analogue for `connectionsChanged`. `tests/e2e-real/` is the only tier that could recover
@@ -1260,9 +1260,9 @@ gone while newer ones remain.
 ## 4. P13's nonfunctional sweep — the three items P12 handed forward
 
 All three resolved in P13. Their cache coverage moved to Go with L2/L3 (P58a A21) and is asserted in
-`apps/kira-space/internal/enginecache/lru_test.go`'s `TestByteLru_*` cases.
+`internal/bytelru/bytelru_test.go` cases.
 
-1. **L3 count store had no byte budget — fixed (F19, D19).** Now a `ByteLru` like L2:
+1. **L3 count store had no byte budget — fixed (F19, D19).** Now a byte LRU (`bytelru`) like L2:
    `L3_BUDGET_BYTES = 256 * 1024`, `COUNT_ENTRY_BYTES = 128`, so 2 048 entries before eviction
    (ported into `internal/enginecache`). Driving 2 500 distinct `{path, filter}` pairs plateaued
    `l3Entries` at exactly 2 048.
