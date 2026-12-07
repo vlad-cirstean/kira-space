@@ -893,3 +893,302 @@ task folder file store
 db tree metadata cache
 tracked item update diff
 ```
+
+## Unit I3
+
+Audit: `{"unit":"I3","agent":"a180f334e5a4f8f7f","fresh":174610,"total":4231613,"steps":29,"model":"claude-opus-5-5","seconds":169,"codegraph":8,"forbidden":[],"cards":67,"lines":67,"missing":[],"extra":[],"dup":[],"families":0}`
+
+Output (`p825/units/I3.jsonl`):
+
+```jsonl
+{"module": "internal/agentcfg", "features": [{"phrase": "agent settings file store", "role": "owns"}, {"phrase": "agent launch settings prepare", "role": "owns"}, {"phrase": "config folder store (list read save hash watch)", "role": "calls"}, {"phrase": "agent settings render per provider", "role": "calls"}], "evidence": {"agent settings file store": "internal/agentcfg/store.go:172", "agent launch settings prepare": "internal/agentcfg/prepare.go:58"}}
+{"module": "internal/agentctx", "features": [{"phrase": "agent context file store", "role": "owns"}, {"phrase": "config folder store (list read save hash watch)", "role": "calls"}], "evidence": {"agent context file store": "internal/agentctx/store.go:108"}}
+{"module": "internal/agentmcp", "features": [{"phrase": "agent run mcp tool server", "role": "owns"}, {"phrase": "loopback mcp http server", "role": "calls"}, {"phrase": "mcp bearer token mint and verify", "role": "calls"}], "evidence": {"agent run mcp tool server": "internal/agentmcp/mcp.go:507"}}
+{"module": "internal/agentport", "features": [{"phrase": "agent config import and export", "role": "owns"}, {"phrase": "agent config backup and restore", "role": "owns"}, {"phrase": "yaml edit keeping comments", "role": "calls"}], "evidence": {"agent config import and export": "internal/agentport/import.go:364", "agent config backup and restore": "internal/agentport/backups.go:122"}}
+{"module": "internal/agentsandbox", "features": [{"phrase": "agent sandbox profile (seatbelt policy)", "role": "owns"}, {"phrase": "sandbox denial tracking", "role": "owns"}, {"phrase": "loopback connect proxy with host allowlist", "role": "owns"}, {"phrase": "agent sandbox tool denials", "role": "calls"}], "evidence": {"agent sandbox profile (seatbelt policy)": "internal/agentsandbox/policy.go:111", "sandbox denial tracking": "internal/agentsandbox/enforcer.go:85", "loopback connect proxy with host allowlist": "internal/agentsandbox/proxy.go:52"}}
+{"module": "internal/appevent", "features": [{"phrase": "window event emit (signal, broadcast)", "role": "owns"}, {"phrase": "event batch coalescing", "role": "owns"}], "evidence": {"window event emit (signal, broadcast)": "internal/appevent/appevent.go:25", "event batch coalescing": "internal/appevent/coalescer.go:32"}}
+{"module": "internal/approvals", "features": [{"phrase": "agent approval broker", "role": "owns"}, {"phrase": "desktop notification routing", "role": "calls"}], "evidence": {"agent approval broker": "internal/approvals/queue.go:169"}}
+{"module": "internal/appsettings", "features": [{"phrase": "app settings sections (validate, read, upsert)", "role": "owns"}, {"phrase": "settings leaf table store", "role": "calls"}], "evidence": {"app settings sections (validate, read, upsert)": "internal/appsettings/repo.go:37"}}
+{"module": "internal/appstorage", "features": [{"phrase": "window tab persistence and move", "role": "owns"}, {"phrase": "window record store", "role": "owns"}, {"phrase": "sql query build", "role": "calls"}], "evidence": {"window tab persistence and move": "internal/appstorage/tabs.go:97", "window record store": "internal/appstorage/window.go:190"}}
+{"module": "internal/appupdate", "features": [{"phrase": "app update check and install", "role": "owns"}, {"phrase": "release step planning (install stepping)", "role": "calls"}, {"phrase": "coalesce in-flight calls", "role": "calls"}, {"phrase": "supervised process run (own session, timeout, graceful cancel)", "role": "calls"}], "evidence": {"app update check and install": "internal/appupdate/install.go:92"}}
+{"module": "internal/bytelru", "features": [{"phrase": "byte-budget lru cache", "role": "owns"}], "evidence": {"byte-budget lru cache": "internal/bytelru/bytelru.go:40"}}
+{"module": "internal/configfs", "features": [{"phrase": "config folder store (list read save hash watch)", "role": "owns"}, {"phrase": "config file edit (read-modify-save with conflict retry)", "role": "owns"}, {"phrase": "yaml edit keeping comments", "role": "owns"}, {"phrase": "config secret and env reference resolve", "role": "owns"}], "evidence": {"config folder store (list read save hash watch)": "internal/configfs/folder.go:124", "config file edit (read-modify-save with conflict retry)": "internal/configfs/folder.go:157", "yaml edit keeping comments": "internal/configfs/edit.go:24", "config secret and env reference resolve": "internal/configfs/resolve.go:38"}}
+{"module": "internal/credshape", "features": [{"phrase": "credential shape detect", "role": "owns"}], "evidence": {"credential shape detect": "internal/credshape/credshape.go:21"}}
+{"module": "internal/desknotify", "features": [{"phrase": "os desktop notification post", "role": "owns"}], "evidence": {"os desktop notification post": "internal/desknotify/wails.go:27"}}
+{"module": "internal/docker", "features": [{"phrase": "docker engine endpoint resolve (context, tls)", "role": "owns"}, {"phrase": "container log, stats and exec streams", "role": "owns"}, {"phrase": "container restore after engine restart", "role": "owns"}, {"phrase": "container edit and recreate", "role": "owns"}], "evidence": {"docker engine endpoint resolve (context, tls)": "internal/docker/endpoint.go:231", "container log, stats and exec streams": "internal/docker/logs.go:202", "container restore after engine restart": "internal/docker/restore_tracker.go:87", "container edit and recreate": "internal/docker/edit_apply.go:567"}}
+{"module": "internal/embedded", "features": [{"phrase": "embedded server lifecycle", "role": "owns"}], "evidence": {"embedded server lifecycle": "internal/embedded/embedded.go:84"}}
+{"module": "internal/filelock", "features": [{"phrase": "exclusive advisory file lock", "role": "owns"}], "evidence": {"exclusive advisory file lock": "internal/filelock/filelock.go:11"}}
+{"module": "internal/fileservice", "features": [{"phrase": "file read and write seam (policy, atomic write)", "role": "owns"}, {"phrase": "file watching", "role": "calls"}], "evidence": {"file read and write seam (policy, atomic write)": "internal/fileservice/write.go:224"}}
+{"module": "internal/fswatch", "features": [{"phrase": "file watching", "role": "owns"}, {"phrase": "go event debounce", "role": "owns"}], "evidence": {"file watching": "internal/fswatch/fswatch.go:59", "go event debounce": "internal/fswatch/debounce.go:23"}}
+{"module": "internal/gitremote", "features": [{"phrase": "git remote url normalize", "role": "owns"}], "evidence": {"git remote url normalize": "internal/gitremote/gitremote.go:12"}}
+{"module": "internal/harness", "features": [{"phrase": "agent provider registry", "role": "owns"}, {"phrase": "agent hook event queue", "role": "owns"}, {"phrase": "cli locate and version probe", "role": "owns"}, {"phrase": "agent sandbox tool denials", "role": "owns"}], "evidence": {"agent provider registry": "internal/harness/harness.go:60", "agent hook event queue": "internal/harness/eventqueue.go:96", "cli locate and version probe": "internal/harness/locate.go:72", "agent sandbox tool denials": "internal/harness/sandbox.go:34"}}
+{"module": "internal/harness/agentsvc", "features": [{"phrase": "agent provider registry", "role": "calls"}], "evidence": {}}
+{"module": "internal/harness/claude", "features": [{"phrase": "agent cli headless run", "role": "owns"}, {"phrase": "agent settings render per provider", "role": "owns"}, {"phrase": "user mcp server list via agent cli", "role": "owns"}, {"phrase": "cli locate and version probe", "role": "calls"}], "evidence": {"agent cli headless run": "internal/harness/claude/headless.go:176", "agent settings render per provider": "internal/harness/claude/settings.go:73", "user mcp server list via agent cli": "internal/harness/claude/usermcp.go:103"}}
+{"module": "internal/harness/claude/hooks", "features": [{"phrase": "agent hook event server", "role": "owns"}, {"phrase": "private unix socket listener", "role": "calls"}], "evidence": {"agent hook event server": "internal/harness/claude/hooks/agenthooks.go:42"}}
+{"module": "internal/harness/claude/mcpinstall", "features": [{"phrase": "mcp server install via agent cli", "role": "owns"}], "evidence": {"mcp server install via agent cli": "internal/harness/claude/mcpinstall/install.go:146"}}
+{"module": "internal/harness/opencode", "features": [{"phrase": "agent cli headless run", "role": "owns"}, {"phrase": "agent settings render per provider", "role": "owns"}, {"phrase": "user mcp server list via agent cli", "role": "owns"}, {"phrase": "cli locate and version probe", "role": "calls"}], "evidence": {"agent cli headless run": "internal/harness/opencode/headless.go:250", "agent settings render per provider": "internal/harness/opencode/settings.go:44", "user mcp server list via agent cli": "internal/harness/opencode/usermcp.go:109"}}
+{"module": "internal/harness/opencode/hooks", "features": [{"phrase": "agent hook event server", "role": "owns"}, {"phrase": "private unix socket listener", "role": "calls"}], "evidence": {"agent hook event server": "internal/harness/opencode/hooks/server.go:65"}}
+{"module": "internal/harness/providers", "features": [{"phrase": "agent provider registry", "role": "calls"}], "evidence": {}}
+{"module": "internal/ids", "features": [{"phrase": "id generation", "role": "owns"}], "evidence": {"id generation": "internal/ids/ids.go:28"}}
+{"module": "internal/ipcerr", "features": [{"phrase": "error to ipc code mapping", "role": "owns"}], "evidence": {"error to ipc code mapping": "internal/ipcerr/errors.go:52"}}
+{"module": "internal/jsonx", "features": [], "evidence": {}}
+{"module": "internal/keepawake", "features": [{"phrase": "keep awake power assertion", "role": "owns"}], "evidence": {"keep awake power assertion": "internal/keepawake/keepawake.go:43"}}
+{"module": "internal/kirapaths", "features": [{"phrase": "app home paths and layout", "role": "owns"}], "evidence": {"app home paths and layout": "internal/kirapaths/paths.go:12"}}
+{"module": "internal/kiraschema", "features": [], "evidence": {}}
+{"module": "internal/kiratime", "features": [{"phrase": "iso time format and parse", "role": "owns"}], "evidence": {"iso time format and parse": "internal/kiratime/time.go:16"}}
+{"module": "internal/linewriter", "features": [{"phrase": "byte stream line split", "role": "owns"}], "evidence": {"byte stream line split": "internal/linewriter/linewriter.go:24"}}
+{"module": "internal/llmprompts", "features": [{"phrase": "llm prompt registry and override store", "role": "owns"}, {"phrase": "prompt template render", "role": "owns"}], "evidence": {"llm prompt registry and override store": "internal/llmprompts/store.go:289", "prompt template render": "internal/llmprompts/render.go:28"}}
+{"module": "internal/llmprompts/cmd/checkprompts", "features": [{"phrase": "prompt copy and style check", "role": "owns"}], "evidence": {"prompt copy and style check": "internal/llmprompts/cmd/checkprompts/main.go:38"}}
+{"module": "internal/llmprompts/cmd/promptsizes", "features": [{"phrase": "prompt size budget report", "role": "owns"}], "evidence": {"prompt size budget report": "internal/llmprompts/cmd/promptsizes/main.go:29"}}
+{"module": "internal/localsock", "features": [{"phrase": "private unix socket listener", "role": "owns"}], "evidence": {"private unix socket listener": "internal/localsock/localsock.go:47"}}
+{"module": "internal/logging", "features": [{"phrase": "daily rolling log file", "role": "owns"}], "evidence": {"daily rolling log file": "internal/logging/log.go:50"}}
+{"module": "internal/loginshell", "features": [{"phrase": "login shell argv build", "role": "owns"}, {"phrase": "login shell env probe", "role": "owns"}], "evidence": {"login shell argv build": "internal/loginshell/shell.go:34", "login shell env probe": "internal/loginshell/probe.go:25"}}
+{"module": "internal/mcpcall", "features": [{"phrase": "mcp tool call audit log", "role": "owns"}], "evidence": {"mcp tool call audit log": "internal/mcpcall/record.go:23"}}
+{"module": "internal/mcphttp", "features": [{"phrase": "loopback mcp http server", "role": "owns"}], "evidence": {"loopback mcp http server": "internal/mcphttp/mcphttp.go:52"}}
+{"module": "internal/metrics", "features": [{"phrase": "process tree memory measure", "role": "owns"}], "evidence": {"process tree memory measure": "internal/metrics/sampler.go:67"}}
+{"module": "internal/notify", "features": [{"phrase": "in-process event bus", "role": "owns"}, {"phrase": "ordered pending queue", "role": "owns"}], "evidence": {"in-process event bus": "internal/notify/notify.go:37", "ordered pending queue": "internal/notify/ordered.go:54"}}
+{"module": "internal/pairing", "features": [{"phrase": "pending approval broker (fifo, timeout, approve/deny)", "role": "owns"}, {"phrase": "mcp bearer token mint and verify", "role": "calls"}, {"phrase": "desktop notification routing", "role": "calls"}], "evidence": {"pending approval broker (fifo, timeout, approve/deny)": "internal/pairing/pairing.go:134"}}
+{"module": "internal/palette", "features": [{"phrase": "color palette names and validation", "role": "owns"}], "evidence": {"color palette names and validation": "internal/palette/palette.go:79"}}
+{"module": "internal/procgroup", "features": [{"phrase": "supervised process run (own session, timeout, graceful cancel)", "role": "owns"}], "evidence": {"supervised process run (own session, timeout, graceful cancel)": "internal/procgroup/session.go:38"}}
+{"module": "internal/procroots", "features": [{"phrase": "process root tracking", "role": "owns"}], "evidence": {"process root tracking": "internal/procroots/procroots.go:19"}}
+{"module": "internal/prompts", "features": [{"phrase": "desktop notification routing", "role": "owns"}, {"phrase": "os desktop notification post", "role": "calls"}], "evidence": {"desktop notification routing": "internal/prompts/router.go:196"}}
+{"module": "internal/releaseline", "features": [{"phrase": "release step planning (install stepping)", "role": "owns"}], "evidence": {"release step planning (install stepping)": "internal/releaseline/releaseline.go:90"}}
+{"module": "internal/runoutcome", "features": [{"phrase": "run outcome classification", "role": "owns"}], "evidence": {"run outcome classification": "internal/runoutcome/outcome.go:139"}}
+{"module": "internal/scriptruns", "features": [{"phrase": "script run lifecycle (start, stop, resume)", "role": "owns"}, {"phrase": "script schedule (cron fire)", "role": "owns"}, {"phrase": "run log store", "role": "owns"}, {"phrase": "restart session restore offers", "role": "owns"}], "evidence": {"script run lifecycle (start, stop, resume)": "internal/scriptruns/preview.go:376", "script schedule (cron fire)": "internal/scriptruns/scheduler.go:65", "run log store": "internal/scriptruns/repo.go:445", "restart session restore offers": "internal/scriptruns/restore.go:243"}}
+{"module": "internal/scripts", "features": [{"phrase": "script store and validation", "role": "owns"}, {"phrase": "file to db projection", "role": "owns"}, {"phrase": "config folder store (list read save hash watch)", "role": "calls"}, {"phrase": "config file edit (read-modify-save with conflict retry)", "role": "calls"}], "evidence": {"script store and validation": "internal/scripts/loader.go:173", "file to db projection": "internal/scripts/repo.go:275"}}
+{"module": "internal/secrets", "features": [{"phrase": "secret encryption with keychain key", "role": "owns"}, {"phrase": "secret value masking in output", "role": "owns"}, {"phrase": "secret row store", "role": "owns"}], "evidence": {"secret encryption with keychain key": "internal/secrets/cipher.go:85", "secret value masking in output": "internal/secrets/mask.go:50", "secret row store": "internal/secrets/store.go:28"}}
+{"module": "internal/shell", "features": [{"phrase": "app menu template", "role": "owns"}, {"phrase": "app quit confirmation with flush", "role": "owns"}, {"phrase": "window open and bounds restore", "role": "owns"}, {"phrase": "native file dialog", "role": "owns"}], "evidence": {"app menu template": "internal/shell/menu.go:25", "app quit confirmation with flush": "internal/shell/quit.go:112", "window open and bounds restore": "internal/shell/openwindow.go:118", "native file dialog": "internal/shell/wails.go:84"}}
+{"module": "internal/sqlb", "features": [{"phrase": "sql query build", "role": "owns"}, {"phrase": "settings leaf table store", "role": "owns"}, {"phrase": "sort order reindex", "role": "owns"}], "evidence": {"sql query build": "internal/sqlb/run.go:29", "settings leaf table store": "internal/sqlb/leaves.go:65", "sort order reindex": "internal/sqlb/sortorder.go:63"}}
+{"module": "internal/sqlitex", "features": [{"phrase": "sqlite db open and migrate", "role": "owns"}], "evidence": {"sqlite db open and migrate": "internal/sqlitex/sqlitex.go:116"}}
+{"module": "internal/startupfail", "features": [{"phrase": "startup failure alert", "role": "owns"}], "evidence": {"startup failure alert": "internal/startupfail/report.go:76"}}
+{"module": "internal/terminal", "features": [{"phrase": "pty terminal session", "role": "owns"}, {"phrase": "terminal move between windows (hold, adopt)", "role": "owns"}, {"phrase": "event batch coalescing", "role": "calls"}], "evidence": {"pty terminal session": "internal/terminal/session.go:367", "terminal move between windows (hold, adopt)": "internal/terminal/move.go:69"}}
+{"module": "internal/termtext", "features": [{"phrase": "terminal escape strip and tail", "role": "owns"}], "evidence": {"terminal escape strip and tail": "internal/termtext/termtext.go:13"}}
+{"module": "internal/textloss", "features": [{"phrase": "rewrite protected token loss check", "role": "owns"}], "evidence": {"rewrite protected token loss check": "internal/textloss/textloss.go:26"}}
+{"module": "internal/tokenauth", "features": [{"phrase": "mcp bearer token mint and verify", "role": "owns"}], "evidence": {"mcp bearer token mint and verify": "internal/tokenauth/tokenauth.go:18"}}
+{"module": "internal/toolexec", "features": [{"phrase": "bounded local tool run", "role": "owns"}, {"phrase": "cli locate and version probe", "role": "owns"}, {"phrase": "supervised process run (own session, timeout, graceful cancel)", "role": "calls"}], "evidence": {"bounded local tool run": "internal/toolexec/exec.go:99", "cli locate and version probe": "internal/toolexec/exec.go:66"}}
+{"module": "internal/windowsvc", "features": [{"phrase": "window record store", "role": "calls"}], "evidence": {}}
+{"module": "internal/workerproc", "features": [{"phrase": "ndjson stdio worker process", "role": "owns"}], "evidence": {"ndjson stdio worker process": "internal/workerproc/workerproc.go:37"}}
+```
+
+Vocab after I3 (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+git credential prompt broker
+private unix socket listener
+git error classification
+git repo change watch
+persistent git cat-file session
+paged git log walk
+git output parse and argv build
+git credential prompt relay
+code host provider registry
+code host provider via cli
+code host link parse
+supervised process run
+git write op argv build
+git progress parse
+git in-progress operation detect
+git path unicode normalize
+git op preflight classification
+git status summary
+user shell script run
+branch review base resolution
+review comment store
+line range projection across diff
+git ipc method table
+git repo session registry
+git commit search
+git auto fetch
+change request sync
+git op run with preflight
+columnar commit store and chunk pack
+credit-gated chunk stream
+grpc call client
+grpc schema resolve and cache
+outbound http request send
+native image clipboard write
+kept variable store with ttl expiry
+trusted lan network detect
+os owner authentication prompt
+pii column masking
+unmasked column review
+mask rule store
+config folder store
+mcp bearer token mint and verify
+phone terminal websocket bridge
+terminal output replay ring
+mobile web server on lan
+mobile device pairing
+mobile event stream hub
+external file open to tabs
+operation log
+git spawn recording
+columnar page codec and builders
+postman export
+pre-connect process supervisor
+validation proof session review
+image format check
+explain plan normalize
+repo settings store
+restart session restore offers
+sqlite db open and migrate
+mcp table allow list
+task file submit pipeline
+unified text diff
+content-addressed blob store
+task folder file store
+db tree metadata cache
+tracked item update diff
+agent settings file store
+agent launch settings prepare
+agent settings render per provider
+agent context file store
+agent run mcp tool server
+agent config import and export
+agent config backup and restore
+agent sandbox profile (seatbelt policy)
+sandbox denial tracking
+loopback connect proxy with host allowlist
+window event emit (signal, broadcast)
+event batch coalescing
+app settings sections (validate, read, upsert)
+settings leaf table store
+window record store
+app update check and install
+release step planning (install stepping)
+config secret and env reference resolve
+credential shape detect
+os desktop notification post
+docker engine endpoint resolve (context, tls)
+container log, stats and exec streams
+container restore after engine restart
+container edit and recreate
+embedded server lifecycle
+exclusive advisory file lock
+file read and write seam (policy, atomic write)
+go event debounce
+git remote url normalize
+agent provider registry
+agent hook event queue
+agent cli headless run
+user mcp server list via agent cli
+agent hook event server
+mcp server install via agent cli
+keep awake power assertion
+iso time format and parse
+byte stream line split
+llm prompt registry and override store
+prompt template render
+prompt copy and style check
+prompt size budget report
+daily rolling log file
+login shell argv build
+login shell env probe
+ordered pending queue
+pending approval broker (fifo, timeout, approve/deny)
+color palette names and validation
+process root tracking
+run outcome classification
+script run lifecycle (start, stop, resume)
+script schedule (cron fire)
+run log store
+script store and validation
+secret encryption with keychain key
+secret row store
+app quit confirmation with flush
+window open and bounds restore
+sort order reindex
+startup failure alert
+pty terminal session
+terminal move between windows (hold, adopt)
+terminal escape strip and tail
+rewrite protected token loss check
+bounded local tool run
+ndjson stdio worker process
+```
