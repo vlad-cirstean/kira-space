@@ -676,3 +676,220 @@ default file handler registration
 file type extension registry
 generated block splice into file
 ```
+
+## Unit I2
+
+Audit: `{"unit":"I2","agent":"aaf8b163a757dd852","fresh":127355,"total":2403711,"steps":20,"model":"claude-opus-5-5","seconds":130,"codegraph":4,"forbidden":[],"cards":51,"lines":51,"missing":[],"extra":[],"dup":[],"families":0}`
+
+Output (`p825/units/I2.jsonl`):
+
+```jsonl
+{"module": "apps/kira-space/internal/gitaskpass", "features": [{"phrase": "git credential prompt broker", "role": "owns"}, {"phrase": "private unix socket listener", "role": "calls"}], "evidence": {"git credential prompt broker": "apps/kira-space/internal/gitaskpass/broker.go:54"}}
+{"module": "apps/kira-space/internal/gitclient", "features": [{"phrase": "run git command", "role": "owns"}, {"phrase": "git error classification", "role": "owns"}, {"phrase": "git repo change watch", "role": "owns"}, {"phrase": "cli locate and version probe", "role": "calls"}], "evidence": {"run git command": "apps/kira-space/internal/gitclient/runner.go:175", "git error classification": "apps/kira-space/internal/gitclient/errors.go:82", "git repo change watch": "apps/kira-space/internal/gitclient/watcher.go:101"}}
+{"module": "apps/kira-space/internal/gitclient/catfile", "features": [{"phrase": "persistent git cat-file session", "role": "owns"}, {"phrase": "run git command", "role": "calls"}], "evidence": {"persistent git cat-file session": "apps/kira-space/internal/gitclient/catfile/session.go:206"}}
+{"module": "apps/kira-space/internal/gitclient/logsession", "features": [{"phrase": "paged git log walk", "role": "owns"}, {"phrase": "run git command", "role": "calls"}, {"phrase": "git output parse and argv build", "role": "calls"}], "evidence": {"paged git log walk": "apps/kira-space/internal/gitclient/logsession/session.go:89"}}
+{"module": "apps/kira-space/internal/gitclient/porcelain", "features": [{"phrase": "git output parse and argv build", "role": "owns"}, {"phrase": "git diff and patch", "role": "owns"}], "evidence": {"git output parse and argv build": "apps/kira-space/internal/gitclient/porcelain/log.go:54", "git diff and patch": "apps/kira-space/internal/gitclient/porcelain/diff.go:129"}}
+{"module": "apps/kira-space/internal/gitcred", "features": [{"phrase": "git credential prompt relay", "role": "owns"}, {"phrase": "id generation", "role": "calls"}], "evidence": {"git credential prompt relay": "apps/kira-space/internal/gitcred/relay.go:76"}}
+{"module": "apps/kira-space/internal/githost", "features": [{"phrase": "code host provider registry", "role": "owns"}], "evidence": {"code host provider registry": "apps/kira-space/internal/githost/registry.go:23"}}
+{"module": "apps/kira-space/internal/githost/azure", "features": [{"phrase": "code host provider via cli", "role": "owns"}, {"phrase": "code host link parse", "role": "owns"}, {"phrase": "cli locate and version probe", "role": "calls"}, {"phrase": "spawn a process", "role": "calls"}], "evidence": {"code host provider via cli": "apps/kira-space/internal/githost/azure/provider.go:36", "code host link parse": "apps/kira-space/internal/githost/azure/links.go:112"}}
+{"module": "apps/kira-space/internal/githost/github", "features": [{"phrase": "code host provider via cli", "role": "owns"}, {"phrase": "code host link parse", "role": "owns"}, {"phrase": "cli locate and version probe", "role": "calls"}, {"phrase": "supervised process run", "role": "calls"}], "evidence": {"code host provider via cli": "apps/kira-space/internal/githost/github/provider.go:42", "code host link parse": "apps/kira-space/internal/githost/github/links.go:23"}}
+{"module": "apps/kira-space/internal/githost/providers", "features": [{"phrase": "code host provider registry", "role": "calls"}], "evidence": {}}
+{"module": "apps/kira-space/internal/gitops", "features": [{"phrase": "git write op argv build", "role": "owns"}, {"phrase": "git error classification", "role": "owns"}, {"phrase": "git progress parse", "role": "owns"}, {"phrase": "git in-progress operation detect", "role": "owns"}], "evidence": {"git write op argv build": "apps/kira-space/internal/gitops/branch.go:5", "git error classification": "apps/kira-space/internal/gitops/errors.go:128", "git progress parse": "apps/kira-space/internal/gitops/progress.go:33", "git in-progress operation detect": "apps/kira-space/internal/gitops/conflict.go:30"}}
+{"module": "apps/kira-space/internal/gitpath", "features": [{"phrase": "git path unicode normalize", "role": "owns"}], "evidence": {"git path unicode normalize": "apps/kira-space/internal/gitpath/gitpath.go:15"}}
+{"module": "apps/kira-space/internal/gitpreflight", "features": [{"phrase": "git op preflight classification", "role": "owns"}, {"phrase": "git in-progress operation detect", "role": "owns"}, {"phrase": "git status summary", "role": "owns"}], "evidence": {"git op preflight classification": "apps/kira-space/internal/gitpreflight/checkout.go:60", "git in-progress operation detect": "apps/kira-space/internal/gitpreflight/operation.go:86", "git status summary": "apps/kira-space/internal/gitpreflight/status.go:66"}}
+{"module": "apps/kira-space/internal/gitprepare", "features": [{"phrase": "user shell script run", "role": "owns"}, {"phrase": "supervised process run", "role": "calls"}], "evidence": {"user shell script run": "apps/kira-space/internal/gitprepare/runner.go:60"}}
+{"module": "apps/kira-space/internal/gitreview", "features": [{"phrase": "branch review base resolution", "role": "owns"}, {"phrase": "review comment store", "role": "owns"}, {"phrase": "line range projection across diff", "role": "owns"}, {"phrase": "id generation", "role": "calls"}], "evidence": {"branch review base resolution": "apps/kira-space/internal/gitreview/resolve.go:118", "review comment store": "apps/kira-space/internal/gitreview/comments.go:47", "line range projection across diff": "apps/kira-space/internal/gitreview/project.go:11"}}
+{"module": "apps/kira-space/internal/gitreview/migrations", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/gitrpc", "features": [{"phrase": "git ipc method table", "role": "owns"}, {"phrase": "git repo session registry", "role": "calls"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"git ipc method table": "apps/kira-space/internal/gitrpc/handlers.go:54"}}
+{"module": "apps/kira-space/internal/gitsearch", "features": [{"phrase": "git commit search", "role": "owns"}, {"phrase": "run git command", "role": "calls"}], "evidence": {"git commit search": "apps/kira-space/internal/gitsearch/scan.go:60"}}
+{"module": "apps/kira-space/internal/gitsession", "features": [{"phrase": "git repo session registry", "role": "owns"}, {"phrase": "git auto fetch", "role": "owns"}, {"phrase": "change request sync", "role": "owns"}, {"phrase": "git op run with preflight", "role": "owns"}], "evidence": {"git repo session registry": "apps/kira-space/internal/gitsession/registry.go:90", "git auto fetch": "apps/kira-space/internal/gitsession/autofetch.go:75", "change request sync": "apps/kira-space/internal/gitsession/crsync.go:115", "git op run with preflight": "apps/kira-space/internal/gitsession/ops.go:382"}}
+{"module": "apps/kira-space/internal/gitstore", "features": [{"phrase": "columnar commit store and chunk pack", "role": "owns"}], "evidence": {"columnar commit store and chunk pack": "apps/kira-space/internal/gitstore/store.go:34"}}
+{"module": "apps/kira-space/internal/graphplane", "features": [{"phrase": "credit-gated chunk stream", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"credit-gated chunk stream": "apps/kira-space/internal/graphplane/plane.go:82"}}
+{"module": "apps/kira-space/internal/grpcclient", "features": [{"phrase": "grpc call client", "role": "owns"}, {"phrase": "grpc schema resolve and cache", "role": "owns"}, {"phrase": "coalesce in-flight calls", "role": "calls"}, {"phrase": "byte-budget lru cache", "role": "calls"}], "evidence": {"grpc call client": "apps/kira-space/internal/grpcclient/call.go:115", "grpc schema resolve and cache": "apps/kira-space/internal/grpcclient/descriptors.go:246"}}
+{"module": "apps/kira-space/internal/httpclient", "features": [{"phrase": "outbound http request send", "role": "owns"}], "evidence": {"outbound http request send": "apps/kira-space/internal/httpclient/client.go:220"}}
+{"module": "apps/kira-space/internal/imageclip", "features": [{"phrase": "native image clipboard write", "role": "owns"}], "evidence": {"native image clipboard write": "apps/kira-space/internal/imageclip/imageclip_darwin.go:70"}}
+{"module": "apps/kira-space/internal/keptvars", "features": [{"phrase": "kept variable store with ttl expiry", "role": "owns"}, {"phrase": "secret value masking in output", "role": "owns"}], "evidence": {"kept variable store with ttl expiry": "apps/kira-space/internal/keptvars/store.go:186", "secret value masking in output": "apps/kira-space/internal/keptvars/forms.go:122"}}
+{"module": "apps/kira-space/internal/lannet", "features": [{"phrase": "trusted lan network detect", "role": "owns"}], "evidence": {"trusted lan network detect": "apps/kira-space/internal/lannet/lannet.go:42"}}
+{"module": "apps/kira-space/internal/localauth", "features": [{"phrase": "gated secret reveal", "role": "owns"}, {"phrase": "os owner authentication prompt", "role": "owns"}], "evidence": {"gated secret reveal": "apps/kira-space/internal/localauth/localauth.go:88", "os owner authentication prompt": "apps/kira-space/internal/localauth/evaluate_darwin.go:66"}}
+{"module": "apps/kira-space/internal/mask", "features": [{"phrase": "pii column masking", "role": "owns"}], "evidence": {"pii column masking": "apps/kira-space/internal/mask/mask.go:58"}}
+{"module": "apps/kira-space/internal/maskreview", "features": [{"phrase": "unmasked column review", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"unmasked column review": "apps/kira-space/internal/maskreview/service.go:337"}}
+{"module": "apps/kira-space/internal/maskrules", "features": [{"phrase": "mask rule store", "role": "owns"}, {"phrase": "pii column masking", "role": "calls"}, {"phrase": "config folder store", "role": "calls"}], "evidence": {"mask rule store": "apps/kira-space/internal/maskrules/service.go:49"}}
+{"module": "apps/kira-space/internal/mcpauth", "features": [{"phrase": "mcp bearer token mint and verify", "role": "owns"}], "evidence": {"mcp bearer token mint and verify": "apps/kira-space/internal/mcpauth/token.go:32"}}
+{"module": "apps/kira-space/internal/mobileterm", "features": [{"phrase": "phone terminal websocket bridge", "role": "owns"}, {"phrase": "terminal output replay ring", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"phone terminal websocket bridge": "apps/kira-space/internal/mobileterm/serve.go:38", "terminal output replay ring": "apps/kira-space/internal/mobileterm/ring.go:24"}}
+{"module": "apps/kira-space/internal/mobileweb", "features": [{"phrase": "mobile web server on lan", "role": "owns"}, {"phrase": "mobile device pairing", "role": "owns"}, {"phrase": "mobile event stream hub", "role": "owns"}, {"phrase": "agent approval broker", "role": "calls"}], "evidence": {"mobile web server on lan": "apps/kira-space/internal/mobileweb/server.go:116", "mobile device pairing": "apps/kira-space/internal/mobileweb/pairing.go:81", "mobile event stream hub": "apps/kira-space/internal/mobileweb/events.go:77"}}
+{"module": "apps/kira-space/internal/openedfiles", "features": [{"phrase": "external file open to tabs", "role": "owns"}, {"phrase": "debounce and throttle", "role": "owns"}], "evidence": {"external file open to tabs": "apps/kira-space/internal/openedfiles/openedfiles.go:172", "debounce and throttle": "apps/kira-space/internal/openedfiles/coalesce.go:35"}}
+{"module": "apps/kira-space/internal/oplog", "features": [{"phrase": "operation log", "role": "owns"}, {"phrase": "git spawn recording", "role": "owns"}, {"phrase": "id generation", "role": "calls"}], "evidence": {"operation log": "apps/kira-space/internal/oplog/log.go:145", "git spawn recording": "apps/kira-space/internal/oplog/runner.go:26"}}
+{"module": "apps/kira-space/internal/page", "features": [{"phrase": "columnar page codec and builders", "role": "owns"}], "evidence": {"columnar page codec and builders": "apps/kira-space/internal/page/builder.go:137"}}
+{"module": "apps/kira-space/internal/postman", "features": [{"phrase": "postman import", "role": "owns"}, {"phrase": "postman export", "role": "owns"}], "evidence": {"postman import": "apps/kira-space/internal/postman/parse.go:28", "postman export": "apps/kira-space/internal/postman/write.go:20"}}
+{"module": "apps/kira-space/internal/preconnect", "features": [{"phrase": "pre-connect process supervisor", "role": "owns"}, {"phrase": "supervised process run", "role": "owns"}], "evidence": {"pre-connect process supervisor": "apps/kira-space/internal/preconnect/supervisor.go:149", "supervised process run": "apps/kira-space/internal/preconnect/supervisor.go:473"}}
+{"module": "apps/kira-space/internal/proof", "features": [{"phrase": "validation proof session review", "role": "owns"}, {"phrase": "image format check", "role": "owns"}], "evidence": {"validation proof session review": "apps/kira-space/internal/proof/service.go:235", "image format check": "apps/kira-space/internal/proof/image.go:78"}}
+{"module": "apps/kira-space/internal/queryplan", "features": [{"phrase": "explain plan normalize", "role": "owns"}], "evidence": {"explain plan normalize": "apps/kira-space/internal/queryplan/parse.go:53"}}
+{"module": "apps/kira-space/internal/repocfg", "features": [{"phrase": "repo settings store", "role": "owns"}, {"phrase": "config folder store", "role": "calls"}, {"phrase": "config file edit (read-modify-save with conflict retry)", "role": "calls"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"repo settings store": "apps/kira-space/internal/repocfg/store.go:93"}}
+{"module": "apps/kira-space/internal/sessionrestore", "features": [{"phrase": "restart session restore offers", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"restart session restore offers": "apps/kira-space/internal/sessionrestore/sessionrestore.go:163"}}
+{"module": "apps/kira-space/internal/storage", "features": [{"phrase": "sqlite db open and migrate", "role": "owns"}], "evidence": {"sqlite db open and migrate": "apps/kira-space/internal/storage/db.go:26"}}
+{"module": "apps/kira-space/internal/storage/migrations", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/storage/model", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/storage/repos", "features": [{"phrase": "save record", "role": "owns"}, {"phrase": "delete or patch record", "role": "owns"}, {"phrase": "sql query build", "role": "calls"}], "evidence": {"save record": "apps/kira-space/internal/storage/repos/adeartifact.go:68", "delete or patch record": "apps/kira-space/internal/storage/repos/adeartifact.go:120"}}
+{"module": "apps/kira-space/internal/tableref", "features": [{"phrase": "mcp table allow list", "role": "owns"}], "evidence": {"mcp table allow list": "apps/kira-space/internal/tableref/tableref.go:224"}}
+{"module": "apps/kira-space/internal/taskfiles", "features": [{"phrase": "task file submit pipeline", "role": "owns"}, {"phrase": "unified text diff", "role": "owns"}, {"phrase": "yaml edit keeping comments", "role": "calls"}, {"phrase": "validation proof session review", "role": "calls"}], "evidence": {"task file submit pipeline": "apps/kira-space/internal/taskfiles/submit.go:140", "unified text diff": "apps/kira-space/internal/taskfiles/diff.go:12"}}
+{"module": "apps/kira-space/internal/taskfiles/store", "features": [{"phrase": "content-addressed blob store", "role": "owns"}, {"phrase": "task folder file store", "role": "owns"}], "evidence": {"content-addressed blob store": "apps/kira-space/internal/taskfiles/store/blobs.go:48", "task folder file store": "apps/kira-space/internal/taskfiles/store/local.go:97"}}
+{"module": "apps/kira-space/internal/tree", "features": [{"phrase": "db tree metadata cache", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"db tree metadata cache": "apps/kira-space/internal/tree/service.go:173"}}
+{"module": "apps/kira-space/internal/updates", "features": [{"phrase": "tracked item update diff", "role": "owns"}], "evidence": {"tracked item update diff": "apps/kira-space/internal/updates/diff.go:19"}}
+```
+
+Vocab after I2 (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+git credential prompt broker
+private unix socket listener
+git error classification
+git repo change watch
+persistent git cat-file session
+paged git log walk
+git output parse and argv build
+git credential prompt relay
+code host provider registry
+code host provider via cli
+code host link parse
+supervised process run
+git write op argv build
+git progress parse
+git in-progress operation detect
+git path unicode normalize
+git op preflight classification
+git status summary
+user shell script run
+branch review base resolution
+review comment store
+line range projection across diff
+git ipc method table
+git repo session registry
+git commit search
+git auto fetch
+change request sync
+git op run with preflight
+columnar commit store and chunk pack
+credit-gated chunk stream
+grpc call client
+grpc schema resolve and cache
+outbound http request send
+native image clipboard write
+kept variable store with ttl expiry
+trusted lan network detect
+os owner authentication prompt
+pii column masking
+unmasked column review
+mask rule store
+config folder store
+mcp bearer token mint and verify
+phone terminal websocket bridge
+terminal output replay ring
+mobile web server on lan
+mobile device pairing
+mobile event stream hub
+external file open to tabs
+operation log
+git spawn recording
+columnar page codec and builders
+postman export
+pre-connect process supervisor
+validation proof session review
+image format check
+explain plan normalize
+repo settings store
+restart session restore offers
+sqlite db open and migrate
+mcp table allow list
+task file submit pipeline
+unified text diff
+content-addressed blob store
+task folder file store
+db tree metadata cache
+tracked item update diff
+```
