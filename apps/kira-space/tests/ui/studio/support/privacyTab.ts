@@ -1,24 +1,13 @@
-import type { ConnectionSummary } from '@shared/domain/connection';
-import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
 import type { MaskReviewListing } from '@shared/domain/maskReview';
-import { expect, type studioTest as test } from '../../fixtures';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
-import { connectionRow } from './tree';
+import { openConnectionTab, type Relaunch } from './connectionForm';
 
 // Opens the connection dialog's Privacy tab on a mocked sqlite connection. The review listing is
 // the privacy-masking contract.
 
-const FILE = 'local.yaml';
-const dlg = '[data-testid="connection-file-dialog"]';
-
-const list = () => contract<ConnectionSummary[]>('connection-files', 'ConnectionsService.List');
-const view = () =>
-  contract<ConnectionConfigView>('connection-files', 'ConnectionConfigService.View');
 const listing = () =>
   contract<MaskReviewListing>('privacy-masking', 'MaskRulesService.ReviewColumns');
-
-export type Relaunch = Parameters<Parameters<typeof test>[2]>[0]['relaunch'];
 
 export interface Draft {
   reviewed?: string[];
@@ -26,7 +15,7 @@ export interface Draft {
   mcp?: boolean;
 }
 
-function draftControl(d: Draft) {
+function draftFile(d: Draft) {
   const mcp = d.mcp ?? true;
   const lines = ['name: Local', 'kind: sqlite', ...(mcp ? ['mcp:', '  enabled: true'] : [])];
   const value: Record<string, unknown> = { name: 'Local', kind: 'sqlite' };
@@ -46,25 +35,14 @@ function draftControl(d: Draft) {
     );
     value.masks = d.masks.map(({ table, column, kind }) => ({ table, column, kind }));
   }
-  const text = `${lines.join('\n')}\n`;
-  const base = contract<ConnectionFileDetail>('connection-form', 'file#read');
-  const detail = { ...base, file: FILE, id: list()[0]?.id ?? '', text };
-  return [
-    { channel: IPC.connectionsList, response: list() },
-    { channel: IPC.connectionConfigView, response: view() },
-    { channel: IPC.connectionConfigFile, response: detail },
-    { channel: IPC.connectionConfigForm, response: { problem: null, text, value } },
-    { channel: IPC.maskReviewColumns, response: listing() },
-    { channel: IPC.maskReviewPending, response: { count: 0 } },
-  ];
+  return { text: `${lines.join('\n')}\n`, value };
 }
 
 export async function openPrivacyTab(relaunch: Relaunch, d: Draft = {}) {
-  const { window: page } = await relaunch({ control: draftControl(d) });
-  await (await connectionRow(page, 'Local')).click({ button: 'right' });
-  await page.click('[data-testid="menu-item-edit"]');
-  await expect(page.locator(dlg)).toBeVisible();
-  await page.locator('[data-testid="connection-tab-privacy"]').click();
+  const { page } = await openConnectionTab(relaunch, draftFile(d), 'privacy', [
+    { channel: IPC.maskReviewColumns, response: listing() },
+    { channel: IPC.maskReviewPending, response: { count: 0 } },
+  ]);
   return page;
 }
 

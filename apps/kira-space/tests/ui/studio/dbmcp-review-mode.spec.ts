@@ -1,21 +1,14 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
-import type { ConnectionSummary } from '@shared/domain/connection';
-import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
-import { connectionRow } from './support/tree';
+import { openConnectionTab } from './support/connectionForm';
 
-const FILE = 'local.yaml';
-const dlg = '[data-testid="connection-file-dialog"]';
 const KEY = 'dbmcp-review-mode';
 
-const list = () => contract<ConnectionSummary[]>('connection-files', 'ConnectionsService.List');
-const view = () =>
-  contract<ConnectionConfigView>('connection-files', 'ConnectionConfigService.View');
 const items = (key: string) => contract<ApprovalItem[]>(KEY, `ApprovalsService.List#${key}`);
 const card = (page: import('@playwright/test').Page, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
@@ -33,24 +26,7 @@ async function openTab(
     } else lines.push(`  ${k}: ${v}`);
   }
   const text = `${lines.join('\n')}\n`;
-  const base = contract<ConnectionFileDetail>('connection-form', 'file#read');
-  const detail = { ...base, file: FILE, id: list()[0]?.id ?? '', text };
-  const { window: page, control } = await relaunch({
-    control: [
-      { channel: IPC.connectionsList, response: list() },
-      { channel: IPC.connectionConfigView, response: view() },
-      { channel: IPC.connectionConfigFile, response: detail },
-      {
-        channel: IPC.connectionConfigForm,
-        response: { problem: null, text, value: { name: 'Local', kind, mcp } },
-      },
-    ],
-  });
-  await (await connectionRow(page, 'Local')).click({ button: 'right' });
-  await page.click('[data-testid="menu-item-edit"]');
-  await expect(page.locator(dlg)).toBeVisible();
-  await page.locator('[data-testid="connection-tab-mcp"]').click();
-  return { page, control };
+  return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } });
 }
 
 const checked = (page: import('@playwright/test').Page, mode: string, value: string) =>

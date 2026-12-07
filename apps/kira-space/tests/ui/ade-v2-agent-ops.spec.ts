@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
+import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
@@ -13,30 +14,23 @@ const chip = (page: Page) => card(page).locator(t('ade-op-status'));
 const toast = (page: Page) => page.locator('[data-sonner-toast]');
 
 function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
-  return {
+  return gitOp({
     id: 'op-1',
     startedAt: new Date().toISOString(),
     durationMs: null,
     kind: 'agentWorktreeRemove',
     status: 'running',
     command: 'api/feat/x',
-    error: null,
     category: 'agent',
     module: 'ade',
     trigger: 'agent',
     subject: 'Cart checkout',
     repoRoot: '',
     repoName: '',
-    source: 'Kira Space',
     taskId: 'T_cart',
-    parentId: '',
-    background: false,
-    repeat: 1,
-    steps: [],
-    stepsDropped: 0,
     cancellable: false,
     ...overrides,
-  };
+  });
 }
 
 const push = (page: Page, record: Record<string, unknown>) =>

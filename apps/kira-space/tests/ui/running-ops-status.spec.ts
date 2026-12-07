@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -6,30 +7,16 @@ import type { ControlSnapshot } from './support/types';
 // cancellable flag).
 
 function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
-  return {
+  return gitOp({
     id: 'op-1',
     startedAt: new Date().toISOString(),
     durationMs: null,
     kind: 'push',
     status: 'running',
     command: 'git push',
-    error: null,
-    category: 'git',
-    module: 'git',
-    trigger: 'user',
     subject: 'origin',
-    repoRoot: '/work/alpha',
-    repoName: 'alpha',
-    source: 'Kira Space',
-    taskId: '',
-    parentId: '',
-    background: false,
-    repeat: 1,
-    steps: [],
-    stepsDropped: 0,
-    cancellable: true,
     ...overrides,
-  };
+  });
 }
 
 const CONTROL: ControlSnapshot[] = [

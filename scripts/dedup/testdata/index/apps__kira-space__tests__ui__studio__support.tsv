@@ -7,6 +7,7 @@
 #f clipboard.ts 52bb7297cb57
 #f connect.ts 760718015b33
 #f connectionArgs.ts 6bd8445f1066
+#f connectionForm.ts 4d3df5ef1fb8
 #f consolePages.ts 58796c7db8e0
 #f copyScenarios.ts 298f6a3a2c60
 #f dialogs.ts 70e6ebcea07e
@@ -24,7 +25,7 @@
 #f mockStream.ts 2c7d87ea115d
 #f mongoFixture.ts 72de28619622
 #f postgresFixture.ts a3b205f676fe
-#f privacyTab.ts 87f7bf4e6587
+#f privacyTab.ts 004a344b7127
 #f proof.ts 02ca8c28fb2d
 #f redisFixture.ts 26ef1d1f239d
 #f s3Fixture.ts fb82030378a4
@@ -73,6 +74,9 @@ build.fixture.mongo-connection-args	mongoCreateArgs	connectionArgs.ts:5	F	09ef2f
 build.fixture.redis-connection-args	redisCreateArgs	connectionArgs.ts:9	F	3eb5f0becf0e	Returns new-connection args for a Redis connection
 build.fixture.postgres-connection-args	postgresCreateArgs	connectionArgs.ts:13	F	4ec51505423a	Returns new-connection args for a Postgres connection
 build.fixture.mariadb-connection-args	mariadbCreateArgs	connectionArgs.ts:17	F	9603f233873b	Returns new-connection args for a MariaDB connection
+-	list	connectionForm.ts:12	s	2263b28a8b40	list()
+-	view	connectionForm.ts:13	s	e9e65e4a391f	view()
+open.dialog.connection-tab	openConnectionTab	connectionForm.ts:22	F	a07c4e16681e	Relaunches with a mocked config file and opens a tab of the connection edit dialog
 build.snapshot.console-execute	executeSnap	consolePages.ts:6	F	3b9883e00844	Builds a port execute snapshot answering statements with given pages
 build.page.int-column	intColumnPage	consolePages.ts:18	F	af8b7a90533f	Builds a logical page with one int4 column holding given values
 build.page.number-column	numberPage	consolePages.ts:45	F	f4a936fe2974	Builds a one-row int column logical page
@@ -172,11 +176,9 @@ build.snapshot.nulls-and-unicode	nullsAndUnicodeFixture	postgresFixture.ts:750	F
 -	bigRowsRow	postgresFixture.ts:781	s	b896ae75bbfb	bigRowsRow(id: number): [string, string]
 build.row.big-rows-range	bigRowsRows	postgresFixture.ts:784	F	dc216d6c0e6b	Builds count big-rows rows starting at an id
 build.snapshot.big-rows-huge	bigRowsHugePage	postgresFixture.ts:789	F	92cfb9ca3960	Builds a read snapshot of the big rows table at page size 10000
--	list	privacyTab.ts:15	s	2263b28a8b40	list()
--	view	privacyTab.ts:16	s	e9e65e4a391f	view()
--	listing	privacyTab.ts:18	s	a8d606c96ff9	listing()
-build.snapshot.privacy-draft	draftControl	privacyTab.ts:29	F	77f7169f3846	Builds connection snapshots with optional MCP and reviewed mask columns
-open.dialog.connection-privacy-tab	openPrivacyTab	privacyTab.ts:62	F	951475efe60c	Relaunches with a draft, opens the connection edit dialog on the privacy tab
+-	listing	privacyTab.ts:9	d	a8d606c96ff9	listing(); Opens the connection dialog's Privacy tab on a mocked sqlite connection.
+build.snapshot.privacy-draft	draftFile	privacyTab.ts:18	F	f9fb9d5ff4ca	Builds the config file text and value with optional MCP and reviewed mask columns
+open.dialog.connection-privacy-tab	openPrivacyTab	privacyTab.ts:41	f	951475efe60c	Relaunches with a draft, opens the connection edit dialog on the privacy tab
 load.fixture.proof-contract	fixture	proof.ts:16	F	119febb82d6e	Returns a proof contract entry by scenario and key
 build.fixture.proof-shot-folder	shotFolder	proof.ts:27	F	47fc03b513a4	Builds the shot folder answer with a test id and home path
 -	shotLocation	proof.ts:32	s	a668e6275b6d	shotLocation(custom = false): Json

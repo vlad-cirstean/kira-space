@@ -15,7 +15,7 @@
 #f ade-v2-add-link.spec.ts 33f144b1c635
 #f ade-v2-add.spec.ts 23e43c7894f5
 #f ade-v2-agent-multi-worktree.spec.ts 6ef5458f8acb
-#f ade-v2-agent-ops.spec.ts 7175c9432c81
+#f ade-v2-agent-ops.spec.ts 67afce128c41
 #f ade-v2-archive.spec.ts 43249f8c8efb
 #f ade-v2-archived.spec.ts dcf878047562
 #f ade-v2-artifacts-open.spec.ts 770afddfff1f
@@ -100,13 +100,13 @@ select.button.task-action-hosts	hosts	ade-v2-action-tone.spec.ts:28	F	f6075f5b34
 -	apiRows	ade-v2-agent-multi-worktree.spec.ts:17	d	ea67ee563c5d	apiRows(key: string): RowFx[]; The task's api rows from one contract board; the unnamed row is the web repo's.
 -	planFor	ade-v2-agent-multi-worktree.spec.ts:21	s	fb92a12b7008	planFor(rows: RowFx[])
 -	row	ade-v2-agent-multi-worktree.spec.ts:60	s	b7a5eeefe981	row(id: string)
--	t	ade-v2-agent-ops.spec.ts:10	d	012dd56c9cba	t(id: string); Agent ops the backend records show on the task card as a chip while running; only a failure past 2 s toas
--	card	ade-v2-agent-ops.spec.ts:11	s	642c896b0796	card(page: Page)
--	chip	ade-v2-agent-ops.spec.ts:12	s	1dd07be943a3	chip(page: Page)
--	toast	ade-v2-agent-ops.spec.ts:13	s	788491638259	toast(page: Page)
-build.fixture.agent-op-record	opRecord	ade-v2-agent-ops.spec.ts:15	F	3904b19f4a6f	Builds a running agent operation record with overrides
--	push	ade-v2-agent-ops.spec.ts:42	s	ede2e6b69e2a	push(page: Page, record: Record<string, unknown>)
--	open	ade-v2-agent-ops.spec.ts:45	s	cf95139c0d66	open(relaunch: Parameters<typeof openPlan>[0])
+-	t	ade-v2-agent-ops.spec.ts:11	d	012dd56c9cba	t(id: string); Agent ops the backend records show on the task card as a chip while running; only a failure past 2 s toas
+-	card	ade-v2-agent-ops.spec.ts:12	s	642c896b0796	card(page: Page)
+-	chip	ade-v2-agent-ops.spec.ts:13	s	1dd07be943a3	chip(page: Page)
+-	toast	ade-v2-agent-ops.spec.ts:14	s	788491638259	toast(page: Page)
+build.fixture.agent-op-record	opRecord	ade-v2-agent-ops.spec.ts:16	f	3904b19f4a6f	Builds a running agent operation record with overrides
+-	push	ade-v2-agent-ops.spec.ts:36	s	ede2e6b69e2a	push(page: Page, record: Record<string, unknown>)
+-	open	ade-v2-agent-ops.spec.ts:39	s	cf95139c0d66	open(relaunch: Parameters<typeof openPlan>[0])
 -	t	ade-v2-archive.spec.ts:8	s	012dd56c9cba	t(id: string)
 -	openArchive	ade-v2-archive.spec.ts:10	s	0b14ea40ad05	openArchive(page: Page): Promise<void>
 -	branchRisk	ade-v2-archive.spec.ts:18	s	add671fb25fa	branchRisk(over: Record<string, unknown> = {})

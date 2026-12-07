@@ -1,7 +1,7 @@
 # dir apps/kira-space/tests/ui
 #f review-module-state.spec.ts 1f970bbee82f
 #f running-ops-db.spec.ts f198d120a8e5
-#f running-ops-status.spec.ts 38a7a69434fe
+#f running-ops-status.spec.ts 2b2e15753527
 #f scrollbars.spec.ts 5e027db5abdc
 #f selection-colour.spec.ts e110c30b9862
 #f session-restore.spec.ts 1451250a0e75
@@ -35,7 +35,7 @@
 -	toolbar	review-module-state.spec.ts:27	s	75b5045d4859	toolbar(p: Page)
 open.panel.review-listing	open	review-module-state.spec.ts:29	F	6a5383491fd3	Opens the review listing with many rows, branches and review files
 build.fixture.script-run-state	run	running-ops-db.spec.ts:20	F	5dad23a25335	Script run record in a given state with live timing when running
-build.fixture.operation-record	opRecord	running-ops-status.spec.ts:8	F	addf7ea889f1	Running git push operation record with overrides
+build.fixture.operation-record	opRecord	running-ops-status.spec.ts:9	f	addf7ea889f1	Running git push operation record with overrides
 -	head	selection-colour.spec.ts:32	s	8710a9858b73	head(id: string)
 -	openGrid	selection-colour.spec.ts:76	s	5e1ab9c99104	openGrid(page: Page): Promise<void>
 build.fixture.api-environment	env	selection-colour.spec.ts:143	F	da77707da64b	API environment record with name, order and active flag

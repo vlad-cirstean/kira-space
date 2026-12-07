@@ -1,5 +1,4 @@
 # dir apps/kira-space/tests/ui/studio
-#f data-view.spec.ts b87535eba9f5
 #f datagrip-import.spec.ts 88a09e9d5faa
 #f dbmcp-approval-mode.spec.ts 89f865273a03
 #f dbmcp-approval-script.spec.ts a9f49c778fbe
@@ -8,7 +7,7 @@
 #f dbmcp-kept-params.spec.ts 4aa0e48bebdc
 #f dbmcp-preview.spec.ts f1f5be2e68dd
 #f dbmcp-review-connection.spec.ts 0be14ea92f53
-#f dbmcp-review-mode.spec.ts aac15f92572b
+#f dbmcp-review-mode.spec.ts f3e00fab15a9
 #f dbmcp-script-long.spec.ts 919da05f615b
 #f dbmcp-unreachable.spec.ts 038470f00776
 #f definition.spec.ts 31a7cbc404cd
@@ -96,13 +95,9 @@
 #f s3-object-edit.spec.ts 54b7432ad762
 #f saved-queries-conflict.spec.ts 54491a00689c
 #f saved-queries-sync.spec.ts 7dbb797d264c
-read.grid.first-gutter-number	firstGutterNumber	data-view.spec.ts:949	F	7ea5b691c22a	Scrolls grid to top and returns gutter text of page row 0
-read.grid.last-gutter-number	lastGutterNumber	data-view.spec.ts:959	F	18520aee72de	Scrolls grid to bottom and returns gutter text of the highest rendered row
--	readOpsCount	data-view.spec.ts:975	d	f5bfa57c2f9c	readOpsCount( stream: { ops(): Promise<{ op: string }[]> }, op: string, ): Promise<number>; Playwright's clipboard grant
--	leftEdges	data-view.spec.ts:1041	s	a6dc2db3c51e	leftEdges()
--	hoverCount	data-view.spec.ts:1071	d	75372eb65d97	hoverCount(): Promise<void>; click()/fill()/press() leave the pointer on a hovered button, so hover() alone fires no new
--	menuOrder	data-view.spec.ts:1158	s	4b38e2111fe5	menuOrder()
--	dragColumnRow	data-view.spec.ts:1162	s	48d172a7b446	dragColumnRow(from: string, to: string)
+#f script-order.spec.ts b8365216d928
+#f scroll-trace.spec.ts 8994e7e4e549
+#f secret-reveal.spec.ts 98ab12fe037f
 -	importFromMenu	datagrip-import.spec.ts:11	d	2074bd973698	importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promise<void>; The DataGrip import is a menu-bar command, so
 -	baseControl	datagrip-import.spec.ts:110	s	405ef9aa3d89	baseControl(): ControlSnapshot[]
 load.fixture.approval-script-contract	setup	dbmcp-approval-script.spec.ts:11	F	86f9a6ff9139	Returns the contract approval item, answer args and payload
@@ -124,12 +119,10 @@ open.window.big-preview	openBig	dbmcp-preview.spec.ts:101	F	5ef131e7432a	Relaunc
 -	reviewed	dbmcp-review-connection.spec.ts:15	s	9f1ece640c75	reviewed()
 build.fixture.inheriting-connection	inheriting	dbmcp-review-connection.spec.ts:18	F	fdf90ab130e6	Connection summary whose MCP review, mask and table settings all inherit defaults.
 -	other	dbmcp-review-connection.spec.ts:28	s	4e26c0e6ace4	other(): ConnectionSummary
--	list	dbmcp-review-mode.spec.ts:16	s	2263b28a8b40	list()
--	view	dbmcp-review-mode.spec.ts:17	s	e9e65e4a391f	view()
--	items	dbmcp-review-mode.spec.ts:19	s	c983c515aec5	items(key: string)
--	card	dbmcp-review-mode.spec.ts:20	s	32bf54fc50cf	card(page: import('@playwright/test').Page, it: ApprovalItem)
--	openTab	dbmcp-review-mode.spec.ts:24	s	fd335393826c	openTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], kind: string, mcp: Record<string, unknown>, )
--	checked	dbmcp-review-mode.spec.ts:56	s	c826411e4265	checked(page: import('@playwright/test').Page, mode: string, value: string)
+-	items	dbmcp-review-mode.spec.ts:12	s	c983c515aec5	items(key: string)
+-	card	dbmcp-review-mode.spec.ts:13	s	32bf54fc50cf	card(page: import('@playwright/test').Page, it: ApprovalItem)
+-	openTab	dbmcp-review-mode.spec.ts:17	s	49ef5dd073f4	openTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], kind: string, mcp: Record<string, unknown>, )
+-	checked	dbmcp-review-mode.spec.ts:32	s	c826411e4265	checked(page: import('@playwright/test').Page, mode: string, value: string)
 -	snapshot	dbmcp-script-long.spec.ts:11	d	a2dd8f174602	snapshot(); Contract dbmcp-script-long; backend half dbmcpflow TestDbMcpScriptLongRunning and termflow TestRunsForm.
 -	running	dbmcp-script-long.spec.ts:15	s	9d5700a2eed8	running()
 -	log	dbmcp-script-long.spec.ts:16	s	78c058625e5a	log()
@@ -365,3 +358,13 @@ patch.file.s3-object-edit	stageEdit	s3-object-edit.spec.ts:79	F	f6fc27165dea	Ope
 -	updates	saved-queries-conflict.spec.ts:88	s	e5a3f99ac33c	updates()
 -	rename	saved-queries-conflict.spec.ts:90	s	ac2fca951d00	rename()
 -	reads	saved-queries-sync.spec.ts:48	s	ab5eb34842ba	reads()
+-	script	script-order.spec.ts:11	s	dec6ebfb0399	script(id: string, collection: string, sortOrder: number)
+-	collection	script-order.spec.ts:31	s	f55caae4aea1	collection(name: string, sortOrder: number)
+-	scriptIds	script-order.spec.ts:45	s	fb6e183bcf39	scriptIds(page: Page, scope: string)
+-	groupIds	script-order.spec.ts:49	s	11f6617580e5	groupIds(page: Page)
+filter.ipc-call.by-channel	calls	script-order.spec.ts:53	G	6437cd1a582b	Returns args of every logged control call on one channel.
+-	open	script-order.spec.ts:62	s	37018923ae88	open(page: Page): Promise<void>
+drag.list.sortable-row	drag	script-order.spec.ts:69	G	39fb56b66a06	Pointer-drags one locator onto another, re-entering the target until landed passes.
+-	row	script-order.spec.ts:95	s	b97bb01ef47d	row(page: Page, id: string)
+-	header	script-order.spec.ts:96	s	ea92cd1ada55	header(page: Page, name: string)
+-	secretRow	secret-reveal.spec.ts:16	s	8c7def83a52f	secretRow(set: boolean)

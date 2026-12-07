@@ -1,21 +1,12 @@
 import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
-import type { ConnectionSummary } from '@shared/domain/connection';
-import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
 import { expensiveQueryCheckOf } from '@shared/domain/dbmcp';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
+import { openConnectionTab } from './support/connectionForm';
 import { openSettings } from './support/settings';
-import { connectionRow } from './support/tree';
 
-const FILE = 'local.yaml';
-const dlg = '[data-testid="connection-file-dialog"]';
-
-const list = () => contract<ConnectionSummary[]>('connection-files', 'ConnectionsService.List');
-const view = () =>
-  contract<ConnectionConfigView>('connection-files', 'ConnectionConfigService.View');
 const rows = () =>
   contract<
     { kind: string; name: string; expensiveQuery: { rowsThreshold: number; check: string } }[]
@@ -41,20 +32,7 @@ async function openMcpTab(
   spec: Spec,
 ) {
   const { text, value } = fileOf(spec);
-  const base = contract<ConnectionFileDetail>('connection-form', 'file#read');
-  const detail = { ...base, file: FILE, id: list()[0]?.id ?? '', text };
-  const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.connectionsList, response: list() },
-      { channel: IPC.connectionConfigView, response: view() },
-      { channel: IPC.connectionConfigFile, response: detail },
-      { channel: IPC.connectionConfigForm, response: { problem: null, text, value } },
-    ],
-  });
-  await (await connectionRow(page, 'Local')).click({ button: 'right' });
-  await page.click('[data-testid="menu-item-edit"]');
-  await expect(page.locator(dlg)).toBeVisible();
-  await page.locator('[data-testid="connection-tab-mcp"]').click();
+  const { page } = await openConnectionTab(relaunch, { text, value });
   return page;
 }
 

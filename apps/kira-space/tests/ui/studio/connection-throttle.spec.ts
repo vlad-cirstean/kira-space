@@ -1,26 +1,17 @@
-import type { ConnectionSummary } from '@shared/domain/connection';
-import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { openConnectionTab } from './support/connectionForm';
 import { typeInto } from './support/editor';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow } from './support/tree';
 
-const FILE = 'local.yaml';
-const dlg = '[data-testid="connection-file-dialog"]';
 const DESCRIPTION_START = 'Ops per second sent to the database';
-
-const list = () => contract<ConnectionSummary[]>('connection-files', 'ConnectionsService.List');
-const view = () =>
-  contract<ConnectionConfigView>('connection-files', 'ConnectionConfigService.View');
 
 async function open(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
@@ -34,20 +25,7 @@ async function open(
     value.throttle_per_sec = throttle;
   }
   const text = `${lines.join('\n')}\n`;
-  const base = contract<ConnectionFileDetail>('connection-form', 'file#read');
-  const detail = { ...base, file: FILE, id: list()[0]?.id ?? '', text };
-  const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.connectionsList, response: list() },
-      { channel: IPC.connectionConfigView, response: view() },
-      { channel: IPC.connectionConfigFile, response: detail },
-      { channel: IPC.connectionConfigForm, response: { problem: null, text, value } },
-    ],
-  });
-  await (await connectionRow(page, 'Local')).click({ button: 'right' });
-  await page.click('[data-testid="menu-item-edit"]');
-  await expect(page.locator(dlg)).toBeVisible();
-  await page.locator(`[data-testid="connection-tab-${tab}"]`).click();
+  const { page } = await openConnectionTab(relaunch, { text, value }, tab);
   return page;
 }
 

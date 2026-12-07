@@ -33,6 +33,7 @@ import {
   openRowMenu,
 } from './studio/support/tree';
 import { gotoAdeRepos, openFilesWindow, taskFilesControl } from './support/adeV2';
+import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -40,29 +41,14 @@ import type { ControlSnapshot } from './support/types';
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function opRecord(id: string): Record<string, unknown> {
-  return {
+  return gitOp({
     id,
     startedAt: NOW,
     durationMs: 12,
     kind: 'fetch',
     status: 'ok',
     command: `git fetch ${id}`,
-    error: null,
-    category: 'git',
-    module: 'git',
-    trigger: 'user',
-    subject: '',
-    repoRoot: '/work/alpha',
-    repoName: 'alpha',
-    source: 'Kira Space',
-    taskId: '',
-    parentId: '',
-    background: false,
-    repeat: 1,
-    steps: [],
-    stepsDropped: 0,
-    cancellable: false,
-  };
+  });
 }
 
 const IDS = ['op-a', 'op-b', 'op-c'];

@@ -33,20 +33,20 @@
 #f cell-editor.spec.ts be77c006128d
 #f collections.spec.ts 869526868f66
 #f confirm-focus.spec.ts b4787022a6e7
-#f connection-explain-threshold.spec.ts 8248ab3e7a00
+#f connection-explain-threshold.spec.ts ccd0a6b1f261
 #f connection-files.spec.ts 3851f8b2c641
 #f connection-form.spec.ts 0da0130bac40
 #f connection-lifecycle.spec.ts 9ffc0ed572f4
 #f connection-mask-review.spec.ts 004cc3d8d75d
-#f connection-mcp-access.spec.ts ec857643d465
-#f connection-mcp-expensive.spec.ts e4f3e10b49e0
-#f connection-mcp-masked.spec.ts 6243b8dbeeda
-#f connection-mcp-tables.spec.ts 76cbb2f9c8ab
-#f connection-mcp-timeout.spec.ts d161f3f5685a
+#f connection-mcp-access.spec.ts df7e3ba9d78e
+#f connection-mcp-expensive.spec.ts 308d2814efd6
+#f connection-mcp-masked.spec.ts 0ac2bc9817f7
+#f connection-mcp-tables.spec.ts 7bf4cb0cc4a7
+#f connection-mcp-timeout.spec.ts 219aaa7cafe7
 #f connection-order.spec.ts 2cf301d0ca81
 #f connection-paste-credentials.spec.ts 63f868941db6
 #f connection-privacy.spec.ts 2981a4efdbc8
-#f connection-throttle.spec.ts 77608614c5e9
+#f connection-throttle.spec.ts 1d837071bd91
 #f connections.spec.ts fb8a73962b49
 #f consistency-docker-automations.spec.ts 810da41ffbe2
 #f console-copy-all.spec.ts af3de38f0718
@@ -220,10 +220,8 @@ assert.panel.controls-inside-dock	expectControlsInside	cell-editor.spec.ts:972	F
 assert.panel.inside-dock	insideDock	cell-editor.spec.ts:1009	F	759b437b89cc	Expects an element's bottom edge within the dock's bottom
 -	dockHeight	cell-editor.spec.ts:1045	s	b07eb403dde2	dockHeight()
 read.setting.written-editor-heights	written	cell-editor.spec.ts:1058	F	103d6dddf9bb	Collects cell editor heights from logged layout-set patches
--	list	connection-explain-threshold.spec.ts:13	s	2263b28a8b40	list()
--	view	connection-explain-threshold.spec.ts:14	s	e9e65e4a391f	view()
--	listed	connection-explain-threshold.spec.ts:16	s	d1dd2046d570	listed()
-open.form.explain-threshold	open	connection-explain-threshold.spec.ts:22	F	5b0a4c1bc130	Relaunches with a connection file carrying an explain threshold and opens the form tab
+-	listed	connection-explain-threshold.spec.ts:8	s	d1dd2046d570	listed()
+open.form.explain-threshold	open	connection-explain-threshold.spec.ts:14	f	5b0a4c1bc130	Relaunches with a connection file carrying an explain threshold and opens the form tab
 -	listed	connection-files.spec.ts:19	s	2a8ddea5b183	listed()
 -	edited	connection-files.spec.ts:20	s	b51e7526184d	edited()
 -	goodView	connection-files.spec.ts:21	s	48376141109d	goodView()
@@ -250,34 +248,24 @@ open.form.connection-lifecycle	open	connection-lifecycle.spec.ts:43	F	b25562d232
 build.snapshot.mask-review-connection	control	connection-mask-review.spec.ts:32	F	0a6e647a45ee	Builds connection snapshots with a draft's kind and reviewed mask columns
 open.dialog.connection-privacy-tab	open	connection-mask-review.spec.ts:60	F	b063c9d0fd89	Relaunches with a draft, opens the connection edit dialog on the privacy tab
 -	action	connection-mask-review.spec.ts:69	s	b9de3a729562	action(page: Awaited<ReturnType<typeof open>>, ref: string, id: string)
--	list	connection-mcp-access.spec.ts:11	s	2263b28a8b40	list()
--	view	connection-mcp-access.spec.ts:12	s	e9e65e4a391f	view()
--	rows	connection-mcp-access.spec.ts:14	s	ba84e2923859	rows()
-build.yaml.connection-mcp-access	fileOf	connection-mcp-access.spec.ts:23	F	dc8dc46ca8b1	Builds connection file text and value with MCP access options and read-only flag
-open.form.connection-mcp-access	open	connection-mcp-access.spec.ts:32	F	d3ca179385d1	Relaunches with an MCP access spec file and opens the connection form
--	line	connection-mcp-access.spec.ts:114	s	b423dbc6c0e8	line(page: Awaited<ReturnType<typeof open>>, id: string)
--	list	connection-mcp-expensive.spec.ts:16	s	2263b28a8b40	list()
--	view	connection-mcp-expensive.spec.ts:17	s	e9e65e4a391f	view()
--	rows	connection-mcp-expensive.spec.ts:19	s	b0e415b67ec8	rows()
-build.yaml.connection-auto-explain	fileOf	connection-mcp-expensive.spec.ts:29	F	792d8ad858df	Builds connection file text and value with optional MCP auto-explain
--	openMcpTab	connection-mcp-expensive.spec.ts:39	s	ca7fb20b7d96	openMcpTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], spec: Spec, )
--	at	connection-mcp-expensive.spec.ts:61	s	e611ef5e79f6	at(page: Page, id: string)
--	list	connection-mcp-masked.spec.ts:17	s	2263b28a8b40	list()
--	view	connection-mcp-masked.spec.ts:18	s	e9e65e4a391f	view()
--	openTab	connection-mcp-masked.spec.ts:21	s	1f0c0c74e621	openTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], kind: string, mcp: Record<string, unknown>, )
--	masked	connection-mcp-masked.spec.ts:49	s	9d31d46298f7	masked(page: import('@playwright/test').Page, value: string)
-format.ipc-call.last-form-edits	lastEdits	connection-mcp-masked.spec.ts:52	F	df4cd3ccab71	Renders the last form call's edits as path=value or unset strings
--	list	connection-mcp-tables.spec.ts:14	s	2263b28a8b40	list()
--	view	connection-mcp-tables.spec.ts:15	s	e9e65e4a391f	view()
--	listing	connection-mcp-tables.spec.ts:17	s	60128b49dfb3	listing()
-open.form.connection-mcp-tables	open	connection-mcp-tables.spec.ts:19	F	d56840e8525b	Relaunches with an MCP tables allow-list file and opens the connection form
--	list	connection-mcp-timeout.spec.ts:14	s	2263b28a8b40	list()
--	view	connection-mcp-timeout.spec.ts:15	s	e9e65e4a391f	view()
--	rows	connection-mcp-timeout.spec.ts:17	s	23f2c29b6a03	rows()
-build.yaml.connection-mcp-timeout	fileOf	connection-mcp-timeout.spec.ts:29	F	d91847a89877	Builds connection file text and value with statement timeout and throttle
--	openTimeoutTab	connection-mcp-timeout.spec.ts:43	s	ca7fb20b7d96	openTimeoutTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], spec: Spec, )
--	field	connection-mcp-timeout.spec.ts:65	s	8a74cf5500db	field(page: import('@playwright/test').Page)
--	enforcement	connection-mcp-timeout.spec.ts:67	s	7aeb275de4cf	enforcement(page: import('@playwright/test').Page)
+-	rows	connection-mcp-access.spec.ts:5	s	ba84e2923859	rows()
+build.yaml.connection-mcp-access	fileOf	connection-mcp-access.spec.ts:14	F	dc8dc46ca8b1	Builds connection file text and value with MCP access options and read-only flag
+open.form.connection-mcp-access	open	connection-mcp-access.spec.ts:23	f	d3ca179385d1	Relaunches with an MCP access spec file and opens the connection form
+-	line	connection-mcp-access.spec.ts:92	s	b423dbc6c0e8	line(page: Awaited<ReturnType<typeof open>>, id: string)
+-	rows	connection-mcp-expensive.spec.ts:10	s	b0e415b67ec8	rows()
+build.yaml.connection-auto-explain	fileOf	connection-mcp-expensive.spec.ts:20	F	792d8ad858df	Builds connection file text and value with optional MCP auto-explain
+-	openMcpTab	connection-mcp-expensive.spec.ts:30	s	8f6d35d6614c	openMcpTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], spec: Spec, )
+-	at	connection-mcp-expensive.spec.ts:39	s	e611ef5e79f6	at(page: Page, id: string)
+-	openTab	connection-mcp-masked.spec.ts:13	s	b52309547b1e	openTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], kind: string, mcp: Record<string, unknown>, )
+-	masked	connection-mcp-masked.spec.ts:24	s	9d31d46298f7	masked(page: import('@playwright/test').Page, value: string)
+format.ipc-call.last-form-edits	lastEdits	connection-mcp-masked.spec.ts:27	F	df4cd3ccab71	Renders the last form call's edits as path=value or unset strings
+-	listing	connection-mcp-tables.spec.ts:9	d	60128b49dfb3	listing(); The table allow list in the connection MCP tab.
+open.form.connection-mcp-tables	open	connection-mcp-tables.spec.ts:11	f	d56840e8525b	Relaunches with an MCP tables allow-list file and opens the connection form
+-	rows	connection-mcp-timeout.spec.ts:8	s	23f2c29b6a03	rows()
+build.yaml.connection-mcp-timeout	fileOf	connection-mcp-timeout.spec.ts:20	F	d91847a89877	Builds connection file text and value with statement timeout and throttle
+-	openTimeoutTab	connection-mcp-timeout.spec.ts:34	s	8f6d35d6614c	openTimeoutTab( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], spec: Spec, )
+-	field	connection-mcp-timeout.spec.ts:43	s	8a74cf5500db	field(page: import('@playwright/test').Page)
+-	enforcement	connection-mcp-timeout.spec.ts:45	s	7aeb275de4cf	enforcement(page: import('@playwright/test').Page)
 -	orderOf	connection-order.spec.ts:22	s	1073fa82a0e4	orderOf(page: Page)
 -	reorderCalls	connection-order.spec.ts:25	s	b2f58d0b000f	reorderCalls(control: { log(): { channel: string; args?: unknown }[] })
 drag.list.connection-row-edge	dragTo	connection-order.spec.ts:28	F	c567191d4335	Drags a connection row to the top or bottom edge of another with settled frames
@@ -287,9 +275,7 @@ build.fixture.connection-summary	conn	connection-paste-credentials.spec.ts:49	F	
 -	row	connection-privacy.spec.ts:11	s	77913002b95c	row(page: Page, ref: string)
 -	status	connection-privacy.spec.ts:12	s	1f33ddb19532	status(page: Page)
 -	showAll	connection-privacy.spec.ts:13	s	2b8f6eadb4ef	showAll(page: Page)
--	list	connection-throttle.spec.ts:21	s	2263b28a8b40	list()
--	view	connection-throttle.spec.ts:22	s	e9e65e4a391f	view()
-open.form.connection-throttle	open	connection-throttle.spec.ts:25	F	852ae8d769e2	Relaunches with a throttle connection file and opens the form tab
+open.form.connection-throttle	open	connection-throttle.spec.ts:16	f	852ae8d769e2	Relaunches with a throttle connection file and opens the form tab
 build.fixture.connection-summary	summary	connections.spec.ts:15	f	50c2c7b6d7d5	Builds a Postgres connection summary with defaults and overrides
 -	revealCalls	connections.spec.ts:112	d	a17611a933f7	revealCalls(); Copy URI on a URI-mode row is a gated reveal.
 -	rowCount	connections.spec.ts:121	s	fc3c543f5d4d	rowCount()
@@ -342,3 +328,10 @@ build.snapshot.credential-reveal	boot	credential-reveal.spec.ts:61	F	62999c93ee2
 -	wideReads	data-view-column-search.spec.ts:143	s	2c36e2151e94	wideReads()
 -	inGrid	data-view-column-search.spec.ts:165	s	2274226faddb	inGrid()
 -	scrollGridToBottom	data-view.spec.ts:941	d	6db35d65a762	scrollGridToBottom(page: Page): Promise<void>; The grid is virtualized: assert "N rows loaded" by scrolling to each end
+read.grid.first-gutter-number	firstGutterNumber	data-view.spec.ts:949	F	7ea5b691c22a	Scrolls grid to top and returns gutter text of page row 0
+read.grid.last-gutter-number	lastGutterNumber	data-view.spec.ts:959	F	18520aee72de	Scrolls grid to bottom and returns gutter text of the highest rendered row
+-	readOpsCount	data-view.spec.ts:975	d	f5bfa57c2f9c	readOpsCount( stream: { ops(): Promise<{ op: string }[]> }, op: string, ): Promise<number>; Playwright's clipboard grant
+-	leftEdges	data-view.spec.ts:1041	s	a6dc2db3c51e	leftEdges()
+-	hoverCount	data-view.spec.ts:1071	d	75372eb65d97	hoverCount(): Promise<void>; click()/fill()/press() leave the pointer on a hovered button, so hover() alone fires no new
+-	menuOrder	data-view.spec.ts:1158	s	4b38e2111fe5	menuOrder()
+-	dragColumnRow	data-view.spec.ts:1162	s	48d172a7b446	dragColumnRow(from: string, to: string)

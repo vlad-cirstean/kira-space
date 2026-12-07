@@ -1,6 +1,7 @@
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import { expect, test } from './fixtures';
 import { contract } from './support/contract';
+import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -10,30 +11,16 @@ import type { ControlSnapshot } from './support/types';
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
-  return {
+  return gitOp({
     id: 'op-1',
     startedAt: NOW,
     durationMs: 12,
     kind: 'branchCreate',
     status: 'ok',
     command: 'git branch feat main',
-    error: null,
-    category: 'git',
-    module: 'git',
-    trigger: 'user',
-    subject: '',
-    repoRoot: '/work/alpha',
-    repoName: 'alpha',
-    source: 'Kira Space',
-    taskId: '',
-    parentId: '',
-    background: false,
-    repeat: 1,
-    steps: [],
-    stepsDropped: 0,
     cancellable: false,
     ...overrides,
-  };
+  });
 }
 
 test('the dock spans the full shell width, flush under project and main', async ({ relaunch }) => {

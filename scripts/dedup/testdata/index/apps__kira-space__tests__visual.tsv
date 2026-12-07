@@ -15,7 +15,7 @@
 #f colour-band.spec.ts c2019aaf6983
 #f git-module.spec.ts 1937472d176a
 #f links-redesign.spec.ts 3f3874e20604
-#f operations.spec.ts 046bb3457fb8
+#f operations.spec.ts 83dde53ab171
 #f settings.spec.ts a205e7808d09
 #f shortcut-hints.spec.ts c15de9029f4b
 #f status-bar.spec.ts fe55d5275c40
@@ -47,5 +47,5 @@ open.panel.git-graph-visual	openGraph	git-module.spec.ts:179	F	0f75f33a39f8	Rela
 build.fixture.task-artifacts	artifacts	links-redesign.spec.ts:197	F	56b7b4c6f5c2	Artifact rows with ids for non-git sources
 mock.ipc-call.task-links	control	links-redesign.spec.ts:207	F	5e47bea1fa1c	Control answering a board with Jira links and the task's artifacts
 -	shot	links-redesign.spec.ts:218	s	3b7b66a241c6	shot(page: Page, target: Locator, name: string): Promise<void>
-build.fixture.operation-record	op	operations.spec.ts:8	F	71a4d7158a71	Git branch-create operation record with overrides
+build.fixture.operation-record	op	operations.spec.ts:9	f	71a4d7158a71	Git branch-create operation record with overrides
 open.status-line.agents-runs-update	boot	status-bar.spec.ts:51	F	f26914a1c849	Relaunches with sessions, a run and an update, emitting events for the status bar

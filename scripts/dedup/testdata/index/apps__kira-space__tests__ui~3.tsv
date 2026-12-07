@@ -31,7 +31,7 @@
 #f github-links-browser.spec.ts 88b694b7853a
 #f graph-blank-rows.spec.ts d178e3f986ee
 #f list-keyboard-git.spec.ts b00daa0a2445
-#f list-keyboard.spec.ts 8a8efa2a00f0
+#f list-keyboard.spec.ts 68a9f862c298
 #f mobile-access.spec.ts bbc497a90475
 #f module-actions.spec.ts b1d079ed17c8
 #f module-state.spec.ts 7ea7924dae01
@@ -39,7 +39,7 @@
 #f network-offline.spec.ts 94ed13783875
 #f opened-files.spec.ts 77c1f290037a
 #f operations-db.spec.ts f249f8f456f1
-#f operations.spec.ts 7ab17d423846
+#f operations.spec.ts ede5fb56c585
 #f panel-find.spec.ts 56083b83d82b
 #f panel-resize.spec.ts c160cefa1448
 #f prompts-typing.spec.ts e2e6a541b4dd
@@ -164,15 +164,15 @@ read.grid.selected-subject	selectedSubject	graph-blank-rows.spec.ts:181	F	f76ae1
 assert.grid.layout-race	race	graph-blank-rows.spec.ts:332	F	e0f0723ebd45	Arms a scroll after layout, triggers, waits for a reply and checks grid stays consistent
 -	menu	list-keyboard-git.spec.ts:15	d	29599a479653	menu(p: Page); Git lists bound through useListNavigation: commit file tree, branch picker, review commit list; the menu
 -	row	list-keyboard-git.spec.ts:92	s	c6cf25aae736	row(i: number)
--	opRecord	list-keyboard.spec.ts:42	s	8b9412f77c08	opRecord(id: string): Record<string, unknown>
--	row	list-keyboard.spec.ts:81	s	9d5a6bf5f62c	row(i: number)
--	row	list-keyboard.spec.ts:174	s	792e542b1dc1	row(path: string)
--	row	list-keyboard.spec.ts:230	s	de94b327498b	row(id: string)
-build.fixture.search-match	match	list-keyboard.spec.ts:278	F	a0d998bc945b	File search match on a given line with fixed preview
--	row	list-keyboard.spec.ts:330	s	71317e58000d	row(i: number)
--	row	list-keyboard.spec.ts:438	s	74a239c5c3c4	row(id: string)
-build.fixture.http-history-entry	httpEntry	list-keyboard.spec.ts:478	F	27010e7e9a35	HTTP history entry with status and sent time
-build.fixture.grpc-history-entry	entry	list-keyboard.spec.ts:535	F	933194874fa0	gRPC call history entry for a unary demo call
+-	opRecord	list-keyboard.spec.ts:43	s	fba1f7cc8342	opRecord(id: string): Record<string, unknown>
+-	row	list-keyboard.spec.ts:67	s	9d5a6bf5f62c	row(i: number)
+-	row	list-keyboard.spec.ts:160	s	792e542b1dc1	row(path: string)
+-	row	list-keyboard.spec.ts:216	s	de94b327498b	row(id: string)
+build.fixture.search-match	match	list-keyboard.spec.ts:264	F	a0d998bc945b	File search match on a given line with fixed preview
+-	row	list-keyboard.spec.ts:316	s	71317e58000d	row(i: number)
+-	row	list-keyboard.spec.ts:424	s	74a239c5c3c4	row(id: string)
+build.fixture.http-history-entry	httpEntry	list-keyboard.spec.ts:464	F	27010e7e9a35	HTTP history entry with status and sent time
+build.fixture.grpc-history-entry	entry	list-keyboard.spec.ts:521	F	933194874fa0	gRPC call history entry for a unary demo call
 -	openPane	mobile-access.spec.ts:64	s	f864db02dab0	openPane(window: import('@playwright/test').Page): Promise<void>
 -	modeTab	module-actions.spec.ts:10	d	7fe1a565b3a6	modeTab(page: Page, mode: string); Playwright cannot press a native accelerator, so each case emits the channel.
 -	panel	module-actions.spec.ts:12	s	012dd56c9cba	panel(id: string)
@@ -191,10 +191,10 @@ build.fixture.grpc-history-entry	entry	list-keyboard.spec.ts:535	F	933194874fa0	
 mock.ipc-call.opened-files	boot	opened-files.spec.ts:36	F	9c758a82d35e	Control snapshots booting the files window with pending targets and file reads
 -	tabs	opened-files.spec.ts:57	s	03105462c498	tabs(page: import('@playwright/test').Page)
 build.fixture.db-operation-record	opRecord	operations-db.spec.ts:15	F	467dc3c1413f	DB operation record with overrides
-build.fixture.operation-record	opRecord	operations.spec.ts:12	F	4da854b0dc5c	Git operation record with overrides
-open.panel.operations-dock	openDock	operations.spec.ts:176	F	b0047a384e7e	Relaunches with recent operations and toggles the operations panel
--	clip	operations.spec.ts:320	s	5547897b9169	clip()
--	ids	operations.spec.ts:389	s	cd08c478ac2c	ids()
+build.fixture.operation-record	opRecord	operations.spec.ts:13	f	4da854b0dc5c	Git operation record with overrides
+open.panel.operations-dock	openDock	operations.spec.ts:163	F	b0047a384e7e	Relaunches with recent operations and toggles the operations panel
+-	clip	operations.spec.ts:307	s	5547897b9169	clip()
+-	ids	operations.spec.ts:376	s	cd08c478ac2c	ids()
 -	t	panel-find.spec.ts:12	d	012dd56c9cba	t(id: string); Cmd/Ctrl+F in a left panel reveals its search; the menu Find event and palette entry route there too.
 -	width	panel-resize.spec.ts:128	s	32c3735b5dd4	width()
 -	modeTab	panel-resize.spec.ts:129	s	87ad6b18a038	modeTab(mode: string)

@@ -18,6 +18,28 @@ export function dbOp(record: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+/** A Space git op as the op log carries it; the record gives the fields that differ. */
+export function gitOp(record: Record<string, unknown>): Record<string, unknown> {
+  return {
+    category: 'git',
+    module: 'git',
+    trigger: 'user',
+    source: 'Kira Space',
+    repoRoot: '/work/alpha',
+    repoName: 'alpha',
+    subject: '',
+    taskId: '',
+    parentId: '',
+    background: false,
+    repeat: 1,
+    steps: [],
+    stepsDropped: 0,
+    error: null,
+    cancellable: record.status === 'running',
+    ...record,
+  };
+}
+
 /**
  * Contract ops with the masked id and start time given real values; an empty start cannot format.
  */

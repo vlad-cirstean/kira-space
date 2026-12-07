@@ -10,7 +10,7 @@
 #f capture.ts 9d5878d2dbf4
 #f clock.ts aa08c102bbba
 #f contract.ts fac38c93239e
-#f dbOps.ts b389a81419b4
+#f dbOps.ts 01a87eb68691
 #f firstFrame.ts a4b4c42a4ba5
 #f freezeProbe.ts 9489b40d814b
 #f gitStreamMock.ts fb2fa76ea6d3
@@ -109,7 +109,8 @@ mock.clock.frozen	installFakeTimers	clock.ts:26	G	edf37790ef31	Installs Playwrig
 -	runToJustBeforeTooltipDelay	clock.ts:36	d	a6a5f76308e1	runToJustBeforeTooltipDelay(page: Page): Promise<void>; Runs the clock up to, but not past, the tooltip open delay.
 -	runPastTooltipDelay	clock.ts:40	s	2b63070f54ae	runPastTooltipDelay(page: Page): Promise<void>
 build.fixture.db-op	dbOp	dbOps.ts:2	F	832042556bd2	Database op record filled with the Space fields the merged op log carries.
-build.fixture.unmasked-ops	unmaskedOps	dbOps.ts:24	F	56c32cefe687	Gives contract ops a real id and start time where masked.
+build.fixture.git-op	gitOp	dbOps.ts:22	F	e256fd1ee356	Builds a Space git op record with the log fields a fixture omits
+build.fixture.unmasked-ops	unmaskedOps	dbOps.ts:46	F	56c32cefe687	Gives contract ops a real id and start time where masked.
 measure.dialog.first-frame-probe	armFirstFrame	firstFrame.ts:27	G	21607f279d01	Starts a per-frame probe recording when dialog and content first appear.
 -	tick	firstFrame.ts:45	s	6e9bb0ef1b9c	tick(): void
 wait.dialog.first-frame	firstFrame	firstFrame.ts:69	G	18f62c8f45d6	Waits until the armed probe settles and returns its result.

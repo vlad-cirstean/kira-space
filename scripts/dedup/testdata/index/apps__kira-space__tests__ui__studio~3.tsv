@@ -1,6 +1,4 @@
 # dir apps/kira-space/tests/ui/studio
-#f script-order.spec.ts b8365216d928
-#f scroll-trace.spec.ts 8994e7e4e549
 #f secret-reveal.spec.ts 98ab12fe037f
 #f secrets.spec.ts c6e883a0a8f5
 #f settings-apply-on-save.spec.ts 12d3808f4184
@@ -25,16 +23,6 @@
 #f view-connection-drop.spec.ts ef18075d633f
 #f view-head-band.spec.ts 8cd2add4539c
 #f workbench.spec.ts 1c5d8e698ed0
--	script	script-order.spec.ts:11	s	dec6ebfb0399	script(id: string, collection: string, sortOrder: number)
--	collection	script-order.spec.ts:31	s	f55caae4aea1	collection(name: string, sortOrder: number)
--	scriptIds	script-order.spec.ts:45	s	fb6e183bcf39	scriptIds(page: Page, scope: string)
--	groupIds	script-order.spec.ts:49	s	11f6617580e5	groupIds(page: Page)
-filter.ipc-call.by-channel	calls	script-order.spec.ts:53	G	6437cd1a582b	Returns args of every logged control call on one channel.
--	open	script-order.spec.ts:62	s	37018923ae88	open(page: Page): Promise<void>
-drag.list.sortable-row	drag	script-order.spec.ts:69	G	39fb56b66a06	Pointer-drags one locator onto another, re-entering the target until landed passes.
--	row	script-order.spec.ts:95	s	b97bb01ef47d	row(page: Page, id: string)
--	header	script-order.spec.ts:96	s	ea92cd1ada55	header(page: Page, name: string)
--	secretRow	secret-reveal.spec.ts:16	s	8c7def83a52f	secretRow(set: boolean)
 -	openSecretCell	secret-reveal.spec.ts:30	s	34ba7c381b55	openSecretCell( relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'], set: boolean, )
 -	list	secret-reveal.spec.ts:93	s	2263b28a8b40	list()
 -	view	secret-reveal.spec.ts:94	s	e9e65e4a391f	view()
