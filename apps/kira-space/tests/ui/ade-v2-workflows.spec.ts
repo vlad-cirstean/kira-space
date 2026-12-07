@@ -389,16 +389,24 @@ test('a refused save shows the error and a Switch to YAML link', async ({ relaun
   await expect(page.locator(t('ade-wf-yaml'))).toBeVisible();
 });
 
-test('YAML mode validates while typing and saves the text on Save', async ({ relaunch }) => {
+async function openValidYaml(relaunch: Parameters<typeof openWorkflows>[0]) {
   const fx = adeFixture<WorkflowsFx>('workflows');
-  const { window: page, control } = await openWorkflows(relaunch, [
+  const opened = await openWorkflows(relaunch, [
     {
       channel: IPC.adeTaskValidateWorkflowYaml,
       response: { workflow: fx.workflows[0]?.workflow, error: null },
     },
   ]);
-  await openYaml(page);
-  const area = page.locator(t('ade-wf-yaml'));
+  await openYaml(opened.window);
+  return {
+    page: opened.window,
+    control: opened.control,
+    area: opened.window.locator(t('ade-wf-yaml')),
+  };
+}
+
+test('YAML mode validates while typing and saves the text on Save', async ({ relaunch }) => {
+  const { page, control, area } = await openValidYaml(relaunch);
   await replaceCodeEditorText(page, area, `${await codeEditorText(area)}\n# note\n`);
   await expect(page.locator(t('ade-wf-yaml-msg'))).toContainText(
     '✓ Valid, the form and the plan use this version',
@@ -412,15 +420,7 @@ test('YAML mode validates while typing and saves the text on Save', async ({ rel
 });
 
 test('YAML editor: Select All, Undo, Redo and Cmd+S run inside Monaco', async ({ relaunch }) => {
-  const fx = adeFixture<WorkflowsFx>('workflows');
-  const { window: page, control } = await openWorkflows(relaunch, [
-    {
-      channel: IPC.adeTaskValidateWorkflowYaml,
-      response: { workflow: fx.workflows[0]?.workflow, error: null },
-    },
-  ]);
-  await openYaml(page);
-  const area = page.locator(t('ade-wf-yaml'));
+  const { page, control, area } = await openValidYaml(relaunch);
   const before = await codeEditorText(area);
   const typed = 'replaced';
   await area.locator('.view-lines').click();
