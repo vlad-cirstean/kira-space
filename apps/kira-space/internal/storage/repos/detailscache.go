@@ -36,12 +36,27 @@ func (c DetailsCache) LatestRel(q sqlb.Querier, taskID, state string) (string, e
 	return rel, err
 }
 
-// DraftOf returns the open draft of a stage, (nil, nil) when none.
-func (c DetailsCache) DraftOf(q sqlb.Querier, taskID, stepID string) (*model.AdeHandover, error) {
+// DraftOf returns the open draft of a stage for one target ("" for the plain draft), (nil, nil)
+// when none.
+func (c DetailsCache) DraftOf(q sqlb.Querier, taskID, stepID, target string) (*model.AdeHandover, error) {
 	k := kiraschema.AdeTaskHandovers
 	sb := c.Dialect.Select(handoverCols...).From(k.Table)
-	sb.Where(sb.Equal(k.TaskID, taskID), sb.Equal(k.FromStepID, stepID), sb.Equal(k.State, handoverDraft))
+	sb.Where(sb.Equal(k.TaskID, taskID), sb.Equal(k.FromStepID, stepID), sb.Equal(k.State, handoverDraft),
+		sb.Equal(k.TargetBranchID, target))
 	return oneHandover(q, sb)
+}
+
+// DraftsOf returns every open draft of a stage, oldest first.
+func (c DetailsCache) DraftsOf(q sqlb.Querier, taskID, stepID string) ([]model.AdeHandover, error) {
+	k := kiraschema.AdeTaskHandovers
+	sb := c.Dialect.Select(handoverCols...).From(k.Table)
+	sb.Where(sb.Equal(k.TaskID, taskID), sb.Equal(k.FromStepID, stepID), sb.Equal(k.State, handoverDraft)).
+		OrderBy(k.CreatedAt, sqlb.RowID)
+	rows, err := sqlb.Query(q, sb)
+	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeHandover, bool, error) {
+		h, err := scanHandover(rows)
+		return h, true, err
+	})
 }
 
 func oneHandover(q sqlb.Querier, b sqlb.Builder) (*model.AdeHandover, error) {
@@ -59,9 +74,9 @@ func oneHandover(q sqlb.Querier, b sqlb.Builder) (*model.AdeHandover, error) {
 func (c DetailsCache) InsertHandover(q sqlb.Querier, h model.AdeHandover) error {
 	k := kiraschema.AdeTaskHandovers
 	ib := c.Dialect.InsertInto(k.Table).Cols(k.ID, k.TaskID, k.FromStepID, k.FromStepName, k.ToStepID, k.ToStepName, k.Body, k.Source,
-		k.State, k.Finished, k.Edited, k.CreatedAt, k.UpdatedAt, k.SessionID, k.FromTaskID, k.RelPath).
+		k.State, k.Finished, k.Edited, k.CreatedAt, k.UpdatedAt, k.SessionID, k.FromTaskID, k.RelPath, k.TargetBranchID).
 		Values(h.ID, h.TaskID, h.FromStepID, h.FromStepName, h.ToStepID, h.ToStepName, h.Body, h.Source,
-			h.State, h.Finished, h.Edited, h.CreatedAt, h.UpdatedAt, h.SessionID, nullableString(h.FromTaskID), h.RelPath)
+			h.State, h.Finished, h.Edited, h.CreatedAt, h.UpdatedAt, h.SessionID, nullableString(h.FromTaskID), h.RelPath, h.TargetBranchID)
 	if _, err := sqlb.Exec(q, ib); err != nil {
 		return fmt.Errorf("repos: insert handover %s: %w", h.TaskID, err)
 	}

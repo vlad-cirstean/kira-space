@@ -131,7 +131,7 @@ func (h *detailsHandlers) row(ctx context.Context, tx taskfiles.Tx, taskID, rel 
 	if err != nil || r != nil || c.Kind != taskfiles.KindDraft {
 		return r, err
 	}
-	return h.cache().DraftOf(tx.Querier(), taskID, h.stepOfSlug(ctx, taskID, c.Step))
+	return h.cache().DraftOf(tx.Querier(), taskID, h.stepOfSlug(ctx, taskID, c.Step), "")
 }
 
 // stepOfSlug maps a draft file name's step slug back to a step id: current step if it matches, else

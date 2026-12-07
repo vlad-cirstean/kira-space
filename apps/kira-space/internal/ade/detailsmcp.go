@@ -54,7 +54,7 @@ func (b *TaskBoard) finishDraft(taskID string) (string, error) {
 	}
 	var id string
 	err = b.files.idx.InTx(func(tx taskfiles.Tx) error {
-		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, cur)
+		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, cur, "")
 		if err != nil || d == nil || strings.TrimSpace(d.Body) == "" {
 			return err
 		}
@@ -117,7 +117,7 @@ func (b *TaskBoard) draftBody(taskID, stepID string) (string, error) {
 	}
 	var body string
 	err := b.files.idx.InTx(func(tx taskfiles.Tx) error {
-		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, stepID)
+		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, stepID, "")
 		if d != nil {
 			body = strings.TrimSpace(d.Body)
 		}

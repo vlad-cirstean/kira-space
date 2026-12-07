@@ -106,10 +106,14 @@ func (b *TaskBoard) recordRunHandoverLocked(run model.AdeRun) {
 	if to == run.StepID {
 		return
 	}
-	draft, err := b.deps.Tasks.HandoverDraft(run.TaskID, run.StepID)
+	drafts, err := b.deps.Tasks.StepDrafts(run.TaskID, run.StepID)
 	if err != nil {
 		slog.Warn("ade: read handover draft", "scope", "ade", "task", run.TaskID, "err", err)
 		return
+	}
+	var draft *model.AdeHandover
+	if len(drafts) > 0 {
+		draft = &drafts[0]
 	}
 	h := b.handoffFor(tc, run.StepID, to, nil)
 	summaries := b.runSummaries(tc, plan[idx])

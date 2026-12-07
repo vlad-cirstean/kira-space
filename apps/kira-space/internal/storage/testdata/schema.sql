@@ -221,7 +221,7 @@ CREATE TABLE "ade_task_handovers" (
   session_id TEXT NOT NULL DEFAULT '',
   body TEXT NOT NULL,
   from_task_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL
-, rel_path TEXT NOT NULL DEFAULT '') STRICT;
+, rel_path TEXT NOT NULL DEFAULT '', target_branch_id TEXT NOT NULL DEFAULT '') STRICT;
 
 CREATE TABLE "ade_task_plan" (
   task_id TEXT NOT NULL PRIMARY KEY REFERENCES ade_tasks (id) ON DELETE CASCADE,
@@ -847,7 +847,7 @@ CREATE INDEX ade_task_branches_repo ON ade_task_branches (code_repo_id);
 
 CREATE INDEX ade_task_branches_task ON ade_task_branches (task_id);
 
-CREATE UNIQUE INDEX ade_task_handovers_draft ON ade_task_handovers (task_id, from_step_id) WHERE state = 'draft';
+CREATE UNIQUE INDEX ade_task_handovers_draft ON ade_task_handovers (task_id, from_step_id, target_branch_id) WHERE state = 'draft';
 
 CREATE INDEX ade_task_handovers_from_task ON ade_task_handovers (from_task_id) WHERE from_task_id IS NOT NULL;
 
