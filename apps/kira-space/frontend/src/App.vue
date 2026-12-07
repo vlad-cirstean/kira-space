@@ -30,6 +30,7 @@ import { runCommand } from '@workbench/shortcuts/commands';
 import { providePaletteCommands, usePaletteStore } from '@workbench/shortcuts/palette';
 import { appUpdateStoreKey } from '@workbench/state/createAppUpdateStore';
 import { computed, markRaw, onMounted, onUnmounted, provide } from 'vue';
+import appIcon from '../../build/appicon.icon/Assets/kira_icon_vector.svg';
 import AdeTaskFilesWindow from './ade/v2/files/AdeTaskFilesWindow.vue';
 import { spaceApprovalKinds } from './ade/v2/request/kinds';
 import AdeReviewWindow from './ade/v2/review/AdeReviewWindow.vue';
@@ -224,6 +225,7 @@ function onToggleKeepAwake(): void {
         :modes="MODES"
         :active="modeStore.active"
         :app-title="t('common.product.kiraSpace.label')"
+        :app-icon="appIcon"
         :panel-label="panelLabel"
         :project-visible="layoutStore.panel.project.visible"
         :operations-visible="layoutStore.panel.operations.visible"
