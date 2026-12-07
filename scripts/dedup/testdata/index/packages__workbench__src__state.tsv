@@ -9,7 +9,7 @@
 #f createOpLogStore.ts ac87ea297689
 #f createTabsStore.ts e9d63c883515
 #f createTerminalsStore.ts 92c694807428
-#f hydrateThenSubscribe.ts b99295a8a2b1
+#f hydrateThenSubscribe.ts cd6458dffef4
 #f llmPromptDrafts.ts 5984278bcdbe
 #f oplogHydrateRace.spec.ts d2a4aa9c499b
 #f oplogLanes.spec.ts 75c31d5685cd
@@ -217,6 +217,7 @@ write.terminal.replay-adopted	replayAdopted	createTerminalsStore.ts:394	G	102717
 -	terminalCountAtPath	createTerminalsStore.ts:468	d	98440b29cd51	terminalCountAtPath(path: string): number; Count of live (not exited/failed) sessions whose cwd matches `path`, canonica
 -	onTerminalOutput	createTerminalsStore.ts:479	d	ab3cd4d1c822	onTerminalOutput(tabId: string, sink: (bytes: Uint8Array) => void): () => void; Attaches the sink as tabId's output hand
 subscribe.subscription.hydrate-then	hydrateThenSubscribe	hydrateThenSubscribe.ts:3	G	b5ef352ef0b2	Subscribes before awaiting a snapshot so mid-await pushes win over it
+subscribe.subscription.rehydrate	rehydrator	hydrateThenSubscribe.ts:27	G	2c1932af89a5	Returns a re-hydrate call that drops the previous subscription, then hydrates and subscribes again
 save.editor.prompt-drafts	useLlmPromptDraftsStore	llmPromptDrafts.ts:14	F	08bcea3478d3	Pinia store of unsaved LLM prompt drafts, base hashes and problems
 load.editor.prompt-draft	draftFor	llmPromptDrafts.ts:21	F	a7489b0c5676	Returns a prompt's draft text if any
 resolve.string.prompt-text	textOf	llmPromptDrafts.ts:26	F	fe5b1549d410	Returns the draft text, else the saved prompt text

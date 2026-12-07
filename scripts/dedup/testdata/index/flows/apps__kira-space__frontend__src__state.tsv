@@ -6,15 +6,14 @@
 -	reorderCodeRepos	coderepos.ts:134	c	74eff1b55b12	-	hydrateCodeRepos workspace.ts#closeRepoWorkspace tabs.ts#closeWorkspaceTabs
 -	reorderCollections	customScripts.ts:104	c	d06a20e7ff1b	-	placeOrdered resync apply
 -	reorderScripts	customScripts.ts:94	c	2aff72305cf2	-	placeOrdered resync apply
--	hydrateLayout	layout.ts:52	c	515322692626	-	applyRemote modeEntry applyLocal
--	patchLayout	layout.ts:107	c	4d9aa012b373	-	applyLocal mergePatch modeEntry mergeModes
+-	applyRemote	layout.ts:35	c	aa3491b3989e	-	modeEntry applyLocal
+-	patchLayout	layout.ts:101	c	4d9aa012b373	-	applyLocal mergePatch modeEntry mergeModes
 -	openPendingFiles	openedFiles.ts:18	c	da953cbdbf97	-	openTarget repoTabs.ts#openRepoFileTab repoTabs.ts#openLocalFileTab tabDomain.ts#asRepoFileTab tabDomain.ts#defaultRepoFileTabState tabDomain.ts#defaultLocalFileTabState
 -	openRepoCommitDiffTab	repoTabs.ts:162	c	90d835821c37	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
 -	openRepoFileTab	repoTabs.ts:34	c	795980823aad	-	tabDomain.ts#asRepoFileTab tabDomain.ts#defaultRepoFileTabState
 -	openRepoReviewDiffTab	repoTabs.ts:209	c	001ba1e81352	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
 -	openRepoWorkingReviewTab	repoTabs.ts:234	c	45407bd4e7de	-	tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
--	hydrateSettings	settings.ts:74	c	0cc3bc11fea1	-	applySettings applyAppearance
--	patchSettings	settings.ts:87	c	b71915274c3b	-	applySettings applyAppearance
+-	patchSettings	settings.ts:81	c	b71915274c3b	-	applySettings applyAppearance
 -	repoDiffTitle	tabKinds.ts:68	c	b98efe4f170f	-	repoFileTitle tabDomain.ts#asRepoFileTab
 -	closeWorkspaceTabsAction	tabs.ts:104	c	a79e8df22941	-	workspaceKeyOf studioKindWorkspace
 -	openRepoWorkspace	workspace.ts:83	c	a31a6e0597a3	-	repoTabs.ts#ensureWorkspaceShell tabs.ts#tabsForWorkspace

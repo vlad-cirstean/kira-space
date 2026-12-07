@@ -8,7 +8,7 @@ import {
 import { useDebounceFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
-import { hydrateThenSubscribe } from '@workbench/state/hydrateThenSubscribe';
+import { rehydrator } from '@workbench/state/hydrateThenSubscribe';
 import { defineStore } from 'pinia';
 import { reactive, ref, toRefs } from 'vue';
 import { control } from '../bridge/control';
@@ -47,17 +47,11 @@ export const useLayoutStore = defineStore('layout', () => {
     applyLocal(pendingPatch);
   }
 
-  let unsubscribeChanged: (() => void) | null = null;
-
-  async function hydrateLayout(): Promise<void> {
-    unsubscribeChanged?.();
-    unsubscribeChanged = null;
-    unsubscribeChanged = await hydrateThenSubscribe({
-      snapshot: () => control.layoutGetAll(),
-      subscribe: (cb) => control.onLayoutChanged(cb),
-      apply: applyRemote,
-    });
-  }
+  const hydrateLayout = rehydrator({
+    snapshot: () => control.layoutGetAll(),
+    subscribe: (cb) => control.onLayoutChanged(cb),
+    apply: applyRemote,
+  });
 
   function modeEntry(mode: string): PanelSizes {
     state.modes[mode] ??= structuredClone(defaultPanelSizes);

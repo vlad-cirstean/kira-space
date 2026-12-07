@@ -1,5 +1,5 @@
 import type { GitCredentialPrompt } from '@shared/domain/git';
-import { hydrateThenSubscribe } from '@workbench/state/hydrateThenSubscribe';
+import { rehydrator } from '@workbench/state/hydrateThenSubscribe';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { control } from '../bridge/control';
@@ -9,19 +9,13 @@ import { control } from '../bridge/control';
 export const useGitCredentialStore = defineStore('gitCredential', () => {
   const prompts = ref<GitCredentialPrompt[]>([]);
 
-  let unsubscribe: (() => void) | null = null;
-
-  async function hydrateRelayPrompts(): Promise<void> {
-    unsubscribe?.();
-    unsubscribe = null;
-    unsubscribe = await hydrateThenSubscribe({
-      snapshot: () => control.gitCredentialPending(),
-      subscribe: (cb) => control.onGitCredentialChanged(cb),
-      apply: (list) => {
-        prompts.value = [...list];
-      },
-    });
-  }
+  const hydrateRelayPrompts = rehydrator({
+    snapshot: () => control.gitCredentialPending(),
+    subscribe: (cb) => control.onGitCredentialChanged(cb),
+    apply: (list) => {
+      prompts.value = [...list];
+    },
+  });
 
   /** `null` is a dismissal. */
   async function answer(requestId: string, secret: string | null): Promise<void> {

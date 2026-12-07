@@ -22,3 +22,16 @@ export async function hydrateThenSubscribe<T>(opts: {
   if (latest) opts.apply(latest.value);
   return unsubscribe;
 }
+
+/** Re-hydrates on each call: drops the previous subscription first, then hydrates afresh. */
+export function rehydrator<T>(
+  opts: Parameters<typeof hydrateThenSubscribe<T>>[0],
+): () => Promise<void> {
+  let current: (() => void) | null = null;
+  return async () => {
+    current?.();
+    // Cleared before awaiting: a throw mid-await must not leave a stale unsubscribe to run twice.
+    current = null;
+    current = await hydrateThenSubscribe(opts);
+  };
+}
