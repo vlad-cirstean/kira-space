@@ -283,12 +283,12 @@ func (s *Store) warnSkipped(file string, skipped []SkippedItem) {
 }
 
 type FileView struct {
-	File     string       `json:"file"`
-	Kind     string       `json:"kind"`
-	Path     string       `json:"path"`
-	Name     string       `json:"name"`
-	Problem  *ProblemView `json:"problem"`
-	LastGood bool         `json:"lastGood"`
+	File     string                `json:"file"`
+	Kind     string                `json:"kind"`
+	Path     string                `json:"path"`
+	Name     string                `json:"name"`
+	Problem  *configfs.ViewProblem `json:"problem"`
+	LastGood bool                  `json:"lastGood"`
 	// Skipped lists items a partly loaded collection left out; empty with a whole-file problem.
 	Skipped []SkippedView `json:"skipped"`
 }
@@ -298,12 +298,6 @@ type SkippedView struct {
 	Index   int    `json:"index"`
 	ID      string `json:"id"`
 	Name    string `json:"name"`
-	Message string `json:"message"`
-}
-
-// ProblemView is why a file is invalid.
-type ProblemView struct {
-	Line    int    `json:"line"`
 	Message string `json:"message"`
 }
 
@@ -340,7 +334,7 @@ func (s *Store) View() (View, error) {
 				}
 			}
 		}
-		fv.Problem = problemView(e.Problem)
+		fv.Problem = configfs.ProblemView(e.Problem)
 		v.Files = append(v.Files, fv)
 	}
 	for _, e := range ee {
@@ -348,7 +342,7 @@ func (s *Store) View() (View, error) {
 		if e.Value != nil {
 			fv.Name = e.Value.Name
 		}
-		fv.Problem = problemView(e.Problem)
+		fv.Problem = configfs.ProblemView(e.Problem)
 		v.Files = append(v.Files, fv)
 	}
 	names, referenced, err := s.secretNames()
@@ -376,13 +370,6 @@ func (s *Store) View() (View, error) {
 	}
 	v.Storage = s.o.Secrets.Status()
 	return v, nil
-}
-
-func problemView(p *configfs.Problem) *ProblemView {
-	if p == nil {
-		return nil
-	}
-	return &ProblemView{Line: p.Line, Message: p.Message}
 }
 
 func (s *Store) secretNames() (saved []string, referenced map[string]bool, err error) {

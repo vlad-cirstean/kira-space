@@ -15,7 +15,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
@@ -56,7 +55,7 @@ func (f *fixture) setAutoExplain(t *testing.T, connID string, on bool) {
 }
 
 // setExplainThreshold sets or removes explain_threshold_rows in the connection file.
-func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) connfiles.ProblemView {
+func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) configfs.ViewProblem {
 	t.Helper()
 	list, err := f.app.W.Connections.List()
 	if err != nil {
@@ -82,7 +81,7 @@ func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) con
 		t.Fatal(err)
 	}
 	if saved.Problem == nil {
-		return connfiles.ProblemView{}
+		return configfs.ViewProblem{}
 	}
 	return *saved.Problem
 }

@@ -88,6 +88,7 @@
     "text": "# Staging servers for the web team.\nname: Staging # shown in the picker\nvariables:\n  - description: API root\n    name: base_url\n    value: https://eu.example.com\n  - name: token\n    secret: ${secret:staging-eu.token}\ndescription: EU staging\n"
   },
   "file#collection": {
+    "editable": true,
     "file": "orders-api.collection.yaml",
     "hash": "<masked>",
     "kind": "collection",
@@ -97,6 +98,7 @@
     "text": "name: Orders API\nitems: []\n"
   },
   "file#read": {
+    "editable": true,
     "file": "staging.environment.yaml",
     "hash": "<masked>",
     "kind": "environment",
@@ -106,6 +108,7 @@
     "text": "# Staging servers for the web team.\ncolor: green\nname: Staging # shown in the picker\nvariables:\n  - name: base_url\n    value: https://staging.example.com\n  - name: token\n    secret: ${secret:staging.token}\n"
   },
   "file#saved": {
+    "editable": true,
     "file": "staging.environment.yaml",
     "hash": "<masked>",
     "kind": "environment",

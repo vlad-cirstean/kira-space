@@ -80,6 +80,7 @@ function close(): void {
     :last-good="detail?.lastGood"
     :last-good-hint="t('studio.api.config.lastGood.hint')"
     :problem="detail?.problem"
+    :editable="detail?.editable ?? true"
     @close="close"
   >
     <template #form="{ section: current }">

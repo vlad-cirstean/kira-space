@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -39,7 +40,7 @@ func connectionNamed(t *testing.T, app *flowharness.App, id string) (model.Conne
 	return model.ConnectionSummary{}, false
 }
 
-func fileProblem(t *testing.T, app *flowharness.App, file string) *connfiles.ProblemView {
+func fileProblem(t *testing.T, app *flowharness.App, file string) *configfs.ViewProblem {
 	t.Helper()
 	v, err := app.W.ConnectionConfig.View()
 	if err != nil {

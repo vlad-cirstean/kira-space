@@ -194,24 +194,12 @@ func (l *Loader) RecordOf(id string) (Record, bool) {
 	return r, true
 }
 
-type ProblemView struct {
-	Line    int    `json:"line"`
-	Message string `json:"message"`
-}
-
-func problemView(p *configfs.Problem) *ProblemView {
-	if p == nil {
-		return nil
-	}
-	return &ProblemView{Line: p.Line, Message: p.Message}
-}
-
 type FileView struct {
-	File     string       `json:"file"`
-	ID       string       `json:"id"`
-	Name     string       `json:"name"`
-	Problem  *ProblemView `json:"problem"`
-	LastGood bool         `json:"lastGood"`
+	File     string                `json:"file"`
+	ID       string                `json:"id"`
+	Name     string                `json:"name"`
+	Problem  *configfs.ViewProblem `json:"problem"`
+	LastGood bool                  `json:"lastGood"`
 }
 
 type SecretView struct {
@@ -261,7 +249,7 @@ func (l *Loader) View() (View, error) {
 	}
 	v := View{Dir: l.o.Dir, Files: []FileView{}, Secrets: []SecretView{}}
 	for _, e := range entries {
-		fv := FileView{File: e.File, LastGood: e.Problem != nil && e.Value != nil, Problem: problemView(e.Problem)}
+		fv := FileView{File: e.File, LastGood: e.Problem != nil && e.Value != nil, Problem: configfs.ProblemView(e.Problem)}
 		if stem, ok := StemOf(e.File); ok {
 			fv.ID = ids[stem]
 		}
@@ -352,15 +340,9 @@ func refsOf(f File) map[string]string {
 func (f File) Refs() map[string]string { return refsOf(f) }
 
 type FileDetail struct {
-	File     string       `json:"file"`
-	ID       string       `json:"id"`
-	Path     string       `json:"path"`
-	Text     string       `json:"text"`
-	Hash     string       `json:"hash"`
-	Problem  *ProblemView `json:"problem"`
-	LastGood bool         `json:"lastGood"`
-	Editable bool         `json:"editable"`
-	Secrets  []SecretView `json:"secrets"`
+	configfs.FileView
+	ID      string       `json:"id"`
+	Secrets []SecretView `json:"secrets"`
 }
 
 var ErrNotFound = errors.New("connfiles: not found")
@@ -385,14 +367,7 @@ func (l *Loader) File(file string) (FileDetail, error) {
 }
 
 func (l *Loader) detail(e configfs.Entry[File]) (FileDetail, error) {
-	src, hash, err := l.folder.Read(e.File)
-	if err != nil {
-		return FileDetail{}, err
-	}
-	d := FileDetail{
-		File: e.File, Path: e.Path, Text: string(src), Hash: hash, Problem: problemView(e.Problem),
-		LastGood: e.Problem != nil && e.Value != nil, Editable: true, Secrets: []SecretView{},
-	}
+	d := FileDetail{FileView: l.folder.ViewOf(e), Secrets: []SecretView{}}
 	ids, err := l.idsByStem()
 	if err != nil {
 		return FileDetail{}, err

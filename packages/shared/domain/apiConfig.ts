@@ -53,6 +53,7 @@ export interface ApiFileDetail {
   hash: string;
   problem: ApiFileProblem | null;
   lastGood: boolean;
+  editable: boolean;
 }
 
 export interface ApiFileVariable {

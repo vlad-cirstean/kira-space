@@ -162,6 +162,7 @@
     "text": "name: Staging\nvariables:\n  - name: base_url\n    value: https://staging.example.com\n  - agent: true\n    agentHosts:\n      - staging.example.com\n    name: token\n    secret: ${secret:staging.token}\n"
   },
   "file#read": {
+    "editable": true,
     "file": "staging.environment.yaml",
     "hash": "<masked>",
     "kind": "environment",
@@ -171,6 +172,7 @@
     "text": "name: Staging\nvariables:\n  - name: base_url\n    value: https://staging.example.com\n  - name: token\n    secret: ${secret:staging.token}\n"
   },
   "file#saved": {
+    "editable": true,
     "file": "staging.environment.yaml",
     "hash": "<masked>",
     "kind": "environment",

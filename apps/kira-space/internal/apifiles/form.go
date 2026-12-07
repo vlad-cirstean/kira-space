@@ -10,13 +10,8 @@ import (
 // FileDetail is one collection or environment file as the variables dialog edits it: raw text and
 // base hash.
 type FileDetail struct {
-	File     string       `json:"file"`
-	Kind     string       `json:"kind"`
-	Path     string       `json:"path"`
-	Text     string       `json:"text"`
-	Hash     string       `json:"hash"`
-	Problem  *ProblemView `json:"problem"`
-	LastGood bool         `json:"lastGood"`
+	configfs.FileView
+	Kind string `json:"kind"`
 }
 
 const (
@@ -47,31 +42,15 @@ func (s *Store) FileText(file string) (FileDetail, error) {
 }
 
 func (s *Store) detailLocked(kind, file string) (FileDetail, error) {
-	d := FileDetail{File: file, Kind: kind}
-	var (
-		src []byte
-		err error
-	)
+	folder := s.environments.View
 	if kind == kindCollection {
-		e, ok := s.collections.Get(file)
-		if !ok {
-			return FileDetail{}, fmt.Errorf("%w: %s", ErrNotFound, file)
-		}
-		d.Path, d.Problem, d.LastGood = e.Path, problemView(e.Problem), e.Problem != nil && e.Value != nil
-		src, d.Hash, err = s.collections.Read(file)
-	} else {
-		e, ok := s.environments.Get(file)
-		if !ok {
-			return FileDetail{}, fmt.Errorf("%w: %s", ErrNotFound, file)
-		}
-		d.Path, d.Problem, d.LastGood = e.Path, problemView(e.Problem), e.Problem != nil && e.Value != nil
-		src, d.Hash, err = s.environments.Read(file)
+		folder = s.collections.View
 	}
-	if err != nil {
-		return FileDetail{}, err
+	fv, ok := folder(file)
+	if !ok {
+		return FileDetail{}, fmt.Errorf("%w: %s", ErrNotFound, file)
 	}
-	d.Text = string(src)
-	return d, nil
+	return FileDetail{FileView: fv, Kind: kind}, nil
 }
 
 // SaveFile writes text as the file's content, valid or not; a stale baseHash gives

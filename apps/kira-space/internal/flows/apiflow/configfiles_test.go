@@ -17,6 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -214,7 +215,7 @@ func TestApiConfigFiles(t *testing.T) {
 	}
 }
 
-func problemOf(v apifiles.View, file string) *apifiles.ProblemView {
+func problemOf(v apifiles.View, file string) *configfs.ViewProblem {
 	for _, f := range v.Files {
 		if f.File == file {
 			return f.Problem
