@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -124,6 +125,11 @@ func TestOpsAde(t *testing.T) {
 		if child.Module != oplog.ModuleADE || len(child.Steps) == 0 || child.Command == nil {
 			t.Fatalf("child op = %+v, want an ade git op with steps", child)
 		}
+		// The remove's refs-changed watcher signal can mark the cached HEAD stale before the op's
+		// read-back, adding a HEAD resolve; cache timing, not the op's contract.
+		child.Steps = slices.DeleteFunc(slices.Clone(child.Steps), func(s oplog.Step) bool {
+			return s.Argv == "git symbolic-ref -q HEAD" || s.Argv == "git rev-parse -q --verify HEAD"
+		})
 		folder := regexp.MustCompile(`/kira-space-wts/api/(\w+)`).FindStringSubmatch(*child.Command)
 		if folder == nil {
 			t.Fatalf("no kira-space-wts/api/<folder> worktree in %q", *child.Command)
