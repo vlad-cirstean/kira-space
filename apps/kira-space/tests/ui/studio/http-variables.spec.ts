@@ -546,8 +546,17 @@ test('a server echoing the secret in every spelling shows only the placeholder',
   const res = contract<{ status: number; headers: Header[] }>('api-http-echo', 'HttpService.Send', {
     origins,
   });
+  // The api-http contracts hold the environment that defines the secret `token`.
+  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
+  const vars = contract('api-http', 'VariablesService.List');
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
+    { channel: IPC.variablesListEnvironments, response: envs },
+    {
+      channel: IPC.variablesList,
+      args: { scope: 'environment', ownerId: envs[0].id },
+      response: vars,
+    },
     { channel: IPC.httpSend, response: res },
   ];
   const { window: page } = await relaunch({ control: CONTROL });
