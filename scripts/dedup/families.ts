@@ -254,6 +254,11 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { go: /\.Edit\(\w+,/ },
   },
+  {
+    id: 'byte-lru',
+    go: { body: /\.MoveTo(?:Back|Front)\(/, notIn: /(?:^|\/)internal\/bytelru\// },
+    lib: { go: /bytelru\./ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
