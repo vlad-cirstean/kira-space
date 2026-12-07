@@ -280,6 +280,14 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { go: /mcphttp\./ },
   },
+  {
+    id: 'monaco-edit-keys',
+    ts: {
+      body: /\.(?:undo|redo)\(\)|pushStackElement\(\)/,
+      notIn: /(?:^|\/)packages\/workbench\/src\/editor\/modelEditKeys\.ts$/,
+    },
+    lib: { ts: /attachModelEditKeys|replaceAsUndoableEdit/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
