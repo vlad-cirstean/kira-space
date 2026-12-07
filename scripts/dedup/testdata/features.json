@@ -843,6 +843,74 @@
         "agent": "a16a95456a8e8a7ba",
         "fresh": 72020
       }
+    },
+    {
+      "id": "M-740ddd49",
+      "unit": "D015",
+      "lang": "go",
+      "members": [
+        {
+          "package": "apps/kira-space/internal/storage/repos",
+          "file": "apps/kira-space/internal/storage/repos/history.go",
+          "line": 95,
+          "lines": 85,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/storage/repos",
+          "file": "apps/kira-space/internal/storage/repos/grpc_history.go",
+          "line": 43,
+          "lines": 65,
+          "callsSeam": false,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/internal/bridge",
+          "file": "apps/kira-space/internal/bridge/grpc.go",
+          "line": 285,
+          "lines": 24,
+          "callsSeam": false,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/internal/gitreview",
+          "file": "apps/kira-space/internal/gitreview/removed.go",
+          "line": 98,
+          "lines": 66,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/gitsession",
+          "file": "apps/kira-space/internal/gitsession/removed.go",
+          "line": 60,
+          "lines": 46,
+          "callsSeam": false,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/internal/ade",
+          "file": "apps/kira-space/internal/ade/reconcile.go",
+          "line": 302,
+          "lines": 62,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "none seen",
+      "verdict": "not-dup",
+      "arms": [
+        "map"
+      ],
+      "judge": {
+        "agent": "aad88fac6bbafb975",
+        "fresh": 81300
+      }
     }
   ],
   "control": {
@@ -947,8 +1015,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 17182929,
+    "total": 17264229,
     "survey": 287433,
-    "feature": 1166262
+    "feature": 1247562
   }
 }
