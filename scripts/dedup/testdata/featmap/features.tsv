@@ -23,6 +23,7 @@ process-run	guarded	internal/procgroup	process-run	-	supervised process run	proc
 quote-escape	guarded	lib:strconv	quote-escape	-	quote and escape strings	strconv.Quote and friends; never a hand-written escaper.
 resize-observe	guarded	lib:@vueuse/core	resize-observe	-	resize and intersection observers	VueUse useResizeObserver and useIntersectionObserver; never new ResizeObserver by hand.
 retry	guarded	lib:github.com/cenkalti/backoff	retry	-	retry with backoff	cenkalti/backoff Retry with a backoff policy; never a hand-written attempts loop.
+sandbox-denies	guarded	internal/harness	sandbox-denies	-	agent sandbox tool denials	harness.SandboxDenies (Kira-vocabulary denials) and harness.InstallPrefix; providers delegate and keep config dirs, protect lists, QuietEnv, APIHosts.
 singleflight	guarded	lib:golang.org/x/sync/singleflight	singleflight	-	coalesce in-flight calls	x/sync singleflight for concurrent identical calls; never a map of channels.
 spawn	guarded	internal/shell|apps/kira-space/internal/execcmd	spawn	-	spawn a process	internal/shell and execcmd build and run commands; only they call exec.Command.
 sql-projection	distinct	-	-	apps/kira-space/internal/apifiles|apps/kira-space/internal/connfiles|internal/configfs|internal/scripts|internal/secrets	SQL projection of config	Judged distinct: each member writes its own tables; shared parts already go through sqlb, secrets.Store and configfs.Projection.

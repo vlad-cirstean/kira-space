@@ -264,6 +264,14 @@ export const FAMILIES: readonly Family[] = [
     go: { body: /procgroup\.GracefulCancel\(/, notIn: /(?:^|\/)internal\/procgroup\// },
     lib: { go: /procgroup\.RunSession\(/ },
   },
+  {
+    id: 'sandbox-denies',
+    go: {
+      body: /"Bash\(git "|filepath\.Base\(\w+\) == "bin"/,
+      notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
+    },
+    lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
