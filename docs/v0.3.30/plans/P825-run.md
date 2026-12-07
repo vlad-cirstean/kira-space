@@ -1444,3 +1444,348 @@ db column type class mapping
 db read paging with cursor token
 db connection set (per-database lru, single-flight dial)
 ```
+
+## Unit I5
+
+Audit: `{"unit":"I5","agent":"ad6f9199e190cae7d","fresh":143046,"total":2542054,"steps":21,"model":"claude-opus-5-5","seconds":141,"codegraph":5,"forbidden":[],"cards":40,"lines":40,"missing":[],"extra":[],"dup":[],"families":0}`
+
+Output (`p825/units/I5.jsonl`):
+
+```jsonl
+{"module": "apps/kira-space/frontend/src/studio", "features": [{"phrase": "json and xml beautify (lossless)", "role": "owns"}, {"phrase": "studio module boot (sync init, hydrate)", "role": "owns"}, {"phrase": "renderer debug hooks install", "role": "owns"}], "evidence": {"json and xml beautify (lossless)": "apps/kira-space/frontend/src/studio/beautify.ts:92", "studio module boot (sync init, hydrate)": "apps/kira-space/frontend/src/studio/boot.ts:17", "renderer debug hooks install": "apps/kira-space/frontend/src/studio/debugHooks.ts:172"}}
+{"module": "apps/kira-space/frontend/src/studio/api", "features": [{"phrase": "api collections tree view (select, drag, menu)", "role": "owns"}, {"phrase": "api variables matrix editor", "role": "owns"}, {"phrase": "tree model", "role": "calls"}, {"phrase": "list virtualization", "role": "calls"}], "evidence": {"api collections tree view (select, drag, menu)": "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue:47", "api variables matrix editor": "apps/kira-space/frontend/src/studio/api/VariablesMatrix.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/api/state", "features": [{"phrase": "push-invalidated query sync (bridge event to query refresh)", "role": "owns"}, {"phrase": "tree model", "role": "owns"}, {"phrase": "config file form queries (file, save, form, delete)", "role": "owns"}, {"phrase": "request history store (view, delete, clear)", "role": "owns"}], "evidence": {"push-invalidated query sync (bridge event to query refresh)": "apps/kira-space/frontend/src/studio/api/state/apiQueries.ts:263", "tree model": "apps/kira-space/frontend/src/studio/api/state/collections.ts:94", "config file form queries (file, save, form, delete)": "apps/kira-space/frontend/src/studio/api/state/apiFileQueries.ts:12", "request history store (view, delete, clear)": "apps/kira-space/frontend/src/studio/api/state/history.ts:37"}}
+{"module": "apps/kira-space/frontend/src/studio/approvals", "features": [{"phrase": "approval review surface (per-kind renderers)", "role": "owns"}, {"phrase": "exec command token display", "role": "owns"}, {"phrase": "agent approval broker", "role": "calls"}], "evidence": {"approval review surface (per-kind renderers)": "apps/kira-space/frontend/src/studio/approvals/kinds.ts:410", "exec command token display": "apps/kira-space/frontend/src/studio/approvals/execTokens.ts:23"}}
+{"module": "apps/kira-space/frontend/src/studio/bridge", "features": [{"phrase": "ipc bridge client (control, data, port events)", "role": "owns"}, {"phrase": "composition root wiring", "role": "owns"}], "evidence": {"ipc bridge client (control, data, port events)": "apps/kira-space/frontend/src/studio/bridge/index.ts:511", "composition root wiring": "apps/kira-space/frontend/src/studio/bridge/index.ts:511"}}
+{"module": "apps/kira-space/frontend/src/studio/components", "features": [{"phrase": "request status badge display", "role": "owns"}], "evidence": {"request status badge display": "apps/kira-space/frontend/src/studio/components/HttpStatusBadge.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/docker", "features": [{"phrase": "docker ui context binding", "role": "owns"}], "evidence": {"docker ui context binding": "apps/kira-space/frontend/src/studio/docker/context.ts:9"}}
+{"module": "apps/kira-space/frontend/src/studio/editor", "features": [{"phrase": "monaco editor host (completion, hover, diagnostics)", "role": "owns"}, {"phrase": "text find (pattern compile, match ranges)", "role": "owns"}, {"phrase": "large text chunked load", "role": "owns"}, {"phrase": "monaco edit keys and undoable replace", "role": "calls"}], "evidence": {"monaco editor host (completion, hover, diagnostics)": "apps/kira-space/frontend/src/studio/editor/MonacoHost.vue:1", "text find (pattern compile, match ranges)": "apps/kira-space/frontend/src/studio/editor/findRanges.ts:83", "large text chunked load": "apps/kira-space/frontend/src/studio/editor/chunkedText.ts:43"}}
+{"module": "apps/kira-space/frontend/src/studio/kept", "features": [{"phrase": "kept variable display (highlight, hover, expiry countdown)", "role": "owns"}, {"phrase": "reveal confirm and re-ask flow", "role": "owns"}, {"phrase": "kept variable store with ttl expiry", "role": "calls"}], "evidence": {"kept variable display (highlight, hover, expiry countdown)": "apps/kira-space/frontend/src/studio/kept/keptHighlight.ts:25", "reveal confirm and re-ask flow": "apps/kira-space/frontend/src/studio/kept/useKeptReveal.ts:14"}}
+{"module": "apps/kira-space/frontend/src/studio/project", "features": [{"phrase": "db object tree filter and grouping", "role": "owns"}, {"phrase": "connection drag reorder", "role": "owns"}, {"phrase": "tree model", "role": "calls"}, {"phrase": "datagrip connection import", "role": "calls"}], "evidence": {"db object tree filter and grouping": "apps/kira-space/frontend/src/studio/project/filterTree.ts:50", "connection drag reorder": "apps/kira-space/frontend/src/studio/project/connectionReorder.ts:16"}}
+{"module": "apps/kira-space/frontend/src/studio/project/connection", "features": [{"phrase": "connection editor form", "role": "owns"}, {"phrase": "mask rule editor", "role": "owns"}, {"phrase": "mcp table allow list", "role": "calls"}, {"phrase": "unmasked column review", "role": "calls"}], "evidence": {"connection editor form": "apps/kira-space/frontend/src/studio/project/connection/form.ts:5", "mask rule editor": "apps/kira-space/frontend/src/studio/project/connection/MaskRuleList.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/project/credentialPaste", "features": [{"phrase": "credential paste parse", "role": "owns"}], "evidence": {"credential paste parse": "apps/kira-space/frontend/src/studio/project/credentialPaste/parse.ts:587"}}
+{"module": "apps/kira-space/frontend/src/studio/project/state", "features": [{"phrase": "tree model", "role": "owns"}, {"phrase": "reveal confirm and re-ask flow", "role": "owns"}], "evidence": {"tree model": "apps/kira-space/frontend/src/studio/project/state/tree.ts:96", "reveal confirm and re-ask flow": "apps/kira-space/frontend/src/studio/project/state/connectionReveal.ts:11"}}
+{"module": "apps/kira-space/frontend/src/studio/proof", "features": [{"phrase": "mermaid diagram render", "role": "owns"}, {"phrase": "element screenshot capture and save", "role": "owns"}, {"phrase": "markdown render", "role": "owns"}, {"phrase": "validation proof session review", "role": "calls"}], "evidence": {"mermaid diagram render": "apps/kira-space/frontend/src/studio/proof/diagramRender.ts:116", "element screenshot capture and save": "apps/kira-space/frontend/src/studio/proof/useProofScreenshot.ts:52", "markdown render": "apps/kira-space/frontend/src/studio/proof/markdownRender.ts:24"}}
+{"module": "apps/kira-space/frontend/src/studio/shortcuts", "features": [{"phrase": "command palette commands", "role": "owns"}], "evidence": {"command palette commands": "apps/kira-space/frontend/src/studio/shortcuts/studioCommands.ts:9"}}
+{"module": "apps/kira-space/frontend/src/studio/state", "features": [{"phrase": "connection state store (renderer)", "role": "owns"}, {"phrase": "push-invalidated query sync (bridge event to query refresh)", "role": "owns"}, {"phrase": "config file form queries (file, save, form, delete)", "role": "owns"}, {"phrase": "conflict overwrite confirm and resend", "role": "owns"}], "evidence": {"connection state store (renderer)": "apps/kira-space/frontend/src/studio/state/connections.ts:15", "push-invalidated query sync (bridge event to query refresh)": "apps/kira-space/frontend/src/studio/state/connectionConfig.ts:102", "config file form queries (file, save, form, delete)": "apps/kira-space/frontend/src/studio/state/connectionConfig.ts:29", "conflict overwrite confirm and resend": "apps/kira-space/frontend/src/studio/state/guardedSavedWrite.ts:6"}}
+{"module": "apps/kira-space/frontend/src/studio/theme", "features": [{"phrase": "column type icon and color", "role": "owns"}], "evidence": {"column type icon and color": "apps/kira-space/frontend/src/studio/theme/icons.ts:121"}}
+{"module": "apps/kira-space/frontend/src/studio/views/browse", "features": [{"phrase": "studio view shell", "role": "owns"}, {"phrase": "studio view runtime (connection gate, runtime and page stores)", "role": "calls"}], "evidence": {"studio view shell": "apps/kira-space/frontend/src/studio/views/browse/state.ts:68"}}
+{"module": "apps/kira-space/frontend/src/studio/views/console", "features": [{"phrase": "sql console run (statement split, run, explain)", "role": "owns"}, {"phrase": "sql completion and diagnostics", "role": "owns"}, {"phrase": "console text format", "role": "owns"}, {"phrase": "console transaction tracking", "role": "owns"}], "evidence": {"sql console run (statement split, run, explain)": "apps/kira-space/frontend/src/studio/views/console/useConsoleRun.ts:18", "sql completion and diagnostics": "apps/kira-space/frontend/src/studio/views/console/sqlLanguageService.ts:39", "console text format": "apps/kira-space/frontend/src/studio/views/console/format.ts:200", "console transaction tracking": "apps/kira-space/frontend/src/studio/views/console/transaction.ts:181"}}
+{"module": "apps/kira-space/frontend/src/studio/views/definition", "features": [{"phrase": "studio view shell", "role": "owns"}, {"phrase": "table definition view (columns, indexes, constraints)", "role": "owns"}, {"phrase": "studio view runtime (connection gate, runtime and page stores)", "role": "calls"}], "evidence": {"studio view shell": "apps/kira-space/frontend/src/studio/views/definition/state.ts:36", "table definition view (columns, indexes, constraints)": "apps/kira-space/frontend/src/studio/views/definition/DefinitionView.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/views/documents", "features": [{"phrase": "studio view shell", "role": "owns"}, {"phrase": "document edit (editor, save, insert, delete)", "role": "owns"}, {"phrase": "immediate row mutation (insert, update, delete)", "role": "calls"}, {"phrase": "studio view runtime (connection gate, runtime and page stores)", "role": "calls"}], "evidence": {"studio view shell": "apps/kira-space/frontend/src/studio/views/documents/state.ts:45", "document edit (editor, save, insert, delete)": "apps/kira-space/frontend/src/studio/views/documents/useDocumentEdit.ts:13"}}
+{"module": "apps/kira-space/frontend/src/studio/views/grid", "features": [{"phrase": "studio view shell", "role": "owns"}, {"phrase": "staged cell edits (pending changes, reconcile)", "role": "owns"}, {"phrase": "foreign key row preview", "role": "owns"}, {"phrase": "grid paste into cells", "role": "owns"}], "evidence": {"studio view shell": "apps/kira-space/frontend/src/studio/views/grid/state.ts:69", "staged cell edits (pending changes, reconcile)": "apps/kira-space/frontend/src/studio/views/grid/pendingChanges.ts:92", "foreign key row preview": "apps/kira-space/frontend/src/studio/views/grid/fkPreview.ts:44", "grid paste into cells": "apps/kira-space/frontend/src/studio/views/grid/paste.ts:17"}}
+{"module": "apps/kira-space/frontend/src/studio/views/grid/slick", "features": [{"phrase": "slickgrid cell display and editor", "role": "owns"}], "evidence": {"slickgrid cell display and editor": "apps/kira-space/frontend/src/studio/views/grid/slick/dataSource.ts:21"}}
+{"module": "apps/kira-space/frontend/src/studio/views/grpcrequest", "features": [{"phrase": "grpc request view", "role": "owns"}, {"phrase": "grpc schema resolve and cache", "role": "owns"}, {"phrase": "request history store (view, delete, clear)", "role": "calls"}, {"phrase": "api variable substitution", "role": "calls"}], "evidence": {"grpc request view": "apps/kira-space/frontend/src/studio/views/grpcrequest/state.ts:121", "grpc schema resolve and cache": "apps/kira-space/frontend/src/studio/views/grpcrequest/schemaQuery.ts:142"}}
+{"module": "apps/kira-space/frontend/src/studio/views/httprequest", "features": [{"phrase": "http request view", "role": "owns"}, {"phrase": "outbound http request send", "role": "calls"}, {"phrase": "request history store (view, delete, clear)", "role": "calls"}, {"phrase": "text find (pattern compile, match ranges)", "role": "calls"}], "evidence": {"http request view": "apps/kira-space/frontend/src/studio/views/httprequest/state.ts:122"}}
+{"module": "apps/kira-space/frontend/src/studio/views/keyvalue", "features": [{"phrase": "key-value pane", "role": "calls"}], "evidence": {}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared", "features": [{"phrase": "studio view runtime (connection gate, runtime and page stores)", "role": "owns"}, {"phrase": "clipboard row formats (tsv, csv, json, insert)", "role": "owns"}, {"phrase": "edit buffer (dirty, beautify, revert)", "role": "owns"}, {"phrase": "immediate row mutation (insert, update, delete)", "role": "owns"}], "evidence": {"studio view runtime (connection gate, runtime and page stores)": "apps/kira-space/frontend/src/studio/views/shared/useConnectionGate.ts:22", "clipboard row formats (tsv, csv, json, insert)": "apps/kira-space/frontend/src/studio/views/shared/clipboardFormats.ts:28", "edit buffer (dirty, beautify, revert)": "apps/kira-space/frontend/src/studio/views/shared/useEditBuffer.ts:36", "immediate row mutation (insert, update, delete)": "apps/kira-space/frontend/src/studio/views/shared/immediateMutation.ts:10"}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared/celleditor", "features": [{"phrase": "cell value format detect", "role": "owns"}, {"phrase": "cell value codec (hex, base64, timestamp)", "role": "owns"}, {"phrase": "cell value generate", "role": "owns"}, {"phrase": "edit buffer (dirty, beautify, revert)", "role": "calls"}], "evidence": {"cell value format detect": "apps/kira-space/frontend/src/studio/views/shared/celleditor/detect.ts:336", "cell value codec (hex, base64, timestamp)": "apps/kira-space/frontend/src/studio/views/shared/celleditor/binary.ts:8", "cell value generate": "apps/kira-space/frontend/src/studio/views/shared/celleditor/generate.ts:49"}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared/document", "features": [{"phrase": "ejson document parse", "role": "owns"}, {"phrase": "document page stats worker job", "role": "owns"}, {"phrase": "document tree render", "role": "owns"}], "evidence": {"ejson document parse": "apps/kira-space/frontend/src/studio/views/shared/document/ejson.ts:316", "document page stats worker job": "apps/kira-space/frontend/src/studio/views/shared/document/pageStatsStore.ts:21", "document tree render": "apps/kira-space/frontend/src/studio/views/shared/document/DocumentTree.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared/fields", "features": [{"phrase": "editable name-value rows table", "role": "owns"}], "evidence": {"editable name-value rows table": "apps/kira-space/frontend/src/studio/views/shared/fields/FieldRowsTable.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared/keyvalue", "features": [{"phrase": "key-value pane", "role": "owns"}, {"phrase": "conflict overwrite confirm and resend", "role": "owns"}, {"phrase": "immediate row mutation (insert, update, delete)", "role": "calls"}], "evidence": {"key-value pane": "apps/kira-space/frontend/src/studio/views/shared/keyvalue/state.ts:39", "conflict overwrite confirm and resend": "apps/kira-space/frontend/src/studio/views/shared/keyvalue/mutations.ts:29"}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared/page", "features": [{"phrase": "paged view store (page, search, navigation)", "role": "owns"}, {"phrase": "in-page search with match index", "role": "owns"}, {"phrase": "column width measure", "role": "owns"}, {"phrase": "paged load run", "role": "owns"}], "evidence": {"paged view store (page, search, navigation)": "apps/kira-space/frontend/src/studio/views/shared/page/store.ts:74", "in-page search with match index": "apps/kira-space/frontend/src/studio/views/shared/page/search.ts:76", "column width measure": "apps/kira-space/frontend/src/studio/views/shared/page/columns.ts:57", "paged load run": "apps/kira-space/frontend/src/studio/views/shared/page/load.ts:14"}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared/request", "features": [{"phrase": "request op lifecycle (begin, stop, fail)", "role": "owns"}, {"phrase": "request tab save", "role": "owns"}, {"phrase": "api variable substitution", "role": "calls"}], "evidence": {"request op lifecycle (begin, stop, fail)": "apps/kira-space/frontend/src/studio/views/shared/request/requestOp.ts:27", "request tab save": "apps/kira-space/frontend/src/studio/views/shared/request/useRequestTabSave.ts:25"}}
+{"module": "apps/kira-space/frontend/src/studio/views/shared/slick", "features": [{"phrase": "slickgrid data source and selection", "role": "owns"}, {"phrase": "grid selection copy", "role": "owns"}], "evidence": {"slickgrid data source and selection": "apps/kira-space/frontend/src/studio/views/shared/slick/dataSource.ts:137", "grid selection copy": "apps/kira-space/frontend/src/studio/views/shared/slick/selectionCopy.ts:85"}}
+{"module": "apps/kira-space/frontend/src/studio/views/stream", "features": [{"phrase": "studio view shell", "role": "owns"}, {"phrase": "stream message produce and delete", "role": "owns"}, {"phrase": "filter history menu", "role": "owns"}, {"phrase": "immediate row mutation (insert, update, delete)", "role": "calls"}], "evidence": {"studio view shell": "apps/kira-space/frontend/src/studio/views/stream/state.ts:102", "stream message produce and delete": "apps/kira-space/frontend/src/studio/views/stream/mutations.ts:15", "filter history menu": "apps/kira-space/frontend/src/studio/views/stream/streamFilterHistory.ts:27"}}
+{"module": "apps/kira-space/frontend/src/studio/workbench", "features": [{"phrase": "object upload dialog", "role": "owns"}], "evidence": {"object upload dialog": "apps/kira-space/frontend/src/studio/workbench/UploadObjectDialog.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/workbench/exec", "features": [{"phrase": "exec rule editor", "role": "owns"}, {"phrase": "exec rule policy (allow, ask, deny)", "role": "calls"}], "evidence": {"exec rule editor": "apps/kira-space/frontend/src/studio/workbench/exec/execRules.ts:34"}}
+{"module": "apps/kira-space/frontend/src/studio/workbench/panels", "features": [{"phrase": "studio start page", "role": "owns"}], "evidence": {"studio start page": "apps/kira-space/frontend/src/studio/workbench/panels/StudioStart.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/workbench/settings", "features": [{"phrase": "studio mcp settings panes", "role": "owns"}, {"phrase": "app settings sections (validate, read, upsert)", "role": "calls"}], "evidence": {"studio mcp settings panes": "apps/kira-space/frontend/src/studio/workbench/settings/StudioMcpServerPane.vue:1"}}
+{"module": "apps/kira-space/frontend/src/studio/workers/parse", "features": [{"phrase": "parse worker job queue (inline fallback, abort)", "role": "owns"}], "evidence": {"parse worker job queue (inline fallback, abort)": "apps/kira-space/frontend/src/studio/workers/parse/client.ts:43"}}
+```
+
+Vocab after I5 (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+git credential prompt broker
+private unix socket listener
+git error classification
+git repo change watch
+persistent git cat-file session
+paged git log walk
+git output parse and argv build
+git credential prompt relay
+code host provider registry
+code host provider via cli
+code host link parse
+supervised process run
+git write op argv build
+git progress parse
+git in-progress operation detect
+git path unicode normalize
+git op preflight classification
+git status summary
+user shell script run
+branch review base resolution
+review comment store
+line range projection across diff
+git ipc method table
+git repo session registry
+git commit search
+git auto fetch
+change request sync
+git op run with preflight
+columnar commit store and chunk pack
+credit-gated chunk stream
+grpc call client
+grpc schema resolve and cache
+outbound http request send
+native image clipboard write
+kept variable store with ttl expiry
+trusted lan network detect
+os owner authentication prompt
+pii column masking
+unmasked column review
+mask rule store
+config folder store
+mcp bearer token mint and verify
+phone terminal websocket bridge
+terminal output replay ring
+mobile web server on lan
+mobile device pairing
+mobile event stream hub
+external file open to tabs
+operation log
+git spawn recording
+columnar page codec and builders
+postman export
+pre-connect process supervisor
+validation proof session review
+image format check
+explain plan normalize
+repo settings store
+restart session restore offers
+sqlite db open and migrate
+mcp table allow list
+task file submit pipeline
+unified text diff
+content-addressed blob store
+task folder file store
+db tree metadata cache
+tracked item update diff
+agent settings file store
+agent launch settings prepare
+agent settings render per provider
+agent context file store
+agent run mcp tool server
+agent config import and export
+agent config backup and restore
+agent sandbox profile (seatbelt policy)
+sandbox denial tracking
+loopback connect proxy with host allowlist
+window event emit (signal, broadcast)
+event batch coalescing
+app settings sections (validate, read, upsert)
+settings leaf table store
+window record store
+app update check and install
+release step planning (install stepping)
+config secret and env reference resolve
+credential shape detect
+os desktop notification post
+docker engine endpoint resolve (context, tls)
+container log, stats and exec streams
+container restore after engine restart
+container edit and recreate
+embedded server lifecycle
+exclusive advisory file lock
+file read and write seam (policy, atomic write)
+go event debounce
+git remote url normalize
+agent provider registry
+agent hook event queue
+agent cli headless run
+user mcp server list via agent cli
+agent hook event server
+mcp server install via agent cli
+keep awake power assertion
+iso time format and parse
+byte stream line split
+llm prompt registry and override store
+prompt template render
+prompt copy and style check
+prompt size budget report
+daily rolling log file
+login shell argv build
+login shell env probe
+ordered pending queue
+pending approval broker (fifo, timeout, approve/deny)
+color palette names and validation
+process root tracking
+run outcome classification
+script run lifecycle (start, stop, resume)
+script schedule (cron fire)
+run log store
+script store and validation
+secret encryption with keychain key
+secret row store
+app quit confirmation with flush
+window open and bounds restore
+sort order reindex
+startup failure alert
+pty terminal session
+terminal move between windows (hold, adopt)
+terminal escape strip and tail
+rewrite protected token loss check
+bounded local tool run
+ndjson stdio worker process
+db tls setup from sslmode
+db connection config build (uri or fields)
+sql identifier quoting
+db column type class mapping
+db read paging with cursor token
+db connection set (per-database lru, single-flight dial)
+json and xml beautify (lossless)
+studio module boot (sync init, hydrate)
+renderer debug hooks install
+api collections tree view (select, drag, menu)
+api variables matrix editor
+push-invalidated query sync (bridge event to query refresh)
+config file form queries (file, save, form, delete)
+request history store (view, delete, clear)
+approval review surface (per-kind renderers)
+exec command token display
+ipc bridge client (control, data, port events)
+request status badge display
+docker ui context binding
+monaco editor host (completion, hover, diagnostics)
+text find (pattern compile, match ranges)
+large text chunked load
+kept variable display (highlight, hover, expiry countdown)
+reveal confirm and re-ask flow
+db object tree filter and grouping
+connection drag reorder
+connection editor form
+mask rule editor
+credential paste parse
+mermaid diagram render
+element screenshot capture and save
+command palette commands
+connection state store (renderer)
+conflict overwrite confirm and resend
+column type icon and color
+sql console run (statement split, run, explain)
+sql completion and diagnostics
+console text format
+console transaction tracking
+table definition view (columns, indexes, constraints)
+document edit (editor, save, insert, delete)
+immediate row mutation (insert, update, delete)
+staged cell edits (pending changes, reconcile)
+foreign key row preview
+grid paste into cells
+slickgrid cell display and editor
+grpc request view
+http request view
+key-value pane
+clipboard row formats (tsv, csv, json, insert)
+edit buffer (dirty, beautify, revert)
+cell value format detect
+cell value codec (hex, base64, timestamp)
+cell value generate
+ejson document parse
+document page stats worker job
+document tree render
+editable name-value rows table
+paged view store (page, search, navigation)
+in-page search with match index
+column width measure
+paged load run
+request op lifecycle (begin, stop, fail)
+request tab save
+slickgrid data source and selection
+grid selection copy
+stream message produce and delete
+filter history menu
+object upload dialog
+exec rule editor
+studio start page
+studio mcp settings panes
+parse worker job queue (inline fallback, abort)
+```
