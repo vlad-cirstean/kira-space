@@ -1,0 +1,198 @@
+# Overview
+
+Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
+
+## Stack
+
+- The desktop shell is Wails v3 (v3.1.0) in Go, targeting macOS 26+ on arm64 only.
+- The window uses a custom MacTitleBar (AppearsTransparent, HideTitle, FullSizeContent, no toolbar) over a full-size-content window, not the OS-drawn bar, drawn by the shared packages/workbench/src/components/TitleBar.vue. The main window's bar starts with the app title ("Kira Space", `WorkbenchTitleBar` `appTitle`) at the traffic-light inset, inside the drag region; rendered on every platform (macOS is the only target).
+- On macOS 26 AppKit picks window chrome by the executable's linked-SDK field. The SDK is the building machine's Xcode; CI and release run on `macos-26`, so dev and release both link SDK 26.
+- The main window's content comes from packages/workbench/src/components/WorkbenchTitleBar.vue (app title, mode switcher, action row); secondary windows put their own title and actions in the TitleBar slot.
+- TypeScript is pinned to 6.0.3 (latest 6.x) on purpose: TS 7.0.2 is stable but ships no stable programmatic compiler API (its `exports` expose the API only under `./unstable/*`), and vue-tsc 3.3.14 (typecheck:web) still consumes the TS 6 API in-process.
+- The tsgo binary from @typescript/native-preview (used by typecheck:tests and typecheck:unit) is a separate tool already at latest upstream; the plan is to converge on one toolchain once TS 7.1 ships and vue-tsc adopts it.
+- Bun is used as package manager, script runner and test runner for tooling only; every adapter is native Go, so nothing at runtime depends on Bun.
+- Vite builds apps/kira-space/frontend/src/studio into frontend/dist, which apps/kira-space/main.go embeds via //go:embed all:frontend/dist and serves through Wails' AssetOptions.Handler.
+- The query console's SQL Format button loads sql-formatter lazily through views/console/sqlFormatterEntry.ts's await import() (~37 KB gzip).
+- @faker-js/faker/locale/en is reached only via packages/api-core/src/http/dynamic/fakerEntry.ts (API dynamic values), lazily from catalog.ts's dynamic import().
+- Rolldown emits a stub chunk for that entry, the locale data (en-*.js, ~155 KB gzip) in its own chunk, and generators.ts (58-entry $name to faker-call dispatch table) as a third lazy chunk (~0.8 KB gzip).
+- monaco-editor is loaded lazily via packages/workbench/src/editor/monaco.ts#loadMonaco() and monacoEntry.ts's dynamic import; every CodeMirror mount, including the SQL console and SchemaDialog.vue's DDL editor, sits behind this same memoised import, so it loads once on the first editor surface opened.
+- The repo file viewer's monaco.ts (apps/kira-space/frontend/src/views/repo/monaco.ts) re-exports the shared workbench Monaco bootstrap unchanged.
+- Measured in v1.9 P109, the Monaco chunk monacoEntry-*.js is 3 819.42 kB raw / 974.99 kB gzip, with CSS 161.81 kB raw / 24.56 kB gzip and one editor.worker-*.js of 300.37 kB raw loaded as a Worker.
+- Each registered Monaco language's Monarch grammar sits in its own lazy sub-chunk (0.4-3.7 KB gzip), fetched only when a file of that language is opened; kira-mongo and kira-redis were added in P60a, transliterated from the CodeMirror StreamLanguages.
+- P60a moved the response-history Compare dialog onto Monaco's diff editor and deleted the @codemirror/merge dependency and its mergeEntry.ts chunk.
+- The lazy chunks (sql-formatter, faker, generators, monaco) are fetched only on first use and do not grow index-*.js or launch cost.
+- P60b removed the nine @codemirror/* packages plus @lezer/highlight, which had been eagerly bundled into the main chunk, cutting index-*.js from 1 723.09 kB raw / 520.66 kB gzip to 1 307.65 kB raw / 384.15 kB gzip.
+- After the P98-P112 frontend-library migration (Pinia, TanStack Query, shadcn-vue, reka-ui) and P100 git-ui removal, index-*.js measures 1 339.31 kB raw / 355.29 kB gzip (v1.9 P109, bun run build).
+- The UI uses Vue 3 with script setup and the Composition API in VDOM mode; Vapor mode was evaluated and declined in P6.
+- Styling uses Tailwind v4 with CSS-first config; the flat zinc dark palette; `packages/theme/src/tokens.css` is its only colour source.
+- Dynamic colours must be Record<Enum,string> class maps of full literals, never template-built class names, because Tailwind emits only scanned literals.
+- ADE tones are @theme tokens in ade/v2/tones.css.
+- Identity colour (packages/theme/src/colour.ts, the one colour module) is a faint band by role: `bandStyle` plus `ColourBand` or the `banded` variant of rowVariants and tabChipVariants on view heads, tabs and list rows; `ColourChip` for an inline reference to an owner (repo, connection, environment); swatches only in pickers (`colorMarkClass('swatch')`). No rails, bars, dots or lines; no colour leaves the slot empty (grey takes the neutral band). The module owns the ten identity hues plus grey (`--kira-hue-*`: ink, band, band-hover), the header band (`bandStyle`, which also sets `--band-ink`, and `ColourBand`), the marks and the task card edge; a colour change is one edit in tokens.css. Task statuses use a separate nine-colour palette (`--kira-task-status-*`, `STATUS_*` maps in the same module); categorical `--kira-cat-*`, `--kira-lane-*`, `--kira-method-*` and semantic `--kira-status-*` tones stay separate. Guards: check-ade-colours.sh, U34, U129, U151, N18. Retired names `olive`, `cyan`, `indigo` become `lime`, `sky`, `blue`: migration 0114 rewrites stored rows, and the connection, api environment and script file loaders call `palette.Normalize`. Validation and `hueOfName` still accept the old names for config files; the next minor deletes them with `palette.legacy` and `LEGACY`.
+- When converting off plain CSS, stop at the first fitting rung: (1) Tailwind default-scale utility; (2) existing @theme token utility backed by a --kira-* property; (3) a new @theme token only when the value recurs 3+ times or is a deliberate design seam; (4) an arbitrary value only for a one-off or genuinely runtime/viewport/calc value, with a stated reason.
+- Define each @theme name once, because Tailwind v4 resolves a duplicated name to the last-loaded definition (base.css and shadcn-bridge.css declare @theme on the same root); never re-declare a name shadcn's bridge already owns.
+- The duplicate --color-muted, --color-input and --color-border declarations were deleted from base.css and now live only in shadcn-bridge.css; legacy meanings moved to bg-field and text-muted-foreground.
+- scripts/check-theme-classes.sh, wired into bun run lint, guards against retired class names returning.
+- A DialogContent with no explicit width spans the viewport minus 2rem, since shadcn's default sm:max-w-sm was removed; every dialog sets its own w-N.
+- scripts/check-class-conflicts.ts (bun run lint) parses every .vue under app/theme/workbench, resolves static class and conditional :class literals through cn/twMergeKv, and fails on a surviving static duplicate or a conditional literal that drops a static token; it skips where the :class root is itself a cn(...)/twMergeKv(...) call.
+- A registration self-check in the class-conflict lint asserts every new @theme token name (colour, spacing, radius, shadow, animation, leading) wins a same-group merge, so a token not wired into that group fails lint.
+- There is one canonical name per colour/radius value repo-wide, including components/ui; shadcn-alias/kira pairs collapse onto the kira name (e.g. background/bg, card/elevated, muted/field, input/border, ring/focus, accent/field, destructive/error, rounded-sm/md/lg/xl to rounded-kira-sm/kira-sm/kira/full), because no CSS custom property is set at runtime.
+- shadcn-bridge.css's @theme inline keeps exactly --color-primary, --color-primary-foreground, --color-muted-foreground and --color-border, and no --radius-* at all.
+- check-theme-classes.sh's check_alias guard keeps retired aliases from returning; it never excludes components/ui and is never extended to git-ui.
+- alertVariants has no err key; every error alert uses variant="error" (P263).
+- Every spinner uses animate-spin (1s); the 0.7s animate-kira-spin timing was retired.
+- ResizeHandle is the only splitter mechanism (P264); reka's Splitter* and the Resizable* wrappers are gone.
+- focus-ring in packages/theme/src/base.css is the only focus-ring definition; the base :focus-visible rule applies it to every natively focused element, and a component opts out only with outline-none when an ancestor draws the ring (InputGroup).
+- Every element holds the focus ring's colour, width and offset at rest via a base-layer * rule, so :focus-visible only flips outline-style and transition-colors/transition-all never animate the ring from currentcolor/medium/0px (P130).
+- Selection is neutral grey: `--kira-select` #36363c fills selected rows, cells, list items, chips and card heads (also Monaco lists, chart brush); `--kira-select-edge` #71717a draws selection frames, rings, underlines and drop targets; `--kira-select-text` #45454d is text selection (`::selection`, Monaco, xterm); hover stays `bg-field`. `--kira-focus` #a1a1aa is keyboard focus only. On-state toggles (checkbox, switch track, radio) fill `--kira-toggle-on` #33333a with `--kira-toggle-on-edge` #c4c4cc edge and `--kira-toggle-mark` #f4f4f5 mark, dot or knob; off toggles keep `bg-field` with `--kira-toggle-off-edge` #3e3e45 (1.4:1 on field, below 3:1 by user choice, P730) and switch knob `--kira-toggle-knob` #6b6b73; the focus ring sits 2px outside toggles (`outline-offset-2`) so it stays distinct from the on edge. Progress fill is `--kira-progress-fill` #b4b4bc over a track tinted `--kira-control-edge` (alias `--kira-select-edge`); segmented groups show on with `bg-select`. On-state fills key on `aria-checked`, never `data-state`: an `as-child` tooltip trigger overwrites `data-state` with open/closed (the environment radio lost its fill that way). Blue is primary action buttons (`--kira-accent`), links and info (`--kira-info`) and data palettes. N18 guards it, on-state primitives included (P710).
+- tabChipVariants (UI/tabs/index.ts) is the only tab-chip class definition.
+- ToggleGroup defaults outline groups to connected (spacing 0) and default groups to 2px-spaced chips, every item rounded-kira-sm; selectors key on reka's data-orientation, never Base UI's data-horizontal/data-vertical (P121).
+- Chrome surfaces use only the four-value type scale text-kira-sm/md/lg/xl (sm secondary/caption/status-bar, md default/control/body, lg headings, xl hero titles only); Tailwind's text-xs…text-9xl and the retired xs step are reset via --text-*: initial and guarded by check_font_scale (P123).
+- Data views (SQL/document/git grids, Monaco, status-bar/tab dirty-dot glyphs) keep their own fixed or Data-font-size-tracking sizes, outside the chrome type scale by design.
+- packages/theme/src/tailwind-core.css is the host-neutral Tailwind entry (P131 Part 1); base.css is a thin @import of it plus Kira-app-only @theme tokens.
+- Frontend baseline: Vue 3.5 + Vite, Tailwind v4 CSS-first, shadcn-vue on Reka UI, Pinia for client state, TanStack Query for server state, VueUse for DOM composables, @tanstack/vue-virtual for row virtualization.
+- The --kira-* tokens are bridged in packages/theme/src/base.css, and the shadcn-vue palette in packages/theme/src/shadcn-bridge.css.
+- Each app creates one Pinia instance (frontend/src/state/pinia.ts) and one QueryClient in main.ts, with the client from packages/workbench/src/state/queryClient.ts; provideShellServices(app, queryClient) installs VueQueryPlugin with it.
+- A Pinia store whose setup creates a watcher, directly or through a vue-query or VueUse hook, pins the component that first created it (Vue `doWatch` keeps `currentInstance`), and with it that component's whole tree after unmount (P693). ADE stores therefore activate once outside any instance through `activateAdeStores` (`ade/v2/state/activate.ts`, called from `main.ts` when mode `ade` first shows); a new store of that kind joins its list. A query created in a component closure that must not outlive it sets `gcTime: 0` (`useCandidates`).
+- P104 deleted all 20 hand-rolled theme/primitives/* components and repointed call sites at components/ui/* (shadcn-vue on Reka UI), or inlined bespoke layout containers (PanelShell, ViewChrome, ViewHeader, ReconnectGate, RunState, ColorPicker) as Tailwind composition over those parts.
+- The v-tooltip directive and its singleton AppTooltip.vue were replaced by the Tooltip/TooltipTrigger/TooltipContent trio, with TooltipProvider owning delay/rearm.
+- PanelSplitter, VirtualList and TreeHost were replaced by reka's Splitter* (later narrowed to the Resizable wrappers only) and @tanstack/vue-virtual.
+- Only the runtime-settable (Appearance) and z-index tokens stay var-backed/bracketed; other spacing/sizing values use Tailwind's default numeric scale.
+- Every fetched components/ui/* set (20: alert, badge, button, checkbox, command, dialog, dropdown-menu, empty, field, input, input-group, label, native-select, popover, resizable, separator, textarea, toggle, toggle-group, tooltip) must have a real consumer or be deleted.
+- CommandPalette.vue is built on ui/command, where reka's Listbox owns filtering and keyboard navigation.
+- ui/scroll-area and ui/context-menu were deleted unused; the app's point-anchored ContextMenu.vue is built on ui/dropdown-menu instead.
+- P110 converted every .p-* rule, every remaining hand-rolled Studio/Space/workbench style block, and kira-ui's controls.css onto Tailwind utilities, @theme tokens or shadcn-vue variants.
+- packages/theme/src/primitives.css is residue only (75 lines), holding the one rule .p-input.is-grow, which has no Tailwind utility equivalent and is kept unlayered on purpose so it keeps beating a layered utility by construction.
+- packages/workbench/src/workbench.css contains only two non-comment lines: @import "@theme/base.css"; @source "./"; which pull in the compiled Tailwind root and this package's own scan.
+- packages/git-ui/src compiles in Kira Space's own Tailwind root (P245); the kv: prefix, git-ui's second root and the --vscode-*/--kv-* token layer are gone, and its only CSS is theme/git.css, imported by Space's styles.css.
+- scripts/check-theme-classes.sh guards retired class names (the p-* family, legacy text-muted/bg-input names, retired kui-* selectors) from returning, and runs as part of bun run lint.
+- Fetch a new shadcn-vue component set by direct-registry pull, not by shadcn-vue add; the procedure is in docs/DEV_ENVIRONMENT.md's shadcn-vue section.
+- Empty/EmptyMedia/EmptyTitle/EmptyDescription (components/ui/empty/) is the one empty-state component; Alert with class empty-state (role=alert on a merely empty list) was a misuse and was converted.
+- Row components (TreeRow, CollectionRow, AdeFileTreeRow, AdeFileSearchRow) take a class prop and own their selection ternary instead of using a shared .tree-row/.selected/.sticky CSS rule.
+- Row state class is selected ? 'bg-select' : sticky ? 'bg-bg hover:bg-field' : 'hover:bg-field'; sticky is a prop so a row in a sticky layer paints its own background, and selected beats hover by ternary order, not CSS specificity.
+- In git-ui dialogs, pair every control that is not natively input-like with an explicit useId()-driven for/id, because biome's noLabelWithoutControl can't see through a wrapped component's inheritAttrs: false to the native element.
+- Pass prioritize-position on a point-anchored DropdownMenu so reka's Popper flips before it shifts, since shift alone can clamp overflow to zero against a 0×0 anchor and starve flip of a signal.
+- Never put a Tooltip between a DropdownMenu or Popover root and its trigger: reka shares one unscoped PopperRoot context, so the trigger anchors the Tooltip and the menu stays at translate(0,-200%), off-screen. Put `TooltipIconButton` inside `DropdownMenuTrigger as-child`, or anchor explicitly (RefsPopover).
+- AttributeTooltip.vue (moved from workbench to theme) is one hoisted instance per list/grid container, mounted as a sibling, never a child, of any container SlickGrid's init() can empty, and reads a data-kira-tip attribute on descendants.
+- TooltipProvider wraps both packages/git-ui mount roots via MountRoot.vue in main.ts's mount().
+- packages/git-ui is fully on shadcn-vue (P131), with no Kui* import left in the package.
+- @kira/kira-ui was deleted in P267; before that it was reduced to floatingPosition.ts after P264 deleted KuiColumnResizeHandle.
+- The phone terminal transport uses github.com/coder/websocket (ISC): ordered binary frames both ways, context and close codes; already in the module graph; separate from the SSE hub.
+- The app uses monaco-editor as the single engine for every editor surface; CodeMirror 6 was removed entirely as of P60b.
+- The SQL query console and project/SchemaDialog.vue's DDL editor were the last CodeMirror mount sites; both now mount editor/MonacoHost.vue, and editor/CodeMirrorHost.vue plus the remaining @codemirror/* packages and @lezer/highlight were deleted from package.json.
+- The SQL console and DDL editor stayed on CodeMirror through P60a because their language service (completion, diagnostics, hover, DDL extractor) depended on @codemirror/lang-sql's Lezer parse tree; P60b replaced that tree with an in-house one (packages/shared/domain/sqlTokens.ts).
+- The SQL Monarch grammar in monacoEntry.ts is colouring-only and needed no change for the migration.
+- Every editor surface loads Monaco lazily through the one shared, memoised loadMonaco() in editor/monaco.ts; a session that opens no editor fetches nothing, and the first editor pays the ~972 KB gzip chunk once, cached thereafter.
+- packages/shared/domain/ holds three SQL siblings built on one shared quote/comment/dollar-quote lexical scanner (sqlLex.ts): sqlSplit.ts (statement splitting), sqlLint.ts (lexical diagnostics: unterminated quote/comment, unbalanced parens), and sqlTokens.ts (parse layer).
+- sqlTokens.ts#tokenizeSql produces the same shallow LNode tree shape (name/from/to/firstChild/nextSibling; Statement, Parens and CompositeIdentifier the only groupings) that @codemirror/lang-sql gave the console language service; consumers in views/console/{ddl,sqlRefs,sqlHover,sqlDiagnostics}.ts only changed to take a plain SqlDialect string.
+- packages/shared/domain/sqlKeywords.ts supplies a curated keyword/type vocabulary for each of the five SQL dialects, and a membership test ensures every consumer that branches on name === 'Keyword' stays covered.
+- sqlTokens.ts has a module-level memo keyed on (options, source) by reference, size 2, FIFO, so a hover/lint/completion burst over one untouched document costs one real scan.
+- No dependency was added for SQL parsing; sql-parser-cst was declined because it is GPL-2.0-or-later while the repo is MIT and ships a packaged desktop binary, which would impose a copyleft obligation across the whole app.
+- node-sql-parser was declined because it throws on unparseable input and has no reliable per-token offsets.
+- dt-sql-parser and monaco-sql-languages were declined because they cover neither SQLite nor ClickHouse and pull in an ANTLR runtime for a few node kinds.
+- The in-house SQL tokenizer covers all five dialects, tolerates half-typed text (never throws), and keeps byte-accurate offsets.
+- Zod's remaining TypeScript-side job is connection-dialog input validation; the engine wire protocol it used to guard went with the deletion of src/engine/ (P58f).
+- Rows read back out of SQLite are validated in Go with hand-written model decoders in apps/kira-space/internal/storage/model/.
+- Linting uses Biome for TS/Vue and golangci-lint for Go; gocognit and gocyclo run at min-complexity 30 and Biome's noExcessiveCognitiveComplexity at maxAllowedComplexity 30.
+- knip checks TS/Vue dead files, dependencies, duplicate exports, and unused exports/types/binaries.
+- Biome is the single TS/Vue formatter and linter; ESLint and Prettier are not used.
+- bun run lint also runs scripts/check-tokens.sh, scripts/check-theme-classes.sh and scripts/check-class-conflicts.ts.
+- golangci-lint and knip run only in the pre-push hook and CI (.githooks/pre-push), not per commit.
+- The duplication ratchet (`bun run lint:dup`, `scripts/dedup/ratchet.ts`) measures lines in clones per prod and test side (`ts.*` jscpd, `go.*` dupl `-t 100`) plus `family.<id>` hand-rolled-concern counts, generated and exemption paths excluded, and fails when any metric is above `scripts/dedup/baseline.json`; it runs in the pre-push hook and CI `checks (Linux)` next to knip, and a dedupe phase lowers the baseline with `bun run lint:dup --update`, which refuses a raise.
+- Shared primitives to extend are listed in `docs/architecture/primitives.md`; `site/scripts/check-docs.ts` fails on a row whose owner is gone or a guarded family without a row.
+- One SQLite database, ~/.kira-space/kira.db, serves every module. It is accessed from Go via database/sql with modernc.org/sqlite (pure Go, no cgo), WAL, SetMaxOpenConns(1); there is no ORM and Drizzle is gone. Every writer queues on that one connection; hold no transaction across network or process I/O.
+- Packaging uses wails3 task darwin:package:dmg plus scripts/sign-bundle.sh; the .app and .dmg are ad-hoc signed (identity -), with no notarization.
+- App icon is an Icon Composer `appicon.icon` with one full-bleed layer; the system applies the mask. actool 26 compiles it to `Assets.car`, named by `CFBundleIconName` `appicon` (P349).
+- The DMG is a styled disk image with an /Applications shortcut, has no silent auto-update (a user-initiated one is scripts/install.sh, P119), and has no runtime/ tree to vendor or sign.
+- No DMG carries a .vsix, because Kira Space's VS Code extension was removed in P243 Part 2.
+- Real-container DB adapter tests are written in Go with testcontainers-go (apps/kira-space/internal/adapters/testsupport/, run by bun run test:go), not in Bun; Colima is the container runtime.
+- packages/db-fixtures/ no longer holds per-engine specs; it is the shared fixture corpus (fixtures/*.sql, support/*.ts) seeded by Go's testsupport package and apps/kira-space/tests/e2e-real/studio/, with Bun driving only the e2e-real seeding.
+- UI tests use Playwright against the built bundle in real WebKit.
+- Logging uses Go log/slog to a single daily-rolling file under ~/.kira-space/logs/, mirroring the former electron-log configuration.
+- The grid engine is slickgrid@6.0.0 core SlickGrid class only, with no SlickDataView, plugin or slickgrid-vue; it is the only grid engine, and the old DataGrid.vue, GridRow.vue and __kiraGridEngine are gone (P22 Pass B).
+- views/grid/SlickGridHost.vue hosts the data tab with sort, editor, selection ranges, FK/PK nav and clipboard.
+- A left-click on an outbound-FK cell's nav button opens a read-only preview popover (FkPreviewPopover.vue) fetched with one tab-free, attribution-only data.read; its actions are 'Open in new tab' (navigateForeignKey) and 'Edit this record' (P67).
+- The FK preview popover is positioned point-anchored through PointPopover rather than as a Vue sibling, because the nav button is imperative DOM with no Vue parent to render a sibling into.
+- 'Edit this record' (editReferencedRow in views/grid/menu.ts) opens a new pre-filtered tab on the referenced table and puts the caret on its first non-key column in edit mode via a pending-focus handshake (views/grid/focusRequest.ts); it reuses the ordinary data tab since no second editor exists.
+- A multi-candidate FK click still opens the right-click ContextMenu, with each item opening the preview for its own edge; the PK-side 'Referenced by' button/submenu is unchanged and has no preview because it names multiple tables.
+- views/console/ConsoleSlickGrid.vue hosts the query console's tabular results (~300 lines) over shared layers: views/shared/slick/kiraSlickGrid.ts, views/shared/slick/dataSource.ts (CustomDataView bridge), slickTheme.css, views/shared/page/columns.ts and theme/cellClass.ts.
+- The console grid host has no sort, editor, FK nav or persisted column widths, because a console result has no use for them. It has the same selection model (cell, range, row, column) and Copy menus as the data grid, minus INSERT and every write item.
+- Both grids copy through views/shared/slick/selectionCopy.ts (`selectionText`, `rowsText`), so ⌘C and every Copy menu item write the same text for a selection. Right-click acts on the selection when it covers the hit; otherwise it selects the hit first. Both functions stay synchronous because WebKit grants `writeText` only inside the user gesture.
+- The data grid prints ⌘C on Copy rows ▸ TSV only for a row selection; on a range or column selection ⌘C copies cells while the item copies whole rows.
+- tests/ui/grid-copy-menu.spec.ts reads the real clipboard on Chromium (Playwright project `ui-clipboard`) and runs on WebKit (`ui`) against a pass-through `writeText` recorder, because WebKit refuses an ungestured `readText()`.
+- The grid no longer uses @tanstack/vue-virtual because SlickGrid's native virtualization replaced it; the dependency is still used by other list views through packages/workbench/src/behaviour/virtualRows.ts and treeVirtualRows.ts.
+- kiraSlickGrid.ts positions columns through --sg-l<i>/--sg-r<i> custom properties on the grid root plus one shared append-only sheet, never SlickGrid's per-grid <style>, because WebKit rebuilds every element's style on a sheet removal or rule mutation (~55 ms per mount on the test page).
+- CommitGrid.vue uses plain SlickGrid and keeps the per-grid style sheet.
+- Studio grids run slickgrid 6 in plain mode (no `pinning`, `Column.pinned` or `Column.sticky`), because any v6 docking moves horizontal scroll to a JS-driven proxy scrollbar and SlickGrid's wheel handler, which quantizes trackpad momentum (`enableMouseWheelScrollHandler: false`). Both axes scroll natively in the one `.slick-viewport`.
+- The row-number gutter is column 0 with `alwaysRenderColumn` (never culled horizontally), styled `position: sticky; left: 0` per row (slickTheme.css `.kira-sticky-gutter .kira-gutter`); data cells then need an explicit `top: 0` because the sticky cell is in flow.
+- KiraSlickGrid.setScroller moves `.slick-header` into the viewport as a sticky strip (`kira-sticky-header`) so header and rows share one native scroller. slickgrid's `scrollToX` writes `translate3d` on the header columns on every horizontal scroll; slickTheme.css neutralizes it with `transform: none !important`, never a per-scroll JS write. `.slick-header` and `.slick-header-columns` use `overflow: clip`, since `hidden` is a scroll container that would capture the sticky gutter corner.
+- Rows are positioned by `transform: translateY` only in slickgrid 6, so `offsetTop` reads 0; code and tests measuring row position parse the inline transform (scrollTrace.ts `rowTop`).
+- Both Studio grids and CommitGrid set `scrollRenderThrottling: 10` (the v5 default; v6 defaults to 0, a synchronous render on far jumps).
+- slickgrid 6 renders horizontally only after 0.8 viewport widths; KiraSlickGrid overrides `_handleScroll` to enqueue a render from 20 px, because its column overscan is clamped to OVERSCAN_PX.
+- slickTheme.css and CommitGrid.vue set contain: layout paint on .grid-canvas, because without one stacking context overlapping runway rows each get a compositing layer rebuilt per row mount (P162).
+- The outbound HTTP client is plain net/http in apps/kira-space/internal/httpclient/ with no client, retry, URL-parsing or multipart-builder dependency.
+- The HTTP client uses one package-level *http.Client with a 30s timeout via context.WithTimeout rather than Client.Timeout, so Stop and timeout abort an in-flight body read the same way; it follows redirects (every hop recorded, up to 10), always verifies TLS, and uses http.ProxyFromEnvironment.
+- The outbound HTTP client is reachable only from Go; the webview's own fetch is never used (the 'Go owns the network' invariant).
+- The request builder supports body modes none/raw/code/urlencoded/formdata/file (internal/httpclient/body.go); a two-pass mime/multipart writer computes an exact Content-Length from a fixed boundary before streaming, so form-data or binary sends are never chunked.
+- Redirect hops are recorded by checkRedirect in internal/httpclient/hops.go; Send installs no httptrace and records no timing beyond total elapsed (P781, P782).
+- The outbound gRPC client lives in apps/kira-space/internal/grpcclient/ and uses google.golang.org/grpc, google.golang.org/protobuf (dynamicpb/protojson/protodesc/protoregistry, grpc-go's reflection client) and bufbuild/protocompile, with no generated .pb.go code and no protoc/buf build step.
+- The gRPC client is dynamic: a method is discovered via server reflection or a supplied .proto compiled by protocompile (no codegen), then called through dynamicpb/protojson.
+- The gRPC client supports only unary and server-streaming calls; client- and bidi-streaming are out of scope.
+- gRPC deadlines (P232): connect plus HTTP/2 handshake 5 s, whole reflection 15 s; a unary call follows api.requestTimeoutMs (0 = none, default), overridable by GrpcCallArgs.timeoutMs clamped to 0..3_600_000; each timeout ends in E_TIMEOUT naming target and wait.
+- A gRPC server stream has no deadline; Stop ends it.
+- gRPC Describe takes an optional opId (a cancellable op, not persisted).
+- A gRPC Service carries name (short, for display) and fullName (what Call addresses).
+- The gRPC stack is the largest single dependency the app has taken, about 14.2 MB of binary (linux/amd64, no flags), the same order as pgx, mongo-driver/v2, both AWS SDK clients and franz-go combined (about 13.5 MB).
+- Every gRPC descriptor source gets its own private *protoregistry.Files, never protoregistry.GlobalFiles, because GlobalFiles panics on a duplicate file path, which is realistic when two users' .proto files declare the same package.
+- The Git module transport was moved entirely to Kira Space as of v1.9 P100 and is no longer part of Kira Studio's stack.
+- The MCP server for internal/dbmcp uses github.com/modelcontextprotocol/go-sdk v1.9.0 over the SDK's Streamable HTTP transport, not stdio.
+- The official MCP go-sdk was chosen as the protocol org's reference implementation at stable v1; mark3labs/mcp-go (second implementation) and hand-rolled JSON-RPC framing were declined, since docs/WORKING_AGREEMENT.md's library-first rule finds nothing hand-rolling would earn.
+- The MCP server uses Streamable HTTP rather than stdio because it is one long-running process serving many concurrent clients and tool calls, not a process spawned per client; the SDK's auth.RequireBearerToken middleware gates every request.
+- Both loopback MCP servers (dbmcp, agentmcp) bind through `internal/mcphttp`, which owns the bearer check, 8 MiB body cap, cross-origin guard, timeouts and shutdown grace.
+- mcp.AddTool[In, Out] derives each MCP tool's input schema from a Go struct's tags, so every tool's schema has exactly one source. A tool argument the handler needs carries no `omitempty` (schema-required). A string or array that must be non-empty also goes through `llmprompts.RequireNonEmpty`. go-sdk rejects either before the handler runs.
+- The repo-map MCP server was removed in v1.9 P97.
+- go-git pulls go-billy and a few indirect dependencies for the single gitignore subpackage used.
+- Worktree folder names (wt_) come from the internal/shortid package (github.com/matoous/go-nanoid/v2 v2.1.0, Crockford base32 lowercase); folder ids 10.
+- monaco-editor (MIT, pinned 0.58.0) is declared in the root package.json dependencies beside slickgrid; neither packages/workbench nor either app's frontend/package.json redeclares it.
+- Monaco is read-only only in the native code workspace (repo file viewer outside edit mode, and diff tabs); P60a reuses the same dependency for other mostly editable studio/api editor surfaces, so read-only is not a property of the dependency.
+- Load Monaco via monaco-editor/features/register.all.js (every standard contribution, no language service, no worker), never the package root editor.main.js, because it eagerly pulls in all four language services and ~180 grammars.
+- Exactly one Monaco worker ships (editor.worker, backing IEditorWorkerService).
+- C6's diff editor uses mod.editor.createDiffEditor with hideUnchangedRegions.enabled and renderSideBySide on, and renderMarginRevertIcon and renderGutterMenu off; the diff contribution was already in register.all.js, so the Monaco chunk is unchanged.
+- As of P67c, 81 basic languages get a registered Monarch grammar via the register.all.js import in packages/workbench/src/editor/monacoEntry.ts (up from 19).
+- .json/.jsonc are colored by Monaco's worker-free JSON tokenizer, not the JavaScript grammar; .vue/.svelte are colored as plain HTML because no grammar exists for either.
+- Monaco `editor.addCommand` registers its handler in the global command registry and returns no disposable, so the handler's closure outlives the editor. Use `editor.addAction` and dispose the result on unmount (MonacoHost, `useFileEdit`, `CodeTextEditor`).
+- Select All, Undo, Redo and outside writes in every editable Monaco host go through `packages/workbench/src/editor/modelEditKeys.ts` (WebKit focus-check workaround; Ctrl+Y redoes, Cmd+Y does not).
+- Call `setModel(null)` before `dispose()` on an editor whose models outlive it (Space `editors.ts` `releaseWidget`); a widget disposed with cached models attached stays reachable from them.
+- The git graph in the native workspace moved to Kira Space in v1.9 P100; apps/kira-space/frontend/package.json no longer depends on @kira/git-ui, @kira/git-ipc, @kira/git-core or seti-icons. @kira/kira-ui was deleted in P267.
+- Database drivers are Go-native for all ten kinds as of P58e M9.3: pgx/v5 (postgres), go-sql-driver/mysql (mariadb/mysql via shared mysqlfamily core), modernc.org/sqlite (pure Go), hand-rolled net/http client (clickhouse), mongo-driver/v2, go-redis/v9, aws-sdk-go-v2 sqs/s3 (shared awscfg package), franz-go + kadm (kafka).
+- The database/adapter surface is cgo-free, but some darwin-only files use cgo for OS integrations (repo-root internal/secrets and internal/metrics, Kira Studio internal/localauth, repo-root internal/fswatch FSEvents backend), each behind a darwin && cgo build tag with a non-cgo companion.
+- CGO_ENABLED=1 is needed for real darwin builds (beyond Wails' macOS bindings) but never for a Linux dev/test loop.
+- The Node engine child process was removed in P58f M10, along with its build/vendoring machinery and supervision code; it already served no connection traffic after C2 (P58e M9.3).
+- Kira Space is the only app (P537). Organisation kirathecat, bundle ID com.kirathecat.kira-space, executable Contents/MacOS/Kira Space (space included). Kira Studio is retired; its modules (Studio, Api, Docker) are Space modes.
+- There is no silent auto-update; P119 adds a user-initiated update through scripts/install.sh.
+- Kira Space ships as one DMG (kira-space-macos-arm64.dmg); bundle ID is set in apps/kira-space/build/config.yml and mirrored in build/darwin/Info.plist. scripts/install.sh installs it (flags: the app's own `--wait-pid`/`--notify-fd`, and optional `--tag=vX.Y.Z`, P653).
+
+## Invariants
+
+- The renderer must never import a DB driver and never parse a wire protocol.
+- The grid must not create a DOM node per cell for off-screen rows; it is virtualized in both axes.
+- Row data must not use Vue reactivity: rows live in plain frozen typed structures, the grid reads them imperatively and re-renders on an explicit version counter.
+- Long lists (tree, log panel, document view, Docker overview table) must be virtualized too.
+- Every operation exceeding ~150 ms must show progress and a working stop button.
+- Every DB read must go through the cache layer; a cache miss is the only thing that produces a query.
+- Bulk data is produced and encoded exactly once, in the process that owns the window (P58 D3): the Go adapter builds a result page, it is held in the Go-side L2 cache as native structures, and it is serialized once when a renderer asks for it.
+- Go parses every data-plane request envelope, since it answers them. This replaced the Electron-era rule that bulk data skips the main process (MessagePort) and the P58a–P58e interim rule that the Go process forwards without looking.
+- The forwarding interim rule held only while a Node-served kind could exist beside a Go-native one; P58f M10 deleted that seam along with the Node engine child.
+- The renderer must load no remote content, open no window, and navigate nowhere but its own base URL. Under Wails only the code-level half holds: the renderer contains no such call, but no navigation policy is left to stop one (Electron's shell also enforced it).
+- The shell can open a second window via Window → New Window (⇧⌘N, P8), but only from a Go-side menu command, never from a renderer-initiated call; JavaScriptCanOpenWindowsAutomatically is Disabled and the renderer never calls window.open or an equivalent.
+- P66/P119 update-availability check and install are Go-side: internal/appupdate fetches GitHub release metadata itself, and InstallUpdate stages the update through its own detached installer. The renderer calls only nullary methods (Status, Check, InstallUpdate, CancelInstall) and sends or receives no URL. Check bypasses the cache and surfaces a failed check; a poll keeps failure silent.
+
+## Ids
+
+- Keys and machine ids are UUIDv7: `ids.NewID()` (`internal/ids`, google/uuid) in Go, `newUuid()` (`packages/shared/ids.ts`, `uuid`) in TS. Never `uuid.New*`, `crypto.randomUUID` or `crypto/rand` for an id; guards G6 (Go) and N14 (TS) enforce it.
+- A user-touched handle that is not a key (worktree dir, temp dir, flow run, TUI stem, sandbox) is a prefixed Crockford-base32 nanoid: `ids.New(ids.Prefix)` / `newId(prefix)`, body 10 or 12 chars (`exm`: DB MCP limit exemption ids, P528). The registry is `internal/ids/prefixes.go`, equal to `PREFIXES` in `packages/shared/ids.ts` (N13).
+- A v7 head is a timestamp: never slice its first characters. `shortId` shows the last 4.
+- `ids.IsClientID` (1-64 bytes of `[A-Za-z0-9_:-]`) bounds client-supplied tab and terminal ids. Tab upserts are scoped to the owning window key (`ErrTabOwnedElsewhere`, `ErrInvalidTab`, both `E_CONTRACT`). `TabsService.Move` also returns `ErrTabOwnedElsewhere` (P722).
+- Op ids: `adapterhost.Host` refuses a non-UUID id (`E_QUERY`, "The operation ID is not valid."). Read, Count, Mutate and ObjectDownload take an optional `opId`; an empty one is minted in Go. A reused op id fails its history write and cannot overwrite the first row.
+- `review_comment.id` and `review_removed.id` are TEXT UUIDv7. Migration 0091 dropped the rows that still carried the old integer-derived ids.
+- `newUserUuidV4()` (`packages/shared/ids.ts`) is for values written into user data (the cell editor generator) only, never an id Kira keys on.
+

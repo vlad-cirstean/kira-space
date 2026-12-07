@@ -1,0 +1,220 @@
+# Agents
+
+Agent provider harness, hermetic launches, LLM prompt registry.
+
+## Agent harness (P316)
+
+The agent CLI sits behind one interface, so a second provider needs no caller change.
+
+- `internal/harness` holds the neutral contract. `Provider` is one value with these required roles:
+  `Locator` (find the CLI), `Interactive` (the PTY launch, resume, first prompt), `Sandboxed` (what the OS
+  sandbox opens and denies) and `MCPHost` (MCP config, tool names, user servers, installing Kira's
+  servers). Names (`Label`, `ProductLabel`, `HeadlessLabel`, `Command`), `Models` (aliases and a default)
+  and `ModelLabel` are plain methods.
+- Optional roles are found by type assertion, so a provider compiles without stubs: `Headless` (a streamed run with an MCP report, ADE
+  steps and smart scripts; `harness.HeadlessOf`), `HookHost` (hook events for interactive sessions;
+  `harness.Hooks` starts every host and composes launches by provider id), `UsageReporter` (feeds
+  `agentusage`), `SessionLocator` (finds the id of a session the agent assigned itself), `CostCapper`
+  (`CapsCost()`; `harness.CapsCost(p)` is false for a provider without it), `ContextKeeper` (P452),
+  `Isolator` (P455, `harness.PrepareIsolation`) and `ConfigMerger`. `JSONInstaller` is optional on the
+  `MCPInstaller` a provider returns, not on the provider (`internal/agentport/claude_export.go`). A provider without hooks has no
+  activity icons and no finished/needs-input notes; without usage, no usage item; a smart script or a
+  step with a cost cap on a provider without one is refused (`agentBlocker`, `backend.core.agent.noCostCap.body`); a script with `Smart.NoCostCap` runs there.
+- `SettingsHost` (P453, optional) takes the app's agent settings: `SettingsSchema` (the provider's section of
+  `settings.yaml`, self-contained JSON Schema), `RenderSettings(AgentSettings, LaunchKind) (NativeConfig, error)`
+  and `KiraAdds`. `AgentSettings` is resolved env, enabled MCP servers, `Allow`/`Deny`, user hooks minus the
+  provider's `skip_hooks`, and the provider's raw section. `NativeConfig` is files (role, name, bytes, `Inline`
+  for a provider that takes bytes through env), env and not-applied notes; it writes nothing. `AppConfig` is the
+  same after Kira wrote the files (0600): `Files` by role, `Inline`, `Env`. It reaches `InteractiveSpec.App` and
+  `HeadlessSpec.App`; `Launch.ConfigFile` is the settings file the launch uses.
+- `ConfigMerger` (P453, optional on a hook host) folds Kira's hooks into that file: `harness.Hooks.Compose(provider,
+  terminalID, cwd, command, configFile)` returns the command, the hook env and an error. Claude's `ComposeInto`
+  prepends Kira's entry to every event and wraps `statusLine`; a read or write error fails the launch.
+- Claude maps `RenderSettings` to `--mcp-config` (app file joins the grant's), `--settings` (hooks, permissions,
+  `model`, `statusLine`) and env. A headless render drops `defaultMode`, `allow` and `statusLine`: an unattended run
+  must not enter plan mode or widen its tools, and `claude -p` never runs a status line; `deny` still applies.
+  `disableAllHooks` stays only on isolated runs that tick a user CLI server with hermetic off (P444); hermetic runs tick app servers and take app settings.
+  Details in "Agent settings (P453)".
+- A missing optional role is handled per caller. Smart scripts refuse: `plan` sets
+  `Preview.Blocker` to the `harness.MissingRole` text (`backend.core.agent.missingRole.body`), which covers
+  Start, schedule and resume. ADE steps, smart steps, rebase and review rounds refuse in `superviseAgent`:
+  the run fails with the same text before the sandbox starts. `MissingRole` matches
+  `harness.ErrUnsupported`.
+- `Interactive.InteractiveCommand` returns a `harness.Launch{Command, Env, SessionID}`. `Env` is for a CLI
+  that takes config through the environment; it never crosses the bridge. `Tracker.Prepare` keeps it on the
+  pending intent and `Compose` returns it ahead of the hooks env. Continue in terminal has no `Compose`:
+  `scriptruns.ResumeCommand` returns `{command, token}`, the token is `""` when `Env` is empty, else a
+  single-use `LaunchTTL` token the terminal open sends back as `agentLaunchToken`;
+  `ScriptLauncher.BeginAgent` checks it against the command and returns the env, a stale or mismatched
+  token is the `backend.core.scriptRun.expired.body` conflict. `SessionID` is `""` when the agent assigns it
+  after launch.
+- A normal script's terminal launch token (`Start`) lives `LaunchTTL` (60 s). One `Restore` issues lives `RestoreLaunchTTL` (30 min): its tab mounts when the person opens it, which can be long after the restore click. Both are single-use and in memory.
+- Hook events carry a neutral `harness.EventKind` (`SessionStart`, `SessionEnd`, `UserPromptSubmit`,
+  `PreToolUse`, `PostToolUse`, `Notification`, `Stop`); the values equal the wire strings, so the bridge
+  and frontend see no change. The provider maps its own names (Claude: table in `claude/hooks/http.go`,
+  unknown names dropped) and sets the Go-only flags `Wakes` (tool start that arms a self-wake) and
+  `NeedsInput` (notification asks the user). `agentnotify` and `Tracker.HandleEvent` read only kinds and
+  flags. The frontend still reads Claude's `WAKE_TOOLS` and `notification_type` rules itself.
+- Two providers ship: `internal/harness/claude` and `internal/harness/opencode`. `providers.New` is the
+  single registration point (claude, opencode, then any extra). Everything provider-specific lives under
+  its package: argv, stream parsing, MCP config shape, sandbox profile needs, hooks, installer and error
+  texts. `harness.ResolveCLI` (`internal/harness/locate.go`) is the shared locator both use: PATH, the
+  login shell, then the provider's candidate paths; each provider adds its own names and candidates.
+- OpenCode (CLI 1.19.5, P449) implements Locator, Interactive, Sandboxed, MCPHost, Headless, HookHost,
+  SessionLocator and CostCapper (no cost cap). It has no UsageReporter. Facts about the CLI live in `opencode/facts.go`, each marked verified or
+  UNVERIFIED with its probe id; Known open items lists the unverified ones.
+  - Interactive: `opencode [-s <id>]`. One owner per config layer: the MCP grant rides `OPENCODE_CONFIG`,
+    extra directories ride `OPENCODE_PERMISSION`, the agent context rides `OPENCODE_CONFIG_CONTENT`
+    (`{"instructions":["<ContextFile>"]}`), and the hook plugin rides `OPENCODE_CONFIG_DIR` (hooks dir
+    with an `opencode.json` loading `plugin.js`). No `-m`; `opencode.model` rides `OPENCODE_CONFIG_CONTENT`
+    (P453); app `mcp_servers` ride a 0600 per-run file the grant joins in place (`OPENCODE_CONFIG`). Hermetic adds `XDG_CONFIG_HOME` and `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` as `/usr/bin/env`
+    words (see "Hermetic launches (P455)").
+    OpenCode assigns the session id itself, so `FindSession` runs `opencode session list --format json`
+    in the worktree and takes the one session created after the launch that no other record owns. Several
+    candidates yield no id (unknown), never a guess. Kira never opens OpenCode's database or config.
+  - Headless: `opencode run --format json`, prompt on stdin, `--dir`, `-s` to resume, `--pure` unless the
+    run loads project config. A run without user config (isolated without user MCP, `ConfigNone`, or
+    hermetic) redirects `XDG_CONFIG_HOME` to a directory of symlinks that omits `opencode` and unsets the
+    layer variables it does not set (`runEnv`, `scopeOf` in `headless.go`). A run without project config adds
+    `--pure`, `OPENCODE_DISABLE_PROJECT_CONFIG=1` and `OPENCODE_DISABLE_CLAUDE_CODE=1`. A hermetic run with
+    project config adds `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1`. `OPENCODE_CONFIG` carries the MCP grant (several configs, including the app's mcp file, merge into
+    `<last>.merged.json` beside the last one, removed on exit and by `Store.Sweep`); `OPENCODE_CONFIG_CONTENT` carries the permission document plus `instructions` when the run has a `ContextFile`.
+  - Tool names stay in Kira's vocabulary (Claude names, `mcp__server__tool`) all the way to the provider.
+    `permissionDoc` translates them to OpenCode permission keys (`srv_tool`, `srv_*`) and fails the run
+    naming any entry it cannot translate, so a step's `allowed_tools` and `rebaseBuiltins` need no mapping
+    at the caller. Pattern maps keep insertion order: OpenCode takes the last match.
+  - Hooks: a Kira plugin (`opencode/hooks/plugin.js`, loaded by a `file://` plugin spec) posts to a
+    unix-socket HTTP server guarded by a per-process token; plugin event names map to neutral
+    `EventKind`s in `hookEvents`. No wake events.
+  - `docs/DEV_ENVIRONMENT.md` lists the dev install and the probes that need no model key.
+- `harness.Selector` resolves `Active()` from the `agent.provider` setting per use; an unset, unreadable or
+  unregistered id falls back to `claude` with a warning, never an error. `For(id)` serves a stored
+  conversation and returns `ErrProviderGone` for an unregistered id, mapped to the
+  `backend.core.agent.providerGone.body` conflict. Settings validation accepts any well-formed id, so a
+  provider can be removed without bricking the setting.
+- Run binding: `ade_sessions` and `script_runs` store `provider`. New work uses the provider its caller
+  names (table below) or `Active()`; resume, take over and Continue in terminal use the stored provider,
+  even after the setting changes.
+- Which agent starts a new conversation, in order: the launch's own pick (the plus menu's
+  `StartAdHoc{provider}`), then the workflow step's `agent` key, then the Agent setting. Resumes never
+  choose: they keep the provider that started the conversation.
+
+  | Entry | Provider |
+  |---|---|
+  | "+" menu (`StartAdHoc`) | `provider` argument, else the Agent setting |
+  | `LaunchStep`, `StartBranch` (ADE Start) | the step's `agent`, else the Agent setting |
+  | Headless step run, review round | the step's `agent`, else the Agent setting (`agentForStep`) |
+  | Review agent's new conversation | the review step's `agent`, else the Agent setting |
+  | Take over, resume, restart, Continue in terminal | the stored provider |
+- Workflow step key `agent` (agent, review and manual steps with `session: true`; `""` removes it): a
+  registered provider id, validated by the parser from `providers.New().IDs()`. The editor shows it in the
+  step's Advanced section.
+- `agentsvc.Service.List()` returns `Entry{AgentInfo, available}` for every registered provider, in
+  registration order; `available` comes from `Locator.Available()` with no login shell. The frontend reads
+  it through `useAgentList()` (key `['agent','list']`, under the `['agent']` prefix a settings save
+  invalidates). Space shows a provider `Select` in Settings, Agent (a missing provider is disabled), one
+  plus-menu entry per installed provider when there are two or more, and an Agent select in the step
+  editor. Studio has no picker.
+- A provider that assigns its own session id headless too reports it through `Handler.OnSessionID`: the id
+  comes from the first stream event, else `FindSession` after the run. A headless `ade_sessions` row may
+  hold `''` until then; resume paths refuse an empty id (`backend.space.ade.sessionIdUnknown.body`,
+  `backend.core.scriptRun.sessionIdUnknown.body`). A smart run stores the id from the same callback.
+- Models: smart scripts store an alias in their own `model`
+  field, validated against the union of registered catalogs.
+- UI derivation: the bound `AgentService` (`internal/harness/agentsvc`, both apps) answers `Info()` for the
+  active provider and `InfoFor(id)` for a stored one: `AgentInfo{id, label, productLabel, command,
+  headlessLabel, models, defaultModel, hooks, usage}`. The frontend reads it through
+  `packages/workbench/src/agent/agentInfo.ts` (TanStack Query, keys `['agent','info']`,
+  `['agent','infoFor',id]`; a settings save that changes `agent.provider` invalidates `['agent']`) and
+  feeds `{agent}`, `{product}`, `{headless}` and `{command}` to every catalog message as ambient defaults
+  (`setMessageDefaults`), so templates need no per-call param. The phone reads `GET /api/agent/info`.
+  Settings hide the hook-only notification switches and the usage switch when `hooks`/`usage` are false.
+  Provider labels are plain Go strings, not catalog keys.
+- Outcome and sandbox texts name the provider (`runoutcome.Agent`, `agentsandbox.Namer`).
+- Still Claude-specific by nature: `internal/flowtest/fakeagent` keeps its `claude` persona (the Claude
+  CLI double) beside `opencode`; real-claude tests (`apps/*/tests/claude`) test the Claude provider; the built-in tool
+  vocabulary of scripts and the `--allowedTools` argv use Claude's tool names, which a provider translates
+  itself (OpenCode: `permissionDoc`, P449); the `--color-agent` CSS token keeps Claude's colour value.
+- Stage settings (P431): `Provider.StageSettings()` declares per-workflow-stage settings (`harness.StageSetting`: key, kind `int`, min, max, i18n label and hint keys). The step's validated values reach the provider as `HeadlessSpec.Stage` and `InteractiveSpec.Stage` (`harness.StageValues`); only the provider maps them onto its CLI. `providers.StageCatalog()` is static, like `ConfigDirs`, and feeds YAML validation and the editor.
+- Claude declares `auto_compact_window` (100000 to 1000000 tokens, CLI 2.1.316) and maps it to `--autocompact <n>` in `Script` and `InteractiveCommand`, ahead of `--setting-sources`. Per process, so tools the agent runs do not inherit it. An old CLI without the flag fails the launch loudly. Measured with `claude -p --debug-file` (effective window = setting minus 20000): the flag alone gives 280000 for 300000. An exported `CLAUDE_CODE_AUTO_COMPACT_WINDOW=150000` wins over `--autocompact 300000` (130000). Kira does not strip the variable; see Known open items.
+- **TUI extra dirs (P708, CLI 2.1.330).** A TUI `--add-dir` path not trusted in `.claude.json` `projects` (itself or a parent) opens a blocking "Adding a new directory" dialog before any hook; the default answer is "No, exit". `permissions.additionalDirectories` in `--settings` grants the same access with no dialog, also under `--setting-sources project,local`; a dir in both the settings and `--add-dir` still prompts. `claude -p --add-dir` never prompts. So `InteractiveCommand` sets `Launch.AddDirs` and writes no flag; the hook listener puts the dirs into the launch's one settings file (`ComposeInto`, else its per-terminal `settings-<id>.json`). Headless keeps `--add-dir`. With no listener the dirs are not granted (logged), never passed as a flag. Kira never writes trust into the user's `.claude.json`.
+- `ContextFile` (P452): neutral field on `InteractiveSpec` and `HeadlessSpec`, path of the agent context snapshot. Only the provider maps it. Claude: `--append-system-prompt-file '<path>'` in both builders, flag name in one constant (`appendSystemPromptFileFlag`). The flag is hidden from `claude --help` but present in CLI 2.1.316 (named in the `--bare` help, strings in the binary). Rejected: `--append-system-prompt` (text in argv, visible in `ps`, size-limited), a generated `CLAUDE.md` plus `--add-dir` (also loads the dir's other files).
+- OpenCode `ContextFile` (P452, verified on 1.19.5, Q-OC1 to Q-OC4): `instructions` in `OPENCODE_CONFIG_CONTENT`; the file's text reaches the model. OpenCode re-reads it on `run -s`, so it does not implement `ContextKeeper`: a resumed OpenCode session sees an edit. Observed on a stub provider with a throwaway HOME: `~/.config/opencode/AGENTS.md` and `~/.claude/CLAUDE.md` did not reach the request; the config dir's `AGENTS.md` did (P455 data).
+- `ContextKeeper` (P452): optional role, `KeepsContextOnResume() bool`. Only Claude returns true: `--system-prompt-snapshot` is on by default, so a resumed conversation keeps its recorded prompt until it compacts. Feeds the editor's resume note.
+- A smart script has a budget (0.05 to 25 USD) or `Smart.NoCostCap` (budget stored as 0; a bool, since a stored 0
+  otherwise means the default). OpenCode has no cap, so it runs only `NoCostCap` scripts; Claude enforces a set budget.
+- `Isolator` and the `Hermetic` spec fields: see "Hermetic launches (P455)".
+- Add a provider: implement `harness.Provider` and any optional roles in `internal/harness/<id>`, add it to
+  `providers.New`, and keep its CLI strings and error texts inside its package. No caller changes.
+- Test: `flows/harnessflow` `TestOpenCodeProvider` and `TestOpenCodeHeadless` drive OpenCode against the
+  `opencode` persona of `internal/flowtest/fakeagent` (`WithOpenCode()` puts it on PATH): list, per-launch
+  pick, plugin events, take over, the cost-cap and tool refusals, the late id, `-s` resume and a lost
+  conversation. `TestHermeticOpenCode`, `TestAgentContextOpenCode`, `TestAgentSettingsOpenCode` and
+  `TestAgentPortOpenCode` cover hermetic launches, context, settings and import/export.
+  `internal/harness/opencode/parse_test.go` covers the parsers and `permissionDoc`.
+  `flows/harnessflow` `TestLeanProviderSeams` registers `fakeprovider.Lean` (id `fake-lean`: no
+  structured, headless, hooks or usage; launches carry env; the `kira-fake-agent` persona assigns its own
+  session id into `sessions.jsonl`, which `FindSession` reads) and drives env delivery, Continue in terminal
+  token reuse, the late id and each missing-role path.
+- Test: `flows/harnessflow` `TestSecondProviderRegistered` registers `internal/flowtest/fakeprovider`
+  (id `fake`, models `fast`/`deep`, no hooks, no usage; interactive sessions run the `kira-fake-agent`
+  persona) and drives a smart script, an ADE headless step, an interactive session, resume after
+  a switch, unknown-id fallback and provider-gone. UI half: `tests/ui/agent-provider.spec.ts`.
+
+## Hermetic launches (P455)
+
+`agent.hermetic` (default false since P588, true before; per app kira.db; Space switch in Settings, Agent; Studio always on) makes a Kira
+agent launch skip the user's CLI config. Config the run needs comes from Kira: app `settings.yaml`, the grant's MCP
+config, project files.
+
+- Seam: `InteractiveSpec.Hermetic` and `IsolationDir`, `HeadlessSpec.Hermetic`. A provider implements `harness.Isolator`
+  to take a per-launch dir; `harness.PrepareIsolation` makes `<stem>-iso` (`IsolationGlob`) under the agent dir and
+  returns its release. The release rides the caller's release chain (ADE `bindTUI`, scriptruns, headless end), not
+  `Store.Track`; `Sweep` removes leftover `*-iso` dirs at start. Refused with `UserMCP`.
+- Claude: `--setting-sources project,local`, env `ENABLE_CLAUDEAI_MCP_SERVERS=false` and
+  `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, and `claudeMdExcludes` for `~/.claude/CLAUDE.md` in the app settings file (a repo under `$HOME` loads
+  that file as its ancestor's project memory even without the user source, C9, found by `TestHermeticSession`).
+  claude honours only the last `--settings` flag, so `agentcfg.Prepare` writes the file on every hermetic launch,
+  also with no `settings.yaml`. Local-scope MCP stays (Q4). Isolated (headless) runs keep `''`;
+  `ade.headlessSettingSources: user` gives `''` under hermetic. Facts C1 to C9 in `claude/hermetic.go`.
+- OpenCode: `XDG_CONFIG_HOME=<iso>/xdg`, a dir linking every `~/.config` entry except `opencode`, plus
+  `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1`. Words go on `/usr/bin/env` after the login profile, with `-u` for layer vars
+  the launch does not set. Probes H-OC1 to H-OC5 on 1.19.5 in `opencode/facts.go`; `TestHermeticDebugConfig`.
+- Ticked MCP servers: `agentcfg.ServerSource{Store, Hermetic}`. Hermetic: servers come from `settings.yaml`
+  (`<Stem>-app.mcp.json`, secrets resolved and masked), `McpServers()` returns `source: "app"` with no status, a name
+  missing from the app settings blocks the run. Off: the CLI list (`source: "agent"`, P444).
+- Tests: `claudeflow` `TestHermeticClaude`, `harnessflow` `TestHermeticOpenCode`, Studio `TestHermeticStudio`;
+  real `TestHermeticSession`.
+
+## App prompts (P271)
+
+- internal/llmprompts holds every LLM prompt and LLM-facing instruction both apps send; internal/prompts is the P246 popup router, not this package.
+- registry.go is the only file with prompt text; it has 247 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
+- User-authored text (smart-script bodies, workflow step prompts), tool and server names, tool error strings and result data formatting are kept out of the prompt registry.
+- Prompt kinds are system, message, suffix, instructions, tool, argument (one MCP tool property description, with Parent tool and Field), toolResult, and fragment (included via {{template}}).
+- InputSchema[T] sets each tool property's description from its argument entry, a mismatch panics at server build, and jsonschema tags are not used.
+- Prompts use text/template, one set per resolve, with only the funcs inc and join; an entry with NoVars and no fragments is literal and never parsed.
+- After an intended default prompt change, regenerate testdata/golden with go test ./internal/llmprompts -run TestGolden -update and review the diff.
+- RenderParts wraps each string variable in marker runes and splits, so Settings Preview marks resolved values with VarText; a failed self-check returns one literal part.
+- Prompt overrides are stored in <home>/config/prompts/llm-prompts.json (~/.kira-space/), written through `internal/fileservice` at mode 0600, shaped {version, revision, overrides: {id: {text, defaultHash, updatedAt}}}.
+- Saving the default text removes the override; override text must be 1 byte to 32 KiB.
+- A prompt change carries baseHash, and a stale one is refused with E_CONFLICT.
+- If the store file is corrupt or an override no longer validates, the default is used, a warning is logged, and it is flagged in Settings (storeError, invalid); defaultChanged flags an override made against an older default.
+- Server-side validation requires that the template parses, every prompt:"required" variable is referenced, every required fragment is included, and it executes against example vars.
+- There is no global prompt source; consumers get a llmprompts.Source (Resolve, Revision) through their options (mcpserver.Options, agentmcp, scriptruns, ADE, dbmcp).
+- Defaults() is the registry-only source, and Store.Resolve stats the file per call and re-reads on mtime or size change.
+- Gate, reconcile, import, headless suffixes and ADE messages resolve per call, so an edit applies on the next call.
+- dbmcp and agentmcp rebuild their MCP server when Revision() changes.
+- LlmPromptsService (List, Save, Preview) exists in both apps and emits event kira:llmPrompts:changed with {revision}; Save is all-or-nothing with per-id errors returned as an E_BAD_REQUEST payload.
+- Preview with real vars also renders the ADE run dialog and step inspector, so no TypeScript copy of a prompt exists.
+- Settings has a Prompts section before Advanced in both apps (packages/workbench/src/llmPrompts/) with list, Monaco editor, diff against default, Preview and per-entry reset; drafts live in Pinia store llmPromptDrafts, and dialog Save saves prompts first, then the settings patch.
+- The guard go run ./internal/llmprompts/cmd/checkprompts (part of bun run lint) fails on a jsonschema tag, on an mcp.Tool/Prompt/PromptArgument Description, mcp.ServerOptions Instructions not from llmprompts.
+- The guard also fails a copy of a registry default (first 48 characters; whole text when 24 to 47) in a non-test .go, .ts or .vue file outside internal/llmprompts and internal/flowtest.
+- The guard fails a default containing a filler word (e.g. please, just, simply, basically, actually, really, very, of course, certainly, kindly, in order to, make sure, note that, it is important, you should, feel free, →) outside template actions, backticks and double-quoted spans.
+- The guard fails an entry whose rendered example exceeds its line in internal/llmprompts/testdata/budget.tsv; it is a ratchet, so a new prompt needs a line and a longer one a visible diff.
+- Prompt defaults (P289) follow docs/WORKING_AGREEMENT.md Communication style: fragments, imperative, no filler.
+- When tersening prompt defaults, keep verbatim: the secrets clauses, the dbmcp.instructions permissions and masked-columns sentences, error strings, negations, numbers, template actions, and the fakeagent match keys.
+- promptsizes (under go run ./internal/llmprompts/cmd/...) prints sizes; -snapshot f.json writes defaults and sizes; -compare f.json prints before/after per id and fails on a lost protected token, with allowed losses in internal/llmprompts/testdata/P289-runs/allowed-losses.tsv.
+- Protected tokens checked by -compare are actions, numbers, quoted spans, identifiers, tool argument names and negations.
+- The P289 terse rewrite reduced the registry from 126 entries' 30567 to 29507 characters (-3.5 %), -6.0 % over the 52 rewritten entries.
+
