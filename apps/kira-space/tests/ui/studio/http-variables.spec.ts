@@ -485,14 +485,25 @@ async function sendWithHeader(page: Page, url: string, header: Header): Promise<
   await page.click('[data-testid="http-send"]');
 }
 
+/** Control for the api-http contracts' environment, which defines the secret `token`. */
+function apiHttpEnvControl(): ControlSnapshot[] {
+  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
+  return [
+    { channel: IPC.variablesListEnvironments, response: envs },
+    {
+      channel: IPC.variablesList,
+      args: { scope: 'environment', ownerId: envs[0].id },
+      response: contract('api-http', 'VariablesService.List'),
+    },
+  ];
+}
+
 // Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire; the server gets plaintext, history
 // keeps the placeholder.
 test('a secret reference stays literal in the send args and the history list', async ({
   relaunch,
 }) => {
   const origins = { http: 'http://flow.test' };
-  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
-  const vars = contract('api-http', 'VariablesService.List');
   const sent = contract<{ url: string; headers: unknown[]; environmentId: string }>(
     'api-http',
     'args:HttpService.Send',
@@ -503,12 +514,7 @@ test('a secret reference stays literal in the send args and the history list', a
   });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.variablesListEnvironments, response: envs },
-    {
-      channel: IPC.variablesList,
-      args: { scope: 'environment', ownerId: envs[0].id },
-      response: vars,
-    },
+    ...apiHttpEnvControl(),
     { channel: IPC.httpSend, response: contract('api-http', 'HttpService.Send') },
     { channel: IPC.historyList, response: history },
   ];
@@ -546,17 +552,9 @@ test('a server echoing the secret in every spelling shows only the placeholder',
   const res = contract<{ status: number; headers: Header[] }>('api-http-echo', 'HttpService.Send', {
     origins,
   });
-  // The api-http contracts hold the environment that defines the secret `token`.
-  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
-  const vars = contract('api-http', 'VariablesService.List');
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.variablesListEnvironments, response: envs },
-    {
-      channel: IPC.variablesList,
-      args: { scope: 'environment', ownerId: envs[0].id },
-      response: vars,
-    },
+    ...apiHttpEnvControl(),
     { channel: IPC.httpSend, response: res },
   ];
   const { window: page } = await relaunch({ control: CONTROL });
