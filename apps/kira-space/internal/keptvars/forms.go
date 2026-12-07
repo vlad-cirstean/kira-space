@@ -94,28 +94,44 @@ func forms(text string) []string {
 	return out
 }
 
-// Spellings lists the forms a server may echo text in: raw, JSON-escaped, and from 8 bytes encoded.
+// Spellings lists the forms a server may echo text in: raw and JSON-escaped; from 8 bytes also
+// query, path, base64 std and raw-URL.
 func Spellings(text string) []string { return forms(text) }
 
-// SecretPairs maps each secret form to {{secret.<name>}}, longest first so a prefix cannot shadow
-// another.
-func SecretPairs(entries []Entry) []string {
+// SortPairs merges strings.Replacer old/new pair lists, longest old first (stable), so a shorter
+// pattern cannot shadow a longer one; an odd tail is dropped; nil when empty.
+func SortPairs(lists ...[]string) []string {
 	type pair struct{ old, new string }
 	var ps []pair
-	for _, e := range entries {
-		ref := "{{secret." + e.Name + "}}"
-		for _, t := range SecretTexts(e) {
-			for _, f := range forms(t) {
-				ps = append(ps, pair{f, ref})
-			}
+	for _, l := range lists {
+		for i := 0; i+1 < len(l); i += 2 {
+			ps = append(ps, pair{l[i], l[i+1]})
 		}
 	}
+	if len(ps) == 0 {
+		return nil
+	}
 	sort.SliceStable(ps, func(i, j int) bool { return len(ps[i].old) > len(ps[j].old) })
-	out := make([]string, 0, len(ps)*2)
+	out := make([]string, 0, 2*len(ps))
 	for _, p := range ps {
 		out = append(out, p.old, p.new)
 	}
 	return out
+}
+
+// SecretPairs maps each secret form to {{secret.<name>}}, longest first so a prefix cannot shadow
+// another.
+func SecretPairs(entries []Entry) []string {
+	var out []string
+	for _, e := range entries {
+		ref := "{{secret." + e.Name + "}}"
+		for _, t := range SecretTexts(e) {
+			for _, f := range forms(t) {
+				out = append(out, f, ref)
+			}
+		}
+	}
+	return SortPairs(out)
 }
 
 // SecretReplacer maps every form of the entries' values to {{secret.<name>}}; nil without entries.
