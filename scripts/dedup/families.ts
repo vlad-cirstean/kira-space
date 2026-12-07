@@ -272,6 +272,14 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
   },
+  {
+    id: 'mcp-http',
+    go: {
+      body: /mcp\.NewStreamableHTTPHandler\(|auth\.RequireBearerToken\(/,
+      notIn: /(?:^|\/)internal\/mcphttp\//,
+    },
+    lib: { go: /mcphttp\./ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
