@@ -125,6 +125,59 @@
         "agent": "a4f26674cee0c33b0",
         "fresh": 84550
       }
+    },
+    {
+      "id": "M-d5c2c7c5",
+      "unit": "D003",
+      "lang": "ts",
+      "members": [
+        {
+          "package": "apps/kira-space/frontend/src/ade/v2/files",
+          "file": "apps/kira-space/frontend/src/ade/v2/files/fileTreeModel.ts",
+          "line": 16,
+          "lines": 93,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "packages/git-ui/src/lib",
+          "file": "packages/git-ui/src/lib/fileTreeModel.ts",
+          "line": 86,
+          "lines": 107,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/studio/project/state",
+          "file": "apps/kira-space/frontend/src/studio/project/state/tree.ts",
+          "line": 96,
+          "lines": 548,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/studio/api",
+          "file": "apps/kira-space/frontend/src/studio/api/CollectionsTree.vue",
+          "line": 1,
+          "lines": 60,
+          "callsSeam": false,
+          "role": "calls"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "none seen; the only real overlap (ade/v2/files buildTree vs git-ui buildFileTree path-segment fold, both dirs-first compareNatural) already shares its comparator via @workbench/behaviour/match, and remaining differences (git-ui single-child dir compaction, fileIndex/fileCount; ADE no compaction, precomputed nameLower, markRaw, name-match filter with force-expanded ancestors) are documented choices, not one copy missing an edge case.",
+      "verdict": "not-dup",
+      "arms": [
+        "seed",
+        "survey"
+      ],
+      "judge": {
+        "agent": "afdc2bf8da0bc1ab1",
+        "fresh": 68834
+      }
     }
   ],
   "control": {
@@ -229,8 +282,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 16274843,
+    "total": 16343677,
     "survey": 287433,
-    "feature": 258176
+    "feature": 327010
   }
 }
