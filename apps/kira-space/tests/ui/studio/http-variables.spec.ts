@@ -471,6 +471,20 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
   });
 });
 
+type Header = { name: string; value: string };
+
+/** Opens HTTP mode, fills a new request with the URL and one header, and sends it. */
+async function sendWithHeader(page: Page, url: string, header: Header): Promise<void> {
+  await openHttpMode(page);
+  await page.click('[data-testid="new-request"]');
+  await page.fill('[data-testid="http-url"]', url);
+  await page.click('[data-testid="http-request-pane-headers"]');
+  const row = page.locator('[data-testid="http-header-row"]').first();
+  await row.locator('[data-testid="http-header-name"]').fill(header.name);
+  await row.locator('[data-testid="http-header-value"]').fill(header.value);
+  await page.click('[data-testid="http-send"]');
+}
+
 // Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire; the server gets plaintext, history
 // keeps the placeholder.
 test('a secret reference stays literal in the send args and the history list', async ({
@@ -500,15 +514,7 @@ test('a secret reference stays literal in the send args and the history list', a
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
 
-  await openHttpMode(page);
-  await page.click('[data-testid="new-request"]');
-  await page.fill('[data-testid="http-url"]', sent.url);
-  await page.click('[data-testid="http-request-pane-headers"]');
-  const row = page.locator('[data-testid="http-header-row"]').first();
-  const header = sent.headers[0] as { name: string; value: string };
-  await row.locator('[data-testid="http-header-name"]').fill(header.name);
-  await row.locator('[data-testid="http-header-value"]').fill(header.value);
-  await page.click('[data-testid="http-send"]');
+  await sendWithHeader(page, sent.url, sent.headers[0] as Header);
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
   const sendCalls = control.log().filter((e) => e.channel === IPC.httpSend);
@@ -532,30 +538,21 @@ test('a server echoing the secret in every spelling shows only the placeholder',
   relaunch,
 }) => {
   const origins = { http: 'http://flow.test' };
-  const sent = contract<{ url: string; headers: { name: string; value: string }[] }>(
+  const sent = contract<{ url: string; headers: Header[] }>(
     'api-http-echo',
     'args:HttpService.Send',
     { origins },
   );
-  const res = contract<{ status: number; headers: { name: string; value: string }[] }>(
-    'api-http-echo',
-    'HttpService.Send',
-    { origins },
-  );
+  const res = contract<{ status: number; headers: Header[] }>('api-http-echo', 'HttpService.Send', {
+    origins,
+  });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
     { channel: IPC.httpSend, response: res },
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  await openHttpMode(page);
-  await page.click('[data-testid="new-request"]');
-  await page.fill('[data-testid="http-url"]', sent.url);
-  await page.click('[data-testid="http-request-pane-headers"]');
-  const row = page.locator('[data-testid="http-header-row"]').first();
-  await row.locator('[data-testid="http-header-name"]').fill(sent.headers[0].name);
-  await row.locator('[data-testid="http-header-value"]').fill(sent.headers[0].value);
-  await page.click('[data-testid="http-send"]');
+  await sendWithHeader(page, sent.url, sent.headers[0]);
   await expect(page.locator('[data-testid="http-status"]')).toContainText('204');
 
   await page.click('[data-testid="http-response-pane-headers"]');
