@@ -37,6 +37,9 @@ func TestApiVariablesForm(t *testing.T) {
 	if err != nil || view.Text != seed || view.Problem != nil || view.Kind != "environment" {
 		t.Fatalf("File = %+v, %v, want the seed", view, err)
 	}
+	if !view.Editable {
+		t.Errorf("File = %+v, want an editable file", view)
+	}
 	app.Contract(t, sc, "file#read", view, mask, paths)
 
 	var recorded []any
@@ -152,6 +155,13 @@ func TestApiVariablesForm(t *testing.T) {
 	if err != nil || broken.Problem == nil || broken.Problem.Line == 0 || !broken.LastGood {
 		t.Fatalf("SaveFile of bad text = %+v, %v, want a flagged file with last good rows", broken, err)
 	}
+	// Not valid UTF-8: the dialog opens read-only with no text.
+	app.WriteAPIFile(t, envFile, []byte(seed+"# caf\xe9\n"))
+	bin, err := cfg.File(bridge.ApiFileArgs{File: envFile})
+	if err != nil || bin.Editable || bin.Text != "" || bin.Problem == nil || !bin.LastGood {
+		t.Fatalf("File on non-UTF-8 = %+v, %v, want read-only, no text, a problem and last good rows", bin, err)
+	}
+	app.Contract(t, sc, "file#nonUtf8", bin, mask, paths)
 	if _, err := cfg.File(bridge.ApiFileArgs{File: "nope.environment.yaml"}); testx.AsIpcErr(t, err).Code != "E_NOT_FOUND" {
 		t.Errorf("File of a missing file = %v, want E_NOT_FOUND", err)
 	}

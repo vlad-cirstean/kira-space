@@ -175,6 +175,21 @@ func TestConnectionConfigFile(t *testing.T) {
 		t.Errorf("name after SaveFile = %q, want Local saved", c.Name)
 	}
 
+	// Not valid UTF-8: the editor opens read-only with no text.
+	if err := fileservice.Host().WriteFile(file, []byte(renamed+"# caf\xe9\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return fileProblem(t, app, conn.File) != nil })
+	bin, err := cfg.File(bridge.ConnectionFileArgs{File: conn.File})
+	if err != nil || bin.Editable || bin.Text != "" || bin.Problem == nil || !bin.LastGood || bin.Hash == "" {
+		t.Fatalf("File on non-UTF-8 = %+v (%v), want read-only, no text, a problem, last good and a hash", bin, err)
+	}
+	app.Contract(t, sc, "ConnectionConfigService.File#nonUtf8", bin, paths, flowharness.Mask("hash"))
+	if err := fileservice.Host().WriteFile(file, []byte(renamed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return fileProblem(t, app, conn.File) == nil })
+
 	dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err != nil || dup.File != "local-copy.yaml" {
 		t.Fatalf("Duplicate = %+v (%v), want local-copy.yaml", dup, err)
