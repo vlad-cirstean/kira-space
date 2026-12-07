@@ -523,36 +523,61 @@ interface SurveyFamily {
   evidence: string;
 }
 
-/** Survey families the unit ingested, as pool entries. */
+/** Recorded survey families (survey S001's run was discarded; only its report survives). */
+const SURVEY_RECORD = join(FEAT, 'survey-S001.json');
+
+/** Survey families as pool entries. Judgement text stays out: signals are empty. */
 function surveyFamilies(h: Head): Family[] {
-  if (!existsSync(SURVEY_OUT)) return [];
+  if (!existsSync(SURVEY_RECORD)) return [];
+  const fams = readJson<{ families: SurveyFamily[] }>(SURVEY_RECORD).families;
   const out: Family[] = [];
-  const file = join(SURVEY_OUT, 'S001.jsonl');
-  if (!existsSync(file)) return out;
-  for (const l of readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
-    const e = tryJson(l) as Partial<SurveyFamily> | undefined;
-    if (!e?.family || !e.members) continue;
+  for (const e of fams) {
     const packages = e.members
       .filter((m) => m.how === 'owns')
       .map((m) => m.module)
       .sort(byCodepoint);
-    if (packages.length < 2) continue;
+    const missing = packages.filter((p) => !h.scan.modules.has(p));
+    if (missing.length > 0) throw new Error(`survey ${e.family}: no module ${missing.join(', ')}`);
     const lines = packages.reduce(
       (a, d) => a + Math.min(2000, h.scan.modules.get(d)?.lines ?? 0),
       0,
     );
     out.push({
-      id: `V-${sha8([e.lang ?? 'go', ...packages])}`,
-      lang: e.lang ?? 'go',
+      id: `V-${sha8([e.lang, ...packages])}`,
+      lang: e.lang,
       packages,
       arms: ['survey'],
-      signals: [`survey ${e.feature ?? e.family}`],
+      signals: [],
       caps: [],
-      words: splitWords(`${e.feature ?? ''} ${e.family}`),
+      words: splitWords(`${e.feature} ${e.family}`),
       rank: lines * packages.length,
     });
   }
   return out;
+}
+
+/**
+ * A survey family sharing >= 2 member modules with a seed joins that seed: members merge, arms
+ * join. Others stay survey-only. Merged ids follow the merged member set.
+ */
+function mergeSurvey(seeds: readonly Family[], survey: readonly Family[]): Family[] {
+  const out = seeds.map((f) => ({ ...f, arms: [...f.arms] }));
+  const rest: Family[] = [];
+  for (const v of survey) {
+    const hit = out.find(
+      (s) => s.lang === v.lang && v.packages.filter((p) => s.packages.includes(p)).length >= 2,
+    );
+    if (!hit) {
+      rest.push(v);
+      continue;
+    }
+    hit.packages = [...new Set([...hit.packages, ...v.packages])].sort(byCodepoint);
+    hit.arms = [...new Set([...hit.arms, ...v.arms])];
+    hit.words = [...new Set([...hit.words, ...v.words])];
+    hit.rank = Math.max(hit.rank, v.rank);
+    hit.id = `M-${sha8([hit.lang, ...hit.packages])}`;
+  }
+  return [...out, ...rest];
 }
 
 /** Union by member-set Jaccard >= 0.5; arms and signals of merged entries join. */
@@ -580,9 +605,10 @@ function planCommand(): number {
     return 2;
   }
   const fromMap: Family[] = map.candidates.slice(0, TOP).map((c) => ({ ...c, arms: ['map'] }));
-  // Judge order: found by two arms, then curated seeds, then map rank.
-  const tier = (f: Family) => (f.arms.length > 1 ? 0 : f.arms[0] === 'seed' ? 1 : 2);
-  const pool = unite([fromMap, seedFamilies(h), surveyFamilies(h)]).sort(
+  // Judge order: found by two arms, then curated seeds, then survey arm only, then map rank.
+  const tier = (f: Family) =>
+    f.arms.length > 1 ? 0 : f.arms[0] === 'seed' ? 1 : f.arms[0] === 'survey' ? 2 : 3;
+  const pool = unite([fromMap, mergeSurvey(seedFamilies(h), surveyFamilies(h))]).sort(
     (a, b) => tier(a) - tier(b) || b.rank - a.rank,
   );
   const old = readUnits();
@@ -599,7 +625,10 @@ function planCommand(): number {
   };
   if (!units.some((u) => u.unit === 'S001')) units.unshift(surveyUnit('S001'));
   if (!units.some((u) => u.unit === 'S002')) units.splice(1, 0, surveyUnit('S002', PRE_SEAM));
-  let n = units.filter((u) => u.kind === 'feature').length;
+  let n = Math.max(
+    0,
+    ...units.filter((u) => u.kind === 'feature').map((u) => Number(u.unit.slice(1))),
+  );
   for (const f of pool.filter((x) => !units.some((u) => u.family === x.id)))
     units.push({
       unit: `D${String(++n).padStart(3, '0')}`,

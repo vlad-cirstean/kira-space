@@ -8,6 +8,7 @@
 #f vectors.ts db61835719fc
 #f words.spec.ts 36ff74c6af43
 #f words.ts 2679c49653db
+classify.string.key-area	areaOfKeys	sweep.ts:1750	F	b38e698a53a4	Area of a key set
 -	classOfKeys	sweep.ts:1756	s	1e74ffb54697	classOfKeys(keys: readonly string[]): Cluster['class']
 -	finals	sweep.ts:1761	s	b66e9f59ca08	finals(): Map<string, Final>
 -	tally	sweep.ts:1766	s	2252adba96ce	tally(rows: readonly { key: string; net: number }[]): string

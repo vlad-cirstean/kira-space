@@ -290,13 +290,23 @@
       "graceful",
       "cancel",
       "build",
-      "argv"
+      "argv",
+      "run",
+      "child",
+      "process",
+      "with",
+      "timeout",
+      "and",
+      "group",
+      "kill",
+      "runner"
     ],
     "lines": 11303,
     "rank": 188685,
     "arms": [
       "map",
-      "seed"
+      "seed",
+      "survey"
     ]
   },
   {
@@ -313,12 +323,40 @@
       "packages/git-ui/src/lib"
     ],
     "arms": [
-      "seed"
+      "seed",
+      "survey"
     ],
     "signals": [],
     "caps": [],
-    "words": [],
+    "words": [
+      "file",
+      "tree",
+      "fold"
+    ],
     "rank": 113064
+  },
+  {
+    "id": "M-82cc376b",
+    "lang": "go",
+    "packages": [
+      "apps/kira-space/internal/cliprobe",
+      "apps/kira-space/internal/enginecache",
+      "apps/kira-space/internal/gitsession",
+      "apps/kira-space/internal/grpcclient"
+    ],
+    "arms": [
+      "seed",
+      "survey"
+    ],
+    "signals": [],
+    "caps": [],
+    "words": [
+      "byte",
+      "budgeted",
+      "lru",
+      "cache"
+    ],
+    "rank": 12348
   },
   {
     "id": "M-652b6eab",
@@ -338,20 +376,26 @@
     "rank": 31284
   },
   {
-    "id": "M-09492b56",
-    "lang": "go",
+    "id": "V-7a53d44f",
+    "lang": "ts",
     "packages": [
-      "apps/kira-space/internal/cliprobe",
-      "apps/kira-space/internal/enginecache",
-      "apps/kira-space/internal/gitsession"
+      "apps/kira-space/frontend/src/studio/proof",
+      "apps/kira-space/frontend/src/views/repo"
     ],
     "arms": [
-      "seed"
+      "survey"
     ],
     "signals": [],
     "caps": [],
-    "words": [],
-    "rank": 8910
+    "words": [
+      "safe",
+      "markdown",
+      "renderer",
+      "safe",
+      "markdown",
+      "renderer"
+    ],
+    "rank": 8000
   },
   {
     "id": "M-b5795879",

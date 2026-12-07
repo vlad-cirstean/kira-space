@@ -16,6 +16,7 @@
 #f status.ts 6fe86efe34aa
 #f sweep.spec.ts ae827d1f226d
 #f sweep.ts d96d35035231
+spawn.process.jscpd-scan	jscpd	ratchet.ts:153	G	42ceaf78deff	Runs jscpd on JS/TS/Vue files in a temp dir and returns clone spans; cleans the dir
 -	dupl	ratchet.ts:187	s	46a68c9acab3	dupl(files: string[]): Promise<Instance[]>
 group.record.family-members	familyMembers	ratchet.ts:196	F	fe007a26573c	Extracts units from source files and groups library-family matches by family
 measure.metric.duplication	measure	ratchet.ts:216	F	b774b920eeab	Runs jscpd and dupl per pass in parallel, counts clone lines and family members
@@ -312,4 +313,3 @@ save.json.unit-verdicts	ingestCommand	sweep.ts:1647	f	b422c6b283ed	The --ingest 
 write.json.refute-unit	addRefuteUnit	sweep.ts:1667	F	c9fcecf1eb2d	Queue a refute unit for confirmed clusters
 -	pct	sweep.ts:1694	d	66ed587e5be1	pct(a: number, b: number): string; Status, score, ledger.
 log.record.sweep-status	statusCommand	sweep.ts:1696	F	8ee6bcf73cf4	The --status command
-classify.string.key-area	areaOfKeys	sweep.ts:1750	F	b38e698a53a4	Area of a key set

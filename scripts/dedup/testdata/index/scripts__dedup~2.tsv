@@ -24,6 +24,7 @@
 #f primitives.ts cc8788f611d9
 #f ratchet.spec.ts 482813cd9396
 #f ratchet.ts d1fd8beed838
+-	fts	find.ts:415	s	b3d84703d699	fts(text: string, limit: number, kind?: Kind): number[]
 search.record.semantic-rank	semantic	find.ts:422	f	1d89b1160d81	Embeds the query once, scores rows by dot product and returns top row ids
 -	foldHits	find.ts:464	d	909e533f09c2	foldHits(ids: readonly number[], pool: readonly PoolRow[]): number[]; Hits in rank order, each flow once: a symbol that
 search.file.guards-for-words	guardsFor	find.ts:484	F	d4fcb0a47a41	Finds guard, convention and library-family rules whose text holds a query word
@@ -297,4 +298,3 @@ patch.map.ratchet-baseline	lowerBaseline	ratchet.ts:107	G	064a9634f64f	Lowers ba
 -	exemptPaths	ratchet.ts:127	s	3f5b52043b59	exemptPaths(): RegExp[]
 list.file.ratchet-scope	scopeFiles	ratchet.ts:136	F	15d02a7a2436	Splits tracked, non-exempt files into prod and test by classification
 -	run	ratchet.ts:151	s	aacf1a76f184	run(cmd: string[], input?: string)
-spawn.process.jscpd-scan	jscpd	ratchet.ts:153	G	42ceaf78deff	Runs jscpd on JS/TS/Vue files in a temp dir and returns clone spans; cleans the dir

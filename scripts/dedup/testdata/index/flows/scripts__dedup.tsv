@@ -40,23 +40,23 @@ select.record.query-targets	plan	dquery.ts:133	F	bf52474331ef	Derives or extends
 -	scanSource	featscan.ts:269	c	4bfdb3b0d42d	-	goPackages tsModules read readSafe primitives.ts#uiRules add fillGuards isTsFile
 -	candidatesCommand	features.ts:199	c	c274584c05fa	-	mapArm shortDir featarm.ts#s1 featarm.ts#s2 featarm.ts#s3 spansOf featarm.ts#s4 vectorOf
 -	cardsCommand	features.ts:474	c	444e502d2039	-	featscan.ts#loadCalls featscan.ts#renderCards n featscan.ts#usesOf featscan.ts#renderCard featscan.ts#add~2 featscan.ts#listNames
--	checkCommand	features.ts:854	c	2949572401ad	-	mapper.ts#checkOutput outputProblems modulesOf surveyProblems judgeProblems jsonLines surveyFamilyProblems judgeFixProblems
+-	checkCommand	features.ts:883	c	2949572401ad	-	mapper.ts#checkOutput outputProblems modulesOf surveyProblems judgeProblems jsonLines surveyFamilyProblems judgeFixProblems
 -	controlCommand	features.ts:270	c	26fb5a7a80ac	-	controlHit featscan.ts#renderCards seamParent featarm.ts#s1 rank shortDir oldPools has
 -	controlHit	features.ts:246	c	4ac0203d4803	-	oldPools has hitFor featarm.ts#s1 featarm.ts#s2 featarm.ts#finalize featarm.ts#primitivesOf featarm.ts#seamPrimitives
 -	dossierCommand	features.ts:462	c	96b451a8eccb	-	dossierOf needlesOf featscan.ts#usesOf featscan.ts#read render1 last featscan.ts#add~2 shortDir
 -	dossierOf	features.ts:413	c	6da0cb076c35	-	needlesOf featscan.ts#usesOf featscan.ts#read render1 last featscan.ts#add~2 shortDir keyUnits
--	ingestCommand	features.ts:959	c	6b07d93baa29	-	outputProblems mapper.ts#vetIngest otherUnitLeak jsonLines ingestSurvey ingestJudge modulesOf surveyProblems
--	judgeProblems	features.ts:821	c	4ad405ac9154	-	jsonLines judgeFixProblems judgeMemberProblems
--	main	features.ts:999	c	2080f496bd9a	-	cardsCommand candidatesCommand controlCommand planCommand dossierCommand nextCommand checkCommand mapper.ts#transcriptOf
+-	ingestCommand	features.ts:988	c	6b07d93baa29	-	outputProblems mapper.ts#vetIngest otherUnitLeak jsonLines ingestSurvey ingestJudge modulesOf surveyProblems
+-	judgeProblems	features.ts:850	c	4ad405ac9154	-	jsonLines judgeFixProblems judgeMemberProblems
+-	main	features.ts:1028	c	a70b84175f21	-	cardsCommand candidatesCommand controlCommand planCommand dossierCommand nextCommand checkCommand mapper.ts#transcriptOf
 -	mapArm	features.ts:168	c	b2b3b17038cb	-	featarm.ts#s1 featarm.ts#s2 featarm.ts#s3 spansOf featarm.ts#s4 vectorOf featarm.ts#finalize featarm.ts#primitivesOf
--	nextCommand	features.ts:681	c	a2764096430b	-	mapper.ts#pickUnit mapper.ts#capStop renderSurvey renderJudge mapper.ts#over featscan.ts#loadCalls featscan.ts#renderCards dossierOf
+-	nextCommand	features.ts:710	c	a2764096430b	-	mapper.ts#pickUnit mapper.ts#capStop renderSurvey renderJudge mapper.ts#over featscan.ts#loadCalls featscan.ts#renderCards dossierOf
 -	oldPools	features.ts:233	c	54cc23e30c1c	-	featarm.ts#s1 featarm.ts#s2 featarm.ts#finalize featarm.ts#primitivesOf featarm.ts#seamPrimitives featarm.ts#sourceOfPrim featarm.ts#langOf featarm.ts#primWords
--	outputProblems	features.ts:848	c	d090e5fd40e6	-	modulesOf surveyProblems judgeProblems jsonLines surveyFamilyProblems judgeFixProblems judgeMemberProblems
--	planCommand	features.ts:575	c	8d63b9d50050	-	seedFamilies surveyFamilies unite tier surveyUnit featarm.ts#jaccard
+-	outputProblems	features.ts:877	c	d090e5fd40e6	-	modulesOf surveyProblems judgeProblems jsonLines surveyFamilyProblems judgeFixProblems judgeMemberProblems
+-	planCommand	features.ts:600	c	026aa91282e8	-	mergeSurvey seedFamilies surveyFamilies unite tier surveyUnit featarm.ts#jaccard
 -	render1	features.ts:423	c	1fd29ed33b0b	-	shortDir keyUnits callersOf featscan.ts#renderCard featscan.ts#listNames
--	renderJudge	features.ts:660	c	d994f064db6f	-	dossierOf needlesOf featscan.ts#usesOf featscan.ts#read render1 last featscan.ts#add~2 shortDir
--	renderSurvey	features.ts:630	c	48bf3b2e617c	-	featscan.ts#loadCalls featscan.ts#renderCards featscan.ts#usesOf featscan.ts#renderCard featscan.ts#add~2 featscan.ts#listNames
--	surveyProblems	features.ts:768	c	a6a172f3783b	-	jsonLines surveyFamilyProblems
+-	renderJudge	features.ts:689	c	d994f064db6f	-	dossierOf needlesOf featscan.ts#usesOf featscan.ts#read render1 last featscan.ts#add~2 shortDir
+-	renderSurvey	features.ts:659	c	48bf3b2e617c	-	featscan.ts#loadCalls featscan.ts#renderCards featscan.ts#usesOf featscan.ts#renderCard featscan.ts#add~2 featscan.ts#listNames
+-	surveyProblems	features.ts:797	c	a6a172f3783b	-	jsonLines surveyFamilyProblems
 -	buildFileEntries	files.ts:124	c	1ba5154f180a	-	config.ts#treeFiles config.ts#countLines
 -	main	files.ts:144	c	dbb37e11773b	-	config.ts#resolveRev buildFileEntries generatedFromIndex config.ts#treeFiles config.ts#countLines
 -	collectRows	find.ts:148	c	ff56036544ef	-	treeSource capindex.ts#pairRecords firstSentence

@@ -14,7 +14,7 @@
 #f featarm.spec.ts 8b6d7bd5d2fb
 #f featarm.ts 4a53916861d1
 #f featscan.ts c87ccc59a6b0
-#f features.ts 6edd2e5ae990
+#f features.ts a87ad434cebf
 #f files.ts 20462e62bce4
 #f find.ts e2fa46eebb3d
 -	rank	adjsample.ts:21	s	faab8845fa3c	rank(id: string)
@@ -247,30 +247,31 @@ match.record.library-families	matchFamilies	families.ts:295	F	b190eb7bcb69	Match
 -	cardsCommand	features.ts:474	d	214193d45486	cardsCommand(o: { rev?: string; tree?: string; lang?: string; out?: string }): number; Cards.
 -	n	features.ts:485	s	2056fad4adb7	n(l: string)
 -	seedFamilies	features.ts:495	d	3184ac060ea8	seedFamilies(h: Head): Family[]; Units: plan, next, check, ingest, status.
--	surveyFamilies	features.ts:527	d	031ad1ed86f2	surveyFamilies(h: Head): Family[]; Survey families the unit ingested, as pool entries.
--	unite	features.ts:559	d	b8335d3937fe	unite(lists: readonly Family[][]): Family[]; Union by member-set Jaccard >= 0.5; arms and signals of merged entries join
--	planCommand	features.ts:575	s	396fad67b0ff	planCommand(): number
--	tier	features.ts:584	d	030645f411c9	tier(f: Family); Judge order: found by two arms, then curated seeds, then map rank.
--	surveyUnit	features.ts:590	s	d686848df9d6	surveyUnit(unit: string, rev?: string): FeatUnit
--	renderSurvey	features.ts:630	s	3ecad6806bec	renderSurvey(u: FeatUnit): Rendered
--	renderJudge	features.ts:660	s	0836038a8bd3	renderJudge(u: FeatUnit): Rendered
--	nextCommand	features.ts:681	s	e6799cbc129b	nextCommand(only?: string): number
--	jsonLines	features.ts:734	s	9e5c86a18ece	jsonLines(text: string): Record<string, unknown>[]
--	surveyFamilyProblems	features.ts:743	s	1009220b299f	surveyFamilyProblems( e: Record<string, unknown>, at: string, modules: ReadonlyMap<string, string>, ): string[]
--	surveyProblems	features.ts:768	d	6d2e9025288e	surveyProblems(text: string, modules: ReadonlyMap<string, string>): string[]; Problems of a survey output against the mo
--	judgeMemberProblems	features.ts:791	s	962752b58506	judgeMemberProblems(members: Record<string, unknown>[], family: Family): string[]
--	judgeFixProblems	features.ts:804	s	7053ad9e5a08	judgeFixProblems(e: Record<string, unknown>, members: unknown[]): string[]
--	judgeProblems	features.ts:821	d	6f8f6f8bddc4	judgeProblems(text: string, family: Family): string[]; Problems of a judge output line against the dossier's members.
--	modulesOf	features.ts:839	s	d48a6cc6f530	modulesOf(u: FeatUnit): Map<string, string>
--	outputProblems	features.ts:848	s	53daed7cb20f	outputProblems(u: FeatUnit, text: string): string[]
--	checkCommand	features.ts:854	s	6235ce31fc80	checkCommand(unit: string): number
--	otherUnitLeak	features.ts:862	d	f9821656fee4	otherUnitLeak(text: string, unit: string): string[]; Other units' dossiers and the cards of the other survey are answer
--	writeLedger	features.ts:875	s	6e19f5e22fca	writeLedger(patch: (l: Ledger) => void): void
--	ingestSurvey	features.ts:889	s	e09f3425ef0c	ingestSurvey(u: FeatUnit, entries: Record<string, unknown>[], fresh: number): void
--	ingestJudge	features.ts:936	s	bcbb2bc0154c	ingestJudge(u: FeatUnit, e: Record<string, unknown>, agent: string, fresh: number): void
--	ingestCommand	features.ts:959	s	435f7a8cd725	ingestCommand(unit: string, transcript: string): number
--	statusCommand	features.ts:978	s	3b04237f3e3e	statusCommand(): number
--	main	features.ts:999	s	b1c51c9d61cb	main(): number
+-	surveyFamilies	features.ts:530	d	0be5955ee6a2	surveyFamilies(h: Head): Family[]; Survey families as pool entries.
+merge.record.survey-families	mergeSurvey	features.ts:563	F	99810ae72102	Merges survey families sharing two member modules into a seed family, joining members and arms
+-	unite	features.ts:584	d	b8335d3937fe	unite(lists: readonly Family[][]): Family[]; Union by member-set Jaccard >= 0.5; arms and signals of merged entries join
+-	planCommand	features.ts:600	s	a411c4f93a33	planCommand(): number
+-	tier	features.ts:609	d	d97aadca9989	tier(f: Family); Judge order: found by two arms, then curated seeds, then survey arm only, then map rank.
+-	surveyUnit	features.ts:616	s	d686848df9d6	surveyUnit(unit: string, rev?: string): FeatUnit
+-	renderSurvey	features.ts:659	s	3ecad6806bec	renderSurvey(u: FeatUnit): Rendered
+-	renderJudge	features.ts:689	s	0836038a8bd3	renderJudge(u: FeatUnit): Rendered
+-	nextCommand	features.ts:710	s	e6799cbc129b	nextCommand(only?: string): number
+-	jsonLines	features.ts:763	s	9e5c86a18ece	jsonLines(text: string): Record<string, unknown>[]
+-	surveyFamilyProblems	features.ts:772	s	1009220b299f	surveyFamilyProblems( e: Record<string, unknown>, at: string, modules: ReadonlyMap<string, string>, ): string[]
+-	surveyProblems	features.ts:797	d	6d2e9025288e	surveyProblems(text: string, modules: ReadonlyMap<string, string>): string[]; Problems of a survey output against the mo
+-	judgeMemberProblems	features.ts:820	s	962752b58506	judgeMemberProblems(members: Record<string, unknown>[], family: Family): string[]
+-	judgeFixProblems	features.ts:833	s	7053ad9e5a08	judgeFixProblems(e: Record<string, unknown>, members: unknown[]): string[]
+-	judgeProblems	features.ts:850	d	6f8f6f8bddc4	judgeProblems(text: string, family: Family): string[]; Problems of a judge output line against the dossier's members.
+-	modulesOf	features.ts:868	s	d48a6cc6f530	modulesOf(u: FeatUnit): Map<string, string>
+-	outputProblems	features.ts:877	s	53daed7cb20f	outputProblems(u: FeatUnit, text: string): string[]
+-	checkCommand	features.ts:883	s	6235ce31fc80	checkCommand(unit: string): number
+-	otherUnitLeak	features.ts:891	d	f9821656fee4	otherUnitLeak(text: string, unit: string): string[]; Other units' dossiers and the cards of the other survey are answer
+-	writeLedger	features.ts:904	s	6e19f5e22fca	writeLedger(patch: (l: Ledger) => void): void
+-	ingestSurvey	features.ts:918	s	e09f3425ef0c	ingestSurvey(u: FeatUnit, entries: Record<string, unknown>[], fresh: number): void
+-	ingestJudge	features.ts:965	s	bcbb2bc0154c	ingestJudge(u: FeatUnit, e: Record<string, unknown>, agent: string, fresh: number): void
+-	ingestCommand	features.ts:988	s	435f7a8cd725	ingestCommand(unit: string, transcript: string): number
+-	statusCommand	features.ts:1007	s	3b04237f3e3e	statusCommand(): number
+-	main	features.ts:1028	s	b1c51c9d61cb	main(): number
 classify.path.file-class	classify	files.ts:71	F	713901ffcebb	Classifies a repo file as prod, test, generated, docs, data or binary; first matching rule wins
 read.set.generated-files	generatedFromIndex	files.ts:113	G	5ee01a58d919	Queries a code index SQLite for paths flagged generated; empty set when missing
 build.record.file-entries	buildFileEntries	files.ts:124	F	1cf4fa83b75c	Classifies every file at a revision with header test and line count from batched blobs
@@ -291,4 +292,3 @@ cache.file.fts-index	openFts	find.ts:307	f	c28d49ac4733	Builds a shared FTS5 dat
 build.record.index-finder	createFinder	find.ts:366	f	670782eaaa97	Builds a finder over index rows combining FTS and optional semantic ranks by fusion
 -	span	find.ts:377	s	befe784fcbb8	span(kind?: Kind): [number, number]
 load.cache.row-vectors	prepareRows	find.ts:388	f	e2c1ef71114a	Lazily loads embedding vectors for index rows, embedding missing ones; off when model not installed
--	fts	find.ts:415	s	b3d84703d699	fts(text: string, limit: number, kind?: Kind): number[]
