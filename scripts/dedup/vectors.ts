@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Local embeddings for `dup:find`: install, vector cache and the `embedTexts` entry point.
- *   bun run dup:vectors [--dir <index dir>] [--no-prune]
+ *   bun run dup:vectors [--no-prune]   embeds the feature map's feature and module texts
  * Everything lives in the shared cache `$KIRA_DEDUP_CACHE` (default `~/.cache/kira-dedup`):
  * `vector/` (install of scripts/dedup/vector, about 600 MB), `hf/` (model files), `vectors.sqlite`
  * (`(model, revision, sha1(text))` to float32[384]). CI never embeds.
@@ -19,11 +19,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { defaultDir, readIndex } from './capindex';
-import { TOOL_DIR } from './config';
-import { indexTexts } from './flows';
+import { ROOT, TOOL_DIR } from './config';
+import { poolTexts, readMap } from './featmap';
+import { scanSource, treeSource } from './featscan';
 
 export const MODEL = 'BAAI/bge-small-en-v1.5';
 export const DIM = 384;
@@ -154,15 +154,15 @@ function prune(keep: ReadonlySet<string>): number {
 
 function main(): number {
   const { values: o } = parseArgs({
-    options: { dir: { type: 'string' }, 'no-prune': { type: 'boolean', default: false } },
+    options: { 'no-prune': { type: 'boolean', default: false } },
   });
-  const { index, problems } = readIndex(resolve(o.dir ?? defaultDir()));
-  if (problems.length > 0 || index.rows.length === 0) {
-    console.error('vectors: no usable index; run bun run dup:index --init');
+  const map = readMap();
+  if (map.problems.length > 0) {
+    console.error('vectors: feature map unreadable; run bun run dup:features --check');
     return 1;
   }
   syncInstall();
-  const texts = indexTexts(index);
+  const texts = poolTexts(map, scanSource(treeSource(ROOT)).modules).map((r) => r.text);
   const have = loadVectors();
   const added = embedMissing(texts, have);
   const keep = new Set(texts.map(textHash));

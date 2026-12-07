@@ -3,13 +3,13 @@
  * Feature-duplication pilot: module cards, map arm, controls, dossiers, and the survey and
  * judge units. Spend lines go to the shared `testdata/spend/index.jsonl` (kinds `survey`,
  * `feature`); data lives in `testdata/features/` and the ledger `testdata/features.json`.
- *   bun run dup:features --cards [--rev <rev> | --tree <dir>] [--lang go|ts] [--out <file>]
- *   bun run dup:features --candidates [--cut <cos>]    map arm, writes features/map.json
- *   bun run dup:features --control                     file-watch control, writes the ledger
- *   bun run dup:features --plan                        units: survey S001, S002, judges D<nnn>
- *   bun run dup:features --dossier <family id>
- *   bun run dup:features --next [--unit <id>] | --check <unit> | --status
- *   bun run dup:features --ingest <unit> (--agent <id> | --transcript <jsonl>)
+ *   bun run dup:pilot --cards [--rev <rev> | --tree <dir>] [--lang go|ts] [--out <file>]
+ *   bun run dup:pilot --candidates [--cut <cos>]    map arm, writes features/map.json
+ *   bun run dup:pilot --control                     file-watch control, writes the ledger
+ *   bun run dup:pilot --plan                        units: survey S001, S002, judges D<nnn>
+ *   bun run dup:pilot --dossier <family id>
+ *   bun run dup:pilot --next [--unit <id>] | --check <unit> | --status
+ *   bun run dup:pilot --ingest <unit> (--agent <id> | --transcript <jsonl>)
  * Orchestrator loop as `dup:sweep`: `--next`, spawn the Opus agent on the printed prompt,
  * `--check`, `--ingest`, commit the printed line. One agent at a time; kill an agent past
  * `hardStop` fresh.
@@ -601,7 +601,7 @@ function planCommand(): number {
   const h = head();
   const map = existsSync(MAP) ? readJson<MapFile>(MAP) : null;
   if (!map) {
-    console.error('plan: run dup:features --candidates first');
+    console.error('plan: run dup:pilot --candidates first');
     return 2;
   }
   const fromMap: Family[] = map.candidates.slice(0, TOP).map((c) => ({ ...c, arms: ['map'] }));
@@ -958,7 +958,7 @@ function ingestSurvey(u: FeatUnit, entries: Record<string, unknown>[], fresh: nu
     l.arms.survey = { unit: u.unit, fresh, families: scored };
   });
   console.log(
-    `ingest: ${fams.length} survey families, ${scored.filter((s) => s.guarded).length} guarded; run dup:features --plan to add judge units`,
+    `ingest: ${fams.length} survey families, ${scored.filter((s) => s.guarded).length} guarded; run dup:pilot --plan to add judge units`,
   );
 }
 
@@ -1059,7 +1059,7 @@ function main(): number {
     return 2;
   }
   console.error(
-    'usage: dup:features --cards [--rev|--tree] [--lang] [--out] | --candidates [--cut] | --control | --plan | --dossier <id> | --next [--unit] | --check <unit> | --ingest <unit> (--agent <id> | --transcript <file>) | --status',
+    'usage: dup:pilot --cards [--rev|--tree] [--lang] [--out] | --candidates [--cut] | --control | --plan | --dossier <id> | --next [--unit] | --check <unit> | --ingest <unit> (--agent <id> | --transcript <file>) | --status',
   );
   return 2;
 }
