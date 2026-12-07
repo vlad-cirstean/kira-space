@@ -23,7 +23,7 @@ import {
   readMap,
 } from './featmap';
 import { type Module, type Scan, scanSource, treeSource } from './featscan';
-import { fuse, type Guard, guardsFor, isIdentifier } from './search';
+import { dot, fuse, type Guard, guardsFor, isIdentifier } from './search';
 import { embedMissing, embedTexts, installReady, loadVectors, textHash } from './vectors';
 import { queryWords, splitWords } from './words';
 
@@ -35,12 +35,6 @@ type Mode = 'auto' | 'fts' | 'semantic';
 
 const dirsOf = (field: string): string[] => (field === '-' ? [] : field.split('|'));
 const words = (t: string) => splitWords(t).join(' ');
-
-const dot = (a: Float32Array, b: Float32Array) => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s;
-};
 
 /** Ranked pool indexes for a query; `note` says why the semantic arm did not run. */
 export function rank(

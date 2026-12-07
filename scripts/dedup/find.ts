@@ -44,7 +44,7 @@ import { git, ROOT } from './config';
 import { composeFlowText, indexTexts } from './flows';
 import { finalLabel, loadRecords } from './reduce';
 import { type InventoryRecord, loadVocabulary } from './schema';
-import { fuse, guardsFor, isIdentifier } from './search';
+import { dot, fuse, guardsFor, isIdentifier } from './search';
 import { fileUnits } from './skeleton';
 import { SOURCE } from './stale';
 import {
@@ -328,12 +328,6 @@ export function expandWords(text: string): string[] {
   const words = queryWords(text);
   return [...new Set([...words, ...words.flatMap((w) => (aliases[w] ? [aliases[w]] : []))])];
 }
-
-const dot = (a: Float32Array, b: Float32Array) => {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
-  return s;
-};
 
 export interface Finder {
   rows: readonly PoolRow[];

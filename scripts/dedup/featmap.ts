@@ -127,7 +127,7 @@ function featureProblems(
   return out;
 }
 
-const validate = (
+const allProblems = (
   modules: readonly ModRow[],
   live: readonly LiveModule[],
   features: readonly FeatRow[],
@@ -146,7 +146,7 @@ export function compare(
   features: readonly FeatRow[],
   owners: ReadonlySet<string>,
 ): Compared {
-  const problems = validate(stored, live, features, owners);
+  const problems = allProblems(stored, live, features, owners);
   const liveBy = new Map(live.map((m) => [m.dir, m]));
   const have = new Set(stored.map((r) => r.dir));
   const removed = stored.filter((r) => !liveBy.has(r.dir));
@@ -209,7 +209,7 @@ export function compare(
     next,
     moves,
     changes,
-    left: validate(next.modules, live, next.features, owners),
+    left: allProblems(next.modules, live, next.features, owners),
   };
 }
 
