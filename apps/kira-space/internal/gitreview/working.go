@@ -40,48 +40,22 @@ type WorkingRecord struct {
 
 // WorkingRecords returns every record for (repoID, branch) keyed by path, without content.
 func (s *Store) WorkingRecords(ctx context.Context, repoID, branch string) (map[string]WorkingRecord, error) {
-	db, id, ok, err := s.session(ctx, repoID, branch)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		return map[string]WorkingRecord{}, nil
-	}
-	rows, err := db.QueryContext(ctx, `
-		SELECT path, state, head_sha, reviewed_at, content_hash, content_kind, content_bytes, line_count, removal_checked
-		FROM review_working_file WHERE session_id = ?`, id)
-	if err != nil {
-		return nil, fmt.Errorf("gitreview: query review_working_file: %w", err)
-	}
-	out := make(map[string]WorkingRecord)
-	for rows.Next() {
+	return loadRecords(ctx, s, repoID, branch, recordTables{
+		files:  "review_working_file",
+		ranges: "review_working_range",
+		cols:   "path, state, head_sha, reviewed_at, content_hash, content_kind, content_bytes, line_count, removal_checked",
+	}, func(rows *sql.Rows) (string, WorkingRecord, error) {
 		var rec WorkingRecord
 		var at int64
 		var kind string
 		if err := rows.Scan(&rec.Path, &rec.State, &rec.HeadSHA, &at, &rec.ContentHash, &kind,
 			&rec.ContentBytes, &rec.LineCount, &rec.RemovalChecked); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("gitreview: scan review_working_file: %w", err)
+			return "", rec, err
 		}
 		rec.ReviewedAt = time.UnixMilli(at)
 		rec.ContentKind = ContentKind(kind)
-		out[rec.Path] = rec
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return nil, fmt.Errorf("gitreview: iterate review_working_file: %w", err)
-	}
-	rows.Close()
-
-	ranges, err := rangesForSession(ctx, db, "review_working_range", id)
-	if err != nil {
-		return nil, err
-	}
-	for path, rec := range out {
-		rec.Ranges = ranges[path]
-		out[path] = rec
-	}
-	return out, nil
+		return rec.Path, rec, nil
+	}, func(rec *WorkingRecord, r []LineRange) { rec.Ranges = r })
 }
 
 // WorkingRecord returns one path's record and, for text, its snapshot; found is false without one.

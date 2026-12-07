@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"go.yaml.in/yaml/v3"
 
@@ -46,16 +47,9 @@ func (r *Reader) path(file string) (string, error) {
 
 // ReadYaml returns one workflow file's raw text.
 func (r *Reader) ReadYaml(file string) (adewire.WorkflowYaml, error) {
-	p, err := r.path(file)
+	p, src, err := readYamlFile(r.path, file, "workflow")
 	if err != nil {
 		return adewire.WorkflowYaml{}, err
-	}
-	src, err := fileservice.Host().ReadFile(p)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return adewire.WorkflowYaml{}, invalidf("workflow %s does not exist", file)
-		}
-		return adewire.WorkflowYaml{}, fmt.Errorf("adeflow: read %s: %w", file, err)
 	}
 	return adewire.WorkflowYaml{FileName: file, Path: p, Yaml: string(src), Hash: configfs.TextHash(src)}, nil
 }
@@ -63,19 +57,41 @@ func (r *Reader) ReadYaml(file string) (adewire.WorkflowYaml, error) {
 // SaveYaml writes src as the file's content, valid or not: user text is never refused. baseHash,
 // when set, must match the current text (configfs.TextHash).
 func (r *Reader) SaveYaml(file, baseHash, src string) (adewire.WorkflowEntry, error) {
-	if _, err := r.path(file); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	if len(src) > maxYamlBytes {
-		return adewire.WorkflowEntry{}, invalidf("the workflow file is larger than 1 MiB")
-	}
-	r.wmu.Lock()
-	defer r.wmu.Unlock()
-	e, err := r.folder().Save(file, baseHash, []byte(src))
+	e, err := saveYamlFile(r.path, &r.wmu, r.folder, "workflow", file, baseHash, src)
 	if err != nil {
 		return adewire.WorkflowEntry{}, err
 	}
 	return toEntry(e), nil
+}
+
+// readYamlFile reads one file's raw text through path, which validates the name; kind names the
+// library in errors.
+func readYamlFile(path func(string) (string, error), file, kind string) (string, []byte, error) {
+	p, err := path(file)
+	if err != nil {
+		return "", nil, err
+	}
+	src, err := fileservice.Host().ReadFile(p)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", nil, invalidf("%s %s does not exist", kind, file)
+		}
+		return "", nil, fmt.Errorf("adeflow: read %s: %w", file, err)
+	}
+	return p, src, nil
+}
+
+// saveYamlFile writes raw src under mu through the library's folder.
+func saveYamlFile[V any](path func(string) (string, error), mu sync.Locker, folder func() *configfs.Folder[V], kind, file, baseHash, src string) (configfs.Entry[V], error) {
+	if _, err := path(file); err != nil {
+		return configfs.Entry[V]{}, err
+	}
+	if len(src) > maxYamlBytes {
+		return configfs.Entry[V]{}, invalidf("the %s file is larger than 1 MiB", kind)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	return folder().Save(file, baseHash, []byte(src))
 }
 
 // Save rewrites the file from the structured workflow, keeping comments, key order and scalar

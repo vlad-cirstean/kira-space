@@ -171,16 +171,9 @@ func (l *StepLibrary) Lookup(id string) (*yaml.Node, string) {
 }
 
 func (l *StepLibrary) ReadYaml(file string) (adewire.StepYaml, error) {
-	p, err := l.path(file)
+	p, src, err := readYamlFile(l.path, file, "step")
 	if err != nil {
 		return adewire.StepYaml{}, err
-	}
-	src, err := fileservice.Host().ReadFile(p)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return adewire.StepYaml{}, invalidf("step %s does not exist", file)
-		}
-		return adewire.StepYaml{}, fmt.Errorf("adeflow: read %s: %w", file, err)
 	}
 	return adewire.StepYaml{FileName: file, Path: p, Yaml: string(src), Hash: configfs.TextHash(src)}, nil
 }
@@ -194,15 +187,7 @@ func ValidateStepYaml(src string) adewire.StepValidation {
 }
 
 func (l *StepLibrary) SaveYaml(file, baseHash, src string) (adewire.StepEntry, error) {
-	if _, err := l.path(file); err != nil {
-		return adewire.StepEntry{}, err
-	}
-	if len(src) > maxYamlBytes {
-		return adewire.StepEntry{}, invalidf("the step file is larger than 1 MiB")
-	}
-	l.wmu.Lock()
-	defer l.wmu.Unlock()
-	e, err := l.folder().Save(file, baseHash, []byte(src))
+	e, err := saveYamlFile(l.path, &l.wmu, l.folder, "step", file, baseHash, src)
 	if err != nil {
 		return adewire.StepEntry{}, err
 	}

@@ -119,24 +119,24 @@ func (c DetailsCache) ClearHandoverRel(q sqlb.Querier, taskID, rel string) error
 // TaskHandoversWithFiles lists the rows of a task: notes (user), drafts and handed, oldest first.
 func (c DetailsCache) TaskHandoversWithFiles(q sqlb.Querier, taskID string) ([]model.AdeHandover, error) {
 	k := kiraschema.AdeTaskHandovers
-	sb := c.Dialect.Select(handoverCols...).From(k.Table)
-	sb.Where(sb.Equal(k.TaskID, taskID)).OrderBy(k.CreatedAt, sqlb.RowID)
-	rows, err := sqlb.Query(q, sb)
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeHandover, bool, error) {
-		h, err := scanHandover(rows)
-		return h, true, err
-	})
+	return listByTask(c, q, k.Table, k.TaskID, k.CreatedAt, taskID, handoverCols, scanHandover)
 }
 
 // Artifacts lists the task's stored artifacts, oldest first.
 func (c DetailsCache) Artifacts(q sqlb.Querier, taskID string) ([]model.AdeTaskArtifact, error) {
 	k := kiraschema.AdeTaskArtifacts
-	sb := c.Dialect.Select(artifactCols...).From(k.Table)
-	sb.Where(sb.Equal(k.TaskID, taskID)).OrderBy(k.CreatedAt, sqlb.RowID)
+	return listByTask(c, q, k.Table, k.TaskID, k.CreatedAt, taskID, artifactCols, scanArtifact)
+}
+
+// listByTask selects a task's rows from table, oldest first.
+func listByTask[T any](c DetailsCache, q sqlb.Querier, table, taskCol, createdCol, taskID string,
+	cols []string, scan func(rowScanner) (T, error)) ([]T, error) {
+	sb := c.Dialect.Select(cols...).From(table)
+	sb.Where(sb.Equal(taskCol, taskID)).OrderBy(createdCol, sqlb.RowID)
 	rows, err := sqlb.Query(q, sb)
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeTaskArtifact, bool, error) {
-		a, err := scanArtifact(rows)
-		return a, true, err
+	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (T, bool, error) {
+		v, err := scan(rows)
+		return v, true, err
 	})
 }
 

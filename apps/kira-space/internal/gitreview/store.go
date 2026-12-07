@@ -183,46 +183,64 @@ func pathRanges(ctx context.Context, db *sql.DB, id int64, path string) ([]LineR
 // Records returns every record for (repoID, branch) by path, without the content column: selecting
 // the BLOB would read megabytes.
 func (s *Store) Records(ctx context.Context, repoID, branch string) (map[string]FileRecord, error) {
-	db, id, ok, err := s.session(ctx, repoID, branch)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		return map[string]FileRecord{}, nil
-	}
-
-	rows, err := db.QueryContext(ctx, `
-		SELECT path, state, reviewed_at_sha, reviewed_at, blob_oid, content_kind, content_bytes, line_count, removal_checked
-		FROM review_file WHERE session_id = ?`, id)
-	if err != nil {
-		return nil, fmt.Errorf("gitreview: query review_file: %w", err)
-	}
-	out := make(map[string]FileRecord)
-	for rows.Next() {
+	return loadRecords(ctx, s, repoID, branch, recordTables{
+		files:  "review_file",
+		ranges: "review_range",
+		cols:   "path, state, reviewed_at_sha, reviewed_at, blob_oid, content_kind, content_bytes, line_count, removal_checked",
+	}, func(rows *sql.Rows) (string, FileRecord, error) {
 		var rec FileRecord
 		var reviewedAtMillis int64
 		var kind string
 		if err := rows.Scan(&rec.Path, &rec.State, &rec.ReviewedAtSHA, &reviewedAtMillis,
 			&rec.BlobOID, &kind, &rec.ContentBytes, &rec.LineCount, &rec.RemovalChecked); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("gitreview: scan review_file: %w", err)
+			return "", rec, err
 		}
 		rec.ReviewedAt = time.UnixMilli(reviewedAtMillis)
 		rec.ContentKind = ContentKind(kind)
-		out[rec.Path] = rec
+		return rec.Path, rec, nil
+	}, func(rec *FileRecord, r []LineRange) { rec.Ranges = r })
+}
+
+// recordTables names a session's file table, its range table and the file columns to select; all
+// package constants, never caller input.
+type recordTables struct{ files, ranges, cols string }
+
+// loadRecords reads every file row of the (repoID, branch) session through scan, then attaches the
+// session's ranges by path.
+func loadRecords[T any](ctx context.Context, s *Store, repoID, branch string, t recordTables,
+	scan func(*sql.Rows) (string, T, error), setRanges func(*T, []LineRange)) (map[string]T, error) {
+	db, id, ok, err := s.session(ctx, repoID, branch)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return map[string]T{}, nil
+	}
+	rows, err := db.QueryContext(ctx, `SELECT `+t.cols+` FROM `+t.files+` WHERE session_id = ?`, id)
+	if err != nil {
+		return nil, fmt.Errorf("gitreview: query %s: %w", t.files, err)
+	}
+	out := make(map[string]T)
+	for rows.Next() {
+		path, rec, err := scan(rows)
+		if err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("gitreview: scan %s: %w", t.files, err)
+		}
+		out[path] = rec
 	}
 	if err := rows.Err(); err != nil {
 		rows.Close()
-		return nil, fmt.Errorf("gitreview: iterate review_file: %w", err)
+		return nil, fmt.Errorf("gitreview: iterate %s: %w", t.files, err)
 	}
 	rows.Close()
 
-	ranges, err := rangesForSession(ctx, db, "review_range", id)
+	ranges, err := rangesForSession(ctx, db, t.ranges, id)
 	if err != nil {
 		return nil, err
 	}
 	for path, rec := range out {
-		rec.Ranges = ranges[path]
+		setRanges(&rec, ranges[path])
 		out[path] = rec
 	}
 	return out, nil
