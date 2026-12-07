@@ -2,6 +2,7 @@ package adeflow_test
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -179,6 +180,34 @@ func TestWorkflowEditorClearsStaleImplementer(t *testing.T) {
 			}
 		})
 	}
+}
+
+// a comment on a replaced list value survives a save through the editor.
+func TestWorkflowEditorKeepsListComment(t *testing.T) {
+	app := flowharness.New(t)
+	saveWorkflow(t, app, "editor", flowYAML("editor", agentStep("plan", "    allowed_tools: [Read] # tools\n")))
+	entry, _ := workflowEntry(t, app, "editor.yaml")
+	wf := *entry.Workflow
+	wf.Steps = append([]adewire.WorkflowStep(nil), wf.Steps...)
+	i := stepIndex(t, wf, "plan")
+	wf.Steps[i].AllowedTools = []string{"Read", "Grep"}
+	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "editor.yaml", Workflow: wf, BaseHash: entry.Hash})
+	if err != nil || saved.Error != nil {
+		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
+	}
+	raw, err := os.ReadFile(saved.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(string(raw), "\n") {
+		if strings.Contains(l, "allowed_tools:") {
+			if !strings.Contains(l, "# tools") || !strings.Contains(string(raw), "- Grep") {
+				t.Fatalf("allowed_tools line = %q in %s, want the # tools comment and the new list", l, raw)
+			}
+			return
+		}
+	}
+	t.Fatalf("no allowed_tools line in %s", raw)
 }
 
 // script sandbox and outside-repo steps survive a save and reload; contract ade-workflow-editor.
