@@ -121,7 +121,7 @@ func Decide(rel string, in Input) Decision {
 	case !in.Role.Agent():
 		return Decision{Outcome: Accept}
 	case in.Kind.KiraOwned():
-		return Decision{Outcome: Restore, Cause: CauseKiraReadOnly, Message: rel + ": read-only, Kira restored it."}
+		return Decision{Outcome: Restore, Cause: CauseKiraReadOnly, Message: RestoreText(rel, in.Kind)}
 	case in.Kind == KindDraft && in.CurrentStep != "" && in.Step != in.CurrentStep:
 		return Decision{Outcome: Reject, Cause: CauseWrongStage,
 			Message: fmt.Sprintf("%s: the task moved on to %s. Write %s instead.", rel, in.CurrentStep, draftPaths(in.CurrentStep, in.Targets, in.Target))}

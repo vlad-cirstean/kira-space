@@ -258,7 +258,7 @@ func (h *detailsHandlers) Render(ctx context.Context, tx taskfiles.Tx, taskID, r
 	switch c.Kind {
 	case taskfiles.KindLinks:
 		cur, err := h.df.linksIn(tx, taskID)
-		if err != nil || cur.empty() {
+		if err != nil {
 			return nil, false, err
 		}
 		return renderLinks(cur), true, nil

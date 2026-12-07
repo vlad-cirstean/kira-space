@@ -68,7 +68,8 @@ func Readme(in ReadmeInput) string {
 		fmt.Sprintf("# Task %s: %s", oneLine(in.TaskID, maxReadmeTitle), oneLine(in.Title, maxReadmeTitle)),
 		"Kira applies your edits on save; read state.yaml fileErrors after each edit.",
 		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, runs, children). State changes: call state.",
-		fmt.Sprintf("Write: %s links.yaml (list a related link's url there to make it a main link). proofs/<slug>/proof.md (format below).", draftLine(oneLine(step, 80), in.Targets)),
+		fmt.Sprintf("Write: %s proofs/<slug>/proof.md (format below).", draftLine(oneLine(step, 80), in.Targets)),
+		"links.yaml: add every PR, issue, deployment or doc you create or use, one line each: - {kind: changeRequest, title: Fix login, url: https://...}.",
 		"Another agent's notes, handovers, proofs and links: editing an older one or deleting any waits for the user's approval; Kira asks.",
 		"Write a proof for any checkable result before finishing.",
 	}...)
