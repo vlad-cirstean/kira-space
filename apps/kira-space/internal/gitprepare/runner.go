@@ -3,9 +3,7 @@ package gitprepare
 import (
 	"context"
 	"errors"
-	"os/exec"
 	"slices"
-	"syscall"
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/loginshell"
@@ -63,88 +61,49 @@ func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	if spec.Timeout <= 0 {
 		return Result{}, errors.New("gitprepare: Spec.Timeout must be positive")
 	}
-	runCtx, cancel := context.WithTimeout(ctx, spec.Timeout)
-	defer cancel()
-
 	argv := append(slices.Clone(spec.Wrap), loginshell.BuildArgv(spec.Shell, spec.LoginShell, spec.Script)...)
-	cmd := exec.CommandContext(runCtx, argv[0], argv[1:]...)
-	cmd.Dir = spec.Dir
-	cmd.Env = spec.Env
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	// stopEscalate is stopped after cmd.Wait returns: a late SIGKILL could hit a group that reused
-	// the pid. No lock: Wait blocks until Cancel finishes.
-	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
-
 	collector := newOutputCollector(spec.OnBatch)
-	cmd.Stdout = collector.stdoutWriter()
-	cmd.Stderr = collector.stderrWriter()
-
-	if err := cmd.Start(); err != nil {
+	exit, err := procgroup.RunSession(ctx, argv, procgroup.Opts{
+		Dir: spec.Dir, Env: spec.Env,
+		Stdout: collector.stdoutWriter(), Stderr: collector.stderrWriter(),
+		Timeout: spec.Timeout, Grace: gracefulStopDelay, Kill: killGroup,
+		OnStart: func(pid int) func() {
+			if spec.OnStart != nil {
+				spec.OnStart(pid)
+			}
+			return startTicker(collector)
+		},
+	})
+	collector.flush()
+	if err != nil {
 		return Result{}, err
 	}
-	if spec.OnStart != nil {
-		spec.OnStart(cmd.Process.Pid)
-	}
+	return Result{
+		ExitCode: exit.Code, TimedOut: exit.TimedOut, Cancelled: exit.Cancelled, Incomplete: exit.Incomplete,
+		Output: collector.finalLines(), Truncated: collector.isTruncated(),
+	}, nil
+}
 
-	tickerDone := make(chan struct{})
-	tickerExited := make(chan struct{})
+// startTicker batches the collector's live output every batchInterval; the returned stop waits for
+// the ticker goroutine.
+func startTicker(collector *outputCollector) (stop func()) {
+	done := make(chan struct{})
+	exited := make(chan struct{})
 	ticker := time.NewTicker(batchInterval)
 	go func() {
-		defer close(tickerExited)
+		defer close(exited)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-ticker.C:
 				collector.tick()
-			case <-tickerDone:
+			case <-done:
 				return
 			}
 		}
 	}()
-
-	waitErr := cmd.Wait()
-	stopEscalate()
-	close(tickerDone)
-	<-tickerExited
-	collector.flush()
-
-	timedOut := errors.Is(runCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
-	cancelled := !timedOut && ctx.Err() != nil
-
-	if (timedOut || cancelled) && cmd.Process != nil {
-		// Wait returning means only the shell exited: another group member ignoring SIGTERM may
-		// outlive the hard timeout, as escalate.Stop() cancelled its killer.
-		_ = killGroup(cmd.Process.Pid, syscall.SIGKILL)
+	return func() {
+		close(done)
+		<-exited
 	}
-
-	result := Result{
-		Output: collector.finalLines(), Truncated: collector.isTruncated(),
-		TimedOut: timedOut, Cancelled: cancelled,
-	}
-	if waitErr == nil {
-		return result, nil
-	}
-	var exitErr *exec.ExitError
-	hasExitErr := errors.As(waitErr, &exitErr)
-	if hasExitErr {
-		result.ExitCode = exitErr.ExitCode()
-	}
-	if errors.Is(waitErr, exec.ErrWaitDelay) {
-		// A script can exit successfully while a background child holds stdout open: WaitDelay
-		// stops waiting; take the exit code from ProcessState, mark incomplete.
-		if !hasExitErr && cmd.ProcessState != nil {
-			result.ExitCode = cmd.ProcessState.ExitCode()
-		}
-		result.Incomplete = true
-		return result, nil
-	}
-	if hasExitErr {
-		return result, nil
-	}
-	if timedOut || cancelled {
-		// Killed by our own cancellation or timeout: Wait's error is "signal: killed"; TimedOut and
-		// Cancelled say why, so this is a normal unsuccessful result.
-		return result, nil
-	}
-	return Result{}, waitErr
 }

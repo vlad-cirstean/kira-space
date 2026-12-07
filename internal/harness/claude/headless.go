@@ -4,13 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"os"
-	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -191,24 +190,16 @@ func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h
 		}
 		return harness.Exit{}, err
 	}
-	runCtx, cancel := context.WithTimeout(ctx, spec.Timeout)
-	defer cancel()
-
 	shell, login := loginshell.ResolveShell(os.Getenv, loginshell.IsExecutableFile)
 	argv := loginshell.BuildArgv(shell, login, Script(spec))
-	cmd := exec.CommandContext(runCtx, argv[0], argv[1:]...)
-	cmd.Dir = spec.Dir
-	cmd.Env = spec.Env
-	if cmd.Env == nil {
-		cmd.Env = os.Environ()
+	env := spec.Env
+	if env == nil {
+		env = os.Environ()
 	}
-	cmd.Env = append(slices.Clone(cmd.Env), hooks.MCPToolTimeoutEnv)
+	env = append(slices.Clone(env), hooks.MCPToolTimeoutEnv)
 	if spec.Hermetic {
-		cmd.Env = append(cmd.Env, hermeticEnv...)
+		env = append(env, hermeticEnv...)
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	cmd.Stdin = strings.NewReader(spec.Prompt)
-	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
 
 	var mu sync.Mutex
 	emit := func(l harness.Line) {
@@ -216,12 +207,12 @@ func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h
 			h.OnLine(l)
 		}
 	}
-	cmd.Stdout = linewriter.New(func(line string) {
+	stdout := linewriter.New(func(line string) {
 		mu.Lock()
 		defer mu.Unlock()
 		onStdout(h, line, emit)
 	})
-	cmd.Stderr = linewriter.New(func(line string) {
+	stderr := linewriter.New(func(line string) {
 		mu.Lock()
 		defer mu.Unlock()
 		if strings.TrimSpace(line) != "" {
@@ -229,39 +220,26 @@ func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h
 		}
 	})
 
-	if err := cmd.Start(); err != nil {
+	ex, err := procgroup.RunSession(ctx, argv, procgroup.Opts{
+		Dir: spec.Dir, Env: env, Stdin: strings.NewReader(spec.Prompt), Stdout: stdout, Stderr: stderr,
+		Timeout: spec.Timeout, Grace: gracefulStopDelay, Kill: killGroup,
+		OnStart: func(pid int) func() {
+			untrack := procroots.Agents.Track(pid)
+			if h.OnStart != nil {
+				h.OnStart(pid)
+			}
+			return untrack
+		},
+	})
+	stdout.Flush()
+	stderr.Flush()
+	if err != nil {
 		return harness.Exit{}, err
 	}
-	defer procroots.Agents.Track(cmd.Process.Pid)()
-	if h.OnStart != nil {
-		h.OnStart(cmd.Process.Pid)
+	if ex.Incomplete {
+		slog.Warn("claude: headless output may be incomplete", "scope", "harness", "dir", spec.Dir)
 	}
-	waitErr := cmd.Wait()
-	stopEscalate()
-	cmd.Stdout.(*linewriter.Writer).Flush()
-	cmd.Stderr.(*linewriter.Writer).Flush()
-
-	timedOut := errors.Is(runCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
-	cancelled := !timedOut && ctx.Err() != nil
-	if (timedOut || cancelled) && cmd.Process != nil {
-		_ = killGroup(cmd.Process.Pid, syscall.SIGKILL)
-	}
-	exit := harness.Exit{TimedOut: timedOut, Cancelled: cancelled}
-	if waitErr == nil {
-		return exit, nil
-	}
-	var exitErr *exec.ExitError
-	switch {
-	case errors.As(waitErr, &exitErr):
-		exit.Code = exitErr.ExitCode()
-		return exit, nil
-	case errors.Is(waitErr, exec.ErrWaitDelay) && cmd.ProcessState != nil:
-		exit.Code = cmd.ProcessState.ExitCode()
-		return exit, nil
-	case timedOut || cancelled:
-		return exit, nil
-	}
-	return harness.Exit{}, waitErr
+	return harness.Exit{Code: ex.Code, TimedOut: ex.TimedOut, Cancelled: ex.Cancelled}, nil
 }
 
 // ScrubEnv drops the variables that tie a child to the Claude Code session running this process.
