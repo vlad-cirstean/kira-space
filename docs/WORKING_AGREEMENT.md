@@ -53,6 +53,11 @@ saving real tokens, not performing a style.
   helper. Before adding a helper, recipe, component or guard, it lists existing symbols
   and guards doing similar work, cites the index hits, and says why each does not fit. Plan without
   it goes back.
+- The index finds existing functionality (whole features: file handling, watching, caching, retries,
+  dialogs), not only functions. A hit covering part of what a plan needs means the plan extends and
+  modularises that module (generalise it, add an option or seam, split out a shared core). A parallel
+  implementation needs a named requirement the existing one cannot meet, written in the reuse-search
+  section like a declined library. Planner and reviewer check this at feature level, not only helper level.
 - Planner and reviewer prompts restate the reuse-search and duplication rules, the capability-index
   lookup included; files on disk do not bind a subagent.
 - Once plan lands, spawn a Sonnet subagent (`model: "sonnet"`) to implement it. Default: one
@@ -190,7 +195,7 @@ resume from disk alone.
 - Code review (once a phase or batch is otherwise complete, on request) is one Opus subagent
   covering four dimensions: (1) architecture/structure/maintainability/security, (2) functional
   correctness and business logic, (3) performance and resource efficiency, (4) duplication: does the
-  diff repeat logic, a recipe or a primitive that already exists (found by capability-index and
+  diff repeat logic, reimplement a feature, or duplicate a recipe or primitive that already exists (found by capability-index and
   call-graph search, not memory). It
   reports findings, never fixes.
 - No separate planner step. Reviewer scopes own area at start (owned files, one-hop callers, what

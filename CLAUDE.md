@@ -173,6 +173,7 @@ callees; label, one-line description, location) in `scripts/dedup/testdata/index
   returns symbols and flows. A flow hit means behavior spread over several helpers; open its entry
   and members with `codegraph_explore`. `--kind flow` narrows to flows. Hits are leads: open each
   with `codegraph_explore` before reusing or rejecting it.
+- `dup:find` partial hit: extend or modularise it, never build parallel. Rule: `docs/WORKING_AGREEMENT.md` reuse-search bullets.
 - A commit that adds, moves, renames or removes a symbol runs `bun run dup:map:refresh` and stages
   the index in the same commit. `dup:map:refresh` rebuilds flows too. Label symbols you wrote with
   `bun run dup:map:refresh --set …`; label a flow you wrote with `--set --flow` only when its
