@@ -75,6 +75,8 @@ type Action struct {
 	// TaskFiles are written under the prompt's task folder after WaitBefore and before the shell
 	// ("" deletes).
 	TaskFiles map[string]string `json:"taskFiles,omitempty"`
+	// Draft is written to the handover draft path the prompt names, right after TaskFiles.
+	Draft string `json:"draft,omitempty"`
 	// Stderr replaces the "fail" message.
 	Stderr string `json:"stderr,omitempty"`
 	Exit   *int   `json:"exit,omitempty"`
@@ -365,6 +367,7 @@ func runSideEffects(action Action, dir, cwd string, args []string) (code int, do
 		time.Sleep(50 * time.Millisecond)
 	}
 	changeTaskFiles(action.TaskFiles)
+	writeDraftNamed(action.Draft)
 	if action.Sh != "" {
 		cmd := exec.Command("sh", "-c", action.Sh)
 		cmd.Dir = cwd
@@ -489,6 +492,7 @@ var (
 	lastPrompt  []byte
 	curStem     string // the picked call's file stem
 	promptFiles = regexp.MustCompile(`This task's Details files live in (.+?); see README\.md there\.`)
+	draftNamed  = regexp.MustCompile(`Write your handover to (handovers/draft-\S+?\.md) before you finish`)
 	draftAsked  = regexp.MustCompile(`write (handovers/draft-[^ ,]+?\.md), then call state step\.finish`)
 )
 
@@ -524,6 +528,17 @@ func changeTaskFiles(files map[string]string) {
 		_ = os.MkdirAll(filepath.Dir(path), 0o755)
 		_ = os.WriteFile(path, []byte(files[rel]), 0o644)
 	}
+}
+
+// writeDraftNamed writes body to the draft the prompt's files fragment names, atomically.
+func writeDraftNamed(body string) {
+	d, m := draftNamed.FindSubmatch(lastPrompt), promptFiles.FindSubmatch(lastPrompt)
+	if body == "" || d == nil || m == nil {
+		return
+	}
+	path := filepath.Join(string(m[1]), string(d[1]))
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	_ = renameio.WriteFile(path, []byte(body), 0o644)
 }
 
 // writeDraftAsked writes the draft a refused done finish names, as the agent would; it reports
