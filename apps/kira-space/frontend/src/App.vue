@@ -30,7 +30,7 @@ import { runCommand } from '@workbench/shortcuts/commands';
 import { providePaletteCommands, usePaletteStore } from '@workbench/shortcuts/palette';
 import { appUpdateStoreKey } from '@workbench/state/createAppUpdateStore';
 import { computed, markRaw, onMounted, onUnmounted, provide } from 'vue';
-import appIcon from '../../build/appicon.icon/Assets/kira_icon_vector.svg';
+import appIcon from '../../build/appicon-xmas.icon/Assets/kira_icon_vector.svg';
 import AdeTaskFilesWindow from './ade/v2/files/AdeTaskFilesWindow.vue';
 import { spaceApprovalKinds } from './ade/v2/request/kinds';
 import AdeReviewWindow from './ade/v2/review/AdeReviewWindow.vue';

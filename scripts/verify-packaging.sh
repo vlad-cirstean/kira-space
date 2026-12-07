@@ -205,7 +205,7 @@ for plist in apps/kira-space/build/darwin/Info.plist apps/kira-space/build/darwi
 done
 
 app=kira-space
-svg="apps/$app/build/appicon.icon/Assets/kira_icon_vector.svg"
+svg="apps/$app/build/appicon-xmas.icon/Assets/kira_icon_vector.svg"
 if tr '\n' ' ' <"$svg" | grep -Eq '<clipPath[^>]*>[^<]*<rect[^>]* rx='; then
   fail "icon layer pre-masked" "$svg has a rounded clipPath; the layer must be full-bleed, the system applies the mask (P349)"
 fi
@@ -213,13 +213,13 @@ if ! grep -q 'matrix(1.242718' "$svg"; then
   fail "icon layer not full-bleed" "$svg lacks the matrix(1.242718 ...) scale that maps the artwork onto the full canvas (P349)"
 fi
 if command -v jq >/dev/null 2>&1; then
-  jq -e '.fill' "apps/$app/build/appicon.icon/icon.json" >/dev/null 2>&1 || fail "icon fill missing" "apps/$app/build/appicon.icon/icon.json has no top-level fill (P349)"
-elif ! grep -q '"fill"' "apps/$app/build/appicon.icon/icon.json"; then
-  fail "icon fill missing" "apps/$app/build/appicon.icon/icon.json has no top-level fill (P349)"
+  jq -e '.fill' "apps/$app/build/appicon-xmas.icon/icon.json" >/dev/null 2>&1 || fail "icon fill missing" "apps/$app/build/appicon-xmas.icon/icon.json has no top-level fill (P349)"
+elif ! grep -q '"fill"' "apps/$app/build/appicon-xmas.icon/icon.json"; then
+  fail "icon fill missing" "apps/$app/build/appicon-xmas.icon/icon.json has no top-level fill (P349)"
 fi
 for plist in "apps/$app/build/darwin/Info.plist" "apps/$app/build/darwin/Info.dev.plist"; do
-  if ! grep -A1 '<key>CFBundleIconName</key>' "$plist" 2>/dev/null | grep -q '<string>appicon</string>'; then
-    fail "icon name missing" "$plist CFBundleIconName is not appicon (P349)"
+  if ! grep -A1 '<key>CFBundleIconName</key>' "$plist" 2>/dev/null | grep -q '<string>appicon-xmas</string>'; then
+    fail "icon name missing" "$plist CFBundleIconName is not appicon-xmas (P349)"
   fi
 done
 
@@ -300,13 +300,13 @@ else
     fail "Assets.car missing" "$APP/Contents/Resources/Assets.car not found; actool 26 compiles appicon.icon on macos-26 (P349)"
   fi
   if [ -x /usr/libexec/PlistBuddy ]; then
-    if [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$APP/Contents/Info.plist" 2>/dev/null || echo '')" != "appicon" ]; then
-      fail "icon name wrong" "CFBundleIconName in $APP is not appicon (P349)"
+    if [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$APP/Contents/Info.plist" 2>/dev/null || echo '')" != "appicon-xmas" ]; then
+      fail "icon name wrong" "CFBundleIconName in $APP is not appicon-xmas (P349)"
     fi
   fi
   if command -v xcrun >/dev/null 2>&1 && xcrun --sdk macosx --find assetutil >/dev/null 2>&1; then
-    if ! xcrun --sdk macosx assetutil --info "$APP/Contents/Resources/Assets.car" 2>/dev/null | grep -q '"Name" : "appicon"'; then
-      fail "icon asset missing" "Assets.car in $APP has no appicon asset (P349)"
+    if ! xcrun --sdk macosx assetutil --info "$APP/Contents/Resources/Assets.car" 2>/dev/null | grep -q '"Name" : "appicon-xmas"'; then
+      fail "icon asset missing" "Assets.car in $APP has no appicon-xmas asset (P349)"
     fi
   else
     note "skipped A7 assetutil — xcrun assetutil not available on this runner"
