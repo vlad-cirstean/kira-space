@@ -289,17 +289,18 @@ function listWithText(src: Source): { live: LiveModule[]; text: Map<string, stri
       .filter(([, t]) => /^\/\/ Code generated .* DO NOT EDIT/m.test(t.slice(0, 400)))
       .map(([f]) => f),
   );
-  const live: LiveModule[] = [];
+  const by = new Map<string, LiveModule>();
   const add = (dir: string, lang: Lang, files: string[]) => {
     const kept = files.filter((f) => !gen.has(f));
     if (kept.length === 0) return;
     const texts = kept.map((f) => text.get(f) ?? '');
     const doc = lang === 'go' ? goDoc(texts) : tsDoc(tsFirst(kept).map((i) => texts[i]));
-    live.push({ dir, lang, files: kept, doc });
+    // A dir holding both languages keeps the frontend module.
+    by.set(dir, { dir, lang, files: kept, doc });
   };
   for (const [dir, files] of go) add(dir, 'go', files);
   for (const [dir, files] of ts) add(dir, 'ts', files);
-  return { live, text };
+  return { live: [...by.values()], text };
 }
 
 /** Live modules without imports, exports or caps: cheap enough for a lint step. */

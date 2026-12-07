@@ -26,6 +26,7 @@ const MODULES_HEAD = '# featmap modules v1';
 const FEATURES_HEAD = '# featmap features v1';
 const MAX_RESP = 160;
 const MAX_FIELD = 400;
+const MAX_DIRS = 1500;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FAMILY_IDS = new Set(FAMILIES.map((f) => f.id));
 
@@ -242,7 +243,12 @@ function parseTable(
       problems.push(`C1 ${at}: ${f.length} columns, want ${cols}`);
       continue;
     }
-    if (!f.every((v) => cell(v) && v.length <= MAX_FIELD))
+    if (
+      !f.every(
+        (v, k) =>
+          cell(v) && v.length <= (cols === 7 && (k === 2 || k === 4) ? MAX_DIRS : MAX_FIELD),
+      )
+    )
       problems.push(`C1 ${at}: empty or oversized field`);
     if (prev !== '' && byCodepoint(prev, f[0]) >= 0)
       problems.push(`C1 ${at}: rows must be sorted and unique by first column`);
