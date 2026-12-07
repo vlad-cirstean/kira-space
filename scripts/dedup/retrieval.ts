@@ -27,7 +27,6 @@ import {
   collectRows,
   createFinder,
   foldHits,
-  fuse,
   type PoolRow,
   type Row,
   rowText,
@@ -36,6 +35,7 @@ import {
 import { composeFlowText, type Flow, flowHash } from './flows';
 import { BASE_TREE, p808, RUNS } from './p808common';
 import { loadRecords } from './reduce';
+import { fuse } from './search';
 import { openIndex } from './skeleton';
 import { embedTexts } from './vectors';
 import { queryWords, splitWords } from './words';

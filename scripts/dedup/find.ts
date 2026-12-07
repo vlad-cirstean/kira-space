@@ -41,11 +41,10 @@ import {
   scanTree,
 } from './capindex';
 import { git, ROOT } from './config';
-import { FAMILIES } from './families';
 import { composeFlowText, indexTexts } from './flows';
-import { conventionRules, uiRules } from './primitives';
 import { finalLabel, loadRecords } from './reduce';
 import { type InventoryRecord, loadVocabulary } from './schema';
+import { fuse, guardsFor, isIdentifier } from './search';
 import { fileUnits } from './skeleton';
 import { SOURCE } from './stale';
 import {
@@ -204,21 +203,10 @@ export function buildIndex(tree: string, out: string, layer: 'map' | 'stub'): nu
   return rows.length;
 }
 
-/** Reciprocal rank fusion, k = 60. */
-export function fuse(lists: readonly (readonly string[])[]): string[] {
-  const score = new Map<string, number>();
-  for (const l of lists)
-    for (const [i, k] of l.entries()) score.set(k, (score.get(k) ?? 0) + 1 / (60 + i + 1));
-  return [...score].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1)).map(([k]) => k);
-}
-
 const ARM = 30;
 const MAX_INLINE = 500;
 const KEEP_CACHES = 3;
 export type Mode = 'auto' | 'fts' | 'semantic';
-
-/** One token without spaces is an identifier: FTS only. */
-export const isIdentifier = (text: string): boolean => !/\s/.test(text.trim());
 
 export type Kind = 'symbol' | 'flow';
 
@@ -473,36 +461,6 @@ export function foldHits(ids: readonly number[], pool: readonly PoolRow[]): numb
     out.push(at);
   }
   return out;
-}
-
-interface Guard {
-  id: string;
-  text: string;
-}
-
-/** Guards, conventions and library families whose text holds a query word. */
-export function guardsFor(words: readonly string[]): Guard[] {
-  const read = (p: string) =>
-    existsSync(join(ROOT, p)) ? readFileSync(join(ROOT, p), 'utf8') : '';
-  const wanted = words.filter((w) => w.length >= 3);
-  const hit = (text: string) => {
-    const have = new Set(splitWords(text));
-    return wanted.some((w) => have.has(w));
-  };
-  const out: Guard[] = [];
-  for (const r of uiRules(read('scripts/check-ui-primitives.sh')))
-    if (hit(r.message)) out.push({ id: r.id, text: r.message });
-  for (const r of conventionRules(read('scripts/check-conventions.ts')))
-    if (hit(r.text)) out.push({ id: r.id, text: r.text });
-  for (const f of FAMILIES) {
-    if (!hit(f.id)) continue;
-    const libs = [f.lib?.ts && `ts ${f.lib.ts.source}`, f.lib?.go && `go ${f.lib.go.source}`];
-    out.push({
-      id: `family ${f.id}`,
-      text: `use ${libs.filter(Boolean).join(', ') || 'the shared helper'}`,
-    });
-  }
-  return out.slice(0, 6);
 }
 
 const SIBLINGS = 5;
