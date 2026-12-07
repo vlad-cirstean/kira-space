@@ -13,6 +13,7 @@ import { cn } from '@theme/lib/utils';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useAsyncAction } from '../behaviour/asyncAction';
+import { diffPatch, valuesEqual } from '../behaviour/draftDiff';
 
 // Panes stay mounted (`v-show`): a `v-if` pane would drop its field error and re-enable Save on an
 // invalid draft.
@@ -41,35 +42,10 @@ const cloneSections = (s: T): T => JSON.parse(JSON.stringify(s));
 const baseline = Object.freeze(cloneSections(props.current)) as T;
 const draft = reactive(cloneSections(props.current)) as T;
 
-// Arrays and records get fresh copies from cloneSections, so compare by value; primitives take
-// `===`.
-function valuesEqual(a: unknown, b: unknown): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return a.length === b.length && a.every((v, i) => v === b[i]);
-  }
-  if (a && b && typeof a === 'object' && typeof b === 'object') {
-    return JSON.stringify(a) === JSON.stringify(b);
-  }
-  return a === b;
-}
-
-// Walks Object.keys(base), so a future leaf needs no edit here.
-function diffSection<S extends object>(base: S, current: S): Partial<S> | undefined {
-  const changed: Partial<S> = {};
-  let anyChanged = false;
-  for (const key of Object.keys(base) as (keyof S)[]) {
-    if (!valuesEqual(current[key], base[key])) {
-      changed[key] = current[key];
-      anyChanged = true;
-    }
-  }
-  return anyChanged ? changed : undefined;
-}
-
 const pendingPatch = computed<SectionPatch>(() => {
   const patch: SectionPatch = {};
   for (const key of Object.keys(baseline) as (keyof T)[]) {
-    const section = diffSection(baseline[key], draft[key]);
+    const section = diffPatch(baseline[key], draft[key]);
     if (section) patch[key] = section;
   }
   return patch;
