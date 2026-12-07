@@ -523,6 +523,10 @@ export interface Handover {
   finished: boolean;
   dismissed: boolean;
   edited: boolean;
+  /** A draft written for one branch of an each-repo step; '' otherwise. */
+  targetBranchId?: string;
+  /** `nick · branch` of that branch. */
+  targetLabel?: string;
   /** The Kira session that wrote it; '' = user or unknown. */
   sessionId: string;
   createdAt: number;

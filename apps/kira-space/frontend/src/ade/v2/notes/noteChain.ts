@@ -79,6 +79,9 @@ export function entryTitle(h: Handover): string {
   if (h.source === 'pass') return t('space.ade.orchestrator.chain.pass.title');
   if (h.state === 'note') return t('space.ade.notes.entry.note.title');
   const from = stepLabel(h.fromStepName, h.fromStepId);
+  if (h.state === 'draft' && h.targetLabel) {
+    return t('space.ade.handover.draftFromTarget.label', { from, target: h.targetLabel });
+  }
   return h.state === 'draft'
     ? t('space.ade.handover.draftFrom.label', { from })
     : t('space.ade.handover.fromTo.label', { from, to: stepLabel(h.toStepName, h.toStepId) });

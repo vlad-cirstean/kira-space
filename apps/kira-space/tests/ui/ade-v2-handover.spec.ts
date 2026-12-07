@@ -18,6 +18,8 @@ const t = (id: string) => `[data-testid="${id}"]`;
 
 interface HandoverFx {
   id: string;
+  targetBranchId?: string;
+  targetLabel?: string;
   taskId: string;
   fromStepId: string;
   fromStepName: string;
@@ -112,6 +114,79 @@ test('contract: the routed handover prompt shows the draft and Move sends StepDo
     taskId: 'T_alerts',
     notes: `${BODY} Check C.`,
   });
+});
+
+// Backend half: adeflow TestHandoverEachRepo. The recorded each-repo board holds one draft per
+// branch; the contract moves with SetTaskStep, here the manual Spec step moves with StepDone.
+function eachRepoDrafts(): HandoverFx[] {
+  const board = contract<{ tasks: { handoverDrafts: HandoverFx[] }[] }>(
+    'ade-handover-each-repo',
+    'AdeTaskService.Board#drafts',
+  );
+  const drafts = board.tasks[0]?.handoverDrafts ?? [];
+  if (drafts.length !== 2) throw new Error('contract board lacks two drafts');
+  return drafts.map((d, i) => ({
+    ...d,
+    id: `h_each_${i}`,
+    taskId: 'T_alerts',
+    fromStepId: 'spec',
+    fromStepName: 'Spec',
+  }));
+}
+
+test('contract: each-repo drafts show per branch and Move hands both over', async ({
+  relaunch,
+}) => {
+  const drafts = eachRepoDrafts();
+  const joined = contract<{ handoverIn: { body: string } }>(
+    'ade-handover-each-repo',
+    'AdeTaskService.SetTaskStep',
+  ).handoverIn.body;
+  const entry = routed('handover', 'T_alerts');
+  const { window: page, control } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskBoard,
+      response: adeBoard((b) => {
+        const alerts = b.tasks.find((x) => x.id === 'T_alerts');
+        if (!alerts) throw new Error('T_alerts missing');
+        alerts.handoverDrafts = drafts;
+      }),
+    },
+    { channel: IPC.adeTaskHandovers, response: { handovers: drafts } },
+    { channel: IPC.promptsList, response: [entry] },
+  ]);
+  await emitPrompts(page, [entry]);
+  await expect(page.locator(t('ade-stage-dialog'))).toBeVisible();
+  const notes = page.locator(t('ade-stage-notes')).locator('.ProseMirror');
+  await expect(notes).toContainText('API: endpoint added.');
+  await expect(notes).toContainText('WEB: form wired.');
+  // The editor renders the `## label` headings, so compare without the markers.
+  const flat = (x: string) => x.replace(/^## /gm, '').replace(/\s+/g, ' ');
+  expect(flat(await notes.innerText())).toBe(flat(joined));
+  await page.locator(t('ade-stage-move')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskStepDone)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskStepDone)[0]?.args).toEqual({ taskId: 'T_alerts' });
+});
+
+test('the Notes chain lists one draft entry per branch with its label', async ({ relaunch }) => {
+  const drafts = eachRepoDrafts();
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskBoard,
+      response: adeBoard((b) => {
+        const alerts = b.tasks.find((x) => x.id === 'T_alerts');
+        if (!alerts) throw new Error('T_alerts missing');
+        alerts.handoverDrafts = drafts;
+      }),
+    },
+    { channel: IPC.adeTaskHandovers, response: { handovers: drafts } },
+  ]);
+  await openTask(page, 'T_alerts');
+  await page.locator(t('ade-panel-tab-details')).click();
+  const entries = page.locator(t('ade-task-chain')).locator(t('ade-handover-draft'));
+  await expect(entries).toHaveCount(2);
+  await expect(entries.nth(0).locator(t('ade-handover-title'))).toContainText('api · feat/api-one');
+  await expect(entries.nth(1).locator(t('ade-handover-title'))).toContainText('web · feat/web-one');
 });
 
 test('a stale board still shows the draft text in the dialog first frame', async ({ relaunch }) => {

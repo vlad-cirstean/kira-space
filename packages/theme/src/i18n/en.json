@@ -8137,6 +8137,9 @@
         "draftFrom": {
           "label": "{from} (open)"
         },
+        "draftFromTarget": {
+          "label": "{from}, {target} (open)"
+        },
         "edit": {
           "tooltip": "Edit handover"
         },

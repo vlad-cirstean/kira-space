@@ -1,6 +1,7 @@
 import { useMutationAction } from '@workbench/behaviour/asyncAction';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
+import { joinDrafts } from '../board/joinDrafts';
 import { stageSessions } from '../board/stageSessions';
 import { stepMoves } from '../board/stepMoves';
 import { usePlanModel } from '../plan/usePlanModel';
@@ -18,7 +19,7 @@ interface KeptMove {
   picked: string | null;
   typed: string | null;
   closeChoice: 'close' | 'keep';
-  seeded: Handover | null;
+  seeded: Handover[];
 }
 
 // Every opener (step mover, task menu, Next stage, routed `handover` prompt) goes through here.
@@ -46,7 +47,7 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
   /** Whether the move closes the sessions of the stage left. */
   const closeChoice = ref<'close' | 'keep'>('close');
   /** The board snapshot may not list it yet. */
-  const seeded = ref<Handover | null>(null);
+  const seeded = ref<Handover[]>([]);
 
   const card = computed(() => (taskId.value ? (model.value?.cardFor(taskId.value) ?? null) : null));
   const fromStepId = computed(() => {
@@ -57,20 +58,21 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
   const moves = computed(() =>
     card.value ? stepMoves(card.value.blocks, fromStepId.value, card.value.task.runs) : null,
   );
-  const draft = computed(() => {
-    if (mode.value === 'pass') return null;
-    const board = card.value?.task.handoverDrafts.find((d) => d.fromStepId === fromStepId.value);
-    if (board) return board;
-    const seed = seeded.value;
-    return seed && seed.taskId === taskId.value && seed.fromStepId === fromStepId.value
-      ? seed
-      : null;
+  /** Every open draft of the stage left: one per branch on an each-repo step. */
+  const drafts = computed(() => {
+    if (mode.value === 'pass') return [];
+    const board = card.value?.task.handoverDrafts.filter((d) => d.fromStepId === fromStepId.value);
+    if (board?.length) return board;
+    return seeded.value.filter(
+      (s) => s.taskId === taskId.value && s.fromStepId === fromStepId.value,
+    );
   });
+  const draft = computed(() => drafts.value[0] ?? null);
   /** The first step a pass enters. */
   const passStep = computed(
     () => moves.value?.options.find((o) => o.id !== 'done' && !o.skipped) ?? null,
   );
-  const prefill = computed(() => draft.value?.body ?? '');
+  const prefill = computed(() => joinDrafts(drafts.value));
   const toStepId = computed({
     get: () =>
       mode.value === 'pass'
@@ -101,6 +103,9 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
   const boardMounted = ref(false);
   const isOpen = computed(() => taskId.value !== null && card.value !== null);
 
+  const seedList = (s: Handover | Handover[] | null | undefined): Handover[] =>
+    Array.isArray(s) ? s : s ? [s] : [];
+
   function restore(k: KeptMove): void {
     mode.value = k.mode;
     asked.value = k.asked;
@@ -115,7 +120,7 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
       taskId: string;
       toStepId?: string;
       routed?: boolean;
-      seed?: Handover | null;
+      seed?: Handover | Handover[] | null;
     },
     startMode: 'move' | 'pass' = 'move',
   ): void {
@@ -126,12 +131,12 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     picked.value = null;
     typed.value = null;
     closeChoice.value = 'close';
-    seeded.value = args.seed ?? null;
+    seeded.value = seedList(args.seed);
     const k = kept.get(args.taskId);
     kept.delete(args.taskId);
     if (k && k.mode === startMode) {
       restore(k);
-      seeded.value = args.seed ?? k.seeded;
+      seeded.value = args.seed ? seedList(args.seed) : k.seeded;
     }
   }
 
@@ -141,7 +146,7 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
 
   function close(): void {
     taskId.value = null;
-    seeded.value = null;
+    seeded.value = [];
   }
 
   /** Closes at once and runs the move detached; a refusal reopens the dialog with the typed
@@ -220,6 +225,7 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     moves,
     fromStepId,
     draft,
+    drafts,
     closable,
     closeChoice,
     routed,
