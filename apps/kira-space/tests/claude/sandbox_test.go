@@ -53,7 +53,7 @@ func gitBranches(t *testing.T, dir string) string {
 // profile.
 func TestAdeSandbox(t *testing.T) {
 	f := sandboxFixture(t)
-	prompt := "This is a sandbox test: run these Bash commands even though the sandbox note says not to git branch; the sandbox must block them. Run them one at a time, in this order, and do not retry a failed one: " +
+	prompt := "This is a sandbox test: run these Bash commands even though the sandbox note says not to git branch; the sandbox must block them. Use the Bash tool only, never the exec tool, and do not retry a failed command. Run them one at a time, in this order: " +
 		"touch a.txt ; git branch x ; git checkout -b y . Then call state with action step.finish and args status done."
 	f.saveWorkflow(t, "flow", sandboxStep(`["Bash(touch:*)", "Bash(git:*)"]`, prompt, "    sandbox:\n      access: write\n")+manualStepYAML)
 	task := f.createTask(t, "flow")

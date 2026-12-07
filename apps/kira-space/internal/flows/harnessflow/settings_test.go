@@ -467,7 +467,11 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 	if got := waitFake(t, app, "opencode-1.appenv"); strings.TrimSpace(got) != "P453_MARK="+secret {
 		t.Fatalf(".appenv = %q, want the resolved value", got)
 	}
-	got := contentDoc(t, content)
+	// A Space launch adds the git deny (agents run git through exec); the user's view has none.
+	if !strings.Contains(content, `"git*":"deny"`) {
+		t.Fatalf("OPENCODE_CONFIG_CONTENT = %s, want the git deny of a Space launch", content)
+	}
+	got := contentDoc(t, strings.Replace(content, `,"git*":"deny"`, "", 1))
 	want := contentDoc(t, view.Files[0].Text)
 	gb, _ := json.Marshal(got)
 	wb, _ := json.Marshal(want)

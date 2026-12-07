@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -133,6 +134,10 @@ func buildSettings(s harness.AgentSettings, sec section, kind harness.LaunchKind
 	for _, h := range s.Hooks {
 		add(h.Event, h.Matcher, h.Command, h.TimeoutSec)
 	}
+	if s.Reminder != "" {
+		// Inline command: no file to write, nothing for a sandbox profile to allow.
+		add(harness.EventSessionStart, "compact", "printf '%s\\n' "+loginshell.Quote(s.Reminder), 0)
+	}
 	names := make([]string, 0, len(sec.Hooks))
 	for n := range sec.Hooks {
 		names = append(names, n)
@@ -150,5 +155,6 @@ func (p *Provider) KiraAdds() []string {
 		i18n.T("backend.core.agentSettings.kiraAdds.hooks.body", nil),
 		i18n.T("backend.core.agentSettings.kiraAdds.mcp.body", nil),
 		i18n.T("backend.core.agentSettings.kiraAdds.statusLine.body", nil),
+		i18n.T("backend.core.agentSettings.kiraAdds.compactReminder.body", nil),
 	}
 }

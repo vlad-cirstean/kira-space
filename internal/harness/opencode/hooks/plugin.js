@@ -5,7 +5,19 @@ export const KiraHooks = async () => {
   const sock = process.env.KIRA_AGENT_HOOK_SOCKET;
   const token = process.env.KIRA_AGENT_HOOK_TOKEN;
   const terminal = process.env.KIRA_TERMINAL_ID;
-  if (!sock || !token || !terminal) return {};
+  // Adds the task reminder to the compaction prompt, so the summary carries it. A version without
+  // this hook never calls it.
+  const reminder = process.env.KIRA_COMPACT_REMINDER;
+  const compacting = reminder
+    ? {
+        'experimental.session.compacting': async (_input, output) => {
+          try {
+            output.context.push(reminder);
+          } catch {}
+        },
+      }
+    : {};
+  if (!sock || !token || !terminal) return compacting;
   const seenMessages = new Set();
   const post = (body) => {
     try {
@@ -25,6 +37,7 @@ export const KiraHooks = async () => {
   const sessionOf = (props) =>
     (props && (props.sessionID || (props.info && (props.info.sessionID || props.info.id)))) || '';
   return {
+    ...compacting,
     event: async ({ event }) => {
       try {
         const props = event.properties || {};
