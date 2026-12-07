@@ -186,8 +186,38 @@ config, project files.
 - Tests: `claudeflow` `TestHermeticClaude`, `harnessflow` `TestHermeticOpenCode`, Studio `TestHermeticStudio`;
   real `TestHermeticSession`.
 
+## Agents use Kira correctly (P824)
+
+Kira derives nothing from agent content (links, notes, status). Every change here makes the agent's own call or edit
+easier, or its error clearer.
+
+- One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`. `headless.space.suffix`:
+  git and worktree rules. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
+  with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
+- Git only through exec. Kira learns of branches and worktrees from exec's `reconcileAfterGit`; git in Bash skips it.
+  Every Space launch carries `Bash(git:*)` in `AgentSettings.Deny` (`TaskBoard.withSpaceSettings`, through
+  `agentcfg.Launch.Deny`): Claude `permissions.deny`, OpenCode a `bash` deny rule (`git*`). Headless and interactive.
+  Not smart or rebase runs: they are isolated and take no app settings. exec's grammar covers the read verbs a step
+  needs (status, diff, log, show, blame, grep, rev-parse, ls-files, ...); `show-ref`, `for-each-ref` and `cat-file`
+  are refused. `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite`
+  names `repos[].path` and `repos[].nextWorktree`.
+- Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
+  (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
+  URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones
+  (`ReportableKinds`). A restored Kira-owned file says where the text goes (`taskfiles.RestoreText`).
+- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, static for the launch). Claude: a
+  `SessionStart` hook with matcher `compact`, command `printf '%s\n' '<text>'`, in the app settings file
+  (`AgentSettings.Reminder`; headless `--settings`, interactive `ComposeInto` keeps user entries with matchers). The
+  hook output lands at the tail of the compacted context. Real test `TestCompactReminder`. OpenCode runs no hook
+  commands: the plugin reads `KIRA_COMPACT_REMINDER` and pushes it into `experimental.session.compacting`'s
+  `output.context`, so the compaction summary carries it. Unverified: no OpenCode binary in the dev sandbox; a version
+  without that hook never calls the handler, so there is no equivalent.
+
 ## App prompts (P271)
 
+- Never vary the cached prefix per turn (system prompt, appended context file, MCP Instructions, tool list and
+  descriptions); dynamic reminders append at the tail only (`SessionStart:compact`, tool results). No per-turn hook
+  (`UserPromptSubmit`, `PostToolUse`) carries reminder or state text.
 - internal/llmprompts holds every LLM prompt and LLM-facing instruction both apps send; internal/prompts is the P246 popup router, not this package.
 - registry.go is the only file with prompt text; it has 247 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
 - User-authored text (smart-script bodies, workflow step prompts), tool and server names, tool error strings and result data formatting are kept out of the prompt registry.
