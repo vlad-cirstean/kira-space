@@ -1,0 +1,517 @@
+# P825 run log
+
+Resume point for `P825.md`. Step 1 done by the Sonnet implementer. Throwaway `/tmp/kira-p825-map` holds
+the harness and `p825/` work files; rebuild from this log if it is gone.
+
+## Header
+
+- Base commit (HEAD at step 1): `41961b1618676320bcca4a1e81f26f5237a4fcf9`, branch `chapter/v0.3.30`.
+- Throwaway: detached worktree at `d8628d451^` (`0b1229b00`), `node_modules` symlinked from the chapter
+  worktree. `git diff --quiet d8628d451^ HEAD -- scripts/dedup/families.ts` exits 0, so no `families.ts` copy.
+- CodeGraph index of the chapter worktree synced (`codegraph sync .`, status up to date) before cards.
+- Patches applied in the throwaway only (diff in section Patches): `features.ts` reads `P825_TREE` in
+  `head()` and `cardsCommand`; `featscan.ts` drops `adapters` from `GO_SKIP`; prompts `survey.md` and
+  `feature-judge.md` name the `docs/architecture/` files, require `primitives.md`, extend the forbidden list.
+
+## Smoke and counts
+
+- Cards: `P825_TREE=$W bun scripts/dedup/features.ts --cards --out p825/cards.md` gives 195 go packages,
+  204 frontend modules, 158,243 bytes.
+- Reference count (`git ls-files '*.go'` minus tests, `dirname | sort -u`, minus `GO_SKIP` regex): 198
+  packages. Cards hold 195. The 3 absent dirs hold only generated files (`// Code generated ... DO NOT EDIT`),
+  which the scan drops: `apps/kira-space/internal/gitwire`, `apps/kira-space/internal/page/wire`,
+  `packages/theme/src/i18n`.
+- `calls:` lines in cards: 399 of 399 cards, so the db read works (`loadCalls` on `$W/.codegraph`).
+- Adapter cards: 14 (`internal/adapters` plus 13 kind packages). The plan says 16 packages; 13 kinds exist at HEAD.
+
+## Exclusions (section 2.1)
+
+Every row of `docs/architecture/primitives.md` (30 rows) is excluded as guarded. Pilot families, names
+assigned here, member modules from the pilot pool (D010-D015 from their verdict `members`):
+
+- D001 config-edit (fixed): a/internal/adeflow, a/internal/apifiles, a/internal/connfiles, a/internal/repocfg, internal/agentcfg, internal/scripts
+- D002 process-run (fixed): a/internal/gitclient, a/internal/githost/github, a/internal/gitprepare, internal/harness/claude, internal/harness/opencode, internal/scriptruns, internal/toolexec
+- D003 tree-model (not-dup): a/frontend/src/ade/v2/files, a/frontend/src/studio/api, a/frontend/src/studio/project, a/frontend/src/studio/project/state, a/frontend/src/studio/views/documents, packages/docker-ui/src/components, packages/git-ui/src/components, packages/git-ui/src/lib
+- D004 byte-lru (fixed): a/internal/cliprobe, a/internal/enginecache, a/internal/gitsession, a/internal/grpcclient
+- D005 yaml-edit (fixed): a/internal/adeflow, a/internal/apifiles, internal/agentport, internal/configfs
+- D006 markdown-render (not-dup): a/frontend/src/studio/proof, a/frontend/src/views/repo
+- D007 sql-grouping-a (not-dup): a/internal/apifiles, a/internal/connfiles, a/internal/storage/repos, internal/appsettings, internal/appstorage, internal/configfs, internal/scriptruns, internal/scripts, internal/secrets
+- D008 sql-grouping-b (not-dup): a/internal/apifiles, a/internal/dbmcp, a/internal/gitreview, a/internal/storage/repos, internal/scriptruns, internal/scripts, internal/sqlb
+- D009 mcp-http (fixed): a/internal/ade, a/internal/connections, a/internal/dbmcp, a/internal/gitaskpass, a/internal/lannet, a/internal/mobileweb, a/internal/preconnect, internal/agentmcp, internal/agentsandbox, internal/appupdate, internal/docker, internal/localsock
+- D010 studio-view-shell (not-dup): a/frontend/src/studio/views/browse, a/frontend/src/studio/views/console, a/frontend/src/studio/views/definition, a/frontend/src/studio/views/documents, a/frontend/src/studio/views/grid, a/frontend/src/studio/views/stream
+- D011 config-validate-stem (not-dup): a/internal/configsync, a/internal/connfiles, a/internal/execrules, a/internal/repocfg, internal/agentcfg, internal/agentmcp, internal/scripts
+- D012 file-to-db-projection (not-dup): a/internal/apifiles, a/internal/connfiles, a/internal/storage/repos, a/internal/taskfiles, internal/scripts
+- D013 sandbox-denies (fixed): internal/agentsandbox, internal/harness/claude, internal/harness/opencode
+- D014 delete-patch-record (not-dup): a/internal/ade, a/internal/bridge, a/internal/gitreview, a/internal/proof, a/internal/storage/repos, scripts/releaseretention
+- D015 save-record (not-dup): a/internal/ade, a/internal/bridge, a/internal/gitreview, a/internal/gitsession, a/internal/storage/repos
+- D016 monaco-edit-keys (fixed): a/frontend/src/ade/v2/context, a/frontend/src/ade/v2/files, a/frontend/src/ade/v2/notes, a/frontend/src/ade/v2/settings, a/frontend/src/ade/v2/workflows, a/frontend/src/studio/approvals, a/frontend/src/studio/editor, a/frontend/src/studio/views/documents, a/frontend/src/studio/views/shared/celleditor, a/frontend/src/views/repo, packages/workbench/src/editor, packages/workbench/src/llmPrompts
+
+`a/` is `apps/kira-space/`. Fixed: D001 D002 D004 D005 D009 D013 D016. Judged `not-dup`: D003 D006 D007 D008
+D010 D011 D012 D014 D015. A `not-dup` family returns only when a module outside its listed set joins it.
+
+Function-level clusters fixed in P813/P814: `scripts/dedup/testdata/confirmed.json` in the throwaway, 68
+clusters (origins p812 29, p807 21, both 18) over 166 distinct files; excluded by member span at ranking.
+Their file list is `p825/confirmed-files.json` in the throwaway (rebuilt from `confirmed.json`).
+
+## Deterministic signals (section 2.2)
+
+`p825/arm.ts`: S1 raw 27, S2 raw 1373, candidates 56, guarded 6, consumers of one seam 23. Top 12 per lang
+(`p825/arm.json`; `M-` ids from `finalize`; rank is capped lines times members times signal count):
+
+Go:
+
+- M-71444ccd rank 842238 signals 203: a/internal/adapters/clickhouse, a/internal/adapters/kafka, a/internal/adapters/mongo, a/internal/adapters/mysqlfamily, a/internal/adapters/postgres, a/internal/adapters/redis, a/internal/adapters/s3, a/internal/adapters/sqlite, a/internal/adapters/sqs
+- M-b5795879 rank 705348 signals 8: a/internal/apifiles, a/internal/connfiles, a/internal/storage/repos, internal/appsettings, internal/appstorage, internal/configfs, internal/scriptruns, internal/scripts, internal/secrets
+- M-353bd240 rank 678912 signals 12: a/internal/adapters/kafka, a/internal/adapters/mongo, a/internal/adapters/mysqlfamily, a/internal/adapters/postgres, a/internal/adapters/redis, a/internal/grpcclient, a/internal/httpclient, internal/docker
+- M-31c2a731 rank 305892 signals 2: a/internal/ade, a/internal/adeflow, a/internal/apifiles, a/internal/configsync, a/internal/proof, a/internal/repocfg, a/internal/taskfiles, internal/agentport, internal/configfs
+- M-ed947579 rank 213330 signals 5: a/internal/cliprobe, internal/docker, internal/harness, internal/harness/claude, internal/harness/claude/mcpinstall, internal/harness/opencode
+- M-929ce436 rank 192000 signals 52: a/internal/adapters/clickhouse, a/internal/adapters/mysqlfamily, a/internal/adapters/redis, a/internal/adapters/sqlite
+- M-a55d335f rank 192000 signals 11: a/internal/bridge, a/internal/connfiles, a/internal/storage/repos, internal/scripts
+- M-c136e083 rank 192000 signals 248: a/internal/adapters/clickhouse, a/internal/adapters/mongo, a/internal/adapters/mysqlfamily, a/internal/adapters/postgres
+- M-356137d9 rank 156264 signals 7: a/internal/bridge, a/internal/storage/repos, internal/scriptruns, internal/secrets
+- M-2c3367d2 rank 149496 signals 6: a/internal/dbmcp, a/internal/mcpauth, a/internal/mobileweb, internal/agentmcp
+- M-6826d264 rank 146592 signals 25: a/internal/adapters/mongo, a/internal/adapters/redis, a/internal/adapters/s3, a/internal/adapters/sqs
+- M-66b625aa rank 138024 signals 18: a/internal/gitprepare, internal/harness/claude, internal/harness/opencode, internal/scriptruns
+
+TS:
+
+- M-b10706a1 rank 361476 signals 50: a/frontend/src/studio/views/browse, a/frontend/src/studio/views/console, a/frontend/src/studio/views/definition, a/frontend/src/studio/views/documents, a/frontend/src/studio/views/grid, a/frontend/src/studio/views/stream
+- M-907644e4 rank 113694 signals 2: a/frontend/src/ade/v2/files, a/frontend/src/studio/editor, a/frontend/src/studio/views/httprequest, a/frontend/src/views/repo, packages/workbench/src/editor, packages/workbench/src/editor/monarch, packages/workbench/src/llmPrompts
+- M-da555685 rank 108000 signals 7: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grpcrequest, a/frontend/src/studio/views/httprequest
+- M-c365c172 rank 96000 signals 3: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grid, a/frontend/src/studio/views/grpcrequest, a/frontend/src/studio/views/stream
+- M-1046b5b4 rank 76720 signals 1: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grid, a/frontend/src/studio/views/grid/slick, a/frontend/src/studio/views/shared/slick, packages/git-ui/src/components, packages/git-ui/src/graph, packages/git-ui/src/lib
+- M-e53f5788 rank 50172 signals 1: a/frontend/src/ade/v2/request, a/frontend/src/state, a/frontend/src/studio/approvals, a/frontend/src/views/repo, packages/shared, packages/shared/domain
+- M-bd71396d rank 36000 signals 2: a/frontend/src/studio/views/console, a/frontend/src/studio/views/grid, packages/git-ui/src/components
+- M-871ad763 rank 32454 signals 2: a/frontend/src/ade/v2/files, a/frontend/src/ade/v2/panel, a/frontend/src/ade/v2/review
+- M-fb22fc0d rank 24052 signals 1: packages/git-ipc/src, packages/git-ipc/src/generated/gitwire, packages/shared/protocol, packages/shared/protocol/wire
+- M-68707112 rank 17864 signals 1: packages/docker-ui/src/testing/ui, packages/workbench/src/testing/screenshots, packages/workbench/src/testing/ui, packages/workbench/src/testing/ui/scenarios
+- M-0ed71314 rank 14250 signals 1: a/frontend/src/ade/v2/sessions, a/frontend/src/workbench, packages/workbench/src/automations/form
+- M-ad7ecb7e rank 8391 signals 1: a/frontend/src/ade/v2/panel, a/frontend/src/ade/v2/run, a/frontend/src/ade/v2/services
+
+S5 cross-package clones (`p825/clones.ts`, ratchet flags `--min-tokens 50 --min-lines 5`, `dupl -t 100`, prod scope
+of `scopeFiles`): {"pairs": 192, "go": 44, "ts": 148, "crossModule": 81, "pairGroups": 37}. Pairs grouped by (module A, module B), ranked by union lines.
+Only 3 go groups cross modules. Top per lang (`p825/clones.json`):
+
+Go:
+
+- 124 lines, 6 clones: a/internal/adapters/mysqlfamily <> a/internal/adapters/postgres
+- 108 lines, 4 clones: internal/harness/claude <> internal/harness/opencode
+- 30 lines, 2 clones: internal/agentcfg <> internal/agentctx
+
+TS:
+
+- 832 lines, 11 clones: packages/git-core/src/model <> packages/git-ipc/src
+- 215 lines, 9 clones: a/frontend/src/studio/views/grpcrequest <> a/frontend/src/studio/views/httprequest
+- 151 lines, 2 clones: packages/git-core/src/preflight <> packages/git-ipc/src
+- 138 lines, 6 clones: a/frontend/src/studio/views/console <> a/frontend/src/studio/views/grid
+- 66 lines, 2 clones: a/frontend/src/studio/views/console <> a/frontend/src/studio/views/shared
+- 62 lines, 2 clones: a/frontend/src/ade/v2/context <> a/frontend/src/ade/v2/settings
+- 60 lines, 3 clones: a/frontend/src/studio/views/documents <> a/frontend/src/studio/views/grid
+- 58 lines, 3 clones: packages/git-ui/src/lib <> packages/git-ui/src/state
+- 56 lines, 3 clones: a/frontend/src/studio/api <> a/frontend/src/studio/project
+- 46 lines, 1 clones: packages/git-core/src/store <> packages/git-ipc/src
+- 45 lines, 2 clones: a/frontend/src/studio/workbench/exec <> packages/git-ui/src/components/dialogs
+- 40 lines, 2 clones: packages/workbench/src/automations/run <> packages/workbench/src/automations/schedule
+
+## Card slices (section 2.3)
+
+`p825/slices/I<n>.md` from `p825/cards.md` via `p825/slice.ts`. No slice exceeds 70 KB, no split. 397 of
+399 cards sliced; `scripts/releaseindex` and `scripts/releaseretention` are out of scope (`scripts/`).
+`apps/kira-space` root, `cmd/g1measure` and `tools` go to I1 (the plan leaves them unassigned).
+
+| Unit | Cards | Bytes |
+|---|---|---|
+| I1 | 61 | 20,093 |
+| I2 | 51 | 21,734 |
+| I3 | 67 | 23,598 |
+| I4 | 14 | 5,800 |
+| I5 | 40 | 21,103 |
+| I6 | 55 | 25,162 |
+| I7 | 109 | 40,103 |
+
+Total 397 cards: go 193 (I1-I4), ts 204 (I5-I7).
+
+## Deviations
+
+- `GO_SKIP` regex still drops `testdata|vendor|flowharness|...|tests` and `test/` dirs; reference count uses the same.
+- Prompt `inventory.md` carries two extra placeholders, `{{vocabPath}}` and `{{skipPath}}`, beside the
+  survey ones. `p825/skip.txt` holds the exclusion list (names and member modules only).
+- Map arm `finalize` ids are `M-` hashes, not `F` ids; `F001`... are assigned in step 4.
+
+## Throwaway files (rebuild source)
+
+Patches against `d8628d451^`:
+
+````diff
+
+diff --git a/scripts/dedup/featscan.ts b/scripts/dedup/featscan.ts
+index 541caf4ab..b1ac8af9f 100644
+--- a/scripts/dedup/featscan.ts
++++ b/scripts/dedup/featscan.ts
+@@ -67,7 +67,7 @@ export interface Scan {
+ 
+ const GO_MOD = 'github.com/kirathecat/kira-studio';
+ const GO_SKIP =
+-  /(^|\/)(testdata|vendor|node_modules|flowharness|flowtest|testsupport|ipcfixture|layeringtest|testx|tests|adapters)(\/|$)|test\/|[a-z]test$/;
++  /(^|\/)(testdata|vendor|node_modules|flowharness|flowtest|testsupport|ipcfixture|layeringtest|testx|tests)(\/|$)|test\/|[a-z]test$/;
+ const TS_ROOT = /^(?:apps\/[^/]+\/frontend\/(?:src|mobile)|packages\/(?:[^/]+\/src|shared))\//;
+ const TS_SKIP = /\.(?:spec|test)\.|\.d\.ts$|(^|\/)(?:__tests__|tests|testdata|fixtures|stories)\//;
+ /** Standard-library packages that name a capability; every third-party import counts as one too. */
+diff --git a/scripts/dedup/features.ts b/scripts/dedup/features.ts
+index 355bfd992..b716baf5e 100644
+--- a/scripts/dedup/features.ts
++++ b/scripts/dedup/features.ts
+@@ -126,8 +126,9 @@ interface Head {
+ }
+ 
+ function head(): Head {
+-  const scan = scanSource(treeSource(ROOT));
+-  return { scan, calls: loadCalls(scan, ROOT) };
++  const tree = process.env.P825_TREE ?? ROOT;
++  const scan = scanSource(treeSource(tree));
++  return { scan, calls: loadCalls(scan, tree) };
+ }
+ 
+ // Map arm.
+@@ -472,9 +473,10 @@ function dossierCommand(id: string): number {
+ // Cards.
+ 
+ function cardsCommand(o: { rev?: string; tree?: string; lang?: string; out?: string }): number {
+-  const src = o.rev ? revSource(o.rev) : treeSource(resolve(o.tree ?? ROOT));
++  const p825 = process.env.P825_TREE;
++  const src = o.rev ? revSource(o.rev) : treeSource(resolve(o.tree ?? p825 ?? ROOT));
+   const scan = scanSource(src);
+-  const h = !o.rev && !o.tree ? loadCalls(scan, ROOT) : null;
++  const h = !o.rev && (p825 || !o.tree) ? loadCalls(scan, p825 ?? ROOT) : null;
+   const langs = o.lang ? [o.lang as 'go' | 'ts'] : (['go', 'ts'] as const);
+   const text = langs
+     .map(
+diff --git a/scripts/dedup/prompts/feature-judge.md b/scripts/dedup/prompts/feature-judge.md
+index 5863407af..32fd6700f 100644
+--- a/scripts/dedup/prompts/feature-judge.md
++++ b/scripts/dedup/prompts/feature-judge.md
+@@ -7,11 +7,11 @@ one shared module would remove. Model: opus. Read-only on source.
+ 
+ - Never edit source, never push, never commit. Write only `{{outPath}}`.
+ - Source lives in `{{projectPath}}`. Standards: `{{projectPath}}/CLAUDE.md` and
+-  `{{projectPath}}/docs/ARCHITECTURE.md`; read both before judging.
++  `{{projectPath}}/docs/ARCHITECTURE.md` (index) and the `docs/architecture/` files it names; read both before judging. Also read `{{projectPath}}/docs/architecture/primitives.md` (required).
+ - The dossier `{{cardsPath}}` holds the members: per module its doc, exports, capability imports,
+   calls, the modules that call it, which guarded seams it calls, and the key units with
+   `file:start-end` and sizes. The dossier is a lead, not proof: the family may be a false grouping.
+-- Do not read `plans/`, `scripts/dedup/testdata/`, other units' run directories or any earlier
++- Do not read `plans/`, `docs/v0.3.30/`, `/tmp/kira-p825-map/scripts/dedup/testdata/`, `scripts/dedup/testdata/`, other units' run directories or any earlier
+   duplication verdict. Judge from the code.
+ - Discovery: call `ToolSearch` for `codegraph`, then `codegraph_explore` with `projectPath:
+   {{projectPath}}` before any Read or Grep for a symbol, caller or call-graph question. Call it at
+diff --git a/scripts/dedup/prompts/survey.md b/scripts/dedup/prompts/survey.md
+index 547a436c5..333d8a79b 100644
+--- a/scripts/dedup/prompts/survey.md
++++ b/scripts/dedup/prompts/survey.md
+@@ -6,13 +6,13 @@ Find features that several modules implement separately. Model: opus. Read-only
+ 
+ - Never edit source, never push, never commit. Write only `{{outPath}}`.
+ - Source lives in `{{projectPath}}`. Standards: `{{projectPath}}/CLAUDE.md` and
+-  `{{projectPath}}/docs/ARCHITECTURE.md`; read both first.
++  `{{projectPath}}/docs/ARCHITECTURE.md` (index) and the `docs/architecture/` files it names; read both first. Also read `{{projectPath}}/docs/architecture/primitives.md` (required).
+ - {{treeNote}}
+ - Module cards in `{{cardsPath}}`: one `## <dir> <lang> <lines>L` block per Go package or frontend
+   module with `doc`, `exports`, `caps` (capability and third-party imports), `calls` (modules it
+   calls, with edge counts) and `guard` (`seam <id>`: the module is the sanctioned owner of family
+   `<id>`; `uses <id>`: it adopts that seam; `U<n>`: it holds a UI-rule owner file).
+-- Do not read `plans/`, `scripts/dedup/testdata/`, other units' run directories or any earlier
++- Do not read `plans/`, `docs/v0.3.30/`, `/tmp/kira-p825-map/scripts/dedup/testdata/`, `scripts/dedup/testdata/`, other units' run directories or any earlier
+   duplication verdict: the survey is blind on purpose.
+ - Discovery: call `ToolSearch` for `codegraph`, then `codegraph_explore` with `projectPath:
+   {{projectPath}}` before any Read or Grep for a symbol, caller or call-graph question. Call it at
+````
+
+`p825/arm.ts`:
+
+````ts
+// P825 map arm S1+S2 on the chapter tree. Run: bun p825/arm.ts
+import { writeFileSync } from 'node:fs';
+import { finalize, s1, s2 } from '../scripts/dedup/featarm';
+import { loadCalls, scanSource, treeSource } from '../scripts/dedup/featscan';
+
+const W = process.env.P825_TREE ?? '/home/user/kira-space/.claude/worktrees/v0330';
+const scan = scanSource(treeSource(W));
+const calls = loadCalls(scan, W);
+const one = s1(scan);
+const two = s2(scan, calls);
+const pool = finalize(scan, [...one.raws, ...two], calls);
+const out: Record<string, unknown> = {
+  counts: { s1: one.raws.length, s2: two.length, candidates: pool.candidates.length, guarded: pool.guarded.length, consumers: pool.consumers.length },
+};
+for (const lang of ['go', 'ts'] as const)
+  out[lang] = pool.candidates
+    .filter((c) => c.lang === lang)
+    .slice(0, 12)
+    .map((c) => ({ id: c.id, rank: c.rank, lines: c.lines, packages: c.packages, signals: c.signals.slice(0, 3), nSignals: c.signals.length }));
+writeFileSync(new URL('arm.json', import.meta.url), `${JSON.stringify(out, null, 1)}\n`);
+console.log(JSON.stringify(out.counts));
+````
+
+`p825/clones.ts`:
+
+````ts
+// P825 S5: cross-package clone pairs over the prod scope (jscpd + dupl, ratchet flags). Run: bun p825/clones.ts
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+
+const W = process.env.P825_TREE ?? '/home/user/kira-space/.claude/worktrees/v0330';
+const D = `${W}/scripts/dedup`;
+const { JSCPD_MIN_TOKENS, JSCPD_MIN_LINES, DUPL_THRESHOLD, git, readJson } = await import(`${D}/config.ts`);
+const { pathExemptions } = await import(`${D}/exempt.ts`);
+const { classify } = await import(`${D}/files.ts`);
+const { scanSource, treeSource } = await import('../scripts/dedup/featscan');
+
+const skip = pathExemptions().flatMap((e: { res: RegExp[] }) => e.res);
+const prod: string[] = [];
+for (const path of git(['ls-files', '-z'], W).split('\0').filter(Boolean)) {
+  if (!existsSync(join(W, path)) || skip.some((re: RegExp) => re.test(path))) continue;
+  const head = /\.(?:go|ts|mts|mjs|js|vue)$/.test(path) ? readFileSync(join(W, path), 'utf8').split('\n', 5) : null;
+  if (classify(path, head, new Set()).class === 'prod') prod.push(path);
+}
+const scan = scanSource(treeSource(W));
+interface Pair { a: string; as: number; ae: number; b: string; bs: number; be: number }
+const pairs: { lang: 'go' | 'ts'; p: Pair }[] = [];
+
+const jsFiles = prod.filter((f) => /\.(?:ts|mts|mjs|js|vue)$/.test(f));
+const dir = mkdtempSync(join(tmpdir(), 'jscpd-'));
+writeFileSync(join(dir, 'config.json'), '{}');
+spawnSync(join(W, 'node_modules/.bin/jscpd'), ['-c', join(dir, 'config.json'), '--format', 'typescript,javascript,vue', '--min-tokens', String(JSCPD_MIN_TOKENS), '--min-lines', String(JSCPD_MIN_LINES), '--reporters', 'json', '--output', dir, '--absolute', '--silent', ...jsFiles], { cwd: W, maxBuffer: 1 << 28 });
+const rep = readJson(join(dir, 'jscpd-report.json')) as { duplicates: { firstFile: { name: string; start: number; end: number }; secondFile: { name: string; start: number; end: number } }[] };
+for (const d of rep.duplicates)
+  pairs.push({ lang: 'ts', p: { a: relative(W, d.firstFile.name), as: d.firstFile.start, ae: d.firstFile.end, b: relative(W, d.secondFile.name), bs: d.secondFile.start, be: d.secondFile.end } });
+rmSync(dir, { recursive: true, force: true });
+
+const goFiles = prod.filter((f) => f.endsWith('.go'));
+const r = spawnSync('go', ['tool', 'dupl', '-files', '-plumbing', '-t', String(DUPL_THRESHOLD)], { cwd: W, input: goFiles.join('\n'), encoding: 'utf8', maxBuffer: 1 << 28 });
+for (const line of r.stdout.split('\n')) {
+  const m = /^(.+?):(\d+)-(\d+): duplicate of (.+?):(\d+)-(\d+)$/.exec(line);
+  if (m) pairs.push({ lang: 'go', p: { a: m[1], as: +m[2], ae: +m[3], b: m[4], bs: +m[5], be: +m[6] } });
+}
+
+const union = (rs: [string, number, number][]): number => {
+  const by = new Map<string, [number, number][]>();
+  for (const [f, s, e] of rs) by.set(f, [...(by.get(f) ?? []), [Math.min(s, e), Math.max(s, e)]]);
+  let t = 0;
+  for (const v of by.values()) {
+    v.sort((x, y) => x[0] - y[0]);
+    let [cs, ce] = v[0];
+    for (const [s, e] of v.slice(1)) {
+      if (s > ce) { t += ce - cs + 1; [cs, ce] = [s, e]; } else if (e > ce) ce = e;
+    }
+    t += ce - cs + 1;
+  }
+  return t;
+};
+const groups = new Map<string, { lang: string; A: string; B: string; spans: [string, number, number][] }>();
+let cross = 0;
+for (const { lang, p } of pairs) {
+  const A = scan.fileModule.get(p.a), B = scan.fileModule.get(p.b);
+  if (!A || !B || A === B) continue;
+  cross++;
+  const [x, y] = A < B ? [A, B] : [B, A];
+  const k = `${lang}\0${x}\0${y}`;
+  const g = groups.get(k) ?? { lang, A: x, B: y, spans: [] };
+  g.spans.push([p.a, p.as, p.ae], [p.b, p.bs, p.be]);
+  groups.set(k, g);
+}
+const rows = [...groups.values()].map((g) => ({ lang: g.lang, a: g.A, b: g.B, unionLines: union(g.spans), clones: g.spans.length / 2, files: [...new Set(g.spans.map((s) => s[0]))].sort().slice(0, 6) }));
+const out: Record<string, unknown> = { counts: { pairs: pairs.length, go: pairs.filter((x) => x.lang === 'go').length, ts: pairs.filter((x) => x.lang === 'ts').length, crossModule: cross, pairGroups: rows.length } };
+for (const lang of ['go', 'ts']) out[lang] = rows.filter((r) => r.lang === lang).sort((x, y) => y.unionLines - x.unionLines).slice(0, 12);
+writeFileSync(new URL('clones.json', import.meta.url), `${JSON.stringify(out, null, 1)}\n`);
+console.log(JSON.stringify(out.counts));
+````
+
+`p825/slice.ts`:
+
+````ts
+// P825 card slices I1..I7 (section 2.3). Run: bun p825/slice.ts
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const text = readFileSync(new URL('cards.md', import.meta.url), 'utf8');
+const blocks = text.split(/\n(?=## )/).filter((b) => b.startsWith('## ')).map((b) => b.replace(/\n+# Frontend modules\s*$/, '').trimEnd());
+const slice = (dir: string, lang: string): string | null => {
+  if (dir.startsWith('scripts/')) return null; // out of scope
+  if (lang === 'go') {
+    if (dir.startsWith('apps/kira-space/internal/adapters/') || dir === 'apps/kira-space/internal/adapters') return 'I4';
+    if (dir.startsWith('apps/kira-space/internal/')) return /^[a-f]/.test(dir.slice('apps/kira-space/internal/'.length)) ? 'I1' : 'I2';
+    if (dir.startsWith('apps/kira-space')) return 'I1'; // root, cmd, tools
+    if (dir.startsWith('internal/')) return 'I3';
+    return null;
+  }
+  if (dir.startsWith('packages/')) return 'I7';
+  if (dir.startsWith('apps/kira-space/frontend/src/studio/') || dir === 'apps/kira-space/frontend/src/studio') return 'I5';
+  return 'I6';
+};
+const by = new Map<string, string[]>();
+const dropped: string[] = [];
+for (const b of blocks) {
+  const [, dir, lang] = /^## (\S+) (go|ts) /.exec(b)!;
+  const s = slice(dir, lang);
+  if (!s) { dropped.push(dir); continue; }
+  by.set(s, [...(by.get(s) ?? []), b]);
+}
+mkdirSync(new URL('slices/', import.meta.url), { recursive: true });
+for (const [s, bs] of [...by].sort()) {
+  const t = `${bs.join('\n')}\n`;
+  writeFileSync(new URL(`slices/${s}.md`, import.meta.url), t);
+  console.log(s, bs.length, 'cards', Buffer.byteLength(t), 'bytes');
+}
+console.log('dropped', dropped.join(' '));
+````
+
+`p825/group.ts`:
+
+````ts
+// P825 cross-compare step 1 (section 2.4): group inventory units by exact phrase. Run: bun p825/group.ts
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+const dir = new URL('units/', import.meta.url);
+interface Mod { module: string; features: { phrase: string; role: 'owns' | 'calls' }[]; evidence?: Record<string, string> }
+const mods: Mod[] = [];
+for (const f of readdirSync(dir).filter((n) => /^I\d+[a-z]?\.jsonl$/.test(n)))
+  for (const l of readFileSync(new URL(f, dir), 'utf8').split('\n').filter(Boolean)) {
+    const m = JSON.parse(l) as Mod;
+    if (m.module) mods.push(m);
+  }
+const langOf = (m: string) => (/^(apps\/kira-space\/frontend|packages)\//.test(m) ? 'ts' : 'go');
+const by = new Map<string, { module: string; role: string; evidence?: string }[]>();
+for (const m of mods)
+  for (const ft of m.features) {
+    const k = `${langOf(m.module)}\0${ft.phrase}`;
+    by.set(k, [...(by.get(k) ?? []), { module: m.module, role: ft.role, evidence: m.evidence?.[ft.phrase] }]);
+  }
+const groups = [...by]
+  .map(([k, members]) => ({ lang: k.split('\0')[0], phrase: k.split('\0')[1], members }))
+  .filter((g) => g.members.filter((x) => x.role === 'owns').length >= 2)
+  .sort((a, b) => b.members.filter((x) => x.role === 'owns').length - a.members.filter((x) => x.role === 'owns').length || (a.phrase < b.phrase ? -1 : 1));
+writeFileSync(new URL('groups.json', import.meta.url), `${JSON.stringify(groups, null, 1)}\n`);
+console.log(`modules ${mods.length}, groups ${groups.length}`);
+````
+
+`p825/prompts/inventory.md`:
+
+````md
+# Inventory modules {{unit}}
+
+List the features each module in one card slice implements. Model: opus. Read-only on source. This is
+step 1 of a feature survey only: no comparison, no families.
+
+## Rules
+
+- Never edit source, never push, never commit. Write only `{{outPath}}`, plus appends to
+  `{{vocabPath}}` (one new phrase per line, nothing else).
+- Source lives in `{{projectPath}}`. Standards: `{{projectPath}}/CLAUDE.md`,
+  `{{projectPath}}/docs/ARCHITECTURE.md` (index) and the `docs/architecture/` files it names; read
+  them first. Also read `{{projectPath}}/docs/architecture/primitives.md` (required).
+- {{treeNote}}
+- Module cards in `{{cardsPath}}`: one `## <dir> <lang> <lines>L` block per Go package or frontend
+  module with `doc`, `exports`, `caps` (capability and third-party imports), `calls` (modules it
+  calls, with edge counts) and `guard` (`seam <id>`: sanctioned owner of family `<id>`; `uses <id>`:
+  adopts that seam; `U<n>`: holds a UI-rule owner file).
+- Do not read `plans/`, `docs/v0.3.30/`, `/tmp/kira-p825-map/scripts/dedup/testdata/`, other units'
+  output files or any earlier duplication verdict: the inventory is blind on purpose.
+- Skip list `{{skipPath}}`: families already fixed or judged not duplicates, with member modules. Do
+  not spend codegraph calls re-checking them; still list every module's features normally.
+- Discovery: call `ToolSearch` for `codegraph`, then `codegraph_explore` with `projectPath:
+  {{projectPath}}` before any Read or Grep for a symbol, caller or call-graph question. Call it at
+  least once per 10 modules. The orchestrator checks your log for these calls.
+
+## Task
+
+For every module in the slice, name 1 to 4 features it implements, each with a role and evidence.
+
+- Feature: a capability a maintainer would give its own module. A flow (load, validate, save with
+  conflict, notify), a lifecycle, a store, a protocol client, an editor pane. Never a helper
+  function or a type.
+- Role `owns`: the module holds the logic (lifecycle, state handling, algorithm). Give one `file:line`
+  of the main entry. Role `calls`: the module uses another module's implementation of the feature.
+- Phrase vocabulary `{{vocabPath}}`: one phrase per line. Reuse an existing phrase verbatim when the
+  feature matches; append a new phrase only when none fits. The same words for the same feature is
+  what makes the later comparison by string work. Read the file before you start and again before
+  you finish; units before you may have appended.
+- Adapters (unit I4): one implementation per DB kind behind one interface is parallel by design. Report
+  only helper features each adapter rebuilds: TLS or SSH setup, DSN build, type mapping, paging,
+  identifier quoting, error mapping, connection pooling. Use `calls` for the interface.
+- A module that only declares types, constants, wire structs or generated code gets features `[]`.
+
+## Output
+
+`{{outPath}}`: one JSON object per line, no other lines, one `module` line per card in card order,
+every card of the slice exactly once, no family lines:
+
+```json
+{ "module": "<dir exactly as in the card heading>", "features": [{"phrase": "vocabulary phrase", "role": "owns|calls"}], "evidence": {"vocabulary phrase": "file:line"} }
+```
+
+- `evidence` holds one entry per `owns` phrase and none for `calls`.
+
+Report in one line: modules written, new vocabulary phrases appended.
+````
+
+`p825/vocab.txt`:
+
+````text
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+````
+
+`p825/skip.txt`:
+
+````text
+D001 config-edit (fixed): apps/kira-space/internal/adeflow, apps/kira-space/internal/apifiles, apps/kira-space/internal/connfiles, apps/kira-space/internal/repocfg, internal/agentcfg, internal/scripts
+D002 process-run (fixed): apps/kira-space/internal/gitclient, apps/kira-space/internal/githost/github, apps/kira-space/internal/gitprepare, internal/harness/claude, internal/harness/opencode, internal/scriptruns, internal/toolexec
+D003 tree-model (not-dup): apps/kira-space/frontend/src/ade/v2/files, apps/kira-space/frontend/src/studio/api, apps/kira-space/frontend/src/studio/project, apps/kira-space/frontend/src/studio/project/state, apps/kira-space/frontend/src/studio/views/documents, packages/docker-ui/src/components, packages/git-ui/src/components, packages/git-ui/src/lib
+D004 byte-lru (fixed): apps/kira-space/internal/cliprobe, apps/kira-space/internal/enginecache, apps/kira-space/internal/gitsession, apps/kira-space/internal/grpcclient
+D005 yaml-edit (fixed): apps/kira-space/internal/adeflow, apps/kira-space/internal/apifiles, internal/agentport, internal/configfs
+D006 markdown-render (not-dup): apps/kira-space/frontend/src/studio/proof, apps/kira-space/frontend/src/views/repo
+D007 sql-grouping-a (not-dup): apps/kira-space/internal/apifiles, apps/kira-space/internal/connfiles, apps/kira-space/internal/storage/repos, internal/appsettings, internal/appstorage, internal/configfs, internal/scriptruns, internal/scripts, internal/secrets
+D008 sql-grouping-b (not-dup): apps/kira-space/internal/apifiles, apps/kira-space/internal/dbmcp, apps/kira-space/internal/gitreview, apps/kira-space/internal/storage/repos, internal/scriptruns, internal/scripts, internal/sqlb
+D009 mcp-http (fixed): apps/kira-space/internal/ade, apps/kira-space/internal/connections, apps/kira-space/internal/dbmcp, apps/kira-space/internal/gitaskpass, apps/kira-space/internal/lannet, apps/kira-space/internal/mobileweb, apps/kira-space/internal/preconnect, internal/agentmcp, internal/agentsandbox, internal/appupdate, internal/docker, internal/localsock
+D010 studio-view-shell (not-dup): apps/kira-space/frontend/src/studio/views/browse, apps/kira-space/frontend/src/studio/views/console, apps/kira-space/frontend/src/studio/views/definition, apps/kira-space/frontend/src/studio/views/documents, apps/kira-space/frontend/src/studio/views/grid, apps/kira-space/frontend/src/studio/views/stream
+D011 config-validate-stem (not-dup): apps/kira-space/internal/configsync, apps/kira-space/internal/connfiles, apps/kira-space/internal/execrules, apps/kira-space/internal/repocfg, internal/agentcfg, internal/agentmcp, internal/scripts
+D012 file-to-db-projection (not-dup): apps/kira-space/internal/apifiles, apps/kira-space/internal/connfiles, apps/kira-space/internal/storage/repos, apps/kira-space/internal/taskfiles, internal/scripts
+D013 sandbox-denies (fixed): internal/agentsandbox, internal/harness/claude, internal/harness/opencode
+D014 delete-patch-record (not-dup): apps/kira-space/internal/ade, apps/kira-space/internal/bridge, apps/kira-space/internal/gitreview, apps/kira-space/internal/proof, apps/kira-space/internal/storage/repos, scripts/releaseretention
+D015 save-record (not-dup): apps/kira-space/internal/ade, apps/kira-space/internal/bridge, apps/kira-space/internal/gitreview, apps/kira-space/internal/gitsession, apps/kira-space/internal/storage/repos
+D016 monaco-edit-keys (fixed): apps/kira-space/frontend/src/ade/v2/context, apps/kira-space/frontend/src/ade/v2/files, apps/kira-space/frontend/src/ade/v2/notes, apps/kira-space/frontend/src/ade/v2/settings, apps/kira-space/frontend/src/ade/v2/workflows, apps/kira-space/frontend/src/studio/approvals, apps/kira-space/frontend/src/studio/editor, apps/kira-space/frontend/src/studio/views/documents, apps/kira-space/frontend/src/studio/views/shared/celleditor, apps/kira-space/frontend/src/views/repo, packages/workbench/src/editor, packages/workbench/src/llmPrompts
+````
