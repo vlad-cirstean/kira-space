@@ -236,16 +236,15 @@ resume from disk alone.
 ## Docs upkeep
 
 - This file and `CLAUDE.md` hold process only: how team works. App facts (driver choices, protocol
-  constraints, capability quirks, known open limitations) live in architecture docs (architecture
-  doc and its topic folder; `CLAUDE.md` names both), one file per topic; a new topic gets a new file.
-  How to build, run
-  and test in current sandbox (credential constraints, container quirks, per-subsystem setup) lives in
+  constraints, capability quirks, known open limitations) live in architecture docs (index
+  and topic files; `CLAUDE.md` names both), one file per topic; a new topic gets a new file. How to
+  build, run and test in current sandbox (credential constraints, container quirks, per-subsystem setup) lives in
   dev-environment doc. Never duplicate either here.
 - Keep both process files lean: prune as you go, don't only append. Phase or review discovery goes in
   that phase's plan doc under `plans/`; plan doc and commit log are the durable record, never a
   "findings" section here. Before adding a bullet, check it is a standing rule for how team works, not
   a one-off result or app/environment fact. When touching a process file, remove what went stale too
   (pointer to deleted file/subsystem, question a later phase resolved).
-- Architecture doc keeps a "Known open items" section for real, currently-true limitations, not
-  TODOs or wishlist. Keep an entry only while genuinely open; delete it the moment it's resolved,
-  never mark done in place.
+- Architecture docs keep one "Known open items" file (`CLAUDE.md` names it) for real,
+  currently-true limitations, not TODOs or wishlist. Keep an entry only while genuinely open; delete
+  it the moment it's resolved, never mark done in place.

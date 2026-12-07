@@ -6,8 +6,9 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
 
 ## Locations
 
-- Architecture doc: `docs/ARCHITECTURE.md` plus topic files in `docs/architecture/` (shared
-  primitives `primitives.md`, CLI credentials `cli-credentials.md`). Dev-environment doc:
+- Architecture docs: `docs/ARCHITECTURE.md` (index, one line per topic file) and topic files in
+  `docs/architecture/` (one per subsystem; shared primitives `primitives.md`, CLI credentials
+  `cli-credentials.md`, known open items `known-open-items.md`). Dev-environment doc:
   `docs/DEV_ENVIRONMENT.md`.
 - Shared-primitives table: `docs/architecture/primitives.md`. Guard family list:
   `scripts/dedup/families.ts`. Call-graph search: `codegraph_explore`.
@@ -34,7 +35,7 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
 
 ## Minor bumps drop legacy code
 
-Installs step one minor at a time (`docs/ARCHITECTURE.md` bullet "Updates step one minor at a time"), so
+Installs step one minor at a time (`docs/architecture/process-model.md` bullet "Updates step one minor at a time"), so
 migration and backward-compat code covers only the previous minor's last patch to this minor. On a
 minor bump, drop every path from older minors. Never keep legacy code across a minor bump.
 
