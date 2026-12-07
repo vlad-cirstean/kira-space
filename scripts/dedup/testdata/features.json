@@ -775,6 +775,74 @@
         "agent": "a9d68c50011a47864",
         "fresh": 62532
       }
+    },
+    {
+      "id": "M-eb7bff07",
+      "unit": "D014",
+      "lang": "go",
+      "members": [
+        {
+          "package": "apps/kira-space/internal/bridge",
+          "file": "apps/kira-space/internal/bridge/adetask.go",
+          "line": 458,
+          "lines": 13,
+          "callsSeam": false,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/internal/ade",
+          "file": "apps/kira-space/internal/ade/runs.go",
+          "line": 1708,
+          "lines": 68,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/storage/repos",
+          "file": "apps/kira-space/internal/storage/repos/adetask.go",
+          "line": 492,
+          "lines": 60,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/gitreview",
+          "file": "apps/kira-space/internal/gitreview/store.go",
+          "line": 210,
+          "lines": 38,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/proof",
+          "file": "apps/kira-space/internal/proof/service.go",
+          "line": 401,
+          "lines": 22,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "scripts/releaseretention",
+          "file": "scripts/releaseretention/main.go",
+          "line": 28,
+          "lines": 43,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "none seen",
+      "verdict": "not-dup",
+      "arms": [
+        "map"
+      ],
+      "judge": {
+        "agent": "a16a95456a8e8a7ba",
+        "fresh": 72020
+      }
     }
   ],
   "control": {
@@ -879,8 +947,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 17110909,
+    "total": 17182929,
     "survey": 287433,
-    "feature": 1094242
+    "feature": 1166262
   }
 }
