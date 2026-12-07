@@ -5,8 +5,8 @@
 -	useFollowTail	followTail.ts:9	c	baacedf0dfaa	-	stick jumpToLatest
 -	useFormErrors	formErrors.ts:19	c	51779d115461	-	invalidAttrs reset submit
 -	useGuardedDraft	guardedDraft.ts:57	c	8616f76e19ea	-	guardedDraftState sidePending edit save resetTo discard reload overwrite
--	onKeydown	inlineEdit.ts:70	c	ac917cab265f	-	onCommit onCancel
--	useInlineEdit	inlineEdit.ts:21	c	010a61c29763	-	onCancel onCommit onInput onKeydown
+-	onKeydown	inlineEdit.ts:72	c	ac917cab265f	-	onCommit onCancel
+-	useInlineEdit	inlineEdit.ts:23	c	010a61c29763	-	onCancel onCommit onInput onKeydown
 -	onExtendKey	listNavigation.ts:255	c	1cafee42ff43	-	navigate firstEnabled move treeRight treeLeft
 -	onKeydown	listNavigation.ts:280	c	db3dfc9e0cb3	-	rows onMenuKey onActivationKey onExtendKey onMoveKey onTypeaheadKey rowElement navigate
 -	onMoveKey	listNavigation.ts:243	c	f8880f23ca43	-	navigate activate firstEnabled move treeRight treeLeft

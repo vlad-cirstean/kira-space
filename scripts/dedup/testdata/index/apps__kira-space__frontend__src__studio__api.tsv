@@ -20,7 +20,7 @@
 #f MethodSelect.vue cedfbf09c9f9
 #f RequestVariablesPanel.vue 1e04270b8b4d
 #f SaveRequestDialog.vue 0f44968b8d3b
-#f SecretCellInput.vue 75a3a8238907
+#f SecretCellInput.vue 9be5f0f74625
 #f UnusedSecrets.vue 25af52d47b9a
 #f VariableCell.vue b6e4bb792baf
 #f VariableHistoryMenu.vue 0912a2f4ab67
@@ -130,10 +130,8 @@ open.panel.environments	openAll	RequestVariablesPanel.vue:162	F	81ee365bcb11	Ope
 render.dialog.save-request	SaveRequestDialog	SaveRequestDialog.vue:1	F	12d6a7c6abac	Save-as dialog: validated name field and select of collections and their folders
 save.record.request	onSave	SaveRequestDialog.vue:77	F	802f7a02264d	Validates the form, splits the target value, saves the request once
 parse.string.split-first-colon	splitTarget	SaveRequestDialog.vue:85	G	fa84b27f1c56	Splits a value at its first colon into head and tail, empty tail as null
-render.field.secret-cell	SecretCellInput	SecretCellInput.vue:1	F	10e2880c029a	Secret input with eye for a matrix cell; Enter or leaving commits, Esc cancels
-guard.field.commit-once	commit	SecretCellInput.vue:17	G	19f7fceb61d7	Settles once: emits cancel for a blank value, else commit with the value
-guard.field.cancel-once	cancel	SecretCellInput.vue:23	G	29ca79a58ebb	Settles once and emits cancel
-guard.focus-ring.focus-left-container	onFocusOut	SecretCellInput.vue:28	G	9450e583a07c	Commits only when focus moves to a node outside the wrapper element
+render.field.secret-cell	SecretCellInput	SecretCellInput.vue:1	f	10e2880c029a	Secret input with eye for a matrix cell; Enter or leaving commits, Esc cancels
+guard.focus-ring.focus-left-container	onFocusOut	SecretCellInput.vue:23	g	9450e583a07c	Commits only when focus moves to a node outside the wrapper element
 render.panel.unused-secrets	UnusedSecrets	UnusedSecrets.vue:1	F	598f51e24ca7	Lists saved secrets no file references via the shared secrets section, wired to set and delete
 render.table.variable-cell	VariableCell	VariableCell.vue:1	F	abde8999cba6	Matrix cell showing value, masked secret with eye, inherited default, unset or empty, with edit input
 open.field.cell-edit	begin	VariableCell.vue:68	F	3ab5810015de	Starts editing this cell in the matrix store unless read-only

@@ -12,7 +12,7 @@
 #f format.ts e01cf5a49add
 #f guardedDraft.spec.ts bfc6f1211ddb
 #f guardedDraft.ts 8c9e503d5ce7
-#f inlineEdit.ts b64f5f67b4d7
+#f inlineEdit.ts cce60109af43
 #f latest.ts c8f353334966
 #f listNavigation.spec.ts 058eccba5ecc
 #f listNavigation.ts 24525ee5d7d1
@@ -84,11 +84,11 @@ patch.editor.reset-draft	resetTo	guardedDraft.ts:126	G	a557379fc0ea	Resets actio
 -	discard	guardedDraft.ts:138	s	f72b5197bfaf	discard(): void
 -	reload	guardedDraft.ts:142	s	06a592c302aa	reload(): Promise<void>
 -	overwrite	guardedDraft.ts:146	s	fa7deb35b031	overwrite(): Promise<void>
-patch.field.inline-edit	useInlineEdit	inlineEdit.ts:21	G	7fc264e88c22	Commit-on-Enter-or-blur, cancel-on-Escape text editing with pending and error state
--	onInput	inlineEdit.ts:43	s	48e7d64ccc56	onInput(value: string | number): void
--	onCancel	inlineEdit.ts:48	s	1d3b12c09fdd	onCancel(): void
-save.field.inline-commit	onCommit	inlineEdit.ts:57	G	7ad44c30b725	Commits trimmed text unless unchanged or disallowed empty, which cancels instead
--	onKeydown	inlineEdit.ts:70	s	8bee3027bf36	onKeydown(event: KeyboardEvent): void
+patch.field.inline-edit	useInlineEdit	inlineEdit.ts:23	g	7fc264e88c22	Commit-on-Enter-or-blur, cancel-on-Escape text editing with pending and error state
+-	onInput	inlineEdit.ts:45	s	48e7d64ccc56	onInput(value: string | number): void
+-	onCancel	inlineEdit.ts:50	s	1d3b12c09fdd	onCancel(): void
+save.field.inline-commit	onCommit	inlineEdit.ts:59	g	7ad44c30b725	Commits trimmed text unless unchanged or disallowed empty, which cancels instead
+-	onKeydown	inlineEdit.ts:72	s	8bee3027bf36	onKeydown(event: KeyboardEvent): void
 guard.http-request.latest-wins	createLatestRequest	latest.ts:10	G	32d89b9ee91e	Runs requests so each aborts the previous, reporting stale or cancelled outcomes
 guard.http-request.run-latest	runLatest	latest.ts:46	G	7779ff36ba08	Abort-previous request frame routing result or error and clearing loading only for the current run
 -	flat	listNavigation.spec.ts:4	s	0f585bf24b56	flat(...disabled: boolean[]): NavRow[]
