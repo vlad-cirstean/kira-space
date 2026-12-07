@@ -587,6 +587,82 @@
         "agent": "ae33b810e95afea8b",
         "fresh": 65095
       }
+    },
+    {
+      "id": "M-8259cb5f",
+      "unit": "D011",
+      "lang": "go",
+      "members": [
+        {
+          "package": "apps/kira-space/internal/configsync",
+          "file": "apps/kira-space/internal/configsync/plan.go",
+          "line": 286,
+          "lines": 26,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/connfiles",
+          "file": "apps/kira-space/internal/connfiles/validate.go",
+          "line": 118,
+          "lines": 117,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/execrules",
+          "file": "apps/kira-space/internal/execrules/rules.go",
+          "line": 63,
+          "lines": 87,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/repocfg",
+          "file": "apps/kira-space/internal/repocfg/patch.go",
+          "line": 83,
+          "lines": 42,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/agentcfg",
+          "file": "internal/agentcfg/rules.go",
+          "line": 26,
+          "lines": 42,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/agentmcp",
+          "file": "internal/agentmcp/mcp.go",
+          "line": 472,
+          "lines": 37,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "internal/scripts",
+          "file": "internal/scripts/smart.go",
+          "line": 248,
+          "lines": 53,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "none seen",
+      "verdict": "not-dup",
+      "arms": [
+        "map"
+      ],
+      "judge": {
+        "agent": "a8e06be8997710c3c",
+        "fresh": 67540
+      }
     }
   ],
   "control": {
@@ -691,8 +767,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 16907141,
+    "total": 16974681,
     "survey": 287433,
-    "feature": 890474
+    "feature": 958014
   }
 }
