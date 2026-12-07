@@ -1789,3 +1789,441 @@ studio start page
 studio mcp settings panes
 parse worker job queue (inline fallback, abort)
 ```
+
+## Unit I6
+
+Audit: `{"unit":"I6","agent":"add8421b0ddd6f7a6","fresh":172643,"total":2896422,"steps":22,"model":"claude-opus-5-5","seconds":175,"codegraph":6,"forbidden":[],"cards":55,"lines":55,"missing":[],"extra":[],"dup":[],"families":0}`
+
+Output (`p825/units/I6.jsonl`):
+
+```jsonl
+{"module": "apps/kira-space/frontend/mobile", "features": [{"phrase": "mobile app shell and routing", "role": "owns"}, {"phrase": "mobile sse stream with reconnect", "role": "calls"}, {"phrase": "mobile pairing auth state", "role": "calls"}], "evidence": {"mobile app shell and routing": "apps/kira-space/frontend/mobile/router.ts:11"}}
+{"module": "apps/kira-space/frontend/mobile/api", "features": [{"phrase": "mobile http client (json, idempotency key, 401 handler)", "role": "owns"}, {"phrase": "mobile sse stream with reconnect", "role": "owns"}, {"phrase": "ade read-side push upkeep (single-flight refetch, run merge, log append)", "role": "calls"}, {"phrase": "id generation", "role": "calls"}], "evidence": {"mobile http client (json, idempotency key, 401 handler)": "apps/kira-space/frontend/mobile/api/http.ts:65", "mobile sse stream with reconnect": "apps/kira-space/frontend/mobile/api/events.ts:69"}}
+{"module": "apps/kira-space/frontend/mobile/approvals", "features": [{"phrase": "approval kind definitions (zod payload)", "role": "owns"}, {"phrase": "approval review surface (per-kind renderers)", "role": "calls"}], "evidence": {"approval kind definitions (zod payload)": "apps/kira-space/frontend/mobile/approvals/kinds.ts:7"}}
+{"module": "apps/kira-space/frontend/mobile/components", "features": [{"phrase": "agent session reply send", "role": "owns"}, {"phrase": "approval review surface (per-kind renderers)", "role": "calls"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"agent session reply send": "apps/kira-space/frontend/mobile/components/ReplySheet.vue:39"}}
+{"module": "apps/kira-space/frontend/mobile/screens", "features": [{"phrase": "later shelf capture and reorder", "role": "owns"}, {"phrase": "ade plan view model (cards, groups, needs)", "role": "calls"}, {"phrase": "remote terminal websocket client (offset resume, reconnect)", "role": "calls"}, {"phrase": "debounce and throttle", "role": "calls"}], "evidence": {"later shelf capture and reorder": "apps/kira-space/frontend/mobile/screens/LaterShelf.vue:28"}}
+{"module": "apps/kira-space/frontend/mobile/state", "features": [{"phrase": "ade plan view model (cards, groups, needs)", "role": "owns"}, {"phrase": "ade task write mutations", "role": "owns"}, {"phrase": "mobile pairing auth state", "role": "owns"}, {"phrase": "polling timer", "role": "calls"}], "evidence": {"ade plan view model (cards, groups, needs)": "apps/kira-space/frontend/mobile/state/useAgentsModel.ts:123", "ade task write mutations": "apps/kira-space/frontend/mobile/state/useAdeWrites.ts:16", "mobile pairing auth state": "apps/kira-space/frontend/mobile/state/auth.ts:31"}}
+{"module": "apps/kira-space/frontend/mobile/terminal", "features": [{"phrase": "remote terminal websocket client (offset resume, reconnect)", "role": "owns"}, {"phrase": "debounce and throttle", "role": "calls"}], "evidence": {"remote terminal websocket client (offset resume, reconnect)": "apps/kira-space/frontend/mobile/terminal/useRemoteTerminal.ts:32"}}
+{"module": "apps/kira-space/frontend/src", "features": [{"phrase": "desktop renderer boot and app shell", "role": "owns"}, {"phrase": "push-invalidated query sync (bridge event to query refresh)", "role": "calls"}, {"phrase": "command palette commands", "role": "calls"}, {"phrase": "window tab persistence and move", "role": "calls"}], "evidence": {"desktop renderer boot and app shell": "apps/kira-space/frontend/src/main.ts:67"}}
+{"module": "apps/kira-space/frontend/src/ade", "features": [{"phrase": "push-invalidated query sync (bridge event to query refresh)", "role": "owns"}, {"phrase": "ade read-side push upkeep (single-flight refetch, run merge, log append)", "role": "calls"}, {"phrase": "debounce and throttle", "role": "calls"}], "evidence": {"push-invalidated query sync (bridge event to query refresh)": "apps/kira-space/frontend/src/ade/queries.ts:33"}}
+{"module": "apps/kira-space/frontend/src/ade/v2", "features": [{"phrase": "ade read-side push upkeep (single-flight refetch, run merge, log append)", "role": "owns"}, {"phrase": "ade task server-state queries and mutations", "role": "owns"}, {"phrase": "confirm-run dialog action", "role": "owns"}, {"phrase": "polling timer", "role": "calls"}], "evidence": {"ade read-side push upkeep (single-flight refetch, run merge, log append)": "apps/kira-space/frontend/src/ade/v2/readSignals.ts:31", "ade task server-state queries and mutations": "apps/kira-space/frontend/src/ade/v2/queries.ts:138", "confirm-run dialog action": "apps/kira-space/frontend/src/ade/v2/useConfirmRun.ts:6"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/agents", "features": [{"phrase": "agent file editor (load, save, guard)", "role": "owns"}, {"phrase": "agent context file store", "role": "calls"}], "evidence": {"agent file editor (load, save, guard)": "apps/kira-space/frontend/src/ade/v2/agents/useAgentFileEditor.ts:18"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/artifacts", "features": [{"phrase": "task links and artifacts (add, edit, group)", "role": "calls"}], "evidence": {}}
+{"module": "apps/kira-space/frontend/src/ade/v2/automation", "features": [{"phrase": "automation script run chips", "role": "owns"}, {"phrase": "script run lifecycle (start, stop, resume)", "role": "calls"}], "evidence": {"automation script run chips": "apps/kira-space/frontend/src/ade/v2/automation/useChipRuns.ts:7"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/board", "features": [{"phrase": "needs-you attention list", "role": "owns"}, {"phrase": "workflow graph model (layout, routes, steps)", "role": "owns"}, {"phrase": "branch graph and rebase actions", "role": "owns"}, {"phrase": "task progress walk", "role": "owns"}], "evidence": {"needs-you attention list": "apps/kira-space/frontend/src/ade/v2/board/needsYou.ts:349", "workflow graph model (layout, routes, steps)": "apps/kira-space/frontend/src/ade/v2/board/workflowLayout.ts:125", "branch graph and rebase actions": "apps/kira-space/frontend/src/ade/v2/board/branchGraph.ts:71", "task progress walk": "apps/kira-space/frontend/src/ade/v2/board/progress.ts:332"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/context", "features": [{"phrase": "agent context editor pane", "role": "owns"}, {"phrase": "agent file editor (load, save, guard)", "role": "calls"}, {"phrase": "agent context file store", "role": "calls"}], "evidence": {"agent context editor pane": "apps/kira-space/frontend/src/ade/v2/context/queries.ts:11"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/details", "features": [{"phrase": "task details timeline and chain", "role": "owns"}, {"phrase": "task disk change accept and discard", "role": "owns"}, {"phrase": "markdown render", "role": "calls"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"task details timeline and chain": "apps/kira-space/frontend/src/ade/v2/details/taskChain.ts:31", "task disk change accept and discard": "apps/kira-space/frontend/src/ade/v2/details/useDetailsDisk.ts:34"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/dialog", "features": [{"phrase": "agent prompt dialog flow (compose, deliver, launch)", "role": "owns"}, {"phrase": "agent turn completion watch", "role": "owns"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"agent prompt dialog flow (compose, deliver, launch)": "apps/kira-space/frontend/src/ade/v2/dialog/flow.ts:312", "agent turn completion watch": "apps/kira-space/frontend/src/ade/v2/dialog/turnWatch.ts:25"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/files", "features": [{"phrase": "task file tree and search", "role": "owns"}, {"phrase": "tree model", "role": "calls"}, {"phrase": "monaco editor host (completion, hover, diagnostics)", "role": "calls"}, {"phrase": "debounce and throttle", "role": "calls"}], "evidence": {"task file tree and search": "apps/kira-space/frontend/src/ade/v2/files/fileTreeModel.ts:16"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/files/state", "features": [{"phrase": "task file tree and search", "role": "owns"}], "evidence": {"task file tree and search": "apps/kira-space/frontend/src/ade/v2/files/state/fileSearch.ts:83"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/later", "features": [{"phrase": "later shelf capture and reorder", "role": "owns"}, {"phrase": "ade plan view model (cards, groups, needs)", "role": "calls"}], "evidence": {"later shelf capture and reorder": "apps/kira-space/frontend/src/ade/v2/later/AdeLaterPage.vue:22"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/links", "features": [{"phrase": "task links and artifacts (add, edit, group)", "role": "owns"}, {"phrase": "dom event listener", "role": "calls"}], "evidence": {"task links and artifacts (add, edit, group)": "apps/kira-space/frontend/src/ade/v2/links/useTaskLinks.ts:19"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/needs", "features": [{"phrase": "needs-you item actions", "role": "owns"}, {"phrase": "needs-you attention list", "role": "calls"}], "evidence": {"needs-you item actions": "apps/kira-space/frontend/src/ade/v2/needs/useNeedsAction.ts:18"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/notes", "features": [{"phrase": "rich-text notes editor (tiptap markdown)", "role": "owns"}, {"phrase": "debounce and throttle", "role": "calls"}, {"phrase": "dom event listener", "role": "calls"}], "evidence": {"rich-text notes editor (tiptap markdown)": "apps/kira-space/frontend/src/ade/v2/notes/notesExtensions.ts:10"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/panel", "features": [{"phrase": "task panel header actions", "role": "owns"}, {"phrase": "workflow step move", "role": "owns"}, {"phrase": "dialog and modal surface", "role": "calls"}, {"phrase": "git diff and patch", "role": "calls"}], "evidence": {"task panel header actions": "apps/kira-space/frontend/src/ade/v2/panel/headerActions.ts:36", "workflow step move": "apps/kira-space/frontend/src/ade/v2/panel/useStepMoves.ts:8"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/plan", "features": [{"phrase": "ade plan view model (cards, groups, needs)", "role": "owns"}, {"phrase": "plan drag reorder", "role": "owns"}, {"phrase": "ade task write mutations", "role": "owns"}, {"phrase": "polling timer", "role": "calls"}], "evidence": {"ade plan view model (cards, groups, needs)": "apps/kira-space/frontend/src/ade/v2/plan/usePlanModel.ts:509", "plan drag reorder": "apps/kira-space/frontend/src/ade/v2/plan/usePlanDrag.ts:55", "ade task write mutations": "apps/kira-space/frontend/src/ade/v2/plan/useTaskWrites.ts:49"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/port", "features": [{"phrase": "agent config port queries and dialogs", "role": "owns"}, {"phrase": "agent config import and export", "role": "calls"}, {"phrase": "agent config backup and restore", "role": "calls"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"agent config port queries and dialogs": "apps/kira-space/frontend/src/ade/v2/port/queries.ts:15"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/pr", "features": [{"phrase": "pull request status glyph", "role": "owns"}], "evidence": {"pull request status glyph": "apps/kira-space/frontend/src/ade/v2/pr/prGlyph.ts:166"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/repos", "features": [{"phrase": "repos page (list navigation, config pick)", "role": "owns"}, {"phrase": "repo folder list (add, watch, hide, remove)", "role": "calls"}], "evidence": {"repos page (list navigation, config pick)": "apps/kira-space/frontend/src/ade/v2/repos/AdeReposPage.vue:114"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/request", "features": [{"phrase": "approval kind definitions (zod payload)", "role": "owns"}, {"phrase": "approval review surface (per-kind renderers)", "role": "calls"}], "evidence": {"approval kind definitions (zod payload)": "apps/kira-space/frontend/src/ade/v2/request/kinds.ts:7"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/review", "features": [{"phrase": "code review window (files, comments, host sync)", "role": "owns"}, {"phrase": "review working-tree diff marking", "role": "owns"}, {"phrase": "git diff and patch", "role": "calls"}, {"phrase": "review comment store", "role": "calls"}], "evidence": {"code review window (files, comments, host sync)": "apps/kira-space/frontend/src/ade/v2/review/useChangeRequestReview.ts:38", "review working-tree diff marking": "apps/kira-space/frontend/src/ade/v2/review/useReviewWorking.ts:30"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/run", "features": [{"phrase": "task run action and preview", "role": "owns"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"task run action and preview": "apps/kira-space/frontend/src/ade/v2/run/useTaskAction.ts:17"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/services", "features": [{"phrase": "required services gate", "role": "owns"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"required services gate": "apps/kira-space/frontend/src/ade/v2/services/requiredServices.ts:26"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/sessions", "features": [{"phrase": "agent session list and actions", "role": "owns"}, {"phrase": "agent session view model", "role": "owns"}, {"phrase": "task agent launch", "role": "owns"}, {"phrase": "debounce and throttle", "role": "calls"}], "evidence": {"agent session list and actions": "apps/kira-space/frontend/src/ade/v2/sessions/useSessionMenu.ts:21", "agent session view model": "apps/kira-space/frontend/src/ade/v2/sessions/sessionView.ts:44", "task agent launch": "apps/kira-space/frontend/src/ade/v2/sessions/useTaskLaunch.ts:16"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/settings", "features": [{"phrase": "agent settings pane with secrets", "role": "owns"}, {"phrase": "agent settings file store", "role": "calls"}, {"phrase": "agent file editor (load, save, guard)", "role": "calls"}], "evidence": {"agent settings pane with secrets": "apps/kira-space/frontend/src/ade/v2/settings/queries.ts:11"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/shell", "features": [{"phrase": "quick task capture", "role": "owns"}, {"phrase": "dialog and modal surface", "role": "calls"}, {"phrase": "debounce and throttle", "role": "calls"}], "evidence": {"quick task capture": "apps/kira-space/frontend/src/ade/v2/shell/AdeCaptureBox.vue:25"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/stage", "features": [{"phrase": "stage handover dialog", "role": "owns"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"stage handover dialog": "apps/kira-space/frontend/src/ade/v2/stage/AdeStageDialog.vue:63"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/state", "features": [{"phrase": "ade op progress store (loading, mirror)", "role": "owns"}, {"phrase": "ade ui stores (board, dialogs, terminals)", "role": "owns"}, {"phrase": "workflow draft store", "role": "owns"}, {"phrase": "polling timer", "role": "calls"}], "evidence": {"ade op progress store (loading, mirror)": "apps/kira-space/frontend/src/ade/v2/state/adeOps.ts:106", "ade ui stores (board, dialogs, terminals)": "apps/kira-space/frontend/src/ade/v2/state/adeBoardUi.ts:10", "workflow draft store": "apps/kira-space/frontend/src/ade/v2/state/adeWorkflowDraft.ts:28"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/status", "features": [{"phrase": "agents status summary", "role": "owns"}, {"phrase": "agent session view model", "role": "calls"}], "evidence": {"agents status summary": "apps/kira-space/frontend/src/ade/v2/status/agentsSummary.ts:13"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/updates", "features": [{"phrase": "tracked updates feed (seen marking)", "role": "owns"}, {"phrase": "tracked item update diff", "role": "calls"}], "evidence": {"tracked updates feed (seen marking)": "apps/kira-space/frontend/src/ade/v2/updates/queries.ts:9"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/workflows", "features": [{"phrase": "workflow graph editor canvas", "role": "owns"}, {"phrase": "workflow yaml editor with validation", "role": "owns"}, {"phrase": "workflow graph model (layout, routes, steps)", "role": "calls"}, {"phrase": "workflow step library", "role": "calls"}], "evidence": {"workflow graph editor canvas": "apps/kira-space/frontend/src/ade/v2/workflows/AdeWorkflowEditor.vue:25", "workflow yaml editor with validation": "apps/kira-space/frontend/src/ade/v2/workflows/AdeYamlPane.vue:67"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/workflows/inspector", "features": [{"phrase": "workflow step inspector form", "role": "owns"}], "evidence": {"workflow step inspector form": "apps/kira-space/frontend/src/ade/v2/workflows/inspector/AdeStepSettings.vue:12"}}
+{"module": "apps/kira-space/frontend/src/ade/v2/workflows/statuses", "features": [{"phrase": "task status set editor", "role": "owns"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"task status set editor": "apps/kira-space/frontend/src/ade/v2/workflows/statuses/AdeTaskStatuses.vue:68"}}
+{"module": "apps/kira-space/frontend/src/bridge", "features": [{"phrase": "ipc bridge client (control, data, port events)", "role": "owns"}], "evidence": {"ipc bridge client (control, data, port events)": "apps/kira-space/frontend/src/bridge/index.ts:853"}}
+{"module": "apps/kira-space/frontend/src/capture", "features": [{"phrase": "hotkey chord capture", "role": "owns"}, {"phrase": "quick capture window", "role": "owns"}, {"phrase": "dom event listener", "role": "calls"}], "evidence": {"hotkey chord capture": "apps/kira-space/frontend/src/capture/chord.ts:31", "quick capture window": "apps/kira-space/frontend/src/capture/state.ts:6"}}
+{"module": "apps/kira-space/frontend/src/configsync", "features": [{"phrase": "config sync review window", "role": "owns"}, {"phrase": "shared config pull from git", "role": "calls"}, {"phrase": "three-way config merge", "role": "calls"}, {"phrase": "git diff and patch", "role": "calls"}], "evidence": {"config sync review window": "apps/kira-space/frontend/src/configsync/queries.ts:26"}}
+{"module": "apps/kira-space/frontend/src/openedfiles", "features": [{"phrase": "opened files window", "role": "owns"}, {"phrase": "external file open to tabs", "role": "calls"}], "evidence": {"opened files window": "apps/kira-space/frontend/src/openedfiles/OpenedFilesWindow.vue:1"}}
+{"module": "apps/kira-space/frontend/src/repo", "features": [{"phrase": "repo config form editor", "role": "owns"}, {"phrase": "git panel repo list", "role": "owns"}, {"phrase": "config file form queries (file, save, form, delete)", "role": "calls"}], "evidence": {"repo config form editor": "apps/kira-space/frontend/src/repo/RepoConfigForm.vue:30", "git panel repo list": "apps/kira-space/frontend/src/repo/GitPanel.vue:22"}}
+{"module": "apps/kira-space/frontend/src/repo/git", "features": [{"phrase": "git bound rpc transport (cancel, window reset)", "role": "owns"}, {"phrase": "git graph stream", "role": "owns"}, {"phrase": "git repo hold", "role": "owns"}, {"phrase": "git diff and patch", "role": "calls"}], "evidence": {"git bound rpc transport (cancel, window reset)": "apps/kira-space/frontend/src/repo/git/boundGit.ts:123", "git graph stream": "apps/kira-space/frontend/src/repo/git/graphStream.ts:36", "git repo hold": "apps/kira-space/frontend/src/repo/git/repoHolds.ts:80"}}
+{"module": "apps/kira-space/frontend/src/repo/state", "features": [{"phrase": "per-repo reactive state map", "role": "owns"}, {"phrase": "repo folder list (add, watch, hide, remove)", "role": "owns"}, {"phrase": "config file form queries (file, save, form, delete)", "role": "owns"}, {"phrase": "repo worktree list", "role": "owns"}], "evidence": {"per-repo reactive state map": "apps/kira-space/frontend/src/repo/state/perRepo.ts:7", "repo folder list (add, watch, hide, remove)": "apps/kira-space/frontend/src/repo/state/reposQueries.ts:8", "config file form queries (file, save, form, delete)": "apps/kira-space/frontend/src/repo/state/repoConfigQueries.ts:23", "repo worktree list": "apps/kira-space/frontend/src/repo/state/worktreeQueries.ts:24"}}
+{"module": "apps/kira-space/frontend/src/restore", "features": [{"phrase": "session restore dialog", "role": "owns"}, {"phrase": "restart session restore offers", "role": "calls"}], "evidence": {"session restore dialog": "apps/kira-space/frontend/src/restore/queries.ts:19"}}
+{"module": "apps/kira-space/frontend/src/shortcuts", "features": [{"phrase": "app keyboard commands (tabs, module actions)", "role": "owns"}, {"phrase": "command palette commands", "role": "calls"}], "evidence": {"app keyboard commands (tabs, module actions)": "apps/kira-space/frontend/src/shortcuts/moduleActions.ts:49"}}
+{"module": "apps/kira-space/frontend/src/state", "features": [{"phrase": "tab store and workspace tabs", "role": "owns"}, {"phrase": "app settings store (renderer)", "role": "owns"}, {"phrase": "repo file tabs open", "role": "owns"}, {"phrase": "operation log", "role": "calls"}], "evidence": {"tab store and workspace tabs": "apps/kira-space/frontend/src/state/tabs.ts:51", "app settings store (renderer)": "apps/kira-space/frontend/src/state/settings.ts:33", "repo file tabs open": "apps/kira-space/frontend/src/state/repoTabs.ts:34"}}
+{"module": "apps/kira-space/frontend/src/views/repo", "features": [{"phrase": "in-editor file edit with hash-guarded save", "role": "owns"}, {"phrase": "inline git blame annotation", "role": "owns"}, {"phrase": "diff editor view (layout, navigation)", "role": "owns"}, {"phrase": "monaco model registry (uri, lifecycle)", "role": "owns"}], "evidence": {"in-editor file edit with hash-guarded save": "apps/kira-space/frontend/src/views/repo/useFileEdit.ts:42", "inline git blame annotation": "apps/kira-space/frontend/src/views/repo/useInlineBlame.ts:39", "diff editor view (layout, navigation)": "apps/kira-space/frontend/src/views/repo/useDiffEditor.ts:280", "monaco model registry (uri, lifecycle)": "apps/kira-space/frontend/src/views/repo/monaco.ts:101"}}
+{"module": "apps/kira-space/frontend/src/workbench", "features": [{"phrase": "workbench shell host (modes, tab views)", "role": "owns"}, {"phrase": "window tab persistence and move", "role": "owns"}, {"phrase": "mobile device pairing", "role": "calls"}, {"phrase": "dialog and modal surface", "role": "calls"}], "evidence": {"workbench shell host (modes, tab views)": "apps/kira-space/frontend/src/workbench/host.ts:15", "window tab persistence and move": "apps/kira-space/frontend/src/workbench/tabWindowMove.ts:32"}}
+{"module": "apps/kira-space/frontend/src/workbench/settings", "features": [{"phrase": "settings dialog panes", "role": "owns"}, {"phrase": "mobile access pane (qr, network trust)", "role": "owns"}, {"phrase": "app settings sections (validate, read, upsert)", "role": "calls"}, {"phrase": "polling timer", "role": "calls"}], "evidence": {"settings dialog panes": "apps/kira-space/frontend/src/workbench/settings/useAppInfo.ts:6", "mobile access pane (qr, network trust)": "apps/kira-space/frontend/src/workbench/settings/MobileAccessPane.vue:101"}}
+```
+
+Vocab after I6 (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+git credential prompt broker
+private unix socket listener
+git error classification
+git repo change watch
+persistent git cat-file session
+paged git log walk
+git output parse and argv build
+git credential prompt relay
+code host provider registry
+code host provider via cli
+code host link parse
+supervised process run
+git write op argv build
+git progress parse
+git in-progress operation detect
+git path unicode normalize
+git op preflight classification
+git status summary
+user shell script run
+branch review base resolution
+review comment store
+line range projection across diff
+git ipc method table
+git repo session registry
+git commit search
+git auto fetch
+change request sync
+git op run with preflight
+columnar commit store and chunk pack
+credit-gated chunk stream
+grpc call client
+grpc schema resolve and cache
+outbound http request send
+native image clipboard write
+kept variable store with ttl expiry
+trusted lan network detect
+os owner authentication prompt
+pii column masking
+unmasked column review
+mask rule store
+config folder store
+mcp bearer token mint and verify
+phone terminal websocket bridge
+terminal output replay ring
+mobile web server on lan
+mobile device pairing
+mobile event stream hub
+external file open to tabs
+operation log
+git spawn recording
+columnar page codec and builders
+postman export
+pre-connect process supervisor
+validation proof session review
+image format check
+explain plan normalize
+repo settings store
+restart session restore offers
+sqlite db open and migrate
+mcp table allow list
+task file submit pipeline
+unified text diff
+content-addressed blob store
+task folder file store
+db tree metadata cache
+tracked item update diff
+agent settings file store
+agent launch settings prepare
+agent settings render per provider
+agent context file store
+agent run mcp tool server
+agent config import and export
+agent config backup and restore
+agent sandbox profile (seatbelt policy)
+sandbox denial tracking
+loopback connect proxy with host allowlist
+window event emit (signal, broadcast)
+event batch coalescing
+app settings sections (validate, read, upsert)
+settings leaf table store
+window record store
+app update check and install
+release step planning (install stepping)
+config secret and env reference resolve
+credential shape detect
+os desktop notification post
+docker engine endpoint resolve (context, tls)
+container log, stats and exec streams
+container restore after engine restart
+container edit and recreate
+embedded server lifecycle
+exclusive advisory file lock
+file read and write seam (policy, atomic write)
+go event debounce
+git remote url normalize
+agent provider registry
+agent hook event queue
+agent cli headless run
+user mcp server list via agent cli
+agent hook event server
+mcp server install via agent cli
+keep awake power assertion
+iso time format and parse
+byte stream line split
+llm prompt registry and override store
+prompt template render
+prompt copy and style check
+prompt size budget report
+daily rolling log file
+login shell argv build
+login shell env probe
+ordered pending queue
+pending approval broker (fifo, timeout, approve/deny)
+color palette names and validation
+process root tracking
+run outcome classification
+script run lifecycle (start, stop, resume)
+script schedule (cron fire)
+run log store
+script store and validation
+secret encryption with keychain key
+secret row store
+app quit confirmation with flush
+window open and bounds restore
+sort order reindex
+startup failure alert
+pty terminal session
+terminal move between windows (hold, adopt)
+terminal escape strip and tail
+rewrite protected token loss check
+bounded local tool run
+ndjson stdio worker process
+db tls setup from sslmode
+db connection config build (uri or fields)
+sql identifier quoting
+db column type class mapping
+db read paging with cursor token
+db connection set (per-database lru, single-flight dial)
+json and xml beautify (lossless)
+studio module boot (sync init, hydrate)
+renderer debug hooks install
+api collections tree view (select, drag, menu)
+api variables matrix editor
+push-invalidated query sync (bridge event to query refresh)
+config file form queries (file, save, form, delete)
+request history store (view, delete, clear)
+approval review surface (per-kind renderers)
+exec command token display
+ipc bridge client (control, data, port events)
+request status badge display
+docker ui context binding
+monaco editor host (completion, hover, diagnostics)
+text find (pattern compile, match ranges)
+large text chunked load
+kept variable display (highlight, hover, expiry countdown)
+reveal confirm and re-ask flow
+db object tree filter and grouping
+connection drag reorder
+connection editor form
+mask rule editor
+credential paste parse
+mermaid diagram render
+element screenshot capture and save
+command palette commands
+connection state store (renderer)
+conflict overwrite confirm and resend
+column type icon and color
+sql console run (statement split, run, explain)
+sql completion and diagnostics
+console text format
+console transaction tracking
+table definition view (columns, indexes, constraints)
+document edit (editor, save, insert, delete)
+immediate row mutation (insert, update, delete)
+staged cell edits (pending changes, reconcile)
+foreign key row preview
+grid paste into cells
+slickgrid cell display and editor
+grpc request view
+http request view
+key-value pane
+clipboard row formats (tsv, csv, json, insert)
+edit buffer (dirty, beautify, revert)
+cell value format detect
+cell value codec (hex, base64, timestamp)
+cell value generate
+ejson document parse
+document page stats worker job
+document tree render
+editable name-value rows table
+paged view store (page, search, navigation)
+in-page search with match index
+column width measure
+paged load run
+request op lifecycle (begin, stop, fail)
+request tab save
+slickgrid data source and selection
+grid selection copy
+stream message produce and delete
+filter history menu
+object upload dialog
+exec rule editor
+studio start page
+studio mcp settings panes
+parse worker job queue (inline fallback, abort)
+mobile app shell and routing
+mobile sse stream with reconnect
+mobile pairing auth state
+mobile http client (json, idempotency key, 401 handler)
+ade read-side push upkeep (single-flight refetch, run merge, log append)
+approval kind definitions (zod payload)
+agent session reply send
+later shelf capture and reorder
+ade plan view model (cards, groups, needs)
+remote terminal websocket client (offset resume, reconnect)
+ade task write mutations
+desktop renderer boot and app shell
+ade task server-state queries and mutations
+confirm-run dialog action
+agent file editor (load, save, guard)
+task links and artifacts (add, edit, group)
+automation script run chips
+needs-you attention list
+workflow graph model (layout, routes, steps)
+branch graph and rebase actions
+task progress walk
+agent context editor pane
+task details timeline and chain
+task disk change accept and discard
+agent prompt dialog flow (compose, deliver, launch)
+agent turn completion watch
+task file tree and search
+needs-you item actions
+rich-text notes editor (tiptap markdown)
+task panel header actions
+workflow step move
+plan drag reorder
+agent config port queries and dialogs
+pull request status glyph
+repos page (list navigation, config pick)
+repo folder list (add, watch, hide, remove)
+code review window (files, comments, host sync)
+review working-tree diff marking
+task run action and preview
+required services gate
+agent session list and actions
+agent session view model
+task agent launch
+agent settings pane with secrets
+quick task capture
+stage handover dialog
+ade op progress store (loading, mirror)
+ade ui stores (board, dialogs, terminals)
+workflow draft store
+agents status summary
+tracked updates feed (seen marking)
+workflow graph editor canvas
+workflow yaml editor with validation
+workflow step inspector form
+task status set editor
+hotkey chord capture
+quick capture window
+config sync review window
+opened files window
+repo config form editor
+git panel repo list
+git bound rpc transport (cancel, window reset)
+git graph stream
+git repo hold
+per-repo reactive state map
+repo worktree list
+session restore dialog
+app keyboard commands (tabs, module actions)
+tab store and workspace tabs
+app settings store (renderer)
+repo file tabs open
+in-editor file edit with hash-guarded save
+inline git blame annotation
+diff editor view (layout, navigation)
+monaco model registry (uri, lifecycle)
+workbench shell host (modes, tab views)
+settings dialog panes
+mobile access pane (qr, network trust)
+```
