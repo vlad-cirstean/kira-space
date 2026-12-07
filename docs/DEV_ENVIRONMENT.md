@@ -655,72 +655,41 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
 - Primitives: `bun run dup:primitives` prints the guarded UI, convention and library primitives for
   a reuse search; generated, never committed.
 - Resume: everything derives from disk and git. Rerun the `--next` loop.
-- Capability index: `scripts/dedup/testdata/index/`, one `<dir-slug>.tsv` per source dir (slug is
-  the path with `/` as `__`, root `_root`, split `~2` at 32 KB) plus `meta.json` (`{v, vocab}`).
-  Line 1 `# dir <path>`, then `#f <basename> <blob12>` per in-scope file, then rows `label \t symbol
-  \t basename:line \t src \t hash \t desc`. `src`: `G`/`F` AI generic/feature, `g`/`f` AI whose
-  body changed since labelling, `d`/`s` stub from doc/signature. `hash` is the 12-hex whitespace-
-  collapsed body hash. `desc` is at most 120 chars.
-- Flow rows: `index/flows/<dir-slug>.tsv`, same slug and `~n` split, `# dir <path>`, rows `label \t
-  entry[~n] \t basename:line \t src \t hash \t desc \t members`. Flow = entry plus same-dir, same-class
-  callees (CodeGraph `calls`/`references`, fan-in at most 3, depth 3, at most 8). `src` `c` composed
-  (label and desc `-`, read from the entry row), `G`/`F`/`g`/`f` as for symbols. `hash` covers the
-  entry and members. Members: `name[~n]` or `base#name[~n]`. `dup:map:refresh` rebuilds flows and
-  carries labels by entry; a changed hash lowers an AI flow.
-- `bun run dup:index --check [--warn]` prints `index fresh`, a stale line, or `index: none`; malformed
-  rows or an index over the 5 MB cap exit 1, stale exits 0 with `--warn`. `--init [--tree --out]` builds from CodeGraph, `--stats`
-  counts by `src`. No index yet is not an error.
+- Feature map: `scripts/dedup/testdata/featmap/`, two TSV files (UTF-8, LF, sorted by first column,
+  line 1 a `# featmap ... v1` header). `modules.tsv` is generated, never hand-edited: `dir \t lang
+  \t doc12 \t resp`, one row per Go package or frontend module dir (`go`/`ts`; first 12 hex of the
+  sha1 of the module doc's first sentence, `-` without a doc). `resp`: `-` doc present (search reads
+  the live doc), `?` no doc when the map was built (allowed), `!` no doc and added later (check
+  fails), else author text up to 160 chars set with `--set`. `features.tsv` is hand-edited: `id \t
+  status \t seam \t family \t impl \t name \t contract`. `status`: `guarded` (shared seam plus a
+  `families.ts` entry), `seam` (shared module, no family), `open` (confirmed duplicate, seam not
+  adopted), `unreviewed` (lead, never judged), `distinct` (judged not one feature; `contract` is the
+  reason). `seam`/`impl` are `|`-joined module dirs, `lib:<package>` or `-`; `family` is a
+  `families.ts` id or `-`. Callers, consumers and hand-rolled members are computed live, never stored.
+- `bun run dup:features` (`featmap.ts`): `--check` prints `features fresh` or one line per problem
+  and exits 1; `--refresh` rewrites `modules.tsv` and moved paths in `features.tsv`, prints moves,
+  adds, removes and doc changes with the feature ids naming each, then checks; `--init` builds
+  `modules.tsv` from HEAD; `--set <dir> --resp <text>` sets the responsibility of a module without a
+  doc; `--stats` counts rows. Check rules: C1 malformed file (header, columns, sort, enums, kebab id,
+  length); C2 module added; C3 module removed or moved; C4 lang differs; C5 doc first sentence
+  changed; C6 `!` row, doc with resp not `-`, no doc with resp `-`; C7 bad feature row (status,
+  required column, seam or impl dir not a module row, unknown family, dir in both columns); C8 family
+  with a live owner module and no feature row. Refresh pairs a removed and an added module as a move
+  when lang and a non-`-` doc hash match uniquely. Only tracked files count (`git ls-files`): `git
+  add` a new module first. `lint:rules` runs the check (pre-commit, CI); about 0.15 s warm.
 - `bun run dup:find <words>` (or an identifier): one token is an identifier and runs FTS5 only;
-  several words fuse FTS5 bm25 and bge-small embeddings by reciprocal rank (k 60, top 30 each),
-  verb aliases from the vocabulary added as OR terms. `--fts` or `--semantic` forces one arm,
-  `--limit N`, `--json`. Without the vector install it falls back to FTS and says so. Prints per
-  hit label, symbol, `file:line`, description, siblings, guards touching the words, stale note.
-  Flows rank beside symbols (vector = mean of member vectors, no `dup:vectors` rerun for them);
-  `--kind symbol|flow` filters the pool. `bun scripts/dedup/retrieval.ts --score-flows <index dir>`
-  scores the flow pairs of `testdata/p811/`.
-- `bun run dup:map:refresh [--tree]`: no AI. Moved files keep rows, changed files match by name and
-  body hash (lowercase `src` when the body changed), new units get stub rows; prints the queue to
-  label. `--set '<file>#<name>[~n]' --label <l> --desc <text> --generic|--feature` labels one row;
-  with `--flow` the key names a flow entry.
-- `bun run dup:map:run`: Opus mapper loop, one unit in flight. Caps in `testdata/spend/budget.json`,
-  log `testdata/spend/index.jsonl`, scratch in `$DEDUP_RUNS` (default
-  `.claude/worktrees/index-runs`), `$DEDUP_SPEND` redirects plan, log, budget and `scope.json`.
-  - `--plan [--scope all|prefiltered --max-cards N --ref ...] [--force]` writes the unit plan.
-    Prefilter drops units under 3 lines, file kinds, Go `Test|Benchmark|Fuzz|Example` funcs and
-    domain-named units called from one file or none; `scope.json` holds eligible, chosen and drop
-    counts. A re-plan keeps units with a kept spend line, numbers new units past every `M<n>` in
-    plan and spend, and refuses while a rendered unit has no spend line unless `--force`.
-  - `--next [--unit <id>]` prints the prompt and cards of the first (or named) pending unit. It
-    prints `next: projected <n> fresh, after it <sum>/<cap>` and exits 3 when the projection (kept
-    fresh per card of the kind, 600 before any) passes the total or kind cap. `--list` shows pending
-    units with cards, top directory and test-file share.
-  - `--plan-flows [--max-cards N] [--force]` plans flow units `F001`... of at most 190 cards:
-    composed flows with a stub entry, prod before test, mostly-stub members first; Go test funcs
-    stay composed. Same merge rules as `--plan`. Flow cards render with `map-flow.md`; ingest skips a
-    card whose flow hash changed since render. A flow card costs 1.5 symbol cards in
-    `close.batch`; `--plan-close` queues flow cards after symbol cards.
-  - `--check <unit>` validates the agent file. `--ingest <unit> (--agent <id> | --transcript
-    <jsonl>)` audits the transcript, writes rows plus a spend line, records the agent id in
-    `<unit dir>/agent.txt`, and prints `git add` and the commit subject. A discard still counts its
-    spend. The audit needs a `codegraph_explore` call with the unit's `projectPath`, refuses writes
-    outside the output, `git commit` or `push`, and any touch of `testdata/(inventory|calibration)`
-    (reference units also `testdata/index` and `plans/P807`-`P809`; flow units also
-    `testdata/index/flows` and `plans/P811`). Ingest exits 1, writing
-    nothing, when the index would pass the 5 MB cap.
-  - `--sample <n> [--unit <id>]` prints seeded random rows of kept map units: key, label, `g`,
-    `file:line`, description. `--status`, `--plan-close` (queues the chapter close).
-  - `--add tune` queues one vocabulary unit. The agent reads `proposed.jsonl` and writes only
-    `out.json` (`accepted` terms, `aliases`); ingest validates it, bumps `vocabulary.json`
-    (biome-formatted), applies the proposals and sets `meta.json` `vocab`. No `cluster` kind.
-- `bun scripts/dedup/calibrate.ts --lean <dir> [--out <file>]`: lean ref records of
-  `testdata/calibration/lean/` against Opus round 2 per class (K, R, L, R_core, over-mark,
-  label-equal), Opus round 1 as ceiling, and the prefilter keep share of Opus-generic units; writes
-  `testdata/spend/lean-calibration.json`, exits 1 when a class fails K, R or L. Input removed in P815; result stays in
-  `spend/lean-calibration.json`.
-- `bun run dup:vectors`: embeds index texts into the shared cache `~/.cache/kira-dedup`
+  several words fuse FTS5 bm25 over feature and module text with bge-small embeddings by reciprocal
+  rank (k 60, top 30 each). `--fts` or `--semantic` forces one arm, `--limit N` (default 10),
+  `--json`. Without the vector install it falls back to FTS and says so. Prints up to 5 feature hits
+  (status, seam, consumers counted from imports, parallel implementers from the `impl` column and
+  `families.ts` hand-rolled members), then module hits, guards touching the words and a stale note.
+  Exit 1 when the map is unreadable.
+- Symbol index tools (`capindex.ts`, `maprefresh.ts`, `mapper.ts`, `flows.ts`, `retrieval.ts`,
+  `sweep.ts`, `find.ts`): retired, no rule, hook or CI step runs them; removed with their data in P819.
+- `bun run dup:vectors`: embeds feature-map texts into the shared cache `~/.cache/kira-dedup`
   (`$KIRA_DEDUP_CACHE`): `vector/` install (about 600 MB, `bun install --frozen-lockfile` on first
-  use), `hf/` model files (revision pinned in `vector/embed.mjs`), `vectors.sqlite`, and
-  `find-<sha12>.sqlite` FTS caches. CI never embeds.
+  use), `hf/` model files (revision pinned in `vector/embed.mjs`), and `vectors.sqlite`.
+  CI never embeds.
 - Ratchet: `bun run lint:dup` measures in about 5s warm (jscpd and dupl run in parallel). It
   needs `go` on PATH. A dedupe phase that lowers a metric runs `bun run lint:dup --update` and
   commits `baseline.json`; `--update` refuses a raise. Exempt paths: `exemptions.json`, kind

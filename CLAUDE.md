@@ -41,12 +41,9 @@ drop every path from older minors. Never keep legacy code across a minor bump.
 Chapter's last phase closes it by hand. Its Sonnet implementer writes the close itself, never with
 a tool.
 
-1. Refresh the capability index, before the fold. Orchestrator runs `bun run dup:map:run
-   --plan-close` (queues symbol cards, then flow cards), then per unit `--next`, one Opus agent, `--ingest`, commit, until `none` or the
-   spend stop. Then the Sonnet implementer runs `bun run dup:map:refresh` and `bun run dup:index
-   --check` (must print `index fresh`), commits any change as
-   `chore(dedup): index refresh v<version>`, and puts relabelled and left-over counts
-   (`bun run dup:map:run --status`) in the close Result.
+1. Feature map fresh, before the fold. Run `bun run dup:features --check`; it must print
+   `features fresh`. Otherwise run `bun run dup:features --refresh`, fix the feature rows it lists
+   by hand, and commit `chore(dedup): feature map v<version>`.
 2. In the commit before the fold, mark the row Done and write its Result in `SPEC.md`, so its entry
    folds closed.
 3. Append the `<!-- chapter <ch> -->` block to a history file, copying the previous chapter block's
@@ -146,10 +143,10 @@ not the `codegraph` CLI.
   `Read` anyway.
 - CLAUDE.md on disk does not make a subagent follow this. Every discovery subagent's prompt (Opus
   planner, audit agent, reviewer) restates the requirement explicitly, including the reuse search
-  in order: `bun run dup:find <words>` per planned helper and per planned multi-function behavior (flow hits
-  included; see "Capability index"), then
-  `codegraph_explore` on each hit and each planned helper, then `bun run dup:primitives` for UI and
-  concern primitives. Plan cites the hits.
+  in order: `bun run dup:find <words>` per planned feature and per planned helper (feature rows
+  first, then modules; see "Feature map"), then `codegraph_explore` on each hit's seam module and
+  each planned helper, then `bun run dup:primitives` for UI and concern primitives. Plan cites the
+  hits.
 - Before accepting a plan or audit's findings, orchestrating session greps that subagent's tool-call
   log for real `codegraph_explore` and `dup:find` calls; prose claims don't count. Loading via
   `ToolSearch` without calling doesn't count. Discovery subagent that skipped it goes back to redo
@@ -164,23 +161,25 @@ not the `codegraph` CLI.
   worktree, before a Claude session is spawned into it (not a session hook; setup in
   `docs/DEV_ENVIRONMENT.md`). That is build tooling, not navigation.
 
-## Capability index
+## Feature map
 
-Committed map of prod and test-helper symbols and the flows they form (entry plus same-dir
-callees; label, one-line description, location) in `scripts/dedup/testdata/index/`. Format and commands: `docs/DEV_ENVIRONMENT.md`.
+Committed map of modules (Go package or frontend module dir, doc hash, responsibility) and features
+(status, owning seam, `families.ts` guard, parallel implementers, contract) in
+`scripts/dedup/testdata/featmap/`. Format and commands: `docs/DEV_ENVIRONMENT.md`.
 
-- Search it first: `bun run dup:find <words>` (plain words, or the identifier you would write)
-  returns symbols and flows. A flow hit means behavior spread over several helpers; open its entry
-  and members with `codegraph_explore`. `--kind flow` narrows to flows. Hits are leads: open each
-  with `codegraph_explore` before reusing or rejecting it.
-- `dup:find` partial hit: extend or modularise it, never build parallel. Rule: `docs/WORKING_AGREEMENT.md` reuse-search bullets.
-- A commit that adds, moves, renames or removes a symbol runs `bun run dup:map:refresh` and stages
-  the index in the same commit. `dup:map:refresh` rebuilds flows too. Label symbols you wrote with
-  `bun run dup:map:refresh --set …`; label a flow you wrote with `--set --flow` only when its
-  composed text misleads.
-- Never edit index files by hand. Pre-push and PR CI warn on a stale index, never block.
-- Map and relabel agents: Opus, one at a time, through `bun run dup:map:run`. Orchestrator renders,
-  spawns, ingests and commits each unit (`chore(dedup): index <unit>`); stop at the spend cap.
+- Search it first: `bun run dup:find <words>` (plain words, or an identifier). Feature hits come
+  first: seam module, its consumers, then modules implementing the feature outside the seam. Hits
+  are leads: open the seam with `codegraph_explore` before reusing or rejecting it.
+- A feature or module hit covering part of the need: extend or modularise its seam, never build
+  parallel. Rule: `docs/WORKING_AGREEMENT.md` reuse-search bullets. Status `open`: extend the named
+  seam, never add another copy. Status `distinct`: the reason is in the hit.
+- `bun run dup:features --check` runs in `lint:rules`. It fails when a module is added, removed or
+  moved, a module doc's first sentence changes, a family seam has no feature row, or a feature row
+  names a missing module. Fix it in the same commit: `bun run dup:features --refresh`; a new module
+  gets a doc comment, or `--set <dir> --resp <text>`.
+- A commit that adds a shared seam adds its `features.tsv` row, and its `families.ts` entry where a
+  pattern can express a hand-rolled copy, in the same commit. Edit `features.tsv` by hand; never
+  `modules.tsv`.
 
 ## rtk
 
