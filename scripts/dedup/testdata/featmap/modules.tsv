@@ -249,6 +249,7 @@ internal/localsock	go	152c60b95f85	-
 internal/logging	go	b1cff0d23194	-
 internal/loginshell	go	8aacf7dbda03	-
 internal/mcpcall	go	5885f226eddb	-
+internal/mcphttp	go	a147e5539c2c	-
 internal/metrics	go	-	?
 internal/notify	go	4a8e0cf85ee8	-
 internal/pairing	go	c7695aaaa7dc	-
