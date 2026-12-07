@@ -855,7 +855,7 @@ export function rawSqlHits(path: string, source: string): Hit[] {
     hits.push({
       rule: 'N16',
       path,
-      message: `${what}; build the statement with internal/sqlb (docs/ARCHITECTURE.md "Query builder (P553)")`,
+      message: `${what}; build the statement with internal/sqlb (docs/architecture/storage.md "Query builder (P553)")`,
     });
   };
   for (const m of src.matchAll(SQL_CALL)) {

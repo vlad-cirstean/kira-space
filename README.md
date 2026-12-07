@@ -151,7 +151,7 @@ blocked state.
 Stop cancels the operation itself (`pg_cancel_backend`, `KILL QUERY`, cursor abort, consumer stop),
 not only its display. SQS never polls on its own: reads happen only when you press Poll, because
 `ReceiveMessage` hides messages from real consumers. Pagination, counting, EXPLAIN and cancel
-details per engine are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (Per-database mapping and
+details per engine are in [`docs/architecture/adapters.md`](docs/architecture/adapters.md) (Per-database mapping and
 Per-engine adapter facts).
 
 ### Studio module (database client)
@@ -274,7 +274,7 @@ typecheck, `pre-push` runs the Go build and linters.
 under `~/.kira-space/` (override with `KIRA_SPACE_HOME`).
 
 For local test databases, see [`scripts/demo-dbs/README.md`](scripts/demo-dbs/README.md). Test tiers
-are described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)'s Testing section, and
+are described in [`docs/architecture/testing.md`](docs/architecture/testing.md), and
 sandbox-specific setup in [`docs/DEV_ENVIRONMENT.md`](docs/DEV_ENVIRONMENT.md).
 
 ## Architecture
@@ -292,14 +292,14 @@ packages/            TypeScript/Vue shared code (workbench shell, theme, wire pr
 docs                 architecture, packaging, performance and the per-chapter records
 ```
 
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) is the full current-state reference. The app's own
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) indexes the full current-state reference in `docs/architecture/`. The app's own
 README is [`apps/kira-space/README.md`](apps/kira-space/README.md).
 
 ## Documentation
 
 - [Documentation site](https://vlad-cirstean.github.io/kira-space/docs/) — user guides and reference pages.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the app works today, plus known open
-  limitations.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the app works today, one file per subsystem; open
+  limitations in [`docs/architecture/known-open-items.md`](docs/architecture/known-open-items.md).
 - [`docs/PACKAGING.md`](docs/PACKAGING.md) — building, releasing, install and update.
 - [`docs/DEV_ENVIRONMENT.md`](docs/DEV_ENVIRONMENT.md) — building and testing in a given sandbox.
 - [`docs/HISTORY.md`](docs/HISTORY.md) indexes the history files in `docs/history/` (1,500 lines each at most), which distill every

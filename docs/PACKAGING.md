@@ -240,7 +240,7 @@ human to launch the packaged app and use it.
    `xattr -dr com.apple.quarantine "/Applications/Kira Space.app"`. Expected, not a defect. —
    *not yet run*
 6. `~/.kira-space/` is created with `kira.db`, `config/` and `logs/` on first launch — the real home, since
-   `KIRA_SPACE_HOME` is unset in a packaged run. An older database fails with a clear alert instead of migrating (see ARCHITECTURE.md, one baseline per database). — *not yet run*
+   `KIRA_SPACE_HOME` is unset in a packaged run. An older database fails with a clear alert instead of migrating (see `docs/architecture/storage.md`, one baseline per database). — *not yet run*
 7. Create a connection, expand the tree, open a data tab, scroll, open the cell editor, quit cleanly.
    The View menu has no Reload / Toggle DevTools in a `-tags production` build. — *not yet run*
 8. Kafka: connecting is **expected to succeed** in a packaged build — Kafka has been served
@@ -358,7 +358,7 @@ the renderer build, typecheck, lint, the Go unit tests, and the static half of `
 **Status:** applied. `.github/workflows/` holds `pr.yml`, `pr-auto-merge.yml`, `release-on-merge.yml`,
 `release.yml`, `release-retention.yml`, `cache-warm.yml` and `pages.yml`
 (`db-compat.yml` and `test-matrix.yml` existed at one point but were folded into `release.yml`'s own
-jobs, see `docs/ARCHITECTURE.md`).
+jobs, see `docs/architecture/testing.md`).
 
 **`pr.yml`** (trigger: `pull_request` to `main` plus `workflow_dispatch`; no push, so `main` is reached
 only through a PR). Only the four aggregates (`ui (Linux)`, `go (Linux)`, `test-matrix (Linux)`, `db-compat (Linux)`) and the `go-split` consumer `go-shard` `needs` anything; every other job starts at once:
@@ -586,7 +586,7 @@ run it on every PR; it used to run only at release, and the standalone `db-compa
 A one-off single-kind/extreme run during adapter work uses `bun run
 test:compat -- --only <kind> --min|--max` locally. `scripts/test-matrix.sh` (P25's complete
 auth/config tier) is the same shape and made the same move: the `test-matrix` jobs of `pr.yml` — see
-`docs/ARCHITECTURE.md`'s own note on it.
+`docs/architecture/testing.md`'s own note on it.
 
 **P19's `actions/{checkout,setup-go,upload-artifact}` bumps to `@v7` across `pr.yml` and
 `release.yml`, together with P20's rerouting of all three inline binding-generation blocks through

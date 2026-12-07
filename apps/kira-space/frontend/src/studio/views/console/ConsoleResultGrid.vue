@@ -184,7 +184,7 @@ watch(docVirtual.virtualItems, (items) => {
   const win = pageRowWindow(items, rowIndices.value);
   if (!win) return;
   reportVisibleWindow(props.tabId, win.from, win.to, setVisibleWindow, props.pageKey);
-  // Keeps rows.ts's parseCache to the rendered window (docs/ARCHITECTURE.md, Caching).
+  // Keeps rows.ts's parseCache to the rendered window (docs/architecture/storage.md, Caching).
   documentRowsStore.pruneRows(props.pageKey, win.from, win.to);
   fillWindowLineCounts(items);
 });

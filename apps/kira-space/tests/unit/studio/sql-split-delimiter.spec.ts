@@ -154,7 +154,7 @@ describe('DELIMITER directive', () => {
   });
 
   test('op-log Re-run: a BEGIN body re-splits whole, a no-BEGIN body with inner ; does not', () => {
-    // Go records the batch joined with `;\n`, no DELIMITER (architecture: Known open items).
+    // Go records the batch joined with `;\n`, no DELIMITER (docs/architecture/known-open-items.md).
     const begin = 'CREATE TRIGGER t BEFORE INSERT ON a FOR EACH ROW BEGIN SET @a = 1; END';
     const noBegin =
       'CREATE TRIGGER u BEFORE INSERT ON a FOR EACH ROW IF NEW.x THEN SET NEW.y = 1; END IF';

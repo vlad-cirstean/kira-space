@@ -2,7 +2,7 @@
 
 How to build, run and test this repo in whatever sandbox/container a session happens to be in —
 credential and tooling constraints, container quirks, per-subsystem run instructions. Not app
-facts: those live in `docs/ARCHITECTURE.md`. Not team process: that lives in `CLAUDE.md` and
+facts: those live in `docs/ARCHITECTURE.md` and its topic files in `docs/architecture/`. Not team process: that lives in `CLAUDE.md` and
 `docs/WORKING_AGREEMENT.md`.
 
 ## Check the OS at session start
@@ -121,7 +121,7 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
 
 ## `apps/kira-space/tests/ipc/` — building and testing in this environment (P50, updated P57, backend moved to Go P58f)
 
-See `docs/ARCHITECTURE.md`'s Testing section for what this tier is and why its fixture is generated
+See `docs/architecture/testing.md` for what this tier is and why its fixture is generated
 rather than hand-written. This section is only about running it here.
 
 - **Neither half needs `xvfb`** — no Electron, no native window anywhere in the repo. The frontend
@@ -130,7 +130,7 @@ rather than hand-written. This section is only about running it here.
 - **The backend half is Go, not a bundled TypeScript spec** — no esbuild step, no vendored Node
   runtime. `apps/kira-space/internal/ipcfixture`'s per-adapter Go test (`clickhouse_test.go`,
   `kafka_test.go`, `mariadb_test.go`, `mysql_test.go`, `redis_test.go`, `sqs_test.go` — postgres and
-  sqlite generate no fixture of their own, see `docs/ARCHITECTURE.md`) drives the real
+  sqlite generate no fixture of their own, see `docs/architecture/testing.md`) drives the real
   `adapterhost`/`adapters` stack against a real container and writes
   `apps/kira-space/tests/ipc/<adapter>/<adapter>.fixture.ts`.
 - **Regenerating a fixture**: `KIRA_IPC_FIXTURES=write go test ./apps/kira-space/internal/ipcfixture/...`
@@ -150,7 +150,7 @@ rather than hand-written. This section is only about running it here.
 
 ## ClickHouse — testing in this environment (P36, its workaround resolved P58f)
 
-See `docs/ARCHITECTURE.md`'s ClickHouse section for the adapter's own design facts.
+See `docs/architecture/adapters.md`'s ClickHouse section for the adapter's own design facts.
 
 - This sandbox's `ulimit -Hn` is fixed at 20000 and can't be raised even as root (a plain `docker
   run` with no custom ulimits works fine), which broke the old JS tier: `@testcontainers/clickhouse`
@@ -181,7 +181,7 @@ See `docs/ARCHITECTURE.md`'s ClickHouse section for the adapter's own design fac
 
 ## Secrets / `KIRA_INSECURE_SECRETS` (P25, moved to Go in P52/P57)
 
-See `docs/ARCHITECTURE.md`'s Storage section for the cipher, the key and the envelope. Here:
+See `docs/architecture/storage.md`'s Databases and secrets section for the cipher, the key and the envelope. Here:
 
 - **There is no Linux keychain backend at all** (no `gnome-keyring`/`kwallet` probing) — set
   `KIRA_INSECURE_SECRETS=1` before launching the app (`bun run dev`, the Go binary directly, or
@@ -195,7 +195,7 @@ See `docs/ARCHITECTURE.md`'s Storage section for the cipher, the key and the env
 
 ## The git module — running and testing it here (G1-G34, updated P79; moved to Kira Space, P100)
 
-See `docs/ARCHITECTURE.md`'s Git module section for what it is and why. This section is only about
+See `docs/architecture/git.md` for what it is and why. This section is only about
 running it here. **As of v1.9 P100, the whole module lives under `apps/kira-space`, not
 `apps/kira-space`** — every path and env var below was retargeted at Part 1/Part 2, not left as
 historical prose.
@@ -642,7 +642,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
    unreadable.
 9. Token refresh (P341): run an ADE step after the OAuth token expires. It must still sign in; the refresh
    happens under the sandbox, where keychain file writes stay denied. Record a failure as a Known open item.
-10. If everything passes, delete the "unverified on a real Mac (P287)" item from `docs/ARCHITECTURE.md`.
+10. If everything passes, delete the "unverified on a real Mac (P287)" item from `docs/architecture/known-open-items.md`.
 11. Multi-image clipboard (P621): `go test -tags imagecliptest ./apps/kira-space/internal/imageclip -count=1 -v` (the tag compiles the test's readback helpers, kept out of the app binary). Expect
     `TestWriteImagesPrivatePasteboard` to pass: 3 items on a private pasteboard, each with `public.png`
     equal to its file and `public.file-url`, in order, and a missing file leaves the content unchanged.
@@ -650,7 +650,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
 12. In the app, open a proof with 3 steps and click Copy screenshots. Paste into Notes (3 images), Finder
     (3 PNG files) and Mail (3 attachments). The status strip says "Copied 3 screenshots". Record a failure
     as a Known open item; if all pass, delete "Multi-image clipboard is unverified (P621)" from
-    `docs/ARCHITECTURE.md`.
+    `docs/architecture/known-open-items.md`.
 
 ## Load, disk and test scope (P236-P251)
 
@@ -676,7 +676,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
   `sh scripts/prepare-ui-tests.sh` also installs the chromium headless shell `ipc-frontend` needs.
 - **`nohup` makes SIGHUP ignored, and children inherit it.** The terminal package resets that for its shells (P294). Other code relying on a hang-up misbehaves in a `nohup` run.
 - **Run one heavy suite at a time.** The sandbox has 4 CPUs. Two Go suites, or a Go suite beside Playwright,
-  push load above 20. The specs that still fail under load are listed in `ARCHITECTURE.md` Known open items;
+  push load above 20. The specs that still fail under load are listed in `docs/architecture/known-open-items.md`;
   rerun one of those alone before calling it broken.
 - **Load repro recipe (P277).** Start 8 busy loops (`for i in $(seq 8); do (while :; do :; done) & done`), wait 15 s,
   then run the one spec with `--repeat-each=40 --workers=8` (project `ui`, WebKit), or the Go test with `-count=40`.
@@ -690,7 +690,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
   (P443); run `bun run test:ui:timing` alone (4 specs' wall-clock tests plus `console-large-result.spec.ts`, about 150 s; CI runs the same `--no-deps` command). Check
   no `playwright`, `chrome` or `webkit` process is left before it starts. The WebKit sandbox is slow (measured 1.8x
   on JS and 2.9x on DOM work against Chromium on the same host); the open budget failures, if any, are in
-  `ARCHITECTURE.md` Known open items.
+  `docs/architecture/known-open-items.md`.
 - **Docker flow tests need `dockerd` started by hand** (section above) and `KIRA_FLOW_DOCKER=require`, or
   they skip and report green.
 - **Check `df -h /` before a build.** Aim for 6 GB free. The Go build cache once reached 8 GB and filled the
@@ -739,7 +739,7 @@ exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install 
   terminals" switch plus the phone's own Agent input switch, both off by default. To try an attach:
   turn both on, start a task step session on the desktop, open Need You or Plan on the phone and tap
   Terminal. The desktop pane shows "Controlling n terminal(s)"; the window shows an overlay with
-  "Reconnect here". Needs an authenticated `claude`, see the Known open items in `ARCHITECTURE.md`.
+  "Reconnect here". Needs an authenticated `claude`, see `docs/architecture/known-open-items.md`.
 - Terminal e2e has no Go server: `tests/mobile/terminal.spec.ts` scripts the socket with
   `page.routeWebSocket` (hello and bytes in, key frames recorded). `mockServer.ts` records each POST's
   body and `Idempotency-Key`, and `state.failNext` scripts one refusal. Go side: `go test -race
@@ -807,7 +807,7 @@ pre-push design.
 ## A pre-P97 dev box still has orphaned repo-map files on disk
 
 The app has never shipped, so migration 0025 is a plain forward drop with no installed base to
-preserve (`docs/ARCHITECTURE.md`'s Storage section) — nothing cleans up a dev box's own leftovers
+preserve (`docs/architecture/storage.md`) — nothing cleans up a dev box's own leftovers
 from before v1.9 P97. If this container (or a persistent dev machine) ran a pre-P97 build, delete
 by hand: `${KIRA_SPACE_HOME}/codeindex.db*` (the tree-sitter parse cache), `${KIRA_SPACE_HOME}/codeindex-sync-
 *.lock` (its per-repository sync flocks) and `${KIRA_SPACE_HOME}/mcp-repo-map-*-token.json` (the repo-map
@@ -828,7 +828,7 @@ This server exists only inside the app process: `apps/kira-space/cmd/` holds onl
   expiry since M1 (`mcpauth.TTL`).
 - Its port is always `DefaultPort` **8766** (`internal/dbmcp/server.go`). A conflict on that port
   fails the enable outright with a message saying another process is using it — `bindHTTP` never
-  falls back to a different, kernel-assigned port (`docs/ARCHITECTURE.md`'s DB MCP section).
+  falls back to a different, kernel-assigned port (`docs/architecture/studio-mcp.md`).
 - Its endpoint is `http://127.0.0.1:<port>/mcp`, an ordinary `go-sdk/mcp` Streamable HTTP server
   (`internal/dbmcp/http.go`'s `bindHTTP`) — a JSON-RPC 2.0 `tools/call` POST with an `Authorization:
   Bearer <token>` header reaches it the same way any MCP Streamable HTTP client would; the SDK's own

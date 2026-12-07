@@ -3,7 +3,7 @@ version: '3'
 vars:
   APP_NAME: "Kira Space"
   BIN_DIR: "bin"
-  # This repository has exactly one package manager (docs/ARCHITECTURE.md's Stack section).
+  # This repository has exactly one package manager (docs/architecture/overview.md, Stack).
   PACKAGE_MANAGER: '{{.PACKAGE_MANAGER | default "bun"}}'
   VITE_PORT: '{{.WAILS_VITE_PORT | default 9246}}'
   # The Bun workspace root: one lockfile, one node_modules, for every app and package.

@@ -5,7 +5,7 @@ sources:
   - internal/llmprompts/entry.go
   - internal/llmprompts/registry.go
   - packages/workbench/src/llmPrompts
-  - docs/ARCHITECTURE.md
+  - docs/architecture/agents.md
   - packages/theme/src/i18n/en.json
 sidebar:
   order: 2

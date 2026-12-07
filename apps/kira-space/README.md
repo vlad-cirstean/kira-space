@@ -232,7 +232,7 @@ packages/git-ui      the git graph/review UI, hosted by the native Git module
 packages/theme       shared design tokens/CSS, plus the shadcn-vue `components/ui/*` sets
 ```
 
-See [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md)'s Git module section for the full
+See [`docs/architecture/git.md`](../../docs/architecture/git.md) for the full
 current-state breakdown, and [`docs/HISTORY.md`](../../docs/HISTORY.md) for finished chapters.
 
 ## Not shipped

@@ -6,7 +6,7 @@ includes:
 tasks:
   build:
     summary: Builds the application
-    # macOS-only product, same as Kira Studio (docs/ARCHITECTURE.md).
+    # macOS-only product, same as Kira Studio (docs/architecture/overview.md).
     preconditions:
       - sh: '[ "$(uname -s)" = Darwin ]'
         msg: "Kira Space builds on macOS only — see docs/PACKAGING.md."

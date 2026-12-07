@@ -4,7 +4,8 @@ description: One app, its modules, where your data lives and what runs on your m
 sources:
   - README.md
   - apps/kira-space/README.md
-  - docs/ARCHITECTURE.md
+  - docs/architecture/overview.md
+  - docs/architecture/process-model.md
   - internal/kirapaths
   - apps/kira-space/internal/dbmcp/server.go
 sidebar:
