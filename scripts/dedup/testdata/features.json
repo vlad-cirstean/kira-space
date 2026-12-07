@@ -303,6 +303,42 @@
         "agent": "a7279304f57412664",
         "fresh": 82334
       }
+    },
+    {
+      "id": "V-7a53d44f",
+      "unit": "D006",
+      "lang": "ts",
+      "members": [
+        {
+          "package": "apps/kira-space/frontend/src/studio/proof",
+          "file": "apps/kira-space/frontend/src/studio/proof/markdownRender.ts",
+          "line": 9,
+          "lines": 40,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/views/repo",
+          "file": "apps/kira-space/frontend/src/views/repo/markdownReading.ts",
+          "line": 22,
+          "lines": 36,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "none seen; both keep html:false, the one safety property they share, and ARCHITECTURE.md documents each config separately (repo reading view ~L2008-2014, proof markdown ~L3500).",
+      "verdict": "not-dup",
+      "arms": [
+        "survey"
+      ],
+      "judge": {
+        "agent": "a2bee46e761baf034",
+        "fresh": 45342
+      }
     }
   ],
   "control": {
@@ -407,8 +443,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 16515907,
+    "total": 16561249,
     "survey": 287433,
-    "feature": 499240
+    "feature": 544582
   }
 }
