@@ -1,6 +1,7 @@
 package harnessflow_test
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 	"testing"
@@ -15,45 +16,31 @@ import (
 func TestAgentFileSizeCap(t *testing.T) {
 	app := flowharness.New(t)
 
-	type state struct {
-		maxBytes int
-		problem  string
-		exists   bool
-		lastGood bool
-	}
 	cases := []struct {
 		name string
 		cap  int
 		head string // valid text of the file's format, ending in a comment
-		get  func() (state, string, error)
+		get  func() (state, error)
 		save func(text, hash string) (state, error)
 	}{
 		{
 			name: "context", cap: agentctx.MaxBytes, head: "é",
-			get: func() (state, string, error) {
-				v, err := app.W.AgentContextSvc.Get()
-				return state{maxBytes: v.MaxBytes}, v.Hash, err
-			},
+			get: func() (state, error) { return stateOf(app.W.AgentContextSvc.Get()) },
 			save: func(text, hash string) (state, error) {
-				v, err := app.W.AgentContextSvc.Save(agentctx.SaveArgs{Text: text, BaseHash: hash})
-				return state{maxBytes: v.MaxBytes, problem: msg(v.Problem != nil, func() string { return v.Problem.Message }), exists: v.Exists, lastGood: v.LastGood}, err
+				return stateOf(app.W.AgentContextSvc.Save(agentctx.SaveArgs{Text: text, BaseHash: hash}))
 			},
 		},
 		{
 			name: "settings", cap: agentcfg.MaxBytes, head: "env:\n  A: b\n# é",
-			get: func() (state, string, error) {
-				v, err := app.W.AgentSettingsSvc.Get()
-				return state{maxBytes: v.MaxBytes}, v.Hash, err
-			},
+			get: func() (state, error) { return stateOf(app.W.AgentSettingsSvc.Get()) },
 			save: func(text, hash string) (state, error) {
-				v, err := app.W.AgentSettingsSvc.Save(agentcfg.SaveArgs{Text: text, BaseHash: hash})
-				return state{maxBytes: v.MaxBytes, problem: msg(v.Problem != nil, func() string { return v.Problem.Message }), exists: v.Exists, lastGood: v.LastGood}, err
+				return stateOf(app.W.AgentSettingsSvc.Save(agentcfg.SaveArgs{Text: text, BaseHash: hash}))
 			},
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			cur, hash, err := c.get()
+			cur, err := c.get()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -67,18 +54,18 @@ func TestAgentFileSizeCap(t *testing.T) {
 			if len(atCap) != c.cap || len([]rune(atCap)) >= c.cap {
 				t.Fatalf("fixture is %d bytes and %d chars, want %d bytes and fewer chars", len(atCap), len([]rune(atCap)), c.cap)
 			}
-			ok, err := c.save(atCap, hash)
+			ok, err := c.save(atCap, cur.hash)
 			if err != nil {
 				t.Fatalf("Save at cap: %v", err)
 			}
 			if ok.problem != "" || !ok.exists {
 				t.Fatalf("a %d byte file is valid, got problem %q exists %v", c.cap, ok.problem, ok.exists)
 			}
-			_, hash, err = c.get()
+			cur, err = c.get()
 			if err != nil {
 				t.Fatal(err)
 			}
-			over, err := c.save(pad(c.cap+1), hash)
+			over, err := c.save(pad(c.cap+1), cur.hash)
 			if err != nil {
 				t.Fatalf("Save over cap: %v", err)
 			}
@@ -92,9 +79,35 @@ func TestAgentFileSizeCap(t *testing.T) {
 	}
 }
 
-func msg(has bool, f func() string) string {
-	if !has {
-		return ""
+type state struct {
+	maxBytes int
+	hash     string
+	problem  string
+	exists   bool
+	lastGood bool
+}
+
+// stateOf reads the fields both agent file views share, through their JSON shape.
+func stateOf(view any, err error) (state, error) {
+	var j struct {
+		MaxBytes int    `json:"maxBytes"`
+		Hash     string `json:"hash"`
+		Problem  *struct {
+			Message string `json:"message"`
+		} `json:"problem"`
+		Exists   bool `json:"exists"`
+		LastGood bool `json:"lastGood"`
 	}
-	return f()
+	b, merr := json.Marshal(view)
+	if merr == nil {
+		merr = json.Unmarshal(b, &j)
+	}
+	if err == nil {
+		err = merr
+	}
+	st := state{maxBytes: j.MaxBytes, hash: j.Hash, exists: j.Exists, lastGood: j.LastGood}
+	if j.Problem != nil {
+		st.problem = j.Problem.Message
+	}
+	return st, err
 }
