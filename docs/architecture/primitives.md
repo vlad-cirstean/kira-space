@@ -1,0 +1,38 @@
+# Shared primitives
+
+Extend these; never reimplement them. Owner is a repo path or `lib:<name>` (npm package, Go module,
+Go standard library package, or JS builtin). Family is the `scripts/dedup/families.ts` id whose
+ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
+
+| Functionality | Owner | Family | Extend when |
+|---|---|---|---|
+| Agent sandbox tool denials | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
+| Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
+| Clipboard | `lib:@vueuse/core` | `clipboard` | Copy or read text; `useClipboard`, never `navigator.clipboard` |
+| Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
+| Config file edit | `internal/configfs` | `config-edit` | Read-modify-save of one config file: `Folder.Edit` (decode check, one conflict retry) |
+| Config folder store | `internal/configfs` | - | A folder of config files with list, read, save, hash, watch: `Folder[T]` |
+| Debounce and throttle | `lib:@vueuse/core` | `debounce` | Any delayed or rate-limited call in Vue |
+| Dialog and modal | `packages/theme/src/components/ui/dialog` | `dialog` | Any modal surface: shadcn-vue `Dialog`, `AlertDialog` |
+| DOM event listener | `lib:@vueuse/core` | `listener` | Add/remove listener pair: `useEventListener` |
+| Error to IPC code | `internal/ipcerr` | `error-map` | Map a Go error to an IPC code; never a local `errors.As` ladder |
+| Event bus | `lib:@vueuse/core` | `event-bus` | In-process pub/sub: `useEventBus` |
+| File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
+| Git diff and patch | `packages/git-core/src`, `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
+| Id generation | `internal/ids`, `packages/shared/ids.ts` | `id-gen` | Any new id |
+| In-memory TS cache | `lib:lru-cache` | `cache` | TS cache with size or ttl |
+| List virtualization | `lib:@tanstack/vue-virtual` | `virtualization` | Long lists |
+| Local storage sync | `lib:@vueuse/core` | `storage-sync` | Persisted UI state: `useStorage` (or `usePersistedState`) |
+| Loopback MCP HTTP server | `internal/mcphttp` | `mcp-http` | Any MCP endpoint on 127.0.0.1: `mcphttp.Listen` (bearer check, body cap, cross-origin guard, timeouts) |
+| Monaco edit keys and undoable replace | `packages/workbench/src/editor` | `monaco-edit-keys` | Select All, Undo, Redo on a Monaco model; programmatic replace as one undo step: `attachModelEditKeys`, `replaceAsUndoableEdit` |
+| Number, date, size format | `lib:Intl`, `packages/workbench/src/behaviour/format.ts` | `format` | Display formats |
+| Path match and glob | `lib:path/filepath` | `path-glob` | Path compare or match; never `strings.HasPrefix` on a path |
+| Polling | `lib:@vueuse/core` | `polling` | Repeating timer: `useIntervalFn`, `useTimeoutPoll` |
+| Quote and escape | `lib:strconv` | `quote-escape` | Go string quoting |
+| Resize and intersection observers | `lib:@vueuse/core` | `resize-observe` | Any observer |
+| Retry with backoff | `lib:github.com/cenkalti/backoff/v5` | `retry` | Any retry loop |
+| Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
+| Spawn a process | `internal/shell`, `apps/kira-space/internal/execcmd` | `spawn` | Build and run a command |
+| Studio view runtime | `apps/kira-space/frontend/src/studio/views/shared` | - | Per-view-tab connection gate, runtime and page stores |
+| Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |
+| YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |
