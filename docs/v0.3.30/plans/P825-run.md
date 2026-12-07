@@ -2784,3 +2784,13 @@ ui copy contract check
 shared ui test scenarios
 unit test fakes (socket, stream, events)
 ```
+
+## Cross-compare setup (step 3)
+
+Throwaway files, rebuilt by rerunning (no commit): `bun p825/group.ts` (397 modules, 59 groups: go 33, ts 26),
+`bun p825/slicex.ts` (feature tables `p825/slices/X-<lang>.md`, group slices `X-<lang>-groups.json`),
+`p825/render-x.sh` (prompts `p825/prompts/X-go.md`, `X-ts.md` from `prompts/cross.md`).
+Slices: X-go 30,113 bytes (36 empty modules and 5 unmatched calls-only phrases dropped), X-ts 36,158 bytes
+(42 empty modules and 49 unmatched calls-only phrases dropped). `audit.ts` for `X-*` units checks parse,
+family modules and owners exist in the table, at least 2 owns members, lang, codegraph calls. `log.sh X-go <agent>`
+appends the section (no vocab dump for X units).
