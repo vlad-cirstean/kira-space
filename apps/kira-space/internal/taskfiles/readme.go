@@ -36,7 +36,9 @@ type ReadmeChild struct {
 type ReadmeInput struct {
 	TaskID, Title string
 	// Step is the current step id naming the draft file; "" prints the <step> placeholder.
-	Step     string
+	Step string
+	// Targets are the draft slugs of Step when it runs on several branches; nil otherwise.
+	Targets  []string
 	Proofs   []ReadmeProof
 	Children []ReadmeChild
 }
@@ -66,7 +68,7 @@ func Readme(in ReadmeInput) string {
 		fmt.Sprintf("# Task %s: %s", oneLine(in.TaskID, maxReadmeTitle), oneLine(in.Title, maxReadmeTitle)),
 		"Kira applies your edits on save; read state.yaml fileErrors after each edit.",
 		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, runs, children). State changes: call state.",
-		fmt.Sprintf("Write: handovers/draft-%s.md (your stage's handover, Markdown, <=16 KiB). links.yaml (list a related link's url there to make it a main link). proofs/<slug>/proof.md (format below).", oneLine(step, 80)),
+		fmt.Sprintf("Write: %s links.yaml (list a related link's url there to make it a main link). proofs/<slug>/proof.md (format below).", draftLine(oneLine(step, 80), in.Targets)),
 		"Another agent's notes, handovers, proofs and links: editing an older one or deleting any waits for the user's approval; Kira asks.",
 		"Write a proof for any checkable result before finishing.",
 	}...)
@@ -75,6 +77,14 @@ func Readme(in ReadmeInput) string {
 	room := MaxReadmeLines - len(lines)
 	lines = append(lines, childLines(in.Children, room)...)
 	return strings.Join(lines, "\n") + "\n"
+}
+
+// draftLine is the README's draft entry: one file per branch when the step runs on several.
+func draftLine(step string, targets []string) string {
+	if len(targets) == 0 {
+		return fmt.Sprintf("handovers/draft-%s.md (your stage's handover, Markdown, <=16 KiB).", step)
+	}
+	return fmt.Sprintf("handovers/draft-%s.<%s>.md (your branch's handover, Markdown, <=16 KiB).", step, strings.Join(targets, "|"))
 }
 
 func proofLines(proofs []ReadmeProof) []string {

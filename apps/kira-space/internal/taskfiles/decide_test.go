@@ -9,6 +9,7 @@ func TestClassify(t *testing.T) {
 	cases := map[string]Class{
 		"README.md": {Kind: KindReadme}, "task.yaml": {Kind: KindTask}, "state.yaml": {Kind: KindState}, "links.yaml": {Kind: KindLinks},
 		"notes/20261101T090000-a1.md": {Kind: KindNote}, "handovers/draft-implement.md": {Kind: KindDraft, Step: "implement"},
+		"handovers/draft-implement.api.md": {Kind: KindDraft, Step: "implement", Target: "api"}, "handovers/draft-implement.a.b.md": {},
 		"handovers/0003-review-to-implement.md": {Kind: KindHandover},
 		"proofs/orders/proof.md":                {Kind: KindProof, Slug: "orders"}, "proofs/orders/totals.json": {Kind: KindProofData, Slug: "orders"},
 		"proofs/orders/shot.PNG": {Kind: KindProofImage, Slug: "orders"}, "proofs/orders/shot.svg": {Kind: KindProofImage, Slug: "orders"},
@@ -37,6 +38,9 @@ func TestDecide(t *testing.T) {
 		{"R2 kira file written", Input{Role: RoleRun, Kind: KindState, Op: OpEdit}, Restore, CauseKiraReadOnly},
 		{"R2 readme deleted", Input{Role: RoleManual, Kind: KindReadme, Op: OpDelete}, Restore, CauseKiraReadOnly},
 		{"R3 draft of another step", Input{Role: RoleRun, Kind: KindDraft, Op: OpCreate, Step: "plan", CurrentStep: "implement"}, Reject, CauseWrongStage},
+		{"R3 draft of a branch no run has", Input{Role: RoleRun, Kind: KindDraft, Op: OpCreate, Step: "one", CurrentStep: "one", Target: "nope", Targets: []string{"api", "web"}}, Reject, CauseWrongTarget},
+		{"R3 targeted draft on a one-target step", Input{Role: RoleRun, Kind: KindDraft, Op: OpCreate, Step: "one", CurrentStep: "one", Target: "api"}, Reject, CauseWrongTarget},
+		{"R4 draft of a branch of the step", Input{Role: RoleRun, Kind: KindDraft, Op: OpCreate, Step: "one", CurrentStep: "one", Target: "api", Targets: []string{"api", "web"}}, Accept, CauseNone},
 		{"R4 draft of current step", Input{Role: RoleRun, Kind: KindDraft, Op: OpEdit, Step: "implement", CurrentStep: "implement", Author: AuthorAgent}, Accept, CauseNone},
 		{"R5 note created", Input{Role: RoleOrch, Kind: KindNote, Op: OpCreate}, Accept, CauseNone},
 		{"R5 new link", Input{Role: RoleRun, Kind: KindLinks, Op: OpCreate}, Accept, CauseNone},

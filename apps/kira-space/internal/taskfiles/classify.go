@@ -30,6 +30,9 @@ type Class struct {
 	Kind Kind
 	Step string
 	Slug string
+	// Target is a draft file's branch slug (handovers/draft-<step>.<target>.md); "" for the plain
+	// draft.
+	Target string
 }
 
 // ReadOnlyFiles are the Kira-written files an agent cannot change: every other write is restored.
@@ -46,7 +49,7 @@ const (
 
 var (
 	noteRe     = regexp.MustCompile(`^notes/[A-Za-z0-9][A-Za-z0-9._-]*\.md$`)
-	draftRe    = regexp.MustCompile(`^handovers/draft-([A-Za-z0-9][A-Za-z0-9_-]*)\.md$`)
+	draftRe    = regexp.MustCompile(`^handovers/draft-([A-Za-z0-9][A-Za-z0-9_-]*)(?:\.([A-Za-z0-9][A-Za-z0-9_-]*))?\.md$`)
 	handoverRe = regexp.MustCompile(`^handovers/[0-9]{4}-[A-Za-z0-9][A-Za-z0-9_-]*-to-[A-Za-z0-9][A-Za-z0-9_-]*\.md$`)
 	slugRe     = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	dataRe     = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}\.json$`)
@@ -78,7 +81,8 @@ func Classify(rel string) Class {
 	case noteRe.MatchString(rel):
 		return Class{Kind: KindNote}
 	case draftRe.MatchString(rel):
-		return Class{Kind: KindDraft, Step: draftRe.FindStringSubmatch(rel)[1]}
+		m := draftRe.FindStringSubmatch(rel)
+		return Class{Kind: KindDraft, Step: m[1], Target: m[2]}
 	case handoverRe.MatchString(rel):
 		return Class{Kind: KindHandover}
 	}
