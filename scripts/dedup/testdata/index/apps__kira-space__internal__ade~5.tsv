@@ -1,7 +1,7 @@
 # dir apps/kira-space/internal/ade
 #f reviewstep.go 603a5150903d
 #f route.go 4f067b93088f
-#f runengine_test.go 9bfe2eb1049e
+#f runengine_test.go 19bd633d747b
 #f runengine_wave4_test.go 79c31a00751f
 #f runnote.go f3eab3987c67
 #f runs.go 2b37bbadc8e5
@@ -46,31 +46,31 @@ mock.process.fake-claude	runFakeClaude	runengine_test.go:53	F	b74bfc579766	Fake 
 read.file.until-error	readAll	runengine_test.go:111	G	d0ba24e7d006	Reads a file in 4 KiB chunks until any error, returning collected bytes
 search.command-line.flag-value	argAfter	runengine_test.go:123	G	efcbc2938d98	Returns the argument after the first matching flag, empty when absent
 -	RoundTrip	runengine_test.go:134	s	253e64233976	RoundTrip(r *http.Request) (*http.Response, error)
-mock.ipc-call.fake-finish	fakeFinish	runengine_test.go:147	F	8ed93066e99a	Calls step finish; when refused for a missing draft, writes the named draft and retries
-mock.ipc-call.fake-finish-once	fakeFinishOnce	runengine_test.go:168	F	ebf133ff4511	Reads MCP config and posts a step.finish tool call, returning the JSON reply
-build.test-harness.run-engine	newEngine	runengine_test.go:229	F	8b9ebd01bfde	Opens a temp DB, registry, fake live terminals and board for run-engine tests with a fake agent
-build.fixture.code-repo	repo	runengine_test.go:292	F	9c184f524e75	Inits a real checkout and registers it as a named code repo
-build.fixture.prepare-script	prepare	runengine_test.go:306	F	3f24a9b337be	Sets a repo's worktree prepare script in its repo config
-build.fixture.workflow-yaml	workflow	runengine_test.go:313	F	7203f6e98841	Writes the workflow YAML file into the engine's workdir
-build.fixture.task	task	runengine_test.go:320	F	eed3ebf5a89c	Creates a task over the named repos with the test workflow
-spawn.process.task-run	start	runengine_test.go:329	F	942c4c2e3607	Names the task's branches from its title and starts its run, returning branch names
-load.map.latest-repo-runs	runs	runengine_test.go:348	F	71b38325c2c4	Maps a task's latest runs by step and repo key using live branches
-wait.record.run-state	waitRun	runengine_test.go:369	F	4b6baf72ea41	Polls until the keyed run reaches one of the given states
-read.log.run-log-text	logText	runengine_test.go:385	F	2d1f5298dbc7	Pages through a run or task log and joins all lines into text
-read.file.fake-output	fakeFile	runengine_test.go:405	F	e4878b0b6ac1	Reads a file the fake agent wrote, failing when it never ran
--	flowYAML	runengine_test.go:414	s	41f6f7d4283f	flowYAML(steps string) string
-build.fixture.agent-step-yaml	agentStep	runengine_test.go:416	F	e078542937d9	Returns workflow YAML for an agent step running on each repo with extra lines
-build.fixture.results-back-yaml	backTo	runengine_test.go:420	F	8c4e77b76d2d	Returns step results YAML whose failed result routes back to a target
--	selfReturn	runengine_test.go:424	s	294623bf8ad3	selfReturn(id string, limit int) string
--	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone	runengine_test.go:430	s	ef8c0718ecfd	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone(t *testing.T)
--	TestRunEngine_failureRules	runengine_test.go:508	s	adba3dd13cb7	TestRunEngine_failureRules(t *testing.T)
--	TestRunEngine_retryAndTimeout	runengine_test.go:540	s	7fa7739d110a	TestRunEngine_retryAndTimeout(t *testing.T)
--	TestRunEngine_setupGate	runengine_test.go:582	s	c8a1cfa74206	TestRunEngine_setupGate(t *testing.T)
--	TestRunEngine_onceOnlyAndUnresolved	runengine_test.go:618	s	c8fe109729ad	TestRunEngine_onceOnlyAndUnresolved(t *testing.T)
--	TestRunEngine_scriptStep	runengine_test.go:642	s	15b942d1049a	TestRunEngine_scriptStep(t *testing.T)
-search.record.task-branch	branchOf	runengine_test.go:706	F	94aef1c40603	Finds the live branch name of a task in a repo, failing the test when absent
--	argAfterJoined	runengine_test.go:722	d	361d641ab809	argAfterJoined(args, flag string) string; argAfterJoined reads a flag value from the newline-joined argv the fake wrote.
--	TestRunEngine_setTaskWorkflow	runengine_test.go:726	s	08ea9517276a	TestRunEngine_setTaskWorkflow(t *testing.T)
+mock.ipc-call.fake-finish	fakeFinish	runengine_test.go:147	F	afbe174925cc	Calls step finish; when refused for a missing draft, writes the named draft and retries
+mock.ipc-call.fake-finish-once	fakeFinishOnce	runengine_test.go:172	F	ebf133ff4511	Reads MCP config and posts a step.finish tool call, returning the JSON reply
+build.test-harness.run-engine	newEngine	runengine_test.go:233	F	8b9ebd01bfde	Opens a temp DB, registry, fake live terminals and board for run-engine tests with a fake agent
+build.fixture.code-repo	repo	runengine_test.go:296	F	9c184f524e75	Inits a real checkout and registers it as a named code repo
+build.fixture.prepare-script	prepare	runengine_test.go:310	F	3f24a9b337be	Sets a repo's worktree prepare script in its repo config
+build.fixture.workflow-yaml	workflow	runengine_test.go:317	F	7203f6e98841	Writes the workflow YAML file into the engine's workdir
+build.fixture.task	task	runengine_test.go:324	F	eed3ebf5a89c	Creates a task over the named repos with the test workflow
+spawn.process.task-run	start	runengine_test.go:333	F	942c4c2e3607	Names the task's branches from its title and starts its run, returning branch names
+load.map.latest-repo-runs	runs	runengine_test.go:352	F	71b38325c2c4	Maps a task's latest runs by step and repo key using live branches
+wait.record.run-state	waitRun	runengine_test.go:373	F	4b6baf72ea41	Polls until the keyed run reaches one of the given states
+read.log.run-log-text	logText	runengine_test.go:389	F	2d1f5298dbc7	Pages through a run or task log and joins all lines into text
+read.file.fake-output	fakeFile	runengine_test.go:409	F	e4878b0b6ac1	Reads a file the fake agent wrote, failing when it never ran
+-	flowYAML	runengine_test.go:418	s	41f6f7d4283f	flowYAML(steps string) string
+build.fixture.agent-step-yaml	agentStep	runengine_test.go:420	F	e078542937d9	Returns workflow YAML for an agent step running on each repo with extra lines
+build.fixture.results-back-yaml	backTo	runengine_test.go:424	F	8c4e77b76d2d	Returns step results YAML whose failed result routes back to a target
+-	selfReturn	runengine_test.go:428	s	294623bf8ad3	selfReturn(id string, limit int) string
+-	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone	runengine_test.go:434	s	ef8c0718ecfd	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone(t *testing.T)
+-	TestRunEngine_failureRules	runengine_test.go:512	s	adba3dd13cb7	TestRunEngine_failureRules(t *testing.T)
+-	TestRunEngine_retryAndTimeout	runengine_test.go:544	s	7fa7739d110a	TestRunEngine_retryAndTimeout(t *testing.T)
+-	TestRunEngine_setupGate	runengine_test.go:586	s	c8a1cfa74206	TestRunEngine_setupGate(t *testing.T)
+-	TestRunEngine_onceOnlyAndUnresolved	runengine_test.go:622	s	c8fe109729ad	TestRunEngine_onceOnlyAndUnresolved(t *testing.T)
+-	TestRunEngine_scriptStep	runengine_test.go:646	s	15b942d1049a	TestRunEngine_scriptStep(t *testing.T)
+search.record.task-branch	branchOf	runengine_test.go:710	F	94aef1c40603	Finds the live branch name of a task in a repo, failing the test when absent
+-	argAfterJoined	runengine_test.go:726	d	361d641ab809	argAfterJoined(args, flag string) string; argAfterJoined reads a flag value from the newline-joined argv the fake wrote.
+-	TestRunEngine_setTaskWorkflow	runengine_test.go:730	s	08ea9517276a	TestRunEngine_setTaskWorkflow(t *testing.T)
 load.list.task-runs	allRuns	runengine_wave4_test.go:20	F	328336635d80	Loads every run of a task or fails the test
 search.record.step-attempt	attempt	runengine_wave4_test.go:30	F	54502fe929bf	Finds a step's run by attempt number or fails the test
 resolve.id.agent-session	claudeID	runengine_wave4_test.go:41	F	df20474cc8f3	Returns a run's agent session id from its session record or fails the test

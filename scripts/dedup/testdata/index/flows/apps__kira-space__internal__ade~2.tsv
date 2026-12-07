@@ -88,14 +88,14 @@ write.message.review-send-locked	sendReview	reviewstep.go:436	F	cfd4be75833d	Gat
 -	decideLoop	route.go:103	c	f4384263c9e6	-	returnsSpent stopped lastRunOf nextLoops agentIDOfSession
 -	decideRoute	route.go:58	c	ef7171dac10b	-	resultFor forward stopped decideLoop steps.go#resultOf returnsSpent lastRunOf nextLoops
 -	routeContinues	route.go:235	c	b84505314cc9	-	steps.go#resultOf continues steps.go#routeIndex
--	TestMain	runengine_test.go:46	c	a7961d1de272	-	runFakeClaude readAll argAfter fakeFinish fakeFinishOnce
--	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone	runengine_test.go:430	c	5ee4983155a7	-	fakeFile toolnames_test.go#toolName argAfterJoined argAfter
--	TestRunEngine_retryAndTimeout	runengine_test.go:540	c	9ab98c45de12	-	selfReturn backTo
--	newEngine	runengine_test.go:229	c	5795917133ab	-	tracker_test.go#newFakeLive tracker_test.go#AgentSessions tracker_test.go#Write
+-	TestMain	runengine_test.go:46	c	6110dfe16a42	-	runFakeClaude readAll argAfter fakeFinish fakeFinishOnce
+-	TestRunEngine_eachRepoAutoAdvanceApprovalAndStepDone	runengine_test.go:434	c	5ee4983155a7	-	fakeFile toolnames_test.go#toolName argAfterJoined argAfter
+-	TestRunEngine_retryAndTimeout	runengine_test.go:544	c	9ab98c45de12	-	selfReturn backTo
+-	newEngine	runengine_test.go:233	c	5795917133ab	-	tracker_test.go#newFakeLive tracker_test.go#AgentSessions tracker_test.go#Write
 -	TestRunEngine_archive	runengine_wave4_test.go:497	c	69f318297921	-	attempt allRuns
 -	TestRunEngine_recoverHeldFixRun	runengine_wave4_test.go:263	c	a6580c3c8a61	-	runengine_test.go#backTo claudeID runengine_test.go#fakeFile
 -	TestRunEngine_sendBack	runengine_wave4_test.go:50	c	1f6f0006b99b	-	runengine_test.go#backTo attempt claudeID runengine_test.go#fakeFile allRuns
--	TestRunEngine_takeOver	runengine_wave4_test.go:348	c	e67361b69e0c	-	spawn toolnames_test.go#toolName quotedAfter runengine_test.go#fakeFinish runengine_test.go#fakeFinishOnce
+-	TestRunEngine_takeOver	runengine_wave4_test.go:348	c	4bec6a6f39dd	-	spawn toolnames_test.go#toolName quotedAfter runengine_test.go#fakeFinish runengine_test.go#fakeFinishOnce
 -	Approve	runs.go:1469	c	1c4854a52497	-	approve startStep targetErr route.go#nextLoops
 -	ResumeRun	runs.go:1557	c	0fca390b4073	-	resumeRun reviewstep.go#resumeReviewRound queueResumeLocked reviewstep.go#roundVars reviewstep.go#queueRound
 -	RetryRun	runs.go:1502	c	b40922ab7fc9	-	retryRun reviewstep.go#errReviewWaits
