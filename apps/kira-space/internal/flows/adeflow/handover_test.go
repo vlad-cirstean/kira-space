@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"slices"
@@ -476,5 +477,40 @@ func TestHandoverEachRepoStrayTarget(t *testing.T) {
 	})
 	if ds := taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts; len(ds) != 2 {
 		t.Fatalf("board drafts = %+v, want the two branch drafts only", ds)
+	}
+}
+
+// TestHandoverEachRepoTargetsDropBeforeMove: removing api leaves the step one target before the
+// move. The joined text still heads web's draft with its repo label, never its branch id, and
+// the move with the board's own prefill stores the row unedited. The removed api branch keeps no
+// label on either side, so both join it by id.
+func TestHandoverEachRepoTargetsDropBeforeMove(t *testing.T) {
+	f := newHoEach(t, "needs_input")
+	f.runsOne(t)
+	if err := f.app.W.AdeTask.RemoveTaskRepo(ctx, adewire.RemoveTaskRowArgs{BranchID: f.apiBr}); err != nil {
+		t.Fatal(err)
+	}
+	// Dialog prefill: joinDrafts.ts over the board's drafts, label else branch id, sorted by it.
+	type part struct{ name, text string }
+	var parts []part
+	for _, d := range taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts {
+		n := cmp.Or(d.TargetLabel, d.TargetBranchID)
+		parts = append(parts, part{n, "## " + n + "\n\n" + d.Body})
+	}
+	slices.SortFunc(parts, func(a, b part) int { return strings.Compare(a.name, b.name) })
+	var texts []string
+	for _, p := range parts {
+		texts = append(texts, p.text)
+	}
+	prefill := strings.Join(texts, "\n\n")
+	if len(parts) != 2 || !strings.Contains(prefill, "## web · feat/web-one\n\n"+webDraft) || strings.Contains(prefill, "## "+f.webBr) {
+		t.Fatalf("prefill = %q, want web headed by its repo label", prefill)
+	}
+	if _, err := f.app.W.AdeTask.SetTaskStep(ctx, adewire.SetTaskStepArgs{TaskID: f.task.ID, StepID: "review", Notes: &prefill}); err != nil {
+		t.Fatal(err)
+	}
+	hs := handovers(t, f.app, f.task.ID)
+	if len(hs) != 1 || hs[0].State != model.AdeHandoverHanded || hs[0].Body != prefill || hs[0].Edited {
+		t.Fatalf("handovers = %+v, want one handed unedited row with body %q", hs, prefill)
 	}
 }

@@ -68,7 +68,7 @@ var ErrHandoverReadOnly = errors.New("ade: handover is a copy of a child task's 
 func (b *TaskBoard) handoffFor(tc *taskCtx, from, to string, notes *string) *model.AdeHandoff {
 	return &model.AdeHandoff{
 		ID: ids.NewID(), FromStepID: from, FromStepName: stepName(tc, from), ToStepID: to, ToStepName: stepName(tc, to),
-		Notes: notes, Source: model.AdeHandoverSourceUser, DraftLabels: tc.draftLabels(from), Now: b.deps.Now().UnixMilli(),
+		Notes: notes, Source: model.AdeHandoverSourceUser, DraftLabels: tc.draftLabels(), Now: b.deps.Now().UnixMilli(),
 	}
 }
 
@@ -114,7 +114,7 @@ func (b *TaskBoard) recordRunHandoverLocked(run model.AdeRun) {
 	}
 	h := b.handoffFor(tc, run.StepID, to, nil)
 	body, author := b.runSummaries(tc, plan[idx]), run.SessionID
-	if text := draftsText(tc, run.StepID, drafts); text != "" {
+	if text := draftsText(tc, drafts); text != "" {
 		body = text // run summaries are the drafts' text
 		author = cmpNonEmpty(newestDraftSession(drafts), author)
 	}
@@ -139,7 +139,7 @@ func (b *TaskBoard) recordRunHandoverLocked(run model.AdeRun) {
 }
 
 // draftsText joins a stage's non-empty drafts; "" when none has text.
-func draftsText(tc *taskCtx, stepID string, drafts []model.AdeHandover) string {
+func draftsText(tc *taskCtx, drafts []model.AdeHandover) string {
 	var texts []model.AdeHandover
 	for _, d := range drafts {
 		if strings.TrimSpace(d.Body) != "" {
@@ -149,7 +149,7 @@ func draftsText(tc *taskCtx, stepID string, drafts []model.AdeHandover) string {
 	if len(texts) == 0 {
 		return ""
 	}
-	return tc.joinStepDrafts(stepID, texts)
+	return tc.joinStepDrafts(texts)
 }
 
 // newestDraftSession is the session of the most recently written draft that has one.
