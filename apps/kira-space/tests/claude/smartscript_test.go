@@ -24,6 +24,9 @@ func studioSmartScriptMCP(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(app.Home, ".claude.json"), []byte(cfg), 0o644); err != nil {
 			t.Fatal(err)
 		}
+		// CLI 2.1.337 skips the health check of an untrusted folder; the list runs in the Space
+		// home.
+		app.seedClaudeJSON(t, app.SpaceHome)
 		list, err := app.W.ScriptRuns.McpServers()
 		if err != nil {
 			t.Fatalf("McpServers: %v", err)
