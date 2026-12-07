@@ -26,8 +26,8 @@ func TestBindHTTPRefusesFallbackOnPortConflict(t *testing.T) {
 	if !strings.Contains(err.Error(), fmt.Sprintf("%d", DefaultPort)) {
 		t.Fatalf("error = %q, want it to name the conflicting port", err.Error())
 	}
-	if s.listener != nil {
-		t.Fatal("s.listener was set despite bindHTTP returning an error — no fallback listener must be left behind")
+	if s.httpSrv != nil {
+		t.Fatal("s.httpSrv was set despite bindHTTP returning an error — no fallback listener must be left behind")
 	}
 }
 

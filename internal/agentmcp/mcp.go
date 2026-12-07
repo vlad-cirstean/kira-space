@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -17,14 +16,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/mcphttp"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const (
-	mcpPath          = "/mcp"
-	closeGracePeriod = 5 * time.Second
 	finishStatusDone = "done"
 	finishStatusFail = "failed"
 	finishStatusNeed = "needs_input"
@@ -118,12 +116,11 @@ type Server struct {
 	onCall       func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	prompts      llmprompts.Source
 
-	mu     sync.Mutex
-	seq    uint64
-	tokens []registration
-	ln     net.Listener
-	srv    *http.Server
-	closed bool
+	mu      sync.Mutex
+	seq     uint64
+	tokens  []registration
+	httpSrv *mcphttp.Server
+	closed  bool
 	// shared holds the per-flags servers of the revision sharedRev; a prompt edit rebuilds them.
 	shared    map[toolSet]*mcp.Server
 	sharedRev uint64
@@ -425,29 +422,27 @@ func (s *Server) startLocked() error {
 	if s.closed {
 		return errors.New("agentmcp: server is closed")
 	}
-	if s.ln != nil {
+	if s.httpSrv != nil {
 		return nil
 	}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	h, err := mcphttp.Listen(mcphttp.Options{
+		Server: func(r *http.Request) *mcp.Server {
+			reg, ok := s.registered(auth.TokenInfoFromContext(r.Context()))
+			if !ok {
+				return nil
+			}
+			if reg.server != nil {
+				return reg.server
+			}
+			return s.sharedServer(s.toolSetOf(reg.grant))
+		},
+		Verify: s.verify,
+	})
 	if err != nil {
 		return fmt.Errorf("agentmcp: bind: %w", err)
 	}
-	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
-		reg, ok := s.registered(auth.TokenInfoFromContext(r.Context()))
-		if !ok {
-			return nil
-		}
-		if reg.server != nil {
-			return reg.server
-		}
-		return s.sharedServer(s.toolSetOf(reg.grant))
-	}, &mcp.StreamableHTTPOptions{Stateless: true})
-	protected := auth.RequireBearerToken(s.verify, nil)(handler)
-	mux := http.NewServeMux()
-	mux.Handle(mcpPath, http.NewCrossOriginProtection().Handler(protected))
-	s.ln = ln
-	s.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
-	go func(srv *http.Server) { _ = srv.Serve(ln) }(s.srv)
+	s.httpSrv = h
+	go func() { _ = h.Serve() }()
 	return nil
 }
 
@@ -534,7 +529,7 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 		s.mu.Unlock()
 		return "", nil, err
 	}
-	url := "http://" + s.ln.Addr().String() + mcpPath
+	url := s.httpSrv.URL()
 	s.seq++
 	id := s.seq
 	regCtx, cancel := context.WithCancel(context.Background())
@@ -607,34 +602,25 @@ func (s *Server) callCtx(ctx context.Context, req *mcp.CallToolRequest) (context
 func (s *Server) Port() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.ln == nil {
+	if s.httpSrv == nil {
 		return 0
 	}
-	if a, ok := s.ln.Addr().(*net.TCPAddr); ok {
-		return a.Port
-	}
-	return 0
+	return s.httpSrv.Port()
 }
 
 func (s *Server) Close() error {
 	s.mu.Lock()
 	s.closed = true
-	srv := s.srv
+	h := s.httpSrv
 	for _, t := range s.tokens {
 		if t.cancel != nil {
 			t.cancel()
 		}
 	}
-	s.srv, s.ln, s.tokens = nil, nil, nil
+	s.httpSrv, s.tokens = nil, nil
 	s.mu.Unlock()
-	if srv == nil {
+	if h == nil {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), closeGracePeriod)
-	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
-		_ = srv.Close()
-		return err
-	}
-	return nil
+	return h.Shutdown()
 }
