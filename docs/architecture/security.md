@@ -88,7 +88,7 @@ though that map is inert on macOS — it is the correct value, and the value tha
 Linux.
 
 **Deliberately left alone, each a decision rather than an oversight:**
-- **Hardware acceleration** stays on. The grid's scroll budget (see Invariants, above, and
+- **Hardware acceleration** stays on. The grid's scroll budget (see Invariants, [`overview.md`](overview.md), and
   `docs/PERF.md` §1) depends on GPU compositing.
 - **`window.confirm()` is gone.** `packages/workbench/src/state/confirmDialog.ts` ("Replaces
   `window.confirm()` for every destructive action") plus `ConfirmDialog.vue` now gate every

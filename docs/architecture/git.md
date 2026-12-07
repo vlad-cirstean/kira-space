@@ -109,7 +109,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 | `gitpreflight` | Hazard classification for checkout, push, pull, stash-branch and worktree add/remove, plus the protected-branch glob matcher. Computed server-side and crossed as data — never duplicated client-side, so the two can't disagree |
 | `gitops` | The write side: branch, checkout, tag, stash, fetch, push, pull, worktree, conflict handling, and stderr progress parsing |
 | `gitsearch` | The cancellable, time-boxed tail scan and the Go matcher (regexp2, ECMAScript mode) |
-| `gitreview` | `review.db`'s whole surface: compressed content snapshots, fast/slow-path diff selection, partial-review ranges, the flat AI-comment list, and the TTL reaper (Storage, above) |
+| `gitreview` | `review.db`'s whole surface: compressed content snapshots, fast/slow-path diff selection, partial-review ranges, the flat AI-comment list, and the TTL reaper ([`storage.md`](storage.md)) |
 | `gitsession` | `Registry`, `RepoEntry`, `Conn`, `Walk` — the session model above. Imports `gitclient`, `gitpreflight`, `gitreview`, `githost` and stdlib only |
 | `gitrpc` | The method table (`app.init` through `preflight.worktreeRemove`, plus the one `graph.stream` stream method), and the wire types |
 | `gitwire` | Generated FlatBuffers code for the git data plane |

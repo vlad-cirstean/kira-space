@@ -7,7 +7,7 @@ Processes, boot, lifecycle, resource metrics, updates and install stepping.
 Two processes for the Studio and Api modules: the **webview** running the Vue renderer, and the
 **Go shell** owning the window, all app state, and now every database driver too. **As of P100,
 this is the whole of Kira Studio's own process model** — the git module moved out entirely into
-Kira Space, a separate app with the identical two-process shape (see Git module, above).
+Kira Space, a separate app with the identical two-process shape (see Git module, [`git.md`](git.md)).
 
 ```
 ┌──────────────────────┐
@@ -123,7 +123,7 @@ text with no tool call, and always clears whatever `wakeArmed` the previous turn
 `Notification` carrying `idle_prompt`/`auth_success` leaves `phase` (and `message`) unchanged — an
 idle session polling for a wake-up is not "needs input." **Known limitation:** a `Bash` call cannot
 arm `waiting` even when its own command is really a background watcher script, since `tool_input` is
-never decoded (P86's own privacy rule, restated in Known open items below) — only `Monitor`/
+never decoded (P86's own privacy rule, restated in [`known-open-items.md`](known-open-items.md)) — only `Monitor`/
 `ScheduleWakeup` by name can.
 
 **Background work and subagents (P610).** `SubagentStop` is a registered hook event. The `/hook`
