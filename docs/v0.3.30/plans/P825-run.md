@@ -2227,3 +2227,560 @@ workbench shell host (modes, tab views)
 settings dialog panes
 mobile access pane (qr, network trust)
 ```
+
+## Unit I7
+
+Audit: `{"unit":"I7","agent":"a26294ec9cef07351","fresh":248763,"total":3778592,"steps":26,"model":"claude-opus-5-5","seconds":206,"codegraph":11,"forbidden":[],"cards":109,"lines":109,"missing":[],"extra":[],"dup":[],"families":0}`
+
+Output (`p825/units/I7.jsonl`):
+
+```jsonl
+{"module": "packages/api-core/src", "features": [], "evidence": {}}
+{"module": "packages/api-core/src/grpc", "features": [{"phrase": "request saved-form conversion and dirty check", "role": "owns"}, {"phrase": "request header and metadata completions", "role": "owns"}], "evidence": {"request saved-form conversion and dirty check": "packages/api-core/src/grpc/saved.ts:48", "request header and metadata completions": "packages/api-core/src/grpc/metadata.ts:44"}}
+{"module": "packages/api-core/src/http", "features": [{"phrase": "api variable substitution", "role": "owns"}, {"phrase": "request header and metadata completions", "role": "owns"}], "evidence": {"api variable substitution": "packages/api-core/src/http/substitute.ts:111", "request header and metadata completions": "packages/api-core/src/http/headers.ts:137"}}
+{"module": "packages/api-core/src/http/curl", "features": [{"phrase": "curl command parse and export", "role": "owns"}], "evidence": {"curl command parse and export": "packages/api-core/src/http/curl/parse.ts:681"}}
+{"module": "packages/api-core/src/http/dynamic", "features": [{"phrase": "dynamic value generation (faker)", "role": "owns"}], "evidence": {"dynamic value generation (faker)": "packages/api-core/src/http/dynamic/catalog.ts:216"}}
+{"module": "packages/api-core/src/http/raw", "features": [{"phrase": "raw http request text edit (generate, parse)", "role": "owns"}], "evidence": {"raw http request text edit (generate, parse)": "packages/api-core/src/http/raw/generate.ts:52"}}
+{"module": "packages/api-core/src/lib", "features": [], "evidence": {}}
+{"module": "packages/docker-ui/src", "features": [{"phrase": "docker ui context binding", "role": "owns"}, {"phrase": "docker resource queries", "role": "owns"}], "evidence": {"docker ui context binding": "packages/docker-ui/src/context.ts:24", "docker resource queries": "packages/docker-ui/src/queries.ts:59"}}
+{"module": "packages/docker-ui/src/components", "features": [{"phrase": "docker resource views (list, detail, logs, stats)", "role": "owns"}, {"phrase": "container edit form (in-place vs recreate)", "role": "owns"}, {"phrase": "container restore after engine restart", "role": "calls"}], "evidence": {"docker resource views (list, detail, logs, stats)": "packages/docker-ui/src/components/DockerView.vue:1", "container edit form (in-place vs recreate)": "packages/docker-ui/src/components/ContainerEditView.vue:1"}}
+{"module": "packages/docker-ui/src/lib", "features": [{"phrase": "container edit diff (pending changes, three-way merge)", "role": "owns"}], "evidence": {"container edit diff (pending changes, three-way merge)": "packages/docker-ui/src/lib/editDiff.ts:50"}}
+{"module": "packages/docker-ui/src/state", "features": [{"phrase": "container edit draft store", "role": "owns"}, {"phrase": "container exec session store", "role": "owns"}, {"phrase": "container stats subscription", "role": "owns"}], "evidence": {"container edit draft store": "packages/docker-ui/src/state/dockerEdit.ts:25", "container exec session store": "packages/docker-ui/src/state/dockerExec.ts:15", "container stats subscription": "packages/docker-ui/src/state/useStatsSubscription.ts:10"}}
+{"module": "packages/docker-ui/src/testing/ui", "features": [{"phrase": "ui test bridge mocks", "role": "owns"}], "evidence": {"ui test bridge mocks": "packages/docker-ui/src/testing/ui/dockerMock.ts:39"}}
+{"module": "packages/git-core/src", "features": [], "evidence": {}}
+{"module": "packages/git-core/src/detail", "features": [], "evidence": {}}
+{"module": "packages/git-core/src/graph", "features": [{"phrase": "git graph lane layout", "role": "owns"}], "evidence": {"git graph lane layout": "packages/git-core/src/graph/layout.ts:13"}}
+{"module": "packages/git-core/src/lib", "features": [], "evidence": {}}
+{"module": "packages/git-core/src/model", "features": [{"phrase": "git diff and patch", "role": "owns"}, {"phrase": "line range projection across diff", "role": "owns"}, {"phrase": "git status summary", "role": "owns"}], "evidence": {"git diff and patch": "packages/git-core/src/model/diff.ts:63", "line range projection across diff": "packages/git-core/src/model/diff.ts:124", "git status summary": "packages/git-core/src/model/status.ts:104"}}
+{"module": "packages/git-core/src/preflight", "features": [{"phrase": "git op preflight classification", "role": "owns"}], "evidence": {"git op preflight classification": "packages/git-core/src/preflight/tag.ts:29"}}
+{"module": "packages/git-core/src/search", "features": [{"phrase": "git commit search", "role": "owns"}], "evidence": {"git commit search": "packages/git-core/src/search/matcher.ts:154"}}
+{"module": "packages/git-core/src/settings", "features": [{"phrase": "git repo settings schema (defaults, coerce)", "role": "owns"}], "evidence": {"git repo settings schema (defaults, coerce)": "packages/git-core/src/settings/schema.ts:190"}}
+{"module": "packages/git-core/src/store", "features": [{"phrase": "columnar commit store and chunk pack", "role": "owns"}], "evidence": {"columnar commit store and chunk pack": "packages/git-core/src/store/commitStore.ts:123"}}
+{"module": "packages/git-core/src/testing", "features": [], "evidence": {}}
+{"module": "packages/git-core/src/worktree", "features": [], "evidence": {}}
+{"module": "packages/git-ipc/src", "features": [{"phrase": "git stream frame codec", "role": "owns"}, {"phrase": "git stream channel (frame delivery)", "role": "owns"}], "evidence": {"git stream frame codec": "packages/git-ipc/src/codec.ts:36", "git stream channel (frame delivery)": "packages/git-ipc/src/streamChannel.ts:50"}}
+{"module": "packages/git-ipc/src/generated", "features": [], "evidence": {}}
+{"module": "packages/git-ipc/src/generated/gitwire", "features": [], "evidence": {}}
+{"module": "packages/git-ui/src", "features": [{"phrase": "git ui app mount", "role": "owns"}], "evidence": {"git ui app mount": "packages/git-ui/src/main.ts:60"}}
+{"module": "packages/git-ui/src/bridge", "features": [{"phrase": "git bridge client (request, stream, events)", "role": "owns"}], "evidence": {"git bridge client (request, stream, events)": "packages/git-ui/src/bridge/client.ts:18"}}
+{"module": "packages/git-ui/src/components", "features": [{"phrase": "commit grid view", "role": "owns"}, {"phrase": "commit detail pane", "role": "owns"}, {"phrase": "tree model", "role": "calls"}], "evidence": {"commit grid view": "packages/git-ui/src/components/CommitGrid.vue:1", "commit detail pane": "packages/git-ui/src/components/DetailPane.vue:1"}}
+{"module": "packages/git-ui/src/components/dialogs", "features": [{"phrase": "git op dialogs (branch, checkout, pull, stash, tag, worktree)", "role": "owns"}, {"phrase": "git op preflight classification", "role": "calls"}], "evidence": {"git op dialogs (branch, checkout, pull, stash, tag, worktree)": "packages/git-ui/src/components/dialogs/CheckoutDialog.vue:1"}}
+{"module": "packages/git-ui/src/components/review", "features": [{"phrase": "code review window (files, comments, host sync)", "role": "owns"}], "evidence": {"code review window (files, comments, host sync)": "packages/git-ui/src/components/review/ReviewView.vue:121"}}
+{"module": "packages/git-ui/src/graph", "features": [{"phrase": "graph layout worker client", "role": "owns"}, {"phrase": "git graph lane layout", "role": "calls"}], "evidence": {"graph layout worker client": "packages/git-ui/src/graph/layoutClient.ts:75"}}
+{"module": "packages/git-ui/src/icons", "features": [{"phrase": "file type icon mapping", "role": "owns"}], "evidence": {"file type icon mapping": "packages/git-ui/src/icons/setiFileIcon.ts:72"}}
+{"module": "packages/git-ui/src/lib", "features": [{"phrase": "commit grid columns and fit", "role": "owns"}, {"phrase": "tree model", "role": "owns"}], "evidence": {"commit grid columns and fit": "packages/git-ui/src/lib/columnFit.ts:29", "tree model": "packages/git-ui/src/lib/fileTreeModel.ts:151"}}
+{"module": "packages/git-ui/src/state", "features": [{"phrase": "git graph stream", "role": "owns"}, {"phrase": "change request sync", "role": "owns"}, {"phrase": "per-repo reactive state map", "role": "owns"}, {"phrase": "git op run with preflight", "role": "owns"}], "evidence": {"git graph stream": "packages/git-ui/src/state/packedStream.ts:29", "change request sync": "packages/git-ui/src/state/changeRequests.ts:46", "per-repo reactive state map": "packages/git-ui/src/state/repoStates.ts:9", "git op run with preflight": "packages/git-ui/src/state/ops.ts:105"}}
+{"module": "packages/git-ui/src/testing", "features": [], "evidence": {}}
+{"module": "packages/git-ui/src/theme", "features": [], "evidence": {}}
+{"module": "packages/shared", "features": [{"phrase": "id generation", "role": "owns"}], "evidence": {"id generation": "packages/shared/ids.ts:44"}}
+{"module": "packages/shared/domain", "features": [{"phrase": "sql statement split (quote and comment aware)", "role": "owns"}, {"phrase": "sql lexical scan and lint", "role": "owns"}, {"phrase": "pii column masking", "role": "owns"}, {"phrase": "connection uri parse and format", "role": "owns"}], "evidence": {"sql statement split (quote and comment aware)": "packages/shared/domain/sqlSplit.ts:115", "sql lexical scan and lint": "packages/shared/domain/sqlLint.ts:28", "pii column masking": "packages/shared/domain/mask.ts:295", "connection uri parse and format": "packages/shared/domain/uri.ts:14"}}
+{"module": "packages/shared/protocol", "features": [{"phrase": "columnar page codec and builders", "role": "owns"}, {"phrase": "binary ipc frame decode", "role": "owns"}], "evidence": {"columnar page codec and builders": "packages/shared/protocol/page.ts:322", "binary ipc frame decode": "packages/shared/protocol/frame.ts:421"}}
+{"module": "packages/shared/protocol/wire", "features": [], "evidence": {}}
+{"module": "packages/theme/src", "features": [{"phrase": "name to color hue mapping", "role": "owns"}, {"phrase": "number date size formatting", "role": "owns"}], "evidence": {"name to color hue mapping": "packages/theme/src/colour.ts:29", "number date size formatting": "packages/theme/src/format.ts:12"}}
+{"module": "packages/theme/src/components", "features": [{"phrase": "shared display components (empty state, chips, tooltips)", "role": "owns"}], "evidence": {"shared display components (empty state, chips, tooltips)": "packages/theme/src/components/EmptyState.vue:1"}}
+{"module": "packages/theme/src/components/ui/alert", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/badge", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/button", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/card", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/checkbox", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/collapsible", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/command", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/dialog", "features": [{"phrase": "dialog and modal surface", "role": "owns"}, {"phrase": "unsaved changes discard guard", "role": "owns"}], "evidence": {"dialog and modal surface": "packages/theme/src/components/ui/dialog/DialogContent.vue:1", "unsaved changes discard guard": "packages/theme/src/components/ui/dialog/discard.ts:12"}}
+{"module": "packages/theme/src/components/ui/dropdown-menu", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/empty", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/field", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/input", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/input-group", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/kbd", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/label", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/native-select", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/popover", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/progress", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/radio-group", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/resizable", "features": [{"phrase": "pane resize (drag, keyboard)", "role": "owns"}], "evidence": {"pane resize (drag, keyboard)": "packages/theme/src/components/ui/resizable/usePaneResize.ts:44"}}
+{"module": "packages/theme/src/components/ui/separator", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/skeleton", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/sonner", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/switch", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/table", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/tabs", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/tags-input", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/textarea", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/toggle", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/toggle-group", "features": [], "evidence": {}}
+{"module": "packages/theme/src/components/ui/tooltip", "features": [], "evidence": {}}
+{"module": "packages/theme/src/i18n", "features": [{"phrase": "i18n catalog and translate (pseudo-locale)", "role": "owns"}], "evidence": {"i18n catalog and translate (pseudo-locale)": "packages/theme/src/i18n/index.ts:38"}}
+{"module": "packages/theme/src/lib", "features": [], "evidence": {}}
+{"module": "packages/workbench/src", "features": [{"phrase": "workbench shell host (modes, tab views)", "role": "owns"}], "evidence": {"workbench shell host (modes, tab views)": "packages/workbench/src/bootstrapShell.ts:24"}}
+{"module": "packages/workbench/src/agent", "features": [{"phrase": "agent info queries", "role": "owns"}], "evidence": {"agent info queries": "packages/workbench/src/agent/agentInfo.ts:59"}}
+{"module": "packages/workbench/src/approvals", "features": [{"phrase": "approval review surface (per-kind renderers)", "role": "owns"}, {"phrase": "pending approval broker (fifo, timeout, approve/deny)", "role": "calls"}], "evidence": {"approval review surface (per-kind renderers)": "packages/workbench/src/approvals/ApprovalsSurface.vue:1"}}
+{"module": "packages/workbench/src/automations", "features": [{"phrase": "automations panel (script list, groups, reorder)", "role": "owns"}, {"phrase": "script run lifecycle (start, stop, resume)", "role": "calls"}], "evidence": {"automations panel (script list, groups, reorder)": "packages/workbench/src/automations/AutomationsPanel.vue:1"}}
+{"module": "packages/workbench/src/automations/form", "features": [{"phrase": "script edit form (params, smart, schedule)", "role": "owns"}], "evidence": {"script edit form (params, smart, schedule)": "packages/workbench/src/automations/form/runForm.ts:64"}}
+{"module": "packages/workbench/src/automations/restore", "features": [{"phrase": "run restore banner and dialog", "role": "owns"}, {"phrase": "restart session restore offers", "role": "calls"}], "evidence": {"run restore banner and dialog": "packages/workbench/src/automations/restore/restoreQueries.ts:28"}}
+{"module": "packages/workbench/src/automations/run", "features": [{"phrase": "script run dialog (params, preview)", "role": "owns"}], "evidence": {"script run dialog (params, preview)": "packages/workbench/src/automations/run/runDialog.ts:18"}}
+{"module": "packages/workbench/src/automations/runs", "features": [{"phrase": "script run list and log view", "role": "owns"}, {"phrase": "script run lifecycle (start, stop, resume)", "role": "calls"}, {"phrase": "operation log", "role": "calls"}], "evidence": {"script run list and log view": "packages/workbench/src/automations/runs/runsQueries.ts:43"}}
+{"module": "packages/workbench/src/automations/schedule", "features": [{"phrase": "script schedule confirm and next fires", "role": "owns"}, {"phrase": "script schedule (cron fire)", "role": "calls"}], "evidence": {"script schedule confirm and next fires": "packages/workbench/src/automations/schedule/confirmDialog.ts:10"}}
+{"module": "packages/workbench/src/automations/smart", "features": [{"phrase": "smart script settings (model, tools, vars)", "role": "owns"}], "evidence": {"smart script settings (model, tools, vars)": "packages/workbench/src/automations/smart/smartSettings.ts:11"}}
+{"module": "packages/workbench/src/behaviour", "features": [{"phrase": "async action state (pending, error)", "role": "owns"}, {"phrase": "keyboard list navigation (active descendant, tree)", "role": "owns"}, {"phrase": "text find (pattern compile, match ranges)", "role": "owns"}, {"phrase": "clipboard copy and read", "role": "calls"}], "evidence": {"async action state (pending, error)": "packages/workbench/src/behaviour/asyncAction.ts:44", "keyboard list navigation (active descendant, tree)": "packages/workbench/src/behaviour/listNavigation.ts:156", "text find (pattern compile, match ranges)": "packages/workbench/src/behaviour/findBar.ts:7"}}
+{"module": "packages/workbench/src/bridge", "features": [{"phrase": "coded error normalize", "role": "owns"}], "evidence": {"coded error normalize": "packages/workbench/src/bridge/codedError.ts:10"}}
+{"module": "packages/workbench/src/components", "features": [{"phrase": "confirm dialog", "role": "owns"}, {"phrase": "context menu", "role": "owns"}, {"phrase": "operation log", "role": "calls"}, {"phrase": "text find (pattern compile, match ranges)", "role": "calls"}], "evidence": {"confirm dialog": "packages/workbench/src/components/ConfirmDialog.vue:1", "context menu": "packages/workbench/src/components/ContextMenu.vue:1"}}
+{"module": "packages/workbench/src/components/pickers", "features": [{"phrase": "branch and project pickers", "role": "owns"}], "evidence": {"branch and project pickers": "packages/workbench/src/components/pickers/PickerCombobox.vue:1"}}
+{"module": "packages/workbench/src/config", "features": [{"phrase": "config form draft (leaf diff to file edits)", "role": "owns"}], "evidence": {"config form draft (leaf diff to file edits)": "packages/workbench/src/config/useConfigFormDraft.ts:34"}}
+{"module": "packages/workbench/src/editor", "features": [{"phrase": "monaco editor host (completion, hover, diagnostics)", "role": "owns"}, {"phrase": "monaco edit keys and undoable replace", "role": "owns"}, {"phrase": "field autocomplete ranking", "role": "owns"}], "evidence": {"monaco editor host (completion, hover, diagnostics)": "packages/workbench/src/editor/monaco.ts:38", "monaco edit keys and undoable replace": "packages/workbench/src/editor/modelEditKeys.ts:17", "field autocomplete ranking": "packages/workbench/src/editor/fieldCompletion.ts:87"}}
+{"module": "packages/workbench/src/editor/monarch", "features": [{"phrase": "mongo and redis syntax highlight", "role": "owns"}], "evidence": {"mongo and redis syntax highlight": "packages/workbench/src/editor/monarch/mongo.ts:5"}}
+{"module": "packages/workbench/src/lib", "features": [{"phrase": "ansi log render and tail", "role": "owns"}, {"phrase": "operation log", "role": "calls"}], "evidence": {"ansi log render and tail": "packages/workbench/src/lib/ansi.ts:19"}}
+{"module": "packages/workbench/src/llmPrompts", "features": [{"phrase": "llm prompts editor pane", "role": "owns"}, {"phrase": "llm prompt registry and override store", "role": "calls"}], "evidence": {"llm prompts editor pane": "packages/workbench/src/llmPrompts/queries.ts:54"}}
+{"module": "packages/workbench/src/prompt", "features": [{"phrase": "text prompt dialog", "role": "owns"}], "evidence": {"text prompt dialog": "packages/workbench/src/prompt/useTextPrompt.ts:11"}}
+{"module": "packages/workbench/src/prompts", "features": [{"phrase": "app prompts host (quit, update)", "role": "owns"}], "evidence": {"app prompts host (quit, update)": "packages/workbench/src/prompts/promptsQueries.ts:32"}}
+{"module": "packages/workbench/src/restore", "features": [{"phrase": "session restore dialog", "role": "owns"}], "evidence": {"session restore dialog": "packages/workbench/src/restore/RestoreDialog.vue:1"}}
+{"module": "packages/workbench/src/settings", "features": [{"phrase": "font availability check", "role": "owns"}], "evidence": {"font availability check": "packages/workbench/src/settings/fonts.ts:29"}}
+{"module": "packages/workbench/src/settings/fields", "features": [{"phrase": "appearance settings fields", "role": "owns"}], "evidence": {"appearance settings fields": "packages/workbench/src/settings/fields/FontFamilyField.vue:1"}}
+{"module": "packages/workbench/src/shortcuts", "features": [{"phrase": "command palette commands", "role": "owns"}, {"phrase": "keyboard shortcut registry", "role": "owns"}], "evidence": {"command palette commands": "packages/workbench/src/shortcuts/palette.ts:12", "keyboard shortcut registry": "packages/workbench/src/shortcuts/useShortcut.ts:15"}}
+{"module": "packages/workbench/src/state", "features": [{"phrase": "tab store and workspace tabs", "role": "owns"}, {"phrase": "operation log", "role": "owns"}, {"phrase": "terminal move between windows (hold, adopt)", "role": "owns"}, {"phrase": "app update check and install", "role": "owns"}], "evidence": {"tab store and workspace tabs": "packages/workbench/src/state/createTabsStore.ts:154", "operation log": "packages/workbench/src/state/createOpLogStore.ts:44", "terminal move between windows (hold, adopt)": "packages/workbench/src/state/createTerminalsStore.ts:91", "app update check and install": "packages/workbench/src/state/createAppUpdateStore.ts:27"}}
+{"module": "packages/workbench/src/tabs", "features": [{"phrase": "tab kind registry", "role": "owns"}], "evidence": {"tab kind registry": "packages/workbench/src/tabs/types.ts:48"}}
+{"module": "packages/workbench/src/terminal", "features": [{"phrase": "terminal file path links", "role": "owns"}, {"phrase": "terminal host view (xterm)", "role": "owns"}, {"phrase": "pty terminal session", "role": "calls"}], "evidence": {"terminal file path links": "packages/workbench/src/terminal/fileLinkProvider.ts:29", "terminal host view (xterm)": "packages/workbench/src/terminal/useTerminalMount.ts:44"}}
+{"module": "packages/workbench/src/testing", "features": [{"phrase": "e2e app launch harness (build lock, health)", "role": "owns"}], "evidence": {"e2e app launch harness (build lock, health)": "packages/workbench/src/testing/e2eReal.ts:46"}}
+{"module": "packages/workbench/src/testing/screenshots", "features": [{"phrase": "element screenshot capture and save", "role": "owns"}], "evidence": {"element screenshot capture and save": "packages/workbench/src/testing/screenshots/capture.ts:217"}}
+{"module": "packages/workbench/src/testing/ui", "features": [{"phrase": "ui test bridge mocks", "role": "owns"}, {"phrase": "ui copy contract check", "role": "owns"}], "evidence": {"ui test bridge mocks": "packages/workbench/src/testing/ui/mockRuntime.ts:158", "ui copy contract check": "packages/workbench/src/testing/ui/contract.ts:56"}}
+{"module": "packages/workbench/src/testing/ui/scenarios", "features": [{"phrase": "shared ui test scenarios", "role": "owns"}], "evidence": {"shared ui test scenarios": "packages/workbench/src/testing/ui/scenarios/automationsTabs.ts:26"}}
+{"module": "packages/workbench/src/testing/unit", "features": [{"phrase": "unit test fakes (socket, stream, events)", "role": "owns"}], "evidence": {"unit test fakes (socket, stream, events)": "packages/workbench/src/testing/unit/fakeSocket.ts:82"}}
+```
+
+Vocab after I7 (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+git credential prompt broker
+private unix socket listener
+git error classification
+git repo change watch
+persistent git cat-file session
+paged git log walk
+git output parse and argv build
+git credential prompt relay
+code host provider registry
+code host provider via cli
+code host link parse
+supervised process run
+git write op argv build
+git progress parse
+git in-progress operation detect
+git path unicode normalize
+git op preflight classification
+git status summary
+user shell script run
+branch review base resolution
+review comment store
+line range projection across diff
+git ipc method table
+git repo session registry
+git commit search
+git auto fetch
+change request sync
+git op run with preflight
+columnar commit store and chunk pack
+credit-gated chunk stream
+grpc call client
+grpc schema resolve and cache
+outbound http request send
+native image clipboard write
+kept variable store with ttl expiry
+trusted lan network detect
+os owner authentication prompt
+pii column masking
+unmasked column review
+mask rule store
+config folder store
+mcp bearer token mint and verify
+phone terminal websocket bridge
+terminal output replay ring
+mobile web server on lan
+mobile device pairing
+mobile event stream hub
+external file open to tabs
+operation log
+git spawn recording
+columnar page codec and builders
+postman export
+pre-connect process supervisor
+validation proof session review
+image format check
+explain plan normalize
+repo settings store
+restart session restore offers
+sqlite db open and migrate
+mcp table allow list
+task file submit pipeline
+unified text diff
+content-addressed blob store
+task folder file store
+db tree metadata cache
+tracked item update diff
+agent settings file store
+agent launch settings prepare
+agent settings render per provider
+agent context file store
+agent run mcp tool server
+agent config import and export
+agent config backup and restore
+agent sandbox profile (seatbelt policy)
+sandbox denial tracking
+loopback connect proxy with host allowlist
+window event emit (signal, broadcast)
+event batch coalescing
+app settings sections (validate, read, upsert)
+settings leaf table store
+window record store
+app update check and install
+release step planning (install stepping)
+config secret and env reference resolve
+credential shape detect
+os desktop notification post
+docker engine endpoint resolve (context, tls)
+container log, stats and exec streams
+container restore after engine restart
+container edit and recreate
+embedded server lifecycle
+exclusive advisory file lock
+file read and write seam (policy, atomic write)
+go event debounce
+git remote url normalize
+agent provider registry
+agent hook event queue
+agent cli headless run
+user mcp server list via agent cli
+agent hook event server
+mcp server install via agent cli
+keep awake power assertion
+iso time format and parse
+byte stream line split
+llm prompt registry and override store
+prompt template render
+prompt copy and style check
+prompt size budget report
+daily rolling log file
+login shell argv build
+login shell env probe
+ordered pending queue
+pending approval broker (fifo, timeout, approve/deny)
+color palette names and validation
+process root tracking
+run outcome classification
+script run lifecycle (start, stop, resume)
+script schedule (cron fire)
+run log store
+script store and validation
+secret encryption with keychain key
+secret row store
+app quit confirmation with flush
+window open and bounds restore
+sort order reindex
+startup failure alert
+pty terminal session
+terminal move between windows (hold, adopt)
+terminal escape strip and tail
+rewrite protected token loss check
+bounded local tool run
+ndjson stdio worker process
+db tls setup from sslmode
+db connection config build (uri or fields)
+sql identifier quoting
+db column type class mapping
+db read paging with cursor token
+db connection set (per-database lru, single-flight dial)
+json and xml beautify (lossless)
+studio module boot (sync init, hydrate)
+renderer debug hooks install
+api collections tree view (select, drag, menu)
+api variables matrix editor
+push-invalidated query sync (bridge event to query refresh)
+config file form queries (file, save, form, delete)
+request history store (view, delete, clear)
+approval review surface (per-kind renderers)
+exec command token display
+ipc bridge client (control, data, port events)
+request status badge display
+docker ui context binding
+monaco editor host (completion, hover, diagnostics)
+text find (pattern compile, match ranges)
+large text chunked load
+kept variable display (highlight, hover, expiry countdown)
+reveal confirm and re-ask flow
+db object tree filter and grouping
+connection drag reorder
+connection editor form
+mask rule editor
+credential paste parse
+mermaid diagram render
+element screenshot capture and save
+command palette commands
+connection state store (renderer)
+conflict overwrite confirm and resend
+column type icon and color
+sql console run (statement split, run, explain)
+sql completion and diagnostics
+console text format
+console transaction tracking
+table definition view (columns, indexes, constraints)
+document edit (editor, save, insert, delete)
+immediate row mutation (insert, update, delete)
+staged cell edits (pending changes, reconcile)
+foreign key row preview
+grid paste into cells
+slickgrid cell display and editor
+grpc request view
+http request view
+key-value pane
+clipboard row formats (tsv, csv, json, insert)
+edit buffer (dirty, beautify, revert)
+cell value format detect
+cell value codec (hex, base64, timestamp)
+cell value generate
+ejson document parse
+document page stats worker job
+document tree render
+editable name-value rows table
+paged view store (page, search, navigation)
+in-page search with match index
+column width measure
+paged load run
+request op lifecycle (begin, stop, fail)
+request tab save
+slickgrid data source and selection
+grid selection copy
+stream message produce and delete
+filter history menu
+object upload dialog
+exec rule editor
+studio start page
+studio mcp settings panes
+parse worker job queue (inline fallback, abort)
+mobile app shell and routing
+mobile sse stream with reconnect
+mobile pairing auth state
+mobile http client (json, idempotency key, 401 handler)
+ade read-side push upkeep (single-flight refetch, run merge, log append)
+approval kind definitions (zod payload)
+agent session reply send
+later shelf capture and reorder
+ade plan view model (cards, groups, needs)
+remote terminal websocket client (offset resume, reconnect)
+ade task write mutations
+desktop renderer boot and app shell
+ade task server-state queries and mutations
+confirm-run dialog action
+agent file editor (load, save, guard)
+task links and artifacts (add, edit, group)
+automation script run chips
+needs-you attention list
+workflow graph model (layout, routes, steps)
+branch graph and rebase actions
+task progress walk
+agent context editor pane
+task details timeline and chain
+task disk change accept and discard
+agent prompt dialog flow (compose, deliver, launch)
+agent turn completion watch
+task file tree and search
+needs-you item actions
+rich-text notes editor (tiptap markdown)
+task panel header actions
+workflow step move
+plan drag reorder
+agent config port queries and dialogs
+pull request status glyph
+repos page (list navigation, config pick)
+repo folder list (add, watch, hide, remove)
+code review window (files, comments, host sync)
+review working-tree diff marking
+task run action and preview
+required services gate
+agent session list and actions
+agent session view model
+task agent launch
+agent settings pane with secrets
+quick task capture
+stage handover dialog
+ade op progress store (loading, mirror)
+ade ui stores (board, dialogs, terminals)
+workflow draft store
+agents status summary
+tracked updates feed (seen marking)
+workflow graph editor canvas
+workflow yaml editor with validation
+workflow step inspector form
+task status set editor
+hotkey chord capture
+quick capture window
+config sync review window
+opened files window
+repo config form editor
+git panel repo list
+git bound rpc transport (cancel, window reset)
+git graph stream
+git repo hold
+per-repo reactive state map
+repo worktree list
+session restore dialog
+app keyboard commands (tabs, module actions)
+tab store and workspace tabs
+app settings store (renderer)
+repo file tabs open
+in-editor file edit with hash-guarded save
+inline git blame annotation
+diff editor view (layout, navigation)
+monaco model registry (uri, lifecycle)
+workbench shell host (modes, tab views)
+settings dialog panes
+mobile access pane (qr, network trust)
+request saved-form conversion and dirty check
+request header and metadata completions
+curl command parse and export
+dynamic value generation (faker)
+raw http request text edit (generate, parse)
+docker resource queries
+docker resource views (list, detail, logs, stats)
+container edit form (in-place vs recreate)
+container edit diff (pending changes, three-way merge)
+container edit draft store
+container exec session store
+container stats subscription
+ui test bridge mocks
+git graph lane layout
+git repo settings schema (defaults, coerce)
+git stream frame codec
+git stream channel (frame delivery)
+git ui app mount
+git bridge client (request, stream, events)
+commit grid view
+commit detail pane
+git op dialogs (branch, checkout, pull, stash, tag, worktree)
+graph layout worker client
+file type icon mapping
+commit grid columns and fit
+sql statement split (quote and comment aware)
+sql lexical scan and lint
+connection uri parse and format
+binary ipc frame decode
+name to color hue mapping
+shared display components (empty state, chips, tooltips)
+unsaved changes discard guard
+pane resize (drag, keyboard)
+i18n catalog and translate (pseudo-locale)
+agent info queries
+automations panel (script list, groups, reorder)
+script edit form (params, smart, schedule)
+run restore banner and dialog
+script run dialog (params, preview)
+script run list and log view
+script schedule confirm and next fires
+smart script settings (model, tools, vars)
+async action state (pending, error)
+keyboard list navigation (active descendant, tree)
+coded error normalize
+confirm dialog
+context menu
+branch and project pickers
+config form draft (leaf diff to file edits)
+field autocomplete ranking
+mongo and redis syntax highlight
+ansi log render and tail
+llm prompts editor pane
+text prompt dialog
+app prompts host (quit, update)
+font availability check
+appearance settings fields
+keyboard shortcut registry
+tab kind registry
+terminal file path links
+terminal host view (xterm)
+e2e app launch harness (build lock, health)
+ui copy contract check
+shared ui test scenarios
+unit test fakes (socket, stream, events)
+```
