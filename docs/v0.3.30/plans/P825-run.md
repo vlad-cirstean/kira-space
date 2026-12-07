@@ -3365,3 +3365,475 @@ Output (`p825/units/J-F004.jsonl`):
 - Prompts `p825/prompts/T-ui.md`, `T-unit.md` rendered by `p825/render-t.sh` from `prompts/test.md` (clusters and spans inline, 200,000 fresh hard stop). Output `p825/units/T-<kind>.jsonl`.
 - `p825/audit.ts T-ui|T-unit <agent>`: parse, per-cluster fields, every cluster id exactly once, codegraph calls, forbidden reads, fresh tokens.
 - No agent spawned, no spend. Resume: rerun `bun p825/test-clones.ts` (same HEAD, same result), then `render-t.sh`.
+
+## Unit T-ui
+
+Audit: `{"unit":"T-ui","agent":"a49701a15ac7ca134","fresh":200121,"total":8908583,"steps":57,"model":"claude-opus-5-5","seconds":358,"codegraph":4,"forbidden":["/verdicts/","/p825\\/(?:prompts|cards|slices|arm|clones|pool|exclusions|vocab|groups|test-clones)/"],"clusters":24,"lines":24,"extract":13,"net":2408,"problems":["T06 files","T07 files","T08 files","T12 files","T17 files","T18 files","T19 files","T20 files","T22 files","T23 files","T24 files"],"overHardStop":true}`
+
+Output (`p825/units/T-ui.jsonl`):
+
+```jsonl
+{"cluster": "T01", "files": ["apps/kira-space/tests/ui/studio/slick-grid.spec.ts", "apps/kira-space/tests/ui/studio/perf.spec.ts", "apps/kira-space/tests/ui/studio/scroll-trace.spec.ts", "apps/kira-space/tests/ui/studio/row-coloring.spec.ts", "apps/kira-space/tests/ui/studio/budgets.spec.ts", "apps/kira-space/tests/ui/studio/control-sizing.spec.ts", "apps/kira-space/tests/ui/studio/mode-switch.spec.ts", "apps/kira-space/tests/ui/studio/document-view-readonly.spec.ts", "apps/kira-space/tests/ui/studio/document-new-save-double-submit.spec.ts", "apps/kira-space/tests/ui/studio/document-edit.spec.ts", "apps/kira-space/tests/ui/studio/immediate-write-connection-drop.spec.ts", "apps/kira-space/tests/ui/studio/font-roles.spec.ts"], "unionLines": 1092, "helper": {"path": "apps/kira-space/tests/ui/studio/support/connectionArgs.ts", "api": "existing postgresCreateArgs(name) / mongoCreateArgs(name) (newConnectionArgs(name, kind) from support/connect.ts): the connections.create args the dialog really sends; replaces each hand-written 17-line `args: { name, kind, color, mode, ..., throttlePerSec: 0 }` literal with one line"}, "net": 380, "risk": "low", "verdict": "extract", "reason": "About 24 connectionsCreate snapshots (11 in slick-grid, 1 each in 13 other specs, incl. ui/resize-handle-color) spell out a stale args literal (host 127.0.0.1, no mcp* fields) that no longer matches what the dialog sends; it only works because mockRuntime.findSnap answers a channel with a single snapshot regardless of args. Swapping each literal for the existing postgresCreateArgs/mongoCreateArgs call (already used by sql-schema, autocomplete, console-format) removes ~16 lines per site, ~24x16=384, no helper code added. Other T01 members (http responses, data-view pages, interaction reads) are counted under T03, T09, T10."}
+{"cluster": "T02", "files": ["apps/kira-space/tests/ui/studio/mask-preview.spec.ts", "apps/kira-space/tests/ui/studio/http-curl.spec.ts"], "unionLines": 691, "helper": {"path": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts", "api": "existing connectAndExpandControl(connectionId) and engineFixture readSnapshot(connectionId, path, page): replace the inline connectionsConnect + 3 treeChildren snapshots and the inline DATA_OP.read snapshot; plus a file-local secretCurlControl(revealResponse) in http-curl.spec.ts building its collectionsList/variablesListEnvironments/variablesList/variablesReveal CONTROL"}, "net": 85, "risk": "low", "verdict": "extract", "reason": "Most T02 spans are 6-10 line test headers whose relaunch setups already go through per-spec helpers and differ per test (keep). The real duplication is mask-preview.spec.ts: both tests inline the 29-line connect+tree block that connectAndExpandControl returns verbatim and a 13-line read snapshot readSnapshot builds (~80 lines), and http-curl.spec.ts repeats a 14-line secret CONTROL differing only in the reveal response (~12 net). Connect UI sequences in these spans are counted under T15."}
+{"cluster": "T03", "files": ["apps/kira-space/tests/ui/studio/http-history.spec.ts", "apps/kira-space/tests/ui/studio/http-request.spec.ts", "apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts", "apps/kira-space/tests/ui/studio/http-raw.spec.ts", "apps/kira-space/tests/ui/studio/http-variables.spec.ts", "apps/kira-space/tests/ui/studio/http-dynamic-values.spec.ts", "apps/kira-space/tests/ui/studio/http-request-body.spec.ts", "apps/kira-space/tests/ui/studio/module-state.spec.ts"], "unionLines": 656, "helper": {"path": "apps/kira-space/tests/ui/studio/support/apiMode.ts", "api": "existing httpResponse(overrides?: Record<string, unknown>, base?): full HttpResponse object with defaults (200 OK, utf8, empty headers/body); call sites pass only body/bodyBytes/finalUrl/elapsedMs that differ"}, "net": 150, "risk": "low", "verdict": "extract", "reason": "T03 overlaps T01 on the connectionsCreate args literals (counted there); its residual is the hand-written 13-line HTTP response literal (status, statusText, proto, headers, body, bodyEncoding, bodyBytes, bodyTruncated, elapsedMs, finalUrl, redirects), found 22 times across 8 specs while apiMode.httpResponse already builds it and http-pipes/http-raw use it. Each site shrinks to 1-3 lines (~7-10 saved), ~150 net conservatively. interaction.spec rows in T03 are counted in T09; sql-schema/grpc spans are per-test data already on helpers."}
+{"cluster": "T04", "files": ["apps/kira-space/tests/ui/studio/autocomplete.spec.ts", "apps/kira-space/tests/ui/studio/sql-schema.spec.ts", "apps/kira-space/tests/ui/studio/console-explain.spec.ts", "apps/kira-space/tests/ui/studio/console-format.spec.ts", "apps/kira-space/tests/ui/studio/console.spec.ts", "apps/kira-space/tests/ui/studio/console-large-result.spec.ts", "apps/kira-space/tests/ui/studio/definition.spec.ts", "apps/kira-space/tests/ui/studio/cell-editor.spec.ts", "apps/kira-space/tests/ui/studio/tree.spec.ts", "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts", "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts", "apps/kira-space/tests/ui/studio/console-script.spec.ts"], "unionLines": 540, "helper": {"path": "apps/kira-space/tests/ui/studio/support/connectionArgs.ts", "api": "new export newConnectionControl(args: Record<string, unknown>, summary: ConnectionSummary): ControlSnapshot[] returning [{ channel: IPC.connectionsList, response: [] }, { channel: IPC.connectionsCreate, args, response: summary }]; call site: ...newConnectionControl(mariadbCreateArgs('MariaDB'), CONNECTION_SUMMARY)"}, "net": 520, "risk": "low", "verdict": "extract", "reason": "The per-test prologue in T04 is an empty connectionsList snapshot followed by a 5-line connectionsCreate snapshot whose args already come from a *CreateArgs helper; rg over tests/ui and tests/ipc finds this exact 6-line shape 110 times in 46 files (autocomplete 15, sql-schema 12, console-explain 11, console-format 10, console 9). One spread line per site saves 5 lines each (550) minus ~12 helper lines. Per-test CONNECTION_ID/FIXTURE consts stay, since ids differ by design; the connect UI calls already use connectMariadb/connectMongo."}
+{"cluster": "T05", "files": ["apps/kira-space/tests/ui/studio/credential-reveal.spec.ts", "apps/kira-space/tests/ui/studio/secrets.spec.ts", "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts", "apps/kira-space/tests/ui/studio/datagrip-import.spec.ts", "apps/kira-space/tests/ui/studio/preconnect.spec.ts", "apps/kira-space/tests/ui/studio/dbmcp-review-connection.spec.ts", "apps/kira-space/tests/ui/studio/dbmcp-unreachable.spec.ts", "apps/kira-space/tests/ui/color-rails.spec.ts"], "unionLines": 433, "helper": {"path": "apps/kira-space/tests/ui/studio/support/engineFixture.ts", "api": "existing connectionSummary(kind, port, database, username, id, name, color): ConnectionSummary with every default field; call sites spread it and override only differing fields, e.g. { ...connectionSummary('postgres', 5432, 'testdb', 'testuser', 'pg-1', 'Pg', 'none'), preconnect: {...} }"}, "net": 190, "risk": "low", "verdict": "extract", "reason": "Eight specs hand-write a ~33-line ConnectionSummary literal (mcp*, maskReviewOn, sortOrder, createdAt ... identical to engineFixture.connectionSummary, grep mcpStatementTimeoutSec: 10 in specs = 8). Each becomes 2-6 lines, ~8x25=200 saved, no helper added. ScriptRun/ui-leftovers spans in T05 are small per-spec records (keep); slick-grid spans are T01 args."}
+{"cluster": "T06", "files": [], "unionLines": 414, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "ADE specs already route setup through per-spec openers (openPage, openPlan, openWorkflows) and the spans are 5-10 line test headers whose control lists differ per test. The one real copy, automations-mcp.spec.ts 235-256 vs 265-286 (script/run contract setup), saves ~18 lines with a local builder, under the 20-line bar."}
+{"cluster": "T07", "files": [], "unionLines": 286, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "Spans are import blocks; each spec imports the subset it uses. A barrel re-export would hide where helpers live and save no real code."}
+{"cluster": "T08", "files": [], "unionLines": 268, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "sql-schema, module-state and data-view-column-search spans are the connectionsList+connectionsCreate prologue counted under T04. The residue is a 4-6 line per-test CONTROL of tabsList(httpRequestTab/grpcTab) + p15bVariableControl() + relaunch, already on helpers and differing per test."}
+{"cluster": "T09", "files": ["apps/kira-space/tests/ui/studio/interaction.spec.ts"], "unionLines": 268, "helper": {"path": "apps/kira-space/tests/ui/studio/interaction.spec.ts", "api": "file-local ORDERS_COLUMNS, CUSTOMERS_COLUMNS, EMPLOYEES_COLUMNS, PRODUCTS_COLUMNS ColumnDescriptor[] consts plus readSnap(payload, columns, rows, pageSize = 100): PortSnapshot that wraps engineFixture.orderItemsPage(columns, rows, pageSize) in { op: DATA_OP.read, payload, response: { kind: 'read', page, source: 'server' } }"}, "net": 300, "risk": "low", "verdict": "extract", "reason": "interaction.spec.ts PORT (lines 293-1010, ~717 lines) holds 16 read snapshots, each re-spelling 2-4 seven-line column descriptors (42 descriptors total, for 4-5 tables) and an 8-line keyset position block. Per-table column consts plus one builder over the existing orderItemsPage shrink each read from ~45 to ~4 lines; estimated ~420 saved minus ~110 for consts and builder, reported conservatively as 300. Rows and filters stay at the call site, so each read stays readable. Covers T17 and T20 lines in this file."}
+{"cluster": "T10", "files": ["apps/kira-space/tests/ui/studio/data-view.spec.ts"], "unionLines": 219, "helper": {"path": "apps/kira-space/tests/ui/studio/support/postgresFixture.ts", "api": "existing BIG_ROWS_COLUMNS (id integer PK, hash text) and bigRowsRows(count, startId) (md5 hash rows); data-view pages become { kind: 'tabular', columns: BIG_ROWS_COLUMNS, rows: bigRowsRows(10, 1), position: {...}, truncatedCells: 0 }"}, "net": 170, "risk": "low", "verdict": "extract", "reason": "data-view.spec.ts declares about 12 LogicalPage consts (PAGE_B ... PAGE_S) that each repeat the 16-line id/hash column pair BIG_ROWS_COLUMNS already exports, and list md5(id) rows that bigRowsRows generates (PAGE_F rows are md5 of 1..10). Reusing both removes ~16 column lines per page plus most literal row lines; ~170 net, position blocks kept inline since they differ per page and drive the test."}
+{"cluster": "T11", "files": ["apps/kira-space/tests/ui/studio/api-ui-consistency.spec.ts", "apps/kira-space/tests/ui/studio/grpc-request.spec.ts", "apps/kira-space/tests/ui/studio/api-cross-window-sync.spec.ts", "apps/kira-space/tests/ui/studio/api-secret-reveal-isolation.spec.ts", "apps/kira-space/tests/ui/studio/api-lifecycle.spec.ts", "apps/kira-space/tests/ui/studio/collections.spec.ts", "apps/kira-space/tests/ui/studio/api-request-conflict.spec.ts", "apps/kira-space/tests/ui/studio/api-tab-close.spec.ts", "apps/kira-space/tests/ui/studio/api-variables-matrix.spec.ts", "apps/kira-space/tests/ui/studio/http-variables.spec.ts"], "unionLines": 209, "helper": {"path": "apps/kira-space/tests/ui/studio/support/apiMode.ts", "api": "new export savedHttpRequest(overrides?: Partial<Record<string, unknown>>) returning the saved request default { method: 'GET', url, headers: [], bodyMode: 'none', body: '', code: '', codeLanguage: 'json', urlEncoded: [], formData: [], binaryFile: null } merged with overrides; plus export UNARY_SCHEMA moved from grpc-request.spec.ts"}, "net": 80, "risk": "low", "verdict": "extract", "reason": "The 11-line saved HTTP request literal (binaryFile: null) appears 11 times in 9 api specs; a builder brings each to 1-2 lines (~9 saved each, ~100) minus ~15 helper lines. UNARY_SCHEMA (22 lines) is defined identically in api-ui-consistency.spec.ts and grpc-request.spec.ts. The collection tree literals themselves vary per test (ids, names) and stay inline."}
+{"cluster": "T12", "files": [], "unionLines": 207, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "Mixed shapes: collection item lists (per-test ids, counted with T11 builders), and sql-schema/data-view-column-search/budgets spans that are the connection prologue counted under T04/T01. No single further helper removes 20 lines."}
+{"cluster": "T13", "files": ["apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts", "apps/kira-space/tests/ui/studio/copy-wording-docker-automations.spec.ts", "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts", "apps/kira-space/tests/ui/studio/ui-leftovers-docker-automations.spec.ts"], "unionLines": 188, "helper": {"path": "apps/kira-space/tests/ui/studio/support/dockerFixture.ts", "api": "existing BRIDGE_PKG, OK_STATUS and setupDocker(relaunch, { handlers }) imported instead of local copies; new export customScript(overrides) in the same module (or a new support/automationsFixture.ts) building the CustomScript record (id, name, command, workingDir, dirMode, color, ...) shared by the three automations copy specs"}, "net": 90, "risk": "med", "verdict": "extract", "reason": "Four *-docker-automations specs redefine BRIDGE_PKG and a ~26-line OK_STATUS that dockerFixture.ts already exports, plus local setupDocker variants (~25 lines) differing only in handlers the shared one accepts. The 25-line SCRIPT record repeats in three files with 3-5 differing fields. The test bodies in T13 spans assert different things (catalog text vs exact wording) and stay. Med risk: the local setupDocker serves empty Images/Volumes, so handlers must be passed explicitly."}
+{"cluster": "T14", "files": ["apps/kira-space/tests/ui/studio/slick-grid.spec.ts", "apps/kira-space/tests/ui/studio/perf.spec.ts", "apps/kira-space/tests/ui/studio/scroll-trace.spec.ts", "apps/kira-space/tests/ui/studio/row-coloring.spec.ts", "apps/kira-space/tests/ui/studio/budgets.spec.ts", "apps/kira-space/tests/ui/resize-handle-color.spec.ts", "apps/kira-space/tests/ui/studio/view-head-band.spec.ts", "apps/kira-space/tests/ui/studio/tabs.spec.ts"], "unionLines": 166, "helper": {"path": "apps/kira-space/tests/ui/studio/support/connect.ts", "api": "existing connectAndExpand(page, name, color): createConnection(postgres) + connect via row menu + wait for connected + expand root, DB_PATH, APP_PATH"}, "net": 200, "risk": "low", "verdict": "extract", "reason": "rg finds 26 inline copies of createConnection(page, 'postgres', name) followed by connRow/openRowMenu/menu-item-connect/status-dot wait and the three expandRow calls; that is connectAndExpand verbatim (32 studio specs already call it). Each ~10-line copy becomes one call, ~9 lines x 26 = 234, reported 200 since a few sites stop before APP_PATH. tests/ui root specs already import from ./studio/support (23 do)."}
+{"cluster": "T15", "files": ["apps/kira-space/tests/ui/studio/cell-editor.spec.ts", "apps/kira-space/tests/ui/studio/document-edit.spec.ts", "apps/kira-space/tests/ui/studio/document-view-readonly.spec.ts", "apps/kira-space/tests/ui/studio/document-new-save-double-submit.spec.ts", "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts", "apps/kira-space/tests/ui/studio/grid-clipboard-roundtrip.spec.ts", "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts", "apps/kira-space/tests/ui/studio/mask-preview.spec.ts", "apps/kira-space/tests/ui/studio/stream-produce.spec.ts", "apps/kira-space/tests/ui/studio/stream-copy.spec.ts", "apps/kira-space/tests/ui/studio/tab-switch-retention.spec.ts", "apps/kira-space/tests/ui/studio/console-script.spec.ts"], "unionLines": 165, "helper": {"path": "apps/kira-space/tests/ui/studio/support/connect.ts", "api": "new export connectFirst(page: Page): Promise<void> = openRowMenu(page, '') + click menu-item-connect + expect connectionRow status-dot data-status connected (10 s); connectAndExpand, connectRedis and connectMongo call it instead of their own copies"}, "net": 160, "risk": "low", "verdict": "extract", "reason": "66 inline connect sequences sit in 42 spec files; after T14 takes the 26 postgres create+connect+expand copies, ~40 remain (pre-listed connections, mongo, sqlite, kafka, sqs, local connect() helpers) that repeat the same 5-line connect-and-wait block. One call per site saves ~4-5 lines (~180) and the three copies inside connect.ts collapse too, minus ~10 helper lines. settings-apply-on-save and http-dynamic-values spans in T15 are unrelated short clicks and stay."}
+{"cluster": "T16", "files": ["apps/kira-space/tests/ui/studio/console.spec.ts", "apps/kira-space/tests/ui/studio/console-format.spec.ts", "apps/kira-space/tests/ui/studio/console-explain.spec.ts", "apps/kira-space/tests/ui/studio/console-copy-all.spec.ts", "apps/kira-space/tests/ui/studio/console-large-result.spec.ts", "apps/kira-space/tests/ui/studio/console-script.spec.ts", "apps/kira-space/tests/ui/studio/sql-schema.spec.ts"], "unionLines": 154, "helper": {"path": "apps/kira-space/tests/ui/studio/support/connect.ts", "api": "new export openConsoleView(page: Page, path: string): Promise<Locator> = openConsoleFromMenu(page, path), then expect console-view visible, returns the console-view locator"}, "net": 55, "risk": "low", "verdict": "extract", "reason": "rg finds 31 copies in 7 specs of openConsoleFromMenu(...) followed by const view = page.locator(console-view) and await expect(view).toBeVisible(); one call saves 2 lines each (62) minus ~7 helper lines. The visibility check is a readiness wait, not what these specs assert. The connect lines in T16 spans are counted under T14/T15."}
+{"cluster": "T17", "files": [], "unionLines": 153, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "All spans sit in interaction.spec.ts PORT read snapshots; the extraction and its lines are counted once under T09."}
+{"cluster": "T18", "files": [], "unionLines": 147, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "ADE/automations test headers calling per-spec openers (openWorkflows, openPlan) followed by distinct clicks; already on helpers. The largest residue, repo-workspace.spec.ts 331-346 vs 433-448, is a 16-line restoredRepoTabs control differing in the blame stream, below the 20-line bar alone."}
+{"cluster": "T19", "files": [], "unionLines": 146, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "Short per-file setups (openPlan/openDetails, update-dialog updateStatus response) already on per-spec helpers; each file-local pair saves 5-12 lines, so no single helper reaches 20 net."}
+{"cluster": "T20", "files": [], "unionLines": 142, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "interaction.spec.ts spans are counted under T09; the grid-stale-row and mutations spans are single 15-line page literals with their own rows, too small to extract."}
+{"cluster": "T21", "files": ["apps/kira-space/tests/ui/copy-icon-button.spec.ts", "apps/kira-space/tests/ui/settings-ops-merged.spec.ts"], "unionLines": 135, "helper": {"path": "apps/kira-space/tests/ui/support/dbOps.ts", "api": "existing gitOp(record): op-log record with Space git defaults (category git, module git, trigger user, source Kira Space, repoRoot /work/alpha, steps [], ...); call sites pass id, startedAt, durationMs, kind, status, command, error"}, "net": 28, "risk": "low", "verdict": "extract", "reason": "copy-icon-button.spec.ts RECORD and settings-ops-merged.spec.ts GIT_OP are 22-line literals whose 15 default fields equal gitOp; each shrinks to ~8 lines (~28 net). The other T21 spans (ADE agent step defaults in ade-v2-automations/ade-v2-review/automations-tabs, review repo literal) differ per test and are short."}
+{"cluster": "T22", "files": [], "unionLines": 134, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "Spans are the connect-and-expand UI sequence counted under T14 (postgres create+connect+expand) and T15 (connectFirst); paste-credentials and tabs spans are short distinct assertions."}
+{"cluster": "T23", "files": [], "unionLines": 130, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "Import blocks of ADE/config-sync/repo specs; each imports the helpers it uses. Nothing to extract."}
+{"cluster": "T24", "files": [], "unionLines": 130, "helper": null, "net": 0, "risk": "low", "verdict": "keep", "reason": "4-6 line per-test CONTROL with tabsList(httpRequestTab/grpcTab) and relaunch; tab payloads differ per test and a wrapper would save ~2 lines per site (~16 total) while hiding the seeded tab."}
+```
+
+Vocab after T-ui (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+git credential prompt broker
+private unix socket listener
+git error classification
+git repo change watch
+persistent git cat-file session
+paged git log walk
+git output parse and argv build
+git credential prompt relay
+code host provider registry
+code host provider via cli
+code host link parse
+supervised process run
+git write op argv build
+git progress parse
+git in-progress operation detect
+git path unicode normalize
+git op preflight classification
+git status summary
+user shell script run
+branch review base resolution
+review comment store
+line range projection across diff
+git ipc method table
+git repo session registry
+git commit search
+git auto fetch
+change request sync
+git op run with preflight
+columnar commit store and chunk pack
+credit-gated chunk stream
+grpc call client
+grpc schema resolve and cache
+outbound http request send
+native image clipboard write
+kept variable store with ttl expiry
+trusted lan network detect
+os owner authentication prompt
+pii column masking
+unmasked column review
+mask rule store
+config folder store
+mcp bearer token mint and verify
+phone terminal websocket bridge
+terminal output replay ring
+mobile web server on lan
+mobile device pairing
+mobile event stream hub
+external file open to tabs
+operation log
+git spawn recording
+columnar page codec and builders
+postman export
+pre-connect process supervisor
+validation proof session review
+image format check
+explain plan normalize
+repo settings store
+restart session restore offers
+sqlite db open and migrate
+mcp table allow list
+task file submit pipeline
+unified text diff
+content-addressed blob store
+task folder file store
+db tree metadata cache
+tracked item update diff
+agent settings file store
+agent launch settings prepare
+agent settings render per provider
+agent context file store
+agent run mcp tool server
+agent config import and export
+agent config backup and restore
+agent sandbox profile (seatbelt policy)
+sandbox denial tracking
+loopback connect proxy with host allowlist
+window event emit (signal, broadcast)
+event batch coalescing
+app settings sections (validate, read, upsert)
+settings leaf table store
+window record store
+app update check and install
+release step planning (install stepping)
+config secret and env reference resolve
+credential shape detect
+os desktop notification post
+docker engine endpoint resolve (context, tls)
+container log, stats and exec streams
+container restore after engine restart
+container edit and recreate
+embedded server lifecycle
+exclusive advisory file lock
+file read and write seam (policy, atomic write)
+go event debounce
+git remote url normalize
+agent provider registry
+agent hook event queue
+agent cli headless run
+user mcp server list via agent cli
+agent hook event server
+mcp server install via agent cli
+keep awake power assertion
+iso time format and parse
+byte stream line split
+llm prompt registry and override store
+prompt template render
+prompt copy and style check
+prompt size budget report
+daily rolling log file
+login shell argv build
+login shell env probe
+ordered pending queue
+pending approval broker (fifo, timeout, approve/deny)
+color palette names and validation
+process root tracking
+run outcome classification
+script run lifecycle (start, stop, resume)
+script schedule (cron fire)
+run log store
+script store and validation
+secret encryption with keychain key
+secret row store
+app quit confirmation with flush
+window open and bounds restore
+sort order reindex
+startup failure alert
+pty terminal session
+terminal move between windows (hold, adopt)
+terminal escape strip and tail
+rewrite protected token loss check
+bounded local tool run
+ndjson stdio worker process
+db tls setup from sslmode
+db connection config build (uri or fields)
+sql identifier quoting
+db column type class mapping
+db read paging with cursor token
+db connection set (per-database lru, single-flight dial)
+json and xml beautify (lossless)
+studio module boot (sync init, hydrate)
+renderer debug hooks install
+api collections tree view (select, drag, menu)
+api variables matrix editor
+push-invalidated query sync (bridge event to query refresh)
+config file form queries (file, save, form, delete)
+request history store (view, delete, clear)
+approval review surface (per-kind renderers)
+exec command token display
+ipc bridge client (control, data, port events)
+request status badge display
+docker ui context binding
+monaco editor host (completion, hover, diagnostics)
+text find (pattern compile, match ranges)
+large text chunked load
+kept variable display (highlight, hover, expiry countdown)
+reveal confirm and re-ask flow
+db object tree filter and grouping
+connection drag reorder
+connection editor form
+mask rule editor
+credential paste parse
+mermaid diagram render
+element screenshot capture and save
+command palette commands
+connection state store (renderer)
+conflict overwrite confirm and resend
+column type icon and color
+sql console run (statement split, run, explain)
+sql completion and diagnostics
+console text format
+console transaction tracking
+table definition view (columns, indexes, constraints)
+document edit (editor, save, insert, delete)
+immediate row mutation (insert, update, delete)
+staged cell edits (pending changes, reconcile)
+foreign key row preview
+grid paste into cells
+slickgrid cell display and editor
+grpc request view
+http request view
+key-value pane
+clipboard row formats (tsv, csv, json, insert)
+edit buffer (dirty, beautify, revert)
+cell value format detect
+cell value codec (hex, base64, timestamp)
+cell value generate
+ejson document parse
+document page stats worker job
+document tree render
+editable name-value rows table
+paged view store (page, search, navigation)
+in-page search with match index
+column width measure
+paged load run
+request op lifecycle (begin, stop, fail)
+request tab save
+slickgrid data source and selection
+grid selection copy
+stream message produce and delete
+filter history menu
+object upload dialog
+exec rule editor
+studio start page
+studio mcp settings panes
+parse worker job queue (inline fallback, abort)
+mobile app shell and routing
+mobile sse stream with reconnect
+mobile pairing auth state
+mobile http client (json, idempotency key, 401 handler)
+ade read-side push upkeep (single-flight refetch, run merge, log append)
+approval kind definitions (zod payload)
+agent session reply send
+later shelf capture and reorder
+ade plan view model (cards, groups, needs)
+remote terminal websocket client (offset resume, reconnect)
+ade task write mutations
+desktop renderer boot and app shell
+ade task server-state queries and mutations
+confirm-run dialog action
+agent file editor (load, save, guard)
+task links and artifacts (add, edit, group)
+automation script run chips
+needs-you attention list
+workflow graph model (layout, routes, steps)
+branch graph and rebase actions
+task progress walk
+agent context editor pane
+task details timeline and chain
+task disk change accept and discard
+agent prompt dialog flow (compose, deliver, launch)
+agent turn completion watch
+task file tree and search
+needs-you item actions
+rich-text notes editor (tiptap markdown)
+task panel header actions
+workflow step move
+plan drag reorder
+agent config port queries and dialogs
+pull request status glyph
+repos page (list navigation, config pick)
+repo folder list (add, watch, hide, remove)
+code review window (files, comments, host sync)
+review working-tree diff marking
+task run action and preview
+required services gate
+agent session list and actions
+agent session view model
+task agent launch
+agent settings pane with secrets
+quick task capture
+stage handover dialog
+ade op progress store (loading, mirror)
+ade ui stores (board, dialogs, terminals)
+workflow draft store
+agents status summary
+tracked updates feed (seen marking)
+workflow graph editor canvas
+workflow yaml editor with validation
+workflow step inspector form
+task status set editor
+hotkey chord capture
+quick capture window
+config sync review window
+opened files window
+repo config form editor
+git panel repo list
+git bound rpc transport (cancel, window reset)
+git graph stream
+git repo hold
+per-repo reactive state map
+repo worktree list
+session restore dialog
+app keyboard commands (tabs, module actions)
+tab store and workspace tabs
+app settings store (renderer)
+repo file tabs open
+in-editor file edit with hash-guarded save
+inline git blame annotation
+diff editor view (layout, navigation)
+monaco model registry (uri, lifecycle)
+workbench shell host (modes, tab views)
+settings dialog panes
+mobile access pane (qr, network trust)
+request saved-form conversion and dirty check
+request header and metadata completions
+curl command parse and export
+dynamic value generation (faker)
+raw http request text edit (generate, parse)
+docker resource queries
+docker resource views (list, detail, logs, stats)
+container edit form (in-place vs recreate)
+container edit diff (pending changes, three-way merge)
+container edit draft store
+container exec session store
+container stats subscription
+ui test bridge mocks
+git graph lane layout
+git repo settings schema (defaults, coerce)
+git stream frame codec
+git stream channel (frame delivery)
+git ui app mount
+git bridge client (request, stream, events)
+commit grid view
+commit detail pane
+git op dialogs (branch, checkout, pull, stash, tag, worktree)
+graph layout worker client
+file type icon mapping
+commit grid columns and fit
+sql statement split (quote and comment aware)
+sql lexical scan and lint
+connection uri parse and format
+binary ipc frame decode
+name to color hue mapping
+shared display components (empty state, chips, tooltips)
+unsaved changes discard guard
+pane resize (drag, keyboard)
+i18n catalog and translate (pseudo-locale)
+agent info queries
+automations panel (script list, groups, reorder)
+script edit form (params, smart, schedule)
+run restore banner and dialog
+script run dialog (params, preview)
+script run list and log view
+script schedule confirm and next fires
+smart script settings (model, tools, vars)
+async action state (pending, error)
+keyboard list navigation (active descendant, tree)
+coded error normalize
+confirm dialog
+context menu
+branch and project pickers
+config form draft (leaf diff to file edits)
+field autocomplete ranking
+mongo and redis syntax highlight
+ansi log render and tail
+llm prompts editor pane
+text prompt dialog
+app prompts host (quit, update)
+font availability check
+appearance settings fields
+keyboard shortcut registry
+tab kind registry
+terminal file path links
+terminal host view (xterm)
+e2e app launch harness (build lock, health)
+ui copy contract check
+shared ui test scenarios
+unit test fakes (socket, stream, events)
+```
