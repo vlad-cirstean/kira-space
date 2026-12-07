@@ -525,3 +525,47 @@ test('a secret reference stays literal in the send args and the history list', a
   await expect(rows.first()).toContainText('200');
   await expect(rows.first()).not.toContainText('sekret');
 });
+
+// Backend half: httpflow.TestSendMasksEchoedSecretSpellings; a server echoing the secret in every
+// spelling shows only the placeholder.
+test('a server echoing the secret in every spelling shows only the placeholder', async ({
+  relaunch,
+}) => {
+  const origins = { http: 'http://flow.test' };
+  const sent = contract<{ url: string; headers: { name: string; value: string }[] }>(
+    'api-http-echo',
+    'args:HttpService.Send',
+    { origins },
+  );
+  const res = contract<{ status: number; headers: { name: string; value: string }[] }>(
+    'api-http-echo',
+    'HttpService.Send',
+    { origins },
+  );
+  const CONTROL: ControlSnapshot[] = [
+    { channel: IPC.collectionsList, response: { collections: [], items: [] } },
+    { channel: IPC.httpSend, response: res },
+  ];
+  const { window: page } = await relaunch({ control: CONTROL });
+
+  await openHttpMode(page);
+  await page.click('[data-testid="new-request"]');
+  await page.fill('[data-testid="http-url"]', sent.url);
+  await page.click('[data-testid="http-request-pane-headers"]');
+  const row = page.locator('[data-testid="http-header-row"]').first();
+  await row.locator('[data-testid="http-header-name"]').fill(sent.headers[0].name);
+  await row.locator('[data-testid="http-header-value"]').fill(sent.headers[0].value);
+  await page.click('[data-testid="http-send"]');
+  await expect(page.locator('[data-testid="http-status"]')).toContainText('204');
+
+  await page.click('[data-testid="http-response-pane-headers"]');
+  const formRows = page
+    .locator('[data-testid="response-header-row"]')
+    .filter({ hasText: 'X-Form-' });
+  await expect(formRows).toHaveCount(6);
+  for (const r of await formRows.all()) await expect(r).toContainText('{{token}}');
+  const headers = page.locator('[data-testid="http-response-headers"]');
+  await expect(headers).not.toContainText('tok "q"');
+  // base64 of the secret `tok "q"/x+y=z 99`
+  await expect(headers).not.toContainText('dG9rICJxIi94K3k9eiA5OQ==');
+});

@@ -2,6 +2,8 @@ package httpflow
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -103,6 +105,85 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	if strings.Contains(db, secretToken) {
 		t.Error("database bytes contain the plaintext token")
 	}
+}
+
+// echoSecret is 16 bytes with a quote, space, slash, plus and equals: all six spellings differ.
+const echoSecret = "tok \"q\"/x+y=z 99"
+
+// Contract api-http-echo, read by tests/ui/studio/http-variables.spec.ts "a server echoing the
+// secret in every spelling shows only the placeholder".
+func TestSendMasksEchoedSecretSpellings(t *testing.T) {
+	app := flowharness.New(t)
+	srv := flowharness.HTTP(t)
+
+	j, _ := json.Marshal(echoSecret)
+	spellings := []string{
+		echoSecret, string(j[1 : len(j)-1]), url.QueryEscape(echoSecret), url.PathEscape(echoSecret),
+		base64.StdEncoding.EncodeToString([]byte(echoSecret)), base64.RawURLEncoding.EncodeToString([]byte(echoSecret)),
+	}
+	seen := map[string]bool{}
+	for _, f := range spellings {
+		if seen[f] {
+			t.Fatalf("fixture secret spells %q twice; the guard needs six distinct forms", f)
+		}
+		seen[f] = true
+	}
+
+	col, env := secretVar(t, app, "token", echoSecret)
+	args := get(srv.URL + "/forms?as=headers")
+	args.CollectionID, args.EnvironmentID = col, env
+	args.Headers = []httpclient.Header{{Name: "X-Echo", Value: "{{token}}"}}
+	opts := flowharness.Replace(srv.URL, "<http>")
+	app.Contract(t, "api-http-echo", "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
+	res := send(t, app, args)
+
+	reqs := srv.Requests()
+	if got := reqs[len(reqs)-1].Header.Get("X-Echo"); got != echoSecret {
+		t.Errorf("server X-Echo = %q, want the plaintext secret", got)
+	}
+	formHeaders := 0
+	for _, h := range res.Headers {
+		if strings.HasPrefix(h.Name, "X-Form-") {
+			formHeaders++
+			if h.Value != "{{token}}" {
+				t.Errorf("response header %s = %q, want {{token}}", h.Name, h.Value)
+			}
+		}
+		for _, f := range spellings {
+			mustNotContain(t, "response header "+h.Name, h.Value, f)
+		}
+	}
+	if formHeaders != 6 {
+		t.Errorf("response carries %d X-Form-* headers, want 6", formHeaders)
+	}
+	if res.Wire == nil {
+		t.Fatal("no wire exchange")
+	}
+	for _, f := range spellings {
+		mustNotContain(t, "wire request", res.Wire.Request, f)
+		mustNotContain(t, "wire response head", res.Wire.ResponseHead, f)
+		mustNotContain(t, "final url", res.FinalURL, f)
+	}
+
+	entries, err := app.W.ResponseHistory.List(bridge.ResponseHistoryScopeArgs{TabID: "tab-1"})
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("history entries = %d, err %v; want 1", len(entries), err)
+	}
+	snap, err := app.W.ResponseHistory.Get(bridge.ResponseHistoryIDArgs{ID: entries[0].ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range snap.Response.Headers {
+		if strings.HasPrefix(h.Name, "X-Form-") && h.Value != "{{token}}" {
+			t.Errorf("history header %s = %q, want {{token}}", h.Name, h.Value)
+		}
+	}
+	db := string(dbBytes(t, app))
+	for _, f := range spellings {
+		mustNotContain(t, "database bytes", db, f)
+	}
+
+	app.Contract(t, "api-http-echo", "HttpService.Send", res, opts, flowharness.Mask("elapsedMs"), flowharness.Omit("wire"))
 }
 
 func TestRedirects(t *testing.T) {
