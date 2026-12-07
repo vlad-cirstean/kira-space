@@ -515,3 +515,164 @@ D014 delete-patch-record (not-dup): apps/kira-space/internal/ade, apps/kira-spac
 D015 save-record (not-dup): apps/kira-space/internal/ade, apps/kira-space/internal/bridge, apps/kira-space/internal/gitreview, apps/kira-space/internal/gitsession, apps/kira-space/internal/storage/repos
 D016 monaco-edit-keys (fixed): apps/kira-space/frontend/src/ade/v2/context, apps/kira-space/frontend/src/ade/v2/files, apps/kira-space/frontend/src/ade/v2/notes, apps/kira-space/frontend/src/ade/v2/settings, apps/kira-space/frontend/src/ade/v2/workflows, apps/kira-space/frontend/src/studio/approvals, apps/kira-space/frontend/src/studio/editor, apps/kira-space/frontend/src/studio/views/documents, apps/kira-space/frontend/src/studio/views/shared/celleditor, apps/kira-space/frontend/src/views/repo, packages/workbench/src/editor, packages/workbench/src/llmPrompts
 ````
+
+## Unit I1
+
+Audit: `{"unit":"I1","agent":"a8f3cfb45d4aa026b","fresh":208437,"total":4293591,"steps":33,"model":"claude-opus-5-5","seconds":161,"codegraph":8,"forbidden":[],"cards":61,"lines":61,"missing":[],"extra":[],"dup":[],"families":0}`
+
+Output (`p825/units/I1.jsonl`):
+
+```jsonl
+{"module": "apps/kira-space", "features": [{"phrase": "desktop app startup", "role": "owns"}, {"phrase": "single-instance lock", "role": "calls"}, {"phrase": "id generation", "role": "calls"}, {"phrase": "composition root wiring", "role": "calls"}], "evidence": {"desktop app startup": "apps/kira-space/main.go:72"}}
+{"module": "apps/kira-space/cmd/g1measure", "features": [{"phrase": "process tree memory measure", "role": "owns"}], "evidence": {"process tree memory measure": "apps/kira-space/cmd/g1measure/main.go:15"}}
+{"module": "apps/kira-space/internal/adapterhost", "features": [{"phrase": "db op scheduler (run, cancel, list running ops)", "role": "owns"}, {"phrase": "per-connection rate throttle", "role": "owns"}, {"phrase": "live adapter connect and teardown", "role": "owns"}, {"phrase": "cached db page read", "role": "owns"}], "evidence": {"db op scheduler (run, cancel, list running ops)": "apps/kira-space/internal/adapterhost/host.go:200", "per-connection rate throttle": "apps/kira-space/internal/adapterhost/throttle.go:80", "live adapter connect and teardown": "apps/kira-space/internal/adapterhost/router.go:158", "cached db page read": "apps/kira-space/internal/adapterhost/data.go:44"}}
+{"module": "apps/kira-space/internal/ade", "features": [{"phrase": "agent task board", "role": "owns"}, {"phrase": "workflow run engine", "role": "owns"}, {"phrase": "agent session tracker", "role": "owns"}, {"phrase": "task branch rebase run", "role": "owns"}], "evidence": {"agent task board": "apps/kira-space/internal/ade/board.go:247", "workflow run engine": "apps/kira-space/internal/ade/runs.go:668", "agent session tracker": "apps/kira-space/internal/ade/tracker.go:145", "task branch rebase run": "apps/kira-space/internal/ade/rebase.go:422"}}
+{"module": "apps/kira-space/internal/adeflow", "features": [{"phrase": "workflow step library", "role": "owns"}, {"phrase": "config validation", "role": "owns"}, {"phrase": "journaled multi-file write with rollback", "role": "owns"}, {"phrase": "config folder store (list read save hash watch)", "role": "calls"}], "evidence": {"workflow step library": "apps/kira-space/internal/adeflow/steps.go:198", "config validation": "apps/kira-space/internal/adeflow/reader.go:177", "journaled multi-file write with rollback": "apps/kira-space/internal/adeflow/rename.go:420"}}
+{"module": "apps/kira-space/internal/agentapi", "features": [{"phrase": "agent api request send under policy", "role": "owns"}, {"phrase": "api variable substitution", "role": "calls"}, {"phrase": "http host allow rule", "role": "calls"}], "evidence": {"agent api request send under policy": "apps/kira-space/internal/agentapi/send.go:32"}}
+{"module": "apps/kira-space/internal/agentnotify", "features": [{"phrase": "desktop notification routing", "role": "owns"}], "evidence": {"desktop notification routing": "apps/kira-space/internal/agentnotify/agentnotify.go:136"}}
+{"module": "apps/kira-space/internal/agentusage", "features": [{"phrase": "agent usage limit tracking", "role": "owns"}], "evidence": {"agent usage limit tracking": "apps/kira-space/internal/agentusage/agentusage.go:85"}}
+{"module": "apps/kira-space/internal/apiaccess", "features": [{"phrase": "http host allow rule", "role": "owns"}], "evidence": {"http host allow rule": "apps/kira-space/internal/apiaccess/hostrule.go:27"}}
+{"module": "apps/kira-space/internal/apifiles", "features": [{"phrase": "file to db projection", "role": "owns"}, {"phrase": "postman import", "role": "owns"}, {"phrase": "config folder store (list read save hash watch)", "role": "calls"}, {"phrase": "yaml edit keeping comments", "role": "calls"}], "evidence": {"file to db projection": "apps/kira-space/internal/apifiles/store.go:103", "postman import": "apps/kira-space/internal/apifiles/import.go:103"}}
+{"module": "apps/kira-space/internal/apivars", "features": [{"phrase": "api variable substitution", "role": "owns"}, {"phrase": "gated secret reveal", "role": "owns"}, {"phrase": "secret value masking in output", "role": "owns"}], "evidence": {"api variable substitution": "apps/kira-space/internal/apivars/resolve.go:87", "gated secret reveal": "apps/kira-space/internal/apivars/reveal.go:31", "secret value masking in output": "apps/kira-space/internal/apivars/mask.go:12"}}
+{"module": "apps/kira-space/internal/appcore", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/appshell", "features": [{"phrase": "app menu template", "role": "owns"}, {"phrase": "native file dialog", "role": "calls"}], "evidence": {"app menu template": "apps/kira-space/internal/appshell/menu.go:14"}}
+{"module": "apps/kira-space/internal/appwire", "features": [{"phrase": "composition root wiring", "role": "owns"}], "evidence": {"composition root wiring": "apps/kira-space/internal/appwire/appwire.go:328"}}
+{"module": "apps/kira-space/internal/bridge", "features": [{"phrase": "window tab persistence and move", "role": "owns"}, {"phrase": "git window connection registry", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "calls"}, {"phrase": "agent task board", "role": "calls"}], "evidence": {"window tab persistence and move": "apps/kira-space/internal/bridge/tabs.go:77", "git window connection registry": "apps/kira-space/internal/bridge/gitwindows.go:63"}}
+{"module": "apps/kira-space/internal/bridge/adewire", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/buildinfo", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/cliprobe", "features": [{"phrase": "cli locate and version probe", "role": "owns"}, {"phrase": "ttl result cache", "role": "owns"}], "evidence": {"cli locate and version probe": "apps/kira-space/internal/cliprobe/locate.go:37", "ttl result cache": "apps/kira-space/internal/cliprobe/cache.go:42"}}
+{"module": "apps/kira-space/internal/clisetup", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/codeworkspace", "features": [{"phrase": "code search over repo files", "role": "owns"}, {"phrase": "file write with base-hash conflict", "role": "owns"}, {"phrase": "repo import", "role": "owns"}, {"phrase": "git diff and patch", "role": "calls"}], "evidence": {"code search over repo files": "apps/kira-space/internal/codeworkspace/search.go:170", "file write with base-hash conflict": "apps/kira-space/internal/codeworkspace/edit.go:75", "repo import": "apps/kira-space/internal/codeworkspace/import.go:56"}}
+{"module": "apps/kira-space/internal/config", "features": [{"phrase": "app home paths and layout", "role": "owns"}, {"phrase": "single-instance lock", "role": "calls"}], "evidence": {"app home paths and layout": "apps/kira-space/internal/config/paths.go:43"}}
+{"module": "apps/kira-space/internal/configsync", "features": [{"phrase": "shared config pull from git", "role": "owns"}, {"phrase": "three-way config merge", "role": "owns"}, {"phrase": "journaled multi-file write with rollback", "role": "owns"}, {"phrase": "retry with backoff", "role": "calls"}], "evidence": {"shared config pull from git": "apps/kira-space/internal/configsync/service.go:299", "three-way config merge": "apps/kira-space/internal/configsync/merge.go:25", "journaled multi-file write with rollback": "apps/kira-space/internal/configsync/apply.go:236"}}
+{"module": "apps/kira-space/internal/connections", "features": [{"phrase": "db connection lifecycle (connect, disconnect, test)", "role": "owns"}, {"phrase": "coalesce in-flight calls", "role": "owns"}, {"phrase": "gated secret reveal", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"db connection lifecycle (connect, disconnect, test)": "apps/kira-space/internal/connections/service.go:577", "coalesce in-flight calls": "apps/kira-space/internal/connections/service.go:583", "gated secret reveal": "apps/kira-space/internal/connections/service.go:453"}}
+{"module": "apps/kira-space/internal/connfiles", "features": [{"phrase": "file to db projection", "role": "owns"}, {"phrase": "config validation", "role": "owns"}, {"phrase": "config folder store (list read save hash watch)", "role": "calls"}, {"phrase": "config file edit (read-modify-save with conflict retry)", "role": "calls"}], "evidence": {"file to db projection": "apps/kira-space/internal/connfiles/projection.go:67", "config validation": "apps/kira-space/internal/connfiles/validate.go:68"}}
+{"module": "apps/kira-space/internal/datagrip", "features": [{"phrase": "datagrip connection import", "role": "owns"}, {"phrase": "macos keychain password read", "role": "owns"}], "evidence": {"datagrip connection import": "apps/kira-space/internal/datagrip/scan.go:47", "macos keychain password read": "apps/kira-space/internal/datagrip/keychain_darwin.go:24"}}
+{"module": "apps/kira-space/internal/dbaudit", "features": [{"phrase": "mcp tool call audit log", "role": "owns"}], "evidence": {"mcp tool call audit log": "apps/kira-space/internal/dbaudit/recorder.go:108"}}
+{"module": "apps/kira-space/internal/dbmcp", "features": [{"phrase": "db mcp tool server", "role": "owns"}, {"phrase": "agent approval broker", "role": "owns"}, {"phrase": "statement permission gate", "role": "owns"}, {"phrase": "loopback mcp http server", "role": "calls"}], "evidence": {"db mcp tool server": "apps/kira-space/internal/dbmcp/server.go:361", "agent approval broker": "apps/kira-space/internal/dbmcp/approval.go:504", "statement permission gate": "apps/kira-space/internal/dbmcp/permissions.go:99"}}
+{"module": "apps/kira-space/internal/editorlaunch", "features": [{"phrase": "external editor launch", "role": "owns"}, {"phrase": "spawn a process", "role": "owns"}], "evidence": {"external editor launch": "apps/kira-space/internal/editorlaunch/launch.go:14", "spawn a process": "apps/kira-space/internal/editorlaunch/launch.go:20"}}
+{"module": "apps/kira-space/internal/enginecache", "features": [{"phrase": "db page and count cache with generations", "role": "owns"}, {"phrase": "byte-budget lru cache", "role": "calls"}], "evidence": {"db page and count cache with generations": "apps/kira-space/internal/enginecache/cache.go:133"}}
+{"module": "apps/kira-space/internal/execcmd", "features": [{"phrase": "agent shell command parse (no eval)", "role": "owns"}, {"phrase": "command effect classification", "role": "owns"}, {"phrase": "spawn a process", "role": "owns"}], "evidence": {"agent shell command parse (no eval)": "apps/kira-space/internal/execcmd/parse.go:55", "command effect classification": "apps/kira-space/internal/execcmd/classify.go:37", "spawn a process": "apps/kira-space/internal/execcmd/run.go:62"}}
+{"module": "apps/kira-space/internal/execrules", "features": [{"phrase": "exec rule policy (allow, ask, deny)", "role": "owns"}, {"phrase": "http host allow rule", "role": "calls"}], "evidence": {"exec rule policy (allow, ask, deny)": "apps/kira-space/internal/execrules/rules.go:234"}}
+{"module": "apps/kira-space/internal/filehandlers", "features": [{"phrase": "default file handler registration", "role": "owns"}], "evidence": {"default file handler registration": "apps/kira-space/internal/filehandlers/filehandlers.go:125"}}
+{"module": "apps/kira-space/internal/filetypes", "features": [{"phrase": "file type extension registry", "role": "owns"}], "evidence": {"file type extension registry": "apps/kira-space/internal/filetypes/filetypes.go:130"}}
+{"module": "apps/kira-space/internal/flows/adeflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/agentflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/apiflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/appflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/captureflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/claudeflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/configflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/configsyncflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/dbflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/dbmcpflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/dockerflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/gitflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/githostflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/grpcflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/harnessflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/httpflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/journeyflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/llmpromptsflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/mobileflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/notifyflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/promptflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/proofflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/repoflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/reviewflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/termflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/usageflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/internal/flows/windowflow", "features": [], "evidence": {}}
+{"module": "apps/kira-space/tools/gendoctypes", "features": [{"phrase": "generated block splice into file", "role": "owns"}], "evidence": {"generated block splice into file": "apps/kira-space/tools/gendoctypes/main.go:64"}}
+```
+
+Vocab after I1 (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+```
