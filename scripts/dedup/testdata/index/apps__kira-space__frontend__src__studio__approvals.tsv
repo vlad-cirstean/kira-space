@@ -1,10 +1,9 @@
 # dir apps/kira-space/frontend/src/studio/approvals
 #f ApiRequestView.vue cdb0f70cd54d
 #f ApprovalStatement.vue c8fae241c017
-#f DbExemptionBody.vue 7982a67a6896
 #f DbExemptionDetails.vue 0df9afbc9fd4
 #f DbParamsList.vue 92ef3ad601cb
-#f DbQueryBody.vue d1db1966c7fa
+#f DbQueryBody.vue 5071a15042ab
 #f DbQueryDetails.vue 2e36a026adbb
 #f DbRequestView.vue e3034540c2b1
 #f DbResponseBody.vue 16fcb3a234bf
@@ -37,17 +36,16 @@
 #f codeLine.ts 5ec9da59804e
 #f execGlyphs.ts 5945bbd7271e
 #f execTokens.ts 2e7fd585a74a
-#f kinds.ts 702f41c36043
+#f kinds.ts 2031abbc6948
 #f pendingResponse.ts 70f00aff809f
 #f requestLine.ts 2aab8e753c19
 render.panel.api-request-approval	ApiRequestView	ApiRequestView.vue:1	F	e84cc9cb94d3	API request approval view: request line, headers, body editor and kept value marks.
 -	formParts	ApiRequestView.vue:43	s	fc32d9038411	formParts(row: number, part: 'name' | 'value')
 -	headerParts	ApiRequestView.vue:48	s	ab203d3af248	headerParts(row: number, part: 'name' | 'value')
 -	ApprovalStatement	ApprovalStatement.vue:1	s	4ff8c664b2d6	component ApprovalStatement
--	DbExemptionBody	DbExemptionBody.vue:1	s	2c6ffee82c7f	component DbExemptionBody
 -	DbExemptionDetails	DbExemptionDetails.vue:1	s	fb8e4eae491e	component DbExemptionDetails
 render.list.db-params	DbParamsList	DbParamsList.vue:1	F	acda394c77a3	Key-value list of statement params with kept variable marks and types.
--	DbQueryBody	DbQueryBody.vue:1	s	a531d2d9cb3f	component DbQueryBody
+-	DbQueryBody	DbQueryBody.vue:1	s	6c3852a1d012	component DbQueryBody
 -	DbQueryDetails	DbQueryDetails.vue:1	s	d9c4e510d2f6	component DbQueryDetails
 render.panel.db-request	DbRequestView	DbRequestView.vue:1	F	957a5520de72	Read-only DB request: statement and bound kept params.
 -	DbResponseBody	DbResponseBody.vue:1	s	bbf1b3b0038c	component DbResponseBody
@@ -126,25 +124,25 @@ resolve.icon.exec-field	fieldIcon	execGlyphs.ts:139	F	7e342f746948	Picks an exec
 -	tokenClass	execTokens.ts:19	d	30e118eb54d3	tokenClass(tk: ExecToken): string; Theme class of one token.
 group.line.exec-wrap	rawLines	execTokens.ts:23	F	6744596603bc	Splits exec tokens into lines, starting a new line at each wrap-marked token.
 group.line.attach-notes	attachNotes	execTokens.ts:39	F	3620b18fe123	Places each outside note on the raw line holding its flag token; rest stay unplaced.
--	readOnlyWording	kinds.ts:59	d	47f27e6091b2	readOnlyWording(enforcement: string, connReadOnly: boolean): string; Every read runs on the read lane and a read-only co
-classify.record.db-approval-verdict	dbVerdict	kinds.ts:66	F	f2d9d211dbe1	Builds the DB approval verdict and facts from operation class and kept variables.
--	exemptionVerdict	kinds.ts:129	d	25c63013733a	exemptionVerdict(item: ApprovalItem): ApprovalVerdict; "Lift limit" does not say read, so a read-only exemption keeps a
-build.badge.held-result-verdict	resultVerdict	kinds.ts:156	F	422fad086c43	Verdict badge for a held result: read or ran, with tone and icon.
--	DbTargetIcon	kinds.ts:173	s	382222e5111e	DbTargetIcon(p)
--	dbOperation	kinds.ts:178	s	bb5baf2b2d0b	dbOperation(item: ApprovalItem): string
--	connectionWhere	kinds.ts:186	d	a945294de0f2	connectionWhere(item: ApprovalItem): ApprovalWherePart[]; The connection's host (data font), then its database or path a
--	planRisks	kinds.ts:198	d	95a87d814181	planRisks(plan: DbMcpApprovalPlan | null, withRows: boolean): ApprovalRisk[]; The plan's estimate over its threshold, th
--	queryRisks	kinds.ts:240	s	f954e45bdab0	queryRisks(item: ApprovalItem): ApprovalRisk[]
--	exemptionRisks	kinds.ts:254	s	b47536785505	exemptionRisks(item: ApprovalItem): ApprovalRisk[]
-build.badge.kept-facts	keptFacts	kinds.ts:291	F	dc89d1101bb3	Chips for kept variables a request uses and names it keeps, with prefixed testids.
-build.badge.kept-expiring-risk	keptRisks	kinds.ts:316	F	39780ca1ddc2	Warn tag when a used kept variable expires before the card.
--	execKept	kinds.ts:330	d	57e5592cd6d9	execKept(p: ReturnType<typeof execPayloadSchema.parse>): KeptUse[]; The kept variables a curl request reads; a pending o
--	execRisks	kinds.ts:333	s	0af7ec664464	execRisks(item: ApprovalItem): ApprovalRisk[]
--	execVerdict	kinds.ts:343	d	8ab63c4fedf5	execVerdict(item: ApprovalItem): ApprovalVerdict; Read is green, write amber, destructive red; a command outside the sup
--	execWhere	kinds.ts:393	d	ad85fece8350	execWhere(item: ApprovalItem): ApprovalWherePart[]; The CLI chip, then the docker endpoint or gh host, or curl's request
--	notTarget	kinds.ts:399	s	f7ebabe26e84	notTarget(item: ApprovalItem, parts: ApprovalWherePart[]): ApprovalWherePart[]
--	execTool	kinds.ts:402	s	0e68036203bf	execTool(binary: string | undefined, server: string): ApprovalWherePart[]
--	studioApprovalKinds	kinds.ts:411	d	b575d8074f73	studioApprovalKinds(): ApprovalKinds; Studio's approval kinds (internal/approvals Kind* constants), each mapping a subje
+-	readOnlyWording	kinds.ts:58	d	47f27e6091b2	readOnlyWording(enforcement: string, connReadOnly: boolean): string; Every read runs on the read lane and a read-only co
+classify.record.db-approval-verdict	dbVerdict	kinds.ts:65	F	f2d9d211dbe1	Builds the DB approval verdict and facts from operation class and kept variables.
+-	exemptionVerdict	kinds.ts:128	d	25c63013733a	exemptionVerdict(item: ApprovalItem): ApprovalVerdict; "Lift limit" does not say read, so a read-only exemption keeps a
+build.badge.held-result-verdict	resultVerdict	kinds.ts:155	F	422fad086c43	Verdict badge for a held result: read or ran, with tone and icon.
+-	DbTargetIcon	kinds.ts:172	s	382222e5111e	DbTargetIcon(p)
+-	dbOperation	kinds.ts:177	s	bb5baf2b2d0b	dbOperation(item: ApprovalItem): string
+-	connectionWhere	kinds.ts:185	d	a945294de0f2	connectionWhere(item: ApprovalItem): ApprovalWherePart[]; The connection's host (data font), then its database or path a
+-	planRisks	kinds.ts:197	d	95a87d814181	planRisks(plan: DbMcpApprovalPlan | null, withRows: boolean): ApprovalRisk[]; The plan's estimate over its threshold, th
+-	queryRisks	kinds.ts:239	s	f954e45bdab0	queryRisks(item: ApprovalItem): ApprovalRisk[]
+-	exemptionRisks	kinds.ts:253	s	b47536785505	exemptionRisks(item: ApprovalItem): ApprovalRisk[]
+build.badge.kept-facts	keptFacts	kinds.ts:290	F	dc89d1101bb3	Chips for kept variables a request uses and names it keeps, with prefixed testids.
+build.badge.kept-expiring-risk	keptRisks	kinds.ts:315	F	39780ca1ddc2	Warn tag when a used kept variable expires before the card.
+-	execKept	kinds.ts:329	d	57e5592cd6d9	execKept(p: ReturnType<typeof execPayloadSchema.parse>): KeptUse[]; The kept variables a curl request reads; a pending o
+-	execRisks	kinds.ts:332	s	0af7ec664464	execRisks(item: ApprovalItem): ApprovalRisk[]
+-	execVerdict	kinds.ts:342	d	8ab63c4fedf5	execVerdict(item: ApprovalItem): ApprovalVerdict; Read is green, write amber, destructive red; a command outside the sup
+-	execWhere	kinds.ts:392	d	ad85fece8350	execWhere(item: ApprovalItem): ApprovalWherePart[]; The CLI chip, then the docker endpoint or gh host, or curl's request
+-	notTarget	kinds.ts:398	s	f7ebabe26e84	notTarget(item: ApprovalItem, parts: ApprovalWherePart[]): ApprovalWherePart[]
+-	execTool	kinds.ts:401	s	0e68036203bf	execTool(binary: string | undefined, server: string): ApprovalWherePart[]
+-	studioApprovalKinds	kinds.ts:410	d	fe1d81f51803	studioApprovalKinds(): ApprovalKinds; Studio's approval kinds (internal/approvals Kind* constants), each mapping a subje
 fetch.result.pending-response	usePendingResponse	pendingResponse.ts:7	F	f805f3d2382f	Queries and parses a response-stage approval's held result, not kept after close.
 -	withVars	requestLine.ts:36	d	e38d539fa0bc	withVars(text: string, from: number, kind: UrlTokenKind): UrlToken[]; `{{name}}` references become `var` tokens inside a
 parse.url.port-index	portAt	requestLine.ts:43	F	fb10adcd2e87	Index of the authority's port colon after userinfo and outside references, else -1.

@@ -12,7 +12,7 @@
 #f AdeHistoryControl.vue 639d2b8102ba
 #f AdeOpStatus.vue 7f1eeb596c3b
 #f AdePlanView.vue 882538a7e23b
-#f AdeStepMenu.vue 6a7f8eedb574
+#f AdeStepMenu.vue 54508b779b07
 #f AdeTagIcon.vue 73e1edaa5ead
 #f AdeTaskAddMenu.vue 5a213f12e043
 #f AdeTaskCard.vue f9e6782d8e16
@@ -76,7 +76,7 @@ scroll.scroll-position.reveal-day	revealDay	AdePlanView.vue:345	F	442238acf3c9	W
 -	onGoToDate	AdePlanView.vue:356	s	ede86b419111	onGoToDate(iso: string): Promise<void>
 -	onFindArchived	AdePlanView.vue:360	s	05912efc8482	onFindArchived(taskId: string): Promise<void>
 open.dialog.force-push	onForcePush	AdePlanView.vue:370	F	8ad5b56c42f7	Sets force-push dialog target from branch row
--	AdeStepMenu	AdeStepMenu.vue:1	s	74032542bcc8	component AdeStepMenu
+-	AdeStepMenu	AdeStepMenu.vue:1	s	aa854fc6a087	component AdeStepMenu
 render.icon.tag-icon	AdeTagIcon	AdeTagIcon.vue:1	F	a2a629a879a0	Status tag icon or spinner with variable-text tooltip
 -	AdeTaskAddMenu	AdeTaskAddMenu.vue:1	s	2d2b62c20971	component AdeTaskAddMenu
 -	pickRepo	AdeTaskAddMenu.vue:33	s	c0570d9ea138	pickRepo(codeRepoId: string): Promise<void>

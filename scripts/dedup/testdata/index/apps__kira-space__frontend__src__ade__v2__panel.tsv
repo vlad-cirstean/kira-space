@@ -15,7 +15,7 @@
 #f AdeSetupProgress.vue c68926f03dbf
 #f AdeStatusPicker.vue c49d702ba4dc
 #f AdeStepBlock.vue dbbf21a51bb8
-#f AdeStepMover.vue 3c36140b9aa8
+#f AdeStepMover.vue 21e95d2ed2c9
 #f AdeTaskActions.vue cc1955976361
 #f AdeTaskBranchForm.vue 4eba44c72fee
 #f AdeTaskBranchMenu.vue 1af7c68501f6
@@ -28,7 +28,7 @@
 #f outcomeText.ts 54351d90e6a5
 #f useEstimateWrite.ts 6315effaa570
 #f useOpenBranchPr.ts 9b46920b41dc
-#f useStepMoves.ts d5503e8b0291
+#f useStepMoves.ts acc4a24616a5
 #f useSwitchWorkflow.ts 8a91da93714c
 -	AdeBranchPanel	AdeBranchPanel.vue:1	s	4d7d0f5cfb9d	component AdeBranchPanel
 -	onRetrySetup	AdeBranchPanel.vue:118	s	c452442070e4	onRetrySetup(): Promise<void>
@@ -82,7 +82,7 @@ wrap.ipc-call.step-op	run	AdeStepBlock.vue:167	F	31c6ba8e7687	Runs step write as
 -	canTakeOver	AdeStepBlock.vue:201	s	0501fb7cbddd	canTakeOver(r: StepRun): boolean
 -	onReview	AdeStepBlock.vue:206	s	3f6682c9a90f	onReview(branchId: string): void
 -	logToggleLabel	AdeStepBlock.vue:210	s	dcab77acec34	logToggleLabel(runId: string): string
-render.menu.step-mover	AdeStepMover	AdeStepMover.vue:1	F	673c243f0e35	Dropdown to move task to another step with prev/next buttons
+render.menu.step-mover	AdeStepMover	AdeStepMover.vue:1	f	673c243f0e35	Dropdown to move task to another step with prev/next buttons
 -	AdeTaskActions	AdeTaskActions.vue:1	s	215b14d9f3e8	component AdeTaskActions
 -	openMore	AdeTaskActions.vue:22	s	e8c7100e79e9	openMore(ev: MouseEvent): void
 open.window.task-files	openFilesWindow	AdeTaskActions.vue:38	F	32d84dc88cbf	Opens task files window, setting action error and restoring focus on failure
@@ -107,8 +107,9 @@ save.record.task-estimate	useEstimateWrite	useEstimateWrite.ts:7	F	26c15e64f602	
 -	save	useEstimateWrite.ts:10	s	edd902a34dcd	save(value: string): Promise<void>
 open.url.branch-pr	useOpenBranchPr	useOpenBranchPr.ts:6	F	aaf1f11afdae	Marks tracked PR item seen when pending and opens PR url externally
 -	open	useOpenBranchPr.ts:10	s	04f77d3dc2e6	open(taskId: string, branchId: string, url: string): void
-build.record.step-moves-binding	useStepMoves	useStepMoves.ts:7	F	a12696553df6	Computes step moves for card and opens stage dialog on move
-open.dialog.stage-move	move	useStepMoves.ts:26	F	cb2ae25f4330	Opens stage dialog for moving task to a step
+build.record.step-moves-binding	useStepMoves	useStepMoves.ts:8	f	a12696553df6	Computes step moves for card and opens stage dialog on move
+open.dialog.stage-move	move	useStepMoves.ts:27	F	cb2ae25f4330	Opens stage dialog for moving task to a step
+build.menu.step-radio	stepRadio	useStepMoves.ts:32	F	f83c0ae3723a	Builds the step radio menu group, options skipped or locked while a run is live
 -	lossCounts	useSwitchWorkflow.ts:7	s	b9fdd63a52d4	lossCounts(err: unknown): { runs: number; logs: number }
 patch.setting.switch-workflow	useSwitchWorkflow	useSwitchWorkflow.ts:13	F	e8c3ba56dc6d	Lists workflow options and switches task workflow with loss confirmation
 confirm.dialog.workflow-switch	switchTo	useSwitchWorkflow.ts:24	F	f729fc901b2a	Sets task workflow; on conflict asks confirmation, false when declined

@@ -16,7 +16,9 @@ import type { CardModel } from './usePlanModel';
 // No tooltip: a Tooltip between DropdownMenu and its trigger steals the popper anchor.
 const props = defineProps<{ card: CardModel }>();
 
-const { options, at, prev, next, live, reason, move } = useStepMoves(() => props.card);
+const { prev, next, live, reason, move, stepRadio } = useStepMoves(() => props.card);
+
+const radio = stepRadio('ade-row-step-option-', { lockWhenLive: true });
 
 const moveItems = computed<MenuItem[]>(() => [
   ...(live.value ? [{ type: 'label' as const, label: reason.value }] : []),
@@ -37,21 +39,7 @@ const moveItems = computed<MenuItem[]>(() => [
     run: () => move(next.value?.id ?? ''),
   },
   { type: 'separator' },
-  {
-    type: 'radio',
-    id: 'step',
-    value: options.value[at.value]?.id ?? null,
-    items: options.value.map((o) => ({
-      type: 'option',
-      id: o.id,
-      testId: `ade-row-step-option-${o.id}`,
-      value: o.id,
-      label: o.name,
-      disabled: live.value || o.skipped,
-      hint: o.skipped ? t('common.skipped.status') : undefined,
-      run: () => move(o.id),
-    })),
-  },
+  radio.value,
 ]);
 </script>
 

@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { Checkbox } from '@theme/components/ui/checkbox';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@theme/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@theme/components/ui/field';
 import { Textarea } from '@theme/components/ui/textarea';
 import { t } from '@theme/i18n';
-import { computed } from 'vue';
 import { defaultSandbox } from '../../board/stepSandbox';
-import { usesRepoTokens } from '../../board/workflowForm';
 import type { WorkflowStep } from '../../wire';
+import AdeStepOutsideVarsError from './AdeStepOutsideVarsError.vue';
 
 const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
 const id = (k: string): string => `ade-wf-step-${k}-${props.step.id}`;
-const outsideVars = computed(() => props.step.outsideRepo && usesRepoTokens(props.step.prompt));
 </script>
 
 <template>
@@ -52,14 +50,7 @@ const outsideVars = computed(() => props.step.outsideRepo && usesRepoTokens(prop
         data-testid="ade-wf-step-session-prompt"
         @update:model-value="(v: string | number) => emit('patch', { prompt: String(v) })"
       />
-      <FieldError v-if="outsideVars">
-        <span data-testid="ade-wf-step-outside-vars-error">{{
-          t('space.ade.workflows.stepInspector.outsideVars.error', {
-            repo: '{repo}',
-            branch: '{branch}',
-          })
-        }}</span>
-      </FieldError>
+      <AdeStepOutsideVarsError :outside-repo="step.outsideRepo" :text="step.prompt" />
     </Field>
     <Field orientation="responsive">
       <FieldLabel :for="id('repo-aware')">{{

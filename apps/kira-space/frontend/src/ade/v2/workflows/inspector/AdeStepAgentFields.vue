@@ -11,8 +11,8 @@ import ParamsForm from '@workbench/automations/run/ParamsForm.vue';
 import { computed } from 'vue';
 import { useCustomScriptsStore } from '../../../../state/customScripts';
 import { promptParts, smartBodyParts } from '../../automation/smartStepBody';
-import { usesRepoTokens } from '../../board/workflowForm';
 import type { WorkflowStep } from '../../wire';
+import AdeStepOutsideVarsError from './AdeStepOutsideVarsError.vue';
 
 const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
@@ -50,7 +50,6 @@ const bodyParts = computed(() =>
   script.value ? smartBodyParts(script.value.command, props.step.params) : [],
 );
 const preview = computed(() => promptParts(props.step.prompt));
-const outsideVars = computed(() => props.step.outsideRepo && usesRepoTokens(props.step.prompt));
 const id = (k: string): string => `ade-wf-step-${k}-${props.step.id}`;
 </script>
 
@@ -113,14 +112,7 @@ const id = (k: string): string => `ade-wf-step-${k}-${props.step.id}`;
         data-testid="ade-wf-step-prompt"
         @update:model-value="(v: string | number) => emit('patch', { prompt: String(v) })"
       />
-      <FieldError v-if="outsideVars">
-        <span data-testid="ade-wf-step-outside-vars-error">{{
-          t('space.ade.workflows.stepInspector.outsideVars.error', {
-            repo: '{repo}',
-            branch: '{branch}',
-          })
-        }}</span>
-      </FieldError>
+      <AdeStepOutsideVarsError :outside-repo="step.outsideRepo" :text="step.prompt" />
     </Field>
     <Card v-if="step.prompt" data-testid="ade-wf-step-preview">
       <FieldDescription><VarText :parts="preview" /></FieldDescription>

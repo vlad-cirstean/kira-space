@@ -6,7 +6,7 @@ render.panel.task-main-tab	AdeMainTab	AdeMainTab.vue:1	F	d6d701eb9909	Task main 
 -	AdePanel	AdePanel.vue:1	c	1ed11e0ea0e8	-	AdeBranchPanel.vue#AdeBranchPanel AdePanelPane.vue#AdePanelPane AdeTaskPanel.vue#AdeTaskPanel AdeBranchPanel.vue#onRetrySetup AdePanelFrame.vue#AdePanelFrame AdeRunOutcome.vue#AdeRunOutcome AdeWorktreeSetup.vue#AdeWorktreeSetup headerActions.ts#headerActions
 -	AdeRunOutcome	AdeRunOutcome.vue:1	c	b0e6a0d16a59	-	copy AdeRunSandboxBadge.vue#AdeRunSandboxBadge outcomeText.ts#outcomeText AdeRunSandboxBadge.vue#shown
 -	AdeStepBlock	AdeStepBlock.vue:1	c	a89bae3b139e	-	AdeRowDetail.vue#AdeRowDetail AdeRunOutcome.vue#AdeRunOutcome AdeRunSandboxBadge.vue#AdeRunSandboxBadge onMenu at target glyphClass stateLabel
--	AdeStepMover	AdeStepMover.vue:1	c	97279eac6b2c	-	useStepMoves.ts#move useStepMoves.ts#useStepMoves
+-	AdeStepMover	AdeStepMover.vue:1	c	024238fee03e	-	useStepMoves.ts#useStepMoves useStepMoves.ts#stepRadio
 render.button.task-actions	AdeTaskActions	AdeTaskActions.vue:1	F	a2425f6f5a8b	Task action buttons opening the files window and more menu, reporting failures	openFilesWindow openMore
 render.form.task-branch	AdeTaskBranchForm	AdeTaskBranchForm.vue:1	F	cdceb72794d9	Form adding a branch or repo to a task, submitting new or existing branch with discard option	submitBranch submitRepo
 -	AdeTaskBranchMenu	AdeTaskBranchMenu.vue:1	c	80a551db8ff8	-	AdeTaskBranchForm.vue#AdeTaskBranchForm openForm remove AdeTaskBranchForm.vue#submitBranch AdeTaskBranchForm.vue#submitRepo

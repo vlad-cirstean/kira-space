@@ -22,7 +22,6 @@ import { formatCount, formatDuration } from '@workbench/behaviour/format';
 import { type FunctionalComponent, h, markRaw } from 'vue';
 import { z } from 'zod';
 import EngineIcon from '../theme/EngineIcon.vue';
-import DbExemptionBody from './DbExemptionBody.vue';
 import DbExemptionDetails from './DbExemptionDetails.vue';
 import DbQueryBody from './DbQueryBody.vue';
 import DbQueryDetails from './DbQueryDetails.vue';
@@ -429,7 +428,7 @@ export function studioApprovalKinds(): ApprovalKinds {
       risks: queryRisks,
     },
     'db.exemption': {
-      content: markRaw(DbExemptionBody),
+      content: markRaw(DbQueryBody),
       sections: true,
       monaco: true,
       details: markRaw(DbExemptionDetails),
