@@ -4,7 +4,7 @@
 #f sslmode.go f55908535fe4
 #f tablerefs.go 0f32afc7c46b
 #f tracker.go 61a9a9fb363c
-#f tree.go 86ef83ac32ae
+#f tree.go cd97901b4533
 search.column.primary-key-index	PrimaryKeyFromIndexes	sqltext.go:279	F	fd9db5999d1f	Returns the column list of the primary index, nil when none
 patch.column.primary-key-flag	MarkPrimaryKey	sqltext.go:289	F	6e9b987e84ae	Copies column metadata, setting the primary-key flag for columns in the key
 resolve.column.key-shape	ResolveKeyShape	sqltext.go:311	F	f2a27082c793	Derives primary key, marked columns, nullability and unique non-null index candidates
