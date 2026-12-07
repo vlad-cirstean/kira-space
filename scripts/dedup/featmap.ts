@@ -350,6 +350,7 @@ export function poolTexts(
 // Commands.
 
 const HINT_REFRESH = 'run bun run dup:features --refresh';
+const HINT_DOC = 'add a module doc comment, or run bun run dup:features --set <dir> --resp <text>';
 const HINT_EDIT = 'edit scripts/dedup/testdata/featmap/features.tsv by hand';
 
 function report(problems: readonly string[]): number {
@@ -359,8 +360,10 @@ function report(problems: readonly string[]): number {
   }
   for (const p of problems) console.log(p);
   const hand = problems.some((p) => /^C[78]/.test(p));
-  const gen = problems.some((p) => /^C[2-6]/.test(p));
+  const gen = problems.some((p) => /^C[2-5]/.test(p));
+  const doc = problems.some((p) => p.startsWith('C6'));
   if (gen) console.log(HINT_REFRESH);
+  if (doc) console.log(HINT_DOC);
   if (hand) console.log(HINT_EDIT);
   return 1;
 }
