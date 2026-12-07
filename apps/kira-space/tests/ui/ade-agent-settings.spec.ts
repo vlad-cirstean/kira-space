@@ -111,7 +111,7 @@ test('a file with an error shows its line and the last-good note', async ({ rela
     lastGood: true,
   });
   await expect(page.locator(t('config-file-problem'))).toContainText('Can’t be read');
-  await expect(page.locator(t('ade-settings-last-good'))).toBeVisible();
+  await expect(page.locator(t('ade-settings-last-good'))).toContainText('These settings');
 });
 
 test('a missing file shows the none hint', async ({ relaunch }) => {
@@ -153,4 +153,14 @@ test('a save refused for a changed file offers Reload and Overwrite', async ({ r
   await expect.poll(() => calls(control, IPC.agentSettingsSave)).toHaveLength(2);
   await page.locator(t('ade-settings-reload')).click();
   await expect(page.locator(t('ade-settings-save-error'))).toHaveCount(0);
+});
+
+test('an over-size draft cannot be saved', async ({ relaunch }) => {
+  const { window: page, control } = await openSettings(relaunch, { maxBytes: 10 });
+  await replaceCodeEditorText(page, page.locator(t('ade-settings-text')), 'env:\n  A: bb\n');
+  await expect(page.locator(t('ade-settings-size'))).toContainText('Over the limit');
+  await expect(page.locator(t('ade-settings-save'))).toBeDisabled();
+  await page.locator(t('ade-settings-text')).click();
+  await page.keyboard.press('ControlOrMeta+s');
+  expect(calls(control, IPC.agentSettingsSave)).toHaveLength(0);
 });
