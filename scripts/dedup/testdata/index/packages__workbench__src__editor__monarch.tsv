@@ -1,5 +1,0 @@
-# dir packages/workbench/src/editor/monarch
-#f decorators.ts 38acdb9850d2
-#f mongo.ts f341512d4358
-#f redis.ts 9d136f07cbe0
-patch.regex.monarch-decorators	withDecorators	decorators.ts:6	G	cb8a9358da26	Adds an @decorator annotation rule to a Monarch grammar's common tokenizer

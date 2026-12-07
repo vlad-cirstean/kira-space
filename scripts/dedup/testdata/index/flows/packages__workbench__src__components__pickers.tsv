@@ -1,4 +1,0 @@
-# dir packages/workbench/src/components/pickers
--	BranchPicker	BranchPicker.vue:1	c	880488bfc238	-	onCustom PickerPopover.vue#PickerPopover PickerCombobox.vue#PickerCombobox PickerPopover.vue#onCustom PickerPopover.vue#onSelect PickerCombobox.vue#pickCustom PickerCombobox.vue#idOf PickerCombobox.vue#pick
--	PickerCombobox	PickerCombobox.vue:1	c	67e0f8becea5	-	pickCustom idOf pick
--	ProjectPicker	ProjectPicker.vue:1	c	361f04dff511	-	PickerPopover.vue#PickerPopover PickerCombobox.vue#PickerCombobox PickerPopover.vue#onCustom PickerPopover.vue#onSelect PickerCombobox.vue#pickCustom PickerCombobox.vue#idOf PickerCombobox.vue#pick

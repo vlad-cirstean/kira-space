@@ -1,6 +1,0 @@
-# dir apps/kira-space/frontend/src/openedfiles
-#f OpenedFilesWindow.vue 9a54d3c09261
-#f queries.ts fdb564dbaab3
-#f wire.ts 7e0db1542c14
-render.window.opened-files	OpenedFilesWindow	OpenedFilesWindow.vue:1	F	49ad7985e989	Window listing opened files as tabs with title bar and empty state.
--	openedFilesWindowKey	queries.ts:1	s	89e397fbc33f	openedFilesWindowKey(windowKey: string)

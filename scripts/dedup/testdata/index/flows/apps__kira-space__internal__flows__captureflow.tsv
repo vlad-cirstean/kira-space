@@ -1,7 +1,0 @@
-# dir apps/kira-space/internal/flows/captureflow
--	TestChangeRequestUnknownRepo	capture_test.go:239	c	5bd22b438c3e	-	confirm task
--	TestEmptyClipboard	capture_test.go:264	c	f9c25594da3c	-	fire item
--	TestSecondPressReplacesItem	capture_test.go:285	c	8a1de0dae187	-	fire item
--	TestSettingsReRegister	capture_test.go:325	c	f895af2a7011	-	setCapture status yes
--	TestTextToLater	capture_test.go:178	c	f0b827a18b66	-	confirm task
--	press	capture_test.go:52	c	50d62231a57f	-	fire item

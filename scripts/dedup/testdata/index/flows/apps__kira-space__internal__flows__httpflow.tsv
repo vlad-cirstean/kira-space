@@ -1,6 +1,0 @@
-# dir apps/kira-space/internal/flows/httpflow
--	TestCurlCopyEveryBodyMode	curl_test.go:65	c	bc252fbf4668	-	helpers_test.go#writeFile samePartsOf
--	TestSendResolvesSecretsOnlyOnTheWire	send_test.go:20	c	3b02ae2fd925	-	helpers_test.go#mustNotContain helpers_test.go#waitOp helpers_test.go#dbBytes
--	TestAuthHeaders	wire_test.go:32	c	9326cd33a33d	-	secretVar helpers_test.go#mustNotContain
--	TestTimeoutAndCancel	wire_test.go:188	c	c1c9698d7825	-	helpers_test.go#waitOp helpers_test.go#waitUntil helpers_test.go#ipcCode
--	TestTimeoutAndSizeSettings	wire_test.go:336	c	bf98a0a667f0	-	helpers_test.go#waitUntil helpers_test.go#ipcCode

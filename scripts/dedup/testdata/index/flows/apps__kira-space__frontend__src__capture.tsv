@@ -1,2 +1,0 @@
-# dir apps/kira-space/frontend/src/capture
--	CaptureWindow	CaptureWindow.vue:1	c	8e76e8350e7e	-	close queries.ts#useConfirmCapture queries.ts#useDismissCapture add

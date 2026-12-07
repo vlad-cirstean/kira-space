@@ -1,6 +1,0 @@
-# dir apps/kira-space/frontend/src/studio
--	beautifyJson	beautify.ts:92	c	15744dd7283c	-	firstError compact indented
--	beautifyXml	beautify.ts:316	c	90c5b4809b58	-	tryParseXml renderXml parseXmlTree take children fail endOf skipped
--	scanXml	beautify.ts:293	c	b41c32c922ea	-	tryParseXml parseXmlTree take children fail endOf skipped leaf
-parse.xml.take-source	take	beautify.ts:186	G	9e0610633658	Returns unconsumed source up to an end index, raising scan errors for skipped input; null if already taken	skipped fail endOf
--	installStudioDebugHooks	debugHooks.ts:172	c	cccafd293c09	-	storeStats sumMatches frameBufferStats

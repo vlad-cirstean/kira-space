@@ -1,4 +1,0 @@
-# dir apps/kira-space/internal/flows/repoflow
--	TestRepoConfigFile	configfile_test.go:50	c	1948bd9ec14d	-	repoWire repoText waitRepo
--	TestEditFile	edit_test.go:42	c	dee45171672d	-	sha failure
--	TestRepoScriptPicker	scriptpicker_test.go:27	c	7c3665f6d4e5	-	unsetEdit setEdit configfile_test.go#repoText

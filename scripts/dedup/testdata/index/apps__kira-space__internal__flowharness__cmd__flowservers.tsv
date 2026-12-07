@@ -1,4 +1,0 @@
-# dir apps/kira-space/internal/flowharness/cmd/flowservers
-#f main.go 8bc9091c5817
--	main	main.go:22	s	6d3b973035a3	main()
-spawn.test-harness.flow-servers	run	main.go:29	G	e61607db6b59	CLI that mints a CA and starts HTTP, HTTPS and gRPC test servers until interrupted

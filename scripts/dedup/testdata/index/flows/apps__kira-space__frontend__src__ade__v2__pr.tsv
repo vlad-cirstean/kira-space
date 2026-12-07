@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/src/ade/v2/pr
--	PrGlyph	PrGlyph.vue:1	c	735248671090	-	PrStatusLines.vue#PrStatusLines prGlyph.ts#prGlyph prGlyph.ts#prStatusText prGlyph.ts#prStateLabel prGlyph.ts#isPrState prGlyph.ts#checkKey prGlyph.ts#reviewKey prGlyph.ts#isMergeable
--	prStatusText	prGlyph.ts:211	c	87e8bf52779a	-	prGlyph prStateLabel isPrState checkKey reviewKey isMergeable

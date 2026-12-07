@@ -1,6 +1,0 @@
-# dir apps/kira-space/internal/storage/model
--	DefaultSettings	settings.go:192	c	ca50d84f0405	-	DefaultGitSettings DefaultAdeSettings DefaultMobileSettings DefaultCaptureSettings DefaultAgentSettings DefaultTrackingSettings trackingDefaults
--	Validate	settings.go:459	c	f889452f90f2	-	validateAppearanceSection validateAdvancedSection validateGitSection validateAdeSection validateMobileSection validateCaptureSection validateTrackingSection dbsettings.go#validateDataSection
--	validateAdeSection	settings.go:389	c	b230ae2a3453	-	ValidAdeDateList ValidAdeHeadlessSettingSources
--	DecodePath	tree.go:124	c	6be882117453	-	uriescape.go#DecodeURIComponent uriescape.go#hexVal
--	EncodePath	tree.go:114	c	de9ffc70336e	-	uriescape.go#EncodeURIComponent uriescape.go#isURIComponentUnreserved uriescape.go#hexDigit

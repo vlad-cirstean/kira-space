@@ -1,9 +1,0 @@
-# dir internal/llmprompts/cmd/promptsizes
-#f main.go 064d6c74236b
--	tokens	main.go:27	s	fb299f1188d3	tokens(n int) int
--	main	main.go:29	s	7db6c4108909	main()
--	fatal	main.go:74	s	4b23241ce7f5	fatal(err error)
-compare.snapshot.prompt-sizes	compareTo	main.go:79	F	67fda47eadae	Compares current prompt sizes with a saved snapshot, reporting losses not allowed; returns exit code
--	pct	main.go:122	s	454c0711218b	pct(before, after int) float64
-read.set.allowed-tsv	readAllowed	main.go:129	F	52339b855678	Reads tab-separated allow file into a key set; missing file yields an empty set
-group.map.fields-by-entry	fieldsByEntry	main.go:146	F	ddebb61b9494	Maps entry id to its tool argument names: children for a tool, siblings for an argument

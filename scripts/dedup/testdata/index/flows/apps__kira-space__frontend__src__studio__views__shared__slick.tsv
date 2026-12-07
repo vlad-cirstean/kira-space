@@ -1,9 +1,0 @@
-# dir apps/kira-space/frontend/src/studio/views/shared/slick
--	createGridDataSource	dataSource.ts:137	c	bef9f22627f8	-	dataLength rowHandleAt pageRowAt extractValue
-virtualize.row.rendered-range	getRenderedRange	kiraSlickGrid.ts:369	G	28bd7fb8d3fa	Grows rendered row range by velocity budget, clamps column overscan, schedules catch-up render	velocity scrollTrace.ts#noteRunwayVelocity countNewRows growStart growEnd scheduleChase clampColumnOverscan lastScrollEventAt
-measure.scroll-position.trace-start	start	scrollTrace.ts:255	G	96b522a3e4c3	Resets trace buffers and starts per-frame recording of the mounted row band and scroll	tick measureMountedBand rowTop
-measure.metric.scroll-trace-stop	stop	scrollTrace.ts:269	G	3220abb18f86	Stops recording and summarises scroll frames into percentiles and histograms	summarize stats percentile
--	createScrollVelocityTracker	scrollVelocity.ts:17	c	c67f82beae8c	-	lastScrollEventAt~2 recordOffsetSample~2 seed~2 velocity~2 freshVelocitySample
-measure.scroll-position.velocity	velocity~2	scrollVelocity.ts:41	G	01eec0a65098	Samples viewport scrollTop once per pass and returns pixels per frame and direction	freshVelocitySample recordOffsetSample~2
--	cellsText	selectionCopy.ts:69	c	d58d28e66b24	-	rowsText rowSnapshot cellSnapshots columnName
--	selectionText	selectionCopy.ts:85	c	d446591af9d5	-	cellsText rowsInSpan allRows rowsText rowSnapshot cellSnapshots columnName

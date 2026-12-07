@@ -1,4 +1,0 @@
-# dir packages/theme/src/components/ui/checkbox
-#f Checkbox.vue db938a2b05fe
-#f index.ts 76b55ea8a615
-render.field.checkbox	Checkbox	Checkbox.vue:1	G	84bb12d0301e	Renders a reka checkbox with check and indeterminate indicator icons.

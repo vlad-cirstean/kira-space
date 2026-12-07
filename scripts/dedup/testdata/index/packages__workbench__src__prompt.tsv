@@ -1,8 +1,0 @@
-# dir packages/workbench/src/prompt
-#f TextPromptDialog.vue 3ea7c0bf6473
-#f useTextPrompt.ts 6a13664734a5
-render.dialog.text-prompt	TextPromptDialog	TextPromptDialog.vue:1	G	c00be7805c84	Single-input prompt dialog with OK and Cancel, focus return and Enter submit
-open.dialog.text-prompt	useTextPrompt	useTextPrompt.ts:11	G	c16509fa510c	In-app window.prompt replacement resolving to text or null, cancelling any pending prompt
--	open	useTextPrompt.ts:14	s	b5fc3aa1f062	open(title: string, initial: string): Promise<string | null>
-confirm.dialog.text-prompt-submit	submit	useTextPrompt.ts:23	G	cf5e62354cc3	Closes the prompt and resolves its current value
-close.dialog.text-prompt-cancel	cancel	useTextPrompt.ts:30	G	5d91d58fd638	Closes the prompt and resolves null

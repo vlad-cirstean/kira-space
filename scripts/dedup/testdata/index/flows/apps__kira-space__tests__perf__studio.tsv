@@ -1,6 +1,0 @@
-# dir apps/kira-space/tests/perf/studio
--	measureAction	blockMeter.ts:15	c	0e6b07bd00c5	-	perfProbe.ts#load1 perfProbe.ts#start tick perfProbe.ts#stop perfProbe.ts#descendantsRssMb perfProbe.ts#readProc
--	gesture	documents-scroll.spec.ts:121	c	6f138ad1694d	-	installRecorder mark collect tick
--	measure	parse-callers.spec.ts:140	c	d63c29548ac8	-	blockMeter.ts#measureAction blockMeter.ts#actionLine blockMeter.ts#actionSummaryLine perfProbe.ts#load1 perfProbe.ts#start blockMeter.ts#tick perfProbe.ts#stop blockMeter.ts#fmt
--	start	perfProbe.ts:65	c	10fcff7c6dd5	-	descendantsRssMb readProc
-measure.metric.pure-fn-bench	runAll	pureFns.entry.ts:66	F	b534018f73a2	Times pure functions on generated JSON, XML and shell inputs, recording median milliseconds	jsonOf xmlOf r detect docOf fieldPass shellScriptOf time

@@ -1,3 +1,0 @@
-# dir apps/kira-space/internal/adapters/relational
-#f connstate.go 000c5ce335db
-close.connection.cancel-drain-close	Disconnect	connstate.go:22	G	761b60dbed75	Cancels running ops server-side, drains bounded by ctx, closes the set and clears state

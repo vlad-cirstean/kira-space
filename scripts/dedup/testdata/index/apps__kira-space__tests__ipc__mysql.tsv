@@ -1,4 +1,0 @@
-# dir apps/kira-space/tests/ipc/mysql
-#f mysql.fixture.ts aadac58f7245
-#f mysql.frontend.spec.ts 2893fa109a8d
--	nodePathByName	mysql.frontend.spec.ts:14	s	c45f9b6de678	nodePathByName(name: string): string

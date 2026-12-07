@@ -1,3 +1,0 @@
-# dir internal/releaseline
--	FormatIndex	index.go:56	c	496c65cd86e3	-	releaseline.go#HasAsset releaseline.go#Eligible
--	NextStep	releaseline.go:90	c	4b64a13b64cf	-	Eligible Lines HasAsset

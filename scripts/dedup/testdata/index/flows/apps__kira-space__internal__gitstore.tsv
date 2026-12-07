@@ -1,3 +1,0 @@
-# dir apps/kira-space/internal/gitstore
--	EncodeChunkFrame	encode.go:15	c	94d8f0d42840	-	estimateChunkSize encodeDecorationRef createUint32VectorLE
--	Append	store.go:56	c	2512e6defd1c	-	sha.go#hexToBytes intern.go#Intern clampTimestamp

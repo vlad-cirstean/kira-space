@@ -1,2 +1,0 @@
-# dir internal/kirapaths
-resolve.directory.app-home	SpaceHome	paths.go:25	F	9d407e9053b3	Returns the app data directory from its env var or home dotdir, refusing a real home under tests	Home prod_default.go#requireTestHome

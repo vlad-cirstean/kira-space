@@ -1,8 +1,0 @@
-[
-{"case":"A13","focus":"Verify end to end that a force push guarded by the remote tip the user last saw is refused when a colleague pushed afterward, leaving the colleague's commit intact. After a fetch the guard still refuses until the user overwrites deliberately, and protected release branches additionally demand typed confirmation."},
-{"case":"A14","focus":"Decide whether two lists of integers are the same: same length and same values in the same positions. Tests use it to compare row ids or page contents against an expected sequence."},
-{"case":"A15","focus":"Rebuild the plain-text lines of a command card's raw view from its sequence of tokens, so tests can assert exactly what the user sees: tokens joined by spaces unless marked as attached, and a new line before any token marked as a wrap point."},
-{"case":"A16","focus":"Turn the response of a table-browsing tool's row-count request into a typed count and exactness flag for assertions, failing the test with the returned text if the tool reported an error or the payload is not valid JSON."},
-{"case":"A17","focus":"Give a test a second, independent client connected to the database MCP server using a separately issued access token, as an outside tool such as an external coding agent would connect, and close it automatically when the test ends."},
-{"case":"A18","focus":"Verify that invalid or failing select and keep options on a database query tool return clear errors: bad filter syntax, bad keep names, explain misuse, write statements run as read. Also check that no secret leaks, nothing is queued or kept, data is unchanged, and write failures say changes remain."}
-]

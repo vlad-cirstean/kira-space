@@ -1,4 +1,0 @@
-# dir apps/kira-space/internal/flows/claudeflow
--	TestHermeticClaude	hermetic_test.go:44	c	8df46a6ae423	-	helpers_test.go#claude helpers_test.go#importRepo saveAgentSettings launchArgv helpers_test.go#flagValues helpers_test.go#agentArgv helpers_test.go#saveWorkflow
--	launchArgv	hermetic_test.go:197	c	00ab8d86544e	-	helpers_test.go#saveWorkflow helpers_test.go#agentArgv
--	TestClaudeSettingsUntouched	isolation_test.go:18	c	2ed1180a5753	-	helpers_test.go#claude helpers_test.go#seedClaudeConfig helpers_test.go#snapshot helpers_test.go#diff helpers_test.go#flagValues helpers_test.go#agentArgv helpers_test.go#openAgent helpers_test.go#importRepo

@@ -1,3 +1,0 @@
-# dir internal/pairing
--	Approve	pairing.go:173	c	14209f855b80	-	answer removeAllForClientLocked
--	Deny	pairing.go:177	c	5234ffc1ca46	-	answer removeAllForClientLocked

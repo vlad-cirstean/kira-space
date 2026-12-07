@@ -1,4 +1,0 @@
-# dir packages/theme/src/components
--	AttributeTooltip	AttributeTooltip.vue:1	c	cab81b1259e9	-	TooltipAnchorBridge.vue#TooltipAnchorBridge readParts onPointerMove onFocusIn onFocusOut enter
--	SearchField	SearchField.vue:1	c	3b23892a13a0	-	clear onEscape focus
--	VarText	VarText.vue:1	c	4aba1769c123	-	PathChip.vue#PathChip ValueChip.vue#ValueChip

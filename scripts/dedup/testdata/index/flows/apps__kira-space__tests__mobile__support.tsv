@@ -1,5 +1,0 @@
-# dir apps/kira-space/tests/mobile/support
--	close~2	mockServer.ts:285	c	c6896f79d3ea	-	reset~2 initial
--	handle	mockServer.ts:163	c	ec7138bf8c5c	-	serveFile readBody answerPair unauthorized json writeReply
--	resolvePair~2	mockServer.ts:277	c	8819425e3722	-	answerPair json
--	startMobileServer	mockServer.ts:111	c	9eb6623820fc	-	initial fixture handle serveFile readBody answerPair unauthorized json

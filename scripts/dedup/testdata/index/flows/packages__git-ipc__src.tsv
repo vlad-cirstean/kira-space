@@ -1,9 +1,0 @@
-# dir packages/git-ipc/src
--	parseBlobFrameBody	blobFrame.ts:53	c	94cc5df5571c	-	substituteBlobRoot substituteBlob isBlobMarker
--	decodeStreamPayload	codec.ts:67	c	d1a84a45e218	-	isFlatBufferStreamPayload graphChunkCodec.ts#fromWire graphChunkCodec.ts#readDecorationRef graphChunkCodec.ts#copyColumn
--	encodeStreamPayload	codec.ts:36	c	744998a304a1	-	isFlatBufferStreamPayload graphChunkCodec.ts#toWire graphChunkCodec.ts#addDecorationRef
--	fromWire	graphChunkCodec.ts:205	c	38ef7a19383c	-	readDecorationRef copyColumn
--	createGraphPlane	graphPlane.ts:38	c	3777d853a24c	-	handleFrame streamChannel.ts#onMessage settleAll streamChannel.ts#onClose finish streamChannel.ts#close~2 codec.ts#decodeStreamPayload codec.ts#isFlatBufferStreamPayload
--	handleFrame	graphPlane.ts:59	c	a7efbe1ea9c7	-	codec.ts#decodeStreamPayload finish codec.ts#isFlatBufferStreamPayload graphChunkCodec.ts#fromWire graphChunkCodec.ts#readDecorationRef graphChunkCodec.ts#copyColumn
--	createStreamChannel	streamChannel.ts:50	c	ba15702edd1c	-	decodeFrame close fireClose blobFrame.ts#parseBlobFrameBody blobFrame.ts#substituteBlobRoot
-decode.message.blob-json-frame	decodeFrame	streamChannel.ts:40	G	33d371cb3bb3	Decodes a stream frame as JSON, or as length-prefixed header with one binary blob substituted for its marker	blobFrame.ts#parseBlobFrameBody blobFrame.ts#substituteBlobRoot blobFrame.ts#substituteBlob

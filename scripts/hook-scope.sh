@@ -5,9 +5,8 @@
 # Paths whose change can affect every check.
 FULL_RE='(^|/)(package\.json|tsconfig[^/]*\.json|vite[^/]*\.(ts|js|mts)|bun\.lock|bunfig\.toml|biome\.json|knip\.json|go\.mod|go\.sum|\.golangci\.yml)$|^(\.githooks|\.github|scripts)/'
 
-# Machine data of the duplication toolkit never needs a full run, though it sits under `scripts/`.
 is_full() {
-  printf '%s\n' "$1" | grep -Ev '^scripts/dedup/testdata/' | grep -Eq "$FULL_RE"
+  printf '%s\n' "$1" | grep -Eq "$FULL_RE"
 }
 
 # any <file list> <regex>
@@ -64,7 +63,7 @@ nested_go_mods() {
 # bindings under the app dir select it.
 ui_affects() {
   case "$1" in
-    go.mod|go.sum|*/go.mod|*/go.sum|.golangci.yml|*/.golangci.yml|scripts/dedup/testdata/*) return 1 ;;
+    go.mod|go.sum|*/go.mod|*/go.sum|.golangci.yml|*/.golangci.yml) return 1 ;;
   esac
   if printf '%s\n' "$1" | grep -Eq "$FULL_RE"; then return 0; fi
   case "$1" in

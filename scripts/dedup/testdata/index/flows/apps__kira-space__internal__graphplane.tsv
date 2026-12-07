@@ -1,6 +1,0 @@
-# dir apps/kira-space/internal/graphplane
--	Serve	plane.go:82	c	81467deee8a0	-	writeLoop Receive handle Send handleOpen credit.go#newCreditGate sendEnd credit.go#grant
--	handleOpen	plane.go:156	c	54b2e9082e4c	-	credit.go#newCreditGate sendEnd credit.go#grant run wireErrorFrom enqueue credit.go#acquire encodeChunk
--	handle	plane.go:130	c	cea7090f3ac4	-	handleOpen credit.go#newCreditGate sendEnd credit.go#grant run wireErrorFrom enqueue credit.go#acquire
--	run	plane.go:175	c	f30ade302970	-	credit.go#acquire encodeChunk enqueue sendEnd wireErrorFrom
--	sendEnd	plane.go:210	c	7c97764ac5be	-	wireErrorFrom enqueue

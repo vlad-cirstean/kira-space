@@ -1,9 +1,0 @@
-# dir packages/git-ui/src/components/review
-render.panel.review-comments	ReviewCommentsPane	ReviewCommentsPane.vue:1	F	e81801bbc7fd	Lists review comments in server order grouped by path, with line, kind, state and anchor hints	lineLabel anchorTitle kindLabel stateLabel
-render.list.review-commits	ReviewCommitList	ReviewCommitList.vue:1	F	27e96a76c33c	Expandable review commit rows with load-more paging, open file and reveal-in-graph actions	loadMore ReviewCommitRow.vue#ReviewCommitRow toggleRow loadMoreLabel ReviewCommitRow.vue#onContextMenu ReviewCommitRow.vue#onOpenFile ReviewCommitRow.vue#openAllChanges ReviewCommitRow.vue#revealInGraph
-render.list.review-commit-row	ReviewCommitRow	ReviewCommitRow.vue:1	F	05b567fd4053	Collapsed or expanded review commit row with file tree, copy menu, open changes and reveal in graph	onContextMenu onOpenFile openAllChanges revealInGraph onRowClick onMenuSelect
--	ReviewFilesPane	ReviewFilesPane.vue:1	c	a5d7cadc498e	-	onOpenFileIndex onOpenWorkingIndex onToggleReviewedFolder onToggleReviewed onToggleWorkingReviewed
-render.panel.branch-review	ReviewView	ReviewView.vue:1	F	16fca81c8eeb	Review sidebar root switching no-branch, error, comments, commits and files states for the target branch	ReviewCommentsPane.vue#ReviewCommentsPane ReviewCommitList.vue#ReviewCommitList ReviewFailure.vue#ReviewFailure ReviewFilesPane.vue#ReviewFilesPane ReviewNoBranch.vue#ReviewNoBranch ReviewToolbars.vue#ReviewToolbars goBackToSelection onSelectComment
--	bootstrap	ReviewView.vue:121	c	b6d617d73b21	-	reportAsyncError onUiAction resumeSession
--	retryCompare	ReviewView.vue:117	c	824b289c98c3	-	recompare reportAsyncError
-schedule.snapshot.review-session	scheduleSessionSave	ReviewView.vue:190	F	47796ce71a34	Coalesces review session saves into one microtask and reports a failed save	persistSession reportAsyncError

@@ -1,5 +1,0 @@
-# dir internal/flowtest
--	Contract	contract.go:75	c	a38e3ebae564	-	normalizeContract encodeContract walk zero str
--	NormalizeContract	contract.go:123	c	70687bb1c890	-	normalizeContract walk zero str
--	normalizeContract	contract.go:128	c	bf2cd69e5771	-	walk zero str number
--	TestNormalizeContract	contract_test.go:9	c	c6976d576b89	-	contract.go#NormalizeContract contract.go#Replace contract.go#normalizeContract contract.go#walk

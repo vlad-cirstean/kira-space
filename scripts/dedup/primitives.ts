@@ -3,7 +3,7 @@
  * Index of the shared primitives the repo already guards, for planners and reviewers doing a reuse
  * search. Usage: bun run dup:primitives. Prints to stdout, never committed: generated from the
  * guards themselves (U rules, N rules, families, workbench behaviour exports) so it cannot drift.
- * `--root <dir>` reads the guards of another checkout (a replay case worktree); a missing guard
+ * `--root <dir>` reads the guards of another checkout; a missing guard
  * file leaves its section empty.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

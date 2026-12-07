@@ -1,7 +1,0 @@
-# dir packages/git-core/src/preflight
-#f tag.spec.ts f657dc91dfc6
-#f tag.ts abc72b02b50b
-#f types.ts e7e43e106960
-build.fixture.git-ref-record	ref	tag.spec.ts:5	G	2dc7b4b4c995	Builds a tag ref record with defaults and overrides
-validate.git-ref.name	validateRefName	tag.ts:7	G	b710f0d38d5e	Rejects empty or dash-leading ref names with a localized error key
-classify.git-ref.tag-create-preflight	classifyTagCreate	tag.ts:29	G	9463ac37a9a0	Classifies a tag create as invalid, new, exists, or force-move of a lightweight or annotated tag

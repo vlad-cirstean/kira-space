@@ -1,3 +1,0 @@
-# dir internal/textloss
-diff.string.lost-prose-tokens	LostText	textloss.go:30	G	d9a1dd8e7b02	Lists protected tokens, paths and capitalized names present in old prose but missing from the new text	lost counts lostSet paths names lowerAll
-diff.string.lost-protected-tokens	Lost	textloss.go:26	G	41062481dd7c	Lists template actions, spans, numbers and identifiers present in old prompt text but dropped from the new	lost counts lostSet paths names lowerAll

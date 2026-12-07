@@ -1,7 +1,0 @@
-# dir apps/kira-space/internal/flows/windowflow
--	TestStudioWindows	studiowindows_test.go:52	c	994f819ff29d	-	openTerm termOut
--	TestTabMove	tabmove_test.go:73	c	01fcd13d88f0	-	saveTabs listTabs tabIDsOf inbound
--	TestTabMoveMany	tabmovemany_test.go:38	c	d251baae1dc5	-	tabmove_test.go#saveTabs tabmove_test.go#inbound entries tabmove_test.go#listTabs tabmove_test.go#tabIDsOf windowRows runningPayload termmove_test.go#runsTab
--	TestTerminalMoveCases	termmove_test.go:180	c	b652a845f09a	-	openScript waitOut typeLine moveTerm eventsTo decodeData studiowindows_test.go#termOut runsTab
--	TestTerminalMove	termmove_test.go:98	c	c4b4b349248e	-	openScript waitOut lastEnd typeLine eventsTo runsTab moveTerm tabmove_test.go#inbound
--	TestTwoWindowsIsolation	windows_test.go:55	c	43c9a2e5bda5	-	ensure openShell tabIDs

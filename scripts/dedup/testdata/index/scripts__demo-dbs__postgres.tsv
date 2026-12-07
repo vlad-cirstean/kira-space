@@ -1,5 +1,0 @@
-# dir scripts/demo-dbs/postgres
-#f init.sql 89739c8e2d67
-#f seed.sql c338fdc4f086
--	init.sql	init.sql:1	s	91426b307cfb	sql-file init.sql
--	seed.sql	seed.sql:1	s	c7dcaff7ea54	sql-file seed.sql

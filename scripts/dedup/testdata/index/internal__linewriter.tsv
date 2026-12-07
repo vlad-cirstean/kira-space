@@ -1,9 +1,0 @@
-# dir internal/linewriter
-#f linewriter.go b57c6155bd16
-#f linewriter_test.go e9c27aae55c3
--	New	linewriter.go:21	d	1dc673a628dc	New(onLine func(string)) *Writer; New returns a Writer calling onLine for each complete line, outside its lock.
-stream.line.split-writer	Write	linewriter.go:24	G	b92bb1c6532e	Splits written bytes at newlines, buffering partial lines and emitting each complete line
-truncate.bytes.line-buffer	accumulate	linewriter.go:45	G	4bf31061d96c	Buffers a partial line, capping at MaxLine and dropping the overflow
--	take	linewriter.go:57	s	8d6f316ae4d6	take() string
-write.line.trailing-flush	Flush	linewriter.go:67	G	3d27cd529046	Emits any buffered trailing line that lacks a newline
--	TestCapsLongLine	linewriter_test.go:8	s	4ff43b7e18c2	TestCapsLongLine(t *testing.T)

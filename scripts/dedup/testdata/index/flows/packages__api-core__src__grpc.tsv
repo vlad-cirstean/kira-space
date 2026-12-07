@@ -1,2 +1,0 @@
-# dir packages/api-core/src/grpc
-list.string.grpc-metadata-values	metadataValueCompletions	metadata.ts:44	F	8acfe097dd90	Returns completion values or prefixes for gRPC metadata keys that have a value vocabulary	prefix value

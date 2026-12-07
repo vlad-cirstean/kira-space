@@ -1,1 +1,0 @@
-[{"target":"Q5-04","plain":"I need to stop the embedded network server on app quit, waiting briefly for requests to finish, then force-dropping connections.","ident":"gracefulShutdown"}]

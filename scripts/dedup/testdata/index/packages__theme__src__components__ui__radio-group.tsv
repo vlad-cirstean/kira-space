@@ -1,8 +1,0 @@
-# dir packages/theme/src/components/ui/radio-group
-#f RadioGroup.vue 0c763064055e
-#f RadioGroupCard.vue 84daad1425bf
-#f RadioGroupItem.vue f06430c0d1be
-#f index.ts 673e51d1d144
-render.field.radio-group	RadioGroup	RadioGroup.vue:1	G	0ab73498009f	Renders a styled reka radio group root forwarding props and emits.
-render.field.radio-card	RadioGroupCard	RadioGroupCard.vue:1	G	acab9df1ab71	Renders a radio item styled as a selectable card with title and description slots.
-render.field.radio-item	RadioGroupItem	RadioGroupItem.vue:1	G	7d47cd52efb3	Renders a styled reka radio item with its dot indicator.

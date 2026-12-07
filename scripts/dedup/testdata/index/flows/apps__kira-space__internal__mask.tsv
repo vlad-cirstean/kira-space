@@ -1,7 +1,0 @@
-# dir apps/kira-space/internal/mask
--	ApplyColumn	mask.go:411	c	35666e796002	-	RuleFor MaskNullable
--	Apply	mask.go:58	c	ecbd76ab9013	-	maskVisible tag maskEmail maskNumber maskDate decadeRange destroyDigits
--	maskNumber	mask.go:215	c	9cae6dc23b70	-	decadeRange decadeExponent pow10String
--	maskText	mask.go:169	c	971cca48b0a8	-	boundedGraphemeCount lengthBucket
--	maskVisible	mask.go:79	c	e295c4040945	-	maskEmail maskNumber maskDate decadeRange destroyDigits decadeExponent pow10String
--	TestMaskFixtureParity	parity_test.go:71	c	68d9c1debe00	-	fixtureCases loadFixture

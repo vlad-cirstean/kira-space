@@ -1,7 +1,0 @@
-# dir apps/kira-space/internal/apifiles/apifilestest
-#f apifilestest.go e62676197234
-build.fixture.api-store	New	apifilestest.go:28	F	b6f8f6b46264	Test: builds an api store and secrets over a temp folder; its watch never starts.
-write.fixture.api-file	WriteFile	apifilestest.go:41	F	a44b02124d28	Test: writes a file into the api folder and syncs, as an external edit would.
-build.fixture.variables	vars	apifilestest.go:49	F	535858aa03ce	Test: converts seed vars to file variables, sealing secret ones under derived names.
-build.fixture.collection-file	Collection	apifilestest.go:67	F	9253904b19a5	Test: writes an empty collection file with variables and returns its file name.
-build.fixture.environment-file	Environment	apifilestest.go:80	F	a9ad1c5c36be	Test: writes an environment file with variables and returns its file name.

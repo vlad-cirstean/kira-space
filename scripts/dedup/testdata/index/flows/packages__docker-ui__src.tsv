@@ -1,3 +1,0 @@
-# dir packages/docker-ui/src
--	start	queries.ts:303	c	2b6040279a43	-	control.ts#onChanged invalidateKinds control.ts#onStatus control.ts#onRestore control.ts#watch liveSyncBestEffort
--	useDockerLiveSync	queries.ts:296	c	83cfb0efb081	-	start stop control.ts#onChanged invalidateKinds control.ts#onStatus control.ts#onRestore control.ts#watch liveSyncBestEffort

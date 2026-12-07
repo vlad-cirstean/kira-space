@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/src/ade/v2/settings
--	AdeSettingsPane	AdeSettingsPane.vue:1	c	c316bc75c055	-	AdeSettingsResult.vue#AdeSettingsResult AdeSettingsSecrets.vue#AdeSettingsSecrets queries.ts#useAgentSettings queries.ts#useSaveAgentSettings queries.ts#useSetAgentSecret queries.ts#useDeleteAgentSecret
--	AdeSettingsSecrets	AdeSettingsSecrets.vue:1	c	c603c77ad1ed	-	queries.ts#useSetAgentSecret queries.ts#useDeleteAgentSecret

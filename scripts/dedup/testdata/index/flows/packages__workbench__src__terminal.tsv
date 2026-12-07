@@ -1,7 +1,0 @@
-# dir packages/workbench/src/terminal
--	TerminalTabView	TerminalTabView.vue:1	c	151cefb2de57	-	TerminalHostView.vue#TerminalHostView useTerminalMount.ts#useTerminalMount useTerminalMount.ts#mount terminalRenderer.ts#appearance useTerminalMount.ts#reportSize useTerminalMount.ts#focusTerminal
--	createFileLinkProvider	fileLinkProvider.ts:29	c	147159e1c79c	-	cellRow filePaths.ts#findFilePaths filePaths.ts#toCellRange terminalRenderer.ts#resolve open leave filePaths.ts#quotedSpan filePaths.ts#parse
--	findFilePaths	filePaths.ts:113	c	4f79975522b4	-	quotedSpan parse withTrailingPosition position fileUrlPath qualifies
--	parse	filePaths.ts:53	c	d89b1a4999dd	-	position fileUrlPath qualifies
-build.terminal.xterm-instance	getOrCreateTerminal	terminalRenderer.ts:164	F	519d90a3b66e	Creates a tab's xterm once with theme, font, file link provider and output wiring, else returns it	appearance activate terminalTheme fileLinkProvider.ts#createFileLinkProvider open show onTerminalOutput writeTerminal
-open.terminal.xterm-host	open~2	terminalRenderer.ts:270	F	2f8d1a3d1cc5	Opens xterm into its host once and adds a modifier link hint and link context menu	createLinkHint onContextMenu linkMenu.ts#linkMenuItems linkMenu.ts#openLink linkMenu.ts#copy linkMenu.ts#openFile

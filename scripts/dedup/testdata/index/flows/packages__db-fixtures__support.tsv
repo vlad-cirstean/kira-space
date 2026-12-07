@@ -1,3 +1,0 @@
-# dir packages/db-fixtures/support
--	startMariadb	mariadb.ts:31	c	147062576454	-	start common.ts#baseConnectionConfig
--	startPostgres	postgres.ts:29	c	158ee567cdfe	-	start common.ts#baseConnectionConfig

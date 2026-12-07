@@ -1,3 +1,0 @@
-# dir internal/llmprompts/cmd/promptsizes
--	compareTo	main.go:79	c	b259c419ac56	-	fatal readAllowed fieldsByEntry pct
-measure.template.prompt-sizes	main	main.go:29	F	8f5991ecd2fc	Reports prompt token sizes per entry, writes or compares snapshots and flags protected-token losses not allowed	tokens fatal compareTo readAllowed fieldsByEntry pct

@@ -1,7 +1,0 @@
-# dir internal/harness
--	enqueue	eventqueue.go:96	c	1383c07cb198	-	acquire laneLocked run call
--	laneLocked	eventqueue.go:44	c	cf5fce8ebb79	-	run call
--	Flush	hooks.go:136	c	8d150ec8594a	-	eventqueue.go#barrierAll eventqueue.go#acquire
--	Start	hooks.go:98	c	da8273c566a5	-	queued ReportsUsage StartHooks UsageWindows
--	RequireCLI	locate.go:130	c	09b81a6f904c	-	ResolveCLI CLIMissing withDefaults resolveKey probeLoginShell
--	ResolveCLI	locate.go:72	c	239b3994ca7e	-	withDefaults resolveKey probeLoginShell

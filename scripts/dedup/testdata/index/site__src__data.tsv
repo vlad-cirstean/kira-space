@@ -1,9 +1,0 @@
-# dir site/src/data
-#f build.ts a2efe1319e8e
-#f content.ts 4b2cad9aaff0
-#f icons.ts ff73dad8d04b
-#f nav.ts 4f98d0763d90
-#f shotCapture.ts efbd23b376d6
-#f shots.ts 39416e52e374
-build.url.base-path	href	nav.ts:4	G	4e30518208ad	Prefixes a site-relative path with the deploy base, trimming its trailing slash.
-resolve.path.screenshot-files	shotFiles	shotCapture.ts:115	F	9807b8c36cf5	Maps a shot id to its framed, phone or crop WebP file by capture kind.

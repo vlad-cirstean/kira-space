@@ -1,8 +1,0 @@
-# dir apps/kira-space/internal/page
--	Finish	builder.go:181	c	b63d30555400	-	PageByteSize columnEnvelopeBytesFor chunk.go#ChunkByteSize
--	Finish~2	builder.go:244	c	310207df4147	-	scratch.go#finish sumChunkBytes chunk.go#bitsetBytes chunk.go#ChunkByteSize
--	Finish~3	builder.go:323	c	b081c2cb74f8	-	scratch.go#finish sumChunkBytes chunk.go#bitsetBytes chunk.go#ChunkByteSize
--	Finish~4	builder.go:404	c	171382efa011	-	scratch.go#finish sumChunkBytes chunk.go#bitsetBytes chunk.go#ChunkByteSize
--	EncodePage	encode.go:21	c	8d96b86da024	-	encodeTabularPage encodeDocumentPage encodeKeyValuePage encodeStreamPage encodeColumnDescriptor encodeRedisType encodeTypeClass
--	encodeChunk	encode.go:134	c	0b8e947826eb	-	createUint32Vector createUint32VectorSlow
--	encodeTabularPage	encode.go:42	c	757103454bc0	-	encodeColumnDescriptor encodeTypeClass

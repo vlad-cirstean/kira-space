@@ -1,4 +1,0 @@
-# dir apps/kira-space/tests/perf/studio/support
-#f wideTable.ts 7e2473f2a692
-build.column.wide-template	wideColumns	wideTable.ts:122	F	3743a3e32872	Returns column descriptors from the wide template, first as primary key
--	wideRows	wideTable.ts:133	s	354e3b897fa5	wideRows(ncols: number, rows: number = ROWS): (string | null)[][]

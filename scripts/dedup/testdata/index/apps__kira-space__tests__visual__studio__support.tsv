@@ -1,3 +1,0 @@
-# dir apps/kira-space/tests/visual/studio/support
-#f settle.ts f6b606636869
-wait.snapshot.fonts-settled	settleFonts	settle.ts:5	G	c057bcf164b9	Polls until no font is loading, then waits for paint before screenshots

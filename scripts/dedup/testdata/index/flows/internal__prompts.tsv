@@ -1,6 +1,0 @@
-# dir internal/prompts
--	Close	router.go:228	c	c1721e2df28e	-	kindLocked noteID noteFor countTitle
--	List	router.go:114	c	4ef0dde1f02e	-	listLocked target Has MainKey
--	Open	router.go:196	c	b5b49d2f6b56	-	target Focused enabled kindLocked noteFor Has MainKey countTitle
--	RevealKind	router.go:271	c	2ce277f27d6d	-	kindLocked target Focus Has MainKey
--	commit	router.go:177	c	94131b85a323	-	listLocked target Has MainKey

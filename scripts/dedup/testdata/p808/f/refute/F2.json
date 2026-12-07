@@ -1,7 +1,0 @@
-[
-  {
-    "candidate": "C-d1d4a6a0",
-    "holds": "X",
-    "why": "Both positions agree the dbflow test (console_large_test.go:60-108) stays: different package, data-stream ExecuteFire, Router.RunningOps poll, Router.Cancel, E_CANCELLED, plus a second-connection Read responsiveness check. The dispute is the two dbmcpflow tests. Their shared part is about 12 lines: start run_query async, waitListed for an execute op, cancelOp expecting \"cancelled\":true, select with timeout expecting a cancel error, waitStatus cancelled. Session setup differs (f.session at mode_test.go:240-241 vs f.connect(f.token) with Close at ops_test.go:105-114), async start differs (inline goroutine with withMode read at mode_test.go:243-246 vs callAsync at ops_test.go:116), timeouts differ (20s vs 15s), and ops_test inserts assertions inside the skeleton, between waitListed and cancel: listed Source/ConnectionID/ConnectionName check, waitStatus running and the ops-running Contract (ops_test.go:118-123). Its tail (second cancel refusal, hidden connection op not listed, not MCP-cancellable, cancelled via Ops.Cancel, lines 137-177) is about 40 lines with no counterpart. A table over mode would need per-case setup, a mid-flow hook and a tail hook, saving roughly 10 lines while making each lane's scenario harder to read. Coverage is distinct (read lane vs primary lane), so nothing is duplicated in substance; merge is not actionable."
-  }
-]

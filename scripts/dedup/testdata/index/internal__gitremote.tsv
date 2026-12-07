@@ -1,5 +1,0 @@
-# dir internal/gitremote
-#f gitremote.go 0dcbcf2ce726
-#f gitremote_test.go aef3309f7c96
-normalize.url.git-remote-key	Key	gitremote.go:12	G	6845cf6d1071	Turns git remote URL or scp form into lowercase host/path key without user, port or .git.
--	TestKey	gitremote_test.go:5	s	91cfb6140db8	TestKey(t *testing.T)

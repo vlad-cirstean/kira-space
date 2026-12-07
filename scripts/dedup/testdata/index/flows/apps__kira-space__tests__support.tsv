@@ -1,5 +1,0 @@
-# dir apps/kira-space/tests/support
--	encodeFrame	encodeFrame.ts:337	c	77632199c904	-	encodePayload finish encodePage encodeSource encodeTabularPage encodeDocumentPage encodeKeyValuePage encodeStreamPage
--	encodePage	encodeFrame.ts:241	c	4f59a92f318e	-	encodeTabularPage encodeDocumentPage encodeKeyValuePage encodeStreamPage encodeColumnDescriptor encodeRedisType encodeTypeClass
--	encodePayload	encodeFrame.ts:254	c	642f8b5b313b	-	encodePage encodeSource encodeTabularPage encodeDocumentPage encodeKeyValuePage encodeStreamPage encodeColumnDescriptor encodeRedisType
--	encodeTabularPage	encodeFrame.ts:165	c	3eeb8df915aa	-	encodeColumnDescriptor encodeTypeClass

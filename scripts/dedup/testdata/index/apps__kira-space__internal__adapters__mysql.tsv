@@ -1,6 +1,0 @@
-# dir apps/kira-space/internal/adapters/mysql
-#f adapter.go 83f034bd4aee
-#f caps.go 49633c8ff2be
-#f client.go d10a4cdb46f4
--	init	adapter.go:8	s	5fd6d1753293	init()
--	applyEngineOptions	client.go:12	d	2f3a67170c81	applyEngineOptions(_ *sqldriver.Config, _ model.ResolvedConnectionConfig, _ mysqlfamily.LogFunc); applyEngineOptions is

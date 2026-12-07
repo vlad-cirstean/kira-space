@@ -1,3 +1,0 @@
-# dir packages/workbench/src/shortcuts
--	CommandPalette	CommandPalette.vue:1	c	9db02c2b130a	-	onCloseAutoFocus runCommand palette.ts#closePalette
--	shortcutFor	keys.ts:43	c	1bcfd4032076	-	matchesShortcut domCodeForKey

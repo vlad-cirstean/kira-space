@@ -1,9 +1,0 @@
-# dir apps/kira-space/tests/screenshots/support
-build.fixture.proof-revision	proofRev	buildStory.ts:574	F	d189cba759bb	Builds a screenshot story proof revision with reason, steps and per-step diff summaries	proofSteps proofSummary proofStepFx exportsPerDay
--	proofSteps	buildStory.ts:513	c	bae012528f03	-	proofStepFx exportsPerDay
--	storyBoardWithDraft	buildStory.ts:227	c	a116f18f7d09	-	storyBoardFx storyHandoverDraft
--	storyBoard	buildStory.ts:68	c	79005c82a3bc	-	storyBoardFx storyWorkflows
--	storyProofChain	buildStory.ts:616	c	e4c62393d047	-	proofSteps storyHandovers proofStepFx exportsPerDay storyHandoverDraft
-build.snapshot.story-proof	storyProof	buildStory.ts:585	F	127b9359dc52	Builds control snapshots for the story proof session, its revisions and steps, optionally pending	proofRev proofSteps step proofSummary proofStepFx exportsPerDay
-build.snapshot.story-review	storyReview	buildStory.ts:424	F	abd259256382	Builds control snapshots, git stream mock and storage for the story branch review screenshot	storyBoard blob storyDiff storyBoardFx storyWorkflows codeLine text
--	phoneReplies	phoneStory.ts:111	c	a00cb4010cb8	-	phoneBoard phoneSessions buildStory.ts#storyBoardFx

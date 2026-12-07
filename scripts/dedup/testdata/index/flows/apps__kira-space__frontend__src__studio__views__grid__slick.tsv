@@ -1,4 +1,0 @@
-# dir apps/kira-space/frontend/src/studio/views/grid/slick
-build.editor.cell-input	constructor	editor.ts:64	G	b0ccb62a24f5	Creates a one-row textarea cell editor wired with key guards for modified Enter and text selection	blockModifiedEnter keepTextSelection
-close.editor.cell-input	destroy	editor.ts:117	G	3cead43384cb	Removes the cell editor's key listeners and its input element	blockModifiedEnter keepTextSelection
--	cellNavEntry	rowValues.ts:197	c	0dd9f352aafb	-	navValuesFor numericNavColumns

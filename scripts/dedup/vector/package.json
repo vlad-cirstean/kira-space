@@ -1,9 +1,0 @@
-{
-  "name": "kira-dedup-vector",
-  "private": true,
-  "type": "module",
-  "description": "Embedding arm of dup:find (bge-small); installed into ~/.cache/kira-dedup/vector by dup:vectors.",
-  "dependencies": {
-    "@huggingface/transformers": "4.3.2"
-  }
-}

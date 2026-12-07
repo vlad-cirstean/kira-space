@@ -1,3 +1,0 @@
-# dir apps/kira-space/tools/gendoctypes
-patch.file.plist-document-types	main	main.go:27	F	971d9083691d	Renders the document types block and splices it into each plist between markers, or reports drift in check mode	render fatal splice esc
--	render	main.go:92	c	1191b47f8166	-	esc fatal

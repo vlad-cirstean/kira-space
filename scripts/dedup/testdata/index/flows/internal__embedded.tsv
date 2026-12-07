@@ -1,2 +1,0 @@
-# dir internal/embedded
--	SetRunning	embedded.go:84	c	50ddc7236022	-	startLocked StatusLocked stopLocked

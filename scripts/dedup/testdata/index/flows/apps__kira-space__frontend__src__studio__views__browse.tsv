@@ -1,7 +1,0 @@
-# dir apps/kira-space/frontend/src/studio/views/browse
-render.panel.browse	BrowseView	BrowseView.vue:1	F	c7a87bb835ef	Browse view: level list with filter, up, reload, upload, row menus and lazy redis type lookups	onReload onUploadClick onUp onVisibleRange toggleFilter state.ts#isStale state.ts#setFilter state.ts#ensureKeyTypes
-patch.path.browse-crumb	onCrumbClick	BrowseView.vue:101	F	890b5eb3af49	Moves browse level to a clicked crumb, clearing filter and selection	state.ts#goToLevel state.ts#setLevel
-open.menu.browse-row	onRowMenu	BrowseView.vue:255	F	e40add900690	Opens a browse row's per-kind context menu under the row, restoring focus on close	menuFor menu.ts#menuForNode menu.ts#containerRowMenu menu.ts#objectRowMenu menu.ts#keyRowMenu
-open.tree-view.browse-row	onRowOpen	BrowseView.vue:216	F	7fa56a56457c	Descends into a container node or selects a leaf for split preview	state.ts#descend onRowClick state.ts#setLevel state.ts#selectRow
-patch.path.browse-up	onUp	BrowseView.vue:106	F	75c7f21c1062	Moves browse level to its parent, no-op at the tab container	state.ts#ascend state.ts#currentLevel state.ts#setLevel
-dispatch.shortcut.browse-row	viaMenu	BrowseView.vue:261	F	bfd427fd8293	Runs a shortcut through a browse row's menu so gating and chords match the menu	menu.ts#menuForNode menu.ts#containerRowMenu menu.ts#objectRowMenu menu.ts#keyRowMenu

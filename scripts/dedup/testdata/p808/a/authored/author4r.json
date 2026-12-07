@@ -1,1 +1,0 @@
-[{"case":"N02","focus":"Give each column header in a grid of variables per environment a small overflow menu. It opens the dialogs for renaming or recolouring, setting agent access, and viewing the column's underlying file as dotenv text or YAML. For an environment column it also duplicates it, or deletes it after an irreversible-action confirmation naming it."}]

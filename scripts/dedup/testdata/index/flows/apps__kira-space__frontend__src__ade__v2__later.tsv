@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/src/ade/v2/later
--	AdeLaterPage	AdeLaterPage.vue:1	c	405e64a90c39	-	AdeShelfSection.vue#AdeShelfSection cardsOf AdeShelfRow.vue#AdeShelfRow AdeShelfSection.vue#put AdeShelfRow.vue#openMore
--	AdeShelfSection	AdeShelfSection.vue:1	c	bb9f2ff89b04	-	AdeShelfRow.vue#AdeShelfRow put AdeShelfRow.vue#openMore

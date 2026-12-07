@@ -1,6 +1,0 @@
-# dir apps/kira-space/frontend/src/ade/v2/run
-render.dialog.repo-gate	AdeRepoGateDialog	AdeRepoGateDialog.vue:1	F	41b3f228cd8a	Dialog asking which repos a task needs, with pick, drop and open-repos actions	openRepos pick labelOf drop
-render.dialog.run-step	AdeRunDialog	AdeRunDialog.vue:1	F	e778adc6075e	Run dialog with preview vars and message, sending run and reopening on refusal	send runPreview.ts#runPreviewVars close
--	AdeTaskActionButton	AdeTaskActionButton.vue:1	c	33a3de806b92	-	warm useTaskAction.ts#useTaskAction runPreview.ts#usePrefetchRunPreview useTaskAction.ts#run useTaskAction.ts#startNew runPreview.ts#runPreviewVars useTaskAction.ts#runStep
-dispatch.ipc-call.task-action	run	useTaskAction.ts:85	F	699938c94f7e	Runs, approves or retries the task's current step as task op after repo and services gates	runStep runOp
--	useTaskAction	useTaskAction.ts:17	c	c981ea6f1257	-	run startNew runStep runOp

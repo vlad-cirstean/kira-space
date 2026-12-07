@@ -1,2 +1,0 @@
-# dir packages/api-core/src/http/dynamic
--	loadDynamicGenerator	catalog.ts:216	c	20735acbbe91	-	loadGenerators generators.ts#generate

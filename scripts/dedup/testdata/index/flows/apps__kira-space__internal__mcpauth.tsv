@@ -1,2 +1,0 @@
-# dir apps/kira-space/internal/mcpauth
-write.file.header-helper-script	EnsureHeaderHelperScript	helperscript.go:24	F	61ec89818f2f	Writes a private shell script that reads the token file at connect time and prints an Authorization header JSON	HeaderHelperScriptPath token.go#writeFile

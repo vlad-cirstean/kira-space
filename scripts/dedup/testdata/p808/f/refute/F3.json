@@ -1,7 +1,0 @@
-[
-  {
-    "candidate": "C-20e5740d",
-    "holds": "Y",
-    "why": "tabClose.ts:51-54 find is exactly asHttpRequestTab(tabs.find(id)) ?? asGrpcRequestTab(tabs.find(id)), i.e. the bodies of findHttpRequestTab and findGrpcRequestTab (tabs.ts:163-169) composed; the union return type is preserved by findHttpRequestTab(tabId) ?? findGrpcRequestTab(tabId). No cycle: tabs.ts imports state/tabDomain, state/tabs and ./state/variablesMatrix, which imports only apiQueries and libraries; collections.ts, curl.ts, raw.ts, variables.ts already import '../tabs'. X's 'same line count' is wrong: find is the only user of useTabsStore and asHttp/asGrpcRequestTab in tabClose.ts (lines 19, 20, 24, 52-53), so the rewrite drops three import lines and one body line for one new import line, about -3 lines. Second scan only on gRPC tabs, negligible. Small but real reuse of existing helpers, so actionable merge-partial; X's tabById cross-module idea is out of scope and does not refute it."
-  }
-]

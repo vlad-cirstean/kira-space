@@ -1,5 +1,5 @@
 {
-  "base": "36859f72c2378ba4e50ccd7d2237b0fe80523269",
+  "base": "0b1229b0015607e554563575dcea0d43ab641646",
   "metrics": {
     "family.abort": 77,
     "family.cache": 121,
@@ -7,16 +7,16 @@
     "family.clipboard": 23,
     "family.debounce": 66,
     "family.dialog": 83,
-    "family.diff": 101,
+    "family.diff": 100,
     "family.error-map": 31,
     "family.event-bus": 28,
     "family.file-watch": 55,
-    "family.form-validate": 141,
+    "family.form-validate": 138,
     "family.format": 18,
     "family.id-gen": 22,
-    "family.json": 23,
+    "family.json": 22,
     "family.listener": 4,
-    "family.natural-sort": 5,
+    "family.natural-sort": 2,
     "family.pagination": 16,
     "family.path-glob": 28,
     "family.polling": 16,
@@ -34,7 +34,7 @@
     "family.virtualization": 9,
     "go.prod": 777,
     "go.test": 336,
-    "ts.prod": 3840,
+    "ts.prod": 3795,
     "ts.test": 19704
   }
 }

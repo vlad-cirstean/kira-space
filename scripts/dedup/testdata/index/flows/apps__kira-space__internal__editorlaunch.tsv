@@ -1,3 +1,0 @@
-# dir apps/kira-space/internal/editorlaunch
--	Open	launch.go:14	c	b8789e772c7d	-	locate.go#Locate start_unix.go#childEnv start_unix.go#detach locate.go#isFile locate.go#locate locate.go#locateWindows
--	Locate	locate.go:18	c	57c911385b04	-	isFile locate locateWindows

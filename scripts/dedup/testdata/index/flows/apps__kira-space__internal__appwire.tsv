@@ -1,6 +1,0 @@
-# dir apps/kira-space/internal/appwire
--	Build	appwire.go:328	c	2a92b97f15b7	-	agentsettings.go#agentSelector SetAppFocused wire.go#wireRepoConfig wire.go#wireGit wire.go#promptsPath reopenWindow dbmodule.go#wireAdapters wire.go#describeAgent
--	teardown	appwire.go:730	c	f164ffebd941	-	wire.go#shutdownTracker closeAgentSettings
--	wireDbServices	dbmodule.go:240	c	95811661d8dc	-	wireEmbedded dockerOptions
-format.string.agent-description	describeAgent	wire.go:408	F	4b0571752b98	Names an agent by its task title, else the repository holding cwd, else cwd's basename	taskTitle repoNameFor
-build.service.ade-task-board	wireAdeTask	wire.go:153	F	0aeeaedffcef	Wires the task board engine with settings getters, repo files, runs dir and cached git discovery	adeGitPathSetting repoFile adeRunsDir adeAutofetchMinutes

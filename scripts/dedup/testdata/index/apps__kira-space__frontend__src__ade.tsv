@@ -1,7 +1,0 @@
-# dir apps/kira-space/frontend/src/ade
-#f AdeView.vue 03af6d285fb2
-#f queries.ts 20a757c445d1
-#f state.ts ddfa18183647
-render.panel.ade-view	AdeView	AdeView.vue:1	F	6c0cabb07042	Agents module view: start screen when no repos, else ADE shell
-subscribe.event-bus.ade-signals	installAdeSignals	queries.ts:33	F	dd31ef143c7d	Wires session, hook, repo, workflow and board pushes to query invalidation
--	refreshReviewStep	queries.ts:73	d	8548a50e9e67	refreshReviewStep(): void; Review steps are keyed by branch, so a board push cannot narrow them to its task ids.

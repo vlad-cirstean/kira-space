@@ -1,3 +1,0 @@
-# dir packages/git-core/src/worktree
-#f label.ts 4aeb42552e5a
-format.git-ref.worktree-label	worktreeLabel	label.ts:18	G	6c56bdc8e2e5	Labels a worktree by branch short name, detached short sha, or bare/unknown

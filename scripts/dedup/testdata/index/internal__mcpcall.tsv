@@ -1,3 +1,0 @@
-# dir internal/mcpcall
-#f record.go 558f184fa330
-wrap.message.tool-call-hook	Record	record.go:23	G	54df35d044b2	Adds middleware reporting every MCP tools/call to a hook; nil hook adds nothing

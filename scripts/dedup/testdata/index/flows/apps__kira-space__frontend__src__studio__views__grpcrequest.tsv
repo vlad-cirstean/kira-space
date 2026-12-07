@@ -1,8 +1,0 @@
-# dir apps/kira-space/frontend/src/studio/views/grpcrequest
--	CallHistoryList	CallHistoryList.vue:1	c	b7a1dd055e92	-	onClear history.ts#setFilterQuery onRowClick onRowKeydown onDelete
-render.panel.grpc-request	GrpcRequestView	GrpcRequestView.vue:1	F	37a34a8949aa	gRPC request tab: schema browser, metadata, message beautify, call, stop and response	GrpcMetadataTable.vue#GrpcMetadataTable onBeautify onCall onStop ResponsePane.vue#ResponsePane SchemaBrowser.vue#SchemaBrowser state.ts#findMethod schemaQuery.ts#useGrpcSchema
-write.ipc-call.grpc-call	onCall	GrpcRequestView.vue:149	F	74c34ae47078	Resolves variables and method, then starts a unary or streaming gRPC call op	state.ts#call state.ts#ensureGrpcCallSubscription schemaQuery.ts#grpcSchemaSourceFor state.ts#findMethod resolve.ts#resolveGrpcTabState state.ts#applyGrpcEvent
--	ResponsePane	ResponsePane.vue:1	c	576c84a54631	-	CallHistoryList.vue#CallHistoryList closeFind onBackToLatest toggleFind viewHistory setResponsePane toggleExpanded setMessageHost
--	SchemaBrowser	SchemaBrowser.vue:1	c	99277c394586	-	addImportPath chooseProtoFile state.ts#setSchemaFilter setDescriptorMode onTargetInput removeImportPath selectMethod
-fetch.schema.grpc-reload	reload	schemaQuery.ts:167	F	9c798c38627a	Refetches gRPC schema forcing backend descriptor cache reload, replacing query data	describeSchema resolve.ts#resolveGrpcTabState
--	useGrpcSchema	schemaQuery.ts:142	c	d9b2e052ac70	-	grpcSchemaSourceFor describeSchema isComplete dropSchemaKey reload resolve.ts#resolveGrpcTabState

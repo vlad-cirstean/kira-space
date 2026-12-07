@@ -1,4 +1,0 @@
-# dir packages/theme/src/components/ui/toggle
-#f Toggle.vue 673ec378878b
-#f index.ts 108aa8d37aa6
-render.button.toggle	Toggle	Toggle.vue:1	G	2dd0e538a643	Renders a reka toggle styled by variant and size.

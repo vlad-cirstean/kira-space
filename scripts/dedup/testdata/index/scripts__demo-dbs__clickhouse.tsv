@@ -1,5 +1,0 @@
-# dir scripts/demo-dbs/clickhouse
-#f init.sql 089b5f240984
-#f seed.sql deebbd465967
--	init.sql	init.sql:1	s	a6f7b3b54b09	sql-file init.sql
--	seed.sql	seed.sql:1	s	fec5d52d88a0	sql-file seed.sql

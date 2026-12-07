@@ -1,4 +1,0 @@
-# dir internal/procgroup
-#f procgroup.go a9ccbc176485
-write.signal.process-group	Kill	procgroup.go:14	G	373c65777e90	Signals the whole process group of a pid, treating ESRCH as success
-patch.process.term-then-kill	GracefulCancel	procgroup.go:23	G	4382fdd3e298	Sets cancel to SIGTERM, escalating to SIGKILL after delay unless the returned stop runs

@@ -1,2 +1,0 @@
-# dir apps/kira-space/frontend/src/ade/v2/services
-render.dialog.services-gate	AdeServicesGateDialog	AdeServicesGateDialog.vue:1	F	f22ac45c6d40	Dialog listing a task's required services that need a start, with repo and branch labels and refresh	requiredServices.ts#useRequiredServices requiredServices.ts#needsStart repoLabel branchLabel requiredServices.ts#refresh requiredServices.ts#options requiredServices.ts#requiredServicesKey

@@ -1,5 +1,0 @@
-# dir internal/tokenauth
-#f tokenauth.go a4f7ccb313f6
-generate.credential.salted-token	Mint	tokenauth.go:18	G	b24e78ee1e78	Generates random token and salt bytes, returning the base64 plain token and its salted hash
--	Hash	tokenauth.go:30	s	37ad9bebd3e9	Hash(tok, salt []byte) []byte
-authenticate.credential.constant-time	Verify	tokenauth.go:37	G	138ceba2dcd6	Decodes the presented token and compares its salted hash in constant time

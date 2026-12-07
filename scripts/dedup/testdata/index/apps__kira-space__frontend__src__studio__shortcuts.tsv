@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/src/studio/shortcuts
-#f studioCommands.ts 4321b8d070da
-build.menu.palette-commands	studioPaletteCommands	studioCommands.ts:9	F	0abc5436e6c0	Lists API-mode command palette entries with i18n labels and run handlers

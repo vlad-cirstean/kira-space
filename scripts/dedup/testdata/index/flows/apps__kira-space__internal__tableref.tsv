@@ -1,8 +1,0 @@
-# dir apps/kira-space/internal/tableref
--	AllowsName	tableref.go:254	c	09d30197c9b0	-	nameKey asciiLower
--	FormatColumn	tableref.go:160	c	73d79bccb029	-	quote needsQuote
--	Format	tableref.go:67	c	5bb893ce2f80	-	parts quote needsQuote
--	NewSet	tableref.go:224	c	23f22b8477a5	-	nameKey asciiLower
--	ParseColumn	tableref.go:168	c	cb0c5dff4c6a	-	splitParts fromParts scanQuoted scanBare
--	Parse	tableref.go:116	c	da238f7537a9	-	splitParts fromParts scanQuoted scanBare
--	splitParts	tableref.go:131	c	d8b8e9999c1c	-	scanQuoted scanBare

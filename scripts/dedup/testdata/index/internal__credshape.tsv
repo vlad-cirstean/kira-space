@@ -1,4 +1,0 @@
-# dir internal/credshape
-#f credshape.go fb4f8b3d50b5
-match.credential.secret-name	Name	credshape.go:21	G	7d38e82ad697	Reports whether a variable, flag or parameter name holds a secret-marking part or suffix.
-match.credential.secret-value	Value	credshape.go:38	G	23fbc4cadd2c	Reports whether a value alone looks secret: known prefix, JWT, Slack token, long hex or base64url run.

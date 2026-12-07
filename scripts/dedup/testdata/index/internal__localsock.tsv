@@ -1,8 +1,0 @@
-# dir internal/localsock
-#f localsock.go 829f7f2d11a9
-#f localsock_test.go ff7db4860bec
-open.channel.unix-socket	Listen	localsock.go:47	G	1482d8f1abd2	Creates private temp dir, 0600 unix socket inside it and a random hex token
-dispatch.channel.accept-loop	Serve	localsock.go:79	G	1abfc39d5aff	Accepts connections and runs handler per conn tracked by waitgroup until listener closes
-close.channel.unix-socket	Close	localsock.go:102	G	0c005cc8a217	Stops accepting, waits for in-flight handlers and removes the socket dir
-generate.string.random-hex	RandHex	localsock.go:114	G	bb5814c0ea4f	Returns n crypto-random bytes hex-encoded
--	TestCloseWaitsForAcceptedConns	localsock_test.go:10	s	08bb25cfebdb	TestCloseWaitsForAcceptedConns(t *testing.T)

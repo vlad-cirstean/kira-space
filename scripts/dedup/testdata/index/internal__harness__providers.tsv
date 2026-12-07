@@ -1,5 +1,0 @@
-# dir internal/harness/providers
-#f providers.go bce2efb4c832
-build.record.provider-registry	New	providers.go:13	F	ebe30902a745	Builds harness registry of Claude, OpenCode, then any extra providers
-list.setting.stage-catalog	StageCatalog	providers.go:24	F	532966497d19	Lists stage settings of every registered provider in order, skipping providers with none
-list.directory.provider-config-dirs	ConfigDirs	providers.go:38	F	d98c120ecb97	Collects home-relative config folder names from every registered provider sandbox needs

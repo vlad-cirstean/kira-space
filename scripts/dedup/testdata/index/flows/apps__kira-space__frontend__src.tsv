@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/src
--	App	App.vue:1	c	4ace11437e78	-	onNewWindow onToggleKeepAwake mainWindow moduleActionSubscriptions on
--	moduleActionSubscriptions	App.vue:135	c	c3c92126cd13	-	on mainWindow

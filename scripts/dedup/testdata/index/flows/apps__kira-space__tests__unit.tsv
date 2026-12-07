@@ -1,8 +1,0 @@
-# dir apps/kira-space/tests/unit
--	windowedBands	ade-v2-board-parity.spec.ts:162	c	04b0a04c9706	-	isFolded hoursOf estHours dayOf
-build.fixture.timeline-board-many	many	ade-v2-timeline.spec.ts:215	F	682f37d0845d	Builds a timeline board of n one-hour tasks, two per day, plus extra specs	board iso
-build.fixture.workflow-graph-base	base	ade-v2-workflow-graph.spec.ts:245	F	fdd1e7dbbbc6	Builds a three-step workflow with a done-or-failed branch and a manual step	wfOf res step
-measure.color.oklab-chroma	chromaOf	colour-palette.spec.ts:57	G	12264fc1ae99	Computes a hex colour's chroma as the hypotenuse of its OKLab a and b	oklab lin rgbOf
-measure.color.contrast-ratio	contrast	colour-palette.spec.ts:37	G	b69a2c1a5be8	Computes WCAG contrast ratio between two hex colours from relative luminance	luminance rgbOf lin
-parse.number.theme-token	num	colour-palette.spec.ts:22	F	3fc87a3587a6	Reads a theme token with var chains resolved and parses it as a float	token rawToken
-measure.color.pairwise-distance	pairs	colour-palette.spec.ts:92	G	a16db378d83f	Lists OKLab distances for every pair of colours in a list	dist oklab lin rgbOf

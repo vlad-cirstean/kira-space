@@ -1,3 +1,0 @@
-# dir packages/git-core/src/model
--	mapDiffLineToRevision	diff.ts:91	c	afafb9d6bec5	-	flattenDiffRows clamp1
--	mapLineAcrossDiff	diff.ts:124	c	f6d014688d92	-	flattenDiffRows clamp1 mapDiffLineToRevision otherSide

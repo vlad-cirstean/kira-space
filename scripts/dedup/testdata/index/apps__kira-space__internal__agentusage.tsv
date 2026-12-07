@@ -1,9 +1,0 @@
-# dir apps/kira-space/internal/agentusage
-#f agentusage.go 83bdd6d98cbd
--	FromSession	agentusage.go:43	d	5d135230601b	FromSession(percent float64, resetsAtSeconds int64) *Window; FromSession converts a reported window: percent 0-100, rese
--	clamp	agentusage.go:47	s	13d3d1af4110	clamp(p float64) float64
-build.record.usage-service	New	agentusage.go:72	F	99153311a198	Fills default clock and enabled check, then loads persisted usage numbers.
-merge.metric.usage-windows	Ingest	agentusage.go:85	F	0baf161bf044	Replaces stored five-hour and seven-day windows with non-nil readings and persists on change.
-read.metric.usage-snapshot	Get	agentusage.go:115	F	685932a90106	Returns the usage snapshot minus windows whose reset time passed; off state when disabled.
-load.metric.usage-file	load	agentusage.go:145	F	336ece157428	Reads and decodes the persisted usage file into memory; errors are ignored.
-save.metric.usage-file	persistLocked	agentusage.go:161	F	f75418e78775	Writes usage windows and source as JSON atomically; failure only loses restart carry-over.

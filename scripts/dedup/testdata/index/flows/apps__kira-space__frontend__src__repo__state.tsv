@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/src/repo/state
--	switchToWorktree	worktrees.ts:98	c	60830afaad16	-	repoLinks.ts#noteWorktreeLink repoLinks.ts#worktreeParentId
-toggle.tree-view.repo-worktrees	toggleRepoWorktrees	worktrees.ts:65	F	37a31fdd428b	Collapses a repo's worktrees releasing holds, or expands holding repo and refreshing on ref events	collapseRepoWorktrees acquire release worktreeQueries.ts#worktreesQueryKey

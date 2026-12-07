@@ -1,5 +1,0 @@
-# dir apps/kira-space/internal/flows/journeyflow
--	TestADETaskEveryFailure	ade_task_test.go:55	c	bcad83d8e149	-	helpers_test.go#cloneWithMain helpers_test.go#importRepo helpers_test.go#branchOf waitBranchRun adeBranchRun helpers_test.go#exists helpers_test.go#gitOut helpers_test.go#taskOf
--	TestFirstRunJourney	firstrun_test.go:39	c	8fc9c100f046	-	helpers_test.go#claude helpers_test.go#cloneWithMain helpers_test.go#importRepo graphSubjects helpers_test.go#taskOf helpers_test.go#branchOf helpers_test.go#waitRun
--	TestRestartMidRun	restart_test.go:21	c	4183da8f4a10	-	helpers_test.go#claude helpers_test.go#cloneWithMain helpers_test.go#importRepo helpers_test.go#branchOf helpers_test.go#waitRun helpers_test.go#exists helpers_test.go#gitOut
--	TestSecretsNeverReachDisk	secret_hygiene_test.go:26	c	a07d987ace4d	-	helpers_test.go#claude connInput

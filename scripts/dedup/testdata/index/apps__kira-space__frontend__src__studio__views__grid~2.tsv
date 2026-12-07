@@ -1,5 +1,0 @@
-# dir apps/kira-space/frontend/src/studio/views/grid
-#f state.ts c0eff51888cb
--	setSettledWidths	state.ts:246	s	25a7634ba661	setSettledWidths(tabId: string, key: string, widths: Record<string, number>): void
-patch.query.filter-draft	setFilterDraft	state.ts:250	F	5db87dcf82a5	Updates the tab's WHERE and/or ORDER BY draft text
-match.page.stale	isStale	state.ts:260	F	53b01ac70e63	True when the shown page's connection is gone or was read under another session

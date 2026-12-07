@@ -1,2 +1,0 @@
-# dir apps/kira-space/frontend/src/studio/workbench
-render.dialog.upload-object	UploadObjectDialog	UploadObjectDialog.vue:1	F	9cffa07dd0b3	Upload dialog: choose a local file, preset object key and content type, upload to the bucket path	chooseFile onUpload onClose

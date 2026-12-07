@@ -1,2 +1,0 @@
-# dir packages/git-core/src/search
--	searchLoadedCommits	matcher.ts:154	c	37ddeb60619c	-	compilePrefixMatcher matchLoadedRow matchesPrefix

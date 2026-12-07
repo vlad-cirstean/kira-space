@@ -1,3 +1,0 @@
-# dir apps/kira-space/internal/flows/configsyncflow
--	TestConfigSync	configsync_test.go:79	c	9e126f1e5d67	-	setup configPath mustStatus
--	TestConfigSyncRepos	repos_test.go:97	c	c8244f0eb29e	-	importRepoAt errCode rowOf repoWire reposFiles fetchPreview

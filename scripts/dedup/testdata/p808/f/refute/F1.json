@@ -1,7 +1,0 @@
-[
-  {
-    "candidate": "C-5afed03b",
-    "holds": "Y",
-    "why": "kept_params_test.go:198-228 and query_select_test.go:324-349 are the same block line for line: build an explain args map, loop map[string]struct{args map[string]any; want string}, callTool(t, sess, \"run_query\", c.args), assert IsError plus substring, assert no \"s3cret\" in text, then queueLen==0 and len(notesBodies)==2. Only the leak message differs (\"leaked a secret value\" vs \"leaked a secret\") and the secret's Source (keptSource vs an inline SourceUser exec source at :321), neither of which touches the loop. Y is right that these are the only two run_query refusal loops with a secret-leak check in dbmcpflow: exec_kept_test.go:111-127 calls the exec tool with {cmd, want} cases, checks srv.Requests and has no leak check, and exec_test.go:523 and exec_cli_test.go:125 use other shapes. X agrees on these facts, and also agrees the rest of TestDbMcpQuerySelectErrors (:351-387) stays. The disagreement is only whether the saving justifies a helper. The duplicated part is the whole mechanism: same fixture, same tool, same three assertions, same two post-checks. A fixture method that takes the cases map fits next to the fixture helpers these tests already use (paramsArgs, querySelectArgs, notesBodies, queueLen), so it adds no new kind of indirection. Each test keeps its own cases, so test intent stays at the call site. A partial merge of the loop and its post-checks is therefore actionable, as Y says."
-  }
-]

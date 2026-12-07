@@ -1,8 +1,0 @@
-# dir packages/workbench/src/automations/form
-render.field.mcp-tools	McpToolsField	McpToolsField.vue:1	F	26453fc91d08	Picks MCP servers and tools for a smart script: per-server and all-tools toggles, add by name, status text	McpServerTools.vue#McpServerTools setServer statusText allTools chosen setAllTools setTool addByName
-patch.list.mcp-tool-name	addByName	McpToolsField.vue:57	F	eac88ca283eb	Adds the typed tool name to a server's chosen tools and clears the input	setTool chosen
--	ParamsEditor	ParamsEditor.vue:1	c	15b82d04f836	-	add setType remove tokenHint isSaved setSecret clearSecret toggleDefault
--	RunScriptTab	RunScriptTab.vue:1	c	b823c7ee5040	-	ScriptBodyField.vue#ScriptBodyField runForm.ts#paramsOf
--	ScheduleFields	ScheduleFields.vue:1	c	2791e2a7655f	-	patch pickZone
--	SmartSettingsFields	SmartSettingsFields.vue:1	c	c226fcefa66a	-	patch onNoCostCap
--	ToolsField	ToolsField.vue:1	c	59f8dbddff13	-	addPattern resetTools toggle removePattern

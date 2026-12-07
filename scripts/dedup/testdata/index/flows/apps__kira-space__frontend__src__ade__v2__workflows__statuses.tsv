@@ -1,2 +1,0 @@
-# dir apps/kira-space/frontend/src/ade/v2/workflows/statuses
-render.list.task-statuses	AdeTaskStatuses	AdeTaskStatuses.vue:1	F	cdfbe8e7d0f0	Task status editor: add, rename, reorder, set defaults and remove with task reassignment	AdeStatusName.vue#AdeStatusName add confirmRemove move edit rename remove setDefault

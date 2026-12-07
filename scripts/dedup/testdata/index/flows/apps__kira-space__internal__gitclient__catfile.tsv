@@ -1,5 +1,0 @@
-# dir apps/kira-space/internal/gitclient/catfile
--	CheckMany	session.go:249	c	e9e9e1048bf6	-	requestPipelined ensureStarted watchCtx failOrCancel drop fail
--	Check	session.go:228	c	641954bd9760	-	request ensureStarted watchCtx failOrCancel drop fail
--	Read	session.go:281	c	b738e3b93d9d	-	request batch.go#readContent ensureStarted watchCtx failOrCancel drop fail
--	failOrCancel	session.go:111	c	fd0d89b7e623	-	drop fail

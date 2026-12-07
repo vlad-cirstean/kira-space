@@ -1,9 +1,0 @@
-# dir apps/kira-space/internal/flows/notifyflow
--	adeTask	helpers_test.go:186	c	b9515bfd9060	-	cloneWithMain importRepo
--	TestAdeManualSessionNote	notify_test.go:222	c	8f5198473191	-	helpers_test.go#openAgent2 helpers_test.go#ofKind
--	TestAutomationQuietCases	notify_test.go:407	c	b2ca1fc2e400	-	helpers_test.go#off helpers_test.go#setNotify smartRun waitScriptState fakeEntries
--	TestClickFocusesOwningWindow	notify_test.go:630	c	35faab0a0fb8	-	helpers_test.go#importRepo helpers_test.go#openAgent
--	TestClickRevealsAdeSession	notify_test.go:291	c	9aaae991f808	-	helpers_test.go#openAgent2 helpers_test.go#ofKind
--	TestPrefsToggles	notify_test.go:169	c	2aa05ea39a68	-	helpers_test.go#off helpers_test.go#setNotify agentTab2 helpers_test.go#openAgent
--	TestRecurringScriptNotifies	notify_test.go:505	c	34c081098f91	-	recurring scheduledStates
--	agentTab	notify_test.go:25	c	97020d8da158	-	helpers_test.go#importRepo helpers_test.go#openAgent

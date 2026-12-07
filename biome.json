@@ -17,7 +17,6 @@
       "!apps/kira-space/internal/proof/testdata/svg",
       "!apps/kira-space/tests/unit/support/fixtures/ade-v2-mockup-logic.js",
       "!.claude",
-      "!scripts/dedup/testdata",
       "!packages/shared/protocol/wire.ts",
       "!packages/shared/protocol/wire",
       "!packages/git-ipc/src/generated",

@@ -1,5 +1,0 @@
-# dir packages/theme/src/i18n
--	T	catalog.go:47	c	45fe90ce864b	-	load flatten
--	keys	catalog.go:64	c	950da24e3803	-	load flatten
--	TestEveryGoCallNamesBackendKeyWithAllPlaceholders	catalog_test.go:97	c	b45aadf18b69	-	repoRoot placeholders
--	installCopyTestHook	index.ts:74	c	555e1840fec8	-	pseudo.ts#pseudoMessages pseudo.ts#pseudoMessage

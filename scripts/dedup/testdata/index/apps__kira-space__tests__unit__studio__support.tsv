@@ -1,9 +1,0 @@
-# dir apps/kira-space/tests/unit/studio/support
-#f benignTabsSave.ts f0f1364aba7d
-#f connectionRecord.ts 5b5241669a89
-#f consoleHarness.ts 0f8e568565e3
-mock.ipc-call.tabs-save-noop	benignTabsSave	benignTabsSave.ts:4	F	7fb61d46c7b7	Replaces bridge tabsSave with a resolved no-op restored after each test
-patch.fixture.connection-record	seedConnectionRecord	connectionRecord.ts:7	F	4da7c4766e3c	Pushes a minimal connection record into the store when absent
-build.test-harness.console	bootstrapConsole	consoleHarness.ts:8	F	3d08f43efa83	Activates pinia, stubs bridge data and tabs save, returns console stores
-build.fixture.seq-scan-plan	scanPlan	consoleHarness.ts:43	F	7be2894e444c	Postgres seq scan plan estimated at given rows, flagged over the default threshold
-build.fixture.explain-result	explainResult	consoleHarness.ts:63	F	29075791f711	Untruncated console explain result from plans

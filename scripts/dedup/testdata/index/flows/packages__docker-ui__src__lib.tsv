@@ -1,6 +1,0 @@
-# dir packages/docker-ui/src/lib
--	changes	editDiff.ts:328	c	67bec81370d4	-	inPlaceChanges tag recreateChanges showResource resourceMode restartText networkChanges scalar
--	fieldErrors	editDiff.ts:420	c	fcc853d7492a	-	resourceErrors cpuErrors portErrors mountErrors hasCpuQuota portText
-compare.container.in-place-draft	hasNowChanges	editDiff.ts:353	F	65aca1cefe23	Reports whether the applicable in-place draft differs from base, ignoring resource edits that need a recreate	inPlaceForApply resourceMode hasCpuQuota
--	inPlaceChanges	editDiff.ts:242	c	e0adf8611036	-	showResource resourceMode restartText networkChanges hasCpuQuota text
--	recreateChanges	editDiff.ts:276	c	928b202773bc	-	scalar mapChanges envMap setChanges portText mountChanges mountText

@@ -1,9 +1,0 @@
-# dir apps/kira-space/internal/execrules
--	AllowsAll	http.go:39	c	0e9e0eea626b	-	rules.go#Levels rules.go#HasRules
--	CheckHop	http.go:67	c	81726abba250	-	AllowsAll decide hostTarget rules.go#Levels rules.go#HasRules
--	Decide	http.go:45	c	48413b65324e	-	decide hostTarget allowedText
--	Compile	rules.go:63	c	b87216dd1214	-	compileRule checkList
--	Decide	rules.go:234	c	90d9a24dffd1	-	matches Levels matchesTarget globMatch
--	DeniesOutside	rules.go:270	c	920097a97057	-	matchesTarget Levels globMatch
--	matches	rules.go:151	c	1c3b239177b7	-	matchesTarget globMatch
--	TestDecidePrecedence	rules_test.go:23	c	0fe93d9a75ed	-	kubeRule mustURL

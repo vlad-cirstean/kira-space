@@ -1,4 +1,0 @@
-# dir apps/kira-space/internal/storage
--	TestKiraSchemaGenerated	kiraschema_test.go:131	c	fb2f4478d634	-	renderKiraSchema schemaTables schema_test.go#openFresh goName
--	TestSchemaInvariants	schema_test.go:73	c	1939f561f48d	-	openFresh foreignKeys hasLeadingIndex leads
--	TestSchemaSnapshot	schema_test.go:56	c	040a9d5585ec	-	dumpSchema openFresh

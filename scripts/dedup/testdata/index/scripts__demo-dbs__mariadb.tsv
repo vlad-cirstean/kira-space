@@ -1,5 +1,0 @@
-# dir scripts/demo-dbs/mariadb
-#f init.sql fa0781875bad
-#f seed.sql 5df00f2d79b2
--	init.sql	init.sql:1	s	3eef154e1c2f	sql-file init.sql
--	seed.sql	seed.sql:1	s	0a574ac80e57	sql-file seed.sql

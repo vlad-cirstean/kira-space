@@ -1,4 +1,0 @@
-# dir internal/appevent
--	Push	coalescer.go:32	c	34656a15c14e	-	flushAndUnlock onTimer
--	TestCoalescerFinishIsLastAndOnce	coalescer_test.go:80	c	86d21bbb386c	-	add all
--	TestCoalescerKeepsOrder	coalescer_test.go:56	c	e1b816f26da9	-	add all

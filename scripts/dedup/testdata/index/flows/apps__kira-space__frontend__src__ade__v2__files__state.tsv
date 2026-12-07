@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/src/ade/v2/files/state
-subscribe.ipc-event.code-search	ensureSubscribed	fileSearch.ts:123	F	4587cf8b13ff	Subscribes once to code search events, routing batches into sorted per-branch result groups	handleCodeSearchEvent insertByPath
--	startSearch	fileSearch.ts:156	c	d6521e696b74	-	ensureSubscribed cancelSearch handleCodeSearchEvent insertByPath

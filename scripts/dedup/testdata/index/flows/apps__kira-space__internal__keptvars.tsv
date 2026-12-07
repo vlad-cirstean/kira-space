@@ -1,8 +1,0 @@
-# dir apps/kira-space/internal/keptvars
-measure.json.kept-value-size	Describe	describe.go:13	F	728cffedaee3	Reports a kept value's compact byte size, JSON type and item count, refusing invalid, oversized or too-deep JSON	entry.go#analyze entry.go#depthOf
-build.template.secret-replacer	SecretReplacer	forms.go:122	F	6d6e1da0216b	Builds a replacer mapping every echoed spelling of secret values to its secret reference, longest first	SecretPairs forms
--	SecretTexts	forms.go:27	c	59baef8b792a	-	SecretText leaves
--	New	store.go:83	c	78930125680d	-	sweep.go#sweeper sweep.go#nextDue sweep.go#sweep
--	Put	store.go:186	c	71601f7df299	-	entry.go#analyze ttlFor checkCapsLocked removeLocked newID sweep.go#poke entry.go#depthOf remember
--	clearWhere	store.go:330	c	7a6df8b4408f	-	removeLocked remember
--	dueLocked	store.go:145	c	bdd96840f27b	-	removeLocked remember

@@ -1,7 +1,0 @@
-# dir apps/kira-space/tools/gendoctypes
-#f main.go fdd1b21a07ea
--	main	main.go:27	s	50a4e6c30427	main()
--	fatal	main.go:58	s	2d48b1bb2464	fatal(err error)
-patch.string.marked-block	splice	main.go:64	F	f5456eb7a63a	Replaces the marker-delimited block or inserts it after the root dict opening tag
--	esc	main.go:83	s	05446f24803f	esc(s string) string
-render.config.document-types-plist	render	main.go:92	F	d58e73951f4d	Renders the plist document types block at two-tab indent between markers

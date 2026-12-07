@@ -1,7 +1,0 @@
-# dir apps/kira-space/internal/flowharness/fakehost
--	AddComments	fakehost.go:100	c	c273576474d3	-	bumpComments touch
--	CLIStatus	fakehost.go:530	c	a296506e47bb	-	Status accountName
--	Comment	fakehost.go:489	c	0e9bd767bc0b	-	bumpComments touch
--	ForBranch	fakehost.go:257	c	9c5536a93ba5	-	held match
--	ForCommit	fakehost.go:249	c	1c5e5ab19e14	-	held match
--	Open	fakehost.go:265	c	87246d025134	-	held match

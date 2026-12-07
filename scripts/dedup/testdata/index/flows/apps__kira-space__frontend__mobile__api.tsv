@@ -1,3 +1,0 @@
-# dir apps/kira-space/frontend/mobile/api
--	getJson	http.ts:51	c	6e440cae047f	-	request networkError failure onUnauthorized
--	postJson	http.ts:65	c	ed8b681f9701	-	request networkError failure onUnauthorized

@@ -1,7 +1,0 @@
-# dir apps/kira-space/internal/gitsearch
--	Compile	query.go:36	c	0d87dd184160	-	isHexPrefixText patternSource escapeRegExp isASCIIWordByte
--	patternSource	query.go:76	c	d9ac3606a715	-	escapeRegExp isASCIIWordByte
--	Scan	scan.go:60	c	0e0de181ddd2	-	query.go#setTimeout scanRound readScanChunk matcher.go#MatchFields query.go#matchText
--	scanRound	scan.go:120	c	ea3fccf95c8f	-	readScanChunk matcher.go#MatchFields query.go#matchText
--	TestScan_BudgetFiresWhileGitEmitsNothing	scan_fake_test.go:59	c	9c1114ec995b	-	newFakeScanProc fakeScanOptions
--	TestScan_GitFailureOutranksUnterminatedRecord	scan_fake_test.go:80	c	c5c6276a8d3e	-	newFakeScanProc fakeScanOptions

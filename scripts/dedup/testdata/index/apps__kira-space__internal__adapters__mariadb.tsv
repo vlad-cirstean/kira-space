@@ -1,6 +1,0 @@
-# dir apps/kira-space/internal/adapters/mariadb
-#f adapter.go fb3311dcf525
-#f caps.go 1eeabb8123ea
-#f client.go 8c676b48c376
--	init	adapter.go:8	s	3c7ced3e8a81	init()
--	applyEngineOptions	client.go:12	d	c88163dc94d3	applyEngineOptions(_ *mysql.Config, _ model.ResolvedConnectionConfig, _ mysqlfamily.LogFunc); applyEngineOptions is a no

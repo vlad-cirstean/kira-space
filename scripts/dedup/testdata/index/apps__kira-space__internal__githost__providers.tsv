@@ -1,3 +1,0 @@
-# dir apps/kira-space/internal/githost/providers
-#f providers.go 791b8bb19cd4
-register.config.githost-providers	New	providers.go:11	F	dbfd11a2a471	Builds the host provider registry with GitHub first, then extra providers in order

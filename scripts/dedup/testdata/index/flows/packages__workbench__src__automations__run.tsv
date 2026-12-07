@@ -1,4 +1,0 @@
-# dir packages/workbench/src/automations/run
--	ParamsForm	ParamsForm.vue:1	c	c4877af693fe	-	isSaved set choices selectItems toggle
-render.dialog.run-script	RunScriptDialog	RunScriptDialog.vue:1	F	45e6d30f4dcd	Run dialog with task and branch pickers, a preview of command and masked env, prompt edit and run	AdeContextFields.vue#AdeContextFields RunPreview.vue#RunPreview editPrompt run runKey AdeContextFields.vue#pickTask RunPreview.vue#envParts
-render.dialog.run-script-host	RunScriptDialogHost	RunScriptDialogHost.vue:1	F	5d0b6685df3a	Mounts the run script dialog from its Pinia store and closes it through the store	RunScriptDialog.vue#RunScriptDialog runDialog.ts#close AdeContextFields.vue#AdeContextFields RunPreview.vue#RunPreview RunScriptDialog.vue#editPrompt RunScriptDialog.vue#run RunScriptDialog.vue#runKey AdeContextFields.vue#pickTask

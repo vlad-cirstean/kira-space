@@ -1,3 +1,0 @@
-# dir internal/llmprompts/cmd/checkprompts
--	goProblems	main.go:124	c	2972af352f11	-	typeName contains usesRegistry
-validate.file.prompt-copies	main	main.go:38	F	f6b4cc598edd	Scans Go and TS sources for prompt defaults copied outside the registry, plus filler words and size budgets	phrases skipFile goProblems copies style.go#styleProblems style.go#budgetProblems typeName contains

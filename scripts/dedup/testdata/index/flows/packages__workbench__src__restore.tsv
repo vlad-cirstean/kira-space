@@ -1,2 +1,0 @@
-# dir packages/workbench/src/restore
-render.dialog.restore-session	RestoreDialog	RestoreDialog.vue:1	F	294642811b33	Restore dialog listing rows with checkboxes, per-row options, status and errors	RestoreRowItem.vue#RestoreRowItem optionOn isChecked toggle toggleOption

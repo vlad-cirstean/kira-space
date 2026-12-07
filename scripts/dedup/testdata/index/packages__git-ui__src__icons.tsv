@@ -1,7 +1,0 @@
-# dir packages/git-ui/src/icons
-#f index.ts c7d0ce1f88b5
-#f setiFileIcon.spec.ts 028881cad8b9
-#f setiFileIcon.ts 5503fc6af313
-encode.url.svg-mask	maskUrlFor	setiFileIcon.ts:30	G	4fa71aefce66	Caches a CSS data URL for an SVG string, adding a missing xmlns
--	testFileColorOverride	setiFileIcon.ts:63	s	53d11274f6b7	testFileColorOverride(basename: string): string | undefined
-resolve.icon.seti-file	setiIconFor	setiFileIcon.ts:72	F	9fbdfae99c1f	Seti icon mask and color for a path's basename, with Go tooling and test-file overrides

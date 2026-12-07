@@ -1,2 +1,0 @@
-# dir apps/kira-space/frontend/mobile/terminal
--	useRemoteTerminal	useRemoteTerminal.ts:32	c	64a2a95bf812	-	url write reset connect sendInput sendText sendResize release

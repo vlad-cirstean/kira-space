@@ -1,6 +1,0 @@
-# dir apps/kira-space/internal/adapters/awscfg
-#f config.go e6d70c13ac5c
-#f errors.go f0495984c333
-resolve.config.aws-client	Resolve	config.go:24	F	53fee107ef97	Builds AWS client config from URI or fields: region, endpoint override and credentials
-map-error.error.aws-config	mapConfigError	config.go:77	F	035f45920af5	Maps a pre-connect AWS config failure to a connect error
-map-error.error.aws-sdk	MapError	errors.go:25	G	e7a528b104a1	Maps AWS SDK errors to adapter codes: cancel, auth, timeout, connect, else query

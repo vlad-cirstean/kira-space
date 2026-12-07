@@ -1,4 +1,0 @@
-# dir packages/theme/src/components/ui/switch
-#f Switch.vue 67e2424a6974
-#f index.ts ce8dcae3a7a1
-render.field.switch	Switch	Switch.vue:1	G	699bea7a0c02	Renders a reka switch with thumb, styled by checked state.
