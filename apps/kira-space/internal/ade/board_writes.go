@@ -66,7 +66,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	applyHandovers(&out, bh[t.ID])
+	b.applyHandovers(&out, bh[t.ID], branches)
 	b.badgeTasks([]adewire.Task{out})
 	one := []adewire.Task{out}
 	b.applyParents(one)

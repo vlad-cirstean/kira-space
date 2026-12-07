@@ -1,9 +1,9 @@
 package adeflow_test
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -362,22 +362,6 @@ func (f *hoEach) runsOne(t *testing.T) map[string]adewire.Run {
 	return out
 }
 
-// targetLabel is a handover's branch label.
-func targetLabel(t *testing.T, h adewire.Handover) string {
-	t.Helper()
-	raw, err := json.Marshal(h)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var m struct {
-		TargetLabel string `json:"targetLabel"`
-	}
-	if err := json.Unmarshal(raw, &m); err != nil {
-		t.Fatal(err)
-	}
-	return m.TargetLabel
-}
-
 func (f *hoEach) noApprovals(t *testing.T) {
 	t.Helper()
 	if !dfNoItem(t, f.app, f.task.ID) {
@@ -419,18 +403,26 @@ func TestHandoverEachRepo(t *testing.T) {
 	drafts := taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts
 	labels := map[string]string{}
 	for _, d := range drafts {
-		labels[targetLabel(t, d)] = d.Body
+		labels[d.TargetLabel] = d.Body
 	}
 	if len(drafts) != 2 || labels["api · feat/api-one"] != apiDraft || labels["web · feat/web-one"] != webDraft {
 		t.Fatalf("board drafts = %+v, want one per branch", drafts)
 	}
-	f.app.Contract(t, hoEachScenario, "AdeTaskService.Board#drafts", board(t, f.app), hoMask)
+	// Drafts arrive in write order, which races; the contract stores them by label.
+	sorted := board(t, f.app)
+	for i := range sorted.Tasks {
+		slices.SortFunc(sorted.Tasks[i].HandoverDrafts, func(a, b adewire.Handover) int {
+			return strings.Compare(a.TargetLabel, b.TargetLabel)
+		})
+	}
+	f.app.Contract(t, hoEachScenario, "AdeTaskService.Board#drafts", sorted, hoMask)
 
-	moved, err := f.app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: f.task.ID})
+	// An agent step has no Done button: the user moves to review; nil notes hand the drafts on.
+	moved, err := f.app.W.AdeTask.SetTaskStep(ctx, adewire.SetTaskStepArgs{TaskID: f.task.ID, StepID: "review"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.app.Contract(t, hoEachScenario, "AdeTaskService.StepDone", moved, hoMask)
+	f.app.Contract(t, hoEachScenario, "AdeTaskService.SetTaskStep", moved, hoMask)
 	hs := handovers(t, f.app, f.task.ID)
 	f.app.Contract(t, hoEachScenario, "AdeTaskService.Handovers", adewire.HandoversResult{Handovers: hs}, hoMask)
 	if len(hs) != 1 || hs[0].State != model.AdeHandoverHanded || hs[0].FromStepID != "one" || hs[0].ToStepID != "review" || hs[0].Body != joined {
@@ -474,23 +466,15 @@ func TestHandoverEachRepoRunsDone(t *testing.T) {
 	})
 }
 
-// TestHandoverEachRepoStrayTarget: a draft for a branch no run has is refused with the valid paths.
+// TestHandoverEachRepoStrayTarget: a draft for a branch no run has is refused and removed, never a
+// third draft.
 func TestHandoverEachRepoStrayTarget(t *testing.T) {
 	f := newHoEach(t, "needs_input")
 	f.runsOne(t)
-	folder, err := f.app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: f.task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var state string
 	testx.WaitUntil(t, waitFor, func() bool {
-		raw, err := os.ReadFile(filepath.Join(folder.Path, "state.yaml"))
-		state = string(raw)
-		return err == nil && strings.Contains(state, "draft-one.nope.md")
+		return len(f.folderFiles(t, "handovers/draft-one.nope.md")) == 0
 	})
-	for _, want := range []string{"no branch nope runs this step", "handovers/draft-one.api.md", "handovers/draft-one.web.md"} {
-		if !strings.Contains(state, want) {
-			t.Fatalf("state.yaml lacks %q:\n%s", want, state)
-		}
+	if ds := taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts; len(ds) != 2 {
+		t.Fatalf("board drafts = %+v, want the two branch drafts only", ds)
 	}
 }

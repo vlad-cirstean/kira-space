@@ -580,6 +580,10 @@ type Handover struct {
 	// brief).
 	FromTaskID    string `json:"fromTaskId,omitempty"`
 	FromTaskTitle string `json:"fromTaskTitle,omitempty"`
+	// TargetBranchID and TargetLabel ("repo · branch") name the run branch of an open draft when
+	// the step runs on several.
+	TargetBranchID string `json:"targetBranchId,omitempty"`
+	TargetLabel    string `json:"targetLabel,omitempty"`
 }
 
 type HandoversResult struct {

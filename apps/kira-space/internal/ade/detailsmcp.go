@@ -38,8 +38,8 @@ func (b *TaskBoard) FinishSession(ctx context.Context, call agentmcp.SpaceCall) 
 	return note, nil
 }
 
-// finishDraft marks the stage's draft finished and raises the move prompt; a missing draft only
-// adds a note.
+// finishDraft marks the stage's drafts finished and raises the move prompt; no draft only adds a
+// note.
 func (b *TaskBoard) finishDraft(taskID string) (string, error) {
 	mu := b.taskMu(taskID)
 	mu.Lock()
@@ -52,20 +52,28 @@ func (b *TaskBoard) finishDraft(taskID string) (string, error) {
 	if cur == "" || cur == entryDone {
 		return "The task has no open stage.", nil
 	}
-	var id string
+	marked := false
 	err = b.files.idx.InTx(func(tx taskfiles.Tx) error {
-		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, cur, "")
-		if err != nil || d == nil || strings.TrimSpace(d.Body) == "" {
+		drafts, err := b.files.cache.DraftsOf(tx.Querier(), taskID, cur)
+		if err != nil {
 			return err
 		}
-		id = d.ID
-		return b.files.cache.SetDraftFinished(tx.Querier(), d.ID, true, b.deps.Now().UnixMilli())
+		for _, d := range drafts {
+			if strings.TrimSpace(d.Body) == "" {
+				continue
+			}
+			marked = true
+			if err := b.files.cache.SetDraftFinished(tx.Querier(), d.ID, true, b.deps.Now().UnixMilli()); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return "", err
 	}
-	if id == "" {
-		return fmt.Sprintf("Write %s first, then call state step.finish again.", draftRel(cur)), nil
+	if !marked {
+		return fmt.Sprintf("Write %s first, then call state step.finish again.", draftRel(cur, "")), nil
 	}
 	// Board first: the prompt's dialog reads the draft from the board snapshot.
 	b.notifyBoardNow(taskChanged(taskID))
@@ -90,18 +98,32 @@ func (b *TaskBoard) SubmitForFinish(ctx context.Context, call agentmcp.SpaceCall
 		return agentmcp.SubmitFinish{}, err
 	}
 	cur := b.currentStepID(tc)
-	draft, err := b.draftBody(call.TaskID, cur)
+	target := b.runDraftTarget(tc, call.RunID, cur)
+	draft, err := b.draftBody(call.TaskID, cur, target.BranchID)
 	if err != nil {
 		return agentmcp.SubmitFinish{}, err
 	}
 	if draft != "" || !ok || b.noStageRun(call.RunID) || smartStepOf(tc, cur) || !b.routeContinues(tc, cur, status) {
 		return agentmcp.SubmitFinish{Reply: reply, Summary: draft}, nil
 	}
-	msg := fmt.Sprintf("write %s, then call state step.finish", draftRel(cur))
+	msg := fmt.Sprintf("write %s, then call state step.finish", draftRel(cur, target.Slug))
 	if c.Invalid > 0 {
 		msg += "\n" + reply
 	}
 	return agentmcp.SubmitFinish{Refuse: msg}, nil
+}
+
+// runDraftTarget is the draft target of a run's branch in step stepID; zero for a non-run or a step
+// of fewer than two targets.
+func (b *TaskBoard) runDraftTarget(tc *taskCtx, runID, stepID string) draftTarget {
+	if runID == "" {
+		return draftTarget{}
+	}
+	run, err := b.deps.Tasks.GetRun(runID)
+	if err != nil {
+		return draftTarget{}
+	}
+	return tc.draftTargetOf(stepID, run.BranchID)
 }
 
 // noStageRun reports a run that is no stage of the task (rebase, check, script): it hands nothing
@@ -111,13 +133,14 @@ func (b *TaskBoard) noStageRun(runID string) bool {
 	return err != nil || run.Purpose != ""
 }
 
-func (b *TaskBoard) draftBody(taskID, stepID string) (string, error) {
+// draftBody is the text of a stage's draft for one target ("" for the plain draft).
+func (b *TaskBoard) draftBody(taskID, stepID, target string) (string, error) {
 	if b.files == nil {
 		return "", nil
 	}
 	var body string
 	err := b.files.idx.InTx(func(tx taskfiles.Tx) error {
-		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, stepID, "")
+		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, stepID, target)
 		if d != nil {
 			body = strings.TrimSpace(d.Body)
 		}

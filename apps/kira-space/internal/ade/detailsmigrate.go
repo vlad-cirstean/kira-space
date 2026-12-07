@@ -38,7 +38,7 @@ func (e *handoverExporter) plan(taskID string) ([]wantFile, error) {
 		return nil, err
 	}
 	var out []wantFile
-	for _, w := range planHandoverFiles(rows, nil) {
+	for _, w := range planHandoverFiles(nil, rows, nil) {
 		if (w.kind == taskfiles.KindNote) == (e.part == partNotes) {
 			out = append(out, w)
 		}

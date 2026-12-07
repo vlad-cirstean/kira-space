@@ -151,14 +151,11 @@ func fakeFinish(cfgPath, prompt, status, summary string) error {
 		return err
 	}
 	path := filepath.Join(m[1], d[1])
-	if _, err := os.Stat(path); err != nil {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return err
-		}
-		// Atomic: a sibling run of the same step shares the draft and must not read it truncated.
-		if err := renameio.WriteFile(path, []byte(summary), 0o644); err != nil {
-			return err
-		}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	if err := renameio.WriteFile(path, []byte(summary), 0o644); err != nil {
+		return err
 	}
 	retry, err := fakeFinishOnce(cfgPath, status, summary)
 	if err == nil && fakeDraftRe.MatchString(retry) {

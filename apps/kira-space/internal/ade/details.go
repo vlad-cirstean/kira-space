@@ -192,7 +192,14 @@ func fileSlug(id string) string {
 	return s
 }
 
-func draftRel(stepID string) string { return "handovers/draft-" + fileSlug(stepID) + ".md" }
+// draftRel is a stage's draft file; slug names the run branch when the step has several ("" for
+// the plain draft).
+func draftRel(stepID, slug string) string {
+	if slug == "" {
+		return "handovers/draft-" + fileSlug(stepID) + ".md"
+	}
+	return "handovers/draft-" + fileSlug(stepID) + "." + slug + ".md"
+}
 
 func noteRel(h model.AdeHandover) string {
 	return "notes/" + time.UnixMilli(h.CreatedAt).UTC().Format("20060102T150405") + "-" + fileSlug(h.ID) + ".md"
@@ -322,7 +329,7 @@ func (df *detailsFiles) wanted(b *TaskBoard, call taskCall, o mirrorOpts) ([]wan
 	for _, id := range o.force {
 		force[id] = true
 	}
-	out := planHandoverFiles(rows, force)
+	out := planHandoverFiles(tc, rows, force)
 	links, err := df.currentLinks(b, taskID)
 	if err != nil {
 		return nil, err
@@ -553,8 +560,8 @@ func parseLinks(raw []byte, norm func(agentmcp.ArtifactInput) agentmcp.ArtifactI
 }
 
 // planHandoverFiles names every note, draft and handed row's file; a handed row gets the next
-// ordinal.
-func planHandoverFiles(rows []model.AdeHandover, force map[string]bool) []wantFile {
+// ordinal. A nil tc names every draft plain (rows from before drafts had targets).
+func planHandoverFiles(tc *taskCtx, rows []model.AdeHandover, force map[string]bool) []wantFile {
 	// oldest first: ordinals follow the handed order
 	rows = slices.Clone(rows)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].CreatedAt < rows[j].CreatedAt })
@@ -576,7 +583,11 @@ func planHandoverFiles(rows []model.AdeHandover, force map[string]bool) []wantFi
 		case r.State == model.AdeHandoverNote:
 			w.rel, w.kind = cmpNonEmpty(r.RelPath, noteRel(r)), taskfiles.KindNote
 		case r.State == model.AdeHandoverDraft:
-			w.rel, w.kind = cmpNonEmpty(r.RelPath, draftRel(r.FromStepID)), taskfiles.KindDraft
+			slug := ""
+			if tc != nil {
+				slug = tc.draftTargetOf(r.FromStepID, r.TargetBranchID).Slug
+			}
+			w.rel, w.kind = cmpNonEmpty(r.RelPath, draftRel(r.FromStepID, slug)), taskfiles.KindDraft
 		case r.State == model.AdeHandoverHanded:
 			rel := r.RelPath
 			if rel == "" || strings.HasPrefix(rel, "handovers/draft-") {

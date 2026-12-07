@@ -621,7 +621,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	for _, t := range d.tasks {
 		wt := b.toWireTask(t, branchByTask[t.ID], d.runs[t.ID], d.reviews)
 		b.decorateTask(&wt, t, liveWf)
-		applyHandovers(&wt, d.handovers[t.ID])
+		b.applyHandovers(&wt, d.handovers[t.ID], d.branches)
 		tasks = append(tasks, wt)
 	}
 	b.badgeTasks(tasks)

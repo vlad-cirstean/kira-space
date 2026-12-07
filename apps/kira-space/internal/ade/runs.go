@@ -187,6 +187,17 @@ func cmpNonEmpty(a, b string) string {
 	return b
 }
 
+// defTargets resolves a step's branches; a manual step has none, and no target on an error.
+func (tc *taskCtx) defTargets(def stepDef) ([]string, error) {
+	switch {
+	case def.manual():
+		return nil, nil
+	case def.OutsideRepo:
+		return []string{taskTarget}, nil
+	}
+	return stepTargets(def.RunsOn, def.Kind == adewire.KindReview, tc.mine, len(tc.branches) > 0, tc.task.Kind == model.AdeTaskKindOrchestrator)
+}
+
 // plan resolves steps to targets and the current pass's latest runs.
 func (b *TaskBoard) plan(tc *taskCtx) ([]stepView, error) {
 	if tc.wf == nil {
@@ -205,14 +216,7 @@ func (b *TaskBoard) plan(tc *taskCtx) ([]stepView, error) {
 	out := make([]stepView, len(steps))
 	for i, def := range steps {
 		v := stepView{Def: def, Runs: map[string]model.AdeRun{}}
-		switch {
-		case def.OutsideRepo && !def.manual():
-			v.Targets = []string{taskTarget}
-		case !def.manual():
-			if v.Targets, v.TargetErr = stepTargets(def.RunsOn, def.Kind == adewire.KindReview, tc.mine, len(tc.branches) > 0, tc.task.Kind == model.AdeTaskKindOrchestrator); v.TargetErr != nil {
-				v.Targets = nil
-			}
-		}
+		v.Targets, v.TargetErr = tc.defTargets(def)
 		for _, r := range latest {
 			if r.Purpose == "" && r.StepID == def.ID && tc.inPass(r) {
 				v.Runs[r.BranchID] = r
@@ -714,7 +718,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 		agentSessionID := b.proposeAgentID(agent, spec.ResumeID)
 		switch {
 		case spec.ResumeID != "":
-			files := b.filesVars(tc, def.ID, agent, b.isOrchestrator(tc.task.ID))
+			files := b.filesVars(tc, def.ID, sb.ID, agent, b.isOrchestrator(tc.task.ID))
 			if smart != nil {
 				files.Draft = ""
 			}
@@ -728,7 +732,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 				Step: stepN, Of: stepOf, Def: def, Message: b.stepMessage(tc.task.ID, def.ID), Extra: spec.Extra,
 				Context: b.rebaseContext(tc),
 				Notes:   b.userNotes(tc.task.ID), Handover: ho.Body, HandoverFrom: ho.From,
-				Files: b.filesVars(tc, def.ID, agent, b.isOrchestrator(tc.task.ID)),
+				Files: b.filesVars(tc, def.ID, sb.ID, agent, b.isOrchestrator(tc.task.ID)),
 			})
 		}
 		if err := b.deps.Sessions.InsertHeadless(model.AdeSession{

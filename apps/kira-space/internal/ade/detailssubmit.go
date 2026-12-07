@@ -198,10 +198,11 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	df.mu.Unlock()
 	call := b.taskCallOf(tc)
 	ctx = withDetailsSession(withTaskCall(ctx, call), s)
-	res, err := df.svc.Submit(ctx, taskfiles.Request{
-		TaskID: taskID, Paths: paths,
-		Session: taskfiles.Session{Key: s.key, Role: s.role, LastSync: last, Step: fileSlug(call.step)},
-	})
+	sess := taskfiles.Session{Key: s.key, Role: s.role, LastSync: last, Step: fileSlug(call.step), Targets: tc.draftSlugs(call.step)}
+	if s.role == taskfiles.RoleRun {
+		sess.Target = b.runDraftTarget(tc, s.run, call.step).Slug
+	}
+	res, err := df.svc.Submit(ctx, taskfiles.Request{TaskID: taskID, Paths: paths, Session: sess})
 	if err != nil {
 		return res, err
 	}
