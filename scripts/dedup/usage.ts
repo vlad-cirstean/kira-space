@@ -264,6 +264,11 @@ function auditExp(exp: string, files: readonly string[]): number {
   return bad > 0 ? 1 : 0;
 }
 
+/** Patterns found in the agent's tool inputs; injected context and prompts never count. */
+export function forbiddenIn(text: string, patterns: readonly string[]): RegExp[] {
+  return patterns.map((p) => new RegExp(p)).filter((re) => toolCalls(text, re).length > 0);
+}
+
 function auditId(id: string, patterns: readonly string[]): number {
   const file = findAgentFile(id);
   if (!file) {
@@ -271,7 +276,7 @@ function auditId(id: string, patterns: readonly string[]): number {
     return 1;
   }
   const text = readFileSync(file, 'utf8');
-  const hits = patterns.map((p) => new RegExp(p)).filter((re) => re.test(text));
+  const hits = forbiddenIn(text, patterns);
   for (const re of hits) console.error(`audit: forbidden ${re} found in ${file}`);
   return hits.length > 0 ? 1 : 0;
 }

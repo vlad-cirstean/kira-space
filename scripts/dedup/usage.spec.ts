@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { auditProblems, sumUsage, toolCalls } from './usage';
+import { auditProblems, forbiddenIn, sumUsage, toolCalls } from './usage';
 
 const explore = {
   message: {
@@ -49,4 +49,18 @@ test('a repeated tool_use block counts once, distinct blocks both count', () => 
   expect(toolCalls(lines(use('t1'), use('t1')), /./).length).toBe(1);
   expect(toolCalls(lines(use('t1'), use('t2')), /./).length).toBe(2);
   expect(sumUsage(lines(use('t1'), use('t2'))).steps).toBe(2);
+});
+
+test('--audit pattern only in the prompt passes, in a tool input fails', () => {
+  const prompt = { message: { role: 'user', content: 'never read testdata/confirmed.json' } };
+  expect(forbiddenIn(lines(prompt, explore), ['confirmed\\.json'])).toEqual([]);
+  const read = {
+    message: {
+      id: 'm2',
+      content: [
+        { type: 'tool_use', name: 'Read', input: { file_path: 'testdata/confirmed.json' } },
+      ],
+    },
+  };
+  expect(forbiddenIn(lines(prompt, read), ['confirmed\\.json'])).toHaveLength(1);
 });

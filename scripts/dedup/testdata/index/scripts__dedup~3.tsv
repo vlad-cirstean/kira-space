@@ -11,8 +11,8 @@
 #f sweep.spec.ts ae827d1f226d
 #f sweep.ts f73d08af8645
 #f ui.ts 3250924f266d
-#f usage.spec.ts 90db6ebc227a
-#f usage.ts ce82538748de
+#f usage.spec.ts fd3f2639aaaa
+#f usage.ts 9f8be7046f24
 #f validate.spec.ts d52c9fc243d5
 #f validate.ts 160337d30dd0
 #f vectors.ts db61835719fc
@@ -243,9 +243,10 @@ measure.number.spend-by-experiment	spendByExp	usage.ts:186	F	71f412ba82d5	Sums f
 measure.number.spend-totals	sums	usage.ts:197	F	fc1f04a181a2	Returns per-experiment spend plus overall fresh and total sums
 log.record.agent-spend	logSpend	usage.ts:224	F	17535d709ff3	Sums usage of given or found agent transcripts and appends spend lines
 validate.log.experiment-audit	auditExp	usage.ts:256	F	df71f5706d9c	Audits transcript files for an experiment and prints each problem
-search.log.forbidden-patterns	auditId	usage.ts:267	F	f3ea9b6601b9	Checks an agent transcript for forbidden patterns and reports hits
-format.status-line.spend-budget	summarize	usage.ts:279	F	763509d1be39	Prints spend per experiment against caps; non-zero when the phase cap is reached
-dispatch.command-line.usage-cli	main	usage.ts:291	F	53cd4b1f201c	Parses flags and runs spend logging, summary, or transcript audits
+-	forbiddenIn	usage.ts:268	d	76daa50dd28a	forbiddenIn(text: string, patterns: readonly string[]): RegExp[]; Patterns found in the agent's tool inputs; injected co
+search.log.forbidden-patterns	auditId	usage.ts:272	F	5279fd4aaafd	Checks an agent transcript for forbidden patterns and reports hits
+format.status-line.spend-budget	summarize	usage.ts:284	F	763509d1be39	Prints spend per experiment against caps; non-zero when the phase cap is reached
+dispatch.command-line.usage-cli	main	usage.ts:296	F	53cd4b1f201c	Parses flags and runs spend logging, summary, or transcript audits
 -	lines	validate.spec.ts:53	s	b84e84630980	lines(...rows: unknown[])
 -	problems	validate.spec.ts:54	s	e563eb8972ec	problems(rows: string[], c: UnitContext = ctx)
 -	isObj	validate.ts:55	s	d2f07cb8cd99	isObj(v: unknown): v is Obj
