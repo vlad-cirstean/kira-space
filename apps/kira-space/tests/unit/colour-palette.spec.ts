@@ -21,7 +21,21 @@ const token = (name: string): string => {
 };
 const num = (name: string): number => Number.parseFloat(token(name));
 
-const HUES = [20, 200, 92, 308, 272, 56, 344, 164, 128, 236];
+// OKLCH recipe per hue in TASK_HUES order: hue angle, ink lightness, ink chroma. Lightness varies
+// so close hues (warm four, teal/green/lime/sky) stay apart.
+const HUE_INK: readonly (readonly [number, number, number])[] = [
+  [20, 0.74, 0.12], // red
+  [200, 0.65, 0.1], // teal
+  [92, 0.77, 0.11], // amber
+  [308, 0.75, 0.13], // violet
+  [272, 0.62, 0.13], // blue
+  [56, 0.62, 0.12], // orange
+  [344, 0.64, 0.14], // magenta
+  [164, 0.72, 0.14], // green
+  [128, 0.65, 0.12], // lime
+  [236, 0.75, 0.14], // sky
+];
+const bandL = (inkL: number): number => num('hue-band-l') + num('hue-band-l-slope') * (inkL - 0.68);
 
 type Rgb = [number, number, number];
 const rgbOf = (hex: string): Rgb =>
@@ -92,6 +106,13 @@ const TEXT = ['fg', 'fg-muted', 'fg-subtle'].map(token);
 const pairs = (list: readonly string[]): number[] =>
   list.flatMap((a, i) => list.slice(i + 1).map((b) => dist(a, b)));
 
+/** Ink at 16% over a ground: the status chip fill. */
+const tintOf = (ink: string, ground: string): string => {
+  const [i, g] = [rgbOf(ink), rgbOf(ground)];
+  const mix = i.map((c, k) => Math.round(c * 0.16 + (g[k] as number) * 0.84));
+  return `#${mix.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+};
+
 const INK = TASK_HUES.map((h) => token(`hue-${h}`));
 const TASK_BAND = TASK_HUES.map((h) => token(`hue-${h}-band`));
 const TASK_BAND_HOVER = TASK_HUES.map((h) => token(`hue-${h}-band-hover`));
@@ -120,19 +141,34 @@ describe('identity palette', () => {
     expect(bg).toMatch(/^#/);
   });
 
-  test('band hex matches the OKLCH recipe in tokens.css', () => {
-    const cases = [
-      [TASK_BAND, num('hue-band-l'), num('hue-band-c')],
-      [TASK_BAND_HOVER, num('hue-band-l-hover'), num('hue-band-c-hover')],
-    ] as const;
-    for (const [bands, L, C] of cases) {
-      bands.forEach((hex, i) => {
-        const want = recipe(L, C, HUES[i] as number);
-        const got = rgbOf(hex);
-        for (let k = 0; k < 3; k++)
-          expect(Math.abs((got[k] as number) - (want[k] as number))).toBeLessThanOrEqual(1);
-      });
-    }
+  test('ink and band hex match the OKLCH recipes in tokens.css', () => {
+    const near = (hex: string, want: Rgb): void => {
+      const got = rgbOf(hex);
+      for (let k = 0; k < 3; k++)
+        expect(Math.abs((got[k] as number) - (want[k] as number))).toBeLessThanOrEqual(1);
+    };
+    HUE_INK.forEach(([h, L, C], i) => {
+      near(INK[i] as string, recipe(L, C, h));
+      near(TASK_BAND[i] as string, recipe(bandL(L), num('hue-band-c'), h));
+      near(
+        TASK_BAND_HOVER[i] as string,
+        recipe(bandL(L) + num('hue-band-l-hover'), num('hue-band-c-hover'), h),
+      );
+    });
+  });
+
+  test('inks, bands and 16% tints keep a clear distance for every task hue pair', () => {
+    const tint16 = INK.map((ink) => tintOf(ink, bg));
+    expect(Math.min(...pairs(INK))).toBeGreaterThanOrEqual(0.1);
+    expect(Math.min(...pairs(TASK_BAND))).toBeGreaterThanOrEqual(0.045);
+    expect(Math.min(...pairs(TASK_BAND_HOVER))).toBeGreaterThanOrEqual(0.045);
+    expect(Math.min(...pairs(tint16))).toBeGreaterThanOrEqual(0.02);
+  });
+
+  test('Go slot-distance table mirrors the ink tokens', () => {
+    const m = read('internal/palette/palette.go').match(/taskInkHex = \[\.\.\.\]string\{([^}]*)\}/);
+    const hexes = [...(m?.[1] ?? '').matchAll(/"(#[0-9a-f]{6})"/g)].map((x) => x[1]);
+    expect(hexes).toEqual(INK);
   });
 
   test('text stays readable on every band', () => {
@@ -140,18 +176,12 @@ describe('identity palette', () => {
       for (const fg of TEXT) expect(contrast(fg, band)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test('rest bands stay apart', () => {
-    expect(Math.min(...pairs(TASK_BAND))).toBeGreaterThanOrEqual(0.018);
-    const adjacent = TASK_BAND.slice(1).map((hex, i) => dist(hex, TASK_BAND[i] as string));
-    expect(Math.min(...adjacent)).toBeGreaterThanOrEqual(0.02);
-  });
-
   test('inks read on chrome and share one weight', () => {
     for (const ink of INK) expect(contrast(ink, chrome)).toBeGreaterThanOrEqual(4.5);
     const cs = INK.map(chromaOf);
     const ls = INK.map((h) => oklab(h)[0]);
     expect(Math.max(...cs) - Math.min(...cs)).toBeLessThanOrEqual(0.1);
-    expect(Math.max(...ls) - Math.min(...ls)).toBeLessThanOrEqual(0.1);
+    expect(Math.max(...ls) - Math.min(...ls)).toBeLessThanOrEqual(0.16);
   });
 
   test('TASK_HUES order is the token block order and the Go slot order', () => {
@@ -197,11 +227,7 @@ describe('task status palette', () => {
         expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 
-  const tint = (ink: string, ground: string): string => {
-    const [i, g] = [rgbOf(ink), rgbOf(ground)];
-    const mix = i.map((c, k) => Math.round(c * 0.16 + (g[k] as number) * 0.84));
-    return `#${mix.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
-  };
+  const tint = tintOf;
   test('chip text reads on its own tint over every ground and band', () => {
     for (const ink of STATUS)
       for (const ground of [...GROUNDS, ...BANDS])

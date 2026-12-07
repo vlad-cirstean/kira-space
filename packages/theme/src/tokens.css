@@ -144,48 +144,51 @@
   --kira-lane-7: #68b3bb;
 
   /* Identity palette: task slots, repos, connections, environments, scripts, terminals. Ink
-   * oklch(0.68 0.13 h), band rest oklch(0.235 0.035 h), hover/selected oklch(0.250 0.045 h); hex
-   * precomputed because WebKit and Chromium gamut-map oklch differently. Editing point for every
-   * identity colour; unit guard tests/unit/colour-palette.spec.ts. */
-  --kira-hue-red: #dd7577;
-  --kira-hue-red-band: #2d1717;
-  --kira-hue-red-band-hover: #341819;
-  --kira-hue-teal: #09adb4;
-  --kira-hue-teal-band: #052325;
-  --kira-hue-teal-band-hover: #012729;
-  --kira-hue-amber: #cfae42;
-  --kira-hue-amber-band: #241e09;
-  --kira-hue-amber-band-hover: #292105;
-  --kira-hue-violet: #af81d6;
-  --kira-hue-violet-band: #23192b;
-  --kira-hue-violet-band-hover: #281b32;
-  --kira-hue-blue: #7d92e8;
-  --kira-hue-blue-band: #181d2f;
-  --kira-hue-blue-band-hover: #1a2037;
-  --kira-hue-orange: #d48140;
-  --kira-hue-orange-band: #2b1a0d;
-  --kira-hue-orange-band-hover: #321b0a;
-  --kira-hue-magenta: #cf76ac;
-  --kira-hue-magenta-band: #2a1722;
-  --kira-hue-magenta-band-hover: #311827;
-  --kira-hue-green: #31b182;
-  --kira-hue-green-band: #0c231a;
-  --kira-hue-green-band-hover: #08281c;
-  --kira-hue-lime: #81a749;
-  --kira-hue-lime-band: #19210f;
-  --kira-hue-lime-band-hover: #1b260d;
-  --kira-hue-sky: #31a3dd;
-  --kira-hue-sky-band: #0c212c;
-  --kira-hue-sky-band-hover: #082534;
+   * oklch(L C h) per hue (table HUE_INK in tests/unit/colour-palette.spec.ts); lightness varies
+   * 0.62-0.75 so neighbouring hues stay apart. Band rest oklch(0.21 + 0.5 * (L - 0.68), 0.05, h),
+   * hover/selected 0.015 lighter and 0.01 more chroma; hex precomputed because WebKit and Chromium
+   * gamut-map oklch differently. Go slot distances (internal/palette) mirror the ink hex. Editing
+   * point for every identity colour; unit guard tests/unit/colour-palette.spec.ts. */
+  --kira-hue-red: #ed8b8b;
+  --kira-hue-red-band: #331415;
+  --kira-hue-red-band-hover: #3b1516;
+  --kira-hue-teal: #2ba1a7;
+  --kira-hue-teal-band: #00191b;
+  --kira-hue-teal-band-hover: #001d1f;
+  --kira-hue-amber: #cdb25d;
+  --kira-hue-amber-band: #2b2202;
+  --kira-hue-amber-band-hover: #302500;
+  --kira-hue-violet: #c597ed;
+  --kira-hue-violet-band: #271933;
+  --kira-hue-violet-band-hover: #2c1b3a;
+  --kira-hue-blue: #6b7fd4;
+  --kira-hue-blue-band: #0a0f27;
+  --kira-hue-blue-band-hover: #0c112f;
+  --kira-hue-orange: #bc7136;
+  --kira-hue-orange-band: #200b00;
+  --kira-hue-orange-band-hover: #250e00;
+  --kira-hue-magenta: #c666a1;
+  --kira-hue-magenta-band: #230919;
+  --kira-hue-magenta-band-hover: #29091e;
+  --kira-hue-green: #31c08d;
+  --kira-hue-green-band: #002417;
+  --kira-hue-green-band-hover: #00281a;
+  --kira-hue-lime: #7a9d48;
+  --kira-hue-lime-band: #0e1900;
+  --kira-hue-lime-band-hover: #111d00;
+  --kira-hue-sky: #3fbafa;
+  --kira-hue-sky-band: #022435;
+  --kira-hue-sky-band-hover: #00283b;
   --kira-hue-grey: var(--kira-fg-muted);
   --kira-hue-grey-band: var(--kira-bg-elevated);
   --kira-hue-grey-band-hover: var(--kira-bg-input);
 
   /* Band recipe behind the hex above; no CSS reads these, the unit guard does. */
-  --kira-hue-band-l: 0.235;
-  --kira-hue-band-c: 0.035;
-  --kira-hue-band-l-hover: 0.25;
-  --kira-hue-band-c-hover: 0.045;
+  --kira-hue-band-l: 0.21;
+  --kira-hue-band-l-slope: 0.5;
+  --kira-hue-band-c: 0.05;
+  --kira-hue-band-l-hover: 0.015;
+  --kira-hue-band-c-hover: 0.06;
 
   /* Task status palette: own family, never identity, never a tone. Chips are the ink tinted 16%
    * over the ground. Recipe oklch(L 0.21 h) clamped to sRGB. Editing point for every status
