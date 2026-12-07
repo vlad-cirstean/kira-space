@@ -1212,7 +1212,11 @@ function status(): number {
   const pendCards = pending.reduce((n, u) => n + u.cards.length, 0);
   const perCard =
     doneCards > 0
-      ? Math.round(spend.filter((s) => !s.discarded).reduce((n, s) => n + s.fresh, 0) / doneCards)
+      ? Math.round(
+          spend
+            .filter((s) => !s.discarded && (s.kind === 'ref' || s.kind === 'map'))
+            .reduce((n, s) => n + s.fresh, 0) / doneCards,
+        )
       : 0;
   console.log(
     `status: ${plan0.length - pending.length} units done, ${pending.length} pending; ${doneCards} cards done, ${pendCards} pending`,

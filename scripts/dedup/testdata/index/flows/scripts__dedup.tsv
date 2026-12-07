@@ -59,10 +59,9 @@ truncate.list.flows-byte-cap	trimFlows	flows.ts:425	F	206a23bca30d	Drops compose
 -	atomicUnits	manifest.ts:52	c	773f4aada9dc	-	config.ts#areaOf config.ts#areaOfDir
 -	buildManifest	manifest.ts:143	c	670a3e65bb33	-	buildSlices atomicUnits cutSlices assignStreams config.ts#areaOf config.ts#areaOfDir close
 -	main	manifest.ts:230	c	753ba7fb34d1	-	config.ts#treeFiles coverageProblems summary inventoryExists buildManifest note buildSlices atomicUnits
--	auditTranscript	mapper.ts:980	c	a9005bc4e09f	-	usage.ts#toolCalls usage.ts#touchedText usage.ts#toolUsesById
 -	ingestTune	mapper.ts:1144	c	6b1560cf9410	-	applyTune capindex.ts#applyProposals
 -	ingest	mapper.ts:1163	c	b50b4cabec37	-	openIngest checkCompact tuneProblems auditTranscript discard ingestRef ingestRows ingestTune
--	main	mapper.ts:1234	c	5bb6faa878cf	-	plan planFlows planClose addExtra next list sample status
+-	main	mapper.ts:1238	c	5bb6faa878cf	-	plan planFlows planClose addExtra next list sample status
 -	next	mapper.ts:806	c	19a0ec28b8b9	-	sumFresh pickUnit projectedCost renderTune renderCardUnit lines~2 cards.ts#renderCards resolveUnitCards
 -	openIngest	mapper.ts:779	c	9e62d3b149b0	-	usage.ts#sumUsage spendLineOf usage.ts#toolUsesById
 -	planClose	mapper.ts:512	c	fe1a392f8a38	-	baseRows stale.ts#changedRanges changedIn byDesc closeFlows stale.ts#collapse
@@ -95,7 +94,7 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	main	replay.ts:444	c	3f12f521b3b9	-	derive planAuthors cards prep groups introOf pool caseOf
 -	planAuthors	replay.ts:305	c	b676a8ae186e	-	authorFiles authorUnit defRegex esc
 -	prep	replay.ts:417	c	f5c14cf0d999	-	find.ts#buildIndex find.ts#collectRows find.ts#openRows find.ts#treeSource capindex.ts#pairRecords find.ts#firstSentence
--	ingest	replayscore.ts:127	c	9e4744401ec9	-	usage.ts#auditProblems planPath parseDecl usage.ts#sumUsage usage.ts#toolCalls sha scoreRun usage.ts#touchedText
+-	ingest	replayscore.ts:127	c	76a6ef3c34ef	-	usage.ts#auditProblems planPath parseDecl usage.ts#sumUsage sha scoreRun usage.ts#touchedText usage.ts#toolUsesById
 -	main	replayscore.ts:526	c	8a45f4ce88d9	-	ingest pilot planJudge ingestJudge score usage.ts#auditProblems planPath parseDecl
 -	planJudge	replayscore.ts:274	c	410e03c610c8	-	symbolCode split
 -	scoreRun	replayscore.ts:98	c	3176cef724ed	-	matches absentAt split base
@@ -154,11 +153,11 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	slopes	sweep.ts:1307	c	46d31ca17ec8	-	measuredK per
 -	statusCommand	sweep.ts:1722	c	5bafa9de6f1c	-	runState judgeMerges slopes unitCost pct mapper.ts#sumFresh measuredK per
 -	symbolClusters	sweep.ts:716	c	056f8099a88a	-	partition meanCos components splitMembers find
--	auditExp	usage.ts:256	c	154728b443cd	-	auditProblems touchedText toolCalls toolUsesById
--	auditId	usage.ts:267	c	e81d55db8bf5	-	findAgentFile walk
+-	auditExp	usage.ts:256	c	57bc8716fffe	-	auditProblems touchedText
+-	auditId	usage.ts:272	c	d5bd1b2d581d	-	findAgentFile forbiddenIn walk
 -	logSpend	usage.ts:224	c	8ddab2197792	-	findAgentFile sumUsage walk toolUsesById
--	main	usage.ts:291	c	2c2d5111989d	-	logSpend auditExp auditId summarize findAgentFile sumUsage auditProblems sums
--	summarize	usage.ts:279	c	fd36ea1ac1bb	-	sums spendByExp
+-	main	usage.ts:296	c	4729fc4530cc	-	logSpend auditExp auditId summarize findAgentFile sumUsage auditProblems forbiddenIn
+-	summarize	usage.ts:284	c	fd36ea1ac1bb	-	sums spendByExp
 -	checkRecords	validate.ts:178	c	c72b48d7c248	-	checkRecord checkAgainstSkeleton checkTypes checkEdge checkLabel checkRange isInt isObj
 -	checkRecord	validate.ts:127	c	47d11ee51dae	-	checkTypes checkEdge checkLabel checkRange isInt isObj
 -	main	validate.ts:302	c	517972b605c3	-	schema.ts#schemaSummary config.ts#treeFiles manifest.ts#coverageProblems gate.ts#loadGate manifest.ts#note
