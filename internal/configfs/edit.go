@@ -92,6 +92,15 @@ func SetKey(m *yaml.Node, key string, val *yaml.Node) {
 	old := m.Content[at]
 	if old != val {
 		val.HeadComment, val.LineComment, val.FootComment = old.HeadComment, old.LineComment, old.FootComment
+		// The encoder drops a block collection's line comment or prints it after the next key.
+		// The key line holds it.
+		if block := val.Kind == yaml.SequenceNode || val.Kind == yaml.MappingNode; block && val.Style&yaml.FlowStyle == 0 && val.LineComment != "" {
+			key := m.Content[at-1]
+			if key.LineComment == "" {
+				key.LineComment = val.LineComment
+			}
+			val.LineComment = ""
+		}
 	}
 	m.Content[at] = val
 }

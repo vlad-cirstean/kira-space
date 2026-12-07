@@ -1,7 +1,6 @@
 package adeflow
 
 import (
-	"bytes"
 	"database/sql"
 	"fmt"
 	"os"
@@ -320,20 +319,15 @@ func encodeStep(doc *yaml.Node, st adewire.WorkflowStep) ([]byte, error) {
 	}
 	st = libraryForm(st)
 	applyStep(doc.Content[0], st)
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return nil, fmt.Errorf("adeflow: encode step: %w", err)
+	out, err := configfs.EncodeYAML(doc)
+	if err != nil {
+		return nil, err
 	}
-	if err := enc.Close(); err != nil {
-		return nil, fmt.Errorf("adeflow: encode step: %w", err)
-	}
-	if _, _, werr := ParseStep(buf.Bytes()); werr != nil {
+	if _, _, werr := ParseStep(out); werr != nil {
 		if werr.Line > 0 {
 			return nil, invalidf("%s (line %d)", werr.Message, werr.Line)
 		}
 		return nil, invalidf("%s", werr.Message)
 	}
-	return buf.Bytes(), nil
+	return out, nil
 }

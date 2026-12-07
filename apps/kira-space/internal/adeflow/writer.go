@@ -1,7 +1,6 @@
 package adeflow
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -236,22 +235,17 @@ func encodeWorkflow(doc *yaml.Node, wf adewire.Workflow, lib *StepLibrary) ([]by
 	if err := applyWorkflow(doc.Content[0], wf, lib); err != nil {
 		return nil, err
 	}
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return nil, fmt.Errorf("adeflow: encode workflow: %w", err)
+	out, err := configfs.EncodeYAML(doc)
+	if err != nil {
+		return nil, err
 	}
-	if err := enc.Close(); err != nil {
-		return nil, fmt.Errorf("adeflow: encode workflow: %w", err)
-	}
-	if _, werr := ParseWith(buf.Bytes(), lib.lookup()); werr != nil {
+	if _, werr := ParseWith(out, lib.lookup()); werr != nil {
 		if werr.Line > 0 {
 			return nil, invalidf("%s (line %d)", werr.Message, werr.Line)
 		}
 		return nil, invalidf("%s", werr.Message)
 	}
-	return buf.Bytes(), nil
+	return out, nil
 }
 
 type scalarKind int
@@ -264,17 +258,15 @@ const (
 )
 
 func find(m *yaml.Node, key string) (int, *yaml.Node) {
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			return i, m.Content[i+1]
-		}
+	if at := configfs.MapIndex(m, key); at >= 0 {
+		return at - 1, m.Content[at]
 	}
 	return -1, nil
 }
 
 func put(m *yaml.Node, key string, v *yaml.Node, order []string) {
 	if i, _ := find(m, key); i >= 0 {
-		m.Content[i+1] = v
+		configfs.SetKey(m, key, v)
 		return
 	}
 	at := 0
@@ -737,9 +729,7 @@ func applyResult(m *yaml.Node, r adewire.StepResult) {
 
 func dropKeys(m *yaml.Node, keys ...string) {
 	for _, k := range keys {
-		if i, _ := find(m, k); i >= 0 {
-			m.Content = append(m.Content[:i], m.Content[i+2:]...)
-		}
+		configfs.RemoveKey(m, k)
 	}
 }
 
