@@ -108,20 +108,19 @@ func (s *Store) patchLocked(id string, p model.GitRepoSettingsPatch) (loaded, er
 		}
 		return out, nil
 	}, nil)
-	var broken *configfs.BrokenError
-	var invalid *configfs.InvalidError
-	switch {
-	case errors.As(err, &broken):
+	switch e := err.(type) { // Edit returns its refusals unwrapped
+	case nil:
+		return s.load(id), nil
+	case *configfs.BrokenError:
 		return loaded{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.repoFiles.fileBroken.body",
-			map[string]string{"line": strconv.Itoa(broken.Line)})
-	case errors.As(err, &invalid):
-		return loaded{}, ipcerr.BadRequest(invalid.Problem.Message)
-	case errors.Is(err, configfs.ErrConflict):
-		return loaded{}, ipcerr.T(ipcerr.CodeConflict, "backend.space.repoFiles.changed.body", nil)
-	case err != nil:
-		return loaded{}, err
+			map[string]string{"line": strconv.Itoa(e.Line)})
+	case *configfs.InvalidError:
+		return loaded{}, ipcerr.BadRequest(e.Problem.Message)
 	}
-	return s.load(id), nil
+	if errors.Is(err, configfs.ErrConflict) {
+		return loaded{}, ipcerr.T(ipcerr.CodeConflict, "backend.space.repoFiles.changed.body", nil)
+	}
+	return loaded{}, err
 }
 
 var slugRuns = regexp.MustCompile(`[^a-z0-9]+`)

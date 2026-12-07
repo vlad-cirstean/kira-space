@@ -30,17 +30,16 @@ func (l *Loader) setCollection(id, name string) error {
 		}
 		return out, nil
 	}, nil)
-	var broken *configfs.BrokenError
-	var invalid *configfs.InvalidError
-	switch {
-	case errors.Is(err, configfs.ErrNotFound):
-		return fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)
-	case errors.As(err, &broken):
+	switch ee := err.(type) { // Edit returns its refusals unwrapped
+	case *configfs.BrokenError:
 		return fmt.Errorf("scripts: %s has a problem (line %d: %s); fix it first: %w",
 			file, e.Problem.Line, e.Problem.Message, configfs.ErrInvalid)
-	case errors.As(err, &invalid):
+	case *configfs.InvalidError:
 		return fmt.Errorf("scripts: the edit makes %s invalid (line %d: %s): %w",
-			file, invalid.Problem.Line, invalid.Problem.Message, configfs.ErrInvalid)
+			file, ee.Problem.Line, ee.Problem.Message, configfs.ErrInvalid)
+	}
+	if errors.Is(err, configfs.ErrNotFound) {
+		return fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)
 	}
 	return err
 }
