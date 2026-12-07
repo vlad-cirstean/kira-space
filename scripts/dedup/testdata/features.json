@@ -1,0 +1,105 @@
+{
+  "arms": {},
+  "families": [],
+  "control": {
+    "preSeam": {
+      "rev": "03d33b5ca^",
+      "importers": [
+        "apps/kira-space/internal/ade",
+        "apps/kira-space/internal/gitclient",
+        "internal/configfs"
+      ],
+      "planNamed": [
+        "apps/kira-space/internal/ade",
+        "apps/kira-space/internal/gitclient",
+        "apps/kira-space/internal/gitsession",
+        "internal/configfs"
+      ],
+      "note": "gitsession mentions fsnotify only in comments; it imports no fsnotify",
+      "map": {
+        "s1": {
+          "found": true,
+          "rank": 9,
+          "candidate": "M-4fe67f6d",
+          "signals": [
+            "s1 import github.com/fsnotify/fsnotify"
+          ]
+        },
+        "s2": {
+          "found": false,
+          "rank": null,
+          "candidate": null,
+          "signals": []
+        },
+        "both": {
+          "found": false,
+          "rank": 79,
+          "candidate": "M-4fe67f6d",
+          "signals": [
+            "s1 import github.com/fsnotify/fsnotify"
+          ]
+        }
+      },
+      "survey": {
+        "cardsListFsnotify": [
+          "apps/kira-space/internal/ade",
+          "apps/kira-space/internal/gitclient",
+          "internal/configfs"
+        ],
+        "agentRun": "pending: unit S002 renders the old-tree cards; run only when S001 fresh < 200k"
+      }
+    },
+    "head": {
+      "fsnotifyImporters": [
+        "internal/fswatch"
+      ],
+      "mapArm": "guarded: fsnotify imported only by its seam",
+      "consumers": [
+        "apps/kira-space/internal/ade",
+        "apps/kira-space/internal/gitclient",
+        "internal/configfs"
+      ],
+      "surveyArm": "guarded: every consumer owns, adopts or imports an adopter of family file-watch"
+    },
+    "further": [
+      {
+        "seam": "internal/ids",
+        "family": "id-gen",
+        "cap": "crypto/rand",
+        "parent": "d0541228be746c859c044f56a134db781975f714",
+        "status": "found",
+        "s1": {
+          "found": true,
+          "rank": 2,
+          "candidate": "M-8607dac1",
+          "signals": [
+            "s1 import crypto/rand"
+          ]
+        },
+        "s2": {
+          "found": false,
+          "rank": 44,
+          "candidate": "M-6e2b5fd4",
+          "signals": [
+            "s2 co-use crypto/sha256 + internal/terminal",
+            "s2 co-use crypto/rand + internal/terminal",
+            "s2 co-use internal/llmprompts + internal/runoutcome"
+          ]
+        }
+      },
+      {
+        "seam": "internal/ipcerr",
+        "family": "error-map",
+        "cap": null,
+        "parent": null,
+        "status": "parent unreachable"
+      }
+    ],
+    "frontend": {
+      "reachable": false,
+      "reason": "U42-U47 predate the history root 201eec0f4 (v0.2.12): stated, not counted"
+    },
+    "barMap": "pass",
+    "stage": "map arm deterministic part; survey arm agent run pending"
+  }
+}
