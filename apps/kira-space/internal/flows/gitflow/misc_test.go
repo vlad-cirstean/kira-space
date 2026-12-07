@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -147,6 +148,31 @@ func TestRepoSettingsAffectStream(t *testing.T) {
 	}
 	if got := flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, r.gs, "repoSettings.get", gitrpc.RepoSettingsGetParams{RepoID: id}); got.GraphPageSize != 150 || got.WorktreePrepareScript != "" {
 		t.Fatalf("settings after refused patches = %+v", got)
+	}
+}
+
+// Backend half of tests/ui/git-repo-settings.spec.ts: the patch the dialog sends changes exactly
+// the edited leaves.
+func TestRepoSettingsDialogPatch(t *testing.T) {
+	r := newRig(t)
+	repo := r.app.NewRepo("dialog")
+	repo.Commit("init", map[string]string{"a.txt": "a\n"})
+	id := r.open(repo.Dir).RepoID
+
+	before := flowharness.GitCall[gitrpc.RepoSettingsSnapshot](t, r.gs, "repoSettings.get", gitrpc.RepoSettingsGetParams{RepoID: id})
+	r.app.Contract(t, "git-repo-settings", "git:repoSettings.get#before", before)
+
+	bases, strategy, stash := []string{"develop", "main"}, "rebase", false
+	after := r.setSettings(id, gitrpc.RepoSettingsPatchWire{ReviewBaseCandidates: &bases, PullStrategy: &strategy, CheckoutAutoStash: &stash})
+	r.app.Contract(t, "git-repo-settings", "git:repoSettings.set#dialog", after)
+
+	if !slices.Equal(after.ReviewBaseCandidates, bases) || after.PullStrategy != strategy || after.CheckoutAutoStash != stash {
+		t.Fatalf("edited leaves = %+v", after)
+	}
+	want := before
+	want.ReviewBaseCandidates, want.PullStrategy, want.CheckoutAutoStash = bases, strategy, stash
+	if !reflect.DeepEqual(after, want) {
+		t.Fatalf("settings after patch = %+v, want only the three edited leaves changed from %+v", after, before)
 	}
 }
 

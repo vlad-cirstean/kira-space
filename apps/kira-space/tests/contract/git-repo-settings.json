@@ -1,0 +1,32 @@
+{
+  "git:repoSettings.get#before": {
+    "kiraSpace.checkout.autoStash": true,
+    "kiraSpace.gitHost.provider": "auto",
+    "kiraSpace.graph.pageSize": 5000,
+    "kiraSpace.graph.scope": "all",
+    "kiraSpace.pull.strategy": "auto",
+    "kiraSpace.review.baseCandidates": [
+      "main",
+      "master"
+    ],
+    "kiraSpace.stash.includeUntracked": false,
+    "kiraSpace.stash.showInGraph": true,
+    "kiraSpace.worktree.basePath": "",
+    "kiraSpace.worktree.prepareScript": ""
+  },
+  "git:repoSettings.set#dialog": {
+    "kiraSpace.checkout.autoStash": false,
+    "kiraSpace.gitHost.provider": "auto",
+    "kiraSpace.graph.pageSize": 5000,
+    "kiraSpace.graph.scope": "all",
+    "kiraSpace.pull.strategy": "rebase",
+    "kiraSpace.review.baseCandidates": [
+      "develop",
+      "main"
+    ],
+    "kiraSpace.stash.includeUntracked": false,
+    "kiraSpace.stash.showInGraph": true,
+    "kiraSpace.worktree.basePath": "",
+    "kiraSpace.worktree.prepareScript": ""
+  }
+}
