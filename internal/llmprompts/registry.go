@@ -133,11 +133,6 @@ type StepVars struct {
 }
 
 // FilesVars fills the task-files fragment; a zero value drops it (a board with no files root).
-// ReminderVars fills the post-compaction reminder.
-type ReminderVars struct {
-	Folder string `json:"folder"`
-}
-
 type FilesVars struct {
 	Folder string `json:"folder"`
 	// Draft is the step's handover draft path, set only while the step's route continues.
@@ -145,6 +140,11 @@ type FilesVars struct {
 	Load  string `json:"load"`
 	// Proofs are the task's proofs, one index line each, at most 5.
 	Proofs []string `json:"proofs"`
+}
+
+// ReminderVars fills the post-compaction reminder.
+type ReminderVars struct {
+	Folder string `json:"folder"`
 }
 
 // ManualVars fills the manual step message; StepPrompt arrives substituted, Notes capped.

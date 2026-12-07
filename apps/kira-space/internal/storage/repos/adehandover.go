@@ -289,34 +289,6 @@ func (r *AdeTaskRepo) BoardHandovers() (map[string]BoardHandover, error) {
 	return out, nil
 }
 
-// UpsertHandoverDraft writes a stage's open draft for one target (body replaced, source agent,
-// dismissal cleared); an existing draft keeps its ID.
-func (r *AdeTaskRepo) UpsertHandoverDraft(h model.AdeHandover) (model.AdeHandover, error) {
-	c := kiraschema.AdeTaskHandovers
-	ib := r.Dialect.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.FromStepID, c.FromStepName, c.Body, c.Source, c.State,
-		c.Finished, c.CreatedAt, c.UpdatedAt, c.SessionID, c.TargetBranchID).
-		Values(h.ID, h.TaskID, h.FromStepID, h.FromStepName, h.Body, model.AdeHandoverSourceAgent, handoverDraft,
-			h.Finished, h.UpdatedAt, h.UpdatedAt, h.SessionID, h.TargetBranchID)
-	ex := func(col string) string { return col + " = excluded." + col }
-	sqlb.AdeUpsertPartial(ib, []string{c.TaskID, c.FromStepID, c.TargetBranchID}, c.State+" = '"+handoverDraft+"'", []string{
-		ex(c.Body), c.Source + " = '" + model.AdeHandoverSourceAgent + "'", ex(c.Finished), c.Dismissed + " = 0", c.Edited + " = 0",
-		ex(c.FromStepName), ex(c.UpdatedAt), ex(c.SessionID),
-	})
-	if _, err := sqlb.Exec(r.DB, ib); err != nil {
-		return model.AdeHandover{}, fmt.Errorf("repos: upsert handover draft %s: %w", h.TaskID, err)
-	}
-	ds, err := r.StepDrafts(h.TaskID, h.FromStepID)
-	if err != nil {
-		return model.AdeHandover{}, fmt.Errorf("repos: read handover draft %s: %w", h.TaskID, err)
-	}
-	for _, d := range ds {
-		if d.TargetBranchID == h.TargetBranchID {
-			return d, nil
-		}
-	}
-	return model.AdeHandover{}, fmt.Errorf("repos: read handover draft %s: not found", h.TaskID)
-}
-
 // UpdateHandoverBody replaces a row's body and marks it edited; the row it changed is returned.
 func (r *AdeTaskRepo) UpdateHandoverBody(id, body string, now int64) (model.AdeHandover, error) {
 	c := kiraschema.AdeTaskHandovers
