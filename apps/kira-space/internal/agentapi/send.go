@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -204,45 +203,15 @@ func (s *Service) keptSecrets() []keptvars.Entry {
 // replacer, longest first, so the wire capture masks too.
 func newMask(opened *apifiles.Opened, used []apivars.UsedSecret, kept []keptvars.Entry, extra []string) mask {
 	values := append(append(opened.Values(), keptvars.SecretRaw(kept)...), extra...)
-	m := mask{repl: mergedReplacer(apivars.ReplacerPairs(used), secretSpellings(used), keptvars.SecretPairs(kept)), all: secrets.NewMasker(values...)}
+	pairs := keptvars.SortPairs(apivars.ReplacerPairs(used), keptvars.SecretPairs(kept))
+	m := mask{all: secrets.NewMasker(values...)}
+	if len(pairs) > 0 {
+		m.repl = strings.NewReplacer(pairs...)
+	}
 	for _, v := range values {
 		m.maxLen = max(m.maxLen, len(v))
 	}
 	return m
-}
-
-// secretSpellings maps every echoable spelling of a used API secret to its placeholder (apivars
-// covers only query and path escapes).
-func secretSpellings(used []apivars.UsedSecret) []string {
-	var out []string
-	for _, u := range used {
-		if u.Rendered == "" {
-			continue
-		}
-		for _, f := range keptvars.Spellings(u.Rendered) {
-			out = append(out, f, u.Placeholder)
-		}
-	}
-	return out
-}
-
-func mergedReplacer(lists ...[]string) *strings.Replacer {
-	type pair struct{ old, new string }
-	var ps []pair
-	for _, l := range lists {
-		for i := 0; i+1 < len(l); i += 2 {
-			ps = append(ps, pair{l[i], l[i+1]})
-		}
-	}
-	if len(ps) == 0 {
-		return nil
-	}
-	sort.SliceStable(ps, func(i, j int) bool { return len(ps[i].old) > len(ps[j].old) })
-	args := make([]string, 0, 2*len(ps))
-	for _, p := range ps {
-		args = append(args, p.old, p.new)
-	}
-	return strings.NewReplacer(args...)
 }
 
 func (m mask) text(s string) string {
