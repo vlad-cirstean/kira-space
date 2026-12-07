@@ -237,6 +237,15 @@ export const FAMILIES: readonly Family[] = [
     ts: { name: n('addeventlistener'), body: /addEventListener[\s\S]*removeEventListener/ },
     lib: { ts: /useEventListener/ },
   },
+  {
+    id: 'yaml-edit',
+    go: {
+      name: n('^(?:valuenode|encodedoc|parsedoc|mapindex|removekey|setvaluekey)$'),
+      body: /yaml\.NewEncoder\(/,
+      notIn: /(?:^|\/)internal\/configfs\//,
+    },
+    lib: { go: /configfs\.(?:EncodeYAML|ParseMapping|MapIndex|SetKey|RemoveKey|ValueNode)\(/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
