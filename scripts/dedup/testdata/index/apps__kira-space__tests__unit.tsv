@@ -1,6 +1,6 @@
 # dir apps/kira-space/tests/unit
 #f ade-notes-markdown.spec.ts 3ea48c1873a3
-#f ade-v2-board-parity.spec.ts 6c927e79b55f
+#f ade-v2-board-parity.spec.ts 53672cd34eb2
 #f ade-v2-dialog.spec.ts 0f2fac8418c0
 #f ade-v2-dropplan.spec.ts eecc6efd3640
 #f ade-v2-link-groups.spec.ts 16c75d8256c0
@@ -50,8 +50,9 @@ build.list.needs-you	ours	ade-v2-board-parity.spec.ts:379	F	eef6416430cb	Builds 
 -	curly	ade-v2-board-parity.spec.ts:393	d	54e31b3e462c	curly(s: string); Product words differ from the mockup's by style rules: curly quotes, capitalised scope, "Each reposito
 -	singular	ade-v2-board-parity.spec.ts:423	s	b346ba5fb860	singular(s: string)
 build.record.branch-tag	tagFor	ade-v2-board-parity.spec.ts:430	F	135ad33a5bfe	Branch tag of a one-branch graph built from overrides
-build.record.blocked-action	actionFor	ade-v2-board-parity.spec.ts:469	F	1ca68a9a6534	Blocked action of a task whose release script run failed or stuck
-build.list.needs-you-session	needsFor	ade-v2-board-parity.spec.ts:502	F	79edf8f63920	Needs-you items for a task with a script run finished by a session
+build.fixture.release-task	releaseTask	ade-v2-board-parity.spec.ts:469	F	12825d14b85e	Builds a task with one script step and one run, with its progress
+build.record.blocked-action	actionFor	ade-v2-board-parity.spec.ts:494	f	1ca68a9a6534	Blocked action of a task whose release script run failed or stuck
+build.list.needs-you-session	needsFor	ade-v2-board-parity.spec.ts:508	f	79edf8f63920	Needs-you items for a task with a script run finished by a session
 build.fixture.dialog-context	ctxWith	ade-v2-dialog.spec.ts:26	F	2d0362b235ab	ADE dialog context from graph, sessions and board repo state
 build.record.rebase-spec	rbSpec	ade-v2-dialog.spec.ts:57	F	68493fccb31b	Rebase dialog spec for a branch onto main
 -	mockupMessage	ade-v2-dialog.spec.ts:70	s	b90f8f1274c7	mockupMessage(dialog: Record<string, unknown>, push = false): string

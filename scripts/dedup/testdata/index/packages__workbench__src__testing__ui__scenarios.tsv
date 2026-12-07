@@ -1,9 +1,9 @@
 # dir packages/workbench/src/testing/ui/scenarios
 #f automationsFile.ts 7e3bb173f43d
 #f automationsForm.ts ef166588a1b3
-#f automationsLifecycle.ts 42929c5fdc9a
+#f automationsLifecycle.ts a62d63071153
 #f automationsOps.ts 96d8bb06a0b6
-#f automationsOrder.ts 265d2a5c4e87
+#f automationsOrder.ts 5c401783830c
 #f automationsRecurring.ts 0b6ef31ab50b
 #f automationsRestore.ts c81f6f1b4cad
 #f automationsResume.ts a057207dbe37
@@ -13,6 +13,7 @@
 #f automationsTabs.ts 07c563bf9479
 #f env.ts b1384a7df6bc
 #f quitConfirm.ts f0adc9ceeb80
+#f scriptFixtures.ts 38b66525c3d9
 #f scrollbars.ts 48087e50b932
 #f terminalLinks.ts e63a9fb6fdfb
 register.test-harness.run-file-scenarios	registerFileScenarios	automationsFile.ts:17	F	a5c93b63a1cf	Registers UI specs for run YAML files: listing, highlighting, editing and dialogs
@@ -32,15 +33,13 @@ register.test-harness.run-form-scenarios	registerFormScenarios	automationsForm.t
 -	editor	automationsForm.ts:42	s	95de9103c679	editor(page: Page)
 mock.ipc-call.run-form-base	base	automationsForm.ts:44	F	5648c684f453	Builds control snapshots for list, file and form calls plus extra entries
 -	openDialog	automationsForm.ts:62	s	b297353ba897	openDialog(page: Page): Promise<void>
-build.fixture.custom-script	run	automationsLifecycle.ts:20	F	dec6ebfb0399	Builds a script-kind run definition in a collection with a sort order
--	collection	automationsLifecycle.ts:40	s	f55caae4aea1	collection(name: string, sortOrder: number)
--	row	automationsLifecycle.ts:49	s	b97bb01ef47d	row(page: Page, id: string)
--	header	automationsLifecycle.ts:50	s	ea92cd1ada55	header(page: Page, name: string)
--	menuItem	automationsLifecycle.ts:52	s	f1854f5af817	menuItem(page: Page, id: string)
--	calls	automationsLifecycle.ts:53	s	a5905f504814	calls(control: { log(): { channel: string; args?: unknown }[] }, channel: string)
-register.test-harness.run-lifecycle-scenarios	registerLifecycleScenarios	automationsLifecycle.ts:60	F	1d2f7fcb5467	Registers UI specs for run collection create, rename, move and delete
--	args	automationsLifecycle.ts:62	s	f907698fbb58	args(name: string)
--	openPanel	automationsLifecycle.ts:72	s	772ff77ef9fd	openPanel(page: Page): Promise<void>
+-	row	automationsLifecycle.ts:31	s	b97bb01ef47d	row(page: Page, id: string)
+-	header	automationsLifecycle.ts:32	s	ea92cd1ada55	header(page: Page, name: string)
+-	menuItem	automationsLifecycle.ts:34	s	f1854f5af817	menuItem(page: Page, id: string)
+-	calls	automationsLifecycle.ts:35	s	a5905f504814	calls(control: { log(): { channel: string; args?: unknown }[] }, channel: string)
+register.test-harness.run-lifecycle-scenarios	registerLifecycleScenarios	automationsLifecycle.ts:42	f	1d2f7fcb5467	Registers UI specs for run collection create, rename, move and delete
+-	args	automationsLifecycle.ts:44	s	f907698fbb58	args(name: string)
+-	openPanel	automationsLifecycle.ts:54	s	772ff77ef9fd	openPanel(page: Page): Promise<void>
 register.test-harness.automation-ops-scenarios	registerOpsScenarios	automationsOps.ts:25	F	f66a6df89033	Registers UI specs for automation runs in the Operations panel
 build.fixture.script-run	run	automationsOps.ts:54	F	17bae41b453c	Builds a script run from a failed contract with state, times and live-only fields
 build.fixture.smart-run	smart	automationsOps.ts:67	F	eab418092bd5	Builds a manual smart run with model, session and prompt over the base run
@@ -48,15 +47,13 @@ build.fixture.smart-run	smart	automationsOps.ts:67	F	eab418092bd5	Builds a manua
 -	opRow	automationsOps.ts:86	s	853c02e1563d	opRow(page: Page, id: string)
 -	openOps	automationsOps.ts:87	s	8a9bb22398f9	openOps(page: Page): Promise<void>
 -	menu	automationsOps.ts:91	s	c2a444fd1a88	menu(page: Page, id: string, item: string): Promise<void>
--	scenarioScript	automationsOrder.ts:16	s	dec6ebfb0399	scenarioScript(id: string, collection: string, sortOrder: number)
--	scenarioCollection	automationsOrder.ts:36	s	f55caae4aea1	scenarioCollection(name: string, sortOrder: number)
--	groupIds	automationsOrder.ts:49	s	11f6617580e5	groupIds(page: Page)
--	calls	automationsOrder.ts:53	s	a5905f504814	calls(control: { log(): { channel: string; args?: unknown }[] }, channel: string)
--	row	automationsOrder.ts:58	s	b97bb01ef47d	row(page: Page, id: string)
--	header	automationsOrder.ts:59	s	ea92cd1ada55	header(page: Page, name: string)
--	menuItem	automationsOrder.ts:61	s	f1854f5af817	menuItem(page: Page, id: string)
-register.test-harness.run-order-scenarios	registerOrderScenarios	automationsOrder.ts:65	F	d6b45d9c1d5f	Registers UI specs reordering runs and collections, asserting call shapes
--	openPanel	automationsOrder.ts:73	s	772ff77ef9fd	openPanel(page: Page): Promise<void>
+-	groupIds	automationsOrder.ts:26	s	11f6617580e5	groupIds(page: Page)
+-	calls	automationsOrder.ts:30	s	a5905f504814	calls(control: { log(): { channel: string; args?: unknown }[] }, channel: string)
+-	row	automationsOrder.ts:35	s	b97bb01ef47d	row(page: Page, id: string)
+-	header	automationsOrder.ts:36	s	ea92cd1ada55	header(page: Page, name: string)
+-	menuItem	automationsOrder.ts:38	s	f1854f5af817	menuItem(page: Page, id: string)
+register.test-harness.run-order-scenarios	registerOrderScenarios	automationsOrder.ts:42	F	d6b45d9c1d5f	Registers UI specs reordering runs and collections, asserting call shapes
+-	openPanel	automationsOrder.ts:50	s	772ff77ef9fd	openPanel(page: Page): Promise<void>
 -	openPanel	automationsRecurring.ts:30	s	8a7c02e20f74	openPanelopenPanel: (page: Page) => Promise<void>
 register.test-harness.recurring-run-scenarios	registerRecurringScenarios	automationsRecurring.ts:33	F	acf9870f7a50	Registers UI specs for recurring scripts: schedule editor, rows and confirm popup
 build.fixture.script-run	run	automationsRecurring.ts:103	F	30b888e3923b	Builds the recurring script's run with ended fields set from state
@@ -111,6 +108,8 @@ build.fixture.smart-run	smartRun	automationsTabs.ts:182	F	dceb447db073	Builds a 
 register.test-harness.quit-confirm-scenarios	registerQuitScenarios	quitConfirm.ts:9	F	dec5e3cf3a16	Registers UI specs where quitting with agents running asks first
 -	status	quitConfirm.ts:12	s	a663b32984fe	status()
 open.dialog.quit-confirm	open	quitConfirm.ts:15	F	66a604e7c2ba	Relaunches with mocked quit status, confirm and cancel calls, then emits the quit prompt
+build.fixture.custom-script	customScript	scriptFixtures.ts:3	F	ec1349f5408c	Builds a custom script record in a collection with a sort order
+build.fixture.script-collection	scriptCollection	scriptFixtures.ts:24	F	64a84a1024fb	Builds a script collection record with a sort order
 build.fixture.scroll-probe	addProbe	scrollbars.ts:16	G	83bdb2a18dce	Injects a fixed black scrollable div, optionally nested, with oversized content
 -	boxOf	scrollbars.ts:41	s	82ad49eb97cf	boxOf(page: Page, selector: string): Promise<Box>
 measure.number.scrollbar-thumb	thumbPixels	scrollbars.ts:48	G	ecdcbee0b918	Screenshots a box's edge strip and counts pixels differing from the black background

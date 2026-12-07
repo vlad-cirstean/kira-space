@@ -1,9 +1,9 @@
 # dir packages/workbench/src/testing/ui/scenarios
 -	registerFileScenarios	automationsFile.ts:17	c	0caedd177089	-	base snapshot openPanel file dialog yamlTab decoded
 -	registerFormScenarios	automationsForm.ts:25	c	b8962121e29a	-	base formArgs form openDialog dialog editor file list
--	registerLifecycleScenarios	automationsLifecycle.ts:60	c	97e32dae91e8	-	openPanel header menuItem calls args row collection run
+-	registerLifecycleScenarios	automationsLifecycle.ts:42	c	15752fa500b1	-	openPanel header menuItem calls args row scriptFixtures.ts#scriptCollection scriptFixtures.ts#customScript
 -	registerOpsScenarios	automationsOps.ts:25	c	b85a111581c3	-	openOps opRow ops menu run smart
--	registerOrderScenarios	automationsOrder.ts:65	c	ee9c67fc2826	-	openPanel row menuItem header calls groupIds
+-	registerOrderScenarios	automationsOrder.ts:42	c	ee9c67fc2826	-	openPanel row menuItem header calls groupIds
 -	registerRecurringScenarios	automationsRecurring.ts:33	c	356c3823d6b8	-	openPanel~2 run modeTab
 -	base	automationsRestore.ts:64	c	bf9a7f94bbdb	-	named script state
 -	registerRestoreScenarios	automationsRestore.ts:28	c	4896fe27189e	-	base state dialog banner named row calls started
