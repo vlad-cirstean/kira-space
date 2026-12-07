@@ -519,6 +519,74 @@
         "agent": "acb22280e42d5928b",
         "fresh": 77113
       }
+    },
+    {
+      "id": "M-b10706a1",
+      "unit": "D010",
+      "lang": "ts",
+      "members": [
+        {
+          "package": "apps/kira-space/frontend/src/studio/views/browse",
+          "file": "apps/kira-space/frontend/src/studio/views/browse/BrowseView.vue",
+          "line": 63,
+          "lines": 4,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/studio/views/console",
+          "file": "apps/kira-space/frontend/src/studio/views/console/ConsoleView.vue",
+          "line": 57,
+          "lines": 1,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/studio/views/definition",
+          "file": "apps/kira-space/frontend/src/studio/views/definition/state.ts",
+          "line": 37,
+          "lines": 1,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/studio/views/documents",
+          "file": "apps/kira-space/frontend/src/studio/views/documents/DocumentView.vue",
+          "line": 61,
+          "lines": 4,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/studio/views/grid",
+          "file": "apps/kira-space/frontend/src/studio/views/grid/DataView.vue",
+          "line": 48,
+          "lines": 4,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/frontend/src/studio/views/stream",
+          "file": "apps/kira-space/frontend/src/studio/views/stream/StreamView.vue",
+          "line": 38,
+          "lines": 6,
+          "callsSeam": true,
+          "role": "calls"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "none seen",
+      "verdict": "not-dup",
+      "arms": [
+        "map"
+      ],
+      "judge": {
+        "agent": "ae33b810e95afea8b",
+        "fresh": 65095
+      }
     }
   ],
   "control": {
@@ -623,8 +691,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 16842046,
+    "total": 16907141,
     "survey": 287433,
-    "feature": 825379
+    "feature": 890474
   }
 }
