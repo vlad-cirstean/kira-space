@@ -67,8 +67,20 @@ const { ready, repaint } = useMonacoTextEditor(root, text, {
   }),
   onReady: (loaded, editor, model) => {
     model.updateOptions({ tabSize: 2, insertSpaces: true });
-    editor.addCommand(keybindingFor(loaded, 'form.save'), () => emit('save'));
-    editor.addCommand(keybindingFor(loaded, 'form.submit'), () => emit('submit'));
+    return [
+      editor.addAction({
+        id: 'kira.form.save',
+        label: 'kira.form.save',
+        keybindings: [keybindingFor(loaded, 'form.save')],
+        run: () => emit('save'),
+      }),
+      editor.addAction({
+        id: 'kira.form.submit',
+        label: 'kira.form.submit',
+        keybindings: [keybindingFor(loaded, 'form.submit')],
+        run: () => emit('submit'),
+      }),
+    ];
   },
   paint: paintProblem,
 });
