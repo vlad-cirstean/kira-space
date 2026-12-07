@@ -1,5 +1,5 @@
 # dir packages/workbench/src/editor
-#f CodeTextEditor.vue 466a6494665c
+#f CodeTextEditor.vue 259108efc672
 #f MonacoDiff.vue 41e8dfc9a0c1
 #f edDecorations.css 0104f8552cd6
 #f fieldCompletion.ts e82e488169dc
@@ -9,10 +9,10 @@
 #f monacoTheme.ts 7e97213c52a5
 #f paintSpans.ts daa015e83fb5
 #f ranges.ts e5f3a69cb970
-render.editor.code-text	CodeTextEditor	CodeTextEditor.vue:1	G	c688f455ac85	Monaco code editor with language, problem markers, shortcuts and two-way text binding
--	syncDebugText	CodeTextEditor.vue:37	s	84825ef8eea9	syncDebugText(): void
-render.editor.problem-marker	paintProblem	CodeTextEditor.vue:42	G	e27f6f1d5922	Sets a Monaco error marker at the problem line, clamped to the model
-convert.shortcut.monaco-keybinding	keybindingFor	CodeTextEditor.vue:65	G	9a62f94679cd	Converts a shortcut chord to a Monaco keybinding bitmask
+#f useMonacoTextEditor.ts d8f2b79b9a01
+render.editor.code-text	CodeTextEditor	CodeTextEditor.vue:1	g	c688f455ac85	Monaco code editor with language, problem markers, shortcuts and two-way text binding
+render.editor.problem-marker	paintProblem	CodeTextEditor.vue:26	g	e27f6f1d5922	Sets a Monaco error marker at the problem line, clamped to the model
+convert.shortcut.monaco-keybinding	keybindingFor	CodeTextEditor.vue:47	G	9a62f94679cd	Converts a shortcut chord to a Monaco keybinding bitmask
 render.editor.monaco-diff	MonacoDiff	MonacoDiff.vue:1	G	7169d6ee3853	Monaco side-by-side diff editor for original and modified text
 -	syncDebugText	MonacoDiff.vue:25	s	1be4b8d97631	syncDebugText(): void
 -	edDecorations.css	edDecorations.css:1	s	52a3d1d218e8	css-file edDecorations.css
@@ -43,3 +43,6 @@ render.html.syntax-overlay	paintOverlayHtml	paintSpans.ts:113	G	ce147942ba64	Col
 render.html.class-runs	runsToHtml	paintSpans.ts:129	G	cae5df8f2b9f	Emits escaped HTML with a span per class run and plain text between
 render.html.highlight-ranges	paintRangesHtml	paintSpans.ts:141	G	7fec3dfc5d96	Renders plain text with only highlight range spans
 resolve.number.caret-offset	overlayOffsetAtPoint	paintSpans.ts:151	G	e16c00f9bbf9	Text offset under a viewport point in an overlay, using caret position APIs per engine
+render.editor.monaco-text	useMonacoTextEditor	useMonacoTextEditor.ts:12	G	69ffbe98b79f	Mounts a Monaco text editor bound two-way to a ref with markers and readonly
+-	syncDebugText	useMonacoTextEditor.ts:30	s	84825ef8eea9	syncDebugText(): void
+-	repaint	useMonacoTextEditor.ts:35	s	a718abc701ac	repaint(): void

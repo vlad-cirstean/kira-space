@@ -1,5 +1,4 @@
 # dir packages/workbench/src/llmPrompts
 -	PromptArgumentField	PromptArgumentField.vue:1	c	b4cef7422efe	-	queries.ts#useLlmPromptPreview queries.ts#useLlmPromptsControl queries.ts#llmPromptsPreview
--	PromptDetail	PromptDetail.vue:1	c	ac63af57683f	-	PromptArgumentField.vue#PromptArgumentField PromptEditor.vue#PromptEditor PromptTitle.vue#PromptTitle queries.ts#useLlmPromptPreview queries.ts#llmPromptKindKey queries.ts#llmPromptVarKey PromptEditor.vue#syncDebugText PromptEditor.vue#paintProblems
--	PromptEditor	PromptEditor.vue:1	c	45b3b8dbf727	-	syncDebugText paintProblems
+-	PromptDetail	PromptDetail.vue:1	c	33b0888df32f	-	PromptArgumentField.vue#PromptArgumentField PromptEditor.vue#PromptEditor PromptTitle.vue#PromptTitle queries.ts#useLlmPromptPreview queries.ts#llmPromptKindKey queries.ts#llmPromptVarKey PromptEditor.vue#paintProblems queries.ts#useLlmPromptsControl
 -	PromptsPane	PromptsPane.vue:1	c	b38c855b1aca	-	PromptDetail.vue#PromptDetail PromptTitle.vue#PromptTitle commitWidth queries.ts#useLlmPrompts rowEdited argsOf PromptArgumentField.vue#PromptArgumentField PromptEditor.vue#PromptEditor
