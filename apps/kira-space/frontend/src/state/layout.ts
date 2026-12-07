@@ -17,6 +17,18 @@ import { control } from '../bridge/control';
 type AdeLayoutPatch = LayoutPatch & { panel?: { ade?: { width?: number } } };
 type AdeLayoutSlice = { panel: { ade?: { width?: number } } };
 
+// mergePatch always builds every branch; empty ones carry no change, so the wire patch keeps only
+// the leaves written.
+function withoutEmpty<T extends object>(value: T): T {
+  const kept: Record<string, unknown> = {};
+  for (const [key, leaf] of Object.entries(value)) {
+    const next = leaf && typeof leaf === 'object' ? withoutEmpty(leaf) : leaf;
+    if (next && typeof next === 'object' && Object.keys(next).length === 0) continue;
+    kept[key] = next;
+  }
+  return kept as T;
+}
+
 export const useLayoutStore = defineStore('layout', () => {
   const state = reactive<Layout>(structuredClone(defaultLayout));
   /** ADE panel width; 0 = list at 400px. */
@@ -27,7 +39,7 @@ export const useLayoutStore = defineStore('layout', () => {
   const flushWrite = useDebounceFn(() => {
     const toSend = pendingPatch;
     pendingPatch = {};
-    fireAndForget(control.layoutSet(toSend as LayoutPatch), 'layout');
+    fireAndForget(control.layoutSet(withoutEmpty(toSend) as LayoutPatch), 'layout');
   }, TIMING.persist);
 
   // applyRemote assigns a layout into local state without re-emitting `layoutSet`; layout is

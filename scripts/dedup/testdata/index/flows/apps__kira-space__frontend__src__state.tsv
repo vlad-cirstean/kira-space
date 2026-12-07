@@ -6,8 +6,8 @@
 -	reorderCodeRepos	coderepos.ts:134	c	74eff1b55b12	-	hydrateCodeRepos workspace.ts#closeRepoWorkspace tabs.ts#closeWorkspaceTabs
 -	reorderCollections	customScripts.ts:104	c	d06a20e7ff1b	-	placeOrdered resync apply
 -	reorderScripts	customScripts.ts:94	c	2aff72305cf2	-	placeOrdered resync apply
--	applyRemote	layout.ts:35	c	aa3491b3989e	-	modeEntry applyLocal
--	patchLayout	layout.ts:101	c	4d9aa012b373	-	applyLocal mergePatch modeEntry mergeModes
+-	applyRemote	layout.ts:47	c	aa3491b3989e	-	modeEntry applyLocal
+-	patchLayout	layout.ts:113	c	4d9aa012b373	-	applyLocal mergePatch modeEntry mergeModes
 -	openPendingFiles	openedFiles.ts:18	c	da953cbdbf97	-	openTarget repoTabs.ts#openRepoFileTab repoTabs.ts#openLocalFileTab tabDomain.ts#asRepoFileTab tabDomain.ts#defaultRepoFileTabState tabDomain.ts#defaultLocalFileTabState
 -	openRepoCommitDiffTab	repoTabs.ts:167	c	90d835821c37	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
 -	openRepoFileTab	repoTabs.ts:34	c	795980823aad	-	tabDomain.ts#asRepoFileTab tabDomain.ts#defaultRepoFileTabState

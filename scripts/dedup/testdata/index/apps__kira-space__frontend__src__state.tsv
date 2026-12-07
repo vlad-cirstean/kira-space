@@ -14,7 +14,7 @@
 #f fileEdit.ts dfa172e66d8c
 #f gitCredential.ts 0bee782fa0a6
 #f keepAwake.ts 45301c2205ac
-#f layout.ts 8f45ae2c79c7
+#f layout.ts 49d29b6bb7bf
 #f mobileAccess.ts d5c83383da82
 #f mobileTerminals.ts 2a0cd481e012
 #f mode.ts 5b17fc8cb312
@@ -91,22 +91,23 @@ subscribe.credential.git-prompts	useGitCredentialStore	gitCredential.ts:9	f	bd77
 write.credential.git-prompt-answer	answer	gitCredential.ts:21	F	fce252e44957	Sends the typed secret or dismissal to the relay, ignoring failure
 sync.setting.keep-awake	useKeepAwakeStore	keepAwake.ts:11	f	0ff40baa7eae	Holds keep-awake status, hydrated and kept in sync with pushes
 patch.setting.keep-awake-manual	setKeepAwakeManual	keepAwake.ts:24	F	a2c19ec67b3d	Sets manual keep-awake on the backend and stores the returned status
-persist.setting.panel-layout	useLayoutStore	layout.ts:20	f	3d3145dab3b1	Panel layout store incl. ADE panel width: applies pushes, merges local patches, writes debounced
-load.setting.remote-layout	applyRemote	layout.ts:35	f	7dfaf2ef95b7	Assigns a pushed layout into state, then reapplies the pending local patch so local wins
-load.setting.mode-panel-sizes	modeEntry	layout.ts:56	F	b2584100bbd2	Returns panel sizes for a mode, creating defaults when missing
-load.setting.mode-panel-sizes	sizesFor	layout.ts:62	F	d5d032dd56c2	Returns saved panel sizes for a mode or the defaults without storing
-merge.setting.mode-sizes-patch	mergeModes	layout.ts:66	F	5ac8a3181a6a	Merges two per-mode layout patches, later project and operations fields winning
-merge.setting.layout-patch	mergePatch	layout.ts:77	f	29a923d6e1f2	Merges two layout patches field by field, the second winning
-patch.setting.layout	applyLocal	layout.ts:89	f	d2493c98d9fe	Assigns a layout patch into panel state and per-mode sizes
-patch.setting.layout-debounced	patchLayout	layout.ts:101	f	4a16afbb8de9	Applies a layout patch locally, accumulates it and schedules a debounced write
-toggle.panel.project	toggleProjectPanel	layout.ts:107	F	0b9679f6605a	Flips project panel visibility through a layout patch
-resize.panel.project-width	setProjectWidth	layout.ts:113	F	6a07f1777092	Sets a mode project panel width and marks it user-set
-resize.panel.review-min-width	ensureReviewPanelWidth	layout.ts:121	F	1265874de9e6	Widens the project panel to a minimum unless the user already sized it
-toggle.panel.operations	toggleOperationsPanel	layout.ts:127	F	5f9896b9d51d	Flips operations panel visibility through a layout patch
-open.panel.operations	showOperationsPanel	layout.ts:130	F	3ce9de1633a4	Shows the operations panel when hidden
-resize.panel.operations-height	setOperationsHeight	layout.ts:133	F	bb0cfea0f7f3	Sets a mode operations panel height through a layout patch
-resize.panel.cell-editor-height	setCellEditorHeight	layout.ts:137	F	ede77355f0eb	Sets the cell editor panel height through a layout patch
-resize.panel.ade-width	setAdeWidth	layout.ts:141	F	8322e5cc9af8	Sets the ADE panel width through a layout patch
+filter.setting.layout-patch	withoutEmpty	layout.ts:22	F	ee26fc28b19d	Drops empty branches from a layout patch so the wire carries only written leaves
+persist.setting.panel-layout	useLayoutStore	layout.ts:32	f	3d3145dab3b1	Panel layout store incl. ADE panel width: applies pushes, merges local patches, writes debounced
+load.setting.remote-layout	applyRemote	layout.ts:47	f	7dfaf2ef95b7	Assigns a pushed layout into state, then reapplies the pending local patch so local wins
+load.setting.mode-panel-sizes	modeEntry	layout.ts:68	F	b2584100bbd2	Returns panel sizes for a mode, creating defaults when missing
+load.setting.mode-panel-sizes	sizesFor	layout.ts:74	F	d5d032dd56c2	Returns saved panel sizes for a mode or the defaults without storing
+merge.setting.mode-sizes-patch	mergeModes	layout.ts:78	F	5ac8a3181a6a	Merges two per-mode layout patches, later project and operations fields winning
+merge.setting.layout-patch	mergePatch	layout.ts:89	f	29a923d6e1f2	Merges two layout patches field by field, the second winning
+patch.setting.layout	applyLocal	layout.ts:101	f	d2493c98d9fe	Assigns a layout patch into panel state and per-mode sizes
+patch.setting.layout-debounced	patchLayout	layout.ts:113	f	4a16afbb8de9	Applies a layout patch locally, accumulates it and schedules a debounced write
+toggle.panel.project	toggleProjectPanel	layout.ts:119	F	0b9679f6605a	Flips project panel visibility through a layout patch
+resize.panel.project-width	setProjectWidth	layout.ts:125	F	6a07f1777092	Sets a mode project panel width and marks it user-set
+resize.panel.review-min-width	ensureReviewPanelWidth	layout.ts:133	F	1265874de9e6	Widens the project panel to a minimum unless the user already sized it
+toggle.panel.operations	toggleOperationsPanel	layout.ts:139	F	5f9896b9d51d	Flips operations panel visibility through a layout patch
+open.panel.operations	showOperationsPanel	layout.ts:142	F	3ce9de1633a4	Shows the operations panel when hidden
+resize.panel.operations-height	setOperationsHeight	layout.ts:145	F	bb0cfea0f7f3	Sets a mode operations panel height through a layout patch
+resize.panel.cell-editor-height	setCellEditorHeight	layout.ts:149	F	ede77355f0eb	Sets the cell editor panel height through a layout patch
+resize.panel.ade-width	setAdeWidth	layout.ts:153	F	8322e5cc9af8	Sets the ADE panel width through a layout patch
 sync.setting.mobile-access	useMobileAccessStore	mobileAccess.ts:23	F	d1ac9c54f988	Holds mobile access status, devices and pending pairing, with settings and pairing actions
 subscribe.setting.mobile-access	hydrateMobileAccess	mobileAccess.ts:33	F	b9bc836dae1c	Hydrates and subscribes status, devices and pairing in parallel, keeping successes and rethrowing the first error
 patch.setting.mobile-enabled	setEnabled	mobileAccess.ts:63	F	fbe8a359abc3	Enables or disables mobile access and stores the returned status
