@@ -1,5 +1,7 @@
 package harness
 
+import "path/filepath"
+
 type Sandboxed interface {
 	// SandboxNeeds is what the agent itself needs inside a confined run. bin is the resolved CLI
 	// path, "" when it was not found.
@@ -24,4 +26,38 @@ type SandboxNeeds struct {
 	// ProtectDirs are config dirs never written (hooks run unsandboxed), relative to ConfigDirs[0].
 	ProtectDirs []string
 	QuietEnv    []string
+}
+
+// SandboxDenies are the tool denials both providers return, in Kira's vocabulary (Claude's tool
+// names): all edits when readOnly, else edits under readDirs; ref-changing git commands; the web
+// tools when network is off.
+func SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
+	var out []string
+	if readOnly {
+		out = append(out, "Edit", "Write", "NotebookEdit")
+	} else {
+		for _, r := range readDirs {
+			out = append(out, "Edit(/"+filepath.ToSlash(r)+"/**)")
+		}
+	}
+	for _, sub := range []string{"branch", "worktree", "checkout -b", "switch -c", "push", "fetch", "tag", "stash"} {
+		out = append(out, "Bash(git "+sub+":*)")
+	}
+	if !network {
+		out = append(out, "WebFetch", "WebSearch")
+	}
+	return out
+}
+
+// InstallPrefix is the CLI's read-only install tree: the binary's folder, or its parent when that
+// folder is bin (npm-style install). bin is resolved; "" gives "".
+func InstallPrefix(bin string) string {
+	if bin == "" {
+		return ""
+	}
+	dir := filepath.Dir(bin)
+	if filepath.Base(dir) == "bin" {
+		return filepath.Dir(dir)
+	}
+	return dir
 }

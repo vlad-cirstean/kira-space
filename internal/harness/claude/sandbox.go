@@ -19,13 +19,7 @@ func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	n := harness.SandboxNeeds{QuietEnv: []string{
 		"DISABLE_TELEMETRY=1", "DISABLE_ERROR_REPORTING=1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1",
 	}}
-	if bin != "" {
-		dir := filepath.Dir(bin)
-		n.InstallPrefix = dir
-		if filepath.Base(dir) == "bin" {
-			n.InstallPrefix = filepath.Dir(dir)
-		}
-	}
+	n.InstallPrefix = harness.InstallPrefix(bin)
 	if home == "" {
 		return n
 	}
@@ -36,24 +30,9 @@ func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	return n
 }
 
-// SandboxDenies refuses edits when read-only, else under the read-only dirs, plus ref-changing git
-// commands, and web tools when offline.
+// SandboxDenies is Kira's shared denials.
 func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
-	var out []string
-	if readOnly {
-		out = append(out, "Edit", "Write", "NotebookEdit")
-	} else {
-		for _, r := range readDirs {
-			out = append(out, "Edit(/"+filepath.ToSlash(r)+"/**)")
-		}
-	}
-	for _, sub := range []string{"branch", "worktree", "checkout -b", "switch -c", "push", "fetch", "tag", "stash"} {
-		out = append(out, "Bash(git "+sub+":*)")
-	}
-	if !network {
-		out = append(out, "WebFetch", "WebSearch")
-	}
-	return out
+	return harness.SandboxDenies(readOnly, readDirs, network)
 }
 
 // APIHosts is anthropic.com, claude.ai and claude.com with subdomains, the base-URL variables'
