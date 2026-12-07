@@ -1,8 +1,10 @@
+import { attachModelEditKeys, replaceAsUndoableEdit } from '@workbench/editor/modelEditKeys';
 import { KIRA_EDITOR_THEME, loadMonaco, type MonacoModule } from '@workbench/editor/monaco';
 import { onMounted, onUnmounted, type Ref, ref, watch } from 'vue';
 
 type Editor = import('monaco-editor').editor.IStandaloneCodeEditor;
 type Model = import('monaco-editor').editor.ITextModel;
+type Disposable = import('monaco-editor').IDisposable;
 
 /**
  * Mounts a Monaco text editor into `root`, bound two-way to `text`: model edits write `text`, an
@@ -17,7 +19,8 @@ export function useMonacoTextEditor(
     readonly: () => boolean | undefined;
     /** Read at mount, so a lazy value (the overflow container) is not made early. */
     options?: () => import('monaco-editor').editor.IStandaloneEditorConstructionOptions;
-    onReady?: (m: MonacoModule, e: Editor, model: Model) => void;
+    /** Returned disposables are released on unmount, before the editor. */
+    onReady?: (m: MonacoModule, e: Editor, model: Model) => Disposable[] | undefined;
     paint: (m: MonacoModule, model: Model) => void;
   },
 ): { ready: Ref<boolean>; editor: () => Editor | null; repaint: () => void } {
@@ -26,6 +29,7 @@ export function useMonacoTextEditor(
   let editor: Editor | null = null;
   let model: Model | null = null;
   let applyingExternal = false;
+  let disposables: Disposable[] = [];
 
   function syncDebugText(): void {
     if (!__KIRA_DEBUG_HOOKS__) return;
@@ -59,27 +63,11 @@ export function useMonacoTextEditor(
       ...opts.options?.(),
     });
     editor = created;
-    const { KeyMod, KeyCode } = loaded;
     const target = model;
-    // Select All, Undo and Redo fall through to a native textarea command in WebKit and do
-    // nothing; run them on the model directly.
-    created.onKeyDown((e) => {
-      if (e.equals(KeyMod.CtrlCmd | KeyCode.KeyA)) {
-        created.setSelection(target.getFullModelRange());
-      } else if (e.equals(KeyMod.CtrlCmd | KeyCode.KeyZ)) {
-        void target.undo();
-      } else if (
-        e.equals(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyZ) ||
-        e.equals(KeyMod.CtrlCmd | KeyCode.KeyY)
-      ) {
-        void target.redo();
-      } else {
-        return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-    });
-    opts.onReady?.(loaded, created, target);
+    disposables = [
+      attachModelEditKeys(created, target),
+      ...(opts.onReady?.(loaded, created, target) ?? []),
+    ];
     target.onDidChangeContent(() => {
       if (!applyingExternal && model) text.value = model.getValue();
       syncDebugText();
@@ -90,6 +78,8 @@ export function useMonacoTextEditor(
   });
 
   onUnmounted(() => {
+    for (const d of disposables) d.dispose();
+    disposables = [];
     editor?.dispose();
     model?.dispose();
     editor = null;
@@ -99,9 +89,7 @@ export function useMonacoTextEditor(
   watch(text, (next) => {
     if (!model || model.getValue() === next) return;
     applyingExternal = true;
-    model.pushStackElement();
-    model.pushEditOperations(null, [{ range: model.getFullModelRange(), text: next }], () => null);
-    model.pushStackElement();
+    replaceAsUndoableEdit(model, next);
     applyingExternal = false;
     syncDebugText();
   });

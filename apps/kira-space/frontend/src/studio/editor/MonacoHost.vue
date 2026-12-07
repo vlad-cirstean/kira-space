@@ -5,6 +5,7 @@
 import type { EditorLanguageId } from '@shared/domain/editor';
 import { useDebounceFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
+import { attachModelEditKeys, replaceAsUndoableEdit } from '@workbench/editor/modelEditKeys';
 import {
   KIRA_EDITOR_THEME,
   loadMonaco,
@@ -115,6 +116,7 @@ let decorations: DecorationsCollection | null = null;
 let completionDisposable: MonacoDisposable | null = null;
 let hoverDisposable: MonacoDisposable | null = null;
 let wrapDisposable: MonacoDisposable | null = null;
+let editKeysDisposable: MonacoDisposable | null = null;
 const SAVE_ACTION = 'kira.save';
 let actionDisposables: MonacoDisposable[] = [];
 
@@ -135,35 +137,8 @@ const WRAP_PAIRS: Record<string, string> = {
   '`': '`',
 };
 
-// Select All, Undo and Redo use `EditorOrNativeTextInputCommand`, whose focus check fails in WebKit
-// though the `.inputarea` holds DOM focus (Monaco 0.56.0), falling to a native `execCommand`.
-// Handle each via the model API.
 function attachWrapOnType(ed: StandaloneCodeEditor, m: TextModel): MonacoDisposable {
   return ed.onKeyDown((e) => {
-    // `.toLowerCase()`: Playwright's `Control+A` (specs' `SELECT_ALL`) synthesizes `key: 'A'`,
-    // capital and shiftless, unlike a real keypress.
-    const lowerKey = e.browserEvent.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-      if (!e.shiftKey && lowerKey === 'a') {
-        e.preventDefault();
-        e.stopPropagation();
-        ed.setSelection(m.getFullModelRange());
-        return;
-      }
-      if (lowerKey === 'z') {
-        e.preventDefault();
-        e.stopPropagation();
-        void (e.shiftKey ? m.redo() : m.undo());
-        return;
-      }
-      // Ctrl+Y (not Cmd+Y): the Windows/Linux-only alternate redo chord.
-      if (e.ctrlKey && !e.metaKey && !e.shiftKey && lowerKey === 'y') {
-        e.preventDefault();
-        e.stopPropagation();
-        void m.redo();
-        return;
-      }
-    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const key = e.browserEvent.key;
     const close = WRAP_PAIRS[key];
@@ -517,6 +492,7 @@ onMounted(async () => {
       }),
     );
   }
+  editKeysDisposable = attachModelEditKeys(editor, model);
   wrapDisposable = attachWrapOnType(editor, model);
   registerProviders(mod, languageId());
   model.onDidChangeContent(() => {
@@ -563,6 +539,8 @@ onUnmounted(() => {
   hoverDisposable = null;
   wrapDisposable?.dispose();
   wrapDisposable = null;
+  editKeysDisposable?.dispose();
+  editKeysDisposable = null;
   for (const d of actionDisposables) d.dispose();
   actionDisposables = [];
   editor?.dispose();
@@ -645,13 +623,9 @@ function applyExternalDoc(doc: string): void {
     // position reset below applies to the first chunk.
     void fillModel(doc);
   } else {
-    // Hard undo boundary around every editable external write: both `pushStackElement()` calls are
-    // mandatory, since one alone leaves the write mergeable.
     cancelFill();
     applyingExternal = true;
-    model.pushStackElement();
-    model.pushEditOperations(null, [{ range: model.getFullModelRange(), text: doc }], () => null);
-    model.pushStackElement();
+    replaceAsUndoableEdit(model, doc);
     applyingExternal = false;
     lastAppliedDoc = doc;
     lastAppliedVersionId = model.getVersionId();
