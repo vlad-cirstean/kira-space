@@ -13,7 +13,7 @@ import { cn } from '@theme/lib/utils';
 import type { ComputedRef, Ref } from 'vue';
 import { computed, onUnmounted, reactive, ref } from 'vue';
 import { useAsyncAction } from '../behaviour/asyncAction';
-import { diffPatch, valuesEqual } from '../behaviour/draftDiff';
+import { changedLeaves, valuesEqual } from '../behaviour/draftDiff';
 
 // Panes stay mounted (`v-show`): a `v-if` pane would drop its field error and re-enable Save on an
 // invalid draft.
@@ -45,7 +45,7 @@ const draft = reactive(cloneSections(props.current)) as T;
 const pendingPatch = computed<SectionPatch>(() => {
   const patch: SectionPatch = {};
   for (const key of Object.keys(baseline) as (keyof T)[]) {
-    const section = diffPatch(baseline[key], draft[key]);
+    const section = changedLeaves(baseline[key], draft[key]);
     if (section) patch[key] = section;
   }
   return patch;

@@ -12,7 +12,7 @@ export function valuesEqual(a: unknown, b: unknown): boolean {
 
 /** Leaves of `current` that differ from `base`, walking `Object.keys(base)` so a new leaf needs no
  * edit; `undefined` when none. */
-export function diffPatch<S extends object>(base: S, current: S): Partial<S> | undefined {
+export function changedLeaves<S extends object>(base: S, current: S): Partial<S> | undefined {
   const changed: Partial<S> = {};
   let anyChanged = false;
   for (const key of Object.keys(base) as (keyof S)[]) {

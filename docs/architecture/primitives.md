@@ -32,7 +32,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Resize and intersection observers | `lib:@vueuse/core` | `resize-observe` | Any observer |
 | Retry with backoff | `lib:github.com/cenkalti/backoff/v5` | `retry` | Any retry loop |
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
-| Settings draft diff | `packages/workbench/src/behaviour/draftDiff.ts` | - | Dirty check or patch of a draft against its baseline: `diffPatch`, `valuesEqual`; never a per-leaf if list |
+| Settings draft diff | `packages/workbench/src/behaviour/draftDiff.ts` | - | Dirty check or patch of a draft against its baseline: `changedLeaves`, `valuesEqual`; never a per-leaf if list |
 | Spawn a process | `internal/shell`, `apps/kira-space/internal/execcmd` | `spawn` | Build and run a command |
 | Studio view runtime | `apps/kira-space/frontend/src/studio/views/shared` | - | Per-view-tab connection gate, runtime and page stores |
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |

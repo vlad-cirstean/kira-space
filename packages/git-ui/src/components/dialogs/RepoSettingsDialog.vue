@@ -28,7 +28,7 @@ import { Textarea } from '@theme/components/ui/textarea';
 import { type MessageKey, t } from '@theme/i18n';
 import NumberStepperInput from '@theme/NumberStepperInput.vue';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
-import { diffPatch } from '@workbench/behaviour/draftDiff';
+import { changedLeaves } from '@workbench/behaviour/draftDiff';
 import { useFormErrors } from '@workbench/behaviour/formErrors';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { computed, nextTick, reactive, toRaw, useId, watch } from 'vue';
@@ -143,7 +143,7 @@ const form = useFormErrors({
   },
 });
 
-const isDirty = computed(() => diffPatch(draftBase, draft) !== undefined);
+const isDirty = computed(() => changedLeaves(draftBase, draft) !== undefined);
 
 const pageSizeId = useId();
 const autoStashId = useId();
@@ -165,7 +165,7 @@ function close(): void {
 async function save(): Promise<void> {
   if (!pageSizeValid.value) return;
   // toRaw: plain values on the wire, as the old per-leaf `[...]` copy did.
-  const patch: RepoSettingsPatch | undefined = diffPatch(draftBase, toRaw(draft));
+  const patch: RepoSettingsPatch | undefined = changedLeaves(draftBase, toRaw(draft));
   if (patch && !(await saving.run(patch))) return;
   close();
 }
