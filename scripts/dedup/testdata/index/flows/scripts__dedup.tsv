@@ -46,7 +46,7 @@ parse.line.flow-tsv	parseFlowLine	flows.ts:240	F	547a65c9d816	Parses a seven-col
 read.file.flow-tsv	readFlows	flows.ts:268	F	e299d794e4a9	Reads every flow file and parses its lines, collecting syntax, sort and size problems instead of throwing	flowFileNames parseFlowLine refKey memberKey
 encode.file.flow-tsv	serializeFlows	flows.ts:193	F	23383425a756	Groups flows by source directory into slugged TSV file texts, split at 32 KB	flowLine capindex.ts#slugOf nameRef occurrenceOf nameOfKey
 truncate.list.flows-byte-cap	trimFlows	flows.ts:425	F	206a23bca30d	Drops composed flows tier by tier, tests first, until the serialized index fits the byte cap	test flowBytes classOf serializeFlows flowLine capindex.ts#slugOf
--	main	followups.ts:181	c	803b3a1d3d29	-	proposePhases renderPhases withSection ownerOf config.ts#areaOfDir sum flush split
+-	main	followups.ts:181	c	57c774ced45d	-	proposePhases renderPhases withSection ownerOf config.ts#areaOfDir sum flush split
 -	proposePhases	followups.ts:87	c	fec29aa6e4fd	-	ownerOf config.ts#areaOfDir sum flush split touched guardsOf
 -	main	fscore.ts:222	c	73962a19143b	-	planRefute score load disagreeing labelsOf refutesOf ledgerIsX round3
 -	planRefute	fscore.ts:99	c	a1312faf63e8	-	load disagreeing labelsOf readIf

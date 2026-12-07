@@ -608,6 +608,14 @@ Audit of repeated work over every tracked file. Machine data lives in `scripts/d
 config the scripts read (`vocabulary.json`, `exemptions.json`, `baseline.json`) sits beside them.
 Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.sh`).
 
+- Audit data removed (P815): `testdata/{inventory,skeleton,calibration,reduce,signals,verdicts,sweep,gate}`.
+  A stage reading one regenerates it by rerunning its writer: `skeleton.ts` (skeleton), stage M
+  agents (inventory), stage C agents and `calibrate.ts` (calibration; `lean/` via `dup:map:run
+  --plan --ref`), `dup:reduce` (reduce), `dup:signals` (signals), adjudicate agents (verdicts),
+  `dup:gate --scope` (gate), `dup:sweep` (sweep). Kept results: `ledger.json` and its candidate
+  records, `confirmed.json`, `gate.json`, `index/`, `spend/`, `p808/`, `p811/`.
+  `dup:sweep --clusters` without `signals/` drops `S` edges; run `dup:signals` first.
+
 - Base worktree: `git worktree add --detach <path> <manifest.base>`, then `bun install
   --frozen-lockfile` and `sh scripts/codegraph-setup.sh` inside it. Agents read source and call
   `codegraph_explore` there. CodeGraph skips `build/` dirs; `skeleton.ts` gives those files one
@@ -707,7 +715,8 @@ Data-only commits under `testdata/` skip the full hook run (`scripts/hook-scope.
 - `bun scripts/dedup/calibrate.ts --lean <dir> [--out <file>]`: lean ref records of
   `testdata/calibration/lean/` against Opus round 2 per class (K, R, L, R_core, over-mark,
   label-equal), Opus round 1 as ceiling, and the prefilter keep share of Opus-generic units; writes
-  `testdata/spend/lean-calibration.json`, exits 1 when a class fails K, R or L.
+  `testdata/spend/lean-calibration.json`, exits 1 when a class fails K, R or L. Input removed in P815; result stays in
+  `spend/lean-calibration.json`.
 - `bun run dup:vectors`: embeds index texts into the shared cache `~/.cache/kira-dedup`
   (`$KIRA_DEDUP_CACHE`): `vector/` install (about 600 MB, `bun install --frozen-lockfile` on first
   use), `hf/` model files (revision pinned in `vector/embed.mjs`), `vectors.sqlite`, and
