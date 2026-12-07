@@ -15,7 +15,7 @@
  */
 import type { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -36,11 +36,11 @@ import { byCodepoint, dataPath, PLANS_DIR, ROOT, readJson, tryJson, writeJson } 
 import { fileOfKey } from './flows';
 import { priorityOf } from './ledger';
 import {
-  auditTranscript,
+  capStop,
   chapterName,
+  checkOutput,
   GO_TEST_FUNC,
   type Kind,
-  openIngest,
   type PlanUnit,
   pendingUnits,
   pickUnit,
@@ -48,10 +48,11 @@ import {
   readBudget,
   readSpend,
   SPEND,
-  SPEND_DIR,
   type SpendLine,
   sumFresh,
   transcriptOf,
+  UNIT_OPTIONS,
+  vetIngest,
 } from './mapper';
 import { promptTemplate, render, writeText } from './p808common';
 import type { Candidate, DecisionKind, Risk, SignalMember, SignalRecord } from './schema';
@@ -1599,12 +1600,9 @@ function nextCommand(dir: string, only?: string): number {
   if (typeof unit === 'number') return unit;
   if (loadedClusters(indexSha(dir)).clusters.length === 0)
     throw new Error('clusters.json is empty');
-  const kindCap = budget.kinds[unit.kind];
-  const kindSum = sums.kinds.get(unit.kind) ?? 0;
-  if (sums.total >= budget.total || (kindCap !== undefined && kindSum >= kindCap)) {
-    console.error(
-      `next: spend cap reached: total ${sums.total}/${budget.total}, ${unit.kind} ${kindSum}${kindCap === undefined ? '' : `/${kindCap}`}`,
-    );
+  const stop = capStop(unit.kind, sums, budget);
+  if (stop) {
+    console.error(stop);
     return 3;
   }
   const d = unitDir(unit.unit);
@@ -1624,10 +1622,9 @@ function nextCommand(dir: string, only?: string): number {
   const projected = unitCost(unit.kind === 'judge' ? k.judge : k.refute, unit.bytes);
   const after = sums.total + projected;
   console.error(`next: projected ${projected} fresh, after it ${after}/${budget.total}`);
-  if (after > budget.total || (kindCap !== undefined && kindSum + projected > kindCap)) {
-    console.error(
-      `next: ${unit.unit} would pass a cap: total ${after}/${budget.total}, ${unit.kind} ${kindSum + projected}${kindCap === undefined ? '' : `/${kindCap}`}`,
-    );
+  const over = capStop(unit.kind, sums, budget, projected);
+  if (over) {
+    console.error(over);
     return 3;
   }
   console.log(JSON.stringify(renderUnit(unit, dir)));
@@ -1642,40 +1639,17 @@ function cardMembers(u: SweepUnit, dir: string): Map<string, string[]> {
 
 function checkCommand(unit: string, dir: string): number {
   const u = readUnits().find((x) => x.unit === unit);
-  const out = join(unitDir(unit), 'out.jsonl');
-  if (!u || !existsSync(out)) {
-    console.error(`check: no unit ${unit} or no ${out}`);
-    return 2;
-  }
-  const problems = outputProblems(u.kind, readFileSync(out, 'utf8'), cardMembers(u, dir));
-  for (const p of problems.slice(0, 30)) console.error(`check: ${p}`);
-  if (problems.length > 0) return 1;
-  console.log(`check: ${unit} ok`);
-  return 0;
+  return checkOutput(unit, join(unitDir(unit), 'out.jsonl'), !!u, (text) =>
+    u ? outputProblems(u.kind, text, cardMembers(u, dir)) : [],
+  );
 }
 
 function ingestCommand(unit: string, transcript: string, dir: string): number {
-  const units = readUnits();
-  const run = openIngest(units, unit, transcript);
+  const run = vetIngest(readUnits(), unit, transcript, ROOT, (u, text) =>
+    outputProblems(u.kind, text, cardMembers(u, dir)),
+  );
   if (typeof run === 'number') return run;
-  const { u, d, text, usage, line } = run;
-  const out = join(d, 'out.jsonl');
-  const problems = [
-    ...auditTranscript(text, out, ROOT, u.kind),
-    ...(existsSync(out)
-      ? outputProblems(u.kind, readFileSync(out, 'utf8'), cardMembers(u, dir))
-      : ['no output file']),
-  ];
-  mkdirSync(SPEND_DIR, { recursive: true });
-  if (problems.length > 0) {
-    appendFileSync(SPEND, `${JSON.stringify({ ...line, discarded: true })}\n`);
-    rmSync(out, { force: true });
-    for (const p of problems.slice(0, 20)) console.error(`ingest: ${p}`);
-    console.error(
-      `ingest: ${unit} discarded; it stays pending, spend ${usage.fresh} fresh counted`,
-    );
-    return 1;
-  }
+  const { u, usage, line, out } = run;
   const entries = jsonLines<{ cluster: string }>(out);
   writeText(
     join(VERDICTS, `${unit}.jsonl`),
@@ -2051,13 +2025,7 @@ async function main(): Promise<number> {
       cut: { type: 'string' },
       force: { type: 'boolean', default: false },
       recalibrate: { type: 'boolean', default: false },
-      next: { type: 'boolean', default: false },
-      unit: { type: 'string' },
-      check: { type: 'string' },
-      ingest: { type: 'string' },
-      agent: { type: 'string' },
-      transcript: { type: 'string' },
-      status: { type: 'boolean', default: false },
+      ...UNIT_OPTIONS,
       score: { type: 'boolean', default: false },
       ledger: { type: 'boolean', default: false },
       dir: { type: 'string' },

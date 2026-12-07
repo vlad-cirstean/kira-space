@@ -30,6 +30,33 @@ compare.list.stale-flows	flowStale	capindex.ts:565	F	36490854d385	Rebuilds flows
 -	ingest	dquery.ts:166	c	35d2ecb59e3a	-	batches readAuthored rejectReason unitFor authoredPath word
 -	main	dquery.ts:222	c	d57bce8b8d43	-	plan ingest unitFor derive batches readAuthored rejectReason parseId
 select.record.query-targets	plan	dquery.ts:133	F	bf52474331ef	Derives or extends seeded query targets and reserve, then writes them as per-unit batches	unitFor derive batches parseId single
+-	finalize	featarm.ts:262	c	c9c355faeed7	-	featscan.ts#usesOf jaccard featscan.ts#add~2
+-	s2	featarm.ts:132	c	664ea210392e	-	primitivesOf seamPrimitives sourceOfPrim langOf primWords add ok
+-	s4	featarm.ts:203	c	5b15f128244e	-	norm langOf split
+-	fillGo	featscan.ts:223	c	ed8a34240085	-	goDoc goExports goImports firstSentence oneLine
+-	fillTs	featscan.ts:238	c	2c516653e3f3	-	index tsDoc tsExports tsSpecifiers tsTarget bareName isCapSpec firstSentence
+-	guardOf	featscan.ts:371	c	3f8aeaec694c	-	wordsHit reachesSeam has
+-	renderCards	featscan.ts:435	c	7f2d8c1bf901	-	usesOf renderCard add~2 listNames
+-	scanSource	featscan.ts:269	c	4bfdb3b0d42d	-	goPackages tsModules read readSafe primitives.ts#uiRules add fillGuards isTsFile
+-	candidatesCommand	features.ts:199	c	c274584c05fa	-	mapArm shortDir featarm.ts#s1 featarm.ts#s2 featarm.ts#s3 spansOf featarm.ts#s4 vectorOf
+-	cardsCommand	features.ts:474	c	444e502d2039	-	featscan.ts#loadCalls featscan.ts#renderCards n featscan.ts#usesOf featscan.ts#renderCard featscan.ts#add~2 featscan.ts#listNames
+-	checkCommand	features.ts:854	c	2949572401ad	-	mapper.ts#checkOutput outputProblems modulesOf surveyProblems judgeProblems jsonLines surveyFamilyProblems judgeFixProblems
+-	controlCommand	features.ts:270	c	26fb5a7a80ac	-	controlHit featscan.ts#renderCards seamParent featarm.ts#s1 rank shortDir oldPools has
+-	controlHit	features.ts:246	c	4ac0203d4803	-	oldPools has hitFor featarm.ts#s1 featarm.ts#s2 featarm.ts#finalize featarm.ts#primitivesOf featarm.ts#seamPrimitives
+-	dossierCommand	features.ts:462	c	96b451a8eccb	-	dossierOf needlesOf featscan.ts#usesOf featscan.ts#read render1 last featscan.ts#add~2 shortDir
+-	dossierOf	features.ts:413	c	6da0cb076c35	-	needlesOf featscan.ts#usesOf featscan.ts#read render1 last featscan.ts#add~2 shortDir keyUnits
+-	ingestCommand	features.ts:959	c	6b07d93baa29	-	outputProblems mapper.ts#vetIngest otherUnitLeak jsonLines ingestSurvey ingestJudge modulesOf surveyProblems
+-	judgeProblems	features.ts:821	c	4ad405ac9154	-	jsonLines judgeFixProblems judgeMemberProblems
+-	main	features.ts:999	c	2080f496bd9a	-	cardsCommand candidatesCommand controlCommand planCommand dossierCommand nextCommand checkCommand mapper.ts#transcriptOf
+-	mapArm	features.ts:168	c	b2b3b17038cb	-	featarm.ts#s1 featarm.ts#s2 featarm.ts#s3 spansOf featarm.ts#s4 vectorOf featarm.ts#finalize featarm.ts#primitivesOf
+-	nextCommand	features.ts:681	c	a2764096430b	-	mapper.ts#pickUnit mapper.ts#capStop renderSurvey renderJudge mapper.ts#over featscan.ts#loadCalls featscan.ts#renderCards dossierOf
+-	oldPools	features.ts:233	c	54cc23e30c1c	-	featarm.ts#s1 featarm.ts#s2 featarm.ts#finalize featarm.ts#primitivesOf featarm.ts#seamPrimitives featarm.ts#sourceOfPrim featarm.ts#langOf featarm.ts#primWords
+-	outputProblems	features.ts:848	c	d090e5fd40e6	-	modulesOf surveyProblems judgeProblems jsonLines surveyFamilyProblems judgeFixProblems judgeMemberProblems
+-	planCommand	features.ts:575	c	8d63b9d50050	-	seedFamilies surveyFamilies unite tier surveyUnit featarm.ts#jaccard
+-	render1	features.ts:423	c	1fd29ed33b0b	-	shortDir keyUnits callersOf featscan.ts#renderCard featscan.ts#listNames
+-	renderJudge	features.ts:660	c	d994f064db6f	-	dossierOf needlesOf featscan.ts#usesOf featscan.ts#read render1 last featscan.ts#add~2 shortDir
+-	renderSurvey	features.ts:630	c	48bf3b2e617c	-	featscan.ts#loadCalls featscan.ts#renderCards featscan.ts#usesOf featscan.ts#renderCard featscan.ts#add~2 featscan.ts#listNames
+-	surveyProblems	features.ts:768	c	a6a172f3783b	-	jsonLines surveyFamilyProblems
 -	buildFileEntries	files.ts:124	c	1ba5154f180a	-	config.ts#treeFiles config.ts#countLines
 -	main	files.ts:144	c	dbb37e11773b	-	config.ts#resolveRev buildFileEntries generatedFromIndex config.ts#treeFiles config.ts#countLines
 -	collectRows	find.ts:148	c	ff56036544ef	-	treeSource capindex.ts#pairRecords firstSentence
@@ -38,8 +65,8 @@ select.record.query-targets	plan	dquery.ts:133	F	bf52474331ef	Derives or extends
 search.query.fts-words	fts	find.ts:415	F	8212bb2f5ff2	Expands text to words plus canonical verbs and OR-matches them in full-text search within a kind span	expandWords span words.ts#queryWords
 -	guardsFor	find.ts:484	c	41726784c4d1	-	read primitives.ts#uiRules hit primitives.ts#conventionRules
 -	main	find.ts:623	c	851a249f4182	-	buildIndex search findMain collectRows openRows words.ts#queryWords createFinder foldHits
--	prepareRows	find.ts:388	c	1384bde1134c	-	vectors.ts#installReady vectors.ts#loadVectors vectors.ts#embedMissing dot vectors.ts#installDir vectors.ts#openStore vectors.ts#fromBlob vectors.ts#storeVectors
--	semantic	find.ts:422	c	4b1eeca3e3f7	-	prepareRows span dot vectors.ts#installReady vectors.ts#loadVectors vectors.ts#embedMissing vectors.ts#installDir vectors.ts#openStore
+-	prepareRows	find.ts:388	c	87d1e7bd000d	-	vectors.ts#embedMissing dot vectors.ts#storeVectors vectors.ts#openStore vectors.ts#toBlob
+-	semantic	find.ts:422	c	786b7351a579	-	prepareRows span dot vectors.ts#embedMissing vectors.ts#storeVectors
 group.list.call-flows	buildFlows	flows.ts:147	F	b3b85b471ecf	Groups index rows into entry flows by call graph, in key order with members hashed and unlabeled	grow wrapped hashOf classOf eligible
 measure.byte-size.flow-files	flowBytes	flows.ts:419	F	366afacbdb31	Totals the serialized byte size of all flow files	serializeFlows flowLine capindex.ts#slugOf nameRef
 parse.line.flow-tsv	parseFlowLine	flows.ts:240	F	547a65c9d816	Parses a seven-column flow line into a flow with member keys, collecting problems instead of throwing	refKey memberKey
@@ -59,17 +86,18 @@ truncate.list.flows-byte-cap	trimFlows	flows.ts:425	F	206a23bca30d	Drops compose
 -	atomicUnits	manifest.ts:52	c	773f4aada9dc	-	config.ts#areaOf config.ts#areaOfDir
 -	buildManifest	manifest.ts:143	c	670a3e65bb33	-	buildSlices atomicUnits cutSlices assignStreams config.ts#areaOf config.ts#areaOfDir close
 -	main	manifest.ts:230	c	753ba7fb34d1	-	config.ts#treeFiles coverageProblems summary inventoryExists buildManifest note buildSlices atomicUnits
--	ingestTune	mapper.ts:1144	c	6b1560cf9410	-	applyTune capindex.ts#applyProposals
--	ingest	mapper.ts:1163	c	b50b4cabec37	-	openIngest checkCompact tuneProblems auditTranscript discard ingestRef ingestRows ingestTune
--	main	mapper.ts:1238	c	5bb6faa878cf	-	plan planFlows planClose addExtra next list sample status
--	next	mapper.ts:806	c	19a0ec28b8b9	-	sumFresh pickUnit projectedCost renderTune renderCardUnit lines~2 cards.ts#renderCards resolveUnitCards
--	openIngest	mapper.ts:779	c	9e62d3b149b0	-	usage.ts#sumUsage spendLineOf usage.ts#toolUsesById
--	planClose	mapper.ts:512	c	fe1a392f8a38	-	baseRows stale.ts#changedRanges changedIn byDesc closeFlows stale.ts#collapse
--	planFlows	mapper.ts:344	c	c0e7167aa93a	-	rendered unfinished rankFlows groupByDir mergePlan dirOfKey unitNumber
--	plan	mapper.ts:373	c	95f4159c8a2a	-	unfinished prefilter groupByDir mergePlan fanInOf dropReason dirOfKey unitNumber
--	prefilter	mapper.ts:244	c	11937bc8314b	-	fanInOf dropReason
--	renderCardUnit	mapper.ts:663	c	3d9f8b469658	-	lines~2 cards.ts#renderCards resolveUnitCards cards.ts#cardText cards.ts#flowCardText bareKey isFlowCard cards.ts#headOf
--	transcriptOf	mapper.ts:797	c	027c95ad9a15	-	usage.ts#findAgentFile usage.ts#walk
+-	ingestTune	mapper.ts:1240	c	6b1560cf9410	-	applyTune capindex.ts#applyProposals
+-	ingest	mapper.ts:1259	c	b50b4cabec37	-	openIngest checkCompact tuneProblems auditTranscript discard ingestRef ingestRows ingestTune
+-	main	mapper.ts:1334	c	5bb6faa878cf	-	plan planFlows planClose addExtra next list sample status
+-	next	mapper.ts:897	c	d7e92ecf7cf2	-	pickUnit projectedCost renderTune renderCardUnit lines~2 cards.ts#renderCards resolveUnitCards cards.ts#cardText
+-	openIngest	mapper.ts:870	c	9e62d3b149b0	-	usage.ts#sumUsage spendLineOf usage.ts#toolUsesById
+-	planClose	mapper.ts:603	c	fe1a392f8a38	-	baseRows stale.ts#changedRanges changedIn byDesc closeFlows stale.ts#collapse
+-	planFlows	mapper.ts:435	c	c0e7167aa93a	-	rendered unfinished rankFlows groupByDir mergePlan dirOfKey unitNumber
+-	plan	mapper.ts:464	c	95f4159c8a2a	-	unfinished prefilter groupByDir mergePlan fanInOf dropReason dirOfKey unitNumber
+-	prefilter	mapper.ts:335	c	11937bc8314b	-	fanInOf dropReason
+-	renderCardUnit	mapper.ts:754	c	3d9f8b469658	-	lines~2 cards.ts#renderCards resolveUnitCards cards.ts#cardText cards.ts#flowCardText bareKey isFlowCard cards.ts#headOf
+-	transcriptOf	mapper.ts:888	c	027c95ad9a15	-	usage.ts#findAgentFile usage.ts#walk
+-	vetIngest	mapper.ts:213	c	ad18db5e14c0	-	openIngest auditTranscript discardRun usage.ts#sumUsage spendLineOf usage.ts#touchedText usage.ts#toolUsesById
 -	main	maprefresh.ts:391	c	4d1b74309178	-	setFlow setLabel refresh setProblem syncedDb unitsOf capindex.ts#compareBlobs stale.ts#pairMoves
 -	refreshIndex	maprefresh.ts:119	c	1880059e0ae9	-	stale.ts#pairMoves capindex.ts#isAi matchInFile carried capindex.ts#lower capindex.ts#stubRow bySymbol free
 -	refresh	maprefresh.ts:259	c	27fd9336111b	-	capindex.ts#compareBlobs syncedDb stale.ts#pairMoves unitsOf refreshIndex flows.ts#carryFlows flows.ts#buildFlows flows.ts#loadGraph
@@ -80,7 +108,6 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	renderPlanner	p808prompt.ts:199	c	85e2ce35772f	-	reuseRules section
 -	renderReport	p808report.ts:262	c	faad070787f2	-	opt st eStatus decide sectionC sectionE sectionF sectionD
 -	main	primitives.ts:56	c	cf6406d02ed8	-	read uiRules conventionRules behaviourExports
--	familyMembers	ratchet.ts:196	c	917b2e3e9c77	-	families.ts#extractUnits families.ts#matchFamilies families.ts#unitEnd
 -	main	ratchet.ts:258	c	664b1123ec68	-	measure lowerBaseline report raisedMetrics scopeFiles jscpd dupl unionLines
 -	measure	ratchet.ts:216	c	a459de80733b	-	scopeFiles jscpd dupl unionLines familyMembers exemptPaths run parseJscpd
 -	report	ratchet.ts:242	c	494b9ae37f70	-	changedFiles config.ts#gitOk
@@ -110,9 +137,7 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	append	shards.ts:100	c	1b7aa948b477	-	appendShards pack memberLines
 -	main	shards.ts:115	c	392d3ff680b4	-	append buildShards appendShards pack light memberLines
 -	deadcodeRun	signals.ts:333	c	d17e41e0ef7e	-	modfileFlag deadcodeFuncs
--	deadcodeSignals	signals.ts:341	c	03fde2572f52	-	families.ts#extractUnits families.ts#unitEnd
 -	duplSignals	signals.ts:149	c	2a7a52321b7b	-	modfileFlag duplRecords pairRecord
--	familySignals	signals.ts:236	c	d465afe96ff0	-	families.ts#extractUnits families.ts#matchFamilies families.ts#unitEnd
 -	jscpdSignals	signals.ts:110	c	191edf226153	-	toolBin jscpdRecords pairRecord side
 -	knipSignals	signals.ts:292	c	547400f87e0d	-	knipMembers knipRun toolBin
 -	main	signals.ts:418	c	875dab73ca22	-	loadScope jscpdSignals want write duplSignals codegraphSignals familySignals knipSignals
@@ -125,34 +150,33 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	snapshotTree	stale.ts:291	c	c0e71365dbeb	-	readUnits toSnap withDb gitBlob keyUnits
 -	main	status.ts:185	c	c3e530e63d16	-	gate.ts#loadGate listUnits unitStatus n fileState verdictProblems committed
 -	unitStatus	status.ts:177	c	ec1bee920342	-	fileState verdictProblems committed config.ts#gitOk
--	buildClusters	sweep.ts:1068	c	8468df111ed0	-	buildEdges symbolClusters flowClusters sourceReader rankClusters cardSize renderCluster historyOf
--	buildCtx	sweep.ts:484	c	5d0a65f8919f	-	loadRowVectors loadGraphFacts classOfFile voOf vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm
--	buildEdges	sweep.ts:608	c	f739c79a7818	-	variantOf sourceBits keep signalGroups cosOf voOf edgeDrop add
--	checkCommand	sweep.ts:1643	c	dc665b31b339	-	cardMembers outputProblems judgeLineProblems refuteLineProblems inUnit strList mergeProblems
--	clustersCommand	sweep.ts:1120	c	777b2d184341	-	indexFresh scanPairs buildClusters allPairs buildEdges symbolClusters flowClusters sourceReader
--	finals	sweep.ts:1787	c	be7a481a8953	-	finalOf judgeMerges ledger.ts#priorityOf
--	flowClusters	sweep.ts:761	c	0563afb373e7	-	flowVector allPairs components lines splitMembers meanCos norm scanBlocks
--	ingestCommand	sweep.ts:1657	c	71bce9d4ee2d	-	mapper.ts#openIngest mapper.ts#auditTranscript cardMembers outputProblems jsonLines addRefuteUnit usage.ts#sumUsage mapper.ts#spendLineOf
--	keep	sweep.ts:624	c	9767f65bb780	-	edgeDrop add
--	ledgerCommand	sweep.ts:1964	c	b2e94c2fd4f0	-	areaOfKeys classOfKeys finals mergeLedger ledgerProblems renderLedger classOfFile finalOf
--	loadRowVectors	sweep.ts:473	c	00184e8e4be9	-	vectors.ts#installReady vectors.ts#loadVectors capindex.ts#embedText norm vectors.ts#installDir vectors.ts#openStore vectors.ts#fromBlob
--	main	sweep.ts:2045	c	6823b393e149	-	clustersCommand recallCommand planCommand nextCommand checkCommand mapper.ts#transcriptOf ingestCommand statusCommand
--	memberCard	sweep.ts:888	c	ea40842329ed	-	headerOf sigOf callersText fenceOf bodyText
--	nextCommand	sweep.ts:1596	c	196fd8696582	-	runState mapper.ts#pickUnit slopes unitCost renderUnit mapper.ts#sumFresh measuredK per
--	outputProblems	sweep.ts:1416	c	70dc6f37d000	-	judgeLineProblems refuteLineProblems inUnit strList mergeProblems
--	p807Entries	sweep.ts:973	c	0dbb4f89d8c4	-	rowsByFile resolveSpan isActionable overlap
--	partition	sweep.ts:697	c	54b946ba8fd2	-	components splitMembers find
--	planCommand	sweep.ts:1451	c	7d5a0c363b12	-	loadClusterFile calibrationSet rendered unitNumber packUnits slopes unitCost measuredK
--	rankClusters	sweep.ts:813	c	41b99399a3a6	-	rankValue clusterId estimateOf classOfRows sha8
--	recallCommand	sweep.ts:1140	c	58605d1ffa81	-	indexFresh p807Entries recallOf scanPairs buildClusters printRecall rowsByFile resolveSpan
--	renderCluster	sweep.ts:909	c	24dc3ee43528	-	memberCard stepLine headerOf sigOf callersText fenceOf bodyText
--	renderUnit	sweep.ts:1555	c	1dc998bd6870	-	sourceReader renderCluster memberCard stepLine headerOf sigOf callersText fenceOf
--	scanPairs	sweep.ts:1056	c	9de16be9145b	-	allPairs scanBlocks
--	scoreCommand	sweep.ts:1816	c	39c5cddb8af0	-	finals holdsChanged calibrationSet areaOfKeys classOfKeys tally finalOf holds
--	signalGroups	sweep.ts:557	c	1cbd75adf174	-	rowsByFile candidates.ts#readSignals resolveSpan overlap
--	slopes	sweep.ts:1307	c	46d31ca17ec8	-	measuredK per
--	statusCommand	sweep.ts:1722	c	5bafa9de6f1c	-	runState judgeMerges slopes unitCost pct mapper.ts#sumFresh measuredK per
--	symbolClusters	sweep.ts:716	c	056f8099a88a	-	partition meanCos components splitMembers find
+-	buildClusters	sweep.ts:1069	c	8468df111ed0	-	buildEdges symbolClusters flowClusters sourceReader rankClusters cardSize renderCluster historyOf
+-	buildCtx	sweep.ts:485	c	931dc0ac4a9a	-	loadRowVectors loadGraphFacts classOfFile voOf capindex.ts#embedText norm
+-	buildEdges	sweep.ts:609	c	f739c79a7818	-	variantOf sourceBits keep signalGroups cosOf voOf edgeDrop add
+-	checkCommand	sweep.ts:1640	c	4976fda0e647	-	mapper.ts#checkOutput cardMembers outputProblems judgeLineProblems refuteLineProblems inUnit strList mergeProblems
+-	clustersCommand	sweep.ts:1121	c	777b2d184341	-	indexFresh scanPairs buildClusters allPairs buildEdges symbolClusters flowClusters sourceReader
+-	finals	sweep.ts:1761	c	be7a481a8953	-	finalOf judgeMerges ledger.ts#priorityOf
+-	flowClusters	sweep.ts:762	c	276839be95c9	-	flowVector allPairs lines splitMembers meanCos norm scanBlocks
+-	ingestCommand	sweep.ts:1647	c	fcead123e9a1	-	mapper.ts#vetIngest cardMembers outputProblems jsonLines addRefuteUnit mapper.ts#openIngest mapper.ts#auditTranscript mapper.ts#discardRun
+-	keep	sweep.ts:625	c	9767f65bb780	-	edgeDrop add
+-	ledgerCommand	sweep.ts:1938	c	b2e94c2fd4f0	-	areaOfKeys classOfKeys finals mergeLedger ledgerProblems renderLedger classOfFile finalOf
+-	loadRowVectors	sweep.ts:474	c	3f7c19d72b52	-	capindex.ts#embedText norm
+-	main	sweep.ts:2019	c	6823b393e149	-	clustersCommand recallCommand planCommand nextCommand checkCommand mapper.ts#transcriptOf ingestCommand statusCommand
+-	memberCard	sweep.ts:889	c	ea40842329ed	-	headerOf sigOf callersText fenceOf bodyText
+-	nextCommand	sweep.ts:1597	c	931a42ed80d0	-	runState mapper.ts#pickUnit mapper.ts#capStop slopes unitCost renderUnit mapper.ts#over measuredK
+-	outputProblems	sweep.ts:1417	c	70dc6f37d000	-	judgeLineProblems refuteLineProblems inUnit strList mergeProblems
+-	p807Entries	sweep.ts:974	c	0dbb4f89d8c4	-	rowsByFile resolveSpan isActionable overlap
+-	planCommand	sweep.ts:1452	c	7d5a0c363b12	-	loadClusterFile calibrationSet rendered unitNumber packUnits slopes unitCost measuredK
+-	rankClusters	sweep.ts:814	c	41b99399a3a6	-	rankValue clusterId estimateOf classOfRows sha8
+-	recallCommand	sweep.ts:1141	c	58605d1ffa81	-	indexFresh p807Entries recallOf scanPairs buildClusters printRecall rowsByFile resolveSpan
+-	renderCluster	sweep.ts:910	c	24dc3ee43528	-	memberCard stepLine headerOf sigOf callersText fenceOf bodyText
+-	renderUnit	sweep.ts:1556	c	1dc998bd6870	-	sourceReader renderCluster memberCard stepLine headerOf sigOf callersText fenceOf
+-	scanPairs	sweep.ts:1057	c	9de16be9145b	-	allPairs scanBlocks
+-	scoreCommand	sweep.ts:1790	c	39c5cddb8af0	-	finals holdsChanged calibrationSet areaOfKeys classOfKeys tally finalOf holds
+-	signalGroups	sweep.ts:558	c	1cbd75adf174	-	rowsByFile candidates.ts#readSignals resolveSpan overlap
+-	slopes	sweep.ts:1308	c	46d31ca17ec8	-	measuredK per
+-	statusCommand	sweep.ts:1696	c	a19ea7508290	-	runState judgeMerges slopes unitCost pct measuredK per
+-	symbolClusters	sweep.ts:717	c	7c3a0fd95b6c	-	partition meanCos splitMembers
 -	auditExp	usage.ts:256	c	57bc8716fffe	-	auditProblems touchedText
 -	auditId	usage.ts:272	c	d5bd1b2d581d	-	findAgentFile forbiddenIn walk
 -	logSpend	usage.ts:224	c	8ddab2197792	-	findAgentFile sumUsage walk toolUsesById
@@ -165,4 +189,4 @@ render.template.judge-batch-prompt	renderF	p808prompt.ts:56	F	dbac1e4dc589	Build
 -	validateSliceFile	validate.ts:267	c	644e37986afe	-	config.ts#countLines validateLines parseRows checkDone checkMarkers checkRecords isObj checkRecord
 -	validateUnit	validate.ts:291	c	e63da2c56720	-	expectedModel validateSliceFile config.ts#countLines validateLines parseRows checkDone checkMarkers checkRecords
 -	embedMissing	vectors.ts:123	c	7e6a571f1b48	-	storeVectors openStore toBlob
--	main	vectors.ts:155	c	005c37352079	-	syncInstall flows.ts#indexTexts loadVectors embedMissing prune installDir installReady capindex.ts#embedText
+-	main	vectors.ts:155	c	09940cfdcf3b	-	syncInstall flows.ts#indexTexts embedMissing prune installDir capindex.ts#embedText storeVectors openStore

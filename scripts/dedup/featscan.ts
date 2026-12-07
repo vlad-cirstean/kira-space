@@ -113,8 +113,8 @@ const oneLine = (t: string): string => t.replace(/\s+/g, ' ').trim();
 
 function firstSentence(text: string, max: number): string {
   const t = oneLine(text);
-  const cut = /^(.*?[.!?])(?:\s|$)/.exec(t)?.[1] ?? t;
-  return cut.length > max ? `${cut.slice(0, max - 1)}…` : cut;
+  const first = /^(.*?[.!?])(?:\s|$)/.exec(t)?.[1] ?? t;
+  return first.length > max ? `${first.slice(0, max - 1)}\u2026` : first;
 }
 
 function goDoc(texts: readonly string[]): string {
@@ -404,8 +404,8 @@ function wordsHit(id: string, words: readonly string[]): boolean {
 
 const SHORT = /^apps\/kira-space\//;
 
-const clip = (names: readonly string[], n: number): string =>
-  names.length <= n ? names.join(', ') : `${names.slice(0, n).join(', ')} (+${names.length - n})`;
+const listNames = (names: readonly string[], n: number): string =>
+  [...names.slice(0, n), ...(names.length > n ? [`(+${names.length - n})`] : [])].join(', ');
 
 export function renderCard(
   m: Module,
@@ -424,8 +424,8 @@ export function renderCard(
   const lines = [
     `## ${m.dir} ${m.lang} ${m.lines}L`,
     `doc: ${m.doc || '-'}`,
-    `exports: ${clip(m.exports, 14) || '-'}`,
-    `caps: ${m.caps.length > 0 ? clip(m.caps, 10) : '-'}`,
+    `exports: ${listNames(m.exports, 14) || '-'}`,
+    `caps: ${m.caps.length > 0 ? listNames(m.caps, 10) : '-'}`,
   ];
   if (showUses) lines.push(`calls: ${top.join(' ') || '-'}`);
   if (owns.length > 0) lines.push(`guard: ${owns.join(', ')}`);

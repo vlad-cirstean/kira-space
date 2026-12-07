@@ -163,6 +163,88 @@ export function sumFresh(spend: readonly SpendLine[], chapter: string) {
   return { total, kinds, closeHere };
 }
 
+/** CLI flags every unit-driven command (`next`, `check`, `ingest`, `status`) takes. */
+export const UNIT_OPTIONS = {
+  next: { type: 'boolean', default: false },
+  unit: { type: 'string' },
+  check: { type: 'string' },
+  ingest: { type: 'string' },
+  agent: { type: 'string' },
+  transcript: { type: 'string' },
+  status: { type: 'boolean', default: false },
+} as const;
+
+/** Stop message when a total or per-kind spend cap blocks a unit of `kind`; with `projected`
+ * the check is whether that cost would pass a cap, else whether one is already reached. */
+export function capStop(
+  kind: string,
+  sums: ReturnType<typeof sumFresh>,
+  budget: Budget,
+  projected = 0,
+): string | undefined {
+  const cap = budget.kinds[kind];
+  const sum = sums.kinds.get(kind) ?? 0;
+  const over = (v: number, max: number) => (projected > 0 ? v + projected > max : v >= max);
+  if (!over(sums.total, budget.total) && (cap === undefined || !over(sum, cap))) return undefined;
+  const verb = projected > 0 ? `would pass a cap (projected ${projected})` : 'spend cap reached';
+  return `next: ${verb}: total ${sums.total}/${budget.total}, ${kind} ${sum}${cap === undefined ? '' : `/${cap}`}`;
+}
+
+/** `check` for a unit whose output a caller validates; exit code 0 ok, 1 problems, 2 missing. */
+export function checkOutput(
+  unit: string,
+  out: string,
+  known: boolean,
+  problemsOf: (text: string) => string[],
+): number {
+  if (!known || !existsSync(out)) {
+    console.error(`check: no unit ${unit} or no ${out}`);
+    return 2;
+  }
+  const problems = problemsOf(readFileSync(out, 'utf8'));
+  for (const p of problems.slice(0, 30)) console.error(`check: ${p}`);
+  if (problems.length > 0) return 1;
+  console.log(`check: ${unit} ok`);
+  return 0;
+}
+
+/** Opens an ingest, audits the transcript and validates the output; a rejected run is
+ * discarded and its exit code returned. */
+export function vetIngest<U extends { unit: string; kind: Kind; cards: readonly unknown[] }>(
+  units: readonly U[],
+  unit: string,
+  transcript: string,
+  project: string,
+  outputProblems: (u: U, text: string) => string[],
+  extra: (text: string, fresh: number) => string[] = () => [],
+) {
+  const run = openIngest(units, unit, transcript);
+  if (typeof run === 'number') return run;
+  const out = join(run.d, 'out.jsonl');
+  const problems = [
+    ...auditTranscript(run.text, out, project, run.u.kind),
+    ...extra(run.text, run.usage.fresh),
+    ...(existsSync(out) ? outputProblems(run.u, readFileSync(out, 'utf8')) : ['no output file']),
+  ];
+  mkdirSync(SPEND_DIR, { recursive: true });
+  if (problems.length > 0) return discardRun(run.line, out, unit, problems);
+  return { ...run, out };
+}
+
+/** Ingest rejection: the run's spend still counts, the output goes, the unit stays pending. */
+export function discardRun(
+  line: SpendLine,
+  out: string,
+  unit: string,
+  why: readonly string[],
+): number {
+  appendFileSync(SPEND, `${JSON.stringify({ ...line, discarded: true })}\n`);
+  rmSync(out, { force: true });
+  for (const p of why.slice(0, 20)) console.error(`ingest: ${p}`);
+  console.error(`ingest: ${unit} discarded; it stays pending, spend ${line.fresh} fresh counted`);
+  return 1;
+}
+
 /** First unit without a kept spend line. */
 export function pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLine[]): PlanUnit[] {
   const done = new Set(spend.filter((s) => !s.discarded).map((s) => s.unit));

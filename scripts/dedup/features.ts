@@ -15,7 +15,7 @@
  * `hardStop` fresh.
  */
 import { Database } from 'bun:sqlite';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { defaultDir, embedText, indexSha, type Row, readIndex } from './capindex';
@@ -45,9 +45,9 @@ import {
   usesOf,
 } from './featscan';
 import {
-  auditTranscript,
+  capStop,
   chapterName,
-  openIngest,
+  checkOutput,
   type PlanUnit,
   pendingUnits,
   pickUnit,
@@ -55,9 +55,10 @@ import {
   readBudget,
   readSpend,
   SPEND,
-  SPEND_DIR,
   sumFresh,
   transcriptOf,
+  UNIT_OPTIONS,
+  vetIngest,
 } from './mapper';
 import { promptTemplate, render, writeText } from './p808common';
 import { installReady, loadVectors, textHash } from './vectors';
@@ -684,12 +685,9 @@ function nextCommand(only?: string): number {
   const sums = sumFresh(spend, chapterName());
   const unit = pickUnit(pendingUnits(units, spend) as FeatUnit[], only);
   if (typeof unit === 'number') return unit;
-  const kindCap = budget.kinds[unit.kind];
-  const kindSum = sums.kinds.get(unit.kind) ?? 0;
-  if (sums.total >= budget.total || (kindCap !== undefined && kindSum >= kindCap)) {
-    console.error(
-      `next: spend cap reached: total ${sums.total}/${budget.total}, ${unit.kind} ${kindSum}/${kindCap ?? '-'}`,
-    );
+  const stop = capStop(unit.kind, sums, budget);
+  if (stop) {
+    console.error(stop);
     return 3;
   }
   const flying = existsSync(join(unitDir(unit.unit), 'prompt.md'));
@@ -711,11 +709,9 @@ function nextCommand(only?: string): number {
     console.error(
       `next: projected ${projected} fresh, after it ${sums.total + projected}/${budget.total}; hard stop ${HARD_STOP}`,
     );
-    if (
-      sums.total + projected > budget.total ||
-      (kindCap !== undefined && kindSum + projected > kindCap)
-    ) {
-      console.error(`next: ${unit.unit} would pass a cap`);
+    const over = capStop(unit.kind, sums, budget, projected);
+    if (over) {
+      console.error(over);
       return 3;
     }
   }
@@ -857,16 +853,9 @@ function outputProblems(u: FeatUnit, text: string): string[] {
 
 function checkCommand(unit: string): number {
   const u = readUnits().find((x) => x.unit === unit);
-  const out = join(unitDir(unit), 'out.jsonl');
-  if (!u || !existsSync(out)) {
-    console.error(`check: no unit ${unit} or no ${out}`);
-    return 2;
-  }
-  const problems = outputProblems(u, readFileSync(out, 'utf8'));
-  for (const p of problems.slice(0, 30)) console.error(`check: ${p}`);
-  if (problems.length > 0) return 1;
-  console.log(`check: ${unit} ok`);
-  return 0;
+  return checkOutput(unit, join(unitDir(unit), 'out.jsonl'), !!u, (text) =>
+    u ? outputProblems(u, text) : [],
+  );
 }
 
 /** Other units' dossiers and the cards of the other survey are answer keys. */
@@ -968,27 +957,12 @@ function ingestJudge(u: FeatUnit, e: Record<string, unknown>, agent: string, fre
 }
 
 function ingestCommand(unit: string, transcript: string): number {
-  const units = readUnits();
-  const run = openIngest(units, unit, transcript);
-  if (typeof run === 'number') return run;
-  const { u, d, text, usage, line } = run;
-  const out = join(d, 'out.jsonl');
-  const problems = [
-    ...auditTranscript(text, out, ROOT, u.kind),
+  const run = vetIngest(readUnits(), unit, transcript, ROOT, outputProblems, (text, fresh) => [
     ...otherUnitLeak(text, unit),
-    ...(usage.fresh > HARD_STOP ? [`fresh ${usage.fresh} passed the hard stop ${HARD_STOP}`] : []),
-    ...(existsSync(out) ? outputProblems(u, readFileSync(out, 'utf8')) : ['no output file']),
-  ];
-  mkdirSync(SPEND_DIR, { recursive: true });
-  if (problems.length > 0) {
-    appendFileSync(SPEND, `${JSON.stringify({ ...line, discarded: true })}\n`);
-    rmSync(out, { force: true });
-    for (const p of problems.slice(0, 20)) console.error(`ingest: ${p}`);
-    console.error(
-      `ingest: ${unit} discarded; it stays pending, spend ${usage.fresh} fresh counted`,
-    );
-    return 1;
-  }
+    ...(fresh > HARD_STOP ? [`fresh ${fresh} passed the hard stop ${HARD_STOP}`] : []),
+  ]);
+  if (typeof run === 'number') return run;
+  const { u, usage, line, out } = run;
   const entries = jsonLines(readFileSync(out, 'utf8'));
   appendFileSync(SPEND, `${JSON.stringify(line)}\n`);
   if (u.kind === 'survey') ingestSurvey(u, entries, usage.fresh);
@@ -1035,13 +1009,7 @@ function main(): number {
       control: { type: 'boolean', default: false },
       plan: { type: 'boolean', default: false },
       dossier: { type: 'string' },
-      next: { type: 'boolean', default: false },
-      unit: { type: 'string' },
-      check: { type: 'string' },
-      ingest: { type: 'string' },
-      agent: { type: 'string' },
-      transcript: { type: 'string' },
-      status: { type: 'boolean', default: false },
+      ...UNIT_OPTIONS,
     },
   });
   try {

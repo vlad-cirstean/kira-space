@@ -1,11 +1,18 @@
 # dir scripts/dedup
+#f find.ts e2fa46eebb3d
+#f flows.spec.ts 1b8d33af2df5
+#f flows.ts 1d488c68c4ba
+#f followups.spec.ts 26d0be06dc62
+#f followups.ts a6c83f126f27
+#f fscore.ts 1d20207f5d99
+#f gate.spec.ts 004f83aa9a9e
 #f gate.ts bebcb917eb70
 #f ledger.ts 85c0a93f595b
 #f loc.ts ee7d9b640aba
 #f manifest.spec.ts 27d087d24ac3
 #f manifest.ts ac19a5c78ca5
 #f mapper.spec.ts b804cb0079d6
-#f mapper.ts 378cf4454382
+#f mapper.ts 82e9cd729d4c
 #f maprefresh.spec.ts bfaac9399aba
 #f maprefresh.ts 89602cd18940
 #f marginal.ts 2204ab339071
@@ -17,12 +24,96 @@
 #f primitives.ts cc8788f611d9
 #f ratchet.spec.ts 482813cd9396
 #f ratchet.ts d1fd8beed838
-#f recovery.ts 8f60532eaf5c
-#f reduce.ts 1d1f4a566b7e
-#f refresh.ts 2ceae6f97947
-#f replay.ts 7bfdef557d58
-#f replayscore.ts f6d13237b80e
-#f retrieval.ts 1ef5747935d2
+search.record.semantic-rank	semantic	find.ts:422	f	1d89b1160d81	Embeds the query once, scores rows by dot product and returns top row ids
+-	foldHits	find.ts:464	d	909e533f09c2	foldHits(ids: readonly number[], pool: readonly PoolRow[]): number[]; Hits in rank order, each flow once: a symbol that
+search.file.guards-for-words	guardsFor	find.ts:484	F	d4fcb0a47a41	Finds guard, convention and library-family rules whose text holds a query word
+-	read	find.ts:485	s	608603813721	read(p: string)
+-	hit	find.ts:488	s	2d080f1914ea	hit(text: string)
+read.file.capability-groups	capabilityOf	find.ts:510	F	7b9ec3114dac	Maps each label in capabilities.tsv to its label group
+search.record.label-siblings	siblingsOf	find.ts:523	F	5153816d51ed	Lists rows sharing a hit's capability group or verb.object that were not already shown
+-	same	find.ts:532	s	170baa8247a6	same(l: string)
+search.record.find-cli	findMain	find.ts:544	f	32323e7b3be6	Runs a find query over the index and prints hits with siblings as text or JSON
+dispatch.command-line.find-cli	main	find.ts:623	f	85c9d99277bb	Parses flags and builds the FTS index, searches a built index, or runs index find
+-	row	flows.spec.ts:5	s	c96609691dee	row(file: string, symbol: string, line = 1): Row
+-	graph	flows.spec.ts:16	d	51ae1223e20d	graph(calls: Record<string, string[]>, size: Record<string, number> = {}): FlowGraph; Graph from `caller: [callee, ...]`
+-	k	flows.spec.ts:25	s	f127007ca4eb	k(file: string, name: string)
+-	flow	flows.spec.ts:75	s	5988f4f6f49b	flow(entry: string, src: Flow['src'], hash: string): Flow
+-	fileOfKey	flows.ts:61	s	ef4b4c375011	fileOfKey(key: string): string
+-	nameOfKey	flows.ts:62	s	2e6490d5b363	nameOfKey(key: string): string
+-	occurrenceOf	flows.ts:64	s	db97062c8c52	occurrenceOf(key: string): number
+-	classOf	flows.ts:65	s	529bdf4a8864	classOf(file: string): string
+-	hashed	flows.ts:67	d	253862e31a95	hashed(s: FlowSrc): boolean; Composed and fresh AI flows carry a hash that must match their rows.
+-	loadGraph	flows.ts:70	d	13734502ef8a	loadGraph(rows: readonly Row[], db: Database): FlowGraph; Graph of the rows: edges and body sizes of every row that maps
+-	flowHash	flows.ts:106	d	a0effddcedce	flowHash(keys: readonly string[], hashOf: (key: string) => string): string; First 12 hex of sha1 over the sorted `symbol
+-	grow	flows.ts:112	d	e0785473b133	grow( entry: string, graph: FlowGraph, callers: ReadonlyMap<string, Set<string>>, ): string[]; Members of the entry: sam
+-	eligible	flows.ts:121	s	6d5aa85fe97e	eligible(c: string)
+-	buildFlows	flows.ts:147	d	38ce420ddafb	buildFlows(rows: readonly Row[], graph: FlowGraph): Flow[]; Flows of the rows, entries in key order: deterministic group
+-	wrapped	flows.ts:159	d	322c34a54215	wrapped(e: string, m: readonly string[]); A flow whose only caller flow adds nothing but that caller is the caller's flo
+-	hashOf	flows.ts:164	s	3adc88765183	hashOf(k: string)
+-	nameRef	flows.ts:178	s	86b7554ed335	nameRef(key: string): string
+-	flowLine	flows.ts:183	s	8c985426822f	flowLine(f: Flow): string
+-	serializeFlows	flows.ts:193	d	90b1d5b1a73d	serializeFlows(flows: readonly Flow[]): Map<string, string>; Flow files and their text: `<slug>.tsv` per source director
+-	flowFileNames	flows.ts:220	s	b2808ef6e414	flowFileNames(dir: string): string[]
+-	refKey	flows.ts:228	d	8a1cd2800ffc	refKey(file: string, ref: string): string; Row key of a name reference (`name[~n]`) in a file.
+-	memberKey	flows.ts:234	d	3f7007ff072f	memberKey(dirPath: string, file: string, raw: string): string; Row key of a member: `name[~n]` in the entry's file, `bas
+-	parseFlowLine	flows.ts:240	s	027d644db7ce	parseFlowLine(raw: string, at: string, dirPath: string, problems: string[]): Flow | null
+-	readFlows	flows.ts:268	d	3d89bd7db01b	readFlows(dir: string): { flows: Flow[]; problems: string[]; bytes: number }; Reads `flows/`; syntax, sort and size prob
+-	flowProblems	flows.ts:299	d	fe862859051a	flowProblems(index: Index): string[]; Flows whose entry or members are no row of the same directory, or whose hash is st
+-	compareFlows	flows.ts:328	d	e830db5a6670	compareFlows(stored: readonly Flow[], built: readonly Flow[]): FlowChanges; Stored flows against the flows of the curren
+-	carryFlows	flows.ts:352	d	abca1d93e088	carryFlows( old: readonly Flow[], built: readonly Flow[], keyMap: ReadonlyMap<string, string>, ): { flows: Flow[]; repor
+-	composeFlowText	flows.ts:390	d	1598cd278610	composeFlowText(f: Flow, rowOf: (key: string) => Row | undefined): FlowText | null; Search text of a flow; null when the
+-	indexTexts	flows.ts:410	d	77cbb3ea9f29	indexTexts(index: Index): string[]; Texts embedded for `dup:find`: symbol rows; a flow's vector is the mean of its rows'
+-	flowBytes	flows.ts:419	s	a8ae1fb66871	flowBytes(flows: readonly Flow[]): number
+-	trimFlows	flows.ts:425	d	ac59e0de8e29	trimFlows(index: Index): TrimStep[]; Drops composed flows until the index fits the byte cap: test flows, then prod flows
+-	test	flows.ts:427	s	4acc35e7f3f7	test(f: Flow)
+-	ownerOf	followups.ts:39	d	b0506b689bda	ownerOf(entry: LedgerEntry): string; Go package dir, or a TS package source dir cut after the first 3 directories under
+-	guardsOf	followups.ts:49	d	3ca482d32fbf	guardsOf(entries: readonly LedgerEntry[]): string[]; One `<kind>: <rule>` per distinct guard; entries answering `none` g
+-	sum	followups.ts:63	s	78d2b7186197	sum(xs: readonly LedgerEntry[], f: (e: LedgerEntry) => number)
+-	touched	followups.ts:66	s	7a31f7e27c99	touched(xs: readonly LedgerEntry[])
+group.record.phase-chunks	split	followups.ts:69	F	4f1fb99b950a	Greedily chunks ledger entries under phase LOC and file caps; an over-cap entry stands alone
+group.record.follow-up-phases	proposePhases	followups.ts:87	F	838b641df93c	Groups ranked entries by owner, merges small subsystem groups, splits, and orders proposed phases
+merge.record.small-group	flush	followups.ts:100	F	5c94f9c04f9e	Folds a below-minimum group into the previous group of its subsystem, else appends it
+format.markdown.follow-up-phases	renderPhases	followups.ts:145	F	2b1e408d12e4	Renders proposed phases as a markdown section with candidates, LOC, risk and guards
+patch.markdown.replace-section	withSection	followups.ts:172	G	2f7c7ddb0e8a	Replaces a markdown section up to the next level-2 heading, or appends it when absent
+write.file.follow-ups	main	followups.ts:181	F	970ab19fa8c1	Proposes phases from the ledger, writes followups.json and updates the plan section
+-	readIf	fscore.ts:38	s	11b01fd6ede5	readIf(path: string): T[]
+-	labelsOf	fscore.ts:39	s	abb57fbb1612	labelsOf(batch: string): Label[]
+-	refutesOf	fscore.ts:41	s	cb40377f6a76	refutesOf(batch: string): Holds[]
+-	range	fscore.ts:43	s	7d90d8e434c2	range(m: Candidate['members'][number])
+-	ledgerIsX	fscore.ts:46	d	675e04eaffe4	ledgerIsX(batch: string, id: string): boolean; Seeded order: true when the ledger side is position X for this candidate.
+build.record.disagreement-positions	positions	fscore.ts:57	F	4e52583b6ce4	Builds ledger and label positions of a disagreeing candidate, assigned X and Y in seeded order
+load.record.fscore-inputs	load	fscore.ts:80	F	9619dae14b9d	Loads the F sample, ledger entries by candidate and candidates by id
+filter.record.disagreeing	disagreeing	fscore.ts:92	F	0da319eeed6a	Lists batch candidates whose label actionability differs from their sampled stratum
+-	planRefute	fscore.ts:99	s	99418d65e1b8	planRefute(): number
+-	round3	fscore.ts:115	s	0445411e4750	round3(v: number)
+measure.result.ledger-fscore	score	fscore.ts:117	F	e535407589b8	Scores ledger verdicts against sample labels and refute holds, computing precision, recall and F
+-	conf2	fscore.ts:192	s	20f30bee364b	conf2(r: (typeof rows)[number])
+-	byConf	fscore.ts:193	s	5a3b4e463074	byConf(a: (typeof rows)[number], b: (typeof rows)[number])
+-	unsettled	fscore.ts:195	s	be3984902836	unsettled(r: (typeof rows)[number])
+dispatch.command-line.fscore-cli	main	fscore.ts:222	F	b6ed24d1112a	Parses flags and runs refute planning or scoring
+-	two	gate.spec.ts:36	s	3d6cbd7d0504	two(E: number, C: number, fam = 2)
+-	c	gate.spec.ts:54	s	5de16b154447	c(id: string, netLoc: number): Confirmed
+match.record.gate-cluster	isGateCluster	gate.ts:34	F	a968148bf8d8	True for a non-dead, unexempt, unrefuted confirmed decision with positive net LOC
+-	isSignalSourced	gate.ts:48	s	7c4103d9b1a4	isSignalSourced(c: Pick<Candidate, 'sources'>): boolean
+measure.number.calibration-share	sharesOf	gate.ts:53	F	290984b2435d	Computes calibration sample lines over all lines per pass
+-	sum	gate.ts:54	s	95cb78de7d42	sum(pass: Pass, sample: boolean)
+measure.number.gate-extrapolation	extrapolate	gate.ts:76	F	c68f138940c1	Extrapolates confirmed net LOC and signal estimates from sample to repo per pass
+classify.result.gate-decision	decide	gate.ts:91	F	9e70cea04870	Picks no-go, go or limited from extrapolated LOC, cluster count and family count thresholds
+-	sumPasses	gate.ts:106	s	056597263974	sumPasses(items: readonly Pick<Confirmed, 'byPass'>[]): PassNumbers
+search.record.dominant-cluster	flaggedCluster	gate.ts:114	F	8c0003716adb	Finds the candidate whose net LOC exceeds the flag share of the total
+measure.number.split-by-pass	splitByPass	gate.ts:120	F	d20fb17f1939	Splits net LOC between prod and test passes in proportion to member lines
+parse.id.capability-family	objectFamily	gate.ts:132	F	1929e66ec755	Extracts the family from a K-family-NN capability id; null otherwise
+build.set.gate-hit-families	hitSet	gate.ts:137	F	4831f2b1bbcb	Collects sorted object families of confirmed capability candidates and family ids
+select.record.limited-scope	limitedScope	gate.ts:152	F	106f379862bb	Picks slices holding members of hit-family or signal-sourced unexempt candidates
+load.record.gate	loadGate	gate.ts:172	F	d343269b901c	Reads the tree's committed gate.json; null before the gate ran
+-	loadTree	gate.ts:177	s	aaefba13fb02	loadTree(tree: string)
+filter.record.gate-scope	scopeMode	gate.ts:183	F	b85fb933c2fa	Keeps candidates fully inside calibration slices and writes scoped and full candidate files
+read.record.clone-signals	signalInstances	gate.ts:198	F	b8f7ee38518f	Reads jscpd and dupl signal members as file spans; throws when a signal file is missing
+-	fmt	gate.ts:213	s	a93b681b1d55	fmt(n: number)
+-	pct	gate.ts:214	s	147642c1b5c1	pct(n: number)
+format.markdown.gate-report	render	gate.ts:239	F	a818f7620da3	Renders the gate decision report with numbers and a confirmed-cluster table
+build.record.gate-report	reportMode	gate.ts:287	F	2406ebf1d851	Computes gate numbers from candidates, ledger and signals, decides, writes gate.json and report
+-	density	gate.ts:323	s	2d3ddf35f5bc	density(keep: (file: string) => boolean): PassNumbers
 dispatch.command-line.gate-cli	main	gate.ts:383	F	740f6b91a44d	Parses flags and runs gate scope or report mode; usage error otherwise
 measure.number.ledger-priority	priorityOf	ledger.ts:48	F	2a2202b05f43	Priority from net LOC, confidence and risk factor for ranked decisions; 0 otherwise
 merge.record.final-verdict	finalVerdict	ledger.ts:59	F	9d6a872759d0	Combines a candidate with adjudication and refute results into a ledger entry
@@ -55,62 +146,67 @@ format.string.manifest-summary	summary	manifest.ts:202	F	84e20ee00ce1	Summarizes
 write.file.manifest	main	manifest.ts:230	F	f287e556c0c9	Builds and writes manifest.json, or checks coverage of an existing one
 -	unit	mapper.spec.ts:4	s	5ec78e928d11	unit(u: string, kind: PlanUnit['kind'] = 'map'): PlanUnit
 build.fixture.spend-line	spend	mapper.spec.ts:10	f	e87a23bd0eff	Builds a map spend line for a unit with unit token counts and optional discard flag
--	isFlowCard	mapper.ts:106	s	dbad878d6457	isFlowCard(u: PlanUnit, key: string)
--	bareKey	mapper.ts:107	s	96bee0ef9db8	bareKey(k: string)
--	fileOfCard	mapper.ts:108	s	31648b8bb11b	fileOfCard(k: string)
--	unitDir	mapper.ts:130	s	1e340a350142	unitDir(unit: string)
--	chapterName	mapper.ts:131	s	35f4225c4739	chapterName()
--	readPlan	mapper.ts:133	s	e11279474694	readPlan(): PlanUnit[]
--	readBudget	mapper.ts:134	s	49da9f4d768b	readBudget(): Budget
--	readSpend	mapper.ts:136	s	4b5bfe56998d	readSpend(): SpendLine[]
-measure.number.fresh-tokens	sumFresh	mapper.ts:145	F	69dd99acb12a	Totals fresh tokens per kind, overall and for close runs of the chapter
--	pendingUnits	mapper.ts:158	d	1aa17add7410	pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLine[]): PlanUnit[]; First unit without a kept spend line.
--	dirOfKey	mapper.ts:163	s	421373a78858	dirOfKey(k: string)
-group.list.dir-units	groupByDir	mapper.ts:167	f	2593fefb10e5	Packs keys in path order into units of about 380 cards, moving a directory whole when it overflows
-load.cache.tree-source	sourceOf	mapper.ts:193	F	179fd6cd7b53	Opens a tree's code index and a memoized per-file line reader
--	lines	mapper.ts:196	s	077a47f7380a	lines(file: string)
-classify.record.prefilter-drop	dropReason	mapper.ts:218	F	7b883e56609e	Returns why a unit is dropped: short, file kind, Go test func or low fan-in domain name
-measure.number.call-fan-in	fanInOf	mapper.ts:227	G	6e4d3befbd37	Builds a counter of distinct caller files per symbol from a code index's call edges
-filter.record.card-prefilter	prefilter	mapper.ts:244	F	6fbfae66c512	Drops ineligible units, ranks the rest by fan-in then size and cuts to the card limit
--	unitNumber	mapper.ts:288	s	71bed95ae146	unitNumber(unit: string, prefix: string): number
-merge.record.map-plan	mergePlan	mapper.ts:294	f	1491ef319e4b	Keeps map units with a kept spend line, numbering fresh units after the highest kept number
-filter.record.unfinished-units	unfinished	mapper.ts:317	f	53a322820eb8	Lists rendered map units with no spend line yet
--	rankFlows	mapper.ts:329	d	7e95f39c2619	rankFlows(index: Pick<Index, 'rows' | 'flows'>): string[]; Entry keys of the flows an agent should label: composed flows
--	planFlows	mapper.ts:344	s	09b381ab1a35	planFlows(o: { max?: number; force: boolean; dir: string }): number
--	rendered	mapper.ts:350	s	691a98285031	rendered(u: string)
--	plan	mapper.ts:373	s	013cd28771a6	plan(o: { scope: string; max?: number; ref?: string; force: boolean; dir: string; }): number
-read.row.index-at-commit	baseRows	mapper.ts:448	f	ca9f150b8fc0	Extracts the index dir at a commit via git archive and returns rows by key
-measure.diff-hunk.added-in-range	changedIn	mapper.ts:467	G	e9a74e23beb2	Counts added diff lines of a file that fall inside a line range
--	closeFlows	mapper.ts:483	d	c4e75adceb48	closeFlows( index: Pick<Index, 'rows' | 'flows'>, keys: readonly string[], base: Base, queued: ReadonlySet<string>, ): s
--	planClose	mapper.ts:512	s	d2891968d8eb	planClose(dir: string): number
--	byDesc	mapper.ts:549	s	b6d678589f90	byDesc(a: { size: number }, b: { size: number })
-patch.record.add-tune-unit	addExtra	mapper.ts:583	F	d86c5c538b4a	Appends a numbered tune unit to the plan; rejects other kinds
-render.template.tune-prompt	renderTune	mapper.ts:603	F	dd5fa70f4b99	Writes a tune unit's prompt from the template with round and paths
--	resolveUnitCards	mapper.ts:622	d	610ef708c59f	resolveUnitCards( u: PlanUnit, dir: string, db: Database, lines: (file: string) => string[], ): { units: (CardUnit | Flo
-render.template.card-unit-prompt	renderCardUnit	mapper.ts:663	f	0f8964ef6402	Writes card text and prompt for a map or reference unit from base or current tree
--	lines	mapper.ts:672	s	a7fae7ac328f	lines(f: string)
--	projectedCost	mapper.ts:736	d	3e30934b3d0b	projectedCost(spend: readonly SpendLine[], kind: Kind, cards: number): number; Fresh tokens a unit of `cards` cards is e
-select.record.pending-unit	pickUnit	mapper.ts:743	F	cdee06eb3dd9	Next pending unit or exit code
-build.record.spend-line	spendLineOf	mapper.ts:758	F	0499e889f7f2	Spend log line of a transcript
-read.file.unit-transcript	openIngest	mapper.ts:779	F	3b088125bb00	Read a unit transcript and log its usage
-resolve.path.transcript	transcriptOf	mapper.ts:797	F	98fadfa84b1c	Transcript path from --agent or --transcript
-render.template.next-unit	next	mapper.ts:806	f	f239639e086a	Picks the next pending unit within budget, renders it and prints its prompt path
-list.record.pending-units	list	mapper.ts:858	f	3f72312cb84e	Prints each pending unit with kind, card count, top directory and test-file share
-select.row.mapped-sample	sample	mapper.ts:874	F	a1261a4a183e	Prints a seeded shuffle of index rows written by kept map units
-validate.json.compact-output	checkCompact	mapper.ts:898	f	1a95d38fd815	Checks compact output lines for order, count, label vocabulary and behavior length
--	readCards	mapper.ts:940	s	6726306a5193	readCards(unit: string): CardMeta[]
-validate.file.unit-output	check	mapper.ts:944	F	1ae55d8480a9	Validates a unit's out.jsonl against its cards and vocabulary, printing problems
-validate.log.agent-transcript	auditTranscript	mapper.ts:980	f	46b1d7bf9b25	Flags missing code-graph discovery, writes outside the output, VCS writes and answer-key reads
-convert.record.compact-to-inventory	toRecord	mapper.ts:1007	F	1d429f2b0f59	Builds an inventory record from a card, compact entry and skeleton unit
-write.file.reference-records	ingestRef	mapper.ts:1024	F	accf937ff726	Turns a reference unit's compact entries into inventory records and writes its JSONL
-patch.row.ingest-labels	ingestRows	mapper.ts:1040	f	06498404fd77	Applies a unit's compact labels to current index rows, rechecking keys and hashes
-validate.json.tune-output	tuneProblems	mapper.ts:1101	F	b819e9f027ee	Checks tune output shape, duplicate or existing terms and alias targets against the vocabulary
-merge.record.vocabulary-tune	applyTune	mapper.ts:1132	F	bcbf01bbdfab	Returns the next vocabulary version with accepted terms and aliases merged
-save.config.tuned-vocabulary	ingestTune	mapper.ts:1144	F	6f5406792c80	Writes the tuned vocabulary and re-applies proposed labels at the new version
-load.record.unit-ingest	ingest	mapper.ts:1163	f	1b91b28fefc9	Audits the transcript, validates and ingests a unit's output, logging spend or discarding
-log.record.discard-unit	discard	mapper.ts:1182	F	bfad179ab666	Logs a discarded spend line, removes the output and prints the reasons
-format.status-line.mapper-progress	status	mapper.ts:1203	f	495bdea8d34d	Prints done and pending units, cards and fresh-token spend against budget
-dispatch.command-line.mapper-cli	main	mapper.ts:1238	f	6fdac7611fcf	Parses mapper flags and runs plan, next, list, check, ingest, sample, status or add
+-	isFlowCard	mapper.ts:115	s	dbad878d6457	isFlowCard(u: PlanUnit, key: string)
+-	bareKey	mapper.ts:116	s	96bee0ef9db8	bareKey(k: string)
+-	fileOfCard	mapper.ts:117	s	31648b8bb11b	fileOfCard(k: string)
+-	unitDir	mapper.ts:139	s	1e340a350142	unitDir(unit: string)
+-	chapterName	mapper.ts:140	s	35f4225c4739	chapterName()
+-	readPlan	mapper.ts:142	s	e11279474694	readPlan(): PlanUnit[]
+-	readBudget	mapper.ts:143	s	49da9f4d768b	readBudget(): Budget
+-	readSpend	mapper.ts:145	s	4b5bfe56998d	readSpend(): SpendLine[]
+measure.number.fresh-tokens	sumFresh	mapper.ts:154	F	69dd99acb12a	Totals fresh tokens per kind, overall and for close runs of the chapter
+validate.record.spend-cap	capStop	mapper.ts:179	F	893703457241	Stop message when a spend cap blocks a unit
+-	over	mapper.ts:187	s	49b56bfe20f0	over(v: number, max: number)
+validate.file.unit-output	checkOutput	mapper.ts:194	F	0a44254c92ee	Validate a unit output file and report problems
+validate.file.unit-ingest	vetIngest	mapper.ts:213	F	d209cb89bac8	Audit and validate an ingest, discard when rejected
+delete.file.rejected-run	discardRun	mapper.ts:235	F	8ead87d008dc	Count a rejected run's spend and drop its output
+-	pendingUnits	mapper.ts:249	d	1aa17add7410	pendingUnits(plan: readonly PlanUnit[], spend: readonly SpendLine[]): PlanUnit[]; First unit without a kept spend line.
+-	dirOfKey	mapper.ts:254	s	421373a78858	dirOfKey(k: string)
+group.list.dir-units	groupByDir	mapper.ts:258	f	2593fefb10e5	Packs keys in path order into units of about 380 cards, moving a directory whole when it overflows
+load.cache.tree-source	sourceOf	mapper.ts:284	F	179fd6cd7b53	Opens a tree's code index and a memoized per-file line reader
+-	lines	mapper.ts:287	s	077a47f7380a	lines(file: string)
+classify.record.prefilter-drop	dropReason	mapper.ts:309	F	7b883e56609e	Returns why a unit is dropped: short, file kind, Go test func or low fan-in domain name
+measure.number.call-fan-in	fanInOf	mapper.ts:318	G	6e4d3befbd37	Builds a counter of distinct caller files per symbol from a code index's call edges
+filter.record.card-prefilter	prefilter	mapper.ts:335	F	6fbfae66c512	Drops ineligible units, ranks the rest by fan-in then size and cuts to the card limit
+-	unitNumber	mapper.ts:379	s	71bed95ae146	unitNumber(unit: string, prefix: string): number
+merge.record.map-plan	mergePlan	mapper.ts:385	f	1491ef319e4b	Keeps map units with a kept spend line, numbering fresh units after the highest kept number
+filter.record.unfinished-units	unfinished	mapper.ts:408	f	53a322820eb8	Lists rendered map units with no spend line yet
+-	rankFlows	mapper.ts:420	d	7e95f39c2619	rankFlows(index: Pick<Index, 'rows' | 'flows'>): string[]; Entry keys of the flows an agent should label: composed flows
+-	planFlows	mapper.ts:435	s	09b381ab1a35	planFlows(o: { max?: number; force: boolean; dir: string }): number
+-	rendered	mapper.ts:441	s	691a98285031	rendered(u: string)
+-	plan	mapper.ts:464	s	013cd28771a6	plan(o: { scope: string; max?: number; ref?: string; force: boolean; dir: string; }): number
+read.row.index-at-commit	baseRows	mapper.ts:539	f	ca9f150b8fc0	Extracts the index dir at a commit via git archive and returns rows by key
+measure.diff-hunk.added-in-range	changedIn	mapper.ts:558	G	e9a74e23beb2	Counts added diff lines of a file that fall inside a line range
+-	closeFlows	mapper.ts:574	d	c4e75adceb48	closeFlows( index: Pick<Index, 'rows' | 'flows'>, keys: readonly string[], base: Base, queued: ReadonlySet<string>, ): s
+-	planClose	mapper.ts:603	s	d2891968d8eb	planClose(dir: string): number
+-	byDesc	mapper.ts:640	s	b6d678589f90	byDesc(a: { size: number }, b: { size: number })
+patch.record.add-tune-unit	addExtra	mapper.ts:674	F	d86c5c538b4a	Appends a numbered tune unit to the plan; rejects other kinds
+render.template.tune-prompt	renderTune	mapper.ts:694	F	dd5fa70f4b99	Writes a tune unit's prompt from the template with round and paths
+-	resolveUnitCards	mapper.ts:713	d	610ef708c59f	resolveUnitCards( u: PlanUnit, dir: string, db: Database, lines: (file: string) => string[], ): { units: (CardUnit | Flo
+render.template.card-unit-prompt	renderCardUnit	mapper.ts:754	f	0f8964ef6402	Writes card text and prompt for a map or reference unit from base or current tree
+-	lines	mapper.ts:763	s	a7fae7ac328f	lines(f: string)
+-	projectedCost	mapper.ts:827	d	3e30934b3d0b	projectedCost(spend: readonly SpendLine[], kind: Kind, cards: number): number; Fresh tokens a unit of `cards` cards is e
+select.record.pending-unit	pickUnit	mapper.ts:834	F	cdee06eb3dd9	Next pending unit or exit code
+build.record.spend-line	spendLineOf	mapper.ts:849	F	0499e889f7f2	Spend log line of a transcript
+read.file.unit-transcript	openIngest	mapper.ts:870	F	3b088125bb00	Read a unit transcript and log its usage
+resolve.path.transcript	transcriptOf	mapper.ts:888	F	98fadfa84b1c	Transcript path from --agent or --transcript
+render.template.next-unit	next	mapper.ts:897	f	f239639e086a	Picks the next pending unit within budget, renders it and prints its prompt path
+list.record.pending-units	list	mapper.ts:949	f	3f72312cb84e	Prints each pending unit with kind, card count, top directory and test-file share
+select.row.mapped-sample	sample	mapper.ts:965	F	a1261a4a183e	Prints a seeded shuffle of index rows written by kept map units
+validate.json.compact-output	checkCompact	mapper.ts:989	f	1a95d38fd815	Checks compact output lines for order, count, label vocabulary and behavior length
+-	readCards	mapper.ts:1031	s	6726306a5193	readCards(unit: string): CardMeta[]
+validate.file.unit-output	check	mapper.ts:1035	F	1ae55d8480a9	Validates a unit's out.jsonl against its cards and vocabulary, printing problems
+validate.log.agent-transcript	auditTranscript	mapper.ts:1075	f	46b1d7bf9b25	Flags missing code-graph discovery, writes outside the output, VCS writes and answer-key reads
+convert.record.compact-to-inventory	toRecord	mapper.ts:1103	F	1d429f2b0f59	Builds an inventory record from a card, compact entry and skeleton unit
+write.file.reference-records	ingestRef	mapper.ts:1120	F	accf937ff726	Turns a reference unit's compact entries into inventory records and writes its JSONL
+patch.row.ingest-labels	ingestRows	mapper.ts:1136	f	06498404fd77	Applies a unit's compact labels to current index rows, rechecking keys and hashes
+validate.json.tune-output	tuneProblems	mapper.ts:1197	F	b819e9f027ee	Checks tune output shape, duplicate or existing terms and alias targets against the vocabulary
+merge.record.vocabulary-tune	applyTune	mapper.ts:1228	F	bcbf01bbdfab	Returns the next vocabulary version with accepted terms and aliases merged
+save.config.tuned-vocabulary	ingestTune	mapper.ts:1240	F	6f5406792c80	Writes the tuned vocabulary and re-applies proposed labels at the new version
+load.record.unit-ingest	ingest	mapper.ts:1259	f	1b91b28fefc9	Audits the transcript, validates and ingests a unit's output, logging spend or discarding
+log.record.discard-unit	discard	mapper.ts:1278	F	bfad179ab666	Logs a discarded spend line, removes the output and prints the reasons
+format.status-line.mapper-progress	status	mapper.ts:1299	f	495bdea8d34d	Prints done and pending units, cards and fresh-token spend against budget
+dispatch.command-line.mapper-cli	main	mapper.ts:1334	f	6fdac7611fcf	Parses mapper flags and runs plan, next, list, check, ingest, sample, status or add
 -	h	maprefresh.spec.ts:6	s	11a50f40b0ad	h(c: string)
 build.fixture.unit-info	unit	maprefresh.spec.ts:7	F	0b917d087410	Builds a function unit info with a stub description and given hash
 build.fixture.index-row	row	maprefresh.spec.ts:16	F	ec4f31c66c39	Builds an index row, unlabeled for stub sources and labeled otherwise
@@ -202,104 +298,3 @@ patch.map.ratchet-baseline	lowerBaseline	ratchet.ts:107	G	064a9634f64f	Lowers ba
 list.file.ratchet-scope	scopeFiles	ratchet.ts:136	F	15d02a7a2436	Splits tracked, non-exempt files into prod and test by classification
 -	run	ratchet.ts:151	s	aacf1a76f184	run(cmd: string[], input?: string)
 spawn.process.jscpd-scan	jscpd	ratchet.ts:153	G	42ceaf78deff	Runs jscpd on JS/TS/Vue files in a temp dir and returns clone spans; cleans the dir
--	dupl	ratchet.ts:187	s	46a68c9acab3	dupl(files: string[]): Promise<Instance[]>
-group.record.family-members	familyMembers	ratchet.ts:196	F	fe007a26573c	Extracts units from source files and groups library-family matches by family
-measure.metric.duplication	measure	ratchet.ts:216	F	b774b920eeab	Runs jscpd and dupl per pass in parallel, counts clone lines and family members
--	changedFiles	ratchet.ts:237	s	54112f8db28e	changedFiles(): Set<string> | null
-log.metric.raised-duplication	report	ratchet.ts:242	F	30db1b00e2cc	Prints each raised metric with instances, marking those in changed files
-validate.metric.duplication-ratchet	main	ratchet.ts:258	F	ca0240ce75a0	Measures duplication, fails on metrics above baseline, or lowers and saves the baseline
-load.map.canon-labels	canonLabels	recovery.ts:14	F	e397097e86f3	Maps each canon label to its capability id across family canon files
--	sureClusters	recovery.ts:30	d	b5f4363ed7c7	sureClusters(tree: string = ROOT): ClusterRef[]; Confirmed clusters (gate rule) with their member ids and files.
-match.record.cluster-recovered	recovered	recovery.ts:42	F	9817f014b02c	True when 2+ members in distinct files share a canon id or verb.object and form a capability
-load.record.inventory	loadRecords	reduce.ts:25	F	7e6379463c7b	Reads every inventory record of a tree
-read.record.jsonl-dir	readRecordsDir	reduce.ts:30	F	2ca0a0ec295f	Reads records from every sorted JSONL file in a directory, skipping markers; empty when missing
-resolve.record.final-label	finalLabel	reduce.ts:46	F	207355dc2db4	Applies vocabulary aliases and takes the proposal when all its new terms are accepted
--	familyOf	reduce.ts:61	s	77aa26d290df	familyOf(object: string, v: Vocabulary): string
-group.record.label-families	groupLabels	reduce.ts:76	F	da5c5de2ffa9	Groups records by final label into object families with member samples
-search.record.label-wraps	findWraps	reduce.ts:110	F	57425dc5856f	Finds records that call another record with the same verb.object via code index edges
--	key	reduce.ts:115	s	f208815dbb43	key(file: string, line: number)
--	vo	reduce.ts:135	s	15a6ee2b3efc	vo(r: InventoryRecord)
-generate.record.auto-canon	autoCanon	reduce.ts:142	F	2a1412922e24	Writes one capability per verb.object for families lacking an agent canon file
-write.file.reduce-output	main	reduce.ts:161	F	087f23bb6578	Groups labels, finds wraps, writes family files and optional auto canon
--	samplePath	refresh.ts:23	s	270b785e51f9	samplePath()
--	outRel	refresh.ts:24	s	0ef70e6d03fe	outRel(m: string)
--	readJsonl	refresh.ts:26	s	692a4e854a10	readJsonl(path: string): { id?: string }[]
--	plan	refresh.ts:33	s	783c26c48b81	plan(): number
-measure.result.refresh-ingest	ingest	refresh.ts:52	F	1f3cd07edbf6	Checks refresh outputs per model cover the sample and records per-entry spend
-dispatch.command-line.refresh-cli	main	refresh.ts:88	F	a53034b90ca0	Parses flags and runs refresh planning or ingestion
--	esc	replay.ts:67	s	ca261008ec8a	esc(s: string)
-build.regex.symbol-definition	defRegex	replay.ts:70	G	a607cfd65531	Builds a per-language definition regex for a symbol; null when file creation defines it
--	git	replay.ts:87	s	b819c086232d	git(args: string[], cwd = HISTORY, ok: number[] = [])
-search.git-commit.first-match	firstCommit	replay.ts:90	G	28cdcc7217e6	Returns sha and time of the oldest non-merge commit matching git log args
--	introOf	replay.ts:108	d	7f4e97e36a07	introOf(d: Def): Promise<Intro | null>; Intro commit of a definition at `file` (path as at base).
-queue.worker.async-pool	pool	replay.ts:117	G	c1be66e83c33	Maps items through an async function with bounded concurrency, keeping input order
--	parseId	replay.ts:135	s	53ed70e6c377	parseId(id: string, lines: { line: number; end: number }): Def
-match.git-ref.definition-exists	existsAt	replay.ts:140	G	5d92607c8188	Checks whether a symbol definition, or its file, exists at a revision via git grep
-match.git-ref.tainted-pre	taintedPre	replay.ts:150	F	08851af20cfb	True when a revision already holds the dedup testdata or chapter docs
-build.record.replay-case	caseOf	replay.ts:163	F	ee04433c74ab	Builds a replay case from a candidate's newest member and members existing before it, or a reason
--	at	replay.ts:173	s	e32c6c9bb9fa	at(m: Def)
-select.record.replay-groups	groups	replay.ts:206	F	ec2e299f01ba	Picks seeded positive gate clusters and negative groups from the ledger
--	members	replay.ts:209	s	c2a21d39c85c	members(e: LedgerEntry)
-generate.record.replay-cases	derive	replay.ts:235	F	4337b1e38099	Finds member intro commits in a bounded pool with cache, builds cases and writes them
--	loadCases	replay.ts:286	s	16fe18135fad	loadCases(): Case[]
-write.file.case-author-inputs	authorFiles	replay.ts:289	F	beb6dcaf2cba	Writes the newest member's code at its intro commit and the file diff for the case author
--	authorUnit	replay.ts:303	s	dfd2e504079a	authorUnit(i: number)
--	planAuthors	replay.ts:305	s	678b9990974d	planAuthors(): Promise<number>
-read.markdown.phase-row	phaseRow	replay.ts:326	F	009dc51f143a	Reads the case's phase row from docs at pre, else the commit subject, capped
--	leaks	replay.ts:340	d	991c1c9a9cec	leaks(text: string, c: Case): string | null; True when any member name or file basename (stem) shows in the text.
-render.template.replay-cards	cards	replay.ts:348	F	811bf2080029	Merges authored case focuses, drops or queues rewrites, and writes replay unit cards
--	authored	replay.ts:353	s	45b33685ba0f	authored(n: string)
--	build	replay.ts:371	s	cbee73a0a432	build(focus: string)
-build.test-harness.replay-worktree	prep	replay.ts:417	F	f6ee91bab184	Prepares a case worktree at pre with code index, primitives text and map and stub indexes
-dispatch.command-line.replay-cli	main	replay.ts:444	F	f972a1307e86	Parses flags and runs derive, author planning, cards or case prep
-parse.markdown.reuse-declaration	parseDecl	replayscore.ts:63	F	78f25b5713ae	Parses the last fenced reuse-decl JSON block of a plan; throws with the reason
--	split	replayscore.ts:75	s	0cc8b44e37c0	split(symbol: string)
--	base	replayscore.ts:79	s	0ffae2beb05f	base(p: string)
--	matches	replayscore.ts:80	s	8633280d5e05	matches(e: ReuseEntry, d: Def): boolean
-match.git-ref.name-absent	absentAt	replayscore.ts:86	G	852a5ab16a3d	True when a word is not in a file at a revision per git grep; missing file counts absent
-measure.result.replay-run	scoreRun	replayscore.ts:98	F	f0b14e0ba1c4	Scores a run's reuse declaration: target hits, seen targets and invented reuse names
--	sha	replayscore.ts:123	s	630baac6eec4	sha(s: string)
--	planPath	replayscore.ts:124	s	90dd6500e8ce	planPath(c: string, arm: string)
--	runPath	replayscore.ts:125	s	4d615c533a98	runPath(c: string, arm: string)
-load.record.replay-run	ingest	replayscore.ts:127	F	a3b1d6579fb8	Audits a replay run's transcript and plan, scores it and records the run row
--	loadRuns	replayscore.ts:191	s	33d9dacdb29e	loadRuns(arm: ArmA): Map<string, RunRow>
--	median	replayscore.ts:198	s	57f750291d53	median(xs: number[]): number
--	r3	replayscore.ts:206	s	0445411e4750	r3(v: number)
-measure.number.sign-test	signTest	replayscore.ts:209	G	bf19a28e18fb	One-sided exact binomial sign test p-value for wins over wins plus losses
-measure.result.replay-pilot	pilot	replayscore.ts:221	F	5fd3b692576c	Summarizes first positive cases' base and map runs with spend for the pilot check
-read.string.symbol-code	symbolCode	replayscore.ts:262	F	38a02abea68f	Reads a symbol's code at the case revision by locating its definition line
--	planJudge	replayscore.ts:274	s	729674f1aa1e	planJudge(): Promise<number>
-validate.file.judge-output	ingestJudge	replayscore.ts:337	F	99d6494563b1	Validates every judge output against its entry map and counts bad files
--	readdirJudge	replayscore.ts:354	s	4f1b036bfbd5	readdirJudge(): string[]
-load.map.unfit-verdicts	unfitByRun	replayscore.ts:360	F	6b8c0d2eecb5	Collects unfit judge verdicts per run from judge files
--	rate	replayscore.ts:376	s	227c5392bf3f	rate(rows: readonly RunRow[])
--	wrongOf	replayscore.ts:379	s	58ca9e9c59d5	wrongOf(rows: readonly RunRow[], unfit: Map<string, string[]>)
-compare.record.arm-wins	pairs	replayscore.ts:392	F	62a35649e28d	Counts cases one arm hits and the other misses and runs a sign test
-measure.result.replay-score	score	replayscore.ts:402	F	21cd49034cd3	Scores base, map and stub runs: hit rates, wins, cost ratios and harm checks
--	ok	replayscore.ts:407	s	c64668c9214a	ok(m: Map<string, RunRow>, id: string)
--	pick	replayscore.ts:416	s	d0b04793a3bb	pick(m: Map<string, RunRow>, ids: readonly string[])
-measure.number.median-cost-ratio	ratio	replayscore.ts:418	F	c4f25cf6793d	Median map-over-base usage ratio for fresh tokens or steps
-dispatch.command-line.replayscore-cli	main	replayscore.ts:526	F	5361b7243f8b	Parses flags and runs ingest, pilot, judge planning or ingest, or scoring
--	unique	retrieval.ts:73	s	0e80d675248a	unique(xs: readonly string[])
--	key	retrieval.ts:74	s	7967094ab596	key(file: string, name: string)
--	run	retrieval.ts:76	s	577c824302da	run(cmd: string[], cwd: string): string
--	rgArm	retrieval.ts:81	s	b558a3bbbaf4	rgArm(text: string): Ranked
--	cgQueryArm	retrieval.ts:104	s	0fd36467084f	cgQueryArm(text: string): Ranked
-parse.markdown.explore-output	parseExplore	retrieval.ts:121	F	a2e9fec9d911	Extracts files and defined symbols from code-graph explore output in first-seen order
--	cgExploreArm	retrieval.ts:132	s	84604c1d4753	cgExploreArm(text: string): Ranked
--	ftsRank	retrieval.ts:135	s	7db7f7a9d514	ftsRank(db: Database, text: string, limit: number): Ranked
--	firstHit	retrieval.ts:152	d	ed2621e0c372	firstHit(ranked: readonly string[], targets: ReadonlySet<string>): number; 1-based rank of the first target key within t
-measure.number.rank-metrics	aggregate	retrieval.ts:157	G	b0ee84644c37	Computes hit@k shares and mean reciprocal rank over first-hit ranks
--	share	retrieval.ts:159	s	15715819a566	share(pred: (r: number) => boolean)
-select.record.search-layer	pickLayer	retrieval.ts:185	F	efdd194e568b	Picks the search arm by hit@10 floor, embedding margin, then cheapest near the best
--	plain	retrieval.ts:186	s	e23ed49c049e	plain(a: string)
-compare.metric.map-vs-stub	mapHelps	retrieval.ts:201	F	615ec420cca0	Passes when the best map arm beats the best stub arm by 0.10 on MRR and hit@10
--	best	retrieval.ts:205	s	3c2c8af989d1	best(names: string[])
-validate.process.embedding-smoke	smoke	retrieval.ts:222	F	9e31aa2d0cb2	Tries embedding sample texts per runtime and records the first that yields 384 dims
--	dot	retrieval.ts:243	s	910da695a132	dot(a: readonly number[], b: readonly number[])
-sort.record.embedding-rank	embedRank	retrieval.ts:245	G	2ccc87efeb25	Ranks rows by dot product with a query vector and returns unique files and symbols
-search.record.retrieval-arms	runArms	retrieval.ts:259	F	e1ab446c41c4	Runs every search arm over plain and identifier queries, noting arms that could not run
--	texts	retrieval.ts:265	s	b9a96596e1a1	texts(q: Query): Record<Style, string>
--	each	retrieval.ts:266	s	1a78cc1291d5	each(arm: string, fn: (text: string) => Ranked)
--	embOf	retrieval.ts:302	s	44d394cf9fce	embOf(t: string)
-measure.result.arm-table	scoreAll	retrieval.ts:323	F	c3ebfaf7d43d	Scores each arm and query style by first file and symbol hit ranks
