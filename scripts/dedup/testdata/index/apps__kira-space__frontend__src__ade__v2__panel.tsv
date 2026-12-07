@@ -6,7 +6,7 @@
 #f AdePanel.vue 190a25b3ebc8
 #f AdePanelForwardBar.vue 09cb43a0207e
 #f AdePanelFrame.vue b076290f8d84
-#f AdePanelPane.vue 18b9c8792e03
+#f AdePanelPane.vue a6e1e4ef20be
 #f AdeRow.vue 1c6bcff14c24
 #f AdeRowDetail.vue c015aa3d72bd
 #f AdeRunLog.vue a64644dab345
@@ -52,7 +52,7 @@ render.panel.forward-bar	AdePanelForwardBar	AdePanelForwardBar.vue:1	F	32bd432c0
 write.message.forward	forward	AdePanelForwardBar.vue:37	F	2d4c15472bbd	Forwards to task sessions and lists per-session failures
 -	dismiss	AdePanelForwardBar.vue:49	s	e78c76cb9a81	dismiss(): Promise<void>
 render.panel.panel-frame	AdePanelFrame	AdePanelFrame.vue:1	F	4f33bcb9ac54	Panel frame with colour band, bar and secondary tabs
-render.splitter.panel-pane	AdePanelPane	AdePanelPane.vue:1	F	662403826080	Resizable panel pane whose width syncs to layout store
+render.splitter.panel-pane	AdePanelPane	AdePanelPane.vue:1	f	662403826080	Resizable panel pane whose width syncs to layout store
 render.list.ade-row	AdeRow	AdeRow.vue:1	F	73306d8b742d	Row layout with lead, body, time and action slots at indent depth
 render.list.row-detail	AdeRowDetail	AdeRowDetail.vue:1	F	99b0affe3bc9	Indented detail slot under a row
 render.log.run-log	AdeRunLog	AdeRunLog.vue:1	F	192a2913195f	Inline run or setup log: first page then pushed chunks, following tail

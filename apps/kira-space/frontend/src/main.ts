@@ -21,7 +21,6 @@ import { useCaptureWindowStore } from './capture/state';
 import { configSyncWindowKey } from './configsync/queries';
 import { openedFilesWindowKey } from './openedfiles/queries';
 import { gitWindowReady } from './repo/git/boundGit';
-import { useAdeLayoutStore } from './state/adeLayout';
 import { installAgentNotifyFocus } from './state/agentNotify';
 import { useAppMetricsStore } from './state/appMetrics';
 import { useAppUpdateStore } from './state/appUpdate';
@@ -72,7 +71,6 @@ async function mountShell(): Promise<void> {
   const appMetricsStore = useAppMetricsStore(pinia);
   const keepAwakeStore = useKeepAwakeStore(pinia);
   const layoutStore = useLayoutStore(pinia);
-  const adeLayoutStore = useAdeLayoutStore(pinia);
   const modeStore = useModeStore(pinia);
   const settingsStore = useSettingsStore(pinia);
   const codeReposStore = useCodeReposStore(pinia);
@@ -125,7 +123,6 @@ async function mountShell(): Promise<void> {
 
   await Promise.all([
     layoutStore.hydrateLayout(),
-    adeLayoutStore.hydrate(),
     settingsStore.hydrateSettings(),
     codeReposStore.initCodeRepos(),
     tabsStore.hydrateTabs(),

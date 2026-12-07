@@ -10,18 +10,24 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { hydrateThenSubscribe } from '@workbench/state/hydrateThenSubscribe';
 import { defineStore } from 'pinia';
-import { reactive, toRefs } from 'vue';
+import { reactive, ref, toRefs } from 'vue';
 import { control } from '../bridge/control';
+
+// Space-only leaf (`panel.ade.width`): the shared Layout schema carries only panels both apps use.
+type AdeLayoutPatch = LayoutPatch & { panel?: { ade?: { width?: number } } };
+type AdeLayoutSlice = { panel: { ade?: { width?: number } } };
 
 export const useLayoutStore = defineStore('layout', () => {
   const state = reactive<Layout>(structuredClone(defaultLayout));
+  /** ADE panel width; 0 = list at 400px. */
+  const adeWidth = ref(0);
 
-  let pendingPatch: LayoutPatch = {};
+  let pendingPatch: AdeLayoutPatch = {};
   // flushWrite reads/clears the accumulated pendingPatch at fire time.
   const flushWrite = useDebounceFn(() => {
     const toSend = pendingPatch;
     pendingPatch = {};
-    fireAndForget(control.layoutSet(toSend), 'layout');
+    fireAndForget(control.layoutSet(toSend as LayoutPatch), 'layout');
   }, TIMING.persist);
 
   // applyRemote assigns a layout into local state without re-emitting `layoutSet`; layout is
@@ -35,6 +41,7 @@ export const useLayoutStore = defineStore('layout', () => {
       Object.assign(entry.project, sizes.project);
       Object.assign(entry.operations, sizes.operations);
     }
+    adeWidth.value = (layout as unknown as AdeLayoutSlice).panel.ade?.width ?? 0;
     // Go echoes `layoutChanged` to the sender; mid-resize the echo can land over a newer
     // `pendingPatch`, so local wins.
     applyLocal(pendingPatch);
@@ -73,18 +80,20 @@ export const useLayoutStore = defineStore('layout', () => {
     return merged;
   }
 
-  function mergePatch(a: LayoutPatch, b: LayoutPatch): LayoutPatch {
+  function mergePatch(a: AdeLayoutPatch, b: AdeLayoutPatch): AdeLayoutPatch {
     return {
       modes: mergeModes(a.modes, b.modes),
       panel: {
         project: { ...a.panel?.project, ...b.panel?.project },
         operations: { ...a.panel?.operations, ...b.panel?.operations },
         cellEditor: { ...a.panel?.cellEditor, ...b.panel?.cellEditor },
+        ade: { ...a.panel?.ade, ...b.panel?.ade },
       },
     };
   }
 
-  function applyLocal(patch: LayoutPatch): void {
+  function applyLocal(patch: AdeLayoutPatch): void {
+    if (patch.panel?.ade?.width !== undefined) adeWidth.value = patch.panel.ade.width;
     Object.assign(state.panel.project, patch.panel?.project);
     Object.assign(state.panel.operations, patch.panel?.operations);
     Object.assign(state.panel.cellEditor, patch.panel?.cellEditor);
@@ -95,7 +104,7 @@ export const useLayoutStore = defineStore('layout', () => {
     }
   }
 
-  function patchLayout(patch: LayoutPatch): void {
+  function patchLayout(patch: AdeLayoutPatch): void {
     applyLocal(patch);
     pendingPatch = mergePatch(pendingPatch, patch);
     void flushWrite();
@@ -135,8 +144,14 @@ export const useLayoutStore = defineStore('layout', () => {
     patchLayout({ panel: { cellEditor: { height } } });
   }
 
+  function setAdeWidth(width: number): void {
+    patchLayout({ panel: { ade: { width } } });
+  }
+
   return {
     ...toRefs(state),
+    adeWidth,
+    setAdeWidth,
     hydrateLayout,
     sizesFor,
     toggleProjectPanel,

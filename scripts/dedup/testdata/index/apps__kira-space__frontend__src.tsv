@@ -1,6 +1,6 @@
 # dir apps/kira-space/frontend/src
 #f App.vue 35ff63a15363
-#f main.ts d9c2d9316634
+#f main.ts d5980ea346b3
 #f styles.css c54520cd3a00
 render.window.desktop-app	App	App.vue:1	F	fcb139d7d7df	Desktop root component: shell, surfaces, dialogs, module chords, window variants
 match.window.main-window	mainWindow	App.vue:118	F	d8957c7afc35	True when no review, files, capture, opened-files, config-sync or proof window is active
@@ -9,6 +9,6 @@ subscribe.shortcut.module-action	on	App.vue:136	F	3ecca22f73f6	Subscribes one ch
 guard.setting.mode-change	beforeModeChange	App.vue:195	F	5cefbccd923c	Confirms dropping unsaved Agents editor edits before leaving that mode
 open.window.new-window	onNewWindow	App.vue:203	F	40780365d3d5	Opens a new window fire-and-forget, logging rejection
 toggle.setting.keep-awake	onToggleKeepAwake	App.vue:207	F	c7bf19f1be51	Toggles manual keep-awake fire-and-forget
-build.window.vue-app	mountApp	main.ts:56	F	4eaccab86a0d	Creates Vue app with i18n, Pinia, shell services and injected readers, then mounts
-load.window.shell-bootstrap	mountShell	main.ts:68	F	2cdeb5936ed4	Activates stores, restores layout and window state, installs signals, mounts desktop shell
+build.window.vue-app	mountApp	main.ts:55	F	4eaccab86a0d	Creates Vue app with i18n, Pinia, shell services and injected readers, then mounts
+load.window.shell-bootstrap	mountShell	main.ts:67	f	2cdeb5936ed4	Activates stores, restores layout and window state, installs signals, mounts desktop shell
 -	styles.css	styles.css:1	s	1584e33c58da	css-file styles.css
