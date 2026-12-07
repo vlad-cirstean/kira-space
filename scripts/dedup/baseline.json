@@ -1,5 +1,5 @@
 {
-  "base": "5b8f90aae3a2627ae12a918586b202fd5a2cadd1",
+  "base": "3bf2d0872235375902bbfd8ed0db3022d2ceaffb",
   "metrics": {
     "family.abort": 77,
     "family.cache": 121,
@@ -22,7 +22,7 @@
     "family.polling": 16,
     "family.quote-escape": 57,
     "family.resize-observe": 6,
-    "family.retry": 21,
+    "family.retry": 19,
     "family.singleflight": 55,
     "family.spawn": 61,
     "family.sql-ident": 9,

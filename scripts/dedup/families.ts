@@ -246,6 +246,14 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { go: /configfs\.(?:EncodeYAML|ParseMapping|MapIndex|SetKey|RemoveKey|ValueNode)\(/ },
   },
+  {
+    id: 'config-edit',
+    go: {
+      body: /ErrConflict\)\s*&&\s*attempt|\.Read\(\w+\)[\s\S]*EditYAML\([\s\S]*\.Save\(\w+,\s*hash/,
+      notIn: /(?:^|\/)internal\/configfs\//,
+    },
+    lib: { go: /\.Edit\(\w+,/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
