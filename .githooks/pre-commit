@@ -21,7 +21,7 @@ if is_full "$FILES" || printf '%s\n' "$TARGETS" | grep -qx full; then
 fi
 
 bunx biome check --staged --no-errors-on-unmatched
-if any "$FILES" '\.(ts|mts|vue|css|astro|js|go)$|^internal/llmprompts/|^packages/theme/src/i18n/'; then
+if any "$FILES" '\.(ts|mts|vue|css|astro|js|go)$|^internal/llmprompts/|^packages/theme/src/i18n/|^scripts/dedup/testdata/featmap/'; then
   bun run lint:rules
 elif any "$FILES" '\.(md|mdx)$'; then
   bun site/scripts/check-docs.ts
