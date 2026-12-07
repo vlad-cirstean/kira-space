@@ -221,7 +221,6 @@ const isCapSpec = (name: string): boolean =>
 type Fill = (m: Module, texts: string[], known: ReadonlySet<string>) => void;
 
 const fillGo: Fill = (m, texts, known) => {
-  m.doc = goDoc(texts);
   m.exports = goExports(texts);
   const caps = new Set<string>();
   for (const t of texts)
@@ -236,9 +235,6 @@ const fillGo: Fill = (m, texts, known) => {
 };
 
 const fillTs: Fill = (m, texts, known) => {
-  const index = (f: string) => Number(posix.basename(f).startsWith('index.'));
-  const order = [...m.files.keys()].sort((a, b) => index(m.files[b]) - index(m.files[a]) || a - b);
-  m.doc = tsDoc(order.map((i) => texts[i]));
   m.exports = tsExports(m.files, texts);
   const caps = new Set<string>();
   m.files.forEach((f, i) => {
@@ -256,17 +252,35 @@ const fillTs: Fill = (m, texts, known) => {
 
 /** Families whose seam this module is or adopts, and the `U` rules it owns files of. */
 function fillGuards(m: Module, joined: string, ui: ReturnType<typeof uiRules>): void {
-  const place = `${m.dir}/`;
   for (const f of FAMILIES) {
-    const lib = libText(f, m.lang);
-    if ((f[m.lang]?.notIn?.test(place) ?? false) || (lib?.test(place) ?? false)) m.owns.push(f.id);
-    else if (lib?.test(joined)) m.adopts.push(f.id);
+    if (ownsFamily(m.dir, m.lang, f)) m.owns.push(f.id);
+    else if (libText(f, m.lang)?.test(joined)) m.adopts.push(f.id);
   }
   const names = new Set(m.files.map((f) => posix.basename(f)));
   m.uOwner = ui.filter((r) => r.owners.split('|').some((o) => names.has(o))).map((r) => r.id);
 }
 
-export function scanSource(src: Source): Scan {
+/** Path half of the family guard: `dir` is the family's `notIn` owner or its `lib` path. */
+export function ownsFamily(dir: string, lang: Lang, family: Family): boolean {
+  const place = `${dir}/`;
+  return (
+    (family[lang]?.notIn?.test(place) ?? false) || (libText(family, lang)?.test(place) ?? false)
+  );
+}
+
+export interface LiveModule {
+  dir: string;
+  lang: Lang;
+  files: string[];
+  doc: string;
+}
+
+const tsFirst = (files: readonly string[]) => {
+  const index = (f: string) => Number(posix.basename(f).startsWith('index.'));
+  return [...files.keys()].sort((a, b) => index(files[b]) - index(files[a]) || a - b);
+};
+
+function listWithText(src: Source): { live: LiveModule[]; text: Map<string, string> } {
   const go = goPackages(src);
   const ts = tsModules(src);
   const text = src.read([...go.values(), ...ts.values()].flat());
@@ -275,28 +289,43 @@ export function scanSource(src: Source): Scan {
       .filter(([, t]) => /^\/\/ Code generated .* DO NOT EDIT/m.test(t.slice(0, 400)))
       .map(([f]) => f),
   );
-  const ui = uiRules(readSafe(src, 'scripts/check-ui-primitives.sh'));
-  const modules = new Map<string, Module>();
-  const fileModule = new Map<string, string>();
+  const live: LiveModule[] = [];
   const add = (dir: string, lang: Lang, files: string[]) => {
     const kept = files.filter((f) => !gen.has(f));
-    if (kept.length > 0)
-      modules.set(dir, {
-        dir,
-        lang,
-        files: kept,
-        lines: 0,
-        doc: '',
-        exports: [],
-        caps: [],
-        imports: new Map(),
-        owns: [],
-        adopts: [],
-        uOwner: [],
-      });
+    if (kept.length === 0) return;
+    const texts = kept.map((f) => text.get(f) ?? '');
+    const doc = lang === 'go' ? goDoc(texts) : tsDoc(tsFirst(kept).map((i) => texts[i]));
+    live.push({ dir, lang, files: kept, doc });
   };
   for (const [dir, files] of go) add(dir, 'go', files);
   for (const [dir, files] of ts) add(dir, 'ts', files);
+  return { live, text };
+}
+
+/** Live modules without imports, exports or caps: cheap enough for a lint step. */
+export function listModules(src: Source): LiveModule[] {
+  return listWithText(src).live;
+}
+
+export function scanSource(src: Source): Scan {
+  const { live, text } = listWithText(src);
+  const ui = uiRules(readSafe(src, 'scripts/check-ui-primitives.sh'));
+  const modules = new Map<string, Module>();
+  const fileModule = new Map<string, string>();
+  for (const l of live)
+    modules.set(l.dir, {
+      dir: l.dir,
+      lang: l.lang,
+      files: l.files,
+      lines: 0,
+      doc: l.doc,
+      exports: [],
+      caps: [],
+      imports: new Map(),
+      owns: [],
+      adopts: [],
+      uOwner: [],
+    });
   const known = new Set(modules.keys());
   for (const m of modules.values()) {
     const texts = m.files.map((f) => text.get(f) ?? '');
