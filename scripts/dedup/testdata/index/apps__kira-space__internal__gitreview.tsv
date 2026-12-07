@@ -13,9 +13,9 @@
 #f resolve.go 69ac2d66ed77
 #f resolve_test.go 4d83e3779d97
 #f snapshot.go ed36300ec5fd
-#f store.go 45cc46fafea4
+#f store.go b982ac29e327
 #f store_test.go c4e235e24ae4
-#f working.go d1c3340594ca
+#f working.go 35cb04c18190
 save.record.review-comment	AddComment	comments.go:47	F	b2c54c10aadc	Inserts a comment with compressed anchor content in a transaction, upserting its session
 load.record.review-comments	Comments	comments.go:97	F	34d93d5da319	Loads every comment of a repo branch session in stored order, empty when no session
 load.record.open-review-comments	OpenComments	comments.go:109	F	6a72497da593	Loads the open comments of a repo branch session
@@ -95,15 +95,16 @@ read.id.review-session	sessionID	store.go:108	F	42e2e1480843	Selects the session
 load.record.review-session	session	store.go:123	F	eee38b8433f1	Opens the review DB and finds a repo branch session row id; false when none
 -	rangesForSession	store.go:134	d	bf853a33f542	rangesForSession(ctx context.Context, db *sql.DB, table string, id int64) (map[string][]LineRange, error); rangesForSess
 read.row.review-ranges	pathRanges	store.go:159	F	b1a84421f5fb	Queries reviewed start/end line rows for a session path ordered by start
-load.record.review-files	Records	store.go:185	F	04d82ff93772	Loads every reviewed file record and ranges by path without the content blob
-load.record.review-file-content	Record	store.go:232	F	93e2c4929ce1	Loads one path's reviewed record with ranges and decompressed text content
-write.sql-statement.session-upsert	upsertSession	store.go:273	F	3e67b29b91d5	Inserts a session row or bumps last-used, then reads back its id
-save.record.review-file	Put	store.go:296	F	823eeb3a9b3d	Saves one file record with content via the batch path
-save.record.review-files-batch	PutMany	store.go:302	F	1adbbd502567	Replaces each item's record and normalized ranges in one transaction with compressed content
-delete.record.review-file	Delete	store.go:378	F	fc9c7bfb06ee	Deletes one path's reviewed record, ranges cascading
-patch.timestamp.session-last-used	Touch	store.go:391	F	1932385eda3b	Updates a session's last-used time to now
-build.lock.keyed-mutex	newKeyedMutex	store.go:416	G	896ab172a548	Builds an empty map of refcounted mutexes
-lock.lock.keyed-refcounted	lock	store.go:421	G	bbb2525988b0	Locks the refcounted mutex for a key and returns a release that frees the entry at zero refs
+load.record.review-files	Records	store.go:185	F	cb8db179cf00	Loads every reviewed file record and ranges by path without the content blob.
+load.record.session-files	loadRecords	store.go:210	F	121d2619bf6b	Loads a session's file rows through a scan func, then attaches its ranges by path.
+load.record.review-file-content	Record	store.go:250	F	93e2c4929ce1	Loads one path's reviewed record with ranges and decompressed text content
+write.sql-statement.session-upsert	upsertSession	store.go:291	F	3e67b29b91d5	Inserts a session row or bumps last-used, then reads back its id
+save.record.review-file	Put	store.go:314	F	823eeb3a9b3d	Saves one file record with content via the batch path
+save.record.review-files-batch	PutMany	store.go:320	F	1adbbd502567	Replaces each item's record and normalized ranges in one transaction with compressed content
+delete.record.review-file	Delete	store.go:396	F	fc9c7bfb06ee	Deletes one path's reviewed record, ranges cascading
+patch.timestamp.session-last-used	Touch	store.go:409	F	1932385eda3b	Updates a session's last-used time to now
+build.lock.keyed-mutex	newKeyedMutex	store.go:434	G	896ab172a548	Builds an empty map of refcounted mutexes
+lock.lock.keyed-refcounted	lock	store.go:439	G	bbb2525988b0	Locks the refcounted mutex for a key and returns a release that frees the entry at zero refs
 build.test-harness.review-store	newTestStore	store_test.go:14	F	e656eaaa61c3	Builds a review store in a temp dir and closes it at cleanup
 -	TestStoreBranches	store_test.go:26	d	79e7e45f763d	TestStoreBranches(t *testing.T); TestStoreBranches guards the read-only branch listing; it adds no delete path.
 -	TestStorePutRecordRoundTrip	store_test.go:67	d	1c861180ba95	TestStorePutRecordRoundTrip(t *testing.T); TestStorePutRecordRoundTrip guards mark, read back, re-mark: replacement, not
@@ -117,9 +118,9 @@ build.test-harness.review-store	newTestStore	store_test.go:14	F	e656eaaa61c3	Bui
 -	TestStoreClose_ConcurrentCloseIsSafeAndStoreStaysClosed	store_test.go:371	s	43e87fe3acd0	TestStoreClose_ConcurrentCloseIsSafeAndStoreStaysClosed(t *testing.T)
 -	TestDecompress_RejectsOversizedStreamWithoutFullInflate	store_test.go:396	s	e736ed53a282	TestDecompress_RejectsOversizedStreamWithoutFullInflate(t *testing.T)
 -	ContentHash	working.go:20	d	f6fd2e3d2534	ContentHash(raw []byte) string; ContentHash is the sha256 hex of raw, the identity of uncommitted content.
-load.record.working-files	WorkingRecords	working.go:42	F	8bf691cedcb0	Loads every working-tree review record and ranges by path without content
-load.record.working-file-content	WorkingRecord	working.go:88	F	b18317658f41	Loads one path's working review record with ranges and decompressed snapshot
-read.row.working-ranges	workingPathRanges	working.go:121	F	15b1b726a7de	Queries working-tree reviewed line rows for a session path ordered by start
-save.record.working-file	PutWorking	working.go:140	F	da209b078e37	Replaces one path's working record and normalized ranges in a transaction, creating the session
-delete.record.working-file	DeleteWorking	working.go:189	F	230c01186a90	Deletes one path's working review record, no-op when absent
--	PromoteComment	working.go:203	d	b65a0b8bff95	PromoteComment(ctx context.Context, repoID, branch string, id string, anchorSHA, blobOID string, rng LineRange) (bool, e
+load.record.working-files	WorkingRecords	working.go:42	F	3311260372a2	Loads every working-tree review record and ranges by path without content.
+load.record.working-file-content	WorkingRecord	working.go:62	F	b18317658f41	Loads one path's working review record with ranges and decompressed snapshot
+read.row.working-ranges	workingPathRanges	working.go:95	F	15b1b726a7de	Queries working-tree reviewed line rows for a session path ordered by start
+save.record.working-file	PutWorking	working.go:114	F	da209b078e37	Replaces one path's working record and normalized ranges in a transaction, creating the session
+delete.record.working-file	DeleteWorking	working.go:163	F	230c01186a90	Deletes one path's working review record, no-op when absent
+-	PromoteComment	working.go:177	d	b65a0b8bff95	PromoteComment(ctx context.Context, repoID, branch string, id string, anchorSHA, blobOID string, rng LineRange) (bool, e

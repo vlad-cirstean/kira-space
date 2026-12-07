@@ -14,6 +14,7 @@
 #f trackeditems.go fe5a7498e489
 #f variables.go d27de72310c4
 #f windows.go e205fecbfa94
+delete.row.proof-session	Delete	proofcache.go:195	F	33c87da5150f	Deletes a proof session row, cascading everything under it
 write.row.proof-steps	insertSteps	proofcache.go:203	F	8c4eba5c4fff	Inserts each step of a revision, defaulting diff to added and resolving origin ordinal
 -	originOf	proofcache.go:220	s	7c41a39ef5d7	originOf(m map[int]int, i int) any
 read.row.proof-task-link	LinkOf	proofcache.go:228	F	36140580b088	Reads task id and folder slug linked to a proof session; ok false when unlinked

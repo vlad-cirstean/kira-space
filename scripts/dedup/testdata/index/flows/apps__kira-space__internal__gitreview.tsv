@@ -11,3 +11,5 @@
 -	CaptureRemoved	removed.go:66	c	02fe73253883	-	captureRemoved SnapshotLines sourceWhere
 -	ResolveBase	resolve.go:118	c	42b43878277b	-	resolveBaseRef collectCandidates upstreamRefShortName bareUpstreamName findRef
 -	resolveBaseRef	resolve.go:125	c	15ac483af1a5	-	upstreamRefShortName bareUpstreamName findRef
+-	Records	store.go:185	c	c694cf05c399	-	loadRecords rangesForSession
+-	WorkingRecords	working.go:42	c	b6eafa2e8d17	-	store.go#loadRecords store.go#rangesForSession

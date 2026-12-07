@@ -6,7 +6,7 @@
 #f collections.go 872ab07d8f9c
 #f connections.go cc59fd401139
 #f dbaudit.go e530379b3d04
-#f detailscache.go 259ad89200aa
+#f detailscache.go e3c47b7c84b7
 #f docker_restore.go 8c266c95125a
 #f filehandlerprevious.go 479312725f58
 #f filter_history.go 477d5e516a20
@@ -86,8 +86,9 @@ patch.record.draft-finished	SetDraftFinished	detailscache.go:84	F	5af21f9f1480	S
 patch.record.handover-file	SetHandoverRel	detailscache.go:96	F	fc9ecf25ce24	Records the file path of a handover row.
 -	DeleteHandover	detailscache.go:105	d	54b692a3533e	DeleteHandover(q sqlb.Querier, id string) error; DeleteHandover removes a row; a missing row is not an error.
 -	ClearHandoverRel	detailscache.go:111	d	f39a0971117e	ClearHandoverRel(q sqlb.Querier, taskID, rel string) error; ClearHandoverRel detaches a row from its file (the file is g
--	TaskHandoversWithFiles	detailscache.go:120	d	acb2a9bb8b6e	TaskHandoversWithFiles(q sqlb.Querier, taskID string) ([]model.AdeHandover, error); TaskHandoversWithFiles lists the row
-list.record.cached-artifacts	Artifacts	detailscache.go:132	F	6d0327008cb8	Lists a task's stored artifacts oldest first via a given querier.
+-	TaskHandoversWithFiles	detailscache.go:120	d	266a759d4e4d	TaskHandoversWithFiles(q sqlb.Querier, taskID string) ([]model.AdeHandover, error); TaskHandoversWithFiles lists the row
+list.record.cached-artifacts	Artifacts	detailscache.go:126	F	2915add9805b	Lists a task's stored artifacts oldest first via a given querier.
+list.record.task-rows	listByTask	detailscache.go:132	F	f2d6f9689fba	Selects a task's rows from a table oldest first and scans each through a func.
 write.row.artifact-cache	InsertArtifact	detailscache.go:144	F	4493d6af6d03	Inserts a stored artifact row.
 patch.record.artifact-cache	UpdateArtifact	detailscache.go:155	F	f74187e87cb2	Rewrites a stored artifact's kind, title, URL and ref.
 -	DeleteArtifact	detailscache.go:165	d	1189dc562eb4	DeleteArtifact(q sqlb.Querier, id string) error; DeleteArtifact removes a stored artifact row.
@@ -253,4 +254,3 @@ list.row.proof-steps-payload	Steps	proofcache.go:78	F	c1e59ab33f02	Lists a revis
 write.row.new-proof	Create	proofcache.go:114	F	f53bcef431aa	Inserts a closed proof session with revision 1 current, its task link and steps
 write.row.pending-revision	Propose	proofcache.go:145	F	87e1a7b71316	Stores a pending revision with its steps, replacing any earlier pending one
 delete.row.pending-revision	DropPending	proofcache.go:172	F	95a4034f7816	Deletes the session's pending revision if one exists and clears the pointer
-delete.row.proof-session	Delete	proofcache.go:195	F	33c87da5150f	Deletes a proof session row, cascading everything under it
