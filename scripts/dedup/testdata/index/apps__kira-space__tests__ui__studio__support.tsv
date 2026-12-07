@@ -10,11 +10,11 @@
 #f consolePages.ts 58796c7db8e0
 #f copyScenarios.ts 298f6a3a2c60
 #f dialogs.ts 70e6ebcea07e
-#f dockerFixture.ts d1c6c6e1d4f4
+#f dockerFixture.ts ec4733236d40
 #f e2eLeak.ts fe087c503850
 #f editor.ts d20525238f2a
 #f editorText.ts 39094b6e8792
-#f engineFixture.ts ce90011de0d6
+#f engineFixture.ts 11143a053cba
 #f execPane.ts b6cd70ff5daa
 #f explainContract.ts 71f842127210
 #f grid.ts 8592e214ab78
@@ -23,11 +23,11 @@
 #f measure.ts c62809fa5af2
 #f mockStream.ts 2c7d87ea115d
 #f mongoFixture.ts 72de28619622
-#f postgresFixture.ts 5054b4c994bb
+#f postgresFixture.ts a3b205f676fe
 #f privacyTab.ts 87f7bf4e6587
 #f proof.ts 02ca8c28fb2d
-#f redisFixture.ts 58c04a83e0e2
-#f s3Fixture.ts 4fb6ea675959
+#f redisFixture.ts 26ef1d1f239d
+#f s3Fixture.ts fb82030378a4
 #f settings.ts bca9ebb013de
 #f sqsFixture.ts 8deb81c6bf4c
 #f tabMove.ts 78240e604a5e
@@ -89,10 +89,8 @@ build.fixture.container	container	dockerFixture.ts:10	F	9ca45daa8bbd	Builds a co
 build.fixture.seed-containers	seedContainers	dockerFixture.ts:34	F	c5ccdff2f81d	Returns seeded compose and standalone containers
 open.panel.docker	openDocker	dockerFixture.ts:53	F	459b67ebe2f5	Switches to Docker mode and waits for the panel
 open.panel.container-detail	openContainer	dockerFixture.ts:58	F	9a05ede67184	Opens a container row's detail and optionally one of its tabs
--	containerDetailWithSecret	dockerFixture.ts:139	s	ef04b1a71fbe	containerDetailWithSecret(c: ReturnType<typeof container>)
-mock.ipc-call.docker-seeded	setupDocker	dockerFixture.ts:160	F	25bdcd5f0150	Relaunches with Docker bridge mocks over seeded containers, status and handlers
-build.fixture.container-detail	containerDetail	dockerFixture.ts:210	F	ccf899809c89	Builds a container detail record around a container summary
-build.fixture.container-detail	containerDetailBare	dockerFixture.ts:231	F	950f78f76d22	Builds a bare container detail record around a container JSON
+mock.ipc-call.docker-seeded	setupDocker	dockerFixture.ts:139	f	25bdcd5f0150	Relaunches with Docker bridge mocks over seeded containers, status and handlers
+build.fixture.container-detail	containerDetail	dockerFixture.ts:189	f	ccf899809c89	Builds a container detail record around a container summary
 read.html.leak-surfaces	surfaces	e2eLeak.ts:3	G	f715f0e43717	Gathers page body text, input values, local and session storage and console lines
 assert.secret.no-leak	expectNoLeak	e2eLeak.ts:16	G	e21df4fe5c34	Fails when a value or its JSON-escaped form appears on any page surface or log
 write.editor.type-or-paste	typeInto	editor.ts:6	G	ffde0016126d	Clicks a Monaco view and types text or inserts it as a paste
@@ -103,8 +101,10 @@ wait.html.bounding-box	stableBoundingBox	editorText.ts:36	G	669480a34f72	Polls a
 -	squash	editorText.ts:50	s	090dddb7c1d5	squash(s: string): string
 build.snapshot.connect-expand-control	connectAndExpandControl	engineFixture.ts:12	F	d172f7fc0311	Builds connect and tree-expand control snapshots for an engine
 build.page.order-items	orderItemsPage	engineFixture.ts:39	F	69bd4156cc8f	Builds a tabular order-items page from columns, rows and page size
-build.snapshot.order-items	orderItemsFixture	engineFixture.ts:70	F	f36f2fb04898	Builds connect, expand, describe and read snapshots opening order_items for an engine
-build.fixture.connection-summary	connectionSummary	engineFixture.ts:109	F	8c31056489b8	Builds an engine connection summary with port, database, user and color
+build.fixture.read-payload	readPayload	engineFixture.ts:60	F	9ac5f27a6e66	Builds the port read request payload for a path, filter and page size
+build.snapshot.read-port	readSnapshot	engineFixture.ts:77	F	c8164ec82ed4	Builds a port read snapshot answering with a server page
+build.snapshot.order-items	orderItemsFixture	engineFixture.ts:101	f	f36f2fb04898	Builds connect, expand, describe and read snapshots opening order_items for an engine
+build.fixture.connection-summary	connectionSummary	engineFixture.ts:132	f	8c31056489b8	Builds an engine connection summary with port, database, user and color
 build.snapshot.exec-settings	settingsWith	execPane.ts:8	F	ca8712adfe60	Builds a settings snapshot with exec MCP settings overridden
 open.panel.exec-settings	openExecPane	execPane.ts:13	F	5712157b343d	Opens settings and the MCP exec section
 -	explainContract	explainContract.ts:31	s	1556897664da	explainContract(key: ExplainKey): ContractExplain
@@ -161,17 +161,17 @@ build.page.large-tabular	largeTabularPage	mockStream.ts:248	F	a1a9951906a1	Build
 build.snapshot.mongo-connect-expand	connectAndExpandControl	mongoFixture.ts:130	F	65bde326dd09	Builds MongoDB connect and tree-expand control snapshots
 build.snapshot.mongo-widgets	widgetsFixture	mongoFixture.ts:141	F	9b1ba13785d5	Builds snapshots opening widgets with unfiltered and filtered reads
 build.fixture.mongo-connection-summary	mongoConnectionSummary	mongoFixture.ts:210	F	1ad197798745	Builds a MongoDB connection summary on port 27017
-build.snapshot.postgres-connect-expand	connectAndExpandControl	postgresFixture.ts:197	F	e978add36297	Builds Postgres connect and three-level tree-expand control snapshots
-build.snapshot.connection-disconnect	connectionsDisconnectSnapshot	postgresFixture.ts:205	F	b1b8c7561a27	Builds a disconnect control snapshot answering disconnected status
-build.snapshot.postgres-order-items	orderItemsFixture	postgresFixture.ts:220	F	6ae826789f47	Builds Postgres order_items connect, describe and read snapshots
--	appSchemaColumnsSnapshot	postgresFixture.ts:278	s	478bd1f75e30	appSchemaColumnsSnapshot(connectionId: string): ControlSnapshot
-build.snapshot.composite-pk	compositePkConnectAndOpen	postgresFixture.ts:369	F	7f7e69358dd0	Builds snapshots opening the composite-key table in its 3-row start state
-build.fixture.postgres-connection-summary	postgresConnectionSummary	postgresFixture.ts:565	F	9e89c1cfc7e7	Builds a Postgres connection summary on port 5432
-build.snapshot.big-rows	bigRowsFixture	postgresFixture.ts:734	F	94e12102d1f5	Builds snapshots opening the big rows table
-build.snapshot.nulls-and-unicode	nullsAndUnicodeFixture	postgresFixture.ts:765	F	2e37095ec26b	Builds snapshots opening the nulls and unicode table
--	bigRowsRow	postgresFixture.ts:796	s	b896ae75bbfb	bigRowsRow(id: number): [string, string]
-build.row.big-rows-range	bigRowsRows	postgresFixture.ts:799	F	dc216d6c0e6b	Builds count big-rows rows starting at an id
-build.snapshot.big-rows-huge	bigRowsHugePage	postgresFixture.ts:804	F	92cfb9ca3960	Builds a read snapshot of the big rows table at page size 10000
+build.snapshot.postgres-connect-expand	connectAndExpandControl	postgresFixture.ts:198	F	e978add36297	Builds Postgres connect and three-level tree-expand control snapshots
+build.snapshot.connection-disconnect	connectionsDisconnectSnapshot	postgresFixture.ts:206	F	b1b8c7561a27	Builds a disconnect control snapshot answering disconnected status
+build.snapshot.postgres-order-items	orderItemsFixture	postgresFixture.ts:221	F	6ae826789f47	Builds Postgres order_items connect, describe and read snapshots
+-	appSchemaColumnsSnapshot	postgresFixture.ts:279	s	478bd1f75e30	appSchemaColumnsSnapshot(connectionId: string): ControlSnapshot
+build.snapshot.composite-pk	compositePkConnectAndOpen	postgresFixture.ts:370	f	7f7e69358dd0	Builds snapshots opening the composite-key table in its 3-row start state
+build.fixture.postgres-connection-summary	postgresConnectionSummary	postgresFixture.ts:550	F	9e89c1cfc7e7	Builds a Postgres connection summary on port 5432
+build.snapshot.big-rows	bigRowsFixture	postgresFixture.ts:719	F	94e12102d1f5	Builds snapshots opening the big rows table
+build.snapshot.nulls-and-unicode	nullsAndUnicodeFixture	postgresFixture.ts:750	F	2e37095ec26b	Builds snapshots opening the nulls and unicode table
+-	bigRowsRow	postgresFixture.ts:781	s	b896ae75bbfb	bigRowsRow(id: number): [string, string]
+build.row.big-rows-range	bigRowsRows	postgresFixture.ts:784	F	dc216d6c0e6b	Builds count big-rows rows starting at an id
+build.snapshot.big-rows-huge	bigRowsHugePage	postgresFixture.ts:789	F	92cfb9ca3960	Builds a read snapshot of the big rows table at page size 10000
 -	list	privacyTab.ts:15	s	2263b28a8b40	list()
 -	view	privacyTab.ts:16	s	e9e65e4a391f	view()
 -	listing	privacyTab.ts:18	s	a8d606c96ff9	listing()
@@ -202,12 +202,12 @@ decode.bytes.image-blob-pixels	decode	proof.ts:222	G	c229d24d3250	Decodes an ima
 build.snapshot.proof-image-step	imageStep	proof.ts:260	F	19dfd588fced	Builds an image proof step control snapshot with a patch
 build.snapshot.proof-image	imageControl	proof.ts:274	F	b2eca421294f	Builds proof window, image session and image step snapshots
 build.snapshot.proof-three-steps	threeSteps	proof.ts:294	F	ff3c4dfcd2d9	Builds table, document and key-value proof step snapshots
-build.snapshot.redis-connect	connectControl	redisFixture.ts:37	F	aedac33e95a0	Builds Redis connect and tree control snapshots
-build.fixture.redis-connection-summary	redisConnectionSummary	redisFixture.ts:54	F	fe62c88a18b1	Builds a Redis connection summary record
-open.panel.redis-browse	openRedisBrowse	redisFixture.ts:98	F	25320aabbd9f	Connects Redis via row menu, expands and opens the browse view
-build.fixture.s3-connection-summary	summary	s3Fixture.ts:40	F	256534aca2a2	Builds the S3 connection summary record
--	children	s3Fixture.ts:78	s	ba9324190ecb	children(path: string, nodes: unknown[]): ControlSnapshot
-open.panel.s3-browse	openS3Browse	s3Fixture.ts:133	F	176bc5d385d2	Connects S3 via row menu, expands and opens the browse view
+build.snapshot.redis-connect	connectControl	redisFixture.ts:38	F	aedac33e95a0	Builds Redis connect and tree control snapshots
+build.fixture.redis-connection-summary	redisConnectionSummary	redisFixture.ts:55	f	fe62c88a18b1	Builds a Redis connection summary record
+open.panel.redis-browse	openRedisBrowse	redisFixture.ts:65	F	25320aabbd9f	Connects Redis via row menu, expands and opens the browse view
+build.fixture.s3-connection-summary	summary	s3Fixture.ts:41	f	256534aca2a2	Builds the S3 connection summary record
+-	children	s3Fixture.ts:45	s	ba9324190ecb	children(path: string, nodes: unknown[]): ControlSnapshot
+open.panel.s3-browse	openS3Browse	s3Fixture.ts:100	F	176bc5d385d2	Connects S3 via row menu, expands and opens the browse view
 open.dialog.settings	openSettings	settings.ts:6	F	c9482425cb03	Opens the settings dialog and waits for it
 open.panel.kept-vars-settings	openKeptPane	settings.ts:11	F	883bfed44014	Opens settings and the MCP variables section
 patch.snapshot.sqs-read-only	readOnlySqsSnapshots	sqsFixture.ts:21	F	bbb2638df061	Clones captured SQS snapshots, marks connections read-only and rekeys poll reads

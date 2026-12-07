@@ -30,7 +30,7 @@
 #f browse-folder-nav.spec.ts 9171ab6ca158
 #f browse-s3-connection-drop.spec.ts 7753cfa49c29
 #f budgets.spec.ts 23bbdeac2651
-#f cell-editor.spec.ts 495adeda2af0
+#f cell-editor.spec.ts be77c006128d
 #f collections.spec.ts 869526868f66
 #f confirm-focus.spec.ts b4787022a6e7
 #f connection-explain-threshold.spec.ts 8248ab3e7a00
@@ -47,7 +47,7 @@
 #f connection-paste-credentials.spec.ts 63f868941db6
 #f connection-privacy.spec.ts 2981a4efdbc8
 #f connection-throttle.spec.ts 77608614c5e9
-#f connections.spec.ts 0a405efda086
+#f connections.spec.ts fb8a73962b49
 #f consistency-docker-automations.spec.ts 810da41ffbe2
 #f console-copy-all.spec.ts af3de38f0718
 #f console-explain.spec.ts 216ffe7e45f1
@@ -56,10 +56,11 @@
 #f console-script.spec.ts e21bf86867df
 #f console.spec.ts c413419d11a9
 #f control-sizing.spec.ts 9d0c2598ea3a
-#f copy-coverage-docker-automations.spec.ts 6ea2245f7ae4
-#f copy-wording-docker-automations.spec.ts 7d3bcf1c3de4
+#f copy-coverage-docker-automations.spec.ts 90bb09b28762
+#f copy-wording-docker-automations.spec.ts db61a13235e8
 #f credential-reveal.spec.ts 419b59adfb95
 #f data-view-column-search.spec.ts 9738a3a86dfa
+#f data-view.spec.ts b87535eba9f5
 -	file	api-agent-access.spec.ts:26	s	f0fa7c86e6e1	file(key: string)
 -	form	api-agent-access.spec.ts:27	s	fb1d7d39ea93	form(name: string)
 -	access	api-agent-access.spec.ts:28	s	d05a196dd601	access()
@@ -198,27 +199,27 @@ measure.popover.key-to-suggest	measureKeyToPopup	budgets.spec.ts:263	G	cefeec50d
 measure.grid.column-bounds	readColBounds	budgets.spec.ts:396	F	34ae72c6b894	Reads visible grid cell column bounds relative to the scroller and its scroll offset
 measure.grid.row-bounds	readRowBounds	budgets.spec.ts:452	F	c5a2d5150a3e	Reads the top and bottom extent of rendered grid rows
 -	stop	budgets.spec.ts:629	s	63258e76ea8f	stop()
-build.snapshot.table-reads	tableReadsFor	cell-editor.spec.ts:76	F	61b308bb4359	Builds port read snapshots for table paths from their fixtures
--	cellText	cell-editor.spec.ts:106	s	b9d824fcf560	cellText( page: import('@playwright/test').Page, row: number, column: string, ): Promise<string>
--	selectCell	cell-editor.spec.ts:114	s	cf3020966172	selectCell( page: import('@playwright/test').Page, row: number, column: string, ): Promise<void>
--	scrollColumnIntoView	cell-editor.spec.ts:123	d	79f632a90024	scrollColumnIntoView( page: import('@playwright/test').Page, column: string, row = 0, ): Promise<void>; SlickGrid builds
--	editorText	cell-editor.spec.ts:157	d	eb28dd96383e	editorText(page: import('@playwright/test').Page): Promise<string>; Monaco virtualises lines, so `.view-lines` is only a
--	kindOf	cell-editor.spec.ts:161	s	5b5733620da9	kindOf(page: import('@playwright/test').Page, row: number): Promise<string>
--	selectFormat	cell-editor.spec.ts:165	s	5869b20b6c50	selectFormat(page: import('@playwright/test').Page, format: string): Promise<void>
--	expectedFormatFor	cell-editor.spec.ts:174	d	fffeac160286	expectedFormatFor(kind: string): string; `json-invalid` is the only kind whose expected detection differs from its name;
--	fillConnectionDialog	cell-editor.spec.ts:180	s	b9444feb2247	fillConnectionDialog( page: import('@playwright/test').Page, opts: { name: string; color: string; readOnly?: boolean },
-connect.connection.dialog-expand	connectAndExpand	cell-editor.spec.ts:188	F	06a7eaed7fdf	Fills the connection dialog, connects the new row via menu and expands it
--	controlOpsFor	cell-editor.spec.ts:205	s	7a3131e981d4	controlOpsFor(entries: ControlLogEntry[], connectionId: string): number
--	streamOpsFor	cell-editor.spec.ts:211	s	baa41cf8c2a5	streamOpsFor(entries: SeenPortRequest[], connectionId: string): number
-assert.editor.staged-cell-diff	expectStagedDiff	cell-editor.spec.ts:558	F	25ea83887fbc	Opens the diff pane and expects modified and original sides of the staged cell edit
--	encodedText	cell-editor.spec.ts:682	s	45792a482a0a	encodedText()
--	suffixFrom	cell-editor.spec.ts:774	s	ea89d310cb45	suffixFrom(s: string)
--	decodedText	cell-editor.spec.ts:850	s	0c349edb1a06	decodedText()
--	height	cell-editor.spec.ts:985	s	094716cfde41	height(testId: string)
-assert.panel.controls-inside-dock	expectControlsInside	cell-editor.spec.ts:987	F	6317243de2d6	Expects every control in viewport and bottom-bounded by the dock
-assert.panel.inside-dock	insideDock	cell-editor.spec.ts:1024	F	759b437b89cc	Expects an element's bottom edge within the dock's bottom
--	dockHeight	cell-editor.spec.ts:1060	s	b07eb403dde2	dockHeight()
-read.setting.written-editor-heights	written	cell-editor.spec.ts:1073	F	103d6dddf9bb	Collects cell editor heights from logged layout-set patches
+build.snapshot.table-reads	tableReadsFor	cell-editor.spec.ts:77	f	61b308bb4359	Builds port read snapshots for table paths from their fixtures
+-	cellText	cell-editor.spec.ts:91	s	b9d824fcf560	cellText( page: import('@playwright/test').Page, row: number, column: string, ): Promise<string>
+-	selectCell	cell-editor.spec.ts:99	s	cf3020966172	selectCell( page: import('@playwright/test').Page, row: number, column: string, ): Promise<void>
+-	scrollColumnIntoView	cell-editor.spec.ts:108	d	79f632a90024	scrollColumnIntoView( page: import('@playwright/test').Page, column: string, row = 0, ): Promise<void>; SlickGrid builds
+-	editorText	cell-editor.spec.ts:142	d	eb28dd96383e	editorText(page: import('@playwright/test').Page): Promise<string>; Monaco virtualises lines, so `.view-lines` is only a
+-	kindOf	cell-editor.spec.ts:146	s	5b5733620da9	kindOf(page: import('@playwright/test').Page, row: number): Promise<string>
+-	selectFormat	cell-editor.spec.ts:150	s	5869b20b6c50	selectFormat(page: import('@playwright/test').Page, format: string): Promise<void>
+-	expectedFormatFor	cell-editor.spec.ts:159	d	fffeac160286	expectedFormatFor(kind: string): string; `json-invalid` is the only kind whose expected detection differs from its name;
+-	fillConnectionDialog	cell-editor.spec.ts:165	s	b9444feb2247	fillConnectionDialog( page: import('@playwright/test').Page, opts: { name: string; color: string; readOnly?: boolean },
+connect.connection.dialog-expand	connectAndExpand	cell-editor.spec.ts:173	F	06a7eaed7fdf	Fills the connection dialog, connects the new row via menu and expands it
+-	controlOpsFor	cell-editor.spec.ts:190	s	7a3131e981d4	controlOpsFor(entries: ControlLogEntry[], connectionId: string): number
+-	streamOpsFor	cell-editor.spec.ts:196	s	baa41cf8c2a5	streamOpsFor(entries: SeenPortRequest[], connectionId: string): number
+assert.editor.staged-cell-diff	expectStagedDiff	cell-editor.spec.ts:543	F	25ea83887fbc	Opens the diff pane and expects modified and original sides of the staged cell edit
+-	encodedText	cell-editor.spec.ts:667	s	45792a482a0a	encodedText()
+-	suffixFrom	cell-editor.spec.ts:759	s	ea89d310cb45	suffixFrom(s: string)
+-	decodedText	cell-editor.spec.ts:835	s	0c349edb1a06	decodedText()
+-	height	cell-editor.spec.ts:970	s	094716cfde41	height(testId: string)
+assert.panel.controls-inside-dock	expectControlsInside	cell-editor.spec.ts:972	F	6317243de2d6	Expects every control in viewport and bottom-bounded by the dock
+assert.panel.inside-dock	insideDock	cell-editor.spec.ts:1009	F	759b437b89cc	Expects an element's bottom edge within the dock's bottom
+-	dockHeight	cell-editor.spec.ts:1045	s	b07eb403dde2	dockHeight()
+read.setting.written-editor-heights	written	cell-editor.spec.ts:1058	F	103d6dddf9bb	Collects cell editor heights from logged layout-set patches
 -	list	connection-explain-threshold.spec.ts:13	s	2263b28a8b40	list()
 -	view	connection-explain-threshold.spec.ts:14	s	e9e65e4a391f	view()
 -	listed	connection-explain-threshold.spec.ts:16	s	d1dd2046d570	listed()
@@ -289,9 +290,9 @@ build.fixture.connection-summary	conn	connection-paste-credentials.spec.ts:49	F	
 -	list	connection-throttle.spec.ts:21	s	2263b28a8b40	list()
 -	view	connection-throttle.spec.ts:22	s	e9e65e4a391f	view()
 open.form.connection-throttle	open	connection-throttle.spec.ts:25	F	852ae8d769e2	Relaunches with a throttle connection file and opens the form tab
-build.fixture.connection-summary	summary	connections.spec.ts:14	F	50c2c7b6d7d5	Builds a Postgres connection summary with defaults and overrides
--	revealCalls	connections.spec.ts:137	d	a17611a933f7	revealCalls(); Copy URI on a URI-mode row is a gated reveal.
--	rowCount	connections.spec.ts:146	s	fc3c543f5d4d	rowCount()
+build.fixture.connection-summary	summary	connections.spec.ts:15	f	50c2c7b6d7d5	Builds a Postgres connection summary with defaults and overrides
+-	revealCalls	connections.spec.ts:112	d	a17611a933f7	revealCalls(); Copy URI on a URI-mode row is a gated reveal.
+-	rowCount	connections.spec.ts:121	s	fc3c543f5d4d	rowCount()
 mock.ipc-call.docker-handlers	setupDocker	consistency-docker-automations.spec.ts:55	F	b71840006dc3	Relaunches and installs Docker bridge mocks with status and extra handlers
 -	unmask	console-copy-all.spec.ts:27	d	3787040c029d	unmask(s: string); The flow contract keeps dates with a space so its timestamp mask skips them.
 build.page.number-column	numberPage	console-explain.spec.ts:26	F	81fde128a59f	Builds a one-row logical page with a single int8 column
@@ -323,16 +324,13 @@ assert.focus-ring.visible-outline	expectFocusRing	control-sizing.spec.ts:89	G	ad
 read.focus-ring.outline-style	readStyle	control-sizing.spec.ts:90	G	d549f4ad13d1	Reads an element's computed outline style, width, offset and color
 -	focusViaTabFrom	control-sizing.spec.ts:109	s	50729ce6c979	focusViaTabFrom( page: Page, anchorTestid: string | null, targetTestid: string, maxTabs = 8, ): Promise<void>
 -	computedFontSize	control-sizing.spec.ts:480	s	fba3779d736b	computedFontSize(el: Locator): Promise<number>
--	tid	copy-coverage-docker-automations.spec.ts:22	s	33f56842fb2d	tid(page: Page, id: string): Locator
--	container	copy-coverage-docker-automations.spec.ts:50	s	8c782b64a02c	container(id: string, name: string, state: string): Json
-build.fixture.container-detail	detail	copy-coverage-docker-automations.spec.ts:105	F	a3447d4de222	Builds a container detail record around a container summary
-mock.ipc-call.docker-pseudo-locale	setupDocker	copy-coverage-docker-automations.spec.ts:136	F	42c638e8550a	Relaunches with Docker bridge mocks, pseudo locale and opens Docker mode
-build.fixture.script-run	run	copy-coverage-docker-automations.spec.ts:290	F	d231a5eeba09	Builds a script run record in a state with start and end times
--	openAutomations	copy-coverage-docker-automations.spec.ts:355	s	fe1342d9572f	openAutomations(page: Page): Promise<void>
-build.fixture.container-row	row	copy-wording-docker-automations.spec.ts:42	F	8c782b64a02c	Builds a container list row with state-dependent status text
-mock.ipc-call.docker-containers	setupDocker	copy-wording-docker-automations.spec.ts:60	F	8469f6f00027	Relaunches with Docker bridge mocks serving given containers and opens Docker mode
--	tid	copy-wording-docker-automations.spec.ts:93	s	33f56842fb2d	tid(page: Page, id: string): Locator
--	openAutomations	copy-wording-docker-automations.spec.ts:203	s	7c969729abc9	openAutomations(page: Page): Promise<void>
+-	tid	copy-coverage-docker-automations.spec.ts:20	s	33f56842fb2d	tid(page: Page, id: string): Locator
+mock.ipc-call.docker-pseudo-locale	setupDocker	copy-coverage-docker-automations.spec.ts:95	f	42c638e8550a	Relaunches with Docker bridge mocks, pseudo locale and opens Docker mode
+build.fixture.script-run	run	copy-coverage-docker-automations.spec.ts:251	F	d231a5eeba09	Builds a script run record in a state with start and end times
+-	openAutomations	copy-coverage-docker-automations.spec.ts:316	s	fe1342d9572f	openAutomations(page: Page): Promise<void>
+mock.ipc-call.docker-containers	setupDocker	copy-wording-docker-automations.spec.ts:39	f	8469f6f00027	Relaunches with Docker bridge mocks serving given containers and opens Docker mode
+-	tid	copy-wording-docker-automations.spec.ts:72	s	33f56842fb2d	tid(page: Page, id: string): Locator
+-	openAutomations	copy-wording-docker-automations.spec.ts:182	s	7c969729abc9	openAutomations(page: Page): Promise<void>
 build.snapshot.credential-reveal	boot	credential-reveal.spec.ts:61	F	62999c93ee2c	Builds connection config view and file detail snapshots holding one secret
 -	connectionRow	credential-reveal.spec.ts:95	s	b8faa7750ed3	connectionRow(page: Page)
 -	openFile	credential-reveal.spec.ts:101	s	bffe7cb46984	openFile(page: Page): Promise<void>
@@ -341,3 +339,6 @@ build.snapshot.credential-reveal	boot	credential-reveal.spec.ts:61	F	62999c93ee2
 -	row	data-view-column-search.spec.ts:138	s	b37fbcc1c4d7	row(name: string)
 -	names	data-view-column-search.spec.ts:139	s	9e04f6574644	names()
 -	isWideRead	data-view-column-search.spec.ts:141	s	70dc13655a33	isWideRead(o: { payload: unknown })
+-	wideReads	data-view-column-search.spec.ts:143	s	2c36e2151e94	wideReads()
+-	inGrid	data-view-column-search.spec.ts:165	s	2274226faddb	inGrid()
+-	scrollGridToBottom	data-view.spec.ts:941	d	6db35d65a762	scrollGridToBottom(page: Page): Promise<void>; The grid is virtualized: assert "N rows loaded" by scrolling to each end

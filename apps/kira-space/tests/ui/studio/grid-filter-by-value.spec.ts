@@ -5,7 +5,7 @@ import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/suppo
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { connectionSummary } from './support/engineFixture';
+import { connectionSummary, readPayload } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import { POSTGRES_CAPS, SERVER_VERSION } from './support/postgresFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
@@ -109,15 +109,7 @@ for (const [engine, kind] of Object.entries(KINDS)) {
     );
     const read = (filter: string | null) => ({
       op: DATA_OP.read,
-      payload: {
-        connectionId: id,
-        path: TABLE_PATH,
-        projection: null,
-        filter,
-        sort: null,
-        pageSize: 100,
-        cursor: { mode: 'offset', offset: 0 },
-      },
+      payload: readPayload(id, TABLE_PATH, filter),
     });
     const control: ControlSnapshot[] = [
       { channel: IPC.connectionsList, response: [summary] },

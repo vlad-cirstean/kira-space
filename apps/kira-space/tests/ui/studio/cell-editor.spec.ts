@@ -23,6 +23,7 @@ import {
 import { primaryChord } from './support/chord';
 import { connectionCreateArgs, createConnection } from './support/connect';
 import { diffEditorText, editorText as sharedEditorText } from './support/editorText';
+import { readSnapshot } from './support/engineFixture';
 import { gridCell, gridCellSelector, gridScroller } from './support/grid';
 import type { SeenPortRequest } from './support/mockStream';
 import {
@@ -76,30 +77,14 @@ const TABLE_FIXTURES: Record<
 function tableReadsFor(connectionId: string, paths: string[]): PortSnapshot[] {
   return paths.map((path) => {
     const fx = TABLE_FIXTURES[path];
-    return {
-      op: DATA_OP.read,
-      payload: {
-        connectionId,
-        path,
-        projection: null,
-        filter: null,
-        sort: null,
-        pageSize: 100,
-        cursor: { mode: 'offset', offset: 0 },
-      },
-      response: {
-        kind: 'read' as const,
-        page: {
-          kind: 'tabular' as const,
-          columns: fx.columns,
-          rows: fx.rows,
-          position: PAGE_POSITION,
-          truncatedCells: fx.truncatedCells,
-          truncatedRows: fx.truncatedRows,
-        },
-        source: 'server' as const,
-      },
-    };
+    return readSnapshot(connectionId, path, {
+      kind: 'tabular',
+      columns: fx.columns,
+      rows: fx.rows,
+      position: PAGE_POSITION,
+      truncatedCells: fx.truncatedCells,
+      truncatedRows: fx.truncatedRows,
+    });
   });
 }
 

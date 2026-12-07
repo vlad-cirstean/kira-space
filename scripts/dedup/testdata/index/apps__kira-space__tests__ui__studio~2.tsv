@@ -1,5 +1,4 @@
 # dir apps/kira-space/tests/ui/studio
-#f data-view-column-search.spec.ts 9738a3a86dfa
 #f data-view.spec.ts b87535eba9f5
 #f datagrip-import.spec.ts 88a09e9d5faa
 #f dbmcp-approval-mode.spec.ts 89f865273a03
@@ -13,8 +12,8 @@
 #f dbmcp-script-long.spec.ts 919da05f615b
 #f dbmcp-unreachable.spec.ts 038470f00776
 #f definition.spec.ts 31a7cbc404cd
-#f docker-disk.spec.ts 7d7c72c8a36f
-#f docker-edit.spec.ts 6625d3cdcf16
+#f docker-disk.spec.ts 0c09a0599c88
+#f docker-edit.spec.ts 805fea7f8c4c
 #f docker-module.spec.ts 46a9725f3bc7
 #f docker-restore.spec.ts 69d9829f8dfd
 #f document-edit.spec.ts 1a8572637c39
@@ -44,15 +43,15 @@
 #f font-roles.spec.ts 531041401e69
 #f grid-clipboard-bytes.spec.ts db63364554e0
 #f grid-clipboard-roundtrip.spec.ts 909c00531376
-#f grid-commit-in-flight.spec.ts 8300379e8d17
+#f grid-commit-in-flight.spec.ts 94af279c3774
 #f grid-commit-roundtrip.spec.ts bc59d69a932d
 #f grid-connection-drop.spec.ts 83e82b7c55b8
 #f grid-copy-insert.spec.ts d58a2e57c76d
 #f grid-copy-menu.spec.ts 53ac6581d195
 #f grid-copy-truncated.spec.ts 342befa7ab12
-#f grid-filter-by-value.spec.ts 148d8bd0394a
+#f grid-filter-by-value.spec.ts 26f8b928add4
 #f grid-keyboard-edit.spec.ts 2ad3692114e1
-#f grid-lost-ack.spec.ts 04a6737b8d7e
+#f grid-lost-ack.spec.ts 2fdaaf958867
 #f grid-staged-close.spec.ts fc95133439fa
 #f grid-staged-survive.spec.ts 4de86921f609
 #f grid-stale-row.spec.ts 9132156916e5
@@ -92,12 +91,11 @@
 #f proof-stale.spec.ts 3e25e077fc44
 #f proof-window.spec.ts e28a05388c2e
 #f readonly-connection.spec.ts 968fefa86c58
-#f redis-edit.spec.ts 104db2c45fda
+#f redis-edit.spec.ts 8d0f4d87e9b7
 #f row-coloring.spec.ts 398074640d44
 #f s3-object-edit.spec.ts 54b7432ad762
--	wideReads	data-view-column-search.spec.ts:143	s	2c36e2151e94	wideReads()
--	inGrid	data-view-column-search.spec.ts:165	s	2274226faddb	inGrid()
--	scrollGridToBottom	data-view.spec.ts:941	d	6db35d65a762	scrollGridToBottom(page: Page): Promise<void>; The grid is virtualized: assert "N rows loaded" by scrolling to each end
+#f saved-queries-conflict.spec.ts 54491a00689c
+#f saved-queries-sync.spec.ts 7dbb797d264c
 read.grid.first-gutter-number	firstGutterNumber	data-view.spec.ts:949	F	7ea5b691c22a	Scrolls grid to top and returns gutter text of page row 0
 read.grid.last-gutter-number	lastGutterNumber	data-view.spec.ts:959	F	18520aee72de	Scrolls grid to bottom and returns gutter text of the highest rendered row
 -	readOpsCount	data-view.spec.ts:975	d	f5bfa57c2f9c	readOpsCount( stream: { ops(): Promise<{ op: string }[]> }, op: string, ): Promise<number>; Playwright's clipboard grant
@@ -139,17 +137,14 @@ build.fixture.inheriting-connection	inheriting	dbmcp-review-connection.spec.ts:1
 open.window.script-run	openRun	dbmcp-script-long.spec.ts:23	F	7f7e5654398d	Relaunches with script list and given run snapshots, then opens the script run view.
 -	switchToSource	definition.spec.ts:126	s	e1421d8dad1a	switchToSource(view: import('@playwright/test').Locator)
 -	switchToStructure	definition.spec.ts:131	s	0ad77747f4a1	switchToStructure(view: import('@playwright/test').Locator)
--	container	docker-disk.spec.ts:35	s	65b5608cfd7b	container(id: string, name: string, extra: Record<string, unknown> = {})
-build.fixture.container-detail	detail	docker-disk.spec.ts:54	F	87fa2e5f4a6d	Docker container detail stub wrapping a container with default command, env and workdir.
-build.test-harness.docker-disk	setup	docker-disk.spec.ts:75	F	630674f63b9f	Relaunches app and installs Docker mocks with containers, details and extra handlers.
-build.fixture.container-row	row	docker-edit.spec.ts:42	F	1cd58146f536	Docker container list row with id, name, image and running defaults plus overrides.
--	specFixture	docker-edit.spec.ts:61	s	c44689121d05	specFixture(tag = ''): Json
-build.test-harness.docker-edit	setup	docker-edit.spec.ts:73	F	87a9f8d84f1d	Relaunches and installs stateful Docker mocks for the container edit and recreate flow.
--	openEdit	docker-edit.spec.ts:124	s	4b7822d75033	openEdit(page: Page, name = 'kira-flow-edit'): Promise<void>
--	tid	docker-edit.spec.ts:132	s	33f56842fb2d	tid(page: Page, id: string): Locator
--	field	docker-edit.spec.ts:133	s	5451d2502e12	field(page: Page, id: string): Locator
--	showTab	docker-edit.spec.ts:135	s	a88dd56c3b2f	showTab(page: Page, tab: 'inplace' | 'recreate'): Promise<void>
--	withoutIdentity	docker-edit.spec.ts:140	s	4300840bb2c7	withoutIdentity(args: unknown): unknown
+build.test-harness.docker-disk	setup	docker-disk.spec.ts:35	f	630674f63b9f	Relaunches app and installs Docker mocks with containers, details and extra handlers.
+-	specFixture	docker-edit.spec.ts:39	s	c44689121d05	specFixture(tag = ''): Json
+build.test-harness.docker-edit	setup	docker-edit.spec.ts:51	f	87a9f8d84f1d	Relaunches and installs stateful Docker mocks for the container edit and recreate flow.
+-	openEdit	docker-edit.spec.ts:102	s	4b7822d75033	openEdit(page: Page, name = 'kira-flow-edit'): Promise<void>
+-	tid	docker-edit.spec.ts:110	s	33f56842fb2d	tid(page: Page, id: string): Locator
+-	field	docker-edit.spec.ts:111	s	5451d2502e12	field(page: Page, id: string): Locator
+-	showTab	docker-edit.spec.ts:113	s	a88dd56c3b2f	showTab(page: Page, tab: 'inplace' | 'recreate'): Promise<void>
+-	withoutIdentity	docker-edit.spec.ts:118	s	4300840bb2c7	withoutIdentity(args: unknown): unknown
 -	execOpenArgs	docker-module.spec.ts:24	s	19945a7f1ad6	execOpenArgs()
 -	pendingFixture	docker-restore.spec.ts:9	s	8f702bc723c3	pendingFixture()
 -	argsFixture	docker-restore.spec.ts:10	s	2367a6d5dfa0	argsFixture()
@@ -230,8 +225,8 @@ read.string.approval-card-text	cardText	e2e-review-request.spec.ts:24	F	bfe047d7
 -	computedFontFamily	font-roles.spec.ts:89	d	85e977dffbe3	computedFontFamily(page: Page, selector: string): Promise<string>; Compare an element's computed family against another
 -	readFont	font-roles.spec.ts:145	s	93c821424abe	readFont(el: Element)
 -	menuCopy	grid-clipboard-bytes.spec.ts:56	s	df81f284bb0c	menuCopy( page: Page, browserName: string, target: ReturnType<typeof gridCell>, id: string, submenu: string, ): Promise<
-build.snapshot.commit-in-flight	portFor	grid-commit-in-flight.spec.ts:51	F	0911df2f4c6f	Fixture port snapshots plus mutate and reread ops for an in-flight composite-key commit.
--	openGrid	grid-commit-in-flight.spec.ts:99	s	7973d411ad40	openGrid(page: import('@playwright/test').Page): Promise<void>
+build.snapshot.commit-in-flight	portFor	grid-commit-in-flight.spec.ts:52	f	0911df2f4c6f	Fixture port snapshots plus mutate and reread ops for an in-flight composite-key commit.
+-	openGrid	grid-commit-in-flight.spec.ts:84	s	7973d411ad40	openGrid(page: import('@playwright/test').Page): Promise<void>
 build.snapshot.tabular-read	readSnap	grid-commit-roundtrip.spec.ts:90	F	3f7ffeea3565	Port snapshot of a tabular read returning the given rows.
 copy.clipboard.insert-rows	copyInsert	grid-copy-insert.spec.ts:53	F	a4fba9c0001f	Copies a row as INSERT via the gutter context submenu and returns clipboard text.
 build.fixture.column	col	grid-copy-menu.spec.ts:25	F	18cb902b0d18	Nullable, non-key text column descriptor with the given name.
@@ -243,17 +238,17 @@ copy.clipboard.grid-keyboard	keyboardCopy	grid-copy-menu.spec.ts:108	F	7d36aa334
 copy.clipboard.grid-keyboard	keyboardCopy	grid-copy-menu.spec.ts:207	F	331845636b68	Focuses the data grid, presses the copy chord and returns clipboard text.
 -	menuCopy	grid-copy-menu.spec.ts:216	s	86a34c148f27	menuCopy( target: ReturnType<typeof gridCell>, id: string, submenu?: string, ): Promise<string>
 build.page.tabular	page	grid-filter-by-value.spec.ts:78	F	2eb1336e06ea	Tabular logical page holding the given rows at offset 0.
-build.snapshot.filtered-read	read	grid-filter-by-value.spec.ts:110	F	82f1e1047ec0	Read op snapshot for the table path with the given filter.
--	lostAck	grid-lost-ack.spec.ts:69	s	b9f14e66193e	lostAck(ops: unknown[]): PortSnapshot
--	conflictOn	grid-lost-ack.spec.ts:84	s	549c3f1e2be9	conflictOn(ops: unknown[]): PortSnapshot
-build.snapshot.reloaded-read	reloaded	grid-lost-ack.spec.ts:89	F	f0e1a82b273d	Read op snapshot of the composite-key table returning reloaded rows.
--	readFails	grid-lost-ack.spec.ts:113	s	0a6016b6e3ba	readFails(): PortSnapshot
--	openGrid	grid-lost-ack.spec.ts:122	s	06094f95635a	openGrid(page: Page): Promise<void>
--	stageEdit	grid-lost-ack.spec.ts:128	s	5a2ea485fce3	stageEdit(page: Page): Promise<void>
--	stageInsert	grid-lost-ack.spec.ts:135	s	9e589910acf0	stageInsert(page: Page): Promise<void>
--	expectUnknownOutcomeShown	grid-lost-ack.spec.ts:143	s	d7acfefece89	expectUnknownOutcomeShown(page: Page): Promise<void>
--	sentMutates	grid-lost-ack.spec.ts:149	s	9c21de0a1b99	sentMutates(stream: { ops(): Promise<{ op: string }[]> })
--	reads	grid-lost-ack.spec.ts:279	s	1ea5be8821cb	reads()
+build.snapshot.filtered-read	read	grid-filter-by-value.spec.ts:110	f	82f1e1047ec0	Read op snapshot for the table path with the given filter.
+-	lostAck	grid-lost-ack.spec.ts:70	s	b9f14e66193e	lostAck(ops: unknown[]): PortSnapshot
+-	conflictOn	grid-lost-ack.spec.ts:85	s	549c3f1e2be9	conflictOn(ops: unknown[]): PortSnapshot
+build.snapshot.reloaded-read	reloaded	grid-lost-ack.spec.ts:90	f	f0e1a82b273d	Read op snapshot of the composite-key table returning reloaded rows.
+-	readFails	grid-lost-ack.spec.ts:99	s	0a6016b6e3ba	readFails(): PortSnapshot
+-	openGrid	grid-lost-ack.spec.ts:108	s	06094f95635a	openGrid(page: Page): Promise<void>
+-	stageEdit	grid-lost-ack.spec.ts:114	s	5a2ea485fce3	stageEdit(page: Page): Promise<void>
+-	stageInsert	grid-lost-ack.spec.ts:121	s	9e589910acf0	stageInsert(page: Page): Promise<void>
+-	expectUnknownOutcomeShown	grid-lost-ack.spec.ts:129	s	d7acfefece89	expectUnknownOutcomeShown(page: Page): Promise<void>
+-	sentMutates	grid-lost-ack.spec.ts:135	s	9c21de0a1b99	sentMutates(stream: { ops(): Promise<{ op: string }[]> })
+-	reads	grid-lost-ack.spec.ts:265	s	1ea5be8821cb	reads()
 -	executeAt	grid-staged-close.spec.ts:38	s	3f7aded3377e	executeAt(statement: string, transaction: 'idle' | 'open'): PortSnapshot
 -	tabClose	grid-staged-close.spec.ts:44	s	1b2ee832e141	tabClose(page: Page, kind: string)
 write.row.stage-and-commit	stageAndCommit	grid-stale-row.spec.ts:98	F	11593bf8caa4	Connects, opens the table, edits a name cell and commits the pending change.
@@ -355,11 +350,18 @@ assert.scroll-position.restored	expectRestored	proof-window.spec.ts:277	F	f09d85
 -	savedFiles	proof-window.spec.ts:343	s	011cc775bfca	savedFiles(log: { channel: string; args: unknown }[])
 assert.panel.location-layout	expectLocationLayout	proof-window.spec.ts:436	F	239f41022706	Checks the shot location block is not clipped, uppercased or overlapping the chooser.
 -	refused	readonly-connection.spec.ts:61	s	92ee9248b9f5	refused(r: Refusal): PortSnapshot
-build.snapshot.redis-read	readOf	redis-edit.spec.ts:28	F	3eefaca7412a	Port snapshot of a Redis key read returning string or hash values.
--	mutateOf	redis-edit.spec.ts:60	s	cc2c8f16653f	mutateOf(reply: Partial<PortSnapshot>): PortSnapshot
-open.panel.redis-key	openKey	redis-edit.spec.ts:72	F	b5f2cc839c19	Opens Redis browse, the namespace and the key leaf, then waits for its key view.
+build.snapshot.redis-read	readOf	redis-edit.spec.ts:29	f	3eefaca7412a	Port snapshot of a Redis key read returning string or hash values.
+-	mutateOf	redis-edit.spec.ts:46	s	cc2c8f16653f	mutateOf(reply: Partial<PortSnapshot>): PortSnapshot
+open.panel.redis-key	openKey	redis-edit.spec.ts:58	F	b5f2cc839c19	Opens Redis browse, the namespace and the key leaf, then waits for its key view.
 connect.connection.big-rows	connectAndOpenBigRows	row-coloring.spec.ts:49	F	785eacc28eec	Creates a Postgres connection, connects and opens the big rows table.
 -	gridCell	row-coloring.spec.ts:67	s	a71ee7c00c38	gridCell(page: Page, column: string)
 -	computedColor	row-coloring.spec.ts:71	s	1348a3a76608	computedColor(page: Page, column: string): Promise<string>
 -	inlineColor	row-coloring.spec.ts:75	s	f25f882064cc	inlineColor(page: Page, column: string): Promise<string>
 build.fixture.s3-key-ops	withKey	s3-object-edit.spec.ts:16	F	36390df69c5d	Adds S3 object key and etag to each op key, then wires the ops.
+-	opsOf	s3-object-edit.spec.ts:24	s	bfc770a62736	opsOf(key: string): unknown[]
+build.snapshot.s3-object-read	readOf	s3-object-edit.spec.ts:43	F	fef0bc4183d1	Port snapshot of an S3 object read returning a keyvalue page with the body.
+-	mutateOf	s3-object-edit.spec.ts:67	s	ba1dc8e87f1e	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
+patch.file.s3-object-edit	stageEdit	s3-object-edit.spec.ts:79	F	f6fc27165dea	Opens the S3 object view, enters edit mode and stages an edit.
+-	updates	saved-queries-conflict.spec.ts:88	s	e5a3f99ac33c	updates()
+-	rename	saved-queries-conflict.spec.ts:90	s	ac2fca951d00	rename()
+-	reads	saved-queries-sync.spec.ts:48	s	ab5eb34842ba	reads()

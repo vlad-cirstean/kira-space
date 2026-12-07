@@ -7,6 +7,7 @@ import { MD5_ROWS } from '../../../support/seeds/md5Rows';
 import { IPC } from '../../support/ipcChannels';
 import { NULLS_AND_UNICODE_COLUMNS, NULLS_AND_UNICODE_ROWS } from './cellEditorCaptures';
 import {
+  readSnapshot,
   connectAndExpandControl as sharedConnectAndExpandControl,
   connectionSummary as sharedConnectionSummary,
   orderItemsFixture as sharedOrderItemsFixture,
@@ -380,40 +381,24 @@ export function compositePkConnectAndOpen(connectionId: string): {
       },
     ],
     port: [
-      {
-        op: DATA_OP.read,
-        payload: {
-          connectionId,
-          path: COMPOSITE_PK_PATH,
-          projection: null,
-          filter: null,
-          sort: null,
+      readSnapshot(connectionId, COMPOSITE_PK_PATH, {
+        kind: 'tabular',
+        columns: COMPOSITE_PK_COLUMNS,
+        rows: [
+          ['1', '1', 'tenant 1 / entity 1'],
+          ['1', '2', 'tenant 1 / entity 2'],
+          ['2', '1', 'tenant 2 / entity 1'],
+        ],
+        position: {
+          offset: 0,
           pageSize: 100,
-          cursor: { mode: 'offset', offset: 0 },
+          hasMore: false,
+          nextToken: null,
+          prevToken: null,
+          strategy: 'keyset',
         },
-        response: {
-          kind: 'read',
-          page: {
-            kind: 'tabular',
-            columns: COMPOSITE_PK_COLUMNS,
-            rows: [
-              ['1', '1', 'tenant 1 / entity 1'],
-              ['1', '2', 'tenant 1 / entity 2'],
-              ['2', '1', 'tenant 2 / entity 1'],
-            ],
-            position: {
-              offset: 0,
-              pageSize: 100,
-              hasMore: false,
-              nextToken: null,
-              prevToken: null,
-              strategy: 'keyset',
-            },
-            truncatedCells: 0,
-          },
-          source: 'server',
-        },
-      },
+        truncatedCells: 0,
+      }),
     ],
   };
 }

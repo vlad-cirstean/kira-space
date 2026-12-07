@@ -5,7 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
-import { containerDetailBare } from './support/dockerFixture';
+import { container, containerDetail, type Json } from './support/dockerFixture';
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-wording-0001';
@@ -36,27 +36,6 @@ const OK_STATUS = {
   },
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: contract fixtures are untyped JSON
-type Json = Record<string, any>;
-
-function row(id: string, name: string, state: string): Json {
-  return {
-    id,
-    name,
-    image: 'alpine:3.20',
-    imageId: 'sha256:img1',
-    state,
-    status: state === 'running' ? 'Up 2 minutes' : 'Exited (0) 1 hour ago',
-    created: 1_700_000_000,
-    ports: [],
-    composeProject: '',
-    composeService: '',
-    origin: '',
-    originName: '',
-    networks: ['bridge'],
-  };
-}
-
 async function setupDocker(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
   containers: Json[],
@@ -74,7 +53,7 @@ async function setupDocker(
       InspectContainer: (a) => {
         const c = containers.find((x) => x.id === (a as { id: string }).id);
         return c
-          ? containerDetailBare(c)
+          ? containerDetail(c)
           : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
       },
       ContainerEditSpec: () => ({
@@ -93,7 +72,7 @@ async function setupDocker(
 const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
 
 test('container context menu labels and order', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch, [row(OLD_ID, 'solo', 'running')]);
+  const page = await setupDocker(relaunch, [container(OLD_ID, 'solo', 'running')]);
 
   await tid(page, 'docker-row').click({ button: 'right' });
   const menu = tid(page, 'context-menu');
@@ -119,7 +98,7 @@ test('empty container list says what to do next', async ({ relaunch }) => {
 
 // No "delete container" confirm exists; the destructive container confirm is the recreate confirm.
 test('recreate confirm: title, body and buttons', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch, [row(OLD_ID, 'solo', 'running')]);
+  const page = await setupDocker(relaunch, [container(OLD_ID, 'solo', 'running')]);
 
   await tid(page, 'docker-row').click();
   await tid(page, 'docker-tab-edit').click();

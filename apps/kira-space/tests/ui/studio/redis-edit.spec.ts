@@ -3,6 +3,7 @@ import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture'
 import type { PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
+import { readSnapshot } from './support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { openBrowseLeaf } from './support/tree';
 import { wireOps } from './support/wireOps';
@@ -25,38 +26,23 @@ const UI_OPS = wireOps(
 const UI_VALUE = (UI_OPS[0] as { changes: { $value: string } }).changes.$value;
 const EXPIRED = contract<{ Code: string; Message: string }>(SCENARIO, 'mutate:expiredError');
 
-const readOf = (redisType: 'string' | 'hash', values: string[]): PortSnapshot => ({
-  op: DATA_OP.read,
-  payload: {
-    connectionId: CONNECTION_ID,
-    path: KEY_PATH,
-    projection: null,
-    filter: null,
-    sort: null,
-    pageSize: 100,
-    cursor: { mode: 'offset', offset: 0 },
-  },
-  response: {
-    kind: 'read',
-    page: {
-      kind: 'keyvalue',
-      redisType,
-      ttlMs: 9_999_000,
-      memoryBytes: 64,
-      fields: redisType === 'string' ? ['value'] : ['f'],
-      values,
-      position: {
-        offset: 0,
-        pageSize: 1,
-        hasMore: false,
-        nextToken: null,
-        prevToken: null,
-        strategy: 'offset',
-      },
+const readOf = (redisType: 'string' | 'hash', values: string[]): PortSnapshot =>
+  readSnapshot(CONNECTION_ID, KEY_PATH, {
+    kind: 'keyvalue',
+    redisType,
+    ttlMs: 9_999_000,
+    memoryBytes: 64,
+    fields: redisType === 'string' ? ['value'] : ['f'],
+    values,
+    position: {
+      offset: 0,
+      pageSize: 1,
+      hasMore: false,
+      nextToken: null,
+      prevToken: null,
+      strategy: 'offset',
     },
-    source: 'server',
-  },
-});
+  });
 const mutateOf = (reply: Partial<PortSnapshot>): PortSnapshot =>
   ({
     op: DATA_OP.mutate,

@@ -5,8 +5,6 @@
 -	open	connection-lifecycle.spec.ts:43	c	9c741ab9fb48	-	list view source formCall
 -	openBig	dbmcp-preview.spec.ts:101	c	cc07edddf637	-	first bigResult held items
 -	openRun	dbmcp-script-long.spec.ts:23	c	274ec506ccfd	-	snapshot log
--	setup	docker-disk.spec.ts:75	c	80ee3e84aacd	-	container detail
--	setup	docker-edit.spec.ts:73	c	6ad5fe4b1298	-	specFixture row
 -	modeTabInk	mode-switch.spec.ts:307	c	e8b52d1ce813	-	anyModeTab inkBounds
 -	open	secret-reveal.spec.ts:121	c	b55376fd909e	-	list view detail formRead ID
 -	control	secrets.spec.ts:91	c	1d5522b1387d	-	view detail

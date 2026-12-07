@@ -10,14 +10,12 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
+import { container, containerDetail, type Json } from './support/dockerFixture';
 
 // Every chrome string on the Docker and Automations surfaces comes from the catalog.
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-cover-0001';
-
-// biome-ignore lint/suspicious/noExplicitAny: contract fixtures are untyped JSON
-type Json = Record<string, any>;
 
 const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
 
@@ -46,24 +44,6 @@ const OK_STATUS = {
     images: 1,
   },
 };
-
-function container(id: string, name: string, state: string): Json {
-  return {
-    id,
-    name,
-    image: 'alpine:3.20',
-    imageId: 'sha256:img1',
-    state,
-    status: state === 'running' ? 'Up 2 minutes' : 'Exited (0) 1 hour ago',
-    created: 1_700_000_000,
-    ports: [],
-    composeProject: '',
-    composeService: '',
-    origin: '',
-    originName: '',
-    networks: ['bridge'],
-  };
-}
 
 const CONTAINERS = [container(OLD_ID, 'solo', 'running'), container('c-old', 'old-job', 'exited')];
 
@@ -102,27 +82,6 @@ const NETWORKS = [
   },
 ];
 
-function detail(c: Json): Json {
-  return {
-    container: c,
-    command: ['sh'],
-    entrypoint: [],
-    env: [],
-    workingDir: '/',
-    user: '',
-    restartPolicy: 'no',
-    health: '',
-    startedAt: '2026-01-01T00:00:00Z',
-    finishedAt: '0001-01-01T00:00:00Z',
-    exitCode: 0,
-    tty: false,
-    mounts: [],
-    labels: {},
-    networkAttachments: [],
-    raw: '{"Id":"x"}',
-  };
-}
-
 const DOCKER_DATA = [
   /solo|old-job|alpine|sha256|pgdata|shop_default|bridge|unix:|docker\.sock|hub\.docker/,
   /^(Up|Exited)\b|^(Debian|linux|amd64|local|default)$/,
@@ -147,7 +106,9 @@ async function setupDocker(
       Networks: () => NETWORKS,
       InspectContainer: (a) => {
         const c = CONTAINERS.find((x) => x.id === (a as { id: string }).id);
-        return c ? detail(c) : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
+        return c
+          ? containerDetail(c)
+          : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
       },
       Inspect: () => ({ raw: '{"Id":"x"}' }),
       ContainerEditSpec: () => ({

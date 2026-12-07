@@ -5,6 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { readSnapshot } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -86,29 +87,14 @@ const conflictOn = (ops: unknown[]): PortSnapshot => ({
   payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, ops },
   error: { code: CONFLICT.Code, message: CONFLICT.Message, details: CONFLICT.Details },
 });
-const reloaded = (rows: string[][]): PortSnapshot => ({
-  op: DATA_OP.read,
-  payload: {
-    connectionId: CONNECTION_ID,
-    path: COMPOSITE_PK_PATH,
-    projection: null,
-    filter: null,
-    sort: null,
-    pageSize: 100,
-    cursor: { mode: 'offset', offset: 0 },
-  },
-  response: {
-    kind: 'read',
-    page: {
-      kind: 'tabular',
-      columns: COMPOSITE_PK_COLUMNS,
-      rows,
-      position: POSITION,
-      truncatedCells: 0,
-    },
-    source: 'server',
-  },
-});
+const reloaded = (rows: string[][]): PortSnapshot =>
+  readSnapshot(CONNECTION_ID, COMPOSITE_PK_PATH, {
+    kind: 'tabular',
+    columns: COMPOSITE_PK_COLUMNS,
+    rows,
+    position: POSITION,
+    truncatedCells: 0,
+  });
 
 const readFails = (): PortSnapshot => ({
   ...reloaded(ORIGINAL),

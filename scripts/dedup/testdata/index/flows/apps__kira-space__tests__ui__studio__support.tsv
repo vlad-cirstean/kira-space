@@ -1,11 +1,11 @@
 # dir apps/kira-space/tests/ui/studio/support
--	setupDocker	dockerFixture.ts:160	c	e41f8249926b	-	seedContainers containerDetailWithSecret container
+-	setupDocker	dockerFixture.ts:139	c	f23c2368e194	-	seedContainers container
 -	orderItemsFixture	mariadbFixture.ts:314	c	a55a9cd10c68	-	engineFixture.ts#orderItemsFixture orderItemsRows engineFixture.ts#orderItemsPage
 -	measureSustainedScroll	measure.ts:153	c	0e7de3022530	-	tick uncoveredPx
 -	installMockStream	mockStream.ts:198	c	6a00c57cf2e7	-	prepareSnapshot buildFramePayload toJSON buildPage toBase64
 -	largeDocumentPage	mockStream.ts:231	c	3cec7ea8e84e	-	filler LARGE_POSITION
 -	largeTabularPage	mockStream.ts:248	c	38cbd3e7f6ba	-	filler LARGE_POSITION
--	bigRowsHugePage	postgresFixture.ts:804	c	9546b1ab0c3d	-	bigRowsRows bigRowsRow
--	orderItemsFixture	postgresFixture.ts:220	c	256b22e850b1	-	engineFixture.ts#orderItemsFixture engineFixture.ts#orderItemsPage
+-	bigRowsHugePage	postgresFixture.ts:789	c	9546b1ab0c3d	-	bigRowsRows bigRowsRow
+-	orderItemsFixture	postgresFixture.ts:221	c	256b22e850b1	-	engineFixture.ts#orderItemsFixture engineFixture.ts#orderItemsPage
 -	markdownControl	proof.ts:147	c	0672fbd4edf0	-	markdownSession markdownStep
 -	findRow	tree.ts:69	c	436b0c96149a	-	treeContainer clearStickyBand scrollAndSettle

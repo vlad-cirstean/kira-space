@@ -3,6 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { readSnapshot } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -66,33 +67,17 @@ function portFor(ops: readonly unknown[], secondName: string): PortSnapshot[] {
       payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, scope: 'pages' },
       response: { kind: 'invalidate' },
     },
-    {
-      op: DATA_OP.read,
-      payload: {
-        connectionId: CONNECTION_ID,
-        path: COMPOSITE_PK_PATH,
-        projection: null,
-        filter: null,
-        sort: null,
-        pageSize: 100,
-        cursor: { mode: 'offset', offset: 0 },
-      },
-      response: {
-        kind: 'read',
-        page: {
-          kind: 'tabular',
-          columns: COMPOSITE_PK_COLUMNS,
-          rows: [
-            ['1', '1', 'committed value'],
-            ['1', '2', secondName],
-            ['2', '1', 'tenant 2 / entity 1'],
-          ],
-          position: POSITION,
-          truncatedCells: 0,
-        },
-        source: 'server',
-      },
-    },
+    readSnapshot(CONNECTION_ID, COMPOSITE_PK_PATH, {
+      kind: 'tabular',
+      columns: COMPOSITE_PK_COLUMNS,
+      rows: [
+        ['1', '1', 'committed value'],
+        ['1', '2', secondName],
+        ['2', '1', 'tenant 2 / entity 1'],
+      ],
+      position: POSITION,
+      truncatedCells: 0,
+    }),
   ];
 }
 

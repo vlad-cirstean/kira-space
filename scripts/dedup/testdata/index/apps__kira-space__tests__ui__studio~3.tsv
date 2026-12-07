@@ -1,7 +1,4 @@
 # dir apps/kira-space/tests/ui/studio
-#f s3-object-edit.spec.ts 54b7432ad762
-#f saved-queries-conflict.spec.ts 54491a00689c
-#f saved-queries-sync.spec.ts 7dbb797d264c
 #f script-order.spec.ts b8365216d928
 #f scroll-trace.spec.ts 8994e7e4e549
 #f secret-reveal.spec.ts 98ab12fe037f
@@ -28,13 +25,6 @@
 #f view-connection-drop.spec.ts ef18075d633f
 #f view-head-band.spec.ts 8cd2add4539c
 #f workbench.spec.ts 1c5d8e698ed0
--	opsOf	s3-object-edit.spec.ts:24	s	bfc770a62736	opsOf(key: string): unknown[]
-build.snapshot.s3-object-read	readOf	s3-object-edit.spec.ts:43	F	fef0bc4183d1	Port snapshot of an S3 object read returning a keyvalue page with the body.
--	mutateOf	s3-object-edit.spec.ts:67	s	ba1dc8e87f1e	mutateOf(ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot
-patch.file.s3-object-edit	stageEdit	s3-object-edit.spec.ts:79	F	f6fc27165dea	Opens the S3 object view, enters edit mode and stages an edit.
--	updates	saved-queries-conflict.spec.ts:88	s	e5a3f99ac33c	updates()
--	rename	saved-queries-conflict.spec.ts:90	s	ac2fca951d00	rename()
--	reads	saved-queries-sync.spec.ts:48	s	ab5eb34842ba	reads()
 -	script	script-order.spec.ts:11	s	dec6ebfb0399	script(id: string, collection: string, sortOrder: number)
 -	collection	script-order.spec.ts:31	s	f55caae4aea1	collection(name: string, sortOrder: number)
 -	scriptIds	script-order.spec.ts:45	s	fb6e183bcf39	scriptIds(page: Page, scope: string)
