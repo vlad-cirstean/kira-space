@@ -1380,7 +1380,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - New timestamp columns are INTEGER unix ms named *_at; older TEXT ISO columns stay as legacy, and N7 refuses new ones.
 - Migrations are named NNNN_<phase>_<slug>.sql.
 - File access goes through `internal/fileservice`; G8 bans direct `os` file calls, `filepath` walks and globs, `io/ioutil`, `renameio` and `internal/fswatch` imports outside a reasoned allowlist (see File service (P700)). G4 is retired.
-- G5: no CLI credential access under githost/, internal/cliprobe, internal/docker, internal/harness/claude, internal/harness/opencode, internal/agentport and configsync (see CLI credentials: never touched).
+- G5: no CLI credential access under githost/, internal/cliprobe, internal/docker, internal/harness/claude, internal/harness/opencode, internal/agentport and configsync (see `docs/architecture/cli-credentials.md`).
 - File naming: .vue files PascalCase; .ts files camelCase with role suffixes .worker, .check; colocated tests are <module>.spec.ts, never .test.ts (N1, N2).
 - Name helper folders lib/, never util, utils or helpers (N3).
 - Stores live in state/ and workbench composables in behaviour/; a Pinia id is the export name without use/create and Store, camelCase (N4).
@@ -3683,18 +3683,7 @@ Config lives as plain files in app-home folders; `internal/configfs` is the one 
 
 ## CLI credentials: never touched
 
-Kira drives gh and az but never touches their credentials. It runs the CLI and reads its output (JSON or text). No token commands, no reads of CLI config or credential files, no auth headers on Kira's own HTTP.
-
-- gh: runner passes os.Environ through plus hygiene vars; never reads GH_TOKEN or GITHUB_TOKEN. `gh auth status --hostname` is parsed for the account name only.
-- az: env passthrough. `az account show --query user.name` only.
-- claude: the MCP picker runs `claude mcp list` and keeps name, transport, host or command name and health status only. With hermetic off, a run that ticks a user server lets claude load it (`--setting-sources user`, `--settings` with `allowedMcpServers` and `disableAllHooks`). Kira never runs `claude mcp get`, which prints stored headers and env. Outside the user-initiated exception below Kira never opens `~/.claude.json`.
-- opencode: the MCP picker runs `opencode mcp list` and keeps name, transport, host or command name and status only. Kira never opens OpenCode's `auth.json`, never runs `opencode auth` or `providers`, and never sets `OPENCODE_AUTH_CONTENT`. Session ids come from `opencode session list --format json`, not from its database. Outside the exception below Kira never opens `opencode.json`.
-- Exception, user-initiated (P454): only the package `internal/agentport` opens `~/.claude/settings.json`, `~/.claude.json`, and OpenCode's `opencode.json`, and only on an Import or Export click. It decodes mapped keys only (`~/.claude.json` only `mcpServers`; never `oauthAccount`, `apiKeyHelper`, OpenCode `provider` or any other key's value), a literal credential goes straight into the sealed store and never into a log, preview field, error or file of Kira's, and it never runs `claude mcp get`, `opencode auth` or `providers`. Claude MCP export goes through `claude mcp remove` and `add-json -s user`, not a file write. Launch paths still never open those files (`TestRealClaudeSettingsUntouched`).
-- exec (P774) runs gh and docker with `Entry.Env`: an allow-list of env names plus hygiene vars, never `GH_TOKEN`. It refuses `gh auth`, `gh config`, `docker login|logout` and `docker context export|import`.
-- Setup steps are copy-only commands the user runs in their own terminal.
-- Consequence: comments carry no attachments (no driven CLI uploads one; Azure would need a bearer token).
-- Guard G5 (internal/conventiontest) fails on token commands, credential env names, CLI config paths, auth headers, net/http and os.Getenv under githost/ and internal/cliprobe, `LoadX509KeyPair`, `X509KeyPair`, `AppendCertsFromPEM` and `config.json` literals under internal/docker, and under internal/harness/claude a `.claude.json` literal, a `json:"headers"` struct tag, a `claude mcp get` argv, `Header.Set`/`Header.Add` calls and `RoundTrip` methods. `sandbox.go` is exempt: it names `~/.claude.json` as a sandbox write path and never opens it. Under internal/harness/opencode the guard fails on the literals `auth.json`, `opencode.json`, `.local/share/opencode`, `OPENCODE_AUTH_CONTENT`, an `auth` or `providers` argv, `Header.Set`/`Header.Add` and `RoundTrip` methods, and on `os.ReadFile`. `sandbox.go` only names directories; `headless.go` is exempt from the `os.ReadFile` check because it reads only the MCP configs Kira wrote itself; `hooks/server.go` is exempt because it writes Kira's own `opencode.json` into a private temp dir. Under internal/agentport the guard fails on the literals `.credentials.json`, `auth.json`, `.local/share/opencode` and `OPENCODE_AUTH_CONTENT`, a `claude mcp get` or `opencode auth`/`providers` argv, header writes and an `apiKeyHelper` run. Under apps/kira-space/internal/configsync the guard applies the host-adapter checks (token commands, credential env names, CLI config paths, auth headers, net/http, os.Getenv): the package runs git and reads only its own files.
-- Non-secret reads are allowed: docker context `meta.json` (name, host, SkipTLSVerify) and stat of PEM paths. Never a CLI config file that can hold credentials (`~/.docker/config.json`): ask the CLI (`docker context show`). Key material is opened only by the owning library (`go-connections/tlsconfig`).
+Moved to [`architecture/cli-credentials.md`](architecture/cli-credentials.md).
 
 ## Renderer security surface
 
