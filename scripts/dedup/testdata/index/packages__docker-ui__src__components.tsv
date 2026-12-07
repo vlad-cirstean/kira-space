@@ -20,22 +20,23 @@
 #f EngineDiskSection.vue 8c58fcf99bb8
 #f EngineOverview.vue 7728992aaee1
 #f ExecView.vue d7362e9730bc
-#f ImageList.vue 9b507736bc57
+#f ImageList.vue 48a5711ea2e4
 #f InspectView.vue 189a2befd57a
 #f LogsView.vue 5fcf5085fb7d
 #f MeasuredSection.vue b8b93d6f6f62
-#f NetworkList.vue 99b0fd2dba4d
+#f NetworkList.vue 5837c7e1cb6b
 #f OriginGlyph.vue 4427bdfa1f1f
 #f OriginIcon.vue a6718589a80e
 #f RecreateConfirmDialog.vue 444b5bb51fcc
 #f ResourceDetail.vue 87b30060226a
+#f ResourceList.vue f9071791c2e7
 #f RestoreBanner.vue f3b51d1aa5c8
 #f RestoreDialog.vue 7818293bc9ed
 #f StatsSparkline.vue 6a60b37d4d80
 #f StatsView.vue e9c05b6c3525
 #f UnavailableState.vue 1e6fa838c1c0
 #f UsageBar.vue 0a4e1fadf879
-#f VolumeList.vue 507c55111d9f
+#f VolumeList.vue 8a59edb20fa6
 -	ConnectionState	ConnectionState.vue:1	s	c3706cafae78	component ConnectionState
 -	ContainerDetail	ContainerDetail.vue:1	s	efb71d8b9444	component ContainerDetail
 -	pendingOf	ContainerDetail.vue:50	s	6072b0625cfb	pendingOf(action: ContainerAction): boolean
@@ -121,8 +122,7 @@ render.terminal.docker-exec-tabs	ExecView	ExecView.vue:1	F	2698e4491bc5	Tab stri
 -	openSession	ExecView.vue:26	s	2868714d82d7	openSession(): void
 -	closeSession	ExecView.vue:30	s	8756d960afcb	closeSession(id: string): void
 -	hostTab	ExecView.vue:35	d	235633c7b4f0	hostTab(id: string); TerminalHostView needs a tab-shaped state; exec sessions have no cwd.
-render.list.docker-images	ImageList	ImageList.vue:1	F	31193e848ab0	Filtered, naturally sorted virtual list of images with size metadata
--	open	ImageList.vue:27	s	72a5e8e50e6f	open(row: { image: { id: string } }): void
+render.list.docker-images	ImageList	ImageList.vue:1	f	31193e848ab0	Filtered, naturally sorted virtual list of images with size metadata
 render.panel.raw-text-copy	InspectView	InspectView.vue:1	G	32c06928fccd	Shows raw text in a pre block with a copy button
 render.panel.docker-logs-stream	LogsView	LogsView.vue:1	F	b36482af59e9	Streams container logs with search, follow and timestamp toggles and copy
 -	append	LogsView.vue:52	s	67d508857cec	append(batch: DockerLogLine[]): void
@@ -133,12 +133,14 @@ open.stream-chunk.docker-logs	open	LogsView.vue:79	F	f79b18779e05	Resets state a
 -	loadCopy	LogsView.vue:124	d	ab0b5b85d1c3	loadCopy(); A copy takes what the filter leaves, the same lines the pane shows.
 render.panel.measured-query-section	MeasuredSection	MeasuredSection.vue:1	G	1e27b327d60f	Section showing a manually measured query's result, age, refresh button and error
 -	measure	MeasuredSection.vue:30	s	8ec7e4abfef4	measure(): void
-render.list.docker-networks	NetworkList	NetworkList.vue:1	F	3974ee00edd9	Filtered, naturally sorted virtual list of networks
--	open	NetworkList.vue:24	s	6d4041f5bac0	open(row: { network: { id: string } }): void
+render.list.docker-networks	NetworkList	NetworkList.vue:1	f	3974ee00edd9	Filtered, naturally sorted virtual list of networks
 render.icon.container-origin	OriginGlyph	OriginGlyph.vue:1	F	3c318e750b0a	Draws the glyph for a container's origin such as Compose or Kubernetes
 render.icon.container-origin-tooltip	OriginIcon	OriginIcon.vue:1	F	cc516d6a3d6e	Origin glyph wrapped in a localized tooltip naming the origin
 -	RecreateConfirmDialog	RecreateConfirmDialog.vue:1	s	17db2a10462e	component RecreateConfirmDialog
 render.panel.docker-resource-detail	ResourceDetail	ResourceDetail.vue:1	F	3a1fc98258f0	Detail view for an image, volume or network with key values, usage and inspect
+render.list.docker-resource	ResourceList	ResourceList.vue:1	F	85e9c6ad2948	Selectable virtual list shell for Docker images, volumes and networks with empty state
+-	open	ResourceList.vue:35	s	8fbe78d9bfb1	open(row: R): void
+-	selected	ResourceList.vue:39	s	abae57e3fc97	selected(row: R): boolean
 render.panel.container-restore-banner	RestoreBanner	RestoreBanner.vue:1	F	8995054a14f6	Alert offering to restore containers a restart stopped, opening the restore dialog
 render.dialog.container-restore	RestoreDialog	RestoreDialog.vue:1	F	9feeadc5b02d	Binds the shared restore dialog to Docker restore rows, restore and dismiss mutations
 write.container.restore-chosen	submit	RestoreDialog.vue:28	F	6455f7c00cb7	Restores containers behind chosen rows and closes when every item succeeded
@@ -148,5 +150,4 @@ render.metric.sparkline	StatsSparkline	StatsSparkline.vue:1	G	b93e3fd3d593	SVG p
 render.panel.container-stats	StatsView	StatsView.vue:1	F	1445b181bd68	Shows a container's CPU, memory, network and IO stats with sparklines and size
 render.empty-state.docker-unavailable	UnavailableState	UnavailableState.vue:1	F	585c6cfab3a4	Empty state explaining why the engine is unreachable, with retry and endpoint picker
 render.progress.usage-percent	UsageBar	UsageBar.vue:1	G	e358b1196078	Horizontal bar filled to a clamped percent with a tone class
-render.list.docker-volumes	VolumeList	VolumeList.vue:1	F	d001c18243a4	Filtered, naturally sorted virtual list of volumes
--	open	VolumeList.vue:24	s	9cd9177b2dcc	open(row: { volume: { name: string } }): void
+render.list.docker-volumes	VolumeList	VolumeList.vue:1	f	d001c18243a4	Filtered, naturally sorted virtual list of volumes

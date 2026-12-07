@@ -18,7 +18,10 @@ render.panel.docker-view-switch	DockerView	DockerView.vue:1	F	adf574c04fea	Shows
 -	EngineDiskSection	EngineDiskSection.vue:1	c	6928bfdd3eb8	-	MeasuredSection.vue#MeasuredSection sizeText MeasuredSection.vue#measure
 -	EngineOverview	EngineOverview.vue:1	c	1ab59a9b232f	-	ContainerTable.vue#ContainerTable EndpointChip.vue#EndpointChip EngineDiskSection.vue#EngineDiskSection refresh StatsSparkline.vue#StatsSparkline UsageBar.vue#UsageBar series runAll
 -	ExecView	ExecView.vue:1	c	ceb92973a5f1	-	openSession closeSession hostTab
+-	ImageList	ImageList.vue:1	c	0f92645fbd21	-	ResourceList.vue#ResourceList ResourceList.vue#selected ResourceList.vue#open
 -	LogsView	LogsView.vue:1	c	03c230c8aaac	-	clear jumpFollow open close append
 -	open	LogsView.vue:79	c	a244090e4d89	-	close append
+-	NetworkList	NetworkList.vue:1	c	5481293a959e	-	ResourceList.vue#ResourceList ResourceList.vue#selected ResourceList.vue#open
 -	RestoreBanner	RestoreBanner.vue:1	c	b4a4fa545c35	-	RestoreDialog.vue#RestoreDialog RestoreDialog.vue#dismissAll RestoreDialog.vue#submit
 -	StatsView	StatsView.vue:1	c	9e0de6ae496f	-	ContainerSizeSection.vue#ContainerSizeSection StatsSparkline.vue#StatsSparkline MeasuredSection.vue#MeasuredSection StatsSparkline.vue#round1 MeasuredSection.vue#measure
+-	VolumeList	VolumeList.vue:1	c	2b1372d15c81	-	ResourceList.vue#ResourceList ResourceList.vue#selected ResourceList.vue#open
