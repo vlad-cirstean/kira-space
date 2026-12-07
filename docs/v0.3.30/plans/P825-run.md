@@ -1192,3 +1192,255 @@ rewrite protected token loss check
 bounded local tool run
 ndjson stdio worker process
 ```
+
+## Unit I4
+
+Audit: `{"unit":"I4","agent":"a88ae26a45d8bf8eb","fresh":136534,"total":2576918,"steps":21,"model":"claude-opus-5-5","seconds":101,"codegraph":4,"forbidden":[],"cards":14,"lines":14,"missing":[],"extra":[],"dup":[],"families":0}`
+
+Output (`p825/units/I4.jsonl`):
+
+```jsonl
+{"module": "apps/kira-space/internal/adapters", "features": [{"phrase": "db tls setup from sslmode", "role": "owns"}, {"phrase": "db read paging with cursor token", "role": "owns"}, {"phrase": "sql identifier quoting", "role": "owns"}, {"phrase": "db connection set (per-database lru, single-flight dial)", "role": "owns"}], "evidence": {"db tls setup from sslmode": "apps/kira-space/internal/adapters/sslmode.go:8", "db read paging with cursor token": "apps/kira-space/internal/adapters/relationalpage.go:50", "sql identifier quoting": "apps/kira-space/internal/adapters/sqltext.go:26", "db connection set (per-database lru, single-flight dial)": "apps/kira-space/internal/adapters/connset.go:53"}}
+{"module": "apps/kira-space/internal/adapters/awscfg", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/awscfg/config.go:24", "error to ipc code mapping": "apps/kira-space/internal/adapters/awscfg/errors.go:25"}}
+{"module": "apps/kira-space/internal/adapters/clickhouse", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}, {"phrase": "sql identifier quoting", "role": "owns"}, {"phrase": "db column type class mapping", "role": "owns"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/clickhouse/client.go:106", "error to ipc code mapping": "apps/kira-space/internal/adapters/clickhouse/errors.go:65", "sql identifier quoting": "apps/kira-space/internal/adapters/clickhouse/read.go:16", "db column type class mapping": "apps/kira-space/internal/adapters/clickhouse/read.go:68"}}
+{"module": "apps/kira-space/internal/adapters/kafka", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "db tls setup from sslmode", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}, {"phrase": "db read paging with cursor token", "role": "owns"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/kafka/client.go:49", "db tls setup from sslmode": "apps/kira-space/internal/adapters/kafka/client.go:24", "error to ipc code mapping": "apps/kira-space/internal/adapters/kafka/errors.go:15", "db read paging with cursor token": "apps/kira-space/internal/adapters/kafka/read.go:279"}}
+{"module": "apps/kira-space/internal/adapters/mariadb", "features": [{"phrase": "db connection config build (uri or fields)", "role": "calls"}], "evidence": {}}
+{"module": "apps/kira-space/internal/adapters/mongo", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "db tls setup from sslmode", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}, {"phrase": "db read paging with cursor token", "role": "owns"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/mongo/client.go:91", "db tls setup from sslmode": "apps/kira-space/internal/adapters/mongo/client.go:79", "error to ipc code mapping": "apps/kira-space/internal/adapters/mongo/errors.go:14", "db read paging with cursor token": "apps/kira-space/internal/adapters/mongo/read.go:80"}}
+{"module": "apps/kira-space/internal/adapters/mysql", "features": [{"phrase": "db connection config build (uri or fields)", "role": "calls"}], "evidence": {}}
+{"module": "apps/kira-space/internal/adapters/mysqlfamily", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "db tls setup from sslmode", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}, {"phrase": "db column type class mapping", "role": "owns"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/mysqlfamily/client.go:162", "db tls setup from sslmode": "apps/kira-space/internal/adapters/mysqlfamily/client.go:131", "error to ipc code mapping": "apps/kira-space/internal/adapters/mysqlfamily/errors.go:14", "db column type class mapping": "apps/kira-space/internal/adapters/mysqlfamily/read.go:41"}}
+{"module": "apps/kira-space/internal/adapters/postgres", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "db tls setup from sslmode", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}, {"phrase": "db column type class mapping", "role": "owns"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/postgres/client.go:29", "db tls setup from sslmode": "apps/kira-space/internal/adapters/postgres/client.go:147", "error to ipc code mapping": "apps/kira-space/internal/adapters/postgres/errors.go:14", "db column type class mapping": "apps/kira-space/internal/adapters/postgres/read.go:23"}}
+{"module": "apps/kira-space/internal/adapters/redis", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "db tls setup from sslmode", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}, {"phrase": "db read paging with cursor token", "role": "owns"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/redis/client.go:36", "db tls setup from sslmode": "apps/kira-space/internal/adapters/redis/client.go:82", "error to ipc code mapping": "apps/kira-space/internal/adapters/redis/errors.go:17", "db read paging with cursor token": "apps/kira-space/internal/adapters/redis/read.go:74"}}
+{"module": "apps/kira-space/internal/adapters/relational", "features": [{"phrase": "db connection lifecycle (connect, disconnect, test)", "role": "owns"}], "evidence": {"db connection lifecycle (connect, disconnect, test)": "apps/kira-space/internal/adapters/relational/connstate.go:22"}}
+{"module": "apps/kira-space/internal/adapters/s3", "features": [{"phrase": "db read paging with cursor token", "role": "owns"}, {"phrase": "number date size formatting", "role": "owns"}, {"phrase": "db connection config build (uri or fields)", "role": "calls"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {"db read paging with cursor token": "apps/kira-space/internal/adapters/s3/catalog.go:58", "number date size formatting": "apps/kira-space/internal/adapters/s3/read.go:21"}}
+{"module": "apps/kira-space/internal/adapters/sqlite", "features": [{"phrase": "db connection config build (uri or fields)", "role": "owns"}, {"phrase": "db column type class mapping", "role": "owns"}, {"phrase": "error to ipc code mapping", "role": "owns"}, {"phrase": "sql identifier quoting", "role": "calls"}], "evidence": {"db connection config build (uri or fields)": "apps/kira-space/internal/adapters/sqlite/client.go:70", "db column type class mapping": "apps/kira-space/internal/adapters/sqlite/read.go:27", "error to ipc code mapping": "apps/kira-space/internal/adapters/sqlite/errors.go:25"}}
+{"module": "apps/kira-space/internal/adapters/sqs", "features": [{"phrase": "db connection config build (uri or fields)", "role": "calls"}, {"phrase": "error to ipc code mapping", "role": "calls"}], "evidence": {}}
+```
+
+Vocab after I4 (`p825/vocab.txt`):
+
+```
+agent sandbox tool denials
+byte-budget lru cache
+clipboard copy and read
+coalesce in-flight calls
+config file edit (read-modify-save with conflict retry)
+config folder store (list read save hash watch)
+debounce and throttle
+dialog and modal surface
+dom event listener
+error to ipc code mapping
+in-process event bus
+file watching
+git diff and patch
+id generation
+in-memory ts cache
+list virtualization
+local storage sync
+loopback mcp http server
+monaco edit keys and undoable replace
+number date size formatting
+path match and glob
+polling timer
+go string quote and escape
+retry with backoff
+run git command
+spawn a process
+studio view runtime (connection gate, runtime and page stores)
+supervised process run (own session, timeout, graceful cancel)
+yaml edit keeping comments
+tree model
+markdown render
+sql query build
+studio view shell
+config validation
+file to db projection
+delete or patch record
+save record
+desktop app startup
+single-instance lock
+composition root wiring
+process tree memory measure
+db op scheduler (run, cancel, list running ops)
+per-connection rate throttle
+live adapter connect and teardown
+cached db page read
+agent task board
+workflow run engine
+agent session tracker
+task branch rebase run
+workflow step library
+journaled multi-file write with rollback
+agent api request send under policy
+api variable substitution
+http host allow rule
+desktop notification routing
+agent usage limit tracking
+postman import
+gated secret reveal
+secret value masking in output
+app menu template
+native file dialog
+window tab persistence and move
+git window connection registry
+cli locate and version probe
+ttl result cache
+code search over repo files
+file write with base-hash conflict
+repo import
+app home paths and layout
+shared config pull from git
+three-way config merge
+db connection lifecycle (connect, disconnect, test)
+datagrip connection import
+macos keychain password read
+mcp tool call audit log
+db mcp tool server
+agent approval broker
+statement permission gate
+external editor launch
+db page and count cache with generations
+agent shell command parse (no eval)
+command effect classification
+exec rule policy (allow, ask, deny)
+default file handler registration
+file type extension registry
+generated block splice into file
+git credential prompt broker
+private unix socket listener
+git error classification
+git repo change watch
+persistent git cat-file session
+paged git log walk
+git output parse and argv build
+git credential prompt relay
+code host provider registry
+code host provider via cli
+code host link parse
+supervised process run
+git write op argv build
+git progress parse
+git in-progress operation detect
+git path unicode normalize
+git op preflight classification
+git status summary
+user shell script run
+branch review base resolution
+review comment store
+line range projection across diff
+git ipc method table
+git repo session registry
+git commit search
+git auto fetch
+change request sync
+git op run with preflight
+columnar commit store and chunk pack
+credit-gated chunk stream
+grpc call client
+grpc schema resolve and cache
+outbound http request send
+native image clipboard write
+kept variable store with ttl expiry
+trusted lan network detect
+os owner authentication prompt
+pii column masking
+unmasked column review
+mask rule store
+config folder store
+mcp bearer token mint and verify
+phone terminal websocket bridge
+terminal output replay ring
+mobile web server on lan
+mobile device pairing
+mobile event stream hub
+external file open to tabs
+operation log
+git spawn recording
+columnar page codec and builders
+postman export
+pre-connect process supervisor
+validation proof session review
+image format check
+explain plan normalize
+repo settings store
+restart session restore offers
+sqlite db open and migrate
+mcp table allow list
+task file submit pipeline
+unified text diff
+content-addressed blob store
+task folder file store
+db tree metadata cache
+tracked item update diff
+agent settings file store
+agent launch settings prepare
+agent settings render per provider
+agent context file store
+agent run mcp tool server
+agent config import and export
+agent config backup and restore
+agent sandbox profile (seatbelt policy)
+sandbox denial tracking
+loopback connect proxy with host allowlist
+window event emit (signal, broadcast)
+event batch coalescing
+app settings sections (validate, read, upsert)
+settings leaf table store
+window record store
+app update check and install
+release step planning (install stepping)
+config secret and env reference resolve
+credential shape detect
+os desktop notification post
+docker engine endpoint resolve (context, tls)
+container log, stats and exec streams
+container restore after engine restart
+container edit and recreate
+embedded server lifecycle
+exclusive advisory file lock
+file read and write seam (policy, atomic write)
+go event debounce
+git remote url normalize
+agent provider registry
+agent hook event queue
+agent cli headless run
+user mcp server list via agent cli
+agent hook event server
+mcp server install via agent cli
+keep awake power assertion
+iso time format and parse
+byte stream line split
+llm prompt registry and override store
+prompt template render
+prompt copy and style check
+prompt size budget report
+daily rolling log file
+login shell argv build
+login shell env probe
+ordered pending queue
+pending approval broker (fifo, timeout, approve/deny)
+color palette names and validation
+process root tracking
+run outcome classification
+script run lifecycle (start, stop, resume)
+script schedule (cron fire)
+run log store
+script store and validation
+secret encryption with keychain key
+secret row store
+app quit confirmation with flush
+window open and bounds restore
+sort order reindex
+startup failure alert
+pty terminal session
+terminal move between windows (hold, adopt)
+terminal escape strip and tail
+rewrite protected token loss check
+bounded local tool run
+ndjson stdio worker process
+db tls setup from sslmode
+db connection config build (uri or fields)
+sql identifier quoting
+db column type class mapping
+db read paging with cursor token
+db connection set (per-database lru, single-flight dial)
+```
