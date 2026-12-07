@@ -23,7 +23,7 @@
 #f ops.ts 31ddbca416f4
 #f opsDomain.ts 8e637a9a79b5
 #f pinia.ts 74dcd2ba7450
-#f repoTabs.ts 9d730ec2b48d
+#f repoTabs.ts 52a362125b96
 #f reviewNavigation.ts 7ef3caa1a2e2
 #f settings.ts a9d19ec29248
 #f settingsDomain.ts d7096b28285b
@@ -135,14 +135,14 @@ classify.record.op-facet	opFacet	ops.ts:10	F	6a9ae5ebfbc0	Returns the op module,
 open.tab-strip.repo-file	openRepoFileTab	repoTabs.ts:34	F	94b052f5293c	Opens or reuses a repo file tab keyed by path and revision, revealing a line
 open.tab-strip.local-file	openLocalFileTab	repoTabs.ts:77	F	27b8244cc0b2	Opens or reuses a read-only local file tab in the general workspace and reveals a line
 open.tab-strip.repo-diff	openRepoDiffTab	repoTabs.ts:95	F	8b5bb197b2b8	Opens or reuses a permanent working diff tab for a repo path
-open.tab-strip.repo-diff-reuse	reuseOrOpenRepoDiffTab	repoTabs.ts:105	F	1fbe42548d7d	Reuses a diff tab matching path, sides and review, replaying preview cohort rules, else opens one
-open.tab-strip.commit-diff	openRepoCommitDiffTab	repoTabs.ts:162	F	53e0bb91d1e2	Opens a diff of two revisions of one path, no review
-open.tab-strip.multi-diff	openRepoMultiDiffTab	repoTabs.ts:185	F	b91307284536	Opens or reuses one tab showing a commit changed-file set
-open.tab-strip.review-diff	openRepoReviewDiffTab	repoTabs.ts:209	F	83a8abdd644a	Opens a review diff tab of a path with the review layer
-open.tab-strip.working-review	openRepoWorkingReviewTab	repoTabs.ts:234	F	8edff0328cd8	Opens or reuses a diff of an uncommitted branch worktree file against HEAD
-open.terminal.repo-terminal	openRepoTerminalTab	repoTabs.ts:274	F	e5b6e071f3f3	Opens the repo workspace then a terminal tab rooted at a directory
-open.terminal.active-repo	openActiveRepoTerminal	repoTabs.ts:284	F	c1288d793d46	Opens a terminal at the active repository root, no-op for the general workspace
-build.tab-strip.workspace-shell	ensureWorkspaceShell	repoTabs.ts:294	F	1069841926e0	Creates the pinned graph tab when missing and activates it when no tab is active
+open.tab-strip.repo-diff-reuse	reuseOrOpenRepoDiffTab	repoTabs.ts:106	f	1fbe42548d7d	Reuses a diff tab matching path, sides and review, replaying preview cohort rules, else opens one
+open.tab-strip.commit-diff	openRepoCommitDiffTab	repoTabs.ts:167	F	53e0bb91d1e2	Opens a diff of two revisions of one path, no review
+open.tab-strip.multi-diff	openRepoMultiDiffTab	repoTabs.ts:190	F	b91307284536	Opens or reuses one tab showing a commit changed-file set
+open.tab-strip.review-diff	openRepoReviewDiffTab	repoTabs.ts:214	F	83a8abdd644a	Opens a review diff tab of a path with the review layer
+open.tab-strip.working-review	openRepoWorkingReviewTab	repoTabs.ts:239	f	8edff0328cd8	Opens or reuses a diff of an uncommitted branch worktree file against HEAD
+open.terminal.repo-terminal	openRepoTerminalTab	repoTabs.ts:259	F	e5b6e071f3f3	Opens the repo workspace then a terminal tab rooted at a directory
+open.terminal.active-repo	openActiveRepoTerminal	repoTabs.ts:269	F	c1288d793d46	Opens a terminal at the active repository root, no-op for the general workspace
+build.tab-strip.workspace-shell	ensureWorkspaceShell	repoTabs.ts:279	F	1069841926e0	Creates the pinned graph tab when missing and activates it when no tab is active
 search.file.adjacent-review-file	adjacentFile	reviewNavigation.ts:9	F	b4b32b90e8fa	Interface method: path of the next or previous file in review order, null at the end
 select.file.review-file	selectFile	reviewNavigation.ts:10	F	2754400a4b18	Interface method: selects a file in the review list
 register.record.review-navigators	useReviewNavigationStore	reviewNavigation.ts:19	F	f950e6d2cdeb	Holds review navigators per repo and a one-shot pending arrival position

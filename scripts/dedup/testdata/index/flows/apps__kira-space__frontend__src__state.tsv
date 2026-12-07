@@ -9,10 +9,10 @@
 -	applyRemote	layout.ts:35	c	aa3491b3989e	-	modeEntry applyLocal
 -	patchLayout	layout.ts:101	c	4d9aa012b373	-	applyLocal mergePatch modeEntry mergeModes
 -	openPendingFiles	openedFiles.ts:18	c	da953cbdbf97	-	openTarget repoTabs.ts#openRepoFileTab repoTabs.ts#openLocalFileTab tabDomain.ts#asRepoFileTab tabDomain.ts#defaultRepoFileTabState tabDomain.ts#defaultLocalFileTabState
--	openRepoCommitDiffTab	repoTabs.ts:162	c	90d835821c37	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
+-	openRepoCommitDiffTab	repoTabs.ts:167	c	90d835821c37	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
 -	openRepoFileTab	repoTabs.ts:34	c	795980823aad	-	tabDomain.ts#asRepoFileTab tabDomain.ts#defaultRepoFileTabState
--	openRepoReviewDiffTab	repoTabs.ts:209	c	001ba1e81352	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
--	openRepoWorkingReviewTab	repoTabs.ts:234	c	45407bd4e7de	-	tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
+-	openRepoReviewDiffTab	repoTabs.ts:214	c	001ba1e81352	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
+-	openRepoWorkingReviewTab	repoTabs.ts:239	c	43e967065e90	-	reuseOrOpenRepoDiffTab tabDomain.ts#asRepoDiffTab tabDomain.ts#defaultRepoDiffTabState
 -	patchSettings	settings.ts:81	c	b71915274c3b	-	applySettings applyAppearance
 -	repoDiffTitle	tabKinds.ts:68	c	b98efe4f170f	-	repoFileTitle tabDomain.ts#asRepoFileTab
 -	closeWorkspaceTabsAction	tabs.ts:104	c	a79e8df22941	-	workspaceKeyOf studioKindWorkspace
