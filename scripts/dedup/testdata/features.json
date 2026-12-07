@@ -399,6 +399,82 @@
         "agent": "a92435ca88bb235fa",
         "fresh": 99158
       }
+    },
+    {
+      "id": "M-920c5b7e",
+      "unit": "D008",
+      "lang": "go",
+      "members": [
+        {
+          "package": "internal/sqlb",
+          "file": "internal/sqlb/leaves.go",
+          "line": 1,
+          "lines": 120,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/apifiles",
+          "file": "apps/kira-space/internal/apifiles/project.go",
+          "line": 104,
+          "lines": 43,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "internal/scripts",
+          "file": "internal/scripts/repo.go",
+          "line": 275,
+          "lines": 51,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "internal/scriptruns",
+          "file": "internal/scriptruns/repo.go",
+          "line": 40,
+          "lines": 34,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/internal/storage/repos",
+          "file": "apps/kira-space/internal/storage/repos/history.go",
+          "line": 95,
+          "lines": 85,
+          "callsSeam": true,
+          "role": "calls"
+        },
+        {
+          "package": "apps/kira-space/internal/gitreview",
+          "file": "apps/kira-space/internal/gitreview/store.go",
+          "line": 210,
+          "lines": 38,
+          "callsSeam": false,
+          "role": "owns"
+        },
+        {
+          "package": "apps/kira-space/internal/dbmcp",
+          "file": "apps/kira-space/internal/dbmcp/tools.go",
+          "line": 216,
+          "lines": 102,
+          "callsSeam": false,
+          "role": "owns"
+        }
+      ],
+      "seam": null,
+      "migrate": [],
+      "net": 0,
+      "risk": "low",
+      "bugRisk": "none seen",
+      "verdict": "not-dup",
+      "arms": [
+        "map"
+      ],
+      "judge": {
+        "agent": "aed8f3e1c8fb78e6f",
+        "fresh": 104526
+      }
     }
   ],
   "control": {
@@ -503,8 +579,8 @@
     "stage": "map arm deterministic part; survey arm agent run pending"
   },
   "spend": {
-    "total": 16660407,
+    "total": 16764933,
     "survey": 287433,
-    "feature": 643740
+    "feature": 748266
   }
 }
