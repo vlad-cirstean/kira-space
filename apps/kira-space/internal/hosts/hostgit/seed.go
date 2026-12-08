@@ -57,6 +57,14 @@ type SeedResult struct {
 	Bundle   bool   // the pack stream failed and a bundle carried the history
 }
 
+// RepoPath is the host path of repoID's bare repository.
+func RepoPath(workRoot, repoID string) string { return path.Join(workRoot, "repos", repoID+".git") }
+
+// WorktreePath is the host path of a task's worktree.
+func WorktreePath(workRoot, repoID, branch string) string {
+	return path.Join(workRoot, "wt", repoID, branch)
+}
+
 func (s *Seeder) say(format string, a ...any) {
 	if s.Log != nil {
 		s.Log("kira-git seed: " + fmt.Sprintf(format, a...))
@@ -70,8 +78,7 @@ func (s *Seeder) Seed(ctx context.Context, sp SeedSpec) (SeedResult, error) {
 		return res, err
 	}
 	x := Exec{Link: s.Link, HostID: sp.HostID}
-	res.Repo = path.Join(sp.WorkRoot, "repos", sp.RepoID+".git")
-	res.Worktree = path.Join(sp.WorkRoot, "wt", sp.RepoID, sp.Branch)
+	res.Repo, res.Worktree = RepoPath(sp.WorkRoot, sp.RepoID), WorktreePath(sp.WorkRoot, sp.RepoID, sp.Branch)
 
 	s.say("mirror: fetch %s from %s", sp.Base, sp.Source)
 	if err := s.Mirrors.Update(ctx, sp.RepoID, sp.Source, sp.Base); err != nil {

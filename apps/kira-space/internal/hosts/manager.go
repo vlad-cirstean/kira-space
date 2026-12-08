@@ -34,6 +34,7 @@ const ConnectTimeout = 30 * time.Second
 
 // Refusals Manager returns to its caller.
 var (
+	ErrNotStarted   = errors.New("hosts: host is not started")
 	ErrSessionsLive = errors.New("hosts: host has live sessions")
 	// ErrEngineDown is what a Backend wraps when the engine cannot be reached.
 	ErrEngineDown = errors.New("hosts: engine not reachable")
@@ -308,6 +309,17 @@ func (m *Manager) Client(ctx context.Context, id string) (*client.Client, error)
 		if _, err := m.start(ctx, id, h, e); err != nil {
 			return nil, err
 		}
+	}
+	return e.client, nil
+}
+
+// Existing is the runner client of h when one was started; it never starts the host.
+func (m *Manager) Existing(id string) (*client.Client, error) {
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	if e.client == nil {
+		return nil, ErrNotStarted
 	}
 	return e.client, nil
 }

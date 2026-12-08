@@ -1,0 +1,222 @@
+// Package hostplace is where a host task's pieces meet: the runner link of its host, the desktop's
+// mirror and routed ops, the seed, the task folder Store and the runner a launch goes to. ADE
+// reaches hosts only through a Place.
+package hostplace
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"path"
+	"path/filepath"
+	"sync"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostgit"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hoststore"
+	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/pack"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
+)
+
+// Layout of a host's container, the one the image and the runner share.
+const (
+	WorkRoot   = "/kira/work"
+	RunnerPath = "/opt/kira/bin/kira-runner"
+)
+
+// Config wires a Place.
+type Config struct {
+	Manager *hosts.Manager
+	Hosts   interface {
+		Get(id string) (hosts.Host, error)
+	}
+	// Home is <KiraSpaceHome>: mirrors and task caches live under Home/hosts/<id>.
+	Home string
+	// Kira is the executable that answers `gitbridge`.
+	Kira string
+	Git  hostgit.Git
+	// Sources maps a repository id to the user's clone on this machine.
+	Sources func(repoID string) (string, error)
+	// Creds runs fn with the environment git needs to log in to origin; see hostgit.Ops.
+	Creds   func(ctx context.Context, fn func(env []string) error) error
+	OpStore hostgit.OpStore
+	// MCP answers MCPDial streams of a host's agents (agentrunner.Host.ServePeer).
+	MCP func(ctx context.Context, first proto.Message, st pack.HalfCloser)
+	// Shell is the shell in a host; empty is agentrunner.RemoteShell.
+	Shell string
+	Log   *slog.Logger
+}
+
+// Place implements hostgit.Link and builds the per-host pieces on demand.
+type Place struct {
+	cfg    Config
+	bridge *hostgit.Bridge
+
+	mu  sync.Mutex
+	ops map[string]*hostgit.Ops
+}
+
+var _ hostgit.Link = (*Place)(nil)
+
+// New starts the pack bridge `git fetch ext::` calls go through.
+func New(cfg Config) (*Place, error) {
+	if cfg.Log == nil {
+		cfg.Log = slog.Default()
+	}
+	p := &Place{cfg: cfg, ops: map[string]*hostgit.Ops{}}
+	b, err := hostgit.NewBridge(p)
+	if err != nil {
+		return nil, err
+	}
+	p.bridge = b
+	return p, nil
+}
+
+// Close stops the pack bridge.
+func (p *Place) Close() error { return p.bridge.Close() }
+
+// ErrOffline is what a host without a live runner link answers.
+var ErrOffline = hostgit.ErrOffline
+
+// Conn is the live link of hostID, or ErrOffline: it never starts a host.
+func (p *Place) Conn(ctx context.Context, hostID string) (*client.Conn, error) {
+	cl, err := p.cfg.Manager.Existing(hostID)
+	if err != nil {
+		return nil, ErrOffline
+	}
+	if s, _ := cl.State(); s != client.StateConnected {
+		return nil, ErrOffline
+	}
+	return cl.Wait(ctx)
+}
+
+func (p *Place) mirrors(hostID string) *hostgit.Mirrors {
+	return &hostgit.Mirrors{Dir: filepath.Join(p.cfg.Home, "hosts", hostID, "mirrors"), Git: p.cfg.Git}
+}
+
+func (p *Place) opsOf(hostID string) *hostgit.Ops {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if o, ok := p.ops[hostID]; ok {
+		return o
+	}
+	o := &hostgit.Ops{
+		HostID: hostID, Mirrors: p.mirrors(hostID), Bridge: p.bridge, Link: p, Kira: p.cfg.Kira,
+		Sources: p.cfg.Sources, Creds: p.cfg.Creds, Store: p.cfg.OpStore,
+		OnError: func(err error) { p.cfg.Log.Warn("host git op record", "scope", "ade", "host", hostID, "err", err) },
+	}
+	p.ops[hostID] = o
+	return o
+}
+
+// Peer answers the streams hostID's runner opens: MCP calls, reverse pack streams, routed ops.
+func (p *Place) Peer(hostID string) func(ctx context.Context, first proto.Message, st pack.HalfCloser) {
+	git := hostgit.PeerHandler(p.mirrors(hostID), p.opsOf(hostID))
+	return func(ctx context.Context, first proto.Message, st pack.HalfCloser) {
+		if _, ok := first.(*proto.MCPDial); ok && p.cfg.MCP != nil {
+			p.cfg.MCP(ctx, first, st)
+			return
+		}
+		git(ctx, first, st)
+	}
+}
+
+// SeedRequest names one seed.
+type SeedRequest struct {
+	HostID, RepoID, Base, Branch string
+	// Log receives each seed step line.
+	Log func(line string)
+}
+
+// Seed puts the base branch of the repository into hostID and creates the worktree, starting the
+// host first. It returns the worktree's host path.
+func (p *Place) Seed(ctx context.Context, rq SeedRequest) (string, error) {
+	h, err := p.cfg.Hosts.Get(rq.HostID)
+	if err != nil {
+		return "", err
+	}
+	if _, err := p.cfg.Manager.Client(ctx, rq.HostID); err != nil {
+		return "", fmt.Errorf("host %s: %w", h.Name, err)
+	}
+	src, err := p.cfg.Sources(rq.RepoID)
+	if err != nil {
+		return "", err
+	}
+	sd := &hostgit.Seeder{Mirrors: p.mirrors(rq.HostID), Link: p, Files: files{p}, Log: rq.Log}
+	spec := hostgit.SeedSpec{
+		HostID: rq.HostID, RepoID: rq.RepoID, Source: src, Base: rq.Base, Branch: rq.Branch,
+		WorkRoot: WorkRoot, Runner: RunnerPath,
+	}
+	if h.SeedDepth != nil {
+		spec.Depth = *h.SeedDepth
+	}
+	res, err := sd.Seed(ctx, spec)
+	return res.Worktree, err
+}
+
+// Worktree is the host path of a task's worktree.
+func Worktree(repoID, branch string) string { return hostgit.WorktreePath(WorkRoot, repoID, branch) }
+
+// TaskRoot is the host path of a task's folder.
+func TaskRoot(taskID string) string { return path.Join(WorkRoot, "tasks", taskID) }
+
+// Store is the Store of a task folder in hostID; the host is started when it is down.
+func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.Store, error) {
+	cl, err := p.cfg.Manager.Client(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	return hoststore.New(hoststore.Config{
+		Client: cl, Root: TaskRoot(taskID),
+		Cache: filepath.Join(p.cfg.Home, "hosts", hostID, "taskcache", taskID), Log: p.cfg.Log,
+	})
+}
+
+// Remote is the runner of hostID for an agentrunner.Fleet, starting the host when it is down.
+func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote, error) {
+	cl, err := p.cfg.Manager.Client(ctx, hostID)
+	if err != nil {
+		return nil, err
+	}
+	return &agentrunner.Remote{
+		ID: hostID, Client: cl, Shell: p.cfg.Shell,
+		Ship: func(ctx context.Context, terminalID, command string) (string, error) {
+			return ship(ctx, cl, terminalID, command)
+		},
+	}, nil
+}
+
+// files is hostgit.Files over the runner's file ops.
+type files struct{ p *Place }
+
+func (f files) client(ctx context.Context, hostID string) (*client.Client, error) {
+	return f.p.cfg.Manager.Client(ctx, hostID)
+}
+
+func (f files) Write(ctx context.Context, hostID, hostPath string, r io.Reader) error {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return err
+	}
+	cl, err := f.client(ctx, hostID)
+	if err != nil {
+		return err
+	}
+	_, err = cl.Files(path.Dir(hostPath)).Write(ctx, path.Base(hostPath), data, nil)
+	return err
+}
+
+func (f files) Remove(ctx context.Context, hostID, hostPath string) error {
+	cl, err := f.client(ctx, hostID)
+	if err != nil {
+		return err
+	}
+	if err := cl.Files(path.Dir(hostPath)).Remove(ctx, path.Base(hostPath)); err != nil && !errors.Is(err, hostgit.ErrOffline) {
+		return err
+	}
+	return nil
+}
