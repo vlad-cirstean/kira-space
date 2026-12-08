@@ -1,5 +1,5 @@
 {
-  "base": "ab71ae2fd33eb5f735d116d9baa0d279cc79c008",
+  "base": "a4006f0a3d953c8a0370f2bbb2e6882254416d7a",
   "metrics": {
     "family.abort": 77,
     "family.cache": 121,
@@ -35,6 +35,6 @@
     "go.prod": 777,
     "go.test": 336,
     "ts.prod": 3722,
-    "ts.test": 18277
+    "ts.test": 17845
   }
 }
