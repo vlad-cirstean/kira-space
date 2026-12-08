@@ -703,6 +703,8 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   for (let burst = 0; burst < 3; burst++) await flingFromRest(page, viewport);
   for (let burst = 0; burst < 3; burst++) await jumpFromRest(page, viewport);
+  // Same input as the self-check below, so the doubled-frame assertion guards what it validates.
+  await pacedScroll(viewport);
   await page.waitForTimeout(300);
   const fixed = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(fixed).not.toBeNull();
