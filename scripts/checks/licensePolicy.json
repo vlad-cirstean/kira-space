@@ -102,6 +102,9 @@
       "github.com/fsnotify/fsnotify": {
         "reviewed": "baseline"
       },
+      "github.com/fxamacker/cbor/v2": {
+        "reviewed": "2026-12-08"
+      },
       "github.com/go-sql-driver/mysql": {
         "reviewed": "baseline"
       },
@@ -206,6 +209,9 @@
       },
       "github.com/wasilibs/go-pgquery": {
         "reviewed": "baseline"
+      },
+      "github.com/xtaci/smux": {
+        "reviewed": "2026-12-08"
       },
       "github.com/yuin/goldmark/v2": {
         "reviewed": "baseline"
