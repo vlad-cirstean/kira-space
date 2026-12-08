@@ -38,6 +38,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P846 | Task list tooltips revamp: layout and copy redone from scratch, readable at a glance. Owner request 2026-12-08. Plan `plans/P846.md`. | Done |
 | P847 | `kira-git` over exec: the exec environment misses the shell config git needs (hooks do not run). Owner request 2026-12-08. Plan `plans/P847.md`. | Done |
 | P848 | SlickGrid fast-scroll regression: rows vanish and take a while to repaint after the latest SlickGrid upgrade. Owner request 2026-12-08. Plan `plans/P848.md`. | Done |
+| P849 | Quit and stop-all control for runner-held processes: closing Kira asks whether to stop every agent, script and run it holds or leave them running; a single always-available "Stop everything" action (local and Docker hosts) ends all of them and the idle runner. The choice can be remembered in settings. Owner request 2026-12-08: the runner keeps processes alive across quit, so stopping must be simple and explicit. Plan `plans/P849.md`. | Not started |
 
 ### P838 Part 1 Result
 
