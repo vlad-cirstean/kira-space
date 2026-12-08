@@ -189,6 +189,11 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 	case *proto.HookReply:
 		c.s.hooks.reply(m.Session, m.Seq, m.Body)
 		return nil
+	case *proto.Forget:
+		if err := mgr.Remove(m.Session); err != nil {
+			return errReply(m.Req, err)
+		}
+		return &proto.Forgotten{Req: m.Req}
 	case *proto.HookEnv:
 		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.token}
 	}

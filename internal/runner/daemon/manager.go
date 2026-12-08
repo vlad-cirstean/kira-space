@@ -312,6 +312,7 @@ func (m *Manager) Remove(id string) error {
 	}
 	delete(m.sessions, id)
 	m.mu.Unlock()
+	<-s.Done() // the exit meta write is the last thing the session does; removing earlier races it
 	return s.remove()
 }
 

@@ -34,7 +34,7 @@ type StdioOptions struct {
 // client on the far side of stdin and stdout and the daemon. Agents live in the daemon, so they
 // outlive this process.
 func RunStdio(ctx context.Context, opts StdioOptions, in io.Reader, out io.Writer) error {
-	conn, err := dialDaemon(ctx, opts)
+	conn, err := DialDaemon(ctx, opts)
 	if err != nil {
 		return err
 	}
@@ -73,12 +73,12 @@ func ignoreClosed(err error) error {
 	return err
 }
 
-// dialDaemon connects to the daemon of opts.State, starting one first when nobody holds its lock.
-func dialDaemon(ctx context.Context, opts StdioOptions) (*net.UnixConn, error) {
+// DialDaemon connects to the daemon of opts.State, starting one first when nobody holds its lock.
+func DialDaemon(ctx context.Context, opts StdioOptions) (*net.UnixConn, error) {
 	if c, err := dialOnce(ctx, opts.State); err == nil {
 		return c, nil
 	}
-	if opts.Start != nil && lockFree(opts.State) {
+	if opts.Start != nil && LockFree(opts.State) {
 		if err := opts.Start(); err != nil {
 			return nil, fmt.Errorf("start runner daemon: %w", err)
 		}
@@ -100,8 +100,8 @@ func dialOnce(ctx context.Context, state string) (*net.UnixConn, error) {
 	return c.(*net.UnixConn), nil
 }
 
-// lockFree reports whether no daemon holds state's lock. The probe lock is dropped at once.
-func lockFree(state string) bool {
+// LockFree reports whether no daemon holds state's lock. The probe lock is dropped at once.
+func LockFree(state string) bool {
 	if err := os.MkdirAll(state, 0o700); err != nil {
 		return false
 	}

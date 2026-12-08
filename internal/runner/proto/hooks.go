@@ -5,6 +5,8 @@ const (
 	TypeHookReply    uint = 28
 	TypeHookEnv      uint = 29
 	TypeHookEnvReply uint = 30
+	TypeForget       uint = 31
+	TypeForgotten    uint = 32
 )
 
 // Error codes the daemon answers control requests with.
@@ -38,4 +40,18 @@ type HookEnvReply struct {
 	Req    uint   `cbor:"id"`
 	Socket string `cbor:"socket"`
 	Token  string `cbor:"token"`
+}
+
+// Forget deletes an exited session and its journal. The desktop sends it once it applied the exit.
+// A running session answers Error{conflict}.
+type Forget struct {
+	Head
+	Req     uint   `cbor:"id"`
+	Session string `cbor:"session"`
+}
+
+// Forgotten answers Forget.
+type Forgotten struct {
+	Head
+	Req uint `cbor:"id"`
 }
