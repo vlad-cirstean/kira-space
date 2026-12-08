@@ -44,7 +44,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Done |
 | P835 Part 1: T09 | 16 inline read snapshots in `apps/kira-space/tests/ui/studio/interaction.spec.ts` become file-local `readSnap(payload, columns, rows)` over `engineFixture.orderItemsPage`, with file-local `ID_COLUMN`, `NAME_COLUMN` and four table column consts (net about 494, P825 Table B T09, covers T17 and T20 lines there). Plan `plans/P835.md` Part 1. | Done |
 | P835 Part 2: T10 and T02 | `data-view.spec.ts` page consts use `postgresFixture` `BIG_ROWS_COLUMNS` and `bigRowsRows` (net about 354, T10); `mask-preview.spec.ts` uses `engineFixture` `connectAndExpandControl` and `readSnapshot` in file-local `maskPreviewControl`, `http-curl.spec.ts` file-local `secretCurlControl` (net about 124, T02). No support file changes. Plan `plans/P835.md` Part 2. | Done |
-| P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Not started |
+| P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Done |
 | P837 | Test helper U04: `stateOnFake` in `packages/git-ui/src/testing/fakeTransport.ts`, net 80. Plan `plans/P837.md`. | Not started |
 
 ### P806 Result
@@ -512,3 +512,15 @@ Done. Plan `plans/P835.md` Part 2. One sequential Sonnet implementer. Commits: `
 - Run once, no shards: `ui` project, 3 specs, 19 passed (18.8 s). `typecheck:tests`, `lint` clean.
 - Baseline: `ts.test` 16,989 to 16,449.
 - Deviations: none.
+
+### P836 Result
+
+Done. Plan `plans/P836.md`. One sequential Sonnet implementer. Commits: `69b89c9bc` helpers, `35591aa27` four specs, baseline commit, then this result.
+
+- Files: `dockerFixture.ts` (`NO_RESOURCES`, `setupDocker` `containers` and `detail` options), new `scriptFixture.ts` (`customScript`), four `*-docker-automations.spec.ts`.
+- Net by `git diff --numstat 7852ebbec -- apps/kira-space/tests`: 101 added, 301 deleted, net 200 (plan 199). Per file added/deleted: consistency 21/73, copy-coverage 11/75, copy-wording 20/78, ui-leftovers 12/73, `dockerFixture.ts` 7/2, `scriptFixture.ts` 30/0.
+- Parity: scratchpad script (not committed) deep-equaled each `customScript(...)` to its removed `SCRIPT`, ui-leftovers `CONTAINERS` to the old local-`container` list, and consistency `ENDPOINT` to shared. All true.
+- Grep counts after: `BRIDGE_PKG`, `installDockerMocks`, `memTotal`, `function setupDocker`, `function container` all 0; `useAdeDir` 1; `customScript(` 3; `detail: {}` 4.
+- Run once, no shards: `typecheck:tests`, `lint`, `build:test` clean; `ui` project, four member specs plus `docker-module.spec.ts` and `list-keyboard-docker.spec.ts`: 42 passed (1.0 m).
+- Baseline: `ts.test` 16,449 to 16,114.
+- Deviations: wrapper `containers` param typed `ReturnType<typeof container>[]` in copy-wording (`Json[]` not assignable to the new option type); `setupDocker` stays a value import in consistency and copy-wording. Otherwise none.
