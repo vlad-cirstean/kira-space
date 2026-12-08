@@ -386,6 +386,9 @@
       "clsx": {
         "reviewed": "baseline"
       },
+      "dependency-cruiser": {
+        "reviewed": "2026-12-08"
+      },
       "dompurify": {
         "reviewed": "baseline"
       },
