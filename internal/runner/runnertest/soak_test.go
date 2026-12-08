@@ -53,7 +53,7 @@ type fleet struct {
 func (f *fleet) newClient() *client.Client {
 	return client.New(client.Config{
 		Transport: f.tr, Store: f.store, Options: client.Options{KiraVersion: "soak"}, OfflineAfter: 3,
-		Backoff: NewConstantBackoff(10 * time.Millisecond),
+		Backoff: ConstantGap(10 * time.Millisecond),
 	})
 }
 

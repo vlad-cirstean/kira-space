@@ -94,7 +94,7 @@ func NewClient(t testing.TB, tr transport.Transport, store client.SeqStore, mut 
 	t.Helper()
 	cfg := client.Config{
 		Transport: tr, Store: store, Options: client.Options{KiraVersion: "chaos"}, OfflineAfter: 2,
-		Backoff: NewConstantBackoff(5 * time.Millisecond),
+		Backoff: ConstantGap(5 * time.Millisecond),
 	}
 	if mut != nil {
 		mut(&cfg)
@@ -336,7 +336,7 @@ func RSS(pid int) (uint64, error) {
 	return m.RSS, nil
 }
 
-// NewConstantBackoff is the client.Config.Backoff factory for a constant redial gap.
-func NewConstantBackoff(d time.Duration) func() backoff.BackOff {
+// ConstantGap is the client.Config.Backoff factory for a constant redial gap.
+func ConstantGap(d time.Duration) func() backoff.BackOff {
 	return func() backoff.BackOff { return backoff.NewConstantBackOff(d) }
 }
