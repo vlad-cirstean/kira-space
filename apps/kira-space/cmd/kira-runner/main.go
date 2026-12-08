@@ -4,6 +4,7 @@
 //	kira-runner daemon --state <dir> [--idle <duration>]
 //	kira-runner --stdio [--state <dir>]
 //	kira-runner idle
+//	kira-runner pack-bridge <service> desktop:<repoId>
 //	kira-runner version
 package main
 
@@ -36,6 +37,8 @@ func run(args []string) int {
 		return runStdio(args[1:])
 	case "idle":
 		return runIdle()
+	case "pack-bridge":
+		return runPackBridge(args[1:])
 	case "version":
 		fmt.Println(version)
 		return 0

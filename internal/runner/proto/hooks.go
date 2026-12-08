@@ -18,6 +18,8 @@ const (
 	CodeBadRequest = "badRequest"
 	CodeExited     = "exited"
 	CodeInternal   = "internal"
+	// CodeUnavailable: the peer a request needs (the desktop link) is not there.
+	CodeUnavailable = "unavailable"
 )
 
 // HookReply is the desktop's answer to a decision hook: Body is the HTTP response body the hook

@@ -11,6 +11,7 @@ import (
 	"io"
 	"sync"
 
+	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 	"github.com/xtaci/smux"
@@ -27,6 +28,10 @@ type Options struct {
 	// OnAsyncError receives errors for requests that carry no id (Input, Resize, Signal, Ack,
 	// HookReply). Nil drops them.
 	OnAsyncError func(*proto.Error)
+	// OnPeerStream makes this client the desktop: the runner may open streams to it (reverse pack
+	// streams). It gets each stream's first frame and the stream, runs in its own goroutine, and
+	// ends the exchange by returning; the stream is closed after. Nil means no desktop role.
+	OnPeerStream func(ctx context.Context, first proto.Message, st pack.HalfCloser)
 }
 
 // Conn is one handshaken, multiplexed link to a daemon. It dies with its link and is never
@@ -42,6 +47,9 @@ type Conn struct {
 	// owner and gen name this link in every Attach; the client sets them before any pump runs.
 	owner string
 	gen   uint64
+
+	peerCtx    context.Context // ends with the link; handed to OnPeerStream
+	peerCancel context.CancelFunc
 
 	mu      sync.Mutex
 	nextReq uint
@@ -79,7 +87,17 @@ func Dial(ctx context.Context, t transport.Transport, o Options) (*Conn, error) 
 		return nil, err
 	}
 	c := &Conn{opts: o, mux: mux, ctl: ctl, info: ack, pending: newPending(), done: make(chan struct{})}
+	c.peerCtx, c.peerCancel = context.WithCancel(context.Background())
 	go c.readLoop()
+	if o.OnPeerStream != nil {
+		go c.peerLoop()
+		if _, err := c.call(ctx, func(req uint) proto.Message {
+			return &proto.Serve{Req: req, Role: proto.RoleDesktop}
+		}); err != nil {
+			c.fail(err)
+			return nil, err
+		}
+	}
 	return c, nil
 }
 
@@ -113,6 +131,7 @@ func (c *Conn) fail(err error) {
 	c.err = err
 	close(c.done)
 	c.mu.Unlock()
+	c.peerCancel()
 	_ = c.mux.Close()
 }
 
@@ -162,6 +181,8 @@ func replyID(m proto.Message) (uint, bool) {
 	case *proto.Forgotten:
 		return m.Req, true
 	case *proto.DebugInfo:
+		return m.Req, true
+	case *proto.Served:
 		return m.Req, true
 	}
 	return 0, false

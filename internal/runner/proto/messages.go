@@ -148,6 +148,13 @@ func init() {
 	register[FileWatch](TypeFileWatch)
 	register[FileWatching](TypeFileWatching)
 	register[FileChange](TypeFileChange)
+	register[GitExec](TypeGitExec)
+	register[GitResult](TypeGitResult)
+	register[PackStream](TypePackStream)
+	register[PackReady](TypePackReady)
+	register[BridgeOpen](TypeBridgeOpen)
+	register[Serve](TypeServe)
+	register[Served](TypeServed)
 }
 
 var errNotRegistered = errors.New("runner proto: message type not registered")

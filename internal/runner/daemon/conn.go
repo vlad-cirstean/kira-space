@@ -50,8 +50,9 @@ func (s *Server) serveConn(c net.Conn) {
 	defer mux.Close()
 	ctx, cancel := context.WithCancel(s.ctx)
 	defer cancel()
-	cc := &clientConn{s: s, ctx: ctx, attached: map[string]context.CancelFunc{}}
+	cc := &clientConn{s: s, ctx: ctx, mux: mux, attached: map[string]context.CancelFunc{}}
 	defer cc.files.closeAll()
+	defer s.desk.clear(cc)
 	var wg sync.WaitGroup
 	defer wg.Wait() // streams end once the mux closes
 	for {
@@ -71,6 +72,7 @@ func (s *Server) serveConn(c net.Conn) {
 type clientConn struct {
 	s   *Server
 	ctx context.Context
+	mux *smux.Session // opens streams toward this client
 
 	mu       sync.Mutex
 	attached map[string]context.CancelFunc // session id -> cancel of this link's attach
@@ -100,6 +102,9 @@ func (c *clientConn) serveStream(st *smux.Stream) {
 		}
 		if w, ok := m.(*proto.FileWatch); ok {
 			c.serveChanges(st, br, w)
+			return
+		}
+		if c.streamOp(st, br, m) {
 			return
 		}
 		if reply := c.control(m); reply != nil {
@@ -207,6 +212,11 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 			return &proto.Error{Code: proto.CodeUnsupported, Message: "runner: debug disabled", ReqID: m.Req}
 		}
 		return c.s.debugInfo(m.Req)
+	case *proto.Serve:
+		if m.Role == proto.RoleDesktop {
+			c.s.desk.set(c)
+		}
+		return &proto.Served{Req: m.Req}
 	case *proto.HookEnv:
 		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.token}
 	}

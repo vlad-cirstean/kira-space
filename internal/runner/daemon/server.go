@@ -89,6 +89,7 @@ type Server struct {
 	hookSock string
 	hookSrv  *http.Server
 	hooks    *hookRelay
+	desk     deskSlot // the desktop link reverse streams go to
 
 	ctx    context.Context
 	cancel context.CancelFunc
