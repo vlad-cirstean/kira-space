@@ -285,19 +285,29 @@ func (s *Server) markFinished(info *auth.TokenInfo) bool {
 	if !ok {
 		return true
 	}
+	type write struct {
+		grant      Grant
+		hash, salt []byte
+	}
+	var writes []write
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for i := range s.tokens {
 		if s.tokens[i].id == r.id {
 			if s.tokens[i].finished {
+				s.mu.Unlock()
 				return false
 			}
 			s.tokens[i].finished = true
 			if g := s.tokens[i].grant; g.RunnerPort > 0 {
-				// A failed write leaves the next restart with an unfinished grant.
-				_ = s.persist(g, s.tokens[i].hash, s.tokens[i].salt, true)
+				writes = append(writes, write{g, s.tokens[i].hash, s.tokens[i].salt})
 			}
 		}
+	}
+	s.mu.Unlock()
+	// The database write runs unlocked: a slow one never stalls every agent's token lookup. A
+	// failed write leaves the next restart with an unfinished grant.
+	for _, w := range writes {
+		_ = s.persist(w.grant, w.hash, w.salt, true)
 	}
 	return true
 }

@@ -39,7 +39,7 @@ func (r *RunnerGrantsRepo) Delete(session, kind string, hash []byte) error {
 func (r *RunnerGrantsRepo) List(session, kind string) ([]tokenauth.Persisted, error) {
 	t := kiraschema.RunnerGrants
 	sb := r.Dialect.Select(t.TokenHash, t.Salt, t.GrantJSON).From(t.Table)
-	sb.Where(sb.Equal(t.SessionID, session), sb.Equal(t.Kind, kind))
+	sb.Where(sb.Equal(t.SessionID, session), sb.Equal(t.Kind, kind)).OrderBy(sqlb.RowID) // insert order; Put's upsert keeps the row
 	rows, err := sqlb.Query(r.DB, sb)
 	if err != nil {
 		return nil, err
