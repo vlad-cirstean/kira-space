@@ -70,6 +70,9 @@ type Grant struct {
 	Agent   harness.Provider
 	Extra   []harness.MCPServer
 	OneShot bool
+	// RunnerPort, when set, is the loopback port of the runner's MCP proxy the agent reaches this
+	// server through. The grant then persists (Options.Store) so the token outlives this process.
+	RunnerPort int
 }
 
 type ResultSpec struct {
@@ -115,6 +118,8 @@ type Server struct {
 	git          GitRunner
 	onCall       func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	prompts      llmprompts.Source
+	store        tokenauth.Store
+	provider     func(id string) harness.Provider
 
 	mu      sync.Mutex
 	seq     uint64
@@ -140,6 +145,10 @@ type Options struct {
 	OnToolCall func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	// Prompts resolves tool and instruction texts; nil means the registry defaults.
 	Prompts llmprompts.Source
+	// Store keeps the grants of runner agents (Grant.RunnerPort) across restarts; nil refuses them.
+	Store tokenauth.Store
+	// Provider resolves a stored grant's provider id when it is restored.
+	Provider func(id string) harness.Provider
 }
 
 // NewServer returns a stopped Server; config files go in o.Dir (created 0700).
@@ -147,7 +156,7 @@ func NewServer(o Options) *Server {
 	if o.Prompts == nil {
 		o.Prompts = llmprompts.Defaults()
 	}
-	return &Server{dir: o.Dir, onFinish: o.OnFinish, space: o.Space, orchestrator: o.Orchestrator, review: o.Review, sandbox: o.SandboxGit, git: o.Git, onCall: o.OnToolCall, prompts: o.Prompts}
+	return &Server{dir: o.Dir, onFinish: o.OnFinish, space: o.Space, orchestrator: o.Orchestrator, review: o.Review, sandbox: o.SandboxGit, git: o.Git, onCall: o.OnToolCall, prompts: o.Prompts, store: o.Store, provider: o.Provider}
 }
 
 type finishArgs struct {
@@ -284,6 +293,10 @@ func (s *Server) markFinished(info *auth.TokenInfo) bool {
 				return false
 			}
 			s.tokens[i].finished = true
+			if g := s.tokens[i].grant; g.RunnerPort > 0 {
+				// A failed write leaves the next restart with an unfinished grant.
+				_ = s.persist(g, s.tokens[i].hash, s.tokens[i].salt, true)
+			}
 		}
 	}
 	return true
@@ -474,6 +487,9 @@ func (s *Server) checkGrant(g Grant) (Grant, error) {
 	if g.Agent == nil {
 		return g, errors.New("agentmcp: grant needs a provider")
 	}
+	if g.RunnerPort != 0 && (s.store == nil || persistKey(g) == "") {
+		return g, errors.New("agentmcp: a runner grant needs a grant store and a session or run")
+	}
 	if g.Orchestrator && (!g.Space || s.orchestrator == nil) {
 		return g, errors.New("agentmcp: orchestrator grant needs a space grant and orchestrator tools")
 	}
@@ -513,10 +529,7 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 	if err != nil {
 		return "", nil, err
 	}
-	var perRun *mcp.Server
-	if g.RunID != "" && !g.Space && !IsImplicit(g.Results) {
-		perRun = s.buildMCPServer(s.toolSetOf(g), g.Results)
-	}
+	perRun := s.perRunServer(g)
 	plain, hash, salt, err := tokenauth.Mint()
 	if err != nil {
 		return "", nil, err
@@ -530,11 +543,17 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 		return "", nil, err
 	}
 	url := s.httpSrv.URL()
-	s.seq++
-	id := s.seq
-	regCtx, cancel := context.WithCancel(context.Background())
-	s.tokens = append(s.tokens, registration{id: id, grant: g, hash: hash, salt: salt, server: perRun, ctx: regCtx, cancel: cancel})
+	if g.RunnerPort > 0 {
+		url = runnerURL(g.RunnerPort)
+	}
+	id := s.addLocked(registration{grant: g, hash: hash, salt: salt, server: perRun})
 	s.mu.Unlock()
+	if g.RunnerPort > 0 {
+		if err := s.persist(g, hash, salt, false); err != nil {
+			s.forget(id)
+			return "", nil, fmt.Errorf("agentmcp: store grant: %w", err)
+		}
+	}
 
 	cfg, err := g.Agent.MCPConfig(append([]harness.MCPServer{{Name: ServerName, URL: url, Headers: map[string]string{"Authorization": "Bearer " + plain}, Timeout: harness.MCPCallTimeout}}, servers...))
 	name := g.RunID
@@ -548,6 +567,7 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 	release = func() {
 		_ = fileservice.Host().Remove(path)
 		s.forget(id)
+		s.unpersist(g, hash)
 	}
 	if err != nil {
 		release()
