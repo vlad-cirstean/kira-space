@@ -1,47 +1,37 @@
 package hooks
 
-import (
-	"fmt"
-	"path/filepath"
-	"strings"
-)
+import "fmt"
 
 // statusLineThrottleSeconds bounds how often the statusline mode forwards one terminal's payload.
 const statusLineThrottleSeconds = 30
 
-// buildShim renders the script every hook event runs; curlPath is resolved once by New and written
-// verbatim, so session PATH cannot change the binary.
-func buildShim(curlPath, sockPath string) (string, error) {
-	for _, arg := range []string{curlPath, sockPath} {
-		if strings.ContainsAny(arg, "\"\n") {
-			return "", fmt.Errorf("claude hooks: shim argument cannot be safely quoted: %q", arg)
-		}
-	}
-	stampDir := filepath.Dir(sockPath)
-	if strings.ContainsAny(stampDir, "\"\n") {
-		return "", fmt.Errorf("claude hooks: shim argument cannot be safely quoted: %q", stampDir)
-	}
-	return fmt.Sprintf(`#!/bin/sh
+// shimScript is what every hook event runs. It reads the hook socket and token from the session
+// env, so a runner (or a container host) can point it at its own endpoint, and finds curl in
+// KIRA_AGENT_CURL (resolved once by New, so session PATH cannot change the binary on this machine),
+// else on PATH. The statusline mode keeps reporting to the desktop's own listener
+// (KIRA_AGENT_STATUSLINE_*): the runner relay carries hooks only.
+var shimScript = fmt.Sprintf(`#!/bin/sh
 # Kira agent hook. Always exits 0: a non-zero exit from a PreToolUse hook blocks the agent's own
 # tool call. It reports and prints nothing: stderr is discarded for the same reason, so a stale socket
 # must not print into the agent's transcript on every tool call.
 exec 2>/dev/null
+curl="${KIRA_AGENT_CURL:-$(command -v curl)}"
 if [ "$1" = statusline ]; then
   # Statusline mode: forward rate_limits (throttled), then run the user's own statusline command so
   # its output still renders. Exits with that command's status.
   payload=$(cat)
-  if [ -n "$KIRA_AGENT_HOOK_TOKEN" ] && [ -n "$KIRA_TERMINAL_ID" ]; then
+  if [ -n "$curl" ] && [ -n "$KIRA_AGENT_STATUSLINE_TOKEN" ] && [ -n "$KIRA_TERMINAL_ID" ]; then
     case "$payload" in *'"rate_limits"'*)
       case "$KIRA_TERMINAL_ID" in */*) ;; *)
-        stamp="%[3]s/sl-$KIRA_TERMINAL_ID"
+        stamp="${KIRA_AGENT_STATUSLINE_SOCKET%%/*}/sl-$KIRA_TERMINAL_ID"
         now=$(date +%%s)
         last=$(cat "$stamp" 2>/dev/null)
         case "$last" in ''|*[!0-9]*) last=0 ;; esac
-        if [ $((now - last)) -ge %[4]d ]; then
+        if [ $((now - last)) -ge %d ]; then
           printf '%%s' "$now" > "$stamp"
-          (printf '%%s' "$payload" | "%[1]s" --silent --max-time 1 --output /dev/null \
-            --unix-socket "%[2]s" \
-            --header "Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN" \
+          (printf '%%s' "$payload" | "$curl" --silent --max-time 1 --output /dev/null \
+            --unix-socket "$KIRA_AGENT_STATUSLINE_SOCKET" \
+            --header "Authorization: Bearer $KIRA_AGENT_STATUSLINE_TOKEN" \
             --header "X-Kira-Terminal: $KIRA_TERMINAL_ID" \
             --header "Content-Type: application/json" \
             --data-binary @- \
@@ -56,14 +46,13 @@ if [ "$1" = statusline ]; then
   fi
   exit 0
 fi
-[ -n "$KIRA_AGENT_HOOK_TOKEN" ] && [ -n "$KIRA_TERMINAL_ID" ] || exit 0
-"%[1]s" --silent --max-time 2 --output /dev/null \
-  --unix-socket "%[2]s" \
+[ -n "$curl" ] && [ -n "$KIRA_AGENT_HOOK_SOCKET" ] && [ -n "$KIRA_AGENT_HOOK_TOKEN" ] && [ -n "$KIRA_TERMINAL_ID" ] || exit 0
+"$curl" --silent --max-time 2 --output /dev/null \
+  --unix-socket "$KIRA_AGENT_HOOK_SOCKET" \
   --header "Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN" \
   --header "X-Kira-Terminal: $KIRA_TERMINAL_ID" \
   --header "Content-Type: application/json" \
   --data-binary @- \
   http://localhost/hook
 exit 0
-`, curlPath, sockPath, stampDir, statusLineThrottleSeconds), nil
-}
+`, statusLineThrottleSeconds)

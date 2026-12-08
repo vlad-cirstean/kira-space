@@ -4,6 +4,8 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -110,9 +112,8 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body := http.MaxBytesReader(w, r.Body, maxHookPayloadBytes)
-	var req hookRequest
-	if err := json.NewDecoder(body).Decode(&req); err != nil {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxHookPayloadBytes))
+	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
 			w.WriteHeader(http.StatusRequestEntityTooLarge)
@@ -121,13 +122,35 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-
-	kind, known := eventKinds[req.HookEventName]
-	if !known || s.onEvent == nil {
+	ev, err := DecodeEvent(terminalID, raw)
+	switch {
+	case errors.Is(err, ErrUnknownEvent):
 		w.WriteHeader(http.StatusOK)
-		return
+	case err != nil:
+		w.WriteHeader(http.StatusBadRequest)
+	default:
+		if s.onEvent != nil {
+			s.onEvent(ev)
+		}
+		w.WriteHeader(http.StatusOK)
 	}
-	ev := harness.AgentEvent{
+}
+
+// ErrUnknownEvent: the hook names an event Kira does not track; accepted and dropped.
+var ErrUnknownEvent = errors.New("claude hooks: unknown hook event")
+
+// DecodeEvent turns one hook body into the event for terminalID. The local HTTP listener and the
+// runner relay both call it, so the event shape lives here once.
+func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
+	var req hookRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		return harness.AgentEvent{}, fmt.Errorf("claude hooks: decode hook: %w", err)
+	}
+	kind, known := eventKinds[req.HookEventName]
+	if !known {
+		return harness.AgentEvent{}, ErrUnknownEvent
+	}
+	return harness.AgentEvent{
 		TerminalID:           terminalID,
 		Event:                kind,
 		SessionID:            req.SessionID,
@@ -143,9 +166,7 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 		Background:           liveBackground(req, kind),
 		Wakes:                req.AgentID == "" && kind == harness.EventToolStart && wakeTools[req.ToolName],
 		NeedsInput:           kind == harness.EventNotification && needsInput(req),
-	}
-	s.onEvent(ev)
-	w.WriteHeader(http.StatusOK)
+	}, nil
 }
 
 func bearerToken(r *http.Request) string {

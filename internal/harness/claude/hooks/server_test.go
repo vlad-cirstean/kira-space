@@ -293,7 +293,7 @@ func isValidUTF8(s string) bool {
 // TestShimInertWithoutSessionEnv: outside a Kira session hooks.json reaches nothing, as the shim
 // exits before any request; with the session env, one arrives.
 func TestShimInertWithoutSessionEnv(t *testing.T) {
-	curl, err := exec.LookPath("curl")
+	_, err := exec.LookPath("curl")
 	if err != nil {
 		t.Skip("no curl")
 	}
@@ -315,12 +315,8 @@ func TestShimInertWithoutSessionEnv(t *testing.T) {
 	go func() { _ = srv.Serve(ln) }()
 	t.Cleanup(func() { _ = srv.Close() })
 
-	body, err := buildShim(curl, sock)
-	if err != nil {
-		t.Fatal(err)
-	}
 	shim := filepath.Join(dir, "hook")
-	if err := os.WriteFile(shim, []byte(body), 0o700); err != nil {
+	if err := os.WriteFile(shim, []byte(shimScript), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	run := func(env ...string) {
@@ -339,7 +335,7 @@ func TestShimInertWithoutSessionEnv(t *testing.T) {
 	if n := hits.Load(); n != 0 {
 		t.Fatalf("shim without session env reached the server %d time(s), want 0", n)
 	}
-	run("KIRA_AGENT_HOOK_TOKEN=tok", "KIRA_TERMINAL_ID=t1")
+	run("KIRA_AGENT_HOOK_TOKEN=tok", "KIRA_TERMINAL_ID=t1", "KIRA_AGENT_HOOK_SOCKET="+sock)
 	if n := hits.Load(); n != 1 {
 		t.Fatalf("shim with session env reached the server %d time(s), want 1", n)
 	}
