@@ -1,7 +1,4 @@
 {
-  "base": "67411d8fc4353799cad4b6f9d216024f2f1af75d",
-  "metrics": {
-    "root-darwin:GO-2026-6859:stdlib": 1,
-    "root-linux:GO-2026-6859:stdlib": 1
-  }
+  "base": "2ed02e4415384cbd375118c2c8dd3507204cca2e",
+  "metrics": {}
 }
