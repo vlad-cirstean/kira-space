@@ -16,7 +16,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P840 Part 1: dead Go functions (group 4) | Remove the 37 dead Go functions `lint:dead:go` reports (all of `internal/workerproc`, `internal/layeringtest.Run`, 25 files; baseline to 0). Plan `plans/P840.md` (about 495 changed lines). | Done |
 | P840 Part 2: small TS cycles (group 8) | Break the 4 small TS import cycles (api-core `http/dynamic/catalog` and `generators`, `escape`, `substitute`, `transforms`; ade `adeReposUi` and `adeView`; studio `tree` and `schemaColumns`) and lower the cycle baseline. About 225 changed lines. Plan `plans/P840.md`. | Done |
 | P841 | Break the 17 app tab/workspace state cycles (group 10): `state/{tabs,workspace,coderepos,repoTabs,terminalTabs,tabKinds}`, `repo/git/*`, `repo/state/repoLinks`, `studio/state/tabKinds`; lower the cycle baseline. Net about 300 across 15 files, risk medium to high; splits into Part rows if the plan exceeds 600 changed lines. UI specs cover it (run once at phase end). Plan `plans/P841.md`. | Done |
-| P842 Part 1: runner protocol | handshake, CBOR frame codec, smux link, codec and handshake fuzzing. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 1). | Not started |
+| P842 Part 1: runner protocol | handshake, CBOR frame codec, smux link, codec and handshake fuzzing. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 1). | Done |
 | P842 Part 2: runner event journal | CRC32C segments, torn-tail recover, retention, full-disk pause, recover fuzzing. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 2). | Not started |
 | P842 Part 3: runner sessions | PTY and pipe agents, attach from seq, replay, attach supersede. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 3). | Not started |
 | P842 Part 4: runner daemon | 0600 unix socket with peer-uid check, `--stdio` mode, hook relay, idle exit, `kira-runner` build and bundle. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 4). | Not started |
@@ -218,6 +218,14 @@ Net: 8 files plus `cycles.json`, 3 commits. `cycles.json` 21 to 4 keys (exactly 
 Deviations: none from the plan. `bun run setup` was needed to generate bindings in the fresh worktree (its `go.sum` change reverted, stream A owns it). A 101-column comment in `repoTabs.ts` was rewrapped to pass `check-conventions`.
 
 
+
+### P842 Part 1 Result
+
+New `internal/runner/proto` (6 source files, 3 test files, about 480 lines with tests): `messages.go` (registry, `Head`, `Hello`, `HelloAck`, `HelloReject`, `Error`, `UnknownTypeError`), `frame.go` (`Marshal`, `Unmarshal`, `WriteFrame`, `ReadFrame`, `MaxFrame`), `handshake.go` (`ClientHandshake`, `ServerHandshake`, `ServerInfo`, `RejectError`, `Hello.Supports`), `mux.go` (`MuxConfig`, `NewClientSession`, `NewServerSession`, `OpenControl`, `AcceptControl`). Deps: `xtaci/smux` v1.5.62, `fxamacker/cbor/v2` v2.10.0 (plus transitive pion/transport/v5, puzpuzpuz/xsync/v4, x448/float16, all MIT); `licensePolicy.json` direct entries; no `NOTICES.md` line (MIT attribution needs none). depguard `runner-lean` added (strict allow list; checked with a forbidden import). New `docs/architecture/runner.md`, linked from `ARCHITECTURE.md`.
+
+Checks: `go build ./...`, `go vet`, `bun run lint:go` 0 issues, `go test -race ./internal/runner/...` pass; `lint:licenses`, `lint:deps`, `lint:dead:go`, `audit:go`, `lint:skips` within baseline, none raised. Fuzz 120 s per target: `FuzzFrameDecode` 16.1M execs, `FuzzHandshake` clean, no crashers.
+
+Deviations: decoder also forbids CBOR tags and indefinite lengths (stricter than the plan). Control stream is the first client-opened stream, not literally smux id 1 (smux ids start at 2 and 3). Unrelated `go.sum` drift from `go mod tidy` (go-cmdtest, google/renameio v0.1.0, x/tools) left out. Fuzz ran 2 min per target, not 10; no `testdata/fuzz` corpus checked in (seeds live in `f.Add`). `runner-lean` allow list also names `filelock`, `localsock`, `fsnotify`, `renameio`, `gopsutil`; `runnertest` is excluded.
 
 ## P842 owner decisions
 
