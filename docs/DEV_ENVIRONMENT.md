@@ -625,6 +625,18 @@ lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing fr
 - `lint:skips`: hard-fail forms (`.only`, `.fixme`, `.todo`, `xit`/`fit`, `test.skip('title', fn)`);
   ratchets runtime skips (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK per file. In
   `lint:rules` (pre-commit, PR CI). 0.4s.
+- `lint:deps`: dependency-cruiser 18.9.0, rules in `.dependency-cruiser.json` (replaced Biome's 12
+  `noRestrictedImports` overrides: path-resolved, so aliases and `.vue` count). One `cruise()` per
+  tsconfig (web, mobile, site), key `<rule>:<from>-><to>`. Also bans DB drivers and Node core in
+  the renderer and runtime binding imports outside `bridge/` seams; an unresolvable import fails.
+  In `lint:rules` (pre-commit, PR CI). About 4.5s.
+- `lint:cycles`: same wrapper, rule `no-circular` ignoring type-only edges, plus the tests and
+  scripts tsconfig. Key is the cycle, rotated to its smallest module. The generated shadcn-vue
+  `components/ui/*` barrel cycles are exempt by rule. Pre-push when TS or Vue changed; PR CI;
+  `lint:all`. About 6s.
+- Go boundaries: `depguard` rules in `.golangci.yml` (DB drivers outside `internal/adapters` and
+  `internal/sqlitex`; `gitprepare` imports no app package), non-test files only. They run with
+  `lint:go`.
 - `lint:dead:go`: `deadcode -test` per Go module, linux and darwin (`-tags purego`), a function must
   be dead on both. Pre-push when `.go` changed; PR CI. About 50s here, passes run in sequence
   (parallel passes ran out of memory).
@@ -822,7 +834,7 @@ pre-push design.
   everywhere, including CI — `actions/setup-go` with `go-version-file: go.mod` already makes 1.27.3
   the runner's default toolchain there, so a plain `go install` in CI already builds correctly; the
   `GOTOOLCHAIN` pin in the script is belt-and-braces so the same one command works locally too.
-- **Pre-commit stays exactly `bun run lint` + `bun run typecheck`** (~15s; `lint:skips` adds 0.4s) — golangci-lint and knip
+- **Pre-commit stays exactly `bun run lint` + `bun run typecheck`** (~15s; `lint:skips` adds 0.4s, `lint:deps` 4.5s) — golangci-lint and knip
   are deliberately not in it. `golangci-lint`'s cost is bimodal: ~1s warm, but minutes on a cold Go
   build cache (fresh clone, dependency bump, toolchain change) — a per-commit hook with a multi-
   minute p99 gets routed around with `--no-verify`, which `docs/WORKING_AGREEMENT.md` forbids as a

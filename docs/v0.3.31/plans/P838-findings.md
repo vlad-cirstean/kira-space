@@ -5,7 +5,7 @@ plan's 2026-12-08 measurement; "Real" holds the implementer's run at the commit 
 are planned from this file; rows get added to `SPEC.md` after Part 3.
 
 Base commit of the measurement: Part 1 `e9db27f1f` (measured 2026-12-08, checks at `3e669c094`).
-Part 2 (licences): measured 2026-12-08, check at `2b6f544b4`. Part 3: fill when it lands.
+Part 2 (licences): measured 2026-12-08, check at `2b6f544b4`. Part 3 (boundaries, cycles): measured 2026-12-08, checks at `5ffcbb6f2`.
 
 ## Counts per check
 
@@ -16,9 +16,9 @@ Part 2 (licences): measured 2026-12-08, check at `2b6f544b4`. Part 3: fill when 
 | Licences, Go | `lint:licenses` | go-licenses v2.0.1 | both modules, test deps, linux + darwin | 179 libraries, 2 MPL-2.0, 9 Unknown (1 module) | root 182 library lines (linux 179, darwin-purego adds 3), nested module 155; 2 MPL-2.0 per module, 9 Unknown (`segmentio/asm`, MIT-0, overridden in `packages` with the LICENSE text verified) | 2 (`go-sql-driver/mysql`, `golang-lru/v2`) |
 | Licences, JS | `lint:licenses` | own reader + spdx-expression-parse 4.0.0 | every installed package | 1101 read, 8 review or unknown, 181 lock entries not installed | 1130 read (reader sees bun's `.bun/` store), 159 lock entries not installed; 10 review-class packages after override (`khroma`: no `license` field, MIT file verified, overridden) | 10 |
 | Licences, direct review | `lint:licenses` | policy `direct` list | 89 JS + 73 Go direct deps | 162 seeded `baseline` | 90 JS + 70 distinct Go modules (73 counting the nested module's 4 requires twice), all seeded `baseline`; `spdx-expression-parse` reviewed 2026-12-08 | 0 |
-| Boundaries, TS | `lint:deps` | dependency-cruiser 18.9.0 | frontend src + mobile, packages, site | 1 | | |
-| Boundaries, Go | `lint:go` (depguard) | golangci-lint v2.15.0 | root module, non-test | 0 | | n/a |
-| Import cycles, TS | `lint:cycles` | dependency-cruiser 18.9.0 | + tests, scripts | 49 distinct, 68 modules | | |
+| Boundaries, TS | `lint:deps` | dependency-cruiser 18.9.0 | frontend src + mobile, packages, site | 1 | 1 (`GrpcRequestView.vue` -> `httprequest/useSeenSaved.ts`), fixed by moving the helper to `views/shared/request/`; 0 left. 22 rules (17 ported from the 12 Biome overrides, 4 new: DB driver, Node core, binding seams, unresolvable; plus `no-circular`) | 0 |
+| Boundaries, Go | `lint:go` (depguard) | golangci-lint v2.15.0 | root module, non-test | 0 | 0 (2 rules: `db-drivers`, `gitprepare-no-app`; `!$test` on both) | n/a |
+| Import cycles, TS | `lint:cycles` | dependency-cruiser 18.9.0 | + tests, scripts | 49 distinct, 68 modules | 49 distinct: 28 shadcn barrel cycles exempt by rule, 21 baselined (17 tab/workspace state, 2 api-core, 1 ade, 1 studio tree) | 21 |
 | Dead code, TS | `lint:dead` | knip 6.50.0 | knip workspaces | 0 | | n/a |
 | Dead code, Go unused | `lint:go` | golangci `unused` | root module | 0 | | n/a |
 | Dead code, Go whole-program | `lint:dead:go` | deadcode (x/tools v0.53.0) `-test` | linux and darwin-purego intersection | 37 (729 without `-test`, info) | 37 (linux 43, darwin-purego 37; nested module 0; 729 without `-test`) | 37 |
@@ -28,6 +28,8 @@ Part 2 (licences): measured 2026-12-08, check at `2b6f544b4`. Part 3: fill when 
 | Test skips, Go | `lint:skips` | own script | Go | 88 in 61 files | 87 in 61 files (plan's 88 included one commented-out `t.Skip` in `mysqlfamily_test.go:278`) | 61 |
 
 Run times here (Part 1; the Go tools reuse the build cache of earlier runs): `lint:skips` 0.4 s, `audit:js` 0.2 s, `lint:dead:go` 49-51 s (3 sequential passes: root linux, root darwin, nested), `audit:go` 66 s (same 3 passes, network). `lint:dup` 4.6-5.9 s, unchanged.
+
+Part 3 runtime: `lint:deps` 4.1 to 4.9 s warm (web, mobile, site cruises; in `lint:rules`, so pre-commit pays it on TS, Vue, Go or CSS staged), `lint:cycles` 6.0 s (adds the tests and scripts tsconfig). Plan's 5.5 s estimate holds. depguard adds no measurable time to `lint:go` (23 s warm, 0 issues). Plan deviations: Biome had 12 `noRestrictedImports` overrides, not 11 (two of them, `views/**` and the `httprequest|grpcrequest` pair, replaced each other's options: the dead ones); `bindings-through-seams` also allows `packages/workbench/src/bridge/` and `repo/git/graphStream.ts` (both import `/wails/runtime.js` as seams, the plan listed neither); `renderer-no-db-driver` covers every package but `db-fixtures` (plan said `packages/*/src`, which skipped `packages/shared`, found by the proof probe).
 
 Part 2 runtime: `lint:licenses` 6.8 to 8.1 s warm (Go list and `go-licenses report` per module and OS pass, JS reader under 1 s). Baseline 12 keys: the 2 Go modules above plus 10 JS: `@fontsource-variable/inter`, `@fontsource/jetbrains-mono`, `@img/sharp-libvips-linux-x64`, `@vscode/codicons`, `elkjs`, `lightningcss`, `lightningcss-linux-x64-gnu`, `lightningcss-linux-x64-musl`, `mariadb`, `spdx-exceptions`. Differences from the plan's cross-check: three platform packages the reader sees that `license-checker` did not (`sharp-libvips` LGPL-3.0-or-later, 2 `lightningcss-*` binaries), and `spdx-exceptions` (CC-BY-3.0), which the new `spdx-expression-parse@4.0.0` pulls in (`spdx-expression-parse@5.0.0` has the same dependency). `dompurify` (MPL-2.0 OR Apache-2.0) passes via `OR`.
 
@@ -55,23 +57,45 @@ Part 2 proof runs (licences), probes never committed:
 | `zz-new-dep` added to root `package.json` devDependencies | `js:zz-new-dep@*:direct-unreviewed is 1, baseline 0` | same after revert |
 | delete `direct.go` entry `github.com/AfterShip/clickhouse-sql-parser` | `go:github.com/AfterShip/clickhouse-sql-parser@*:direct-unreviewed is 1, baseline 0` | same after restore |
 
+Part 3 proof runs (probes never committed, removed before the clean rerun):
+
+| Check | Probe | Decisive failing line | Clean rerun |
+|---|---|---|---|
+| `lint:deps` | `views/grpcrequest/zzprobe.ts` importing `../httprequest/HttpRequestView.vue` and `../../../workbench/host` | `views-kind-isolation:...grpcrequest/zzprobe.ts->...httprequest/HttpRequestView.vue is 1, baseline 0`; `views-no-app-workbench:...->...src/workbench/host.ts is 1, baseline 0` | `within baseline (4.1s)` |
+| `lint:deps` | `studio/api/zzprobe.ts` importing `@/studio/project/state/tree` (alias form) | `api-no-project:...studio/api/zzprobe.ts->...studio/project/state/tree.ts is 1, baseline 0` | same |
+| `lint:deps` | `studio/views/grid/zzprobe.ts` importing `@bindings/adetaskservice` at runtime | `bindings-through-seams:...grid/zzprobe.ts->...bindings/.../bridge/adetaskservice.ts is 1, baseline 0` | same |
+| `lint:deps` | `packages/shared/zzprobe.ts` importing `pg` | `renderer-no-db-driver:packages/shared/zzprobe.ts->node_modules/.bun/pg@8.23.1/... is 1, baseline 0` (first run missed it: rule scope fixed from `packages/*/src` to every package but `db-fixtures`) | same |
+| `lint:deps --update` | same probes present | `lint:deps: refuse to raise a baseline value`, exit 1 | n/a |
+| `lint:cycles` | `views/grid/zza.ts` and `zzb.ts` importing each other | `lint:cycles: ...grid/zza.ts>...grid/zzb.ts is 1, baseline 0` | `within baseline (6.0s)` |
+| `lint:go` depguard | `internal/textloss/zzprobe.go` importing `github.com/jackc/pgx/v5` | `import 'github.com/jackc/pgx/v5' is not allowed from list 'db-drivers'` (depguard), 1 issue | `0 issues.` |
+| Biome rules were dead | `views/grpcrequest/zzprobe.ts` importing `../httprequest/x` passed `biome lint` before the overrides were removed (plan measurement); `GrpcRequestView.vue:46` shipped unflagged | n/a | n/a |
+
+Specs after the `useSeenSaved` move: `api-request-conflict`, `grpc-request-conflict`, `grpc-request` (UI project), 27 passed; typecheck (web, mobile, tests, unit), `lint`, `lint:dup`, `lint:dead` (knip), `lint:go` clean.
+
 ## Ranked fix groups
 
 Order: value over cost, low risk first. Size in changed lines, risk low/medium/high. Each group
 becomes one fix phase row (or Part) unless the owner merges or drops it.
 
-| Rank | Group | Check | Items | Size | Risk | Notes |
-|---|---|---|---|---|---|---|
-| 1 | Go toolchain 1.27.3 -> 1.27.4 | audit:go | GO-2026-6859 (net/http, reached from `internal/fileservice.Read`) | about 10 lines: `go.mod` (root and `apps/kira-space/tests/claude`), `install-golangci-lint.sh` GOVERSION, then rebuild golangci-lint | low | `go.mod` go line, `scripts/install-golangci-lint.sh` GOVERSION, install pins, CI cache keys |
-| 2 | In-range JS upgrades | audit:js | 14 advisories, 6 packages (`bun audit fix`; 218 ms dry run) | lockfile only, about 40 lines of `bun.lock` | low | lockfile only; rerun UI suites in PR CI |
-| 3 | Cross-view import | lint:deps | `views/grpcrequest/GrpcRequestView.vue` -> `views/httprequest/useSeenSaved.ts` | | low | move to `views/shared/` |
-| 4 | Go dead functions | lint:dead:go | 37 in 25 files; all of `internal/workerproc` (135 lines, 8 funcs) and `internal/layeringtest.Run` | about 250 lines deleted, measure at fix time | low | confirm each on macOS (cgo files unanalysed) before deleting |
-| 5 | Small TS cycles | lint:cycles | api-core 2, ade 1, studio tree 1 | | low | |
-| 6 | App tab/workspace state cycles | lint:cycles | 17 | | medium | `state/tabs`, `workspace`, `coderepos`, `repoTabs`, `tabKinds`, `repo/git/*` |
-| 7 | Blocked JS advisories | audit:js | 10 (dompurify via monaco-editor, glob/minimatch via archiver-utils, svgo/nth-check via seti-icons) | needs owner call | medium | needs owner call (see below) |
-| 8 | Doc drift | n/a | git.md:127 gitprepare "only the standard library" (imports loginshell, procgroup, termtext) | | low | docs only |
+| Rank | Group | Check | Items | Size | Risk | Bug risk | Notes |
+|---|---|---|---|---|---|---|---|
+| 1 | Go toolchain 1.27.3 -> 1.27.4 | audit:go | GO-2026-6859 (net/http, reached from `internal/fileservice.Read`) | about 10 lines: `go.mod` (root and `apps/kira-space/tests/claude`), `install-golangci-lint.sh` GOVERSION, then rebuild golangci-lint | low | a real, reachable stdlib advisory | `go.mod` go line, `scripts/install-golangci-lint.sh` GOVERSION, install pins, CI cache keys |
+| 2 | In-range JS upgrades | audit:js | 14 advisories, 6 packages (`bun audit fix`; 200 ms dry run); includes critical `cross-spawn`, high `@grpc/grpc-js`, `brace-expansion`, `source-map-js` | lockfile only, about 40 lines of `bun.lock` | low | dev and build tooling mostly; `@grpc/grpc-js` is test-side | rerun UI suites in PR CI |
+| 3 | Audit severity threshold | audit:js | implement the default decision: fail on high and critical, report moderate and low | about 25 lines in `scripts/checks/jsaudit.ts`, `govuln.ts` n/a | low | none | after group 2 lands; 24 -> 11 high or critical, 4 of them blocked |
+| 4 | Go dead functions | lint:dead:go | 37 in 25 files; all of `internal/workerproc` (135 lines, 8 funcs) and `internal/layeringtest.Run` | about 250 lines deleted, measure at fix time | low | none if deadcode is right; confirm each on macOS (cgo files unanalysed) before deleting | |
+| 5 | Replace `hashicorp/golang-lru/v2` | licenses | MPL-2.0 in the binary, 6 files, 16 constructors | about 70 lines | low | eviction order only if TinyLFU is chosen; `jellydator/ttlcache/v3` is strict | Part 2 recommendation |
+| 6 | Replace `mariadb` with `mysql2` | licenses | LGPL devDependency, 1 file (`packages/db-fixtures/support/mariadb.ts`) | about 20 lines | low | needs a Docker run of the MariaDB e2e-real spec, not available in the sandbox | Part 2 recommendation |
+| 7 | `NOTICES.md` sections | licenses | go-sql-driver/mysql (MPL-2.0 notice and source offer), elkjs (EPL-2.0), OFL-1.1 fonts (site) | about 60 lines, docs only | low | none | none has a section today |
+| 8 | Small TS cycles | lint:cycles | api-core 2 (`http/dynamic/catalog <-> generators`, `escape -> substitute -> transforms -> escape`), ade 1 (`adeReposUi <-> adeView`), studio tree 1 (`project/state/tree <-> state/schemaColumns`) | about 60 lines, 4 to 8 files | low | catalog edge may be the sanctioned lazy `import()` (ui.md:282); check first | |
+| 9 | Blocked JS advisories | audit:js | 10: dompurify (1 high, via monaco-editor, ships in the renderer), nth-check (high) and svgo (2 high) via seti-icons, glob and minimatch (4 moderate) via archiver-utils | `overrides` in `package.json` for dompurify about 3 lines; rest dev-only | medium | an override can break monaco's sanitiser use; run the editor UI specs | default: override dompurify, accept the dev-only rest in the baseline |
+| 10 | App tab/workspace state cycles | lint:cycles | 17 in `state/{tabs,workspace,coderepos,repoTabs,terminalTabs,tabKinds}`, `repo/git/*`, `repo/state/repoLinks`, `studio/state/tabKinds`, `studio/api/state/{tabClose,collections}`, `studio/project/state/tree`, `studio/state/viewCommands` | about 300 lines across 15 files | medium to high | high: startup and tab-close ordering rely on the init order; needs a design pass (an event or registry seam) and a full UI run | split by cluster |
+| 11 | Direct-dependency product-tier audit | licenses | 160 `direct` entries seeded `baseline` | docs and `licensePolicy.json` only, about 160 lines | low | none | default: accept the baseline now |
+| 12 | Doc drift | n/a | git.md:127 gitprepare "only the standard library" (imports `loginshell`, `procgroup`, `termtext`) | 2 lines | low | none | docs only |
+| done | Cross-view import | lint:deps | `views/grpcrequest/GrpcRequestView.vue` -> `views/httprequest/useSeenSaved.ts` | moved to `views/shared/request/useSeenSaved.ts`, 3 files, 3 lines | low | none (byte-identical body, relative import depth only) | landed in Part 3 (`631ad49f1`) |
 
-Fill size from a real look at each group; reorder if real numbers differ.
+Not groups, ratcheted as is: 87 Go skips in 61 files and 29 TS runtime skips in 9 files (baseline keys in `skips.json`), 28 shadcn-vue barrel cycles (exempt by rule).
+
+Sizes are from a real look at each group (counts above); reorder if the owner's answers differ.
 
 ## Licence alternatives (Part 2, owner decision 2026-12-08)
 
@@ -247,26 +271,15 @@ carry `github-schema.docs.graphql`, already credited in `NOTICES.md` (V line 344
 
 ## Owner-decision items
 
-1. shadcn-vue barrel cycles (28, 16 components): exempt the generated `components/ui/*/index.ts` <->
-   component pattern in `.dependency-cruiser.json`, or move each `*Variants` export to its own file.
-2. Copyleft and attribution licences (alternatives and recommendations: "Licence alternatives"): accept into `licensePolicy.json` `packages` with a note, or
-   replace: Go `github.com/go-sql-driver/mysql`, `github.com/hashicorp/golang-lru/v2` (MPL-2.0, shipped
-   in the binary); JS `lightningcss` (MPL-2.0, build tool), `elkjs` (EPL-2.0 OR GPL-3.0-or-later, via
-   mermaid in the renderer), `mariadb` (LGPL-2.1-or-later, devDependency), fonts (OFL-1.1),
-   `@vscode/codicons` (CC-BY-4.0), `khroma` (`MIT*`, guessed). Also: which need a `NOTICES.md`
-   section (none of these has one today).
-3. Direct-dependency product-tier audit: the 162 `direct` entries seeded `baseline` were never
-   reviewed for community-edition or gated features. Audit now, or accept as baseline.
-4. Blocked JS advisories: `overrides` in `package.json`, wait for upstream, or accept dev-only ones
-   (`glob`, `minimatch`, `svgo`, `nth-check` are build or dev tooling; `dompurify` ships in the
-   renderer through monaco-editor).
-5. Advisory severity threshold for `audit:js` (today: all severities), and whether `audit:*` in PR CI
-   blocks merge or reports only (a new advisory turns a PR red with no code change).
-6. Result-dependent Go skips: `too fast to prove queue wait`, `endpoint did not store the public-read
-   ACL`, `AddExistingBranch moved the branch`, `declined: reaching real AWS` (2). Keep, convert to
-   failures, or delete the tests.
-7. macOS coverage: add `audit:go` and `lint:dead:go` to the macOS `checks` job so `darwin && cgo`
-   files are analysed (extra macOS runner minutes), or keep the known open item.
+Each item carries the default chosen when the owner gave none (2026-12-08). Change an answer and the matching fix group follows it.
+
+1. shadcn-vue barrel cycles (28, 16 components). Answered with default: exempt. Rule `no-circular` in `.dependency-cruiser.json` skips `from` paths under `packages/theme/src/components/ui/`; reason named in the rule's `comment` (generated shadcn-vue pattern: `<Name>.vue` imports `<name>Variants` from `./index.ts`, which re-exports the component). The 21 other cycles are baselined. A cycle that mixes a `ui/` file with other code still fails.
+2. Copyleft and attribution licences. Default: Part 2 recommendations. Keep and add a `NOTICES.md` section: `go-sql-driver/mysql` (MPL-2.0), `elkjs` (EPL-2.0 branch), OFL-1.1 fonts. Keep, no entry: `lightningcss`, `@img/sharp-libvips-*`, `spdx-exceptions`, `@vscode/codicons` (already credited), `khroma` (MIT file verified). Replace: `hashicorp/golang-lru/v2` with `jellydator/ttlcache/v3` (fix group 5), `mariadb` with `mysql2` (fix group 6). Spike `go-mysql-org/go-mysql` only on owner request.
+3. Direct-dependency product-tier audit (160 `direct` entries). Default: accept the seeded `baseline` now (fix group 11 stays low priority).
+4. Blocked JS advisories (10). Default: `overrides` for dompurify (ships in the renderer); accept `glob`, `minimatch`, `svgo`, `nth-check` (build or dev tooling, via archiver-utils and seti-icons) in the baseline (fix group 9).
+5. `audit:*` policy. Default: PR CI fails on high and critical only (fix group 3 implements the threshold; today every severity fails), moderate and low are reported. A newly published advisory that is high or critical still turns a PR red with no code change: intended, the response is the fix or a reasoned baseline entry.
+6. Result-dependent Go skips: `too fast to prove queue wait`, `endpoint did not store the public-read ACL`, `AddExistingBranch moved the branch`, `declined: reaching real AWS` (2). Default: keep; they stay in the per-file skip ratchet, so a new one fails.
+7. macOS coverage. Default: no macOS CI run of `audit:go`, `lint:dead:go`; `darwin && cgo` files stay unanalysed, recorded as an open item (`docs/architecture/known-open-items.md`). depguard rides `lint:go`, which the macOS `checks` job already runs.
 
 ## Info (not ratcheted)
 

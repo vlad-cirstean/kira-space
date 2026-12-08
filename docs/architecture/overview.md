@@ -93,6 +93,8 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 - Zod's remaining TypeScript-side job is connection-dialog input validation; the engine wire protocol it used to guard went with the deletion of src/engine/ (P58f).
 - Rows read back out of SQLite are validated in Go with hand-written model decoders in apps/kira-space/internal/storage/model/.
 - Linting uses Biome for TS/Vue and golangci-lint for Go; gocognit and gocyclo run at min-complexity 30 and Biome's noExcessiveCognitiveComplexity at maxAllowedComplexity 30.
+- dependency-cruiser enforces TS import boundaries and cycles (`.dependency-cruiser.json`, `bun run lint:deps`, `bun run lint:cycles`); Biome holds no import rules.
+- golangci-lint `depguard` keeps DB drivers inside `internal/adapters` and `internal/sqlitex`, and app packages out of `gitprepare`.
 - knip checks TS/Vue dead files, dependencies, duplicate exports, and unused exports/types/binaries.
 - Biome is the single TS/Vue formatter and linter; ESLint and Prettier are not used.
 - bun run lint also runs scripts/check-tokens.sh, scripts/check-theme-classes.sh and scripts/check-class-conflicts.ts.
