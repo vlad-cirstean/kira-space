@@ -323,6 +323,21 @@ func (b *BoundService) Adopt(args AdoptArgs) (AdoptResult, error) {
 	return res, nil
 }
 
+// Claim gives a reattached terminal (no owning window after a restart) to the window and returns
+// what it held. A terminal another window owns is E_CONTRACT.
+func (b *BoundService) Claim(args AdoptArgs) (AdoptResult, error) {
+	if args.TerminalID == "" {
+		return AdoptResult{}, ipcerr.Required("terminalId")
+	}
+	if args.WindowKey == "" {
+		return AdoptResult{}, ipcerr.Required("windowKey")
+	}
+	if !b.Registry.Reown(args.TerminalID, "", args.WindowKey) {
+		return AdoptResult{}, ipcerr.Contract("terminal %s is not waiting for a window", args.TerminalID)
+	}
+	return b.Adopt(args)
+}
+
 // Release ends a hold in the window that held it, replaying the buffer there; a no-op for an unheld
 // terminal.
 func (b *BoundService) Release(args HoldArgs) error {

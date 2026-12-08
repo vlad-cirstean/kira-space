@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"net"
 	"net/http"
 	"os"
@@ -19,6 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -135,6 +137,32 @@ func TestAgentSurvivesRestart(t *testing.T) {
 	if want := []harness.EventKind{harness.EventPrompt, harness.EventToolStart, harness.EventToolEnd}; !equalKinds(got, want) {
 		t.Fatalf("agent events = %v, want %v, each once", got, want)
 	}
+
+	// The reattached terminal has no window until one claims it: its output is held, and the claim
+	// replays it. A second claim is refused. Input after the claim echoes into that window.
+	typed := func(text string) {
+		t.Helper()
+		if err := app.W.Terminal.Write(terminal.WriteArgs{TerminalID: launch.TerminalID, Data: base64.StdEncoding.EncodeToString([]byte(text))}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	typed("held-input")
+	time.Sleep(300 * time.Millisecond) // the echo lands in the held buffer
+	claimed, err := app.W.Terminal.Claim(terminal.AdoptArgs{TerminalID: launch.TerminalID, WindowKey: sessionWindow})
+	if err != nil {
+		t.Fatalf("Claim reattached terminal: %v", err)
+	}
+	if raw, _ := base64.StdEncoding.DecodeString(claimed.Data); !strings.Contains(string(raw), "held-input") {
+		t.Fatalf("claim replayed %q, want the echo held before it", raw)
+	}
+	app.Contract(t, "agent-claim", "TerminalService.Claim", claimed)
+	if _, err := app.W.Terminal.Claim(terminal.AdoptArgs{TerminalID: launch.TerminalID, WindowKey: "other"}); errCode(err) != "E_CONTRACT" {
+		t.Fatalf("second Claim = %v, want E_CONTRACT", err)
+	}
+	typed("claimed-input")
+	testx.WaitUntil(t, waitFor, func() bool {
+		return strings.Contains(terminalOutput(app, sessionWindow, launch.TerminalID), "claimed-input")
+	})
 
 	// The agent finishing settles the record through the reattached session.
 	if err := os.WriteFile(flag("agent"), nil, 0o644); err != nil {
