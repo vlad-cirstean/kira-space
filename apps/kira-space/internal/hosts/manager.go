@@ -1,0 +1,412 @@
+package hosts
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"sync"
+	"time"
+
+	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/transport"
+)
+
+// State of one host, as Settings and the task badges show it.
+type State string
+
+const (
+	StateAbsent       State = "absent"       // no container yet
+	StateBuilding     State = "building"     // image build running
+	StateStopped      State = "stopped"      // container exists, not running
+	StateStarting     State = "starting"     // container starting, runner not yet answering
+	StateConnected    State = "connected"    // runner link up, sessions attached
+	StateReconnecting State = "reconnecting" // link lost, dialing again
+	StateOffline      State = "offline"      // engine or container unreachable; still dialing
+	StateError        State = "error"        // needs the user: see Reason
+)
+
+// ConnectTimeout bounds how long Start waits for the runner link.
+const ConnectTimeout = 30 * time.Second
+
+// Refusals Manager returns to its caller.
+var (
+	ErrSessionsLive = errors.New("hosts: host has live sessions")
+	// ErrEngineDown is what a Backend wraps when the engine cannot be reached.
+	ErrEngineDown = errors.New("hosts: engine not reachable")
+)
+
+// ContainerStatus is what the engine says about a host's container.
+type ContainerStatus struct {
+	Exists, Running bool
+	Image           string // ref the container was created from
+}
+
+// Backend is the engine side of a host: image, container, and the transport to its runner. Docker
+// is the one implementation (dockerhost.Backend); tests and flows put a local runner behind it.
+type Backend interface {
+	// Build makes the image for h, writing progress to log, and returns its ref.
+	Build(ctx context.Context, h Host, log io.Writer) (string, error)
+	Status(ctx context.Context, h Host) (ContainerStatus, error)
+	// Start leaves h's container running from image (created when absent) and returns the
+	// transport to its runner. A Backend wraps ErrEngineDown when the engine is not there.
+	Start(ctx context.Context, h Host, image string) (transport.Transport, error)
+	Stop(ctx context.Context, h Host) error
+	// Remove deletes the container; withVolumes also deletes the work and home volumes.
+	Remove(ctx context.Context, h Host, withVolumes bool) error
+}
+
+// Info is a host's state for the UI.
+type Info struct {
+	State  State
+	Reason string // set with StateError
+	Image  string // last built image ref
+	// RecreatePending: the container runs an older image than the last build. Recreate it when no
+	// session is live.
+	RecreatePending bool
+}
+
+// Manager owns one runner connection per host: the state machine over Backend and client.Client.
+type Manager struct {
+	Hosts       interface{ Get(id string) (Host, error) }
+	Backend     Backend
+	Seqs        client.SeqStore
+	KiraVersion string
+	// OnChange is called after every state change (the `kira:hosts:changed` push in Part 16).
+	OnChange func(id string, info Info)
+	// Tune adjusts the client config of each new link (backoff and offline threshold in tests).
+	Tune func(*client.Config)
+
+	mu      sync.Mutex
+	entries map[string]*entry
+}
+
+type entry struct {
+	run    sync.Mutex // one transition (build, start, stop, recreate, remove) at a time
+	info   Info
+	client *client.Client
+	log    capBuffer
+}
+
+const buildLogCap = 256 << 10
+
+// capBuffer keeps the newest buildLogCap bytes of a build log.
+type capBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *capBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.buf.Write(p)
+	if over := b.buf.Len() - buildLogCap; over > 0 {
+		b.buf.Next(over)
+	}
+	return len(p), nil
+}
+
+func (b *capBuffer) Reset() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.buf.Reset()
+}
+
+func (b *capBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+func (m *Manager) entry(id string) *entry {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.entries == nil {
+		m.entries = map[string]*entry{}
+	}
+	e, ok := m.entries[id]
+	if !ok {
+		e = &entry{info: Info{State: StateAbsent}}
+		m.entries[id] = e
+	}
+	return e
+}
+
+// Info is the host's last known state; it asks no engine.
+func (m *Manager) Info(id string) Info {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if e, ok := m.entries[id]; ok {
+		return e.info
+	}
+	return Info{State: StateAbsent}
+}
+
+// BuildLog is the newest part of the host's image build output.
+func (m *Manager) BuildLog(id string) string { return m.entry(id).log.String() }
+
+func (m *Manager) update(id string, e *entry, fn func(*Info)) {
+	m.mu.Lock()
+	before := e.info
+	fn(&e.info)
+	after := e.info
+	m.mu.Unlock()
+	if after != before && m.OnChange != nil {
+		m.OnChange(id, after)
+	}
+}
+
+// fail records err on the host and returns the new info with err.
+func (m *Manager) fail(id string, e *entry, err error) (Info, error) {
+	m.update(id, e, func(i *Info) {
+		if errors.Is(err, ErrEngineDown) {
+			i.State, i.Reason = StateOffline, ""
+			return
+		}
+		i.State, i.Reason = StateError, err.Error()
+	})
+	return m.Info(id), err
+}
+
+// Build makes the host's image and notes the ref. The container is untouched; a running one
+// reports RecreatePending when its image differs.
+func (m *Manager) Build(ctx context.Context, id string) (Info, error) {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return Info{}, err
+	}
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	return m.build(ctx, id, h, e)
+}
+
+func (m *Manager) build(ctx context.Context, id string, h Host, e *entry) (Info, error) {
+	prev := m.Info(id)
+	m.update(id, e, func(i *Info) { i.State, i.Reason = StateBuilding, "" })
+	e.log.Reset()
+	ref, err := m.Backend.Build(ctx, h, &e.log)
+	if err != nil {
+		m.update(id, e, func(i *Info) { *i = prev })
+		return m.fail(id, e, fmt.Errorf("build image: %w", err))
+	}
+	st, err := m.Backend.Status(ctx, h)
+	if err != nil {
+		return m.fail(id, e, err)
+	}
+	m.update(id, e, func(i *Info) {
+		i.Image = ref
+		i.RecreatePending = st.Exists && st.Image != ref
+		i.State, i.Reason = settled(prev.State, st), ""
+	})
+	return m.Info(id), nil
+}
+
+// settled is the state after a build: a live link keeps its state, else the container says.
+func settled(prev State, st ContainerStatus) State {
+	switch {
+	case prev == StateConnected || prev == StateReconnecting || prev == StateOffline:
+		return prev
+	case st.Exists:
+		return StateStopped
+	}
+	return StateAbsent
+}
+
+// Start leaves the container running and the runner connected, building the image first when it
+// was never built. It returns once the link is up.
+func (m *Manager) Start(ctx context.Context, id string) (Info, error) {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return Info{}, err
+	}
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	return m.start(ctx, id, h, e)
+}
+
+func (m *Manager) start(ctx context.Context, id string, h Host, e *entry) (Info, error) {
+	if m.Info(id).Image == "" {
+		if _, err := m.build(ctx, id, h, e); err != nil {
+			return m.Info(id), err
+		}
+	}
+	image := m.Info(id).Image
+	m.update(id, e, func(i *Info) { i.State, i.Reason = StateStarting, "" })
+	tr, err := m.Backend.Start(ctx, h, image)
+	if err != nil {
+		return m.fail(id, e, err)
+	}
+	if e.client == nil {
+		e.client = m.newClient(id, e, tr)
+	}
+	wait, cancel := context.WithTimeout(ctx, ConnectTimeout)
+	defer cancel()
+	if _, err := e.client.Wait(wait); err != nil {
+		// An unreachable runner is offline (the link keeps dialing); only a refusal needs the user.
+		if s, _ := e.client.State(); s == client.StateFailed {
+			return m.fail(id, e, fmt.Errorf("runner: %w", err))
+		}
+		return m.Info(id), fmt.Errorf("runner of host %s did not answer: %w", id, err)
+	}
+	st, _ := m.Backend.Status(ctx, h)
+	m.update(id, e, func(i *Info) {
+		i.State, i.Reason = StateConnected, ""
+		i.RecreatePending = st.Image != "" && st.Image != image
+	})
+	return m.Info(id), nil
+}
+
+func (m *Manager) newClient(id string, e *entry, tr transport.Transport) *client.Client {
+	cfg := client.Config{
+		Transport: tr, Store: m.Seqs, Options: client.Options{KiraVersion: m.KiraVersion},
+		OnState: func(s client.State, err error) { m.linkState(id, e, s, err) },
+	}
+	if m.Tune != nil {
+		m.Tune(&cfg)
+	}
+	return client.New(cfg)
+}
+
+// linkState maps the runner link's state onto the host's.
+func (m *Manager) linkState(id string, e *entry, s client.State, err error) {
+	m.update(id, e, func(i *Info) {
+		switch s {
+		case client.StateConnected:
+			i.State, i.Reason = StateConnected, ""
+		case client.StateReconnecting:
+			i.State, i.Reason = StateReconnecting, ""
+		case client.StateOffline:
+			i.State, i.Reason = StateOffline, ""
+		case client.StateFailed:
+			i.State, i.Reason = StateError, fmt.Sprint(err)
+		}
+	})
+}
+
+// Client returns the runner client of h, starting the host first when it is not connected: the
+// first task launch starts the container.
+func (m *Manager) Client(ctx context.Context, id string) (*client.Client, error) {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	if e.client == nil || m.Info(id).State == StateStopped || m.Info(id).State == StateError {
+		if _, err := m.start(ctx, id, h, e); err != nil {
+			return nil, err
+		}
+	}
+	return e.client, nil
+}
+
+// live reports whether the runner holds a running session. An unreachable runner holds none the
+// desktop can see.
+func (m *Manager) live(ctx context.Context, e *entry) (bool, error) {
+	if e.client == nil {
+		return false, nil
+	}
+	if s, _ := e.client.State(); s != client.StateConnected {
+		return false, nil
+	}
+	list, err := e.client.List(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, s := range list {
+		if s.Running {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// Stop stops the container. Agents in it end with it; sessions reattach nowhere until Start.
+func (m *Manager) Stop(ctx context.Context, id string) (Info, error) {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return Info{}, err
+	}
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	m.closeClient(e)
+	if err := m.Backend.Stop(ctx, h); err != nil {
+		return m.fail(id, e, err)
+	}
+	m.update(id, e, func(i *Info) { i.State, i.Reason = StateStopped, "" })
+	return m.Info(id), nil
+}
+
+func (m *Manager) closeClient(e *entry) {
+	if e.client != nil {
+		e.client.Close()
+		e.client = nil
+	}
+}
+
+// Recreate replaces the container with one from the last built image. Volumes stay, so the
+// agent stays signed in. A live session refuses it.
+func (m *Manager) Recreate(ctx context.Context, id string) (Info, error) {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return Info{}, err
+	}
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	if live, err := m.live(ctx, e); err != nil {
+		return m.Info(id), err
+	} else if live {
+		return m.Info(id), ErrSessionsLive
+	}
+	m.closeClient(e)
+	if err := m.Backend.Remove(ctx, h, false); err != nil {
+		return m.fail(id, e, err)
+	}
+	return m.start(ctx, id, h, e)
+}
+
+// Remove deletes the container and its volumes. A live session refuses it.
+func (m *Manager) Remove(ctx context.Context, id string) error {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return err
+	}
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	if live, err := m.live(ctx, e); err != nil {
+		return err
+	} else if live {
+		return ErrSessionsLive
+	}
+	m.closeClient(e)
+	if err := m.Backend.Remove(ctx, h, true); err != nil {
+		_, err = m.fail(id, e, err)
+		return err
+	}
+	m.mu.Lock()
+	delete(m.entries, id)
+	m.mu.Unlock()
+	return nil
+}
+
+// Close ends every runner link. Containers and agents keep running.
+func (m *Manager) Close() {
+	m.mu.Lock()
+	es := make([]*entry, 0, len(m.entries))
+	for _, e := range m.entries {
+		es = append(es, e)
+	}
+	m.mu.Unlock()
+	for _, e := range es {
+		e.run.Lock()
+		m.closeClient(e)
+		e.run.Unlock()
+	}
+}

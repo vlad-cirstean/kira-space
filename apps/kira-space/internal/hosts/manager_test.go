@@ -1,0 +1,228 @@
+package hosts_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"slices"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/runnertest"
+	"github.com/kirathecat/kira-studio/internal/runner/transport"
+)
+
+// standIn is a Backend whose "container" is a local runner reached over ProcStdio, the same link
+// Docker gives: stopping it makes dials fail and cuts the open links.
+type standIn struct {
+	t     *testing.T
+	proc  *runnertest.Proc
+	mu    sync.Mutex
+	st    hosts.ContainerStatus
+	ref   string // image the next Build returns
+	down  bool   // container stopped: dials fail
+	engDn bool   // engine unreachable
+	links []io.Closer
+	rms   int
+}
+
+func (b *standIn) Build(_ context.Context, _ hosts.Host, log io.Writer) (string, error) {
+	fmt.Fprintf(log, "built %s\n", b.ref)
+	return b.ref, nil
+}
+
+func (b *standIn) Status(context.Context, hosts.Host) (hosts.ContainerStatus, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.st, nil
+}
+
+func (b *standIn) Start(_ context.Context, _ hosts.Host, image string) (transport.Transport, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.engDn {
+		return nil, fmt.Errorf("%w: no socket", hosts.ErrEngineDown)
+	}
+	if !b.st.Exists {
+		b.st.Image = image
+	}
+	b.st.Exists, b.st.Running, b.down = true, true, false
+	self, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	return gate{b, transport.ProcStdio{Argv: []string{self, "--stdio", "--state", b.proc.State}, Tag: "docker:test"}}, nil
+}
+
+func (b *standIn) Stop(context.Context, hosts.Host) error {
+	b.cut(true)
+	b.mu.Lock()
+	b.st.Running = false
+	b.mu.Unlock()
+	return nil
+}
+
+func (b *standIn) Remove(context.Context, hosts.Host, bool) error {
+	b.cut(true)
+	b.mu.Lock()
+	b.st, b.rms = hosts.ContainerStatus{}, b.rms+1
+	b.mu.Unlock()
+	return nil
+}
+
+// cut closes every open link; down also refuses new ones.
+func (b *standIn) cut(down bool) {
+	b.mu.Lock()
+	links := b.links
+	b.links, b.down = nil, down
+	b.mu.Unlock()
+	for _, l := range links {
+		_ = l.Close()
+	}
+}
+
+func (b *standIn) up() {
+	b.mu.Lock()
+	b.down = false
+	b.mu.Unlock()
+}
+
+type gate struct {
+	b     *standIn
+	inner transport.Transport
+}
+
+func (g gate) Name() string { return g.inner.Name() }
+func (g gate) Dial(ctx context.Context) (transport.Link, error) {
+	g.b.mu.Lock()
+	down := g.b.down
+	g.b.mu.Unlock()
+	if down {
+		return nil, errors.New("container is not running")
+	}
+	l, err := g.inner.Dial(ctx)
+	if err == nil {
+		g.b.mu.Lock()
+		g.b.links = append(g.b.links, l)
+		g.b.mu.Unlock()
+	}
+	return l, err
+}
+
+type fixedHosts struct{}
+
+func (fixedHosts) Get(id string) (hosts.Host, error) { return hosts.Host{ID: id, Name: id}, nil }
+
+func newManager(t *testing.T) (*hosts.Manager, *standIn, *states) {
+	t.Helper()
+	b := &standIn{t: t, proc: runnertest.StartProc(t), ref: "img:1"}
+	seen := &states{}
+	m := &hosts.Manager{
+		Hosts: fixedHosts{}, Backend: b, Seqs: &runnertest.MemStore{}, KiraVersion: "test",
+		OnChange: func(_ string, i hosts.Info) { seen.add(i.State) },
+		Tune: func(c *client.Config) {
+			c.OfflineAfter, c.Backoff = 2, runnertest.ConstantGap(5*time.Millisecond)
+			c.Log = slog.New(slog.DiscardHandler)
+		},
+	}
+	t.Cleanup(m.Close)
+	return m, b, seen
+}
+
+type states struct {
+	mu  sync.Mutex
+	got []hosts.State
+}
+
+func (s *states) add(st hosts.State) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.got) == 0 || s.got[len(s.got)-1] != st {
+		s.got = append(s.got, st)
+	}
+}
+
+func (s *states) all() []hosts.State {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.got)
+}
+
+func waitState(t *testing.T, m *hosts.Manager, want hosts.State) {
+	t.Helper()
+	runnertest.WaitFor(t, 20*time.Second, "host state "+string(want), func() bool { return m.Info("h1").State == want })
+}
+
+// Lifecycle: build, start (the runner answers), a live session refuses recreate and remove, a new
+// image marks recreate pending, recreate after the session ends keeps the host connected.
+func TestManagerLifecycle(t *testing.T) {
+	m, b, seen := newManager(t)
+	ctx := context.Background()
+	if _, err := m.Build(ctx, "h1"); err != nil || m.BuildLog("h1") != "built img:1\n" {
+		t.Fatalf("Build: %v, log %q", err, m.BuildLog("h1"))
+	}
+	if _, err := m.Start(ctx, "h1"); err != nil {
+		t.Fatal(err)
+	}
+	cl, err := m.Client(ctx, "h1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cl.Start(ctx, runnertest.PipeSpec("s1", "sleep 3")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Recreate(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) {
+		t.Fatalf("Recreate with a live session = %v", err)
+	}
+	if err := m.Remove(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) {
+		t.Fatalf("Remove with a live session = %v", err)
+	}
+	b.ref = "img:2"
+	if info, err := m.Build(ctx, "h1"); err != nil || !info.RecreatePending || info.State != hosts.StateConnected {
+		t.Fatalf("Build over a running container = %+v, %v", info, err)
+	}
+	runnertest.WaitFor(t, 10*time.Second, "session to end", func() bool {
+		list, err := cl.List(ctx)
+		return err == nil && len(list) == 1 && !list[0].Running
+	})
+	info, err := m.Recreate(ctx, "h1")
+	if err != nil || info.State != hosts.StateConnected || info.RecreatePending || b.rms != 1 {
+		t.Fatalf("Recreate = %+v, %v, removes %d", info, err, b.rms)
+	}
+	if info, err := m.Stop(ctx, "h1"); err != nil || info.State != hosts.StateStopped {
+		t.Fatalf("Stop = %+v, %v", info, err)
+	}
+	for _, want := range []hosts.State{hosts.StateBuilding, hosts.StateStarting, hosts.StateConnected, hosts.StateStopped} {
+		if !slices.Contains(seen.all(), want) {
+			t.Errorf("never saw state %s in %v", want, seen.all())
+		}
+	}
+}
+
+// A container that stops mid-session takes the host offline; when it is back the same client
+// reconnects. An unreachable engine is offline too, not an error.
+func TestManagerOfflineThenReconnect(t *testing.T) {
+	m, b, _ := newManager(t)
+	ctx := context.Background()
+	if _, err := m.Start(ctx, "h1"); err != nil {
+		t.Fatal(err)
+	}
+	b.cut(true)
+	waitState(t, m, hosts.StateOffline)
+	b.up()
+	waitState(t, m, hosts.StateConnected)
+
+	if _, err := m.Stop(ctx, "h1"); err != nil {
+		t.Fatal(err)
+	}
+	b.engDn = true
+	if info, err := m.Start(ctx, "h1"); !errors.Is(err, hosts.ErrEngineDown) || info.State != hosts.StateOffline {
+		t.Fatalf("Start with the engine down = %+v, %v", info, err)
+	}
+}

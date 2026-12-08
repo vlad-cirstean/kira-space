@@ -71,3 +71,32 @@ func (c CLI) stream(ctx context.Context, log io.Writer, args ...string) error {
 	}
 	return nil
 }
+
+// CommandError is a docker command that ran and exited non-zero.
+type CommandError struct {
+	Args   []string
+	Code   int
+	Stderr string
+}
+
+func (e *CommandError) Error() string {
+	return fmt.Sprintf("docker %s: exit %d: %s", strings.Join(e.Args, " "), e.Code, strings.TrimSpace(e.Stderr))
+}
+
+// Output runs a docker command and returns its stdout. A non-zero exit is a *CommandError.
+func (c CLI) Output(ctx context.Context, args ...string) (string, error) {
+	cmd, err := c.command(ctx, args...)
+	if err != nil {
+		return "", err
+	}
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	if err := cmd.Run(); err != nil {
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return stdout.String(), &CommandError{Args: args, Code: exit.ExitCode(), Stderr: stderr.String()}
+		}
+		return "", err
+	}
+	return stdout.String(), nil
+}
