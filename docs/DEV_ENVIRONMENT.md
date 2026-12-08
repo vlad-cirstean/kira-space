@@ -492,6 +492,12 @@ popup never shows there. Call `openMainWindow(kira)` (`@workbench/testing/e2eRea
 `PromptsService.MainWindow` and reloads the page under that key. Open a second window with
 `browser.newPage()` and `?window=<key>`, not `page.context().newPage()`.
 
+## Kira runner (P842)
+
+- Build here: `CGO_ENABLED=0 go build -o "$TMPDIR/kira-runner" ./apps/kira-space/cmd/kira-runner`. Bundle targets: `task darwin:build:runner` (macOS only).
+- Run by hand: `kira-runner daemon --state <dir>` or `kira-runner --stdio --state <dir>` (starts the daemon). Log: `<dir>/runner.log`.
+- Tests: `go test -race ./internal/runner/...`. Darwin check without a Mac: `GOOS=darwin CGO_ENABLED=0 go vet ./internal/runner/... ./apps/kira-space/cmd/kira-runner`. Peer-cred and socket-path behaviour on macOS is owner-run (plan 6.3).
+
 ## Real `claude` tests
 
 Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, pre-commit or pre-push.
