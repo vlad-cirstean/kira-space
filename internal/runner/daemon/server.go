@@ -18,6 +18,7 @@ import (
 	"github.com/google/renameio/v2"
 	"github.com/kirathecat/kira-studio/internal/filelock"
 	"github.com/kirathecat/kira-studio/internal/localsock"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
 
@@ -42,6 +43,9 @@ type ServerConfig struct {
 	DecisionTimeout time.Duration
 	Now             func() time.Time // idle measurement. Default time.Now.
 	Log             *slog.Logger     // default: runner.log in State
+	// UserEnv is the base environment of every child the daemon starts: git, pack services,
+	// sessions without Env. nil probes the login shell.
+	UserEnv *loginshell.UserEnv
 }
 
 func (c *ServerConfig) defaults() {
@@ -114,6 +118,10 @@ func Start(cfg ServerConfig) (*Server, error) {
 	if cfg.State == "" {
 		return nil, errors.New("runner: state dir required")
 	}
+	if cfg.UserEnv == nil {
+		cfg.UserEnv = loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: true})
+	}
+	cfg.UserEnv.Start() // background: the socket comes up without waiting
 	if err := os.MkdirAll(cfg.State, 0o700); err != nil {
 		return nil, err
 	}
@@ -167,6 +175,7 @@ func (s *Server) open() error {
 	}
 	sc := s.cfg.Sessions
 	sc.Dir = s.cfg.State
+	sc.UserEnv = s.cfg.UserEnv
 	if sc.Log == nil {
 		sc.Log = s.log
 	}

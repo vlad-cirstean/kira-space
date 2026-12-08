@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -57,7 +58,7 @@ func runDaemon(args []string) int {
 	fs := flag.NewFlagSet("daemon", flag.ExitOnError)
 	state := fs.String("state", "", "")
 	_ = fs.Parse(args)
-	cfg := daemon.ServerConfig{State: *state, Version: "chaos"}
+	cfg := daemon.ServerConfig{State: *state, Version: "chaos", UserEnv: loginshell.NewUserEnv(loginshell.UserEnvOptions{})}
 	cfg.Sessions.Journal.OutputRetain = envInt(EnvRetain)
 	cfg.Sessions.Journal.SegmentSize = envInt(EnvSegment)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)

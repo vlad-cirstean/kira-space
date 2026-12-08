@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/cenkalti/backoff/v5"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -77,7 +78,7 @@ func Leaks(t testing.TB) {
 // cleanup.
 func InProcess(t testing.TB, state string, mut func(*daemon.ServerConfig)) *daemon.Server {
 	t.Helper()
-	cfg := daemon.ServerConfig{State: state, Version: "chaos", Sessions: daemon.Config{DrainGrace: 300 * time.Millisecond}}
+	cfg := daemon.ServerConfig{State: state, Version: "chaos", Sessions: daemon.Config{DrainGrace: 300 * time.Millisecond}, UserEnv: loginshell.NewUserEnv(loginshell.UserEnvOptions{})}
 	if mut != nil {
 		mut(&cfg)
 	}

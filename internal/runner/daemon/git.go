@@ -85,7 +85,7 @@ func (c *clientConn) streamOp(st *smux.Stream, br *bufio.Reader, m proto.Message
 }
 
 func (c *clientConn) gitExec(st *smux.Stream, m *proto.GitExec) {
-	res, err := runGit(c.ctx, m)
+	res, err := runGit(c.ctx, c.s.cfg.UserEnv.Env(), m)
 	if err != nil {
 		_ = proto.WriteFrame(st, &proto.Error{Code: proto.CodeBadRequest, Message: err.Error()})
 		return
@@ -111,10 +111,10 @@ func (b *boundedBuf) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// gitChildEnv is the environment of one git child: the daemon's own, the hygiene variables, then
-// the caller's GIT_* extras.
-func gitChildEnv(extra []string) ([]string, error) {
-	env := append(os.Environ(), gitEnv...)
+// gitChildEnv is the environment of one git child: the user environment, the hygiene variables,
+// then the caller's GIT_* extras.
+func gitChildEnv(base, extra []string) ([]string, error) {
+	env := append(base, gitEnv...)
 	for _, e := range extra {
 		k, _, ok := strings.Cut(e, "=")
 		if !ok || !envKeyRe.MatchString(k) {
@@ -125,7 +125,7 @@ func gitChildEnv(extra []string) ([]string, error) {
 	return env, nil
 }
 
-func runGit(ctx context.Context, m *proto.GitExec) (*proto.GitResult, error) {
+func runGit(ctx context.Context, base []string, m *proto.GitExec) (*proto.GitResult, error) {
 	if len(m.Args) == 0 {
 		return nil, errors.New("git: no arguments")
 	}
@@ -138,7 +138,7 @@ func runGit(ctx context.Context, m *proto.GitExec) (*proto.GitResult, error) {
 	if len(m.Stdin) > proto.MaxGitStdin {
 		return nil, errors.New("git: stdin too large")
 	}
-	env, err := gitChildEnv(m.Env)
+	env, err := gitChildEnv(base, m.Env)
 	if err != nil {
 		return nil, err
 	}

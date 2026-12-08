@@ -26,7 +26,11 @@ func (s *Session) launch(spec proto.SpawnSpec) (*child, error) {
 	if err != nil {
 		return nil, err
 	}
-	cmd := &exec.Cmd{Path: path, Args: spec.Argv, Dir: spec.Dir, Env: spec.Env}
+	env := spec.Env
+	if env == nil && s.cfg.UserEnv != nil {
+		env = s.cfg.UserEnv.Env()
+	}
+	cmd := &exec.Cmd{Path: path, Args: spec.Argv, Dir: spec.Dir, Env: env}
 	if spec.Mode == proto.ModePTY {
 		return s.launchPTY(cmd, spec)
 	}

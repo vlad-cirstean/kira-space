@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -34,9 +33,10 @@ type bufStream struct {
 
 func (b bufStream) Read(p []byte) (int, error) { return b.r.Read(p) }
 
-// packEnv is the environment of a git service child.
-func packEnv(protocol string) ([]string, error) {
-	env := append(os.Environ(), gitEnv...)
+// packEnv is the environment of a git service child: the user environment (receive-pack runs
+// pre-receive and post-receive hooks), then the hygiene variables.
+func packEnv(base []string, protocol string) ([]string, error) {
+	env := append(base, gitEnv...)
 	if protocol != "" {
 		if !protocolRe.MatchString(protocol) {
 			return nil, errors.New("pack: bad protocol value")
@@ -47,11 +47,11 @@ func packEnv(protocol string) ([]string, error) {
 }
 
 // validRepo accepts an absolute path of a git directory or a worktree.
-func validRepo(ctx context.Context, repo string) error {
+func validRepo(ctx context.Context, base []string, repo string) error {
 	if !filepath.IsAbs(repo) {
 		return errors.New("pack: repo must be an absolute path")
 	}
-	res, err := runGit(ctx, &proto.GitExec{Dir: repo, Args: []string{"rev-parse", "--git-dir"}, TimeoutMs: 10000})
+	res, err := runGit(ctx, base, &proto.GitExec{Dir: repo, Args: []string{"rev-parse", "--git-dir"}, TimeoutMs: 10000})
 	if err != nil {
 		return fmt.Errorf("pack: %s is not a git directory: %w", repo, err)
 	}
@@ -73,9 +73,10 @@ func (c *clientConn) packStream(st *smux.Stream, br *bufio.Reader, m *proto.Pack
 		replyErr(st, proto.CodeBadRequest, fmt.Errorf("pack: service %q is not allowed", m.Service))
 		return
 	}
-	env, err := packEnv(m.Protocol)
+	base := c.s.cfg.UserEnv.Env()
+	env, err := packEnv(base, m.Protocol)
 	if err == nil {
-		err = validRepo(c.ctx, m.Repo)
+		err = validRepo(c.ctx, base, m.Repo)
 	}
 	if err != nil {
 		replyErr(st, proto.CodeBadRequest, err)

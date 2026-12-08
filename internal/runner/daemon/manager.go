@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/renameio/v2"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -47,8 +48,11 @@ type Config struct {
 	FlushGap time.Duration
 	// DrainGrace is how long output may keep arriving after the child exited. Default 2 s.
 	DrainGrace time.Duration
-	Now        func() time.Time // payload timestamps only, never order. Default time.Now.
-	Log        *slog.Logger     // default discards
+	// UserEnv is the environment of a child spawned without SpawnSpec.Env; nil keeps the process
+	// environment.
+	UserEnv *loginshell.UserEnv
+	Now     func() time.Time // payload timestamps only, never order. Default time.Now.
+	Log     *slog.Logger     // default discards
 }
 
 func (c *Config) defaults() {

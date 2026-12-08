@@ -15,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
@@ -317,4 +319,86 @@ func TestPackDuplicated(t *testing.T) {
 		t.Fatalf("fetch after the storm: %v\n%s", err, out)
 	}
 	git(t, mirror, "fsck", "--strict")
+}
+
+// The daemon resolves the user environment once: a hook that git starts, and a session spawned
+// without Env, find a tool only the login shell's PATH holds.
+func TestGitExecUserEnv(t *testing.T) {
+	Leaks(t)
+	work := t.TempDir()
+	tools := filepath.Join(work, "tools")
+	marker := filepath.Join(work, "hook-ran")
+	script := func(path, body string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	script(filepath.Join(tools, "hooktool"), "#!/bin/sh\nif [ -e \"$PWD/.block\" ]; then echo 'pre-commit blocked by hooktool' >&2; exit 1; fi\ntouch "+marker+"\n")
+	fakesh := filepath.Join(work, "fakesh")
+	script(fakesh, "#!/bin/sh\nPATH=\""+tools+":$PATH\"; export PATH\nexec /bin/sh -c \"$4\"\n")
+	base := append(os.Environ(), "SHELL="+fakesh, "HOME="+work)
+
+	state := t.TempDir()
+	InProcess(t, state, func(c *daemon.ServerConfig) {
+		c.UserEnv = loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: true, Base: func() []string { return base }})
+	})
+	conn := NewClient(t, Unix(state), &MemStore{}, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	link, err := conn.Wait(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	repo := newRepo(t, 1)
+	hooks := filepath.Join(work, "hooks")
+	script(filepath.Join(hooks, "pre-commit"), "#!/usr/bin/env sh\nexec hooktool\n")
+	git(t, repo, "config", "core.hooksPath", hooks)
+	commit := func(msg string) *proto.GitResult {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(repo, msg), []byte(msg), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		git(t, repo, "add", msg)
+		res, err := link.GitExec(ctx, proto.GitExec{Dir: repo, Args: []string{"commit", "-q", "-m", msg}, Env: gitIdent})
+		if err != nil {
+			t.Fatalf("git exec commit: %v", err)
+		}
+		return res
+	}
+
+	if res := commit("a"); res.Code != 0 {
+		t.Fatalf("commit exit %d: %s", res.Code, res.Stderr)
+	}
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatalf("hook did not find hooktool on the login PATH: %v", err)
+	}
+
+	if err := os.WriteFile(filepath.Join(repo, ".block"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res := commit("b")
+	if res.Code != 1 || !strings.Contains(string(res.Stderr), "pre-commit blocked by hooktool") {
+		t.Fatalf("blocked commit = exit %d, stderr %q", res.Code, res.Stderr)
+	}
+
+	t.Run("session without Env gets the user env", func(t *testing.T) {
+		out := filepath.Join(work, "where")
+		if _, err := conn.Start(ctx, PipeSpec("env1", "command -v hooktool > "+out)); err != nil {
+			t.Fatal(err)
+		}
+		s, err := conn.Open("env1", &Ledger{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		WaitFor(t, 20*time.Second, "session to end", func() bool { return done(s) })
+		got, err := os.ReadFile(out)
+		if err != nil || strings.TrimSpace(string(got)) != filepath.Join(tools, "hooktool") {
+			t.Fatalf("command -v hooktool = %q (%v), want it under %s", got, err, tools)
+		}
+	})
 }
