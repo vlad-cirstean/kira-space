@@ -17,6 +17,8 @@ type BoundService struct {
 	Registry *Registry
 	// ComposeAgent is a func field, not a method: Wails binds exported methods only.
 	ComposeAgent func(terminalID, cwd, command string) (string, []string, error)
+	// InHost reports an agent launch whose folder lives in a host: its cwd is not checked here.
+	InHost func(terminalID string) bool
 	// AbortAgent undoes ComposeAgent's persisted effects when Open fails after a compose; set
 	// together with it.
 	AbortAgent func(terminalID string)
@@ -115,7 +117,7 @@ func (b *BoundService) beginAgent(args OpenArgs) ([]string, error) {
 // so the renderer subscribes before it returns. The cwd check is no trust boundary (the shell can
 // `cd` anywhere): it turns a stale path into E_BAD_REQUEST.
 func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
-	if err := ValidateOpen(args); err != nil {
+	if err := validateOpen(args, args.LaunchKind == LaunchKindAgent && b.InHost != nil && b.InHost(args.TerminalID)); err != nil {
 		return OpenResult{}, err
 	}
 	agent := args.LaunchKind == LaunchKindAgent

@@ -80,6 +80,17 @@ func LaunchSpec(p OpenParams, shell string) (argv, env []string) {
 	return argv, append(env, p.Env...)
 }
 
+// HostLaunchSpec is LaunchSpec for a session in a host: shell is a path in the host, and only the
+// session variables and p.Env travel, as additions to the host's own base environment. This
+// machine's environment never leaves it.
+func HostLaunchSpec(p OpenParams, shell string) (argv, addEnv []string) {
+	argv = []string{shell, "-l", "-i"}
+	if p.Command != "" {
+		argv = append(argv, "-c", p.Command)
+	}
+	return argv, append(sessionEnv(), p.Env...)
+}
+
 // LoginShell is the shell a session starts: $SHELL, else the passwd entry, else /bin/sh.
 func LoginShell() string { return loginShell() }
 

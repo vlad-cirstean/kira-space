@@ -50,10 +50,12 @@ const (
 // resolved). Spawning an existing session id with the same spec is a no-op, so a retried Spawn
 // never starts a second child.
 type SpawnSpec struct {
-	Session    string   `cbor:"session"`
-	Mode       string   `cbor:"mode"`
-	Argv       []string `cbor:"argv"`
-	Env        []string `cbor:"env,omitempty"`
+	Session string   `cbor:"session"`
+	Mode    string   `cbor:"mode"`
+	Argv    []string `cbor:"argv"`
+	Env     []string `cbor:"env,omitempty"`
+	// AddEnv is appended to the environment the child gets: the daemon's own base (Env nil) or Env.
+	AddEnv     []string `cbor:"addEnv,omitempty"`
 	Dir        string   `cbor:"dir,omitempty"`
 	Cols       uint16   `cbor:"cols,omitempty"`
 	Rows       uint16   `cbor:"rows,omitempty"`

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"sync"
 	"syscall"
 
@@ -29,6 +30,12 @@ func (s *Session) launch(spec proto.SpawnSpec) (*child, error) {
 	env := spec.Env
 	if env == nil && s.cfg.UserEnv != nil {
 		env = s.cfg.UserEnv.Env()
+	}
+	if len(spec.AddEnv) > 0 {
+		if env == nil {
+			env = os.Environ()
+		}
+		env = slices.Concat(env, spec.AddEnv)
 	}
 	cmd := &exec.Cmd{Path: path, Args: spec.Argv, Dir: spec.Dir, Env: env}
 	if spec.Mode == proto.ModePTY {
