@@ -64,6 +64,17 @@ export async function createConnection(
   await expect(page.locator('[data-testid="connection-file-dialog"]')).toHaveCount(0);
 }
 
+/** Connects the first connection row from its menu; `name` narrows the row the waits watch. */
+export async function connectFirst(page: Page, name?: string): Promise<void> {
+  const row = connectionRow(page, name);
+  await expect(row).toBeVisible();
+  await openRowMenu(page, '');
+  await page.click('[data-testid="menu-item-connect"]');
+  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+    timeout: 10_000,
+  });
+}
+
 export interface ConnectAndExpandOptions {
   readonly autoExplain?: boolean;
 }
@@ -71,18 +82,11 @@ export interface ConnectAndExpandOptions {
 export async function connectAndExpand(
   page: Page,
   name: string,
-  _color: string,
+  _color?: string,
   _options: ConnectAndExpandOptions = {},
 ): Promise<void> {
   await createConnection(page, 'postgres', name);
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);
@@ -90,14 +94,7 @@ export async function connectAndExpand(
 
 export async function connectRedis(page: Page, name: string, _color: string): Promise<void> {
   await createConnection(page, 'redis', name);
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
 }
 
 export interface ConnectMongoOptions {
@@ -112,14 +109,7 @@ export async function connectMongo(
   options: ConnectMongoOptions = {},
 ): Promise<void> {
   await createConnection(page, 'mongodb', name);
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   if (options.expand) {
     if (!options.dbPath) throw new Error('connectMongo: dbPath is required when expand is true');
     await expandRow(page, '');
