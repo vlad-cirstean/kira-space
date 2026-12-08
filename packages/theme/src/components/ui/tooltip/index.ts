@@ -14,7 +14,7 @@ export const tooltipContentVariants = cva(
     variants: {
       variant: {
         default:
-          'inline-flex items-center gap-1.5 px-2 py-1 leading-snug has-data-[slot=kbd]:pr-1 w-fit max-w-sm whitespace-pre-line',
+          'inline-flex items-center gap-1.5 px-2 py-1 leading-snug has-data-[slot=kbd]:pr-1 has-data-[slot=tooltip-details]:items-start w-fit max-w-sm whitespace-pre-line',
         surface:
           'flex w-80 max-w-(--reka-tooltip-content-available-width) flex-col items-stretch gap-1.5 p-2',
       },
