@@ -1,0 +1,29 @@
+{
+  "base": "67411d8fc4353799cad4b6f9d216024f2f1af75d",
+  "metrics": {
+    "GHSA-2p49-hgcm-8545:svgo": 1,
+    "GHSA-333x-w4r6-6crp:fast-uri": 1,
+    "GHSA-3g3m-2fjr-6pw4:glob": 1,
+    "GHSA-4vpr-x523-8j87:svgo": 1,
+    "GHSA-68fv-2mgg-jv7q:source-map-js": 1,
+    "GHSA-6j4f-fj2g-mc7p:brace-expansion": 1,
+    "GHSA-c6wh-w8c3-cv3g:glob": 1,
+    "GHSA-c859-jr93-m5j4:minimatch": 1,
+    "GHSA-f596-whhp-79r4:@grpc/grpc-js": 1,
+    "GHSA-g3hv-75wg-m249:minimatch": 1,
+    "GHSA-ghv9-86vm-4v8m:cross-spawn": 1,
+    "GHSA-hrxw-jjj6-2g2j:dompurify": 1,
+    "GHSA-m6qr-m48x-3xhh:cross-spawn": 1,
+    "GHSA-m9gg-hp2v-232j:@grpc/grpc-js": 1,
+    "GHSA-q2hr-2g5m-vwhr:brace-expansion": 1,
+    "GHSA-qhr7-859c-m2p7:brace-expansion": 1,
+    "GHSA-qm7q-q8h9-jg8q:dompurify": 1,
+    "GHSA-rj75-hqrm-r3gf:postcss-selector-parser": 1,
+    "GHSA-rp65-9cf3-cjxr:nth-check": 1,
+    "GHSA-w27v-7q3p-w38r:svgo": 1,
+    "GHSA-w3gc-668g-rf8f:cross-spawn": 1,
+    "GHSA-w74x-v6f9-j3xg:fast-uri": 1,
+    "GHSA-wjr9-j795-jxcr:fast-uri": 1,
+    "GHSA-xhq7-xmqj-769h:fast-uri": 1
+  }
+}
