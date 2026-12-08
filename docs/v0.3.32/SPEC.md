@@ -112,6 +112,7 @@ Deviations: Biome held 12 `noRestrictedImports` overrides, not 11. The seam rule
 rule covers every package but `db-fixtures` (a probe showed `packages/*/src` skipped `packages/shared`).
 The `useSeenSaved` fix landed; no boundary violation remains. Commit order: cycle baseline and depguard
 landed before the boundaries commit (its first attempt failed the 100-column comment check).
+
 ### P839 Result
 
 Commits (base `2ed02e441`): `f2a016bc5` Go 1.27.4, `18d1f1af5` in-range JS upgrades, `cae3dd0dd`
