@@ -21,7 +21,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P842 Part 3: runner sessions | PTY and pipe agents, attach from seq, replay, attach supersede. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 3). | Done |
 | P842 Part 4: runner daemon | 0600 unix socket with peer-uid check, `--stdio` mode, hook relay, idle exit, `kira-runner` build and bundle. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 4). | Done |
 | P842 Part 5: desktop runner client | reconnect state machine, ack and dedupe, `runner_sessions`, local launcher, side-by-side versions. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 5). | Done |
-| P842 Part 6: runner fault suite | seeded chaos harness, model-based replay test, soak, leak checks. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 6). | Not started |
+| P842 Part 6: runner fault suite | seeded chaos harness, model-based replay test, soak, leak checks. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 6). | Done |
 | P842 Part 7: runner file ops and task folder Store | file ops and watch, runner-backed task folder `Store` with offline cache (Stream A). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 7). | Not started |
 | P842 Part 8: runner git and pack streams | git exec and pack streams, desktop bare mirror, gitbridge, seeding (Stream B). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 8). | Not started |
 | P842 Part 9: Docker host record and image build | host record and layered `kira-dev` image build (Stream C). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 9). | Not started |
@@ -260,6 +260,18 @@ Fixes found on the way: `Manager.Remove` raced the exit meta write of a just-exi
 Checks: `go build ./...`, `go vet`, darwin vet of `internal/runner/...`, `go test -race ./internal/runner/... ./apps/kira-space/internal/storage/...` pass, `bun run lint:go` 0 issues, `lint:dup`, `lint:dead:go`, `lint:licenses`, `audit:go`, `lint:skips`, `lint:deps` within baseline. Tests: reconnect after a cut link (seqs dense, exit once), dedupe and store seq never moving back, offline then connected, version mismatch fails, supersede and forget, session controls, launcher install, start via the test binary as `kira-runner`, versions and GC.
 
 Deviations: reconnect backoff is a `Config.Backoff` factory (`cenkalti/backoff/v5` `Retry` owns its timer), not a clock seam; offline is "N failed dials" not a duration. No reorder buffer in the client (Part 6 `msgfault` reorder cases drop late lower seqs; decide there whether that suffices). `Spawn` on `Client` and `Conn` is named `Start` (dup ratchet family `spawn`). `UnixSocket` has no `Name` tag. The launcher takes the bundled binary path (`Source`) from its caller; locating `Contents/Resources/runner/<os>-<arch>` is Part 12 wiring. Local `Transport` ensures the daemon on every dial, so a `kill -9`ed daemon restarts on the next reconnect.
+
+### P842 Part 6 Result
+
+New: `internal/runner/runnertest` (harness: `Seeds`/`Each`, `faultconn`, `msgfault`, `faultfs`, `Ledger`, `Proc`, `Hooks`, `Leaks`, `Main`) and its tests (`chaos_*`, `model_test.go`, `soak_test.go`). Dependency `go.uber.org/goleak` v1.3.0 (MIT, `licensePolicy.json` entry). Protocol: `Debug` 33 and `DebugInfo` 34 (daemon counts, only with `KIRA_RUNNER_DEBUG=1`); `client.Config.Intercept` seam. Facts: `docs/architecture/runner.md` "Fault suite"; commands: `docs/DEV_ENVIRONMENT.md`.
+
+Bugs found: a hook queued behind the exit record landed after it (`fix(runner): refuse a hook that queued behind the exit record`, `Session.ended`). The rest were test races fixed in the suite: full-disk threshold above the bytes a short run writes, a shared rand in the soak plan draw, stale attaches in the model.
+
+Outcomes: `go test -race ./internal/runner/...` 5 consecutive clean runs. `TestRunnerSoak` 10 m with `-race`: 2815 sessions, 15 lost to 2 daemon kills, 10 client restarts, 18 links, 7 faults fired; daemon descriptors 14 to 13, goroutines 18 to 12, no session or agent group left. `FuzzSessionModel` ran 10 m, 6 m and 8 m rounds; every finding was a model-test race (stale attach from a closed client superseding a live view; truth view resuming from a stale seq), fixed in the test with reopen helpers, none in the daemon. Corpus gained `pipe-restart-replay-late-attach`, `pipe-restart-replay-hook-attach`, `pipe-replay-after-spawn`; 200 runs of the corpus under 8-way load pass.
+
+Checks: `go build ./...`, `go vet`, darwin vet of `internal/runner/...`, `bun run lint:go` 0 issues, `lint:licenses`, `lint:deps`, `lint:dead:go`, `audit:go`, `lint:skips`, `lint:dup` within baseline.
+
+Deviations: scenarios live in `runnertest` beside the harness, not `runnerflow`, so the seed replay command works. The client has no reorder buffer, so reorder runs assert order and no repeats, not completeness. Handshake byte-flip offsets that stall until `HandshakeTimeout` are skipped in the flip test. The suite takes about 80 s under `-race` (`-short` runs 6 seeds).
 
 ## P842 owner decisions
 
