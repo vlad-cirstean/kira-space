@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
+	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -296,4 +297,39 @@ func TestHostAgent(t *testing.T) {
 	if fleet.Keeps(item) {
 		t.Fatal("a quit that stops all work still keeps the host's agent")
 	}
+}
+
+// A host task's run the host runner cannot take is refused with a named error, never started on
+// this machine with the host's paths.
+func TestHostTaskNeverRunsLocally(t *testing.T) {
+	t.Run("smart step", func(t *testing.T) {
+		f := newHostFixture(t, []fakeagent.Action{{Name: "done"}}, "")
+		_, err := f.app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
+			Name: "smart", Kind: scripts.KindSmart, Command: "Look around.", Color: "blue",
+			Smart: &scripts.Smart{Model: "opus", MaxBudgetUSD: 0.5, Timeout: "5m", Tools: []string{"Read"}}, UseAdeDir: true,
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		saveWorkflow(t, f.app, "flow", flowYAML("flow", smartStepYAML("smart", "")))
+		f.start(t, "feat/host-smart")
+		run := waitRun(t, f.app, f.taskID, "s1", "failed", "stuck", "done")
+		if run.State != "failed" || !strings.Contains(run.Note, notOnHostText("A smart step")) {
+			t.Fatalf("run = %+v, want failed with the named refusal", run)
+		}
+		if files, _ := filepath.Glob(filepath.Join(f.app.FakeDir, "*-1.cwd")); len(files) > 0 {
+			t.Fatal("the agent started")
+		}
+	})
+
+	t.Run("oversized prompt", func(t *testing.T) {
+		f := newHostFixture(t, []fakeagent.Action{{Name: "done"}}, "")
+		big := strings.Repeat("x", 600<<10)
+		saveWorkflow(t, f.app, "flow", flowYAML("flow", strings.Replace(agentStep("one", ""), "work on {branch} in {repo}", big, 1)))
+		f.start(t, "feat/host-big")
+		run := waitRun(t, f.app, f.taskID, "one", "failed", "stuck", "done")
+		if run.State != "failed" || !strings.Contains(run.Note, notOnHostText("A step prompt over 512 KiB")) {
+			t.Fatalf("run = %+v, want failed with the named refusal", run)
+		}
+	})
 }

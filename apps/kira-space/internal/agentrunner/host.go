@@ -25,6 +25,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 // LocalHostID is the runner_sessions host of the desktop's own runner.
@@ -62,6 +63,7 @@ type Config struct {
 // it open.
 type Remote struct {
 	ID     string         // runner_sessions host id
+	Name   string         // the host's name for messages
 	Client *client.Client // link to the host's runner
 	Shell  string         // shell in the host; default /bin/sh
 	// Ship copies the files a launch command names (hook settings and shim) into the host and
@@ -170,6 +172,17 @@ func (h *Host) Close() {
 	h.cl.Close()
 }
 
+// hostRefusal is the named refusal of a launch that cannot run in a Docker host.
+func hostRefusal(feature string) error {
+	return errors.New(i18n.T("backend.space.hosts.notOnHost.body", map[string]string{"feature": feature}))
+}
+
+// hostDown is the named refusal of work whose host runner does not answer. Work for a host never
+// runs on this machine instead.
+func hostDown(name string) error {
+	return errors.New(i18n.T("backend.space.hosts.runnerDown.body", map[string]string{"host": name}))
+}
+
 // Compose wraps the hook listener's compose: a launch of a provider that can run on the runner
 // gets the runner's hook endpoint in its env and is marked for Backend. A runner that does not
 // answer leaves the launch on a local PTY with the listener's own endpoint.
@@ -181,6 +194,9 @@ func (h *Host) Compose(next func(provider, terminalID, cwd, command, configFile 
 		}
 		if h.cfg.Decoder(provider) == nil {
 			h.unmark(terminalID)
+			if rm := h.remote(); rm != nil { // a local terminal would run the agent on this machine
+				return "", nil, hostRefusal("This agent")
+			}
 			return composed, env, nil
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
@@ -188,6 +204,10 @@ func (h *Host) Compose(next func(provider, terminalID, cwd, command, configFile 
 		he, herr := h.cl.HookEnv(ctx)
 		if herr != nil {
 			h.unmark(terminalID)
+			if rm := h.remote(); rm != nil {
+				h.cfg.Log.Warn("host runner unavailable; refusing the launch", "scope", "ade", "host", rm.ID, "err", herr)
+				return "", nil, hostDown(rm.Name)
+			}
 			h.cfg.Log.Warn("agent runner unavailable; launching on a local terminal", "scope", "ade", "err", herr)
 			return composed, env, nil
 		}
@@ -246,6 +266,9 @@ func (h *Host) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
 	delete(h.marks, p.ID)
 	h.mu.Unlock()
 	if !ok {
+		if h.remote() != nil { // a local terminal would open in a directory of the host
+			return nil, false, hostRefusal("This launch")
+		}
 		return nil, false, nil
 	}
 	spec := h.ptySpec(p)

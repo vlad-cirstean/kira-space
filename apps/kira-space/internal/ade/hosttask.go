@@ -2,6 +2,7 @@ package ade
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
+	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
@@ -190,22 +192,57 @@ func (b *TaskBoard) setupHostRunner(ctx context.Context, sb model.AdeTaskBranch)
 }
 
 // runnerPortsOf are the proxy ports a task's launch uses: its host's runner for a host task, the
-// local runner otherwise. Zero ports keep the agent on this process's own listeners.
-func (b *TaskBoard) runnerPortsOf(ctx context.Context, taskID, provider string) (agent, db int) {
+// local runner otherwise. Zero ports keep a Local agent on this process's own listeners; a host
+// task's launch that cannot use its host's runner is refused, never run on this machine.
+func (b *TaskBoard) runnerPortsOf(ctx context.Context, taskID, provider string) (agent, db int, err error) {
 	host, err := b.hostOfTask(taskID)
-	if err != nil || host == "" {
-		return b.runnerPorts(ctx, provider)
+	if err != nil {
+		return 0, 0, err
 	}
+	if host == "" {
+		agent, db = b.runnerPorts(ctx, provider)
+		return agent, db, nil
+	}
+	_, agent, db, err = b.hostPorts(ctx, host, provider)
+	return agent, db, err
+}
+
+// hostPorts is the runner of host and the proxy ports a launch of provider uses there.
+func (b *TaskBoard) hostPorts(ctx context.Context, host, provider string) (rh RunnerHost, agent, db int, err error) {
 	if b.deps.Hosts == nil || b.deps.GrantStore == nil {
-		return 0, 0
+		return nil, 0, 0, invalid("Docker hosts are not available")
 	}
+	if p, perr := b.deps.Agent.For(provider); perr == nil {
+		if _, ok := p.(harness.HookDecoder); !ok {
+			return nil, 0, 0, notOnHost("This agent")
+		}
+	}
+	rh, err = b.hostRunner(ctx, host)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	a, d, ok := rh.MCPPorts(ctx, provider)
+	if !ok {
+		return nil, 0, 0, b.hostDown(host, errors.New("mcp proxy unavailable"))
+	}
+	return rh, a, d, nil
+}
+
+// hostRunner is the runner of a host task's host; a runner that does not answer is a named refusal.
+func (b *TaskBoard) hostRunner(ctx context.Context, host string) (RunnerHost, error) {
 	rh, err := b.deps.Hosts.Runner(ctx, host)
 	if err != nil {
-		slog.Warn("ade: host runner", "scope", "ade", "host", host, "err", err)
-		return 0, 0
+		return nil, b.hostDown(host, err)
 	}
-	if a, d, ok := rh.MCPPorts(ctx, provider); ok {
-		return a, d
+	return rh, nil
+}
+
+// hostDown is the refusal of work for a host whose runner does not answer.
+func (b *TaskBoard) hostDown(host string, cause error) error {
+	slog.Warn("ade: host runner", "scope", "ade", "host", host, "err", cause)
+	name := host
+	if n, err := b.deps.Hosts.Name(host); err == nil {
+		name = n
 	}
-	return 0, 0
+	return invalid("%s", i18n.T("backend.space.hosts.runnerDown.body", map[string]string{"host": name}))
 }

@@ -51,19 +51,51 @@ func (r *runnerRun) launcher() harness.Spawner {
 
 // runnerRunFor places a plain step run on the runner: not a rebase, review round, smart step or
 // sandboxed run, whose end needs state only this process holds. A provider that cannot read its
-// output back (harness.Streamer) or a runner that does not answer keeps the run local.
-func (b *TaskBoard) runnerRunFor(ctx context.Context, run model.AdeRun, l agentLaunch, space bool, sbx *sandboxRun) *runnerRun {
+// output back (harness.Streamer) or a runner that does not answer keeps a Local run local. A host
+// task's run never does: it is refused, since this machine lacks the host's worktree and
+// environment.
+func (b *TaskBoard) runnerRunFor(ctx context.Context, run model.AdeRun, l agentLaunch, space bool, sbx *sandboxRun) (*runnerRun, error) {
+	host, err := b.hostOfTask(run.TaskID)
+	if err != nil {
+		return nil, err
+	}
+	if host != "" {
+		return b.hostRunFor(ctx, run, host, l, space, sbx)
+	}
 	if b.deps.AgentRunner == nil || !space || l.smart != nil || sbx.on() || len(l.prompt) > runnerPromptMax {
-		return nil
+		return nil, nil
 	}
 	if _, ok := harness.StreamerOf(l.agent); !ok {
-		return nil
+		return nil, nil
 	}
-	agent, db := b.runnerPortsOf(ctx, run.TaskID, l.agent.ID())
+	agent, db := b.runnerPorts(ctx, l.agent.ID())
 	if agent == 0 {
-		return nil
+		return nil, nil
 	}
-	return &runnerRun{h: b.runnerRunOf(ctx, run), agent: agent, dbPort: db}
+	return &runnerRun{h: b.deps.AgentRunner.NewRun(run.ID, b.detachRun), agent: agent, dbPort: db}, nil
+}
+
+// hostRunFor is the run of a host task on its host's runner, or the refusal of a run that cannot
+// use it.
+func (b *TaskBoard) hostRunFor(ctx context.Context, run model.AdeRun, host string, l agentLaunch, space bool, sbx *sandboxRun) (*runnerRun, error) {
+	switch {
+	case !space:
+		return nil, notOnHost("A run outside Kira Space")
+	case l.smart != nil:
+		return nil, notOnHost("A smart step")
+	case sbx.on():
+		return nil, notOnHost("The agent sandbox")
+	case len(l.prompt) > runnerPromptMax:
+		return nil, notOnHost("A step prompt over 512 KiB")
+	}
+	if _, ok := harness.StreamerOf(l.agent); !ok {
+		return nil, notOnHost("This agent")
+	}
+	rh, agent, db, err := b.hostPorts(ctx, host, l.agent.ID())
+	if err != nil {
+		return nil, err
+	}
+	return &runnerRun{h: rh.NewRun(run.ID, b.detachRun), agent: agent, dbPort: db}, nil
 }
 
 // detachRun says a cancelled run context is the app quitting, not a stop: the child lives on.
@@ -281,14 +313,4 @@ func (b *TaskBoard) removeRunFiles(runID string) {
 			slog.Warn("ade: remove run file", "scope", "ade", "file", f, "err", err)
 		}
 	}
-}
-
-// runnerRunOf is the runner session of a run on its task's host runner.
-func (b *TaskBoard) runnerRunOf(ctx context.Context, run model.AdeRun) harness.Reattachable {
-	if host, err := b.hostOfTask(run.TaskID); err == nil && host != "" && b.deps.Hosts != nil {
-		if rh, err := b.deps.Hosts.Runner(ctx, host); err == nil {
-			return rh.NewRun(run.ID, b.detachRun)
-		}
-	}
-	return b.deps.AgentRunner.NewRun(run.ID, b.detachRun)
 }

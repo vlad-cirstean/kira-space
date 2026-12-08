@@ -422,7 +422,10 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	}
 	grant := agentmcp.Grant{RunID: runID, TaskID: tc.task.ID, SessionID: cmpNonEmpty(pa.Resume, pa.RecordID), Space: true, Orchestrator: tc.task.Kind == model.AdeTaskKindOrchestrator, Agent: agent}
 	var dbPort int
-	grant.RunnerPort, dbPort = b.runnerPortsOf(ctx, tc.task.ID, agent.ID())
+	grant.RunnerPort, dbPort, err = b.runnerPortsOf(ctx, tc.task.ID, agent.ID())
+	if err != nil {
+		return adewire.Launch{}, err
+	}
 	var tools []harness.MCPTool
 	if runID != "" {
 		grant.Results = resultSpecs(stepResultsOf(tc, pa.StepID))

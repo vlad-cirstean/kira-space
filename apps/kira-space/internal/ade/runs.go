@@ -979,7 +979,11 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	if space {
 		b.markSynced(cmpNonEmpty(l.sessionID, run.ID))
 	}
-	rr := b.runnerRunFor(ctx, run, l, space, sbx)
+	rr, err := b.runnerRunFor(ctx, run, l, space, sbx)
+	if err != nil {
+		fail(err)
+		return
+	}
 	grant := agentmcp.Grant{RunID: run.ID, TaskID: run.TaskID, SessionID: l.sessionID, Space: space, Orchestrator: orchestrator, Git: l.git, Review: l.review, Sandbox: grantSandbox, Agent: l.agent, Results: grantResults(rebase || round, def), OneShot: true, RunnerPort: rr.agentPort()}
 	releaseDb, err := b.grantDbMcp(def, dbmcp.SessionIdentity{SessionID: l.sessionID, TaskID: run.TaskID, RunID: run.ID, Cwd: l.path, RunnerPort: rr.dbPorts()}, &grant)
 	if err != nil {

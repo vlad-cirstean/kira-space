@@ -229,8 +229,12 @@ func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote,
 	if err != nil {
 		return nil, err
 	}
+	name := hostID
+	if h, gerr := p.cfg.Hosts.Get(hostID); gerr == nil {
+		name = h.Name
+	}
 	return &agentrunner.Remote{
-		ID: hostID, Client: cl, Shell: p.cfg.Shell,
+		ID: hostID, Name: name, Client: cl, Shell: p.cfg.Shell,
 		Ship: func(ctx context.Context, terminalID, command string) (string, error) {
 			return ship(ctx, cl, p.cfg.WorkRoot, p.cfg.ShipRoots, terminalID, command)
 		},
