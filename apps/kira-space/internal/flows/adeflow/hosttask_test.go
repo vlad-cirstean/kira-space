@@ -130,6 +130,12 @@ func TestHostTask(t *testing.T) {
 		if cwd := agentCall(t, app, "cwd"); cwd != wt {
 			t.Fatalf("agent cwd = %q, want the host worktree %q", cwd, wt)
 		}
+		// The run's files are copies in the host.
+		args := strings.Split(agentCall(t, app, "args"), "\n")
+		i := slices.Index(args, "--mcp-config")
+		if i < 0 || !strings.HasPrefix(args[i+1], app.HostWork()) {
+			t.Fatalf("agent MCP config is not a host copy: %q", args)
+		}
 		prompt := agentCall(t, app, "prompt")
 		if !strings.Contains(prompt, `You run inside the Docker host "flow-host"`) || !strings.Contains(prompt, "kira-git push") {
 			t.Fatalf("agent prompt lacks the host ops text:\n%s", prompt)

@@ -56,8 +56,21 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 	spec := proto.SpawnSpec{Session: r.id, Mode: proto.ModePipe, Argv: argv, Env: o.Env, Dir: o.Dir, Stdin: prompt, CloseStdin: true, Tag: proto.Tag{Kind: proto.TagRun, Owner: r.id}}
 	if rm := h.remote(); rm != nil {
 		// The command line names this machine's shell and the env its own variables: the host runs
-		// its own shell, and the caller's variables add to the host's base.
+		// its own shell, and the caller's variables (the run's own, never this machine's whole
+		// environment) add to the host's base.
 		spec.Argv, spec.Env, spec.AddEnv = append([]string{cmpShell(rm.Shell)}, argv[1:]...), nil, o.Env
+		// The script's last word names files of this machine (MCP configs, app settings, context):
+		// copy them into the host and name the copies.
+		if rm.Ship != nil && len(spec.Argv) > 1 {
+			last := len(spec.Argv) - 1
+			shipped, err := rm.Ship(sctx, r.id, spec.Argv[last])
+			if err != nil {
+				cancel()
+				_ = h.cfg.Store.Delete(r.id)
+				return procgroup.Exit{}, fmt.Errorf("agent runner: host %s: %w", rm.ID, err)
+			}
+			spec.Argv[last] = shipped
+		}
 	}
 	sp, err := h.cl.Start(sctx, spec)
 	cancel()

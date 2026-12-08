@@ -1019,7 +1019,11 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		Timeout: l.timeout, Stage: stageValues(def.Settings, agent), ContextFile: l.contextFile, App: prep.App,
 		Hermetic: b.hermetic() && len(ticked.UserMCP) == 0, Spawner: rr.launcher(),
 	}
-	spec.Env = gitprepare.BuildEnv(withAppEnv(os.Environ(), prep.App), gitprepare.Vars{WorktreePath: l.path})
+	base := os.Environ()
+	if host, _ := b.hostOfTask(run.TaskID); host != "" {
+		base = nil // a host run adds only its own variables to the host's base, never this machine's
+	}
+	spec.Env = gitprepare.BuildEnv(withAppEnv(base, prep.App), gitprepare.Vars{WorktreePath: l.path})
 	if rebase {
 		spec.Env = append(spec.Env, "GIT_EDITOR=true")
 	}
