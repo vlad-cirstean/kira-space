@@ -63,11 +63,11 @@ func (b *TaskBoard) registerSpaceGrant(g agentmcp.Grant) (string, func(), error)
 	if err != nil {
 		return cfg, release, err
 	}
-	return cfg, b.watchedGrant(g, release), nil
+	return cfg, b.spaceRelease(g, release), nil
 }
 
-// watchedGrant makes release also stop the task folder watch of a Space grant.
-func (b *TaskBoard) watchedGrant(g agentmcp.Grant, release func()) func() {
+// spaceRelease makes release also end the task folder tracking of a Space grant.
+func (b *TaskBoard) spaceRelease(g agentmcp.Grant, release func()) func() {
 	if !g.Space || g.TaskID == "" || b.files == nil {
 		return release
 	}

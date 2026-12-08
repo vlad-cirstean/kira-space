@@ -67,7 +67,7 @@ func (b *TaskBoard) restoreGrants(recordID string) error {
 			return err
 		}
 	}
-	release := b.watchedGrant(grants[0], releaseAgent)
+	release := b.spaceRelease(grants[0], releaseAgent)
 	b.bindTUI(recordID, grants[0].RunID, joinRelease(release, releaseDb))
 	return nil
 }

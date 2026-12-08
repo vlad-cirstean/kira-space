@@ -1,6 +1,7 @@
 package agentmcp
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -21,7 +22,7 @@ func (m *memGrants) Put(p tokenauth.Persisted) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for i, r := range m.rows {
-		if r.Session == p.Session && r.Kind == p.Kind && string(r.Hash) == string(p.Hash) {
+		if r.Session == p.Session && r.Kind == p.Kind && bytes.Equal(r.Hash, p.Hash) {
 			m.rows[i] = p
 			return nil
 		}
@@ -34,7 +35,7 @@ func (m *memGrants) Delete(session, kind string, hash []byte) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for i, r := range m.rows {
-		if r.Session == session && r.Kind == kind && string(r.Hash) == string(hash) {
+		if r.Session == session && r.Kind == kind && bytes.Equal(r.Hash, hash) {
 			m.rows = append(m.rows[:i], m.rows[i+1:]...)
 			break
 		}
@@ -77,7 +78,7 @@ func TestRunnerGrantRestore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(store.rows) != 1 || string(store.rows[0].Hash) == "" {
+	if len(store.rows) != 1 || len(store.rows[0].Hash) == 0 {
 		t.Fatalf("stored rows = %+v, want one with a hash", store.rows)
 	}
 	if got := runnerURLOf(t, cfg); got != "http://127.0.0.1:4242/mcp" {
