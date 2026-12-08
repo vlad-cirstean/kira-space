@@ -6,6 +6,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { connectionSummary } from './support/engineFixture';
 
 // The DataGrip import is a menu-bar command, so these specs drive the channel the menu item emits.
 async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promise<void> {
@@ -13,39 +14,8 @@ async function importFromMenu(page: Parameters<typeof emitWailsEvent>[0]): Promi
 }
 
 const EXISTING: ConnectionSummary = {
-  file: 'fixture.yaml',
-  id: 'conn-existing',
-  name: 'orders-db',
-  kind: 'postgres',
-  color: 'cyan',
-  mode: 'fields',
-  readOnly: false,
+  ...connectionSummary('postgres', 5432, 'orders', 'app', 'conn-existing', 'orders-db', 'cyan'),
   host: 'db.example.internal',
-  port: 5432,
-  database: 'orders',
-  username: 'app',
-  uri: null,
-  options: {},
-  preconnect: null,
-  preconnectSidecar: false,
-  preconnectDelaySec: 0,
-  autoExplain: false,
-  throttlePerSec: 0,
-  explainThresholdRows: 0,
-  mcpEnabled: false,
-  mcpDescription: '',
-  mcpReadMode: 'allow',
-  mcpWriteMode: 'prompt',
-  mcpDdlMode: 'deny',
-  mcpAutoExplain: true,
-  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-  mcpMaskedMode: 'inherit',
-  mcpStatementTimeoutSec: 10,
-  mcpTables: null,
-  maskReviewOn: false,
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const PROJECT_DIR = '/Users/dev/orders-service';

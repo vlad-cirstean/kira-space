@@ -6,6 +6,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
 
 // Contract dbmcp-unreachable; backend half: dbmcpflow TestDbMcpUnreachableRaisesNoApproval.
@@ -14,39 +15,10 @@ const SCENARIO = 'dbmcp-unreachable';
 const ID = 'conn-unreachable';
 
 const CONNECTION: ConnectionSummary = {
+  ...connectionSummary('sqlite', null, '/data/mcp.db', null, ID, 'Unreachable Test', 'none'),
   file: 'unreachable-test.yaml',
-  id: ID,
-  name: 'Unreachable Test',
-  kind: 'sqlite',
-  color: 'none',
-  mode: 'fields',
-  readOnly: false,
   host: null,
-  port: null,
-  database: '/data/mcp.db',
-  username: null,
-  uri: null,
-  options: {},
-  preconnect: null,
-  preconnectSidecar: false,
-  preconnectDelaySec: 0,
-  autoExplain: false,
-  explainThresholdRows: 0,
-  throttlePerSec: 0,
   mcpEnabled: true,
-  mcpDescription: '',
-  mcpReadMode: 'allow',
-  mcpWriteMode: 'prompt',
-  mcpDdlMode: 'deny',
-  mcpAutoExplain: true,
-  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-  mcpMaskedMode: 'inherit',
-  mcpStatementTimeoutSec: 10,
-  mcpTables: null,
-  maskReviewOn: false,
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const CONTROL: ControlSnapshot[] = [

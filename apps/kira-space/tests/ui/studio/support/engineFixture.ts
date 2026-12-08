@@ -131,7 +131,7 @@ export function orderItemsFixture(
 
 export function connectionSummary(
   kind: ConnectionSummary['kind'],
-  port: number,
+  port: ConnectionSummary['port'],
   database: string | null,
   username: string | null,
   id: string,
