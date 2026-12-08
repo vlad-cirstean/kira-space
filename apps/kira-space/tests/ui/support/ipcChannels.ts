@@ -26,6 +26,10 @@ export const IPC = {
   lifecycleConfirmQuit: 'kira:lifecycle:confirmQuit',
   lifecycleCancelQuit: 'kira:lifecycle:cancelQuit',
   lifecycleQuitStatus: 'kira:lifecycle:quitStatus',
+  workLive: 'kira:work:live',
+  workStopAll: 'kira:work:stopAll',
+  workAskStopAll: 'kira:work:askStopAll',
+  workDismissStopAll: 'kira:work:dismissStopAll',
 
   filesChooseFolder: 'kira:files:chooseFolder',
 

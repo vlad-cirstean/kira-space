@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { RoutedPrompt } from '@shared/domain/prompts';
 import { useMutation, useQuery } from '@tanstack/vue-query';
-import { t } from '@theme/i18n';
+import { joinSentences, t } from '@theme/i18n';
 import { computed, inject } from 'vue';
 import { errorText } from '../bridge/codedError';
 import ConfirmDialogView from '../components/ConfirmDialogView.vue';
 import { appUpdateStoreKey } from '../state/createAppUpdateStore';
 import { usePromptsControl } from './promptsQueries';
+import { runningWorkText } from './runningWork';
 
-// The routed `quit` popup, shown because quitting stops live agent work; every dismissal cancels,
-// and Go closes the router entry.
+// The routed `quit` popup, shown because work is running: Stop all ends it, Keep running leaves
+// what can stay (agents, runner work). Every dismissal cancels, and Go closes the router entry.
 defineProps<{ entry: RoutedPrompt; more: number }>();
 const control = usePromptsControl();
 const app = inject(appUpdateStoreKey);
@@ -20,19 +21,21 @@ const { data } = useQuery({
   queryFn: () => control.quitStatus(),
   staleTime: 0,
 });
-const confirm = useMutation({ mutationFn: () => control.quitConfirm() });
+const confirm = useMutation({ mutationFn: (work: 'stop' | 'keep') => control.quitConfirm(work) });
 const cancel = useMutation({ mutationFn: () => control.quitCancel() });
 
+const total = computed(() => {
+  const s = data.value;
+  return s ? s.agents + s.runs + s.scripts + s.other : 0;
+});
+const keepable = computed(() => data.value?.keepable ?? 0);
 const message = computed(() => {
   const s = data.value;
   if (!s) return '';
-  const lines = [
-    t('workbench.quitConfirm.body', { count: s.agents + s.runs + s.scripts }),
-    ...(s.agents ? [t('workbench.quitConfirm.agents.label', { count: s.agents })] : []),
-    ...(s.runs ? [t('workbench.quitConfirm.runs.label', { count: s.runs })] : []),
-    ...(s.scripts ? [t('workbench.quitConfirm.scripts.label', { count: s.scripts })] : []),
-  ];
-  return lines.join('\n');
+  return joinSentences(
+    runningWorkText(s),
+    s.keepable > 0 && s.keepable < total.value && t('workbench.quitConfirm.ending.body'),
+  );
 });
 const error = computed(() => {
   const e = confirm.error.value ?? cancel.error.value;
@@ -46,10 +49,13 @@ const error = computed(() => {
     tone="danger"
     :title="t('workbench.quitConfirm.title', { app: app.appName })"
     :message="message"
-    :confirm-label="t('workbench.quitConfirm.quit.label')"
+    :confirm-label="t('common.action.stopAll.label')"
+    :secondary-label="keepable > 0 ? t('workbench.quitConfirm.keep.label') : ''"
+    :cancel-label="t('common.action.cancel.label')"
     :pending="confirm.isPending.value || cancel.isPending.value"
     :error="error"
-    @confirm="confirm.mutate()"
+    @confirm="confirm.mutate('stop')"
+    @secondary="confirm.mutate('keep')"
     @cancel="cancel.mutate()"
   />
 </template>

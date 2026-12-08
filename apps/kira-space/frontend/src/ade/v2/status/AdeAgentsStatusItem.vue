@@ -23,7 +23,7 @@ const summary = computed(() =>
 
 const label = computed(() => {
   const { total, byKind } = summary.value;
-  const parts = [t('space.statusBar.agents.label', { count: total })];
+  const parts = [t('common.runningWork.agents.label', { count: total })];
   if (byKind.input > 0)
     parts.push(t('space.ade.allSessions.summaryInput.label', { count: byKind.input }));
   if (byKind.unseen > 0)

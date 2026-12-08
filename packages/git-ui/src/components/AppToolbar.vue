@@ -180,7 +180,7 @@ const cancelDisabledReason = computed(() => {
     case 'deleteRemoteBranch':
       return t('git.toolbar.cancelDeleteRemote.hint');
     default:
-      return t('git.toolbar.nothingRunning.hint');
+      return t('common.runningWork.none.hint');
   }
 });
 const cancellable = computed(() => cancelDisabledReason.value === undefined);

@@ -34,10 +34,11 @@ onScopeDispose(() => {
 });
 const more = computed(() => Math.max(0, visible.value.length - 1));
 
-// A prompt waits for the user to stop typing, with a toast meanwhile; quit is the user's own act,
-// never deferred.
-const gated = useGatedOpen(() => (head.value && head.value.kind !== 'quit' ? head.value.id : ''));
-const open = computed(() => !!head.value && (head.value.kind === 'quit' || gated.ready.value));
+// A prompt waits for the user to stop typing, with a toast meanwhile; quit and Stop all are the
+// user's own act, never deferred.
+const own = (kind: string | undefined): boolean => kind === 'quit' || kind === 'stop-work';
+const gated = useGatedOpen(() => (head.value && !own(head.value.kind) ? head.value.id : ''));
+const open = computed(() => !!head.value && (own(head.value.kind) || gated.ready.value));
 onRelease(gated.force);
 watchEffect(() => {
   deferred.value = head.value && !open.value ? { entry: head.value, more: more.value } : null;

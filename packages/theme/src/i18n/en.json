@@ -3880,6 +3880,14 @@
         "title": "Run script"
       }
     },
+    "runningWork": {
+      "agents": {
+        "label": "{count} agent | {count} agents"
+      },
+      "none": {
+        "hint": "Nothing is running."
+      }
+    },
     "script": {
       "label": "Script"
     },
@@ -6145,9 +6153,6 @@
       },
       "forcePushing": {
         "loading": "Force pushing…"
-      },
-      "nothingRunning": {
-        "hint": "Nothing is running."
       },
       "progressRemote": {
         "status": "Remote: {phase}"
@@ -11594,7 +11599,6 @@
     },
     "statusBar": {
       "agents": {
-        "label": "{count} agent | {count} agents",
         "list": {
           "hint": "Click to list them."
         },
@@ -16529,18 +16533,11 @@
       }
     },
     "quitConfirm": {
-      "agents": {
-        "label": "{agent} sessions: {count}"
+      "ending": {
+        "body": "Some of it can’t keep running and will stop."
       },
-      "body": "Running now: {count}. Quitting stops them. Resume each one later from its run.",
-      "quit": {
-        "label": "Quit anyway"
-      },
-      "runs": {
-        "label": "Task runs: {count}"
-      },
-      "scripts": {
-        "label": "Script runs: {count}"
+      "keep": {
+        "label": "Keep running"
       },
       "title": "Quit {app}?"
     },
@@ -16553,6 +16550,23 @@
       },
       "unavailable": {
         "title": "Not restored ({count})"
+      }
+    },
+    "runningWork": {
+      "multiple": {
+        "body": "{work} are running."
+      },
+      "other": {
+        "label": "{count} other process | {count} other processes"
+      },
+      "runs": {
+        "label": "{count} task run | {count} task runs"
+      },
+      "scripts": {
+        "label": "{count} script | {count} scripts"
+      },
+      "single": {
+        "body": "{work} is running."
       }
     },
     "search": {
@@ -16640,6 +16654,12 @@
         },
         "title": "Running operations"
       }
+    },
+    "stopHostConfirm": {
+      "title": "Stop all work on “{name}”?"
+    },
+    "stopWorkConfirm": {
+      "title": "Stop all work?"
     },
     "tabStrip": {
       "closeSelected": {

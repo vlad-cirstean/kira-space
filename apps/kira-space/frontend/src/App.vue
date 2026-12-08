@@ -24,6 +24,7 @@ import PromptHost from '@workbench/prompts/PromptHost.vue';
 import PromptsToast from '@workbench/prompts/PromptsToast.vue';
 import { promptsControlKey } from '@workbench/prompts/promptsQueries';
 import QuitPrompt from '@workbench/prompts/QuitPrompt.vue';
+import StopWorkPrompt from '@workbench/prompts/StopWorkPrompt.vue';
 import UpdatePrompt from '@workbench/prompts/UpdatePrompt.vue';
 import CommandPalette from '@workbench/shortcuts/CommandPalette.vue';
 import { runCommand } from '@workbench/shortcuts/commands';
@@ -101,6 +102,7 @@ const promptKinds = {
   'mobile-pairing': markRaw(MobilePairingDialog),
   update: markRaw(UpdatePrompt),
   quit: markRaw(QuitPrompt),
+  'stop-work': markRaw(StopWorkPrompt),
   handover: markRaw(AdeHandoverPrompt),
   masking: markRaw(MaskingReviewPrompt),
 };

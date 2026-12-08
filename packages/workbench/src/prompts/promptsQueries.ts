@@ -1,4 +1,4 @@
-import type { QuitStatus, RoutedPrompt } from '@shared/domain/prompts';
+import type { QuitStatus, RoutedPrompt, WorkSummary } from '@shared/domain/prompts';
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import { createSharedComposable, useWindowFocus } from '@vueuse/core';
 import { queryClient } from '@workbench/state/queryClient';
@@ -12,8 +12,12 @@ export interface PromptsControl {
   promptsList(): Promise<RoutedPrompt[]>;
   promptsClaim(id: string): Promise<void>;
   quitStatus(): Promise<QuitStatus>;
-  quitConfirm(): Promise<void>;
+  quitConfirm(work: 'stop' | 'keep'): Promise<void>;
   quitCancel(): Promise<void>;
+  workLive(host: string): Promise<WorkSummary>;
+  workStopAll(host: string): Promise<void>;
+  workAskStopAll(host: string): Promise<void>;
+  workDismissStopAll(host: string): Promise<void>;
   onPromptsChanged(cb: (prompts: RoutedPrompt[]) => void): () => void;
   onPromptsReveal(cb: (event: { id: string }) => void): () => void;
 }
