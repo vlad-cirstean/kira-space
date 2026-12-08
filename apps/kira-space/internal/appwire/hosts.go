@@ -116,3 +116,15 @@ type hostPrompter struct{ relay *gitcred.Relay }
 func (p hostPrompter) Ask(ctx context.Context, req gitaskpass.Request) (string, bool) {
 	return p.relay.AskFrom(ctx, "", "Docker host", req)
 }
+
+// inHost says a prepared agent launch belongs to a host task, whose folder this machine lacks.
+func inHost(tracker *ade.Tracker, repositories *repos.Repos) func(terminalID string) bool {
+	return func(terminalID string) bool {
+		taskID := tracker.PendingTaskOf(terminalID)
+		if taskID == "" {
+			return false
+		}
+		t, err := repositories.AdeTasks.GetTask(taskID)
+		return err == nil && t.HostID != ""
+	}
+}

@@ -89,7 +89,8 @@ func (f *Fleet) For(ctx context.Context, hostID string) (*Host, error) {
 func (f *Fleet) known() []*Host {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	out := []*Host{f.Local}
+	out := make([]*Host, 1, 1+len(f.remotes))
+	out[0] = f.Local
 	for _, h := range f.remotes {
 		out = append(out, h)
 	}

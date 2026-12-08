@@ -92,6 +92,9 @@ func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (ha
 }
 
 func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
+	if host, err := b.hostOfTask(taskID); err != nil || host != "" {
+		return err // a host task's folder lives in its host; this desktop's paths mean nothing there
+	}
 	dir, err := b.filesDir(taskID)
 	if err != nil || dir == "" {
 		return err

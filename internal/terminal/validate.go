@@ -33,9 +33,8 @@ const MaxLaunchTokenBytes = 64
 
 // The cwd check is no trust boundary (the shell can `cd` anywhere); it turns a stale path into
 // E_BAD_REQUEST, not an exec error.
-func ValidateOpen(args OpenArgs) error { return validateOpen(args, false) }
-
-// validateOpen is ValidateOpen; remote skips the cwd check for a launch whose folder is in a host.
+//
+// remote skips the cwd check for a launch whose folder is in a host.
 func validateOpen(args OpenArgs, remote bool) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")

@@ -268,6 +268,13 @@ func (t *Tracker) SetHooks(fn func(provider, terminalID, cwd, command, configFil
 	t.hooks = fn
 }
 
+// PendingTaskOf is the task a prepared launch of terminalID belongs to; "" for none.
+func (t *Tracker) PendingTaskOf(terminalID string) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.pending[terminalID].TaskID
+}
+
 // SetPlacer installs the callback that tells the runner fleet which host serves a task's launch;
 // call once before any window exists.
 func (t *Tracker) SetPlacer(fn func(terminalID, taskID string)) {

@@ -527,6 +527,7 @@ func Build(opts Options) (*Wired, error) {
 	w.Terminal = &bridge.TerminalService{BoundService: &terminal.BoundService{
 		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted,
 		Arbiter: termBroker, Scripts: runs, Agent: w.Agents,
+		InHost: inHost(adeTracker, repositories),
 	}}
 	// Keep-awake counts live Claude Code sessions against agent.keepAwakeWithAgents.
 	// agent.keepAwakeWithAgents.
