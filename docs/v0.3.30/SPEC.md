@@ -42,7 +42,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P833 Part 1: T14 and `connectFirst` | Test helper `connectFirst(page, name?)` in `apps/kira-space/tests/ui/studio/support/connect.ts`, called by `connectAndExpand`, `connectRedis`, `connectMongo`; 25 inline postgres create-connect-expand copies in 15 specs become `connectAndExpand(page, name)` (net about 283, P825 Table B T14). T16 dropped: net about 50, under the bar. Plan `plans/P833.md` Part 1. | Done |
 | P833 Part 2: T15 | 46 inline connect blocks in 35 `tests/ui`, `tests/visual`, `tests/ipc` files become `connectFirst(page[, name])` (net about 266, P825 Table B T15). Plan `plans/P833.md` Part 2. | Done |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Done |
-| P835 Part 1: T09 | 16 inline read snapshots in `apps/kira-space/tests/ui/studio/interaction.spec.ts` become file-local `readSnap(payload, columns, rows)` over `engineFixture.orderItemsPage`, with file-local `ID_COLUMN`, `NAME_COLUMN` and four table column consts (net about 494, P825 Table B T09, covers T17 and T20 lines there). Plan `plans/P835.md` Part 1. | Not started |
+| P835 Part 1: T09 | 16 inline read snapshots in `apps/kira-space/tests/ui/studio/interaction.spec.ts` become file-local `readSnap(payload, columns, rows)` over `engineFixture.orderItemsPage`, with file-local `ID_COLUMN`, `NAME_COLUMN` and four table column consts (net about 494, P825 Table B T09, covers T17 and T20 lines there). Plan `plans/P835.md` Part 1. | Done |
 | P835 Part 2: T10 and T02 | `data-view.spec.ts` page consts use `postgresFixture` `BIG_ROWS_COLUMNS` and `bigRowsRows` (net about 354, T10); `mask-preview.spec.ts` uses `engineFixture` `connectAndExpandControl` and `readSnapshot` in file-local `maskPreviewControl`, `http-curl.spec.ts` file-local `secretCurlControl` (net about 124, T02). No support file changes. Plan `plans/P835.md` Part 2. | Not started |
 | P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Not started |
 | P837 | Test helper U04: `stateOnFake` in `packages/git-ui/src/testing/fakeTransport.ts`, net 80. Plan `plans/P837.md`. | Not started |
@@ -487,4 +487,16 @@ Done. Plan `plans/P834.md`. One sequential Sonnet implementer. Commits: `888e591
 - Changed lines (`git diff --shortstat` per commit): T03 50 insertions, 239 deletions (net -189); T11 87 insertions, 243 deletions (net -156); total net -345 (plan about -346).
 - Specs run once, no shards: `ui` 193 passed (19 files); `visual` 19 passed before (start commit `36136ba36`) and after, same set, no baseline re-record (`fc-match sans-serif` is Inter). `typecheck:tests`, `lint` clean.
 - Baseline: `ts.test` 17,845 to 17,577.
+- Deviations: none.
+
+### P835 Part 1 Result
+
+Done. Plan `plans/P835.md` Part 1. One sequential Sonnet implementer. Commits: `548b0efb3` T09, `da2e83308` baseline, then this result.
+
+- Recount: 16 inline read snapshots in `interaction.spec.ts`, 33 `typeClass:`, 16 `strategy: 'keyset'`; equal to the plan. All 16 matched section 0 (one, the 2-element cast projection, keeps its columns inline).
+- Changed lines: 151 insertions, 644 deletions (net -493; plan 150/644, net 494).
+- Grep counts: `op: DATA_OP.read` 16 to 1, `readSnap(` 0 to 17, `strategy: 'keyset'` 16 to 0, `typeClass:` 33 to 7; equal to the plan.
+- Parity: throwaway scratchpad script evaluated old and new `PORT`; `JSON.stringify` identical for all 16 snapshots (position fields, `truncatedCells`, `pageSize`). Selectors, waits, timeouts, snapshot order unchanged.
+- Run once, no shards: `ui` project `interaction.spec.ts` 1 passed (18.1 s). `typecheck:tests`, `lint` clean.
+- Baseline: `ts.test` 17,577 to 16,989.
 - Deviations: none.
