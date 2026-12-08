@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -13,7 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A Space step's settings carry the git deny rule and the post-compaction reminder; the reminder is
+// A Space step's settings carry the post-compaction reminder and no git deny; the reminder is
 // a pure function of the task folder, so it never varies per turn (cache rule).
 func TestSpaceRunSettings(t *testing.T) {
 	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
@@ -30,8 +31,8 @@ func TestSpaceRunSettings(t *testing.T) {
 	if err := json.Unmarshal([]byte(fakeFile(t, f.app, "api-1.settings")), &doc); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(doc.Permissions.Deny, "Bash(git:*)") {
-		t.Errorf("deny = %v, want Bash(git:*)", doc.Permissions.Deny)
+	if slices.ContainsFunc(doc.Permissions.Deny, func(e string) bool { return strings.HasPrefix(e, "Bash(git") }) {
+		t.Errorf("deny = %v, want no git deny", doc.Permissions.Deny)
 	}
 	start := doc.Hooks["SessionStart"]
 	if len(start) != 1 || start[0].Matcher != "compact" || len(start[0].Hooks) != 1 {

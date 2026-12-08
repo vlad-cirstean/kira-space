@@ -121,6 +121,7 @@ func TestKafkaBrowsePagesAFrozenWindowWithoutAGroup(t *testing.T) {
 	pages := readAll(t, ds, conn.ID, path, 100, 2, func() { kafkaProduce(t, fx, topic, "b", 1000) })
 	seen := map[string]bool{}
 	rows := 0
+	var origin []any
 	for _, p := range pages {
 		for _, r := range p.Rows {
 			rows++
@@ -129,6 +130,9 @@ func TestKafkaBrowsePagesAFrozenWindowWithoutAGroup(t *testing.T) {
 				t.Fatalf("record %s shown twice", id)
 			}
 			seen[id] = true
+			if id == `{"offset":"0","partition":0}` {
+				origin = r
+			}
 			if body, _ := r[4].(string); !strings.HasPrefix(body, "a-v") {
 				t.Fatalf("record %s body %q is from beyond the window", id, body)
 			}
@@ -141,7 +145,12 @@ func TestKafkaBrowsePagesAFrozenWindowWithoutAGroup(t *testing.T) {
 	if last.HasMore {
 		t.Fatal("last page claims more records")
 	}
-	app.Contract(t, kafkaBrowseScenario, "read:firstRow", pages[0].Rows[0], contractMask, flowharness.Mask("Timestamp"))
+	// Rows in a page follow broker fetch arrival: which partition leads is unspecified. Keyed
+	// records hash to fixed partitions, so partition 0 offset 0 is stable wherever it lands.
+	if origin == nil {
+		t.Fatal("partition 0 offset 0 missing from the window")
+	}
+	app.Contract(t, kafkaBrowseScenario, "read:firstRow", origin, contractMask, flowharness.Mask("Timestamp"))
 
 	// Until a refresh the first page is cached; a refresh opens a window including appended
 	// records.
