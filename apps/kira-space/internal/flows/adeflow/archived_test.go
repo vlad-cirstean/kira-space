@@ -38,6 +38,8 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	}
 	f.start(t, archivedBranch)
 	run := waitRun(t, app, f.taskID, "one", "done")
+	// The run finishing precedes the task's own status advance; snapshot only once it settled.
+	testx.WaitUntil(t, waitFor, func() bool { return taskOf(t, board(t, app), f.taskID).StatusID == "done" })
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	before := taskOf(t, board(t, app), f.taskID)
 	if before.HostLink == nil || before.Jira == nil {
