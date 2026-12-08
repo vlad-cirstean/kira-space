@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import TextTooltip from '@theme/components/TextTooltip.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { Button } from '@theme/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
@@ -30,30 +31,45 @@ function tip(): string {
     return t('space.ade.plan.card.sessionsRunning.tooltip', { count: running });
   return t('space.ade.plan.card.sessionsFinished.tooltip');
 }
+
+function clickHint(): string {
+  const { state } = props.sessions;
+  if (state === 'input') return t('space.ade.plan.card.sessionsAnswer.tooltip');
+  if (state === 'unseen') return t('space.ade.plan.card.sessionsResult.tooltip');
+  return t('space.ade.plan.card.sessionsList.tooltip');
+}
 </script>
 
 <template>
-  <TextTooltip :text="tip()">
-    <Button
-      size="inline"
-      type="button"
-      variant="toolbar"
-      :aria-label="tip()"
-      class="shrink-0 gap-0.5 rounded-full border-0"
-      :class="sz.button"
-      :data-state="sessions.state"
-      data-testid="ade-card-sessions"
-      @click.stop="ui.openSessions(taskId)"
-    >
-      <AdeActivityIcon v-if="sessions.state === 'input'" kind="input" :size="sz.icon" bare />
-      <AdeActivityIcon v-else-if="sessions.state === 'unseen'" kind="unseen" :size="sz.icon" bare />
-      <template v-else-if="sessions.state === 'running'">
-        <AdeActivityIcon kind="working" :size="sz.icon" bare />
-        <span v-if="sessions.running > 1" class="tabular-nums" :class="sz.count">{{
-          sessions.running
-        }}</span>
-      </template>
-      <CodiconIcon v-else name="check" :size="sz.icon" class="text-tone-green" />
-    </Button>
-  </TextTooltip>
+  <Tooltip>
+    <TooltipTrigger as-child>
+      <Button
+        size="inline"
+        type="button"
+        variant="toolbar"
+        :aria-label="tip()"
+        class="shrink-0 gap-0.5 rounded-full border-0"
+        :class="sz.button"
+        :data-state="sessions.state"
+        data-testid="ade-card-sessions"
+        @click.stop="ui.openSessions(taskId)"
+      >
+        <AdeActivityIcon v-if="sessions.state === 'input'" kind="input" :size="sz.icon" bare />
+        <AdeActivityIcon
+          v-else-if="sessions.state === 'unseen'"
+          kind="unseen"
+          :size="sz.icon"
+          bare
+        />
+        <template v-else-if="sessions.state === 'running'">
+          <AdeActivityIcon kind="working" :size="sz.icon" bare />
+          <span v-if="sessions.running > 1" class="tabular-nums" :class="sz.count">{{
+            sessions.running
+          }}</span>
+        </template>
+        <CodiconIcon v-else name="check" :size="sz.icon" class="text-tone-green" />
+      </Button>
+    </TooltipTrigger>
+    <TooltipContent><TooltipDetails :title="tip()" :hint="clickHint()" /></TooltipContent>
+  </Tooltip>
 </template>

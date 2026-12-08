@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { bandStyle } from '@theme/colour';
-import TextTooltip from '@theme/components/TextTooltip.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
 import { Card } from '@theme/components/ui/card';
@@ -9,7 +9,6 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@theme/components/ui/dropdown-menu';
-import VarText from '@theme/components/VarText.vue';
 import { t } from '@theme/i18n';
 import { plainText } from '@theme/varText';
 import { formatPercent } from '@workbench/behaviour/format';
@@ -32,6 +31,7 @@ import AdeAttention from './AdeAttention.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
+import AdeProgressTip from './AdeProgressTip.vue';
 import AdeStepMenu from './AdeStepMenu.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import AdeTaskAddMenu from './AdeTaskAddMenu.vue';
@@ -199,7 +199,10 @@ const boxClass = computed(() => {
                   data-testid="ade-card-change-base"
                   @click.stop="dialogs.act(baseChoices[0].act)"
                 >
-                  <VarText :parts="baseChoices[0].tip" />
+                  <TooltipDetails
+                    :title="t('space.ade.rebase.changeBase.label')"
+                    :hint-parts="baseChoices[0].tip"
+                  />
                 </TooltipIconButton>
                 <TooltipIconButton
                   v-if="choices.length"
@@ -215,7 +218,10 @@ const boxClass = computed(() => {
                     (ev: MouseEvent) => reviewCode.openTask(card, ev.currentTarget as HTMLElement)
                   "
                 >
-                  <VarText :parts="reviewTip" />
+                  <TooltipDetails
+                    :title="t('space.ade.board.taskMenu.reviewCode.label')"
+                    :hint-parts="reviewTip"
+                  />
                 </TooltipIconButton>
               </span>
             </span>
@@ -225,9 +231,16 @@ const boxClass = computed(() => {
             <span :class="TASK_STATUS_CELL"><AdeTaskStatusMenu :card="card" /></span>
             <span :class="TASK_STEP_CELL"
               ><template v-if="p.hasWorkflow && !card.parked">
-                <TextTooltip :text="p.workflowTip">
+                <AdeProgressTip :card="card">
                   <span
+                    role="img"
                     class="inline-flex w-8 shrink-0 items-center gap-0.5 @lg:w-10"
+                    :aria-label="
+                      t('common.dotPair.label', {
+                        first: card.workflow?.name || card.task.workflowId,
+                        second: p.label,
+                      })
+                    "
                     data-testid="ade-step-segs"
                   >
                     <span
@@ -237,9 +250,9 @@ const boxClass = computed(() => {
                       :class="segClass(seg.state)"
                     />
                   </span>
-                </TextTooltip>
+                </AdeProgressTip>
                 <AdeStepMenu :card="card" />
-                <TextTooltip v-if="p.showBar" :text="p.barTip">
+                <AdeProgressTip v-if="p.showBar" :card="card">
                   <span
                     class="shrink-0 text-kira-sm @max-lg:hidden text-muted-foreground"
                     data-testid="ade-step-percent"
@@ -247,7 +260,7 @@ const boxClass = computed(() => {
                       formatPercent(p.percent)
                     }}</span
                   >
-                </TextTooltip>
+                </AdeProgressTip>
               </template></span
             >
             <span

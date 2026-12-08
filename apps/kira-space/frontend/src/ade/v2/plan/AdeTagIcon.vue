@@ -2,8 +2,8 @@
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { STATUS_TEXT_CLASS } from '@theme/colour';
 import Spinner from '@theme/components/Spinner.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
-import VarText from '@theme/components/VarText.vue';
 import type { TextPart } from '@theme/varText';
 import { computed } from 'vue';
 import type { Tone } from '../board/actions';
@@ -59,10 +59,7 @@ const cls = computed(() => {
       </span>
     </TooltipTrigger>
     <TooltipContent>
-      <div class="font-medium">{{ label }}</div>
-      <div v-if="tipParts?.length || tip"
-        ><VarText :parts="tipParts?.length ? tipParts : [tip]" /></div
-      >
+      <TooltipDetails :title="label" :hint="tip" :hint-parts="tipParts" />
     </TooltipContent>
   </Tooltip>
 </template>

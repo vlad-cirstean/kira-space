@@ -3,10 +3,10 @@ import CodiconIcon from '@theme/CodiconIcon.vue';
 import { type Hue, hueOfName } from '@theme/colour';
 import BranchChip from '@theme/components/BranchChip.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
 import { Badge } from '@theme/components/ui/badge';
-import VarText from '@theme/components/VarText.vue';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { useFocus } from '@vueuse/core';
@@ -36,6 +36,7 @@ import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import { TONE_TEXT_CLASS } from '../tones';
+import AdeAttachTip from './AdeAttachTip.vue';
 import AdeAttention from './AdeAttention.vue';
 import AdeBranchChips from './AdeBranchChips.vue';
 import AdeBranchPr from './AdeBranchPr.vue';
@@ -332,7 +333,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                   row.name
                 }}</span
               >
-              <TextTooltip v-if="row.attach" :text="row.attach.tip">
+              <AdeAttachTip v-if="row.attach" :attach="row.attach">
                 <span
                   role="img"
                   class="inline-flex shrink-0 text-subtle"
@@ -341,15 +342,15 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                 >
                   <CodiconIcon :name="ATTACH_GLYPH[row.attach.state].icon" :size="13" />
                 </span>
-              </TextTooltip>
-              <TextTooltip v-if="row.checkedOut" :text="row.attach?.tip ?? ''">
+              </AdeAttachTip>
+              <AdeAttachTip v-if="row.checkedOut" :attach="row.attach">
                 <BranchChip
                   :name="t('space.ade.plan.branchRow.checkedOut.label', { branch: row.checkedOut })"
                   variant="warn"
                   class="max-w-32 shrink-0"
                   data-testid="ade-branch-checked-out"
                 />
-              </TextTooltip>
+              </AdeAttachTip>
             </span>
             <span
               v-if="row.context || row.prog || hasChips"
@@ -385,8 +386,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
           :data-testid="TESTID[a.kind]"
           @click.stop="act(a)"
         >
-          <div class="font-medium">{{ a.label }}</div>
-          <div><VarText :parts="a.tipParts ?? [a.tip]" /></div>
+          <TooltipDetails :title="a.label" :hint-parts="a.tipParts ?? [a.tip]" />
         </TooltipIconButton>
         <MenuIconButton
           v-if="split.overflow.length"
@@ -409,7 +409,10 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
           data-testid="ade-branch-review"
           @click.stop="reviewCode.open(row.branch.taskId, row.id, rowRef)"
         >
-          <VarText :parts="choice.tip" />
+          <TooltipDetails
+            :title="t('space.ade.board.taskMenu.reviewCode.label')"
+            :hint-parts="choice.tip"
+          />
         </TooltipIconButton>
         <slot />
       </div>
@@ -451,7 +454,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                   row.name
                 }}</span
               >
-              <TextTooltip v-if="row.attach" :text="row.attach.tip">
+              <AdeAttachTip v-if="row.attach" :attach="row.attach">
                 <span
                   role="img"
                   class="inline-flex shrink-0 text-subtle"
@@ -460,15 +463,15 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                 >
                   <CodiconIcon :name="ATTACH_GLYPH[row.attach.state].icon" :size="13" />
                 </span>
-              </TextTooltip>
-              <TextTooltip v-if="row.checkedOut" :text="row.attach?.tip ?? ''">
+              </AdeAttachTip>
+              <AdeAttachTip v-if="row.checkedOut" :attach="row.attach">
                 <BranchChip
                   :name="t('space.ade.plan.branchRow.checkedOut.label', { branch: row.checkedOut })"
                   variant="warn"
                   class="max-w-24 shrink-0"
                   data-testid="ade-branch-checked-out"
                 />
-              </TextTooltip>
+              </AdeAttachTip>
               <TextTooltip v-if="row.base && (baseName || row.base.pending)" :parts="row.base.tip">
                 <span
                   class="inline-flex min-w-0 max-w-20 items-center gap-0.5 font-data text-kira-sm"
@@ -520,8 +523,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
               :data-testid="TESTID[a.kind]"
               @click.stop="act(a)"
             >
-              <div class="font-medium">{{ a.label }}</div>
-              <div><VarText :parts="a.tipParts ?? [a.tip]" /></div>
+              <TooltipDetails :title="a.label" :hint-parts="a.tipParts ?? [a.tip]" />
             </TooltipIconButton>
             <TooltipIconButton
               v-if="choice"
@@ -535,7 +537,10 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
               data-testid="ade-branch-review"
               @click.stop="reviewCode.open(row.branch.taskId, row.id, rowRef)"
             >
-              <VarText :parts="choice.tip" />
+              <TooltipDetails
+                :title="t('space.ade.board.taskMenu.reviewCode.label')"
+                :hint-parts="choice.tip"
+              />
             </TooltipIconButton>
           </span>
         </div>
@@ -555,8 +560,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
             :data-testid="TESTID[a.kind]"
             @click.stop="act(a)"
           >
-            <div class="font-medium">{{ a.label }}</div>
-            <div><VarText :parts="a.tipParts ?? [a.tip]" /></div>
+            <TooltipDetails :title="a.label" :hint-parts="a.tipParts ?? [a.tip]" />
           </TooltipIconButton>
           <slot />
         </div>
