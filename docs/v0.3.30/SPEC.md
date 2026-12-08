@@ -41,7 +41,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P832 Part 3: T01 | 23 stale 17-key `connectionsCreate` args literals in 13 specs become `<engine>CreateArgs(name)`, folded into `newConnectionControl` (net about 500). Plan `plans/P832.md` Part 3. | Done. Result below. |
 | P833 Part 1: T14 and `connectFirst` | Test helper `connectFirst(page, name?)` in `apps/kira-space/tests/ui/studio/support/connect.ts`, called by `connectAndExpand`, `connectRedis`, `connectMongo`; 25 inline postgres create-connect-expand copies in 15 specs become `connectAndExpand(page, name)` (net about 283, P825 Table B T14). T16 dropped: net about 50, under the bar. Plan `plans/P833.md` Part 1. | Done |
 | P833 Part 2: T15 | 46 inline connect blocks in 35 `tests/ui`, `tests/visual`, `tests/ipc` files become `connectFirst(page[, name])` (net about 266, P825 Table B T15). Plan `plans/P833.md` Part 2. | Done |
-| P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Not started |
+| P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Done |
 | P835 | Test helpers T02, T09, T10: `postgresFixture.ts` and `interaction.spec.ts`, net 555. Plan `plans/P835.md`. | Not started |
 | P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Not started |
 | P837 | Test helper U04: `stateOnFake` in `packages/git-ui/src/testing/fakeTransport.ts`, net 80. Plan `plans/P837.md`. | Not started |
@@ -476,3 +476,14 @@ Done. Plan `plans/P822.md`. One sequential implementer in Stream B (own worktree
 - Rebase conflict: P823 commit `291a9d4c5` edited the "Stage handover" section of ARCHITECTURE.md, which the move commit empties. Kept the split (index ARCHITECTURE.md) and re-applied P823's two changes (draft-uniqueness sentence, new "Each-repo drafts (P823)" bullet) to `docs/architecture/ade-board.md`, folded into the move commit `abf01494e`. No other conflict.
 - Proof: per-file cmp of bodies against sed ranges of the base text, silent for all 20 except `ade-board.md`, which differs only on P823's passage (2 lines changed, 1 added). Sorted-line diff of old text against all new bodies empty after the move commit, then differing only on the 4 pointer lines and P823's passage.
 - Checks: `check-docs` 0 violations, `lint:rules`, typecheck, conventions and site specs (91 pass), `go vet` on kafka and dbmcpflow (run before the rebase; the rebase touched docs only, `check-docs` and `lint:rules` rerun green after it). No behaviour change.
+
+### P834 Result
+
+Done. Plan `plans/P834.md`. One sequential Sonnet implementer. Commits: `888e59141` T03 (10 files), `0f038a0e5` T11 plus helper plus `UNARY_SCHEMA` (15 files), `203896cb8` baseline, then this result.
+
+- Recount: 24 T03 sites in 10 files, 16 T11 sites in 13 files (14 by AST scan, 2 nested tab states by hand), 2 `UNARY_SCHEMA` copies; equal to the plan. `http-raw` base literal at line 13 stays (the file's own wrapper base). `UNARY_SCHEMA` is 21 lines, not 22 (plan counted the blank).
+- Helper: `savedHttpRequest(url, overrides)` and `UNARY_SCHEMA` in `support/apiMode.ts`; `httpResponse` unchanged. Nested sites in `api-ui-consistency` and `ui-leftovers` use `...savedHttpRequest(url)` before the tab keys.
+- Changed lines (`git diff --shortstat` per commit): T03 50 insertions, 239 deletions (net -189); T11 87 insertions, 243 deletions (net -156); total net -345 (plan about -346).
+- Specs run once, no shards: `ui` 193 passed (19 files); `visual` 19 passed before (start commit `36136ba36`) and after, same set, no baseline re-record (`fc-match sans-serif` is Inter). `typecheck:tests`, `lint` clean.
+- Baseline: `ts.test` 17,845 to 17,577.
+- Deviations: none.
