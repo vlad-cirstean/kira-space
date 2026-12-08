@@ -29,7 +29,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P842 Part 11: Docker container lifecycle | container lifecycle, runner copy-in, docker exec transport, real-container suites (Stream C, after Part 9). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 11). | Done |
 | P842 Part 12: agent terminals on the runner | terminal backend seam, tracker reattach, hook relay decode, detach on quit. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 12). | Done |
 | P842 Part 13: MCP proxy through the runner | persisted grants, fail-closed MCP and approvals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 13). | Done |
-| P842 Part 14: headless runs on the runner | harness spawner seam, run reattach at recover. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 14). | Not started |
+| P842 Part 14: headless runs on the runner | harness spawner seam, run reattach at recover. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 14). | Done |
 | P842 Part 15: host tasks in ADE | task host, launch into host, seed step, host prepare, named refusals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 15). | Not started |
 | P842 Part 16: Hosts UI | bound service, Settings Hosts pane, location badges, title bar host state, flow and UI specs. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 16). | Not started |
 | P842 Part 17: launch dialog host picker and offline UI | offline terminal and blocked ops, pane notices, flow and UI specs. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 17). | Not started |
@@ -340,7 +340,13 @@ Behaviour: an agent terminal on the runner gets proxy endpoints for the agent an
 
 Tests: `runnertest.TestMCPProxy`, `agentmcp.TestRunnerGrantRestore`, flow `adeflow.TestAgentMCPSurvivesRestart`. No UI spec: no frontend change.
 
-Deviations: `runner_grants` has a `kind` column (`agent`, `db`) and key `(session_id, kind, token_hash)`. No approval path exists for decision hooks (Kira registers no `PermissionRequest` hook), so the desktop always denies. Grants prune to the reattached TUI records; Part 14 adds run ids. Left for later parts: headless `finish_step` offline and stuck-with-resume (Part 14), host-written MCP configs (Part 15).
+Deviations: `runner_grants` has a `kind` column (`agent`, `db`) and key `(session_id, kind, token_hash)`. No approval path exists for decision hooks (Kira registers no `PermissionRequest` hook), so the desktop always denies. Grants prune to the reattached TUI records plus Part 14 run ids. Left for later parts: headless `finish_step` offline and stuck-with-resume (Part 14), host-written MCP configs (Part 15).
+
+### P842 Part 14 Result
+
+Plain Space step runs of a `Streamer` provider (Claude) run on the runner as `pipe` sessions (id = run id, prompt on stdin, `runner_sessions` row). Seam: `harness.Spawner`, `Reattachable` (`Follow`), `Streamer`, `ErrDetached`; `HeadlessSpec.Spawner`. `ade.RunnerHost` (was `RunnerMCP`) adds `NewRun`, `HeldRuns`, `DropRun`. Quit detaches (grants, row, run stay `running`); stop kills. `ReattachRuns` runs before `RestoreRunnerGrants` and `Recover`: adopted runs and sessions stay running, `<run id>-*` config files stay, `superviseAdopted` follows from `last_seq + 1` and ends through `endAgentRun`. Grants keep set now includes adopted session ids. An adopted run that exits with no `finish_step` becomes `stuck` with `Launch.ResumeID`. `finish_step` while down gets 503 from the proxy. Flows: `TestHeadlessRunSurvivesRestart`, `TestHeadlessRunFinishWhileDown`, `TestHeadlessRunStop`. No UI spec: no frontend change.
+
+Deviations: seam is `Run(ctx, argv, procgroup.Opts)`, not a Process object. Rebase, review rounds, smart steps, sandboxed runs and prompts over 512 KiB stay local. OpenCode stays local. A `finish_step` accepted just before the quit loses its report (run goes stuck-resumable; `known-open-items.md`). Part 15: host-written MCP configs.
 
 ### P844 Result
 
