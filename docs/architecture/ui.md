@@ -273,13 +273,13 @@ Frontend structure: windows, workbench, editors, grids, state.
 - A reference no variable defines blocks the send (OQ-API-2). The renderer refuses it before HttpService.Send, and apivars.ResolveRequest refuses the same text defensively, listing the names; no request leaves.
 - {{$name}} dynamic values are P6's own extension of stage 1 substitution; Go is not involved in generating them.
 - substitute.ts's resolve() takes one optional fourth argument, dynamic?: (name: string) => string | null, consulted only inside the existing $-prefixed branch, so no scanning changes.
-- The send path supplies loadDynamicGenerator() from packages/api-core/src/http/dynamic/catalog.ts as the dynamic resolver; the live-preview unresolved-reference chip never does.
+- The send path supplies loadDynamicGenerator() from packages/api-core/src/http/dynamic/loader.ts as the dynamic resolver; the live-preview unresolved-reference chip never does.
 - Never generate dynamic values in the live-preview chip, because it is a computed re-running resolution on every keystroke and would mint a fresh UUID for {{$guid}} that the send would never use.
 - A recognised $name is generated per occurrence, not per send, so two {{$guid}} references in one request yield different values, matching Postman; the app has no pre-request script for reusing one value.
 - A recognised dynamic $name is classified resolved, the same as a stored variable; nothing downstream distinguishes them.
 - An unrecognised $name (typo, omitted Postman name, or argument form like {{$randomInt:1,100}}, since dynamic variables have no argument syntax) is left verbatim and classified dynamic, as Go's Resolve $ branch does; a send never fails over it.
 - The dynamic-variable vocabulary is 58 names using Postman's $name spellings, and is deliberately finite.
-- DYNAMIC_NAMES in catalog.ts is an eager const tuple with no faker import; each name maps to one @faker-js/faker@10.6.0 call in generators.ts, the lazy half reached only through a dynamic import().
+- DYNAMIC_NAMES in catalog.ts is an eager const tuple with no faker import; each name maps to one @faker-js/faker@10.6.0 call in generators.ts, the lazy half reached only through a dynamic import(), in loader.ts.
 - A dynamic name is included only when exactly one faker call produces it and it is plausibly useful in a URL, header or body; about 45 of Postman's 100+ names are deliberately excluded.
 - Faker 10 lacks internet.color and location.streetName, so they cannot be used for dynamic name mappings.
 - $timestamp and $isoTimestamp read the clock (Math.floor(Date.now() / 1000) and new Date().toISOString()) instead of calling faker, because Postman defines both as the current time.

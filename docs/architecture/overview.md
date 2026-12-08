@@ -13,7 +13,7 @@ Stack, toolchain and dependency choices, cross-cutting invariants, id scheme.
 - Bun is used as package manager, script runner and test runner for tooling only; every adapter is native Go, so nothing at runtime depends on Bun.
 - Vite builds apps/kira-space/frontend/src/studio into frontend/dist, which apps/kira-space/main.go embeds via //go:embed all:frontend/dist and serves through Wails' AssetOptions.Handler.
 - The query console's SQL Format button loads sql-formatter lazily through views/console/sqlFormatterEntry.ts's await import() (~37 KB gzip).
-- @faker-js/faker/locale/en is reached only via packages/api-core/src/http/dynamic/fakerEntry.ts (API dynamic values), lazily from catalog.ts's dynamic import().
+- @faker-js/faker/locale/en is reached only via packages/api-core/src/http/dynamic/fakerEntry.ts (API dynamic values), lazily from loader.ts's dynamic import().
 - Rolldown emits a stub chunk for that entry, the locale data (en-*.js, ~155 KB gzip) in its own chunk, and generators.ts (58-entry $name to faker-call dispatch table) as a third lazy chunk (~0.8 KB gzip).
 - monaco-editor is loaded lazily via packages/workbench/src/editor/monaco.ts#loadMonaco() and monacoEntry.ts's dynamic import; every CodeMirror mount, including the SQL console and SchemaDialog.vue's DDL editor, sits behind this same memoised import, so it loads once on the first editor surface opened.
 - The repo file viewer's monaco.ts (apps/kira-space/frontend/src/views/repo/monaco.ts) re-exports the shared workbench Monaco bootstrap unchanged.

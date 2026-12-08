@@ -1,6 +1,6 @@
 // A closed vocabulary lets an unknown `|`-segment be recognised as no transform (a literal name)
 // and keeps Go/TS parity testable.
-import { goQueryEscapeLiteral } from './escape';
+import { goQueryEscapeLiteral } from './escapeLiteral';
 
 export const TRANSFORM_NAMES = [
   'base64',
