@@ -1,24 +1,12 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { modeTab, openHttpRequestView } from './support/apiMode';
+import { httpResponse, modeTab, openHttpRequestView } from './support/apiMode';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const RESPONSE = {
-  status: 200,
-  statusText: 'OK',
-  proto: 'HTTP/1.1',
-  headers: [],
-  body: '',
-  bodyEncoding: 'utf8',
-  bodyBytes: 0,
-  bodyTruncated: false,
-  elapsedMs: 1,
-  finalUrl: '',
-  redirects: [],
-};
+const RESPONSE = httpResponse({ elapsedMs: 1, finalUrl: '' });
 
 test('a dynamic reference is generated, and reaches the wire', async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: RESPONSE }];

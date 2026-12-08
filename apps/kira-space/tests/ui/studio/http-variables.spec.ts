@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openHttpMode } from './support/apiMode';
+import { httpResponse, openHttpMode } from './support/apiMode';
 import {
   collectionRow,
   matrixCell,
@@ -194,19 +194,7 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
     secretSet: true,
     sortOrder: 1,
   };
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 1,
-    finalUrl: '',
-    redirects: [],
-  };
+  const RESPONSE = httpResponse({ elapsedMs: 1, finalUrl: '' });
 
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -314,19 +302,7 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
     secretSet: false,
     sortOrder: 0,
   };
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 1,
-    finalUrl: '',
-    redirects: [],
-  };
+  const RESPONSE = httpResponse({ elapsedMs: 1, finalUrl: '' });
 
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },

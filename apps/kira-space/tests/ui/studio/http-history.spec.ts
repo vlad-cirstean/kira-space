@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
+import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { diffEditorText, editorText } from './support/editorText';
 
 const EMPTY_REQUEST = {
@@ -66,19 +66,15 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   const MIDDLE_SNAPSHOT = {
     entry: MIDDLE,
     request: EMPTY_REQUEST,
-    response: {
+    response: httpResponse({
       status: 404,
       statusText: 'Not Found',
-      proto: 'HTTP/1.1',
       headers: [{ name: 'Content-Type', value: 'application/json' }],
       body: '{"error":"not found"}',
-      bodyEncoding: 'utf8',
       bodyBytes: 22,
-      bodyTruncated: false,
       elapsedMs: 80,
       finalUrl: 'https://api.example.com/orders',
-      redirects: [],
-    },
+    }),
     bodyStored: true,
     bodyStorageTruncated: false,
     requestBodyStorageTruncated: false,
@@ -184,19 +180,13 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   const TRUNCATED_SNAPSHOT = {
     entry: TRUNCATED,
     request: EMPTY_REQUEST,
-    response: {
-      status: 200,
-      statusText: 'OK',
-      proto: 'HTTP/1.1',
-      headers: [],
+    response: httpResponse({
       body: 'x'.repeat(10),
-      bodyEncoding: 'utf8',
       bodyBytes: 10 * 1024 * 1024,
       bodyTruncated: true,
       elapsedMs: 300,
       finalUrl: 'https://api.example.com/export',
-      redirects: [],
-    },
+    }),
     bodyStored: true,
     bodyStorageTruncated: true,
     requestBodyStorageTruncated: false,
@@ -205,19 +195,12 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   const BINARY_SNAPSHOT = {
     entry: BINARY,
     request: EMPTY_REQUEST,
-    response: {
-      status: 200,
-      statusText: 'OK',
-      proto: 'HTTP/1.1',
-      headers: [],
-      body: '',
+    response: httpResponse({
       bodyEncoding: 'base64',
       bodyBytes: 412 * 1024,
-      bodyTruncated: false,
       elapsedMs: 900,
       finalUrl: 'https://api.example.com/export',
-      redirects: [],
-    },
+    }),
     bodyStored: false,
     bodyStorageTruncated: false,
     requestBodyStorageTruncated: false,
@@ -290,22 +273,16 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   const SNAPSHOT_A = {
     entry: ENTRY_A,
     request: EMPTY_REQUEST,
-    response: {
-      status: 200,
-      statusText: 'OK',
-      proto: 'HTTP/1.1',
+    response: httpResponse({
       headers: [
         { name: 'Content-Type', value: 'application/json' },
         { name: 'X-Total', value: '10' },
       ],
       body: '{"id":1,"name":"Ada"}',
-      bodyEncoding: 'utf8',
       bodyBytes: 22,
-      bodyTruncated: false,
       elapsedMs: 50,
       finalUrl: 'https://api.example.com/orders/1',
-      redirects: [],
-    },
+    }),
     bodyStored: true,
     bodyStorageTruncated: false,
     requestBodyStorageTruncated: false,
@@ -313,23 +290,19 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   const SNAPSHOT_B = {
     entry: ENTRY_B,
     request: EMPTY_REQUEST,
-    response: {
+    response: httpResponse({
       status: 404,
       statusText: 'Not Found',
-      proto: 'HTTP/1.1',
       headers: [
         { name: 'Content-Type', value: 'application/json' },
         { name: 'X-Total', value: '12' },
         { name: 'X-New', value: 'yes' },
       ],
       body: '{"id":1,"name":"Ada","active":true}',
-      bodyEncoding: 'utf8',
       bodyBytes: 36,
-      bodyTruncated: false,
       elapsedMs: 20,
       finalUrl: 'https://api.example.com/orders/1',
-      redirects: [],
-    },
+    }),
     bodyStored: true,
     bodyStorageTruncated: false,
     requestBodyStorageTruncated: false,
@@ -376,19 +349,7 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   expect(diffText.modified).toBe('{\n  "id": 1,\n  "name": "Ada",\n  "active": true\n}');
 });
 
-const SEND_RESPONSE = {
-  status: 200,
-  statusText: 'OK',
-  proto: 'HTTP/1.1',
-  headers: [],
-  body: '',
-  bodyEncoding: 'utf8',
-  bodyBytes: 0,
-  bodyTruncated: false,
-  elapsedMs: 5,
-  finalUrl: 'https://api.example.com/orders',
-  redirects: [],
-};
+const SEND_RESPONSE = httpResponse({ finalUrl: 'https://api.example.com/orders' });
 
 test('Http history — the list refreshes after a send made while another pane was showing (P18 D1)', async ({
   relaunch,
@@ -471,19 +432,12 @@ test('Http history — sending while viewing a stored response shows the new one
   const STORED_SNAPSHOT = {
     entry: STORED,
     request: EMPTY_REQUEST,
-    response: {
+    response: httpResponse({
       status: 404,
       statusText: 'Not Found',
-      proto: 'HTTP/1.1',
-      headers: [],
-      body: '',
-      bodyEncoding: 'utf8',
-      bodyBytes: 0,
-      bodyTruncated: false,
       elapsedMs: 20,
       finalUrl: 'https://api.example.com/orders',
-      redirects: [],
-    },
+    }),
     bodyStored: true,
     bodyStorageTruncated: false,
     requestBodyStorageTruncated: false,
@@ -593,19 +547,15 @@ test('Http history — a stored entry’s Raw view shows what was sent (P18 D8)'
         file: '',
       },
     },
-    response: {
+    response: httpResponse({
       status: 201,
       statusText: 'Created',
-      proto: 'HTTP/1.1',
       headers: [{ name: 'Content-Type', value: 'application/json' }],
       body: '{"id":1}',
-      bodyEncoding: 'utf8',
       bodyBytes: 8,
-      bodyTruncated: false,
       elapsedMs: 30,
       finalUrl: 'https://api.example.com/orders',
-      redirects: [],
-    },
+    }),
     bodyStored: true,
     bodyStorageTruncated: false,
     requestBodyStorageTruncated: true,

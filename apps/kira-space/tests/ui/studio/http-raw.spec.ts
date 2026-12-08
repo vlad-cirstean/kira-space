@@ -131,19 +131,13 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
       },
     },
     // No `wire` key at all: the stripped-before-storage shape Record produces.
-    response: {
-      status: 200,
-      statusText: 'OK',
-      proto: 'HTTP/1.1',
+    response: httpResponse({
       headers: [{ name: 'Content-Type', value: 'application/json' }],
       body: '{"id":1,"name":"Ada"}',
-      bodyEncoding: 'utf8',
       bodyBytes: 22,
-      bodyTruncated: false,
       elapsedMs: 40,
       finalUrl: 'https://api.example.com/orders',
-      redirects: [],
-    },
+    }),
     bodyStored: true,
     bodyStorageTruncated: false,
     requestBodyStorageTruncated: false,

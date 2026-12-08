@@ -1,26 +1,20 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
+import { httpResponse, openHttpModeAndNewRequest } from '../../ui/studio/support/apiMode';
 import { IPC } from '../../ui/support/ipcChannels';
 
 // The Api module's visual snapshot, so a Tailwind change cannot break it silently.
 
-const RESPONSE = {
-  status: 200,
-  statusText: 'OK',
-  proto: 'HTTP/1.1',
+const RESPONSE = httpResponse({
   headers: [
     { name: 'content-type', value: 'application/json' },
     { name: 'x-request-id', value: 'req-abc123' },
   ],
   body: '{\n  "id": 1,\n  "name": "Ada Lovelace",\n  "active": true\n}',
-  bodyEncoding: 'utf8',
   bodyBytes: 58,
-  bodyTruncated: false,
   elapsedMs: 42,
   finalUrl: 'https://api.example.com/v1/users/1',
-  redirects: [],
-};
+});
 
 const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: RESPONSE }];
 

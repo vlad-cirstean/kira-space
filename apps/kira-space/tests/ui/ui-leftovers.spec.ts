@@ -6,7 +6,7 @@ import {
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { apiTest, expect, studioTest, taskFilesWindowTest, test } from './fixtures';
-import { modeTab } from './studio/support/apiMode';
+import { httpResponse, modeTab } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
 import { primaryChord } from './studio/support/chord';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
@@ -624,19 +624,13 @@ studioTest.describe('databases module', () => {
   }
 
   function httpResponseOf(body: string): Record<string, unknown> {
-    return {
-      status: 200,
-      statusText: 'OK',
-      proto: 'HTTP/1.1',
+    return httpResponse({
       headers: [{ name: 'Content-Type', value: 'application/json' }],
       body,
-      bodyEncoding: 'utf8',
       bodyBytes: body.length,
-      bodyTruncated: false,
       elapsedMs: 10,
       finalUrl: 'https://api.example.com/users',
-      redirects: [],
-    };
+    });
   }
 
   apiTest(

@@ -2,7 +2,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { grpcTab, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
+import { grpcTab, httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { stableBoundingBox } from './support/editorText';
 
 // Guards three restyle regressions: a de-duplicated affordance, an HTML-validity fix, a control's
@@ -556,19 +556,7 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
 test('a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9)', async ({
   relaunch,
 }) => {
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 5,
-    finalUrl: 'https://api.example.com/',
-    redirects: [],
-  };
+  const RESPONSE = httpResponse({ finalUrl: 'https://api.example.com/' });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [httpRequestTab('tab-1', 0, true, {})] },
     { channel: IPC.httpSend, response: RESPONSE },
@@ -612,19 +600,13 @@ test('the response find bar counts and steps through matches, and Escape clears 
   relaunch,
 }) => {
   const RESPONSE_BODY = '{"id":1,"name":"Ada","note":"Ada Lovelace"}'; // "Ada" appears twice
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
+  const RESPONSE = httpResponse({
     headers: [{ name: 'Content-Type', value: 'application/json' }],
     body: RESPONSE_BODY,
-    bodyEncoding: 'utf8',
     bodyBytes: RESPONSE_BODY.length,
-    bodyTruncated: false,
     elapsedMs: 10,
     finalUrl: 'https://api.example.com/users',
-    redirects: [],
-  };
+  });
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -664,23 +646,16 @@ test('the response find bar counts and steps through matches, and Escape clears 
 test('filtering the response headers pane, and filtering the request headers table without losing a row’s identity (D12/D13)', async ({
   relaunch,
 }) => {
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
+  const RESPONSE = httpResponse({
     headers: [
       { name: 'Content-Type', value: 'application/json' },
       { name: 'X-Request-Id', value: 'abc123' },
       { name: 'Cache-Control', value: 'no-store' },
     ],
     body: '{}',
-    bodyEncoding: 'utf8',
     bodyBytes: 2,
-    bodyTruncated: false,
-    elapsedMs: 5,
     finalUrl: 'https://api.example.com/users',
-    redirects: [],
-  };
+  });
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,

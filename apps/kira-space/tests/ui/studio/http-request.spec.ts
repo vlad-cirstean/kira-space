@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
+import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
 
@@ -10,22 +10,16 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   relaunch,
 }) => {
   const RESPONSE_BODY = '{"id":1,"name":"Ada"}';
-  const JSON_RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
+  const JSON_RESPONSE = httpResponse({
     headers: [
       { name: 'Content-Type', value: 'application/json' },
       { name: 'X-Request-Id', value: 'abc123' },
     ],
     body: RESPONSE_BODY,
-    bodyEncoding: 'utf8',
     bodyBytes: RESPONSE_BODY.length,
-    bodyTruncated: false,
     elapsedMs: 42,
     finalUrl: 'https://api.example.com/users?limit=20',
-    redirects: [],
-  };
+  });
 
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: JSON_RESPONSE }];
   const { window: page, control } = await relaunch({ control: CONTROL });
@@ -112,19 +106,11 @@ test('Http request — adding a query param leaves an existing {{variable}} refe
 });
 
 test('Http request — a 404 shows its own hint', async ({ relaunch }) => {
-  const NOT_FOUND_RESPONSE = {
+  const NOT_FOUND_RESPONSE = httpResponse({
     status: 404,
     statusText: 'Not Found',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 5,
     finalUrl: 'https://api.example.com/missing',
-    redirects: [],
-  };
+  });
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: NOT_FOUND_RESPONSE }];
   const { window: page } = await relaunch({ control: CONTROL });
 
@@ -396,19 +382,11 @@ test('Http request — an incognito tab sends with incognito:true and is never i
   relaunch,
 }) => {
   const RESPONSE_BODY = '{"ok":true}';
-  const JSON_RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
+  const JSON_RESPONSE = httpResponse({
     body: RESPONSE_BODY,
-    bodyEncoding: 'utf8',
     bodyBytes: RESPONSE_BODY.length,
-    bodyTruncated: false,
-    elapsedMs: 5,
     finalUrl: 'https://api.example.com/ping',
-    redirects: [],
-  };
+  });
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: JSON_RESPONSE }];
   const { window: page, control } = await relaunch({ control: CONTROL });
 
@@ -455,19 +433,11 @@ test('Http request — a Settings-segment override reaches the wire as the one l
   relaunch,
 }) => {
   const RESPONSE_BODY = '{"ok":true}';
-  const JSON_RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
+  const JSON_RESPONSE = httpResponse({
     body: RESPONSE_BODY,
-    bodyEncoding: 'utf8',
     bodyBytes: RESPONSE_BODY.length,
-    bodyTruncated: false,
-    elapsedMs: 5,
     finalUrl: 'https://api.example.com/ping',
-    redirects: [],
-  };
+  });
   const CONTROL: ControlSnapshot[] = [{ channel: IPC.httpSend, response: JSON_RESPONSE }];
   const { window: page, control } = await relaunch({ control: CONTROL });
 
@@ -531,19 +501,7 @@ test('Http request — a Settings-segment override survives a tab restore', asyn
 });
 
 test('Http request — the cookie jar is opt-in per request', async ({ relaunch }) => {
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 5,
-    finalUrl: 'https://h/me',
-    redirects: [],
-  };
+  const RESPONSE = httpResponse({ finalUrl: 'https://h/me' });
   const { window: page, control } = await relaunch({
     control: [{ channel: IPC.httpSend, response: RESPONSE }],
   });

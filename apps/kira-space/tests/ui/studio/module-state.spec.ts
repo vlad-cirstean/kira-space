@@ -6,7 +6,7 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { roundTrip } from '../support/moduleRoundTrip';
 import { scrollTo, scrollTop } from '../support/scroll';
-import { modeTab } from './support/apiMode';
+import { httpResponse, modeTab } from './support/apiMode';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -163,19 +163,13 @@ apiTest('API: response find and body scroll survive a module round trip', async 
     { channel: IPC.collectionsList, response: tree },
     {
       channel: IPC.httpSend,
-      response: {
-        status: 200,
-        statusText: 'OK',
-        proto: 'HTTP/1.1',
+      response: httpResponse({
         headers: [{ name: 'Content-Type', value: 'application/json' }],
         body,
-        bodyEncoding: 'utf8',
         bodyBytes: body.length,
-        bodyTruncated: false,
         elapsedMs: 12,
         finalUrl: 'https://api.example.com/items',
-        redirects: [],
-      },
+      }),
     },
   ];
   const { window: page } = await relaunch({ control });
