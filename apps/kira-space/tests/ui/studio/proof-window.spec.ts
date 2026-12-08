@@ -300,6 +300,40 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   await expectRestored(reloaded);
 });
 
+test('a restored result scroll renders at rest, not as a fling', async ({ relaunch, uiServer }) => {
+  const { window: page, control: log } = await relaunch({
+    control: proofControl([
+      stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(160, 20), query: LONG_QUERY }),
+      stepSnapshot(SESSION_ID, 1, 2, 'document'),
+    ]),
+  });
+  await openProofWindow(page, uiServer.url);
+  await stepsReady(page);
+
+  const viewport = page.locator(RESULT_VIEWPORT);
+  // Inside (0, 800]: a seed taken before the restore write reads this jump as a fling.
+  await viewport.evaluate((el) => {
+    el.scrollTop = 400;
+  });
+  await expect.poll(() => setViewStates(log.log()).at(-1)?.state.resultScrollTop).toBe(400);
+
+  await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
+  await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
+  await page.evaluate(() => window.__kiraScrollTrace?.start());
+  await page.locator('[data-testid="tab"]', { hasText: '#1 Orders before' }).click();
+  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBe(400);
+  await page.waitForTimeout(300);
+  const result = await page.evaluate(() => window.__kiraScrollTrace?.stop());
+  expect(result).not.toBeNull();
+  // No gesture happened: any runway velocity is the restore jump.
+  expect(result?.summary.runwayVelocity.max).toBe(0);
+
+  const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');
+  await expect
+    .poll(async () => Number(await rows.first().getAttribute('data-row')))
+    .toBeGreaterThan(5);
+});
+
 test('the copied screenshot matches the screen, scroll and highlight included', async ({
   relaunch,
   uiServer,
