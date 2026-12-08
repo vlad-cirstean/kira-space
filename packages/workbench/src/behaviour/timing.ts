@@ -6,6 +6,9 @@ export const TIMING = {
   /** Search and filter input. */
   search: 150,
   preview: 250,
+  /** Data-grid gutter stays natively sticky this long after the last horizontal scroll event;
+   * covers trackpad momentum gaps. */
+  gutterUnstick: 150,
   /** UI-state writes. */
   persist: 150,
   /** Notes autosave. */

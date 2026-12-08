@@ -52,7 +52,7 @@
   overflow: clip; /* stock `hidden` is a scroll container: the sticky gutter corner would stick to it */
 }
 /* Gutter header corner: stays at the viewport's left edge above sibling header cells. */
-.slick-grid-host .kira-sticky-gutter .slick-header-column.kira-gutter-header {
+.slick-grid-host .kira-pinned-gutter .slick-header-column.kira-gutter-header {
   @apply sticky left-0 z-3;
 }
 .slick-grid-host .kira-scroll-pane {
@@ -187,17 +187,24 @@
   border-right: var(--kira-border-width) solid var(--kira-border);
 }
 /*
- * Per-row sticky gutter (`alwaysRenderColumn` keeps it mounted); rows are stacking contexts, so its
- * z-index stays in the row. Absolute data cells need an explicit `top`.
+ * Gutter (`alwaysRenderColumn` keeps it mounted): `absolute`, pinned by `--kira-gutter-x`
+ * (KiraSlickGrid.pinGutter). Per-row `position: sticky` composites every row and its gutter, so
+ * fast vertical scroll shows blank rows; sticky only while scrolling sideways. Rows are
+ * stacking contexts, so its z-index stays in the row. Absolute data cells need an explicit `top`.
  */
-.slick-grid-host .kira-sticky-gutter .slick-cell {
+.slick-grid-host .kira-pinned-gutter .slick-cell {
   top: 0;
 }
-.slick-grid-host .kira-sticky-gutter .slick-cell.kira-gutter {
-  top: auto;
-  @apply sticky left-0 z-2 box-border;
+.slick-grid-host .kira-pinned-gutter .slick-cell.kira-gutter {
+  @apply absolute left-0 z-2 box-border;
   right: auto;
   width: var(--sg-gutter-w);
+  transform: translateX(var(--kira-gutter-x, 0px));
+}
+.slick-grid-host .kira-pinned-gutter.kira-gutter-sticky .slick-cell.kira-gutter {
+  top: auto;
+  @apply sticky;
+  transform: none;
 }
 
 /*

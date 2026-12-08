@@ -41,7 +41,7 @@ export function gutterColumn(
     selectable: true,
     cssClass: 'kira-gutter',
     headerCssClass: 'kira-gutter-header',
-    // Never culled horizontally: the sticky per-row gutter must stay mounted when scrolled right.
+    // Never culled horizontally: the pinned per-row gutter must stay mounted when scrolled right.
     alwaysRenderColumn: true,
     formatter,
     cellAttrs: { 'data-testid': cellTestid },
@@ -151,7 +151,8 @@ export function baseKiraGridOptions(
     // render path.
     autosizeColsMode: GridAutosizeColsMode.LegacyOff,
     // slickgrid 6 renders large jumps synchronously; keep v5's 10 ms throttle (budgets.spec.ts).
-    // The sticky gutter is per-row `position: sticky`, not v6 pinning.
+    // The gutter is pinned by KiraSlickGrid (absolute plus `--kira-gutter-x`, sticky only while
+    // scrolling sideways), not v6 pinning.
     scrollRenderThrottling: 10,
     // SlickGrid's wheel handler quantizes ticks to `deltaY * rowHeight`, discarding native
     // momentum; native `overflow:auto` suffices.

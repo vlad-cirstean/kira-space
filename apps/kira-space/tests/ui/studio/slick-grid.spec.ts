@@ -995,7 +995,7 @@ test('P22b D17 — a staged insert row scrolls into view, and a discard does not
   await expect(viewport.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 });
 
-// The gutter is a per-row sticky cell in the same scroller as the rows.
+// The gutter is a per-row cell pinned by KiraSlickGrid in the same scroller as the rows.
 test('P182 — the gutter moves with the rows in the same task as a scrollTop write and stays pinned when scrolled right', async ({
   relaunch,
 }) => {
@@ -1525,4 +1525,88 @@ test('P182 — the last row is reachable by keyboard and by native scroll, and a
     max: el.scrollHeight - el.clientHeight,
   }));
   expect(Math.abs(end.scrollTop - end.max)).toBeLessThanOrEqual(1);
+});
+
+test('P848 — fast vertical scroll keeps the viewport covered and the gutter pinned without sticky', async ({
+  relaunch,
+  consoleErrors,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(page);
+  const viewport = rightViewport(page);
+  await expect(gutterCell(page, 0)).toBeVisible();
+
+  // Per step size (sync-render and throttle paths): frames until mounted rows cover the band.
+  const worstFrames = await viewport.evaluate(async (el) => {
+    const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+    const header = el.querySelector<HTMLElement>('.kira-sticky-header')?.offsetHeight ?? 0;
+    const covered = (): boolean => {
+      let top = Number.POSITIVE_INFINITY;
+      let bottom = Number.NEGATIVE_INFINITY;
+      for (const row of el.querySelectorAll<HTMLElement>('.grid-canvas .slick-row')) {
+        const y = Number(/translateY\((-?[\d.]+)px\)/.exec(row.style.transform)?.[1] ?? 0);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + row.offsetHeight);
+      }
+      return top <= el.scrollTop && bottom >= el.scrollTop + el.clientHeight - header;
+    };
+    let worst = 0;
+    for (const step of [600, 2000]) {
+      el.scrollTop = 0;
+      await nextFrame();
+      for (let i = 0; i < 25; i++) {
+        el.scrollTop += step;
+        await nextFrame();
+        let frames = 0;
+        while (!covered() && frames < 10) {
+          await nextFrame();
+          frames++;
+        }
+        worst = Math.max(worst, frames);
+      }
+    }
+    return worst;
+  });
+  expect(worstFrames).toBeLessThanOrEqual(10);
+
+  const root = viewport.locator('xpath=ancestor::*[contains(@class,"kira-pinned-gutter")][1]');
+  const gutterState = () =>
+    viewport.evaluate((el) => {
+      const gutter = el.querySelector<HTMLElement>('[data-testid="grid-gutter-cell"]');
+      if (!gutter) throw new Error('no gutter cell');
+      const box = gutter.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        sticky: !!el.closest('.kira-gutter-sticky'),
+        position: getComputedStyle(gutter).position,
+        gutterLeft: box.left,
+        viewportLeft: Element.prototype.getBoundingClientRect.call(el).left,
+        hit: hit === gutter || gutter.contains(hit),
+      };
+    });
+
+  await viewport.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await settleFrames(page);
+  // Read inside the frame after the scroll event: the sticky phase lasts only 150 ms.
+  const moving = await viewport.evaluate(async (el) => {
+    el.scrollLeft = 300;
+    await new Promise<void>((r) => el.addEventListener('scroll', () => r(), { once: true }));
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    return { sticky: !!el.closest('.kira-gutter-sticky') };
+  });
+  expect(moving.sticky).toBe(true);
+  await expect(root).not.toHaveClass(/kira-gutter-sticky/);
+  const rest = await gutterState();
+  expect(rest.position).toBe('absolute');
+  expect(Math.abs(rest.gutterLeft - rest.viewportLeft)).toBeLessThanOrEqual(1);
+  expect(rest.hit).toBe(true);
+
+  await viewport.evaluate((el) => {
+    el.scrollTop += 2000;
+  });
+  await settleFrames(page);
+  await expect(root).not.toHaveClass(/kira-gutter-sticky/);
+  expect(consoleErrors).toEqual([]);
 });
