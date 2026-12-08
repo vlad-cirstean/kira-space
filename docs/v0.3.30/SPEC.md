@@ -39,7 +39,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P832 Part 1: T04 studio specs | Test helper `newConnectionControl(args, summary)` in `apps/kira-space/tests/ui/studio/support/connectionArgs.ts`; T04 prologue (empty `connectionsList` plus `connectionsCreate`) in the 12 T04 specs, 76 sites, net about 304 (P825 Table B). Plan `plans/P832.md` Part 1. | Done. Result below. |
 | P832 Part 2: T04 rest and T05 | T04 prologue in 38 more `tests/ui` and `tests/visual` files (net about 75); T05 hand-written `ConnectionSummary` literals in 7 specs become `engineFixture.connectionSummary(...)` plus overrides (net about 182; `port` accepts null). Plan `plans/P832.md` Part 2. | Done. Result below. |
 | P832 Part 3: T01 | 23 stale 17-key `connectionsCreate` args literals in 13 specs become `<engine>CreateArgs(name)`, folded into `newConnectionControl` (net about 500). Plan `plans/P832.md` Part 3. | Done. Result below. |
-| P833 Part 1: T14 and `connectFirst` | Test helper `connectFirst(page, name?)` in `apps/kira-space/tests/ui/studio/support/connect.ts`, called by `connectAndExpand`, `connectRedis`, `connectMongo`; 25 inline postgres create-connect-expand copies in 15 specs become `connectAndExpand(page, name)` (net about 283, P825 Table B T14). T16 dropped: net about 50, under the bar. Plan `plans/P833.md` Part 1. | Not started |
+| P833 Part 1: T14 and `connectFirst` | Test helper `connectFirst(page, name?)` in `apps/kira-space/tests/ui/studio/support/connect.ts`, called by `connectAndExpand`, `connectRedis`, `connectMongo`; 25 inline postgres create-connect-expand copies in 15 specs become `connectAndExpand(page, name)` (net about 283, P825 Table B T14). T16 dropped: net about 50, under the bar. Plan `plans/P833.md` Part 1. | Done |
 | P833 Part 2: T15 | 46 inline connect blocks in 35 `tests/ui`, `tests/visual`, `tests/ipc` files become `connectFirst(page[, name])` (net about 266, P825 Table B T15). Plan `plans/P833.md` Part 2. | Not started |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Not started |
 | P835 | Test helpers T02, T09, T10: `postgresFixture.ts` and `interaction.spec.ts`, net 555. Plan `plans/P835.md`. | Not started |
@@ -335,6 +335,19 @@ Done. Plan `plans/P832.md` Part 2. One sequential Sonnet implementer. Commits: `
 - Specs run once, no shards: `ui` 165 passed, 1 skipped (`native-copy`, `browserName` guard, existing); `ui-clipboard` 4 passed; `visual` 6 passed before and after, same set, no baseline re-record. `typecheck:tests`, `lint` clean.
 - Baseline: `ts.test` 19,452 to 19,198.
 - Deviations: `color-rails` keeps its `type ConnectionSummary` import because the const keeps its annotation (plan's "keep annotation" rule over "drop import"). Unused `IPC` imports removed in 17 specs.
+
+### P833 Part 1 Result
+
+Done. Plan `plans/P833.md` Part 1. One sequential Sonnet implementer. Commits: `686af4077` helper, `ab71ae2fd` 15 specs, baseline commit, then this result.
+
+- Recount: 25 T14 sites in 15 files, equal to the plan (slick-grid 11, others one each). 2 files (`grid-clipboard-roundtrip`, `grid-keyboard-edit`) use the Biome-wrapped 5-line wait; migrated too. `connRow` kept after the call in `view-head-band` (read later). `tooltips` second `connRow` (line 85) is a separate local, untouched.
+- `connectFirst` added; `connectAndExpand`, `connectRedis`, `connectMongo` call it; `_color` now optional. Row-visible check added at sites that lacked it (parity addition accepted).
+- Stale `IPC` import removed in `grid-copy-menu` and `console-format`. Biome `noUnusedImports` pruned other imports left unused.
+- Changed lines (`git diff --shortstat a5b6e9495 -- apps/kira-space/tests`): 17 files, 70 insertions, 354 deletions; net -284 (plan about -283).
+- Specs run once, no shards: `ui` 56 passed (13 T14 files plus `grid-copy-menu`), `slick-grid` 23 passed; `ui-clipboard` 3 passed; `ui-timing --no-deps` slick-grid, budgets, perf 4 passed, no flake. `typecheck:tests`, `lint` clean (2 Biome warnings are the Part 2 `IPC` imports).
+- `grep menu-item-connect` in touched specs: only `tooltips` 123 left (named second row, plan section 4).
+- Baseline: `ts.test` 18,648 to 18,277.
+- Deviations: none.
 
 ### P832 Part 3 Result
 
