@@ -295,6 +295,10 @@ func (m *modelRun) replay(s *modelSession, from uint64) {
 	if s.pty {
 		return
 	}
+	// Close the replay view first: a second attach supersedes the first, and a late-arriving
+	// replay attach would otherwise supersede the truth view.
+	rs.Close()
+	got := led.Entries()
 	truth := &Ledger{}
 	c2 := NewClient(m.t, Unix(m.state), &MemStore{}, nil)
 	defer c2.Close()
@@ -313,7 +317,6 @@ func (m *modelRun) replay(s *modelSession, from uint64) {
 			past = append(past, e)
 		}
 	}
-	got := led.Entries()
 	if len(got) != len(past) {
 		m.t.Fatalf("replay from %d has %d records, journal has %d past it", from, len(got), len(past))
 	}
