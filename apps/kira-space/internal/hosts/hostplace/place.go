@@ -55,7 +55,6 @@ type Config struct {
 type Place struct {
 	cfg    Config
 	bridge *hostgit.Bridge
-
 }
 
 var _ hostgit.Link = (*Place)(nil)

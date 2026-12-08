@@ -35,7 +35,7 @@ type RunnerOptions struct {
 // the last process left on the runner reattach. Failure leaves agents local.
 func (w *Wired) wireAgentRunner(
 	o *RunnerOptions, repositories *repos.Repos, registry *terminal.Registry, tracker *ade.Tracker,
-	hooks *harness.Hooks, agents harness.Selector, emitter appevent.Emitter, broker terminalArbiter,
+	hooks *harness.Hooks, agents harness.Selector, emitter appevent.Emitter, broker terminalArbiter, git gitWired,
 ) {
 	if o == nil || o.Source == "" {
 		return
@@ -63,9 +63,12 @@ func (w *Wired) wireAgentRunner(
 		Keep:    func(terminalID string) bool { _, ok := tracker.RecordOf(terminalID); return ok },
 	})
 	w.AgentRunner = host
-	registry.SetAgentBackend(host.Backend)
-	tracker.SetDetaches(host.Detaches)
-	tracker.SetHooks(host.Compose(hooks.Compose))
+	fleet := &agentrunner.Fleet{Local: host}
+	w.AgentFleet = fleet
+	w.wireDockerHosts(fleet, repositories, git, version)
+	registry.SetAgentBackend(fleet.Backend)
+	tracker.SetDetaches(fleet.Detaches)
+	tracker.SetHooks(fleet.Compose(hooks.Compose))
 	if _, err := host.GC(); err != nil {
 		slog.Warn("agent runner: gc", "scope", "ade", "err", err)
 	}
@@ -112,10 +115,10 @@ func (w *Wired) mcpAddr(which string) string {
 
 // runnerMCP is the board's view of the runner host; nil when agents run on local terminals.
 func (w *Wired) runnerMCP() ade.RunnerHost {
-	if w.AgentRunner == nil {
+	if w.AgentFleet == nil {
 		return nil
 	}
-	return w.AgentRunner
+	return w.AgentFleet
 }
 
 // terminalArbiter is the part of the mobile terminal broker a reattached agent feeds.

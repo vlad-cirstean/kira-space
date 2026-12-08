@@ -38,6 +38,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	hostspkg "github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostplace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
@@ -216,7 +218,12 @@ type Wired struct {
 	TermBroker   *mobileterm.Broker
 	TermRegistry *terminal.Registry
 	// AgentRunner is nil when agents run on local PTYs.
-	AgentRunner   *agentrunner.Host
+	AgentRunner *agentrunner.Host
+	// AgentFleet routes between AgentRunner and the Docker hosts' runners; nil with AgentRunner.
+	AgentFleet *agentrunner.Fleet
+	// HostPlace is where host tasks seed, store and launch; nil without a runner.
+	HostPlace     *hostplace.Place
+	HostsMgr      *hostspkg.Manager
 	AdeBoard      *ade.TaskBoard
 	KeepAwakeCtl  *keepawake.Controller
 	Metrics       *metrics.Ticker
@@ -486,7 +493,7 @@ func Build(opts Options) (*Wired, error) {
 
 	termBroker := wireTermBroker(adeTracker, terminalRegistry, emitter)
 	w.TermBroker = termBroker
-	w.wireAgentRunner(opts.Runner, repositories, terminalRegistry, adeTracker, agentHooks, w.Agents, emitter, termBroker)
+	w.wireAgentRunner(opts.Runner, repositories, terminalRegistry, adeTracker, agentHooks, w.Agents, emitter, termBroker, git)
 	hermetic := func() bool {
 		settings, err := repositories.Settings.GetAll()
 		return err != nil || settings.Agent.Hermetic
@@ -758,8 +765,14 @@ func (w *Wired) teardown(db io.Closer) {
 	// open; shutdownTracker then flushes in-memory last-active times.
 	w.Tracker.MarkQuit() // mark open before PTY exits stop rows
 	terminal.ShutdownBound(w.Terminal.BoundService)
-	if w.AgentRunner != nil {
-		w.AgentRunner.Close()
+	if w.HostsMgr != nil {
+		w.HostsMgr.Close()
+	}
+	if w.HostPlace != nil {
+		_ = w.HostPlace.Close()
+	}
+	if w.AgentFleet != nil {
+		w.AgentFleet.Close()
 	}
 	w.sched.Close()
 	w.runLoader.Close()
