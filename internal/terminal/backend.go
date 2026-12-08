@@ -41,11 +41,14 @@ type ptyBackend struct {
 	ptmx *os.File
 }
 
+// newShellCmd builds the shell command; a var keeps the process start out of startPTY's body.
+var newShellCmd = exec.Command
+
 // startPTY spawns the login shell at p.Cwd.
 func startPTY(p OpenParams, shellPath string) (*ptyBackend, error) {
 	handleIgnoredSighup()
 	argv, env := LaunchSpec(p, shellPath)
-	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd := newShellCmd(argv[0], argv[1:]...)
 	cmd.Dir = p.Cwd
 	cmd.Env = env
 	// Setsid makes the shell a process-group leader so Stop signals the whole group; dash, disown

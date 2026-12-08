@@ -1104,15 +1104,19 @@ func (t *Tracker) MarkQuit() {
 		for recordID, terminalID := range terminals {
 			if detaches(terminalID) {
 				delete(marks, recordID)
-				t.mu.Lock()
-				t.detached[recordID] = true
-				t.mu.Unlock()
+				t.setDetached(recordID)
 			}
 		}
 	}
 	if err := t.deps.Store.MarkRestore(marks); err != nil {
 		slog.Warn("ade: mark sessions for restore", "scope", "ade", "err", err)
 	}
+}
+
+func (t *Tracker) setDetached(recordID string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.detached[recordID] = true
 }
 
 // Close flushes lastActive values to the store, after terminals closed and before the database
