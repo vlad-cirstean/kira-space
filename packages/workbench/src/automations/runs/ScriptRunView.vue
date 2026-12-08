@@ -46,11 +46,11 @@ const canContinue = computed(
     (run.value.state === 'blocked' || run.value.state === 'failed'),
 );
 
-async function continueInTerminal(): Promise<void> {
+const continueAction = useAsyncAction(async () => {
   const r = run.value;
   if (!r) return;
   const { command, token } = await ctx.runs.resumeCommand(r.id);
-  ctx.openTerminalTab({
+  await ctx.openTerminalTab({
     cwd: r.cwd,
     launch: {
       command,
@@ -60,7 +60,7 @@ async function continueInTerminal(): Promise<void> {
       launchToken: token,
     },
   });
-}
+});
 
 const rerun = useAsyncAction(async () => {
   if (run.value) await rerunRun(run.value);
@@ -131,10 +131,13 @@ const rerun = useAsyncAction(async () => {
             size="kira"
             class="self-start"
             data-testid="run-continue"
-            @click="continueInTerminal"
+            @click="continueAction.run()"
           >
             {{ t('automations.run.continue.label') }}
           </Button>
+          <Alert v-if="continueAction.error.value" variant="error"
+            ><AlertDescription>{{ continueAction.error.value }}</AlertDescription></Alert
+          >
           <Alert v-if="rerun.error.value" variant="error"
             ><AlertDescription>{{ rerun.error.value }}</AlertDescription></Alert
           >

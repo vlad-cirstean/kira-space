@@ -17,8 +17,11 @@ const restore = useRestoreRuns();
 const dismiss = useDismissRunsRestore();
 const excluded = ref<string[]>([]);
 
+// Terminal opens that failed after the restore call succeeded, by run id.
+const openErrors = ref(new Map<string, string>());
+
 const errors = computed(() => {
-  const out = new Map<string, string>();
+  const out = new Map(openErrors.value);
   for (const o of restore.data.value?.items ?? [])
     if (!o.started && o.error) out.set(o.runId, o.error);
   return out;
@@ -34,6 +37,7 @@ const callError = computed(() => {
 
 async function submit({ ids }: RestoreConfirm): Promise<void> {
   dismiss.reset();
+  openErrors.value = new Map();
   const byId = new Map(props.items.map((i) => [i.runId, i]));
   try {
     const res = await restore.mutateAsync(
@@ -44,9 +48,14 @@ async function submit({ ids }: RestoreConfirm): Promise<void> {
     );
     for (const o of res.items) {
       const it = byId.get(o.runId);
-      if (it && o.started) openStarted(it, o.started);
+      if (!it || !o.started) continue;
+      try {
+        await openStarted(it, o.started);
+      } catch (err) {
+        openErrors.value = new Map(openErrors.value).set(o.runId, errorText(err));
+      }
     }
-    if (res.items.every((o) => o.started)) emit('close');
+    if (res.items.every((o) => o.started) && openErrors.value.size === 0) emit('close');
   } catch {
     // Surfaced through `callError`.
   }

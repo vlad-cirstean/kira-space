@@ -92,7 +92,7 @@ const start = useMutation({
     if (scriptTabs.focusLive(runKey())) return null;
     return ctx.runs.start(args.value, current.hash);
   },
-  onSuccess: (started) => {
+  onSuccess: async (started) => {
     if (started === null) {
       emit('close');
       return;
@@ -101,7 +101,7 @@ const start = useMutation({
     if (!s) return;
     if (started.terminal) {
       if (props.from === 'ade') ctx.showAutomations();
-      ctx.openTerminalTab({
+      await ctx.openTerminalTab({
         cwd: started.terminal.cwd,
         launch: {
           command: s.command,

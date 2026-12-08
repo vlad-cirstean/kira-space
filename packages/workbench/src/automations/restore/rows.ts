@@ -46,16 +46,16 @@ export function runRestoreRows(
 export function useOpenRestoredRun(): (
   it: ScriptRunRestoreItem,
   started: ScriptRunStarted,
-) => void {
+) => Promise<void> {
   const ctx = useAutomationsModule();
   const tabs = useScriptTabs();
-  return (it, started) => {
+  return async (it, started) => {
     const key = { scriptId: it.scriptId, taskId: it.taskId, branchId: it.branchId };
     if (!started.terminal) {
       tabs.openRun({ ...key, runId: started.runId, label: it.scriptName });
       return;
     }
-    ctx.openTerminalTab({
+    await ctx.openTerminalTab({
       cwd: started.terminal.cwd,
       launch: {
         command: it.command,

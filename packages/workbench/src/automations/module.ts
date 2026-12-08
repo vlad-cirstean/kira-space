@@ -114,8 +114,10 @@ export interface AutomationsModuleContext {
   defaultCwd(): string;
   /** The native folder picker; null when cancelled. */
   chooseFolder(title: string): Promise<string | null>;
-  /** `replace` names a tab whose strip slot the new one takes. */
-  openTerminalTab(opts: { cwd: string; launch?: TerminalLaunch; replace?: string }): void;
+  /** `replace` names a tab whose strip slot the new one takes. A tab with a `launch` starts its
+   * process now, whether or not Automations is on screen; resolves once the open settles, rejects
+   * with the start error. A plain shell starts when its tab first mounts. */
+  openTerminalTab(opts: { cwd: string; launch?: TerminalLaunch; replace?: string }): Promise<void>;
   /** `replace` names a tab it takes over. */
   openRunTab(state: ScriptRunTabState, replace?: string): void;
   /** The automations workspace's tabs, in strip order. */
@@ -145,7 +147,7 @@ export function useNewTerminal(): { canOpen: ComputedRef<boolean>; open(): void 
   const canOpen = computed(() => ctx.defaultCwd() !== '');
   function open(): void {
     if (!canOpen.value) return;
-    ctx.openTerminalTab({ cwd: ctx.defaultCwd() });
+    void ctx.openTerminalTab({ cwd: ctx.defaultCwd() });
   }
   return { canOpen, open };
 }

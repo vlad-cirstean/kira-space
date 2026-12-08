@@ -29,6 +29,7 @@ const result = computed(() => restore.data.value);
 
 const scriptErrors = computed(() => {
   const out = new Map<string, string>();
+  for (const [id, msg] of openErrors.value) out.set(id, msg);
   for (const o of result.value?.scripts ?? []) if (!o.started && o.error) out.set(o.runId, o.error);
   return out;
 });
@@ -106,7 +107,12 @@ async function submit({ ids, options: on }: RestoreConfirm): Promise<void> {
   // Script tabs open before agent tabs, so a normal script's run row exists.
   for (const o of res.scripts) {
     const it = scripts.find((s) => s.runId === o.runId);
-    if (it && o.started) openStarted(it, o.started);
+    if (!it || !o.started) continue;
+    try {
+      await openStarted(it, o.started);
+    } catch (err) {
+      openErrors.value = new Map(openErrors.value).set(o.runId, errorText(err));
+    }
   }
   for (const o of res.agents) {
     const a = agents.find((x) => x.id === o.id);
