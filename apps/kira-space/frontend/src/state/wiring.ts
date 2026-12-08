@@ -4,6 +4,9 @@
 import { useViewStateStore } from '@workbench/state/viewState';
 import { reviewKeepKey } from '../repo/git/reviewSession';
 import { disposeGitTransport } from '../repo/git/transport';
+import { useApiTabCloseStore } from '../studio/api/state/tabClose';
+import { useTreeStore } from '../studio/project/state/tree';
+import { wireStudioTabKinds } from '../studio/state/tabKinds';
 import { ensureWorkspaceShell } from './repoTabs';
 import { closeWorkspaceTabs } from './tabs';
 import { wireRepoWorkspaceEffects } from './workspace';
@@ -16,5 +19,10 @@ export function wireStores(): void {
       disposeGitTransport(repoId);
       useViewStateStore().drop(`${reviewKeepKey(repoId)}:`);
     },
+  });
+  wireStudioTabKinds({
+    isRequestDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
+    confirmRequestClose: (id) => useApiTabCloseStore().confirmClose(id),
+    revealInTree: (connectionId, path) => useTreeStore().revealPath(connectionId, path),
   });
 }

@@ -179,6 +179,7 @@ Frontend structure: windows, workbench, editors, grids, state.
 - The incognito flag on request tabs is per-tab and in-memory only (useTabIncognitoStore in state/tabIncognito.ts); nothing is saved or restored, and it is a separate store from the tabs store to avoid an import cycle with tabKinds.ts and tabs.ts.
 - Incognito design is suppress, don't mirror: one flag consulted at each write site.
 - Any new bridge write reachable from a request tab must consult isIncognito first, because incognito suppresses writes at each write site.
+- state/wiring.ts `wireStores()` injects the workspace store's open and close effects and the studio tab kinds' API close guard and tree reveal; both throw when unwired; any lower module importing wiring.ts re-forms an import cycle.
 - Toggling incognito on or off flushes the tab's existing row immediately (registerIncognitoSetListener); closing a tab drops the flag through registerTabRuntimeCleanup.
 - On the Go side, incognito is two Incognito bool fields (HttpSendArgs, GrpcCallArgs) threaded into adapterhost.OpSpec, guarding ResponseHistoryRepo.Record and internal/oplog persistence; an incognito op still emits live events to the Operations panel but is never written to op_log.
 - An incognito tab's active environment is a per-tab in-memory override (incognitoEnvByTab), never a write to the shared active-environment row.
