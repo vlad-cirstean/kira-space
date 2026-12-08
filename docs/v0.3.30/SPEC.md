@@ -40,7 +40,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P832 Part 2: T04 rest and T05 | T04 prologue in 38 more `tests/ui` and `tests/visual` files (net about 75); T05 hand-written `ConnectionSummary` literals in 7 specs become `engineFixture.connectionSummary(...)` plus overrides (net about 182; `port` accepts null). Plan `plans/P832.md` Part 2. | Done. Result below. |
 | P832 Part 3: T01 | 23 stale 17-key `connectionsCreate` args literals in 13 specs become `<engine>CreateArgs(name)`, folded into `newConnectionControl` (net about 500). Plan `plans/P832.md` Part 3. | Done. Result below. |
 | P833 Part 1: T14 and `connectFirst` | Test helper `connectFirst(page, name?)` in `apps/kira-space/tests/ui/studio/support/connect.ts`, called by `connectAndExpand`, `connectRedis`, `connectMongo`; 25 inline postgres create-connect-expand copies in 15 specs become `connectAndExpand(page, name)` (net about 283, P825 Table B T14). T16 dropped: net about 50, under the bar. Plan `plans/P833.md` Part 1. | Done |
-| P833 Part 2: T15 | 46 inline connect blocks in 35 `tests/ui`, `tests/visual`, `tests/ipc` files become `connectFirst(page[, name])` (net about 266, P825 Table B T15). Plan `plans/P833.md` Part 2. | Not started |
+| P833 Part 2: T15 | 46 inline connect blocks in 35 `tests/ui`, `tests/visual`, `tests/ipc` files become `connectFirst(page[, name])` (net about 266, P825 Table B T15). Plan `plans/P833.md` Part 2. | Done |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Not started |
 | P835 | Test helpers T02, T09, T10: `postgresFixture.ts` and `interaction.spec.ts`, net 555. Plan `plans/P835.md`. | Not started |
 | P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Not started |
@@ -347,6 +347,17 @@ Done. Plan `plans/P833.md` Part 1. One sequential Sonnet implementer. Commits: `
 - Specs run once, no shards: `ui` 56 passed (13 T14 files plus `grid-copy-menu`), `slick-grid` 23 passed; `ui-clipboard` 3 passed; `ui-timing --no-deps` slick-grid, budgets, perf 4 passed, no flake. `typecheck:tests`, `lint` clean (2 Biome warnings are the Part 2 `IPC` imports).
 - `grep menu-item-connect` in touched specs: only `tooltips` 123 left (named second row, plan section 4).
 - Baseline: `ts.test` 18,648 to 18,277.
+- Deviations: none.
+
+### P833 Part 2 Result
+
+Done. Plan `plans/P833.md` Part 2. One sequential Sonnet implementer. Commits: `5e4d2270d` 32 ui and visual files, `a4006f0a3` 3 ipc files, baseline commit, then this result.
+
+- Recount: 46 T15 sites in 35 files, equal to the plan. 9 sites stay, as plan section 4 (`mutations` 315, `tree` 680, `leaks`, `tooltips`, `preconnect`, `cell-editor` 571, ipc `clickhouse`, `kafka`, `mysql`). Row-visible check added at sites that lacked it (parity addition accepted); every `connected` wait keeps 10 s, now only in the helper.
+- Unused `connRow`/`row` locals dropped in `selection-colour`, `grid-filter-by-value`, `mask-preview`, `sql-schema`; `tree` keeps `connRow` (read later). Stale `IPC` imports removed in `autocomplete`, `console-script`; Biome pruned other unused imports.
+- Changed lines (`git diff --shortstat b742b4ca9 -- apps/kira-space/tests`): 35 files, 122 insertions, 388 deletions; net -266 (plan about -266).
+- Specs run once, no shards: `ui` 198 passed (31 files); `ui-timing --no-deps` `console-large-result` 9 passed; `ipc-frontend` 4 passed (3 files); `visual` 3 passed before and after, same set, no baseline re-record (`fc-match sans-serif` is Inter). `typecheck:tests`, `lint` clean.
+- Baseline: `ts.test` 18,277 to 17,845.
 - Deviations: none.
 
 ### P832 Part 3 Result
