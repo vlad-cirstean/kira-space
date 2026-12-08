@@ -52,7 +52,8 @@ type Session struct {
 	ctx    context.Context // ends appends that wait on a full disk
 	cancel context.CancelFunc
 
-	wmu sync.Mutex // orders appends: journal seq order equals tail order
+	wmu   sync.Mutex // orders appends: journal seq order equals tail order
+	ended bool       // the exit record is in; guarded by wmu, so nothing lands after it
 
 	mu       sync.Mutex // guards everything below
 	tail     []journal.Record
@@ -116,8 +117,12 @@ func (s *Session) record(kind journal.Kind, payload []byte) (uint64, error) {
 func (s *Session) recordWith(kind journal.Kind, payload []byte, onSeq func(uint64)) (uint64, error) {
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
+	if s.ended { // a hook that queued behind the exit record
+		return 0, ErrExited
+	}
 	seq, err := s.j.AppendWait(s.ctx, kind, payload)
 	if seq != 0 {
+		s.ended = kind == journal.KindExit
 		if onSeq != nil {
 			onSeq(seq)
 		}
