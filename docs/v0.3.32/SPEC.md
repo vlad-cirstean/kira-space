@@ -329,7 +329,7 @@ Behaviour: agent terminals of providers with a hook decoder (Claude) run on the 
 
 Tests: flows `adeflow.TestAgentSurvivesRestart`, `termflow.TestRunnerAgentTerminalClose`. No UI spec: no frontend change.
 
-Deviations: statusline not relayed (runner serves `/hook` only). A reattached terminal stays held until a window adopts it (Part 17). `HookReply` decisions, headless runs, hoststore and `hostgit.Ops` wiring stay for Parts 13 to 15.
+Deviations: statusline not relayed (runner serves `/hook` only). A reattached terminal stays held until a window adopts it (claimed in Part 17). `HookReply` decisions, headless runs, hoststore and `hostgit.Ops` wiring stay for Parts 13 to 15.
 
 Fixes: `TestArchivedTaskKeepsData` raced the task status advance (snapshot taken at run done, now waits for status done); `MarkQuit` and `startPTY` restructured to stay inside the `lint:dup` cache and spawn baselines.
 
@@ -363,9 +363,9 @@ Deviations: no "open host terminal" (no backend). Card badge shows only for host
 
 ### P842 Part 17 Result
 
-Backend: `livework` skips unreachable links and `StopAll` refuses an offline non-local host (`ErrHostOffline`); `hosts.Manager.Ready` (`ErrOffline`) guards `hostplace.Seed` and `Remote`, so launch, seed and Stop never hang on a down link. `HostsService.Ops` lists git op rows (`HostOpLog`). `flowharness.CutHostLink` and `HealHostLink` cut and heal the stand-in host link. Frontend: `HostPicker` (Local plus hosts, disabled hosts name a reason, a stopped host starts on launch), `HostOfflineBanner` with an `inert` terminal, `HostPaneNotice` on branch and files panes, `HostOpsList`; i18n under `space.hosts`. Same scenario twice: flow `TestHostOffline` (backend result) and UI spec `host-offline.spec.ts` over contract `host-offline.json`.
+Backend: `livework` skips unreachable links and `StopAll` refuses an offline non-local host (`ErrHostOffline`); `hosts.Manager.Ready` (`ErrOffline`) guards `hostplace.Seed` and `Remote`, so launch, seed and Stop never hang on a down link. `HostsService.Ops` lists git op rows (`HostOpLog`). `flowharness.CutHostLink` and `HealHostLink` cut and heal the stand-in host link. Frontend: `HostPicker` (Local plus hosts, disabled hosts name a reason, a stopped host starts on launch), `HostOfflineBanner` with an `inert` terminal, `HostPaneNotice` on branch and files panes, `HostOpsList`; i18n under `space.hosts`. Reattach: `TerminalService.Claim` (`Reown` then `Adopt`), `terminalClaim` in `coreControl`, `adoptTerminalSession(..., {claim: true})`, claim on mount in `AdeTuiPane`; flow `TestAgentSurvivesRestart` and UI spec `agent-claim.spec.ts` (contract `agent-claim`). Same scenario twice: flow `TestHostOffline` (backend result) and UI spec `host-offline.spec.ts` over contract `host-offline.json`.
 
-Deviations: a note written while offline succeeds (DB-first; the host folder catches up on the next mirror), so no read-only wrapper. Reattached terminals stay without an owning window after a restart (no claim path); recorded in known open items. Not run here: macOS, Docker real-container, 4h soak, real-Mac checks of P842. Parts 1 to 17 are Done.
+Deviations: a note written while offline succeeds (DB-first; the host folder catches up on the next mirror), so no read-only wrapper. Not run here: macOS, Docker real-container, 4h soak, real-Mac checks of P842. Parts 1 to 17 are Done.
 
 ### P844 Result
 
