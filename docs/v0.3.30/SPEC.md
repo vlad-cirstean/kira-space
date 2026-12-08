@@ -34,7 +34,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P827 | Dedupe F007: `configfs.FileView` and `Folder.View` replace five copies of the view and problem type (repocfg, agentcfg, scripts, apifiles, connfiles); closes the apifiles/connfiles non-UTF-8 gap. Net 60, risk med. Plan `plans/P827.md`. | Done |
 | P828 | Fix F031: `draftDiff` helper in `packages/workbench/src/behaviour` for repo settings dirty/patch (named bugRisk). Net 25, risk low. Plan `plans/P828.md`. | Done |
 | P829 | Fix F032: `keptvars.SortPairs`; apivars uses the shared spellings, closing bridge masking gap for JSON-escaped and base64 echoes of a secret (named bugRisk). Net 25, risk med. Plan `plans/P829.md`. | Done |
-| P830 | Fix F004: shared options and teardown core for the two slickgrid hosts (named bugRisk). Net 20, risk med. Plan `plans/P830.md`. | Not started |
+| P830 | Fix F004: shared options and teardown core for the two slickgrid hosts (named bugRisk). Net 20, risk med. Plan `plans/P830.md`. | Done |
 | P831 | Fix F024: `githost/github/runner.go` moves onto `procgroup.RunSession`; fixes missing group SIGKILL and `ErrWaitDelay` handling (named bugRisk, net -15). Plan `plans/P831.md`. | Not started |
 | P832 | Test helpers T04, T01, T05 (P825 Table B): `connectionArgs.ts` and `engineFixture.ts` under `apps/kira-space/tests/ui/`; about 60 specs migrate, net 1,090. Plan may split into Part 1/Part 2. Plan `plans/P832.md`. | Not started |
 | P833 | Test helpers T14, T15 (T16 rides along): `connect.ts` helper, net 360. Plan `plans/P833.md`. | Not started |
@@ -310,6 +310,15 @@ Done. Plan `plans/P821.md`. One sequential implementer. Commits: `adf34860f` pri
 - Checks: typecheck, `lint` (check-docs 0 violations), `lint:dead`, `lint:dup` within baseline, `bun test scripts/dedup site/scripts` 37 pass, `go test ./internal/conventiontest` ok, `dup:primitives` prints. Final greps for the removed names, `featmap`, `feature map`, `testdata/features`, `kira-dedup` empty outside `docs/v0.3.30/` and `docs/history/`.
 - `~/.cache/kira-dedup` (`$KIRA_DEDUP_CACHE`) is untracked; a dev may remove it.
 - Deviations: (1) `baseline.json` rewritten by `lint:dup --update`: deleted tools counted in `ts.prod`, `family.diff` 101 to 100, `family.form-validate` 141 to 138, `family.json` 23 to 22, `family.natural-sort` 5 to 2, `ts.prod` 3840 to 3795; no raise. (2) `KIRA_UI_INVENTORY` collectors (`viteAppConfig.ts`, `packages/workbench/src/testing/ui/fixtures.ts`, `apps/kira-space/tests/mobile/fixtures.ts`) lost their only reader (`ui.ts`); app code left, follow-up. (3) No Part-2 row; no full non-UI run (chapter close does it).
+
+### P830 Result
+
+Done. Plan `plans/P830.md`. One sequential Sonnet implementer. Commits: `a0f9429ec` shared core and data grid host, `856faa124` console host and fix, `9b512f8c5` spec assert, `aa5136c28` subscription order, `4689c8497` dedup baseline, then this result.
+
+- Changed lines (`git diff --shortstat cde48e610 HEAD -- apps`, before this commit): 4 files, 188 added, 103 removed. `gridHostShared.ts` holds `baseKiraGridOptions`, `seedScrollVelocity`, `teardownKiraGrid`. Both hosts call `baseKiraGridOptions` and `teardownKiraGrid`; no inline option block or teardown copy remains (`enableMouseWheelScrollHandler` and `selectionModel?.destroy()` occur once under `views/`). Console calls `seedScrollVelocity` at mount and in `restoreViewState`, the host once.
+- Fix: console grid no longer reads a restored result scroll in (0, 800] px as a fling; seed now follows the restore write. Console also runs `explicitInitialization: true` with `grid.init()` after its subscriptions, as the data grid.
+- Tests, all green: new `proof-window.spec.ts` spec "a restored result scroll renders at rest, not as a fling", red on HEAD via the tab-switch remount path (`runwayVelocity.max` 400), green after. Passed (`ui`): proof-window, console, console-copy-all, console-script, cell-editor, data-view, proof-grid-lines, leaks, scroll-trace, readonly-connection (first run); `ui-clipboard` grid-copy-menu. `typecheck:web`, `lint` (pre-commit) clean. No flow test: frontend render-time ordering only, no IPC change. `ui-timing` specs left to PR CI.
+- Deviations: console subscribes `onSelectedRangesChanged` and range selecting right after creating the event handler (different events, order irrelevant): the old order made `lint:dup` rise 3755 to 3757 against the data grid host. `ts.prod` baseline lowered 3755 to 3722, `family.listener` 4 to 3. Spec asserts the last rendered row (`rows.last()`), since the first rendered row can sit below row 5 with runway rows above.
 
 ### P829 Result
 
