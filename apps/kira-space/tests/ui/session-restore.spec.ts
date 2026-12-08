@@ -156,7 +156,7 @@ test('unchecking Resume unchecks and disables Continue; a required Continue stay
   await expect(option(page, busy.id)).toBeEnabled();
 });
 
-test('contract: Restore sends the chosen items, opens the script tab and the agent terminals, then closes', async ({
+test('contract: Restore sends the chosen items, starts the script without opening Automations, opens the agent terminals, then closes', async ({
   relaunch,
 }) => {
   const state = full();
@@ -181,6 +181,13 @@ test('contract: Restore sends the chosen items, opens the script tab and the age
 
   await expect(dialog(page)).toHaveCount(0);
   expect(calls(control, IPC.sessionRestoreRestore)[0]?.args).toEqual(mixedArgs());
+  await expect
+    .poll(() =>
+      calls(control, IPC.terminalOpen).map(
+        (c) => (c.args as { scriptLaunchToken?: string }).scriptLaunchToken,
+      ),
+    )
+    .toContain(SCRIPT_TOKEN);
   await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();
   await expect(
     page
