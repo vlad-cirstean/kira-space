@@ -117,7 +117,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 | `gitaskpass` | The credential broker and its `GIT_ASKPASS` shim, over its own private socket, with a bounded wait |
 | `gitprepare` | The worktree prepare script's execution seam, called by ADE only — the one shell exception, below |
 | `cliprobe` | Shared CLI discovery seams for git, gh and az: `Locator` plus `PathLocator` (configured path, PATH, Homebrew), bounded probe `Step`, generic TTL `Cache` (5 min ok / 30 s not, caller cancellation never cached), version-line parse and compare. Spawns nothing, no credentials |
-| `githost` | Provider-neutral code host contract and registry (see Git host abstraction, below). `githost/github` is the `gh` provider: CLI discovery and spawn discipline on `cliprobe`'s Locator, probe step and TTL cache, a status classification, and change request lookup through `gh api`. `githost/providers` builds the registry |
+| `githost` | Provider-neutral code host contract and registry (see Git host abstraction, below). `githost/github` is the `gh` provider: CLI discovery and spawn discipline on `cliprobe`'s Locator, probe step and TTL cache, a status classification, `gh` spawned through `procgroup.RunSession`, and change request lookup through `gh api`. `githost/providers` builds the registry |
 | `startupfail` (repo-root, shared — not a git package, see above) | Native, pre-window failure alerts for every boot step (below) |
 | `config` (`AcquireLock`) | The `app.lock` single-instance flock (Transport, above) |
 
