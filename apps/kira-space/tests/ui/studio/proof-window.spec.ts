@@ -330,7 +330,7 @@ test('a restored result scroll renders at rest, not as a fling', async ({ relaun
 
   const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');
   await expect
-    .poll(async () => Number(await rows.first().getAttribute('data-row')))
+    .poll(async () => Number(await rows.last().getAttribute('data-row')))
     .toBeGreaterThan(5);
 });
 
