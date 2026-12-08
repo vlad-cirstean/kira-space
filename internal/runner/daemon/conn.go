@@ -51,6 +51,7 @@ func (s *Server) serveConn(c net.Conn) {
 	ctx, cancel := context.WithCancel(s.ctx)
 	defer cancel()
 	cc := &clientConn{s: s, ctx: ctx, attached: map[string]context.CancelFunc{}}
+	defer cc.files.closeAll()
 	var wg sync.WaitGroup
 	defer wg.Wait() // streams end once the mux closes
 	for {
@@ -73,6 +74,7 @@ type clientConn struct {
 
 	mu       sync.Mutex
 	attached map[string]context.CancelFunc // session id -> cancel of this link's attach
+	files    uploads                       // chunked file writes this link has open
 }
 
 // serveStream reads frames from one stream. A stream whose first frame is Attach becomes that
@@ -94,6 +96,10 @@ func (c *clientConn) serveStream(st *smux.Stream) {
 		}
 		if a, ok := m.(*proto.Attach); ok {
 			c.attach(st, br, a)
+			return
+		}
+		if w, ok := m.(*proto.FileWatch); ok {
+			c.watch(st, br, w)
 			return
 		}
 		if reply := c.control(m); reply != nil {
@@ -203,6 +209,9 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 		return c.s.debugInfo(m.Req)
 	case *proto.HookEnv:
 		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.token}
+	}
+	if reply, ok := c.fileReply(m); ok {
+		return reply
 	}
 	return &proto.Error{Code: proto.CodeUnsupported, Message: "message not valid on a runner stream"}
 }
