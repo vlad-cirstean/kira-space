@@ -6472,6 +6472,13 @@
           "body": "Added before the finish instruction of every agent step and smart step, and to the first message of manual, review and start sessions."
         }
       },
+      "hostOps": {
+        "description": "Tells an agent running in a Docker host what runs there, that it has no network credentials, and how kira-git routes push, pull and fetch through the desktop, queued while it is offline.",
+        "title": "Host operations notice",
+        "usedBy": {
+          "body": "Added to the prompt of every task that runs in a Docker host."
+        }
+      },
       "restoreContinueLine": {
         "description": "Tells a session reopened after a restart to carry on.",
         "title": "Continue after restart",

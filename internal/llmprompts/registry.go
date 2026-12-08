@@ -40,6 +40,12 @@ type SandboxNoteVars struct {
 	Tools    bool     `json:"tools"`
 }
 
+// HostOpsVars fills the host ops fragment: the host's name and its work volume.
+type HostOpsVars struct {
+	Host string `json:"host"`
+	Work string `json:"work"`
+}
+
 type ResultVar struct {
 	ID          string `json:"id"`
 	Description string `json:"description"`
@@ -290,6 +296,22 @@ No git stash, fetch or push in Bash. Use state: remote.fetch, branch.push.{{end}
 }, SandboxNoteVars{
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true, Tools: true,
 })
+
+var HostOps = define(Entry{
+	ID: "host.ops", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.hostOps.title",
+	PurposeKey: "llmPrompts.entry.hostOps.description",
+	UsedByKey:  "llmPrompts.entry.hostOps.usedBy.body",
+	Default: `You run inside the Docker host "{{.Host}}", not on the user's machine.
+Runs here, no network credentials: git commit, branch, diff, log, rebase; files under {{.Work}}.
+Routed through the user's Kira desktop (prints each step, exits non-zero on failure):
+  kira-git push [branch]   push your branch to origin
+  kira-git pull            fetch origin and fast-forward this worktree
+  kira-git fetch           fetch origin
+  kira-git status          queued and finished routed ops
+Plain git push and git pull have no credentials here and fail; use kira-git.
+If the desktop is offline, kira-git queues the op, prints "desktop offline, queued as op <id>" and exits 75. Kira MCP and database tools answer "Kira desktop offline" until it returns.`,
+}, HostOpsVars{Host: "dev-box", Work: "/kira/work"})
 
 var HeadlessRebaseReportSuffix = define(Entry{
 	ID: "headless.rebase.reportSuffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
