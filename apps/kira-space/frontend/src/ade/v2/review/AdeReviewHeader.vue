@@ -2,7 +2,6 @@
 import { shortSha } from '@kira/git-core';
 import { useQuery } from '@tanstack/vue-query';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { hueOfSlot } from '@theme/colour';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
@@ -27,8 +26,7 @@ import { useReviewWorking } from './useReviewWorking';
 const props = defineProps<{ target: ReviewWindowTarget }>();
 const store = useAdeReviewWindowStore();
 
-const { task, branch, repoLabel } = useReviewContext(() => props.target);
-const hue = computed(() => (task.value ? hueOfSlot(task.value.color) : null));
+const { task, branch, repoLabel, hue } = useReviewContext(() => props.target);
 const working = useReviewWorking(() => props.target.branchId);
 const title = computed(() =>
   task.value ? taskTitle(task.value, branch.value, '') : props.target.branch,

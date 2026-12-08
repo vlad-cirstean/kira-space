@@ -1,6 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { AGENT_PANEL_ON, expect, reviewTest, test } from './fixtures';
-import { adeFixture, BAND_RGB, emitAgentEvent, emitAgentSessions, openPlan } from './support/adeV2';
+import {
+  adeFixture,
+  BAND_RGB,
+  bandOfTask,
+  emitAgentEvent,
+  emitAgentSessions,
+  openPlan,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamParams, gitStreamRequests } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -86,9 +93,23 @@ reviewTest("the left bar stays on the window's branch", async ({ relaunch }) => 
   expect(await gitStreamRequests(page)).not.toContain('review.session.save');
 });
 
+reviewTest('review tabs wear the task band, not the repo colour', async ({ relaunch }) => {
+  const page = await openPendingDiff(relaunch, {}, 'red');
+  const tab = page.locator(`${t('ade-review-tabs')} [data-testid="tab"]`).first();
+  await expect(tab).toBeVisible();
+  await expect(tab).toHaveAttribute('data-hue', 'teal');
+  await expect(tab).not.toHaveAttribute('data-color', 'red');
+  const band = bandOfTask('T_bill');
+  const paint = await tab.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect([band.rest, band.hover]).toContain(paint);
+  const header = page.locator(t('ade-task-band'));
+  expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(band.rest);
+});
+
 async function openPendingDiff(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   extraResults: Record<string, unknown> = {},
+  repoColor = 'none',
 ): Promise<Page> {
   const { window: page } = await relaunch({
     storage: AGENT_PANEL_ON,
@@ -103,7 +124,7 @@ async function openPendingDiff(
             root: '/tmp/web-app',
             repoId: target.gitRepoId,
             sortOrder: 1,
-            color: 'none',
+            color: repoColor,
             createdAt: '2026-01-01T00:00:00.000Z',
           },
         ],

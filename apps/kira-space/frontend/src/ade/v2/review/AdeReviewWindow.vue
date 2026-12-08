@@ -10,6 +10,7 @@ import { useElementSize } from '@vueuse/core';
 import { usePersistedState } from '@workbench/behaviour/persisted';
 import MainView from '@workbench/components/MainView.vue';
 import TabStrip from '@workbench/components/TabStrip.vue';
+import { useWorkbenchHost } from '@workbench/host';
 import { computed, useTemplateRef } from 'vue';
 import { useReviewStep } from '../queries';
 import { useAdeReviewWindowStore } from '../state/adeReviewWindow';
@@ -24,7 +25,11 @@ import { useReviewWorkingSync } from './useReviewWorking';
 // Three panes for one branch: files to review, this window's diff tabs, the questions panel.
 const store = useAdeReviewWindowStore();
 const target = computed(() => store.target);
-const { repoLabel } = useReviewContext(() => store.target as NonNullable<typeof store.target>);
+const { repoLabel, hue } = useReviewContext(() => store.target as NonNullable<typeof store.target>);
+// Tabs wear the window's task band, every kind: the window is one branch. The spread copies
+// members by reference (plain properties today); only the rail colour differs from the app host.
+const appHost = useWorkbenchHost();
+const tabHost = { ...appHost, railColorFor: () => hue.value ?? undefined };
 
 useReviewWorkingSync(() => store.target);
 const files = useTemplateRef('files');
@@ -130,7 +135,7 @@ const left = useLiveSize(
         data-testid="ade-review-centre"
       >
         <div :class="windowTabStrip" data-testid="ade-review-tabs">
-          <TabStrip />
+          <TabStrip :host="tabHost" />
         </div>
         <div class="min-h-0 flex-1">
           <MainView>
