@@ -230,8 +230,8 @@ func (c *Client) Live(ctx context.Context) ([]proto.SessionInfo, error) {
 
 // StopAll ends every running session on the runner and returns their ids. A request cut by a link
 // drop is sent again on the next link: a second call stops nothing new. With exit the daemon
-// closes after answering, so the request is sent once on the live link and a link lost under it
-// counts as done: waiting for a next link would start a daemon again.
+// closes after answering: the request is sent once on the live link, a link lost under it counts
+// as done, and the client closes itself, since redialing would start a daemon again.
 func (c *Client) StopAll(ctx context.Context, grace time.Duration, exit bool) (ids []string, err error) {
 	if !exit {
 		err = c.onLink(ctx, func(conn *Conn) (e error) { ids, e = conn.StopAll(ctx, grace, false); return })
@@ -242,7 +242,8 @@ func (c *Client) StopAll(ctx context.Context, grace time.Duration, exit bool) (i
 		return nil, err
 	}
 	ids, err = conn.StopAll(ctx, grace, true)
-	if errors.Is(err, ErrLinkLost) {
+	if err == nil || errors.Is(err, ErrLinkLost) {
+		c.Close()
 		return ids, nil
 	}
 	return ids, err

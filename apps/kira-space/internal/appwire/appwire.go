@@ -42,6 +42,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostplace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileweb"
@@ -250,6 +251,8 @@ type Wired struct {
 	AdeTask         *bridge.AdeTaskService
 	Ops             *bridge.OpsService
 	Lifecycle       *bridge.LifecycleService
+	Work            *livework.Service // the live work a quit or Stop all ends
+	WorkSvc         *bridge.WorkService
 	KeepAwake       *bridge.KeepAwakeService
 	Mobile          *bridge.MobileAccessService
 	WindowsSvc      *bridge.WindowsService
@@ -639,9 +642,9 @@ func Build(opts Options) (*Wired, error) {
 	w.Files = &bridge.FilesService{Dialogs: opts.Dialogs}
 	w.CustomScripts.Scripts = &scripts.Service{Loader: loader}
 	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: w.Router}
-	live := liveWork(repositories, terminalRegistry, runs.Live)
-	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return live().Total() }})
-	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: live}
+	w.wireWork(terminalRegistry, runs)
+	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() }})
+	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: w.quitStatus, Work: w.Work}
 	w.Update = &bridge.UpdateService{Checker: updateChecker, Installer: updateInstaller, Quit: w.Quitter.RequestQuit}
 	return w, nil
 }
@@ -726,7 +729,7 @@ func (w *Wired) Bound() []application.Service {
 		application.NewService(w.CodeWorkspace), application.NewService(w.GitHost), application.NewService(w.Link),
 		application.NewService(w.Files), application.NewService(w.Settings), application.NewService(w.Layout),
 		application.NewService(w.Tabs), application.NewService(w.CustomScripts), application.NewService(w.ScriptRuns), application.NewService(w.SessionRestore), application.NewService(w.Terminal),
-		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle),
+		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle), application.NewService(w.WorkSvc),
 		application.NewService(w.KeepAwake), application.NewService(w.Mobile), application.NewService(w.WindowsSvc), application.NewService(w.Update),
 		application.NewService(w.AgentNotifySvc), application.NewService(w.AgentUsageSvc),
 		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),
@@ -747,6 +750,9 @@ func (w *Wired) BeforeFlush() { w.beforeFlushOnce() }
 
 func (w *Wired) Teardown() { w.teardownOnce() }
 
+// stopRunnersBudget bounds the runners' stop at a quit that stops all work.
+const stopRunnersBudget = 10 * time.Second
+
 func (w *Wired) teardown(db io.Closer) {
 	// A Cmd+Q mid-download aborts the install, so no orphan later swaps a bundle the user quit
 	// from.
@@ -765,8 +771,22 @@ func (w *Wired) teardown(db io.Closer) {
 	w.KeepAwakeCtl.Close()
 	// terminal.ShutdownBound runs first so every PTY exit fires Registry.OnChange while the DB is
 	// open; shutdownTracker then flushes in-memory last-active times.
+	// Stop all (the popup's choice) ends the runner's agents instead of detaching them: no record
+	// detaches, so a busy one is restored as it was before the runner.
+	stopAll := w.Work.QuitStops()
+	if stopAll && w.AgentFleet != nil {
+		w.AgentFleet.SetStopping()
+	}
 	w.Tracker.MarkQuit() // mark open before PTY exits stop rows
 	terminal.ShutdownBound(w.Terminal.BoundService)
+	if stopAll {
+		// The board ends first, so a run the runner kills leaves its row running for the next start
+		// to settle; then every session left on a runner (local and Docker hosts) ends.
+		w.AdeBoard.BeginQuit()
+		ctx, cancel := context.WithTimeout(context.Background(), stopRunnersBudget)
+		w.Work.StopRunners(ctx)
+		cancel()
+	}
 	if w.HostsMgr != nil {
 		w.HostsMgr.Close()
 	}

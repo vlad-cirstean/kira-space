@@ -28,6 +28,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostgit"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
@@ -40,6 +41,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/prompts"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/terminal"
@@ -140,17 +142,45 @@ func agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) f
 	}
 }
 
-// liveWork counts what a quit stops: agent PTYs, ADE runs, script runs.
-func liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLive func() int) func() shell.QuitStatus {
-	return func() shell.QuitStatus {
-		st := shell.QuitStatus{Agents: len(registry.AgentSessions()), Scripts: scriptsLive()}
-		n, err := repositories.AdeTasks.CountRunning()
-		if err != nil {
-			slog.Warn("quit: count ade runs", "scope", "lifecycle", "err", err)
-		}
-		st.Runs = n
-		return st
+// wireWork builds the live-work service over the in-process sources: agent terminals, ADE runs
+// and script runs. The runner host adds its own source when it is wired.
+func (w *Wired) wireWork(registry *terminal.Registry, runs *scriptruns.Service) {
+	w.Work = livework.New(
+		livework.Local{
+			Kind: proto.TagAgent,
+			IDs: func() []string {
+				agents := registry.AgentSessions()
+				ids := make([]string, 0, len(agents))
+				for _, a := range agents {
+					ids = append(ids, a.ID)
+				}
+				return ids
+			},
+			StopAll: func(context.Context) error {
+				for _, a := range registry.AgentSessions() {
+					registry.Close(a.ID)
+				}
+				return nil
+			},
+		},
+		livework.Local{Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() }, StopAll: func(ctx context.Context) error { return w.AdeBoard.StopAllRuns(ctx) }},
+		livework.Local{Kind: proto.TagScript, IDs: runs.LiveIDs, StopAll: func(context.Context) error { return runs.StopAll() }},
+	)
+	if w.AgentFleet != nil {
+		w.Work.AddRunners(w.AgentFleet)
 	}
+	w.WorkSvc = &bridge.WorkService{Work: w.Work, Prompts: w.Prompts}
+}
+
+// quitStatus is the popup's listing: what is live now, runners asked.
+func (w *Wired) quitStatus() shell.QuitStatus {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	sum, err := w.Work.Live(ctx, "")
+	if err != nil {
+		slog.Warn("quit: live work", "scope", "lifecycle", "err", err)
+	}
+	return shell.QuitStatus{Agents: sum.Agents, Runs: sum.Runs, Scripts: sum.Scripts, Other: sum.Other, Keepable: sum.Keepable}
 }
 
 // wireAdeTask builds the v2 task board engine with cached git discovery for merge-tree checks.

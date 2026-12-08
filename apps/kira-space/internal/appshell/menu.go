@@ -25,6 +25,8 @@ func BuildTemplate(appName string, isDev bool) []shell.Section {
 		shell.Item{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.importPostman.label", nil), Channel: bridge.ChannelImportPostman},
 		shell.Item{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.importDataGrip.label", nil), Channel: bridge.ChannelImportDataGrip},
 		shell.Item{Kind: shell.ItemSeparator},
+		shell.Item{Kind: shell.ItemAction, Label: i18n.T("backend.menu.stopAll.label", nil), Action: "work.stopAll"},
+		shell.Item{Kind: shell.ItemSeparator},
 	)
 	appItems = append(appItems, shell.AppMenuTail(appName)...)
 	appSection := shell.Section{Label: appName, Items: appItems}

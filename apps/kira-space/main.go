@@ -249,6 +249,7 @@ func main() {
 	app.Menu.Set(shell.BuildMenu(shell.MenuDeps{
 		AppName: "Kira Space", IsDev: isDev, Template: appshell.BuildTemplate("Kira Space", isDev),
 		OnEmit: wired.Events.Signal, Quit: quitter.RequestQuit, NewWindow: openNew,
+		Actions: map[string]func(){"work.stopAll": func() { _ = wired.WorkSvc.AskStopAll(bridge.WorkHostArgs{}) }},
 	}))
 
 	purgeReviewWindows(repositories)

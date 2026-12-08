@@ -53,7 +53,7 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 		return procgroup.Exit{}, fmt.Errorf("agent runner: %w", err)
 	}
 	sctx, cancel := context.WithTimeout(ctx, rpcTimeout)
-	spec := proto.SpawnSpec{Session: r.id, Mode: proto.ModePipe, Argv: argv, Env: o.Env, Dir: o.Dir, Stdin: prompt, CloseStdin: true}
+	spec := proto.SpawnSpec{Session: r.id, Mode: proto.ModePipe, Argv: argv, Env: o.Env, Dir: o.Dir, Stdin: prompt, CloseStdin: true, Tag: proto.Tag{Kind: proto.TagRun, Owner: r.id}}
 	if rm := h.remote(); rm != nil {
 		// The command line names this machine's shell and the env its own variables: the host runs
 		// its own shell, and the caller's variables add to the host's base.
@@ -91,6 +91,8 @@ func (r *Run) Follow(ctx context.Context, o procgroup.Opts) (procgroup.Exit, err
 }
 
 func (r *Run) follow(ctx context.Context, cl *client.Client, o procgroup.Opts) (procgroup.Exit, error) {
+	r.h.hold(r.id, proto.Tag{Kind: proto.TagRun, Owner: r.id})
+	defer r.h.unhold(r.id)
 	feed := &lineFeed{out: o.Stdout, err: o.Stderr}
 	ss, err := cl.Open(r.id, feed)
 	if err != nil {

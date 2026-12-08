@@ -11,9 +11,11 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude/hooks"
@@ -78,8 +80,10 @@ type Host struct {
 
 	mu     sync.Mutex
 	marks  map[string]string         // terminal id to provider, set by Compose, taken by Backend
-	live   map[string]struct{}       // terminals with a running runner session
+	held   map[string]proto.Tag      // runner sessions this desktop follows, by session id
 	olders map[string]*client.Client // clients to daemons of earlier versions, by version
+
+	stopping atomic.Bool // the quit in progress ends sessions instead of leaving them running
 }
 
 // New starts connecting to this version's daemon (started on demand).
@@ -88,7 +92,7 @@ func New(cfg Config) *Host {
 		cfg.Log = slog.Default()
 	}
 	l := &client.Launcher{Home: cfg.Home, Version: cfg.Version, Source: cfg.Source, Options: client.Options{KiraVersion: cfg.KiraVersion}}
-	h := &Host{cfg: cfg, launcher: l, marks: map[string]string{}, live: map[string]struct{}{}, olders: map[string]*client.Client{}}
+	h := &Host{cfg: cfg, launcher: l, marks: map[string]string{}, held: map[string]proto.Tag{}, olders: map[string]*client.Client{}}
 	if cfg.Remote != nil {
 		h.launcher, h.cl = nil, cfg.Remote.Client
 		return h
@@ -240,6 +244,7 @@ func (h *Host) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
 		return nil, false, nil
 	}
 	spec := h.ptySpec(p)
+	spec.Tag = agentTag(p.ID, provider)
 	row := repos.RunnerSession{SessionID: p.ID, HostID: h.ID(), RunnerVer: h.cfg.Version, Kind: proto.ModePTY, Owner: p.ID}
 	if err := h.cfg.Store.Put(row); err != nil {
 		return nil, false, fmt.Errorf("agent runner: %w", err)
@@ -326,12 +331,87 @@ func (h *Host) clientFor(ver string) (*client.Client, error) {
 	return c, nil
 }
 
+func agentTag(terminalID, provider string) proto.Tag {
+	return proto.Tag{Kind: proto.TagAgent, Owner: terminalID, Title: provider}
+}
+
+// SetStopping makes the quit in progress end every session instead of detaching it.
+func (h *Host) SetStopping() { h.stopping.Store(true) }
+
+// Stopping reports whether SetStopping was called.
+func (h *Host) Stopping() bool { return h.stopping.Load() }
+
 // Detaches reports whether quitting leaves terminalID's agent running on the runner.
 func (h *Host) Detaches(terminalID string) bool {
 	h.mu.Lock()
-	_, ok := h.live[terminalID]
+	_, ok := h.held[terminalID]
 	h.mu.Unlock()
-	return ok && h.cfg.Keep(terminalID)
+	return ok && !h.Stopping() && h.cfg.Keep(terminalID)
+}
+
+// Held is the sessions this desktop follows, from memory.
+func (h *Host) Held() []livework.Item {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	out := make([]livework.Item, 0, len(h.held))
+	for id, tag := range h.held {
+		out = append(out, livework.Item{Host: h.ID(), Kind: tag.Kind, Owner: ownerOr(tag, id), Runner: true})
+	}
+	return out
+}
+
+func ownerOr(tag proto.Tag, id string) string {
+	if tag.Owner != "" {
+		return tag.Owner
+	}
+	return id
+}
+
+// Keeps reports whether a quit in keep mode leaves item running: an agent when its terminal
+// detaches, any other kind of runner work always.
+func (h *Host) Keeps(it livework.Item) bool {
+	if it.Kind == proto.TagAgent {
+		return h.Detaches(it.Owner)
+	}
+	return true
+}
+
+// Links are the clients of the daemons that run now, this version's and earlier ones'. It never
+// starts a daemon.
+func (h *Host) Links(ctx context.Context) []livework.Link {
+	if rm := h.remote(); rm != nil {
+		return []livework.Link{{Host: h.ID(), Client: rm.Client}}
+	}
+	vs, err := h.launcher.Versions(ctx)
+	if err != nil {
+		h.cfg.Log.Warn("agent runner: list versions", "scope", "ade", "err", err)
+		return nil
+	}
+	var out []livework.Link
+	for _, v := range vs {
+		if !v.Running {
+			continue
+		}
+		cl, err := h.clientFor(v.Version)
+		if err != nil {
+			continue
+		}
+		out = append(out, livework.Link{Host: LocalHostID, Client: cl})
+	}
+	return out
+}
+
+// hold records a session this desktop follows; release forgets it.
+func (h *Host) hold(id string, tag proto.Tag) {
+	h.mu.Lock()
+	h.held[id] = tag
+	h.mu.Unlock()
+}
+
+func (h *Host) unhold(id string) {
+	h.mu.Lock()
+	delete(h.held, id)
+	h.mu.Unlock()
 }
 
 // GC removes the dirs of stopped daemons no session row points at; the current version stays.
@@ -351,6 +431,7 @@ func (h *Host) GC() ([]string, error) {
 }
 
 func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string) (*backend, error) {
+	tag := agentTag(id, provider)
 	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, decode: h.cfg.Decoder(provider), ready: make(chan struct{})}
 	ss, err := cl.Open(id, b)
 	if err != nil {
@@ -358,9 +439,7 @@ func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string)
 	}
 	b.ss = ss
 	close(b.ready)
-	h.mu.Lock()
-	h.live[id] = struct{}{}
-	h.mu.Unlock()
+	h.hold(id, tag)
 	return b, nil
 }
 
@@ -455,9 +534,7 @@ func (b *backend) Pump(onData func([]byte)) (int, error) {
 	b.mu.Unlock()
 
 	<-b.ss.Done()
-	b.h.mu.Lock()
-	delete(b.h.live, b.id)
-	b.h.mu.Unlock()
+	b.h.unhold(b.id)
 
 	err := b.ss.Err()
 	b.mu.Lock()
@@ -493,7 +570,7 @@ func (b *backend) release() {
 // runner that does not answer). On a quit it only detaches a session the tracker keeps.
 func (b *backend) Stop(cause terminal.CloseCause, done <-chan struct{}) {
 	grace, killWait := terminal.CloseTimings()
-	if cause == terminal.CauseQuit && b.h.cfg.Keep(b.id) {
+	if cause == terminal.CauseQuit && !b.h.Stopping() && b.h.cfg.Keep(b.id) {
 		b.detach(done, killWait)
 		return
 	}

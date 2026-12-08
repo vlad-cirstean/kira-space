@@ -2,7 +2,17 @@
   "LifecycleService.QuitStatus#asking": {
     "agents": 1,
     "asking": true,
+    "keepable": 0,
+    "other": 0,
     "runs": 1,
     "scripts": 1
+  },
+  "LifecycleService.QuitStatus#runner": {
+    "agents": 1,
+    "asking": true,
+    "keepable": 1,
+    "other": 0,
+    "runs": 0,
+    "scripts": 0
   }
 }

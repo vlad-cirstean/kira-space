@@ -67,6 +67,9 @@ func (a *App) runnerOptions() *appwire.RunnerOptions {
 	return &appwire.RunnerOptions{Source: a.runnerSrc, Home: filepath.Join(a.Root, "runner"), Version: runnerVersion}
 }
 
+// RunnerDir is the state dir of the flow app's daemon.
+func (a *App) RunnerDir() string { return filepath.Join(a.Root, "runner", runnerVersion) }
+
 // stopRunner kills the flow app's daemon; its sessions hang up with it.
 func (a *App) stopRunner() {
 	raw, err := os.ReadFile(filepath.Join(a.Root, "runner", runnerVersion, "state.json"))

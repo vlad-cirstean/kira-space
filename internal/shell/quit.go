@@ -18,15 +18,18 @@ type QuitGate interface {
 	Withdraw()
 }
 
-// QuitStatus is what the confirmation dialog shows: the live work a quit would stop.
+// QuitStatus is what the confirmation dialog shows: the live work a quit would end (Stop all) or
+// leave running (Keep running). Keepable is the part Keep running can leave running.
 type QuitStatus struct {
-	Asking  bool `json:"asking"`
-	Agents  int  `json:"agents"`
-	Runs    int  `json:"runs"`
-	Scripts int  `json:"scripts"`
+	Asking   bool `json:"asking"`
+	Agents   int  `json:"agents"`
+	Runs     int  `json:"runs"`
+	Scripts  int  `json:"scripts"`
+	Other    int  `json:"other"`
+	Keepable int  `json:"keepable"`
 }
 
-func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts }
+func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts + s.Other }
 
 // Quitter's handshake uses a per-window pending set: one Once-closed channel would let A's ack
 // release the wait while B's tabsSave runs, racing db.Close().
@@ -74,8 +77,8 @@ func (q *Quitter) gateOf() QuitGate {
 
 func (q *Quitter) Asking() bool { return q.asking.Load() }
 
-// ConfirmQuit is the popup's "Quit anyway": the quit proceeds without asking again; a no-op when no
-// popup is up.
+// ConfirmQuit is the popup's "Stop all" or "Keep running": the quit proceeds without asking
+// again; a no-op when no popup is up.
 func (q *Quitter) ConfirmQuit() {
 	if !q.asking.Swap(false) {
 		return

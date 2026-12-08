@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/terminal"
@@ -21,6 +22,8 @@ type Fleet struct {
 	mu      sync.Mutex
 	remotes map[string]*Host
 	where   map[string]string // terminal or run id to host id, absent for local
+
+	stopping bool // a quit that ends every session is in progress
 }
 
 // ErrNoRemote: the Fleet has no way to reach Docker hosts.
@@ -81,6 +84,9 @@ func (f *Fleet) For(ctx context.Context, hostID string) (*Host, error) {
 	if f.remotes == nil {
 		f.remotes = map[string]*Host{}
 	}
+	if f.stopping {
+		h.SetStopping()
+	}
 	f.remotes[hostID] = h
 	return h, nil
 }
@@ -136,6 +142,44 @@ func (f *Fleet) Detaches(terminalID string) bool {
 		}
 	}
 	return false
+}
+
+// SetStopping makes the quit in progress end every session on every host instead of detaching it.
+func (f *Fleet) SetStopping() {
+	f.mu.Lock()
+	f.stopping = true
+	f.mu.Unlock()
+	for _, h := range f.known() {
+		h.SetStopping()
+	}
+}
+
+// Held is the sessions this desktop follows on every host, from memory.
+func (f *Fleet) Held() []livework.Item {
+	var out []livework.Item
+	for _, h := range f.known() {
+		out = append(out, h.Held()...)
+	}
+	return out
+}
+
+// Links are the running daemons of every host built so far.
+func (f *Fleet) Links(ctx context.Context) []livework.Link {
+	var out []livework.Link
+	for _, h := range f.known() {
+		out = append(out, h.Links(ctx)...)
+	}
+	return out
+}
+
+// Keeps reports whether a quit in keep mode leaves item running, per its host.
+func (f *Fleet) Keeps(it livework.Item) bool {
+	for _, h := range f.known() {
+		if h.ID() == it.Host {
+			return h.Keeps(it)
+		}
+	}
+	return true
 }
 
 // Reattach adopts a session of host hostID that an earlier life started.

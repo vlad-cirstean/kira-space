@@ -2,7 +2,9 @@ package scriptruns
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -259,10 +261,23 @@ func (s *Service) stopHeadless(id string) {
 	}
 }
 
-func (s *Service) Live() int {
+// LiveIDs are the smart and headless runs in flight, sorted.
+func (s *Service) LiveIDs() []string {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	return len(s.smart) + len(s.bg)
+	ids := slices.Concat(slices.Collect(maps.Keys(s.smart)), slices.Collect(maps.Keys(s.bg)))
+	s.mu.Unlock()
+	slices.Sort(ids)
+	return ids
+}
+
+// StopAll stops every smart and headless run in flight, each recorded as stopped by the user.
+func (s *Service) StopAll() error {
+	ids := s.LiveIDs()
+	errs := make([]error, 0, len(ids))
+	for _, id := range ids {
+		errs = append(errs, s.Stop(id))
+	}
+	return errors.Join(errs...)
 }
 
 // Close ends every smart and headless run as interrupted by the quit and waits until each is
