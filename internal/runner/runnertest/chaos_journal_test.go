@@ -132,7 +132,7 @@ func TestChaosFullDisk(t *testing.T) {
 			c.Sessions.Journal.RetryInitial, c.Sessions.Journal.RetryMax = 2*time.Millisecond, 10*time.Millisecond
 		})
 		c := NewClient(t, Unix(state), &MemStore{}, nil)
-		ffs.FillAfter(int64(400 + r.IntN(1500)))
+		ffs.FillAfter(int64(60 + r.IntN(300))) // below the journal bytes the 30 lines write
 		led, s, h := openAndFill(t, c, srv, ffs)
 		verifyComplete(t, led, s, h, "s1", lineCount)
 		if _, full, _ := ffs.Counts(); full == 0 {
