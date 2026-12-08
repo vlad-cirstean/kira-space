@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ObjectMeta } from '@shared/domain/tree';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
@@ -9,6 +10,7 @@ import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
+import { orderItemsPage } from './support/engineFixture';
 import {
   cellNavButton,
   cellText,
@@ -286,665 +288,170 @@ function previewPayload(path: string, filter: string) {
   };
 }
 
+const ID_COLUMN: ColumnDescriptor = {
+  name: 'id',
+  dataType: 'integer',
+  typeClass: 'number',
+  nullable: false,
+  isPrimaryKey: true,
+  generated: false,
+};
+const NAME_COLUMN: ColumnDescriptor = {
+  name: 'name',
+  dataType: 'text',
+  typeClass: 'text',
+  nullable: false,
+  isPrimaryKey: false,
+  generated: false,
+};
+
+const ORDERS_COLUMNS: ColumnDescriptor[] = [
+  ID_COLUMN,
+  {
+    name: 'customer_id',
+    dataType: 'integer',
+    typeClass: 'number',
+    nullable: false,
+    isPrimaryKey: false,
+    generated: false,
+  },
+  {
+    name: 'ordered_at',
+    dataType: 'timestamp with time zone',
+    typeClass: 'temporal',
+    nullable: false,
+    isPrimaryKey: false,
+    generated: false,
+  },
+];
+const CUSTOMERS_COLUMNS: ColumnDescriptor[] = [
+  ID_COLUMN,
+  NAME_COLUMN,
+  {
+    name: 'region_id',
+    dataType: 'integer',
+    typeClass: 'number',
+    nullable: true,
+    isPrimaryKey: false,
+    generated: false,
+  },
+];
+const EMPLOYEES_COLUMNS: ColumnDescriptor[] = [
+  ID_COLUMN,
+  NAME_COLUMN,
+  {
+    name: 'manager_id',
+    dataType: 'integer',
+    typeClass: 'number',
+    nullable: true,
+    isPrimaryKey: false,
+    generated: false,
+  },
+];
+const PRODUCTS_COLUMNS: ColumnDescriptor[] = [
+  ID_COLUMN,
+  NAME_COLUMN,
+  {
+    name: 'price',
+    dataType: 'numeric(10,2)',
+    typeClass: 'number',
+    nullable: false,
+    isPrimaryKey: false,
+    generated: false,
+  },
+];
+
+/** One server read answering `payload` with a single, last keyset page. */
+function readSnap(
+  payload: ReturnType<typeof readPayload>,
+  columns: ColumnDescriptor[],
+  rows: (string | null)[][],
+): PortSnapshot {
+  return {
+    op: DATA_OP.read,
+    payload,
+    response: {
+      kind: 'read',
+      page: orderItemsPage(columns, rows, payload.pageSize),
+      source: 'server',
+    },
+  };
+}
+
 const PORT: PortSnapshot[] = [
   ...FIXTURE.port,
   ...ORDER_ITEMS_FIXTURE.port,
-  {
-    op: DATA_OP.read,
-    payload: readPayload(COMPOSITE_PATH, { filter: `"name" = 'tenant 1 / entity 1'` }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: COMPOSITE_PK_COLUMNS,
-        rows: [['1', '1', 'tenant 1 / entity 1']],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(COMPOSITE_PATH, { filter: `"name" IS NULL` }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: COMPOSITE_PK_COLUMNS,
-        rows: [],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(COMPOSITE_PATH, {
+  readSnap(
+    readPayload(COMPOSITE_PATH, { filter: `"name" = 'tenant 1 / entity 1'` }),
+    COMPOSITE_PK_COLUMNS,
+    [['1', '1', 'tenant 1 / entity 1']],
+  ),
+  readSnap(readPayload(COMPOSITE_PATH, { filter: `"name" IS NULL` }), COMPOSITE_PK_COLUMNS, []),
+  readSnap(
+    readPayload(COMPOSITE_PATH, {
       sort: { kind: 'structured', terms: [{ column: 'entity_id', direction: 'asc' }] },
     }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: COMPOSITE_PK_COLUMNS,
-        rows: [
-          ['1', '1', 'tenant 1 / entity 1'],
-          ['2', '1', 'tenant 2 / entity 1'],
-          ['1', '2', 'tenant 1 / entity 2'],
-        ],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(COMPOSITE_PATH, {
+    COMPOSITE_PK_COLUMNS,
+    [
+      ['1', '1', 'tenant 1 / entity 1'],
+      ['2', '1', 'tenant 2 / entity 1'],
+      ['1', '2', 'tenant 1 / entity 2'],
+    ],
+  ),
+  readSnap(
+    readPayload(COMPOSITE_PATH, {
       sort: { kind: 'structured', terms: [{ column: 'entity_id', direction: 'desc' }] },
     }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: COMPOSITE_PK_COLUMNS,
-        rows: [
-          ['1', '2', 'tenant 1 / entity 2'],
-          ['2', '1', 'tenant 2 / entity 1'],
-          ['1', '1', 'tenant 1 / entity 1'],
-        ],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(COMPOSITE_PATH, { projection: ['tenant_id', 'name'] }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          COMPOSITE_PK_COLUMNS[0] as (typeof COMPOSITE_PK_COLUMNS)[number],
-          COMPOSITE_PK_COLUMNS[2] as (typeof COMPOSITE_PK_COLUMNS)[number],
-        ],
-        rows: [
-          ['1', 'tenant 1 / entity 1'],
-          ['1', 'tenant 1 / entity 2'],
-          ['2', 'tenant 2 / entity 1'],
-        ],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(ORDERS_PATH),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'customer_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'ordered_at',
-            dataType: 'timestamp with time zone',
-            typeClass: 'temporal',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [
-          ['1', '1', '2026-08-30 18:04:36.22154+00'],
-          ['2', '2', '2026-08-30 18:04:36.22154+00'],
-        ],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(ORDERS_PATH, { filter: `customer_id = 1` }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'customer_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'ordered_at',
-            dataType: 'timestamp with time zone',
-            typeClass: 'temporal',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [['1', '1', '2026-08-30 18:04:36.22154+00']],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(ORDERS_PATH, { filter: `id = 1` }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'customer_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'ordered_at',
-            dataType: 'timestamp with time zone',
-            typeClass: 'temporal',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [['1', '1', '2026-08-30 18:04:36.22154+00']],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(CUSTOMERS_PATH, { filter: `id = 1` }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'name',
-            dataType: 'text',
-            typeClass: 'text',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'region_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: true,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [['1', 'Acme Co', '1']],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(EMPLOYEES_PATH),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'name',
-            dataType: 'text',
-            typeClass: 'text',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'manager_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: true,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [
-          ['1', 'Ada', null],
-          ['2', 'Grace', '1'],
-          ['3', 'Alan', '1'],
-        ],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(EMPLOYEES_PATH, { filter: `manager_id = 1` }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'name',
-            dataType: 'text',
-            typeClass: 'text',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'manager_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: true,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [
-          ['2', 'Grace', '1'],
-          ['3', 'Alan', '1'],
-        ],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: readPayload(PRODUCTS_PATH, { filter: `id = 1` }),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'name',
-            dataType: 'text',
-            typeClass: 'text',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'price',
-            dataType: 'numeric(10,2)',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [['1', 'Widget', '9.99']],
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: previewPayload(CUSTOMERS_PATH, `id = 1`),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'name',
-            dataType: 'text',
-            typeClass: 'text',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'region_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: true,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [['1', 'Acme Co', '1']],
-        position: {
-          offset: 0,
-          pageSize: 10,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: previewPayload(PRODUCTS_PATH, `id = 1`),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'name',
-            dataType: 'text',
-            typeClass: 'text',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'price',
-            dataType: 'numeric(10,2)',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [['1', 'Widget', '9.99']],
-        position: {
-          offset: 0,
-          pageSize: 10,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: previewPayload(ORDERS_PATH, `id = 1`),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'customer_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'ordered_at',
-            dataType: 'timestamp with time zone',
-            typeClass: 'temporal',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [['1', '1', '2026-08-30 18:04:36.22154+00']],
-        position: {
-          offset: 0,
-          pageSize: 10,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: previewPayload(CUSTOMERS_PATH, `id = 2`),
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: [
-          {
-            name: 'id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: false,
-            isPrimaryKey: true,
-            generated: false,
-          },
-          {
-            name: 'name',
-            dataType: 'text',
-            typeClass: 'text',
-            nullable: false,
-            isPrimaryKey: false,
-            generated: false,
-          },
-          {
-            name: 'region_id',
-            dataType: 'integer',
-            typeClass: 'number',
-            nullable: true,
-            isPrimaryKey: false,
-            generated: false,
-          },
-        ],
-        rows: [],
-        position: {
-          offset: 0,
-          pageSize: 10,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
+    COMPOSITE_PK_COLUMNS,
+    [
+      ['1', '2', 'tenant 1 / entity 2'],
+      ['2', '1', 'tenant 2 / entity 1'],
+      ['1', '1', 'tenant 1 / entity 1'],
+    ],
+  ),
+  readSnap(
+    readPayload(COMPOSITE_PATH, { projection: ['tenant_id', 'name'] }),
+    [
+      COMPOSITE_PK_COLUMNS[0] as (typeof COMPOSITE_PK_COLUMNS)[number],
+      COMPOSITE_PK_COLUMNS[2] as (typeof COMPOSITE_PK_COLUMNS)[number],
+    ],
+    [
+      ['1', 'tenant 1 / entity 1'],
+      ['1', 'tenant 1 / entity 2'],
+      ['2', 'tenant 2 / entity 1'],
+    ],
+  ),
+  readSnap(readPayload(ORDERS_PATH), ORDERS_COLUMNS, [
+    ['1', '1', '2026-08-30 18:04:36.22154+00'],
+    ['2', '2', '2026-08-30 18:04:36.22154+00'],
+  ]),
+  readSnap(readPayload(ORDERS_PATH, { filter: `customer_id = 1` }), ORDERS_COLUMNS, [
+    ['1', '1', '2026-08-30 18:04:36.22154+00'],
+  ]),
+  readSnap(readPayload(ORDERS_PATH, { filter: `id = 1` }), ORDERS_COLUMNS, [
+    ['1', '1', '2026-08-30 18:04:36.22154+00'],
+  ]),
+  readSnap(readPayload(CUSTOMERS_PATH, { filter: `id = 1` }), CUSTOMERS_COLUMNS, [
+    ['1', 'Acme Co', '1'],
+  ]),
+  readSnap(readPayload(EMPLOYEES_PATH), EMPLOYEES_COLUMNS, [
+    ['1', 'Ada', null],
+    ['2', 'Grace', '1'],
+    ['3', 'Alan', '1'],
+  ]),
+  readSnap(readPayload(EMPLOYEES_PATH, { filter: `manager_id = 1` }), EMPLOYEES_COLUMNS, [
+    ['2', 'Grace', '1'],
+    ['3', 'Alan', '1'],
+  ]),
+  readSnap(readPayload(PRODUCTS_PATH, { filter: `id = 1` }), PRODUCTS_COLUMNS, [
+    ['1', 'Widget', '9.99'],
+  ]),
+  readSnap(previewPayload(CUSTOMERS_PATH, `id = 1`), CUSTOMERS_COLUMNS, [['1', 'Acme Co', '1']]),
+  readSnap(previewPayload(PRODUCTS_PATH, `id = 1`), PRODUCTS_COLUMNS, [['1', 'Widget', '9.99']]),
+  readSnap(previewPayload(ORDERS_PATH, `id = 1`), ORDERS_COLUMNS, [
+    ['1', '1', '2026-08-30 18:04:36.22154+00'],
+  ]),
+  readSnap(previewPayload(CUSTOMERS_PATH, `id = 2`), CUSTOMERS_COLUMNS, []),
 ];
 
 async function menuItemIds(page: Page): Promise<string[]> {
