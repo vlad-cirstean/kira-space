@@ -36,6 +36,7 @@
     "lint:go": "sh scripts/install-golangci-lint.sh && \"$(go env GOPATH)/bin/golangci-lint\" run",
     "lint:dead": "knip",
     "lint:dup": "bun scripts/dedup/ratchet.ts",
+    "lint:dead:go": "bun scripts/checks/deadcode.ts",
     "lint:skips": "bun scripts/checks/skips.ts",
     "dup:primitives": "bun scripts/dedup/primitives.ts",
     "lint:all": "bun run lint && bun run lint:go && bun run lint:dead",
