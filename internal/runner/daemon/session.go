@@ -24,6 +24,7 @@ var (
 	ErrNotPTY       = errors.New("runner: session has no terminal")
 	ErrNoStdin      = errors.New("runner: session has no stdin")
 	ErrHookTooLarge = errors.New("runner: hook body too large")
+	ErrInputBacklog = errors.New("runner: session input queue full")
 )
 
 // child is the live process behind a running session.
@@ -71,6 +72,8 @@ type Session struct {
 	tag       proto.Tag // set before the session is published
 	startMs   int64     // child start time, 0 when unknown
 
+	inq       chan inputOp // input waiting for the child to read; drained by one writer goroutine
+	inqOnce   sync.Once
 	paused    *atomic.Bool // journal disk full
 	syncReq   chan struct{}
 	stopFlush chan struct{}
@@ -85,6 +88,7 @@ func newSession(m *Manager, id, mode, digest, dir string, j *journal.Session, pa
 		id: id, mode: mode, digest: digest, dir: dir, paused: paused, cfg: &m.cfg, log: m.cfg.Log.With("session", id), j: j,
 		ctx: ctx, cancel: cancel,
 		last: last, durable: last, wake: make(chan struct{}),
+		inq:     make(chan inputOp, inputQueueLen),
 		syncReq: make(chan struct{}, 1), stopFlush: make(chan struct{}), flushDone: make(chan struct{}),
 		done: make(chan struct{}),
 	}
@@ -193,6 +197,8 @@ func (s *Session) broadcast() {
 // never holds a record a daemon crash could un-write and whose seq a later record would reuse.
 func (s *Session) flushLoop() {
 	defer close(s.flushDone)
+	gap := s.cfg.FlushGap
+	failing := false
 	for {
 		select {
 		case <-s.syncReq:
@@ -203,9 +209,19 @@ func (s *Session) flushLoop() {
 		target := s.last
 		s.mu.Unlock()
 		if err := s.j.Sync(); err != nil {
-			s.log.Warn("journal sync failed", "err", err.Error())
-			s.requestFlush() // the gap below spaces the retry
+			// A persistent error (EIO, read-only remount) would log every gap: warn on the state
+			// change only and stretch the gap up to maxSyncGap.
+			if !failing {
+				s.log.Warn("journal sync failed", "err", err.Error())
+			}
+			failing = true
+			gap = min(gap*2, maxSyncGap)
+			s.requestFlush() // the gap below spaces the next try
 		} else {
+			if failing {
+				s.log.Info("journal sync recovered")
+			}
+			failing, gap = false, s.cfg.FlushGap
 			s.mu.Lock()
 			if target > s.durable {
 				s.durable = target
@@ -214,12 +230,15 @@ func (s *Session) flushLoop() {
 			s.mu.Unlock()
 		}
 		select {
-		case <-time.After(s.cfg.FlushGap):
+		case <-time.After(gap):
 		case <-s.stopFlush:
 			return
 		}
 	}
 }
+
+// maxSyncGap caps the pause between failing journal syncs.
+const maxSyncGap = time.Second
 
 // AppendHook journals a hook event and returns once it is on disk, so the agent proceeds only
 // after the event is durable.
@@ -272,6 +291,56 @@ func (s *Session) Write(p []byte) error {
 	}
 	_, err = c.in.Write(p)
 	return err
+}
+
+// inputQueueLen bounds the input ops queued per session while the child does not read.
+const inputQueueLen = 64
+
+type inputOp struct {
+	data []byte
+	eof  bool
+}
+
+// QueueInput hands bytes (and then an optional stdin close) to the session's writer goroutine, so
+// a child that stops reading never blocks the caller's control stream. A full queue returns
+// ErrInputBacklog; the input is dropped.
+func (s *Session) QueueInput(data []byte, eof bool) error {
+	c, err := s.running()
+	if err != nil {
+		return err
+	}
+	if c.in == nil {
+		return ErrNoStdin
+	}
+	s.inqOnce.Do(func() { go s.inputLoop() })
+	select {
+	case s.inq <- inputOp{data: data, eof: eof}:
+		return nil
+	default:
+		return ErrInputBacklog
+	}
+}
+
+func (s *Session) inputLoop() {
+	for {
+		select {
+		case op := <-s.inq:
+			var err error
+			if len(op.data) > 0 {
+				err = s.Write(op.data)
+			}
+			if err == nil && op.eof {
+				err = s.CloseInput()
+			}
+			if err != nil && !errors.Is(err, ErrExited) {
+				s.log.Info("queued input failed", "err", err.Error())
+			}
+		case <-s.done:
+			return
+		case <-s.ctx.Done():
+			return
+		}
+	}
 }
 
 // CloseInput closes a pipe session's stdin.

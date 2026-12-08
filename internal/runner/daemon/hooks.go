@@ -201,6 +201,9 @@ func (h *hookRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var ch chan []byte
 	seq, err := h.appendHook(sess, terminal, body, decision, &ch)
 	if err != nil {
+		if seq != 0 { // the record was published before its sync failed: free the slot
+			h.forget(sess.ID(), seq)
+		}
 		switch {
 		case errors.Is(err, ErrExited):
 			w.WriteHeader(http.StatusGone)

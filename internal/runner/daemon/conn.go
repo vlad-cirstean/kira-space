@@ -50,7 +50,7 @@ func (s *Server) serveConn(c net.Conn) {
 	defer mux.Close()
 	ctx, cancel := context.WithCancel(s.ctx)
 	defer cancel()
-	cc := &clientConn{s: s, ctx: ctx, mux: mux, attached: map[string]context.CancelFunc{}}
+	cc := &clientConn{s: s, ctx: ctx, mux: mux, attached: map[string]*attachRef{}}
 	defer cc.files.closeAll()
 	defer s.desk.clear(cc)
 	var wg sync.WaitGroup
@@ -68,6 +68,9 @@ func (s *Server) serveConn(c net.Conn) {
 	}
 }
 
+// attachRef identifies one attach, so a superseded attach's exit never removes its successor.
+type attachRef struct{ cancel context.CancelFunc }
+
 // clientConn is the state of one authenticated link.
 type clientConn struct {
 	s   *Server
@@ -75,8 +78,8 @@ type clientConn struct {
 	mux *smux.Session // opens streams toward this client
 
 	mu       sync.Mutex
-	attached map[string]context.CancelFunc // session id -> cancel of this link's attach
-	files    uploads                       // chunked file writes this link has open
+	attached map[string]*attachRef // session id -> this link's newest attach
+	files    uploads               // chunked file writes this link has open
 }
 
 // serveStream reads frames from one stream. A stream whose first frame is Attach becomes that
@@ -126,11 +129,14 @@ func (c *clientConn) attach(st *smux.Stream, br *bufio.Reader, a *proto.Attach) 
 	ctx, cancel := context.WithCancel(c.ctx)
 	defer cancel()
 	c.mu.Lock()
-	c.attached[a.Session] = cancel
+	ref := &attachRef{cancel: cancel}
+	c.attached[a.Session] = ref
 	c.mu.Unlock()
 	defer func() {
 		c.mu.Lock()
-		delete(c.attached, a.Session)
+		if c.attached[a.Session] == ref {
+			delete(c.attached, a.Session)
+		}
 		c.mu.Unlock()
 	}()
 	go func() {
@@ -171,17 +177,7 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 	case *proto.List:
 		return &proto.SessionList{Req: m.Req, Sessions: mgr.List()}
 	case *proto.Input:
-		return c.withSession(m.Session, func(s *Session) error {
-			if len(m.Data) > 0 {
-				if err := s.Write(m.Data); err != nil {
-					return err
-				}
-			}
-			if m.EOF {
-				return s.CloseInput()
-			}
-			return nil
-		})
+		return c.withSession(m.Session, func(s *Session) error { return s.QueueInput(m.Data, m.EOF) })
 	case *proto.Resize:
 		return c.withSession(m.Session, func(s *Session) error { return s.Resize(m.Cols, m.Rows) })
 	case *proto.Signal:
@@ -193,10 +189,10 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 		return c.withSession(m.Session, func(s *Session) error { s.Ack(m.Seq); return nil })
 	case *proto.Detach:
 		c.mu.Lock()
-		cancel := c.attached[m.Session]
+		ref := c.attached[m.Session]
 		c.mu.Unlock()
-		if cancel != nil {
-			cancel()
+		if ref != nil {
+			ref.cancel()
 		}
 		return nil
 	case *proto.HookReply:

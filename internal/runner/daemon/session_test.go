@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -524,5 +526,93 @@ func TestInputResizeAckRemove(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "journal", "io")); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("journal dir after remove: %v", err)
+	}
+}
+
+type fullFS struct {
+	journal.FS
+	full *atomic.Bool
+}
+
+type fullFile struct {
+	journal.File
+	full *atomic.Bool
+}
+
+func (f fullFS) OpenFile(name string, flag int, perm fs.FileMode) (journal.File, error) {
+	h, err := f.FS.OpenFile(name, flag, perm)
+	return fullFile{h, f.full}, err
+}
+
+func (f fullFile) Write(b []byte) (int, error) {
+	if f.full.Load() {
+		return 0, &fs.PathError{Op: "write", Path: "journal", Err: syscall.ENOSPC}
+	}
+	return f.File.Write(b)
+}
+
+// A spawn stuck on a full disk must not freeze lookups, listing or Close.
+func TestCreateOnFullDiskKeepsManagerResponsive(t *testing.T) {
+	var full atomic.Bool
+	m := newManager(t, t.TempDir(), func(c *Config) { c.Journal.FS = fullFS{FS: journal.OS, full: &full} })
+	full.Store(true)
+	spec := sh("stuck", proto.ModePTY, `sleep 30`)
+	res := make(chan error, 2)
+	go func() { _, _, err := m.Create(spec); res <- err }()
+	time.Sleep(300 * time.Millisecond)
+	done := make(chan struct{})
+	go func() {
+		m.List()
+		m.Session("stuck")
+		go func() { _, _, err := m.Create(spec); res <- err }() // a duplicate waits for the first
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("lookup blocked behind a stuck spawn")
+	}
+	closed := make(chan error, 1)
+	go func() { closed <- m.Close() }()
+	select {
+	case <-closed:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Close blocked behind a stuck spawn")
+	}
+	for range 2 {
+		select {
+		case err := <-res:
+			if err == nil {
+				t.Fatal("spawn on a full disk succeeded")
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("Create never returned after Close")
+		}
+	}
+}
+
+// A child that stops reading stdin must not block the caller: queued input fails fast once the
+// queue is full.
+func TestQueueInputNeverBlocksOnStalledChild(t *testing.T) {
+	m := newManager(t, t.TempDir(), nil)
+	s := spawn(t, m, sh("stall", proto.ModePipe, `sleep 30`))
+	chunk := bytes.Repeat([]byte("x"), 1<<20)
+	res := make(chan error, 1)
+	go func() {
+		for range inputQueueLen + 8 {
+			if err := s.QueueInput(chunk, false); err != nil {
+				res <- err
+				return
+			}
+		}
+		res <- nil
+	}()
+	select {
+	case err := <-res:
+		if !errors.Is(err, ErrInputBacklog) {
+			t.Fatalf("got %v, want ErrInputBacklog", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("QueueInput blocked on a child that does not read")
 	}
 }

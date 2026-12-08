@@ -117,7 +117,15 @@ type Manager struct {
 
 	mu       sync.Mutex
 	sessions map[string]*Session
+	starting map[string]*pendingStart // ids whose start runs outside mu
 	closed   bool
+}
+
+// pendingStart reserves a session id while its child starts, so a slow start (journal open, a
+// disk-full wait) never holds Manager.mu. done closes once the id is published or released.
+type pendingStart struct {
+	digest string
+	done   chan struct{}
 }
 
 // NewManager opens the journals left by an earlier daemon. A session whose child was running then
@@ -125,7 +133,7 @@ type Manager struct {
 // record with Lost set closes the journal.
 func NewManager(cfg Config) (*Manager, error) {
 	cfg.defaults()
-	m := &Manager{cfg: cfg, root: filepath.Join(cfg.Dir, "journal"), sessions: map[string]*Session{}}
+	m := &Manager{cfg: cfg, root: filepath.Join(cfg.Dir, "journal"), sessions: map[string]*Session{}, starting: map[string]*pendingStart{}}
 	m.ctx, m.cancel = context.WithCancel(context.Background())
 	if err := os.MkdirAll(m.root, 0o700); err != nil {
 		return nil, err
@@ -245,22 +253,49 @@ func (m *Manager) Create(spec proto.SpawnSpec) (s *Session, created bool, err er
 		return nil, false, ErrBadSpec
 	}
 	digest := spec.Digest()
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	if m.closed {
-		return nil, false, ErrClosed
-	}
-	if cur, ok := m.sessions[spec.Session]; ok {
-		if cur.digest != digest {
-			return nil, false, ErrSpecConflict
+	for {
+		m.mu.Lock()
+		if m.closed {
+			m.mu.Unlock()
+			return nil, false, ErrClosed
 		}
-		return cur, false, nil
+		if cur, ok := m.sessions[spec.Session]; ok {
+			m.mu.Unlock()
+			if cur.digest != digest {
+				return nil, false, ErrSpecConflict
+			}
+			return cur, false, nil
+		}
+		if p, ok := m.starting[spec.Session]; ok {
+			m.mu.Unlock()
+			if p.digest != digest {
+				return nil, false, ErrSpecConflict
+			}
+			<-p.done // then the id is published, or the start failed and this call may retry it
+			continue
+		}
+		break
 	}
+	p := &pendingStart{digest: digest, done: make(chan struct{})}
+	m.starting[spec.Session] = p
+	m.mu.Unlock()
 	s, err = m.start(spec, digest)
+	m.mu.Lock()
+	delete(m.starting, spec.Session)
+	closed := m.closed
+	if err == nil && !closed {
+		m.sessions[spec.Session] = s
+	}
+	m.mu.Unlock()
+	close(p.done)
 	if err != nil {
 		return nil, false, err
 	}
-	m.sessions[spec.Session] = s
+	if closed { // Close ran while the child started and did not see it
+		_ = s.Kill()
+		<-s.Done()
+		return nil, false, errors.Join(ErrClosed, s.stop())
+	}
 	return s, true, nil
 }
 
@@ -365,6 +400,10 @@ func (m *Manager) Close() error {
 	for _, s := range m.sessions {
 		all = append(all, s)
 	}
+	pending := make([]*pendingStart, 0, len(m.starting))
+	for _, p := range m.starting {
+		pending = append(pending, p)
+	}
 	m.mu.Unlock()
 	for _, s := range all {
 		_ = s.Kill()
@@ -374,7 +413,10 @@ func (m *Manager) Close() error {
 	for _, s := range all {
 		err = errors.Join(err, s.stop())
 	}
-	m.cancel()
+	m.cancel() // frees a start blocked on a full disk
+	for _, p := range pending {
+		<-p.done
+	}
 	return err
 }
 
