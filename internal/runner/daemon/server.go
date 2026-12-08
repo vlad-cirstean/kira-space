@@ -50,6 +50,16 @@ type ServerConfig struct {
 	UserEnv *loginshell.UserEnv
 }
 
+// StateEnv names the daemon's own state dir in the environment of every child it starts (git,
+// pack services, sessions), so helpers like kira-git and pack-bridge dial this daemon even when
+// its dir is not the default.
+const StateEnv = "KIRA_RUNNER_STATE"
+
+// childEnv is the user environment plus the daemon's state dir.
+func (s *Server) childEnv() []string {
+	return append(s.cfg.UserEnv.Env(), StateEnv+"="+s.cfg.State)
+}
+
 func (c *ServerConfig) defaults() {
 	if c.IdleTimeout == 0 {
 		c.IdleTimeout = DefaultIdleTimeout

@@ -88,7 +88,7 @@ func (c *clientConn) streamOp(st *smux.Stream, br *bufio.Reader, m proto.Message
 }
 
 func (c *clientConn) gitExec(st *smux.Stream, m *proto.GitExec) {
-	res, err := runGit(c.ctx, c.s.cfg.UserEnv.Env(), m)
+	res, err := runGit(c.ctx, c.s.childEnv(), m)
 	if err != nil {
 		_ = proto.WriteFrame(st, &proto.Error{Code: proto.CodeBadRequest, Message: err.Error()})
 		return

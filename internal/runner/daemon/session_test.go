@@ -616,3 +616,15 @@ func TestQueueInputNeverBlocksOnStalledChild(t *testing.T) {
 		t.Fatal("QueueInput blocked on a child that does not read")
 	}
 }
+
+// Helpers a session runs (kira-git, pack-bridge) find the daemon through its own state dir.
+func TestChildGetsDaemonStateDir(t *testing.T) {
+	dir := t.TempDir()
+	m := newManager(t, dir, nil)
+	s := spawn(t, m, sh("env", proto.ModePTY, `echo state=$KIRA_RUNNER_STATE`))
+	r := startAttach(t, s, 1)
+	recs, _, err := r.finish(t)
+	if err != nil || !strings.Contains(outputText(recs), "state="+dir+"\n") {
+		t.Fatalf("output %q err %v", outputText(recs), err)
+	}
+}

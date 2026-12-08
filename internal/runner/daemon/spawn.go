@@ -31,11 +31,12 @@ func (s *Session) launch(spec proto.SpawnSpec) (*child, error) {
 	if env == nil && s.cfg.UserEnv != nil {
 		env = s.cfg.UserEnv.Env()
 	}
-	if len(spec.AddEnv) > 0 {
-		if env == nil {
-			env = os.Environ()
-		}
-		env = slices.Concat(env, spec.AddEnv)
+	if env == nil && (len(spec.AddEnv) > 0 || s.cfg.Dir != "") {
+		env = os.Environ()
+	}
+	if env != nil {
+		// Helpers the child runs (kira-git, pack-bridge) dial this daemon, not the default dir.
+		env = slices.Concat(env, spec.AddEnv, []string{StateEnv + "=" + s.cfg.Dir})
 	}
 	cmd := &exec.Cmd{Path: path, Args: spec.Argv, Dir: spec.Dir, Env: env}
 	if spec.Mode == proto.ModePTY {

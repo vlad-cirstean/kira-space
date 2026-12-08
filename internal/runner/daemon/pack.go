@@ -74,7 +74,7 @@ func (c *clientConn) packStream(st *smux.Stream, br *bufio.Reader, m *proto.Pack
 		replyErr(st, proto.CodeBadRequest, fmt.Errorf("pack: service %q is not allowed", m.Service))
 		return
 	}
-	base := c.s.cfg.UserEnv.Env()
+	base := c.s.childEnv()
 	env, err := packEnv(base, m.Protocol)
 	if err == nil {
 		err = validRepo(c.ctx, base, m.Repo)

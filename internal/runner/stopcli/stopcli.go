@@ -19,7 +19,7 @@ import (
 )
 
 // StateEnv names a daemon state dir; its parent is the runner home.
-const StateEnv = "KIRA_RUNNER_STATE"
+const StateEnv = daemon.StateEnv
 
 // answerTimeout bounds a dial and a list against one daemon.
 const answerTimeout = 5 * time.Second
