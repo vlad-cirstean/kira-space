@@ -118,7 +118,8 @@ type FileWrite struct {
 	IfVersion string `cbor:"ifVersion,omitempty"`
 }
 
-// FileRemove deletes a file, or a folder with everything in it; a missing path is not an error.
+// FileRemove deletes a file, or a folder with everything in it; a missing path answers
+// Error{notExist}.
 type FileRemove struct {
 	Head
 	Root string `cbor:"root"`

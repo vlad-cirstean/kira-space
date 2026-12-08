@@ -167,7 +167,7 @@ func (f *Files) Write(ctx context.Context, path string, data []byte, ifVersion *
 	}
 }
 
-// Remove deletes a file, or a folder with everything in it; a missing path is not an error.
+// Remove deletes a file, or a folder with everything in it; a missing path gives Error{notExist}.
 func (f *Files) Remove(ctx context.Context, path string) error {
 	_, err := f.call(ctx, &proto.FileRemove{Root: f.root, Path: path})
 	return err

@@ -1,12 +1,15 @@
 package runnertest
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -136,9 +139,7 @@ func TestFilesRefusals(t *testing.T) {
 		t.Fatalf("list refusals: %v", refused)
 	}
 	wantCode(t, c.Files("relative/root").Remove(ctx, "x"), proto.CodeInvalidPath)
-	if err := f.Remove(ctx, "missing"); err != nil {
-		t.Fatalf("remove of a missing path: %v", err)
-	}
+	wantCode(t, f.Remove(ctx, "missing"), proto.CodeNotExist)
 }
 
 func TestFilesListRenameRemove(t *testing.T) {
@@ -303,11 +304,12 @@ func TestChaosFiles(t *testing.T) {
 		f := c.Files(root)
 		ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
 		defer cancel()
-		current := payload(pr, 1000)
+		first := payload(pr, 1000)
+		all := [][]byte{first}
 		if err := os.MkdirAll(root, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(root, "f.bin"), current, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(root, "f.bin"), first, 0o644); err != nil {
 			t.Fatal(err)
 		}
 		for round := range 4 {
@@ -319,31 +321,29 @@ func TestChaosFiles(t *testing.T) {
 			if err != nil {
 				continue // link cut under the stat; the round's write is skipped
 			}
+			all = append(all, next)
 			_, err = f.Write(ctx, "f.bin", next, &info.Version)
 			disk, rerr := os.ReadFile(filepath.Join(root, "f.bin"))
 			if rerr != nil {
 				t.Fatal(rerr)
 			}
-			switch {
-			case err == nil:
-				current = next
-				if !bytes.Equal(disk, next) {
-					t.Fatalf("round %d: write acknowledged but the file differs", round)
-				}
-			case bytes.Equal(disk, next): // landed, the answer was lost
-				current = next
-			case !bytes.Equal(disk, current):
-				t.Fatalf("round %d: file is neither the old nor the new version (%d bytes): %v", round, len(disk), err)
+			if err == nil && !bytes.Equal(disk, next) {
+				t.Fatalf("round %d: write acknowledged but the file differs", round)
+			}
+			// A write cut by the link may still land: its last chunk can commit after the error
+			// returned. Either way the file is one whole payload this test produced.
+			if !slices.ContainsFunc(all, func(p []byte) bool { return bytes.Equal(p, disk) }) {
+				t.Fatalf("round %d: file is none of the written versions (%d bytes): %v", round, len(disk), err)
 			}
 			// An agent edits the file directly; the next write at the old version must conflict.
 			agent := payload(pr, 64)
+			all = append(all, agent)
 			if err := os.WriteFile(filepath.Join(root, "f.bin"), agent, 0o644); err != nil {
 				t.Fatal(err)
 			}
 			if _, werr := f.Write(ctx, "f.bin", []byte("late"), &info.Version); werr == nil {
 				t.Fatalf("round %d: write at a stale version replaced the agent's edit", round)
 			}
-			current = agent
 		}
 		fired += ft.Fired()
 		t.Logf("fired=%d dials=%d", ft.Fired(), ft.Dials())
@@ -351,8 +351,76 @@ func TestChaosFiles(t *testing.T) {
 			ents, _ := os.ReadDir(root)
 			return len(ents) == 1
 		})
-		if got, _, err := f.Read(ctx, "f.bin", 0); err == nil && !bytes.Equal(got, current) {
+		disk, _ := os.ReadFile(filepath.Join(root, "f.bin"))
+		if got, _, err := f.Read(ctx, "f.bin", 0); err == nil && !bytes.Equal(got, disk) {
 			t.Fatal("final read differs from the file")
 		}
 	})
+}
+
+// A chunked write checks its condition again at the last chunk: an agent that wrote the file
+// between the first and the last chunk wins, and the upload leaves nothing behind.
+func TestFilesChunkedRecheck(t *testing.T) {
+	Leaks(t)
+	state := t.TempDir()
+	InProcess(t, state, nil)
+	link, err := Unix(state).Dial(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := proto.ClientHandshake(t.Context(), link, proto.Hello{Proto: proto.CurrentProto, MinProto: proto.CurrentProto}); err != nil {
+		t.Fatal(err)
+	}
+	mux, err := proto.NewClientSession(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = mux.Close() })
+	st, err := mux.OpenStream()
+	if err != nil {
+		t.Fatal(err)
+	}
+	br := bufio.NewReader(st)
+	send := func(m *proto.FileWrite) proto.Message {
+		t.Helper()
+		if err := proto.WriteFrame(st, m); err != nil {
+			t.Fatal(err)
+		}
+		reply, err := proto.ReadFrame(br)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return reply
+	}
+	root := filepath.Join(t.TempDir(), "task")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(root, "f.txt")
+	if err := os.WriteFile(target, []byte("v1"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fi, _ := os.Stat(target)
+	version := fmt.Sprintf("%d-%d", fi.Size(), fi.ModTime().UnixNano())
+	base := proto.FileWrite{Root: root, Path: "f.txt", Upload: "u1", IfSet: true, IfVersion: version}
+	first := base
+	first.Data = []byte("new ")
+	if _, ok := send(&first).(*proto.FileDone); !ok {
+		t.Fatal("first chunk not accepted")
+	}
+	if err := os.WriteFile(target, []byte("agent edit"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	last := base
+	last.Data, last.Offset, last.Last = []byte("version"), 4, true
+	e, ok := send(&last).(*proto.Error)
+	if !ok || e.Code != proto.CodeVersion {
+		t.Fatalf("last chunk after an agent write: %+v", e)
+	}
+	if b, _ := os.ReadFile(target); string(b) != "agent edit" {
+		t.Fatalf("the upload replaced the agent's file: %q", b)
+	}
+	if ents, _ := os.ReadDir(root); len(ents) != 1 {
+		t.Fatalf("temp file left behind: %v", ents)
+	}
 }

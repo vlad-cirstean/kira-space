@@ -206,9 +206,6 @@ func fileRemove(m *proto.FileRemove) (proto.Message, error) {
 		return nil, err
 	}
 	if _, err := svc.Lstat(m.Path); err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return &proto.FileDone{}, nil
-		}
 		return nil, err
 	}
 	if err := svc.RemoveAll(m.Path); err != nil {
@@ -254,11 +251,34 @@ func (u *uploads) write(m *proto.FileWrite) (proto.Message, error) {
 	if !m.Last {
 		return &proto.FileDone{}, nil
 	}
+	if err := recheck(svc, m.Path, opt); err != nil {
+		_ = up.Discard()
+		return nil, err
+	}
 	i, err := up.Commit() // Commit cleans its temp file when it fails
 	if err != nil {
 		return nil, err
 	}
 	return &proto.FileStatus{Info: infoOf(i)}, nil
+}
+
+// recheck compares the condition again just before a chunked write commits: the upload may have run
+// for a while, and an agent may have written the file since its first chunk.
+func recheck(svc *fileservice.Service, rel string, opt fileservice.WriteOptions) error {
+	if opt.IfVersion == nil {
+		return nil
+	}
+	cur := fileservice.Version("")
+	switch i, err := svc.Stat(rel); {
+	case err == nil:
+		cur = i.Version
+	case !errors.Is(err, fs.ErrNotExist):
+		return err
+	}
+	if cur != *opt.IfVersion {
+		return &fileservice.PolicyError{Kind: fileservice.ErrConflict, Detail: fmt.Sprintf("%s is at version %q, not %q", rel, cur, *opt.IfVersion)}
+	}
+	return nil
 }
 
 // chunk appends one piece to its upload, opening it on the first. The last chunk leaves the
