@@ -413,9 +413,6 @@
       "knip": {
         "reviewed": "baseline"
       },
-      "mariadb": {
-        "reviewed": "baseline"
-      },
       "markdown-it": {
         "reviewed": "baseline"
       },
@@ -427,6 +424,9 @@
       },
       "monaco-editor": {
         "reviewed": "baseline"
+      },
+      "mysql2": {
+        "reviewed": "2026-12-08"
       },
       "nanoid": {
         "reviewed": "baseline"

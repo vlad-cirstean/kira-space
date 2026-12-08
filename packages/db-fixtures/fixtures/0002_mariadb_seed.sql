@@ -269,10 +269,9 @@ CREATE FUNCTION full_name(first_name VARCHAR(255), last_name VARCHAR(255)) RETUR
   DETERMINISTIC
   RETURN CONCAT(first_name, ' ', last_name);
 
--- A single-statement body (no BEGIN...END) is deliberate: `importFile`'s client-side statement
--- splitter (mariadb.js) has no DELIMITER support and naively splits on every top-level ';', so a
--- compound BEGIN...END body's internal ';' breaks it into two bogus statements. This fixture only
--- needs a procedure to exist for the NodeKind coverage, not a compound body.
+-- A single-statement body (no BEGIN...END) is deliberate: the file has no DELIMITER lines, so a
+-- compound body's internal ';' would end the statement early. This fixture only needs a procedure
+-- to exist for the NodeKind coverage, not a compound body.
 CREATE PROCEDURE noop_procedure() SELECT 1;
 
 -- -------------------------------------------------------------------------------------------
