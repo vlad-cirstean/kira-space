@@ -37,6 +37,7 @@ type Repos struct {
 	SavedQueries          *SavedQueriesRepo
 	FilterHistory         *FilterHistoryRepo
 	RunnerSessions        *RunnerSessionsRepo
+	RunnerGrants          *RunnerGrantsRepo
 	HostGitOps            *HostGitOpsRepo
 	Metadata              *MetadataCacheRepo
 	Collections           *CollectionsRepo
@@ -102,6 +103,7 @@ func New(db *sql.DB) (*Repos, error) {
 		MaskReview:            &MaskReviewRepo{DB: db},
 		DockerRestore:         &DockerRestoreRepo{DB: db},
 		RunnerSessions:        &RunnerSessionsRepo{DB: db},
+		RunnerGrants:          &RunnerGrantsRepo{DB: db},
 		HostGitOps:            &HostGitOpsRepo{DB: db},
 		Proof:                 &ProofRepo{DB: db},
 		TaskFiles:             &TaskFilesRepo{DB: db},

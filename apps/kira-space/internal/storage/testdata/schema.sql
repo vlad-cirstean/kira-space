@@ -702,6 +702,15 @@ CREATE TABLE "proof_view_state" (
   FOREIGN KEY (session_id, rev, ordinal) REFERENCES "proof_steps" (session_id, rev, ordinal) ON DELETE CASCADE
 ) STRICT;
 
+CREATE TABLE runner_grants (
+  session_id TEXT NOT NULL CHECK (session_id <> ''),
+  kind TEXT NOT NULL CHECK (kind IN ('agent', 'db')),
+  token_hash BLOB NOT NULL,
+  salt BLOB NOT NULL,
+  grant_json TEXT NOT NULL,
+  PRIMARY KEY (session_id, kind, token_hash)
+) STRICT;
+
 CREATE TABLE runner_sessions (
   session_id TEXT NOT NULL PRIMARY KEY CHECK (session_id <> ''),
   host_id TEXT NOT NULL,
