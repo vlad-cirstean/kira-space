@@ -57,11 +57,11 @@ func (s *WorkService) StopAll(ctx context.Context, args WorkHostArgs) error {
 	if err := s.Work.StopAll(ctx, args.Host); err != nil {
 		return err
 	}
-	return s.CancelStopAll(args)
+	return s.DismissStopAll(args)
 }
 
-// CancelStopAll closes the confirmation without stopping anything.
-func (s *WorkService) CancelStopAll(args WorkHostArgs) error {
+// DismissStopAll closes the confirmation without stopping anything.
+func (s *WorkService) DismissStopAll(args WorkHostArgs) error {
 	s.Prompts.Close(prompts.ID(prompts.KindStopWork, stopWorkRef(args.Host)))
 	return nil
 }

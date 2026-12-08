@@ -17,9 +17,9 @@ func (b *TaskBoard) LiveRunIDs() []string {
 	return ids
 }
 
-// StopAllRuns stops every live run, each recorded as stopped by the user. A run that ends on its
+// StopLiveRuns stops every live run, each recorded as stopped by the user. A run that ends on its
 // own meanwhile is not an error.
-func (b *TaskBoard) StopAllRuns(ctx context.Context) error {
+func (b *TaskBoard) StopLiveRuns(ctx context.Context) error {
 	var g errgroup.Group
 	for _, id := range b.LiveRunIDs() {
 		g.Go(func() error {

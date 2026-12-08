@@ -163,7 +163,7 @@ func (w *Wired) wireWork(registry *terminal.Registry, runs *scriptruns.Service) 
 				return nil
 			},
 		},
-		livework.Local{Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() }, StopAll: func(ctx context.Context) error { return w.AdeBoard.StopAllRuns(ctx) }},
+		livework.Local{Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() }, StopAll: func(ctx context.Context) error { return w.AdeBoard.StopLiveRuns(ctx) }},
 		livework.Local{Kind: proto.TagScript, IDs: runs.LiveIDs, StopAll: func(context.Context) error { return runs.StopAll() }},
 	)
 	if w.AgentFleet != nil {
