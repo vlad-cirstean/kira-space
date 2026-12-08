@@ -2,6 +2,7 @@ package runnertest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -55,6 +56,20 @@ func (f *fleet) newClient() *client.Client {
 		Transport: f.tr, Store: f.store, Options: client.Options{KiraVersion: "soak"}, OfflineAfter: 3,
 		Backoff: ConstantGap(10 * time.Millisecond),
 	})
+}
+
+// onClient runs fn on the current client. A planned restart can close the client a slot just
+// fetched; the requests slots send are idempotent on the session id, so that one case repeats on
+// the replacement. A client closed with no replacement (the test is over) still fails.
+func (f *fleet) onClient(fn func(*client.Client) error) error {
+	for {
+		c := f.client()
+		err := fn(c)
+		if errors.Is(err, client.ErrClosed) && f.client() != c {
+			continue
+		}
+		return err
+	}
 }
 
 func (f *fleet) client() *client.Client {
@@ -238,7 +253,7 @@ func TestRunnerSoak(t *testing.T) {
 					spec.Mode, spec.Cols, spec.Rows = proto.ModePTY, 200, 50
 					spec.Argv = []string{"sh", "-c", soakScript(s.lines, true)}
 				}
-				if _, err := f.client().Start(ctx, spec); err != nil {
+				if err := f.onClient(func(c *client.Client) (err error) { _, err = c.Start(ctx, spec); return }); err != nil {
 					t.Errorf("start %s: %v", s.id, err)
 					return
 				}
@@ -260,7 +275,7 @@ func TestRunnerSoak(t *testing.T) {
 				fmu.Lock()
 				finished = append(finished, s)
 				fmu.Unlock()
-				_ = f.client().Forget(ctx, s.id)
+				_ = f.onClient(func(c *client.Client) error { return c.Forget(ctx, s.id) })
 			}
 		}()
 	}
