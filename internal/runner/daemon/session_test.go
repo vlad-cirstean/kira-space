@@ -591,6 +591,26 @@ func TestCreateOnFullDiskKeepsManagerResponsive(t *testing.T) {
 	}
 }
 
+// A live session whose output waits on a full disk must not keep Close from returning.
+func TestCloseWithLiveSessionOnFullDisk(t *testing.T) {
+	var full atomic.Bool
+	m := newManager(t, t.TempDir(), func(c *Config) { c.Journal.FS = fullFS{FS: journal.OS, full: &full} })
+	s := spawn(t, m, sh("live", proto.ModePTY, `while :; do echo line; sleep 0.05; done`))
+	full.Store(true)
+	deadline := time.Now().Add(5 * time.Second)
+	for s.Info().LastSeq < 2 && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	time.Sleep(500 * time.Millisecond) // the pump is inside a blocked append
+	closed := make(chan error, 1)
+	go func() { closed <- m.Close() }()
+	select {
+	case <-closed:
+	case <-time.After(15 * time.Second):
+		t.Fatal("Close blocked behind a session stuck on a full disk")
+	}
+}
+
 // A child that stops reading stdin must not block the caller: queued input fails fast once the
 // queue is full.
 func TestQueueInputNeverBlocksOnStalledChild(t *testing.T) {

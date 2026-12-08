@@ -408,7 +408,12 @@ func (m *Manager) Close() error {
 	for _, s := range all {
 		_ = s.Kill()
 	}
-	awaitEnded(all, 0)
+	// A session whose journal write waits on a full disk cannot finish: cancelling ends that
+	// wait, so its output counts as lost and the exit record can land.
+	if !awaitEnded(all, m.cfg.DrainGrace+time.Second) {
+		m.cancel()
+		awaitEnded(all, 0)
+	}
 	var err error
 	for _, s := range all {
 		err = errors.Join(err, s.stop())
