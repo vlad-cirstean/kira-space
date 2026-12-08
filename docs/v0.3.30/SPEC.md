@@ -45,7 +45,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P835 Part 1: T09 | 16 inline read snapshots in `apps/kira-space/tests/ui/studio/interaction.spec.ts` become file-local `readSnap(payload, columns, rows)` over `engineFixture.orderItemsPage`, with file-local `ID_COLUMN`, `NAME_COLUMN` and four table column consts (net about 494, P825 Table B T09, covers T17 and T20 lines there). Plan `plans/P835.md` Part 1. | Done |
 | P835 Part 2: T10 and T02 | `data-view.spec.ts` page consts use `postgresFixture` `BIG_ROWS_COLUMNS` and `bigRowsRows` (net about 354, T10); `mask-preview.spec.ts` uses `engineFixture` `connectAndExpandControl` and `readSnapshot` in file-local `maskPreviewControl`, `http-curl.spec.ts` file-local `secretCurlControl` (net about 124, T02). No support file changes. Plan `plans/P835.md` Part 2. | Done |
 | P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Done |
-| P837 | Test helper U04: `stateOnFake` in `packages/git-ui/src/testing/fakeTransport.ts`, net 80. Plan `plans/P837.md`. | Not started |
+| P837 | Test helper U04: `stateOnFake` in `packages/git-ui/src/testing/fakeTransport.ts`, net 80. Plan `plans/P837.md`. | Done |
 
 ### P806 Result
 
@@ -524,3 +524,14 @@ Done. Plan `plans/P836.md`. One sequential Sonnet implementer. Commits: `69b89c9
 - Run once, no shards: `typecheck:tests`, `lint`, `build:test` clean; `ui` project, four member specs plus `docker-module.spec.ts` and `list-keyboard-docker.spec.ts`: 42 passed (1.0 m).
 - Baseline: `ts.test` 16,449 to 16,114.
 - Deviations: wrapper `containers` param typed `ReturnType<typeof container>[]` in copy-wording (`Json[]` not assignable to the new option type); `setupDocker` stays a value import in consistency and copy-wording. Otherwise none.
+
+### P837 Result
+
+Done. Plan `plans/P837.md`. One sequential Sonnet implementer. Commits: `6b81f21b7` helper and specs, `b0108a258` baseline, then this result.
+
+- Files: `packages/git-ui/src/testing/fakeTransport.ts` (`stateOnFake`, overloaded so `repoId` is rejected for classes without `setRepoId`), specs `changeRequests`, `working`, `repoSettings`, `reviewFiles`.
+- Net by `git diff --numstat 23fa8bde5 -- packages`: 64 added, 150 deleted, net 86 (plan 86). Per file added/deleted: changeRequests 22/82, working 7/25, repoSettings 8/23, reviewFiles 7/20, `fakeTransport.ts` 20/0.
+- Sites: 40 migrated (19 `stateOnFake(ChangeRequestState, REPO)`, 2 `ChangeRequestState` without fold, `setRepoId` kept after `onRequest`). Two unused `transport` bindings dropped (working, repoSettings). No site left inline.
+- Run once: `typecheck:git`, `lint`, `lint:dead` clean; `bun test packages/git-ui/src` 208 pass, 0 fail.
+- Baseline: `ts.test` 16,114 to 15,992.
+- Deviations: helper doc comment rewrapped to fit 100 columns (N23 hook).
