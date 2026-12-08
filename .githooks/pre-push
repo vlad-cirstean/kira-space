@@ -44,6 +44,9 @@ if [ "$FULL" = 1 ] || { [ -n "$FILES" ] && is_full "$FILES"; }; then
   bun run lint:go
   bun run lint:dead
   bun run lint:dead:go
+  # A lockfile, package.json, go.mod or go.sum change always lands here (is_full), so the scoped
+  # path below needs no licence check.
+  bun run lint:licenses
   bun run lint:dup
   exit 0
 fi
