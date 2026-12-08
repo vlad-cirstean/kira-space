@@ -9,12 +9,13 @@ import { hostLinkDown } from './hostState';
 const hostsKey = ['hosts'] as const;
 
 // One query and one push subscription for every badge, row and indicator. A push carries the whole
-// list; an in-flight list fetch would resolve later and overwrite it with a stale one.
+// list; an in-flight list fetch would resolve later and overwrite it with a stale one. Exact, so
+// the ops and build-log queries under the same prefix keep their fetches.
 export const useHostsQuery = createSharedComposable(() => {
   const query = useQuery({ queryKey: hostsKey, queryFn: () => control.hostsList() }, queryClient);
   const off = control.onHostsChanged((list) => {
     void queryClient
-      .cancelQueries({ queryKey: hostsKey })
+      .cancelQueries({ queryKey: hostsKey, exact: true })
       .then(() => queryClient.setQueryData(hostsKey, list));
   });
   onScopeDispose(off);
