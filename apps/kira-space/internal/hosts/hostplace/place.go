@@ -21,7 +21,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
 
-// Layout of a host's container, the one the image and the runner share.
+// Layout of a Docker host's container, the one the image and the runner share. Config overrides
+// both for a host that is not a container (flow tests).
 const (
 	WorkRoot   = "/kira/work"
 	RunnerPath = "/opt/kira/bin/kira-runner"
@@ -51,7 +52,12 @@ type Config struct {
 	ShipRoots []string
 	// Shell is the shell in a host; empty is agentrunner.RemoteShell.
 	Shell string
-	Log   *slog.Logger
+	// WorkRoot is the work volume in a host; empty is WorkRoot. Worktrees, task folders and launch
+	// files live under it.
+	WorkRoot string
+	// Runner is the runner binary in a host; empty is RunnerPath.
+	Runner string
+	Log    *slog.Logger
 }
 
 // Place implements hostgit.Link and builds the per-host pieces on demand.
@@ -66,6 +72,12 @@ var _ hostgit.Link = (*Place)(nil)
 func New(cfg Config) (*Place, error) {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
+	}
+	if cfg.WorkRoot == "" {
+		cfg.WorkRoot = WorkRoot
+	}
+	if cfg.Runner == "" {
+		cfg.Runner = RunnerPath
 	}
 	p := &Place{cfg: cfg}
 	b, err := hostgit.NewBridge(p)
@@ -141,7 +153,7 @@ func (p *Place) Seed(ctx context.Context, rq SeedRequest) (string, error) {
 	sd := &hostgit.Seeder{Mirrors: p.mirrors(rq.HostID), Link: p, Files: files{p}, Log: rq.Log}
 	spec := hostgit.SeedSpec{
 		HostID: rq.HostID, RepoID: rq.RepoID, Source: src, Base: rq.Base, Branch: rq.Branch,
-		WorkRoot: WorkRoot, Runner: RunnerPath,
+		WorkRoot: p.cfg.WorkRoot, Runner: p.cfg.Runner,
 	}
 	if h.SeedDepth != nil {
 		spec.Depth = *h.SeedDepth
@@ -151,10 +163,12 @@ func (p *Place) Seed(ctx context.Context, rq SeedRequest) (string, error) {
 }
 
 // Worktree is the host path of a task's worktree.
-func Worktree(repoID, branch string) string { return hostgit.WorktreePath(WorkRoot, repoID, branch) }
+func (p *Place) Worktree(repoID, branch string) string {
+	return hostgit.WorktreePath(p.cfg.WorkRoot, repoID, branch)
+}
 
 // TaskRoot is the host path of a task's folder.
-func TaskRoot(taskID string) string { return path.Join(WorkRoot, "tasks", taskID) }
+func (p *Place) TaskRoot(taskID string) string { return path.Join(p.cfg.WorkRoot, "tasks", taskID) }
 
 // Store is the Store of a task folder in hostID; the host is started when it is down.
 func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.Store, error) {
@@ -163,7 +177,7 @@ func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.St
 		return nil, err
 	}
 	return hoststore.New(hoststore.Config{
-		Client: cl, Root: TaskRoot(taskID),
+		Client: cl, Root: p.TaskRoot(taskID),
 		Cache: filepath.Join(p.cfg.Home, "hosts", hostID, "taskcache", taskID), Log: p.cfg.Log,
 	})
 }
@@ -177,7 +191,7 @@ func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote,
 	return &agentrunner.Remote{
 		ID: hostID, Client: cl, Shell: p.cfg.Shell,
 		Ship: func(ctx context.Context, terminalID, command string) (string, error) {
-			return ship(ctx, cl, p.cfg.ShipRoots, terminalID, command)
+			return ship(ctx, cl, p.cfg.WorkRoot, p.cfg.ShipRoots, terminalID, command)
 		},
 	}, nil
 }

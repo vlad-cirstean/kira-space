@@ -23,10 +23,10 @@ var settingsFlag = regexp.MustCompile(`--settings\s+('[^']*'|"[^"]*"|\S+)`)
 // ship copies the hook settings of a launch, and the scripts they run, into the host under
 // <work>/.kira/<terminal>/ and returns the command naming the host copies. Scripts run through
 // `sh`, since the runner's file ops keep no mode bit.
-func ship(ctx context.Context, cl *client.Client, roots []string, terminalID, command string) (string, error) {
+func ship(ctx context.Context, cl *client.Client, work string, roots []string, terminalID, command string) (string, error) {
 	m := settingsFlag.FindStringSubmatchIndex(command)
 	if m == nil {
-		return shipPaths(ctx, cl, roots, terminalID, command)
+		return shipPaths(ctx, cl, work, roots, terminalID, command)
 	}
 	local := strings.Trim(command[m[2]:m[3]], wrapChars)
 	raw, err := os.ReadFile(local)
@@ -37,7 +37,7 @@ func ship(ctx context.Context, cl *client.Client, roots []string, terminalID, co
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return "", fmt.Errorf("decode hook settings: %w", err)
 	}
-	dir := path.Join(WorkRoot, ".kira", terminalID)
+	dir := path.Join(work, ".kira", terminalID)
 	files := cl.Files(dir)
 	var werr error
 	doc = mapStrings(doc, func(s string) string {
@@ -68,7 +68,7 @@ func ship(ctx context.Context, cl *client.Client, roots []string, terminalID, co
 	if _, err := files.Write(ctx, "settings.json", out, nil); err != nil {
 		return "", fmt.Errorf("ship settings: %w", err)
 	}
-	return shipPaths(ctx, cl, roots, terminalID, command[:m[2]]+loginshell.Quote(path.Join(dir, "settings.json"))+command[m[3]:])
+	return shipPaths(ctx, cl, work, roots, terminalID, command[:m[2]]+loginshell.Quote(path.Join(dir, "settings.json"))+command[m[3]:])
 }
 
 // cmdPath finds a quoted or bare absolute path in a launch command.
@@ -77,8 +77,8 @@ var cmdPath = regexp.MustCompile(`'(/[^']+)'|(?:^|\s)(/[^\s'"]+)`)
 // shipPaths copies the files under roots that a launch command names (the MCP config, say) into
 // the host and returns the command with the host paths. Other paths, such as the agent binary,
 // are left to the host's own.
-func shipPaths(ctx context.Context, cl *client.Client, roots []string, terminalID, command string) (string, error) {
-	dir := path.Join(WorkRoot, ".kira", terminalID)
+func shipPaths(ctx context.Context, cl *client.Client, work string, roots []string, terminalID, command string) (string, error) {
+	dir := path.Join(work, ".kira", terminalID)
 	files := cl.Files(dir)
 	var werr error
 	out := cmdPath.ReplaceAllStringFunc(command, func(m string) string {

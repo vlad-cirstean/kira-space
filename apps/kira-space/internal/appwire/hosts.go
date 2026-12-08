@@ -22,8 +22,8 @@ import (
 // wireDockerHosts builds the Docker host side of the runner: the host store, the Manager over the
 // Docker backend, the Place ADE seeds and launches host tasks through, and the fleet's route to
 // each host's runner. Failure leaves every task Local.
-func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Repos, git gitWired, version string) {
-	if w.Docker == nil {
+func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Repos, git gitWired, version string, o *RunnerOptions) {
+	if w.Docker == nil && o.HostBackend == nil {
 		return
 	}
 	kira, err := os.Executable()
@@ -32,9 +32,9 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 		return
 	}
 	store := &hostspkg.Store{DB: repositories.HostGitOps.DB, Dialect: repositories.HostGitOps.Dialect}
-	mgr := &hostspkg.Manager{
-		Hosts: store, Seqs: repositories.RunnerSessions, KiraVersion: version,
-		Backend: &dockerhost.Backend{
+	backend := o.HostBackend
+	if backend == nil {
+		backend = &dockerhost.Backend{
 			Docker: docker.ConnectionOf(w.Docker.BoundService),
 			Runner: dockerhost.Runner{Version: version, Binary: func(goos, goarch string) (string, error) {
 				p, ok := agentrunner.BundledFor(goos, goarch)
@@ -43,8 +43,9 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 				}
 				return p, nil
 			}},
-		},
+		}
 	}
+	mgr := &hostspkg.Manager{Hosts: store, Seqs: repositories.RunnerSessions, KiraVersion: version, Backend: backend}
 	gitPath := adeGitPathSetting(repositories)
 	place, err := hostplace.New(hostplace.Config{
 		Manager: mgr, Hosts: store, Home: config.KiraSpaceHome(), Kira: kira,
@@ -67,7 +68,7 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 			})
 		},
 		OpStore: repositories.HostGitOps, ShipRoots: []string{os.TempDir(), config.KiraSpaceHome()},
-		MCP: w.AgentRunner.ServePeer,
+		MCP: w.AgentRunner.ServePeer, WorkRoot: o.HostWorkRoot, Runner: o.HostRunner,
 	})
 	if err != nil {
 		slog.Warn("docker hosts: place", "scope", "ade", "err", err)
@@ -103,7 +104,7 @@ func (a adeHostPlace) Seed(ctx context.Context, hostID, repoID, base, branch str
 }
 
 func (a adeHostPlace) Worktree(repoID, branch string) string {
-	return hostplace.Worktree(repoID, branch)
+	return a.place.Worktree(repoID, branch)
 }
 
 func (a adeHostPlace) Runner(ctx context.Context, hostID string) (ade.RunnerHost, error) {

@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/appevent"
@@ -28,6 +29,12 @@ type RunnerOptions struct {
 	Home string
 	// Version names this desktop's daemon dir; "" is the build version.
 	Version string
+	// HostBackend replaces the Docker engine behind the Docker hosts, and HostWorkRoot and
+	// HostRunner the work volume and runner paths in them (flow-test seam: a local runner stands
+	// in for a container); nil and empty keep Docker and its layout.
+	HostBackend  hosts.Backend
+	HostWorkRoot string
+	HostRunner   string
 }
 
 // wireAgentRunner builds the runner host and routes agent terminals through it: launches compose
@@ -65,7 +72,7 @@ func (w *Wired) wireAgentRunner(
 	w.AgentRunner = host
 	fleet := &agentrunner.Fleet{Local: host}
 	w.AgentFleet = fleet
-	w.wireDockerHosts(fleet, repositories, git, version)
+	w.wireDockerHosts(fleet, repositories, git, version, o)
 	registry.SetAgentBackend(fleet.Backend)
 	tracker.SetDetaches(fleet.Detaches)
 	tracker.SetHooks(fleet.Compose(hooks.Compose))
