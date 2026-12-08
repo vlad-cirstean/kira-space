@@ -38,10 +38,10 @@ type SpdxNode =
 const policy = readJson<Policy>(join(ROOT, 'scripts', 'checks', 'licensePolicy.json'));
 const RANK: Verdict[] = ['allow', 'review', 'unknown', 'deny'];
 
-function glob(pattern: string): RegExp {
+function idPattern(pattern: string): RegExp {
   return new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
 }
-const matchers = (list: string[]) => list.map(glob);
+const matchers = (list: string[]) => list.map(idPattern);
 const ALLOW = matchers(policy.allow);
 const DENY = matchers(policy.deny);
 const REVIEW = matchers(policy.review);
