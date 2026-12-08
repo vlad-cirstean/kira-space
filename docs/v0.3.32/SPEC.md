@@ -28,7 +28,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P842 Part 10: `kira-git` routed ops | routed ops with offline queue and host ops prompt (Stream B, after Part 8). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 10). | Done |
 | P842 Part 11: Docker container lifecycle | container lifecycle, runner copy-in, docker exec transport, real-container suites (Stream C, after Part 9). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 11). | Done |
 | P842 Part 12: agent terminals on the runner | terminal backend seam, tracker reattach, hook relay decode, detach on quit. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 12). | Done |
-| P842 Part 13: MCP proxy through the runner | persisted grants, fail-closed MCP and approvals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 13). | Not started |
+| P842 Part 13: MCP proxy through the runner | persisted grants, fail-closed MCP and approvals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 13). | Done |
 | P842 Part 14: headless runs on the runner | harness spawner seam, run reattach at recover. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 14). | Not started |
 | P842 Part 15: host tasks in ADE | task host, launch into host, seed step, host prepare, named refusals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 15). | Not started |
 | P842 Part 16: Hosts UI | bound service, Settings Hosts pane, location badges, title bar host state, flow and UI specs. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 16). | Not started |
@@ -327,6 +327,15 @@ Deviations: statusline not relayed (runner serves `/hook` only). A reattached te
 
 Fixes: `TestArchivedTaskKeepsData` raced the task status advance (snapshot taken at run done, now waits for status done); `MarkQuit` and `startPTY` restructured to stay inside the `lint:dup` cache and spawn baselines.
 
+### P842 Part 13 Result
+
+New: wire `MCPEnv`/`MCPEnvReply`/`MCPDial`/`MCPReady` (96-99); daemon MCP proxy (two loopback `httputil.ReverseProxy` listeners, ports kept in `mcpports.json`, 503 `Kira desktop offline` without a desktop); `client.ServeMCP`, `Conn/Client.MCPEnv`; migration `0126_p842_runner_grants.sql` with `repos.RunnerGrantsRepo` (`tokenauth.Store`); `agentmcp.Server.Restore`, `Grant.RunnerPort`, `Options.Store/Provider`; `dbmcp.SessionPool.Restore/Port/Store`, `SessionIdentity.RunnerPort`; `agentrunner.Host.MCPPorts`, `Config.MCPAddr`; `ade.RunnerMCP`, `TaskBoard.RestoreRunnerGrants/MCPPort`; `daemon.DecisionDeny`.
+
+Behaviour: an agent terminal on the runner gets proxy endpoints for the agent and DB MCP servers; its tokens persist as salted hashes and are registered again for reattached sessions, so they survive a Kira restart; a grant ends with its session. Decision hooks (`PermissionRequest`) are answered with an immediate deny and a named reason instead of the 60 s timeout.
+
+Tests: `runnertest.TestMCPProxy`, `agentmcp.TestRunnerGrantRestore`, flow `adeflow.TestAgentMCPSurvivesRestart`. No UI spec: no frontend change.
+
+Deviations: `runner_grants` has a `kind` column (`agent`, `db`) and key `(session_id, kind, token_hash)`. No approval path exists for decision hooks (Kira registers no `PermissionRequest` hook), so the desktop always denies. Grants prune to the reattached TUI records; Part 14 adds run ids. Left for later parts: headless `finish_step` offline and stuck-with-resume (Part 14), host-written MCP configs (Part 15).
 
 ## P842 owner decisions
 

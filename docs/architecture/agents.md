@@ -247,3 +247,7 @@ easier, or its error clearer.
 - Protected tokens checked by -compare are actions, numbers, quoted spans, identifiers, tool argument names and negations.
 - The P289 terse rewrite reduced the registry from 126 entries' 30567 to 29507 characters (-3.5 %), -6.0 % over the 52 rewritten entries.
 
+## Agent MCP grants on a runner (P842 Part 13)
+
+- A grant carries `RunnerPort` when its agent runs on a kira-runner: the MCP config then points at the runner's loopback proxy and the grant persists (`agentmcp.Options.Store`, table `runner_grants`, salted hash only). `agentmcp.Server.Restore(session)` registers it again after a restart so the agent's token keeps working; the grant ends with its session. A OneShot `finish_step` accepted before a restart stays accepted. Details: `docs/architecture/runner.md` "MCP proxy, persisted grants, decision hooks".
+

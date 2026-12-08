@@ -340,3 +340,8 @@ Built-in `PreLimit` `expensive_query`: an agent `run_query` whose plan estimates
 - All permission and description editing happens in the MCP tab of the connection dialog, and all mask-rule editing happens in the Privacy tab.
 - The grid's two masking surfaces are the header menu's 'Mark column as PII' submenu (headerMenu in views/grid/menu.ts) and the toolbar preview toggle (toolbar-mask-preview in views/grid/DataToolbar.vue).
 
+### Session server on a runner (P842 Part 13)
+
+- A session on a kira-runner reaches this server through the runner's DB proxy port, not the pool's ephemeral port: `SessionIdentity.RunnerPort` swaps the URL in the session's MCP entry. The token is minted as before; its salted hash and identity persist in `runner_grants` (`kind` `db`), so the token survives a desktop restart (`SessionPool.Restore` registers it again for a reattached session and starts the server).
+- Offline the proxy answers 503, so the tools and their approvals fail closed. A restart abandons pending approvals as before. Details: `docs/architecture/runner.md` "MCP proxy, persisted grants, decision hooks".
+
