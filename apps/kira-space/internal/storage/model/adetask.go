@@ -56,6 +56,8 @@ type AdeTask struct {
 	ArchivedAt   *int64
 	// ParentID is the spawning orchestrator; "" otherwise.
 	ParentID string
+	// HostID is the Docker host the task runs in; "" is Local. Set at creation, never changed.
+	HostID string
 	// StatusBy says who set StatusID (AdeStatusBy*); StatusStep is the step the engine last applied
 	// ("done", "" unstarted).
 	StatusID   string

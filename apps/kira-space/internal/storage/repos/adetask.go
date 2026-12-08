@@ -88,7 +88,7 @@ var (
 		kiraschema.AdeTasks.EntryStepID, kiraschema.AdeTasks.SinceJSON, kiraschema.AdeTasks.WorkflowJSON,
 		kiraschema.AdeTasks.WorkflowHash, kiraschema.AdeTasks.Est, kiraschema.AdeTasks.Color, kiraschema.AdeTasks.CreatedAt,
 		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.StatusID, kiraschema.AdeTasks.StatusBy, kiraschema.AdeTasks.StatusStep,
-		kiraschema.AdeTasks.ParentID,
+		kiraschema.AdeTasks.ParentID, kiraschema.AdeTasks.HostID,
 	}
 	adeTaskBranchInsertColumns = []string{
 		kiraschema.AdeTaskBranches.ID, kiraschema.AdeTaskBranches.TaskID, kiraschema.AdeTaskBranches.CodeRepoID,
@@ -145,14 +145,14 @@ func nullIntPtr(n sql.NullInt64) *int {
 
 func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	var t model.AdeTask
-	var since, workflow, parent sql.NullString
+	var since, workflow, parent, host sql.NullString
 	var archived sql.NullInt64
 	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL, &t.WorkflowID,
 		&t.EntryStepID, &since, &workflow, &t.WorkflowHash, &t.Est, &t.Color, &t.CreatedAt, &archived, &t.StatusID, &t.StatusBy, &t.StatusStep,
-		&parent); err != nil {
+		&parent, &host); err != nil {
 		return model.AdeTask{}, err
 	}
-	t.ParentID = parent.String
+	t.ParentID, t.HostID = parent.String, host.String
 	t.SinceJSON = since.String
 	t.WorkflowJSON = workflow.String
 	t.ArchivedAt = nullInt64Ptr(archived)
@@ -328,12 +328,15 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	rows.Close()
 	t.Color = pickColorSlot(visible, count)
 
-	var since, parent any
+	var since, parent, host any
 	if t.SinceJSON != "" {
 		since = t.SinceJSON
 	}
 	if t.ParentID != "" {
 		parent = t.ParentID
+	}
+	if t.HostID != "" {
+		host = t.HostID
 	}
 	if t.StatusID == "" {
 		id, err := statusForNew(tx, d, t.Kind == model.AdeTaskKindReview)
@@ -347,9 +350,9 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	}
 	c := kiraschema.AdeTasks
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.Kind, c.Title, c.Owner, c.JiraKey, c.JiraURL, c.HostURL, c.WorkflowID, c.EntryStepID,
-		c.SinceJSON, c.Est, c.Color, c.CreatedAt, c.StatusID, c.StatusBy, c.StatusStep, c.ParentID).
+		c.SinceJSON, c.Est, c.Color, c.CreatedAt, c.StatusID, c.StatusBy, c.StatusStep, c.ParentID, c.HostID).
 		Values(t.ID, t.Kind, t.Title, t.Owner, t.JiraKey, t.JiraURL, t.HostURL, t.WorkflowID, t.EntryStepID, since, t.Est,
-			t.Color, t.CreatedAt, t.StatusID, t.StatusBy, t.StatusStep, parent)
+			t.Color, t.CreatedAt, t.StatusID, t.StatusBy, t.StatusStep, parent, host)
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: insert ade task %s: %w", t.ID, err)
 	}

@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"path"
 	"path/filepath"
-	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
@@ -38,7 +37,8 @@ type Config struct {
 	Home string
 	// Kira is the executable that answers `gitbridge`.
 	Kira string
-	Git  hostgit.Git
+	// Git is this machine's git, asked again for each use so the git path setting applies.
+	Git func() hostgit.Git
 	// Sources maps a repository id to the user's clone on this machine.
 	Sources func(repoID string) (string, error)
 	// Creds runs fn with the environment git needs to log in to origin; see hostgit.Ops.
@@ -56,8 +56,6 @@ type Place struct {
 	cfg    Config
 	bridge *hostgit.Bridge
 
-	mu  sync.Mutex
-	ops map[string]*hostgit.Ops
 }
 
 var _ hostgit.Link = (*Place)(nil)
@@ -67,7 +65,7 @@ func New(cfg Config) (*Place, error) {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
-	p := &Place{cfg: cfg, ops: map[string]*hostgit.Ops{}}
+	p := &Place{cfg: cfg}
 	b, err := hostgit.NewBridge(p)
 	if err != nil {
 		return nil, err
@@ -95,33 +93,25 @@ func (p *Place) Conn(ctx context.Context, hostID string) (*client.Conn, error) {
 }
 
 func (p *Place) mirrors(hostID string) *hostgit.Mirrors {
-	return &hostgit.Mirrors{Dir: filepath.Join(p.cfg.Home, "hosts", hostID, "mirrors"), Git: p.cfg.Git}
+	return &hostgit.Mirrors{Dir: filepath.Join(p.cfg.Home, "hosts", hostID, "mirrors"), Git: p.cfg.Git()}
 }
 
 func (p *Place) opsOf(hostID string) *hostgit.Ops {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if o, ok := p.ops[hostID]; ok {
-		return o
-	}
-	o := &hostgit.Ops{
+	return &hostgit.Ops{
 		HostID: hostID, Mirrors: p.mirrors(hostID), Bridge: p.bridge, Link: p, Kira: p.cfg.Kira,
 		Sources: p.cfg.Sources, Creds: p.cfg.Creds, Store: p.cfg.OpStore,
 		OnError: func(err error) { p.cfg.Log.Warn("host git op record", "scope", "ade", "host", hostID, "err", err) },
 	}
-	p.ops[hostID] = o
-	return o
 }
 
 // Peer answers the streams hostID's runner opens: MCP calls, reverse pack streams, routed ops.
 func (p *Place) Peer(hostID string) func(ctx context.Context, first proto.Message, st pack.HalfCloser) {
-	git := hostgit.PeerHandler(p.mirrors(hostID), p.opsOf(hostID))
 	return func(ctx context.Context, first proto.Message, st pack.HalfCloser) {
 		if _, ok := first.(*proto.MCPDial); ok && p.cfg.MCP != nil {
 			p.cfg.MCP(ctx, first, st)
 			return
 		}
-		git(ctx, first, st)
+		hostgit.PeerHandler(p.mirrors(hostID), p.opsOf(hostID))(ctx, first, st)
 	}
 }
 

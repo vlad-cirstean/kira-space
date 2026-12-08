@@ -533,6 +533,8 @@ type Task struct {
 	ParentID       string `json:"parentId,omitempty"`
 	ParentTitle    string `json:"parentTitle,omitempty"`
 	ParentArchived bool   `json:"parentArchived,omitempty"`
+	// HostID is the Docker host the task runs in; empty is Local.
+	HostID string `json:"hostId,omitempty"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
@@ -956,6 +958,8 @@ type CreateTaskArgs struct {
 	Bases map[string]BaseChoice `json:"bases"`
 	// Day is the plan day (YYYY-MM-DD); nil lands in Later.
 	Day *string `json:"day"`
+	// HostID runs the task in that Docker host; empty is Local. Fixed for the task's life.
+	HostID string `json:"hostId,omitempty"`
 }
 
 type TaskPatch struct {
