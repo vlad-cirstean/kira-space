@@ -1,45 +1,25 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectFirst, createConnection } from './support/connect';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
   WIDGETS_PATH,
   widgetsFixture,
 } from './support/mongoFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow } from './support/tree';
 
 // Regression: two Save clicks ran two `insertOne`s without `_id`, so both documents landed.
 
 const CONNECTION_ID = 'conn-doc-save';
 const FIXTURE = widgetsFixture(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Mongo Save',
-      kind: 'mongodb',
-      color: 'green',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 27017,
-      database: 'kira_test',
-      username: 'kira',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: mongoConnectionSummary(CONNECTION_ID, 'Mongo Save', 'green'),
-  },
+  ...newConnectionControl(
+    mongoCreateArgs('Mongo Save'),
+    mongoConnectionSummary(CONNECTION_ID, 'Mongo Save', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 const PORT: PortSnapshot[] = [
@@ -66,12 +46,7 @@ test('a double click on the new-document Save inserts once', async ({ relaunch }
 
   await createConnection(page, 'mongodb', 'Mongo Save');
 
-  const connRow = connectionRow(page);
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
   await (await findRow(page, WIDGETS_PATH)).dblclick();

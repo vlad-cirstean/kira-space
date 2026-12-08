@@ -46,7 +46,7 @@ steps:
 		if !retargetLibrary(docRoot(doc), "lint", "lint-repo") {
 			t.Fatal("not changed")
 		}
-		out, _ := encodeDoc(doc)
+		out, _ := configfs.EncodeYAML(doc)
 		s := string(out)
 		for _, want := range []string{"step: lint-repo # keep me", "next: lint-repo"} {
 			if !strings.Contains(s, want) {
@@ -60,7 +60,7 @@ steps:
 	t.Run("explicit id untouched", func(t *testing.T) {
 		doc := mustDoc(t, strings.Replace(wf, "  - step: lint # keep me", "  - step: lint # keep me\n    id: first", 1))
 		retargetLibrary(docRoot(doc), "lint", "lint-repo")
-		out, _ := encodeDoc(doc)
+		out, _ := configfs.EncodeYAML(doc)
 		if !strings.Contains(string(out), "next: lint\n") || !strings.Contains(string(out), "step: lint-repo") {
 			t.Errorf("unexpected\n%s", out)
 		}
@@ -68,7 +68,7 @@ steps:
 	t.Run("collision pins old id", func(t *testing.T) {
 		doc := mustDoc(t, strings.Replace(wf, "id: fix", "id: lint-repo", 1))
 		retargetLibrary(docRoot(doc), "lint", "lint-repo")
-		out, _ := encodeDoc(doc)
+		out, _ := configfs.EncodeYAML(doc)
 		s := string(out)
 		if !strings.Contains(s, "id: lint\n") || !strings.Contains(s, "next: lint\n") {
 			t.Errorf("not pinned\n%s", s)
@@ -86,7 +86,7 @@ steps:
       implementer: impl
 `)
 		retargetLibrary(docRoot(doc), "impl", "build")
-		out, _ := encodeDoc(doc)
+		out, _ := configfs.EncodeYAML(doc)
 		if !strings.Contains(string(out), "implementer: build") {
 			t.Errorf("implementer not rewritten\n%s", out)
 		}
@@ -110,7 +110,7 @@ steps:
 	if !renameStepID(docRoot(doc), "stp_8h3k2m9qz7ab", "lint") {
 		t.Fatal("not changed")
 	}
-	out, _ := encodeDoc(doc)
+	out, _ := configfs.EncodeYAML(doc)
 	if strings.Contains(string(out), "stp_") || strings.Count(string(out), "lint") != 3 {
 		t.Errorf("unexpected\n%s", out)
 	}

@@ -3,7 +3,6 @@ package dbflow
 import (
 	"encoding/json"
 	"errors"
-	"path/filepath"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -105,11 +104,7 @@ func TestConsoleMariaDBTransactionState(t *testing.T) {
 }
 
 func TestConsoleSQLiteTransactionState(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "tx.db")
-	sqliteExec(t, path, "create table seed (id integer primary key)")
-	conn := createConn(t, app, sqliteInput("tx", path))
-	connect(t, app, conn.ID)
+	app, conn, _ := sqliteApp(t, "tx", "create table seed (id integer primary key)")
 	ds := app.DataStream(t)
 	runTxSteps(t, ds, conn.ID, []txStep{
 		{label: "plain statement", stmts: []string{"SELECT 1"}, want: adapters.TxIdle},

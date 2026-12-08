@@ -515,7 +515,7 @@
 		<key>CFBundleIconFile</key>
 		<string>icons</string>
 		<key>CFBundleIconName</key>
-		<string>appicon</string>
+		<string>appicon-xmas</string>
 		<key>CFBundleIdentifier</key>
 		<string>com.kirathecat.kira-space</string>
 		<key>CFBundleName</key>

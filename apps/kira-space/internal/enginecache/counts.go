@@ -1,9 +1,13 @@
 package enginecache
 
-import "time"
+import (
+	"time"
 
-// Nominal cost, not measured: four scalars plus a key; a fixed cost keeps L3 the same ByteLru shape
-// as L2. ~2048 entries before eviction.
+	"github.com/kirathecat/kira-studio/internal/bytelru"
+)
+
+// Nominal cost, not measured: four scalars plus a key; a fixed cost keeps L3 the same byte LRU
+// shape as L2. ~2048 entries before eviction.
 const (
 	countTTL        = 5 * time.Minute
 	countDropAfter  = 30 * time.Minute
@@ -38,11 +42,11 @@ func countKey(connectionID, path string, filter *string) string {
 }
 
 type countStore struct {
-	lru *ByteLru[storedCount]
+	lru *bytelru.LRU[string, storedCount, EntryMeta]
 }
 
 func newCountStore(warn func(string)) *countStore {
-	return &countStore{lru: NewByteLru[storedCount](L3BudgetBytes, warn)}
+	return &countStore{lru: newLRU[storedCount](L3BudgetBytes, warn)}
 }
 
 // get evicts entries older than countDropAfter; past countTTL or marked stale returns stale, so the

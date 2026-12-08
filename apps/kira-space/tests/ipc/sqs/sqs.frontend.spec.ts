@@ -1,5 +1,6 @@
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
+import { connectFirst } from '../../ui/studio/support/connect';
+import { expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './sqs.fixture';
 
@@ -32,13 +33,7 @@ test('sqs (frontend, mocked IPC) — flat queue tree, stream tab (batch, Poll-on
     stream: portSnapshots,
   });
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
 
   await expandRow(page, '');
   const drainRow = await findRow(page, DRAIN_QUEUE_PATH);

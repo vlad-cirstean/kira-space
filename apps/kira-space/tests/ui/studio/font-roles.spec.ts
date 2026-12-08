@@ -3,14 +3,15 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectFirst, createConnection } from './support/connect';
+import { mariadbCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH,
   mariadbConnectionSummary,
   ORDER_ITEMS_PATH,
   orderItemsFixture,
 } from './support/mariadbFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 const CONNECTION_ID = 'conn-font-roles';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'FontRoles', 'amber');
@@ -30,30 +31,7 @@ const OP_RECORD = {
 };
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'FontRoles',
-      kind: 'mariadb',
-      color: 'amber',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 3306,
-      database: 'kira_test',
-      username: 'kira',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(mariadbCreateArgs('FontRoles'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
   { channel: IPC.opsRecent, response: [dbOp(OP_RECORD)] },
 ];
@@ -61,13 +39,7 @@ const CONTROL: ControlSnapshot[] = [
 async function connectAndOpenGrid(page: Page): Promise<void> {
   await createConnection(page, 'mariadb', 'FontRoles');
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
 

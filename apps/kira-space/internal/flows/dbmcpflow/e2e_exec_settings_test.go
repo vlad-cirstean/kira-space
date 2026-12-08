@@ -1,7 +1,6 @@
 package dbmcpflow
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -18,15 +17,6 @@ import (
 const settingsExecKey = "e2e-settings-exec"
 
 type reviewOffer struct{ ReviewOffered, ReviewResult bool }
-
-func offerOf(t *testing.T, it approvals.Item) reviewOffer {
-	t.Helper()
-	var o reviewOffer
-	if err := json.Unmarshal(it.Payload, &o); err != nil {
-		t.Fatal(err)
-	}
-	return o
-}
 
 func reviewPatch(c execcmd.ReviewClasses) *model.DbMcpPatch {
 	m := map[string]execcmd.ReviewClasses{"curl": c}
@@ -62,7 +52,7 @@ func TestE2ESettingsExec(t *testing.T) {
 
 	t.Run("review off at the card, on while it waits", func(t *testing.T) {
 		pending, req := card("step1", get)
-		if o := offerOf(t, req.Item); !o.ReviewOffered || o.ReviewResult {
+		if o := payloadAs[reviewOffer](t, req.Item); !o.ReviewOffered || o.ReviewResult {
 			t.Fatalf("offer = %+v, want review offered and off", o)
 		}
 		f.setDbMcp(t, settingsExecKey, "reviewOn", reviewPatch(execcmd.ReviewClasses{Read: true}))
@@ -76,7 +66,7 @@ func TestE2ESettingsExec(t *testing.T) {
 
 	t.Run("review on at the card, off while it waits", func(t *testing.T) {
 		pending, req := card("step2", get)
-		if o := offerOf(t, req.Item); !o.ReviewOffered || !o.ReviewResult {
+		if o := payloadAs[reviewOffer](t, req.Item); !o.ReviewOffered || !o.ReviewResult {
 			t.Fatalf("offer = %+v, want review offered and on", o)
 		}
 		f.setDbMcp(t, settingsExecKey, "reviewOff", reviewPatch(execcmd.ReviewClasses{}))

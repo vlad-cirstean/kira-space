@@ -10,9 +10,10 @@ import {
 } from '../screenshots/studio/support/acme';
 import { expect, studioTest, test } from './fixtures';
 import { openHttpMode } from './studio/support/apiMode';
+import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
 import { openSettings } from './studio/support/settings';
-import { connectionRow, expandRow, findRow, openRowMenu } from './studio/support/tree';
+import { expandRow, findRow } from './studio/support/tree';
 import { bandOfTask, FIXED_NOW, openPlan } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { IPC } from './support/ipcChannels';
@@ -74,13 +75,7 @@ const CONTROL: ControlSnapshot[] = [
 ];
 
 async function openGrid(page: Page): Promise<void> {
-  const row = connectionRow(page);
-  await expect(row).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, SCHEMA_PATH);

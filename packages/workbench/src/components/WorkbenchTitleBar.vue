@@ -16,6 +16,7 @@ const props = defineProps<{
   modes: ModeRegistry<M>;
   active: M;
   appTitle: string;
+  appIcon?: string;
   panelLabel: string;
   projectVisible: boolean;
   operationsVisible: boolean;
@@ -40,8 +41,17 @@ async function onSelect(mode: M): Promise<void> {
 
 <template>
   <TitleBarBase>
-    <!-- First in-flow child at the traffic-light inset; plain text stays in the drag region. -->
-    <TitleBarTitle class="shrink-0" data-testid="titlebar-app-title">{{ appTitle }}</TitleBarTitle>
+    <!-- First in-flow child at the traffic-light inset; icon and text stay in the drag region. -->
+    <div class="flex min-w-0 shrink-0 items-center gap-1.5" data-testid="titlebar-app-title">
+      <img
+        v-if="appIcon"
+        :src="appIcon"
+        alt=""
+        aria-hidden="true"
+        class="size-4 shrink-0 [border-radius:22.37%]"
+      >
+      <TitleBarTitle>{{ appTitle }}</TitleBarTitle>
+    </div>
     <ModeSwitcher :order="order" :modes="modes" :active="active" @select="onSelect" />
 
     <!-- Interactive children override --wails-draggable (wails-no-drag), or a click starts a window

@@ -2,29 +2,15 @@ package dbmcp
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mcpauth"
+	"github.com/kirathecat/kira-studio/internal/mcphttp"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
-
-// closeHTTPGraceTimeout is Shutdown's hard backstop: a handler parked in ApprovalBroker.Request
-// would hang quit.
-const closeHTTPGraceTimeout = 5 * time.Second
-
-// mcpPath is the endpoint path every `claude mcp add --transport http` example ends in.
-const mcpPath = "/mcp"
-
-type httpState struct {
-	listener net.Listener
-	http     *http.Server
-}
 
 type requestContextKeyType struct{}
 
@@ -86,16 +72,6 @@ func clientFromUserAgent(ua string) string {
 	return out
 }
 
-// maxRequestBytes caps one MCP request body at 8 MiB; tools send kilobytes.
-const maxRequestBytes = 8 << 20
-
-func limitBody(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
-		next.ServeHTTP(w, r)
-	})
-}
-
 // bindRequestCancellation returns ctx cancelled when the stored HTTP request ends; else a plain
 // child.
 func bindRequestCancellation(ctx context.Context) (context.Context, context.CancelFunc) {
@@ -116,39 +92,23 @@ func (s *Server) bindHTTP() error {
 	case p > 0:
 		port = p
 	}
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	h, err := mcphttp.Listen(mcphttp.Options{
+		Port: port,
+		Server: func(r *http.Request) *mcp.Server {
+			id, _ := sessionOf(auth.TokenInfoFromContext(r.Context()))
+			return s.serverFor(id.Scope)
+		},
+		Verify: s.tokenVerifier(),
+		// Opted out: mcpauth.Check tests expiry itself with an actionable message.
+		AllowMissingExpiration: true,
+		// Only takes effect for protocol >= 2026-07-28; older clients rely on requestContextKey.
+		PropagateRequestCancellation: true,
+		Wrap:                         withRequestContext,
+	})
 	if err != nil {
 		return fmt.Errorf("dbmcp: bind 127.0.0.1:%d: %w (another process is using this port — free it and try again)", port, err)
 	}
-
-	handler := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
-		id, _ := sessionOf(auth.TokenInfoFromContext(r.Context()))
-		return s.serverFor(id.Scope)
-	}, &mcp.StreamableHTTPOptions{
-		Stateless: true,
-		// Only takes effect for protocol >= 2026-07-28; older clients rely on requestContextKey.
-		PropagateRequestCancellation: true,
-	})
-
-	verifier := s.tokenVerifier()
-	protected := auth.RequireBearerToken(verifier, &auth.RequireBearerTokenOptions{
-		// Opted out: mcpauth.Check tests expiry itself with an actionable message.
-		AllowMissingExpiration: true,
-	})(withRequestContext(limitBody(handler)))
-
-	// go-sdk gives no cross-origin protection by default; a browser tab must not reach loopback.
-	mux := http.NewServeMux()
-	mux.Handle(mcpPath, http.NewCrossOriginProtection().Handler(protected))
-
-	s.listener = ln
-	s.http = &http.Server{
-		Handler: mux,
-		// ReadHeaderTimeout bounds slowloris; IdleTimeout reclaims connections sending no second
-		// request. WriteTimeout and ReadTimeout stay unset: Streamable HTTP holds long-lived
-		// server-to-client streams.
-		ReadHeaderTimeout: 10 * time.Second,
-		IdleTimeout:       120 * time.Second,
-	}
+	s.httpSrv = h
 	return nil
 }
 
@@ -165,35 +125,11 @@ func (s *Server) tokenVerifier() auth.TokenVerifier {
 }
 
 // Port returns the bound port: DefaultPort unless Config.Port overrides it.
-func (s *Server) Port() int {
-	return s.listener.Addr().(*net.TCPAddr).Port
-}
+func (s *Server) Port() int { return s.httpSrv.Port() }
 
 // URL returns this instance's MCP endpoint.
-func (s *Server) URL() string {
-	return fmt.Sprintf("http://127.0.0.1:%d%s", s.Port(), mcpPath)
-}
+func (s *Server) URL() string { return s.httpSrv.URL() }
 
 // Serve accepts connections until Close or listener failure; bridge/dbmcp.go runs it in a
 // goroutine.
-func (s *Server) Serve() error {
-	err := s.http.Serve(s.listener)
-	if err != nil && errors.Is(err, http.ErrServerClosed) {
-		return nil
-	}
-	return err
-}
-
-func (s *Server) closeHTTP() error {
-	if s.http == nil {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
-	defer cancel()
-	if err := s.http.Shutdown(ctx); err != nil {
-		// Shutdown lapsed or failed: drop open connections rather than hang app quit.
-		_ = s.http.Close()
-		return err
-	}
-	return nil
-}
+func (s *Server) Serve() error { return s.httpSrv.Serve() }

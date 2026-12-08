@@ -4,6 +4,7 @@ package s3_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
@@ -143,7 +144,7 @@ func TestS3_AuthMatrix(t *testing.T) {
 						}
 						names := testsupport.ChildNames(t, children)
 						for _, want := range []string{testsupport.S3MainBucket, testsupport.S3EmptyBucket, testsupport.S3MutableBucket} {
-							if !testsupport.ContainsName(names, want) {
+							if !slices.Contains(names, want) {
 								t.Errorf("names = %v, want to contain %q", names, want)
 							}
 						}

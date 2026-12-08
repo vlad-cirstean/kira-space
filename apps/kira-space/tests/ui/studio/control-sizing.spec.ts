@@ -7,12 +7,8 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
-import {
-  connectAndExpand,
-  connectionCreateArgs,
-  createConnection,
-  openConsoleFromMenu,
-} from './support/connect';
+import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { executeSnap, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import {
@@ -20,53 +16,19 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-control-sizing';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Sizing DB', 'blue');
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Sizing DB',
-      kind: 'postgres',
-      color: 'blue',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Sizing DB'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
 ];
 
 async function connectAndOpenGrid(page: Page): Promise<void> {
-  await createConnection(page, 'postgres', 'Sizing DB');
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Sizing DB');
 
   const row = await findRow(page, ORDER_ITEMS_PATH);
   await row.dblclick();
@@ -415,12 +377,7 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', as
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Console Sizing DB', 'blue');
   const CONSOLE_FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONSOLE_CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Sizing DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Console Sizing DB', 'blue'), CONNECTION_SUMMARY),
     ...CONSOLE_FIXTURE.control,
   ];
   const CONSOLE_PORT: PortSnapshot[] = [

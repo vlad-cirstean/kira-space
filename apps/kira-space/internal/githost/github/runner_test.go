@@ -72,7 +72,7 @@ func TestExecRunner_TimeoutKillsProcess(t *testing.T) {
 	}
 }
 
-func TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T) {
+func TestExecRunner_TimeoutKillsGroupOnceAndStopsEscalation(t *testing.T) {
 	script := writeScript(t, "#!/bin/sh\nsleep 30\n")
 
 	oldDelay := gracefulStopDelay
@@ -95,11 +95,18 @@ func TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit(t *testing.T)
 	r := NewExecRunner()
 	_, _ = r.Run(context.Background(), script, Spec{Args: nil, Timeout: 50 * time.Millisecond})
 
-	// Run returned, so the process was reaped and the escalation timer is already stopped.
+	// RunSession sends one group SIGKILL after Wait, before Run returns.
+	count := func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return sigkillCalls
+	}
+	if got := count(); got != 1 {
+		t.Fatalf("SIGKILL attempts after Run = %d, want 1 (the post-Wait group kill)", got)
+	}
+	// No late escalation timer: a SIGKILL now could hit a reused pid.
 	time.Sleep(3 * gracefulStopDelay)
-	mu.Lock()
-	defer mu.Unlock()
-	if sigkillCalls != 0 {
-		t.Fatalf("SIGKILL attempted %d time(s) after a clean SIGTERM exit — the escalation timer was not stopped", sigkillCalls)
+	if got := count(); got != 1 {
+		t.Fatalf("SIGKILL attempts after the grace delay = %d, want still 1", got)
 	}
 }

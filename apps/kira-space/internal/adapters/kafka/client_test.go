@@ -7,8 +7,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// ARCHITECTURE.md lists verify-none/insecure as Kafka's escape hatch, as redis and mongo; without
-// it a self-signed or internal-CA broker cannot connect.
+// docs/architecture/adapters.md lists verify-none/insecure as Kafka's escape hatch, as redis and
+// mongo; without it a self-signed or internal-CA broker cannot connect.
 func TestResolveTLSOpt(t *testing.T) {
 	cfg := func(sslmode string) model.ResolvedConnectionConfig {
 		return model.ResolvedConnectionConfig{Options: map[string]any{"sslmode": sslmode}}

@@ -6,23 +6,17 @@ import {
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, modeTab } from './support/apiMode';
-import { openConsoleFromMenu } from './support/connect';
+import { connectFirst, openConsoleFromMenu } from './support/connect';
 import { connectPostgres, ITEMS_CONTROL, ITEMS_PORT } from './support/copyScenarios';
 import { typeInto } from './support/editor';
 import { editorText } from './support/editorText';
 import { ORDER_ITEMS_PATH } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
+import { expandRow, findRow, openBrowseLeaf } from './support/tree';
 
 const NOW = new Date('2026-01-15T12:00:00.000Z');
 
 async function connect(page: Page): Promise<void> {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
 }
 

@@ -217,10 +217,3 @@ func (r *ConnectionsRepo) Reorder(ids []string) error {
 	}
 	return nil
 }
-
-func boolToInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}

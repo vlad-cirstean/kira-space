@@ -1,5 +1,5 @@
 import { ROW_HEIGHT_PX } from '@workbench/lib/rowHeight';
-import { hydrateThenSubscribe } from '@workbench/state/hydrateThenSubscribe';
+import { rehydrator } from '@workbench/state/hydrateThenSubscribe';
 import { defineStore } from 'pinia';
 import { reactive, ref, toRefs } from 'vue';
 import { control } from '../bridge/control';
@@ -62,8 +62,6 @@ export const useSettingsStore = defineStore('settings', () => {
     appearanceVersion.n++;
   }
 
-  let unsubscribeChanged: (() => void) | null = null;
-
   function applySettings(settings: Settings): void {
     for (const key of Object.keys(settingsState) as (keyof Settings)[]) {
       Object.assign(settingsState[key], settings[key]);
@@ -71,16 +69,12 @@ export const useSettingsStore = defineStore('settings', () => {
     applyAppearance();
   }
 
-  async function hydrateSettings(): Promise<void> {
-    // Covers settings changed outside patchSettings() (e.g. direct IPC).
-    unsubscribeChanged?.();
-    unsubscribeChanged = null;
-    unsubscribeChanged = await hydrateThenSubscribe({
-      snapshot: () => control.settingsGetAll(),
-      subscribe: (cb) => control.onSettingsChanged(cb),
-      apply: applySettings,
-    });
-  }
+  // Covers settings changed outside patchSettings() (e.g. direct IPC).
+  const hydrateSettings = rehydrator({
+    snapshot: () => control.settingsGetAll(),
+    subscribe: (cb) => control.onSettingsChanged(cb),
+    apply: applySettings,
+  });
 
   // Applies `patch` only once the backend confirms (settingsSet's value): pre-applying a
   // later-rejected patch diverged windows and database.

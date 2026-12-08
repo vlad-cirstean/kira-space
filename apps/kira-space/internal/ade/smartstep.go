@@ -54,7 +54,7 @@ func (b *TaskBoard) planSmartStep(tc *taskCtx, sb model.AdeTaskBranch, path stri
 	}
 	body := scripts.PlainText(scripts.Compose(script.Command, rendered))
 	files := ""
-	v := b.filesVarsFor(tc, def.ID, def.Agent, b.isOrchestrator(tc.task.ID))
+	v := b.filesVarsFor(tc, def.ID, "", def.Agent, b.isOrchestrator(tc.task.ID))
 	v.Draft = "" // a smart step needs no draft (see smartStepOf)
 	if v.Folder != "" {
 		files = "\n" + llmprompts.HeadlessSpaceFiles.Text(b.prompts(), v)

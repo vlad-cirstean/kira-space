@@ -82,6 +82,10 @@ type Session struct {
 	LastSync time.Time
 	// Step is the task's current step id, which the draft file must carry.
 	Step string
+	// Target is the session's own draft slug and Targets the valid slugs of Step (nil under two): a
+	// run's pass leaves a sibling target's draft to that sibling's own flush.
+	Target  string
+	Targets []string
 }
 
 type Request struct {
@@ -312,6 +316,12 @@ func (s *Service) targets(ctx context.Context, st store.Store, req Request, pres
 				out = append(out, p+"/")
 			}
 		}
+	}
+	if req.Session.Role == RoleRun && req.Session.Target != "" {
+		out = slices.DeleteFunc(out, func(p string) bool {
+			c := Classify(p)
+			return c.Kind == KindDraft && c.Target != "" && c.Target != req.Session.Target && slices.Contains(req.Session.Targets, c.Target)
+		})
 	}
 	sort.Strings(out)
 	return out, bad
@@ -578,7 +588,7 @@ func (s *Service) judge(req Request, rel string, class Class, changes []Change, 
 	for _, c := range changes {
 		d := Decide(rel, Input{
 			Role: req.Session.Role, Kind: class.Kind, Op: c.Op, Author: c.Author, Slot: c.Slot,
-			Step: class.Step, CurrentStep: req.Session.Step, ProofAccepted: proofAccepted, Latest: c.Latest,
+			Step: class.Step, CurrentStep: req.Session.Step, Target: class.Target, Targets: req.Session.Targets, ProofAccepted: proofAccepted, Latest: c.Latest,
 			Collision: coll,
 		})
 		switch d.Outcome {

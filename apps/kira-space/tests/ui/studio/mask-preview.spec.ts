@@ -1,8 +1,9 @@
-import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { connectFirst } from './support/connect';
+import { connectAndExpandControl, readSnapshot } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import {
   POSTGRES_CAPS,
@@ -10,7 +11,7 @@ import {
   SERVER_VERSION,
 } from './support/postgresFixture';
 import { tabLocator } from './support/tabs';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 // Mark a column PII from the header menu: the preview masks it and locks editing; turning it off
 // restores both.
@@ -117,38 +118,19 @@ const EMAIL_RULE = {
   updatedAt: NOW,
 };
 
-test('grid mask preview — mark a column PII, preview masks and locks editing, then unmasks', async ({
-  relaunch,
-}) => {
-  const CONTROL: ControlSnapshot[] = [
+const PORT: PortSnapshot[] = [readSnapshot(CONNECTION_ID, CUSTOMERS_PATH, CUSTOMERS_PAGE)];
+
+/** Connect, expand, open customers, mark email PII; `correlationKey` answers the key fetch. */
+function maskPreviewControl(
+  correlationKey: Pick<ControlSnapshot, 'response' | 'error'>,
+): ControlSnapshot[] {
+  return [
     { channel: IPC.connectionsList, response: [CONNECTION_SUMMARY] },
-    {
-      channel: IPC.connectionsConnect,
-      args: { id: CONNECTION_ID },
-      response: {
-        connectionId: CONNECTION_ID,
-        status: 'connected',
-        serverVersion: SERVER_VERSION,
-        error: null,
-        since: 1735689600000,
-        caps: POSTGRES_CAPS,
-      },
-    },
-    {
-      channel: IPC.treeChildren,
-      args: { connectionId: CONNECTION_ID, path: '', refresh: false },
-      response: { nodes: ROOT_CHILDREN, source: 'server', truncated: false },
-    },
-    {
-      channel: IPC.treeChildren,
-      args: { connectionId: CONNECTION_ID, path: DB_PATH, refresh: false },
-      response: { nodes: DB_CHILDREN, source: 'server', truncated: false },
-    },
-    {
-      channel: IPC.treeChildren,
-      args: { connectionId: CONNECTION_ID, path: APP_PATH, refresh: false },
-      response: { nodes: APP_CHILDREN, source: 'server', truncated: false },
-    },
+    ...connectAndExpandControl(CONNECTION_ID, SERVER_VERSION, POSTGRES_CAPS, [
+      { path: '', children: ROOT_CHILDREN },
+      { path: DB_PATH, children: DB_CHILDREN },
+      { path: APP_PATH, children: APP_CHILDREN },
+    ]),
     {
       channel: IPC.treeDescribe,
       args: { connectionId: CONNECTION_ID, path: CUSTOMERS_PATH, refresh: false, tabId: null },
@@ -177,34 +159,20 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
     {
       channel: IPC.maskRulesCorrelationKey,
       args: { connectionId: CONNECTION_ID },
-      response: '',
+      ...correlationKey,
     },
   ];
-  const PORT: PortSnapshot[] = [
-    {
-      op: DATA_OP.read,
-      payload: {
-        connectionId: CONNECTION_ID,
-        path: CUSTOMERS_PATH,
-        projection: null,
-        filter: null,
-        sort: null,
-        pageSize: 100,
-        cursor: { mode: 'offset', offset: 0 },
-      },
-      response: { kind: 'read', page: CUSTOMERS_PAGE, source: 'server' },
-    },
-  ];
+}
 
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-
-  const connRow = connectionRow(page, 'Mask Preview DB');
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
+test('grid mask preview — mark a column PII, preview masks and locks editing, then unmasks', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: maskPreviewControl({ response: '' }),
+    stream: PORT,
   });
+
+  await connectFirst(page, 'Mask Preview DB');
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);
@@ -277,91 +245,14 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
 test('grid mask preview — turns itself back off when the correlation key fetch fails', async ({
   relaunch,
 }) => {
-  const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [CONNECTION_SUMMARY] },
-    {
-      channel: IPC.connectionsConnect,
-      args: { id: CONNECTION_ID },
-      response: {
-        connectionId: CONNECTION_ID,
-        status: 'connected',
-        serverVersion: SERVER_VERSION,
-        error: null,
-        since: 1735689600000,
-        caps: POSTGRES_CAPS,
-      },
-    },
-    {
-      channel: IPC.treeChildren,
-      args: { connectionId: CONNECTION_ID, path: '', refresh: false },
-      response: { nodes: ROOT_CHILDREN, source: 'server', truncated: false },
-    },
-    {
-      channel: IPC.treeChildren,
-      args: { connectionId: CONNECTION_ID, path: DB_PATH, refresh: false },
-      response: { nodes: DB_CHILDREN, source: 'server', truncated: false },
-    },
-    {
-      channel: IPC.treeChildren,
-      args: { connectionId: CONNECTION_ID, path: APP_PATH, refresh: false },
-      response: { nodes: APP_CHILDREN, source: 'server', truncated: false },
-    },
-    {
-      channel: IPC.treeDescribe,
-      args: { connectionId: CONNECTION_ID, path: CUSTOMERS_PATH, refresh: false, tabId: null },
-      response: { meta: CUSTOMERS_META, source: 'server' },
-    },
-    { channel: IPC.maskRulesList, args: { connectionId: CONNECTION_ID }, response: [] },
-    {
-      channel: IPC.maskRulesList,
-      args: { connectionId: CONNECTION_ID },
-      response: [EMAIL_RULE],
-    },
-    {
-      channel: IPC.maskRulesUpsert,
-      args: {
-        connectionId: CONNECTION_ID,
-        fields: {
-          tableName: '*',
-          columnName: 'email',
-          kind: 'email',
-          keepHint: true,
-          correlate: true,
-        },
-      },
-      response: EMAIL_RULE,
-    },
-    {
-      channel: IPC.maskRulesCorrelationKey,
-      args: { connectionId: CONNECTION_ID },
+  const { window: page } = await relaunch({
+    control: maskPreviewControl({
       error: { code: 'E_INTERNAL', message: 'key store unavailable' },
-    },
-  ];
-  const PORT: PortSnapshot[] = [
-    {
-      op: DATA_OP.read,
-      payload: {
-        connectionId: CONNECTION_ID,
-        path: CUSTOMERS_PATH,
-        projection: null,
-        filter: null,
-        sort: null,
-        pageSize: 100,
-        cursor: { mode: 'offset', offset: 0 },
-      },
-      response: { kind: 'read', page: CUSTOMERS_PAGE, source: 'server' },
-    },
-  ];
-
-  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
-
-  const connRow = connectionRow(page, 'Mask Preview DB');
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
+    }),
+    stream: PORT,
   });
+
+  await connectFirst(page, 'Mask Preview DB');
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);

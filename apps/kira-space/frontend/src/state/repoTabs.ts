@@ -100,8 +100,9 @@ export function openRepoDiffTab(repoId: string, path: string): OpenTabResult {
   });
 }
 
-// Reuse-or-open frame keyed by (path, left, right, review). Reuse skips `openTab`, so it replays
-// its cohort rules: pinned promotes, preview becomes sole member.
+// Reuse-or-open frame keyed by (path, left, right, review), or by (path, branch) when `working`
+// is set. Reuse skips `openTab`, so it replays its cohort rules: pinned promotes, preview becomes
+// sole member.
 function reuseOrOpenRepoDiffTab(opts: {
   repoId: string;
   path: string;
@@ -113,12 +114,15 @@ function reuseOrOpenRepoDiffTab(opts: {
   // Set by bulk callers ("Open all changes") for every file after the first, so they join one
   // cohort.
   previewCohort?: boolean;
+  // An uncommitted file of a task branch's worktree: `left`/`right` are model keys only.
+  working?: { branchId: string };
 }): OpenTabResult {
   const tabsStore = useTabsStore();
   const workspaceId = repoWorkspaceKey(opts.repoId);
   const existing = tabsStore.tabs.find((t) => {
     if ((t.workspaceId ?? null) !== workspaceId || t.path !== opts.path) return false;
     const diff = asRepoDiffTab(t);
+    if (opts.working) return diff?.state.working?.branchId === opts.working.branchId;
     if (diff === null || diff.state.left !== opts.left || diff.state.right !== opts.right) {
       return false;
     }
@@ -153,6 +157,7 @@ function reuseOrOpenRepoDiffTab(opts: {
           rightLabel: opts.labels.right,
         },
         opts.review ?? undefined,
+        opts.working,
       ),
     { reuse: false, workspaceId, preview: !opts.pinned, previewCohort: opts.previewCohort },
   );
@@ -237,36 +242,16 @@ export function openRepoWorkingReviewTab(
   branchId: string,
   pinned: boolean,
 ): OpenTabResult {
-  const tabsStore = useTabsStore();
-  const workspaceId = repoWorkspaceKey(repoId);
-  const existing = tabsStore.tabs.find(
-    (t) =>
-      (t.workspaceId ?? null) === workspaceId &&
-      t.path === path &&
-      asRepoDiffTab(t)?.state.working?.branchId === branchId,
-  );
-  if (existing) {
-    if (pinned) tabsStore.removeFromPreviewCohort(workspaceId, existing.id);
-    tabsStore.activateTab(existing.id);
-    return { id: existing.id, reused: true };
-  }
-  return tabsStore.openTab(
-    'repo-diff',
-    null,
+  return reuseOrOpenRepoDiffTab({
+    repoId,
     path,
-    () =>
-      defaultRepoDiffTabState(
-        {
-          left: `working-head:${branchId}`,
-          right: `working:${branchId}`,
-          leftLabel: 'HEAD',
-          rightLabel: t('space.ade.review.working.right.label'),
-        },
-        undefined,
-        { branchId },
-      ),
-    { reuse: false, workspaceId, preview: !pinned },
-  );
+    left: `working-head:${branchId}`,
+    right: `working:${branchId}`,
+    labels: { left: 'HEAD', right: t('space.ade.review.working.right.label') },
+    review: null,
+    pinned,
+    working: { branchId },
+  });
 }
 
 // Opens a terminal tab rooted at `cwd`. openRepoWorkspace runs first: a tab needs a workspace whose

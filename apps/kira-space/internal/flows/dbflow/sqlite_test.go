@@ -206,7 +206,7 @@ func (j *journey) savedQueries(connID, tablePath string) {
 		t.Fatalf("console bodies = %q, want %q and %q", bodies, j.readSQL, formatted)
 	}
 	mark = app.Events.Mark()
-	renamed, err := app.W.Queries.Update(bridge.QueriesUpdateArgs{ID: saved.ID, Name: ptr("recent two"), Pinned: ptr(true)})
+	renamed, err := app.W.Queries.Update(bridge.QueriesUpdateArgs{ID: saved.ID, Name: new("recent two"), Pinned: new(true)})
 	if err != nil || renamed.Name != "recent two" || !renamed.Pinned {
 		t.Fatalf("Queries.Update = %+v (%v)", renamed, err)
 	}
@@ -383,10 +383,10 @@ func TestSecretsStatusAndReveal(t *testing.T) {
 	}
 
 	in := connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "pg", Kind: "postgres", Color: "none", Mode: "fields", Host: ptr("127.0.0.1"), Port: ptr(5432),
-		Database: ptr("app"), Username: ptr("kira"), Options: map[string]any{},
+		Name: "pg", Kind: "postgres", Color: "none", Mode: "fields", Host: new("127.0.0.1"), Port: new(5432),
+		Database: new("app"), Username: new("kira"), Options: map[string]any{},
 		McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
-	}, Password: ptr("s3cret")}
+	}, Password: new("s3cret")}
 	conn := createConn(t, app, in)
 
 	reveal := func(confirmed bool) connections.RevealResult {
@@ -427,7 +427,7 @@ func TestSecretsStatusAndReveal(t *testing.T) {
 	}
 	update(nil)
 	wantPassword("nil leaves it unchanged", "s3cret")
-	update(ptr("rotated"))
+	update(new("rotated"))
 	wantPassword("a value replaces it", "rotated")
 	app.Restart()
 	wantPassword("after a relaunch", "rotated")
@@ -440,7 +440,7 @@ func TestSecretsStatusAndReveal(t *testing.T) {
 func TestSchemaDDLSetGet(t *testing.T) {
 	app := flowharness.New(t)
 	conn, err := app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "ddl", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(filepath.Join(t.TempDir(), "d.db")), Options: map[string]any{},
+		Name: "ddl", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(filepath.Join(t.TempDir(), "d.db")), Options: map[string]any{},
 		McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 	}})
 	if err != nil {

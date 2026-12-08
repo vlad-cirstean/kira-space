@@ -141,11 +141,6 @@ func (s *Secrets) Names(kind string) ([]string, error) {
 	return m[SecretOwner], nil
 }
 
-// Reveal opens one value; an unset name wraps configfs.ErrSecretMissing.
-func (s *Secrets) Reveal(kind, name string) (string, error) {
-	return s.Snapshot().Secret(context.Background(), kind, name)
-}
-
 // Snapshot resolves ${secret:name} for one connect: the first reference of a kind decrypts that
 // kind once and later ones read the copy.
 func (s *Secrets) Snapshot() configfs.SecretSource {

@@ -1,5 +1,5 @@
 import type { KeepAwakeStatus } from '@workbench/bridge/wireTypes';
-import { hydrateThenSubscribe } from '@workbench/state/hydrateThenSubscribe';
+import { rehydrator } from '@workbench/state/hydrateThenSubscribe';
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
@@ -11,21 +11,15 @@ const DEFAULT_STATUS: KeepAwakeStatus = { manual: false, supported: false, error
 export const useKeepAwakeStore = defineStore('keepAwake', () => {
   const state = reactive({ status: DEFAULT_STATUS as KeepAwakeStatus });
 
-  let unsubscribeKeepAwake: (() => void) | null = null;
-
   // initKeepAwake hydrates and subscribes: a window opened after another toggled must not render
   // stale (SetManual is process-wide).
-  async function initKeepAwake(): Promise<void> {
-    unsubscribeKeepAwake?.();
-    unsubscribeKeepAwake = null;
-    unsubscribeKeepAwake = await hydrateThenSubscribe({
-      snapshot: () => control.keepAwakeStatus(),
-      subscribe: (cb) => control.onKeepAwakeChanged(cb),
-      apply: (status) => {
-        state.status = status;
-      },
-    });
-  }
+  const initKeepAwake = rehydrator({
+    snapshot: () => control.keepAwakeStatus(),
+    subscribe: (cb) => control.onKeepAwakeChanged(cb),
+    apply: (status) => {
+      state.status = status;
+    },
+  });
 
   async function setKeepAwakeManual(on: boolean): Promise<void> {
     state.status = await control.keepAwakeSetManual(on);

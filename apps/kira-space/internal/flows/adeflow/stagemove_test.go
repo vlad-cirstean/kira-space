@@ -120,8 +120,7 @@ func TestStageMoveSessions(t *testing.T) {
 
 // J-RUN-031: a stage move with a TUI session, a session that already ended and a draft handover.
 func TestStageMoveMixedSessions(t *testing.T) {
-	dir := t.TempDir()
-	flag := func(n string) string { return filepath.Join(dir, n) }
+	flag := holdDir(t)
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
 	// Call 1 is run one, 2 the drafting stage session, 3 a branch session that ends early, 4 one
 	// that keeps running.
@@ -131,11 +130,7 @@ func TestStageMoveMixedSessions(t *testing.T) {
 		{WaitFile: flag("gone")},
 		{WaitFile: flag("live")},
 	}})
-	t.Cleanup(func() {
-		for _, n := range []string{"s1", "gone", "live"} {
-			_ = os.WriteFile(flag(n), nil, 0o644)
-		}
-	})
+	releaseHolds(t, flag, "s1", "gone", "live")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")+

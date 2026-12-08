@@ -5,7 +5,7 @@ import { contract } from '../../support/contract';
 import { modeTab } from './apiMode';
 
 // biome-ignore lint/suspicious/noExplicitAny: contract fixtures are untyped JSON
-type Json = Record<string, any>;
+export type Json = Record<string, any>;
 
 export function container(
   id: string,
@@ -136,31 +136,15 @@ export const NETWORKS = [
   },
 ];
 
-export function containerDetailWithSecret(c: ReturnType<typeof container>) {
-  return {
-    container: c,
-    command: ['sh'],
-    entrypoint: [],
-    env: ['SECRET=hunter2'],
-    workingDir: '/',
-    user: '',
-    restartPolicy: 'no',
-    health: '',
-    startedAt: '2026-01-01T00:00:00Z',
-    finishedAt: '0001-01-01T00:00:00Z',
-    exitCode: 0,
-    tty: false,
-    mounts: [],
-    labels: {},
-    networkAttachments: [],
-    raw: '{"Id":"x"}',
-  };
-}
+/** Handlers for an engine with no images, volumes or networks. */
+export const NO_RESOURCES = { Images: () => [], Volumes: () => [], Networks: () => [] };
 
 export async function setupDocker(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
   opts: {
     status?: unknown;
+    containers?: ReturnType<typeof container>[];
+    detail?: Json;
     handlers?: Record<string, (args: unknown) => unknown>;
     launch?: Parameters<typeof relaunch>[0];
   } = {},
@@ -168,7 +152,7 @@ export async function setupDocker(
   const { window: page, control } = await relaunch({ ...opts.launch, control: [] });
   const state = {
     status: opts.status ?? OK_STATUS,
-    containers: seedContainers(),
+    containers: opts.containers ?? seedContainers(),
     restore: {
       state: 'none',
       engineId: '',
@@ -189,7 +173,7 @@ export async function setupDocker(
       InspectContainer: (a) => {
         const c = state.containers.find((x) => x.id === (a as { id: string }).id);
         return c
-          ? containerDetailWithSecret(c)
+          ? containerDetail(c, opts.detail ?? { env: ['SECRET=hunter2'] })
           : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
       },
       Inspect: () => ({ raw: '{"Id":"x"}' }),
@@ -207,7 +191,7 @@ export async function setupDocker(
   return { page, docker, state, control };
 }
 
-export function containerDetail(c: ReturnType<typeof container>) {
+export function containerDetail(c: Json, extra: Json = {}): Json {
   return {
     container: c,
     command: ['sh'],
@@ -225,26 +209,6 @@ export function containerDetail(c: ReturnType<typeof container>) {
     labels: {},
     networkAttachments: [],
     raw: '{"Id":"x"}',
-  };
-}
-
-export function containerDetailBare(c: Json): Json {
-  return {
-    container: c,
-    command: ['sh'],
-    entrypoint: [],
-    env: [],
-    workingDir: '/',
-    user: '',
-    restartPolicy: 'no',
-    health: '',
-    startedAt: '2026-01-01T00:00:00Z',
-    finishedAt: '0001-01-01T00:00:00Z',
-    exitCode: 0,
-    tty: false,
-    mounts: [],
-    labels: {},
-    networkAttachments: [],
-    raw: '{"Id":"x"}',
+    ...extra,
   };
 }

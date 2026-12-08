@@ -2,6 +2,7 @@ package adeflow_test
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -181,6 +182,34 @@ func TestWorkflowEditorClearsStaleImplementer(t *testing.T) {
 	}
 }
 
+// a comment on a replaced list value survives a save through the editor.
+func TestWorkflowEditorKeepsListComment(t *testing.T) {
+	app := flowharness.New(t)
+	saveWorkflow(t, app, "editor", flowYAML("editor", agentStep("plan", "    allowed_tools: [Read] # tools\n")))
+	entry, _ := workflowEntry(t, app, "editor.yaml")
+	wf := *entry.Workflow
+	wf.Steps = append([]adewire.WorkflowStep(nil), wf.Steps...)
+	i := stepIndex(t, wf, "plan")
+	wf.Steps[i].AllowedTools = []string{"Read", "Grep"}
+	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "editor.yaml", Workflow: wf, BaseHash: entry.Hash})
+	if err != nil || saved.Error != nil {
+		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
+	}
+	raw, err := os.ReadFile(saved.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(string(raw), "\n") {
+		if strings.Contains(l, "allowed_tools:") {
+			if !strings.Contains(l, "# tools") || !strings.Contains(string(raw), "- Grep") {
+				t.Fatalf("allowed_tools line = %q in %s, want the # tools comment and the new list", l, raw)
+			}
+			return
+		}
+	}
+	t.Fatalf("no allowed_tools line in %s", raw)
+}
+
 // script sandbox and outside-repo steps survive a save and reload; contract ade-workflow-editor.
 func TestWorkflowEditorOutsideRepo(t *testing.T) {
 	app := flowharness.New(t)
@@ -198,19 +227,13 @@ func TestWorkflowEditorOutsideRepo(t *testing.T) {
 		AllowedTools: []string{}, Params: map[string][]string{}, Sandbox: adewire.DefaultSandbox(),
 	}
 	wf.Steps = append(wf.Steps, script, session)
-	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: wf, BaseHash: entry.Hash})
-	if err != nil || saved.Error != nil {
-		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
-	}
-	text, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "flow.yaml"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, step := range strings.Split(text.Yaml, "  - id: ")[2:] {
+	saveEntry(t, app, "flow.yaml", wf, entry.Hash)
+	text := workflowYaml(t, app, "flow.yaml")
+	for _, step := range strings.Split(text, "  - id: ")[2:] {
 		mustContain(t, "step yaml", step, "outside_repo: true")
 		mustLack(t, "step yaml", step, "runs_on")
 	}
-	mustContain(t, "script yaml", text.Yaml, "sandbox:", "access: read", "network: false")
+	mustContain(t, "script yaml", text, "sandbox:", "access: read", "network: false")
 
 	again, list := workflowEntry(t, app, "flow.yaml")
 	got := again.Workflow.Steps[stepIndex(t, *again.Workflow, "build")]
@@ -246,15 +269,9 @@ func TestWorkflowEditorManualSandbox(t *testing.T) {
 	}
 	read := adewire.StepSandbox{Access: adewire.SandboxRead, Read: []string{}, Allow: []string{}, Network: false}
 	wf.Steps = append(wf.Steps, step("look", read), step("free", adewire.DefaultSandbox()))
-	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: wf, BaseHash: entry.Hash})
-	if err != nil || saved.Error != nil {
-		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
-	}
-	text, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "flow.yaml"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	parts := strings.Split(text.Yaml, "  - id: ")
+	saveEntry(t, app, "flow.yaml", wf, entry.Hash)
+	text := workflowYaml(t, app, "flow.yaml")
+	parts := strings.Split(text, "  - id: ")
 	mustContain(t, "look yaml", parts[2], "sandbox:", "access: read", "network: false")
 	mustLack(t, "free yaml", parts[3], "sandbox")
 

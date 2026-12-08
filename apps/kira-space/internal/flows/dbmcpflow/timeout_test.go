@@ -7,7 +7,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -38,7 +37,7 @@ const (
 func (f *fixture) timeoutConn(t *testing.T, seconds int, throttle float64) {
 	t.Helper()
 	conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "timeout db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: "timeout db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: "allow", McpWriteMode: "allow", McpDdlMode: "deny",
 		McpStatementTimeoutSec: seconds, ThrottlePerSec: throttle,
 	}})
@@ -55,43 +54,16 @@ type opEndMark struct{ Status, Error string }
 
 // mcpExecEnds records the op:end of every MCP execute op.
 func (f *fixture) mcpExecEnds() (get func() []opEndMark, stop func()) {
-	events, unsub := f.app.W.Router.Host().Subscribe()
-	var mu sync.Mutex
-	mcpOps := map[string]bool{}
-	var ends []opEndMark
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for e := range events {
-			var p struct {
-				OpID, Kind, Source, Status string
-				Error                      *string
-			}
-			_ = json.Unmarshal(e.Payload, &p)
-			mu.Lock()
-			switch e.Topic {
-			case oplog.DbEventOpStart:
-				mcpOps[p.OpID] = p.Kind == "execute" && p.Source == "mcp"
-			case oplog.DbEventOpEnd:
-				if mcpOps[p.OpID] {
-					m := opEndMark{Status: p.Status}
-					if p.Error != nil {
-						m.Error = *p.Error
-					}
-					ends = append(ends, m)
-				}
-			}
-			mu.Unlock()
+	return watchOps(f, func(e, start opEvent) (opEndMark, bool) {
+		if e.Topic != oplog.DbEventOpEnd || start.Kind != "execute" || start.Source != "mcp" {
+			return opEndMark{}, false
 		}
-	}()
-	return func() []opEndMark {
-			mu.Lock()
-			defer mu.Unlock()
-			return append([]opEndMark(nil), ends...)
-		}, func() {
-			unsub()
-			<-done
+		m := opEndMark{Status: e.Status}
+		if e.Error != nil {
+			m.Error = *e.Error
 		}
+		return m, true
+	})
 }
 
 var measuredRe = regexp.MustCompile(`measured (\d+) ms, limit (\d+) ms`)
@@ -246,17 +218,17 @@ func TestDbMcpListConnectionsStatementTimeout(t *testing.T) {
 			seconds = 0
 		}
 		in := model.ConnectionFields{
-			Name: "t-" + kind, Kind: kind, Color: "teal", Mode: "fields", Host: ptr("localhost"), Port: ptr(1234), Options: map[string]any{},
+			Name: "t-" + kind, Kind: kind, Color: "teal", Mode: "fields", Host: new("localhost"), Port: new(1234), Options: map[string]any{},
 			McpEnabled: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny", McpStatementTimeoutSec: seconds,
 		}
 		if kind == "sqlite" {
-			in.Host, in.Database = nil, ptr(f.dbPath)
+			in.Host, in.Database = nil, new(f.dbPath)
 		}
 		if _, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: in}); err != nil {
 			t.Fatalf("create %s: %v", kind, err)
 		}
 	}
-	views := listedStatementTimeouts(t, sess)
+	views := listedConnections[listedTimeout](t, sess)
 	want := map[string]struct {
 		seconds     int
 		enforcement string

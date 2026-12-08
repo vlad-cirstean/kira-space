@@ -1,8 +1,10 @@
 package adeflow_test
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/prompts"
@@ -293,4 +296,221 @@ func TestHandoverChainFourStagesSurvivesRestart(t *testing.T) {
 	check("after the edit")
 	app.Restart()
 	check("after restart")
+}
+
+// Two each-repo runs of one step each leave their own draft. Contract ade-handover-each-repo:
+// tests/ui/ade-v2-handover.spec.ts reads these.
+
+const hoEachScenario = "ade-handover-each-repo"
+
+const (
+	apiDraft = "API: endpoint added."
+	webDraft = "WEB: form wired."
+)
+
+type hoEach struct {
+	app          *flowharness.App
+	task         adewire.Task
+	apiBr, webBr string
+}
+
+// newHoEach runs step `one` on api and web (then manual review). Both drafts reach the disk before
+// either run finishes: web writes once api did, api finishes once web wrote. api also writes a
+// draft for a branch no run has. webEnd is web's finish status.
+func newHoEach(t *testing.T, webEnd string) *hoEach {
+	t.Helper()
+	flag := holdDir(t)
+	app := flowharness.New(t)
+	claude(app, map[string][]fakeagent.Action{
+		"api": {{
+			Draft: apiDraft, TaskFiles: map[string]string{"handovers/draft-one.nope.md": "stray"},
+			Sh: "touch " + flag("api-wrote"), WaitFile: flag("web-wrote"), Name: "done",
+		}},
+		"web": {{WaitBefore: flag("api-wrote"), Draft: webDraft, Sh: "touch " + flag("web-wrote"), Name: webEnd}},
+	})
+	repoAPI, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	repoWeb, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
+	api, web := importRepo(t, app, repoAPI.Dir), importRepo(t, app, repoWeb.Dir)
+	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")+
+		"  - id: review\n    name: Review\n    kind: manual\n"))
+	task := createTask(t, app, "Fix login", "flow", api.ID, web.ID)
+	b := board(t, app)
+	f := &hoEach{app: app, task: task, apiBr: branchOf(t, b, task.ID, api.ID).ID, webBr: branchOf(t, b, task.ID, web.ID).ID}
+	names := map[string]string{f.apiBr: "feat/api-one", f.webBr: "feat/web-one"}
+	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: names}); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// runsOne waits until both runs of step one settled and returns them by branch.
+func (f *hoEach) runsOne(t *testing.T) map[string]adewire.Run {
+	t.Helper()
+	var out map[string]adewire.Run
+	testx.WaitUntil(t, waitFor, func() bool {
+		out = map[string]adewire.Run{}
+		for _, r := range taskOf(t, board(t, f.app), f.task.ID).Runs {
+			if r.StepID != "one" {
+				continue
+			}
+			if r.State == "pending" || r.State == "running" {
+				return false
+			}
+			out[r.BranchID] = r
+		}
+		return len(out) == 2
+	})
+	return out
+}
+
+func (f *hoEach) noApprovals(t *testing.T) {
+	t.Helper()
+	if !dfNoItem(t, f.app, f.task.ID) {
+		items, _ := f.app.W.ApprovalsSvc.List()
+		t.Fatalf("approvals = %+v, want none: each run writes its own draft", items)
+	}
+}
+
+func (f *hoEach) folderFiles(t *testing.T, glob string) []string {
+	t.Helper()
+	folder, err := f.app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: f.task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := filepath.Glob(filepath.Join(folder.Path, glob))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range files {
+		files[i], _ = filepath.Rel(folder.Path, files[i])
+	}
+	return files
+}
+
+const joined = "## api · feat/api-one\n\n" + apiDraft + "\n\n## web · feat/web-one\n\n" + webDraft
+
+// TestHandoverEachRepo: web ends needs_input, so both drafts stay open for the user's move.
+func TestHandoverEachRepo(t *testing.T) {
+	f := newHoEach(t, "needs_input")
+	runs := f.runsOne(t)
+	if r := runs[f.apiBr]; r.State != "done" || r.Summary != apiDraft {
+		t.Fatalf("api run = %s %q, want done %q (outcome %+v)", r.State, r.Summary, apiDraft, r.Outcome)
+	}
+	if r := runs[f.webBr]; r.State != "stuck" || r.Summary != webDraft {
+		t.Fatalf("web run = %s %q, want stuck %q", r.State, r.Summary, webDraft)
+	}
+	f.noApprovals(t)
+
+	drafts := taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts
+	labels := map[string]string{}
+	for _, d := range drafts {
+		labels[d.TargetLabel] = d.Body
+	}
+	if len(drafts) != 2 || labels["api · feat/api-one"] != apiDraft || labels["web · feat/web-one"] != webDraft {
+		t.Fatalf("board drafts = %+v, want one per branch", drafts)
+	}
+	// Drafts arrive in write order, which races; the contract stores them by label.
+	sorted := board(t, f.app)
+	for i := range sorted.Tasks {
+		slices.SortFunc(sorted.Tasks[i].HandoverDrafts, func(a, b adewire.Handover) int {
+			return strings.Compare(a.TargetLabel, b.TargetLabel)
+		})
+	}
+	f.app.Contract(t, hoEachScenario, "AdeTaskService.Board#drafts", sorted, hoMask)
+
+	// An agent step has no Done button: the user moves to review; nil notes hand the drafts on.
+	moved, err := f.app.W.AdeTask.SetTaskStep(ctx, adewire.SetTaskStepArgs{TaskID: f.task.ID, StepID: "review"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app.Contract(t, hoEachScenario, "AdeTaskService.SetTaskStep", moved, hoMask)
+	hs := handovers(t, f.app, f.task.ID)
+	f.app.Contract(t, hoEachScenario, "AdeTaskService.Handovers", adewire.HandoversResult{Handovers: hs}, hoMask)
+	if len(hs) != 1 || hs[0].State != model.AdeHandoverHanded || hs[0].FromStepID != "one" || hs[0].ToStepID != "review" || hs[0].Body != joined {
+		t.Fatalf("handovers = %+v, want one handed row one -> review with %q", hs, joined)
+	}
+	if len(moved.HandoverDrafts) != 0 {
+		t.Fatalf("drafts after the move = %+v, want none", moved.HandoverDrafts)
+	}
+	testx.WaitUntil(t, waitFor, func() bool {
+		return len(f.folderFiles(t, "handovers/draft-one*")) == 0
+	})
+	if files := f.folderFiles(t, "handovers/*.md"); len(files) != 1 {
+		t.Fatalf("handovers/ = %v, want the one handed file", files)
+	}
+}
+
+// TestHandoverEachRepoRunsDone: both runs finish, so the run row joins both drafts.
+func TestHandoverEachRepoRunsDone(t *testing.T) {
+	f := newHoEach(t, "done")
+	runs := f.runsOne(t)
+	if r := runs[f.apiBr]; r.State != "done" || r.Summary != apiDraft {
+		t.Fatalf("api run = %s %q, want done %q (outcome %+v)", r.State, r.Summary, apiDraft, r.Outcome)
+	}
+	if r := runs[f.webBr]; r.State != "done" || r.Summary != webDraft {
+		t.Fatalf("web run = %s %q, want done %q", r.State, r.Summary, webDraft)
+	}
+	f.noApprovals(t)
+	var hs []adewire.Handover
+	testx.WaitUntil(t, waitFor, func() bool {
+		hs = handovers(t, f.app, f.task.ID)
+		return len(hs) == 1
+	})
+	if hs[0].Source != "run" || hs[0].FromStepID != "one" || hs[0].ToStepID != "review" || hs[0].Body != joined {
+		t.Fatalf("handovers = %+v, want one run row one -> review with %q", hs, joined)
+	}
+	if ds := taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts; len(ds) != 0 {
+		t.Fatalf("drafts after the run row = %+v, want none", ds)
+	}
+	testx.WaitUntil(t, waitFor, func() bool {
+		return len(f.folderFiles(t, "handovers/draft-one*")) == 0
+	})
+}
+
+// TestHandoverEachRepoStrayTarget: a draft for a branch no run has is refused and removed, never a
+// third draft.
+func TestHandoverEachRepoStrayTarget(t *testing.T) {
+	f := newHoEach(t, "needs_input")
+	f.runsOne(t)
+	testx.WaitUntil(t, waitFor, func() bool {
+		return len(f.folderFiles(t, "handovers/draft-one.nope.md")) == 0
+	})
+	if ds := taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts; len(ds) != 2 {
+		t.Fatalf("board drafts = %+v, want the two branch drafts only", ds)
+	}
+}
+
+// TestHandoverEachRepoTargetsDropBeforeMove: removing api leaves the step one target before the
+// move. The joined text still heads web's draft with its repo label, never its branch id, and
+// the move with the board's own prefill stores the row unedited. The removed api branch keeps no
+// label on either side, so both join it by id.
+func TestHandoverEachRepoTargetsDropBeforeMove(t *testing.T) {
+	f := newHoEach(t, "needs_input")
+	f.runsOne(t)
+	if err := f.app.W.AdeTask.RemoveTaskRepo(ctx, adewire.RemoveTaskRowArgs{BranchID: f.apiBr}); err != nil {
+		t.Fatal(err)
+	}
+	// Dialog prefill: joinDrafts.ts over the board's drafts, label else branch id, sorted by it.
+	type part struct{ name, text string }
+	var parts []part
+	for _, d := range taskOf(t, board(t, f.app), f.task.ID).HandoverDrafts {
+		n := cmp.Or(d.TargetLabel, d.TargetBranchID)
+		parts = append(parts, part{n, "## " + n + "\n\n" + d.Body})
+	}
+	slices.SortFunc(parts, func(a, b part) int { return strings.Compare(a.name, b.name) })
+	var texts []string
+	for _, p := range parts {
+		texts = append(texts, p.text)
+	}
+	prefill := strings.Join(texts, "\n\n")
+	if len(parts) != 2 || !strings.Contains(prefill, "## web · feat/web-one\n\n"+webDraft) || strings.Contains(prefill, "## "+f.webBr) {
+		t.Fatalf("prefill = %q, want web headed by its repo label", prefill)
+	}
+	if _, err := f.app.W.AdeTask.SetTaskStep(ctx, adewire.SetTaskStepArgs{TaskID: f.task.ID, StepID: "review", Notes: &prefill}); err != nil {
+		t.Fatal(err)
+	}
+	hs := handovers(t, f.app, f.task.ID)
+	if len(hs) != 1 || hs[0].State != model.AdeHandoverHanded || hs[0].Body != prefill || hs[0].Edited {
+		t.Fatalf("handovers = %+v, want one handed unedited row with body %q", hs, prefill)
+	}
 }

@@ -19,7 +19,7 @@ func TestSavedQueryTwoWindows(t *testing.T) {
 	app := flowharness.New(t)
 	conn := createConn(t, app, connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "two windows", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr("127.0.0.1"), Port: ptr(5432), Options: map[string]any{},
+		Host: new("127.0.0.1"), Port: new(5432), Options: map[string]any{},
 		McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
 	}})
 	q := app.W.Queries
@@ -69,7 +69,7 @@ func TestSavedQueryTwoWindows(t *testing.T) {
 	if _, err := q.Update(bridge.QueriesUpdateArgs{ID: saved.ID, Pinned: &pin}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := q.Update(bridge.QueriesUpdateArgs{ID: saved.ID, Pinned: &pin, Expect: &bridge.QueriesExpect{Pinned: ptr(false)}}); err == nil {
+	if _, err := q.Update(bridge.QueriesUpdateArgs{ID: saved.ID, Pinned: &pin, Expect: &bridge.QueriesExpect{Pinned: new(false)}}); err == nil {
 		t.Fatal("stale pin guard succeeded")
 	} else {
 		changed(err)

@@ -21,16 +21,18 @@ const tab = defineModel<T>({ required: true });
         <slot name="header" />
       </ColourBand>
     </div>
-    <PanelBar class="flex-row flex-wrap items-center">
-      <SecondaryTabs v-model="tab" :items="items" />
-      <div
-        v-if="$slots.actions"
-        class="ml-auto flex shrink-0 items-center gap-1"
-        data-testid="ade-panel-actions"
-      >
-        <slot name="actions" />
-      </div>
-    </PanelBar>
+    <ColourBand :hue="hue">
+      <PanelBar class="flex-row flex-wrap items-center">
+        <SecondaryTabs v-model="tab" :items="items" />
+        <div
+          v-if="$slots.actions"
+          class="ml-auto flex shrink-0 items-center gap-1"
+          data-testid="ade-panel-actions"
+        >
+          <slot name="actions" />
+        </div>
+      </PanelBar>
+    </ColourBand>
     <slot />
   </div>
 </template>

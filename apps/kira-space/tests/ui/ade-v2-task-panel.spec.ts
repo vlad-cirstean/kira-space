@@ -99,6 +99,12 @@ async function expectBandUnderTitle(page: import('@playwright/test').Page): Prom
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
   const bg = await band.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(BAND_RGB).toContain(bg);
+  // The tab and actions row under the header carries the same band.
+  const barBg = await page
+    .locator('[data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"])')
+    .locator('..')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(barBg).toBe(bg);
   return bg;
 }
 

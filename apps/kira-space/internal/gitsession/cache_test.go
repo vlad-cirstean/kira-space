@@ -74,6 +74,23 @@ func TestDiffCache_ReSettingAnExistingKeyMovesItToMostRecentlyUsed(t *testing.T)
 	}
 }
 
+func TestDiffCache_OversizedPatchKeepsOthers(t *testing.T) {
+	t.Parallel()
+	c := newDiffCache(25)
+	c.set("base", "sha", "a.txt", diffBody("a"), 10)
+	c.set("base", "sha", "b.txt", diffBody("b"), 10)
+	c.set("base", "sha", "huge.txt", diffBody("huge"), 26)
+
+	if _, _, ok := c.get("base", "sha", "huge.txt"); ok {
+		t.Fatal("huge.txt is over the whole budget: it must not be cached")
+	}
+	for _, f := range []string{"a.txt", "b.txt"} {
+		if _, _, ok := c.get("base", "sha", f); !ok {
+			t.Fatalf("%s must survive an oversized patch", f)
+		}
+	}
+}
+
 func TestDiffCache_ClearDropsEverything(t *testing.T) {
 	t.Parallel()
 	c := newDiffCache(1 << 20)

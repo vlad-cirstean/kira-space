@@ -6,10 +6,11 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// task colours have 10 slots: the first 10 live tasks take 0-9 without repeat, the 11th reuses one,
-// a patch outside 0-9 is refused.
+// task colours have 10 slots: the first 10 live tasks take 0-9 without repeat, each new one the
+// free slot farthest from the live colours, the 11th reuses one, a patch outside 0-9 is refused.
 func TestTaskColorSlotsTen(t *testing.T) {
 	app := flowharness.New(t)
 	seen := map[int]bool{}
@@ -24,6 +25,13 @@ func TestTaskColorSlotsTen(t *testing.T) {
 		}
 		if i < 10 && seen[tk.Color] {
 			t.Fatalf("task %d repeats colour %d before all 10 are used", i, tk.Color)
+		}
+		if i == 1 {
+			for s := range palette.TaskSlots {
+				if !seen[s] && s != tk.Color && palette.SlotDistance(0, s) > palette.SlotDistance(0, tk.Color) {
+					t.Fatalf("2nd task colour %d, but slot %d is farther from the first", tk.Color, s)
+				}
+			}
 		}
 		seen[tk.Color] = true
 		last = tk

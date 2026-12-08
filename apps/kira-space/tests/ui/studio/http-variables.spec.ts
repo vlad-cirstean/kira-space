@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openHttpMode } from './support/apiMode';
+import { httpResponse, openHttpMode, savedHttpRequest } from './support/apiMode';
 import {
   collectionRow,
   matrixCell,
@@ -42,18 +42,7 @@ const TREE = {
     },
   ],
 };
-const HEALTH_REQUEST = {
-  method: 'GET',
-  url: 'https://api.example.com/healthz',
-  headers: [],
-  bodyMode: 'none',
-  body: '',
-  code: '',
-  codeLanguage: 'json',
-  urlEncoded: [],
-  formData: [],
-  binaryFile: null,
-};
+const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
 
 async function openVariablesDialog(page: Page): Promise<void> {
   await openHttpMode(page);
@@ -194,19 +183,7 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
     secretSet: true,
     sortOrder: 1,
   };
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 1,
-    finalUrl: '',
-    redirects: [],
-  };
+  const RESPONSE = httpResponse({ elapsedMs: 1, finalUrl: '' });
 
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
@@ -314,19 +291,7 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
     secretSet: false,
     sortOrder: 0,
   };
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 1,
-    finalUrl: '',
-    redirects: [],
-  };
+  const RESPONSE = httpResponse({ elapsedMs: 1, finalUrl: '' });
 
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
@@ -471,14 +436,39 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
   });
 });
 
+type Header = { name: string; value: string };
+
+/** Opens HTTP mode, fills a new request with the URL and one header, and sends it. */
+async function sendWithHeader(page: Page, url: string, header: Header): Promise<void> {
+  await openHttpMode(page);
+  await page.click('[data-testid="new-request"]');
+  await page.fill('[data-testid="http-url"]', url);
+  await page.click('[data-testid="http-request-pane-headers"]');
+  const row = page.locator('[data-testid="http-header-row"]').first();
+  await row.locator('[data-testid="http-header-name"]').fill(header.name);
+  await row.locator('[data-testid="http-header-value"]').fill(header.value);
+  await page.click('[data-testid="http-send"]');
+}
+
+/** Control for the api-http contracts' environment, which defines the secret `token`. */
+function apiHttpEnvControl(): ControlSnapshot[] {
+  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
+  return [
+    { channel: IPC.variablesListEnvironments, response: envs },
+    {
+      channel: IPC.variablesList,
+      args: { scope: 'environment', ownerId: envs[0].id },
+      response: contract('api-http', 'VariablesService.List'),
+    },
+  ];
+}
+
 // Backend half: httpflow.TestSendResolvesSecretsOnlyOnTheWire; the server gets plaintext, history
 // keeps the placeholder.
 test('a secret reference stays literal in the send args and the history list', async ({
   relaunch,
 }) => {
   const origins = { http: 'http://flow.test' };
-  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
-  const vars = contract('api-http', 'VariablesService.List');
   const sent = contract<{ url: string; headers: unknown[]; environmentId: string }>(
     'api-http',
     'args:HttpService.Send',
@@ -489,26 +479,13 @@ test('a secret reference stays literal in the send args and the history list', a
   });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.variablesListEnvironments, response: envs },
-    {
-      channel: IPC.variablesList,
-      args: { scope: 'environment', ownerId: envs[0].id },
-      response: vars,
-    },
+    ...apiHttpEnvControl(),
     { channel: IPC.httpSend, response: contract('api-http', 'HttpService.Send') },
     { channel: IPC.historyList, response: history },
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
 
-  await openHttpMode(page);
-  await page.click('[data-testid="new-request"]');
-  await page.fill('[data-testid="http-url"]', sent.url);
-  await page.click('[data-testid="http-request-pane-headers"]');
-  const row = page.locator('[data-testid="http-header-row"]').first();
-  const header = sent.headers[0] as { name: string; value: string };
-  await row.locator('[data-testid="http-header-name"]').fill(header.name);
-  await row.locator('[data-testid="http-header-value"]').fill(header.value);
-  await page.click('[data-testid="http-send"]');
+  await sendWithHeader(page, sent.url, sent.headers[0] as Header);
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
   const sendCalls = control.log().filter((e) => e.channel === IPC.httpSend);
@@ -524,4 +501,40 @@ test('a secret reference stays literal in the send args and the history list', a
   await expect(rows).toHaveCount(history.length);
   await expect(rows.first()).toContainText('200');
   await expect(rows.first()).not.toContainText('sekret');
+});
+
+// Backend half: httpflow.TestSendMasksEchoedSecretSpellings; a server echoing the secret in every
+// spelling shows only the placeholder.
+test('a server echoing the secret in every spelling shows only the placeholder', async ({
+  relaunch,
+}) => {
+  const origins = { http: 'http://flow.test' };
+  const sent = contract<{ url: string; headers: Header[] }>(
+    'api-http-echo',
+    'args:HttpService.Send',
+    { origins },
+  );
+  const res = contract<{ status: number; headers: Header[] }>('api-http-echo', 'HttpService.Send', {
+    origins,
+  });
+  const CONTROL: ControlSnapshot[] = [
+    { channel: IPC.collectionsList, response: { collections: [], items: [] } },
+    ...apiHttpEnvControl(),
+    { channel: IPC.httpSend, response: res },
+  ];
+  const { window: page } = await relaunch({ control: CONTROL });
+
+  await sendWithHeader(page, sent.url, sent.headers[0]);
+  await expect(page.locator('[data-testid="http-status"]')).toContainText('204');
+
+  await page.click('[data-testid="http-response-pane-headers"]');
+  const formRows = page
+    .locator('[data-testid="response-header-row"]')
+    .filter({ hasText: 'X-Form-' });
+  await expect(formRows).toHaveCount(6);
+  for (const r of await formRows.all()) await expect(r).toContainText('{{token}}');
+  const headers = page.locator('[data-testid="http-response-headers"]');
+  await expect(headers).not.toContainText('tok "q"');
+  // base64 of the secret `tok "q"/x+y=z 99`
+  await expect(headers).not.toContainText('dG9rICJxIi94K3k9eiA5OQ==');
 });

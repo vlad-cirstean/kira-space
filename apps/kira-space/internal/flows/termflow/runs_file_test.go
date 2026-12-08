@@ -83,7 +83,7 @@ func TestRunsConfigFile(t *testing.T) {
 	}
 	app.Contract(t, "runs-file", "snapshot#valid", snap, runsMasks...)
 
-	withToken, err := cs.SetSecrets(bridge.CustomScriptsSetSecretsArgs{ID: "deploy", Values: map[string]*string{"token": ptr("s3cret")}})
+	withToken, err := cs.SetSecrets(bridge.CustomScriptsSetSecretsArgs{ID: "deploy", Values: map[string]*string{"token": new("s3cret")}})
 	if err != nil || len(withToken.SavedSecrets) != 1 || withToken.SavedSecrets[0] != "token" {
 		t.Fatalf("SetSecrets = %+v, %v", withToken, err)
 	}

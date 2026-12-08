@@ -2,14 +2,18 @@ import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import {
+  connectAndExpand,
   connectMongo,
   connectRedis,
-  createConnection,
   openConsoleFromMenu,
 } from './support/connect';
-import { mongoCreateArgs, postgresCreateArgs, redisCreateArgs } from './support/connectionArgs';
+import {
+  mongoCreateArgs,
+  newConnectionControl,
+  postgresCreateArgs,
+  redisCreateArgs,
+} from './support/connectionArgs';
 import { typeInto } from './support/editor';
 import { editorText } from './support/editorText';
 import {
@@ -17,8 +21,6 @@ import {
   mongoConnectionSummary,
 } from './support/mongoFixture';
 import {
-  APP_PATH,
-  DB_PATH,
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
@@ -27,21 +29,10 @@ import {
   connectControl as redisConnectControl,
   redisConnectionSummary,
 } from './support/redisFixture';
-import { connectionRow, expandRow, openRowMenu } from './support/tree';
+import { openRowMenu } from './support/tree';
 
 async function connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void> {
-  await createConnection(page, 'postgres', name);
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, name);
 }
 
 async function consoleText(view: Locator): Promise<string> {
@@ -54,12 +45,7 @@ test('Query console — Format reformats a Postgres statement in place', async (
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Format DB', 'green'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -94,12 +80,7 @@ test('Query console — Format on unparseable SQL leaves the text untouched', as
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format Err DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Format Err DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -132,12 +113,7 @@ test('Query console — one unparseable statement no longer blocks the rest (P19
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format Partial DB', 'cyan'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Format Partial DB', 'cyan'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -170,12 +146,7 @@ test('Query console — pressing Format twice shows "Already formatted" the seco
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format Twice DB', 'magenta'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Format Twice DB', 'magenta'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -212,12 +183,10 @@ test("Query console — Format keeps the document's last semicolon (P22b D12)", 
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format Semicolon DB', 'magenta'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(
+      postgresCreateArgs('Format Semicolon DB', 'magenta'),
+      CONNECTION_SUMMARY,
+    ),
     ...FIXTURE.control,
   ];
 
@@ -237,12 +206,7 @@ test('Query console — Format reformats a Mongo aggregate pipeline', async ({ r
   const CONNECTION_ID = 'conn-console-format-mongo';
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Format Mongo', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Format Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Format Mongo'), CONNECTION_SUMMARY),
     ...mongoConnectAndExpandControl(CONNECTION_ID),
   ];
 
@@ -266,12 +230,7 @@ test('Query console — Redis has no Format button (D6)', async ({ relaunch }) =
   const CONNECTION_ID = 'conn-console-format-redis';
   const CONNECTION_SUMMARY = redisConnectionSummary(CONNECTION_ID, 'Format Redis', 'red');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: redisCreateArgs('Format Redis'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(redisCreateArgs('Format Redis'), CONNECTION_SUMMARY),
     ...redisConnectControl(CONNECTION_ID),
   ];
 
@@ -294,12 +253,7 @@ test('Query console — Format leaves the caret in the statement it was in, so R
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format Caret DB', 'amber'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Format Caret DB', 'amber'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -339,12 +293,7 @@ test('Query console — Format immediately after typing, then undo, restores the
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format Undo DB', 'red'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Format Undo DB', 'red'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -378,12 +327,7 @@ test('Query console — Format after an undo reaches the editor even when the re
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Format After Undo DB', 'grey'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Format After Undo DB', 'grey'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 

@@ -447,7 +447,12 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		pa.AllowedTools = appendMissing(pa.AllowedTools, taskFolderAllows(dir)...)
 	}
 	stem := ids.New(ids.TUI)
-	prep, err := b.prepareApp(ctx, agentcfg.Launch{Provider: agent, Kind: harness.LaunchInteractive, Dir: b.deps.AgentDir, Stem: stem})
+	launch, err := b.withSpaceSettings(agentcfg.Launch{Provider: agent, Kind: harness.LaunchInteractive, Dir: b.deps.AgentDir, Stem: stem}, tc.task.ID)
+	if err != nil {
+		release()
+		return adewire.Launch{}, err
+	}
+	prep, err := b.prepareApp(ctx, launch)
 	if err != nil {
 		release()
 		return adewire.Launch{}, err
@@ -649,7 +654,7 @@ func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs)
 	message := args.Message
 	if message == "" {
 		message = composeManualMessage(b.prompts(), step, taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL, b.userNotes(tc.task.ID), lines, folder, b.handoverFor(tc, step.ID),
-			b.filesVarsFor(tc, step.ID, step.Agent, tc.task.Kind == model.AdeTaskKindOrchestrator))
+			b.filesVarsFor(tc, step.ID, "", step.Agent, tc.task.Kind == model.AdeTaskKindOrchestrator))
 	}
 	pa := PrepareArgs{TaskID: tc.task.ID, StepID: step.ID, Cwd: cwd, Message: message, Settings: step.Settings, Provider: step.Agent}
 	if len(extra) > 0 {
@@ -713,7 +718,7 @@ func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArg
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
 			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path}, b.firstOpenStep(tc), b.rebaseContext(tc), b.handoverFor(tc, b.currentStepID(tc)),
-			b.filesVarsFor(tc, b.currentStepID(tc), stepAgentOf(tc, b.currentStepID(tc)), tc.task.Kind == model.AdeTaskKindOrchestrator))
+			b.filesVarsFor(tc, b.currentStepID(tc), "", stepAgentOf(tc, b.currentStepID(tc)), tc.task.Kind == model.AdeTaskKindOrchestrator))
 	})
 }
 

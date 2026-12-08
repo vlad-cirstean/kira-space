@@ -5,7 +5,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
-import { createConnection } from './support/connect';
+import { connectAndExpand } from './support/connect';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import {
   cellNavButton,
   gridCell,
@@ -21,12 +22,11 @@ import {
   bigRowsFixture,
   bigRowsHugePage,
   connectAndExpandControl,
-  DB_PATH,
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { expandRow, findRow, openRowMenu, settleFrames } from './support/tree';
+import { findRow, openRowMenu, settleFrames } from './support/tree';
 
 // Sandbox-provable exit criteria for SlickGrid, the only engine `relaunch()` boots.
 
@@ -193,30 +193,7 @@ function readSnapshot(pageSize: number): PortSnapshot {
 }
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Slick Spike DB',
-      kind: 'postgres',
-      color: 'magenta',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Slick Spike DB'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID).map((snap) =>
     snap.channel === IPC.treeChildren && (snap.args as { path?: string })?.path === APP_PATH
       ? {
@@ -238,17 +215,7 @@ async function connectAndOpenSpikeGrid(
   page: import('@playwright/test').Page,
   readySelector = '[data-testid="data-grid"] .slick-cell',
 ): Promise<void> {
-  await createConnection(page, 'postgres', 'Slick Spike DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Slick Spike DB');
 
   const row = await findRow(page, SPIKE_GRID_PATH);
   await row.dblclick();
@@ -663,6 +630,28 @@ test('P22 postscript follow-up — grid teardown actually removes the document s
   expect(await netListeners()).toBe(0);
 });
 
+/**
+ * In-page scroll steps spaced past the chase's quiet window, so each chase can land beside the next
+ * step's scroll event whatever the host load. CDP wheel ticks arrive at load-dependent gaps, so a
+ * doubled frame is not guaranteed through them.
+ */
+async function pacedScroll(
+  viewport: ReturnType<typeof rightViewport>,
+  steps = 40,
+  deltaY = 300,
+  gapMs = 30,
+): Promise<void> {
+  await viewport.evaluate(
+    async (el, [n, dy, gap]) => {
+      for (let i = 0; i < n; i++) {
+        el.scrollTop += dy;
+        await new Promise((resolve) => setTimeout(resolve, gap));
+      }
+    },
+    [steps, deltaY, gapMs] as const,
+  );
+}
+
 async function flingFromRest(
   page: import('@playwright/test').Page,
   viewport: ReturnType<typeof rightViewport>,
@@ -714,6 +703,8 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   for (let burst = 0; burst < 3; burst++) await flingFromRest(page, viewport);
   for (let burst = 0; burst < 3; burst++) await jumpFromRest(page, viewport);
+  // Same input as the self-check below, so the doubled-frame assertion guards what it validates.
+  await pacedScroll(viewport);
   await page.waitForTimeout(300);
   const fixed = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(fixed).not.toBeNull();
@@ -752,7 +743,7 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
     window.__kiraGridTuning.chaseFrameGateOverride = false;
   });
   await page.evaluate(() => window.__kiraScrollTrace?.start());
-  await wheelFling(page, viewport);
+  await pacedScroll(viewport);
   await page.waitForTimeout(300);
   const msGateOnly = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   await page.evaluate(() => {
@@ -789,30 +780,7 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
     'amber',
   );
   const bigControl: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Select All Big DB',
-        kind: 'postgres',
-        color: 'amber',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: BIG_CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Select All Big DB'), BIG_CONNECTION_SUMMARY),
     ...bigRowsFixture(BIG_CONNECTION_ID).control,
   ];
   const bigPort: PortSnapshot[] = [
@@ -821,17 +789,7 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
   ];
 
   const { window: tall } = await relaunch({ control: bigControl, stream: bigPort });
-  await createConnection(tall, 'postgres', 'Select All Big DB');
-
-  const connRow = tall.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(tall, '');
-  await tall.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(tall, '');
-  await expandRow(tall, DB_PATH);
-  await expandRow(tall, APP_PATH);
+  await connectAndExpand(tall, 'Select All Big DB');
   const bigRowsRow = await findRow(tall, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(tall.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
@@ -866,30 +824,7 @@ test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 
     'cyan',
   );
   const bigControl: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Search Big DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: BIG_CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Search Big DB'), BIG_CONNECTION_SUMMARY),
     ...bigRowsFixture(BIG_CONNECTION_ID).control,
   ];
   const bigPort: PortSnapshot[] = [
@@ -898,17 +833,7 @@ test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 
   ];
 
   const { window: page } = await relaunch({ control: bigControl, stream: bigPort });
-  await createConnection(page, 'postgres', 'Search Big DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Search Big DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
@@ -954,47 +879,14 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Select All Filter DB',
-        kind: 'postgres',
-        color: 'magenta',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Select All Filter DB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await installClipboardShim(page);
 
-  await createConnection(page, 'postgres', 'Select All Filter DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Select All Filter DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
@@ -1215,47 +1107,14 @@ test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, posit
   const CONNECTION_ID = 'conn-slick-navbtn';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Nav Button DB', 'grey');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Nav Button DB',
-        kind: 'postgres',
-        color: 'grey',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Nav Button DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
     control,
     stream: orderItemsFixture(CONNECTION_ID).port,
   });
-  await createConnection(page, 'postgres', 'Nav Button DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Nav Button DB');
   const row = await findRow(page, ORDER_ITEMS_PATH);
   await row.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
@@ -1293,46 +1152,14 @@ test('P22 postscript — PK/FK header badge and select-zone survive a tab switch
   const CONNECTION_ID = 'conn-slick-switchback';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Switchback DB', 'cyan');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Switchback DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Switchback DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
     control,
     stream: orderItemsFixture(CONNECTION_ID).port,
   });
-  await createConnection(page, 'postgres', 'Switchback DB');
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Switchback DB');
   const row = await findRow(page, ORDER_ITEMS_PATH);
   await row.dblclick();
   const firstTabId = (await page
@@ -1366,47 +1193,14 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
   const CONNECTION_ID = 'conn-slick-resize-echo';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Resize Echo DB', 'cyan');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Resize Echo DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Resize Echo DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
     control,
     stream: orderItemsFixture(CONNECTION_ID).port,
   });
-  await createConnection(page, 'postgres', 'Resize Echo DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Resize Echo DB');
   const row = await findRow(page, ORDER_ITEMS_PATH);
   await row.dblclick();
 
@@ -1463,44 +1257,11 @@ test('P195 — a reload with very different data keeps the settled column widths
   const widePage = (wide.response as { page: { rows: (string | null)[][] } }).page;
   widePage.rows = widePage.rows.map((r) => r.map((v) => `${v}-${'w'.repeat(120)}`));
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Settled Widths DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Settled Widths DB'), CONNECTION_SUMMARY),
     ...fixture.control,
   ];
   const { window: page } = await relaunch({ control, stream: fixture.port });
-  await createConnection(page, 'postgres', 'Settled Widths DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Settled Widths DB');
   const row = await findRow(page, ORDER_ITEMS_PATH);
   await row.dblclick();
 
@@ -1527,30 +1288,7 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Select Highlight Filter DB',
-        kind: 'postgres',
-        color: 'blue',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Select Highlight Filter DB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -1558,17 +1296,7 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   const isMac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
   const DELETE_KEY = isMac ? 'Meta+Backspace' : 'Delete';
 
-  await createConnection(page, 'postgres', 'Select Highlight Filter DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Select Highlight Filter DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
@@ -1609,30 +1337,7 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Range Filter Span DB',
-        kind: 'postgres',
-        color: 'grey',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Range Filter Span DB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -1641,17 +1346,7 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   const isMac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
   const DELETE_KEY = isMac ? 'Meta+Backspace' : 'Delete';
 
-  await createConnection(page, 'postgres', 'Range Filter Span DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Range Filter Span DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
@@ -1691,47 +1386,14 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   const CONNECTION_ID = 'conn-slick-header-chrome';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Header Chrome DB', 'amber');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Header Chrome DB',
-        kind: 'postgres',
-        color: 'amber',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Header Chrome DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
     control,
     stream: orderItemsFixture(CONNECTION_ID).port,
   });
-  await createConnection(page, 'postgres', 'Header Chrome DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Header Chrome DB');
   const row = await findRow(page, ORDER_ITEMS_PATH);
   await row.dblclick();
 

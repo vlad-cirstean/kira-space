@@ -187,6 +187,17 @@ func cmpNonEmpty(a, b string) string {
 	return b
 }
 
+// defTargets resolves a step's branches; a manual step has none, and no target on an error.
+func (tc *taskCtx) defTargets(def stepDef) ([]string, error) {
+	switch {
+	case def.manual():
+		return nil, nil
+	case def.OutsideRepo:
+		return []string{taskTarget}, nil
+	}
+	return stepTargets(def.RunsOn, def.Kind == adewire.KindReview, tc.mine, len(tc.branches) > 0, tc.task.Kind == model.AdeTaskKindOrchestrator)
+}
+
 // plan resolves steps to targets and the current pass's latest runs.
 func (b *TaskBoard) plan(tc *taskCtx) ([]stepView, error) {
 	if tc.wf == nil {
@@ -205,14 +216,7 @@ func (b *TaskBoard) plan(tc *taskCtx) ([]stepView, error) {
 	out := make([]stepView, len(steps))
 	for i, def := range steps {
 		v := stepView{Def: def, Runs: map[string]model.AdeRun{}}
-		switch {
-		case def.OutsideRepo && !def.manual():
-			v.Targets = []string{taskTarget}
-		case !def.manual():
-			if v.Targets, v.TargetErr = stepTargets(def.RunsOn, def.Kind == adewire.KindReview, tc.mine, len(tc.branches) > 0, tc.task.Kind == model.AdeTaskKindOrchestrator); v.TargetErr != nil {
-				v.Targets = nil
-			}
-		}
+		v.Targets, v.TargetErr = tc.defTargets(def)
 		for _, r := range latest {
 			if r.Purpose == "" && r.StepID == def.ID && tc.inPass(r) {
 				v.Runs[r.BranchID] = r
@@ -714,7 +718,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 		agentSessionID := b.proposeAgentID(agent, spec.ResumeID)
 		switch {
 		case spec.ResumeID != "":
-			files := b.filesVars(tc, def.ID, agent, b.isOrchestrator(tc.task.ID))
+			files := b.filesVars(tc, def.ID, sb.ID, agent, b.isOrchestrator(tc.task.ID))
 			if smart != nil {
 				files.Draft = ""
 			}
@@ -728,7 +732,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 				Step: stepN, Of: stepOf, Def: def, Message: b.stepMessage(tc.task.ID, def.ID), Extra: spec.Extra,
 				Context: b.rebaseContext(tc),
 				Notes:   b.userNotes(tc.task.ID), Handover: ho.Body, HandoverFrom: ho.From,
-				Files: b.filesVars(tc, def.ID, agent, b.isOrchestrator(tc.task.ID)),
+				Files: b.filesVars(tc, def.ID, sb.ID, agent, b.isOrchestrator(tc.task.ID)),
 			})
 		}
 		if err := b.deps.Sessions.InsertHeadless(model.AdeSession{
@@ -986,7 +990,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		return
 	}
 	release = joinRelease(release, releaseDb)
-	prep, err := b.headlessApp(ctx, l, run.ID)
+	prep, err := b.headlessApp(ctx, l, run.ID, run.TaskID, space)
 	if err != nil {
 		release()
 		fail(err)
@@ -1093,11 +1097,37 @@ func (b *TaskBoard) wireTicked(ctx context.Context, l agentLaunch, runID string)
 }
 
 // headlessApp prepares app agent settings; isolated runs (rebase, smart) take none, being explicit.
-func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID string) (agentcfg.Prepared, error) {
+// A Space run adds Kira's own git deny and compaction reminder.
+func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID, taskID string, space bool) (agentcfg.Prepared, error) {
 	if l.git != nil || l.smart != nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
 	}
-	return b.prepareApp(ctx, agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID})
+	launch := agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID}
+	if space {
+		var err error
+		if launch, err = b.withSpaceSettings(launch, taskID); err != nil {
+			return agentcfg.Prepared{Release: func() {}}, err
+		}
+	}
+	return b.prepareApp(ctx, launch)
+}
+
+// bashGitDeny keeps task agents off git in Bash: Kira learns of branches and worktrees only from
+// the exec tool.
+const bashGitDeny = "Bash(git:*)"
+
+// withSpaceSettings adds what every Space launch carries beyond the user's settings. The reminder
+// is static for the launch: it never varies per turn.
+func (b *TaskBoard) withSpaceSettings(l agentcfg.Launch, taskID string) (agentcfg.Launch, error) {
+	l.Deny = []string{bashGitDeny}
+	dir, err := b.filesDir(taskID)
+	if err != nil {
+		return l, err
+	}
+	if dir != "" {
+		l.Reminder = llmprompts.SpaceCompactReminder.Text(b.prompts(), llmprompts.ReminderVars{Folder: dir})
+	}
+	return l, nil
 }
 
 func (b *TaskBoard) prepareApp(ctx context.Context, l agentcfg.Launch) (agentcfg.Prepared, error) {

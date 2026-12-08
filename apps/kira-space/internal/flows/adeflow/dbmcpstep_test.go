@@ -153,10 +153,7 @@ func TestDbMcpStep(t *testing.T) {
 	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("withdb", "    allowed_tools: []\n")+agentStep("plain", "    db_mcp: false\n")))
 	entry, _ := workflowEntry(t, app, "flow.yaml")
 	wf := *entry.Workflow
-	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: wf, BaseHash: entry.Hash})
-	if err != nil || saved.Error != nil {
-		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
-	}
+	saveEntry(t, app, "flow.yaml", wf, entry.Hash)
 	entry, list := workflowEntry(t, app, "flow.yaml")
 	if !entry.Workflow.Steps[stepIndex(t, *entry.Workflow, "withdb")].DbMcp || entry.Workflow.Steps[stepIndex(t, *entry.Workflow, "plain")].DbMcp {
 		t.Fatalf("steps = %+v, want db_mcp on withdb only (absent key is on, db_mcp: false is off)", entry.Workflow.Steps)

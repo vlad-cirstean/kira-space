@@ -1,5 +1,6 @@
 import { t } from '@theme/i18n';
-import { computed, type MaybeRefOrGetter, toValue } from 'vue';
+import type { MenuItem } from '@workbench/state/contextMenu';
+import { type ComputedRef, computed, type MaybeRefOrGetter, toValue } from 'vue';
 import { stepMoves } from '../board/stepMoves';
 import type { CardModel } from '../plan/usePlanModel';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
@@ -27,5 +28,27 @@ export function useStepMoves(card: MaybeRefOrGetter<CardModel>) {
     stage.open({ taskId: toValue(card).task.id, toStepId });
   }
 
-  return { options, at, prev, next, live, reason, move };
+  /** The step radio group; `lockWhenLive` also disables every option while a run is live. */
+  function stepRadio(
+    testIdPrefix: string,
+    opts: { lockWhenLive?: boolean } = {},
+  ): ComputedRef<MenuItem> {
+    return computed(() => ({
+      type: 'radio',
+      id: 'step',
+      value: options.value[at.value]?.id ?? null,
+      items: options.value.map((o) => ({
+        type: 'option',
+        id: o.id,
+        testId: `${testIdPrefix}${o.id}`,
+        value: o.id,
+        label: o.name,
+        disabled: (opts.lockWhenLive && live.value) || o.skipped,
+        hint: o.skipped ? t('common.skipped.status') : undefined,
+        run: () => move(o.id),
+      })),
+    }));
+  }
+
+  return { options, at, prev, next, live, reason, move, stepRadio };
 }

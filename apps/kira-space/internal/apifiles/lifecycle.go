@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
@@ -21,21 +22,21 @@ var ErrInvalidMove = errors.New("apifiles: the placement is not valid")
 const copySuffix = " copy"
 
 func itemsSeq(item *yaml.Node) *yaml.Node {
-	if i := mapIndex(item, "items"); i >= 0 {
+	if i := configfs.MapIndex(item, "items"); i >= 0 {
 		return item.Content[i]
 	}
 	return nil
 }
 
 func itemKey(item *yaml.Node) string {
-	if i := mapIndex(item, "id"); i >= 0 {
+	if i := configfs.MapIndex(item, "id"); i >= 0 {
 		return item.Content[i].Value
 	}
 	return ""
 }
 
 func setScalar(m *yaml.Node, key, value string) {
-	if i := mapIndex(m, key); i >= 0 {
+	if i := configfs.MapIndex(m, key); i >= 0 {
 		m.Content[i].Value, m.Content[i].Tag, m.Content[i].Style = value, "!!str", 0
 		return
 	}
@@ -158,7 +159,7 @@ func (s *Store) RenameItem(itemID, name string) error {
 		return err
 	}
 	return s.editCollection(file, func(src []byte) ([]byte, error) {
-		doc, root, err := parseDoc(src)
+		doc, root, err := configfs.ParseMapping(src)
 		if err != nil {
 			return nil, err
 		}
@@ -167,7 +168,7 @@ func (s *Store) RenameItem(itemID, name string) error {
 			return nil, ErrItemGone
 		}
 		setScalar(item, "name", name)
-		return encodeDoc(doc)
+		return configfs.EncodeYAML(doc)
 	})
 }
 
@@ -177,12 +178,12 @@ func (s *Store) RenameCollection(collectionID, name string) error {
 		return err
 	}
 	return s.editCollection(file, func(src []byte) ([]byte, error) {
-		doc, root, err := parseDoc(src)
+		doc, root, err := configfs.ParseMapping(src)
 		if err != nil {
 			return nil, err
 		}
 		setScalar(root, "name", name)
-		return encodeDoc(doc)
+		return configfs.EncodeYAML(doc)
 	})
 }
 
@@ -242,7 +243,7 @@ func (s *Store) DeleteItems(collectionIDs, itemIDs []string) error {
 	}
 	for _, g := range groups {
 		err := s.editCollection(g.file, func(src []byte) ([]byte, error) {
-			doc, root, err := parseDoc(src)
+			doc, root, err := configfs.ParseMapping(src)
 			if err != nil {
 				return nil, err
 			}
@@ -253,7 +254,7 @@ func (s *Store) DeleteItems(collectionIDs, itemIDs []string) error {
 			for _, c := range cuts {
 				c.remove()
 			}
-			return encodeDoc(doc)
+			return configfs.EncodeYAML(doc)
 		})
 		if err != nil {
 			return err
@@ -347,7 +348,7 @@ func (s *Store) placement(id *string, collectionID string) (string, error) {
 
 func (s *Store) moveWithin(g *moveGroup, file, parentKey, beforeKey string) error {
 	return s.editCollection(file, func(src []byte) ([]byte, error) {
-		doc, root, err := parseDoc(src)
+		doc, root, err := configfs.ParseMapping(src)
 		if err != nil {
 			return nil, err
 		}
@@ -372,7 +373,7 @@ func (s *Store) moveWithin(g *moveGroup, file, parentKey, beforeKey string) erro
 		if err := insertAt(seq, beforeKey, nodes); err != nil {
 			return nil, err
 		}
-		return encodeDoc(doc)
+		return configfs.EncodeYAML(doc)
 	})
 }
 
@@ -383,7 +384,7 @@ func (s *Store) moveAcross(g *moveGroup, dest, destCollection, parentKey, before
 	if err != nil {
 		return err
 	}
-	_, srcRoot, err := parseDoc(srcText)
+	_, srcRoot, err := configfs.ParseMapping(srcText)
 	if err != nil {
 		return err
 	}
@@ -395,7 +396,7 @@ func (s *Store) moveAcross(g *moveGroup, dest, destCollection, parentKey, before
 	var tops []string
 	err = s.editCollection(dest, func(src []byte) ([]byte, error) {
 		pairs, tops = nil, nil
-		doc, root, err := parseDoc(src)
+		doc, root, err := configfs.ParseMapping(src)
 		if err != nil {
 			return nil, err
 		}
@@ -414,7 +415,7 @@ func (s *Store) moveAcross(g *moveGroup, dest, destCollection, parentKey, before
 		if err := insertAt(seq, beforeKey, nodes); err != nil {
 			return nil, err
 		}
-		return encodeDoc(doc)
+		return configfs.EncodeYAML(doc)
 	})
 	if err != nil {
 		return err
@@ -435,7 +436,7 @@ func (s *Store) moveAcross(g *moveGroup, dest, destCollection, parentKey, before
 		return s.undoCopies(dest, tops, err)
 	}
 	err = s.editCollection(g.file, func(src []byte) ([]byte, error) {
-		doc, root, err := parseDoc(src)
+		doc, root, err := configfs.ParseMapping(src)
 		if err != nil {
 			return nil, err
 		}
@@ -446,7 +447,7 @@ func (s *Store) moveAcross(g *moveGroup, dest, destCollection, parentKey, before
 		for _, c := range cuts {
 			c.remove()
 		}
-		return encodeDoc(doc)
+		return configfs.EncodeYAML(doc)
 	})
 	if err != nil {
 		if rerr := s.repointHistory(rows, true); rerr != nil {
@@ -463,7 +464,7 @@ func (s *Store) moveAcross(g *moveGroup, dest, destCollection, parentKey, before
 // undoCopies removes copies a failed move put in the target, answering with cause.
 func (s *Store) undoCopies(dest string, tops []string, cause error) error {
 	err := s.editCollection(dest, func(src []byte) ([]byte, error) {
-		doc, root, err := parseDoc(src)
+		doc, root, err := configfs.ParseMapping(src)
 		if err != nil {
 			return nil, err
 		}
@@ -474,7 +475,7 @@ func (s *Store) undoCopies(dest string, tops []string, cause error) error {
 		for _, c := range cuts {
 			c.remove()
 		}
-		return encodeDoc(doc)
+		return configfs.EncodeYAML(doc)
 	})
 	if err != nil {
 		return errors.Join(cause, fmt.Errorf("apifiles: remove the copied items from %s: %w", dest, err))
@@ -565,12 +566,12 @@ func (s *Store) DuplicateEnvironment(id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	doc, root, err := parseDoc(src)
+	doc, root, err := configfs.ParseMapping(src)
 	if err != nil {
 		return "", err
 	}
 	name := ""
-	if i := mapIndex(root, "name"); i >= 0 {
+	if i := configfs.MapIndex(root, "name"); i >= 0 {
 		name = root.Content[i].Value
 	}
 	name += copySuffix
@@ -605,7 +606,7 @@ func (s *Store) duplicateSecrets(doc, root *yaml.Node, stem string, copied *[]st
 	}
 	seq := variablesSeq(root, false)
 	if seq == nil {
-		return encodeDoc(doc)
+		return configfs.EncodeYAML(doc)
 	}
 	for _, v := range seq.Content {
 		if v.Kind != yaml.MappingNode {
@@ -623,11 +624,11 @@ func (s *Store) duplicateSecrets(doc, root *yaml.Node, stem string, copied *[]st
 			}
 			*copied = append(*copied, fresh)
 		}
-		if err := setValueKey(v, "secret", "${secret:"+fresh+"}"); err != nil {
+		if err := setValue(v, "secret", "${secret:"+fresh+"}"); err != nil {
 			return nil, err
 		}
 	}
-	return encodeDoc(doc)
+	return configfs.EncodeYAML(doc)
 }
 
 func (s *Store) copySecret(from, to string) error {

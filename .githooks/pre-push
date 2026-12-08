@@ -43,6 +43,7 @@ if [ "$FULL" = 1 ] || { [ -n "$FILES" ] && is_full "$FILES"; }; then
   go build ./...
   bun run lint:go
   bun run lint:dead
+  bun run lint:dup
   exit 0
 fi
 [ "$PUSHED" = 1 ] || exit 0
@@ -70,4 +71,8 @@ if [ -n "$NESTED" ]; then
 fi
 if any "$FILES" '\.(ts|mts|vue)$'; then
   bun run lint:dead
+fi
+# Duplication ratchet (jscpd, dupl, family counts): lower-only baseline.
+if any "$FILES" '\.(go|ts|mts|vue)$'; then
+  bun run lint:dup
 fi

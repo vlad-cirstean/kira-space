@@ -3,7 +3,9 @@ import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ControlSnapshot } from '../../../ipc/support/types';
 import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
-import { connectionRow, expandRow, findRow, openRowMenu } from './tree';
+import { connectFirst } from './connect';
+import { connectionSummary } from './engineFixture';
+import { expandRow, findRow } from './tree';
 
 // The gates under test live in the renderer: no backend half.
 
@@ -38,41 +40,7 @@ export const CAPS = {
 };
 
 function summary(): ConnectionSummary {
-  return {
-    file: 'fixture.yaml',
-    id: S3_ID,
-    name: 'Test S3',
-    kind: 's3',
-    color: 'green',
-    mode: 'fields',
-    readOnly: false,
-    host: '127.0.0.1',
-    port: 4566,
-    database: null,
-    username: null,
-    uri: null,
-    options: {},
-    preconnect: null,
-    preconnectSidecar: false,
-    preconnectDelaySec: 0,
-    autoExplain: false,
-    throttlePerSec: 0,
-    explainThresholdRows: 0,
-    mcpEnabled: false,
-    mcpDescription: '',
-    mcpReadMode: 'allow',
-    mcpWriteMode: 'prompt',
-    mcpDdlMode: 'deny',
-    mcpAutoExplain: true,
-    mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-    mcpMaskedMode: 'inherit',
-    mcpStatementTimeoutSec: 10,
-    mcpTables: null,
-    maskReviewOn: false,
-    sortOrder: 0,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  };
+  return connectionSummary('s3', 4566, null, null, S3_ID, 'Test S3', 'green');
 }
 
 function children(path: string, nodes: unknown[]): ControlSnapshot {
@@ -131,13 +99,7 @@ export const s3Control: ControlSnapshot[] = [
 ];
 
 export async function openS3Browse(page: Page): Promise<void> {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, BUCKET_PATH)).dblclick();
   await expect(page.locator('[data-testid="browse-view"]')).toHaveAttribute(

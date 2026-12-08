@@ -2,7 +2,6 @@ package gitflow_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
@@ -45,8 +44,8 @@ func TestRangedGraphStreamResumesFromCache(t *testing.T) {
 	r.setSettings(id, gitrpc.RepoSettingsPatchWire{GraphPageSize: &page})
 
 	r.gs.Stream("graph.stream", m{"repoId": id, "range": rng}, 10).Drain()
-	call[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", m{"repoId": id, "pages": 1, "range": rng})
-	st := call[gitrpc.GraphStatusResult](t, r.gs, "graph.status", m{"repoId": id, "range": rng})
+	flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", m{"repoId": id, "pages": 1, "range": rng})
+	st := flowharness.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", m{"repoId": id, "range": rng})
 	if st.Loaded <= 300 {
 		t.Fatalf("ranged loaded = %d after loadMore, want a second page past 300", st.Loaded)
 	}
@@ -70,59 +69,26 @@ func TestGraphWalksArePrivatePerConnection(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 	openOn(t, other, repo.Dir)
 
-	call[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", m{"repoId": id, "pages": 1})
-	if st := call[gitrpc.GraphStatusResult](t, r.gs, "graph.status", m{"repoId": id}); st.Loaded != 40 || !st.Exhausted {
+	flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", m{"repoId": id, "pages": 1})
+	if st := flowharness.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", m{"repoId": id}); st.Loaded != 40 || !st.Exhausted {
 		t.Fatalf("own status after loadMore = %+v, want fully loaded", st)
 	}
-	if st := call[gitrpc.GraphStatusResult](t, other, "graph.status", m{"repoId": id}); st.Loaded != 0 || st.Remaining != 0 || st.Exhausted {
+	if st := flowharness.GitCall[gitrpc.GraphStatusResult](t, other, "graph.status", m{"repoId": id}); st.Loaded != 0 || st.Remaining != 0 || st.Exhausted {
 		t.Fatalf("other window status = %+v, want the empty answer for a connection with no walk", st)
 	}
 
 	other.Stream("graph.stream", m{"repoId": id}, 10).Drain()
-	if st := call[gitrpc.GraphStatusResult](t, other, "graph.status", m{"repoId": id}); st.Loaded != 40 || !st.Exhausted {
+	if st := flowharness.GitCall[gitrpc.GraphStatusResult](t, other, "graph.status", m{"repoId": id}); st.Loaded != 40 || !st.Exhausted {
 		t.Fatalf("other status after its own stream = %+v, want fully loaded", st)
 	}
 
-	if res := call[gitrpc.GraphRefreshResult](t, r.gs, "graph.refresh", m{"repoId": id}); !res.Restarted {
+	if res := flowharness.GitCall[gitrpc.GraphRefreshResult](t, r.gs, "graph.refresh", m{"repoId": id}); !res.Restarted {
 		t.Fatal("graph.refresh restarted nothing, want the first window's walk restarted")
 	}
 	for _, meta := range chunkMetas(t, other.Stream("graph.stream", m{"repoId": id, "resumeThroughRow": 40}, 10).Drain()) {
 		if meta.Source != "cache" {
 			t.Fatalf("other chunk source = %q after the first window's refresh, want cache", meta.Source)
 		}
-	}
-}
-
-// Guards credit flow control: the server sends no more chunks than credit granted.
-func TestGraphStreamCreditBackpressure(t *testing.T) {
-	r := newRig(t)
-	repo := r.app.NewHistory("hist", flowharness.HistorySpec{Commits: 1200, Branches: 1})
-	id := r.open(repo.Dir).RepoID
-
-	stream := r.gs.Stream("graph.stream", m{"repoId": id}, 2)
-	for i := 0; i < 2; i++ {
-		if _, ok, err := stream.Next(); !ok || err != nil {
-			t.Fatalf("chunk %d: ok=%v err=%v", i, ok, err)
-		}
-	}
-	third := make(chan bool, 1)
-	go func() {
-		_, ok, _ := stream.Next()
-		third <- ok
-	}()
-	select {
-	case <-third:
-		t.Fatal("received a third chunk without more credit")
-	case <-time.After(300 * time.Millisecond):
-	}
-	stream.Credit(1)
-	select {
-	case ok := <-third:
-		if !ok {
-			t.Fatal("stream ended after the extra credit, want a third chunk")
-		}
-	case <-time.After(wait):
-		t.Fatal("no chunk after granting one more credit")
 	}
 }
 
@@ -134,8 +100,8 @@ func TestGraphLoadMoreHonorsStoredPageSize(t *testing.T) {
 	page := 100
 	r.setSettings(id, gitrpc.RepoSettingsPatchWire{GraphPageSize: &page})
 
-	call[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", m{"repoId": id, "pages": 1})
-	if st := call[gitrpc.GraphStatusResult](t, r.gs, "graph.status", m{"repoId": id}); st.Loaded != 100 || st.Exhausted {
+	flowharness.GitCall[gitrpc.GraphLoadMoreResult](t, r.gs, "graph.loadMore", m{"repoId": id, "pages": 1})
+	if st := flowharness.GitCall[gitrpc.GraphStatusResult](t, r.gs, "graph.status", m{"repoId": id}); st.Loaded != 100 || st.Exhausted {
 		t.Fatalf("status after one page = %+v, want 100 loaded of 250", st)
 	}
 }

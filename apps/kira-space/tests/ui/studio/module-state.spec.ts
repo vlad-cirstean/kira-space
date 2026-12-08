@@ -6,9 +6,10 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { roundTrip } from '../support/moduleRoundTrip';
 import { scrollTo, scrollTop } from '../support/scroll';
-import { modeTab } from './support/apiMode';
+import { httpResponse, modeTab } from './support/apiMode';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { container, openDocker, seedContainers, setupDocker } from './support/dockerFixture';
 import { gridScroller } from './support/grid';
 import {
@@ -48,12 +49,10 @@ const WIDE_META = {
 };
 
 const STUDIO_CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('State DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'State DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('State DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'State DB', 'green'),
+  ),
   ...FIXTURE.control,
   {
     channel: IPC.treeDescribe,
@@ -164,19 +163,13 @@ apiTest('API: response find and body scroll survive a module round trip', async 
     { channel: IPC.collectionsList, response: tree },
     {
       channel: IPC.httpSend,
-      response: {
-        status: 200,
-        statusText: 'OK',
-        proto: 'HTTP/1.1',
+      response: httpResponse({
         headers: [{ name: 'Content-Type', value: 'application/json' }],
         body,
-        bodyEncoding: 'utf8',
         bodyBytes: body.length,
-        bodyTruncated: false,
         elapsedMs: 12,
         finalUrl: 'https://api.example.com/items',
-        redirects: [],
-      },
+      }),
     },
   ];
   const { window: page } = await relaunch({ control });
@@ -207,8 +200,20 @@ apiTest('API: response find and body scroll survive a module round trip', async 
           }))
           .sort((a, b) => a.top - b.top)[0]?.text,
     );
-  await expect.poll(firstLine).toContain('[');
-  const atTop = await firstLine();
+  // The find reveals its match asynchronously after typing: wait for the first line to hold still.
+  let previous: string | null | undefined;
+  await expect
+    .poll(
+      async () => {
+        const current = await firstLine();
+        const still = current !== undefined && current === previous;
+        previous = current;
+        return still;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
+  const atTop = previous;
   await page
     .locator(`${t('http-request-view')} .monaco-editor`)
     .last()

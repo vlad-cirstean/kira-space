@@ -4,10 +4,9 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
-import { createConnection, openConsoleFromMenu } from './support/connect';
-import { mongoCreateArgs } from './support/connectionArgs';
+import { connectFirst, createConnection, openConsoleFromMenu } from './support/connect';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { typeInto } from './support/editor';
 import {
   DB_PATH,
@@ -15,7 +14,7 @@ import {
   mongoConnectionSummary,
   WIDGETS_PATH,
 } from './support/mongoFixture';
-import { connectionRow, expandRow, openRowMenu } from './support/tree';
+import { expandRow } from './support/tree';
 
 const scenario = 'studio-console-mongo';
 const result = contract<{ statement: string; ids: string[]; bodies: string[] }>(scenario, 'page');
@@ -31,12 +30,10 @@ test('Copy all writes canonical, relaxed, plain and shell text equal to the cont
 }) => {
   const CONNECTION_ID = 'conn-copy-all';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Copy All'),
-      response: mongoConnectionSummary(CONNECTION_ID, 'Copy All', 'green'),
-    },
+    ...newConnectionControl(
+      mongoCreateArgs('Copy All'),
+      mongoConnectionSummary(CONNECTION_ID, 'Copy All', 'green'),
+    ),
     ...mongoConnectAndExpandControl(CONNECTION_ID),
   ];
   const PORT: PortSnapshot[] = [
@@ -66,14 +63,7 @@ test('Copy all writes canonical, relaxed, plain and shell text equal to the cont
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardSpy(page, { lazy: true });
   await createConnection(page, 'mongodb', 'Copy All');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await openConsoleFromMenu(page, WIDGETS_PATH);

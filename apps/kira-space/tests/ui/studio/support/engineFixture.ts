@@ -1,7 +1,7 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
+import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
 
 export interface TreeExpandStep {
@@ -57,6 +57,37 @@ export function orderItemsPage(
   };
 }
 
+export function readPayload(
+  connectionId: string,
+  path: string,
+  filter: string | null = null,
+  pageSize = 100,
+) {
+  return {
+    connectionId,
+    path,
+    projection: null,
+    filter,
+    sort: null,
+    pageSize,
+    cursor: { mode: 'offset' as const, offset: 0 },
+  };
+}
+
+export function readSnapshot(
+  connectionId: string,
+  path: string,
+  page: LogicalPage,
+  filter: string | null = null,
+  pageSize = 100,
+): PortSnapshot {
+  return {
+    op: DATA_OP.read,
+    payload: readPayload(connectionId, path, filter, pageSize),
+    response: { kind: 'read', page, source: 'server' },
+  };
+}
+
 export interface OrderItemsRead {
   filter: string | null;
   pageSize: number;
@@ -86,31 +117,23 @@ export function orderItemsFixture(
         response: { meta: orderItemsMeta, source: 'server' },
       },
     ],
-    port: reads.map((r) => ({
-      op: DATA_OP.read,
-      payload: {
+    port: reads.map((r) =>
+      readSnapshot(
         connectionId,
-        path: orderItemsPath,
-        projection: null,
-        filter: r.filter,
-        sort: null,
-        pageSize: r.pageSize,
-        cursor: { mode: 'offset', offset: 0 },
-      },
-      response: {
-        kind: 'read',
-        page: orderItemsPage(columns, r.rows, r.pageSize),
-        source: 'server',
-      },
-    })),
+        orderItemsPath,
+        orderItemsPage(columns, r.rows, r.pageSize),
+        r.filter,
+        r.pageSize,
+      ),
+    ),
   };
 }
 
 export function connectionSummary(
   kind: ConnectionSummary['kind'],
-  port: number,
-  database: string,
-  username: string,
+  port: ConnectionSummary['port'],
+  database: string | null,
+  username: string | null,
   id: string,
   name: string,
   color: ConnectionSummary['color'],

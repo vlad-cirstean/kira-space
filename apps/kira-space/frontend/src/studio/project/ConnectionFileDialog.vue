@@ -204,6 +204,7 @@ async function onTest(): Promise<void> {
     :last-good="detail?.lastGood"
     :last-good-hint="t('studio.connections.file.lastGood.hint')"
     :problem="detail?.problem"
+    :editable="detail?.editable ?? true"
     :action-error="lifecycle.error.value"
     @close="close"
   >

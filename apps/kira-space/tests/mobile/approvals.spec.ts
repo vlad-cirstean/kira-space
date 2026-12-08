@@ -80,10 +80,11 @@ test('contract: Approve sends the answer once with a key, then the push removes 
   const sent = answers(server)[0];
   expect(JSON.parse(sent?.body ?? '{}')).toEqual({ ids: [it.id], approve: true });
   expect(sent?.key).toMatch(/^[0-9a-f-]{36}$/);
-  server.emit(
-    'kira:approvals:changed',
-    contract('mobile-approvals', 'sse:kira:approvals:changed#afterApprove'),
-  );
+  // The flow's push has no details item; the push replaces the list, so add the one that stays.
+  server.emit('kira:approvals:changed', [
+    ...contract<ApprovalItem[]>('mobile-approvals', 'sse:kira:approvals:changed#afterApprove'),
+    kept,
+  ]);
   await expect(page.locator(t(`approval-item-${it.id}`))).toHaveCount(0);
   await expect(page.locator(t(`approval-item-${kept.id}`))).toBeVisible();
   await expect(page.locator(t('phone-approvals-count'))).toHaveText('1');

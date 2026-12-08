@@ -99,7 +99,7 @@ func TestE2EReviewRequestDB(t *testing.T) {
 	}
 	f.app.Contract(t, reviewRequestKey, "ApprovalsService.List#db-card", []approvals.Item{card.Item}, opts...)
 	f.answer(t, true, card.RequestID)
-	h := f.startHeldFromQueue(t)
+	h := f.startExecHeldFromQueue(t)
 
 	sameFields(t, "db statement",
 		fields(t, card.Item, "statement", "params", "placeholders", "kept"),
@@ -116,7 +116,7 @@ func TestE2EReviewRequestKubectl(t *testing.T) {
 	k.app.Scenario(fakeagentScenario())
 	k.setExecTool(t, true)
 	k.patchRules(t, []execrules.Rule{{Action: execcmd.Ask, Tool: "kubectl", Verbs: []string{"*"}, Targets: []string{"kind-dev"}, Effects: []string{"*"}}})
-	sess := k.externalSession(t)
+	sess := k.session(t)
 	k.setExecReview(t, "kubectl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
 	opts := []flowharness.ContractOption{
 		flowharness.Replace(k.cfg, "<kubeconfig>"),

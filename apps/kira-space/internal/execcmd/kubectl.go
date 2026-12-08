@@ -2,6 +2,7 @@ package execcmd
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"sigs.k8s.io/yaml"
@@ -228,7 +229,7 @@ func renderKubeGet(r Renderer, p Parsed, rest []string, res *Result) error {
 }
 
 func renderKubeTop(r Renderer, rest []string) error {
-	if !contains([]string{"pod", "pods", "node", "nodes"}, rest[0]) {
+	if !slices.Contains([]string{"pod", "pods", "node", "nodes"}, rest[0]) {
 		return r.deny("top supports pod or node")
 	}
 	return checkNames(r, rest[1:])
@@ -305,7 +306,7 @@ func manifestKinds(abs string) []string {
 		var m struct {
 			Kind string `json:"kind"`
 		}
-		if yaml.Unmarshal([]byte(doc), &m) != nil || m.Kind == "" || contains(out, m.Kind) {
+		if yaml.Unmarshal([]byte(doc), &m) != nil || m.Kind == "" || slices.Contains(out, m.Kind) {
 			continue
 		}
 		out = append(out, m.Kind)
@@ -348,15 +349,6 @@ func checkTarget(r Renderer, rest []string) error {
 		return err
 	}
 	return checkNames(r, rest[1:])
-}
-
-func contains(l []string, s string) bool {
-	for _, x := range l {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // WithJSONOutput appends -o json to a kubectl get with no output format, so select gets parsed

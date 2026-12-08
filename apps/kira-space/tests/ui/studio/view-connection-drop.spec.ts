@@ -12,10 +12,12 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   disconnectConnection,
   openConsoleFromMenu,
 } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { executeSnap, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import {
@@ -24,7 +26,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 // Stream, Definition and Console results keep data on a connection drop behind the stale strip;
 // Stream writes lock.
@@ -33,13 +35,7 @@ const KAFKA_TOPIC_PATH = 'topic:orders';
 const SQS_QUEUE_PATH = 'queue:orders-queue';
 
 async function connectFixture(page: import('@playwright/test').Page): Promise<void> {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
 }
 
@@ -104,12 +100,10 @@ test('an sqs stream locks Send and Delete after a drop and keeps the polled mess
 const PG_ID = 'conn-view-drop';
 const PG_FIXTURE = orderItemsFixture(PG_ID);
 const PG_CONTROL_BASE: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('View Drop DB', 'green'),
-    response: postgresConnectionSummary(PG_ID, 'View Drop DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('View Drop DB', 'green'),
+    postgresConnectionSummary(PG_ID, 'View Drop DB', 'green'),
+  ),
   ...PG_FIXTURE.control,
   connectionsDisconnectSnapshot(PG_ID),
 ];

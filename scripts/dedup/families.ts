@@ -1,0 +1,358 @@
+/**
+ * Concern families: a function, method or component belongs to a family when its name or body
+ * matches. A match whose body does not use the family's library is hand-rolled.
+ * Units come from `extractUnits` (no CodeGraph index needed, so CI can run the ratchet).
+ */
+
+export interface Rule {
+  name?: RegExp;
+  body?: RegExp;
+  /** Paths where the family's owner lives; matches there are the sanctioned implementation. */
+  notIn?: RegExp;
+}
+
+export interface Family {
+  id: string;
+  go?: Rule;
+  ts?: Rule;
+  lib?: { go?: RegExp; ts?: RegExp };
+}
+
+export interface Unit {
+  name: string;
+  file: string;
+  start: number;
+  end: number;
+  lang: 'go' | 'ts';
+  body: string;
+}
+
+const n = (src: string): RegExp => new RegExp(src, 'i');
+
+export const FAMILIES: readonly Family[] = [
+  {
+    id: 'debounce',
+    go: { name: n('debounce|throttle|coalesce'), body: /time\.AfterFunc|\.Reset\(/ },
+    ts: {
+      name: n('debounce|throttle|coalesce'),
+      body: /setTimeout[\s\S]*clearTimeout|clearTimeout[\s\S]*setTimeout/,
+    },
+    lib: { ts: /useDebounceFn|useThrottleFn|watchDebounced|refDebounced|useTimeoutFn/ },
+  },
+  {
+    id: 'retry',
+    go: { name: n('retry|backoff|attempt'), body: /attempts?\w*\+\+|attempts?\w*\s*<\s*\w+/i },
+    ts: { name: n('retry|backoff|attempt'), body: /attempts?\w*\s*(?:\+\+|\+=\s*1)/i },
+    lib: { go: /cenkalti\/backoff/ },
+  },
+  {
+    id: 'pagination',
+    go: { name: n('cursor|nextpage|pagetoken|paginate'), body: /LIMIT\s+.*OFFSET/i },
+    ts: { name: n('cursor|nextpage|pagetoken|paginate'), body: /LIMIT\s+.*OFFSET/i },
+  },
+  {
+    id: 'id-gen',
+    go: { name: n('newid|genid|nanoid|uuid'), body: /rand\.Read\(/ },
+    ts: { name: n('newid|genid|nanoid|uuid'), body: /crypto\.randomUUID\(/ },
+    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/ },
+  },
+  {
+    id: 'error-map',
+    go: {
+      name: n('toerr|maperr|errortext|aserror|ipcerr'),
+      body: /errors\.As\([\s\S]*errors\.As\(/,
+    },
+    ts: { name: n('toerr|maperr|errortext|aserror|ipcerr'), body: /switch\s*\(\s*[\w.]*code\s*\)/ },
+    lib: { go: /\bipcerr\./ },
+  },
+  {
+    id: 'quote-escape',
+    go: { name: n('quote|escape|unescape|sanitize') },
+    ts: { name: n('quote|escape|unescape|sanitize') },
+    lib: { go: /strconv\.Quote/ },
+  },
+  {
+    id: 'sql-ident',
+    go: {
+      name: n('quoteident|quoteidentifier|escapeident'),
+      body: /"\\""\s*\+[^\n]*\+\s*"\\""|`"`\s*\+[^\n]*\+\s*`"`|"`"\s*\+[^\n]*\+\s*"`"/,
+    },
+    ts: { name: n('quoteident|quoteidentifier|escapeident') },
+  },
+  {
+    id: 'json',
+    go: { name: n('tojson|mustjson|parsejson|safejson') },
+    ts: {
+      name: n('tojson|mustjson|parsejson|safejson'),
+      body: /try\s*\{[\s\S]*JSON\.parse[\s\S]*\}\s*catch/,
+    },
+  },
+  {
+    id: 'path-glob',
+    go: {
+      name: n('glob|normalizepath|relpath|iswithin|isunder|matchpath'),
+      body: /strings\.HasPrefix\([^)]*"\/"\)/,
+    },
+    ts: { name: n('glob|normalizepath|relpath|iswithin|isunder|matchpath') },
+    lib: { go: /filepath\.|path\.Match/ },
+  },
+  {
+    id: 'spawn',
+    go: {
+      name: n('spawn|runcmd|execcmd|command'),
+      body: /exec\.Command(?:Context)?\(/,
+      notIn: /(?:^|\/)internal\/(?:shell|execcmd)\//,
+    },
+    ts: { name: n('spawn|runcmd|execcmd') },
+  },
+  {
+    id: 'cache',
+    go: {
+      name: n('cache|lru|memo'),
+      body: /sync\.(?:RW)?Mutex[\s\S]*map\[|map\[[\s\S]*\.Lock\(\)/,
+    },
+    ts: { name: n('cache|lru|memo'), body: /new Map\(\)[\s\S]*(?:ttl|expire|evict|\.delete\()/i },
+    lib: { ts: /lru-cache/ },
+  },
+  {
+    id: 'singleflight',
+    go: {
+      name: n('flight|inflight|dedupe'),
+      body: /chan struct\{\}[\s\S]*map\[|map\[[\s\S]*chan struct\{\}/,
+    },
+    ts: { name: n('flight|inflight|dedupe'), body: /pending\w*\s*=\s*new Map/i },
+    lib: { go: /singleflight/ },
+  },
+  {
+    id: 'event-bus',
+    go: { name: n('emitter|bus|subscribe|listeners'), body: /subscribers?\w*\s*=\s*append\(/i },
+    ts: {
+      name: n('emitter|bus|subscribe|listeners'),
+      body: /listeners?\.(?:add|push)\([\s\S]*listeners?\.(?:delete|splice)/i,
+    },
+    lib: { ts: /useEventBus/ },
+  },
+  {
+    id: 'polling',
+    go: { name: n('poll|interval|ticker'), body: /time\.NewTicker\(/ },
+    ts: { name: n('poll|interval|ticker'), body: /setInterval\(/ },
+    lib: { ts: /useIntervalFn|useTimeoutPoll/ },
+  },
+  {
+    id: 'file-watch',
+    go: {
+      name: n('watch(?:er)?'),
+      body: /fsnotify\./,
+      notIn: /(?:^|\/)internal\/fswatch\//,
+    },
+    ts: { name: n('watch(?:er)?') },
+    lib: { go: /internal\/fswatch/ },
+  },
+  {
+    id: 'virtualization',
+    go: { name: n('virtual|visiblerange|rowheight') },
+    ts: {
+      name: n('virtual|visiblerange|rowheight'),
+      body: /scrollTop\s*\/\s*\w*(?:row|item)?height/i,
+    },
+    lib: { ts: /@tanstack\/vue-virtual|useVirtualizer/ },
+  },
+  {
+    id: 'dialog',
+    ts: { name: n('dialog|modal|confirm'), body: /role="dialog"|fixed inset-0/ },
+    lib: { ts: /\bDialog\b|AlertDialog/ },
+  },
+  {
+    id: 'form-validate',
+    go: { name: n('validate|required|isvalid') },
+    ts: { name: n('validate|required|isvalid') },
+  },
+  {
+    id: 'clipboard',
+    ts: { name: n('clipboard|copy'), body: /navigator\.clipboard/ },
+    lib: { ts: /useClipboard/ },
+  },
+  {
+    id: 'format',
+    go: {
+      name: n('format(?:bytes|size|duration|date|time|relative|count|number)|humanize|plural'),
+    },
+    ts: {
+      name: n('format(?:bytes|size|duration|date|time|relative|count|number)|humanize|plural'),
+      body: /Intl\./,
+    },
+    lib: { ts: /Intl\.|formatBytes/ },
+  },
+  {
+    id: 'truncate',
+    go: { name: n('truncate|ellipsi[sz]e|shorten|clip') },
+    ts: { name: n('truncate|ellipsi[sz]e|shorten|clip'), body: /…|'\.\.\.'|"\.\.\."/ },
+  },
+  {
+    id: 'case',
+    go: { name: n('camel|snake|kebab|titlecase|capitali[sz]e') },
+    ts: { name: n('camel|snake|kebab|titlecase|capitali[sz]e') },
+  },
+  {
+    id: 'diff',
+    go: { name: n('diff|patch|hunk'), notIn: /(?:^|\/)internal\/git|(?:^|\/)githost\// },
+    ts: { name: n('diff|patch|hunk'), notIn: /^packages\/git-/ },
+    lib: { ts: /@git-core|git-core/ },
+  },
+  {
+    id: 'tree',
+    go: { name: n('flatten|walktree|buildtree|treerows') },
+    ts: {
+      name: n('flatten|walktree|buildtree|treerows'),
+      body: /children[\s\S]*\w+\([^)]*children/,
+    },
+  },
+  {
+    id: 'natural-sort',
+    go: { name: n('naturalcompare|collat') },
+    ts: { name: n('naturalcompare|collat|localecompare'), body: /Intl\.Collator|localeCompare/ },
+  },
+  {
+    id: 'url',
+    go: { name: n('parseurl|buildurl|querystring|withquery'), body: /url\.Parse\(/ },
+    ts: { name: n('parseurl|buildurl|querystring|withquery'), body: /new URL\(/ },
+  },
+  {
+    id: 'abort',
+    go: { name: n('abort|cancel') },
+    ts: { name: n('abort|cancel'), body: /new AbortController/ },
+  },
+  {
+    id: 'storage-sync',
+    ts: { name: n('localstorage|persist'), body: /localStorage\./ },
+    lib: { ts: /useStorage/ },
+  },
+  {
+    id: 'resize-observe',
+    ts: { name: n('resize|observe'), body: /new (?:Resize|Intersection)Observer/ },
+    lib: { ts: /useResizeObserver|useIntersectionObserver/ },
+  },
+  {
+    id: 'listener',
+    ts: { name: n('addeventlistener'), body: /addEventListener[\s\S]*removeEventListener/ },
+    lib: { ts: /useEventListener/ },
+  },
+  {
+    id: 'yaml-edit',
+    go: {
+      name: n('^(?:valuenode|encodedoc|parsedoc|mapindex|removekey|setvaluekey)$'),
+      body: /yaml\.NewEncoder\(/,
+      notIn: /(?:^|\/)internal\/configfs\//,
+    },
+    lib: { go: /configfs\.(?:EncodeYAML|ParseMapping|MapIndex|SetKey|RemoveKey|ValueNode)\(/ },
+  },
+  {
+    id: 'config-edit',
+    go: {
+      body: /ErrConflict\)\s*&&\s*attempt|\.Read\(\w+\)[\s\S]*EditYAML\([\s\S]*\.Save\(\w+,\s*hash/,
+      notIn: /(?:^|\/)internal\/configfs\//,
+    },
+    lib: { go: /\.Edit\(\w+,/ },
+  },
+  {
+    id: 'byte-lru',
+    go: { body: /\.MoveTo(?:Back|Front)\(/, notIn: /(?:^|\/)internal\/bytelru\// },
+    lib: { go: /bytelru\./ },
+  },
+  {
+    id: 'process-run',
+    go: { body: /procgroup\.GracefulCancel\(/, notIn: /(?:^|\/)internal\/procgroup\// },
+    lib: { go: /procgroup\.RunSession\(/ },
+  },
+  {
+    id: 'sandbox-denies',
+    go: {
+      body: /"Bash\(git "|filepath\.Base\(\w+\) == "bin"/,
+      notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
+    },
+    lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
+  },
+  {
+    id: 'mcp-http',
+    go: {
+      body: /mcp\.NewStreamableHTTPHandler\(|auth\.RequireBearerToken\(/,
+      notIn: /(?:^|\/)internal\/mcphttp\//,
+    },
+    lib: { go: /mcphttp\./ },
+  },
+  {
+    id: 'monaco-edit-keys',
+    ts: {
+      body: /\.(?:undo|redo)\(\)|pushStackElement\(\)/,
+      notIn: /(?:^|\/)packages\/workbench\/src\/editor\/modelEditKeys\.ts$/,
+    },
+    lib: { ts: /attachModelEditKeys|replaceAsUndoableEdit/ },
+  },
+];
+
+const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
+const TS_FUNC = /^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\*?\s+(\w+)/;
+const TS_CONST =
+  /^(?:export\s+)?const\s+(\w+)(?:\s*:[^=]+)?\s*=\s*(?:async\s*)?(?:\(|function\b|\w+\s*=>)/;
+const CLOSERS = /^(?:\}|\)|\]);?\)?;?\s*$|^\}\)\);?\s*$/;
+
+/** End line (1-based) of the unit at 0-based `from`: next column-0 closer, or the line itself. */
+function unitEnd(lines: readonly string[], from: number, braceLang: boolean): number {
+  const first = lines[from];
+  if (!braceLang && /;\s*$/.test(first) && !/[({[]\s*$/.test(first)) return from + 1;
+  for (let i = from + 1; i < lines.length; i++) {
+    if (CLOSERS.test(lines[i])) return i + 1;
+    if (
+      i > from + 1 &&
+      (GO_FUNC.test(lines[i]) || TS_FUNC.test(lines[i]) || TS_CONST.test(lines[i]))
+    ) {
+      return i;
+    }
+  }
+  return lines.length;
+}
+
+/** Line-based unit extractor for Go, TS/JS and Vue (one component unit per SFC). */
+export function extractUnits(file: string, text: string): Unit[] {
+  const lines = text.split('\n');
+  if (file.endsWith('.vue')) {
+    const base = file.slice(file.lastIndexOf('/') + 1).replace(/\.vue$/, '');
+    return [{ name: base, file, start: 1, end: lines.length, lang: 'ts', body: text }];
+  }
+  const go = file.endsWith('.go');
+  const out: Unit[] = [];
+  lines.forEach((line, i) => {
+    const m = go ? GO_FUNC.exec(line) : (TS_FUNC.exec(line) ?? TS_CONST.exec(line));
+    if (!m) return;
+    const end = unitEnd(lines, i, go || /\{\s*$/.test(line));
+    out.push({
+      name: m[1],
+      file,
+      start: i + 1,
+      end,
+      lang: go ? 'go' : 'ts',
+      body: lines.slice(i, end).join('\n'),
+    });
+  });
+  return out;
+}
+
+export interface FamilyMatch {
+  family: string;
+  unit: Unit;
+  handRolled: boolean;
+}
+
+export function matchFamilies(units: readonly Unit[]): FamilyMatch[] {
+  const out: FamilyMatch[] = [];
+  for (const unit of units) {
+    for (const f of FAMILIES) {
+      const rule = f[unit.lang];
+      if (!rule || (rule.notIn?.test(unit.file) ?? false)) continue;
+      if (!(rule.name?.test(unit.name) || rule.body?.test(unit.body))) continue;
+      const lib = f.lib?.[unit.lang];
+      out.push({ family: f.id, unit, handRolled: !(lib?.test(unit.body) ?? false) });
+    }
+  }
+  return out;
+}

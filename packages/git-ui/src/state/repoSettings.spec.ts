@@ -2,8 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { SETTINGS } from '@kira/git-core';
 import type { RepoSettingsSnapshot } from '@kira/git-ipc';
 import { sleep } from '@workbench/testing/unit/async';
-import { BridgeClient } from '../bridge/client.ts';
-import { FakeTransport } from '../testing/fakeTransport.ts';
+import { stateOnFake } from '../testing/fakeTransport.ts';
 import { RepoSettingsState } from './repoSettings.ts';
 
 function defaultSnapshot(): RepoSettingsSnapshot {
@@ -23,17 +22,13 @@ function defaultSnapshot(): RepoSettingsSnapshot {
 
 describe('RepoSettingsState', () => {
   test('starts at the schema defaults before any repo is set', () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new RepoSettingsState(bridge);
+    const { state } = stateOnFake(RepoSettingsState);
     expect(state.settings.value).toEqual(defaultSnapshot());
     state.dispose();
   });
 
   test('setRepoId loads the repo’s own stored settings', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new RepoSettingsState(bridge);
+    const { transport, state } = stateOnFake(RepoSettingsState);
 
     transport.onRequest = (method, params) => {
       expect(method).toBe('repoSettings.get');
@@ -48,9 +43,7 @@ describe('RepoSettingsState', () => {
   });
 
   test('setRepoId(undefined) resets to the schema defaults', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new RepoSettingsState(bridge);
+    const { transport, state } = stateOnFake(RepoSettingsState);
     transport.onRequest = () => ({ ...defaultSnapshot(), 'kiraSpace.pull.strategy': 'merge' });
     state.setRepoId('/repos/a');
     await sleep();
@@ -62,9 +55,7 @@ describe('RepoSettingsState', () => {
   });
 
   test('set() patches only the changed leaf and adopts the server’s own resulting snapshot', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new RepoSettingsState(bridge);
+    const { transport, state } = stateOnFake(RepoSettingsState);
     transport.onRequest = () => defaultSnapshot();
     state.setRepoId('/repos/a');
     await sleep();
@@ -85,9 +76,7 @@ describe('RepoSettingsState', () => {
   // Default auto, set off, adopt the server's snapshot (patch, not replace), applied to the eighth
   // key.
   test('gitHost.provider round-trips: default auto, set off, adopts the result', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new RepoSettingsState(bridge);
+    const { transport, state } = stateOnFake(RepoSettingsState);
     expect(state.settings.value['kiraSpace.gitHost.provider']).toBe('auto');
 
     transport.onRequest = () => defaultSnapshot();
@@ -109,9 +98,7 @@ describe('RepoSettingsState', () => {
   });
 
   test('repoSettings.changed from a different repo is ignored entirely', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new RepoSettingsState(bridge);
+    const { transport, state } = stateOnFake(RepoSettingsState);
     transport.onRequest = () => ({
       ...defaultSnapshot(),
       'kiraSpace.pull.strategy': 'rebase',
@@ -133,9 +120,7 @@ describe('RepoSettingsState', () => {
   });
 
   test('repoSettings.changed from THIS repo replaces the whole snapshot', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new RepoSettingsState(bridge);
+    const { transport, state } = stateOnFake(RepoSettingsState);
     transport.onRequest = () => defaultSnapshot();
     state.setRepoId('/repos/a');
     await sleep();

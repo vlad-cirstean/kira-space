@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
+import { customScript, scriptCollection } from './scriptFixtures';
 
 type Env = ScenarioEnv<
   | 'customScriptsChanged'
@@ -15,35 +16,16 @@ export interface Options {
   modeTab: (page: Page) => ReturnType<Page['locator']>;
 }
 
-const NOW = '2026-01-01T00:00:00.000Z';
-
-function run(id: string, collection: string, sortOrder: number) {
-  return {
-    id,
-    kind: 'script',
-    params: [],
-    smart: null,
-    name: `Job ${id}`,
-    command: `echo ${id}`,
-    workingDir: '/tmp/demo-repo',
-    dirMode: 'fixed',
-    useAdeDir: false,
-    color: 'green',
-    collection,
-    schedule: null,
-    savedSecrets: [],
-    sortOrder,
-    createdAt: NOW,
-    updatedAt: NOW,
-  };
-}
-const collection = (name: string, sortOrder: number) => ({ name, sortOrder });
-
 const SNAPSHOT = {
   dir: '/tmp/runs',
   problems: [],
-  collections: [collection('A', 0), collection('B', 1)],
-  scripts: [run('u1', '', 0), run('a1', 'A', 1), run('a2', 'A', 2), run('b1', 'B', 3)],
+  collections: [scriptCollection('A', 0), scriptCollection('B', 1)],
+  scripts: [
+    customScript('u1', '', 0),
+    customScript('a1', 'A', 1),
+    customScript('a2', 'A', 2),
+    customScript('b1', 'B', 3),
+  ],
 };
 
 const row = (page: Page, id: string) => page.locator(`[data-testid="script-${id}"]`);
@@ -133,12 +115,12 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
     // The file change returns as a snapshot; the new collection then shows its name field.
     await emitWailsEvent(page, IPC.customScriptsChanged, {
       ...SNAPSHOT,
-      collections: [...SNAPSHOT.collections, collection('New collection', 2)],
+      collections: [...SNAPSHOT.collections, scriptCollection('New collection', 2)],
       scripts: [
-        run('u1', '', 0),
-        run('a1', 'New collection', 1),
-        run('a2', 'A', 2),
-        run('b1', 'B', 3),
+        customScript('u1', '', 0),
+        customScript('a1', 'New collection', 1),
+        customScript('a2', 'A', 2),
+        customScript('b1', 'B', 3),
       ],
     });
     await expect(page.locator('[data-testid="script-collection-rename-input"]')).toBeVisible();

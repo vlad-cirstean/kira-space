@@ -6,47 +6,22 @@ import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { createConnection, newConnectionArgs } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
+import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
 
 // Connection menu and lifecycle over the file-backed config; connection-files covers the file
 // dialog.
 
 function summary(over: Partial<ConnectionSummary> & Pick<ConnectionSummary, 'id' | 'name'>) {
-  const base: ConnectionSummary = {
-    file: 'fixture.yaml',
-    id: over.id,
-    name: over.name,
-    kind: 'postgres',
-    color: 'none',
-    mode: 'fields',
-    readOnly: false,
-    host: '127.0.0.1',
-    port: 5432,
-    database: 'testdb',
-    username: 'testuser',
-    uri: null,
-    options: {},
-    preconnect: null,
-    preconnectSidecar: false,
-    preconnectDelaySec: 0,
-    autoExplain: false,
-    throttlePerSec: 0,
-    explainThresholdRows: 0,
-    mcpEnabled: false,
-    mcpDescription: '',
-    mcpReadMode: 'allow',
-    mcpWriteMode: 'prompt',
-    mcpDdlMode: 'deny',
-    mcpAutoExplain: true,
-    mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-    mcpMaskedMode: 'inherit',
-    mcpStatementTimeoutSec: 10,
-    mcpTables: null,
-    maskReviewOn: false,
-    sortOrder: 0,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  };
+  const base = connectionSummary(
+    'postgres',
+    5432,
+    'testdb',
+    'testuser',
+    over.id,
+    over.name,
+    'none',
+  );
   return { ...base, ...over };
 }
 

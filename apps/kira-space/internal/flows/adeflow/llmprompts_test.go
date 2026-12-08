@@ -57,7 +57,7 @@ func TestRunPromptAsksForProofAndNamesDetails(t *testing.T) {
 	const proof = "Write a proof for any checkable result before finishing."
 	folder := dfFolder(t, f.app, f.taskID)
 	got := strings.TrimRight(fakeFile(t, f.app, "api-1.prompt"), "\n")
-	if want := "This task's Details files live in " + folder + "; see README.md there."; !strings.Contains(got, want) {
+	if want := "This task's Details files live in " + folder + "; see README.md there for the format."; !strings.Contains(got, want) {
 		t.Fatalf("prompt = %q, want %q", got, want)
 	}
 	if !strings.HasSuffix(got, proof) {

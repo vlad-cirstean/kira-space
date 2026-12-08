@@ -3,16 +3,14 @@ import { center, expectIdle, openDock } from '@workbench/testing/ui/panelResize'
 import type { ControlSnapshot } from '../ipc/support/types';
 import { apiTest, expect, studioTest, test } from './fixtures';
 import { openHttpModeAndNewRequest } from './studio/support/apiMode';
-import { createConnection } from './studio/support/connect';
+import { connectAndExpand } from './studio/support/connect';
+import { newConnectionControl, postgresCreateArgs } from './studio/support/connectionArgs';
 import {
-  APP_PATH,
-  DB_PATH,
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './studio/support/postgresFixture';
-import { expandRow, findRow, openRowMenu } from './studio/support/tree';
-import { IPC } from './support/ipcChannels';
+import { findRow } from './studio/support/tree';
 
 // Every pane/column resize bar is neutral grey (--kira-resize*), never blue; idle is --kira-border,
 // hover and drag one step up.
@@ -95,46 +93,17 @@ apiTest('monaco sash hover border is grey', async ({ relaunch }) => {
 studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-resize-colour';
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Resize Colour DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
-    },
+    ...newConnectionControl(
+      postgresCreateArgs('Resize Colour DB'),
+      postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
+    ),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
     control,
     stream: orderItemsFixture(CONNECTION_ID).port,
   });
-  await createConnection(page, 'postgres', 'Resize Colour DB');
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Resize Colour DB');
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
 
   const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');

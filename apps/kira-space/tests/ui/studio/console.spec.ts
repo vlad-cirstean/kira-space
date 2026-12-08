@@ -7,11 +7,12 @@ import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   createConnection,
   openConsoleFromMenu,
 } from './support/connect';
-import { mongoCreateArgs } from './support/connectionArgs';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { executeSnap, intColumnPage, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { editorText } from './support/editorText';
@@ -28,7 +29,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, openRowMenu } from './support/tree';
+import { expandRow, openRowMenu } from './support/tree';
 
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
@@ -55,12 +56,7 @@ test('Query console — open, run statement/all, errors, saved queries', async (
   };
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Console DB', 'green'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     {
       channel: IPC.queriesListConsole,
@@ -242,12 +238,7 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Results DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Console Results DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -336,12 +327,10 @@ test('Query console — a filter change clears the tabular selection, and a gutt
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Select Filter DB', 'amber'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Console Select Filter DB', 'amber'),
+      CONNECTION_SUMMARY,
+    ),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -405,12 +394,10 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Select Filtered Out DB', 'amber'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Console Select Filtered Out DB', 'amber'),
+      CONNECTION_SUMMARY,
+    ),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -466,12 +453,7 @@ test('Query console — result-tab right-click: close, close others, close to th
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Menu DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Console Menu DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -573,12 +555,7 @@ test('Query console — two duplicate-named columns render and select their own 
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Dup DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Console Dup DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -627,12 +604,10 @@ test("Query console — two duplicate-named columns each measure their own width
   const LONG_VALUE = '123456789012345678901234567890123456789012345678901234567890';
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Dup Width DB', 'cyan'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Console Dup Width DB', 'cyan'),
+      CONNECTION_SUMMARY,
+    ),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -704,12 +679,7 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Copy DB', 'cyan'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Console Copy DB', 'cyan'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -823,12 +793,7 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
     '{"_id":{"$oid":"000000000000000000000002"},"name":"gamma"}',
   ];
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Console Doc Copy'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Console Doc Copy'), CONNECTION_SUMMARY),
     ...mongoConnectAndExpandControl(CONNECTION_ID),
   ];
   const PORT: PortSnapshot[] = [
@@ -863,13 +828,7 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardSpy(page, { lazy: true });
   await createConnection(page, 'mongodb', 'Console Doc Copy');
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
   await openConsoleFromMenu(page, WIDGETS_PATH);

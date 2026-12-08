@@ -70,11 +70,8 @@ func TestStageSettingsEditor(t *testing.T) {
 		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
 	}
 	app.Contract(t, ssScenario, "args:AdeTaskService.SaveWorkflow#stage-settings", args, flowharness.Mask("baseHash"))
-	y, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "flow.yaml"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	mustContain(t, "saved yaml", y.Yaml, "auto_compact_window: 300000")
+	y := workflowYaml(t, app, "flow.yaml")
+	mustContain(t, "saved yaml", y, "auto_compact_window: 300000")
 
 	_, _, err = save(withValue(*saved.Workflow, "plain", "50000"), saved.Hash)
 	msg := badRequest(t, err)
@@ -85,11 +82,8 @@ func TestStageSettingsEditor(t *testing.T) {
 	if _, _, err := save(cleared, saved.Hash); err != nil {
 		t.Fatalf("clearing save: %v", err)
 	}
-	y, err = app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "flow.yaml"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	mustLack(t, "cleared yaml", y.Yaml, "settings:", "auto_compact_window")
+	y = workflowYaml(t, app, "flow.yaml")
+	mustLack(t, "cleared yaml", y, "settings:", "auto_compact_window")
 }
 
 func TestStageSettingsOtherProvider(t *testing.T) {

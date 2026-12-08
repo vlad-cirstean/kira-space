@@ -47,7 +47,7 @@ func TestTaskStatuses(t *testing.T) {
 	expect(f.taskID, "todo", "auto")
 
 	// Contract ade-task-statuses: tests/ui/ade-v2-task-status.spec.ts reads these.
-	args := adewire.UpdateTaskArgs{TaskID: f.taskID, Patch: adewire.TaskPatch{StatusID: ptr("in-review")}}
+	args := adewire.UpdateTaskArgs{TaskID: f.taskID, Patch: adewire.TaskPatch{StatusID: new("in-review")}}
 	app.Contract(t, "ade-task-statuses", "args:AdeTaskService.UpdateTask", args)
 	moved, err := app.W.AdeTask.UpdateTask(ctx, args)
 	if err != nil {
@@ -226,5 +226,3 @@ func TestTaskStatuses(t *testing.T) {
 		t.Fatalf("new status id = %q", last.ID)
 	}
 }
-
-func ptr[T any](v T) *T { return &v }

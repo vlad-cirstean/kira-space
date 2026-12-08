@@ -227,7 +227,7 @@ func TestE2EKeptExpiry(t *testing.T) {
 
 	t.Run("retention applies to later values only", func(t *testing.T) {
 		old := f.keep(t, externalScope, "older", "1")
-		f.setDbMcp(t, expiryKey, "retention", &model.DbMcpPatch{KeptRetentionMinutes: ptr(5)})
+		f.setDbMcp(t, expiryKey, "retention", &model.DbMcpPatch{KeptRetentionMinutes: new(5)})
 		res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", "1", map[string]string{"fresh": "1"}))
 		if res.IsError {
 			t.Fatalf("keep = %q", text(res))

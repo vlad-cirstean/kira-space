@@ -112,6 +112,7 @@ func TestGolden(t *testing.T) {
 
 		{"run.resume.line.space", RunResumeLine.id, ResumeVars{App: "Space"}},
 		{"restore.continue.line", RestoreContinueLine.id, NoVars{}},
+		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1"}},
 
 		{"headless.finishStep.suffix.implicit", HeadlessFinishStepSuffix.id, implicit},
 		{"headless.finishStep.suffix.implicit-pair", HeadlessFinishStepSuffix.id, implicit},

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,12 +37,18 @@ const (
 	ArtifactLink          = "link"
 )
 
+// ReportableKinds lists the kinds an agent may report, in the order messages show them.
+func ReportableKinds() []string {
+	return []string{ArtifactChangeRequest, ArtifactIssue, ArtifactDeployment, ArtifactDoc, ArtifactLink}
+}
+
+func kindsText() string {
+	k := ReportableKinds()
+	return strings.Join(k[:len(k)-1], ", ") + " or " + k[len(k)-1]
+}
+
 func ReportableArtifactKind(kind string) bool {
-	switch kind {
-	case ArtifactChangeRequest, ArtifactIssue, ArtifactDeployment, ArtifactDoc, ArtifactLink:
-		return true
-	}
-	return false
+	return slices.Contains(ReportableKinds(), kind)
 }
 
 // ArtifactInput is one reported artifact: a url (http or https) or a ref (file path, name), plus a
@@ -84,7 +91,7 @@ func CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput,
 	in.URL, in.Ref = strings.TrimSpace(in.URL), strings.TrimSpace(in.Ref)
 	switch {
 	case !kindOK(in.Kind):
-		return in, "unknown kind; use one the tool lists."
+		return in, fmt.Sprintf("unknown kind %q; use %s.", in.Kind, kindsText())
 	case in.Title == "":
 		return in, "title must not be empty."
 	case len(in.Title) > MaxArtifactTitle:

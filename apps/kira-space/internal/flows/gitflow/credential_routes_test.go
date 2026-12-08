@@ -53,6 +53,37 @@ func noCredentialEntry(t *testing.T, app *flowharness.App) {
 	})
 }
 
+// credentialRemote clones a bare remote behind basic auth (ana, s3cret). The user name is in the
+// origin URL, so git asks for the password only.
+func credentialRemote(t *testing.T, app *flowharness.App) *flowharness.Repo {
+	t.Helper()
+	seed := app.NewRepo("seed")
+	seed.Commit("base", map[string]string{"a.txt": "a\n"})
+	bare := app.NewBare("remote")
+	bare.PushFrom(seed)
+	url, _ := smartHTTP(t, app.Work, "ana", "s3cret")
+	local := bare.Clone(filepath.Join(app.Work, "local"))
+	local.Git("remote", "set-url", "origin", strings.Replace(url, "http://", "http://ana@", 1)+"/remote.git")
+	return local
+}
+
+// retryFetch fetches on s until no other connection holds the op slot, then yields that result.
+func retryFetch(s *flowharness.GitStream, repoID string) <-chan gitsession.RemoteOpResult {
+	res := make(chan gitsession.RemoteOpResult, 1)
+	go func() {
+		for {
+			var got gitsession.RemoteOpResult
+			_ = s.Request("remote.run", gitrpc.RemoteRunParams{RepoID: repoID, RemoteOpParams: fetchOp}, &got)
+			if got.Error == nil || got.Error.Kind != "OperationInProgress" {
+				res <- got
+				return
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}()
+	return res
+}
+
 func TestCredentialRoutes(t *testing.T) {
 	app := flowharness.New(t)
 	sink := notifysink.New()
@@ -60,14 +91,7 @@ func TestCredentialRoutes(t *testing.T) {
 	app.W.Windows.Add("w1", 0, nil, func() {})
 	app.W.Windows.Add("w2", 1, nil, func() {})
 
-	seed := app.NewRepo("seed")
-	seed.Commit("base", map[string]string{"a.txt": "a\n"})
-	bare := app.NewBare("remote")
-	bare.PushFrom(seed)
-	url, _ := smartHTTP(t, app.Work, "ana", "s3cret")
-	local := bare.Clone(filepath.Join(app.Work, "local"))
-	// The user name is in the URL, so git asks for the password only.
-	local.Git("remote", "set-url", "origin", strings.Replace(url, "http://", "http://ana@", 1)+"/remote.git")
+	local := credentialRemote(t, app)
 	rec, err := app.W.CodeWorkspace.ImportRepo(context.Background(), bridge.CodeWorkspaceImportArgs{Path: local.Dir})
 	if err != nil {
 		t.Fatal(err)
@@ -110,18 +134,7 @@ func TestCredentialRoutes(t *testing.T) {
 	// the fetch retries.
 	s2 := app.OpenGitStreamFor("w1")
 	id = openOn(t, s2, local.Dir).RepoID
-	res := make(chan gitsession.RemoteOpResult, 1)
-	go func() {
-		for {
-			var got gitsession.RemoteOpResult
-			_ = s2.Request("remote.run", gitrpc.RemoteRunParams{RepoID: id, RemoteOpParams: fetchOp}, &got)
-			if got.Error == nil || got.Error.Kind != "OperationInProgress" {
-				res <- got
-				return
-			}
-			time.Sleep(20 * time.Millisecond)
-		}
-	}()
+	res := retryFetch(s2, id)
 	e = credentialEntry(t, app)
 	if e.Origin != "w1" {
 		t.Fatalf("second stream entry = %+v", e)

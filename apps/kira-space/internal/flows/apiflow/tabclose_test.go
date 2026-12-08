@@ -84,7 +84,7 @@ func TestTabCloseSaveOrDiscard(t *testing.T) {
 	openTab(&shared.ID)
 	edit := read
 	edit.URL = "https://x.test/edited"
-	args := bridge.CollectionsSaveRequestArgs{ItemID: shared.ID, Name: "shared", Request: edit, Expect: &read, ExpectName: ptr("shared")}
+	args := bridge.CollectionsSaveRequestArgs{ItemID: shared.ID, Name: "shared", Request: edit, Expect: &read, ExpectName: new("shared")}
 	app.Contract(t, sc, "args:SaveRequest#close", args, mask)
 	got, err := cs.SaveRequest(args)
 	if err != nil {

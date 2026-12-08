@@ -499,7 +499,7 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := strings.HasSuffix(step.Command, " --hermetic"); got != on {
+		if got := strings.HasSuffix(sansFolderDenies(step.Command), " --hermetic"); got != on {
 			t.Fatalf("round %d interactive command %q: hermetic flag = %v, want %v", round, step.Command, got, on)
 		}
 		head := fake.Headless()
@@ -522,5 +522,10 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 
 var folderDenies = regexp.MustCompile(` --disallowed '(?:Edit|Write)\(//[^']*/(?:README\.md|task\.yaml|state\.yaml)\)'`)
 
-// sansFolderDenies drops the task folder's deny flags every launch carries.
-func sansFolderDenies(cmd string) string { return folderDenies.ReplaceAllString(cmd, "") }
+var appConfigFlag = regexp.MustCompile(` --app-config \S+`)
+
+// sansFolderDenies drops the flags every Space launch carries: the task folder's denies and the
+// app settings file (git deny, compaction reminder).
+func sansFolderDenies(cmd string) string {
+	return appConfigFlag.ReplaceAllString(folderDenies.ReplaceAllString(cmd, ""), "")
+}

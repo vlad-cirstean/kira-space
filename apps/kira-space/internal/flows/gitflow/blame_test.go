@@ -25,7 +25,7 @@ func TestBlameLine(t *testing.T) {
 
 	authors := map[string]bool{}
 	for line := 1; line <= 6; line++ {
-		got := call[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line})
+		got := flowharness.GitCall[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line})
 		var wantSha, wantAuthor, wantSummary string
 		for i, l := range lines(repo.Git("blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line), "f.txt")) {
 			switch {
@@ -73,7 +73,7 @@ func TestBlameLineAtRevision(t *testing.T) {
 	id := r.open(repo.Dir).RepoID
 
 	for line := 1; line <= 4; line++ {
-		got := call[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line, Rev: rev})
+		got := flowharness.GitCall[porcelain.BlameLine](t, r.gs, "blame.line", gitrpc.BlameLineParams{RepoID: id, Path: "f.txt", Line: line, Rev: rev})
 		var wantSha, wantAuthor string
 		for i, l := range lines(repo.Git("blame", "--line-porcelain", "-L", fmt.Sprintf("%d,%d", line, line), rev, "--", "f.txt")) {
 			switch {

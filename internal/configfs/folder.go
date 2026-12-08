@@ -150,6 +150,41 @@ func (f *Folder[T]) Save(file, baseHash string, src []byte) (Entry[T], error) {
 	return e, nil
 }
 
+// Edit applies fn to file's current text and saves the result. A file with a Problem is refused
+// (*BrokenError, with its entry); a result check rejects is refused (*InvalidError); a conflicting
+// save retries once, then ErrConflict. check nil means f.Decode. A missing file is ErrNotFound. The
+// caller serializes edits of one file.
+func (f *Folder[T]) Edit(file string, fn func(src []byte) ([]byte, error), check DecodeFunc[T]) (Entry[T], error) {
+	if check == nil {
+		check = f.Decode
+	}
+	for attempt := 0; ; attempt++ {
+		e, ok := f.Get(file)
+		if !ok {
+			return Entry[T]{}, fmt.Errorf("%w: %s", ErrNotFound, file)
+		}
+		if e.Problem != nil {
+			return e, &BrokenError{File: file, Line: e.Problem.Line}
+		}
+		src, hash, err := f.Read(file)
+		if err != nil {
+			return Entry[T]{}, err
+		}
+		out, err := fn(src)
+		if err != nil {
+			return Entry[T]{}, err
+		}
+		if _, p := check(file, out); p != nil {
+			return Entry[T]{}, &InvalidError{Problem: p}
+		}
+		saved, err := f.Save(file, hash, out)
+		if errors.Is(err, ErrConflict) && attempt == 0 {
+			continue
+		}
+		return saved, err
+	}
+}
+
 func (f *Folder[T]) path(file string) (string, error) {
 	if f.Name != nil && !f.Name.MatchString(file) || file != filepath.Base(file) || !f.visible(file) {
 		return "", fmt.Errorf("%w: file name %q", ErrInvalid, file)

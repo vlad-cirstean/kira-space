@@ -3,6 +3,7 @@ package dbmcpflow
 import (
 	"database/sql"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -50,9 +51,7 @@ func (f *fixture) execSQL(t *testing.T, stmts ...string) {
 
 func (f *fixture) setReviewed(t *testing.T, cols ...string) {
 	t.Helper()
-	if err := f.app.W.ConnectionFiles.Patch(f.connID, configfs.NodeSet{Path: []string{"mask_review"}, Value: map[string]any{"columns": cols}}); err != nil {
-		t.Fatalf("Patch mask_review: %v", err)
-	}
+	f.patchConn(t, f.connID, configfs.NodeSet{Path: []string{"mask_review"}, Value: map[string]any{"columns": cols}})
 	f.app.W.Deps.MaskReview.Wait()
 }
 
@@ -83,25 +82,16 @@ func (f *fixture) resultColumns(t *testing.T, r *mcp.CallToolResult) (cols, with
 // columnReview is withheldColumns in list: empty when review is off or nothing is pending.
 func (f *fixture) columnReview(t *testing.T, sess *mcp.ClientSession) (withheld []string) {
 	t.Helper()
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var listed struct {
-		Connections []struct {
-			ID              string   `json:"id"`
-			WithheldColumns []string `json:"withheldColumns"`
-		} `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &listed); err != nil {
-		t.Fatalf("list %q: %v", text(res), err)
-	}
-	for _, c := range listed.Connections {
+	listed := listedConnections[struct {
+		ID              string   `json:"id"`
+		WithheldColumns []string `json:"withheldColumns"`
+	}](t, sess)
+	for _, c := range listed {
 		if c.ID == f.connID {
 			return c.WithheldColumns
 		}
 	}
-	t.Fatalf("list %q has no connection %s", text(res), f.connID)
+	t.Fatalf("list %+v has no connection %s", listed, f.connID)
 	return nil
 }
 
@@ -157,7 +147,7 @@ func TestDbMcpColumnReview(t *testing.T) {
 	}
 
 	// A mask rule covers the column: not pending, prompt closed, value masked.
-	f.maskColumn(t, "secret")
+	f.maskColumn(t, "notes", "secret")
 	f.app.W.Deps.MaskReview.Wait()
 	testx.WaitUntil(t, 5*time.Second, func() bool { return !f.maskingPrompt(t) })
 	r = runQuery(t, sess, f.connID, "select * from notes")
@@ -265,7 +255,7 @@ func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	for _, stmt := range []string{"select * from notes", "select secret from other"} {
 		r := runQuery(t, sess, f.connID, stmt)
 		cols, w := f.resultColumns(t, r)
-		if r.IsError || len(w) != 0 || strings.Contains(text(r), local) || !contains(cols, "secret") {
+		if r.IsError || len(w) != 0 || strings.Contains(text(r), local) || !slices.Contains(cols, "secret") {
 			t.Fatalf("%q = %q withheld %v, want secret returned masked", stmt, text(r), w)
 		}
 	}
@@ -278,17 +268,8 @@ func TestDbMcpMaskRuleMatchesEveryTable(t *testing.T) {
 	for _, c := range listing.Columns {
 		refs = append(refs, c.Ref)
 	}
-	if !contains(refs, "notes.secret") || !contains(refs, "other.secret") {
+	if !slices.Contains(refs, "notes.secret") || !slices.Contains(refs, "other.secret") {
 		t.Fatalf("ReviewColumns refs = %v, want notes.secret and other.secret", refs)
 	}
 	f.app.Contract(t, "privacy-masking", "MaskRulesService.ReviewColumns", listing, flowharness.Mask("checkedAt"))
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }

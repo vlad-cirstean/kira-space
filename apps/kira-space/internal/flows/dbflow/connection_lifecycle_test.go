@@ -22,9 +22,9 @@ func TestConnectionLifecycle(t *testing.T) {
 	paths := flowharness.Replace(app.SpaceHome, "<home>")
 
 	in := sqliteInput("Pg", "")
-	in.Kind, in.Database = "postgres", ptr("app")
-	in.Host, in.Port, in.Username = ptr("127.0.0.1"), ptr(5432), ptr("kira")
-	in.Password = ptr(fileSecret)
+	in.Kind, in.Database = "postgres", new("app")
+	in.Host, in.Port, in.Username = new("127.0.0.1"), new(5432), new("kira")
+	in.Password = new(fileSecret)
 	conn := createConn(t, app, in)
 	d, err := cfg.File(bridge.ConnectionFileArgs{File: conn.File})
 	if err != nil {

@@ -55,7 +55,8 @@ function scopeArg(scope: VariableScope): WailsStorageModels.VariableScope {
 }
 
 export const apiControl = {
-  // Via the op scheduler, never the webview's fetch (docs/ARCHITECTURE.md "Go owns the network").
+  // Via the op scheduler, never the webview's fetch (docs/architecture/overview.md "Go owns the
+  // network").
   // Closing a window aborts the request: Wails passes the ctx the TS signature drops. Both scope
   // ids '' is valid; itemId and incognito are optional.
   httpSend: (args: {

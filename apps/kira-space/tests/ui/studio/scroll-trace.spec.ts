@@ -1,7 +1,8 @@
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectAndExpand } from './support/connect';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { GRID_SCROLLER_SELECTOR } from './support/grid';
 import {
   BIG_ROWS_META,
@@ -9,39 +10,15 @@ import {
   bigRowsFixture,
   bigRowsHugePage,
   connectAndExpandControl,
-  DB_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-scroll-trace';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Scroll Trace DB', 'grey');
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Scroll Trace DB',
-      kind: 'postgres',
-      color: 'grey',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Scroll Trace DB'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID),
   {
     channel: IPC.treeDescribe,
@@ -60,18 +37,7 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', as
 }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 
-  await createConnection(page, 'postgres', 'Scroll Trace DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Scroll Trace DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
 

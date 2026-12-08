@@ -11,6 +11,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -36,11 +37,10 @@ func TestMain(m *testing.M) {
 var deps = adapters.Deps{Log: func(level, message string) {}}
 
 var (
-	seg          = testsupport.Seg
-	childNames   = testsupport.ChildNames
-	containsName = testsupport.ContainsName
-	cellAt       = testsupport.CellAt
-	strp         = testsupport.Strp
+	seg        = testsupport.Seg
+	childNames = testsupport.ChildNames
+	cellAt     = testsupport.CellAt
+	strp       = testsupport.Strp
 )
 
 // flippingCtx reports Err() nil for the first `after` calls, then Canceled; tests sweep every
@@ -177,7 +177,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 			t.Fatalf("Children(root): %v", err)
 		}
 		dbNames := childNames(t, dbs)
-		if !containsName(dbNames, "kira_test") || !containsName(dbNames, "kira_analytics") {
+		if !slices.Contains(dbNames, "kira_test") || !slices.Contains(dbNames, "kira_analytics") {
 			t.Errorf("databases = %v, want kira_test and kira_analytics", dbNames)
 		}
 		for _, n := range dbs.Nodes {
@@ -918,7 +918,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		if err != nil {
 			t.Fatalf("Children: %v", err)
 		}
-		if !containsName(childNames(t, children), "p26_scratch") {
+		if !slices.Contains(childNames(t, children), "p26_scratch") {
 			t.Fatalf("Children(kira_test) = %v, want p26_scratch present", childNames(t, children))
 		}
 
@@ -966,7 +966,7 @@ func runFamilySuite(t *testing.T, kind string, cfg model.ResolvedConnectionConfi
 		if err != nil {
 			t.Fatalf("Children after DROP: %v", err)
 		}
-		if containsName(childNames(t, childrenAfter), "p26_scratch") {
+		if slices.Contains(childNames(t, childrenAfter), "p26_scratch") {
 			t.Errorf("Children(kira_test) after DROP = %v, must not contain p26_scratch", childNames(t, childrenAfter))
 		}
 	})

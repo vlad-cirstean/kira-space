@@ -20,12 +20,11 @@ const writerScript = "mkdir -p /data; dd if=/dev/zero of=/data/f bs=1024 count=1
 
 // writer runs a container writing 1 MiB into vol (when set) and 512 KiB into its own layer.
 func writer(d *flowharness.Docker, name, vol string) string {
-	stop := 1
 	var host *container.HostConfig
 	if vol != "" {
 		host = &container.HostConfig{Mounts: []mount.Mount{{Type: mount.TypeVolume, Source: vol, Target: "/data"}}}
 	}
-	return d.RunWith(name, container.Config{Cmd: []string{"sh", "-c", writerScript}, StopTimeout: &stop}, host, nil)
+	return shellBoxWith(d, name, writerScript, host, nil)
 }
 
 func TestDiskUsage(t *testing.T) {

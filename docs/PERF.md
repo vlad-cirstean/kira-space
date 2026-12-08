@@ -29,7 +29,7 @@ caveat below for exactly which of those numbers that affects and which it doesn'
 | Tab switch ≤ 50 ms (product budget) | click tab → the other table's header cell present, p95 over 20 alternations | `tests/ui/budgets.spec.ts` | **asserted at p95 ≤ 300 ms** (WebKit sandbox bound) plus a machine-independent guard (no `<style>`/`<link>` churn, no `.slickgrid_` rule); 50 ms unverified on WKWebView after P139 Part 2 — see §2.1 |
 | Tree node expand (cached) ≤ 50 ms | click twisty → child rows present, p95 over 20 collapse/expand cycles of an already-cached schema node | `tests/ui/budgets.spec.ts` | **asserted** |
 | Console keystroke → completion popup visible ≤ 50 ms (p50) | last keypress → suggest widget on screen (computed `visibility: visible` and a list row; Monaco's own suggest widget, P60b — was `.cm-tooltip-autocomplete`), p50 over 20 keystrokes. Not `.visible`: Monaco adds that class 100 ms after the widget is on screen | `tests/ui/budgets.spec.ts` | **asserted** |
-| ADE leave and return, ade20 WebKit WebContent PSS (P693) | `back` - `board` of `ade20`, 3 repeats, median; was +78.0, now +70.8 [6.9], threshold = after + noise; target 10 MB missed, see §2.17 and Known open items | `heap-ram.spec.ts` (`--project=heap-webkit`) | manual probe, <= 78 MB |
+| ADE leave and return, ade20 WebKit WebContent PSS (P693) | `back` - `board` of `ade20`, 3 repeats, median; was +78.0, now +70.8 [6.9], threshold = after + noise; target 10 MB missed, see §2.17 and `docs/architecture/known-open-items.md` | `heap-ram.spec.ts` (`--project=heap-webkit`) | manual probe, <= 78 MB |
 | ADE leave and return, ade-idle Chromium JS heap (P693) | `back` - `board` of `ade-idle` after two GCs, was +16.2, now +0.9 | `heap-ram.spec.ts` (`--project=heap`) | manual probe, <= 2 MB |
 | ADE shell collected after leave, DOM nodes `back` - `task` (P693) | WeakRef to `ade-shell` is dead after two GCs; DOM nodes after return minus the `task` checkpoint <= 810 (measured 195) | `tests/ui/ade-v2-retention.spec.ts` (`ui-heap`) | **asserted** |
 | Stopped agent sessions, ade-agents ArrayBuffer retained at `stopped4` (P693) | Pass B `JSArrayBufferData` after 4 stops with exit events, 0.33 MB (probe before the correction read 8.4 MB; product already freed it) | `heap-ram.spec.ts` Pass B | manual probe, <= 0.5 MB |
@@ -53,7 +53,7 @@ caveat below for exactly which of those numbers that affects and which it doesn'
 | Cell → editor | 17-22 ms | 23-32 ms | — | — | ≤ 50 ms (p95) | pass |
 | Tab switch (P139 Part 2) | 113-125 ms | 159-194 ms | — | — | ≤ 300 ms (p95, WebKit sandbox bound; product budget 50 ms, see below) | pass |
 | Cached tree expand | 17-20 ms | 24-53 ms | — | — | ≤ 50 ms (p95) | pass |
-| Console keystroke → completion popup (P18 addendum D26) | 32-36 ms (P139); 36-39 ms, p95 48-55 ms (P443, idle; 53-56 ms on some earlier runs, see ARCHITECTURE Known open items) | 38-49 ms | — | — | ≤ 50 ms (p50), max ≤ 200 ms | pass idle; open item |
+| Console keystroke → completion popup (P18 addendum D26) | 32-36 ms (P139); 36-39 ms, p95 48-55 ms (P443, idle; 53-56 ms on some earlier runs, see `docs/architecture/known-open-items.md`) | 38-49 ms | — | — | ≤ 50 ms (p50), max ≤ 200 ms | pass idle; open item |
 | Cell-editor populate latency (informational) | — | 41 ms | — | — | — | logged |
 | `perf.spec.ts` rAF scroll frame time | 16.7 ms | 17.6 ms | — | — | < 24 ms (secondary tripwire) | pass |
 | Cold start, fresh | wall 589 ms / in-app uptime 537 ms | — | — | — | ≤ 2500 ms | pass |
@@ -164,7 +164,7 @@ Two budgets needed a documented adjustment for this tier, neither for app-work r
 Not ported: `perf.spec.ts`'s "L2 budget never exceeded after twenty pages", because
 `window.__kiraCacheStats` wraps a real engine request and a mock could only make "usage ≤ budget"
 true by construction. The budget-respecting behaviour is asserted in Go against the real cache,
-`apps/kira-space/internal/enginecache/lru_test.go`'s `TestByteLru_*`. The `leaks.spec.ts`
+`internal/bytelru/bytelru_test.go`. The `leaks.spec.ts`
 sub-scenarios "L3 is bounded" and "clearing the cache resets the hit rate" drop for the same reason;
 "deleting a connection closes its tabs" drops because `tests/ui/support/mockRuntime.ts` has no
 `Events.On` analogue for `connectionsChanged`. `tests/e2e-real/` is the only tier that could recover
@@ -1014,7 +1014,7 @@ trials, none moved `back`: (1) `useCandidates` queryFn without caller getters (P
 components still retained); (2) probe without `page.clock.install()` (left 24.8, back 37.7, so the
 fake clock is not the cause); (3) `autocomplete="off"` on the capture box, title and estimate
 inputs (left 24.9, back 37.9). Inputs present at the `task` checkpoint: `ade-capture`,
-`ade-panel-title`, `ade-task-host-input`, `ade-estimate-num`. Open item in `docs/ARCHITECTURE.md`.
+`ade-panel-title`, `ade-task-host-input`, `ade-estimate-num`. Open item in `docs/architecture/known-open-items.md`.
 
 ### 2.16 P622 — ADE board: snapshot, git facts cache, deferred marks
 
@@ -1212,7 +1212,7 @@ packaged check is what's left):
    gopsutil's `mi.RSS` and was never updated when P7 switched the status-bar readout to
    phys_footprint. RSS counts shared dyld/WebKit pages once per process; phys_footprint counts them
    once total — so an RSS sum and a phys_footprint reading over the same process set are two
-   different numbers, not two ways of measuring the same one (`docs/ARCHITECTURE.md`'s explanation
+   different numbers, not two ways of measuring the same one (`docs/architecture/process-model.md`'s explanation
    of the difference). The **350 MB budget below was set against an RSS sum** (§2.2), so a step-2
    phys_footprint reading is *not* a like-for-like comparison against it — record the RSS figure
    (step 3) against the budget, and record the status-bar figure too if in doubt which one a future
@@ -1260,9 +1260,9 @@ gone while newer ones remain.
 ## 4. P13's nonfunctional sweep — the three items P12 handed forward
 
 All three resolved in P13. Their cache coverage moved to Go with L2/L3 (P58a A21) and is asserted in
-`apps/kira-space/internal/enginecache/lru_test.go`'s `TestByteLru_*` cases.
+`internal/bytelru/bytelru_test.go` cases.
 
-1. **L3 count store had no byte budget — fixed (F19, D19).** Now a `ByteLru` like L2:
+1. **L3 count store had no byte budget — fixed (F19, D19).** Now a byte LRU (`bytelru`) like L2:
    `L3_BUDGET_BYTES = 256 * 1024`, `COUNT_ENTRY_BYTES = 128`, so 2 048 entries before eviction
    (ported into `internal/enginecache`). Driving 2 500 distinct `{path, filter}` pairs plateaued
    `l3Entries` at exactly 2 048.

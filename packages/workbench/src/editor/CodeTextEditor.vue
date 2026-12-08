@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import type { EditorLanguageId } from '@shared/domain/editor';
 import { type Chord, SHORTCUTS, type ShortcutId } from '@shared/domain/shortcuts';
-import {
-  KIRA_EDITOR_THEME,
-  loadMonaco,
-  type MonacoModule,
-  overflowWidgetsContainer,
-} from '@workbench/editor/monaco';
+import { type MonacoModule, overflowWidgetsContainer } from '@workbench/editor/monaco';
 import { monacoLanguageIdFor } from '@workbench/editor/monacoLanguages';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useMonacoTextEditor } from '@workbench/editor/useMonacoTextEditor';
+import { computed, ref, watch } from 'vue';
 
-type Editor = import('monaco-editor').editor.IStandaloneCodeEditor;
 type Model = import('monaco-editor').editor.ITextModel;
 
 // Monaco for a config file (YAML, Markdown, plain text); save and submit chords bind inside it
@@ -26,22 +21,9 @@ const emit = defineEmits<{ save: []; submit: [] }>();
 const text = defineModel<string>({ required: true });
 
 const root = ref<HTMLElement | null>(null);
-const ready = ref(false);
-let mod: MonacoModule | null = null;
-let editor: Editor | null = null;
-let model: Model | null = null;
-let applyingExternal = false;
-
 const minHeight = computed(() => (props.minLines ? `${props.minLines * 20 + 16}px` : undefined));
 
-function syncDebugText(): void {
-  if (!__KIRA_DEBUG_HOOKS__) return;
-  root.value?.setAttribute('data-kira-editor-text', model?.getValue() ?? text.value);
-}
-
-function paintProblem(): void {
-  if (!mod || !model) return;
-  const target = model;
+function paintProblem(mod: MonacoModule, target: Model): void {
   const p = props.problem;
   const line = p ? Math.min(Math.max(1, p.line), target.getLineCount()) : 1;
   mod.editor.setModelMarkers(
@@ -73,87 +55,37 @@ function keybindingFor(loaded: MonacoModule, id: ShortcutId): number {
   );
 }
 
-onMounted(async () => {
-  const loaded = await loadMonaco();
-  if (!root.value) return;
-  mod = loaded;
-  model = loaded.editor.createModel(text.value, monacoLanguageIdFor(props.language));
-  model.updateOptions({ tabSize: 2, insertSpaces: true });
-  editor = loaded.editor.create(root.value, {
-    model,
-    theme: KIRA_EDITOR_THEME,
+const { ready, repaint } = useMonacoTextEditor(root, text, {
+  language: () => monacoLanguageIdFor(props.language),
+  readonly: () => props.readonly,
+  options: () => ({
     ariaLabel: props.ariaLabel,
-    automaticLayout: true,
-    readOnly: props.readonly,
-    domReadOnly: props.readonly,
-    minimap: { enabled: false },
-    scrollBeyondLastLine: false,
-    wordWrap: 'on',
-    folding: false,
-    glyphMargin: false,
-    renderLineHighlight: 'none',
-    occurrencesHighlight: 'off',
-    quickSuggestions: false,
     // Typed and pasted text lands as written: no indent guessing in a whitespace-significant file.
     autoIndent: 'none',
     fixedOverflowWidgets: true,
     overflowWidgetsDomNode: overflowWidgetsContainer(),
-    padding: { top: 8, bottom: 8 },
-  });
-  const { KeyMod, KeyCode } = loaded;
-  const target = model;
-  // Select All, Undo and Redo fall through to a native textarea command in WebKit and do nothing;
-  // run them on the model directly.
-  editor.onKeyDown((e) => {
-    if (e.equals(KeyMod.CtrlCmd | KeyCode.KeyA)) {
-      editor?.setSelection(target.getFullModelRange());
-    } else if (e.equals(KeyMod.CtrlCmd | KeyCode.KeyZ)) {
-      void target.undo();
-    } else if (
-      e.equals(KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyZ) ||
-      e.equals(KeyMod.CtrlCmd | KeyCode.KeyY)
-    ) {
-      void target.redo();
-    } else {
-      return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-  });
-  editor.addCommand(keybindingFor(loaded, 'form.save'), () => emit('save'));
-  editor.addCommand(keybindingFor(loaded, 'form.submit'), () => emit('submit'));
-  model.onDidChangeContent(() => {
-    if (!applyingExternal && model) text.value = model.getValue();
-    syncDebugText();
-  });
-  ready.value = true;
-  paintProblem();
-  syncDebugText();
+  }),
+  onReady: (loaded, editor, model) => {
+    model.updateOptions({ tabSize: 2, insertSpaces: true });
+    return [
+      editor.addAction({
+        id: 'kira.form.save',
+        label: 'kira.form.save',
+        keybindings: [keybindingFor(loaded, 'form.save')],
+        run: () => emit('save'),
+      }),
+      editor.addAction({
+        id: 'kira.form.submit',
+        label: 'kira.form.submit',
+        keybindings: [keybindingFor(loaded, 'form.submit')],
+        run: () => emit('submit'),
+      }),
+    ];
+  },
+  paint: paintProblem,
 });
 
-onUnmounted(() => {
-  editor?.dispose();
-  model?.dispose();
-  editor = null;
-  model = null;
-});
-
-// An outside write (reload, a form edit) replaces the text as one undoable edit.
-watch(text, (next) => {
-  if (!model || model.getValue() === next) return;
-  applyingExternal = true;
-  model.pushStackElement();
-  model.pushEditOperations(null, [{ range: model.getFullModelRange(), text: next }], () => null);
-  model.pushStackElement();
-  applyingExternal = false;
-  syncDebugText();
-});
-
-watch(() => props.problem, paintProblem);
-watch(
-  () => props.readonly,
-  (readOnly) => editor?.updateOptions({ readOnly, domReadOnly: readOnly }),
-);
+watch(() => props.problem, repaint);
 </script>
 
 <template>

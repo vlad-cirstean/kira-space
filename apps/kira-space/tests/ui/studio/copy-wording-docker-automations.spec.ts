@@ -1,99 +1,44 @@
 import type { Locator, Page } from '@playwright/test';
-import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
-import { containerDetailBare } from './support/dockerFixture';
+import {
+  container,
+  type Json,
+  NO_RESOURCES,
+  openDocker,
+  setupDocker,
+} from './support/dockerFixture';
+import { customScript } from './support/scriptFixture';
 
-const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-wording-0001';
 
-const OK_STATUS = {
-  state: 'ok',
-  endpoint: {
-    context: 'default',
-    host: 'unix:///var/run/docker.sock',
-    source: 'default',
-    secure: true,
-    remote: false,
-  },
-  engine: {
-    version: '29.0.0',
-    apiVersion: '1.52',
-    os: 'linux',
-    arch: 'amd64',
-    operatingSystem: 'Debian',
-    kernelVersion: '6.1',
-    cpus: 8,
-    memTotal: 16 * 1024 ** 3,
-    containers: 1,
-    running: 1,
-    paused: 0,
-    stopped: 0,
-    images: 1,
-  },
-};
-
-// biome-ignore lint/suspicious/noExplicitAny: contract fixtures are untyped JSON
-type Json = Record<string, any>;
-
-function row(id: string, name: string, state: string): Json {
-  return {
-    id,
-    name,
-    image: 'alpine:3.20',
-    imageId: 'sha256:img1',
-    state,
-    status: state === 'running' ? 'Up 2 minutes' : 'Exited (0) 1 hour ago',
-    created: 1_700_000_000,
-    ports: [],
-    composeProject: '',
-    composeService: '',
-    origin: '',
-    originName: '',
-    networks: ['bridge'],
-  };
-}
-
-async function setupDocker(
-  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
-  containers: Json[],
-  extra: Record<string, (args: unknown) => unknown> = {},
+async function dockerPage(
+  relaunch: Parameters<typeof setupDocker>[0],
+  containers: ReturnType<typeof container>[],
 ) {
-  const { window: page } = await relaunch({ control: [] });
-  await installDockerMocks(page, {
-    bridgePkg: BRIDGE_PKG,
+  const { page } = await setupDocker(relaunch, {
+    containers,
+    detail: {},
     handlers: {
-      Status: () => OK_STATUS,
-      Containers: () => containers,
-      Images: () => [],
-      Volumes: () => [],
-      Networks: () => [],
-      InspectContainer: (a) => {
-        const c = containers.find((x) => x.id === (a as { id: string }).id);
-        return c
-          ? containerDetailBare(c)
-          : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
-      },
+      ...NO_RESOURCES,
       ContainerEditSpec: () => ({
         ...contract<Json>('docker-edit', 'DockerService.ContainerEditSpec'),
         id: OLD_ID,
         baseHash: 'hash-1',
       }),
-      ...extra,
     },
   });
-  await modeTab(page, 'docker').click();
-  await expect(page.locator('[data-testid="docker-panel"]')).toBeVisible();
+  await openDocker(page);
   return page;
 }
 
 const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
 
 test('container context menu labels and order', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch, [row(OLD_ID, 'solo', 'running')]);
+  const page = await dockerPage(relaunch, [container(OLD_ID, 'solo', 'running')]);
 
   await tid(page, 'docker-row').click({ button: 'right' });
   const menu = tid(page, 'context-menu');
@@ -110,7 +55,7 @@ test('container context menu labels and order', async ({ relaunch }) => {
 });
 
 test('empty container list says what to do next', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch, []);
+  const page = await dockerPage(relaunch, []);
 
   const empty = tid(page, 'docker-panel').locator('[data-testid="docker-list-empty"]');
   await expect(empty).toContainText('No containers yet');
@@ -119,7 +64,7 @@ test('empty container list says what to do next', async ({ relaunch }) => {
 
 // No "delete container" confirm exists; the destructive container confirm is the recreate confirm.
 test('recreate confirm: title, body and buttons', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch, [row(OLD_ID, 'solo', 'running')]);
+  const page = await dockerPage(relaunch, [container(OLD_ID, 'solo', 'running')]);
 
   await tid(page, 'docker-row').click();
   await tid(page, 'docker-tab-edit').click();
@@ -137,31 +82,7 @@ test('recreate confirm: title, body and buttons', async ({ relaunch }) => {
   await expect(tid(page, 'docker-edit-confirm')).toHaveText('Recreate now');
 });
 
-const SCRIPT = {
-  id: 'script-1',
-  kind: 'script',
-  params: [
-    {
-      name: 'topic',
-      type: 'text',
-      options: [],
-      default: [],
-      required: false,
-      secret: false,
-    },
-  ],
-  smart: null,
-  name: 'Build all',
-  command: 'make build {topic}',
-  workingDir: '',
-  dirMode: 'kira',
-  useAdeDir: false,
-  color: 'blue',
-  collection: '',
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
+const SCRIPT = customScript();
 
 const DIR = {
   path: '/kira/automations/script-1',

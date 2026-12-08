@@ -14,12 +14,7 @@ import type {
   OnHeaderClickEventArgs,
   SlickEventData,
 } from 'slickgrid';
-import {
-  GridAutosizeColsMode,
-  SlickEventHandler,
-  type SlickHybridSelectionModel,
-  type SlickRange,
-} from 'slickgrid';
+import { SlickEventHandler, type SlickHybridSelectionModel, type SlickRange } from 'slickgrid';
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import { useCellSelectionStore } from '../../state/cellSelection';
@@ -47,11 +42,14 @@ import {
   type RowHandle,
 } from '../shared/slick/dataSource';
 import {
+  baseKiraGridOptions,
   computeCellFillHash,
   gutterColumn,
   renderedPageRowBand,
+  seedScrollVelocity,
   subscribeRangeSelecting,
   subscribeRowHeight,
+  teardownKiraGrid,
 } from '../shared/slick/gridHostShared';
 import { KiraSlickGrid } from '../shared/slick/kiraSlickGrid';
 import {
@@ -579,33 +577,12 @@ onMounted(() => {
 
   el.style.setProperty('--kira-header-row-height', `${rowHeight.value}px`);
 
-  grid = new KiraSlickGrid(el, dataSource as CustomDataView<RowHandle>, buildColumns(p), {
-    rowHeight: rowHeight.value,
-    // No header drag-reorder in this app.
-    enableColumnReorder: false,
-    enableHtmlRendering: false,
-    autosizeColsMode: GridAutosizeColsMode.LegacyOff,
-    // slickgrid 6 defaults to 0; keep v5's 10 ms throttle on large jumps. The sticky gutter is a
-    // per-row `position: sticky` cell.
-    scrollRenderThrottling: 10,
-    // Native `overflow:auto` and `scroll` suffice; SlickGrid's wheel handler would discard native
-    // momentum.
-    enableMouseWheelScrollHandler: false,
-    // Keyboard cell navigation; data columns' default `focusable`/`selectable` hold the active
-    // cell.
-    enableCellNavigation: true,
-    enableAddRow: false,
-    editable: false,
-    autoEdit: false,
-    autoCommitEdit: true,
-    asyncEditorLoading: false,
-    editorCellNavOnLRKeys: false,
-    explicitInitialization: false,
-    selectedCellCssClass: 'kira-cell-selected',
-    multiSelect: true,
-    dataItemColumnValueExtractor: (item: RowHandle, columnDef: KiraColumn) =>
-      dataSource?.extractValue(item, String(columnDef.field)),
-  });
+  grid = new KiraSlickGrid(
+    el,
+    dataSource as CustomDataView<RowHandle>,
+    buildColumns(p),
+    baseKiraGridOptions(rowHeight.value, (item, field) => dataSource?.extractValue(item, field)),
+  );
   attachScrollProbes(grid, scrollVelocityTracker, () => scrollEventSeq);
 
   // Rows, columns, or a free-form cell range, as in SlickGridHost.vue.
@@ -613,6 +590,8 @@ onMounted(() => {
   grid.setSelectionModel(selectionModel);
 
   eventHandler = new SlickEventHandler();
+  eventHandler.subscribe(selectionModel.onSelectedRangesChanged, onSelectedRangesChanged);
+  subscribeRangeSelecting(eventHandler, selectionModel, onCellRangeSelecting);
   eventHandler.subscribe(grid.onRendered, tagRenderedRows);
   eventHandler.subscribe(grid.onRendered, onGridRendered);
   eventHandler.subscribe(grid.onClick, onGridClick);
@@ -621,14 +600,15 @@ onMounted(() => {
   eventHandler.subscribe(grid.onHeaderContextMenu, onGridHeaderContextMenu);
   eventHandler.subscribe(grid.onColumnsResized, onColumnsResized);
   eventHandler.subscribe(grid.onKeyDown, onKeydown);
-  eventHandler.subscribe(selectionModel.onSelectedRangesChanged, onSelectedRangesChanged);
-  subscribeRangeSelecting(eventHandler, selectionModel, onCellRangeSelecting);
+
+  // Explicit init after subscriptions, as in SlickGridHost.vue.
+  grid.init();
 
   // Not useEventListener/useResizeObserver: registration order against SlickGrid's scroll listener
   // matters for the velocity sampler, and teardown is hand-ordered.
   viewportEl = grid.getViewportNode() ?? null;
   if (viewportEl) {
-    scrollVelocityTracker.seed(viewportEl.scrollTop, performance.now());
+    seedScrollVelocity(viewportEl, scrollVelocityTracker);
     viewportEl.addEventListener('scroll', onViewportScroll, { passive: true });
   }
   grid.render();
@@ -669,8 +649,10 @@ function restoreViewState(saved: ResultViewState | null | undefined): void {
         selectionModel.setSelectedRanges(rangesFromSelection(sel, page.rowCount, colCount));
         currentSelection = sel;
       }
-      viewportEl.scrollTop = saved.resultScrollTop;
-      viewportEl.scrollLeft = saved.resultScrollLeft;
+      seedScrollVelocity(viewportEl, scrollVelocityTracker, {
+        top: saved.resultScrollTop,
+        left: saved.resultScrollLeft,
+      });
       grid.syncToViewportScroll();
     } finally {
       restoring = false;
@@ -680,17 +662,18 @@ function restoreViewState(saved: ResultViewState | null | undefined): void {
 }
 
 onUnmounted(() => {
-  resizeObserver?.disconnect();
+  teardownKiraGrid({
+    grid,
+    eventHandler,
+    selectionModel,
+    resizeObserver,
+    viewportEl,
+    scrollListeners: [onViewportScroll],
+  });
   resizeObserver = null;
-  if (viewportEl) viewportEl.removeEventListener('scroll', onViewportScroll);
-  eventHandler?.unsubscribeAll();
   eventHandler = null;
-  selectionModel?.destroy();
   selectionModel = null;
   currentSelection = null;
-  // `true` nulls SlickGrid's element references and unbinds listeners; KiraSlickGrid's `destroy`
-  // also fixes the library's `bindAncestorScrollEvents` leak.
-  grid?.destroy(true);
   grid = null;
   dataSource = null;
   viewportEl = null;

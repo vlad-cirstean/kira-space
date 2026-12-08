@@ -2,8 +2,10 @@ package apivars
 
 import (
 	"net/url"
-	"sort"
+	"slices"
 	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
 
 // Replacer masks each secret's Rendered wire text, not its plaintext: a pipeline (`| base64`)
@@ -17,33 +19,29 @@ func Replacer(used []UsedSecret) *strings.Replacer {
 	return strings.NewReplacer(pairs...)
 }
 
-// ReplacerPairs is Replacer's argument list, for callers merging it with another pattern list.
+// ReplacerPairs maps every echo spelling of each secret's Rendered wire text to its Placeholder,
+// longest first: keptvars.Spellings plus the query and path escapes at any length (a urlencoded
+// body or URL path carries even a short secret percent-encoded).
 func ReplacerPairs(used []UsedSecret) []string {
-	if len(used) == 0 {
-		return nil
-	}
-	sorted := make([]UsedSecret, len(used))
-	copy(sorted, used)
-	sort.SliceStable(sorted, func(i, j int) bool { return len(sorted[i].Rendered) > len(sorted[j].Rendered) })
-
-	pairs := make([]string, 0, len(sorted)*6)
-	for _, u := range sorted {
+	var pairs, derived []string
+	for _, u := range used {
 		if u.Rendered == "" {
 			continue
 		}
+		// Rendered texts go first: on an equal-length tie the earlier pair wins, and a piped
+		// secret's Rendered must beat another entry's base64 spelling of the same text.
 		pairs = append(pairs, u.Rendered, u.Placeholder)
-		// url.QueryEscape rewrites most passwords and tokens, so a urlencoded body carries the
-		// secret percent-encoded.
-		if encoded := url.QueryEscape(u.Rendered); encoded != u.Rendered {
-			pairs = append(pairs, encoded, u.Placeholder)
+		forms := keptvars.Spellings(u.Rendered)
+		for _, f := range []string{url.QueryEscape(u.Rendered), url.PathEscape(u.Rendered)} {
+			if !slices.Contains(forms, f) {
+				forms = append(forms, f)
+			}
 		}
-		// url.PathEscape differs (space is %20, not +); the secret leaked in FinalURL and the
-		// request line.
-		if encoded := url.PathEscape(u.Rendered); encoded != u.Rendered {
-			pairs = append(pairs, encoded, u.Placeholder)
+		for _, f := range forms[1:] {
+			derived = append(derived, f, u.Placeholder)
 		}
 	}
-	return pairs
+	return keptvars.SortPairs(pairs, derived)
 }
 
 // DistinctNames counts distinct Names, so a secret used plain and piped counts once in

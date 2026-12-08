@@ -743,6 +743,9 @@
           "body": "Hook {hook} has a matcher, which only tool_start and tool_end hooks take."
         },
         "kiraAdds": {
+          "compactReminder": {
+            "body": "A post-compaction reminder for task runs."
+          },
           "hooks": {
             "body": "Kira hooks on every agent event, for session state and notifications."
           },
@@ -780,6 +783,9 @@
           },
           "refSyntax": {
             "body": "A value holds {marks}, which OpenCode would substitute. Remove it."
+          },
+          "reminderCarried": {
+            "body": "OpenCode receives the post-compaction reminder through {name}. Its plugin adds it to the compaction summary when this OpenCode version supports that."
           },
           "tooLarge": {
             "body": "The OpenCode settings are over 64 kilobytes. Remove some."
@@ -6460,7 +6466,7 @@
         }
       },
       "headlessSpaceSuffix": {
-        "description": "Lists the Kira Space tools and tells the agent to create branches only with the state tool’s branch request action, which the user approves.",
+        "description": "Tells the agent to run git only through the exec tool and how to add a worktree.",
         "title": "Kira Space tools notice",
         "usedBy": {
           "body": "Added before the finish instruction of every agent step and smart step, and to the first message of manual, review and start sessions."
@@ -6478,6 +6484,13 @@
         "title": "Resume after restart",
         "usedBy": {
           "body": "Task runs and smart scripts, resume action."
+        }
+      },
+      "spaceCompactReminder": {
+        "description": "Reminds the agent of the task folder, git through exec, links and finishing, after the agent compacts its context.",
+        "title": "Reminder after compaction",
+        "usedBy": {
+          "body": "Task runs and sessions. Claude re-reads it after compaction; OpenCode adds it to the compaction summary when its version supports that."
         }
       }
     },
@@ -7324,6 +7337,11 @@
           "label": "Undo override"
         }
       },
+      "agentFile": {
+        "size": {
+          "status": "{used} of {max} bytes"
+        }
+      },
       "agentOrigin": {
         "tooltip": "Added or named by the agent"
       },
@@ -7847,9 +7865,6 @@
         "resume": {
           "hint": "A resumed {label} conversation keeps the context it started with until it compacts."
         },
-        "size": {
-          "status": "{used} of {max} bytes"
-        },
         "tab": {
           "label": "Context"
         }
@@ -8136,6 +8151,9 @@
         },
         "draftFrom": {
           "label": "{from} (open)"
+        },
+        "draftFromTarget": {
+          "label": "{from}, {target} (open)"
         },
         "edit": {
           "tooltip": "Edit handover"
@@ -9537,6 +9555,9 @@
         },
         "field": {
           "aria": "Agent settings YAML"
+        },
+        "lastGood": {
+          "hint": "These settings have an error. Agents get the last good version."
         },
         "none": {
           "hint": "No settings yet. Write them below and save."

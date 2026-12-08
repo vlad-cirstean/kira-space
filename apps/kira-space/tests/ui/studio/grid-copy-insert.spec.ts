@@ -3,9 +3,9 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { gridCell, gutterCell } from './support/grid';
 import {
   COMPOSITE_PK_PATH,
@@ -41,12 +41,10 @@ const PORT: PortSnapshot[] = [
   { ...FIXTURE.port[0], response: { kind: 'read', page: PAGE, source: 'server' } },
 ];
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Insert DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Insert DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Insert DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Insert DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -28,11 +29,10 @@ func TestMain(m *testing.M) {
 var deps = adapters.Deps{Log: func(level, message string) {}}
 
 var (
-	seg          = testsupport.Seg
-	childNames   = testsupport.ChildNames
-	containsName = testsupport.ContainsName
-	cellAt       = testsupport.CellAt
-	strp         = testsupport.Strp
+	seg        = testsupport.Seg
+	childNames = testsupport.ChildNames
+	cellAt     = testsupport.CellAt
+	strp       = testsupport.Strp
 )
 
 // nodePath is testsupport.NodePath.
@@ -123,7 +123,7 @@ func TestClickHouse(t *testing.T) {
 		}
 		dbNames := childNames(t, dbs)
 		// system is browsable and kept, unlike mysql-family's hidden system schemas.
-		if !containsName(dbNames, "kira_test") || !containsName(dbNames, "default") || !containsName(dbNames, "system") {
+		if !slices.Contains(dbNames, "kira_test") || !slices.Contains(dbNames, "default") || !slices.Contains(dbNames, "system") {
 			t.Errorf("databases = %v, want kira_test, default and system all present", dbNames)
 		}
 
@@ -391,7 +391,7 @@ func TestClickHouse(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Children: %v", err)
 		}
-		if !containsName(childNames(t, children), "p26_scratch") {
+		if !slices.Contains(childNames(t, children), "p26_scratch") {
 			t.Fatalf("Children(kira_test) = %v, want p26_scratch present", childNames(t, children))
 		}
 
@@ -436,7 +436,7 @@ func TestClickHouse(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Children after DROP: %v", err)
 		}
-		if containsName(childNames(t, childrenAfter), "p26_scratch") {
+		if slices.Contains(childNames(t, childrenAfter), "p26_scratch") {
 			t.Errorf("Children(kira_test) after DROP = %v, must not contain p26_scratch", childNames(t, childrenAfter))
 		}
 	})

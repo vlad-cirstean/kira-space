@@ -2,10 +2,8 @@ package scriptruns
 
 import (
 	"context"
-	"errors"
+	"log/slog"
 	"os"
-	"os/exec"
-	"syscall"
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -144,23 +142,23 @@ func (s *Service) startHeadless(p *planned, run Run, existing bool) (Started, er
 }
 
 func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID string, timeout time.Duration, timeoutText string) (runoutcome.Outcome, *logSink) {
-	runCtx, stopTimer := context.WithTimeout(ctx, timeout)
-	defer stopTimer()
 	sink := newLogSink(s, runID, p.mask)
 	shell, login := loginshell.ResolveShell(s.getenv, loginshell.IsExecutableFile)
 	argv := loginshell.BuildArgv(shell, login, p.script.Command)
-	cmd := exec.CommandContext(runCtx, argv[0], argv[1:]...)
-	cmd.Dir = p.dir.Path
-	cmd.Env = append(append(loginshell.ScrubGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0"), p.envList...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	stopEscalate := procgroup.GracefulCancel(cmd, headlessGrace, procgroup.Kill)
+	env := append(append(loginshell.ScrubGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0"), p.envList...)
 	stdout := linewriter.New(func(l string) { sink.add("stdout", l) })
 	stderr := linewriter.New(func(l string) { sink.add("stderr", l) })
-	cmd.Stdout, cmd.Stderr = stdout, stderr
 
 	proc := runoutcome.Process{Kind: runoutcome.KindScript, App: s.App, Timeout: timeoutText}
-	if err := cmd.Start(); err != nil {
-		sink.flush()
+	exit, err := procgroup.RunSession(ctx, argv, procgroup.Opts{
+		Dir: p.dir.Path, Env: env, Stdout: stdout, Stderr: stderr,
+		Timeout: timeout, Grace: headlessGrace,
+		OnStart: func(pid int) func() { return procroots.Scripts.Track(pid) },
+	})
+	stdout.Flush()
+	stderr.Flush()
+	sink.flush()
+	if err != nil {
 		proc.End, proc.Err = runoutcome.EndStartErr, err
 		// A stop that landed before the process started cancelled the context, so Start fails.
 		switch br.endedBy() {
@@ -171,16 +169,8 @@ func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID 
 		}
 		return runoutcome.ForProcess(proc), sink
 	}
-	untrack := procroots.Scripts.Track(cmd.Process.Pid)
-	waitErr := cmd.Wait()
-	untrack()
-	stopEscalate()
-	stdout.Flush()
-	stderr.Flush()
-	sink.flush()
-	timedOut := errors.Is(runCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil
-	if (timedOut || ctx.Err() != nil) && cmd.Process != nil {
-		_ = procgroup.Kill(cmd.Process.Pid, syscall.SIGKILL)
+	if exit.Incomplete {
+		slog.Warn("script: output may be incomplete", "scope", "scriptruns", "run", runID)
 	}
 	switch br.endedBy() {
 	case endUser:
@@ -188,13 +178,10 @@ func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID 
 	case endQuit:
 		proc.End = runoutcome.EndQuit
 	case endNone:
-		switch {
-		case timedOut:
+		if exit.TimedOut {
 			proc.End = runoutcome.EndTimeout
-		case cmd.ProcessState != nil:
-			proc.ExitCode = cmd.ProcessState.ExitCode()
-		case waitErr != nil:
-			proc.End, proc.Err = runoutcome.EndStartErr, waitErr
+		} else {
+			proc.ExitCode = exit.Code
 		}
 	}
 	return runoutcome.ForProcess(proc), sink

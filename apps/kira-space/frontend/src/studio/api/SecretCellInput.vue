@@ -1,33 +1,28 @@
 <script setup lang="ts">
 import { useFocusOnMount } from '@workbench/behaviour/focus';
+import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import SecretInput from '@workbench/components/SecretInput.vue';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
 // Secret cell field: SecretInput with eye. Enter commits, Esc cancels, leaving the field commits a
 // typed value; blank cancels, the saved secret stays.
 defineProps<{ set: boolean; label: string; placeholder: string }>();
 const emit = defineEmits<{ commit: [value: string]; cancel: [] }>();
 
-const value = ref('');
+const edit = useInlineEdit({
+  source: () => '',
+  commit: (v) => emit('commit', v),
+  cancel: () => emit('cancel'),
+  once: true,
+  trim: false,
+});
 const secret = useTemplateRef<{ input: HTMLInputElement | undefined }>('secret');
 useFocusOnMount(computed(() => secret.value?.input));
 const box = useTemplateRef<HTMLElement>('box');
 
-let settled = false;
-function commit(): void {
-  if (settled) return;
-  settled = true;
-  if (value.value === '') emit('cancel');
-  else emit('commit', value.value);
-}
-function cancel(): void {
-  if (settled) return;
-  settled = true;
-  emit('cancel');
-}
 function onFocusOut(e: FocusEvent): void {
   if (e.relatedTarget instanceof Node && box.value?.contains(e.relatedTarget)) return;
-  commit();
+  void edit.onCommit();
 }
 </script>
 
@@ -38,12 +33,13 @@ function onFocusOut(e: FocusEvent): void {
     class="min-w-0 flex-1"
     @click.stop
     @focusout="onFocusOut"
-    @keydown.enter.prevent="commit"
-    @keydown.esc.stop.prevent="cancel"
+    @keydown="edit.onKeydown"
+    @keydown.esc.stop
   >
     <SecretInput
       ref="secret"
-      v-model="value"
+      :model-value="edit.text.value"
+      @update:model-value="edit.onInput"
       :set="set"
       :aria-label="label"
       :placeholder="placeholder"

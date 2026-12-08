@@ -5,7 +5,7 @@ import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
-import { openHttpMode } from './support/apiMode';
+import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { matrixCell, matrixRow, openVariablesTab } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 
@@ -300,18 +300,7 @@ test('the request popover adds a missing variable to the active environment', as
       { channel: IPC.collectionsList, response: { ...TREE, items: [ITEM] } },
       {
         channel: IPC.collectionsGetRequest,
-        response: {
-          method: 'GET',
-          url: ITEM.url,
-          headers: [],
-          bodyMode: 'none',
-          body: '',
-          code: '',
-          codeLanguage: 'json',
-          urlEncoded: [],
-          formData: [],
-          binaryFile: null,
-        },
+        response: savedHttpRequest(ITEM.url),
       },
       { channel: IPC.variablesListEnvironments, response: ENVIRONMENTS },
       list(COLLECTION, 'collection', []),

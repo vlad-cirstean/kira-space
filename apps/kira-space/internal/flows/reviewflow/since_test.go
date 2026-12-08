@@ -27,17 +27,17 @@ func TestSinceReviewSides(t *testing.T) {
 		repo.Commit("change line2, add line5", map[string]string{"a.txt": newText})
 	})
 
-	files := call[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
+	files := flowharness.GitCall[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: id, Branch: "feature", Base: "main"})
 	e := fileEntry(t, files.Files, "a.txt")
 	if !e.Review.ChangedSinceReview || e.Review.ReviewedAtSHA == nil {
 		t.Fatalf("a.txt review = %+v, want changedSinceReview with a reviewedAtSha", e.Review)
 	}
-	left := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: *e.Review.ReviewedAtSHA, Path: "a.txt"})
-	right := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: files.BranchTip, Path: "a.txt"})
+	left := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: *e.Review.ReviewedAtSHA, Path: "a.txt"})
+	right := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: files.BranchTip, Path: "a.txt"})
 	if left.Content != oldText || right.Content != newText {
 		t.Fatalf("file.read left = %q, right = %q; want the reviewed text, then the tip", left.Content, right.Content)
 	}
-	snap := call[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feature", Path: "a.txt"})
+	snap := flowharness.GitCall[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feature", Path: "a.txt"})
 	if snap.Kind != "text" || snap.Text == nil || *snap.Text != oldText || snap.ReviewedAtSHA == nil || *snap.ReviewedAtSHA != *e.Review.ReviewedAtSHA {
 		t.Fatalf("snapshot = %+v, want the reviewed text at %s", snap, *e.Review.ReviewedAtSHA)
 	}

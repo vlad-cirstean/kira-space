@@ -99,17 +99,6 @@ func (h headers) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
-// externalSession opens one more token-bearing client on the external server, closed with the test.
-func (f *fixture) externalSession(t *testing.T) *mcp.ClientSession {
-	t.Helper()
-	sess, err := f.connect(t, f.token(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = sess.Close() })
-	return sess
-}
-
 func (f *fixture) keptID(t *testing.T, scope, name string) string {
 	t.Helper()
 	for _, m := range f.app.W.Kept.List(scope) {
@@ -191,7 +180,7 @@ func (f *fixture) leakHits(t *testing.T, value string, agentTexts ...string) []s
 		t.Fatal(err)
 	}
 	check("kept list", mustJSON(t, kept))
-	check("external tools", f.toolList(t, f.externalSession(t)))
+	check("external tools", f.toolList(t, f.session(t)))
 	studio, end := f.studioSession(t, "leak-probe")
 	check("studio tools", f.toolList(t, studio))
 	end()

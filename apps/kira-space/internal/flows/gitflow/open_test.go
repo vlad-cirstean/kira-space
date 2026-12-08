@@ -17,7 +17,7 @@ func TestOpenDefaultGitPath(t *testing.T) {
 	repo := r.app.NewRepo("proj")
 	repo.Commit("first", map[string]string{"a.txt": "a\n"})
 
-	init := call[gitrpc.AppInitResult](t, r.gs, "app.init", nil)
+	init := flowharness.GitCall[gitrpc.AppInitResult](t, r.gs, "app.init", nil)
 	if init.Git.Kind != "ok" || !filepath.IsAbs(init.Git.Path) {
 		t.Fatalf("app.init git = %+v, want ok with an absolute path", init.Git)
 	}
@@ -63,7 +63,7 @@ func TestOpenShapes(t *testing.T) {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		res := call[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
+		res := flowharness.GitCall[gitrpc.RepoOpenResult](t, r.gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
 		if res.Kind != "notARepository" {
 			t.Fatalf("kind = %q, want notARepository", res.Kind)
 		}

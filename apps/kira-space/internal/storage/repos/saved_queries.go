@@ -213,7 +213,7 @@ func (r *SavedQueriesRepo) missOrChanged(queryID string, guarded bool) (model.Sa
 func (r *SavedQueriesRepo) setPinned(queryID string, pinned bool) error {
 	c := kiraschema.ConnectionSavedQueries
 	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.Pinned, boolToInt(pinned))).Where(ub.Equal(c.ID, queryID))
+	ub.Set(ub.Assign(c.Pinned, boolInt(pinned))).Where(ub.Equal(c.ID, queryID))
 	if _, err := sqlb.Exec(r.DB, ub); err != nil {
 		return fmt.Errorf("repos/saved_queries: set pinned %s: %w", queryID, err)
 	}
@@ -235,7 +235,7 @@ func (r *SavedQueriesRepo) Update(queryID string, patch model.SavedQueryPatch, e
 		sets = append(sets, ub.Assign(c.Name, strings.TrimSpace(*patch.Name)))
 	}
 	if patch.Pinned != nil {
-		sets = append(sets, ub.Assign(c.Pinned, boolToInt(*patch.Pinned)))
+		sets = append(sets, ub.Assign(c.Pinned, boolInt(*patch.Pinned)))
 	}
 	if len(sets) == 0 {
 		return r.mustGet(queryID)
@@ -246,7 +246,7 @@ func (r *SavedQueriesRepo) Update(queryID string, patch model.SavedQueryPatch, e
 			conds = append(conds, ub.Equal(c.Name, *expect.Name))
 		}
 		if expect.Pinned != nil {
-			conds = append(conds, ub.Equal(c.Pinned, boolToInt(*expect.Pinned)))
+			conds = append(conds, ub.Equal(c.Pinned, boolInt(*expect.Pinned)))
 		}
 	}
 	ub.Set(sets...).Where(conds...)

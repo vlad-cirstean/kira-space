@@ -19,7 +19,7 @@ func TestE2EExecKept(t *testing.T) {
 	captureLog(t)
 	f := newFixture(t)
 	srv, a, envID := f.execSetup(t, "127.0.0.1", false)
-	b := f.externalSession(t)
+	b := f.session(t)
 	opts := append(f.e2eOpts(srv.URL), urlMasks(srv.URL)[1])
 	echo := srv.URL + "/echo"
 	postIDs := func() map[string]any {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -53,7 +54,7 @@ func reviewOrSpace(ts toolSet) bool { return ts.review || ts.space }
 var stateActions = []stateAction{
 	{"repo.declare", []stateField{{"repos", true, kindList}}, `"repos": ["api", "app"]`, llmprompts.HeadlessStateRepoDeclare, spaceOnly},
 	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
-		`"repo": "app", "branch": "feature/x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
+		`"worktree": "/work/app/feature-x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
 	{"remote.fetch", []stateField{{"remote", false, kindString}}, `"remote": "origin"`, llmprompts.HeadlessStateRemoteFetch, func(ts toolSet) bool { return ts.sandbox }},
 	{"branch.push", []stateField{{"force", false, kindBool}}, `"force": false`, llmprompts.HeadlessStateBranchPush, func(ts toolSet) bool { return ts.sandbox && ts.push }},
@@ -98,6 +99,16 @@ func exampleCall(action string) string {
 		}
 	}
 	return exampleCall("repo.declare")
+}
+
+// DeclareCall is the repo.declare call for one repo, for refusals that name the fix.
+func DeclareCall(repo string) string {
+	for _, a := range stateActions {
+		if a.name == "repo.declare" {
+			return strings.Replace(exampleCall(a.name), a.example, `"repos": [`+strconv.Quote(repo)+`]`, 1)
+		}
+	}
+	return ""
 }
 
 func actionNames(actions []stateAction) []string {

@@ -9,43 +9,21 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
+import { connectionSummary } from './support/engineFixture';
 
 // All four RevealResult outcomes run on any OS: revealed, cancelled, confirmation-required, error.
 
 const CONN: ConnectionSummary = {
+  ...connectionSummary(
+    'postgres',
+    5432,
+    'testdb',
+    'testuser',
+    'conn-reveal',
+    'Reveal Test DB',
+    'blue',
+  ),
   file: 'reveal.yaml',
-  id: 'conn-reveal',
-  name: 'Reveal Test DB',
-  kind: 'postgres',
-  color: 'blue',
-  mode: 'fields',
-  readOnly: false,
-  host: '127.0.0.1',
-  port: 5432,
-  database: 'testdb',
-  username: 'testuser',
-  uri: null,
-  options: {},
-  preconnect: null,
-  preconnectSidecar: false,
-  preconnectDelaySec: 0,
-  autoExplain: false,
-  throttlePerSec: 0,
-  explainThresholdRows: 0,
-  mcpEnabled: false,
-  mcpDescription: '',
-  mcpReadMode: 'allow',
-  mcpWriteMode: 'prompt',
-  mcpDdlMode: 'deny',
-  mcpAutoExplain: true,
-  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-  mcpMaskedMode: 'inherit',
-  mcpStatementTimeoutSec: 10,
-  mcpTables: null,
-  maskReviewOn: false,
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const PASSWORD_SECRET: ConnectionSecret = {

@@ -15,7 +15,7 @@ func (s *Service) restoreResult(ctx context.Context, taskID, rel string) (FileRe
 	if err := s.Restore(ctx, taskID, rel); err != nil {
 		return FileResult{Path: rel, Status: StatusInvalid, Message: fmt.Sprintf("%s: could not restore: %v", rel, err)}, nil
 	}
-	return FileResult{Path: rel, Status: StatusRestored, Message: rel + ": read-only, Kira restored it."}, nil
+	return FileResult{Path: rel, Status: StatusRestored, Message: RestoreText(rel, Classify(rel).Kind)}, nil
 }
 
 // Restore rewrites the file from the accepted copy the kind's handler renders, removing it with
@@ -31,11 +31,18 @@ func (s *Service) Restore(ctx context.Context, taskID, rel string) error {
 	}
 	var data []byte
 	var ok bool
-	err := s.cfg.Index.InTx(func(tx Tx) error {
-		var err error
-		data, ok, err = h.Render(ctx, tx, taskID, rel, class)
-		return err
-	})
+	var err error
+	if class.Kind.KiraOwned() {
+		// These renders read the task and proofs through their own connections and take no
+		// transaction: inside one they wait on the connection the transaction holds.
+		data, ok, err = h.Render(ctx, nil, taskID, rel, class)
+	} else {
+		err = s.cfg.Index.InTx(func(tx Tx) error {
+			var err error
+			data, ok, err = h.Render(ctx, tx, taskID, rel, class)
+			return err
+		})
+	}
 	if err != nil {
 		return err
 	}

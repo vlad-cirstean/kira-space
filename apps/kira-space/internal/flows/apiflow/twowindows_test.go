@@ -45,7 +45,7 @@ func TestSavedRequestTwoWindows(t *testing.T) {
 		req.URL = url
 		args := bridge.CollectionsSaveRequestArgs{ItemID: item.ID, Name: "shared", Request: req, Expect: expect}
 		if expect != nil {
-			args.ExpectName = ptr("shared")
+			args.ExpectName = new("shared")
 		}
 		if tag != "" {
 			app.Contract(t, sc, "args:SaveRequest#"+tag, args, mask)
@@ -287,7 +287,7 @@ func TestSavedGrpcRequestTwoWindows(t *testing.T) {
 		req.Message = message
 		args := bridge.CollectionsSaveGrpcRequestArgs{ItemID: item.ID, Name: "shared", Request: req, Expect: expect}
 		if expect != nil {
-			args.ExpectName = ptr("shared")
+			args.ExpectName = new("shared")
 		}
 		if tag != "" {
 			app.Contract(t, sc, "args:SaveGrpcRequest#"+tag, args, mask)

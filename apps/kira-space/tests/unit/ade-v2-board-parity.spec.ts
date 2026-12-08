@@ -465,28 +465,34 @@ describe('rebase-conflict check states', () => {
   });
 });
 
+// One task with a single script step `release` and one run of it, `run` overriding the defaults.
+const releaseTask = (run: Partial<Parameters<typeof mkRun>[0]>) => {
+  const script = mkStep({
+    id: 'release',
+    kind: 'script',
+    command: 'make release',
+    runsOn: 'each repo',
+  });
+  const b = mkBranch({ id: 'b', taskId: 't', setup: null });
+  const t = mkTask({
+    id: 't',
+    branchIds: ['b'],
+    workflowId: 'w',
+    entryStepId: 'release',
+    runs: [mkRun({ taskId: 't', stepId: 'release', branchId: 'b', ...run })],
+  });
+  const p = buildTaskProgress({
+    task: t,
+    workflow: { id: 'w', name: 'w', steps: [script] },
+    branch: () => b,
+    repoNick: (id) => id,
+  });
+  return { t, b, p };
+};
+
 describe('script step recovery', () => {
   const actionFor = (state: 'failed' | 'stuck') => {
-    const script = mkStep({
-      id: 'release',
-      kind: 'script',
-      command: 'make release',
-      runsOn: 'each repo',
-    });
-    const b = mkBranch({ id: 'b', taskId: 't', setup: null });
-    const t = mkTask({
-      id: 't',
-      branchIds: ['b'],
-      workflowId: 'w',
-      entryStepId: 'release',
-      runs: [mkRun({ taskId: 't', stepId: 'release', branchId: 'b', state })],
-    });
-    const p = buildTaskProgress({
-      task: t,
-      workflow: { id: 'w', name: 'w', steps: [script] },
-      branch: () => b,
-      repoNick: (id) => id,
-    });
+    const { t, b, p } = releaseTask({ state });
     const status = statusOf(t, DEFAULT_STATUSES);
     const blocked = isBlocked(t, p, [b]);
     return taskCell({ task: t, progress: p, status, blocked, branches: [b], sessions: [] })?.action;
@@ -500,36 +506,12 @@ describe('script step recovery', () => {
 
 describe('Needs you extras (R16)', () => {
   const needsFor = (sessionId: string, finishedAt: number | null) => {
-    const script = mkStep({
-      id: 'release',
-      kind: 'script',
-      command: 'make release',
-      runsOn: 'each repo',
-    });
-    const b = mkBranch({ id: 'b', taskId: 't', setup: null });
-    const t = mkTask({
-      id: 't',
-      branchIds: ['b'],
-      workflowId: 'w',
-      entryStepId: 'release',
-      runs: [
-        mkRun({
-          id: 'run-1',
-          taskId: 't',
-          stepId: 'release',
-          branchId: 'b',
-          state: 'stuck',
-          note: 'timed out after 10m',
-          sessionId,
-          finishedAt,
-        }),
-      ],
-    });
-    const p = buildTaskProgress({
-      task: t,
-      workflow: { id: 'w', name: 'w', steps: [script] },
-      branch: () => b,
-      repoNick: (id) => id,
+    const { t, b, p } = releaseTask({
+      id: 'run-1',
+      state: 'stuck',
+      note: 'timed out after 10m',
+      sessionId,
+      finishedAt,
     });
     return buildNeedsYou({
       board: { tasks: [t], branches: [b] },

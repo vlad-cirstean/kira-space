@@ -8,9 +8,6 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/testcontainers/testcontainers-go"
-	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
-	tcwait "github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -23,7 +20,7 @@ import (
 func (f *fixture) addConn(t *testing.T, name, kind, read, write, ddl string, readOnly bool) string {
 	t.Helper()
 	fields := model.ConnectionFields{
-		Name: name, Kind: kind, Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: name, Kind: kind, Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: read, McpWriteMode: write, McpDdlMode: ddl, ReadOnly: readOnly,
 	}
 	c, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: fields})
@@ -46,6 +43,7 @@ func withMode(connID, sql, mode string) map[string]any {
 	return map[string]any{"connectionId": connID, "sql": sql, "path": "", "mode": mode}
 }
 
+// session opens a token-bearing client on the external server, closed with the test.
 func (f *fixture) session(t *testing.T) *mcp.ClientSession {
 	t.Helper()
 	sess, err := f.connect(t, f.token(t))
@@ -170,23 +168,14 @@ func TestDbMcpListConnectionsAccess(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
 	f.addConn(t, "frozen", "sqlite", "allow", "allow", "allow", true)
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil || res.IsError {
-		t.Fatalf("list = %q (%v)", text(res), err)
-	}
-	var listed struct {
-		Connections []struct {
-			Name        string `json:"name"`
-			Enforcement string `json:"enforcement"`
-			Access      string `json:"access"`
-		} `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &listed); err != nil {
-		t.Fatalf("list JSON: %v", err)
+	type accessView struct {
+		Name        string `json:"name"`
+		Enforcement string `json:"enforcement"`
+		Access      string `json:"access"`
 	}
 	type row struct{ Name, Enforcement, Summary string }
 	rows := []row{}
-	for _, c := range listed.Connections {
+	for _, c := range listedConnections[accessView](t, sess) {
 		rows = append(rows, row{c.Name, c.Enforcement, c.Access})
 		switch c.Name {
 		case "notes db":
@@ -262,39 +251,18 @@ func TestDbMcpCancelReadLaneOp(t *testing.T) {
 	}
 }
 
-func startPostgres(t *testing.T, pass, dbName string) (string, int) {
-	t.Helper()
-	c, err := tcpostgres.Run(ctx, testsupport.ImageFor("postgres", "postgres:17.11-alpine"),
-		tcpostgres.WithDatabase(dbName), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword(pass),
-		testcontainers.WithWaitStrategy(tcwait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(120*time.Second)),
-	)
-	if err != nil {
-		t.Fatalf("start postgres: %v", err)
-	}
-	t.Cleanup(func() { _ = testcontainers.TerminateContainer(c) })
-	host, err := c.Host(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mapped, err := c.MappedPort(ctx, "5432/tcp")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return host, int(mapped.Num())
-}
-
 // The database itself refuses a write hidden in a function under mode=read (SQLSTATE 25006).
 func TestDbMcpReadLanePostgres(t *testing.T) {
 	flowharness.Complete(t)
 	flowharness.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
-	host, port := startPostgres(t, pass, dbName)
+	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(port), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpEnabled: true, McpReadMode: "allow", McpWriteMode: "allow", McpDdlMode: "allow",
-	}, Password: ptr(pass)})
+	}, Password: new(pass)})
 	if err != nil {
 		t.Fatal(err)
 	}

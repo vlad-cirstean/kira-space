@@ -3,10 +3,8 @@ package github
 import (
 	"bytes"
 	"context"
-	"errors"
+	"log/slog"
 	"os"
-	"os/exec"
-	"syscall"
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/procgroup"
@@ -88,8 +86,8 @@ func NewExecRunner() Runner { return execRunner{} }
 
 type execRunner struct{}
 
-// gracefulStopDelay: after cancellation the group gets SIGTERM, then SIGKILL after this long; a var
-// so runner_test.go can shorten it.
+// gracefulStopDelay is the SIGTERM-to-SIGKILL grace and WaitDelay; a var so runner_test.go can
+// shorten it.
 var gracefulStopDelay = 2 * time.Second
 
 var killGroup = procgroup.Kill
@@ -99,37 +97,25 @@ func (execRunner) Run(ctx context.Context, ghPath string, spec Spec) (Result, er
 	if timeout <= 0 {
 		timeout = apiTimeout
 	}
-	runCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	cmd := exec.CommandContext(runCtx, ghPath, spec.Args...)
-	cmd.Env = buildEnv(os.Environ())
-	// Own process group, so a group signal reaches whatever `gh` forks.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// stopEscalate is stopped after cmd.Run returns: a late SIGKILL could hit a group that reused
-	// the pid. No lock: Run blocks until Cancel finishes.
-	stopEscalate := procgroup.GracefulCancel(cmd, gracefulStopDelay, killGroup)
-
 	stdout := &boundedWriter{max: maxStdoutBytes}
 	stderr := &boundedWriter{max: maxStderrBytes}
-	cmd.Stdout = stdout
-	cmd.Stderr = stderr
-
-	runErr := cmd.Run()
-	stopEscalate()
-
-	// A runCtx deadline or outer cancellation is a genuine error, never folded into
-	// Result.ExitCode.
-	if runCtx.Err() != nil {
-		return Result{}, runCtx.Err()
+	exit, err := procgroup.RunSession(ctx, append([]string{ghPath}, spec.Args...), procgroup.Opts{
+		Env: buildEnv(os.Environ()), Stdout: stdout, Stderr: stderr,
+		Timeout: timeout, Grace: gracefulStopDelay, Kill: killGroup,
+	})
+	switch {
+	case err != nil:
+		return Result{}, err
+	// A deadline or cancellation is a genuine error, never folded into Result.ExitCode.
+	case exit.TimedOut:
+		return Result{}, context.DeadlineExceeded
+	case exit.Cancelled:
+		return Result{}, ctx.Err()
 	}
-
-	if runErr != nil {
-		var exitErr *exec.ExitError
-		if errors.As(runErr, &exitErr) {
-			return Result{Stdout: stdout.buf.Bytes(), Stderr: stderr.buf.Bytes(), ExitCode: exitErr.ExitCode(), StdoutTruncated: stdout.overflow}, nil
-		}
-		return Result{}, runErr
+	if exit.Incomplete {
+		// gh exited but a process it left held its output past gracefulStopDelay; a cut body fails
+		// JSON decoding.
+		slog.Warn("github: gh output may be incomplete", "scope", "githost")
 	}
-	return Result{Stdout: stdout.buf.Bytes(), Stderr: stderr.buf.Bytes(), StdoutTruncated: stdout.overflow}, nil
+	return Result{Stdout: stdout.buf.Bytes(), Stderr: stderr.buf.Bytes(), ExitCode: exit.Code, StdoutTruncated: stdout.overflow}, nil
 }

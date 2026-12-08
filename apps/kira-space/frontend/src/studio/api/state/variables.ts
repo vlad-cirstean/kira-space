@@ -334,13 +334,11 @@ export const useVariableSetStore = defineStore('variableSet', () => {
    * grace-expiry timer so a late callback cannot hit a repopulated map.
    */
   function clearRevealed(): void {
-    for (const id of Object.keys(revealedValues)) delete revealedValues[id];
     revealedValuesExpiry.clearAll();
   }
 
   function forgetRevealed(id: string): void {
-    delete revealedValues[id];
-    revealedValuesExpiry.clear(id);
+    revealedValuesExpiry.drop(id);
   }
 
   /**
@@ -381,7 +379,6 @@ export const useVariableSetStore = defineStore('variableSet', () => {
   const revealedHistoryValuesExpiry = createRevealExpiry(revealedHistoryValues);
 
   function clearRevealedHistory(): void {
-    for (const id of Object.keys(revealedHistoryValues)) delete revealedHistoryValues[id];
     revealedHistoryValuesExpiry.clearAll();
   }
 

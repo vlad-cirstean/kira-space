@@ -11,16 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 )
 
-func call[T any](t *testing.T, gs *flowharness.GitStream, method string, params any) T {
-	t.Helper()
-	var out T
-	gs.MustRequest(method, params, &out)
-	return out
-}
-
 func openRepo(t *testing.T, gs *flowharness.GitStream, dir string) string {
 	t.Helper()
-	res := call[gitrpc.RepoOpenResult](t, gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
+	res := flowharness.GitCall[gitrpc.RepoOpenResult](t, gs, "repo.open", gitrpc.RepoOpenParams{Path: dir})
 	if res.Kind != "ok" || res.Repo == nil {
 		t.Fatalf("repo.open %s = %+v", dir, res)
 	}
@@ -40,15 +33,15 @@ func TestReviewSessionRoundTrip(t *testing.T) {
 	id := openRepo(t, gs, repo.Dir)
 	diff := gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: "edit.txt", Mode: "range"}
 
-	first := call[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", diff)
+	first := flowharness.GitCall[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", diff)
 	if first.Path != "edit.txt" || first.ReviewedAtSHA != nil || first.Body.Kind == "" || len(first.ReviewedRanges) != 0 {
 		t.Fatalf("range diff before any mark = %+v", first)
 	}
-	if snap := call[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"}); snap.Kind != "none" {
+	if snap := flowharness.GitCall[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"}); snap.Kind != "none" {
 		t.Fatalf("snapshot before any mark = %+v, want none", snap)
 	}
-	call[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{RepoID: id, Branch: "feat", Path: "edit.txt", Reviewed: true})
-	snap := call[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"})
+	flowharness.GitCall[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{RepoID: id, Branch: "feat", Path: "edit.txt", Reviewed: true})
+	snap := flowharness.GitCall[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"})
 	if snap.Kind != "text" || snap.Text == nil || *snap.Text != "one\nTWO\nthree\n" || snap.ReviewedAtSHA == nil || *snap.ReviewedAtSHA != tip {
 		t.Fatalf("snapshot after mark = %+v, want the reviewed text at %s", snap, tip)
 	}
@@ -60,11 +53,11 @@ func TestReviewSessionRoundTrip(t *testing.T) {
 	repo.Checkout("main")
 	since := diff
 	since.Mode = "sinceReview"
-	delta := call[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", since)
+	delta := flowharness.GitCall[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", since)
 	if delta.ReviewedAtSHA == nil || *delta.ReviewedAtSHA != tip {
 		t.Fatalf("sinceReview diff = %+v, want it based on %s", delta, tip)
 	}
-	if snap2 := call[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"}); snap2.Text == nil || strings.Contains(*snap2.Text, "four") {
+	if snap2 := flowharness.GitCall[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"}); snap2.Text == nil || strings.Contains(*snap2.Text, "four") {
 		t.Fatalf("snapshot moved with the branch: %+v", snap2)
 	}
 	if wireErrCode(gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: "edit.txt", Mode: "nope"}) == "" {
@@ -72,7 +65,7 @@ func TestReviewSessionRoundTrip(t *testing.T) {
 	}
 
 	for _, body := range []string{"why TWO?", "and four?"} {
-		call[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
+		flowharness.GitCall[gitrpc.ReviewCommentAddResult](t, gs, "review.comment.add", gitrpc.ReviewCommentAddParams{
 			RepoID: id, Branch: "feat", Path: "edit.txt", At: newTip, Range: gitreview.LineRange{Start: 2, End: 2}, Body: body,
 		})
 	}
@@ -82,22 +75,22 @@ func TestReviewSessionRoundTrip(t *testing.T) {
 	app.Restart()
 	gs = app.OpenGitStream()
 	id = openRepo(t, gs, repo.Dir)
-	list := call[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"})
+	list := flowharness.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"})
 	app.Contract(t, "git-review", "git:review.comment.list#after-restart", list, flowharness.Mask("at", "createdAt", "anchorSha"))
 	if len(list.Comments) != 2 {
 		t.Fatalf("comments after restart = %+v, want 2", list.Comments)
 	}
 	app.Contract(t, "git-review", "git:review.fileDiff#range", first, flowharness.Mask("baseSha", "headSha", "body"))
-	if snap3 := call[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"}); snap3.Kind != "text" {
+	if snap3 := flowharness.GitCall[gitsession.ReviewSnapshotResult](t, gs, "review.snapshot", gitrpc.ReviewSnapshotParams{RepoID: id, Branch: "feat", Path: "edit.txt"}); snap3.Kind != "text" {
 		t.Fatalf("snapshot after restart = %+v", snap3)
 	}
-	if cleared := call[gitrpc.ReviewCommentClearResult](t, gs, "review.comment.clear", gitrpc.ReviewCommentClearParams{RepoID: id, Branch: "feat"}); cleared.Removed != 2 {
+	if cleared := flowharness.GitCall[gitrpc.ReviewCommentClearResult](t, gs, "review.comment.clear", gitrpc.ReviewCommentClearParams{RepoID: id, Branch: "feat"}); cleared.Removed != 2 {
 		t.Fatalf("clear removed %d, want 2", cleared.Removed)
 	}
-	if list = call[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"}); len(list.Comments) != 0 {
+	if list = flowharness.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feat"}); len(list.Comments) != 0 {
 		t.Fatalf("comments after clear = %+v", list.Comments)
 	}
-	if cleared := call[gitrpc.ReviewCommentClearResult](t, gs, "review.comment.clear", gitrpc.ReviewCommentClearParams{RepoID: id, Branch: "feat"}); cleared.Removed != 0 {
+	if cleared := flowharness.GitCall[gitrpc.ReviewCommentClearResult](t, gs, "review.comment.clear", gitrpc.ReviewCommentClearParams{RepoID: id, Branch: "feat"}); cleared.Removed != 0 {
 		t.Fatalf("second clear removed %d, want 0", cleared.Removed)
 	}
 }
@@ -118,12 +111,12 @@ func TestReviewDiffLargeFileHunks(t *testing.T) {
 	repo.Checkout("main")
 	id := openRepo(t, gs, repo.Dir)
 
-	left := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: base, Path: "big.txt"})
-	right := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: tip, Path: "big.txt"})
+	left := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: base, Path: "big.txt"})
+	right := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: tip, Path: "big.txt"})
 	if left.Kind != "found" || right.Kind != "found" || strings.Split(right.Content, "\n")[99] != "CHANGED 100" {
 		t.Fatalf("file.read left = %q, right = %q; want found sides with line 100 changed", left.Kind, right.Kind)
 	}
-	diff := call[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: "big.txt", Mode: "range"})
+	diff := flowharness.GitCall[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: "big.txt", Mode: "range"})
 	if diff.Body.Kind != "text" || len(diff.Body.Hunks) != 1 || diff.LineCount != 200 {
 		t.Fatalf("range diff = kind %q, %d hunks, %d lines; want text, 1 hunk, 200 lines", diff.Body.Kind, len(diff.Body.Hunks), diff.LineCount)
 	}
@@ -150,7 +143,7 @@ func TestReviewMarkFolder(t *testing.T) {
 	repo.Checkout("main")
 	id := openRepo(t, gs, repo.Dir)
 
-	marked := call[gitrpc.ReviewMarkManyResult](t, gs, "review.markMany", gitrpc.ReviewMarkManyParams{
+	marked := flowharness.GitCall[gitrpc.ReviewMarkManyResult](t, gs, "review.markMany", gitrpc.ReviewMarkManyParams{
 		RepoID: id, Branch: "feat", Paths: []string{"src/a.txt", "src/b.txt", "src/a.txt"}, Reviewed: true,
 	})
 	if len(marked.Results) != 2 || marked.Results[0].Path != "src/a.txt" || marked.Results[1].Path != "src/b.txt" ||
@@ -167,7 +160,7 @@ func TestReviewMarkFolder(t *testing.T) {
 	}
 	app.Contract(t, "git-review-folder", "git:review.markMany#mark", marked, flowharness.Mask("reviewedAtSha", "reviewedAt"))
 
-	unmarked := call[gitrpc.ReviewMarkManyResult](t, gs, "review.markMany", gitrpc.ReviewMarkManyParams{
+	unmarked := flowharness.GitCall[gitrpc.ReviewMarkManyResult](t, gs, "review.markMany", gitrpc.ReviewMarkManyParams{
 		RepoID: id, Branch: "feat", Paths: []string{"src/a.txt"}, Reviewed: false,
 	})
 	if len(unmarked.Results) != 1 || unmarked.Results[0].Review.Kind != "none" {
@@ -208,9 +201,9 @@ func TestReviewNavigationFiles(t *testing.T) {
 	hunks := map[string]int{"src/a.txt": 2, "src/b.txt": 1}
 	for _, path := range []string{"src/a.txt", "src/b.txt"} {
 		key := strings.TrimSuffix(strings.TrimPrefix(path, "src/"), ".txt")
-		left := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: base, Path: path})
-		right := call[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: tip, Path: path})
-		diff := call[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: path, Mode: "range"})
+		left := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: base, Path: path})
+		right := flowharness.GitCall[gitsession.BlobResult](t, gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: tip, Path: path})
+		diff := flowharness.GitCall[gitsession.ReviewFileDiffResult](t, gs, "review.fileDiff", gitrpc.ReviewFileDiffParams{RepoID: id, Branch: "feat", Base: "main", Path: path, Mode: "range"})
 		if diff.Body.Kind != "text" || len(diff.Body.Hunks) != hunks[path] {
 			t.Fatalf("%s diff = kind %q, %d hunks, want text, %d hunks", path, diff.Body.Kind, len(diff.Body.Hunks), hunks[path])
 		}

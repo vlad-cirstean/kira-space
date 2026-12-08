@@ -6,14 +6,15 @@ import {
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectAndExpand } from './support/connect';
+import { postgresCreateArgs } from './support/connectionArgs';
 import { gridCell as gridCellAt } from './support/grid';
 import {
   BIG_ROWS_PATH,
   bigRowsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-row-coloring';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Row Coloring DB', 'blue');
@@ -24,41 +25,12 @@ const PLAIN_COLOR = 'rgb(212, 212, 216)'; // --kira-fg, #d4d4d8
 
 const CONNECTION_CREATE_SNAPSHOT: ControlSnapshot = {
   channel: IPC.connectionsCreate,
-  args: {
-    name: 'Row Coloring DB',
-    kind: 'postgres',
-    color: 'blue',
-    mode: 'fields',
-    readOnly: false,
-    host: '127.0.0.1',
-    port: 5432,
-    database: 'kira_test',
-    username: 'postgres',
-    password: null,
-    uri: null,
-    options: {},
-    preconnect: null,
-    preconnectSidecar: false,
-    preconnectDelaySec: 0,
-    autoExplain: false,
-    throttlePerSec: 0,
-  },
+  args: postgresCreateArgs('Row Coloring DB'),
   response: CONNECTION_SUMMARY,
 };
 
 async function connectAndOpenBigRows(page: Page): Promise<void> {
-  await createConnection(page, 'postgres', 'Row Coloring DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Row Coloring DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();

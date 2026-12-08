@@ -353,7 +353,7 @@ func scan(t *testing.T, root, rel string) []finding {
 	return out
 }
 
-const g5Rule = "; Kira never touches a driven CLI's credentials (docs/ARCHITECTURE.md, \"CLI credentials: never touched\")"
+const g5Rule = "; Kira never touches a driven CLI's credentials (docs/architecture/cli-credentials.md)"
 
 // credentialLiteral names why a string literal in a host adapter touches a CLI credential, or "".
 func credentialLiteral(v string) string {

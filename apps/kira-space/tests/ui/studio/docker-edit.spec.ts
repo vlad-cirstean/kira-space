@@ -3,7 +3,7 @@ import { installDockerMocks } from '../../../../../packages/docker-ui/src/testin
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { modeTab } from './support/apiMode';
-import { containerDetailBare } from './support/dockerFixture';
+import { container, containerDetail, type Json } from './support/dockerFixture';
 
 const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const GB = 1024 ** 3;
@@ -36,28 +36,6 @@ const OK_STATUS = {
   },
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: contract fixtures are untyped JSON
-type Json = Record<string, any>;
-
-function row(id: string, name: string, extra: Json = {}): Json {
-  return {
-    id,
-    name,
-    image: 'alpine:3.20',
-    imageId: 'sha256:img1',
-    state: 'running',
-    status: 'Up 2 minutes',
-    created: 1_700_000_000,
-    ports: [],
-    composeProject: '',
-    composeService: '',
-    origin: '',
-    originName: '',
-    networks: ['bridge'],
-    ...extra,
-  };
-}
-
 const specFixture = (tag = ''): Json => ({
   ...contract<Json>('docker-edit', `DockerService.ContainerEditSpec${tag}`),
   id: OLD_ID,
@@ -77,7 +55,7 @@ async function setup(
   const { window: page } = await relaunch({ control: [] });
   const state = {
     spec: opts.spec ?? specFixture(),
-    containers: [row(OLD_ID, opts.name ?? 'kira-flow-edit')] as Json[],
+    containers: [container(OLD_ID, opts.name ?? 'kira-flow-edit', 'running')] as Json[],
   };
   const docker = await installDockerMocks(page, {
     bridgePkg: BRIDGE_PKG,
@@ -111,7 +89,7 @@ async function setup(
       InspectContainer: (a) => {
         const c = state.containers.find((x) => x.id === (a as { id: string }).id);
         return c
-          ? containerDetailBare(c)
+          ? containerDetail(c)
           : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
       },
       ContainerEditSpec: () => state.spec,
@@ -265,7 +243,7 @@ test('contract: recreate confirms losses, then selects the new container', async
       RecreateContainer: (a) => {
         calls.push(a);
         if (ctx.state) {
-          ctx.state.containers = [row(NEW_ID, 'kira-flow-edit')];
+          ctx.state.containers = [container(NEW_ID, 'kira-flow-edit', 'running')];
           ctx.state.spec = {
             ...spec,
             id: NEW_ID,
@@ -394,7 +372,9 @@ test('contract: a stopped container applies in place and recreate keeps it stopp
     },
   });
   ctx.state = state;
-  state.containers = [row(OLD_ID, 'kira-flow-edit', { state: 'exited', status: 'Exited (0)' })];
+  state.containers = [
+    container(OLD_ID, 'kira-flow-edit', 'running', { state: 'exited', status: 'Exited (0)' }),
+  ];
   await openEdit(page);
 
   await tid(page, 'docker-edit-memory').fill(String(sent.spec.resources.memory / 1024 ** 2));

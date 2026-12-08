@@ -5,6 +5,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { headerCell, headerNames } from './support/grid';
 import {
   bigRowsFixture,
@@ -44,12 +45,10 @@ const WIDE_META = {
 };
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Column Search DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Column Search DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Column Search DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Column Search DB', 'green'),
+  ),
   ...FIXTURE.control,
   {
     channel: IPC.treeDescribe,

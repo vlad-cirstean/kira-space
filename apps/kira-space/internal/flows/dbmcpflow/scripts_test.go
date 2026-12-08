@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -82,16 +83,35 @@ func decodeResult[T any](t *testing.T, res *mcp.CallToolResult) T {
 	return out
 }
 
+// decodeTool decodes a tool result as T; isErrFmt is the failure text for an error result, with one
+// %q for the result text.
+func decodeTool[T any](t *testing.T, res *mcp.CallToolResult, isErrFmt string) T {
+	t.Helper()
+	if res.IsError {
+		t.Fatalf(isErrFmt, text(res))
+	}
+	var out T
+	if err := json.Unmarshal([]byte(text(res)), &out); err != nil {
+		t.Fatalf("result %q: %v", text(res), err)
+	}
+	return out
+}
+
+// listedConnections is the connections of the list tool, each decoded as T.
+func listedConnections[T any](t *testing.T, sess *mcp.ClientSession) []T {
+	t.Helper()
+	res := callTool(t, sess, "list", map[string]any{"what": []string{"connections"}})
+	return decodeResult[struct {
+		Connections []T `json:"connections"`
+	}](t, res).Connections
+}
+
 func lineTexts(r scriptRunResult) []string {
 	out := make([]string, 0, len(r.Lines))
 	for _, l := range r.Lines {
 		out = append(out, l.Text)
 	}
 	return out
-}
-
-func equalStrings(a, b []string) bool {
-	return strings.Join(a, "\x00") == strings.Join(b, "\x00") && len(a) == len(b)
 }
 
 // TestDbMcpScriptRunAndLogs: agents run MCP-enabled scripts and read their output; UI half
@@ -146,7 +166,7 @@ func TestDbMcpScriptRunAndLogs(t *testing.T) {
 	if run.State != "failed" || run.ExitCode == nil || *run.ExitCode != 3 || run.LogLines != 3 || run.OpID != "run:"+run.RunID {
 		t.Fatalf("run_script fails = %s", text(res))
 	}
-	if !equalStrings(lineTexts(run), []string{"one", "two", "ERR three"}) || run.Next != "" || strings.Contains(text(res), "lastError") {
+	if !slices.Equal(lineTexts(run), []string{"one", "two", "ERR three"}) || run.Next != "" || strings.Contains(text(res), "lastError") {
 		t.Fatalf("run_script fails = %s, want the 3 output lines inline", text(res))
 	}
 	runs, err := f.app.W.ScriptRuns.List(scriptruns.ListArgs{})
@@ -159,7 +179,7 @@ func TestDbMcpScriptRunAndLogs(t *testing.T) {
 		return decodeResult[scriptRunResult](t, callTool(t, sess, "run_script", args))
 	}
 	tail := logs(map[string]any{"lines": 2})
-	if !equalStrings(lineTexts(tail), []string{"two", "ERR three"}) || tail.LogLines != 3 || !tail.Truncated {
+	if !slices.Equal(lineTexts(tail), []string{"two", "ERR three"}) || tail.LogLines != 3 || !tail.Truncated {
 		t.Fatalf("tail 2 = %+v, want two, ERR three of 3", tail)
 	}
 	if !strings.Contains(tail.Note, "raise lines") || !strings.Contains(tail.Note, `from: "head"`) {
@@ -169,11 +189,11 @@ func TestDbMcpScriptRunAndLogs(t *testing.T) {
 		t.Fatalf("start with lines = %q, want a refusal", text(res))
 	}
 	head := logs(map[string]any{"from": "head", "lines": 1})
-	if !equalStrings(lineTexts(head), []string{"one"}) {
+	if !slices.Equal(lineTexts(head), []string{"one"}) {
 		t.Fatalf("head 1 = %+v, want one", head)
 	}
 	filtered := logs(map[string]any{"contains": "ERR"})
-	if !equalStrings(lineTexts(filtered), []string{"ERR three"}) || filtered.Matched == nil || *filtered.Matched != 1 || filtered.LogLines != 3 {
+	if !slices.Equal(lineTexts(filtered), []string{"ERR three"}) || filtered.Matched == nil || *filtered.Matched != 1 || filtered.LogLines != 3 {
 		t.Fatalf("contains ERR = %+v, want one matched line of 3", filtered)
 	}
 	over, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "run_script", Arguments: map[string]any{"runId": run.RunID, "lines": 501}})
@@ -251,7 +271,7 @@ func TestDbMcpScriptApproval(t *testing.T) {
 			{Name: "token", Type: "text", Secret: true},
 		},
 		MCP: &scripts.MCPAccess{Enabled: true, Run: scripts.MCPRunPrompt, Description: "Echoes the region and a token."},
-	}, map[string]*string{"token": ptr(secret)})
+	}, map[string]*string{"token": new(secret)})
 
 	args := map[string]any{"scriptId": "ask", "params": map[string]any{"region": "eu"}, "waitSeconds": 10}
 	if res := callTool(t, sess, "run_script", map[string]any{"scriptId": "ask", "params": map[string]any{"token": "x"}}); !res.IsError || !strings.Contains(text(res), "token") {
@@ -376,7 +396,7 @@ func TestDbMcpScriptLongRunning(t *testing.T) {
 		if d := time.Since(began); d > 5*time.Second {
 			t.Fatalf("run_script (runId) of a long script took %v, want it to return at once", d)
 		}
-		return equalStrings(lineTexts(polled), []string{"started"})
+		return slices.Equal(lineTexts(polled), []string{"started"})
 	})
 	if polled.State != "running" || polled.Mode != "long" || polled.Next == "" {
 		t.Fatalf("run_script (runId) while running = %+v, want running with the output so far", polled)
@@ -406,7 +426,7 @@ func TestDbMcpScriptLongRunning(t *testing.T) {
 	}
 	done := decodeResult[scriptRunResult](t, callTool(t, sess, "run_script", map[string]any{"runId": run.RunID, "waitSeconds": 10}))
 	if done.State != "failed" || done.ExitCode == nil || *done.ExitCode != 4 || done.Next != "" ||
-		!equalStrings(lineTexts(done), []string{"started", "bye"}) {
+		!slices.Equal(lineTexts(done), []string{"started", "bye"}) {
 		t.Fatalf("run_script (runId) after the stop = %+v, want failed, exit 4, started and bye", done)
 	}
 	ended, err := f.app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: run.RunID})

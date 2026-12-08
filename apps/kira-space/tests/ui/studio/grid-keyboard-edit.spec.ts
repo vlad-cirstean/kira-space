@@ -1,16 +1,16 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardShim } from './support/clipboard';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { cellText, gridCell } from './support/grid';
 import {
   COMPOSITE_PK_PATH,
   compositePkConnectAndOpen,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 // J-GRID-039, keyboard-only edit: Delete on a nullable cell stages NULL; a NOT NULL column refuses
 // with a reason.
@@ -27,12 +27,10 @@ const OPS = [
 ];
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Keyboard DB'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Keyboard DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Keyboard DB'),
+    postgresConnectionSummary(CONNECTION_ID, 'Keyboard DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 
@@ -56,18 +54,7 @@ test('Delete clears a nullable cell to NULL and refuses a NOT NULL column', asyn
   test.setTimeout(180_000);
   const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardShim(page);
-  await createConnection(page, 'postgres', 'Keyboard DB');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Keyboard DB');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   const grid = page.locator('[data-testid="data-grid"]');
   await expect(grid).toBeVisible();

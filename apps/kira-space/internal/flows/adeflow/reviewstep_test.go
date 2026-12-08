@@ -75,14 +75,7 @@ func (f *reviewFx) toReview(t *testing.T, branch string) adewire.Run {
 // window opens the review window and the git stream its comments go through.
 func (f *reviewFx) window(t *testing.T) {
 	t.Helper()
-	if _, err := f.app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: f.br.ID}); err != nil {
-		t.Fatal(err)
-	}
-	rec := f.app.WindowMgr.Opened[len(f.app.WindowMgr.Opened)-1]
-	tgt, err := f.app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: rec.Key})
-	if err != nil || tgt == nil {
-		t.Fatalf("ReviewWindowTarget = %+v, %v", tgt, err)
-	}
+	tgt := openReviewTarget(t, f.app, f.br.ID)
 	f.tgt = tgt
 	f.gs = f.app.OpenGitStream()
 	var init gitrpc.AppInitResult

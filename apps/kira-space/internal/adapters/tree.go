@@ -19,7 +19,7 @@ func UnexpectedPathKind(depth int, kind string) error {
 	return Contract(fmt.Sprintf("unexpected path segment kind at depth %d: %s", depth, kind), nil)
 }
 
-// LeafChildren is the relational adapters' shared Children leaf check: leafKinds have none, else
+// LeafChildren is the adapters' shared Children leaf check: leafKinds have none, else
 // CodeNotFound.
 func LeafChildren(kind string, leafKinds map[string]bool) (TreeChildren, error) {
 	if leafKinds[kind] {

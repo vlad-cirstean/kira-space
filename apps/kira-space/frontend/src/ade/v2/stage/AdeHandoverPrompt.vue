@@ -33,7 +33,7 @@ watch(
   (r) => {
     if (!r || opened.value) return;
     opened.value = true;
-    const seed = handovers.data.value?.handovers.find((h) => h.state === 'draft' && !h.dismissed);
+    const seed = handovers.data.value?.handovers.filter((h) => h.state === 'draft' && !h.dismissed);
     store.open({ taskId: props.entry.ref, routed: true, seed });
   },
   { immediate: true },

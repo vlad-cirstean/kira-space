@@ -317,3 +317,50 @@ func TestDetailsFiles(t *testing.T) {
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.Handovers#final", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 }
+
+// TestDetailsFirstTry: the paths an agent takes on a first try work, and each error names the fix.
+func TestDetailsFirstTry(t *testing.T) {
+	app := flowharness.New(t)
+	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	rec := importRepo(t, app, repo.Dir)
+	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
+	task := createTask(t, app, "Login form", "flow", rec.ID)
+	folder := dfFolder(t, app, task.ID)
+
+	links := dfRead(t, folder, "links.yaml")
+	if !strings.Contains(links, "Entry: - {kind: changeRequest|issue|deployment|doc|link") || !strings.HasSuffix(links, "links: []\n") {
+		t.Fatalf("fresh links.yaml = %q, want the entry shape and an empty list", links)
+	}
+
+	dfWrite(t, folder, "links.yaml", "links:\n  - https://x.test/pr/1\n  - {url: https://x.test/i/2}\n")
+	if reply := dfSync(t, app, task.ID); !strings.Contains(reply, "invalid 0") {
+		t.Fatalf("lenient links reply = %q", reply)
+	}
+	arts := artifactsOf(t, app, task.ID)
+	for _, title := range []string{"x.test/pr/1", "x.test/i/2"} {
+		if a, ok := findArtifact(arts, "link", title); !ok || a.Source != "agent" {
+			t.Fatalf("artifacts = %+v, want an agent link titled %q", arts.Artifacts, title)
+		}
+	}
+
+	dfWrite(t, folder, "links.yaml", "links:\n  - {kind: pr, url: https://x.test/p}\n")
+	if reply := dfSync(t, app, task.ID); !strings.Contains(reply, "use changeRequest, issue, deployment, doc or link") {
+		t.Fatalf("bad kind reply = %q, want the kinds", reply)
+	}
+
+	dfWrite(t, folder, "links.yaml", "prs:\n  - https://x.test/p\n")
+	if reply := dfSync(t, app, task.ID); !strings.Contains(reply, `unknown key "prs"; top keys are jira, pr, links; a link has kind, title, url, ref.`) {
+		t.Fatalf("unknown key reply = %q, want the valid keys", reply)
+	}
+
+	for rel, want := range map[string]string{
+		"state.yaml": "Change task state with the state tool",
+		"task.yaml":  "Put your text in notes/<name>.md or your handover draft.",
+		"README.md":  "README.md is Kira's; Kira restored it.",
+	} {
+		dfWrite(t, folder, rel, "edited: true\n")
+		if reply := dfSync(t, app, task.ID, rel); !strings.Contains(reply, want) {
+			t.Fatalf("%s edit reply = %q, want %q", rel, reply, want)
+		}
+	}
+}

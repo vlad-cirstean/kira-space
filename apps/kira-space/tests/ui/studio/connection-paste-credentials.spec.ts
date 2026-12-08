@@ -8,43 +8,13 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
 
 // "Update credentials..." takes a pasted block; the password never reaches the console or the file
 // dialog.
 
 const PASSWORD = 'Zx9!pw;Qq7'; // distinctive; contains `;` to exercise label-based value bounds
-
-const BASE: Omit<ConnectionSummary, 'id' | 'name' | 'kind' | 'mode' | 'sortOrder'> = {
-  file: 'fixture.yaml',
-  color: 'blue',
-  readOnly: false,
-  host: '127.0.0.1',
-  port: 5432,
-  database: 'testdb',
-  username: 'testuser',
-  uri: null,
-  options: {},
-  preconnect: null,
-  preconnectSidecar: false,
-  preconnectDelaySec: 0,
-  autoExplain: false,
-  throttlePerSec: 0,
-  explainThresholdRows: 0,
-  mcpEnabled: false,
-  mcpDescription: '',
-  mcpReadMode: 'allow',
-  mcpWriteMode: 'prompt',
-  mcpDdlMode: 'deny',
-  mcpAutoExplain: true,
-  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-  mcpMaskedMode: 'inherit',
-  mcpStatementTimeoutSec: 10,
-  mcpTables: null,
-  maskReviewOn: false,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
 
 function conn(
   id: string,
@@ -53,7 +23,11 @@ function conn(
   mode: 'fields' | 'uri',
   sortOrder: number,
 ): ConnectionSummary {
-  return { ...BASE, id, name, kind, mode, sortOrder };
+  return {
+    ...connectionSummary(kind, 5432, 'testdb', 'testuser', id, name, 'blue'),
+    mode,
+    sortOrder,
+  };
 }
 
 const PG = conn('c-pg', 'Fields PG', 'postgres', 'fields', 0);

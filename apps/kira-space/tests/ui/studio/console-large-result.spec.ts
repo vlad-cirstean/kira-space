@@ -19,11 +19,12 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   createConnection,
   openConsoleFromMenu,
 } from './support/connect';
-import { mongoCreateArgs } from './support/connectionArgs';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { executeSnap } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { editorText } from './support/editorText';
@@ -41,7 +42,7 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
-import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
+import { expandRow, findRow, openBrowseLeaf } from './support/tree';
 
 const BUDGET_MS = 500;
 const DOC_ROWS = 10_000;
@@ -53,14 +54,7 @@ const docPage = () => largeDocumentPage(DOC_ROWS, DOC_BYTES);
 
 async function connectMongoAndExpand(page: Page, name: string): Promise<void> {
   await createConnection(page, 'mongodb', name);
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
 }
@@ -89,12 +83,10 @@ for (const away of [false, true]) {
     const CONNECTION_ID = 'conn-large-doc';
     const STATEMENT = 'db.widgets.find()';
     const CONTROL: ControlSnapshot[] = [
-      { channel: IPC.connectionsList, response: [] },
-      {
-        channel: IPC.connectionsCreate,
-        args: mongoCreateArgs('Large Doc'),
-        response: mongoConnectionSummary(CONNECTION_ID, 'Large Doc', 'green'),
-      },
+      ...newConnectionControl(
+        mongoCreateArgs('Large Doc'),
+        mongoConnectionSummary(CONNECTION_ID, 'Large Doc', 'green'),
+      ),
       ...mongoConnectAndExpandControl(CONNECTION_ID),
     ];
     const PORT: PortSnapshot[] = [
@@ -160,12 +152,10 @@ for (const away of [false, true]) {
     const STATEMENT = 'SELECT big';
     const FIXTURE = orderItemsFixture(CONNECTION_ID);
     const CONTROL: ControlSnapshot[] = [
-      { channel: IPC.connectionsList, response: [] },
-      {
-        channel: IPC.connectionsCreate,
-        args: connectionCreateArgs('Large Tab', 'green'),
-        response: postgresConnectionSummary(CONNECTION_ID, 'Large Tab', 'green'),
-      },
+      ...newConnectionControl(
+        connectionCreateArgs('Large Tab', 'green'),
+        postgresConnectionSummary(CONNECTION_ID, 'Large Tab', 'green'),
+      ),
       ...FIXTURE.control,
     ];
     const pages: LogicalPage[] = [
@@ -234,12 +224,10 @@ test('data grid tab stays responsive on a page of huge cells', async ({ relaunch
   const CONNECTION_ID = 'conn-large-grid';
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Large Grid', 'green'),
-      response: postgresConnectionSummary(CONNECTION_ID, 'Large Grid', 'green'),
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Large Grid', 'green'),
+      postgresConnectionSummary(CONNECTION_ID, 'Large Grid', 'green'),
+    ),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = FIXTURE.port.map((snap) =>
@@ -361,13 +349,7 @@ test('stream tab stays responsive on a page of huge bodies', async ({ relaunch }
     stream: [big, ...kafkaPorts.filter((s) => s !== ordersRead)],
   });
   await startProbe(page);
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await resetFreezeProbe(page);
   await (await findRow(page, TOPIC_PATH)).dblclick();
@@ -382,12 +364,10 @@ test('a held console run cancels on Stop without a freeze', async ({ relaunch })
   const STATEMENT = 'SELECT pg_sleep(60)';
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Large Cancel', 'green'),
-      response: postgresConnectionSummary(CONNECTION_ID, 'Large Cancel', 'green'),
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Large Cancel', 'green'),
+      postgresConnectionSummary(CONNECTION_ID, 'Large Cancel', 'green'),
+    ),
     ...FIXTURE.control,
   ];
   const PORT: StudioPortSnapshot[] = [
@@ -419,12 +399,10 @@ test('documents tab stays responsive on a 10,000-document page', async ({ relaun
   const CONNECTION_ID = 'conn-large-doctab';
   const FIXTURE = widgetsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Large DocTab'),
-      response: mongoConnectionSummary(CONNECTION_ID, 'Large DocTab', 'green'),
-    },
+    ...newConnectionControl(
+      mongoCreateArgs('Large DocTab'),
+      mongoConnectionSummary(CONNECTION_ID, 'Large DocTab', 'green'),
+    ),
     ...FIXTURE.control,
   ];
   const [unfiltered, ...rest] = FIXTURE.port;

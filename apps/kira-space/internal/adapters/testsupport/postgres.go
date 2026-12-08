@@ -70,6 +70,30 @@ func StartPostgres(t *testing.T) *PgFixture {
 	return pgMemo.start(t, "postgres container", startPostgres)
 }
 
+// RunPostgres starts a private, unseeded Postgres for one test, for flows that need their own
+// password and database; the container ends with the test.
+func RunPostgres(t *testing.T, pass, dbName string) (host string, port int) {
+	t.Helper()
+	ctx := context.Background()
+	c, err := tcpostgres.Run(ctx, ImageFor("postgres", defaultPostgresImage),
+		tcpostgres.WithDatabase(dbName), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword(pass),
+		testcontainers.WithWaitStrategy(wait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(120*time.Second)),
+	)
+	if err != nil {
+		t.Fatalf("start postgres: %v", err)
+	}
+	t.Cleanup(func() { _ = testcontainers.TerminateContainer(c) })
+	host, err = c.Host(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mapped, err := c.MappedPort(ctx, "5432/tcp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return host, int(mapped.Num())
+}
+
 // StopPostgres terminates the memoized container; call once from TestMain after m.Run().
 func StopPostgres() {
 	pgMemo.stop(func(f *PgFixture) { _ = f.container.Terminate(context.Background()) })

@@ -2,7 +2,6 @@ package grpcclient
 
 import (
 	"bytes"
-	"container/list"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -18,6 +17,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	"google.golang.org/protobuf/types/dynamicpb"
+
+	"github.com/kirathecat/kira-studio/internal/bytelru"
 )
 
 // SourceMode names one of the two descriptor sources.
@@ -114,26 +115,23 @@ type resolved struct {
 
 // maxCachedDescriptorBytes bounds descriptorCache by size, as a fixed count cannot fit one huge
 // registry versus many small ones.
-var maxCachedDescriptorBytes int64 = 64 * 1024 * 1024 // 64 MiB
+const maxCachedDescriptorBytes int64 = 64 * 1024 * 1024 // 64 MiB
 
-// descriptorCache is keyed by a SHA-256 of the Source's fields so secrets stay out of the map.
+// descriptorCache is keyed by a SHA-256 of the Source's fields so secrets stay out of the map. An
+// entry alone over budget stays, so an oversized Source still hits next Call.
 var descriptorCache = struct {
-	mu         sync.Mutex
-	byKey      map[string]*list.Element // Value is *descriptorCacheEntry
-	order      *list.List               // front = least recently used, back = most recently used
-	totalBytes int64
+	mu  sync.Mutex
+	lru *bytelru.LRU[string, *resolved, struct{}]
 	// generation is the never-pruned staleness guard: descriptorCachePut skips the Put if
 	// InvalidateCache bumped it since resolveSource captured it.
 	generation map[string]int64
-}{byKey: map[string]*list.Element{}, order: list.New(), generation: map[string]int64{}}
+}{
+	lru: bytelru.New[string, *resolved, struct{}](
+		bytelru.Options[string, struct{}]{Budget: maxCachedDescriptorBytes, KeepNewest: true}),
+	generation: map[string]int64{},
+}
 
 var resolveGroup singleflight.Group
-
-type descriptorCacheEntry struct {
-	key   string
-	r     *resolved
-	bytes int64
-}
 
 func approxDescriptorBytes(files *protoregistry.Files) int64 {
 	var total int64
@@ -164,16 +162,10 @@ func cacheKey(src Source) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// descriptorCacheGet, Put and evictLocked assume the caller holds descriptorCache.mu.
 func descriptorCacheGet(key string) (*resolved, bool) {
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
-	el, ok := descriptorCache.byKey[key]
-	if !ok {
-		return nil, false
-	}
-	descriptorCache.order.MoveToBack(el)
-	return el.Value.(*descriptorCacheEntry).r, true
+	return descriptorCache.lru.Get(key)
 }
 
 func descriptorCacheGeneration(key string) int64 {
@@ -190,25 +182,7 @@ func descriptorCachePut(key string, gen int64, r *resolved) {
 	if descriptorCache.generation[key] != gen {
 		return
 	}
-	if el, ok := descriptorCache.byKey[key]; ok {
-		entry := el.Value.(*descriptorCacheEntry)
-		descriptorCache.totalBytes += size - entry.bytes
-		entry.r, entry.bytes = r, size
-		descriptorCache.order.MoveToBack(el)
-	} else {
-		el := descriptorCache.order.PushBack(&descriptorCacheEntry{key: key, r: r, bytes: size})
-		descriptorCache.byKey[key] = el
-		descriptorCache.totalBytes += size
-	}
-	// order.Len() > 1 keeps the entry just inserted even alone over budget, so an oversized Source
-	// still hits next Call.
-	for descriptorCache.totalBytes > maxCachedDescriptorBytes && descriptorCache.order.Len() > 1 {
-		oldest := descriptorCache.order.Front()
-		entry := oldest.Value.(*descriptorCacheEntry)
-		descriptorCache.order.Remove(oldest)
-		delete(descriptorCache.byKey, entry.key)
-		descriptorCache.totalBytes -= entry.bytes
-	}
+	descriptorCache.lru.Set(key, r, size, struct{}{})
 }
 
 func resolveSource(ctx context.Context, src Source) (*resolved, error) {
@@ -264,11 +238,7 @@ func InvalidateCache(src Source) {
 	descriptorCache.mu.Lock()
 	defer descriptorCache.mu.Unlock()
 	descriptorCache.generation[key]++
-	if el, ok := descriptorCache.byKey[key]; ok {
-		descriptorCache.order.Remove(el)
-		delete(descriptorCache.byKey, key)
-		descriptorCache.totalBytes -= el.Value.(*descriptorCacheEntry).bytes
-	}
+	descriptorCache.lru.Delete(key)
 }
 
 // Describe resolves services and methods from reflection or a .proto; both yield plain

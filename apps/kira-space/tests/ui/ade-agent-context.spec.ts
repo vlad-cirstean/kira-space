@@ -109,3 +109,22 @@ test('a save refused for a changed file offers Reload and Overwrite', async ({ r
   await page.locator(t('ade-context-reload')).click();
   await expect(page.locator(t('ade-context-save-error'))).toHaveCount(0);
 });
+
+test('an over-size draft cannot be saved', async ({ relaunch }) => {
+  const { window: page, control } = await openContext(relaunch, { maxBytes: 10 }, [
+    { channel: IPC.agentContextSave, response: view({ text: 'ééééé', hash: 'h2', maxBytes: 10 }) },
+  ]);
+  const editor = page.locator(t('ade-context-text'));
+  await replaceCodeEditorText(page, editor, 'ééééé');
+  await expect(page.locator(t('ade-context-size'))).toHaveText('10 of 10 bytes');
+  await expect(page.locator(t('ade-context-save'))).toBeEnabled();
+  await replaceCodeEditorText(page, editor, 'éééééa');
+  await expect(page.locator(t('ade-context-size'))).toContainText('Over the limit of 10 bytes');
+  await expect(page.locator(t('ade-context-save'))).toBeDisabled();
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+s');
+  expect(calls(control, IPC.agentContextSave)).toHaveLength(0);
+  await replaceCodeEditorText(page, editor, 'ééééé');
+  await page.locator(t('ade-context-save')).click();
+  await expect.poll(() => calls(control, IPC.agentContextSave)).toHaveLength(1);
+});

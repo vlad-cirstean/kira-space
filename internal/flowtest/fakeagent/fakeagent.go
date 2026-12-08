@@ -75,6 +75,8 @@ type Action struct {
 	// TaskFiles are written under the prompt's task folder after WaitBefore and before the shell
 	// ("" deletes).
 	TaskFiles map[string]string `json:"taskFiles,omitempty"`
+	// Draft is written to the handover draft path the prompt names, right after TaskFiles.
+	Draft string `json:"draft,omitempty"`
 	// Stderr replaces the "fail" message.
 	Stderr string `json:"stderr,omitempty"`
 	Exit   *int   `json:"exit,omitempty"`
@@ -122,6 +124,16 @@ type GhRule struct {
 	Emit   string `json:"emit,omitempty"`
 	Stderr string `json:"stderr,omitempty"`
 	Exit   int    `json:"exit,omitempty"`
+	// PidFile receives "<own pid>\n<child pid>" (child 0 without SpawnChild) before output starts.
+	PidFile string `json:"pidFile,omitempty"`
+	// SpawnChild forks `sleep 600` into gh's process group, stdio /dev/null.
+	SpawnChild bool `json:"spawnChild,omitempty"`
+	// ChildIgnoresTerm makes the child ignore SIGTERM, so only a group SIGKILL ends it.
+	ChildIgnoresTerm bool `json:"childIgnoresTerm,omitempty"`
+	// ChildHoldsStdout gives the child gh's stdout, so the pipe stays open after gh exits.
+	ChildHoldsStdout bool `json:"childHoldsStdout,omitempty"`
+	// Hang sleeps after output until killed; gh itself keeps default SIGTERM handling.
+	Hang bool `json:"hang,omitempty"`
 }
 
 // KubectlRule is one answer of the fake kubectl; Stdout is written as is.
@@ -233,6 +245,13 @@ func runGh(scen Scenario, dir string, args []string) int {
 		if !strings.Contains(joined, r.Match) {
 			continue
 		}
+		if r.PidFile != "" {
+			child := 0
+			if r.SpawnChild {
+				child = spawnSleeper(r.ChildIgnoresTerm, r.ChildHoldsStdout)
+			}
+			writeFile(r.PidFile, []byte(fmt.Sprintf("%d\n%d", os.Getpid(), child)))
+		}
 		_, _ = os.Stdout.WriteString(r.Stdout)
 		if r.Emit != "" {
 			raw, err := os.ReadFile(r.Emit)
@@ -245,10 +264,28 @@ func runGh(scen Scenario, dir string, args []string) int {
 		if r.Stderr != "" {
 			fmt.Fprintln(os.Stderr, r.Stderr)
 		}
+		if r.Hang {
+			time.Sleep(time.Hour)
+		}
 		return r.Exit
 	}
 	fmt.Fprintln(os.Stderr, "fakeagent: no gh rule for:", joined)
 	return 1
+}
+
+// spawnSleeper forks `sleep 600` into the caller's process group; returns its pid, 0 on failure.
+func spawnSleeper(ignoreTerm, holdStdout bool) int {
+	c := exec.Command("sleep", "600")
+	if ignoreTerm {
+		c = exec.Command("sh", "-c", "trap '' TERM; exec sleep 600")
+	}
+	if holdStdout {
+		c.Stdout = os.Stdout
+	}
+	if err := c.Start(); err != nil {
+		return 0
+	}
+	return c.Process.Pid
 }
 
 func runKubectl(scen Scenario, dir string, args []string) int {
@@ -273,10 +310,7 @@ func runRuled(tool string, rules []KubectlRule, dir string, args []string) int {
 		if r.PidFile != "" {
 			child := 0
 			if r.SpawnChild {
-				c := exec.Command("sleep", "600")
-				if err := c.Start(); err == nil {
-					child = c.Process.Pid
-				}
+				child = spawnSleeper(false, false)
 			}
 			writeFile(r.PidFile, []byte(fmt.Sprintf("%d\n%d", os.Getpid(), child)))
 		}
@@ -365,6 +399,7 @@ func runSideEffects(action Action, dir, cwd string, args []string) (code int, do
 		time.Sleep(50 * time.Millisecond)
 	}
 	changeTaskFiles(action.TaskFiles)
+	writeDraftNamed(action.Draft)
 	if action.Sh != "" {
 		cmd := exec.Command("sh", "-c", action.Sh)
 		cmd.Dir = cwd
@@ -488,7 +523,8 @@ func finishAction(action Action, args []string, headless bool) int {
 var (
 	lastPrompt  []byte
 	curStem     string // the picked call's file stem
-	promptFiles = regexp.MustCompile(`This task's Details files live in (.+?); see README\.md there\.`)
+	promptFiles = regexp.MustCompile(`This task's Details files live in (.+?); see README\.md there`)
+	draftNamed  = regexp.MustCompile(`Write your handover to (handovers/draft-\S+?\.md) before you finish`)
 	draftAsked  = regexp.MustCompile(`write (handovers/draft-[^ ,]+?\.md), then call state step\.finish`)
 )
 
@@ -526,6 +562,17 @@ func changeTaskFiles(files map[string]string) {
 	}
 }
 
+// writeDraftNamed writes body to the draft the prompt's files fragment names, atomically.
+func writeDraftNamed(body string) {
+	d, m := draftNamed.FindSubmatch(lastPrompt), promptFiles.FindSubmatch(lastPrompt)
+	if body == "" || d == nil || m == nil {
+		return
+	}
+	path := filepath.Join(string(m[1]), string(d[1]))
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	_ = renameio.WriteFile(path, []byte(body), 0o644)
+}
+
 // writeDraftAsked writes the draft a refused done finish names, as the agent would; it reports
 // whether it wrote one.
 func writeDraftAsked(prompt []byte, refusal, body string) bool {
@@ -535,10 +582,8 @@ func writeDraftAsked(prompt []byte, refusal, body string) bool {
 		return false
 	}
 	path := filepath.Join(string(m[1]), d[1])
-	if _, err := os.Stat(path); err != nil { // a parallel branch may have written it since the refusal
-		_ = os.MkdirAll(filepath.Dir(path), 0o755)
-		_ = os.WriteFile(path, []byte(body), 0o644)
-	}
+	_ = os.MkdirAll(filepath.Dir(path), 0o755)
+	writeFile(path, []byte(body))
 	return true
 }
 

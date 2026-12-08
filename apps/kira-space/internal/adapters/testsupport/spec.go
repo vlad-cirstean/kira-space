@@ -100,16 +100,6 @@ func ChildNames(t *testing.T, children adapters.TreeChildren) []string {
 	return names
 }
 
-// ContainsName reports whether want is present in names.
-func ContainsName(names []string, want string) bool {
-	for _, n := range names {
-		if n == want {
-			return true
-		}
-	}
-	return false
-}
-
 // CellAt reads one cell of a TabularPage as *string (nil for SQL NULL).
 func CellAt(t *testing.T, p page.TabularPage, col, row int) *string {
 	t.Helper()

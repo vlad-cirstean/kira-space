@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -63,48 +62,22 @@ func (r execRun) cli(e execcmd.Entry) (*mcp.CallToolResult, any, error) {
 	if msg != "" {
 		return errResult(msg)
 	}
-	d, err := r.decide(res)
-	if err != nil {
-		return errResult(err.Error())
+	name := res.RuleTarget()
+	if name == "" {
+		name = e.Label
 	}
-	if d.Action == execcmd.Deny {
-		return errResult(execDenyText(res, r.plan.Effect, d))
-	}
-	path := s.execPath()
-	bin, lerr := execcmd.LookPath(e.Binary, path)
-	if lerr != nil {
-		return errResult(fmt.Sprintf("E_%s_MISSING: %s was not found on the PATH Kira uses. %s", strings.ToUpper(e.Binary), e.Binary, execNothingRan))
-	}
-	requested := r.review
-	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
-		name := res.RuleTarget()
-		if name == "" {
-			name = e.Label
-		}
-		req := r.request(ApprovalRequest{
-			ConnectionName: name, Kind: e.Binary, Statement: argvText(res.Argv),
-			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: cardServer(res, dockerHost), Select: r.selectExpr, Keeps: r.keepNames()},
-			OfferReview: true, ReviewOn: s.execReviewSetting(e.Binary, r.plan.Effect, agentapi.EnvInfo{}),
-		})
-		ans, out := r.ask(req, policyAsks, nil)
-		if out != nil {
-			return out, nil, nil
-		}
-		requested = requested || ans.requested
-		// The wait can be long: a switch, context or rule changed meanwhile wins.
-		if !s.execEnabled() {
-			return errResult(execOff + ". " + execNothingRan)
-		}
-		if _, msg := r.dockerContext(res); msg != "" {
-			return errResult(msg)
-		}
-		d, err := r.decide(res)
-		if err != nil {
-			return errResult(err.Error())
-		}
-		if d.Action == execcmd.Deny {
-			return errResult(execDenyText(res, r.plan.Effect, d))
-		}
-	}
-	return r.spawn(bin, e.Env(path), requested)
+	return r.runGated(gatedCLI{
+		binary:    e.Binary,
+		path:      s.execPath,
+		env:       e.Env,
+		missing:   fmt.Sprintf("E_%s_MISSING: %s was not found on the PATH Kira uses. %s", strings.ToUpper(e.Binary), e.Binary, execNothingRan),
+		name:      name,
+		kind:      e.Binary,
+		server:    cardServer(res, dockerHost),
+		reviewKey: e.Binary,
+		recheck: func() string {
+			_, msg := r.dockerContext(res)
+			return msg
+		},
+	})
 }

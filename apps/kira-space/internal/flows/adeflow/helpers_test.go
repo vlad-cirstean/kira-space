@@ -12,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg/repocfgtest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -44,6 +45,89 @@ func cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowha
 	seed.Commit("base", map[string]string{"base.txt": "base\n"})
 	bare.PushFrom(seed)
 	return bare.Clone(dir), bare
+}
+
+// openReviewTarget opens the branch's review window and returns the target it serves.
+func openReviewTarget(t *testing.T, app *flowharness.App, branchID string) *adewire.ReviewWindowTarget {
+	t.Helper()
+	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: branchID}); err != nil {
+		t.Fatal(err)
+	}
+	rec := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1]
+	tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: rec.Key})
+	if err != nil || tgt == nil {
+		t.Fatalf("ReviewWindowTarget = %+v, %v", tgt, err)
+	}
+	return tgt
+}
+
+// workflowYaml reads a workflow file's YAML text through the service.
+func workflowYaml(t *testing.T, app *flowharness.App, file string) string {
+	t.Helper()
+	y, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return y.Yaml
+}
+
+// saveEntry saves wf over baseHash and fails on a refusal or a validation error.
+func saveEntry(t *testing.T, app *flowharness.App, file string, wf adewire.Workflow, baseHash string) adewire.WorkflowEntry {
+	t.Helper()
+	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: file, Workflow: wf, BaseHash: baseHash})
+	if err != nil || saved.Error != nil {
+		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
+	}
+	return saved
+}
+
+// linkTask starts an app with a git host and one task, and returns an AddLink call on that task.
+func linkTask(t *testing.T, title string) (*flowharness.App, adewire.Task, func(text string) adewire.LinkResult) {
+	t.Helper()
+	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
+	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title})
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(text string) adewire.LinkResult {
+		t.Helper()
+		res, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: text})
+		if err != nil {
+			t.Fatalf("AddLink(%q) = %v", text, err)
+		}
+		return res
+	}
+	return app, task, add
+}
+
+// holdDir returns a path-maker under a temp dir. Call it before flowharness.New: the dir's
+// RemoveAll then runs after the app stops.
+func holdDir(t *testing.T) func(name string) string {
+	t.Helper()
+	dir := t.TempDir()
+	return func(n string) string { return filepath.Join(dir, n) }
+}
+
+// releaseHolds creates the named hold files at cleanup so held fake-agent runs end. Call it after
+// flowharness.New: the release then runs before the app stops.
+func releaseHolds(t *testing.T, flag func(string) string, names ...string) {
+	t.Helper()
+	t.Cleanup(func() {
+		for _, n := range names {
+			_ = os.WriteFile(flag(n), nil, 0o644)
+		}
+	})
+}
+
+// startTaskRun creates a task on the "flow" workflow, starts its run on branch and waits for state.
+func startTaskRun(t *testing.T, app *flowharness.App, repoID, title, branch, state string) adewire.Run {
+	t.Helper()
+	task := createTask(t, app, title, "flow", repoID)
+	row := branchOf(t, board(t, app), task.ID, repoID)
+	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{row.ID: branch}}); err != nil {
+		t.Fatal(err)
+	}
+	return waitRun(t, app, task.ID, "one", state)
 }
 
 func board(t *testing.T, app *flowharness.App) adewire.Board {

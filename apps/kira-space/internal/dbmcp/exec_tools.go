@@ -389,46 +389,77 @@ func (r execRun) dir() string {
 }
 
 func (r execRun) kubectl() (*mcp.CallToolResult, any, error) {
+	res := r.plan.Stages[0][0]
+	var env execcmd.Env
+	return r.runGated(gatedCLI{
+		binary: "kubectl",
+		path: func() string {
+			env = r.s.cfg.Exec.Env()
+			return env.Path
+		},
+		env:       func(string) []string { return execcmd.MinimalEnv(env.Path, env.Kubeconfig) },
+		missing:   "E_KUBECTL_MISSING: kubectl was not found on the PATH Kira uses for Kubernetes. " + execNothingRan,
+		name:      res.Context,
+		kind:      "kubernetes",
+		reviewKey: "kubectl",
+	})
+}
+
+// gatedCLI is what runGated needs from one rule-gated CLI: lookup, card text and spawn env.
+type gatedCLI struct {
+	binary string
+	// path runs once, after the first decide.
+	path func() string
+	// env builds the spawn environment from path.
+	env     func(path string) []string
+	missing string
+	// name, kind and server fill the approval card; server may be empty.
+	name, kind, server string
+	reviewKey          string
+	// recheck runs after the wait, before the second decide; non-empty refuses. May be nil.
+	recheck func() string
+}
+
+// runGated decides, looks the binary up, asks when policy or confirm says so, re-decides after the
+// wait and spawns.
+func (r execRun) runGated(g gatedCLI) (*mcp.CallToolResult, any, error) {
 	s := r.s
 	res := r.plan.Stages[0][0]
-	d, err := r.decide(res)
-	if err != nil {
-		return errResult(err.Error())
+	d, msg := r.decideOrDeny(res)
+	if msg != "" {
+		return errResult(msg)
 	}
-	if d.Action == execcmd.Deny {
-		return errResult(execDenyText(res, r.plan.Effect, d))
-	}
-	env := s.cfg.Exec.Env()
-	bin, lerr := execcmd.LookPath("kubectl", env.Path)
+	path := g.path()
+	bin, lerr := execcmd.LookPath(g.binary, path)
 	if lerr != nil {
-		return errResult("E_KUBECTL_MISSING: kubectl was not found on the PATH Kira uses for Kubernetes. " + execNothingRan)
+		return errResult(g.missing)
 	}
-	// The rules decide; a kubectl exec subcommand always asks.
 	requested := r.review
 	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
 		req := r.request(ApprovalRequest{
-			ConnectionName: res.Context, Kind: "kubernetes", Statement: argvText(res.Argv),
-			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, Select: r.selectExpr, Keeps: r.keepNames()},
-			OfferReview: true, ReviewOn: s.execReviewSetting("kubectl", r.plan.Effect, agentapi.EnvInfo{}),
+			ConnectionName: g.name, Kind: g.kind, Statement: argvText(res.Argv),
+			Exec:        &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: g.server, Select: r.selectExpr, Keeps: r.keepNames()},
+			OfferReview: true, ReviewOn: s.execReviewSetting(g.reviewKey, r.plan.Effect, agentapi.EnvInfo{}),
 		})
-		ans, res2 := r.ask(req, policyAsks, nil)
-		if res2 != nil {
-			return res2, nil, nil
+		ans, out := r.ask(req, policyAsks, nil)
+		if out != nil {
+			return out, nil, nil
 		}
 		requested = requested || ans.requested
-		// The wait can be long: a switch or rule changed meanwhile wins.
+		// The wait can be long: a switch, context or rule changed meanwhile wins.
 		if !s.execEnabled() {
 			return errResult(execOff + ". " + execNothingRan)
 		}
-		d, err := r.decide(res)
-		if err != nil {
-			return errResult(err.Error())
+		if g.recheck != nil {
+			if msg := g.recheck(); msg != "" {
+				return errResult(msg)
+			}
 		}
-		if d.Action == execcmd.Deny {
-			return errResult(execDenyText(res, r.plan.Effect, d))
+		if _, msg := r.decideOrDeny(res); msg != "" {
+			return errResult(msg)
 		}
 	}
-	return r.spawn(bin, execcmd.MinimalEnv(env.Path, env.Kubeconfig), requested)
+	return r.spawn(bin, g.env(path), requested)
 }
 
 func execList() string {
@@ -458,6 +489,18 @@ func (r execRun) decide(res execcmd.Result) (execrules.Decision, error) {
 		return execrules.Decision{}, err
 	}
 	return set.Decide(execrules.Request{Tool: res.Binary, Verb: res.Verb, Target: res.RuleTarget(), Effect: r.plan.Effect}), nil
+}
+
+// decideOrDeny judges res against the rules; the text is the refusal, empty to go on.
+func (r execRun) decideOrDeny(res execcmd.Result) (execrules.Decision, string) {
+	d, err := r.decide(res)
+	if err != nil {
+		return d, err.Error()
+	}
+	if d.Action == execcmd.Deny {
+		return d, execDenyText(res, r.plan.Effect, d)
+	}
+	return d, ""
 }
 
 func execDenyText(res execcmd.Result, e execcmd.Effect, d execrules.Decision) string {

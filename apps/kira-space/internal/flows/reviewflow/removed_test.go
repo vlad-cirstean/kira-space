@@ -29,7 +29,7 @@ func TestReviewRemovedSinceReview(t *testing.T) {
 	repo.Checkout("main")
 	id := openRepo(t, gs, repo.Dir)
 	mark := func(path string, ranges ...gitreview.LineRange) int64 {
-		res := call[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{
+		res := flowharness.GitCall[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{
 			RepoID: id, Branch: "feat", Path: path, Reviewed: true, Ranges: ranges,
 		})
 		if res.Review.ReviewedAt == nil {
@@ -51,7 +51,7 @@ func TestReviewRemovedSinceReview(t *testing.T) {
 	mark("a.txt")
 
 	list := gitrpc.ReviewRemovedListParams{RepoID: id, Branch: "feat", Base: "main"}
-	got := call[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
+	got := flowharness.GitCall[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
 	if len(got.Entries) != 2 {
 		t.Fatalf("entries = %+v, want a.txt and new.txt", got.Entries)
 	}
@@ -68,19 +68,19 @@ func TestReviewRemovedSinceReview(t *testing.T) {
 	app.Contract(t, "git-review-removed", "args:git:review.removed.list", list)
 	app.Contract(t, "git-review-removed", "git:review.removed.list#removed", got, mask)
 
-	again := call[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
+	again := flowharness.GitCall[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
 	if !reflect.DeepEqual(again, got) {
 		t.Fatalf("second list = %+v, want the same entries %+v", again, got)
 	}
 
 	dismiss := gitrpc.ReviewRemovedDismissParams{RepoID: id, Branch: "feat", IDs: []string{a.ID, n.ID}}
-	done := call[gitrpc.ReviewRemovedDismissResult](t, gs, "review.removed.dismiss", dismiss)
+	done := flowharness.GitCall[gitrpc.ReviewRemovedDismissResult](t, gs, "review.removed.dismiss", dismiss)
 	if done.Dismissed != 2 {
 		t.Fatalf("dismissed = %d, want 2", done.Dismissed)
 	}
 	app.Contract(t, "git-review-removed", "args:git:review.removed.dismiss", dismiss)
 	app.Contract(t, "git-review-removed", "git:review.removed.dismiss", done)
-	empty := call[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
+	empty := flowharness.GitCall[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
 	if len(empty.Entries) != 0 {
 		t.Fatalf("after dismiss = %+v, want none", empty.Entries)
 	}
@@ -88,7 +88,7 @@ func TestReviewRemovedSinceReview(t *testing.T) {
 
 	// A dismissed block never comes back, even when the same file is re-marked.
 	mark("a.txt")
-	if again = call[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list); len(again.Entries) != 0 {
+	if again = flowharness.GitCall[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list); len(again.Entries) != 0 {
 		t.Fatalf("after re-mark = %+v, want none", again.Entries)
 	}
 
@@ -118,7 +118,7 @@ func TestReviewRemovedUnparsedDelta(t *testing.T) {
 	repo.Commit("work", map[string]string{"big.txt": lines("old")})
 	repo.Checkout("main")
 	id := openRepo(t, gs, repo.Dir)
-	call[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{
+	flowharness.GitCall[gitrpc.ReviewMarkResult](t, gs, "review.mark", gitrpc.ReviewMarkParams{
 		RepoID: id, Branch: "feat", Path: "big.txt", Reviewed: true,
 	})
 
@@ -128,7 +128,7 @@ func TestReviewRemovedUnparsedDelta(t *testing.T) {
 	waitTip(t, gs, id, repo.Git("rev-parse", "feat"))
 
 	list := gitrpc.ReviewRemovedListParams{RepoID: id, Branch: "feat", Base: "main"}
-	got := call[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
+	got := flowharness.GitCall[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
 	if len(got.Entries) != 1 || got.Entries[0].Path != "big.txt" || got.Entries[0].Range == nil ||
 		*got.Entries[0].Range != (gitreview.LineRange{Start: 1, End: 6000}) {
 		t.Fatalf("entries = %+v, want big.txt 1-6000", got.Entries)
@@ -138,7 +138,7 @@ func TestReviewRemovedUnparsedDelta(t *testing.T) {
 	repo.Commit("lone", map[string]string{"lone.txt": "l\n"})
 	repo.Checkout("main")
 	list.Base = "lone"
-	kept := call[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
+	kept := flowharness.GitCall[gitsession.ReviewRemovedResult](t, gs, "review.removed.list", list)
 	if len(kept.Entries) != 1 {
 		t.Fatalf("entries on range error = %+v, want the stored block", kept.Entries)
 	}
@@ -149,7 +149,7 @@ func waitTip(t *testing.T, gs *flowharness.GitStream, repoID, want string) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		files := call[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: repoID, Branch: "feat", Base: "main"})
+		files := flowharness.GitCall[gitsession.RangeFilesResult](t, gs, "review.files", gitrpc.ReviewFilesParams{RepoID: repoID, Branch: "feat", Base: "main"})
 		if files.BranchTip == want {
 			return
 		}

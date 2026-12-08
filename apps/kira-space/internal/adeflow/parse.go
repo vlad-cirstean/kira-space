@@ -44,11 +44,7 @@ type StepLookup func(id string) (node *yaml.Node, msg string)
 func ParseWith(src []byte, lookup StepLookup) (adewire.Workflow, *adewire.WorkflowError) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
-		line := 0
-		if m := yamlErrLine.FindStringSubmatch(err.Error()); m != nil {
-			line, _ = strconv.Atoi(m[1])
-		}
-		return adewire.Workflow{}, &adewire.WorkflowError{Line: line, Message: syntaxMessage}
+		return adewire.Workflow{}, &adewire.WorkflowError{Line: yamlErrLineOf(err), Message: syntaxMessage}
 	}
 	if doc.Kind == 0 || len(doc.Content) == 0 {
 		return adewire.Workflow{}, &adewire.WorkflowError{Message: i18n.T("backend.space.ade.workflowEmpty.body", nil)}

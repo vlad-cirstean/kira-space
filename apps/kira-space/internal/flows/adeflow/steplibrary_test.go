@@ -81,14 +81,11 @@ func TestStepLibrary(t *testing.T) {
 	if _, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "lib-flow.yaml", Workflow: wf, BaseHash: entry.Hash}); err != nil {
 		t.Fatal(err)
 	}
-	wy, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "lib-flow.yaml"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	mustContain(t, "workflow yaml", wy.Yaml, "step: implement", "timeout: 3h", "prompt_extra: Also update CHANGELOG.md.", "failed: end")
+	wy := workflowYaml(t, app, "lib-flow.yaml")
+	mustContain(t, "workflow yaml", wy, "step: implement", "timeout: 3h", "prompt_extra: Also update CHANGELOG.md.", "failed: end")
 	for _, not := range []string{"prompt: ", "runs_on", "kind:"} {
-		if strings.Contains(wy.Yaml, not) {
-			t.Fatalf("workflow yaml repeats the library value %q:\n%s", not, wy.Yaml)
+		if strings.Contains(wy, not) {
+			t.Fatalf("workflow yaml repeats the library value %q:\n%s", not, wy)
 		}
 	}
 

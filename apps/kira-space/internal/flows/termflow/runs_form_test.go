@@ -91,7 +91,7 @@ func TestRunsForm(t *testing.T) {
 		t.Fatalf("record after the save = %+v", rec)
 	}
 
-	withSecret, err := cs.SetSecrets(bridge.CustomScriptsSetSecretsArgs{ID: "ship", Values: map[string]*string{"token": ptr(formSecret)}})
+	withSecret, err := cs.SetSecrets(bridge.CustomScriptsSetSecretsArgs{ID: "ship", Values: map[string]*string{"token": new(formSecret)}})
 	if err != nil || len(withSecret.SavedSecrets) != 1 {
 		t.Fatalf("SetSecrets = %+v, %v", withSecret, err)
 	}

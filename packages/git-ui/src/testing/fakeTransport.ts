@@ -9,6 +9,7 @@ import type {
   StreamParamsOf,
   Transport,
 } from '@kira/git-ipc';
+import { BridgeClient } from '../bridge/client.ts';
 
 /** `request()` is scripted via `onRequest` (may return a `deferred().promise`); `calls` logs
  * requests; `on`/`emit` are in-memory pub/sub. */
@@ -48,4 +49,23 @@ export class FakeTransport implements Transport {
   }
 
   dispose(): void {}
+}
+
+type OnFake<S> = { transport: FakeTransport; state: S };
+
+/** `State` over a `BridgeClient` on a fresh `FakeTransport`; `repoId` goes to `setRepoId` before
+ * the caller scripts `onRequest`. */
+export function stateOnFake<S>(State: new (bridge: BridgeClient) => S): OnFake<S>;
+export function stateOnFake<S extends { setRepoId(repoId: string): void }>(
+  State: new (bridge: BridgeClient) => S,
+  repoId: string,
+): OnFake<S>;
+export function stateOnFake(
+  State: new (bridge: BridgeClient) => object,
+  repoId?: string,
+): OnFake<object> {
+  const transport = new FakeTransport();
+  const state = new State(new BridgeClient(transport));
+  if (repoId !== undefined) (state as { setRepoId(repoId: string): void }).setRepoId(repoId);
+  return { transport, state };
 }

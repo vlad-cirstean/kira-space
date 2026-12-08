@@ -104,12 +104,9 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	stage := &r.plan.Stages[0][0]
 	stage.Repo = gp.Repo
 	res := *stage
-	d, err := r.decide(res)
-	if err != nil {
-		return errResult(err.Error())
-	}
-	if d.Action == execcmd.Deny {
-		return errResult(execDenyText(res, r.plan.Effect, d))
+	d, msg := r.decideOrDeny(res)
+	if msg != "" {
+		return errResult(msg)
 	}
 	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
 		req := r.request(ApprovalRequest{
@@ -120,12 +117,8 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 			return out, nil, nil
 		}
 		// The wait can be long: a rule changed meanwhile wins.
-		d, err := r.decide(res)
-		if err != nil {
-			return errResult(err.Error())
-		}
-		if d.Action == execcmd.Deny {
-			return errResult(execDenyText(res, r.plan.Effect, d))
+		if _, msg := r.decideOrDeny(res); msg != "" {
+			return errResult(msg)
 		}
 	}
 	var out GitOutcome

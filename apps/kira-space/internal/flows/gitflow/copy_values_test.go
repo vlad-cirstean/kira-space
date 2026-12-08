@@ -24,7 +24,7 @@ func TestCopyValues(t *testing.T) {
 	if len(full) != 40 {
 		t.Fatalf("rev-parse HEAD = %q", full)
 	}
-	detail := call[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: full})
+	detail := flowharness.GitCall[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: full})
 	if detail.SHA != full {
 		t.Fatalf("detail sha = %q (%d chars), want the full %s", detail.SHA, len(detail.SHA), full)
 	}

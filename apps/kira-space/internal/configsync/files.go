@@ -1,7 +1,6 @@
 package configsync
 
 import (
-	"bytes"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -10,8 +9,6 @@ import (
 	"path/filepath"
 	"sort"
 	"sync"
-
-	"go.yaml.in/yaml/v3"
 
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
@@ -149,16 +146,11 @@ func saveSettings(home string, s Settings) error {
 			sort.Strings(list)
 		}
 	}
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(s); err != nil {
+	out, err := configfs.EncodeYAML(s)
+	if err != nil {
 		return err
 	}
-	if err := enc.Close(); err != nil {
-		return err
-	}
-	return fileservice.Host().WriteFile(filepath.Join(syncDir(home), settingsFile), buf.Bytes(), 0o644)
+	return fileservice.Host().WriteFile(filepath.Join(syncDir(home), settingsFile), out, 0o644)
 }
 
 // Problem is why sync is stuck, shown in Settings.

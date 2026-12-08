@@ -21,8 +21,10 @@ import {
   WIDE_TABLE_ROWS,
 } from './support/cellEditorCaptures';
 import { primaryChord } from './support/chord';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { diffEditorText, editorText as sharedEditorText } from './support/editorText';
+import { readSnapshot } from './support/engineFixture';
 import { gridCell, gridCellSelector, gridScroller } from './support/grid';
 import type { SeenPortRequest } from './support/mockStream';
 import {
@@ -76,30 +78,14 @@ const TABLE_FIXTURES: Record<
 function tableReadsFor(connectionId: string, paths: string[]): PortSnapshot[] {
   return paths.map((path) => {
     const fx = TABLE_FIXTURES[path];
-    return {
-      op: DATA_OP.read,
-      payload: {
-        connectionId,
-        path,
-        projection: null,
-        filter: null,
-        sort: null,
-        pageSize: 100,
-        cursor: { mode: 'offset', offset: 0 },
-      },
-      response: {
-        kind: 'read' as const,
-        page: {
-          kind: 'tabular' as const,
-          columns: fx.columns,
-          rows: fx.rows,
-          position: PAGE_POSITION,
-          truncatedCells: fx.truncatedCells,
-          truncatedRows: fx.truncatedRows,
-        },
-        source: 'server' as const,
-      },
-    };
+    return readSnapshot(connectionId, path, {
+      kind: 'tabular',
+      columns: fx.columns,
+      rows: fx.rows,
+      position: PAGE_POSITION,
+      truncatedCells: fx.truncatedCells,
+      truncatedRows: fx.truncatedRows,
+    });
   });
 }
 
@@ -190,13 +176,7 @@ async function connectAndExpand(
   opts: { name: string; color: string; readOnly?: boolean },
 ): Promise<void> {
   await fillConnectionDialog(page, opts);
-  const connRow = connectionRow(page, opts.name);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page, opts.name);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);
@@ -223,12 +203,7 @@ const RO_CONNECTION_SUMMARY = {
 };
 
 const CONTROL_1: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Cell Editor DB', 'green'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Cell Editor DB', 'green'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID),
   {
     channel: IPC.connectionsCreate,
@@ -648,12 +623,7 @@ const CONNECTION_SUMMARY_2 = postgresConnectionSummary(
 );
 
 const CONTROL_2: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Format Actions DB', 'blue'),
-    response: CONNECTION_SUMMARY_2,
-  },
+  ...newConnectionControl(connectionCreateArgs('Format Actions DB', 'blue'), CONNECTION_SUMMARY_2),
   ...connectAndExpandControl(CONNECTION_ID_2),
 ];
 
@@ -927,12 +897,7 @@ const CONNECTION_ID_3 = 'conn-cell-editor-ownership';
 const CONNECTION_SUMMARY_3 = postgresConnectionSummary(CONNECTION_ID_3, 'Ownership DB', 'green');
 
 const CONTROL_3: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Ownership DB', 'green'),
-    response: CONNECTION_SUMMARY_3,
-  },
+  ...newConnectionControl(connectionCreateArgs('Ownership DB', 'green'), CONNECTION_SUMMARY_3),
   ...connectAndExpandControl(CONNECTION_ID_3),
   {
     channel: IPC.treeDefinition,

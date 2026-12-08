@@ -26,16 +26,17 @@ type restoreEnv struct {
 	gen *flowharness.BootGen
 }
 
-func bootRestore(t *testing.T) restoreEnv { return bootRestoreGrace(t, time.Second) }
+func bootRestore(t *testing.T) restoreEnv { return bootRestoreTiming(t, time.Second, 2*time.Second) }
 
-// bootRestoreGrace boots with a grace longer than a loaded daemon's stop latency, since a stopped
-// container leaves the snapshot after it.
-func bootRestoreGrace(t *testing.T, grace time.Duration) restoreEnv {
+// bootRestoreTiming boots with a grace longer than a loaded daemon's stop latency, since a stopped
+// container leaves the snapshot after it. policyWait counts from the simulated boot; a test that
+// must observe the waiting status passes one a slow tick cannot outrun.
+func bootRestoreTiming(t *testing.T, grace, policyWait time.Duration) restoreEnv {
 	t.Helper()
 	d := flowharness.RequireDocker(t)
 	gen := &flowharness.BootGen{}
 	app := flowharness.New(t, flowharness.WithDockerOptions(
-		docker.WithRestoreTiming(200*time.Millisecond, grace, 2*time.Second),
+		docker.WithRestoreTiming(200*time.Millisecond, grace, policyWait),
 		docker.WithBootProbe(gen.Probe()),
 	))
 	return restoreEnv{app: app, d: d, gen: gen}
@@ -136,9 +137,8 @@ func (e restoreEnv) kill(t *testing.T, ids ...string) {
 func (e restoreEnv) opts(ids map[string]string, extra ...flowharness.ContractOption) []flowharness.ContractOption {
 	opts := []flowharness.ContractOption{
 		flowharness.Mask("engineId", "context", "detectedAt", "bootAt"),
-		flowharness.Replace(e.d.Prefix(), "kira-flow-"),
-		flowharness.Replace(runIDOf(e.d), "run"),
 	}
+	opts = append(opts, dockerNameMasks(e.d)...)
 	for name, id := range ids {
 		opts = append(opts, flowharness.Replace(id, "id-"+name))
 	}
@@ -150,8 +150,7 @@ func restartPolicy(name container.RestartPolicyMode) *container.HostConfig {
 }
 
 func keepAlive(d *flowharness.Docker, name string, policy container.RestartPolicyMode) string {
-	stop := 1
-	return d.RunWith(name, container.Config{Cmd: []string{"sh", "-c", "exec sleep 300"}, StopTimeout: &stop}, restartPolicy(policy), nil)
+	return shellBoxWith(d, name, "exec sleep 300", restartPolicy(policy), nil)
 }
 
 func startedAt(t *testing.T, e restoreEnv, id string) time.Time {
@@ -314,7 +313,7 @@ func TestRestoreShutdownCasualty(t *testing.T) {
 }
 
 func TestRestoreWaitingPolicy(t *testing.T) {
-	e := bootRestoreGrace(t, time.Minute)
+	e := bootRestoreTiming(t, time.Minute, 5*time.Second)
 	keeper := keepAlive(e.d, "keeper", "always")
 	e.waitSnapshot(t, keeper)
 	if _, err := e.d.Cli.ContainerStop(context.Background(), keeper, client.ContainerStopOptions{}); err != nil {

@@ -3,7 +3,6 @@ package dbflow
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -151,13 +150,9 @@ func TestGridCancelCommit(t *testing.T) {
 // An update or delete matching no row fails naming the count, never success (contract
 // studio-grid-stale).
 func TestGridStaleRow(t *testing.T) {
-	app := flowharness.New(t)
-	path := filepath.Join(t.TempDir(), "stale.db")
-	sqliteExec(t, path,
+	app, conn, path := sqliteApp(t, "stale",
 		`create table composite_pk (tenant_id integer not null, entity_id integer not null, name text, primary key (tenant_id, entity_id))`,
 		`insert into composite_pk values (1,1,'tenant 1 / entity 1'),(1,2,'tenant 1 / entity 2'),(2,1,'tenant 2 / entity 1')`)
-	conn := createConn(t, app, sqliteInput("stale", path))
-	connect(t, app, conn.ID)
 	tp := tableNodePath(t, app, conn.ID, "composite_pk")
 	w1, w2 := app.DataStream(t), app.DataStream(t)
 	dump := `select tenant_id, entity_id, name from composite_pk order by 1, 2`
@@ -311,7 +306,7 @@ func TestGridGuardTypesPostgres(t *testing.T) {
 	wantRows(t, "rows after delete", pgRows(t, fx.URI, `select id from app.guard_types`), [][]any{{"1"}})
 
 	// An expect naming no column is a contract error, not raw SQL.
-	bad := model.RowValues{{Name: "nope", Value: ptr("1")}}
+	bad := model.RowValues{{Name: "nope", Value: new("1")}}
 	var derr *flowharness.DataError
 	if err := update(bad, "x"); !errors.As(err, &derr) || !strings.Contains(derr.Message, "unknown column") {
 		t.Fatalf("expect naming an unknown column = %v, want unknown column", err)

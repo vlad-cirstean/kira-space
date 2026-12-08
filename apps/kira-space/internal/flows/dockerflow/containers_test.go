@@ -3,6 +3,7 @@ package dockerflow
 import (
 	"errors"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -74,7 +75,7 @@ func TestContainerActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !contains(det.Env, "FLOW_VAR=kira") {
+	if !slices.Contains(det.Env, "FLOW_VAR=kira") {
 		t.Fatalf("env = %v, want FLOW_VAR=kira", det.Env)
 	}
 	if len(det.Mounts) != 1 || det.Mounts[0].Name != vol || det.Mounts[0].Destination != "/data" || det.Mounts[0].Type != "volume" {
@@ -97,15 +98,6 @@ func TestContainerActions(t *testing.T) {
 	}
 }
 
-func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
-		}
-	}
-	return false
-}
-
 func TestImagesVolumesNetworks(t *testing.T) {
 	app, d := boot(t)
 	svc := app.W.Docker
@@ -122,7 +114,7 @@ func TestImagesVolumesNetworks(t *testing.T) {
 	}
 	var img *docker.Image
 	for i := range images {
-		if contains(images[i].Tags, tag) {
+		if slices.Contains(images[i].Tags, tag) {
 			img = &images[i]
 		}
 	}

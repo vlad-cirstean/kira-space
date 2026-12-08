@@ -23,20 +23,17 @@ func RenderYAML(v any, header string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("configfs: render: %w", err)
 	}
+	body, err := EncodeYAML(node)
+	if err != nil {
+		return nil, err
+	}
 	var out bytes.Buffer
 	if header != "" {
 		for _, line := range strings.Split(strings.TrimRight(header, "\n"), "\n") {
 			out.WriteString("# " + line + "\n")
 		}
 	}
-	enc := yaml.NewEncoder(&out)
-	enc.SetIndent(2)
-	if err := enc.Encode(node); err != nil {
-		return nil, fmt.Errorf("configfs: render: %w", err)
-	}
-	if err := enc.Close(); err != nil {
-		return nil, fmt.Errorf("configfs: render: %w", err)
-	}
+	out.Write(body)
 	return out.Bytes(), nil
 }
 

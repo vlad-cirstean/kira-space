@@ -31,7 +31,8 @@
         "kira": [
           "Kira hooks on every agent event, for session state and notifications.",
           "MCP server kira-space, for the agent board tools.",
-          "A status line wrapper that reads usage limits, when usage limits are on."
+          "A status line wrapper that reads usage limits, when usage limits are on.",
+          "A post-compaction reminder for task runs."
         ],
         "label": "Claude",
         "notes": [

@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
 const PartProofs = "proofs"
@@ -290,18 +291,11 @@ func buildUnit(name, summary string, steps []repos.ProofStepRow, ids []string) (
 	root := &yaml.Node{Kind: yaml.MappingNode}
 	root.Content = append(root.Content, str("name"), str(name), str("summary"), str(summary), str("steps"),
 		&yaml.Node{Kind: yaml.SequenceNode, Content: list})
-	var buf bytes.Buffer
-	buf.WriteString("---\n")
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(root); err != nil {
+	body, err := configfs.EncodeYAML(root)
+	if err != nil {
 		return migUnit{}, err
 	}
-	if err := enc.Close(); err != nil {
-		return migUnit{}, err
-	}
-	buf.WriteString("---\n")
-	files[ProofFile] = buf.Bytes()
+	files[ProofFile] = append(append([]byte("---\n"), body...), "---\n"...)
 	used := map[string]bool{}
 	doc, probs := parseProofMD(files[ProofFile], files, used)
 	if len(probs) > 0 {

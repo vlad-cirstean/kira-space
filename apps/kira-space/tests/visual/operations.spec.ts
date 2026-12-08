@@ -1,4 +1,5 @@
 import { expect, test } from '../ui/fixtures';
+import { gitOp } from '../ui/support/dbOps';
 import { IPC } from '../ui/support/ipcChannels';
 
 // The Operations dock at rest, then with one failed op and open steps.
@@ -6,30 +7,15 @@ import { IPC } from '../ui/support/ipcChannels';
 const T0 = '2026-01-01T00:00:00.000Z';
 
 function op(overrides: Record<string, unknown>): Record<string, unknown> {
-  return {
+  return gitOp({
     id: 'op-1',
     startedAt: T0,
     durationMs: 12,
     kind: 'branchCreate',
     status: 'ok',
     command: 'git branch feat main',
-    error: null,
-    category: 'git',
-    module: 'git',
-    trigger: 'user',
-    subject: '',
-    repoRoot: '/work/alpha',
-    repoName: 'alpha',
-    source: 'Kira Space',
-    taskId: '',
-    parentId: '',
-    background: false,
-    repeat: 1,
-    steps: [],
-    stepsDropped: 0,
-    cancellable: false,
     ...overrides,
-  };
+  });
 }
 
 const RECORDS = [

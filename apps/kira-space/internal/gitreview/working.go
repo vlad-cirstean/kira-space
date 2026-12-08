@@ -40,73 +40,27 @@ type WorkingRecord struct {
 
 // WorkingRecords returns every record for (repoID, branch) keyed by path, without content.
 func (s *Store) WorkingRecords(ctx context.Context, repoID, branch string) (map[string]WorkingRecord, error) {
-	db, err := s.conn()
-	if err != nil {
-		return nil, err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		return map[string]WorkingRecord{}, nil
-	}
-	rows, err := db.QueryContext(ctx, `
-		SELECT path, state, head_sha, reviewed_at, content_hash, content_kind, content_bytes, line_count, removal_checked
-		FROM review_working_file WHERE session_id = ?`, id)
-	if err != nil {
-		return nil, fmt.Errorf("gitreview: query review_working_file: %w", err)
-	}
-	out := make(map[string]WorkingRecord)
-	for rows.Next() {
+	return loadRecords(ctx, s, repoID, branch, recordTables{
+		files:  "review_working_file",
+		ranges: "review_working_range",
+		cols:   "path, state, head_sha, reviewed_at, content_hash, content_kind, content_bytes, line_count, removal_checked",
+	}, func(rows *sql.Rows) (string, WorkingRecord, error) {
 		var rec WorkingRecord
 		var at int64
 		var kind string
 		if err := rows.Scan(&rec.Path, &rec.State, &rec.HeadSHA, &at, &rec.ContentHash, &kind,
 			&rec.ContentBytes, &rec.LineCount, &rec.RemovalChecked); err != nil {
-			rows.Close()
-			return nil, fmt.Errorf("gitreview: scan review_working_file: %w", err)
+			return "", rec, err
 		}
 		rec.ReviewedAt = time.UnixMilli(at)
 		rec.ContentKind = ContentKind(kind)
-		out[rec.Path] = rec
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return nil, fmt.Errorf("gitreview: iterate review_working_file: %w", err)
-	}
-	rows.Close()
-
-	rr, err := db.QueryContext(ctx,
-		`SELECT path, start_line, end_line FROM review_working_range WHERE session_id = ? ORDER BY path, start_line`, id)
-	if err != nil {
-		return nil, fmt.Errorf("gitreview: query review_working_range: %w", err)
-	}
-	defer rr.Close()
-	for rr.Next() {
-		var path string
-		var r LineRange
-		if err := rr.Scan(&path, &r.Start, &r.End); err != nil {
-			return nil, fmt.Errorf("gitreview: scan review_working_range: %w", err)
-		}
-		if rec, ok := out[path]; ok {
-			rec.Ranges = append(rec.Ranges, r)
-			out[path] = rec
-		}
-	}
-	if err := rr.Err(); err != nil {
-		return nil, fmt.Errorf("gitreview: iterate review_working_range: %w", err)
-	}
-	return out, nil
+		return rec.Path, rec, nil
+	}, func(rec *WorkingRecord, r []LineRange) { rec.Ranges = r })
 }
 
 // WorkingRecord returns one path's record and, for text, its snapshot; found is false without one.
 func (s *Store) WorkingRecord(ctx context.Context, repoID, branch, path string) (rec WorkingRecord, content []byte, found bool, err error) {
-	db, err := s.conn()
-	if err != nil {
-		return WorkingRecord{}, nil, false, err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
+	db, id, ok, err := s.session(ctx, repoID, branch)
 	if err != nil || !ok {
 		return WorkingRecord{}, nil, false, err
 	}
@@ -207,11 +161,7 @@ func (s *Store) PutWorking(ctx context.Context, repoID, branch string, rec Worki
 
 // DeleteWorking removes one path's record; no-op when absent.
 func (s *Store) DeleteWorking(ctx context.Context, repoID, branch, path string) error {
-	db, err := s.conn()
-	if err != nil {
-		return err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
+	db, id, ok, err := s.session(ctx, repoID, branch)
 	if err != nil || !ok {
 		return err
 	}

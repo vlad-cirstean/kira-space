@@ -95,11 +95,7 @@ func (s *Store) AddComment(ctx context.Context, repoID, branch string, c Comment
 // Comments returns every comment for (repoID, branch) in stored-coordinate order; SortAnchored
 // applies the authoritative order after projection. nil when no session exists.
 func (s *Store) Comments(ctx context.Context, repoID, branch string) ([]Comment, error) {
-	db, err := s.conn()
-	if err != nil {
-		return nil, err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
+	db, id, ok, err := s.session(ctx, repoID, branch)
 	if err != nil {
 		return nil, err
 	}
@@ -111,11 +107,7 @@ func (s *Store) Comments(ctx context.Context, repoID, branch string) ([]Comment,
 }
 
 func (s *Store) OpenComments(ctx context.Context, repoID, branch string) ([]Comment, error) {
-	db, err := s.conn()
-	if err != nil {
-		return nil, err
-	}
-	id, ok, err := sessionID(ctx, db, repoID, branch)
+	db, id, ok, err := s.session(ctx, repoID, branch)
 	if err != nil {
 		return nil, err
 	}

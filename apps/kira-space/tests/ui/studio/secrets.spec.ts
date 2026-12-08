@@ -4,6 +4,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
 
 // Backend half: dbflow TestConnectionSecrets and the connfiles tests; this file covers rendering.
@@ -12,39 +13,8 @@ import { connectionRow } from './support/tree';
 const PASSWORD_REF = '${secret:pg.password}';
 
 const CONN: ConnectionSummary = {
+  ...connectionSummary('postgres', 5432, 'testdb', 'testuser', 'c-pg', 'Pg', 'none'),
   file: 'pg.yaml',
-  id: 'c-pg',
-  name: 'Pg',
-  kind: 'postgres',
-  color: 'none',
-  mode: 'fields',
-  readOnly: false,
-  host: '127.0.0.1',
-  port: 5432,
-  database: 'testdb',
-  username: 'testuser',
-  uri: null,
-  options: {},
-  preconnect: null,
-  preconnectSidecar: false,
-  preconnectDelaySec: 0,
-  autoExplain: false,
-  throttlePerSec: 0,
-  explainThresholdRows: 0,
-  mcpEnabled: false,
-  mcpDescription: '',
-  mcpReadMode: 'allow',
-  mcpWriteMode: 'prompt',
-  mcpDdlMode: 'deny',
-  mcpAutoExplain: true,
-  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-  mcpMaskedMode: 'inherit',
-  mcpStatementTimeoutSec: 10,
-  mcpTables: null,
-  maskReviewOn: false,
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const VIEW_SET = contract<ConnectionConfigView>(

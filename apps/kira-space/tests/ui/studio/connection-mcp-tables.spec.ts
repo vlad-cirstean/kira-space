@@ -1,19 +1,11 @@
-import type { ConnectionSummary } from '@shared/domain/connection';
-import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
 import type { DbMcpTablesListing } from '@shared/domain/dbmcp';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { connectionRow } from './support/tree';
+import { openConnectionTab } from './support/connectionForm';
 
 // The table allow list in the connection MCP tab. Backend half: dbmcpflow TestDbMcpTableAllowList.
 
-const FILE = 'local.yaml';
-const dlg = '[data-testid="connection-file-dialog"]';
-
-const list = () => contract<ConnectionSummary[]>('connection-files', 'ConnectionsService.List');
-const view = () =>
-  contract<ConnectionConfigView>('connection-files', 'ConnectionConfigService.View');
 const listing = () => contract<DbMcpTablesListing>('dbmcp-tables', 'DbMcpService.Tables');
 
 async function open(
@@ -26,24 +18,12 @@ async function open(
   const lines = ['name: Local', `kind: ${kind}`, 'mcp:', '  enabled: true'];
   if (tables) lines.push('  tables:', ...tables.map((x) => `    - ${x}`));
   const text = `${lines.join('\n')}\n`;
-  const base = contract<ConnectionFileDetail>('connection-form', 'file#read');
-  const detail = { ...base, file: FILE, id: list()[0]?.id ?? '', text };
-  const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.connectionsList, response: list() },
-      { channel: IPC.connectionConfigView, response: view() },
-      { channel: IPC.connectionConfigFile, response: detail },
-      {
-        channel: IPC.connectionConfigForm,
-        response: { problem: null, text, value: { name: 'Local', kind, mcp } },
-      },
-      { channel: IPC.dbMcpTables, response: listing() },
-    ],
-  });
-  await (await connectionRow(page, 'Local')).click({ button: 'right' });
-  await page.click('[data-testid="menu-item-edit"]');
-  await expect(page.locator(dlg)).toBeVisible();
-  await page.locator('[data-testid="connection-tab-mcp"]').click();
+  const { page } = await openConnectionTab(
+    relaunch,
+    { text, value: { name: 'Local', kind, mcp } },
+    'mcp',
+    [{ channel: IPC.dbMcpTables, response: listing() }],
+  );
   return page;
 }
 

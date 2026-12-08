@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
 // Item states.
@@ -161,7 +163,7 @@ func snippet(path []string, value any, asList bool) string {
 	for i := len(path) - 1; i >= 0; i-- {
 		node = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map", Content: []*yaml.Node{strNode(path[i]), node}}
 	}
-	out, err := marshalNode(node)
+	out, err := configfs.EncodeYAML(node)
 	if err != nil {
 		return ""
 	}

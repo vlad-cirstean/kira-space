@@ -1,7 +1,6 @@
 package grpcclient
 
 import (
-	"container/list"
 	"context"
 	"net"
 	"sync"
@@ -14,9 +13,7 @@ import (
 
 func TestDescriptorCachePut_SkipsStaleGenerationAfterInvalidate(t *testing.T) {
 	descriptorCache.mu.Lock()
-	descriptorCache.byKey = map[string]*list.Element{}
-	descriptorCache.order.Init()
-	descriptorCache.totalBytes = 0
+	descriptorCache.lru.Clear()
 	descriptorCache.generation = map[string]int64{}
 	descriptorCache.mu.Unlock()
 
@@ -74,7 +71,7 @@ func TestResolveSource_ConcurrentCallsCollapseIntoOneReflectionResolution(t *tes
 
 	src := Source{Mode: SourceReflection, Target: lis.Addr().String()}
 	descriptorCache.mu.Lock()
-	delete(descriptorCache.byKey, cacheKey(src))
+	descriptorCache.lru.Delete(cacheKey(src))
 	descriptorCache.mu.Unlock()
 
 	const n = 20

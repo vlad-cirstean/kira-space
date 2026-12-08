@@ -5,12 +5,19 @@ import {
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
 import { expect, studioTest, taskFilesWindowTest, test } from './fixtures';
-import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
+import {
+  grpcTab,
+  modeTab,
+  openHttpModeAndNewRequest,
+  savedHttpRequest,
+} from './studio/support/apiMode';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   openConsoleFromMenu,
 } from './studio/support/connect';
+import { newConnectionControl } from './studio/support/connectionArgs';
 import { editorText } from './studio/support/editorText';
 import {
   mongoConnectionSummary,
@@ -25,14 +32,9 @@ import {
   postgresConnectionSummary,
 } from './studio/support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './studio/support/redisFixture';
-import {
-  connectionRow,
-  expandRow,
-  findRow,
-  openBrowseLeaf,
-  openRowMenu,
-} from './studio/support/tree';
+import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
 import { gotoAdeRepos, openFilesWindow, taskFilesControl } from './support/adeV2';
+import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -40,29 +42,14 @@ import type { ControlSnapshot } from './support/types';
 const NOW = '2026-01-01T00:00:00.000Z';
 
 function opRecord(id: string): Record<string, unknown> {
-  return {
+  return gitOp({
     id,
     startedAt: NOW,
     durationMs: 12,
     kind: 'fetch',
     status: 'ok',
     command: `git fetch ${id}`,
-    error: null,
-    category: 'git',
-    module: 'git',
-    trigger: 'user',
-    subject: '',
-    repoRoot: '/work/alpha',
-    repoName: 'alpha',
-    source: 'Kira Space',
-    taskId: '',
-    parentId: '',
-    background: false,
-    repeat: 1,
-    steps: [],
-    stepsDropped: 0,
-    cancellable: false,
-  };
+  });
 }
 
 const IDS = ['op-a', 'op-b', 'op-c'];
@@ -412,18 +399,7 @@ studioTest.describe('databases module', () => {
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/healthz',
-    headers: [],
-    bodyMode: 'code',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz', { bodyMode: 'code' });
 
   studioTest(
     'collections tree — arrows, expand and collapse, Enter opens, Shift+F10 and focus return',
@@ -673,13 +649,7 @@ studioTest.describe('databases module', () => {
         ],
         stream: fixture.port,
       });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await expandRow(page, 'database:kira_test');
       await (await findRow(page, WIDGETS_PATH)).dblclick();
@@ -723,13 +693,7 @@ studioTest.describe('databases module', () => {
     'stream — arrows, Home/End, Space selects, Shift+F10 menu and focus return',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: sqsControl, stream: sqsPorts });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await (await findRow(page, 'queue:orders-queue')).dblclick();
       const view = page.locator('[data-testid="stream-view"][data-path="queue:orders-queue"]');
@@ -772,13 +736,7 @@ studioTest.describe('databases module', () => {
       page0.fields = ['alpha', 'bravo', 'charlie', 'delta'];
       page0.values = ['1', '2', '3', '4'];
       const { window: page } = await relaunch({ control: redisControl, stream: ports });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await openRowMenu(page, REDIS_DB0);
       await page.click('[data-testid="menu-item-open-console"]');
@@ -857,13 +815,7 @@ studioTest.describe('databases module', () => {
           },
         ],
       });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await openRowMenu(page, 'database:kira_test');
       await page.click('[data-testid="menu-item-open-console"]');
@@ -916,12 +868,10 @@ studioTest.describe('databases module', () => {
       const fixture = orderItemsFixture(id);
       const { window: page } = await relaunch({
         control: [
-          { channel: IPC.connectionsList, response: [] },
-          {
-            channel: IPC.connectionsCreate,
-            args: connectionCreateArgs('Saved DB', 'green'),
-            response: postgresConnectionSummary(id, 'Saved DB', 'green'),
-          },
+          ...newConnectionControl(
+            connectionCreateArgs('Saved DB', 'green'),
+            postgresConnectionSummary(id, 'Saved DB', 'green'),
+          ),
           ...fixture.control,
           {
             channel: IPC.queriesListConsole,

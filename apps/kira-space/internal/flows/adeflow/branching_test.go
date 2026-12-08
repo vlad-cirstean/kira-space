@@ -205,17 +205,11 @@ func TestBranching(t *testing.T) {
 		}
 		review.MaxReturns = 2
 		args := adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: wf, BaseHash: entry.Hash}
-		saved, err := f.app.W.AdeTask.SaveWorkflow(ctx, args)
-		if err != nil || saved.Error != nil {
-			t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
-		}
-		y, err := f.app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: "flow.yaml"})
-		if err != nil {
-			t.Fatal(err)
-		}
+		saved := saveEntry(t, f.app, args.FileName, args.Workflow, args.BaseHash)
+		y := workflowYaml(t, f.app, "flow.yaml")
 		for _, want := range []string{"results:", "id: changes", "next: impl", "max_returns: 2", "description: Needs work."} {
-			if !strings.Contains(y.Yaml, want) {
-				t.Fatalf("saved yaml lacks %q:\n%s", want, y.Yaml)
+			if !strings.Contains(y, want) {
+				t.Fatalf("saved yaml lacks %q:\n%s", want, y)
 			}
 		}
 		f.app.Contract(t, "ade-workflow-results", "args:AdeTaskService.SaveWorkflow", args, flowharness.Mask("baseHash"))

@@ -6,7 +6,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
-import { openHttpMode, openHttpModeAndNewRequest } from './support/apiMode';
+import { openHttpMode, openHttpModeAndNewRequest, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm, chooseSecondary } from './support/dialogs';
 
@@ -53,18 +53,7 @@ const TREE = {
   ],
   items: [ITEM, item('item-other', 'http'), item('item-grpc', 'grpc')],
 };
-const READ = {
-  method: 'GET',
-  url: saveArgs.expect.url,
-  headers: [],
-  bodyMode: 'none',
-  body: '',
-  code: '',
-  codeLanguage: 'json',
-  urlEncoded: [],
-  formData: [],
-  binaryFile: null,
-};
+const READ = savedHttpRequest(saveArgs.expect.url);
 const GRPC_READ = {
   target: 'demo.example.com:443',
   tlsMode: 'tls',

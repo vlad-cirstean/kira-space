@@ -26,6 +26,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/tree"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/mcpcall"
+	"github.com/kirathecat/kira-studio/internal/mcphttp"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -184,7 +185,7 @@ type Server struct {
 	mcpGit *mcp.Server
 	gitRev uint64
 
-	httpState // http.go's own fields (listener, *http.Server)
+	httpSrv *mcphttp.Server
 
 	// unwatchList stops the exposure watcher that closes read lanes of un-exposed connections.
 	unwatchList func()
@@ -496,7 +497,9 @@ func (s *Server) SetToken(rec mcpauth.Record) {
 func (s *Server) Close() error {
 	var err error
 	s.closeOnce.Do(func() {
-		err = s.closeHTTP()
+		if s.httpSrv != nil {
+			err = s.httpSrv.Shutdown()
+		}
 		if s.unwatchList != nil {
 			s.unwatchList()
 		}

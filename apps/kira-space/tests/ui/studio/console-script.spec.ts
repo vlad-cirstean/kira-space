@@ -2,13 +2,17 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
-import { createConnection, newConnectionArgs, openConsoleFromMenu } from './support/connect';
+import {
+  connectFirst,
+  createConnection,
+  newConnectionArgs,
+  openConsoleFromMenu,
+} from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { textPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { connectAndExpandControl, connectionSummary } from './support/engineFixture';
-import { connectionRow, openRowMenu } from './support/tree';
 
 interface PageSummary {
   columns: string[];
@@ -49,12 +53,10 @@ test('a typed SQLite script runs as the contract statement list and renders its 
 }) => {
   const ID = 'conn-console-script';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: newConnectionArgs('Script DB', 'sqlite', 'script.db'),
-      response: connectionSummary('sqlite', 0, 'script.db', '', ID, 'Script DB', 'none'),
-    },
+    ...newConnectionControl(
+      newConnectionArgs('Script DB', 'sqlite', 'script.db'),
+      connectionSummary('sqlite', 0, 'script.db', '', ID, 'Script DB', 'none'),
+    ),
     ...connectAndExpandControl(ID, 'SQLite 3.46', CAPS, []),
   ];
   const run = (stmts: string[], out: PageSummary[]): PortSnapshot => ({
@@ -69,14 +71,7 @@ test('a typed SQLite script runs as the contract statement list and renders its 
 
   await installClipboardSpy(page, { lazy: true });
   await createConnection(page, 'sqlite', 'Script DB', 'script.db');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await openConsoleFromMenu(page, '');
 
   const view = page.locator('[data-testid="console-view"]');
@@ -123,12 +118,10 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
   const delimiterStatements = contract<string[]>(scenario, 'mysql#delimiterStatements');
   const delimiterPages = contract<PageSummary[]>(scenario, 'mysql#delimiterPages');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: newConnectionArgs('Delimiter DB', 'mysql'),
-      response: connectionSummary('mysql', 3306, 'kira_test', 'root', ID, 'Delimiter DB', 'none'),
-    },
+    ...newConnectionControl(
+      newConnectionArgs('Delimiter DB', 'mysql'),
+      connectionSummary('mysql', 3306, 'kira_test', 'root', ID, 'Delimiter DB', 'none'),
+    ),
     ...connectAndExpandControl(ID, 'MySQL 8.4.11', CAPS, []),
   ];
   const { window: page } = await relaunch({
@@ -146,14 +139,7 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
   });
 
   await createConnection(page, 'mysql', 'Delimiter DB');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await openConsoleFromMenu(page, '');
 
   const view = page.locator('[data-testid="console-view"]');

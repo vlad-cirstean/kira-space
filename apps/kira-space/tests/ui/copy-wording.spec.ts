@@ -2,6 +2,7 @@ import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/u
 import { expect, studioTest, test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { installClipboardSpy } from './studio/support/clipboard';
+import { connectFirst } from './studio/support/connect';
 import {
   connectPostgres,
   menuLabels,
@@ -14,7 +15,7 @@ import {
 import { gutterCell } from './studio/support/grid';
 import { COMPOSITE_PK_PATH } from './studio/support/postgresFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './studio/support/sqsFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './studio/support/tree';
+import { expandRow, findRow, openRowMenu } from './studio/support/tree';
 import {
   adeBoard,
   adeFixture,
@@ -193,13 +194,7 @@ studioTest.describe('databases module', () => {
   studioTest('SQS poll confirm button reads Poll', async ({ relaunch }) => {
     const { control, stream } = readOnlySqsSnapshots([30]);
     const { window: page } = await relaunch({ control, stream });
-    await openRowMenu(page, '');
-    await page.click('[data-testid="menu-item-connect"]');
-    await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-      'data-status',
-      'connected',
-      { timeout: 10_000 },
-    );
+    await connectFirst(page);
     await expandRow(page, '');
     await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
     await page.locator('[data-testid="stream-poll"]').click();

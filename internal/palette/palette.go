@@ -2,13 +2,60 @@
 // packages/theme/src/colour.ts and packages/shared/domain/color.ts's paletteColorSchema.
 package palette
 
-import "sort"
+import (
+	"math"
+	"sort"
+	"strconv"
+)
 
 // taskHues is the identity palette in slot order (farthest-first), mirrored by
 // packages/theme/src/colour.ts TASK_HUES.
 var taskHues = [...]string{"red", "teal", "amber", "violet", "blue", "orange", "magenta", "green", "lime", "sky"}
 
 const TaskSlots = len(taskHues)
+
+// taskInkHex is each slot's ink, mirroring the --kira-hue-<name> tokens in
+// packages/theme/src/tokens.css; tests/unit/colour-palette.spec.ts fails on drift.
+var taskInkHex = [...]string{"#ed8b8b", "#2ba1a7", "#cdb25d", "#c597ed", "#6b7fd4", "#bc7136", "#c666a1", "#31c08d", "#7a9d48", "#3fbafa"}
+
+// slotDist is the OKLab distance between slot inks: hue, lightness and chroma together, so warm
+// hues close in angle but apart in lightness still count as apart.
+var slotDist = func() (m [TaskSlots][TaskSlots]float64) {
+	var lab [TaskSlots][3]float64
+	for i, h := range taskInkHex {
+		lab[i] = oklab(h)
+	}
+	for i := range lab {
+		for j := range lab {
+			m[i][j] = math.Sqrt(math.Pow(lab[i][0]-lab[j][0], 2) + math.Pow(lab[i][1]-lab[j][1], 2) + math.Pow(lab[i][2]-lab[j][2], 2))
+		}
+	}
+	return m
+}()
+
+func oklab(hex string) [3]float64 {
+	var c [3]float64
+	for k := range c {
+		v, _ := strconv.ParseUint(hex[1+2*k:3+2*k], 16, 8)
+		f := float64(v) / 255
+		if f <= 0.04045 {
+			c[k] = f / 12.92
+		} else {
+			c[k] = math.Pow((f+0.055)/1.055, 2.4)
+		}
+	}
+	l := math.Cbrt(0.4122214708*c[0] + 0.5363325363*c[1] + 0.0514459929*c[2])
+	m := math.Cbrt(0.2119034982*c[0] + 0.6806995451*c[1] + 0.1073969566*c[2])
+	s := math.Cbrt(0.0883024619*c[0] + 0.2817188376*c[1] + 0.6299787005*c[2])
+	return [3]float64{
+		0.2104542553*l + 0.793617785*m - 0.0040720468*s,
+		1.9779984951*l - 2.428592205*m + 0.4505937099*s,
+		0.0259040371*l + 0.7827717662*m - 0.808675766*s,
+	}
+}
+
+// SlotDistance is the perceptual distance between two task slots' inks.
+func SlotDistance(a, b int) float64 { return slotDist[a][b] }
 
 // statusColors is the task status palette in display order, mirrored by colour.ts STATUS_COLORS and
 // ade_task_statuses.color's CHECK. Not identity hues.

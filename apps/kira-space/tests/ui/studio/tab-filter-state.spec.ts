@@ -8,7 +8,8 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { openHttpModeAndNewRequest } from './support/apiMode';
-import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { connectAndExpand, connectFirst, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
 import type { StudioPortSnapshot } from './support/mockStream';
 import {
@@ -24,7 +25,7 @@ import {
 } from './support/postgresFixture';
 import { openRedisBrowse } from './support/redisFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './support/sqsFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 // Tab views unmount on switch; filters and results live in per-tab stores, so switching back
 // restores them.
@@ -52,12 +53,10 @@ function definitionOf(path: string, qualifiedName: string) {
 }
 
 const DEFINITION_CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Tab Filter DB', 'green'),
-    response: postgresConnectionSummary('conn-tab-filter-def', 'Tab Filter DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Tab Filter DB', 'green'),
+    postgresConnectionSummary('conn-tab-filter-def', 'Tab Filter DB', 'green'),
+  ),
   ...ORDER_FIXTURE.control,
   ...[
     [ORDER_ITEMS_PATH, 'app.order_items'],
@@ -70,12 +69,10 @@ const DEFINITION_CONTROL: ControlSnapshot[] = [
 ];
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Tab Filter DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Tab Filter DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Tab Filter DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Tab Filter DB', 'green'),
+  ),
   ...FIXTURE.control,
   {
     channel: IPC.treeDescribe,
@@ -172,13 +169,7 @@ test('stream find: query and filtered rows survive a tab switch', async ({ relau
   test.setTimeout(90_000);
   const { control, stream: port } = readOnlySqsSnapshots([1]);
   const { window: page } = await relaunch({ control, stream: port });
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
 
   const tabs = page.locator('[data-testid="tab"]');

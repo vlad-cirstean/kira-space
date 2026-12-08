@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -33,7 +34,6 @@ var (
 	regexpRedisVer = testsupport.VersionPattern("Redis", testsupport.RedisServerMajor())
 	seg            = testsupport.Seg
 	childNames     = testsupport.ChildNames
-	containsName   = testsupport.ContainsName
 	kvPairs        = testsupport.KVPairs
 	kvValueAt      = testsupport.KVValueAt
 	kvFieldAt      = testsupport.KVFieldAt
@@ -141,7 +141,7 @@ func TestRedis_Children_Databases(t *testing.T) {
 		t.Fatalf("Children: %v", err)
 	}
 	names := childNames(t, children)
-	if !containsName(names, "db0") || !containsName(names, "db1") {
+	if !slices.Contains(names, "db0") || !slices.Contains(names, "db1") {
 		t.Errorf("names = %v, want both db0 and db1", names)
 	}
 }
@@ -164,13 +164,13 @@ func TestRedis_Children_RootNamespacesAndKeys(t *testing.T) {
 	}
 	wantNamespaces := []string{"events", "queue", "session", "tags", "user"}
 	for _, w := range wantNamespaces {
-		if !containsName(namespaces, w) {
+		if !slices.Contains(namespaces, w) {
 			t.Errorf("namespaces = %v, want to contain %q", namespaces, w)
 		}
 	}
 	wantKeys := []string{"counter", "leaderboard"}
 	for _, w := range wantKeys {
-		if !containsName(keys, w) {
+		if !slices.Contains(keys, w) {
 			t.Errorf("keys = %v, want to contain %q", keys, w)
 		}
 	}
@@ -763,7 +763,7 @@ func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Children: %v", err)
 	}
-	if !containsName(childNames(t, children), key) {
+	if !slices.Contains(childNames(t, children), key) {
 		t.Fatalf("Children(db0) = %v, want %s present", childNames(t, children), key)
 	}
 
@@ -790,7 +790,7 @@ func TestRedis_ConsoleCreatedKeyAppearsInTreeAndReads(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Children after delete: %v", err)
 	}
-	if containsName(childNames(t, childrenAfter), key) {
+	if slices.Contains(childNames(t, childrenAfter), key) {
 		t.Errorf("Children(db0) after delete = %v, must not contain %s", childNames(t, childrenAfter), key)
 	}
 }

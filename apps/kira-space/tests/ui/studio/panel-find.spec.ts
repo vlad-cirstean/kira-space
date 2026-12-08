@@ -5,6 +5,7 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { expectPanelFind } from '../support/panelFind';
 import { modeTab } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { openDocker, setupDocker } from './support/dockerFixture';
 import { gridScroller } from './support/grid';
 import {
@@ -20,12 +21,10 @@ const FIXTURE = bigRowsFixture(CONNECTION_ID);
 
 const NOW = '2026-01-01T00:00:00.000Z';
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Find DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Find DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Find DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Find DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 const PORT: PortSnapshot[] = [...FIXTURE.port];

@@ -1,9 +1,7 @@
 package dbmcpflow
 
 import (
-	"encoding/json"
 	"fmt"
-	"sync"
 	"testing"
 	"time"
 
@@ -29,40 +27,10 @@ type opMark struct {
 
 // recordOps appends one mark per op:start/op:end of connID's ops, in arrival order.
 func (f *fixture) recordOps() (get func() []opMark, stop func()) {
-	events, unsub := f.app.W.Router.Host().Subscribe()
-	var mu sync.Mutex
-	var marks []opMark
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for e := range events {
-			if e.Topic != oplog.DbEventOpStart && e.Topic != oplog.DbEventOpEnd {
-				continue
-			}
-			var p struct {
-				OpID   string `json:"opId"`
-				Kind   string `json:"kind"`
-				Source string `json:"source"`
-				// op:start
-				StartedAt string `json:"startedAt"`
-				// op:end
-				DurationMs int `json:"durationMs"`
-			}
-			_ = json.Unmarshal(e.Payload, &p)
-			started, _ := time.Parse(time.RFC3339Nano, p.StartedAt)
-			mu.Lock()
-			marks = append(marks, opMark{e.Topic, p.Source, p.Kind, p.OpID, started, p.DurationMs})
-			mu.Unlock()
-		}
-	}()
-	return func() []opMark {
-			mu.Lock()
-			defer mu.Unlock()
-			return append([]opMark(nil), marks...)
-		}, func() {
-			unsub()
-			<-done
-		}
+	return watchOps(f, func(e, _ opEvent) (opMark, bool) {
+		started, _ := time.Parse(time.RFC3339Nano, e.StartedAt)
+		return opMark{e.Topic, e.Source, e.Kind, e.OpID, started, e.DurationMs}, true
+	})
 }
 
 // indexOf finds topic's first mark by source ("mcp" execute ops only; the read lane's connect op is
@@ -81,7 +49,7 @@ func indexOf(marks []opMark, topic, who string) int {
 func (f *fixture) connectThrottled(t *testing.T, perSec float64) {
 	t.Helper()
 	conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "throttled db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: "throttled db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny", ThrottlePerSec: perSec,
 	}})
 	if err != nil {

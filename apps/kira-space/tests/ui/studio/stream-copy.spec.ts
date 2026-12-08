@@ -7,7 +7,8 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { connectFirst } from './support/connect';
+import { expandRow, findRow } from './support/tree';
 
 // J-STR-010, UI half: a tombstone and a null-key record show a null marker; copy as JSON keeps null
 // and header order.
@@ -58,13 +59,7 @@ test('a tombstone shows a null marker and copies as JSON null; repeated headers 
     control: kafkaControl as ControlSnapshot[],
     stream: [SHAPES_READ, ...kafkaPorts.filter((s) => s !== ordersRead)],
   });
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, TOPIC_PATH)).dblclick();
   const view = page.locator(`[data-testid="stream-view"][data-path="${TOPIC_PATH}"]`);

@@ -90,7 +90,7 @@ func TestCommitDetailAndDiff(t *testing.T) {
 		name, sha, parent string
 	}{{"modify", modify, root}, {"rename", rename, modify}, {"binary mode NFD", mixed, rename}, {"merge", merge, mixed}} {
 		t.Run(tc.name, func(t *testing.T) {
-			detail := call[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: tc.sha})
+			detail := flowharness.GitCall[porcelain.CommitDetail](t, r.gs, "commit.detail", gitrpc.CommitDetailParams{RepoID: id, SHA: tc.sha})
 			want := gitNameStatus(repo, tc.parent, tc.sha)
 			if len(detail.Files) != len(want) {
 				t.Fatalf("commit.detail files = %d, git reports %d (%+v)", len(detail.Files), len(want), want)
@@ -126,7 +126,7 @@ func TestCommitDetailAndDiff(t *testing.T) {
 	}
 
 	t.Run("file diff hunks equal git diff", func(t *testing.T) {
-		res := call[gitsession.FileDiffResult](t, r.gs, "commit.fileDiff", gitrpc.CommitFileDiffParams{RepoID: id, SHA: modify, Path: "a.txt"})
+		res := flowharness.GitCall[gitsession.FileDiffResult](t, r.gs, "commit.fileDiff", gitrpc.CommitFileDiffParams{RepoID: id, SHA: modify, Path: "a.txt"})
 		if res.Body.Kind != porcelain.BodyText {
 			t.Fatalf("body kind = %q, want text", res.Body.Kind)
 		}
@@ -144,29 +144,29 @@ func TestCommitDetailAndDiff(t *testing.T) {
 		}
 	})
 	t.Run("binary diff is not text", func(t *testing.T) {
-		res := call[gitsession.FileDiffResult](t, r.gs, "commit.fileDiff", gitrpc.CommitFileDiffParams{RepoID: id, SHA: mixed, Path: "bin.dat"})
+		res := flowharness.GitCall[gitsession.FileDiffResult](t, r.gs, "commit.fileDiff", gitrpc.CommitFileDiffParams{RepoID: id, SHA: mixed, Path: "bin.dat"})
 		if res.Body.Kind != porcelain.BodyBinary || res.Body.NewBytes == nil || *res.Body.NewBytes != 4096 {
 			t.Fatalf("binary body = %+v, want binary with 4096 new bytes", res.Body)
 		}
 	})
 	t.Run("file.read equals git show", func(t *testing.T) {
 		for _, p := range []string{"a.txt", nfdFile} {
-			res := call[gitsession.BlobResult](t, r.gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: mixed, Path: p})
+			res := flowharness.GitCall[gitsession.BlobResult](t, r.gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: mixed, Path: p})
 			if res.Kind != "found" || res.Content != repo.Git("show", mixed+":"+p)+"\n" {
 				t.Fatalf("file.read %q = kind %q content %q", p, res.Kind, res.Content)
 			}
 		}
-		res := call[gitsession.BlobResult](t, r.gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: root, Path: "dir/new.txt"})
+		res := flowharness.GitCall[gitsession.BlobResult](t, r.gs, "file.read", gitrpc.FileReadParams{RepoID: id, Rev: root, Path: "dir/new.txt"})
 		if res.Kind != "missing" {
 			t.Fatalf("file.read of a path absent at the revision = %q, want missing", res.Kind)
 		}
 	})
 	t.Run("file.goToTarget is live on disk and unavailable nowhere", func(t *testing.T) {
-		live := call[gitsession.GoToTarget](t, r.gs, "file.goToTarget", gitrpc.FileGoToTargetParams{RepoID: id, Rev: mixed, Path: "a.txt"})
+		live := flowharness.GitCall[gitsession.GoToTarget](t, r.gs, "file.goToTarget", gitrpc.FileGoToTargetParams{RepoID: id, Rev: mixed, Path: "a.txt"})
 		if live.Kind != "live" || live.AbsPath != filepath.Join(repo.Dir, "a.txt") {
 			t.Fatalf("on-disk path = %+v, want live at the worktree path", live)
 		}
-		gone := call[gitsession.GoToTarget](t, r.gs, "file.goToTarget", gitrpc.FileGoToTargetParams{RepoID: id, Rev: root, Path: "nowhere.txt"})
+		gone := flowharness.GitCall[gitsession.GoToTarget](t, r.gs, "file.goToTarget", gitrpc.FileGoToTargetParams{RepoID: id, Rev: root, Path: "nowhere.txt"})
 		if gone.Kind != "unavailable" {
 			t.Fatalf("path neither at the revision nor on disk = %+v, want unavailable", gone)
 		}

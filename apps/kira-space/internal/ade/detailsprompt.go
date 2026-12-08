@@ -8,16 +8,17 @@ import (
 )
 
 // filesVars is the prompt's task-files fragment: the folder, the step's draft file when its route
-// continues, and a tool-loading sentence.
-func (b *TaskBoard) filesVarsFor(tc *taskCtx, stepID, agentID string, orchestrator bool) llmprompts.FilesVars {
+// continues, and a tool-loading sentence. A run passes its branch id, so a step on several branches
+// names that branch's draft file; a session passes "".
+func (b *TaskBoard) filesVarsFor(tc *taskCtx, stepID, branchID, agentID string, orchestrator bool) llmprompts.FilesVars {
 	agent, err := b.agentFor(agentID)
 	if err != nil {
 		agent = nil
 	}
-	return b.filesVars(tc, stepID, agent, orchestrator)
+	return b.filesVars(tc, stepID, branchID, agent, orchestrator)
 }
 
-func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider, orchestrator bool) llmprompts.FilesVars {
+func (b *TaskBoard) filesVars(tc *taskCtx, stepID, branchID string, agent harness.Provider, orchestrator bool) llmprompts.FilesVars {
 	taskID := tc.task.ID
 	if b.files == nil {
 		return llmprompts.FilesVars{}
@@ -28,7 +29,7 @@ func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider
 	}
 	v := llmprompts.FilesVars{Folder: dir, Proofs: taskfiles.PromptProofLines(b.proofIndex(taskID))}
 	if stepID != "" && b.routeContinues(tc, stepID, "") {
-		v.Draft = draftRel(stepID)
+		v.Draft = draftRel(stepID, tc.draftTargetOf(stepID, branchID).Slug)
 	}
 	if l, ok := agent.(harness.ToolLoader); ok {
 		v.Load = l.LoadHint(sessionTools(orchestrator)...)

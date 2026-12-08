@@ -149,7 +149,7 @@ func TestDbMcpEngineNoExplain(t *testing.T) {
 		if r := e.run(t, sess, connID, e.sql(e.read, scratch), "read"); r.IsError {
 			t.Fatalf("read = %q, want it never refused as expensive", text(r))
 		}
-		for _, v := range listViews(t, sess) {
+		for _, v := range listedConnections[expensiveListView](t, sess) {
 			if v.ID == connID && v.ExpensiveRows != 0 {
 				t.Errorf("%s expensiveRows = %d, want none (no check)", e.kind, v.ExpensiveRows)
 			}

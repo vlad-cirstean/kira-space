@@ -22,16 +22,7 @@ var (
 // symlink into the package), else the binary's folder.
 func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	n := harness.SandboxNeeds{QuietEnv: quietEnv}
-	if bin != "" {
-		if resolved, err := filepath.EvalSymlinks(bin); err == nil {
-			bin = resolved
-		}
-		dir := filepath.Dir(bin)
-		n.InstallPrefix = dir
-		if filepath.Base(dir) == "bin" {
-			n.InstallPrefix = filepath.Dir(dir)
-		}
-	}
+	n.InstallPrefix = harness.InstallPrefix(bin)
 	if home == "" {
 		return n
 	}
@@ -43,24 +34,9 @@ func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 	return n
 }
 
-// SandboxDenies returns tool denials in Kira's (Claude's) names for RunHeadless to translate; a
-// twin of claude's, since provider packages may not share a helper.
+// SandboxDenies returns tool denials in Kira's (Claude's) names for RunHeadless to translate.
 func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
-	var out []string
-	if readOnly {
-		out = append(out, "Edit", "Write", "NotebookEdit")
-	} else {
-		for _, r := range readDirs {
-			out = append(out, "Edit(/"+filepath.ToSlash(r)+"/**)")
-		}
-	}
-	for _, sub := range []string{"branch", "worktree", "checkout -b", "switch -c", "push", "fetch", "tag", "stash"} {
-		out = append(out, "Bash(git "+sub+":*)")
-	}
-	if !network {
-		out = append(out, "WebFetch", "WebSearch")
-	}
-	return out
+	return harness.SandboxDenies(readOnly, readDirs, network)
 }
 
 // APIHosts: the model API suffixes only (U16); the base-URL variables of each provider are unknown.

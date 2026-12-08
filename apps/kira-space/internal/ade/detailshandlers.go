@@ -131,7 +131,19 @@ func (h *detailsHandlers) row(ctx context.Context, tx taskfiles.Tx, taskID, rel 
 	if err != nil || r != nil || c.Kind != taskfiles.KindDraft {
 		return r, err
 	}
-	return h.cache().DraftOf(tx.Querier(), taskID, h.stepOfSlug(ctx, taskID, c.Step))
+	step := h.stepOfSlug(ctx, taskID, c.Step)
+	return h.cache().DraftOf(tx.Querier(), taskID, step, h.targetOfSlug(ctx, taskID, step, c.Target))
+}
+
+// targetOfSlug maps a draft file's target slug to its run branch id: "" for the plain draft.
+func (h *detailsHandlers) targetOfSlug(ctx context.Context, taskID, step, slug string) string {
+	if slug == "" {
+		return ""
+	}
+	if c, err := h.taskOf(ctx, taskID); err == nil {
+		return c.tc.draftBranchOf(step, slug)
+	}
+	return ""
 }
 
 // stepOfSlug maps a draft file name's step slug back to a step id: current step if it matches, else
@@ -211,6 +223,7 @@ func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID
 	case taskfiles.KindDraft:
 		step := h.stepOfSlug(ctx, taskID, c.Step)
 		n.State, n.FromStepID, n.FromStepName = model.AdeHandoverDraft, step, stepName(tc, step)
+		n.TargetBranchID = tc.draftBranchOf(step, c.Target)
 		if s.role == taskfiles.RoleRun {
 			n.Source = model.AdeHandoverSourceRun
 		}
@@ -245,7 +258,7 @@ func (h *detailsHandlers) Render(ctx context.Context, tx taskfiles.Tx, taskID, r
 	switch c.Kind {
 	case taskfiles.KindLinks:
 		cur, err := h.df.linksIn(tx, taskID)
-		if err != nil || cur.empty() {
+		if err != nil {
 			return nil, false, err
 		}
 		return renderLinks(cur), true, nil
@@ -295,7 +308,7 @@ func (df *detailsFiles) readmeText(tc *taskCtx, step string) string {
 		proofs = df.proofIndex(tc.task.ID)
 	}
 	return taskfiles.Readme(taskfiles.ReadmeInput{
-		TaskID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Step: fileSlug(step), Proofs: proofs,
+		TaskID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Step: fileSlug(step), Targets: tc.draftSlugs(step), Proofs: proofs,
 	})
 }
 

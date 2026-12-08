@@ -4,7 +4,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openHttpMode } from './support/apiMode';
+import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 
@@ -47,18 +47,7 @@ const TREE = {
   ],
   items: [ITEM],
 };
-const READ = {
-  method: 'GET',
-  url: guarded.expect.url,
-  headers: [],
-  bodyMode: 'none',
-  body: '',
-  code: '',
-  codeLanguage: 'json',
-  urlEncoded: [],
-  formData: [],
-  binaryFile: null,
-};
+const READ = savedHttpRequest(guarded.expect.url);
 const error = { code: conflict.code, message: conflict.message, details: conflict.details };
 
 const SAVE_ARGS = {

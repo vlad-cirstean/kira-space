@@ -59,15 +59,16 @@ const ENVIRONMENTS = [
 
 const dlg = '[data-testid="api-variables-dialog"]';
 
-async function openEnvironment(
+async function launchEnvironment(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
   extra: ControlSnapshot[] = [],
+  fileKey = 'read',
 ) {
   const app = await relaunch({
     control: [
       { channel: IPC.collectionsList, response: COLLECTIONS },
       { channel: IPC.variablesListEnvironments, response: ENVIRONMENTS },
-      { channel: IPC.apiConfigFile, args: { file: ENV_FILE }, response: file('read') },
+      { channel: IPC.apiConfigFile, args: { file: ENV_FILE }, response: file(fileKey) },
       formCall('read'),
       ...extra,
     ],
@@ -77,6 +78,14 @@ async function openEnvironment(
   await app.window.click('[data-testid="matrix-col-menu-env-staging"]');
   await app.window.click('[data-testid="menu-item-rename"]');
   await expect(app.window.locator(dlg)).toBeVisible();
+  return app;
+}
+
+async function openEnvironment(
+  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
+  extra: ControlSnapshot[] = [],
+) {
+  const app = await launchEnvironment(relaunch, extra);
   await expect(app.window.locator('[data-testid="api-environment-name"]')).toHaveValue('Staging');
   return app;
 }
@@ -90,6 +99,14 @@ test('contract: a form edit lands in the YAML tab with its comments', async ({ r
   expect(form('rename').text).toContain('# Staging servers for the web team.');
   expect(form('rename').text).toContain('# shown in the picker');
   await expectHighlighted(editor, 'yaml');
+});
+
+test('contract: a non-UTF-8 file opens read-only', async ({ relaunch }) => {
+  const { window: page } = await launchEnvironment(relaunch, [], 'nonUtf8');
+  await expect(page.locator('[data-testid="api-variables-read-only"]')).toBeVisible();
+  await expect(page.locator(`${dlg} [data-testid="config-file-problem"]`)).toBeVisible();
+  await expect(page.locator('[data-testid="api-tab-environment"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="api-variables-text"]')).toHaveCount(0);
 });
 
 test('a valid config shows no notice on any tab', async ({ relaunch }) => {

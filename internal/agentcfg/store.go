@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"sync"
-	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/internal/agentctx"
 	"github.com/kirathecat/kira-studio/internal/configfs"
@@ -64,21 +63,10 @@ type Store struct {
 }
 
 type FileView struct {
-	Folder   string       `json:"folder"`
-	File     string       `json:"file"`
-	Path     string       `json:"path"`
-	Exists   bool         `json:"exists"`
-	Text     string       `json:"text"`
-	Hash     string       `json:"hash"`
-	Editable bool         `json:"editable"`
-	Problem  *ViewProblem `json:"problem"`
-	LastGood bool         `json:"lastGood"`
-	MaxBytes int          `json:"maxBytes"`
-}
-
-type ViewProblem struct {
-	Line    int    `json:"line"`
-	Message string `json:"message"`
+	configfs.FileView
+	Folder   string `json:"folder"`
+	Exists   bool   `json:"exists"`
+	MaxBytes int    `json:"maxBytes"`
 }
 
 // New builds a Store with the schema from the registered providers; it creates nothing on disk.
@@ -137,23 +125,13 @@ func (s *Store) path() string { return filepath.Join(s.folder.Dir, File) }
 
 // View returns the file's text, hash and state, also recording a valid file as last good.
 func (s *Store) View() FileView {
-	v := FileView{Folder: agentctx.Folder, File: File, Path: s.path(), MaxBytes: MaxBytes, Editable: true}
-	e, ok := s.folder.Get(File)
+	v := FileView{Folder: agentctx.Folder, MaxBytes: MaxBytes}
+	fv, ok := s.folder.View(File)
 	if !ok {
+		v.File, v.Path, v.Editable = File, s.path(), true
 		return v
 	}
-	v.Exists = true
-	v.Hash = e.Hash
-	if e.Problem != nil {
-		v.Problem = &ViewProblem{Line: e.Problem.Line, Message: e.Problem.Message}
-		v.LastGood = e.Value != nil
-	}
-	raw, hash, err := s.folder.Read(File)
-	if err != nil || !utf8.Valid(raw) {
-		v.Editable = false
-		return v
-	}
-	v.Text, v.Hash = string(raw), hash
+	v.FileView, v.Exists = fv, true
 	return v
 }
 

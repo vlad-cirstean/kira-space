@@ -8,6 +8,7 @@ import (
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -60,11 +61,10 @@ func connectedAdapter(t *testing.T, fixture *testsupport.PgFixture) adapters.Ada
 var nodePath = testsupport.FixtureNodePath[*testsupport.PgFixture]
 
 var (
-	seg          = testsupport.Seg
-	childNames   = testsupport.ChildNames
-	containsName = testsupport.ContainsName
-	cellAt       = testsupport.CellAt
-	strp         = testsupport.Strp
+	seg        = testsupport.Seg
+	childNames = testsupport.ChildNames
+	cellAt     = testsupport.CellAt
+	strp       = testsupport.Strp
 )
 
 func TestPostgres_ConnectDisconnect(t *testing.T) {
@@ -229,7 +229,7 @@ func TestPostgres_TreeEnumeration(t *testing.T) {
 		t.Fatalf("Children(root): %v", err)
 	}
 	dbNames := childNames(t, dbs)
-	if !containsName(dbNames, "kira_test") {
+	if !slices.Contains(dbNames, "kira_test") {
 		t.Errorf("databases = %v, want kira_test", dbNames)
 	}
 	for _, n := range dbs.Nodes {
@@ -243,11 +243,11 @@ func TestPostgres_TreeEnumeration(t *testing.T) {
 		t.Fatalf("Children(database): %v", err)
 	}
 	schemaNames := childNames(t, schemas)
-	if !containsName(schemaNames, "app") || !containsName(schemaNames, "analytics") {
+	if !slices.Contains(schemaNames, "app") || !slices.Contains(schemaNames, "analytics") {
 		t.Errorf("schemas = %v, want app and analytics (and no pg_catalog/information_schema/public)", schemaNames)
 	}
 	for _, forbidden := range []string{"pg_catalog", "information_schema", "public"} {
-		if containsName(schemaNames, forbidden) {
+		if slices.Contains(schemaNames, forbidden) {
 			t.Errorf("schemas = %v, must not include %q", schemaNames, forbidden)
 		}
 	}
@@ -980,7 +980,7 @@ func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Children: %v", err)
 	}
-	if !containsName(childNames(t, children), "p26_scratch") {
+	if !slices.Contains(childNames(t, children), "p26_scratch") {
 		t.Fatalf("Children(app) = %v, want p26_scratch present", childNames(t, children))
 	}
 
@@ -1019,7 +1019,7 @@ func TestPostgres_ExecuteDDLRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Children after DROP: %v", err)
 	}
-	if containsName(childNames(t, childrenAfter), "p26_scratch") {
+	if slices.Contains(childNames(t, childrenAfter), "p26_scratch") {
 		t.Errorf("Children(app) after DROP = %v, must not contain p26_scratch", childNames(t, childrenAfter))
 	}
 }

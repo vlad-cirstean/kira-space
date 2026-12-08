@@ -52,15 +52,6 @@ type querySelectPayload struct {
 	} `json:"kept"`
 }
 
-func decodeSelectPayload(t *testing.T, it approvals.Item) querySelectPayload {
-	t.Helper()
-	var pl querySelectPayload
-	if err := json.Unmarshal(it.Payload, &pl); err != nil {
-		t.Fatal(err)
-	}
-	return pl
-}
-
 type selectedResult struct {
 	Select struct {
 		Mode string `json:"mode"`
@@ -89,7 +80,7 @@ func TestDbMcpQuerySelect(t *testing.T) {
 
 	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", pickBodies, nil))
 	req := f.pending(t)
-	pl := decodeSelectPayload(t, req.Item)
+	pl := payloadAs[querySelectPayload](t, req.Item)
 	if pl.Select != pickBodies || len(pl.Keeps) != 0 {
 		t.Fatalf("payload = %+v, want the select and no keeps", pl)
 	}
@@ -236,7 +227,7 @@ func TestDbMcpQuerySelectKeep(t *testing.T) {
 	args := f.querySelectArgs(chainStmt, "read", `.rowCount`, map[string]string{"n": `.rowCount`}, "ids")
 	pending := callToolAsync(sess, "run_query", args)
 	req := f.pending(t)
-	pl := decodeSelectPayload(t, req.Item)
+	pl := payloadAs[querySelectPayload](t, req.Item)
 	if len(pl.Kept) != 1 || pl.Kept[0].ID != e.ID || pl.Select != `.rowCount` || len(pl.Keeps) != 1 || pl.Keeps[0] != "n" {
 		t.Fatalf("payload = %+v, want ids bound, the select and n kept", pl)
 	}
@@ -290,26 +281,16 @@ func TestDbMcpQuerySelectKeepOnlyReview(t *testing.T) {
 	wait(t, pending)
 }
 
-// select reads masked rows, never stored values, and the held raw view is that render.
+// select reads masked rows, never stored values; the held review view is in TestE2EDbSelectChain.
 func TestDbMcpQuerySelectMasked(t *testing.T) {
 	f := newFixture(t)
 	sess := f.session(t)
-	f.maskColumn(t, "body")
+	f.maskColumn(t, "notes", "body")
 
 	res := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", ".rows", nil))
 	if res.IsError || !strings.Contains(text(res), "[redacted]") || strings.Contains(text(res), "one") || strings.Contains(text(res), "two") {
 		t.Fatalf("masked select = %q, want redacted cells only", text(res))
 	}
-
-	f.mcpSet(t, map[string]string{"review.read": "review"})
-	pending := callToolAsync(sess, "run_query", f.querySelectArgs(selectStmt, "read", ".rowCount", nil))
-	req := f.pending(t)
-	held := f.pendingResponse(t, req.RequestID)
-	if !strings.Contains(held.Raw, "[redacted]") || strings.Contains(held.Raw, "one") || strings.Contains(held.Text, "one") {
-		t.Fatalf("held raw %s text %s, want the masked render", held.Raw, held.Text)
-	}
-	f.answer(t, true, req.RequestID)
-	wait(t, pending)
 }
 
 // TestDbMcpQuerySelectErrors: refusals before the connection is touched, failures after the
@@ -323,30 +304,13 @@ func TestDbMcpQuerySelectErrors(t *testing.T) {
 	}
 	explain := f.querySelectArgs(selectStmt, "read", ".rowCount", nil)
 	explain["explain"] = true
-	for name, c := range map[string]struct {
-		args map[string]any
-		want string
-	}{
-		"syntax":        {f.querySelectArgs(selectStmt, "read", ".rows |", nil), "select is not valid jq"},
-		"keep syntax":   {f.querySelectArgs(selectStmt, "read", "", map[string]string{"x": ".rows |"}), "keep x"},
-		"keep name":     {f.querySelectArgs(selectStmt, "read", "", map[string]string{"1bad": ".rowCount"}), `keep name "1bad"`},
-		"explain":       {explain, "do not apply to explain"},
-		"write as read": {f.querySelectArgs("insert into notes (body) values ('x')", "read", ".rowCount", nil), "mode"},
-	} {
-		res := callTool(t, sess, "run_query", c.args)
-		if !res.IsError || !strings.Contains(text(res), c.want) {
-			t.Errorf("%s = %q, want an error containing %q", name, text(res), c.want)
-		}
-		if strings.Contains(text(res), "s3cret") {
-			t.Errorf("%s leaked a secret: %q", name, text(res))
-		}
-	}
-	if f.queueLen(t) != 0 {
-		t.Fatalf("queue %d, want none", f.queueLen(t))
-	}
-	if got := f.notesBodies(t); len(got) != 2 {
-		t.Fatalf("notes = %q, want the seeded rows", got)
-	}
+	f.assertRefused(t, sess, []refusalCase{
+		{"syntax", f.querySelectArgs(selectStmt, "read", ".rows |", nil), "select is not valid jq"},
+		{"keep syntax", f.querySelectArgs(selectStmt, "read", "", map[string]string{"x": ".rows |"}), "keep x"},
+		{"keep name", f.querySelectArgs(selectStmt, "read", "", map[string]string{"1bad": ".rowCount"}), `keep name "1bad"`},
+		{"explain", explain, "do not apply to explain"},
+		{"write as read", f.querySelectArgs("insert into notes (body) values ('x')", "read", ".rowCount", nil), "mode"},
+	}, "s3cret")
 
 	read := callTool(t, sess, "run_query", f.querySelectArgs(selectStmt, "read", `error("boom")`, map[string]string{"x": ".rowCount"}))
 	if !read.IsError || !strings.Contains(text(read), "select failed") || !strings.Contains(text(read), "boom") || !strings.Contains(text(read), "its result is not returned") || strings.Contains(text(read), "Its changes stay") {
@@ -429,7 +393,7 @@ func TestDbMcpQuerySelectExemption(t *testing.T) {
 	same["exemption"] = map[string]any{"id": id, "reason": "needs the full run"}
 	pending := callToolAsync(sess, "run_query", same)
 	items := f.items(t, 1)
-	if pl := decodeSelectPayload(t, items[0]); items[0].Kind != approvals.KindDbExemption || pl.Select != firstCol {
+	if pl := payloadAs[querySelectPayload](t, items[0]); items[0].Kind != approvals.KindDbExemption || pl.Select != firstCol {
 		t.Fatalf("item = %s %+v, want a db.exemption carrying the select", items[0].Kind, pl)
 	}
 	f.answerItems(t, true, items[0].ID)

@@ -13,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 const execReviewScenario = "exec-review"
@@ -169,7 +170,7 @@ func TestExecReview(t *testing.T) {
 		if res, err := f.app.W.ApprovalsSvc.Answer(answer); err != nil || res[0].Error != "" {
 			t.Fatalf("answer = %+v (%v)", res, err)
 		}
-		testxWaitResponse(t, f)
+		testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == "response" })
 		resp := f.pending(t)
 		if p := f.execReviewItem(t, resp.Item); p.Reason != "requested" {
 			t.Fatalf("payload = %s, want reason requested", resp.Item.Payload)
@@ -255,24 +256,13 @@ func TestExecReview(t *testing.T) {
 	})
 }
 
-func testxWaitResponse(t *testing.T, f *fixture) {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for f.stageNow(t) != "response" {
-		if time.Now().After(deadline) {
-			t.Fatal("no response item")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-}
-
 // TestExecReviewKube: a kubectl result is held, withheld, or refused when its context is denied
 // meanwhile.
 func TestExecReviewKube(t *testing.T) {
 	k := newExecFixture(t)
 	k.app.Scenario(fakeagentScenario())
 	k.setExecTool(t, true)
-	sess := k.externalSession(t)
+	sess := k.session(t)
 	k.setExecReview(t, "kubectl", execcmd.ReviewClasses{Read: true, Write: true, Destructive: true})
 	read := execCall("kubectl get pods -n default --context kind-dev", "read", false)
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Hand-written fields: a new `source: 'repo'` leaf needs a field and a patch-diff line;
+/** Hand-written fields: a new `source: 'repo'` leaf needs a field;
  * `prepareScript` (read-only) and `.basePath` are not surfaced. */
 import { SETTINGS } from '@kira/git-core';
 import type { RepoSettingsPatch, RepoSettingsSnapshot } from '@kira/git-ipc';
@@ -28,9 +28,10 @@ import { Textarea } from '@theme/components/ui/textarea';
 import { type MessageKey, t } from '@theme/i18n';
 import NumberStepperInput from '@theme/NumberStepperInput.vue';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
+import { changedLeaves } from '@workbench/behaviour/draftDiff';
 import { useFormErrors } from '@workbench/behaviour/formErrors';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
-import { computed, nextTick, reactive, useId, watch } from 'vue';
+import { computed, nextTick, reactive, toRaw, useId, watch } from 'vue';
 import type { RepoSettingsState } from '../../state/repoSettings.ts';
 
 const props = defineProps<{
@@ -42,25 +43,31 @@ const emit = defineEmits<(e: 'close') => void>();
 
 type SelectOption = { readonly value: string; readonly label: MessageKey };
 
-/** `RepoSettingsSnapshot`'s leaves are `readonly`; the draft needs a mutable copy for `v-model`. */
-type RepoSettingsDraft = { -readonly [K in keyof RepoSettingsSnapshot]: RepoSettingsSnapshot[K] };
+/** Editable leaves only, mutable for `v-model`. */
+type RepoSettingsDraft = {
+  -readonly [K in keyof RepoSettingsPatch]-?: RepoSettingsSnapshot[K];
+};
+
+/** `prepareScript` is read-only (`repoSettings.set` refuses it): kept out of the draft. */
+function editableOf(s: RepoSettingsSnapshot): RepoSettingsDraft {
+  const { 'kiraSpace.worktree.prepareScript': _readOnly, ...rest } = s;
+  return { ...rest };
+}
 
 /** Reset on every open, so an edit in progress never fights a `repoSettings.changed` from
  * elsewhere. */
-const draft = reactive<RepoSettingsDraft>({ ...props.repoSettingsState.settings.value });
+const draft = reactive<RepoSettingsDraft>(editableOf(props.repoSettingsState.settings.value));
 // The snapshot the draft was copied from: `save()` diffs against it, so an unedited field is never
 // written over a newer value.
-let draftBase: RepoSettingsSnapshot = props.repoSettingsState.settings.value;
-const saving = useAsyncAction((patch: Partial<RepoSettingsSnapshot>) =>
-  props.repoSettingsState.set(patch),
-);
+let draftBase: RepoSettingsDraft = editableOf(props.repoSettingsState.settings.value);
+const saving = useAsyncAction((patch: RepoSettingsPatch) => props.repoSettingsState.set(patch));
 const saveError = saving.error;
 
 watch(
   () => props.open,
   (isOpen) => {
     if (!isOpen) return;
-    draftBase = props.repoSettingsState.settings.value;
+    draftBase = editableOf(props.repoSettingsState.settings.value);
     Object.assign(draft, draftBase);
     saving.reset();
     fireAndForget(props.repoSettingsState.loadProviders(), 'repoSettings.providers');
@@ -136,13 +143,7 @@ const form = useFormErrors({
   },
 });
 
-const isDirty = computed(() =>
-  (Object.keys(draft) as (keyof RepoSettingsDraft)[]).some((key) => {
-    const a = draft[key];
-    const b = draftBase[key];
-    return Array.isArray(a) ? a.join('\n') !== (b as readonly string[]).join('\n') : a !== b;
-  }),
-);
+const isDirty = computed(() => changedLeaves(draftBase, draft) !== undefined);
 
 const pageSizeId = useId();
 const autoStashId = useId();
@@ -163,36 +164,9 @@ function close(): void {
 
 async function save(): Promise<void> {
   if (!pageSizeValid.value) return;
-  const current = draftBase;
-  const patch: { -readonly [K in keyof RepoSettingsPatch]: RepoSettingsPatch[K] } = {};
-  if (draft['kiraSpace.graph.pageSize'] !== current['kiraSpace.graph.pageSize']) {
-    patch['kiraSpace.graph.pageSize'] = draft['kiraSpace.graph.pageSize'];
-  }
-  if (draft['kiraSpace.graph.scope'] !== current['kiraSpace.graph.scope']) {
-    patch['kiraSpace.graph.scope'] = draft['kiraSpace.graph.scope'];
-  }
-  if (draft['kiraSpace.checkout.autoStash'] !== current['kiraSpace.checkout.autoStash']) {
-    patch['kiraSpace.checkout.autoStash'] = draft['kiraSpace.checkout.autoStash'];
-  }
-  if (draft['kiraSpace.stash.showInGraph'] !== current['kiraSpace.stash.showInGraph']) {
-    patch['kiraSpace.stash.showInGraph'] = draft['kiraSpace.stash.showInGraph'];
-  }
-  if (draft['kiraSpace.stash.includeUntracked'] !== current['kiraSpace.stash.includeUntracked']) {
-    patch['kiraSpace.stash.includeUntracked'] = draft['kiraSpace.stash.includeUntracked'];
-  }
-  if (
-    draft['kiraSpace.review.baseCandidates'].join('\n') !==
-    current['kiraSpace.review.baseCandidates'].join('\n')
-  ) {
-    patch['kiraSpace.review.baseCandidates'] = [...draft['kiraSpace.review.baseCandidates']];
-  }
-  if (draft['kiraSpace.pull.strategy'] !== current['kiraSpace.pull.strategy']) {
-    patch['kiraSpace.pull.strategy'] = draft['kiraSpace.pull.strategy'];
-  }
-  if (draft['kiraSpace.gitHost.provider'] !== current['kiraSpace.gitHost.provider']) {
-    patch['kiraSpace.gitHost.provider'] = draft['kiraSpace.gitHost.provider'];
-  }
-  if (Object.keys(patch).length > 0 && !(await saving.run(patch))) return;
+  // toRaw: plain values on the wire, as the old per-leaf `[...]` copy did.
+  const patch: RepoSettingsPatch | undefined = changedLeaves(draftBase, toRaw(draft));
+  if (patch && !(await saving.run(patch))) return;
   close();
 }
 </script>

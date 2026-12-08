@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { openHttpModeAndNewRequest } from './support/apiMode';
+import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { typeInto as typeIntoView } from './support/editor';
 import { editorText } from './support/editorText';
 
@@ -27,19 +27,7 @@ async function hasTokenColor(view: Locator, rgb: string): Promise<boolean> {
   }, rgb);
 }
 
-const HTTP_SEND_OK = {
-  status: 200,
-  statusText: 'OK',
-  proto: 'HTTP/1.1',
-  headers: [],
-  body: '',
-  bodyEncoding: 'utf8',
-  bodyBytes: 0,
-  bodyTruncated: false,
-  elapsedMs: 3,
-  finalUrl: 'https://api.example.com/echo',
-  redirects: [],
-};
+const HTTP_SEND_OK = httpResponse({ elapsedMs: 3, finalUrl: 'https://api.example.com/echo' });
 
 test('Http request body — code · XML round-trips through the builder and the wire', async ({
   relaunch,

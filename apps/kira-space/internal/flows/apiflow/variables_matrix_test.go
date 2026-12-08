@@ -99,7 +99,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 	}
 
 	set := env(staging, apifiles.OpSet, "page_size")
-	set.Value = ptr("100")
+	set.Value = new("100")
 	edit("set", set)
 	text := fileText(staging.File)
 	for _, want := range []string{"# Staging servers.", "# shown in the picker", "name: page_size", "value: \"100\""} {
@@ -157,7 +157,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 	}
 
 	setSecret := env(staging, apifiles.OpSet, "token")
-	setSecret.SecretValue = ptr("sealed-token-2")
+	setSecret.SecretValue = new("sealed-token-2")
 	edit("setSecret", setSecret)
 	if strings.Contains(fileText(staging.File), "sealed-token-2") {
 		t.Error("a secret value reached the file")
@@ -168,7 +168,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 
 	// A plain value on a secret row is refused; so is a second lock of nothing.
 	bad := env(staging, apifiles.OpSet, "token")
-	bad.Value = ptr("x")
+	bad.Value = new("x")
 	if _, err := cfg.EditVariables(bridge.ApiEditVariablesArgs{Edits: []apifiles.VariableEdit{bad}}); testx.AsIpcErr(t, err).Code != "E_BAD_REQUEST" {
 		t.Errorf("a plain value on a secret = %v, want E_BAD_REQUEST", err)
 	}
@@ -186,7 +186,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 		t.Errorf("send in the copy = %q, want the copied value", got)
 	}
 	copySet := env(dup, apifiles.OpSet, "token")
-	copySet.SecretValue = ptr("copy-only-3")
+	copySet.SecretValue = new("copy-only-3")
 	edit("copySecret", copySet)
 	if got := sent(staging.ID, "token"); got != "v=sealed-token-2" {
 		t.Errorf("the original's secret changed with the copy: %q", got)
@@ -248,9 +248,9 @@ func TestApiVariablesMatrix(t *testing.T) {
 
 	// Description and sharing are file edits too.
 	desc := env(staging, apifiles.OpDescribe, "host")
-	desc.Description = ptr("API root")
+	desc.Description = new("API root")
 	share := env(staging, apifiles.OpShare, "host")
-	share.Agent = ptr(true)
+	share.Agent = new(true)
 	edit("describeShare", desc, share)
 	text = fileText(staging.File)
 	if !strings.Contains(text, "description: API root") || !strings.Contains(text, "agent: true") {
@@ -266,7 +266,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 
 	// Unlocking drops the sharing too: a plain shared value would reach every host.
 	hostShare := env(staging, apifiles.OpShare, "host")
-	hostShare.Agent = ptr(true)
+	hostShare.Agent = new(true)
 	hostShare.AgentHosts = []string{"api.example.com"}
 	edit("shareSecret", hostShare)
 	if !strings.Contains(fileText(staging.File), "agentHosts:") {
@@ -295,7 +295,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 	broken := "name: Local\nvariables:\n  - name: a\n    value: 1\n    secret: ${secret:x}\n"
 	app.WriteAPIFile(t, local.File, []byte(broken))
 	probe := env(local, apifiles.OpSet, "page_size")
-	probe.Value = ptr("1")
+	probe.Value = new("1")
 	_, err = cfg.EditVariables(bridge.ApiEditVariablesArgs{Edits: []apifiles.VariableEdit{probe}})
 	if testx.AsIpcErr(t, err).Code != "E_BAD_REQUEST" || fileText(local.File) != broken {
 		t.Errorf("edit on a broken file = %v, file %q", err, fileText(local.File))

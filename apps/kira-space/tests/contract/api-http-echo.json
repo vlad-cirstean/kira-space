@@ -1,0 +1,66 @@
+{
+  "HttpService.Send": {
+    "body": "",
+    "bodyBytes": 0,
+    "bodyEncoding": "utf8",
+    "bodyTruncated": false,
+    "elapsedMs": 0,
+    "finalUrl": "<http>/forms?as=headers",
+    "headers": [
+      {
+        "name": "X-Form-B64",
+        "value": "{{token}}"
+      },
+      {
+        "name": "X-Form-B64url",
+        "value": "{{token}}"
+      },
+      {
+        "name": "X-Form-Json",
+        "value": "{{token}}"
+      },
+      {
+        "name": "X-Form-Path",
+        "value": "{{token}}"
+      },
+      {
+        "name": "X-Form-Query",
+        "value": "{{token}}"
+      },
+      {
+        "name": "X-Form-Raw",
+        "value": "{{token}}"
+      }
+    ],
+    "proto": "HTTP/1.1",
+    "redirects": [],
+    "status": 204,
+    "statusText": "No Content"
+  },
+  "args:HttpService.Send": {
+    "body": {
+      "code": "",
+      "codeLanguage": "",
+      "file": "",
+      "formData": null,
+      "mode": "",
+      "raw": "",
+      "urlEncoded": null
+    },
+    "collectionId": "<id:1>",
+    "environmentId": "<id:2>",
+    "headers": [
+      {
+        "name": "X-Echo",
+        "value": "{{token}}"
+      }
+    ],
+    "incognito": false,
+    "itemId": "",
+    "method": "GET",
+    "opId": "<masked>",
+    "options": {},
+    "tabId": "<masked>",
+    "url": "<http>/forms?as=headers"
+  }
+}

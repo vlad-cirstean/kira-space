@@ -39,39 +39,14 @@ func queryArgs(textMode bool, params []any) []any {
 
 // runArrayQuery scans rows as []*string; only Cancel's pg_cancel_backend aborts the query.
 func runArrayQuery(ctx context.Context, conn *trackedConn, sql string, params []any, op *adapters.OpCtx, track TrackQuery, opts QueryOptions) ([][]*string, error) {
-	setCommand(op, sql, params, opts.LogParams)
-	if err := adapters.CheckNotStarted(ctx); err != nil {
+	var out [][]*string
+	if err := streamArrayQuery(ctx, conn, sql, params, op, track, opts, func(row []*string) error {
+		out = append(out, row)
+		return nil
+	}); err != nil {
 		return nil, err
 	}
-
-	release := track(conn.running())
-	done := conn.track()
-
-	return adapters.RunWithAbortRace(ctx, func() { release(); done() }, func(queryCtx context.Context) ([][]*string, error) {
-		rows, err := conn.Query(queryCtx, sql, queryArgs(opts.TextMode, params)...)
-		if err != nil {
-			return nil, mapError(err)
-		}
-		defer rows.Close()
-
-		width := len(rows.FieldDescriptions())
-		var out [][]*string
-		for rows.Next() {
-			dest := make([]any, width)
-			cells := make([]*string, width)
-			for i := range cells {
-				dest[i] = &cells[i]
-			}
-			if err := rows.Scan(dest...); err != nil {
-				return nil, mapError(err)
-			}
-			out = append(out, cells)
-		}
-		if err := rows.Err(); err != nil {
-			return nil, mapError(err)
-		}
-		return out, nil
-	})
+	return out, nil
 }
 
 // streamArrayQuery calls onRow per row with an owned []*string, not materialized.

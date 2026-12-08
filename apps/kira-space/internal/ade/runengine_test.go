@@ -138,7 +138,7 @@ func (b fakeBearer) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 var (
-	fakeFilesRe = regexp.MustCompile(`This task's Details files live in (\S+?); see README\.md there\.`)
+	fakeFilesRe = regexp.MustCompile(`This task's Details files live in (\S+?); see README\.md there`)
 	fakeDraftRe = regexp.MustCompile(`write (handovers/draft-\S+?\.md), then call state step\.finish`)
 )
 
@@ -151,15 +151,16 @@ func fakeFinish(cfgPath, prompt, status, summary string) error {
 		return err
 	}
 	path := filepath.Join(m[1], d[1])
-	if _, err := os.Stat(path); err != nil {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			return err
-		}
-		if err := os.WriteFile(path, []byte(summary), 0o644); err != nil {
-			return err
-		}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
 	}
-	_, err = fakeFinishOnce(cfgPath, status, summary)
+	if err := renameio.WriteFile(path, []byte(summary), 0o644); err != nil {
+		return err
+	}
+	retry, err := fakeFinishOnce(cfgPath, status, summary)
+	if err == nil && fakeDraftRe.MatchString(retry) {
+		return fmt.Errorf("finish refused after the draft was written: %s", retry)
+	}
 	return err
 }
 

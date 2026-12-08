@@ -855,7 +855,7 @@ export function rawSqlHits(path: string, source: string): Hit[] {
     hits.push({
       rule: 'N16',
       path,
-      message: `${what}; build the statement with internal/sqlb (docs/ARCHITECTURE.md "Query builder (P553)")`,
+      message: `${what}; build the statement with internal/sqlb (docs/architecture/storage.md "Query builder (P553)")`,
     });
   };
   for (const m of src.matchAll(SQL_CALL)) {
@@ -1241,7 +1241,7 @@ const N21_PATTERNS: readonly [RegExp, string][] = [
 ];
 
 /** N21: comment text of a line, or null when the line holds no comment. */
-function commentText(path: string, line: string): string | null {
+export function commentText(path: string, line: string): string | null {
   const hash = /\.(?:sh|ya?ml)$|^\.githooks\//.test(path);
   if (hash) {
     if (/^\s*#(?!!)/.test(line)) return line;

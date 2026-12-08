@@ -20,8 +20,6 @@ var (
 	ctx = context.Background()
 )
 
-func ptr[T any](v T) *T { return &v }
-
 // newSQLiteFile creates a database with a users table (3 rows) and a view.
 func newSQLiteFile(t *testing.T) string {
 	t.Helper()
@@ -43,9 +41,21 @@ func newSQLiteFile(t *testing.T) string {
 	return path
 }
 
+// sqliteApp starts an app on a SQLite file seeded with stmts and connects it. New runs before
+// TempDir, so the file is removed before the app stops.
+func sqliteApp(t *testing.T, name string, stmts ...string) (*flowharness.App, model.ConnectionSummary, string) {
+	t.Helper()
+	app := flowharness.New(t)
+	path := filepath.Join(t.TempDir(), name+".db")
+	sqliteExec(t, path, stmts...)
+	conn := createConn(t, app, sqliteInput(name, path))
+	connect(t, app, conn.ID)
+	return app, conn, path
+}
+
 func sqliteInput(name, path string) connections.Input {
 	return connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: name, Kind: "sqlite", Color: "blue", Mode: "fields", Database: ptr(path),
+		Name: name, Kind: "sqlite", Color: "blue", Mode: "fields", Database: new(path),
 		Options: map[string]any{}, McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
 	}}
 }

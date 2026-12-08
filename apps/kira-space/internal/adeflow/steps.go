@@ -1,7 +1,6 @@
 package adeflow
 
 import (
-	"bytes"
 	"database/sql"
 	"fmt"
 	"os"
@@ -171,16 +170,9 @@ func (l *StepLibrary) Lookup(id string) (*yaml.Node, string) {
 }
 
 func (l *StepLibrary) ReadYaml(file string) (adewire.StepYaml, error) {
-	p, err := l.path(file)
+	p, src, err := readYamlFile(l.path, file, "step")
 	if err != nil {
 		return adewire.StepYaml{}, err
-	}
-	src, err := fileservice.Host().ReadFile(p)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return adewire.StepYaml{}, invalidf("step %s does not exist", file)
-		}
-		return adewire.StepYaml{}, fmt.Errorf("adeflow: read %s: %w", file, err)
 	}
 	return adewire.StepYaml{FileName: file, Path: p, Yaml: string(src), Hash: configfs.TextHash(src)}, nil
 }
@@ -194,15 +186,7 @@ func ValidateStepYaml(src string) adewire.StepValidation {
 }
 
 func (l *StepLibrary) SaveYaml(file, baseHash, src string) (adewire.StepEntry, error) {
-	if _, err := l.path(file); err != nil {
-		return adewire.StepEntry{}, err
-	}
-	if len(src) > maxYamlBytes {
-		return adewire.StepEntry{}, invalidf("the step file is larger than 1 MiB")
-	}
-	l.wmu.Lock()
-	defer l.wmu.Unlock()
-	e, err := l.folder().Save(file, baseHash, []byte(src))
+	e, err := saveYamlFile(l.path, &l.wmu, l.folder, "step", file, baseHash, src)
 	if err != nil {
 		return adewire.StepEntry{}, err
 	}
@@ -221,24 +205,7 @@ func (l *StepLibrary) Save(file, baseHash string, st adewire.WorkflowStep) (adew
 	}
 	l.wmu.Lock()
 	defer l.wmu.Unlock()
-	var doc yaml.Node
-	src, err := fileservice.Host().ReadFile(p)
-	if baseHash != "" && configfs.TextHash(src) != baseHash {
-		return adewire.StepEntry{}, fmt.Errorf("%w: the file changed since it was loaded", ErrConflict)
-	}
-	switch {
-	case err == nil:
-		if err := yaml.Unmarshal(src, &doc); err != nil {
-			return adewire.StepEntry{}, invalidf("fix the YAML error on line %d first", yamlErrLineOf(err))
-		}
-	case !os.IsNotExist(err):
-		return adewire.StepEntry{}, fmt.Errorf("adeflow: read %s: %w", file, err)
-	}
-	out, err := encodeStep(&doc, st)
-	if err != nil {
-		return adewire.StepEntry{}, err
-	}
-	if err := fileservice.Host().WriteFile(p, out, 0o644); err != nil {
+	if err := rewriteDoc(p, file, baseHash, func(doc *yaml.Node) ([]byte, error) { return encodeStep(doc, st) }); err != nil {
 		return adewire.StepEntry{}, err
 	}
 	return l.entry(file)
@@ -352,20 +319,15 @@ func encodeStep(doc *yaml.Node, st adewire.WorkflowStep) ([]byte, error) {
 	}
 	st = libraryForm(st)
 	applyStep(doc.Content[0], st)
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return nil, fmt.Errorf("adeflow: encode step: %w", err)
+	out, err := configfs.EncodeYAML(doc)
+	if err != nil {
+		return nil, err
 	}
-	if err := enc.Close(); err != nil {
-		return nil, fmt.Errorf("adeflow: encode step: %w", err)
-	}
-	if _, _, werr := ParseStep(buf.Bytes()); werr != nil {
+	if _, _, werr := ParseStep(out); werr != nil {
 		if werr.Line > 0 {
 			return nil, invalidf("%s (line %d)", werr.Message, werr.Line)
 		}
 		return nil, invalidf("%s", werr.Message)
 	}
-	return buf.Bytes(), nil
+	return out, nil
 }

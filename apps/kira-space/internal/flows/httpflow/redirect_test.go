@@ -68,7 +68,7 @@ func TestRedirectOriginChangeStripsTypedHeaders(t *testing.T) {
 
 	t.Run("https to http downgrade strips", func(t *testing.T) {
 		args := get(tls.URL + "/redirect?n=0&code=302&to=" + url.QueryEscape(srv.URL+"/echo"))
-		args.Options.SSLVerify = ptr(false)
+		args.Options.SSLVerify = new(false)
 		args.Headers = secrets
 		before := len(srv.Requests())
 		send(t, app, args)
@@ -114,7 +114,7 @@ func TestRedirectLimits(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			args := get(srv.URL + "/redirect?n=" + strconv.Itoa(tc.n-1) + "&code=302")
 			if tc.max >= 0 {
-				args.Options.MaxRedirects = ptr(tc.max)
+				args.Options.MaxRedirects = new(tc.max)
 			}
 			if tc.wantErr {
 				e := sendErr(t, app, args)

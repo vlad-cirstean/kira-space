@@ -2,9 +2,9 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
-import { createConnection } from './support/connect';
+import { connectFirst, createConnection } from './support/connect';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { editorText } from './support/editorText';
 import {
   DB_PATH as MONGO_DB_PATH,
@@ -12,7 +12,7 @@ import {
   WIDGETS_PATH,
   widgetsFixture,
 } from './support/mongoFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
 // J-DOC-010, UI half: the editor loads BSON shell text, sends the ops, refuses an edited _id.
@@ -42,30 +42,10 @@ const PROJECTED = contract<{ rows: [string, string][] }>(SCENARIO, 'read:project
 
 const FIXTURE = widgetsFixture(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Mongo Edit',
-      kind: 'mongodb',
-      color: 'green',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 27017,
-      database: 'kira_test',
-      username: 'kira',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: mongoConnectionSummary(CONNECTION_ID, 'Mongo Edit', 'green'),
-  },
+  ...newConnectionControl(
+    mongoCreateArgs('Mongo Edit'),
+    mongoConnectionSummary(CONNECTION_ID, 'Mongo Edit', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 
@@ -109,13 +89,7 @@ const INVALIDATE: PortSnapshot = {
 
 async function openEditor(page: import('@playwright/test').Page): Promise<void> {
   await createConnection(page, 'mongodb', 'Mongo Edit');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
   await (await findRow(page, WIDGETS_PATH)).dblclick();
@@ -270,13 +244,7 @@ test('copying a document from a projected read copies only the projected fields'
     ],
   });
   await createConnection(page, 'mongodb', 'Mongo Edit');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
   await (await findRow(page, WIDGETS_PATH)).dblclick();

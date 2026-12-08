@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import { expect, studioTest, test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
+import { connectionSummary } from './studio/support/engineFixture';
 import { gotoAdeRepos, hueBand } from './support/adeV2';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
@@ -157,41 +158,15 @@ test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) 
 studioTest.describe('databases module', () => {
   // The Studio connection tree and the script rows share one band ground, no rail.
 
-  const CONNECTION: ConnectionSummary = {
-    file: 'fixture.yaml',
-    id: 'conn-rail',
-    name: 'Rail Conn',
-    kind: 'postgres',
-    color: 'cyan',
-    mode: 'fields',
-    readOnly: false,
-    host: '127.0.0.1',
-    port: 5432,
-    database: 'testdb',
-    username: 'testuser',
-    uri: null,
-    options: {},
-    preconnect: null,
-    preconnectSidecar: false,
-    preconnectDelaySec: 0,
-    autoExplain: false,
-    throttlePerSec: 0,
-    explainThresholdRows: 0,
-    mcpEnabled: false,
-    mcpDescription: '',
-    mcpReadMode: 'allow',
-    mcpWriteMode: 'prompt',
-    mcpDdlMode: 'deny',
-    mcpAutoExplain: true,
-    mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-    mcpMaskedMode: 'inherit',
-    mcpStatementTimeoutSec: 10,
-    mcpTables: null,
-    maskReviewOn: false,
-    sortOrder: 0,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  };
+  const CONNECTION: ConnectionSummary = connectionSummary(
+    'postgres',
+    5432,
+    'testdb',
+    'testuser',
+    'conn-rail',
+    'Rail Conn',
+    'cyan',
+  );
 
   function script(id: string, color: string, sortOrder: number) {
     return {

@@ -2,45 +2,24 @@ import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
 
 // Ported from tests/e2e/preconnect.spec.ts. `preconnect` and `preconnect_delay_sec` are file
 // fields, checked by connfiles and dbflow.
 
 const FAILING: ConnectionSummary = {
+  ...connectionSummary(
+    'postgres',
+    1,
+    'testdb',
+    'testuser',
+    'conn-preconnect',
+    'Preconnect Test',
+    'none',
+  ),
   file: 'preconnect-test.yaml',
-  id: 'conn-preconnect',
-  name: 'Preconnect Test',
-  kind: 'postgres',
-  color: 'none',
-  mode: 'fields',
-  readOnly: false,
-  host: '127.0.0.1',
-  port: 1,
-  database: 'testdb',
-  username: 'testuser',
-  uri: null,
-  options: {},
   preconnect: 'echo nope >&2; exit 3',
-  preconnectSidecar: false,
-  preconnectDelaySec: 0,
-  autoExplain: false,
-  throttlePerSec: 0,
-  explainThresholdRows: 0,
-  mcpEnabled: false,
-  mcpDescription: '',
-  mcpReadMode: 'allow',
-  mcpWriteMode: 'prompt',
-  mcpDdlMode: 'deny',
-  mcpAutoExplain: true,
-  mcpReview: { read: 'inherit', write: 'inherit', ddl: 'inherit', masked: 'inherit' },
-  mcpMaskedMode: 'inherit',
-  mcpStatementTimeoutSec: 10,
-  mcpTables: null,
-  maskReviewOn: false,
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 const CONTROL: ControlSnapshot[] = [

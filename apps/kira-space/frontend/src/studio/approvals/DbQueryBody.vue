@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ApprovalItem } from '@shared/domain/approvals';
-import { dbQueryPayloadSchema } from '@shared/domain/dbmcp';
+import { dbExemptionPayloadSchema, dbQueryPayloadSchema } from '@shared/domain/dbmcp';
 import ApprovalBox from '@workbench/approvals/ApprovalBox.vue';
 import { computed } from 'vue';
 import DbRequestView from './DbRequestView.vue';
@@ -9,7 +9,10 @@ import KeptVariablesPanel from './KeptVariablesPanel.vue';
 
 const props = defineProps<{ item: ApprovalItem }>();
 
-const payload = computed(() => dbQueryPayloadSchema.parse(props.item.payload));
+const exemption = computed(() => props.item.kind === 'db.exemption');
+const payload = computed(() =>
+  (exemption.value ? dbExemptionPayloadSchema : dbQueryPayloadSchema).parse(props.item.payload),
+);
 </script>
 
 <template>
@@ -24,6 +27,7 @@ const payload = computed(() => dbQueryPayloadSchema.parse(props.item.payload));
         :kept="payload.kept"
         :params="payload.params"
         :placeholders="payload.placeholders"
+        :statement-testid="exemption ? 'db-mcp-exemption-body' : undefined"
       />
     </ApprovalBox>
     <FilterBox :select="payload.select" :keeps="payload.keeps" testid-prefix="db" />

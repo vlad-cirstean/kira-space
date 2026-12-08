@@ -3,7 +3,8 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
 import {
   ANALYTICS_CHILDREN,
@@ -40,12 +41,7 @@ const SEQUENCE_PATH = `${APP_PATH}/sequence:invoice_number_seq`;
 const SEQUENCES_FOLDER_PATH = `${APP_PATH}#sequence`;
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Tree DB', 'blue'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Tree DB', 'blue'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID),
   {
     channel: IPC.treeChildren,
@@ -134,12 +130,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await createConnection(page, 'postgres', 'Tree DB');
 
   const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
 
   expect(control.log().filter((e) => e.channel === IPC.connectionsConnect)).toHaveLength(1);
 
@@ -656,12 +647,7 @@ test('a partitioned table expands to its partitions on demand and still opens it
     hasChildren: false,
   }));
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Tree DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Tree DB', 'blue'), CONNECTION_SUMMARY),
     ...fixture.control.map((snap) => {
       const args = snap.args as { path?: string } | undefined;
       if (snap.channel !== IPC.treeChildren || args?.path !== APP_PATH) return snap;

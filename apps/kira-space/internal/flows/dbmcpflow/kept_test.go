@@ -30,7 +30,7 @@ func (f *fixture) keep(t *testing.T, scope, name, value string) keptvars.Meta {
 }
 
 // A server echoing the body back shows the value to the agent: only the request itself is
-// template-only (see Known open items).
+// template-only (see docs/architecture/known-open-items.md).
 func TestKeptVarsService(t *testing.T) {
 	f := newFixture(t)
 	f.app.W.Kept.ClearAll()
@@ -115,7 +115,7 @@ func TestKeptVarsRetentionSetting(t *testing.T) {
 	if err := set(10); err != nil {
 		t.Fatal(err)
 	}
-	f.app.Contract(t, "kept-vars", "args:SettingsService.Set#retention", bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{KeptRetentionMinutes: ptr(10)}}})
+	f.app.Contract(t, "kept-vars", "args:SettingsService.Set#retention", bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{KeptRetentionMinutes: new(10)}}})
 	m := f.keep(t, externalScope, "short", "1")
 	if got := m.ExpiresAt.Sub(m.CreatedAt); got != 10*time.Minute {
 		t.Fatalf("ttl = %v, want 10m", got)

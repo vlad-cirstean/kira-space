@@ -4,6 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
@@ -30,12 +31,10 @@ test('a saved-queries change refetches the console menu once; reopening reads no
   const EDITED = { ...SAVED, name: 'Renamed elsewhere', body: { text: 'SELECT\n  1;' } };
   const LIST_ARGS = { connectionId: CONNECTION_ID, path: ORDER_ITEMS_PATH };
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Saved DB', 'green'),
-      response: postgresConnectionSummary(CONNECTION_ID, 'Saved DB', 'green'),
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Saved DB', 'green'),
+      postgresConnectionSummary(CONNECTION_ID, 'Saved DB', 'green'),
+    ),
     ...FIXTURE.control,
     { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [] },
     { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [SAVED] },

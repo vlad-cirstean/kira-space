@@ -6,7 +6,8 @@ import { TIMING } from '@workbench/behaviour/timing';
 
 /**
  * Keyed expiry scheduler over one reactive string map: `schedule(key)` arms or re-arms a timer,
- * `clear(key)` cancels one, `clearAll()` all. Timers are per instance.
+ * `clear(key)` cancels one timer, `drop(key)` also deletes the entry, `clearAll()` drops every
+ * entry and cancels every timer. Timers are per instance.
  */
 export function createRevealExpiry(map: Record<string, string>) {
   const timers: Record<string, ReturnType<typeof useTimeoutFn>> = {};
@@ -30,9 +31,15 @@ export function createRevealExpiry(map: Record<string, string>) {
     timer.start();
   }
 
+  function drop(key: string): void {
+    delete map[key];
+    clear(key);
+  }
+
   function clearAll(): void {
+    for (const key of Object.keys(map)) delete map[key];
     for (const key of Object.keys(timers)) clear(key);
   }
 
-  return { schedule, clear, clearAll };
+  return { schedule, clear, drop, clearAll };
 }

@@ -3,8 +3,8 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { typeInto } from './support/editor';
 import { gridCell } from './support/grid';
 import {
@@ -20,12 +20,10 @@ import { findRow } from './support/tree';
 const CONNECTION_ID = 'conn-staged-close';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Close DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Close DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Close DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Close DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

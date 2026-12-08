@@ -25,14 +25,7 @@ func TestReviewWorkingReview(t *testing.T) {
 	gitOut(t, wt, "commit", "-q", "-m", "add base.txt")
 	writeIn(t, wt, "base.txt", "a\nb\nC!\nd\ne\n")
 
-	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID}); err != nil {
-		t.Fatal(err)
-	}
-	rec := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1]
-	tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: rec.Key})
-	if err != nil || tgt == nil {
-		t.Fatalf("ReviewWindowTarget = %+v, %v", tgt, err)
-	}
+	tgt := openReviewTarget(t, app, br.ID)
 
 	const contract = "ade-review-working-review"
 	fileArgs := adewire.ReviewWorkingDiffArgs{BranchID: br.ID, Path: "base.txt"}

@@ -1,15 +1,12 @@
 package dbmcpflow
 
 import (
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -21,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func (f *fixture) writeDev(t *testing.T, hosts string, autoReads bool) {
@@ -47,13 +43,6 @@ func keepNames(keep []bridge.DbMcpPendingKeep) []string {
 func stableHeld(h bridge.DbMcpPendingResponse) bridge.DbMcpPendingResponse {
 	h.Text, h.Raw = stable(h.Text), stable(h.Raw)
 	return h
-}
-
-func (f *fixture) startHeldFromQueue(t *testing.T) heldCall {
-	t.Helper()
-	testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == "response" })
-	req := f.pending(t)
-	return heldCall{req: req, held: f.pendingResponse(t, req.RequestID)}
 }
 
 func (f *fixture) answerWith(t *testing.T, approve bool, id string, opts map[string]string) {
@@ -87,9 +76,9 @@ type heldCall struct {
 func (f *fixture) e2eOpts(srvURL string, extra ...flowharness.ContractOption) []flowharness.ContractOption {
 	opts := []flowharness.ContractOption{
 		flowharness.Mask("createdAt", "expiresAt", "cwd", "environment.id", "expiresInSeconds"),
-		flowharness.Replace(srvURL, "http://127.0.0.1:<port>"), flowharness.Replace(strings.TrimPrefix(srvURL, "http://"), "127.0.0.1:<port>"),
-		flowharness.Replace(f.dbPath, "/data/mcp.db"),
 	}
+	opts = append(opts, urlMasks(srvURL)...)
+	opts = append(opts, flowharness.Replace(f.dbPath, "/data/mcp.db"))
 	return append(opts, extra...)
 }
 
@@ -100,10 +89,7 @@ func curlRule(action string, hosts, verbs []string) execrules.Rule {
 // setDbMcp applies a dbMcp settings patch, recording it for the UI half.
 func (f *fixture) setDbMcp(t *testing.T, scenario, key string, patch *model.DbMcpPatch) {
 	t.Helper()
-	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: patch}}
-	if _, err := f.app.W.Settings.Set(args); err != nil {
-		t.Fatal(err)
-	}
+	args := f.setSettings(t, model.SettingsPatch{DbMcp: patch})
 	f.app.Contract(t, scenario, "args:SettingsService.Set#"+key, args)
 }
 
@@ -121,11 +107,6 @@ func stable(s string) string {
 	})
 }
 
-// usersURL is a /raw route answering usersJSON as application/json.
-func usersURL(base string) string {
-	return base + "/raw?ct=" + url.QueryEscape("application/json") + "&hex=" + hex.EncodeToString([]byte(usersJSON))
-}
-
 func (f *fixture) pendingResponse(t *testing.T, requestID string) bridge.DbMcpPendingResponse {
 	t.Helper()
 	held, err := f.app.W.DbMcp.PendingResponse(bridge.DbMcpApprovalArgs{RequestID: requestID})
@@ -135,6 +116,8 @@ func (f *fixture) pendingResponse(t *testing.T, requestID string) bridge.DbMcpPe
 	return held
 }
 
+// studioGrant is studioSession whose release only revokes the grant: the client stays open, so a
+// waiting call ends from the server side.
 func (f *fixture) studioGrant(t *testing.T, id string) (*mcp.ClientSession, func()) {
 	t.Helper()
 	entry, release, err := f.app.W.DbMcpSessions.Grant(dbmcp.SessionIdentity{SessionID: id, Cwd: f.app.Work})
@@ -165,9 +148,7 @@ type apiResult struct {
 
 func (f *fixture) patchRules(t *testing.T, rules []execrules.Rule) {
 	t.Helper()
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
-		t.Fatal(err)
-	}
+	f.setSettings(t, model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}})
 }
 
 func noSecret(t *testing.T, what string, parts ...string) {
@@ -225,7 +206,6 @@ const (
 	devFile   = "dev.environment.yaml"
 	bigID     = "9007199254740993"
 	keptIDs   = `[9007199254740993,2]`
-	usersJSON = `{"users":[{"id":9007199254740993,"email":"a@x.test","name":"Ann"},{"id":2,"email":"b@y.test","name":"Bob"}],"total":2}`
 )
 
 // apiEnv writes the "Dev" environment (token limited to hosts) and its secrets.

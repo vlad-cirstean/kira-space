@@ -2,7 +2,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
-import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
+import { modeTab, openHttpModeAndNewRequest, savedHttpRequest } from './support/apiMode';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -133,18 +133,7 @@ test('a tree change removes an open request item, and Save falls back to Save as
     ],
   };
   const TREE_ITEM_REMOVED = { collections: TREE_WITH_ITEM.collections, items: [] as unknown[] };
-  const SAVED_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/healthz',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const SAVED_REQUEST = savedHttpRequest('https://api.example.com/healthz');
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE_WITH_ITEM },
     { channel: IPC.collectionsList, response: TREE_ITEM_REMOVED },

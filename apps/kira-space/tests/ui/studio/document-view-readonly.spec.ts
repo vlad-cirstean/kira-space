@@ -1,15 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectFirst, createConnection } from './support/connect';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
   WIDGETS_PATH,
   widgetsFixture,
 } from './support/mongoFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-doc-ro';
 const CONNECTION_SUMMARY = {
@@ -19,30 +19,7 @@ const CONNECTION_SUMMARY = {
 const FIXTURE = widgetsFixture(CONNECTION_ID);
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Mongo RO',
-      kind: 'mongodb',
-      color: 'red',
-      mode: 'fields',
-      readOnly: true,
-      host: '127.0.0.1',
-      port: 27017,
-      database: 'kira_test',
-      username: 'kira',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(mongoCreateArgs('Mongo RO'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
 ];
 
@@ -65,13 +42,7 @@ test('a read-only MongoDB connection disables Add/Edit/Delete on the document vi
 
   await createConnection(page, 'mongodb', 'Mongo RO');
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
 

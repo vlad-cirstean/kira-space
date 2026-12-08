@@ -3,6 +3,7 @@ package gitflow_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -30,8 +31,8 @@ func TestCheckoutPreflightGoesStale(t *testing.T) {
 
 	t.Run("tree goes clean", func(t *testing.T) {
 		r, repo, id := setup(t)
-		pf := call[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
-		if !contains(pf.Routes, "autoStash") {
+		pf := flowharness.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
+		if !slices.Contains(pf.Routes, "autoStash") {
 			t.Fatalf("preflight routes = %v, want autoStash", pf.Routes)
 		}
 		r.external(func() {
@@ -56,7 +57,7 @@ func TestCheckoutPreflightGoesStale(t *testing.T) {
 		repo.Commit("clash edit", map[string]string{"f.txt": "clash\n"})
 		repo.Checkout("main")
 		repo.Commit("main edit", map[string]string{"f.txt": "main\n"})
-		call[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
+		flowharness.GitCall[gitpreflight.CheckoutPreflight](t, r.gs, "preflight.checkout", gitrpc.PreflightCheckoutParams{RepoID: id, Target: "other", Mode: "switch"})
 		r.external(func() { _, _ = repo.GitErr("merge", "clash") })
 		head := repo.Git("rev-parse", "HEAD")
 		for name, op := range map[string]gitsession.OpRequest{

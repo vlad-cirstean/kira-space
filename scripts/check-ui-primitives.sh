@@ -71,6 +71,7 @@ cat >"$TMP/perm" <<'PERMANENT'
 # foundation
 U41 packages/theme/src/wrapSelection.ts # modifier-free typing guard on beforeinput, not a shortcut chord
 U41 packages/workbench/src/terminal/terminalRenderer.ts # xterm engine host maps Shift+Enter to meta-Enter bytes, not an app shortcut
+U41 packages/workbench/src/editor/modelEditKeys.ts # Monaco engine host runs the native edit chords on the model (WebKit workaround), not an app shortcut
 U62 packages/workbench/src/terminal/terminalRenderer.ts # xterm engine host owns terminal focus: Terminal.focus(), not DOM focus
 U11 packages/workbench/src/components/LogLines.vue # ANSI bold is log data
 U11 apps/kira-space/frontend/src/studio/approvals/RequestLine.vue # method and host weight in a code line, not a heading

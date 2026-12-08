@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -121,7 +122,7 @@ func TestGridPagingStableUnderSecondClientWrites(t *testing.T) {
 				}
 			}
 			want = append(want, 100)
-			if !equalInts(forward, want) {
+			if !slices.Equal(forward, want) {
 				t.Fatalf("forward ids = %v, want %v (no repeat, no skip, the row behind absent, the row ahead present)", forward, want)
 			}
 
@@ -146,23 +147,11 @@ func TestGridPagingStableUnderSecondClientWrites(t *testing.T) {
 					wantBack = append(wantBack, id)
 				}
 			}
-			if !equalInts(back, wantBack) {
+			if !slices.Equal(back, wantBack) {
 				t.Fatalf("back ids = %v, want %v", back, wantBack)
 			}
 		})
 	}
-}
-
-func equalInts(a, b []int) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func qual(engine string) string {
@@ -180,10 +169,9 @@ func TestGridPageTokenFingerprint(t *testing.T) {
 			ds := app.DataStream(t)
 			first := readPage(t, ds, connID, path, 10, model.PageCursor{Mode: "offset"})
 			token := model.PageCursor{Mode: "after", Token: first.NextToken}
-			ptr := func(s string) *string { return &s }
 			other := map[string]flowharness.ReadArgs{
 				"page size":  {PageSize: 100},
-				"filter":     {PageSize: 10, Filter: ptr("id > 3")},
+				"filter":     {PageSize: 10, Filter: new("id > 3")},
 				"sort":       {PageSize: 10, Sort: &model.SortSpec{Kind: "structured", Terms: []model.SortTerm{{Column: "id", Direction: "asc"}}}},
 				"projection": {PageSize: 10, Projection: []string{"id"}},
 			}

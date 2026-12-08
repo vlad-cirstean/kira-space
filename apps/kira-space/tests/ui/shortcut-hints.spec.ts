@@ -7,6 +7,7 @@ import {
   connectionCreateArgs,
   openConsoleFromMenu,
 } from './studio/support/connect';
+import { newConnectionControl } from './studio/support/connectionArgs';
 import {
   BIG_ROWS_PATH,
   bigRowsFixture,
@@ -90,12 +91,10 @@ const GIT_CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, r
 const CONNECTION_ID = 'conn-hints';
 const BIG = bigRowsFixture(CONNECTION_ID);
 const DB_CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Hints DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Hints DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Hints DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Hints DB', 'green'),
+  ),
   ...BIG.control,
 ];
 

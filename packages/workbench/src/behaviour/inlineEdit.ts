@@ -14,6 +14,8 @@ export interface InlineEditOptions {
   /** The field closes after its first commit or cancel, so the blur following an Enter is ignored.
    */
   once?: boolean;
+  /** Default true; false commits the text as typed, a secret. */
+  trim?: boolean;
 }
 
 /** Commit-on-Enter-or-blur, cancel-on-Esc text editing shared by inline row names and settings-like
@@ -56,7 +58,7 @@ export function useInlineEdit(opts: InlineEditOptions): {
 
   async function onCommit(): Promise<void> {
     if (pending.value || settled) return;
-    const next = text.value.trim();
+    const next = opts.trim === false ? text.value : text.value.trim();
     if (next === opts.source() || (next === '' && !opts.allowEmpty)) {
       onCancel();
       return;

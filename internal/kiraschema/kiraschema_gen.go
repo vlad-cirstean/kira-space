@@ -428,43 +428,45 @@ var AdeTaskFoundLinkDismissals = struct {
 
 // AdeTaskHandovers names table ade_task_handovers.
 var AdeTaskHandovers = struct {
-	Table        string
-	ID           string
-	TaskID       string
-	Source       string
-	State        string
-	Finished     string
-	Dismissed    string
-	Edited       string
-	CreatedAt    string
-	UpdatedAt    string
-	FromStepID   string
-	FromStepName string
-	ToStepID     string
-	ToStepName   string
-	SessionID    string
-	Body         string
-	FromTaskID   string
-	RelPath      string
+	Table          string
+	ID             string
+	TaskID         string
+	Source         string
+	State          string
+	Finished       string
+	Dismissed      string
+	Edited         string
+	CreatedAt      string
+	UpdatedAt      string
+	FromStepID     string
+	FromStepName   string
+	ToStepID       string
+	ToStepName     string
+	SessionID      string
+	Body           string
+	FromTaskID     string
+	RelPath        string
+	TargetBranchID string
 }{
-	Table:        "ade_task_handovers",
-	ID:           "id",
-	TaskID:       "task_id",
-	Source:       "source",
-	State:        "state",
-	Finished:     "finished",
-	Dismissed:    "dismissed",
-	Edited:       "edited",
-	CreatedAt:    "created_at",
-	UpdatedAt:    "updated_at",
-	FromStepID:   "from_step_id",
-	FromStepName: "from_step_name",
-	ToStepID:     "to_step_id",
-	ToStepName:   "to_step_name",
-	SessionID:    "session_id",
-	Body:         "body",
-	FromTaskID:   "from_task_id",
-	RelPath:      "rel_path",
+	Table:          "ade_task_handovers",
+	ID:             "id",
+	TaskID:         "task_id",
+	Source:         "source",
+	State:          "state",
+	Finished:       "finished",
+	Dismissed:      "dismissed",
+	Edited:         "edited",
+	CreatedAt:      "created_at",
+	UpdatedAt:      "updated_at",
+	FromStepID:     "from_step_id",
+	FromStepName:   "from_step_name",
+	ToStepID:       "to_step_id",
+	ToStepName:     "to_step_name",
+	SessionID:      "session_id",
+	Body:           "body",
+	FromTaskID:     "from_task_id",
+	RelPath:        "rel_path",
+	TargetBranchID: "target_branch_id",
 }
 
 // AdeTaskPlan names table ade_task_plan.

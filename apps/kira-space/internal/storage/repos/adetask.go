@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -380,16 +381,47 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	return t, nil
 }
 
+// pickColorSlot takes a free slot (no live task), else a least-used one, whose ink lies farthest
+// from the other colours in use: maximises the minimum palette.SlotDistance to the used slots,
+// ties by slot order. Depends only on which colours are live, not on board order.
 func pickColorSlot(visible map[int]bool, count map[int]int) int {
+	var free []int
 	for slot := 0; slot < palette.TaskSlots; slot++ {
 		if !visible[slot] {
-			return slot
+			free = append(free, slot)
 		}
 	}
-	best, bestCount := 0, -1
-	for slot := 0; slot < palette.TaskSlots; slot++ {
-		if bestCount == -1 || count[slot] < bestCount {
-			best, bestCount = slot, count[slot]
+	cands, used := free, visible
+	if len(free) == 0 {
+		least := -1
+		for slot := 0; slot < palette.TaskSlots; slot++ {
+			if least == -1 || count[slot] < least {
+				least = count[slot]
+			}
+		}
+		cands = nil
+		for slot := 0; slot < palette.TaskSlots; slot++ {
+			if count[slot] == least {
+				cands = append(cands, slot)
+			}
+		}
+		used = map[int]bool{}
+		for slot := 0; slot < palette.TaskSlots; slot++ {
+			if count[slot] > 0 {
+				used[slot] = true
+			}
+		}
+	}
+	best, bestGap := cands[0], -1.0
+	for _, slot := range cands {
+		gap := math.Inf(1)
+		for other := range used {
+			if other != slot {
+				gap = math.Min(gap, palette.SlotDistance(slot, other))
+			}
+		}
+		if gap > bestGap+1e-9 {
+			best, bestGap = slot, gap
 		}
 	}
 	return best

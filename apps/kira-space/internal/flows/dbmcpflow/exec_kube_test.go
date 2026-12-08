@@ -34,17 +34,7 @@ func TestExecKube(t *testing.T) {
 	if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
 		t.Fatal(err)
 	}
-	sess := k.externalSession(t)
-	setRules := func(t *testing.T, rules []execrules.Rule) {
-		t.Helper()
-		if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() {
-			empty := []execrules.Rule{}
-			_, _ = k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &empty}}})
-		})
-	}
+	sess := k.session(t)
 	anyOf := []string{"*"}
 
 	t.Run("contexts", func(t *testing.T) {
@@ -62,10 +52,10 @@ func TestExecKube(t *testing.T) {
 	})
 
 	t.Run("perContext", func(t *testing.T) {
-		setRules(t, []execrules.Rule{
-			{Action: execcmd.Allow, Tool: "kubectl", Verbs: []string{"get"}, Targets: []string{"kind-dev"}, Effects: []string{"read"}},
-			{Action: execcmd.Ask, Tool: "kubectl", Verbs: anyOf, Targets: []string{"prod-*"}, Effects: anyOf},
-		})
+		k.setExecRules(t,
+			execrules.Rule{Action: execcmd.Allow, Tool: "kubectl", Verbs: []string{"get"}, Targets: []string{"kind-dev"}, Effects: []string{"read"}},
+			execrules.Rule{Action: execcmd.Ask, Tool: "kubectl", Verbs: anyOf, Targets: []string{"prod-*"}, Effects: anyOf},
+		)
 		if res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false)); res.IsError || k.queueLen(t) != 0 {
 			t.Fatalf("allowed context = error %v %q queue %d", res.IsError, text(res), k.queueLen(t))
 		}
@@ -81,7 +71,7 @@ func TestExecKube(t *testing.T) {
 	})
 
 	t.Run("secretRedacted", func(t *testing.T) {
-		setRules(t, []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf}})
+		k.setExecRules(t, execrules.Rule{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf})
 		const cmd = "kubectl get secret db -n default --context kind-dev -o yaml"
 		res := callTool(t, sess, "exec", execCall(cmd, "read", false))
 		if res.IsError {
@@ -127,7 +117,7 @@ func TestExecKube(t *testing.T) {
 
 	// kubectl prints the Secrets it found and exits 1 for the missing name: values stay redacted.
 	t.Run("secretRedactedOnFailure", func(t *testing.T) {
-		setRules(t, []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf}})
+		k.setExecRules(t, execrules.Rule{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf})
 		res := callTool(t, sess, "exec", execCall("kubectl get secret db gone -n default --context kind-dev -o json", "read", false))
 		if res.IsError {
 			t.Fatalf("get secret = %s", text(res))
@@ -145,10 +135,10 @@ func TestExecKube(t *testing.T) {
 	// A raw command is judged by what it reaches: target-moving flags make it unreadable, and an
 	// unknown flag may swallow the verb.
 	t.Run("outsideHonorsDenyRules", func(t *testing.T) {
-		setRules(t, []execrules.Rule{
-			{Action: execcmd.Deny, Tool: "kubectl", Verbs: anyOf, Targets: []string{"prod-*"}, Effects: anyOf},
-			{Action: execcmd.Deny, Tool: "kubectl", Verbs: []string{"delete"}, Targets: []string{"stage-1"}, Effects: anyOf},
-		})
+		k.setExecRules(t,
+			execrules.Rule{Action: execcmd.Deny, Tool: "kubectl", Verbs: anyOf, Targets: []string{"prod-*"}, Effects: anyOf},
+			execrules.Rule{Action: execcmd.Deny, Tool: "kubectl", Verbs: []string{"delete"}, Targets: []string{"stage-1"}, Effects: anyOf},
+		)
 		for _, c := range []struct{ cmd, want string }{
 			{"kubectl --context dev --cluster prod-1 --user prod-1-admin delete pod web", "the target of this raw command cannot be read"},
 			{"kubectl --context dev --kubeconfig /tmp/prod.yaml delete pod web", "the target of this raw command cannot be read"},
@@ -186,7 +176,7 @@ func TestExecKube(t *testing.T) {
 	})
 
 	t.Run("longRedirectRefused", func(t *testing.T) {
-		setRules(t, []execrules.Rule{{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf}})
+		k.setExecRules(t, execrules.Rule{Action: execcmd.Allow, Tool: "kubectl", Verbs: anyOf, Targets: anyOf, Effects: anyOf})
 		inTask, release := k.studioSession(t, "exec-kube-long")
 		defer release()
 		res := callTool(t, inTask, "exec", execCall("kubectl logs big -n default --context kind-dev > big.log", "write", false))
@@ -207,7 +197,7 @@ func TestExecKube(t *testing.T) {
 
 	// One typed view: the card carries the command, its redirect and created kinds, once.
 	t.Run("oneView", func(t *testing.T) {
-		setRules(t, nil)
+		k.setExecRules(t)
 		manifest := "kind: Deployment\nmetadata:\n  name: api\n---\nkind: Service\nmetadata:\n  name: api\n"
 		if err := os.WriteFile(filepath.Join(k.app.Work, "k.yaml"), []byte(manifest), 0o600); err != nil {
 			t.Fatal(err)

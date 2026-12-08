@@ -6,13 +6,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -43,14 +42,6 @@ func (f *fixture) seedPeople(t *testing.T) {
 		"create table people (id integer primary key, name text, email text, note text)",
 		"insert into people (name, email, note) values ('Ada', 'ada@x.io', 'a'), ('O''Brien', 'ob@x.io', 'b'), ('Cy', 'cy@x.io', null), ('Di', 'di@x.io', 'd'), ('Ed', 'ed@x.io', 'e')",
 	)
-}
-
-func (f *fixture) maskPeople(t *testing.T, column string) {
-	t.Helper()
-	_, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{TableName: "people", ColumnName: column, Kind: "redact"}})
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 var peoplePath = tablePath("main", "people")
@@ -105,14 +96,7 @@ type countOut struct {
 
 func decodeCount(t *testing.T, res *mcp.CallToolResult) countOut {
 	t.Helper()
-	if res.IsError {
-		t.Fatalf("browse_table count = %q, want a count", text(res))
-	}
-	var out countOut
-	if err := json.Unmarshal([]byte(text(res)), &out); err != nil {
-		t.Fatalf("result %q: %v", text(res), err)
-	}
-	return out
+	return decodeTool[countOut](t, res, "browse_table count = %q, want a count")
 }
 
 func idFilter(op string, ids ...any) map[string]any {
@@ -141,14 +125,7 @@ func (o browseOut) names(column string) []string {
 
 func decodeBrowse(t *testing.T, res *mcp.CallToolResult) browseOut {
 	t.Helper()
-	if res.IsError {
-		t.Fatalf("browse_table = %q, want rows", text(res))
-	}
-	var out browseOut
-	if err := json.Unmarshal([]byte(text(res)), &out); err != nil {
-		t.Fatalf("result %q: %v", text(res), err)
-	}
-	return out
+	return decodeTool[browseOut](t, res, "browse_table = %q, want rows")
 }
 
 func wantRefusal(t *testing.T, res *mcp.CallToolResult, want ...string) {
@@ -165,23 +142,10 @@ func wantRefusal(t *testing.T, res *mcp.CallToolResult, want ...string) {
 
 // readOps counts the read ops of MCP calls that start, via the op log.
 func (f *fixture) readOps() (count func() int, stop func()) {
-	events, unsub := f.app.W.Router.Host().Subscribe()
-	var mu sync.Mutex
-	n := 0
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for e := range events {
-			var p struct{ Kind, Source string }
-			_ = json.Unmarshal(e.Payload, &p)
-			if e.Topic == oplog.DbEventOpStart && p.Kind == "read" && p.Source == "mcp" {
-				mu.Lock()
-				n++
-				mu.Unlock()
-			}
-		}
-	}()
-	return func() int { mu.Lock(); defer mu.Unlock(); return n }, func() { unsub(); <-done }
+	get, stop := watchOps(f, func(e, _ opEvent) (struct{}, bool) {
+		return struct{}{}, e.Topic == oplog.DbEventOpStart && e.Kind == "read" && e.Source == "mcp"
+	})
+	return func() int { return len(get()) }, stop
 }
 
 func TestDbMcpBrowseInherit(t *testing.T) {
@@ -213,7 +177,7 @@ func TestDbMcpBrowseMaskedOnly(t *testing.T) {
 	f.seedPeople(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"read": "deny", "masked": "allow"})
-	f.maskPeople(t, "email")
+	f.maskColumn(t, "people", "email")
 
 	res := browse(t, sess, f.connID, nil)
 	out := decodeBrowse(t, res)
@@ -237,7 +201,7 @@ func TestDbMcpBrowseFilters(t *testing.T) {
 	f := newFixture(t)
 	f.seedPeople(t)
 	sess := f.session(t)
-	f.maskPeople(t, "email")
+	f.maskColumn(t, "people", "email")
 
 	one := func(args map[string]any) browseOut { return decodeBrowse(t, browse(t, sess, f.connID, args)) }
 	flt := func(col, op string, v any) map[string]any {
@@ -343,7 +307,7 @@ func TestDbMcpBrowseView(t *testing.T) {
 	if out := decodeBrowse(t, browse(t, sess, f.connID, args)); len(out.Rows) != 5 {
 		t.Fatalf("view without masking = %+v", out)
 	}
-	f.maskPeople(t, "email")
+	f.maskColumn(t, "people", "email")
 	res := browse(t, sess, f.connID, args)
 	wantRefusal(t, res, "base tables only")
 	if strings.Contains(text(res), "ada@x.io") {
@@ -356,14 +320,14 @@ func TestDbMcpBrowsePrompt(t *testing.T) {
 	f.seedPeople(t)
 	sess := f.session(t)
 	f.mcpSet(t, map[string]string{"masked": "prompt"})
-	f.maskPeople(t, "email")
+	f.maskColumn(t, "people", "email")
 	replace := flowharness.Replace(f.dbPath, "/data/mcp.db")
 	f.app.Contract(t, "dbmcp-browse", "ConnectionsService.List#masked", f.summary(t), flowharness.Mask("createdAt", "updatedAt"), replace)
 
 	args := map[string]any{"columns": []string{"id", "name"}, "filters": []map[string]any{{"column": "name", "op": "eq", "value": "O'Brien"}}, "order": []map[string]any{{"column": "id", "direction": "desc"}}, "limit": 10}
 	done := browseAsync(sess, f.connID, args)
 	req := f.pending(t)
-	p := payloadOf(t, req.Item)
+	p := payloadAs[reviewPayload](t, req.Item)
 	if req.Item.Kind != approvals.KindDbQuery || p.Mode != "masked" || req.Class != "read" || !p.ReviewOffered {
 		t.Fatalf("pending = %+v payload %+v, want a db.query read item, mode masked, review offered", req.Item, p)
 	}
@@ -395,7 +359,7 @@ func TestDbMcpBrowseReview(t *testing.T) {
 	f.mcpSet(t, map[string]string{"review.masked": "review", "review.read": "send"})
 	done := browseAsync(sess, f.connID, nil)
 	req := f.pending(t)
-	if p := payloadOf(t, req.Item); req.Stage != "response" || p.Mode != "masked" || p.Requested {
+	if p := payloadAs[reviewPayload](t, req.Item); req.Stage != "response" || p.Mode != "masked" || p.Requested {
 		t.Fatalf("pending = %+v payload %+v, want a held masked result", req, p)
 	}
 	f.answer(t, true, req.RequestID)
@@ -420,7 +384,7 @@ func TestDbMcpBrowseReview(t *testing.T) {
 	}
 	testx.WaitUntil(t, 10*time.Second, func() bool { return f.stageNow(t) == "response" })
 	resp := f.pending(t)
-	if p := payloadOf(t, resp.Item); !p.Requested || p.Mode != "masked" {
+	if p := payloadAs[reviewPayload](t, resp.Item); !p.Requested || p.Mode != "masked" {
 		t.Fatalf("result item payload = %+v, want requested, mode masked", p)
 	}
 	f.answer(t, true, resp.RequestID)
@@ -436,24 +400,14 @@ func TestDbMcpBrowseList(t *testing.T) {
 	f := newFixture(t)
 	f.mcpSet(t, map[string]string{"masked": "allow", "read": "deny"})
 	redis, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "kv", Kind: "redis", Color: "teal", Mode: "fields", Host: ptr("localhost"), Port: ptr(1234), Options: map[string]any{},
+		Name: "kv", Kind: "redis", Color: "teal", Mode: "fields", Host: new("localhost"), Port: new(1234), Options: map[string]any{},
 		McpEnabled: true, McpReadMode: "allow", McpWriteMode: "deny", McpDdlMode: "deny",
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	sess := f.session(t)
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil || res.IsError {
-		t.Fatalf("list = %q (%v)", text(res), err)
-	}
-	var views struct {
-		Connections []browseListView `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &views); err != nil {
-		t.Fatal(err)
-	}
-	for _, v := range views.Connections {
+	for _, v := range listedConnections[browseListView](t, sess) {
 		switch v.ID {
 		case f.connID:
 			if !slices.Contains(v.Can, "browse") {
@@ -539,15 +493,15 @@ func TestDbMcpBrowseExpensiveQueryPostgres(t *testing.T) {
 	flowharness.Complete(t)
 	flowharness.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
-	host, port := startPostgres(t, pass, dbName)
+	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
 	f.setExpensiveThreshold(t, expensiveThreshold)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(port), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpEnabled: true, McpAutoExplain: true,
 		McpReadMode: "deny", McpMaskedMode: "allow", McpWriteMode: "allow", McpDdlMode: "allow",
-	}, Password: ptr(pass)})
+	}, Password: new(pass)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -631,7 +585,7 @@ func TestDbMcpBrowseCount(t *testing.T) {
 	}
 
 	// A masked column takes null tests in a count too, never a value test.
-	f.maskPeople(t, "email")
+	f.maskColumn(t, "people", "email")
 	if got := decodeCount(t, browse(t, sess, f.connID, filters(map[string]any{"column": "email", "op": "isNull"}))); got.Count != 0 {
 		t.Fatalf("masked isNull count = %+v, want 0", got)
 	}
@@ -745,7 +699,7 @@ func TestDbMcpBrowsePaging(t *testing.T) {
 	}
 
 	f.mcpSet(t, map[string]string{"masked": "prompt"})
-	f.maskPeople(t, "id")
+	f.maskColumn(t, "people", "id")
 	done := browseAsync(sess, f.connID, nil)
 	req := f.pending(t)
 	if strings.Contains(req.Statement, `ORDER BY "id"`) {

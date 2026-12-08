@@ -32,6 +32,8 @@ type AgentSettings struct {
 	// Hermetic is set when the launch skips the user's own agent config; the provider adds what the
 	// settings file alone can carry.
 	Hermetic bool `json:"-"`
+	// Reminder is text a provider re-injects after context compaction; Kira-owned, "" for none.
+	Reminder string `json:"-"`
 }
 
 // Hook is one user hook command; Kira's own hooks are never in this list.

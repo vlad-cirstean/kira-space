@@ -1,14 +1,47 @@
 package adeflow_test
 
 import (
+	"encoding/json"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
+
+// A Space step's settings carry the git deny rule and the post-compaction reminder; the reminder is
+// a pure function of the task folder, so it never varies per turn (cache rule).
+func TestSpaceRunSettings(t *testing.T) {
+	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
+	f.start(t, "feat/api-settings")
+	waitRun(t, f.app, f.taskID, "one", "done")
+
+	var doc struct {
+		Permissions struct{ Deny []string } `json:"permissions"`
+		Hooks       map[string][]struct {
+			Matcher string
+			Hooks   []struct{ Command string }
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal([]byte(fakeFile(t, f.app, "api-1.settings")), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(doc.Permissions.Deny, "Bash(git:*)") {
+		t.Errorf("deny = %v, want Bash(git:*)", doc.Permissions.Deny)
+	}
+	start := doc.Hooks["SessionStart"]
+	if len(start) != 1 || start[0].Matcher != "compact" || len(start[0].Hooks) != 1 {
+		t.Fatalf("SessionStart hooks = %+v, want one compact hook", start)
+	}
+	want := llmprompts.SpaceCompactReminder.Text(llmprompts.Defaults(), llmprompts.ReminderVars{Folder: dfFolder(t, f.app, f.taskID)})
+	if got := start[0].Hooks[0].Command; got != "printf '%s\\n' '"+want+"'" {
+		t.Errorf("reminder command = %q, want the rendered reminder", got)
+	}
+}
 
 func TestAgentCommitReachesBoard(t *testing.T) {
 	commit := "echo agent > agent.txt && git add -A && git commit -q -m 'agent change'"

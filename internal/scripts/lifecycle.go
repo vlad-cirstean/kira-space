@@ -2,6 +2,7 @@ package scripts
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -18,27 +19,28 @@ import (
 
 func (l *Loader) setCollection(id, name string) error {
 	file := FileName(id)
-	e, ok := l.folder.Get(file)
-	if !ok {
-		return fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)
-	}
-	if e.Problem != nil {
-		return fmt.Errorf("scripts: %s has a problem (line %d: %s); fix it first: %w",
-			file, e.Problem.Line, e.Problem.Message, configfs.ErrInvalid)
-	}
-	src, hash, err := l.folder.Read(file)
-	if err != nil {
-		return err
-	}
 	set := configfs.NodeSet{Path: []string{"collection"}, Value: name}
 	if name == "" {
 		set.Unset = true
 	}
-	out, err := configfs.EditYAML(src, []configfs.NodeSet{set})
-	if err != nil {
-		return fmt.Errorf("scripts: edit %s: %w", file, err)
+	e, err := l.folder.Edit(file, func(src []byte) ([]byte, error) {
+		out, err := configfs.EditYAML(src, []configfs.NodeSet{set})
+		if err != nil {
+			return nil, fmt.Errorf("scripts: edit %s: %w", file, err)
+		}
+		return out, nil
+	}, nil)
+	switch ee := err.(type) { // Edit returns its refusals unwrapped
+	case *configfs.BrokenError:
+		return fmt.Errorf("scripts: %s has a problem (line %d: %s); fix it first: %w",
+			file, e.Problem.Line, e.Problem.Message, configfs.ErrInvalid)
+	case *configfs.InvalidError:
+		return fmt.Errorf("scripts: the edit makes %s invalid (line %d: %s): %w",
+			file, ee.Problem.Line, ee.Problem.Message, configfs.ErrInvalid)
 	}
-	_, err = l.folder.Save(file, hash, out)
+	if errors.Is(err, configfs.ErrNotFound) {
+		return fmt.Errorf("scripts: file %s: %w", file, sql.ErrNoRows)
+	}
 	return err
 }
 

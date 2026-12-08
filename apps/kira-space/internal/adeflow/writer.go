@@ -1,7 +1,6 @@
 package adeflow
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"go.yaml.in/yaml/v3"
 
@@ -46,16 +46,9 @@ func (r *Reader) path(file string) (string, error) {
 
 // ReadYaml returns one workflow file's raw text.
 func (r *Reader) ReadYaml(file string) (adewire.WorkflowYaml, error) {
-	p, err := r.path(file)
+	p, src, err := readYamlFile(r.path, file, "workflow")
 	if err != nil {
 		return adewire.WorkflowYaml{}, err
-	}
-	src, err := fileservice.Host().ReadFile(p)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return adewire.WorkflowYaml{}, invalidf("workflow %s does not exist", file)
-		}
-		return adewire.WorkflowYaml{}, fmt.Errorf("adeflow: read %s: %w", file, err)
 	}
 	return adewire.WorkflowYaml{FileName: file, Path: p, Yaml: string(src), Hash: configfs.TextHash(src)}, nil
 }
@@ -63,19 +56,41 @@ func (r *Reader) ReadYaml(file string) (adewire.WorkflowYaml, error) {
 // SaveYaml writes src as the file's content, valid or not: user text is never refused. baseHash,
 // when set, must match the current text (configfs.TextHash).
 func (r *Reader) SaveYaml(file, baseHash, src string) (adewire.WorkflowEntry, error) {
-	if _, err := r.path(file); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	if len(src) > maxYamlBytes {
-		return adewire.WorkflowEntry{}, invalidf("the workflow file is larger than 1 MiB")
-	}
-	r.wmu.Lock()
-	defer r.wmu.Unlock()
-	e, err := r.folder().Save(file, baseHash, []byte(src))
+	e, err := saveYamlFile(r.path, &r.wmu, r.folder, "workflow", file, baseHash, src)
 	if err != nil {
 		return adewire.WorkflowEntry{}, err
 	}
 	return toEntry(e), nil
+}
+
+// readYamlFile reads one file's raw text through path, which validates the name; kind names the
+// library in errors.
+func readYamlFile(path func(string) (string, error), file, kind string) (string, []byte, error) {
+	p, err := path(file)
+	if err != nil {
+		return "", nil, err
+	}
+	src, err := fileservice.Host().ReadFile(p)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", nil, invalidf("%s %s does not exist", kind, file)
+		}
+		return "", nil, fmt.Errorf("adeflow: read %s: %w", file, err)
+	}
+	return p, src, nil
+}
+
+// saveYamlFile writes raw src under mu through the library's folder.
+func saveYamlFile[V any](path func(string) (string, error), mu sync.Locker, folder func() *configfs.Folder[V], kind, file, baseHash, src string) (configfs.Entry[V], error) {
+	if _, err := path(file); err != nil {
+		return configfs.Entry[V]{}, err
+	}
+	if len(src) > maxYamlBytes {
+		return configfs.Entry[V]{}, invalidf("the %s file is larger than 1 MiB", kind)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	return folder().Save(file, baseHash, []byte(src))
 }
 
 // Save rewrites the file from the structured workflow, keeping comments, key order and scalar
@@ -90,27 +105,32 @@ func (r *Reader) Save(file, baseHash string, wf adewire.Workflow) (adewire.Workf
 	}
 	r.wmu.Lock()
 	defer r.wmu.Unlock()
+	if err := rewriteDoc(p, file, baseHash, func(doc *yaml.Node) ([]byte, error) { return encodeWorkflow(doc, wf, r.Steps) }); err != nil {
+		return adewire.WorkflowEntry{}, err
+	}
+	return r.entry(file, p)
+}
+
+// rewriteDoc rewrites p from its YAML node tree under the caller's lock; baseHash guards edits.
+func rewriteDoc(p, file, baseHash string, encode func(doc *yaml.Node) ([]byte, error)) error {
 	var doc yaml.Node
 	src, err := fileservice.Host().ReadFile(p)
 	if baseHash != "" && configfs.TextHash(src) != baseHash {
-		return adewire.WorkflowEntry{}, fmt.Errorf("%w: the file changed since it was loaded", ErrConflict)
+		return fmt.Errorf("%w: the file changed since it was loaded", ErrConflict)
 	}
 	switch {
 	case err == nil:
 		if err := yaml.Unmarshal(src, &doc); err != nil {
-			return adewire.WorkflowEntry{}, invalidf("fix the YAML error on line %d first", yamlErrLineOf(err))
+			return invalidf("fix the YAML error on line %d first", yamlErrLineOf(err))
 		}
 	case !os.IsNotExist(err):
-		return adewire.WorkflowEntry{}, fmt.Errorf("adeflow: read %s: %w", file, err)
+		return fmt.Errorf("adeflow: read %s: %w", file, err)
 	}
-	out, err := encodeWorkflow(&doc, wf, r.Steps)
+	out, err := encode(&doc)
 	if err != nil {
-		return adewire.WorkflowEntry{}, err
+		return err
 	}
-	if err := fileservice.Host().WriteFile(filepath.Join(r.Dir, file), out, 0o644); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	return r.entry(file, p)
+	return fileservice.Host().WriteFile(p, out, 0o644)
 }
 
 // Import copies a workflow file into the workflows dir as <id>.yaml; an existing target is refused.
@@ -215,22 +235,17 @@ func encodeWorkflow(doc *yaml.Node, wf adewire.Workflow, lib *StepLibrary) ([]by
 	if err := applyWorkflow(doc.Content[0], wf, lib); err != nil {
 		return nil, err
 	}
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return nil, fmt.Errorf("adeflow: encode workflow: %w", err)
+	out, err := configfs.EncodeYAML(doc)
+	if err != nil {
+		return nil, err
 	}
-	if err := enc.Close(); err != nil {
-		return nil, fmt.Errorf("adeflow: encode workflow: %w", err)
-	}
-	if _, werr := ParseWith(buf.Bytes(), lib.lookup()); werr != nil {
+	if _, werr := ParseWith(out, lib.lookup()); werr != nil {
 		if werr.Line > 0 {
 			return nil, invalidf("%s (line %d)", werr.Message, werr.Line)
 		}
 		return nil, invalidf("%s", werr.Message)
 	}
-	return buf.Bytes(), nil
+	return out, nil
 }
 
 type scalarKind int
@@ -243,17 +258,15 @@ const (
 )
 
 func find(m *yaml.Node, key string) (int, *yaml.Node) {
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			return i, m.Content[i+1]
-		}
+	if at := configfs.MapIndex(m, key); at >= 0 {
+		return at - 1, m.Content[at]
 	}
 	return -1, nil
 }
 
 func put(m *yaml.Node, key string, v *yaml.Node, order []string) {
 	if i, _ := find(m, key); i >= 0 {
-		m.Content[i+1] = v
+		configfs.SetKey(m, key, v)
 		return
 	}
 	at := 0
@@ -716,9 +729,7 @@ func applyResult(m *yaml.Node, r adewire.StepResult) {
 
 func dropKeys(m *yaml.Node, keys ...string) {
 	for _, k := range keys {
-		if i, _ := find(m, k); i >= 0 {
-			m.Content = append(m.Content[:i], m.Content[i+2:]...)
-		}
+		configfs.RemoveKey(m, k)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -39,7 +40,7 @@ func connectionNamed(t *testing.T, app *flowharness.App, id string) (model.Conne
 	return model.ConnectionSummary{}, false
 }
 
-func fileProblem(t *testing.T, app *flowharness.App, file string) *connfiles.ProblemView {
+func fileProblem(t *testing.T, app *flowharness.App, file string) *configfs.ViewProblem {
 	t.Helper()
 	v, err := app.W.ConnectionConfig.View()
 	if err != nil {
@@ -174,6 +175,21 @@ func TestConnectionConfigFile(t *testing.T) {
 		t.Errorf("name after SaveFile = %q, want Local saved", c.Name)
 	}
 
+	// Not valid UTF-8: the editor opens read-only with no text.
+	if err := fileservice.Host().WriteFile(file, []byte(renamed+"# caf\xe9\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return fileProblem(t, app, conn.File) != nil })
+	bin, err := cfg.File(bridge.ConnectionFileArgs{File: conn.File})
+	if err != nil || bin.Editable || bin.Text != "" || bin.Problem == nil || !bin.LastGood || bin.Hash == "" {
+		t.Fatalf("File on non-UTF-8 = %+v (%v), want read-only, no text, a problem, last good and a hash", bin, err)
+	}
+	app.Contract(t, sc, "ConnectionConfigService.File#nonUtf8", bin, paths, flowharness.Mask("hash"))
+	if err := fileservice.Host().WriteFile(file, []byte(renamed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return fileProblem(t, app, conn.File) == nil })
+
 	dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err != nil || dup.File != "local-copy.yaml" {
 		t.Fatalf("Duplicate = %+v (%v), want local-copy.yaml", dup, err)
@@ -253,9 +269,9 @@ func TestConnectionSecrets(t *testing.T) {
 	const sc = "connection-secrets"
 	cfg := app.W.ConnectionConfig
 	in := sqliteInput("Pg", "")
-	in.Kind, in.Database = "postgres", ptr("app")
-	in.Host, in.Port, in.Username = ptr("127.0.0.1"), ptr(5432), ptr("kira")
-	in.Password = ptr(fileSecret)
+	in.Kind, in.Database = "postgres", new("app")
+	in.Host, in.Port, in.Username = new("127.0.0.1"), new(5432), new("kira")
+	in.Password = new(fileSecret)
 	conn := createConn(t, app, in)
 
 	file := filepath.Join(app.W.ConnectionFiles.Dir(), conn.File)
@@ -323,12 +339,13 @@ func TestConnectionSecrets(t *testing.T) {
 	}
 }
 
-func TestConnectionDuplicateOwnsSecret(t *testing.T) {
+// A duplicate owns its secret; the name outlives a file rename, so duplicating never overwrites it.
+func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
 	app := flowharness.New(t)
 	in := sqliteInput("Pg", "")
-	in.Kind, in.Database = "postgres", ptr("app")
-	in.Host, in.Port, in.Username = ptr("127.0.0.1"), ptr(5432), ptr("kira")
-	in.Password = ptr(fileSecret)
+	in.Kind, in.Database = "postgres", new("app")
+	in.Host, in.Port, in.Username = new("127.0.0.1"), new(5432), new("kira")
+	in.Password = new(fileSecret)
 	conn := createConn(t, app, in)
 	dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err != nil {
@@ -344,7 +361,7 @@ func TestConnectionDuplicateOwnsSecret(t *testing.T) {
 	if got := password(dup.ID); got != fileSecret {
 		t.Fatalf("duplicate password = %q, want the original's", got)
 	}
-	if err := app.W.Connections.UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: ptr("staging")}); err != nil {
+	if err := app.W.Connections.UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: new("staging")}); err != nil {
 		t.Fatal(err)
 	}
 	if got := password(conn.ID); got != fileSecret {
@@ -352,23 +369,6 @@ func TestConnectionDuplicateOwnsSecret(t *testing.T) {
 	}
 	if got := password(dup.ID); got != "staging" {
 		t.Errorf("duplicate password = %q, want staging", got)
-	}
-}
-
-// A secret name outlives a file rename; duplicating never overwrites its password.
-func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
-	app := flowharness.New(t)
-	in := sqliteInput("Pg", "")
-	in.Kind, in.Database = "postgres", ptr("app")
-	in.Host, in.Port, in.Username = ptr("127.0.0.1"), ptr(5432), ptr("kira")
-	in.Password = ptr(fileSecret)
-	conn := createConn(t, app, in)
-	dup, err := app.W.Connections.Duplicate(bridge.ConnectionsIDArgs{ID: conn.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := app.W.Connections.UpdateCredentials(bridge.ConnectionsCredentialsArgs{ID: dup.ID, Password: ptr("staging")}); err != nil {
-		t.Fatal(err)
 	}
 	dir := app.W.ConnectionFiles.Dir()
 	if err := fileservice.Host().Rename(filepath.Join(dir, dup.File), filepath.Join(dir, "staging.yaml"), fileservice.RenameOptions{}); err != nil {
@@ -392,8 +392,7 @@ func TestConnectionDuplicateKeepsRenamedFileSecret(t *testing.T) {
 	if again.File == dup.File {
 		t.Errorf("second duplicate reused %s, whose secret the renamed file still names", dup.File)
 	}
-	r := app.W.Connections.Reveal(bridge.ConnectionsRevealArgs{ID: staging.ID, Confirmed: true})
-	if r.Password == nil || *r.Password != "staging" {
-		t.Errorf("renamed file password = %+v, want staging", r)
+	if got := password(staging.ID); got != "staging" {
+		t.Errorf("renamed file password = %q, want staging", got)
 	}
 }

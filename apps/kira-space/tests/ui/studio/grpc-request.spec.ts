@@ -5,7 +5,7 @@ import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { CHANNEL_TO_FQN, emitWailsEvent } from '../support/mockRuntime';
-import { grpcTab as buildGrpcTab, modeTab } from './support/apiMode';
+import { grpcTab as buildGrpcTab, modeTab, UNARY_SCHEMA } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
 import { editorText } from './support/editorText';
@@ -25,28 +25,6 @@ async function openHttpModeAndNewGrpcRequest(page: Page): Promise<void> {
 function grpcTab(state: Record<string, unknown> = {}): Record<string, unknown> {
   return buildGrpcTab(state, { responsePane: 'messages' });
 }
-
-const UNARY_SCHEMA = {
-  services: [
-    {
-      name: 'demo.Echo',
-      fullName: 'demo.Echo',
-      methods: [
-        {
-          name: 'SayHello',
-          fullName: 'demo.Echo/SayHello',
-          clientStreaming: false,
-          serverStreaming: false,
-          inputType: 'demo.HelloRequest',
-          outputType: 'demo.HelloReply',
-          requestTemplate: '{\n  "name": ""\n}',
-        },
-      ],
-    },
-  ],
-  mode: 'reflection',
-  warnings: [] as string[],
-};
 
 const TWO_SERVICE_SCHEMA = {
   services: [

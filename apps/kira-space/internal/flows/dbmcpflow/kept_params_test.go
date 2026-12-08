@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
@@ -34,15 +36,6 @@ type keptPayload struct {
 			Index, From, To int
 		}
 	} `json:"kept"`
-}
-
-func decodeKept(t *testing.T, it approvals.Item) keptPayload {
-	t.Helper()
-	var pl keptPayload
-	if err := json.Unmarshal(it.Payload, &pl); err != nil {
-		t.Fatal(err)
-	}
-	return pl
 }
 
 // notesBodies reads the notes table straight from the fixture file.
@@ -96,7 +89,7 @@ func TestDbMcpKeptParams(t *testing.T) {
 	const write = "insert into notes (body) values (?)"
 	pending := callToolAsync(sess, "run_query", f.paramsArgs(write, "write", "word"))
 	req := f.pending(t)
-	pl := decodeKept(t, req.Item)
+	pl := payloadAs[keptPayload](t, req.Item)
 	if len(pl.Params) != 1 || pl.Params[0] != "word" || len(pl.Placeholders) != 1 || pl.Placeholders[0] != "? 1" {
 		t.Fatalf("params %v placeholders %v, want word at ? 1", pl.Params, pl.Placeholders)
 	}
@@ -184,6 +177,34 @@ func TestDbMcpKeptParamsGoneWhileWaiting(t *testing.T) {
 	}
 }
 
+// refusalCase is one run_query call that must fail with want in its text.
+type refusalCase struct {
+	name string
+	args map[string]any
+	want string
+}
+
+// assertRefused runs each case: every refusal holds want and never secret, and no approval is
+// queued nor a note written.
+func (f *fixture) assertRefused(t *testing.T, sess *mcp.ClientSession, cases []refusalCase, secret string) {
+	t.Helper()
+	for _, c := range cases {
+		res := callTool(t, sess, "run_query", c.args)
+		if !res.IsError || !strings.Contains(text(res), c.want) {
+			t.Errorf("%s = %q, want an error containing %q", c.name, text(res), c.want)
+		}
+		if strings.Contains(text(res), secret) {
+			t.Errorf("%s leaked a secret value: %q", c.name, text(res))
+		}
+	}
+	if f.queueLen(t) != 0 {
+		t.Fatalf("queue %d, want none", f.queueLen(t))
+	}
+	if got := f.notesBodies(t); len(got) != 2 {
+		t.Fatalf("notes = %q, want the seeded rows", got)
+	}
+}
+
 // TestDbMcpKeptParamsRefusals: params that cannot be bound are refused before any card or run.
 func TestDbMcpKeptParamsRefusals(t *testing.T) {
 	f := newFixture(t)
@@ -197,35 +218,18 @@ func TestDbMcpKeptParamsRefusals(t *testing.T) {
 
 	explain := f.paramsArgs("select body from notes where id = ?", "read", "n")
 	explain["explain"] = true
-	for name, c := range map[string]struct {
-		args map[string]any
-		want string
-	}{
-		"unknown":          {f.paramsArgs("select ? as x", "read", "nope"), `no temporary variable "nope"`},
-		"too few names":    {f.paramsArgs("select ?, ? as x", "read", "n"), "2 placeholders but params lists 1"},
-		"too many names":   {f.paramsArgs("select ? as x", "read", "n", "n"), "1 placeholders but params lists 2"},
-		"second statement": {f.paramsArgs("select ? as x; select 2", "read", "n"), "could not tell what this statement does"},
-		"named":            {f.paramsArgs("select :a as x", "read", "n"), "plain ? placeholders"},
-		"object":           {f.paramsArgs("select ? as x", "read", "obj"), "is an object"},
-		"mixed list":       {f.paramsArgs("select ? as x", "read", "mixed"), "mixes types"},
-		"secret":           {f.paramsArgs("select ? as x", "read", "token"), "is secret"},
-		"explain":          {explain, "takes no params"},
-		"literal":          {f.paramsArgs("select 1 as x", "read", "n"), "0 placeholders but params lists 1"},
-	} {
-		res := callTool(t, sess, "run_query", c.args)
-		if !res.IsError || !strings.Contains(text(res), c.want) {
-			t.Errorf("%s = %q, want an error containing %q", name, text(res), c.want)
-		}
-		if strings.Contains(text(res), "s3cret") {
-			t.Errorf("%s leaked a secret value: %q", name, text(res))
-		}
-	}
-	if f.queueLen(t) != 0 {
-		t.Fatalf("queue %d, want none", f.queueLen(t))
-	}
-	if got := f.notesBodies(t); len(got) != 2 {
-		t.Fatalf("notes = %q, want the seeded rows", got)
-	}
+	f.assertRefused(t, sess, []refusalCase{
+		{"unknown", f.paramsArgs("select ? as x", "read", "nope"), `no temporary variable "nope"`},
+		{"too few names", f.paramsArgs("select ?, ? as x", "read", "n"), "2 placeholders but params lists 1"},
+		{"too many names", f.paramsArgs("select ? as x", "read", "n", "n"), "1 placeholders but params lists 2"},
+		{"second statement", f.paramsArgs("select ? as x; select 2", "read", "n"), "could not tell what this statement does"},
+		{"named", f.paramsArgs("select :a as x", "read", "n"), "plain ? placeholders"},
+		{"object", f.paramsArgs("select ? as x", "read", "obj"), "is an object"},
+		{"mixed list", f.paramsArgs("select ? as x", "read", "mixed"), "mixes types"},
+		{"secret", f.paramsArgs("select ? as x", "read", "token"), "is secret"},
+		{"explain", explain, "takes no params"},
+		{"literal", f.paramsArgs("select 1 as x", "read", "n"), "0 placeholders but params lists 1"},
+	}, "s3cret")
 }
 
 // TestDbMcpKeptParamsExemption: an exemption is bound to its params.
@@ -247,7 +251,7 @@ func TestDbMcpKeptParamsExemption(t *testing.T) {
 	same["exemption"] = map[string]any{"id": id, "reason": "needs the full run"}
 	pending := callToolAsync(sess, "run_query", same)
 	items := f.items(t, 1)
-	pl := decodeKept(t, items[0])
+	pl := payloadAs[keptPayload](t, items[0])
 	if items[0].Kind != approvals.KindDbExemption || len(pl.Params) != 1 || pl.Params[0] != "n" || len(pl.Kept) != 1 || pl.Kept[0].ID != meta.ID {
 		t.Fatalf("item = %s %+v, want a db.exemption naming n", items[0].Kind, pl)
 	}

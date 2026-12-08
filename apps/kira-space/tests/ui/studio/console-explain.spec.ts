@@ -5,6 +5,7 @@ import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/suppo
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { typeInto } from './support/editor';
 import { editorText } from './support/editorText';
 import {
@@ -64,12 +65,7 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Explain DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Explain DB', 'green'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainSnap('pg#flagged'),
   ];
@@ -107,12 +103,7 @@ test('Query console — the threshold flags a wide scan, and a higher threshold 
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Threshold DB', 'blue');
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Threshold DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Threshold DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainSnap('pg#flagged'),
   ];
@@ -145,12 +136,7 @@ test('Query console — a higher threshold does not flag the same plan', async (
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.settingsGetAll, response: HIGH_THRESHOLD_SETTINGS },
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Threshold Hi DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Threshold Hi DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainSnap('pg#unflagged'),
   ];
@@ -176,12 +162,7 @@ test('Query console — Raw is one toggle away', async ({ relaunch }) => {
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Raw DB', 'blue');
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Raw DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Raw DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainSnap('pg#flagged'),
   ];
@@ -211,12 +192,7 @@ test('Query console — not explainable (an UPDATE) disables the button', async 
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Update DB', 'red');
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Update DB', 'red'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Update DB', 'red'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -243,12 +219,7 @@ test('Query console — auto-explain warns and still runs the query', async ({ r
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const RUN_SQL = 'SELECT * FROM t';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Auto DB', 'amber'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Auto DB', 'amber'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainSnap('pg#flagged'),
   ];
@@ -302,12 +273,7 @@ test('Query console — loading a saved query clears a stale auto-explain warnin
     body: { text: 'SELECT 1;' },
   };
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Stale DB', 'amber'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Stale DB', 'amber'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     {
       channel: IPC.queriesListConsole,
@@ -345,12 +311,7 @@ test('Query console — auto-explain off issues one execute call, not two', asyn
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const RUN_SQL = 'SELECT * FROM t';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('No Auto DB', 'cyan'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('No Auto DB', 'cyan'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -381,12 +342,7 @@ test('Query console — a failed EXPLAIN does not fail the real run', async ({ r
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const RUN_SQL = 'SELECT * FROM t';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Fail DB', 'magenta'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Fail DB', 'magenta'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainFailureSnap('the planner refused this statement'),
   ];
@@ -422,12 +378,7 @@ test('Query console — the connection’s own threshold beats the app default a
   };
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.settingsGetAll, response: HIGH_THRESHOLD_SETTINGS },
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Threshold Own DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Threshold Own DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainSnap('pg#flagged'),
   ];
@@ -461,12 +412,7 @@ test('Query console — a too-large plan says so for Explain and for auto-explai
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const RUN_SQL = 'SELECT * FROM t';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Truncated DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Truncated DB', 'blue'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
     explainSnap('truncated'),
   ];

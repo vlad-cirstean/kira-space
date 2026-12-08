@@ -1,9 +1,9 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { gridCell, gutterCell } from './support/grid';
 import {
   BIG_ROWS_PATH,
@@ -17,12 +17,10 @@ import { findRow } from './support/tree';
 const CONNECTION_ID = 'conn-native-copy';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Native Copy DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Native Copy DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Native Copy DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Native Copy DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

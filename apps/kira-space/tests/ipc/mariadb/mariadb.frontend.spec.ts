@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, studioTest as test } from '../../ui/fixtures';
+import { connectFirst } from '../../ui/studio/support/connect';
 import { assertTooltipShows } from '../../ui/studio/support/tooltip';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
+import { expandRow, findRow } from '../../ui/studio/support/tree';
 import { controlSnapshots, portSnapshots } from './mariadb.fixture';
 
 // No container, adapter, network or Electron process: needs no Docker.
@@ -28,13 +29,7 @@ test('mariadb (frontend, mocked IPC) — connect, tree, data tab, count, filter,
     stream: portSnapshots,
   });
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
 
   await expandRow(page, '');
   const dbRow = await expandRow(page, DB_PATH);

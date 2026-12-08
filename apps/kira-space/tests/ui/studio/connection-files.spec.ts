@@ -9,8 +9,8 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectionRow } from './support/tree';
 
-// Contract connection-files and connection-files-removed-kind; backend half dbflow
-// TestConnectionRemovedKindFile.
+// Contract connection-files and connection-files-removed-kind; backend halves dbflow
+// TestConnectionConfigFile and TestConnectionRemovedKindFile.
 
 const FILE = 'local.yaml';
 const SCENARIO = 'connection-files';
@@ -223,6 +223,24 @@ test('Edit file shows the file error and Save sends the text with its base hash'
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.connectionConfigSaveFile)?.args)
     .toEqual({ file: FILE, text: fixed.text, baseHash: 'hash-1' });
+});
+
+test('contract: a non-UTF-8 file opens read-only', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: boot([
+      {
+        channel: IPC.connectionConfigFile,
+        response: contract<ConnectionFileDetail>(SCENARIO, 'ConnectionConfigService.File#nonUtf8'),
+      },
+    ]),
+  });
+  await (await connectionRow(page, 'Local')).click({ button: 'right' });
+  await page.click('[data-testid="menu-item-edit"]');
+  const dialog = page.locator('[data-testid="connection-file-dialog"]');
+  await expect(dialog.locator('[data-testid="connection-file-read-only"]')).toBeVisible();
+  await expect(dialog.locator('[data-testid="config-file-problem"]')).toBeVisible();
+  await expect(dialog.locator('[data-testid="connection-tab-yaml"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-testid="connection-file-text"]')).toHaveCount(0);
 });
 
 test('the connection menu has no color or read-only item', async ({ relaunch }) => {

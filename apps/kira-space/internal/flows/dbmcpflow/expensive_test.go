@@ -7,19 +7,19 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
 // A read SELECT planned at advanced.expensiveQueryRows rows or more is refused. Contract
@@ -33,84 +33,29 @@ var rowsMeasuredRe = regexp.MustCompile(`measured (\d+) rows, limit (\d+) rows`)
 
 func (f *fixture) setExpensiveThreshold(t *testing.T, rows int) {
 	t.Helper()
-	patch := model.SettingsPatch{Advanced: &model.AdvancedPatch{ExpensiveQueryRows: &rows}}
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: patch}); err != nil {
-		t.Fatalf("Settings.Set: %v", err)
-	}
+	f.setSettings(t, model.SettingsPatch{Advanced: &model.AdvancedPatch{ExpensiveQueryRows: &rows}})
 }
 
 func (f *fixture) mcpCommands() (get func() []string, stop func()) {
-	events, unsub := f.app.W.Router.Host().Subscribe()
-	var mu sync.Mutex
-	mcpOps := map[string]bool{}
-	var cmds []string
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for e := range events {
-			var p struct {
-				OpID, Kind, Source string
-				Command            *string
-			}
-			_ = json.Unmarshal(e.Payload, &p)
-			mu.Lock()
-			switch e.Topic {
-			case oplog.DbEventOpStart:
-				mcpOps[p.OpID] = p.Kind == "execute" && p.Source == "mcp"
-			case oplog.DbEventOpEnd:
-				if mcpOps[p.OpID] {
-					c := ""
-					if p.Command != nil {
-						c = *p.Command
-					}
-					cmds = append(cmds, c)
-				}
-			}
-			mu.Unlock()
+	return watchOps(f, func(e, start opEvent) (string, bool) {
+		if e.Topic != oplog.DbEventOpEnd || start.Kind != "execute" || start.Source != "mcp" {
+			return "", false
 		}
-	}()
-	return func() []string {
-			mu.Lock()
-			defer mu.Unlock()
-			return append([]string(nil), cmds...)
-		}, func() {
-			unsub()
-			<-done
+		if e.Command == nil {
+			return "", true
 		}
+		return *e.Command, true
+	})
 }
 
 func (f *fixture) setAutoExplain(t *testing.T, connID string, on bool) {
 	t.Helper()
-	list, err := f.app.W.Connections.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var file string
-	for _, c := range list {
-		if c.ID == connID {
-			file = c.File
-		}
-	}
-	cfg := f.app.W.ConnectionConfig
-	detail, err := cfg.File(bridge.ConnectionFileArgs{File: file})
-	if err != nil {
-		t.Fatal(err)
-	}
 	// The default (on) is omitted from the file.
-	if !strings.Contains(detail.Text, "\nmcp:\n") {
-		t.Fatalf("connection file has no mcp block:\n%s", detail.Text)
-	}
-	text := strings.Replace(detail.Text, "\nmcp:\n", "\nmcp:\n  auto_explain: false\n", 1)
-	if on {
-		text = strings.Replace(detail.Text, "  auto_explain: false\n", "", 1)
-	}
-	if saved, err := cfg.SaveFile(bridge.ConnectionSaveFileArgs{File: file, Text: text, BaseHash: detail.Hash}); err != nil || saved.Problem != nil {
-		t.Fatalf("SaveFile = %+v (%v)", saved, err)
-	}
+	f.patchConn(t, connID, configfs.NodeSet{Path: []string{"mcp", "auto_explain"}, Value: false, Unset: on})
 }
 
 // setExplainThreshold sets or removes explain_threshold_rows in the connection file.
-func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) connfiles.ProblemView {
+func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) configfs.ViewProblem {
 	t.Helper()
 	list, err := f.app.W.Connections.List()
 	if err != nil {
@@ -136,7 +81,7 @@ func (f *fixture) setExplainThreshold(t *testing.T, connID string, rows int) con
 		t.Fatal(err)
 	}
 	if saved.Problem == nil {
-		return connfiles.ProblemView{}
+		return configfs.ViewProblem{}
 	}
 	return *saved.Problem
 }
@@ -161,15 +106,15 @@ func TestDbMcpExpensiveQueryPostgres(t *testing.T) {
 	flowharness.Complete(t)
 	flowharness.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
-	host, port := startPostgres(t, pass, dbName)
+	host, port := testsupport.RunPostgres(t, pass, dbName)
 	f := newFixture(t)
 	f.setExpensiveThreshold(t, expensiveThreshold)
 	pg, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(port), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpEnabled: true, McpAutoExplain: true,
 		McpReadMode: "allow", McpWriteMode: "allow", McpDdlMode: "allow",
-	}, Password: ptr(pass)})
+	}, Password: new(pass)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -325,7 +270,7 @@ func TestDbMcpExpensiveQueryNoEstimate(t *testing.T) {
 	}
 	db.Close()
 	conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "lite", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(f.dbPath), Options: map[string]any{},
+		Name: "lite", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(f.dbPath), Options: map[string]any{},
 		McpEnabled: true, McpAutoExplain: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 	}})
 	if err != nil {
@@ -335,7 +280,7 @@ func TestDbMcpExpensiveQueryNoEstimate(t *testing.T) {
 	if r := runQuery(t, sess, conn.ID, "select * from big"); r.IsError {
 		t.Fatalf("sqlite full scan = %q, want rows (no estimate to check)", text(r))
 	}
-	views := listViews(t, sess)
+	views := listedConnections[expensiveListView](t, sess)
 	for _, v := range views {
 		if v.ID == conn.ID && v.ExpensiveRows != 0 {
 			t.Errorf("sqlite expensiveRows = %d, want none (no estimate)", v.ExpensiveRows)
@@ -348,21 +293,6 @@ type expensiveListView struct {
 	Name          string `json:"name"`
 	Kind          string `json:"kind"`
 	ExpensiveRows int    `json:"expensiveRows"`
-}
-
-func listViews(t *testing.T, sess *mcp.ClientSession) []expensiveListView {
-	t.Helper()
-	res, err := sess.CallTool(ctx, &mcp.CallToolParams{Name: "list", Arguments: map[string]any{"what": []string{"connections"}}})
-	if err != nil || res.IsError {
-		t.Fatalf("list = %v, %v", res, err)
-	}
-	var views struct {
-		Connections []expensiveListView `json:"connections"`
-	}
-	if err := json.Unmarshal([]byte(text(res)), &views); err != nil {
-		t.Fatal(err)
-	}
-	return views.Connections
 }
 
 func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
@@ -387,11 +317,11 @@ func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
 	}
 	for _, s := range specs {
 		in := model.ConnectionFields{
-			Name: s.name, Kind: s.kind, Color: "teal", Mode: "fields", Host: ptr("localhost"), Port: ptr(1234), Options: map[string]any{},
+			Name: s.name, Kind: s.kind, Color: "teal", Mode: "fields", Host: new("localhost"), Port: new(1234), Options: map[string]any{},
 			McpEnabled: true, McpAutoExplain: s.autoExplain, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 		}
 		if s.kind == "sqlite" {
-			in.Host, in.Port, in.Database = nil, nil, ptr(f.dbPath)
+			in.Host, in.Port, in.Database = nil, nil, new(f.dbPath)
 		}
 		if _, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: in}); err != nil {
 			t.Fatalf("create %s: %v", s.kind, err)
@@ -420,7 +350,7 @@ func TestDbMcpListConnectionsExpensiveQuery(t *testing.T) {
 	}
 	all := []pinned{}
 	seen := 0
-	for _, v := range listViews(t, sess) {
+	for _, v := range listedConnections[expensiveListView](t, sess) {
 		exp, ok := want[v.Name]
 		if !ok {
 			continue

@@ -231,13 +231,7 @@ func renderNew(paths [][]string, values []any, unsets []bool) ([]byte, error) {
 		}
 		cur[p[len(p)-1]] = values[i]
 	}
-	var out bytes.Buffer
-	enc := yaml.NewEncoder(&out)
-	enc.SetIndent(2)
-	if err := enc.Encode(root); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), enc.Close()
+	return configfs.EncodeYAML(root)
 }
 
 // applyPromptEntries returns the overrides file with take ids set to shared text or removed.

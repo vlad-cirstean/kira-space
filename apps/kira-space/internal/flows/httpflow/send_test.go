@@ -2,6 +2,8 @@ package httpflow
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -105,6 +107,85 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	}
 }
 
+// echoSecret is 16 bytes with a quote, space, slash, plus and equals: all six spellings differ.
+const echoSecret = "tok \"q\"/x+y=z 99"
+
+// Contract api-http-echo, read by tests/ui/studio/http-variables.spec.ts "a server echoing the
+// secret in every spelling shows only the placeholder".
+func TestSendMasksEchoedSecretSpellings(t *testing.T) {
+	app := flowharness.New(t)
+	srv := flowharness.HTTP(t)
+
+	j, _ := json.Marshal(echoSecret)
+	spellings := []string{
+		echoSecret, string(j[1 : len(j)-1]), url.QueryEscape(echoSecret), url.PathEscape(echoSecret),
+		base64.StdEncoding.EncodeToString([]byte(echoSecret)), base64.RawURLEncoding.EncodeToString([]byte(echoSecret)),
+	}
+	seen := map[string]bool{}
+	for _, f := range spellings {
+		if seen[f] {
+			t.Fatalf("fixture secret spells %q twice; the guard needs six distinct forms", f)
+		}
+		seen[f] = true
+	}
+
+	col, env := secretVar(t, app, "token", echoSecret)
+	args := get(srv.URL + "/forms?as=headers")
+	args.CollectionID, args.EnvironmentID = col, env
+	args.Headers = []httpclient.Header{{Name: "X-Echo", Value: "{{token}}"}}
+	opts := flowharness.Replace(srv.URL, "<http>")
+	app.Contract(t, "api-http-echo", "args:HttpService.Send", args, flowharness.Mask("opId", "tabId"), opts)
+	res := send(t, app, args)
+
+	reqs := srv.Requests()
+	if got := reqs[len(reqs)-1].Header.Get("X-Echo"); got != echoSecret {
+		t.Errorf("server X-Echo = %q, want the plaintext secret", got)
+	}
+	formHeaders := 0
+	for _, h := range res.Headers {
+		if strings.HasPrefix(h.Name, "X-Form-") {
+			formHeaders++
+			if h.Value != "{{token}}" {
+				t.Errorf("response header %s = %q, want {{token}}", h.Name, h.Value)
+			}
+		}
+		for _, f := range spellings {
+			mustNotContain(t, "response header "+h.Name, h.Value, f)
+		}
+	}
+	if formHeaders != 6 {
+		t.Errorf("response carries %d X-Form-* headers, want 6", formHeaders)
+	}
+	if res.Wire == nil {
+		t.Fatal("no wire exchange")
+	}
+	for _, f := range spellings {
+		mustNotContain(t, "wire request", res.Wire.Request, f)
+		mustNotContain(t, "wire response head", res.Wire.ResponseHead, f)
+		mustNotContain(t, "final url", res.FinalURL, f)
+	}
+
+	entries, err := app.W.ResponseHistory.List(bridge.ResponseHistoryScopeArgs{TabID: "tab-1"})
+	if err != nil || len(entries) != 1 {
+		t.Fatalf("history entries = %d, err %v; want 1", len(entries), err)
+	}
+	snap, err := app.W.ResponseHistory.Get(bridge.ResponseHistoryIDArgs{ID: entries[0].ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range snap.Response.Headers {
+		if strings.HasPrefix(h.Name, "X-Form-") && h.Value != "{{token}}" {
+			t.Errorf("history header %s = %q, want {{token}}", h.Name, h.Value)
+		}
+	}
+	db := string(dbBytes(t, app))
+	for _, f := range spellings {
+		mustNotContain(t, "database bytes", db, f)
+	}
+
+	app.Contract(t, "api-http-echo", "HttpService.Send", res, opts, flowharness.Mask("elapsedMs"), flowharness.Omit("wire"))
+}
+
 func TestRedirects(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
@@ -185,7 +266,7 @@ func TestRedirects(t *testing.T) {
 	t.Run("follow off returns the 302", func(t *testing.T) {
 		before := len(srv.Requests())
 		args := get(srv.URL + "/redirect?n=0&code=302")
-		args.Options.FollowRedirects = ptr(false)
+		args.Options.FollowRedirects = new(false)
 		res := send(t, app, args)
 		if res.Status != 302 || len(srv.Requests())-before != 1 {
 			t.Errorf("status = %d, requests = %d; want 302 and 1", res.Status, len(srv.Requests())-before)
@@ -194,7 +275,7 @@ func TestRedirects(t *testing.T) {
 
 	t.Run("max redirects", func(t *testing.T) {
 		args := get(srv.URL + "/redirect?n=3&code=302")
-		args.Options.MaxRedirects = ptr(2)
+		args.Options.MaxRedirects = new(2)
 		e := sendErr(t, app, args)
 		if e.Code != string(httpclient.CodeTransport) || !strings.Contains(e.Message, "redirect") {
 			t.Errorf("error = %s %q, want E_TRANSPORT naming redirects", e.Code, e.Message)
@@ -241,7 +322,7 @@ func TestCookieJar(t *testing.T) {
 		}
 	})
 
-	setApi(t, app, model.ApiPatch{DisableCookieJar: ptr(false)})
+	setApi(t, app, model.ApiPatch{DisableCookieJar: new(false)})
 
 	t.Run("jar on sets and replays", func(t *testing.T) {
 		send(t, app, get(srv.URL+"/cookie/set?name=a&value=1"))
@@ -297,7 +378,7 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 	}
 
 	skip := get(srv.URL + "/echo")
-	skip.Options.SSLVerify = ptr(false)
+	skip.Options.SSLVerify = new(false)
 	res := send(t, app, skip)
 	if res.Status != 200 {
 		t.Fatalf("unverified status = %d, want 200", res.Status)
@@ -307,8 +388,8 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 	}
 
 	h1 := get(srv.URL + "/echo")
-	h1.Options.SSLVerify = ptr(false)
-	h1.Options.HTTPVersion = ptr("1.1")
+	h1.Options.SSLVerify = new(false)
+	h1.Options.HTTPVersion = new("1.1")
 	send(t, app, h1)
 
 	reqs := srv.Requests()
@@ -323,7 +404,7 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 	}
 
 	// A global sslVerify=false applies without a per-request override.
-	setApi(t, app, model.ApiPatch{SSLVerify: ptr(false)})
+	setApi(t, app, model.ApiPatch{SSLVerify: new(false)})
 	if got := send(t, app, get(srv.URL+"/echo")); got.Status != 200 {
 		t.Errorf("global sslVerify=false status = %d, want 200", got.Status)
 	}
@@ -332,7 +413,7 @@ func TestTLSAndHTTPVersion(t *testing.T) {
 func TestConcurrentSendsSharedJar(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
-	setApi(t, app, model.ApiPatch{DisableCookieJar: ptr(false)})
+	setApi(t, app, model.ApiPatch{DisableCookieJar: new(false)})
 
 	const n = 20
 	var wg sync.WaitGroup
@@ -370,7 +451,7 @@ func TestRestartDropsInFlightSend(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
 	a := get(srv.URL + "/slow?ms=90000")
-	a.Options.RequestTimeoutMs = ptr(0)
+	a.Options.RequestTimeoutMs = new(0)
 	sendCtx, exit := context.WithCancel(ctx)
 	defer exit()
 	done := make(chan error, 1)

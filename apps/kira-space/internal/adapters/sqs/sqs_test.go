@@ -3,6 +3,7 @@ package sqs_test
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -146,7 +147,7 @@ func TestSqs_Children_RootIsFlatQueueList(t *testing.T) {
 	}
 	names := testsupport.ChildNames(t, children)
 	for _, want := range []string{testsupport.SQSOrdersQueue, testsupport.SQSDrainQueue, testsupport.SQSEmptyQueue} {
-		if !testsupport.ContainsName(names, want) {
+		if !slices.Contains(names, want) {
 			t.Errorf("names = %v, want to contain %q", names, want)
 		}
 	}

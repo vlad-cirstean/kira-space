@@ -273,9 +273,9 @@ func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdi
 		case e.Problem != nil:
 			s.noteProblems1(file, collectionSig(e))
 			return nil, &BrokenError{File: file, Line: e.Problem.Line}
-		case e.Value != nil && len(e.Value.Skipped) > 0:
-			s.noteProblems1(file, collectionSig(e))
-			return nil, &BrokenError{File: file, Line: e.Value.Skipped[0].Line}
+		}
+		if err := s.skippedBroken(file); err != nil {
+			return nil, err
 		}
 	} else {
 		e, ok := s.environments.Get(file)
@@ -291,7 +291,7 @@ func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdi
 	if err != nil {
 		return nil, err
 	}
-	doc, root, err := parseDoc(src)
+	doc, root, err := configfs.ParseMapping(src)
 	if err != nil {
 		return nil, err
 	}
@@ -306,7 +306,7 @@ func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdi
 		}
 		r.owners[key] = true
 	}
-	out, err := encodeDoc(doc)
+	out, err := configfs.EncodeYAML(doc)
 	if err != nil {
 		return nil, err
 	}
@@ -323,7 +323,7 @@ func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdi
 }
 
 func variablesSeq(root *yaml.Node, create bool) *yaml.Node {
-	if i := mapIndex(root, "variables"); i >= 0 {
+	if i := configfs.MapIndex(root, "variables"); i >= 0 {
 		n := root.Content[i]
 		if n.Kind == yaml.SequenceNode {
 			n.Style &^= yaml.FlowStyle
@@ -352,38 +352,24 @@ func findVariable(seq *yaml.Node, name string) (*yaml.Node, int) {
 		if n.Kind != yaml.MappingNode {
 			continue
 		}
-		if at := mapIndex(n, "name"); at >= 0 && n.Content[at].Value == name {
+		if at := configfs.MapIndex(n, "name"); at >= 0 && n.Content[at].Value == name {
 			return n, i
 		}
 	}
 	return nil, -1
 }
 
-func removeKey(m *yaml.Node, key string) {
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			m.Content = append(m.Content[:i], m.Content[i+2:]...)
-			return
-		}
-	}
-}
-
-func setValueKey(m *yaml.Node, key string, v any) error {
-	node, err := valueNode(v)
+func setValue(m *yaml.Node, key string, v any) error {
+	node, err := configfs.ValueNode(v)
 	if err != nil {
 		return err
 	}
-	if i := mapIndex(m, key); i >= 0 {
-		node.HeadComment, node.LineComment = m.Content[i].HeadComment, m.Content[i].LineComment
-		m.Content[i] = node
-		return nil
-	}
-	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, node)
+	configfs.SetKey(m, key, node)
 	return nil
 }
 
 func scalarOf(m *yaml.Node, key string) string {
-	if i := mapIndex(m, key); i >= 0 {
+	if i := configfs.MapIndex(m, key); i >= 0 {
 		return m.Content[i].Value
 	}
 	return ""
@@ -458,11 +444,11 @@ func (r *editRun) opLock(v *yaml.Node, stem string, e VariableEdit) error {
 	if val != "" {
 		r.put(name, val)
 	}
-	removeKey(v, "value")
+	configfs.RemoveKey(v, "value")
 	// A shared secret needs hosts the lock cannot invent; the user shares it again.
-	removeKey(v, "agent")
-	removeKey(v, "agentHosts")
-	return setValueKey(v, "secret", "${secret:"+name+"}")
+	configfs.RemoveKey(v, "agent")
+	configfs.RemoveKey(v, "agentHosts")
+	return setValue(v, "secret", "${secret:"+name+"}")
 }
 
 func (r *editRun) opUnlock(v *yaml.Node, e VariableEdit) error {
@@ -482,12 +468,12 @@ func (r *editRun) opUnlock(v *yaml.Node, e VariableEdit) error {
 		val = got
 		r.release = append(r.release, ref)
 	}
-	removeKey(v, "secret")
+	configfs.RemoveKey(v, "secret")
 	// A plain shared value reaches every host; the user shares it again.
-	removeKey(v, "agent")
-	removeKey(v, "agentHosts")
+	configfs.RemoveKey(v, "agent")
+	configfs.RemoveKey(v, "agentHosts")
 	if val != "" {
-		return setValueKey(v, "value", val)
+		return setValue(v, "value", val)
 	}
 	return nil
 }
@@ -497,10 +483,10 @@ func opDescribe(v *yaml.Node, e VariableEdit) error {
 		return invalidEdit("description is required")
 	}
 	if *e.Description == "" {
-		removeKey(v, "description")
+		configfs.RemoveKey(v, "description")
 		return nil
 	}
-	return setValueKey(v, "description", *e.Description)
+	return setValue(v, "description", *e.Description)
 }
 
 func opShare(v *yaml.Node, kind string, e VariableEdit) error {
@@ -511,18 +497,18 @@ func opShare(v *yaml.Node, kind string, e VariableEdit) error {
 		return invalidEdit("agent is required")
 	}
 	if !*e.Agent {
-		removeKey(v, "agent")
-		removeKey(v, "agentHosts")
+		configfs.RemoveKey(v, "agent")
+		configfs.RemoveKey(v, "agentHosts")
 		return nil
 	}
-	if err := setValueKey(v, "agent", true); err != nil {
+	if err := setValue(v, "agent", true); err != nil {
 		return err
 	}
 	if len(e.AgentHosts) > 0 {
-		return setValueKey(v, "agentHosts", e.AgentHosts)
+		return setValue(v, "agentHosts", e.AgentHosts)
 	}
 	if scalarOf(v, "secret") == "" {
-		removeKey(v, "agentHosts")
+		configfs.RemoveKey(v, "agentHosts")
 	}
 	return nil
 }
@@ -544,10 +530,10 @@ func (r *editRun) opSetExisting(v *yaml.Node, e VariableEdit) error {
 			return fmt.Errorf("%w: %s is not a secret", ErrVariableKind, e.Name)
 		}
 		if *e.Value == "" {
-			removeKey(v, "value")
+			configfs.RemoveKey(v, "value")
 			return nil
 		}
-		return setValueKey(v, "value", *e.Value)
+		return setValue(v, "value", *e.Value)
 	}
 	return nil
 }
@@ -574,7 +560,7 @@ func (r *editRun) opSet(seq, v *yaml.Node, stem string, e VariableEdit) error {
 	} else {
 		nv.Value = *e.Value
 	}
-	node, err := valueNode(nv)
+	node, err := configfs.ValueNode(nv)
 	if err != nil {
 		return err
 	}

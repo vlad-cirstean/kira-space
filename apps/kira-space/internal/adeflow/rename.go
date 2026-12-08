@@ -1,7 +1,6 @@
 package adeflow
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -78,19 +77,6 @@ func setID(m *yaml.Node, id string, order []string) {
 		return
 	}
 	put(m, "id", scalarNode(id), order)
-}
-
-func encodeDoc(doc *yaml.Node) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(doc); err != nil {
-		return nil, fmt.Errorf("adeflow: encode: %w", err)
-	}
-	if err := enc.Close(); err != nil {
-		return nil, fmt.Errorf("adeflow: encode: %w", err)
-	}
-	return buf.Bytes(), nil
 }
 
 func stepItems(root *yaml.Node) []*yaml.Node {
@@ -408,7 +394,7 @@ func (r *Reader) retargetWorkflowFile(file, oldStem, newStem string) error {
 	if !retargetLibrary(docRoot(&doc), oldStem, newStem) {
 		return nil
 	}
-	out, err := encodeDoc(&doc)
+	out, err := configfs.EncodeYAML(&doc)
 	if err != nil {
 		return err
 	}
@@ -661,7 +647,7 @@ func (r *Reader) migrateInlineIDsFile(bk *backupper, file string) (changed int, 
 	if changed == 0 {
 		return 0, true
 	}
-	out, err := encodeDoc(&doc)
+	out, err := configfs.EncodeYAML(&doc)
 	if err == nil {
 		err = bk.save(WorkflowsFolder, p, file)
 	}
@@ -725,7 +711,7 @@ func (r *Reader) migrateStepStems(bk *backupper, keep func(module, file string) 
 				return nil, invalidf("the step file is empty")
 			}
 			setID(root, newStem, stepOrder)
-			out, err := encodeDoc(doc)
+			out, err := configfs.EncodeYAML(doc)
 			if err != nil {
 				return nil, err
 			}
@@ -760,7 +746,7 @@ func (r *Reader) migrateWorkflowStems(bk *backupper, keep func(module, file stri
 				return nil, invalidf("the workflow file is empty")
 			}
 			setID(root, newStem, topOrder)
-			out, err := encodeDoc(doc)
+			out, err := configfs.EncodeYAML(doc)
 			if err != nil {
 				return nil, err
 			}

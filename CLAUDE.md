@@ -6,7 +6,12 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
 
 ## Locations
 
-- Architecture doc: `docs/ARCHITECTURE.md`. Dev-environment doc: `docs/DEV_ENVIRONMENT.md`.
+- Architecture docs: `docs/ARCHITECTURE.md` (index, one line per topic file) and topic files in
+  `docs/architecture/` (one per subsystem; shared primitives `primitives.md`, CLI credentials
+  `cli-credentials.md`, known open items `known-open-items.md`). Dev-environment doc:
+  `docs/DEV_ENVIRONMENT.md`.
+- Shared-primitives table: `docs/architecture/primitives.md`. Guard family list:
+  `scripts/dedup/families.ts`. Call-graph search: `codegraph_explore`.
 - `SPEC.md` and `plans/`: open chapter's `docs/v<ch>/SPEC.md` and `docs/v<ch>/plans/`. Between
   chapters no `docs/v*/` exists. Open next chapter with `docs/v<new>/SPEC.md` (intro: first `P` is
   highest plus one, branch `chapter/v<new>`) and `plans/`.
@@ -30,11 +35,9 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
 
 ## Minor bumps drop legacy code
 
-An install is either clean (latest release) or an old install that steps through every minor in
-order (P653): `X.Y.z` goes to the last patch of `X.Y`, then `X.(Y+1).0`, then the last patch of
-`X.(Y+1)`, and so on. The last patch of a minor holds all that minor's migrations, so migration and
-backward-compat code covers only the previous minor's last patch to this minor. On a minor bump,
-drop every path from older minors. Never keep legacy code across a minor bump.
+Installs step one minor at a time (`docs/architecture/process-model.md` bullet "Updates step one minor at a time"), so
+migration and backward-compat code covers only the previous minor's last patch to this minor. On a
+minor bump, drop every path from older minors. Never keep legacy code across a minor bump.
 
 ## Closing a chapter
 
@@ -122,8 +125,7 @@ PR CI:
 Never touch a credential a driven CLI owns (gh, az, acli, …): no token commands, no key or token
 reads, no auth headers. Run the CLI, read its output. Reading non-secret config (host, docker context
 `meta.json`) is fine. Key or token material may be read only by the CLI's own library, never Kira
-code. Rule and facts: `docs/ARCHITECTURE.md` "CLI credentials: never touched". Guard G5 enforces it
-under `githost/`, `issuetracker/`, `internal/docker` and `internal/harness/claude`.
+code. Facts and guard G5 scope: `docs/architecture/cli-credentials.md`.
 
 ## CodeGraph
 
@@ -132,17 +134,19 @@ call graphs, blast radius), registered as MCP server via committed `.mcp.json`. 
 not the `codegraph` CLI.
 
 - Mandatory for discovery: whenever a subagent finds or understands something it doesn't already
-  know (Opus plan, duplication/bug audit, tracing callers or blast radius before a structural
-  decision). Read injected context before opening whole files; call `codegraph_explore` before
-  Read/Grep for any symbol/call-graph/blast-radius question in that work.
+  know (Opus plan, reuse search, duplication/bug audit, tracing callers or blast radius before a
+  structural decision). Read injected context before opening whole files; call
+  `codegraph_explore` before Read/Grep for any symbol/call-graph/blast-radius question in that work.
 - Not required for a subagent executing an already-named fix (exact file:line and concrete change
   from a committed plan or findings doc): nothing left to discover, and `Edit` needs its own prior
   `Read` anyway.
 - CLAUDE.md on disk does not make a subagent follow this. Every discovery subagent's prompt (Opus
-  planner, audit agent) restates the requirement explicitly.
+  planner, audit agent, reviewer) restates the requirement explicitly, including the reuse search
+  order in "Shared primitives". Plan cites the hits.
 - Before accepting a plan or audit's findings, orchestrating session greps that subagent's tool-call
-  log for real `codegraph_explore` calls; prose claims don't count. Loading via `ToolSearch` without
-  calling doesn't count. Discovery subagent that skipped it goes back to redo the lookup.
+  log for real `codegraph_explore` calls; prose claims don't count. Loading via
+  `ToolSearch` without calling doesn't count. Discovery subagent that skipped it goes back to redo
+  the lookup.
 - Tools aren't in default tool list. Call `ToolSearch` for `"codegraph"` first; it loads
   `codegraph_explore` by name. Never fall back to CLI because it's not visible yet.
 - Automatic: `UserPromptSubmit` hook (`codegraph prompt-hook`) injects matching symbols as
@@ -152,6 +156,22 @@ not the `codegraph` CLI.
 - `scripts/codegraph-setup.sh` installs the `codegraph` binary and builds/syncs index once per
   worktree, before a Claude session is spawned into it (not a session hook; setup in
   `docs/DEV_ENVIRONMENT.md`). That is build tooling, not navigation.
+
+## Shared primitives
+
+`docs/architecture/primitives.md` lists shared seams to extend, never reimplement: functionality,
+owning package or library, guard family in `scripts/dedup/families.ts`, when to extend.
+
+- Reuse search, per planned feature and per planned helper, in order: read `primitives.md`; run
+  `codegraph_explore` on the need and on each matching owner; check `families.ts` for a guard
+  covering the pattern. Plan cites what it found.
+- A hit covering part of the need: extend or modularise its owner, never build parallel
+  (`docs/WORKING_AGREEMENT.md` reuse-search bullets).
+- A commit that adds a shared seam adds its `primitives.md` row, and its `families.ts` entry where
+  a pattern can express a hand-rolled copy, in the same commit.
+- `bun site/scripts/check-docs.ts` (pre-commit, `lint:rules`) fails on a row whose owner path,
+  package or library is gone, an unknown family id, or a `families.ts` family with a library or
+  owner path and no row.
 
 ## rtk
 

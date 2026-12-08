@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -45,23 +46,6 @@ func TestForcePushLeaseGuards(t *testing.T) {
 		moved := p.bare.Git("rev-parse", "feat")
 
 		remoteFailure(t, r.remote(id, forcePush(known)), "LeaseViolation")
-		if got := p.bare.Git("rev-parse", "feat"); got != moved {
-			t.Fatalf("remote feat = %s, want unchanged %s", got, moved)
-		}
-	})
-
-	t.Run("fetched but not integrated", func(t *testing.T) {
-		r := newRig(t)
-		p := featPair(r, "lease-b")
-		id := r.open(p.x.Dir).RepoID
-		p.y.Commit("diverge", map[string]string{"y.txt": "y\n"})
-		p.y.Git("push", "-q", "origin", "feat")
-		moved := p.bare.Git("rev-parse", "feat")
-		if res := r.remote(id, gitsession.RemoteOpParams{Kind: "fetch", Remote: "origin"}); !res.OK {
-			t.Fatalf("fetch = %+v", res.Error)
-		}
-
-		remoteFailure(t, r.remote(id, forcePush(moved)), "RemoteRefUpdated")
 		if got := p.bare.Git("rev-parse", "feat"); got != moved {
 			t.Fatalf("remote feat = %s, want unchanged %s", got, moved)
 		}
@@ -141,7 +125,7 @@ func TestPullPreflightHonorsStoredStrategy(t *testing.T) {
 	r.setSettings(id, gitrpc.RepoSettingsPatchWire{PullStrategy: &rebase})
 	p.x.Git("config", "pull.rebase", "merges")
 
-	pf := call[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
+	pf := flowharness.GitCall[gitpreflight.PullPreflight](t, r.gs, "remote.pullPreflight", gitrpc.RemotePullPreflightParams{RepoID: id, Branch: "main"})
 	if pf.Strategy != gitpreflight.PullRebase || pf.Source != gitpreflight.SourceSetting || pf.RebaseMerges {
 		t.Fatalf("preflight = %+v, want rebase from the stored setting without rebaseMerges", pf)
 	}

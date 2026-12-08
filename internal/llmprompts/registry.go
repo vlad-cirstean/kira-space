@@ -142,6 +142,11 @@ type FilesVars struct {
 	Proofs []string `json:"proofs"`
 }
 
+// ReminderVars fills the post-compaction reminder.
+type ReminderVars struct {
+	Folder string `json:"folder"`
+}
+
 // ManualVars fills the manual step message; StepPrompt arrives substituted, Notes capped.
 type ManualVars struct {
 	StepName string         `json:"stepName"`
@@ -257,7 +262,10 @@ var HeadlessSpaceSuffix = define(Entry{
 	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
 	PurposeKey: "llmPrompts.entry.headlessSpaceSuffix.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
-	Default:    `Kira tool: state. Your working directory may be a repo root: read it, change nothing there. Use git through the exec tool for branches, worktrees and tags. New worktree: git worktree add PATH -b NAME BASE, with PATH the repos[].nextWorktree of state.yaml. Remove one with state worktree.remove. Never rewrite history. Work in your worktrees.`,
+	Default: `Run every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.
+Your working directory may be a repo root: read it, change nothing there.
+New worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.
+Never rewrite history. Work in your worktrees.`,
 }, NoVars{})
 
 var HeadlessSpaceFiles = define(Entry{
@@ -265,7 +273,7 @@ var HeadlessSpaceFiles = define(Entry{
 	TitleKey:   "llmPrompts.entry.headlessSpaceFiles.title",
 	PurposeKey: "llmPrompts.entry.headlessSpaceFiles.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceFiles.usedBy.body",
-	Default: `This task's Details files live in {{.Folder}}; see README.md there. Kira applies your edits on save; read state.yaml fileErrors after each edit.{{if .Draft}} Write your handover to {{.Draft}} before you finish.{{end}} When the step is done, call state with step.finish.{{range $i, $p := .Proofs}}
+	Default: `This task's Details files live in {{.Folder}}; see README.md there for the format. Kira applies your edits on save; read state.yaml fileErrors after each edit.{{if .Draft}} Write your handover to {{.Draft}} before you finish.{{end}}{{range $i, $p := .Proofs}}
 {{if eq $i 0}}Proofs: {{else}}  {{end}}{{$p}}{{end}}{{if .Load}} {{.Load}}{{end}}`,
 }, FilesVars{Folder: "/home/me/.kira-space/tasks/t1", Draft: "handovers/draft-implement.md", Load: `Load the tools first: ToolSearch with query "select:mcp__kira-space__state".`})
 
@@ -304,7 +312,11 @@ var HeadlessSpaceInstructions = define(Entry{
 	TitleKey:   "llmPrompts.entry.headlessSpaceInstructions.title",
 	PurposeKey: "llmPrompts.entry.headlessSpaceInstructions.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
-	Default:    `Use the state tool for every task state change. Task state is in state.yaml in the task folder. Use git through the exec tool for branches, worktrees and tags; remove a worktree with state worktree.remove. A call that waits returns within 10 minutes; if it is not done, check the state.yaml fields it names. Kira applies task file edits on save; read state.yaml fileErrors after each edit; end the step with state step.finish.`,
+	Default: `Kira tracks this task through the state tool and the task folder.
+Call state step.finish once, when the step's work and its handover draft are done.
+Call state repo.declare before your first git command in a repo that state.yaml repos does not list.
+Call state worktree.remove when a worktree of yours is no longer needed.
+Bad call: the reply's fix field holds the exact call to send.`,
 }, NoVars{})
 
 var HeadlessToolFinishStep = define(Entry{
@@ -351,13 +363,13 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 
 // The state action lines: one entry per action, named in a grant's state description.
 var (
-	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: args {repos}: repos the work touches.`)
-	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: args {repo, branch} or {worktree}: remove your branch's worktree; the branch stays in git. Refused while it has uncommitted changes or anything works in it.`)
-	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: args {opId}: stop a running operation (state.yaml operations).`)
-	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: args {remote?}: fetch a remote of your repo.`)
-	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: args {force?}: push your worktree's branch.`)
-	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: args {id, reply, resolved?}: answer one review comment you were sent.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: args {status, reason?, conflictedFiles?, lastGitError?, tried?}: end the step; applies your latest task file edits first. Status values: see the step prompt.`)
+	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: args {repos}: call before your first git command in a repo state.yaml repos lacks.`)
+	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: args {worktree}, path from state.yaml: call when a worktree of yours is done, never git worktree remove. The branch stays in git. Refused while dirty or in use.`)
+	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: args {opId}: call to stop a running operation you started (state.yaml operations).`)
+	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: args {remote?}: call instead of git fetch.`)
+	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: args {force?}: call instead of git push.`)
+	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: args {id, reply, resolved?}: call once per review comment you answered.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: args {status, reason?, conflictedFiles?, lastGitError?, tried?}: call once, when the step's work and handover draft are done; applies your latest task file edits first. Status values: see the step prompt.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{
@@ -692,6 +704,20 @@ var RestoreContinueLine = define(Entry{
 	UsedByKey:  "llmPrompts.entry.restoreContinueLine.usedBy.body",
 	Default:    `Kira restarted: continue where you left off.`,
 }, NoVars{})
+
+// SpaceCompactReminder is rendered once per launch and stays static for the session: the cached
+// prefix never varies per turn.
+var SpaceCompactReminder = define(Entry{
+	ID: "space.compact.reminder", Kind: KindMessage, Apps: spaceApp, Applies: NewSession,
+	TitleKey:   "llmPrompts.entry.spaceCompactReminder.title",
+	PurposeKey: "llmPrompts.entry.spaceCompactReminder.description",
+	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
+	Default: `Kira reminder (after compaction):
+Task folder: {{.Folder}}. Read README.md and state.yaml there before you continue; fix any fileErrors.
+Run git only through the exec tool, never in Bash. New worktree path: repos[].nextWorktree in state.yaml.
+List each PR, issue, deployment or doc you create in links.yaml.
+Finish with state step.finish after writing your handover draft.`,
+}, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1"})
 
 var DbmcpInstructions = define(Entry{
 	ID: "dbmcp.instructions", Kind: KindInstructions, Apps: studioApp, Applies: NextCall,

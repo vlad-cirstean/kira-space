@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, type Relaunch, studioTest as test } from '../../ui/fixtures';
+import { connectFirst } from '../../ui/studio/support/connect';
 import { acceptConfirm } from '../../ui/studio/support/dialogs';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
+import { expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
 import type { ControlSnapshot } from '../support/types';
 import { controlSnapshots, portSnapshots } from './redis.fixture';
 
@@ -37,13 +38,7 @@ const DB1_OTHER_NS_PATH = nodePathByName('other-db');
 async function setup(relaunch: Relaunch): Promise<Page> {
   const { window } = await relaunch({ control: controlSnapshots, stream: portSnapshots });
 
-  const connRow = connectionRow(window);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(window, '');
-  await window.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(window);
   return window;
 }
 

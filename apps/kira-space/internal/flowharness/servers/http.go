@@ -183,14 +183,24 @@ func reshape(w http.ResponseWriter, r *http.Request) {
 	_ = enc.Encode(map[string]any{"received": doc})
 }
 
-// formsHandler answers header X-Echo in the forms a value takes entering a request.
+// formsHandler answers header X-Echo in the forms a value takes entering a request, in its JSON
+// body, or with as=headers in response headers.
 func formsHandler(w http.ResponseWriter, r *http.Request) {
 	v := r.Header.Get("X-Echo")
 	j, _ := json.Marshal(v)
-	writeJSON(w, map[string]string{
+	forms := map[string]string{
 		"raw": v, "json": string(j[1 : len(j)-1]), "query": url.QueryEscape(v), "path": url.PathEscape(v),
 		"b64": base64.StdEncoding.EncodeToString([]byte(v)), "b64url": base64.RawURLEncoding.EncodeToString([]byte(v)),
-	})
+	}
+	if r.URL.Query().Get("as") == "headers" {
+		w.Header()["Date"] = nil // keeps the recorded contract stable
+		for k, f := range forms {
+			w.Header().Set("X-Form-"+strings.ToUpper(k[:1])+k[1:], f)
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, forms)
 }
 
 func redirect(w http.ResponseWriter, r *http.Request) {

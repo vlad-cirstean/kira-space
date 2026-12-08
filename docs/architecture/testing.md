@@ -1,0 +1,102 @@
+# Testing
+
+Test tiers, fixtures, real-container suites, CI entry points.
+
+## Testing
+
+- Test suites under apps/kira-space/tests/ are unit/, ipc/, ui/, mobile/, e2e-real/, visual/, plus opt-in perf/; fixtures/ and support/ are not suites. unit/, ui/, e2e-real/, visual/, perf/ and screenshots/ each hold a studio/ subdirectory with the Studio modules' specs. Contract JSON sits flat in contract/; one UI harness (tests/ui/fixtures.ts, `studioTest` clicks the Studio mode tab) serves both.
+- One playwright.config.ts defines one project per tier (ui, ui-clipboard, ui-timing, visual, screenshots, e2e-real); only e2e-real-studio stays separate, for its own container fixtures. ui includes studio/ specs. ui-timing grep-selects wall-clock specs and depends on ui.
+- The ipc/ directory holds two suites, a Go backend half and a Playwright frontend half per adapter, sharing one fixture module by design (P50).
+- tests/unit/ and tests/ui/ (bun run test:ui) run against the built bundle; the internal/ Go suite is covered by bun run test:go.
+- Flow tier (P232): apps/kira-space/internal/appwire is the composition root, and internal/flowharness boots it in-process on a temp home with real HTTP and gRPC servers, a real Docker daemon and real PTYs.
+- Studio flow Docker tests skip with a message when no Docker daemon is available; KIRA_FLOW_DOCKER=require makes them fail instead.
+- Studio flow tests live in internal/flows/{apiflow,httpflow,grpcflow,dockerflow,termflow}.
+- The flow gRPC server runs unary methods through its interceptor, so Calls() and required metadata cover unary and streams.
+- createTerminalsStore (shared by both apps and the Docker exec store) keeps one terminalWrite in flight per tab and coalesces chunks typed meanwhile (state/orderedWrites.ts), because concurrent bound calls reach the backend in any order.
+- Space flow tier: apps/kira-space/internal/appwire is the composition root; Build(Options) wires repos, git, terminal, ADE, mobile and bound services; main.go supplies native pieces and tests supply fakes.
+- Space flow harness uses real SQLite, git (fixed dates, git fast-import history), the bound git calls and graph plane, PTY, watchers and mobile HTTP; it fakes the claude and gh CLIs (internal/flowtest/fakeagent, scenario JSON), a second code host (flowharness/fakehost, registered with WithGitHost), dialogs, browser, keep-awake, LAN detection and window manager.
+- appwire.Options exposes test seams GhLocator, TrackerGrace and MobilePoll, set via flowharness.WithoutGh, WithTrackerGrace and WithMobilePoll.
+- The fake claude prints no stream init line under --output-format json, accepts an inline --mcp-config, and answers headless calls by --system-prompt through scenario prompts rules.
+- Space flow tests live in internal/flows/{gitflow,repoflow,editorflow,adeflow,termflow,appflow,mobileflow,githostflow}; bun run test:flows is the general suite, and test:flows:complete sets KIRA_FLOW_COMPLETE=1 and adds slow permutation coverage.
+- Space e2e-real tier (project e2e-real, bun run test:e2e-real) uses a go build -tags server binary on a temp home, fake claude/gh first on PATH, and Chromium on /?window=<uuid>.
+- The Space server build locates git through gitclient.NewHostLocator (locator_server.go), not the darwin-only locator.
+- Space e2e-real has no native dialogs (stubbed with page.route) and no mobile access.
+- The server build's EmitTo broadcasts to every browser window (internal/shell/emitto_server.go); listeners filter by their own ids.
+- Build lock, port and health helpers for e2e-real are shared between Space and Studio via packages/workbench/src/testing/e2eReal.ts.
+- Contract fixtures (P249): scenarios not needing the built bundle against the real backend run twice, as a Go flow test via app.Contract and a Playwright UI spec via contract(scenario, key), both reading apps/<app>/tests/contract/<scenario>.json.
+- A backend change that moves a contract value fails the Go flow test; a hand edit of the contract JSON fails both halves.
+- Contract keys have forms Service.Method[#variant], args:Service.Method, git:<rpc method>[#variant], event:<channel>, and phone keys http:<METHOD> <path>[#variant].
+- Contract volatile values are auto-replaced with placeholders (<home>, <tmp>, <work>, <bin>, UUIDs as <id:n>, RFC3339 as <time>), plus flowharness.Mask/Omit/Replace options.
+- KIRA_CONTRACT=write rewrites contract files by merging; stale keys must be deleted by hand.
+- For args: contract keys, the UI half compares key sets when the UI mints its own ids.
+- e2e-real keeps only what cannot split at the IPC boundary: Studio Docker, MariaDB, SQLite wiring, Postgres connection tests, multi-window routing, terminal keystroke order; Space boot, multi-window routing, terminal keystroke order.
+- The graph chunk golden (gitflow.TestFixtures_CaptureGraphChunkFrame) compares by default and writes only under KIRA_CONTRACT=write.
+- Biome ignores the contract directories because they hold generated JSON.
+- flowharness.New boots appwire.Build in-process with temp HOME/KIRA_SPACE_HOME, TZ=UTC and KIRA_INSECURE_SECRETS=1; Restart rebuilds the app and Quit runs ServiceShutdown like Wails.
+- Studio flow harness uses real SQLite, HTTP/HTTPS servers with a per-binary test CA (CAFile), gRPC with reflection and testdata/flow.proto, a silent TCP server and the Docker engine; it fakes dialogs (queued answers), keep-awake driver, MCP installer (never touches Claude config) and OS auth.
+- Studio Docker flow tests use the single image mirror.gcr.io/library/alpine:3.20; labelled resources are swept in flowharness.Main; DOCKER_HOST resolves before HOME is swapped.
+- Shared between Studio and Space: internal/flowtest, with an Events recorder implementing appevent.Emitter and a Complete gate on KIRA_FLOW_COMPLETE.
+- bun run test:flows is the general flow suite; test:flows:complete sets KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require.
+- The real claude tier (P237, P249) lives in apps/kira-space/tests/claude/, a nested Go module with own go.mod and replace to the repo module, so go test ./..., lint:go, CI and hooks never see them.
+- Real claude tests boot the real appwire.Build with the real claude CLI (haiku, temp HOME, 0.05 USD cap per run) and assert what fakes cannot, such as hook injection, untouched user Claude settings, ADE runs and Studio MCP install.
+- Real claude tests are opt-in and token-costing, run via bun run test:claude or test:claude:db; per-area commands are in docs/DEV_ENVIRONMENT.md, section "Real claude tests".
+- Run container-backed and UI test suites against their own KIRA_SPACE_HOME and Testcontainers-provisioned databases, never the developer's ~/.kira-space or a database used by a running bun run dev, and never disturb that instance.
+- Deliberate exception (P25 F10): on macOS the app's Keychain item is shared with the developer's login keychain, so tests saving a connection password touch the same OS encryption key; this is safe because secrets stay in each test's temp KIRA_SPACE_HOME kira.db and no test rotates or clears the key.
+- tests/unit/ needs nothing external and finishes in about a second (bun test tests/unit); it uses plain TypeScript modules exercised with fakes rather than a real container or real app process.
+- A unit test exists only for genuinely complex or deeply-nested logic (parsers, cursor/pagination boundary arithmetic, cache eviction, crypto, concurrency state machines); CRUD-, wrapper- and constructor-shaped tests were deleted as low-value.
+- The Go suite was pruned against the same strict bar as the unit tests in the same pass.
+- security.spec.ts and menu.spec.ts were deleted because their subject moved; they are now repo-root internal/shell/security_test.go and menu_test.go.
+- A shared runtime stub (packages/workbench/src/testing/unit/wailsRuntime.ts) registers a fake /wails/runtime.js and is imported for its side effect by every spec needing one, because Bun's module registry is shared across all spec files in a run, so the first-loaded stub wins for the whole run.
+- packages/db-fixtures/ is a shared fixture corpus, not a spec suite; all per-engine *.spec.ts files are gone, the last four (clickhouse, mariadb, mysql, sqlite) retired in P58f M10 alongside src/engine/.
+- The per-engine specs were kept only while a passing TypeScript spec served as a live oracle to diff the Go port against; that argument expired once src/engine/adapters/ was removed.
+- packages/db-fixtures/fixtures/*.{sql,ts} survive because they are read by apps/kira-space/internal/adapters/testsupport/{postgres,mariadb,mysql,sqlite,clickhouse}.go by absolute path and by apps/kira-space/tests/e2e-real/studio/.
+- Seven support/*.ts modules in packages/db-fixtures (common, connectionConfig, docker, postgres, mariadb, sqlite, kafka) survive; apps/kira-space/tests/e2e-real/studio/support/*.ts re-exports them for container seeding.
+- The kafka spec could never run under Bun because the old TypeScript driver's compiled binding loaded under no Bun ABI; it moved to apps/kira-space/internal/adapters/kafka/kafka_test.go in P58e M9, ahead of the other specs.
+
+- Per-engine adapter scenario coverage (connect, tree, describe, paging, count, filter, cancel-mid-query asserted server-side, cache, add/delete row, command preview) lives in apps/kira-space/internal/adapters/*/*_test.go, one Go test file per engine, run by bun run test:go.
+- scripts/db-compat.sh (bun run test:compat) runs the conformance packages against every supported kind's oldest and newest server image (sixteen kind/min|max pairs) via testsupport.ImageFor's env-var override, running every pair even after an earlier one fails.
+- db-compat's only CI entry point is the `db-compat (Linux, min|max)` jobs and their `db-compat (Linux)` aggregate in .github/workflows/pr.yml, run on every PR (P614); release.yml no longer runs it and there is no standalone workflow_dispatch workflow. One-off runs use bun run test:compat -- --only <kind> --min|--max locally.
+- The supported server version floor/ceiling is surfaced to users via the MIN_SERVER_VERSION map in packages/shared/domain/connection.ts, rendered per kind by apps/kira-space/frontend/src/studio/project/ConnectionDialog.vue.
+- Each adapter's real-container coverage has two suites: a general suite (the *_test.go file) that runs unconditionally under bun run test:go with one assertion per capability a caps.go declares, and a complete suite (authmatrix_test.go per adapter) gated behind KIRA_TEST_MATRIX=1 and run by scripts/test-matrix.sh (bun run test:matrix).
+- The complete suite is the full auth/config permutation matrix per adapter (root vs. least-privilege principal, with/without password, with/without database field), with each connecting case's functional consequences attached via testsupport.Scenario/RunMatrix's Then.
+- testsupport.RunScenarios runs the same Scenario body outside a matrix table so one scenario backs both test tiers instead of being written twice.
+- test-matrix's only CI entry point is the test-matrix jobs in pr.yml, run on every PR (P614), with no standalone workflow_dispatch workflow; one-off runs use bun run test:matrix -- --only <kind> locally. `--only` takes a comma list, `--except` the inverse (mutually exclusive, unknown kind exits 2). Each run pulls only the images its selected kinds start and runs `go test -timeout 8m` per package. `pr.yml` runs four group jobs (postgres, mysqlfamily, clickhouse, rest) plus aggregate `test-matrix (Linux)`; each group restores a per-group image cache keyed on its image list (`--print-images`, warmed by `cache-warm.yml` via `--pull-only`). test-matrix and db-compat run concurrently. The required checks are `test-matrix (Linux)` and `db-compat (Linux)` (P616: aggregates, never leg names) plus the existing list in `docs/PACKAGING.md` section 7.
+- Test images pin exact patch tags. PR CI caches images keyed on `testsupport/*.go`; a floating tag would run different builds per job. Mongo stays on 7.0 because 8.x/9.x exit at startup on runner kernels 6.19-7.0.13 (SERVER-125742).
+- The complete suite is built to catch a permission refusal getting the wrong ErrorCode (authorization failure read as E_AUTH wrong password); clickhouse, mongo, redis and kafka are known pinned instances, each with a comment at the assertion.
+- tests/ipc/ per adapter holds <adapter>.frontend.spec.ts, which drives the real Vue UI with both planes mocked via bun run test:ipc:fe (no Docker, container or native driver), and <adapter>.fixture.ts, which is generated and never hand-written.
+- Fixtures are generated by KIRA_IPC_FIXTURES=write go test ./apps/kira-space/internal/ipcfixture/..., which captures real responses from a real container; plain go test runs assert real responses against the committed fixture. Postgres and sqlite generate no fixture of their own.
+- Anti-drift guarantee: a frontend spec cannot mock a shape the backend has stopped producing without that same fixture module's own backend assertion failing first; it holds only while something regenerates the fixtures.
+- The fixture generator uses SetEscapeHTML(false) and typed structs, never maps, because Go's encoding/json escapes HTML and sorts map keys by default.
+- Non-reproducible fields (timestamps, ephemeral ports, random ids, approximate row-count estimates) freeze to fixed placeholders (frozen.go) after structural validation against the real value, never invented.
+- tests/ipc/support/types.ts is the one TypeScript file kept in tests/ipc; it holds the frontend specs' shared types.
+- tests/e2e/ (the _electron.launch() tier) was retired with the Electron shell; mongo.spec.ts's full-stack anchor value was not recovered, an accepted documented loss.
+- Other retired e2e specs were recovered elsewhere: sqlite and postgres wiring by tests/e2e-real/, and s3.spec.ts's file-write contract by a packages/db-fixtures/ case. hardening.spec.ts and startup.spec.ts were deleted with no analogue; cold start is now a manual procedure (docs/PERF.md §3).
+- tests/ui/ (bun run test:ui) drives the real built frontend/dist bundle over a static HTTP file server in real WebKit, with no native app process or container; both wire planes are mocked.
+- In tests/ui/, the control plane is mocked by page.route('**/wails/runtime') answering from fixtures keyed by a hand-maintained CHANNEL_TO_FQN table, and the data plane by a fake window._wails.streamFactory socket.
+- tests/e2e-real/ is a deliberately small full-stack wiring tier that builds the Go shell with -tags server (Wails v3 server mode), serving both planes over HTTP and WebSocket to a plain Chromium tab with no native window, against a real backend, adapter and container.
+- multiwindow-real.spec.ts is the only full-stack proof of P8's tabs.window_key isolation (two windows, one backend, each keeps only its own tabs).
+- e2e-real uses Chromium rather than WebKit because it is a wiring tier, not a UI-fidelity tier; UI fidelity is tests/ui/'s job.
+- Server mode has no file dialogs (FilesService.ChooseSave/ChooseOpen answer HTTP 422), so a spec needing one stubs that method through a passthrough route reusing CHANNEL_TO_FQN.
+- mariadb-real.spec.ts's second test proves two native kinds (MariaDB and Kafka) coexist in one session across a page reload, replacing the retired test that killed the Node engine child.
+- A worker-scoped flowServers fixture spawns apps/kira-space/bin/flowservers (built once under the shared build lock), so e2e-real and the Go flow tier share one server implementation; the serverEnv option adds environment to it.
+
+- tests/visual/ (bun run test:visual) is a bounded pixel-diff tier of eight specs and 13 snapshots, reusing tests/ui/'s fixtures and mocked wire planes.
+- Seven visual specs (workbench shell, data grid, SQL console, connection dialog, Schema (DDL) editor, HTTP request view, Runs restore dialog) have one at-rest screenshot each; settings.spec.ts contributes 6, one per Settings pane.
+- The visual tier is its own Playwright project, not folded into ui, mirroring ui-timing, because a different measurement contract earns a different project.
+- Capture or update visual baselines only from the ui CI job's ubuntu-latest environment, never a local macOS run, because WKWebView and WebKitGTK glyph rendering differ regardless of font choice.
+- Playwright's animations: 'disabled' default freezes the app's state-gated infinite CSS animations before visual capture.
+- tests/visual/support/pin-fonts.css, loaded via stylePath and affecting only visual specs, collapses --kira-font-ui and --kira-font-data to their trailing generic keyword to remove run-to-run ambiguity from multi-hop fontconfig fallback on the CI image.
+- Kira Space has its own visual tests in apps/kira-space/tests/visual/ (bun run test:visual): settings (3 panes: Advanced, Appearance, Git) and git-module (3: graph, graph detail, stash dialog).
+- The git module's Go tests (internal/git* packages) build real repositories under t.TempDir() against the git on PATH, need no container, and self-skip without git; the 2.38 git floor applies to tests too, so older git skips more.
+- gitclient/porcelain is guarded by a committed golden-byte corpus of recorded real git output, because a porcelain parser has several interacting rules.
+- The git perf probes TestGraphStreamPerf and TestG8PerfBaseline (internal/flows/gitflow/) run only with KIRA_GIT_PERF=1 and assert nothing, printing one key=value line each, because a hard threshold would be flaky on real macOS hardware; numbers are in docs/PERF.md §2.13.
+- internal/mask/parity_test.go and tests/unit/mask-parity.spec.ts both read 66 shared masking fixture pairs under tests/fixtures/studio/mask/.
+- apps/kira-space/playwright.config.ts runs ten projects: ui, ui-clipboard, ui-heap, ui-timing, ipc-frontend, mobile-ios, mobile-insecure, e2e-real, visual and screenshots. All but ui-timing are fullyParallel. perf lives in its own apps/kira-space/playwright.perf.config.ts, opt-in and in no suite script.
+- mobile-insecure is Chromium and runs the insecure-origin spec only; e2e-real runs workers: 2.
+- The ui project can be fullyParallel (unlike the old e2e project's workers: 1) because the serialisation existed for Electron apps contending over wall-clock/RSS budgets and Docker containers, which this tier lacks.
+- ui-timing runs with workers: 1, serially after ui finishes (dependencies: ['ui']), because its real-millisecond wall-clock assertions need the rest of the tier's CPU contention out of the way.
+- e2e-real runs workers: 2 safely because a per-test KIRA_SPACE_HOME plus WAILS_SERVER_PORT gives each instance its own SQLite app storage and secrets.
+- Terminal Close hangs up only the shell's process group; jobs the shell does not hang up (dash background jobs, bash/zsh disown, nohup, trap '' HUP) outlive the tab, as in VS Code, tmux and kitty.
+- No sweep of the session's process groups exists on Terminal Close, because such a sweep cannot tell a disowned job from a dash job.
+- On Linux the terminal session ends exitDrain (200 ms) after the shell exits, not when the last slave holder closes, so a surviving job neither stalls Close nor keeps a shell-exited tab open.
+

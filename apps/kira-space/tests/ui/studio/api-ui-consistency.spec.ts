@@ -2,7 +2,14 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { grpcTab, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
+import {
+  grpcTab,
+  httpResponse,
+  modeTab,
+  openHttpModeAndNewRequest,
+  savedHttpRequest,
+  UNARY_SCHEMA,
+} from './support/apiMode';
 import { stableBoundingBox } from './support/editorText';
 
 // Guards three restyle regressions: a de-duplicated affordance, an HTML-validity fix, a control's
@@ -23,28 +30,6 @@ test('collections empty state has no duplicate action buttons (D6)', async ({ re
     page.locator('.side-empty [data-slot="button"][data-variant^="dialog"]'),
   ).toHaveCount(0);
 });
-
-const UNARY_SCHEMA = {
-  services: [
-    {
-      name: 'demo.Echo',
-      fullName: 'demo.Echo',
-      methods: [
-        {
-          name: 'SayHello',
-          fullName: 'demo.Echo/SayHello',
-          clientStreaming: false,
-          serverStreaming: false,
-          inputType: 'demo.HelloRequest',
-          outputType: 'demo.HelloReply',
-          requestTemplate: '{\n  "name": ""\n}',
-        },
-      ],
-    },
-  ],
-  mode: 'reflection',
-  warnings: [] as string[],
-};
 
 const GRPC_HISTORY_ENTRY = {
   id: 'call-1',
@@ -190,16 +175,7 @@ function httpRequestTab(
     order,
     active,
     state: {
-      method: 'GET',
-      url: '',
-      headers: [],
-      bodyMode: 'none',
-      body: '',
-      code: '',
-      codeLanguage: 'json',
-      urlEncoded: [],
-      formData: [],
-      binaryFile: null,
+      ...savedHttpRequest(''),
       itemId: null,
       name: '',
       requestPane: 'body',
@@ -556,19 +532,7 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
 test('a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9)', async ({
   relaunch,
 }) => {
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
-    headers: [],
-    body: '',
-    bodyEncoding: 'utf8',
-    bodyBytes: 0,
-    bodyTruncated: false,
-    elapsedMs: 5,
-    finalUrl: 'https://api.example.com/',
-    redirects: [],
-  };
+  const RESPONSE = httpResponse({ finalUrl: 'https://api.example.com/' });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [httpRequestTab('tab-1', 0, true, {})] },
     { channel: IPC.httpSend, response: RESPONSE },
@@ -612,19 +576,13 @@ test('the response find bar counts and steps through matches, and Escape clears 
   relaunch,
 }) => {
   const RESPONSE_BODY = '{"id":1,"name":"Ada","note":"Ada Lovelace"}'; // "Ada" appears twice
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
+  const RESPONSE = httpResponse({
     headers: [{ name: 'Content-Type', value: 'application/json' }],
     body: RESPONSE_BODY,
-    bodyEncoding: 'utf8',
     bodyBytes: RESPONSE_BODY.length,
-    bodyTruncated: false,
     elapsedMs: 10,
     finalUrl: 'https://api.example.com/users',
-    redirects: [],
-  };
+  });
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -664,23 +622,16 @@ test('the response find bar counts and steps through matches, and Escape clears 
 test('filtering the response headers pane, and filtering the request headers table without losing a row’s identity (D12/D13)', async ({
   relaunch,
 }) => {
-  const RESPONSE = {
-    status: 200,
-    statusText: 'OK',
-    proto: 'HTTP/1.1',
+  const RESPONSE = httpResponse({
     headers: [
       { name: 'Content-Type', value: 'application/json' },
       { name: 'X-Request-Id', value: 'abc123' },
       { name: 'Cache-Control', value: 'no-store' },
     ],
     body: '{}',
-    bodyEncoding: 'utf8',
     bodyBytes: 2,
-    bodyTruncated: false,
-    elapsedMs: 5,
     finalUrl: 'https://api.example.com/users',
-    redirects: [],
-  };
+  });
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -826,18 +777,7 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/healthz',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
     { channel: IPC.collectionsGetRequest, response: HEALTH_REQUEST },
@@ -949,18 +889,7 @@ test('the request variables panel lists the variables the request uses with thei
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/{{region}}/{{apiKey}}',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/{{region}}/{{apiKey}}');
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, description: '' };
   const ENV_VAR = {
     id: 'var-env',

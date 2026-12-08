@@ -31,8 +31,6 @@ import (
 
 var ctx = context.Background()
 
-func ptr[T any](v T) *T { return &v }
-
 var urlRe = regexp.MustCompile(`"url":"([^"]+)"`)
 
 type bearer struct{ token string }
@@ -72,7 +70,7 @@ func newFixture(t *testing.T, opts ...flowharness.Opt) *fixture {
 	}
 	db.Close()
 	conn, err := app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: "notes db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: ptr(dbPath), Options: map[string]any{},
+		Name: "notes db", Kind: "sqlite", Color: "teal", Mode: "fields", Database: new(dbPath), Options: map[string]any{},
 		McpEnabled: true, McpDescription: "scratch notes", McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 	}})
 	if err != nil {
@@ -355,18 +353,24 @@ func callAsync(sess *mcp.ClientSession, connID, sqlText string) chan callOutcome
 	return ch
 }
 
-func (f *fixture) setPreview(t *testing.T, on bool) bridge.SettingsSetArgs {
+// setSettings applies a settings patch and returns its args for a contract.
+func (f *fixture) setSettings(t *testing.T, patch model.SettingsPatch) bridge.SettingsSetArgs {
 	t.Helper()
-	args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{PreviewResponses: &on}}}
+	args := bridge.SettingsSetArgs{Patch: patch}
 	if _, err := f.app.W.Settings.Set(args); err != nil {
 		t.Fatal(err)
 	}
 	return args
 }
 
-func (f *fixture) maskColumn(t *testing.T, column string) {
+func (f *fixture) setPreview(t *testing.T, on bool) bridge.SettingsSetArgs {
 	t.Helper()
-	_, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{TableName: "notes", ColumnName: column, Kind: "redact"}})
+	return f.setSettings(t, model.SettingsPatch{DbMcp: &model.DbMcpPatch{PreviewResponses: &on}})
+}
+
+func (f *fixture) maskColumn(t *testing.T, table, column string) {
+	t.Helper()
+	_, err := f.app.W.MaskRules.Upsert(bridge.MaskRulesUpsertArgs{ConnectionID: f.connID, Fields: model.MaskRuleFields{TableName: table, ColumnName: column, Kind: "redact"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +403,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 	const read = "select id, body from notes order by id"
 	setArgs := f.setPreview(t, true)
 	f.app.Contract(t, "dbmcp-preview", "args:SettingsService.Set", setArgs)
-	f.maskColumn(t, "body")
+	f.maskColumn(t, "notes", "body")
 
 	done := callAsync(sess, f.connID, read)
 	req := f.pending(t)
@@ -449,7 +453,7 @@ func TestDbMcpResponsePreview(t *testing.T) {
 
 	done = callAsync(sess, f.connID, read)
 	req = f.pending(t)
-	f.maskColumn(t, "id")
+	f.maskColumn(t, "notes", "id")
 	f.answer(t, true, req.RequestID)
 	if w := wait(t, done); !w.IsError || !strings.Contains(text(w), "masking rules") || strings.Contains(text(w), "[redacted]") {
 		t.Fatalf("read after a rule change = %q, want it withheld for the changed masking rules", text(w))

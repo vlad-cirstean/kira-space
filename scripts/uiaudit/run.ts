@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * UI audit: finds reimplementation and display drift in the frontend. Heuristic, noisy, never in
- * `lint` or hooks. bun run audit:ui [--channel c1|...|c7] [--out <file>]
+ * `lint` or hooks. bun run audit:ui [--channel c1|...|c7] [--out <file>] [--json <file>]
  */
 import { writeFileSync } from 'node:fs';
 import { runClasses } from './classes';
@@ -47,12 +47,15 @@ for (const [id, run] of Object.entries(CHANNELS)) {
     `uiaudit: ${id} ${r.clusters.length} clusters in ${Math.round(performance.now() - t0)} ms`,
   );
 }
-const report = renderReport(results, {
+const meta = {
   files: files.length,
   vue: files.filter((f) => f.ext === 'vue').length,
   ts: files.filter((f) => f.ext === 'ts').length,
-});
+};
+const json = arg('json');
+if (json) writeFileSync(json, `${JSON.stringify({ meta, results }, null, 2)}\n`);
+const report = renderReport(results, meta);
 const out = arg('out');
 if (out) writeFileSync(out, report);
-else process.stdout.write(report);
+else if (!json) process.stdout.write(report);
 console.error(`uiaudit: done in ${((performance.now() - started) / 1000).toFixed(1)} s`);

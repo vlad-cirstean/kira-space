@@ -56,7 +56,7 @@ func TestE2EDbParams(t *testing.T) {
 		word := f.keep(t, externalScope, "word", string(quoted))
 		pending := callToolAsync(sess, "run_query", f.paramsArgs("insert into notes (body) values (?)", "write", "word"))
 		req := f.pending(t)
-		pl := decodeKept(t, req.Item)
+		pl := payloadAs[keptPayload](t, req.Item)
 		if len(pl.Params) != 1 || pl.Params[0] != "word" || len(pl.Placeholders) != 1 || pl.Placeholders[0] != "? 1" ||
 			len(pl.Kept) != 1 || pl.Kept[0].ID != word.ID || pl.Kept[0].Preview != string(quoted) {
 			t.Fatalf("payload = %+v, want word at ? 1 with its preview", pl)
@@ -78,7 +78,7 @@ func TestE2EDbParams(t *testing.T) {
 		for _, kind := range []string{"mongodb", "redis"} {
 			// Unreachable on purpose: the refusal comes before any connect.
 			conn, err := f.app.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-				Name: "e2e " + kind, Kind: kind, Color: "teal", Mode: "fields", Host: ptr("127.0.0.1"), Port: ptr(1), Options: map[string]any{},
+				Name: "e2e " + kind, Kind: kind, Color: "teal", Mode: "fields", Host: new("127.0.0.1"), Port: new(1), Options: map[string]any{},
 				McpEnabled: true, McpReadMode: "allow", McpWriteMode: "prompt", McpDdlMode: "deny",
 			}})
 			if err != nil {

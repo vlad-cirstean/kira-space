@@ -2,11 +2,6 @@ package dbflow
 
 import (
 	"testing"
-	"time"
-
-	"github.com/testcontainers/testcontainers-go"
-	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -21,27 +16,12 @@ func startPostgres(t *testing.T) connections.Input {
 	t.Helper()
 	flowharness.RequireDocker(t)
 	const pass, dbName = "flowpass", "flowdb"
-	c, err := tcpostgres.Run(ctx, testsupport.ImageFor("postgres", "postgres:17.11-alpine"),
-		tcpostgres.WithDatabase(dbName), tcpostgres.WithUsername("postgres"), tcpostgres.WithPassword(pass),
-		testcontainers.WithWaitStrategy(wait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(120*time.Second)),
-	)
-	if err != nil {
-		t.Fatalf("start postgres: %v", err)
-	}
-	t.Cleanup(func() { _ = testcontainers.TerminateContainer(c) })
-	host, err := c.Host(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mapped, err := c.MappedPort(ctx, "5432/tcp")
-	if err != nil {
-		t.Fatal(err)
-	}
+	host, port := testsupport.RunPostgres(t, pass, dbName)
 	return connections.Input{ConnectionFields: model.ConnectionFields{
 		Name: "flow pg", Kind: "postgres", Color: "indigo", Mode: "fields",
-		Host: ptr(host), Port: ptr(int(mapped.Num())), Database: ptr(dbName), Username: ptr("postgres"),
+		Host: new(host), Port: new(port), Database: new(dbName), Username: new("postgres"),
 		Options: map[string]any{"sslmode": "disable"}, McpReadMode: "deny", McpWriteMode: "deny", McpDdlMode: "deny",
-	}, Password: ptr(pass)}
+	}, Password: new(pass)}
 }
 
 func TestPostgresJourney(t *testing.T) {
@@ -60,7 +40,7 @@ func TestPostgresJourney(t *testing.T) {
 		t.Fatal(err)
 	}
 	bad := in
-	bad.Port = ptr(1)
+	bad.Port = new(1)
 	j := &journey{t: t, app: app, input: in, table: "users", readSQL: "select id, name, email from users order by id", rows: 3, bad: &bad}
 	j.run()
 }
@@ -72,7 +52,7 @@ func TestPostgresUpdateCredentials(t *testing.T) {
 	in := startPostgres(t)
 	app := flowharness.New(t)
 	stale := in
-	stale.Password = ptr("stale-password")
+	stale.Password = new("stale-password")
 	conn := createConn(t, app, stale)
 	st, err := app.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: conn.ID})
 	if err == nil && st.Status != "error" {

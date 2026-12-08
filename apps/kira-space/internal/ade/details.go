@@ -192,7 +192,14 @@ func fileSlug(id string) string {
 	return s
 }
 
-func draftRel(stepID string) string { return "handovers/draft-" + fileSlug(stepID) + ".md" }
+// draftRel is a stage's draft file; slug names the run branch when the step has several ("" for
+// the plain draft).
+func draftRel(stepID, slug string) string {
+	if slug == "" {
+		return "handovers/draft-" + fileSlug(stepID) + ".md"
+	}
+	return "handovers/draft-" + fileSlug(stepID) + "." + slug + ".md"
+}
 
 func noteRel(h model.AdeHandover) string {
 	return "notes/" + time.UnixMilli(h.CreatedAt).UTC().Format("20060102T150405") + "-" + fileSlug(h.ID) + ".md"
@@ -322,14 +329,13 @@ func (df *detailsFiles) wanted(b *TaskBoard, call taskCall, o mirrorOpts) ([]wan
 	for _, id := range o.force {
 		force[id] = true
 	}
-	out := planHandoverFiles(rows, force)
+	out := planHandoverFiles(tc, rows, force)
 	links, err := df.currentLinks(b, taskID)
 	if err != nil {
 		return nil, err
 	}
-	if !links.empty() {
-		out = append(out, wantFile{rel: taskfiles.LinksFile, kind: taskfiles.KindLinks, data: renderLinks(links), force: o.links})
-	}
+	// Always present, so the agent sees the entry shape before it files a link.
+	out = append(out, wantFile{rel: taskfiles.LinksFile, kind: taskfiles.KindLinks, data: renderLinks(links), force: o.links})
 	readme := df.readmeText(tc, call.step)
 	out = append(out,
 		wantFile{rel: taskfiles.ReadmeFile, kind: taskfiles.KindReadme, data: []byte(readme), force: true},
@@ -412,6 +418,36 @@ type linkYAML struct {
 	Ref   string `yaml:"ref,omitempty"`
 }
 
+// unknownKeyError is a key links.yaml does not take, with its 1-based line.
+type unknownKeyError struct {
+	key  string
+	line int
+}
+
+func (e *unknownKeyError) Error() string {
+	return fmt.Sprintf("line %d: unknown key %q", e.line, e.key)
+}
+
+// UnmarshalYAML takes a bare URL item as a link and rejects an unknown key (a node decode is not
+// strict, unlike the file's decoder).
+func (l *linkYAML) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		l.URL = n.Value
+		return nil
+	}
+	if n.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			switch k := n.Content[i]; k.Value {
+			case "kind", "title", "url", "ref":
+			default:
+				return &unknownKeyError{key: k.Value, line: k.Line}
+			}
+		}
+	}
+	type plain linkYAML
+	return n.Decode((*plain)(l))
+}
+
 type linksFile struct {
 	Jira *struct {
 		Key string `yaml:"key"`
@@ -483,7 +519,9 @@ func renderLinks(l linksDoc) []byte {
 	if l.PR != "" {
 		sb.WriteString("pr: " + marshalNode(scalar(l.PR)) + "\n")
 	}
-	if len(l.Entries) > 0 {
+	if len(l.Entries) == 0 {
+		sb.WriteString("links: []\n")
+	} else {
 		sb.WriteString("links:\n")
 		for _, e := range l.Entries {
 			node := yaml.Node{Kind: yaml.MappingNode, Style: yaml.FlowStyle}
@@ -512,18 +550,44 @@ func marshalNode(n *yaml.Node) string {
 	return strings.TrimRight(string(out), "\n")
 }
 
-var yamlLine = regexp.MustCompile(`line (\d+)`)
+var (
+	yamlLine         = regexp.MustCompile(`line (\d+)`)
+	yamlUnknownField = regexp.MustCompile(`line (\d+): field (\S+) not found`)
+)
+
+const linksKeysText = `; top keys are jira, pr, links; a link has kind, title, url, ref.`
+
+// linksParseError names the fix for a decode failure: an unknown key lists the valid ones.
+func linksParseError(err error) *taskfiles.ParseError {
+	var uk *unknownKeyError
+	if errors.As(err, &uk) {
+		return &taskfiles.ParseError{Line: uk.line, Msg: fmt.Sprintf("unknown key %q%s", uk.key, linksKeysText)}
+	}
+	if m := yamlUnknownField.FindStringSubmatch(err.Error()); m != nil {
+		line, _ := strconv.Atoi(m[1])
+		return &taskfiles.ParseError{Line: line, Msg: fmt.Sprintf("unknown key %q%s", m[2], linksKeysText)}
+	}
+	pe := &taskfiles.ParseError{Msg: strings.TrimPrefix(err.Error(), "yaml: ")}
+	if m := yamlLine.FindStringSubmatch(err.Error()); m != nil {
+		pe.Line, _ = strconv.Atoi(m[1])
+	}
+	return pe
+}
+
+// linkTitle is the title of an entry with none: URL host and path (scheme stripped), else the ref.
+func linkTitle(url, ref string) string {
+	if _, rest, ok := strings.Cut(strings.TrimSpace(url), "://"); ok && rest != "" {
+		return strings.TrimRight(rest, "/")
+	}
+	return strings.TrimSpace(ref)
+}
 
 func parseLinks(raw []byte, norm func(agentmcp.ArtifactInput) agentmcp.ArtifactInput) (linksDoc, error) {
 	var f linksFile
 	dec := yaml.NewDecoder(strings.NewReader(string(raw)))
 	dec.KnownFields(true)
 	if err := dec.Decode(&f); err != nil && !errors.Is(err, io.EOF) {
-		pe := &taskfiles.ParseError{Msg: strings.TrimPrefix(err.Error(), "yaml: ")}
-		if m := yamlLine.FindStringSubmatch(err.Error()); m != nil {
-			pe.Line, _ = strconv.Atoi(m[1])
-		}
-		return linksDoc{}, pe
+		return linksDoc{}, linksParseError(err)
 	}
 	out := linksDoc{}
 	if f.Jira != nil {
@@ -535,7 +599,17 @@ func parseLinks(raw []byte, norm func(agentmcp.ArtifactInput) agentmcp.ArtifactI
 	}
 	seen := map[string]bool{}
 	for i, e := range f.Links {
-		clean, msg := agentmcp.CleanArtifact(agentmcp.ArtifactInput{Kind: e.Kind, Title: e.Title, URL: e.URL, Ref: e.Ref})
+		in := agentmcp.ArtifactInput{Kind: e.Kind, Title: e.Title, URL: e.URL, Ref: e.Ref}
+		if strings.TrimSpace(in.Kind) == "" {
+			in.Kind = agentmcp.ArtifactLink
+		}
+		if strings.TrimSpace(in.Title) == "" {
+			in.Title = linkTitle(in.URL, in.Ref)
+		}
+		clean, msg := agentmcp.CleanArtifact(in)
+		if strings.HasPrefix(msg, "unknown kind") {
+			msg += " Entry: " + taskfiles.LinkEntryExample + "."
+		}
 		if msg == "" {
 			clean = norm(clean)
 		}
@@ -553,8 +627,8 @@ func parseLinks(raw []byte, norm func(agentmcp.ArtifactInput) agentmcp.ArtifactI
 }
 
 // planHandoverFiles names every note, draft and handed row's file; a handed row gets the next
-// ordinal.
-func planHandoverFiles(rows []model.AdeHandover, force map[string]bool) []wantFile {
+// ordinal. A nil tc names every draft plain (rows from before drafts had targets).
+func planHandoverFiles(tc *taskCtx, rows []model.AdeHandover, force map[string]bool) []wantFile {
 	// oldest first: ordinals follow the handed order
 	rows = slices.Clone(rows)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].CreatedAt < rows[j].CreatedAt })
@@ -576,7 +650,11 @@ func planHandoverFiles(rows []model.AdeHandover, force map[string]bool) []wantFi
 		case r.State == model.AdeHandoverNote:
 			w.rel, w.kind = cmpNonEmpty(r.RelPath, noteRel(r)), taskfiles.KindNote
 		case r.State == model.AdeHandoverDraft:
-			w.rel, w.kind = cmpNonEmpty(r.RelPath, draftRel(r.FromStepID)), taskfiles.KindDraft
+			slug := ""
+			if tc != nil {
+				slug = tc.draftTargetOf(r.FromStepID, r.TargetBranchID).Slug
+			}
+			w.rel, w.kind = cmpNonEmpty(r.RelPath, draftRel(r.FromStepID, slug)), taskfiles.KindDraft
 		case r.State == model.AdeHandoverHanded:
 			rel := r.RelPath
 			if rel == "" || strings.HasPrefix(rel, "handovers/draft-") {

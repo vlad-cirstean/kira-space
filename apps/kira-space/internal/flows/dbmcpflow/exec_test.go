@@ -32,11 +32,7 @@ func execCall(command, effect string, outside bool) map[string]any {
 
 func (k *execFixture) kubectlArgs(t *testing.T, n int) string {
 	t.Helper()
-	b, err := os.ReadFile(filepath.Join(k.app.FakeDir, "kubectl-"+string(rune('0'+n))+".args"))
-	if err != nil {
-		t.Fatalf("kubectl call %d not recorded: %v", n, err)
-	}
-	return string(b)
+	return k.fakeArgs(t, "kubectl", n)
 }
 
 func TestExecTool(t *testing.T) {
@@ -66,7 +62,7 @@ func TestExecTool(t *testing.T) {
 	if _, err := k.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
 		t.Fatal(err)
 	}
-	sess := k.externalSession(t)
+	sess := k.session(t)
 
 	t.Run("read", func(t *testing.T) {
 		res := callTool(t, sess, "exec", execCall("kubectl get pods -n default --context kind-dev", "read", false))
@@ -249,13 +245,10 @@ func TestExecTool(t *testing.T) {
 		}
 	})
 
-	// setRules applies one exec rule list; the Exec pane spec replays the call.
+	// setRules applies one exec rule list and records it; the Exec pane spec replays the call.
 	setRules := func(t *testing.T, key string, rules []execrules.Rule) {
 		t.Helper()
-		args := bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}
-		if _, err := k.app.W.Settings.Set(args); err != nil {
-			t.Fatal(err)
-		}
+		args := k.setExecRules(t, rules...)
 		if key != "" {
 			k.contractExec(t, "args:SettingsService.Set#"+key, args)
 		}
@@ -267,7 +260,6 @@ func TestExecTool(t *testing.T) {
 
 	t.Run("curlDenyRule", func(t *testing.T) {
 		setRules(t, "curlDenyRule", []execrules.Rule{rule("deny", "curl", anyOf, []string{"127.0.0.1"}, anyOf)})
-		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 		before := len(srv.Requests())
 		res := callTool(t, sess, "exec", execCall("curl "+srv.URL+"/denied", "read", false))
 		if !res.IsError || !strings.Contains(text(res), "is denied by the curl rule") {
@@ -281,7 +273,6 @@ func TestExecTool(t *testing.T) {
 
 	t.Run("curlAllowRule", func(t *testing.T) {
 		setRules(t, "curlAllowRule", []execrules.Rule{rule("allow", "curl", []string{"POST"}, []string{"127.0.0.1"}, anyOf)})
-		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 		res := callTool(t, sess, "exec", execCall("curl -X POST "+srv.URL+"/allowed --json '{\"a\":1}'", "write", false))
 		if res.IsError {
 			t.Fatalf("allowed write failed: %s", text(res))
@@ -300,7 +291,6 @@ func TestExecTool(t *testing.T) {
 
 	t.Run("curlAskRule", func(t *testing.T) {
 		setRules(t, "curlAskRule", []execrules.Rule{rule("ask", "curl", []string{"GET"}, []string{"127.0.0.1"}, anyOf)})
-		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 		k.setDefault(t, "allow")
 		t.Cleanup(func() { k.setDefault(t, "ask") })
 		ch := callToolAsync(sess, "exec", execCall("curl "+srv.URL+"/asked", "read", false))
@@ -574,7 +564,6 @@ func TestExecTool(t *testing.T) {
 	})
 	kubeRules := func(t *testing.T, key string, rules ...execrules.Rule) {
 		setRules(t, key, rules)
-		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
 	}
 	kubeTarget := []string{"kind-dev"}
 
@@ -658,7 +647,7 @@ func TestExecTool(t *testing.T) {
 		if err := tx.Commit(); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { setRules(t, "", []execrules.Rule{}) })
+		t.Cleanup(k.clearExecRules)
 		all, err := k.app.W.Settings.GetAll()
 		if err != nil || !all.DbMcp.ExecRulesInvalid {
 			t.Fatalf("settings = %+v, %v, want execRulesInvalid", all.DbMcp, err)

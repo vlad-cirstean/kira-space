@@ -4,6 +4,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { editorText } from './support/editorText';
 import {
   APP_PATH,
@@ -94,12 +95,7 @@ const WIDE_TABLE_DEFINITION = {
 };
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Definition DB', 'blue'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Definition DB', 'blue'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
   {
     channel: IPC.treeDefinition,
@@ -306,12 +302,10 @@ test('Definition tab — tree grouping: folders collapsed by default, zero-IPC e
   const RO_FIXTURE = orderItemsFixture(RO_CONNECTION_ID);
   const { window: page } = await relaunch({
     control: [
-      { channel: IPC.connectionsList, response: [] },
-      {
-        channel: IPC.connectionsCreate,
-        args: connectionCreateArgs('Grouping DB', 'green'),
-        response: postgresConnectionSummary(RO_CONNECTION_ID, 'Grouping DB', 'green'),
-      },
+      ...newConnectionControl(
+        connectionCreateArgs('Grouping DB', 'green'),
+        postgresConnectionSummary(RO_CONNECTION_ID, 'Grouping DB', 'green'),
+      ),
       ...RO_FIXTURE.control,
     ],
     stream: RO_FIXTURE.port,
@@ -350,12 +344,10 @@ test('Definition tab — Copy writes the contract DDL bytes', async ({ relaunch 
   const COPY_FIXTURE = orderItemsFixture(COPY_ID);
   const { window: page } = await relaunch({
     control: [
-      { channel: IPC.connectionsList, response: [] },
-      {
-        channel: IPC.connectionsCreate,
-        args: connectionCreateArgs('Definition Copy DB', 'blue'),
-        response: postgresConnectionSummary(COPY_ID, 'Definition Copy DB', 'blue'),
-      },
+      ...newConnectionControl(
+        connectionCreateArgs('Definition Copy DB', 'blue'),
+        postgresConnectionSummary(COPY_ID, 'Definition Copy DB', 'blue'),
+      ),
       ...COPY_FIXTURE.control,
       {
         channel: IPC.treeDefinition,

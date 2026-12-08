@@ -1,7 +1,6 @@
 package grpcclient
 
 import (
-	"container/list"
 	"context"
 	"strconv"
 	"testing"
@@ -52,8 +51,7 @@ func TestCacheKey_ProtoModeIgnoresTargetAndMetadata(t *testing.T) {
 
 func TestInvalidateCache_ProtoModeEvictsEntryCallWouldUse(t *testing.T) {
 	descriptorCache.mu.Lock()
-	descriptorCache.byKey = map[string]*list.Element{}
-	descriptorCache.order.Init()
+	descriptorCache.lru.Clear()
 	descriptorCache.mu.Unlock()
 
 	describeShaped := Source{Mode: SourceProto, ProtoPath: "/tmp/service.proto"}
@@ -76,6 +74,21 @@ func TestInvalidateCache_ProtoModeEvictsEntryCallWouldUse(t *testing.T) {
 	}
 }
 
+// setDescriptorBudget empties the cache and sets its byte budget for the test.
+func setDescriptorBudget(t *testing.T, bytes int64) {
+	t.Helper()
+	descriptorCache.mu.Lock()
+	defer descriptorCache.mu.Unlock()
+	orig := descriptorCache.lru.Budget()
+	descriptorCache.lru.Clear()
+	descriptorCache.lru.SetBudget(bytes)
+	t.Cleanup(func() {
+		descriptorCache.mu.Lock()
+		defer descriptorCache.mu.Unlock()
+		descriptorCache.lru.SetBudget(orig)
+	})
+}
+
 func TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T) {
 	protoPath := writeProto(t, "echo.proto", echoProtoSource)
 	compiled, err := resolveProto(context.Background(), Source{Mode: SourceProto, ProtoPath: protoPath})
@@ -88,15 +101,7 @@ func TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T) {
 	}
 
 	const capacity = 3
-	origBudget := maxCachedDescriptorBytes
-	maxCachedDescriptorBytes = entryBytes * capacity
-	t.Cleanup(func() { maxCachedDescriptorBytes = origBudget })
-
-	descriptorCache.mu.Lock()
-	descriptorCache.byKey = map[string]*list.Element{}
-	descriptorCache.order.Init()
-	descriptorCache.totalBytes = 0
-	descriptorCache.mu.Unlock()
+	setDescriptorBudget(t, entryBytes*capacity)
 
 	keys := make([]string, 0, capacity+5)
 	for i := 0; i < capacity+5; i++ {
@@ -120,10 +125,10 @@ func TestDescriptorCache_EvictsLeastRecentlyUsedPastByteBudget(t *testing.T) {
 	// The cache's tracked byte total never exceeded its budget and stays in sync with what is
 	// cached.
 	descriptorCache.mu.Lock()
-	total, count := descriptorCache.totalBytes, descriptorCache.order.Len()
+	total, count, budget := descriptorCache.lru.Bytes(), descriptorCache.lru.Size(), descriptorCache.lru.Budget()
 	descriptorCache.mu.Unlock()
-	if total > maxCachedDescriptorBytes {
-		t.Errorf("totalBytes = %d, want at most the %d-byte budget", total, maxCachedDescriptorBytes)
+	if total > budget {
+		t.Errorf("totalBytes = %d, want at most the %d-byte budget", total, budget)
 	}
 	if int64(count) != capacity {
 		t.Errorf("cached entry count = %d, want exactly %d (capacity entries of equal size)", count, capacity)
@@ -141,15 +146,7 @@ func TestDescriptorCache_SingleOversizedEntrySurvivesItsOwnPut(t *testing.T) {
 	}
 	entryBytes := approxDescriptorBytes(compiled.files)
 
-	origBudget := maxCachedDescriptorBytes
-	maxCachedDescriptorBytes = entryBytes / 2 // deliberately smaller than the one entry
-	t.Cleanup(func() { maxCachedDescriptorBytes = origBudget })
-
-	descriptorCache.mu.Lock()
-	descriptorCache.byKey = map[string]*list.Element{}
-	descriptorCache.order.Init()
-	descriptorCache.totalBytes = 0
-	descriptorCache.mu.Unlock()
+	setDescriptorBudget(t, entryBytes/2) // deliberately smaller than the one entry
 
 	descriptorCachePut("oversized", descriptorCacheGeneration("oversized"), compiled)
 

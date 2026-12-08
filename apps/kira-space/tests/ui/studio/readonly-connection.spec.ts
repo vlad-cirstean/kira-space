@@ -5,9 +5,13 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { createConnection, newConnectionArgs, openConsoleFromMenu } from './support/connect';
+import {
+  connectFirst,
+  createConnection,
+  newConnectionArgs,
+  openConsoleFromMenu,
+} from './support/connect';
 import { connectAndExpandControl, connectionSummary } from './support/engineFixture';
-import { connectionRow, openRowMenu } from './support/tree';
 
 interface Refusal {
   code: string;
@@ -69,14 +73,7 @@ test('a write on a read-only connection shows the backend refusal and nothing el
   });
 
   await createConnection(page, 'sqlite', 'Read only DB', 'ro.db');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await openConsoleFromMenu(page, '');
 
   const view = page.locator('[data-testid="console-view"]');

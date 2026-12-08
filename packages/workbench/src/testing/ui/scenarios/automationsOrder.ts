@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { ControlSnapshot } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
+import { customScript, scriptCollection } from './scriptFixtures';
 
 type Env = ScenarioEnv<
   'customScriptsList' | 'customScriptsReorder' | 'customScriptsReorderCollections'
@@ -11,38 +12,14 @@ export interface Options {
   modeTab: (page: Page) => Locator;
 }
 
-const NOW = '2026-01-01T00:00:00.000Z';
-
-function scenarioScript(id: string, collection: string, sortOrder: number) {
-  return {
-    id,
-    kind: 'script',
-    params: [],
-    smart: null,
-    name: `Job ${id}`,
-    command: `echo ${id}`,
-    workingDir: '/tmp/demo-repo',
-    dirMode: 'fixed',
-    useAdeDir: false,
-    color: 'green',
-    collection,
-    schedule: null,
-    savedSecrets: [],
-    sortOrder,
-    createdAt: NOW,
-    updatedAt: NOW,
-  };
-}
-const scenarioCollection = (name: string, sortOrder: number) => ({ name, sortOrder });
-
 const SNAPSHOT = {
-  collections: [scenarioCollection('X', 0), scenarioCollection('Y', 1)],
+  collections: [scriptCollection('X', 0), scriptCollection('Y', 1)],
   scripts: [
-    scenarioScript('s1', '', 0),
-    scenarioScript('s2', '', 1),
-    scenarioScript('s3', '', 2),
-    scenarioScript('t1', 'X', 3),
-    scenarioScript('t2', 'X', 4),
+    customScript('s1', '', 0),
+    customScript('s2', '', 1),
+    customScript('s3', '', 2),
+    customScript('t1', 'X', 3),
+    customScript('t2', 'X', 4),
   ],
 };
 

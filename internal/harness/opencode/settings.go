@@ -19,6 +19,8 @@ var settingsSchema []byte
 const (
 	configRole = "config"
 	mcpRole    = "mcp"
+	// ReminderEnv carries a task run's compaction reminder to the hooks plugin.
+	ReminderEnv = "KIRA_COMPACT_REMINDER"
 )
 
 var _ harness.SettingsHost = (*Provider)(nil)
@@ -94,6 +96,10 @@ func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKi
 		}
 		out.Files = append(out.Files, harness.NativeFile{Role: mcpRole, Name: "opencode mcp.json", Data: b})
 		out.Notes = append(out.Notes, i18n.T("backend.core.agentSettings.opencode.fileCarried.body", map[string]string{"name": "OPENCODE_CONFIG"}))
+	}
+	if s.Reminder != "" {
+		out.Env = append(out.Env, ReminderEnv+"="+s.Reminder)
+		out.Notes = append(out.Notes, i18n.T("backend.core.agentSettings.opencode.reminderCarried.body", map[string]string{"name": ReminderEnv}))
 	}
 	keys := make([]string, 0, len(s.Env))
 	for k := range s.Env {

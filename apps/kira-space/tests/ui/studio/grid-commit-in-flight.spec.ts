@@ -1,8 +1,9 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
+import { readSnapshot } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -18,12 +19,10 @@ import { findRow } from './support/tree';
 const CONNECTION_ID = 'conn-commit-in-flight';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('In-flight DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'In-flight DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('In-flight DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'In-flight DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 
@@ -66,33 +65,17 @@ function portFor(ops: readonly unknown[], secondName: string): PortSnapshot[] {
       payload: { connectionId: CONNECTION_ID, path: COMPOSITE_PK_PATH, scope: 'pages' },
       response: { kind: 'invalidate' },
     },
-    {
-      op: DATA_OP.read,
-      payload: {
-        connectionId: CONNECTION_ID,
-        path: COMPOSITE_PK_PATH,
-        projection: null,
-        filter: null,
-        sort: null,
-        pageSize: 100,
-        cursor: { mode: 'offset', offset: 0 },
-      },
-      response: {
-        kind: 'read',
-        page: {
-          kind: 'tabular',
-          columns: COMPOSITE_PK_COLUMNS,
-          rows: [
-            ['1', '1', 'committed value'],
-            ['1', '2', secondName],
-            ['2', '1', 'tenant 2 / entity 1'],
-          ],
-          position: POSITION,
-          truncatedCells: 0,
-        },
-        source: 'server',
-      },
-    },
+    readSnapshot(CONNECTION_ID, COMPOSITE_PK_PATH, {
+      kind: 'tabular',
+      columns: COMPOSITE_PK_COLUMNS,
+      rows: [
+        ['1', '1', 'committed value'],
+        ['1', '2', secondName],
+        ['2', '1', 'tenant 2 / entity 1'],
+      ],
+      position: POSITION,
+      truncatedCells: 0,
+    }),
   ];
 }
 

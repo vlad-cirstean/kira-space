@@ -6,7 +6,7 @@ import {
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { apiTest, expect, studioTest, taskFilesWindowTest, test } from './fixtures';
-import { modeTab } from './studio/support/apiMode';
+import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
 import { primaryChord } from './studio/support/chord';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
@@ -16,6 +16,7 @@ import {
   createConnection,
   openConsoleFromMenu,
 } from './studio/support/connect';
+import { newConnectionControl } from './studio/support/connectionArgs';
 import { acceptConfirm, cancelConfirm } from './studio/support/dialogs';
 import { gridCell } from './studio/support/grid';
 import {
@@ -310,12 +311,10 @@ studioTest.describe('databases module', () => {
   const GRID_ID = 'conn-ul-grid';
   const GRID_FIXTURE = compositePkConnectAndOpen(GRID_ID);
   const GRID_CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Leftover DB', 'green'),
-      response: postgresConnectionSummary(GRID_ID, 'Leftover DB', 'green'),
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Leftover DB', 'green'),
+      postgresConnectionSummary(GRID_ID, 'Leftover DB', 'green'),
+    ),
     ...GRID_FIXTURE.control,
   ];
 
@@ -470,18 +469,7 @@ studioTest.describe('databases module', () => {
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/healthz',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
 
   studioTest('Ctrl/Cmd+S in an HTTP request tab calls the save mock', async ({ relaunch }) => {
     const { window: page, control } = await relaunch({
@@ -603,16 +591,7 @@ studioTest.describe('databases module', () => {
       order: 0,
       active: true,
       state: {
-        method: 'GET',
-        url: 'https://api.example.com/users',
-        headers: [],
-        bodyMode: 'none',
-        body: '',
-        code: '',
-        codeLanguage: 'json',
-        urlEncoded: [],
-        formData: [],
-        binaryFile: null,
+        ...savedHttpRequest('https://api.example.com/users'),
         itemId: null,
         name: '',
         requestPane: 'body',
@@ -625,19 +604,13 @@ studioTest.describe('databases module', () => {
   }
 
   function httpResponseOf(body: string): Record<string, unknown> {
-    return {
-      status: 200,
-      statusText: 'OK',
-      proto: 'HTTP/1.1',
+    return httpResponse({
       headers: [{ name: 'Content-Type', value: 'application/json' }],
       body,
-      bodyEncoding: 'utf8',
       bodyBytes: body.length,
-      bodyTruncated: false,
       elapsedMs: 10,
       finalUrl: 'https://api.example.com/users',
-      redirects: [],
-    };
+    });
   }
 
   apiTest(

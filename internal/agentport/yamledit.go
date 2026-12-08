@@ -8,6 +8,8 @@ import (
 	"sort"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
 // settingsOrder is the top-level key order of a fresh settings.yaml.
@@ -40,10 +42,8 @@ func newEditor(text []byte) (*editor, error) {
 
 // child returns key's value node in mapping m, creating an empty mapping or list when absent.
 func child(m *yaml.Node, key string, create *yaml.Node) *yaml.Node {
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			return m.Content[i+1]
-		}
+	if at := configfs.MapIndex(m, key); at >= 0 {
+		return m.Content[at]
 	}
 	if create == nil {
 		return nil
@@ -81,14 +81,7 @@ func (e *editor) apply(o op) error {
 		seq.Content = append(seq.Content, toNode(o.value))
 		return nil
 	}
-	val := toNode(o.value)
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == last {
-			m.Content[i+1] = val
-			return nil
-		}
-	}
-	m.Content = append(m.Content, strNode(last), val)
+	configfs.SetKey(m, last, toNode(o.value))
 	return nil
 }
 
@@ -97,7 +90,7 @@ func (e *editor) bytes() ([]byte, error) {
 	if e.fresh {
 		e.reorder()
 	}
-	out, err := marshalNode(e.root)
+	out, err := configfs.EncodeYAML(e.root)
 	if err != nil {
 		return nil, err
 	}
@@ -128,19 +121,6 @@ func (e *editor) reorder() {
 	for _, p := range pairs {
 		e.root.Content = append(e.root.Content, p.k, p.v)
 	}
-}
-
-func marshalNode(n *yaml.Node) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(n); err != nil {
-		return nil, fmt.Errorf("agentport: encode yaml: %w", err)
-	}
-	if err := enc.Close(); err != nil {
-		return nil, fmt.Errorf("agentport: encode yaml: %w", err)
-	}
-	return buf.Bytes(), nil
 }
 
 func sortedKeys[V any](m map[string]V) []string {

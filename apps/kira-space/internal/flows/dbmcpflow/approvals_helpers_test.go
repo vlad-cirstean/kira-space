@@ -21,6 +21,16 @@ type pendingReq struct {
 	Bytes        int
 }
 
+// payloadAs decodes an approval item's payload as T.
+func payloadAs[T any](t testing.TB, it approvals.Item) T {
+	t.Helper()
+	var p T
+	if err := json.Unmarshal(it.Payload, &p); err != nil {
+		t.Fatalf("payload of %s: %v", it.ID, err)
+	}
+	return p
+}
+
 func decodeItem(t testing.TB, it approvals.Item) pendingReq {
 	t.Helper()
 	var pl struct {
