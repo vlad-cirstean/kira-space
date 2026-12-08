@@ -165,8 +165,9 @@ func (f *Fleet) Held() []livework.Item {
 
 // Links are the running daemons of every host built so far.
 func (f *Fleet) Links(ctx context.Context) []livework.Link {
-	var out []livework.Link
-	for _, h := range f.known() {
+	hosts := f.known()
+	out := make([]livework.Link, 0, len(hosts))
+	for _, h := range hosts {
 		out = append(out, h.Links(ctx)...)
 	}
 	return out
