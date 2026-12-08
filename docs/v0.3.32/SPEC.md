@@ -1,6 +1,6 @@
-# v0.3.31
+# v0.3.32
 
-Chapter v0.3.31, branch `chapter/v0.3.31`, tag `v0.3.31`. First phase `P838` (highest phase: `P837`,
+Chapter v0.3.32, branch `chapter/v0.3.32`, tag `v0.3.32`. First phase `P838` (highest phase: `P837`,
 chapter v0.3.30 close). Starts from `main` at v0.3.30 (`f4a76a6f0`).
 
 Owner request 2026-12-08: codebase-wide quality checks. Add the checks in one phase, run them, then fix

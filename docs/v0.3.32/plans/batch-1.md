@@ -37,7 +37,7 @@ No ordering dependency between A, B and C. Inside B, Part 2 follows Part 1 (same
 
 1. Each stream implemented and checked in its worktree (typecheck, lint, its own targeted tests, its new checks).
 2. Verify each against its plan with real greps and check runs.
-3. Rebase A, then B, then C onto `chapter/v0.3.31`; conflicts only in the shared files above, anything else means an ownership error: stop.
+3. Rebase A, then B, then C onto `chapter/v0.3.32`; conflicts only in the shared files above, anything else means an ownership error: stop.
 4. Remove the worktrees and stream branches.
 5. Run all new checks once on the combined tree (`lint:cycles`, `lint:dead:go`, `lint:licenses`, `lint:deps`, `lint:skips`, `audit:go`, `audit:js`) before pushing.
 6. Push once; collect CI for the whole run before any further push.
