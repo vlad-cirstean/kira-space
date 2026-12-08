@@ -65,6 +65,8 @@ apps/kira-space/bin/Kira Space.app/
                                      CFBundleIdentifier com.kirathecat.kira-space
     Resources/
       icons.icns                     fallback icon; Assets.car (compiled from appicon.icon on macos-26) is the primary (§6)
+      runner/<os>-<arch>/kira-runner static runner binaries (darwin-arm64, linux-amd64, linux-arm64), built by
+                                     `build:runner`; the desktop copies one out on first use (docs/architecture/runner.md)
     MacOS/
       Kira Space                     the compiled Go binary — the literal filename, space included,
                                      must equal CFBundleExecutable or the bundle neither launches
@@ -142,6 +144,7 @@ workspace root, and nothing in the app or the build reads it.
 |---|---|
 | `darwin:package:dmg` | what `bun run package` invokes: `deps: package`, then `create:dmg` |
 | `create:dmg` | `wails3 tool package --format dmg` over the built `.app` — background `darwin/dmg-background.png`, volume icon *and* file icon `darwin/icons.icns`, window 540×380. The tool adds the `/Applications` symlink and places the two icons itself. macOS only (`platforms: [darwin]`) |
+| `build:runner` | `CGO_ENABLED=0 go build` of `cmd/kira-runner` for darwin-arm64, linux-amd64, linux-arm64 into `bin/runner/<os>-<arch>/kira-runner`, version stamped from `config.yml`; `create:app:bundle` and `run` call it and copy the tree to `Contents/Resources/runner/` before signing |
 | `darwin:package` | `deps: build`, then `create:app:bundle`. Still callable on its own when all you want is the bundle |
 | `darwin:build` → `build:native` | preconditioned on `uname -s = Darwin` — there is no off-macOS branch any more (§5); `deps` = `common:go:mod:tidy`, `common:build:frontend`, `common:generate:icons`; then `go build -tags production -trimpath -buildvcs=false -ldflags="-w -s" -o bin/Kira Studio` with `GOOS=darwin CGO_ENABLED=1 GOARCH=$ARCH` (host arch unless overridden) and `MACOSX_DEPLOYMENT_TARGET=14.0` (`MACOS_MIN`: 26.0 with an SDK 26+, else 14.0, P346) |
 | `create:app:bundle` | `rm -rf`s any previous bundle, then makes `Contents/{MacOS,Resources}` and copies `icons.icns`, `Assets.car` (when actool 26 produced one), the binary and `Info.plist`, then ends unconditionally with `codesign:adhoc` — only reachable behind `build`'s own Darwin precondition, so there is no off-macOS fallback to speak of. The `rm -rf` matters: every other step only copies *into* the bundle, so without it a resource an earlier build produced outlives the build that stopped producing it |
