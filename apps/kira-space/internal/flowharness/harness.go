@@ -91,6 +91,7 @@ type options struct {
 	dbMcpLimits     []dbmcp.Limit
 	heldCaps        *[2]int
 	approvalTimeout time.Duration
+	runner          bool
 }
 
 // WithoutSecretStore boots with an unavailable cipher on every OS.
@@ -198,7 +199,8 @@ func (noGhLocator) Locate(string) (string, []string, bool) {
 }
 
 type App struct {
-	t *testing.T
+	t         *testing.T
+	runnerSrc string
 	// Root is the short temp root: t.TempDir paths on macOS exceed the 104-byte unix socket limit.
 	Root, Home, SpaceHome, Work, BinDir, FakeDir string
 	dbMcpPort                                    int
@@ -248,6 +250,10 @@ func New(t *testing.T, opts ...Opt) *App {
 			BackoffInitial: 20 * time.Millisecond, BackoffMax: 100 * time.Millisecond,
 		}
 	}
+	runnerSrc := ""
+	if o.runner {
+		runnerSrc = buildRunner(t)
+	}
 	root, err := os.MkdirTemp("", "ksf")
 	if err != nil {
 		t.Fatal(err)
@@ -260,7 +266,7 @@ func New(t *testing.T, opts ...Opt) *App {
 		t.Cleanup(opencode.SetSystemPaths())
 	}
 	a := &App{
-		t: t, Root: root,
+		t: t, Root: root, runnerSrc: runnerSrc,
 		Home: filepath.Join(root, "home"), SpaceHome: filepath.Join(root, "space"),
 		Work:   filepath.Join(root, "work"),
 		BinDir: filepath.Join(root, "bin"), FakeDir: filepath.Join(root, "fake"),
@@ -294,6 +300,9 @@ func New(t *testing.T, opts ...Opt) *App {
 	useDockerHost(t)
 	a.build()
 	t.Cleanup(a.stop)
+	if runnerSrc != "" {
+		t.Cleanup(a.stopRunner)
+	}
 	return a
 }
 
@@ -441,7 +450,7 @@ func (a *App) build() {
 		az = *a.opts.azure
 	}
 	a.W, err = appwire.Build(appwire.Options{
-		UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
+		Runner: a.runnerOptions(), UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
 		Authorizer:   localauth.New(time.Now, a.OSAuth.evaluate, a.OSAuth.isAvailable),
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
 		ExecEnv:   execEnv,

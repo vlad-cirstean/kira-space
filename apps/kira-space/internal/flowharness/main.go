@@ -22,5 +22,6 @@ func Main(m *testing.M) int {
 	dockerHost = resolveDockerHost()
 	code := testx.RunWithTempHomes(m)
 	removeTemplates()
+	removeRunnerBuild()
 	return code
 }
