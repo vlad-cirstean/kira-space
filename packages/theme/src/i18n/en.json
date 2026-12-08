@@ -10733,6 +10733,101 @@
         "title": "Git credentials"
       }
     },
+    "hosts": {
+      "buildLog": {
+        "empty": "No build output yet",
+        "title": "Build log"
+      },
+      "edit": {
+        "addTitle": {
+          "title": "Add host"
+        },
+        "copied": {
+          "announce": "Copied example Dockerfile"
+        },
+        "copyExample": {
+          "label": "Copy example Dockerfile"
+        },
+        "dockerfile": {
+          "example": "FROM ubuntu:24.04\nRUN apt-get update \\\n && apt-get install -y --no-install-recommends git curl ca-certificates \\\n && rm -rf /var/lib/apt/lists/*"
+        },
+        "editTitle": {
+          "title": "Edit host"
+        },
+        "imageChange": {
+          "hint": "Image changes apply after the next build."
+        }
+      },
+      "field": {
+        "base": {
+          "hint": "Any image with git, sh and curl.",
+          "label": "Base image"
+        },
+        "image": {
+          "label": "Container image"
+        },
+        "runner": {
+          "label": "Runner"
+        },
+        "script": {
+          "hint": "Runs once when the image builds and stays in the image. Put no secrets here.",
+          "label": "Setup script"
+        },
+        "seedDepth": {
+          "hint": "Commits to copy into the host. Leave empty for the full history.",
+          "label": "Seed depth"
+        }
+      },
+      "image": {
+        "custom": {
+          "option": "Custom base image"
+        },
+        "kiraDev": {
+          "option": "Kira dev image"
+        }
+      },
+      "indicator": {
+        "openSettings": {
+          "label": "Open settings"
+        },
+        "tooltip": "Host status"
+      },
+      "location": {
+        "local": {
+          "label": "On this computer"
+        },
+        "tooltip": "Runs in {name}: {state}",
+        "unknown": {
+          "label": "Docker host"
+        }
+      },
+      "state": {
+        "absent": {
+          "status": "No container"
+        },
+        "building": {
+          "status": "Building image…"
+        },
+        "connected": {
+          "status": "Connected"
+        },
+        "error": {
+          "status": "Needs attention"
+        },
+        "offline": {
+          "status": "Host offline"
+        },
+        "reconnecting": {
+          "status": "Reconnecting…"
+        },
+        "starting": {
+          "status": "Starting…"
+        },
+        "stopped": {
+          "status": "Host stopped"
+        }
+      }
+    },
     "mobilePairing": {
       "dialog": {
         "title": "Phone wants to view the agents board"
@@ -11424,6 +11519,49 @@
           "title": "Git remote operations"
         }
       },
+      "hosts": {
+        "action": {
+          "build": {
+            "label": "Build image"
+          },
+          "buildLog": {
+            "label": "Show build log"
+          },
+          "recreate": {
+            "label": "Recreate container"
+          },
+          "stopWork": {
+            "label": "Stop all…"
+          }
+        },
+        "add": {
+          "label": "Add host…"
+        },
+        "description": "Docker hosts run tasks in a container with their own tools. Local is this computer.",
+        "empty": "No hosts yet",
+        "menu": {
+          "aria": "Host actions for {name}"
+        },
+        "recreateConfirm": {
+          "body": "“{name}” restarts from the newest image. Its files and sign-ins stay.",
+          "confirm": "Recreate",
+          "title": "Recreate host container?"
+        },
+        "recreatePending": {
+          "status": "Newer image built"
+        },
+        "removeConfirm": {
+          "body": "“{name}”, its container, files and sign-ins are deleted.",
+          "title": "Remove host?"
+        },
+        "signIn": {
+          "hint": "Sign in to the agent inside the host. Kira stores no host credentials."
+        },
+        "stopConfirm": {
+          "body": "Agents and runs in “{name}” end with its container. Its files and sign-ins stay.",
+          "title": "Stop host?"
+        }
+      },
       "mobileAccess": {
         "agentInput": {
           "description": "Anyone holding a phone with this on can type into {product} and run commands as you. Each phone also needs agent input turned on in its own row below. Turning this off ends every phone terminal now.",
@@ -11526,6 +11664,9 @@
         },
         "fileTypes": {
           "label": "File types"
+        },
+        "hosts": {
+          "label": "Docker hosts"
         },
         "mobileAccess": {
           "label": "Mobile access"

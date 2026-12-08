@@ -57,6 +57,7 @@ async function onSelect(mode: M): Promise<void> {
     <!-- Interactive children override --wails-draggable (wails-no-drag), or a click starts a window
          drag. Filled icon when a panel is visible, codicon "-off" otherwise. -->
     <div class="flex items-center gap-0.5 ml-auto wails-no-drag">
+      <slot name="status" />
       <TooltipIconButton
         :icon="projectVisible ? 'layout-sidebar-left' : 'layout-sidebar-left-off'"
         :label="panelLabel"

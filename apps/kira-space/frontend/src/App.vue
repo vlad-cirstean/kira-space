@@ -45,6 +45,7 @@ import CaptureWindow from './capture/CaptureWindow.vue';
 import { useCaptureWindowStore } from './capture/state';
 import ConfigSyncReviewWindow from './configsync/ConfigSyncReviewWindow.vue';
 import ConfigSyncToast from './configsync/ConfigSyncToast.vue';
+import HostStateIndicator from './hosts/HostStateIndicator.vue';
 import OpenedFilesWindow from './openedfiles/OpenedFilesWindow.vue';
 import SessionRestoreHost from './restore/SessionRestoreHost.vue';
 import { appPaletteCommands, closeTab, nextTab, prevTab } from './shortcuts/appCommands';
@@ -240,6 +241,9 @@ function onToggleKeepAwake(): void {
         @toggle-keep-awake="onToggleKeepAwake"
         @new-window="onNewWindow"
       >
+        <template #status>
+          <HostStateIndicator />
+        </template>
         <template #settings>
           <SettingsDialog
             v-if="settingsStore.settingsOpen"

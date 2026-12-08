@@ -87,6 +87,8 @@ export const CHANNEL = {
   // Keep-awake toggle state, Emit'd like agentSessions: one machine, so every window's button must
   // agree.
   keepAwake: 'kira:keepAwake:changed',
+  // Every Docker host with its state, whole list (Emit, Kira Space only).
+  hostsChanged: 'kira:hosts:changed',
   apiDataChanged: 'kira:api:dataChanged',
   // ADE v2 channels (`apps/kira-space/internal/bridge/adewire/channels.go`, verbatim).
   // Payload types live in apps/kira-space/frontend/src/ade/v2/wire.ts.

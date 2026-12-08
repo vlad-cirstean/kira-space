@@ -27,6 +27,7 @@ import CliToolsPane from './settings/CliToolsPane.vue';
 import ConfigSyncPane from './settings/ConfigSyncPane.vue';
 import FileTypesPane from './settings/FileTypesPane.vue';
 import GitPane from './settings/GitPane.vue';
+import HostsPane from './settings/HostsPane.vue';
 import MobileAccessPane from './settings/MobileAccessPane.vue';
 import UpdatesPane from './settings/UpdatesPane.vue';
 
@@ -52,6 +53,7 @@ const sectionLabels = computed<Record<Section, string>>(() => ({
   Capture: t('space.settings.nav.capture.label'),
   Updates: t('space.settings.nav.updates.label'),
   'Mobile access': t('space.settings.nav.mobileAccess.label'),
+  Hosts: t('space.settings.nav.hosts.label'),
   Agent: agentInfo.value.productLabel,
   Data: t('studio.settings.nav.data.label'),
   Cache: t('studio.settings.nav.cache.label'),
@@ -167,6 +169,13 @@ const save = (patch: SettingsPatch): Promise<void> => settingsStore.patchSetting
       />
       <MobileAccessPane
         :active="s.activeSection === 'Mobile access'"
+        :draft="s.draft"
+        :is-at-default="s.isAtDefault"
+        :reset-leaf="s.resetLeaf"
+        :register-field-error="s.registerFieldError"
+      />
+      <HostsPane
+        :active="s.activeSection === 'Hosts'"
         :draft="s.draft"
         :is-at-default="s.isAtDefault"
         :reset-leaf="s.resetLeaf"

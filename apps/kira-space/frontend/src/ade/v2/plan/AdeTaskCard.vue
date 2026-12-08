@@ -16,6 +16,7 @@ import MenuItems from '@workbench/components/MenuItems.vue';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, useTemplateRef } from 'vue';
+import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
@@ -279,6 +280,7 @@ const boxClass = computed(() => {
                 :color="tagGlyph.color"
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
+              <HostBadge v-if="card.task.hostId" :host-id="card.task.hostId" class="max-w-24" />
               <AdeOpStatus :task-id="card.task.id" />
               <AdeAttention
                 v-if="card.attention"
