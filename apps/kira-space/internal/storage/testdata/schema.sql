@@ -678,6 +678,15 @@ CREATE TABLE "proof_view_state" (
   FOREIGN KEY (session_id, rev, ordinal) REFERENCES "proof_steps" (session_id, rev, ordinal) ON DELETE CASCADE
 ) STRICT;
 
+CREATE TABLE runner_sessions (
+  session_id TEXT NOT NULL PRIMARY KEY CHECK (session_id <> ''),
+  host_id TEXT NOT NULL,
+  runner_ver TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('pty', 'pipe')),
+  owner TEXT NOT NULL,
+  last_seq INTEGER NOT NULL DEFAULT 0 CHECK (last_seq >= 0)
+) STRICT;
+
 CREATE TABLE schema_version (version INTEGER NOT NULL);
 
 CREATE TABLE script_collections (
@@ -922,6 +931,8 @@ CREATE INDEX proof_sessions_closed ON proof_sessions (closed_at);
 CREATE UNIQUE INDEX proof_task_links_slug ON proof_task_links (task_id, slug) WHERE slug <> '';
 
 CREATE INDEX proof_task_links_task ON proof_task_links (task_id);
+
+CREATE INDEX runner_sessions_host ON runner_sessions (host_id, runner_ver);
 
 CREATE INDEX script_runs_active ON script_runs (script_id) WHERE state IN ('running', 'waiting');
 

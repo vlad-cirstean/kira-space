@@ -1401,6 +1401,25 @@ var ProofViewState = struct {
 	State:     "state",
 }
 
+// RunnerSessions names table runner_sessions.
+var RunnerSessions = struct {
+	Table     string
+	SessionID string
+	HostID    string
+	RunnerVer string
+	Kind      string
+	Owner     string
+	LastSeq   string
+}{
+	Table:     "runner_sessions",
+	SessionID: "session_id",
+	HostID:    "host_id",
+	RunnerVer: "runner_ver",
+	Kind:      "kind",
+	Owner:     "owner",
+	LastSeq:   "last_seq",
+}
+
 // ScriptCollections names table script_collections.
 var ScriptCollections = struct {
 	Table     string
