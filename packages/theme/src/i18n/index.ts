@@ -51,9 +51,11 @@ export function joinSentences(...parts: readonly (string | false | null | undefi
   return parts.filter((p): p is string => typeof p === 'string' && p !== '').join(' ');
 }
 
-// List separators and the final "and" are locale-dependent, so they live here.
+// Default locale like formatCount; the list separators and final "and" are locale-dependent.
+const LIST_FORMAT = new Intl.ListFormat(undefined, { type: 'conjunction' });
+
 export function joinList(parts: readonly string[]): string {
-  return new Intl.ListFormat(i18n.global.locale.value, { type: 'conjunction' }).format(parts);
+  return LIST_FORMAT.format(parts);
 }
 
 /** The display text a code host provider supplies (`GitHostInfo`). */

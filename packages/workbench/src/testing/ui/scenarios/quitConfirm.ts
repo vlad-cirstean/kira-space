@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import type { QuitStatus } from '@shared/domain/prompts';
 import { expectCatalogText, setPseudoLocale } from '../copyCoverage';
-import { emitPrompts, routed } from '../prompts';
+import { routed, showConfirmDialog } from '../prompts';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<'lifecycleCancelQuit' | 'lifecycleConfirmQuit' | 'lifecycleQuitStatus'>;
@@ -27,10 +27,7 @@ export function registerQuitScenarios(env: Env): void {
       ],
     });
     if (pseudo) await setPseudoLocale(page);
-    await emitPrompts(page, [entry]);
-    const dialog = page.locator(testid('confirm-dialog'));
-    await expect(dialog).toBeVisible();
-    return { page, control, dialog };
+    return { page, control, dialog: await showConfirmDialog(page, entry) };
   }
 
   const confirms = (control: { log(): { channel: string; args?: unknown }[] }) =>

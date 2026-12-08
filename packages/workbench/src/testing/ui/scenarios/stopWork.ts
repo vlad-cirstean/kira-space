@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import type { WorkSummary } from '@shared/domain/prompts';
 import { expectCatalogText, setPseudoLocale } from '../copyCoverage';
 import { emitWailsEvent } from '../mockRuntime';
-import { emitPrompts, routed } from '../prompts';
+import { routed, showConfirmDialog } from '../prompts';
 import type { ScenarioEnv } from './env';
 
 type Env = ScenarioEnv<
@@ -30,10 +30,7 @@ export function registerStopWorkScenarios(env: Env): void {
       ],
     });
     if (pseudo) await setPseudoLocale(page);
-    await emitPrompts(page, [entry]);
-    const dialog = page.locator(testid('confirm-dialog'));
-    await expect(dialog).toBeVisible();
-    return { page, control, dialog };
+    return { page, control, dialog: await showConfirmDialog(page, entry) };
   }
 
   const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
