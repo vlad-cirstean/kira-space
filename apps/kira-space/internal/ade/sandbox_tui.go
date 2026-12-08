@@ -55,6 +55,9 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 	if agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
 		return nil, nil
 	}
+	if tc.task.HostID != "" {
+		return nil, notOnHost("The agent sandbox")
+	}
 	in := tuiSandboxIn{runDir: cwd, branch: map[string]string{}}
 	if folder != "" {
 		in.worktrees, in.runDir = []string{folder}, folder

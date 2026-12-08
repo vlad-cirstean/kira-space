@@ -159,7 +159,7 @@ func wireAdeTask(
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
 	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
-	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, onReposChanged func(),
+	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(),
 ) *ade.TaskBoard {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
@@ -169,7 +169,7 @@ func wireAdeTask(
 	board := ade.NewTaskBoard(ade.TaskBoardDeps{
 		Agent:  agents,
 		Proofs: proofs, DbMcp: dbMcp, DbAudit: repositories.DbAudit,
-		AgentRunner: runner, GrantStore: repositories.RunnerGrants,
+		AgentRunner: runner, Hosts: hostPlace, GrantStore: repositories.RunnerGrants,
 		ContextFile: runs.ContextFile,
 		AgentConfig: runs.AgentConfig, Servers: runs.Servers,
 		Ops:     git.opLog,

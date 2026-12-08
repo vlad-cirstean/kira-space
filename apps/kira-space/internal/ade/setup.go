@@ -116,6 +116,11 @@ func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb m
 	mu := b.repoMutex(sb.CodeRepoID)
 	mu.Lock()
 	defer mu.Unlock()
+	if host, err := b.hostOfTask(sb.TaskID); err != nil {
+		return worktreeResult{}, err
+	} else if host != "" {
+		return b.hostWorktree(ctx, host, rec, sb, naming)
+	}
 	entry, err := b.openRepo(ctx, sb.CodeRepoID)
 	if err != nil {
 		return worktreeResult{}, err
@@ -297,6 +302,11 @@ func (b *TaskBoard) addWorktree(ctx context.Context, entry *gitsession.RepoEntry
 // worktreeOf is where the row's branch is checked out for it; "" when nowhere or another task's
 // worktree holds it.
 func (b *TaskBoard) worktreeOf(ctx context.Context, sb model.AdeTaskBranch) (string, error) {
+	if host, err := b.hostOfTask(sb.TaskID); err != nil {
+		return "", err
+	} else if host != "" {
+		return b.hostWorktreeOf(sb), nil
+	}
 	at, err := b.rowWorktree(ctx, sb)
 	return at.attached, err
 }
@@ -338,6 +348,11 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 	}
 	script := setupScript{command: settings.WorktreePrepareScript, dir: path, label: settings.WorktreePrepareScript}
 	if ref != nil {
+		if herr := b.refuseOnHost(sb.TaskID, "A prepare script that runs a Run script"); herr != nil {
+			endSetup()
+			b.recordSetupFailure(sb, trimInvalid(herr))
+			return nil
+		}
 		var err error
 		if script, err = b.refSetupScript(sb, path, ref); err != nil {
 			endSetup()
@@ -421,15 +436,27 @@ func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.A
 		commonDir = entry.Summary.CommonDir
 	}
 	shell, login := loginshell.ResolveShell(os.Getenv, loginshell.IsExecutableFile)
-	res, err := b.scriptRunner().Run(ctx, gitprepare.Spec{
-		Shell: shell, LoginShell: login, Script: script.command, Dir: script.dir, Timeout: timeout,
-		Env: append(gitprepare.BuildEnv(os.Environ(), gitprepare.Vars{WorktreePath: path, WorktreeBranch: name, RepoRoot: rec.Root, RepoCommonDir: commonDir}), script.env...),
-		OnBatch: func(lines []gitprepare.Line) {
-			for _, l := range lines {
-				sink.add(l.Stream, l.Text)
-			}
-		},
-	})
+	runner, baseEnv, vars := b.scriptRunner(), os.Environ(), gitprepare.Vars{WorktreePath: path, WorktreeBranch: name, RepoRoot: rec.Root, RepoCommonDir: commonDir}
+	hostRunner, herr := b.setupHostRunner(ctx, sb)
+	if hostRunner != nil {
+		// The script runs in the host: its own shell and environment, the host worktree as repo.
+		runner, baseEnv, vars.RepoRoot, vars.RepoCommonDir = hostRunner, nil, path, path
+	}
+	run := func() (gitprepare.Result, error) {
+		if herr != nil {
+			return gitprepare.Result{}, herr
+		}
+		return runner.Run(ctx, gitprepare.Spec{
+			Shell: shell, LoginShell: login, Script: script.command, Dir: script.dir, Timeout: timeout,
+			Env: append(gitprepare.BuildEnv(baseEnv, vars), script.env...),
+			OnBatch: func(lines []gitprepare.Line) {
+				for _, l := range lines {
+					sink.add(l.Stream, l.Text)
+				}
+			},
+		})
+	}
+	res, err := run()
 	state, exit, note := model.AdeSetupReady, res.ExitCode, ""
 	fail := func(text string) {
 		state, note = model.AdeSetupFailed, text

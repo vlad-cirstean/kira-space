@@ -76,6 +76,8 @@ type TaskBoardDeps struct {
 	// AgentRunner says where a launch's agent runs; nil keeps every grant on this process's own
 	// listeners. GrantStore keeps the grants of runner agents across restarts.
 	AgentRunner RunnerHost
+	// Hosts runs the tasks of Docker hosts; nil keeps every task Local.
+	Hosts HostPlace
 	GrantStore  tokenauth.Store
 	DbAudit     DbAuditReader
 	Runner      gitclient.Runner

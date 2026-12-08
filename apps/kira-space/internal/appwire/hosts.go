@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
@@ -16,6 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostplace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/docker"
+	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
 
 // wireDockerHosts builds the Docker host side of the runner: the host store, the Manager over the
@@ -75,6 +77,50 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 	mgr.Peer = place.Peer
 	fleet.Remote = place.Remote
 	w.HostsMgr, w.HostPlace = mgr, place
+	w.hostStore = store
+}
+
+// adeHosts is the board's view of the Docker hosts; nil when none are wired.
+func (w *Wired) adeHosts() ade.HostPlace {
+	if w.HostPlace == nil {
+		return nil
+	}
+	return adeHostPlace{place: w.HostPlace, store: w.hostStore, fleet: w.AgentFleet}
+}
+
+type adeHostPlace struct {
+	place *hostplace.Place
+	store *hostspkg.Store
+	fleet *agentrunner.Fleet
+}
+
+func (a adeHostPlace) Name(hostID string) (string, error) {
+	h, err := a.store.Get(hostID)
+	return h.Name, err
+}
+
+func (a adeHostPlace) Seed(ctx context.Context, hostID, repoID, base, branch string, log func(string)) (string, error) {
+	return a.place.Seed(ctx, hostplace.SeedRequest{HostID: hostID, RepoID: repoID, Base: base, Branch: branch, Log: log})
+}
+
+func (a adeHostPlace) Worktree(repoID, branch string) string {
+	return hostplace.Worktree(repoID, branch)
+}
+
+func (a adeHostPlace) Runner(_ context.Context, hostID string) (ade.HostRunner, error) {
+	return hostRunner{fleet: a.fleet, hostID: hostID}, nil
+}
+
+// hostRunner runs one script as a pipe session of the host's runner.
+type hostRunner struct {
+	fleet  *agentrunner.Fleet
+	hostID string
+}
+
+func (r hostRunner) Run(ctx context.Context, runID string, argv []string, o procgroup.Opts) (procgroup.Exit, error) {
+	r.fleet.Place(runID, r.hostID)
+	defer r.fleet.Place(runID, "")
+	return r.fleet.NewRun(runID, func(context.Context) bool { return false }).Run(ctx, argv, o)
 }
 
 // hostPrompter asks for the credential of a routed git op; no window started it, so any may answer.

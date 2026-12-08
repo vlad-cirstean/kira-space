@@ -156,6 +156,9 @@ func (b *TaskBoard) OpenReviewWindow(ctx context.Context, branchID string) (Revi
 	if err != nil {
 		return ReviewWindowOpen{}, err
 	}
+	if err := b.refuseOnHost(sb.TaskID, "The review panes"); err != nil {
+		return ReviewWindowOpen{}, err
+	}
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -235,7 +238,12 @@ func (b *TaskBoard) ReviewWindowTarget(ctx context.Context, key string) (*adewir
 }
 
 func (b *TaskBoard) reviewWorktree(ctx context.Context, branchID string) (*gitsession.RepoEntry, model.AdeTaskBranch, string, error) {
-	return b.taskWorktree(ctx, branchID, b.reviewableBranch)
+	return b.taskWorktree(ctx, branchID, func(tc *taskCtx, sb model.AdeTaskBranch) error {
+		if tc.task.HostID != "" {
+			return notOnHost("The review panes")
+		}
+		return b.reviewableBranch(tc, sb)
+	})
 }
 
 // ReviewWorking lists a worktree's uncommitted changes with review status, after promoting review
