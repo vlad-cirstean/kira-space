@@ -2,91 +2,30 @@ import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
-import { containerDetail } from './support/dockerFixture';
+import { container, NO_RESOURCES, openDocker, setupDocker } from './support/dockerFixture';
 
-const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
+const CONTAINERS = [container('c-a', 'alpha', 'running'), container('c-b', 'bravo', 'running')];
 
-const STATUS = {
-  state: 'ok',
-  endpoint: {
-    context: 'default',
-    host: 'unix:///var/run/docker.sock',
-    source: 'default',
-    secure: true,
-    remote: false,
-  },
-  engine: {
-    version: '29.0.0',
-    apiVersion: '1.52',
-    os: 'linux',
-    arch: 'amd64',
-    operatingSystem: 'Debian',
-    kernelVersion: '6.1',
-    cpus: 8,
-    memTotal: 16 * 1024 ** 3,
-    containers: 2,
-    running: 2,
-    paused: 0,
-    stopped: 0,
-    images: 1,
-  },
-};
-
-function container(id: string, name: string) {
-  return {
-    id,
-    name,
-    image: 'alpine:3.20',
-    imageId: 'sha256:img1',
-    state: 'running',
-    status: 'Up 2 minutes',
-    created: 1_700_000_000,
-    ports: [],
-    composeProject: '',
-    composeService: '',
-    origin: '',
-    originName: '',
-    networks: ['bridge'],
-  };
-}
-
-const CONTAINERS = [container('c-a', 'alpha'), container('c-b', 'bravo')];
-
-async function setupDocker(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
-  const { window: page } = await relaunch({ control: [] });
-  const docker = await installDockerMocks(page, {
-    bridgePkg: BRIDGE_PKG,
-    handlers: {
-      Status: () => STATUS,
-      Containers: () => CONTAINERS,
-      Images: () => [],
-      Volumes: () => [],
-      Networks: () => [],
-      InspectContainer: (a) => {
-        const c = CONTAINERS.find((x) => x.id === (a as { id: string }).id);
-        return c
-          ? containerDetail(c)
-          : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
-      },
-      Inspect: () => ({ raw: '{"Id":"x"}' }),
-    },
+async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]) {
+  const { page, docker } = await setupDocker(relaunch, {
+    containers: CONTAINERS,
+    detail: {},
+    handlers: NO_RESOURCES,
   });
-  await modeTab(page, 'docker').click();
-  await expect(page.locator('[data-testid="docker-panel"]')).toBeVisible();
+  await openDocker(page);
   return { page, docker };
 }
 
 const row = (page: Page, name: string) =>
   page.locator(`[data-testid="docker-row"][data-name="${name}"]`);
 
-async function openLogs(page: Page, docker: Awaited<ReturnType<typeof setupDocker>>['docker']) {
+async function openLogs(page: Page, docker: Awaited<ReturnType<typeof dockerPage>>['docker']) {
   await row(page, 'alpha').dblclick();
   await expect(page.locator('[data-testid="docker-logs"]')).toBeVisible();
   await expect.poll(() => docker.calls('LogsOpen').length).toBeGreaterThan(0);
@@ -94,7 +33,7 @@ async function openLogs(page: Page, docker: Awaited<ReturnType<typeof setupDocke
 }
 
 test('docker logs: ANSI colour renders as styled spans', async ({ relaunch }) => {
-  const { page, docker } = await setupDocker(relaunch);
+  const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
   await emitWailsEvent(page, 'kira:docker:logs', {
     streamId,
@@ -107,7 +46,7 @@ test('docker logs: ANSI colour renders as styled spans', async ({ relaunch }) =>
 });
 
 test('docker logs: filter keeps matching lines and marks them', async ({ relaunch }) => {
-  const { page, docker } = await setupDocker(relaunch);
+  const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
   await emitWailsEvent(page, 'kira:docker:logs', {
     streamId,
@@ -131,7 +70,7 @@ test('docker logs: filter keeps matching lines and marks them', async ({ relaunc
 test('docker rows: Enter opens the Logs tab, right-click selects the container', async ({
   relaunch,
 }) => {
-  const { page } = await setupDocker(relaunch);
+  const { page } = await dockerPage(relaunch);
 
   await row(page, 'bravo').click({ button: 'right' });
   await expect(row(page, 'bravo')).toHaveAttribute('aria-selected', 'true');

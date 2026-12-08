@@ -1,40 +1,18 @@
-import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
-import { container, containerDetail, openDocker } from './support/dockerFixture';
+import {
+  container,
+  ENDPOINT,
+  NO_RESOURCES,
+  openDocker,
+  setupDocker,
+} from './support/dockerFixture';
+import { customScript } from './support/scriptFixture';
 
 // Backend half: internal/flows/{termflow,dockerflow}/errors_test.go return the same texts.
 
-const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
-
-const ENDPOINT = {
-  context: 'default',
-  host: 'unix:///var/run/docker.sock',
-  source: 'default',
-  secure: true,
-  remote: false,
-};
-const OK_STATUS = {
-  state: 'ok',
-  endpoint: ENDPOINT,
-  engine: {
-    version: '29.0.0',
-    apiVersion: '1.52',
-    os: 'linux',
-    arch: 'amd64',
-    operatingSystem: 'Debian',
-    kernelVersion: '6.1',
-    cpus: 8,
-    memTotal: 16 * 1024 ** 3,
-    containers: 2,
-    running: 1,
-    paused: 0,
-    stopped: 1,
-    images: 1,
-  },
-};
 const DOWN_STATUS = {
   state: 'unavailable',
   reason: 'daemon-down',
@@ -52,57 +30,27 @@ const CONTAINERS = [
   container('c-old', 'old-job', 'exited'),
 ];
 
-async function setupDocker(
-  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
+async function dockerPage(
+  relaunch: Parameters<typeof setupDocker>[0],
   handlers: Record<string, (args: unknown) => unknown> = {},
-  status: unknown = OK_STATUS,
+  status?: unknown,
 ) {
-  const { window: page } = await relaunch({ control: [] });
-  await installDockerMocks(page, {
-    bridgePkg: BRIDGE_PKG,
-    handlers: {
-      Status: () => status,
-      Containers: () => CONTAINERS,
-      Images: () => [],
-      Volumes: () => [],
-      Networks: () => [],
-      InspectContainer: (a) => {
-        const c = CONTAINERS.find((x) => x.id === (a as { id: string }).id);
-        return c
-          ? containerDetail(c)
-          : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
-      },
-      ...handlers,
-    },
+  const { page } = await setupDocker(relaunch, {
+    status,
+    containers: CONTAINERS,
+    detail: {},
+    handlers: { ...NO_RESOURCES, ...handlers },
   });
   return page;
 }
 
-const SCRIPT = {
-  id: 'script-1',
-  kind: 'script',
-  params: [
-    {
-      name: 'topic',
-      type: 'text',
-      options: [],
-      default: [],
-      required: false,
-      secret: false,
-    },
-  ],
-  smart: null,
+const SCRIPT = customScript({
   name: 'Dev server',
   command: 'npm run dev {topic}',
   workingDir: '/tmp/demo',
   dirMode: 'fixed',
-  useAdeDir: false,
   color: 'green',
-  collection: '',
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
+});
 
 const AUTOMATIONS_COMMON: ControlSnapshot[] = [
   {
@@ -132,7 +80,7 @@ test('automations front door is a module start with one new-script action', asyn
 });
 
 test('docker unavailable state is an empty state with a Retry button', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch, {}, DOWN_STATUS);
+  const page = await dockerPage(relaunch, {}, DOWN_STATUS);
   await openDocker(page);
 
   const state = page.locator('[data-testid="docker-unavailable"]');
@@ -142,7 +90,7 @@ test('docker unavailable state is an empty state with a Retry button', async ({ 
 });
 
 test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch);
+  const page = await dockerPage(relaunch);
   await openDocker(page);
 
   const icon = page.locator('[data-testid="docker-group-icon"]').first();
@@ -156,7 +104,7 @@ test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) =
 });
 
 test('a failed container start shows the catalog text from the backend', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch, {
+  const page = await dockerPage(relaunch, {
     Start: () => ({
       error: { code: 'E_NOT_FOUND', message: 'That Docker item no longer exists.' },
     }),

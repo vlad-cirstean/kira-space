@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
 import {
   expectCatalogText,
   setPseudoLocale,
@@ -10,40 +9,14 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
-import { container, containerDetail, type Json } from './support/dockerFixture';
+import { container, type Json, openDocker, setupDocker } from './support/dockerFixture';
+import { customScript } from './support/scriptFixture';
 
 // Every chrome string on the Docker and Automations surfaces comes from the catalog.
 
-const BRIDGE_PKG = 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge';
 const OLD_ID = 'c-cover-0001';
 
 const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
-
-const OK_STATUS = {
-  state: 'ok',
-  endpoint: {
-    context: 'default',
-    host: 'unix:///var/run/docker.sock',
-    source: 'default',
-    secure: true,
-    remote: false,
-  },
-  engine: {
-    version: '29.0.0',
-    apiVersion: '1.52',
-    os: 'linux',
-    arch: 'amd64',
-    operatingSystem: 'Debian',
-    kernelVersion: '6.1',
-    cpus: 8,
-    memTotal: 16 * 1024 ** 3,
-    containers: 2,
-    running: 1,
-    paused: 0,
-    stopped: 1,
-    images: 1,
-  },
-};
 
 const CONTAINERS = [container(OLD_ID, 'solo', 'running'), container('c-old', 'old-job', 'exited')];
 
@@ -92,25 +65,14 @@ const DOCKER_DATA = [
   /\bago\b|\bUTC\b|\d{4}-\d{2}-\d{2}/,
 ];
 
-async function setupDocker(
-  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
-): Promise<Page> {
-  const { window: page } = await relaunch({ control: [] });
-  await installDockerMocks(page, {
-    bridgePkg: BRIDGE_PKG,
+async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]): Promise<Page> {
+  const { page } = await setupDocker(relaunch, {
+    containers: CONTAINERS,
+    detail: {},
     handlers: {
-      Status: () => OK_STATUS,
-      Containers: () => CONTAINERS,
       Images: () => IMAGES,
       Volumes: () => VOLUMES,
       Networks: () => NETWORKS,
-      InspectContainer: (a) => {
-        const c = CONTAINERS.find((x) => x.id === (a as { id: string }).id);
-        return c
-          ? containerDetail(c)
-          : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
-      },
-      Inspect: () => ({ raw: '{"Id":"x"}' }),
       ContainerEditSpec: () => ({
         ...contract<Json>('docker-edit', 'DockerService.ContainerEditSpec'),
         id: OLD_ID,
@@ -119,13 +81,12 @@ async function setupDocker(
     },
   });
   await setPseudoLocale(page);
-  await modeTab(page, 'docker').click();
-  await expect(tid(page, 'docker-panel')).toBeVisible();
+  await openDocker(page);
   return page;
 }
 
 test('Docker panel lists use catalog text', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch);
+  const page = await dockerPage(relaunch);
   const panel = tid(page, 'docker-panel');
 
   await expect(tid(page, 'docker-row').first()).toBeVisible();
@@ -145,7 +106,7 @@ test('Docker panel lists use catalog text', async ({ relaunch }) => {
 });
 
 test('container detail tabs and the container menu use catalog text', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch);
+  const page = await dockerPage(relaunch);
 
   await tid(page, 'docker-row').first().click({ button: 'right' });
   await expect(tid(page, 'context-menu')).toBeVisible();
@@ -162,7 +123,7 @@ test('container detail tabs and the container menu use catalog text', async ({ r
 });
 
 test('container edit view and the recreate confirm use catalog text', async ({ relaunch }) => {
-  const page = await setupDocker(relaunch);
+  const page = await dockerPage(relaunch);
 
   await page.locator('[data-testid="docker-row"][data-name="solo"]').click();
   await tid(page, 'docker-tab-edit').click();
@@ -191,32 +152,7 @@ const SCHEDULE = {
   branchId: '',
 };
 
-const SCRIPT = {
-  id: 'rec-1',
-  kind: 'script',
-  name: 'Nightly build',
-  command: 'make build {topic}',
-  params: [
-    {
-      name: 'topic',
-      type: 'text',
-      options: [],
-      default: [],
-      required: false,
-      secret: false,
-    },
-  ],
-  smart: null,
-  schedule: SCHEDULE,
-  workingDir: '',
-  dirMode: 'kira',
-  useAdeDir: false,
-  color: 'blue',
-  collection: '',
-  sortOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
+const SCRIPT = customScript({ id: 'rec-1', name: 'Nightly build', schedule: SCHEDULE });
 
 const DIR = {
   path: '/kira/automations/rec-1',
