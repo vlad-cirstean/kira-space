@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { FileChange } from '@kira/git-ipc';
 import { sleep } from '@workbench/testing/unit/async';
-import { BridgeClient } from '../bridge/client.ts';
-import { FakeTransport } from '../testing/fakeTransport.ts';
+import { stateOnFake } from '../testing/fakeTransport.ts';
 import { ReviewFilesState } from './reviewFiles.ts';
 
 function fileChange(path: string): FileChange {
@@ -22,9 +21,7 @@ const BASE = 'main';
 // `#loadDiff` writes (stale sha for b.ts after a.ts).
 describe('ReviewFilesState — sinceReview mode opens each file against its own reviewedAtSha', () => {
   test('selecting two files in turn opens each against its own reviewedAtSha, never a stale one', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new ReviewFilesState(bridge);
+    const { transport, state } = stateOnFake(ReviewFilesState);
 
     const openRangeDiffCalls: Array<{ path: string; leftRev: string; leftLabel: string }> = [];
     transport.onRequest = (method, params) => {
@@ -94,9 +91,7 @@ describe('ReviewFilesState — sinceReview mode opens each file against its own 
 // dead until reload.
 describe('ReviewFilesState — pending never latches across a setTarget while a mark() is in flight', () => {
   test('setTarget clears pending even when a prior mark() never resolves', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new ReviewFilesState(bridge);
+    const { transport, state } = stateOnFake(ReviewFilesState);
 
     let resolveMark: ((v: unknown) => void) | undefined;
     transport.onRequest = (method) => {
@@ -140,9 +135,7 @@ describe('ReviewFilesState — pending never latches across a setTarget while a 
 // checkbox silently revert.
 describe('ReviewFilesState — a failed mark() surfaces on markError instead of vanishing', () => {
   test('a rejected review.mark sets markError and clears pending, without throwing out of mark()', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new ReviewFilesState(bridge);
+    const { transport, state } = stateOnFake(ReviewFilesState);
 
     transport.onRequest = (method) => {
       if (method === 'review.files') {
@@ -166,9 +159,7 @@ describe('ReviewFilesState — a failed mark() surfaces on markError instead of 
   });
 
   test('a subsequent successful mark() clears a previous markError', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new ReviewFilesState(bridge);
+    const { transport, state } = stateOnFake(ReviewFilesState);
 
     let failNext = true;
     transport.onRequest = (method) => {
@@ -196,9 +187,7 @@ describe('ReviewFilesState — a failed mark() surfaces on markError instead of 
   });
 
   test('setTarget clears a stale markError from the previous target', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new ReviewFilesState(bridge);
+    const { transport, state } = stateOnFake(ReviewFilesState);
 
     transport.onRequest = (method) => {
       if (method === 'review.files') {
@@ -224,9 +213,7 @@ describe('ReviewFilesState — a failed mark() surfaces on markError instead of 
 // A mark made while another is in flight must queue, not drop.
 describe('ReviewFilesState — marks queue instead of dropping', () => {
   test('a second mark during an in-flight one is sent after it, in order', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const state = new ReviewFilesState(bridge);
+    const { transport, state } = stateOnFake(ReviewFilesState);
     const resolvers: Array<() => void> = [];
     transport.onRequest = (method, params) => {
       if (method === 'review.files') return { files: [], branchTip: 't', mergeBase: 'm' };

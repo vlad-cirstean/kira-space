@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { ResultOf } from '@kira/git-ipc';
 import { deferred, sleep } from '@workbench/testing/unit/async';
-import { BridgeClient } from '../bridge/client.ts';
-import { FakeTransport } from '../testing/fakeTransport.ts';
+import { stateOnFake } from '../testing/fakeTransport.ts';
 import { WorkingDetailState } from './working.ts';
 
 const REPO = '/repos/a';
@@ -15,10 +14,7 @@ const oneFile = {
 
 describe('WorkingDetailState', () => {
   test('select(true) requests working.detail and populates files', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const working = new WorkingDetailState(bridge);
-    working.setRepoId(REPO);
+    const { transport, state: working } = stateOnFake(WorkingDetailState, REPO);
     transport.onRequest = () => ({ files: [oneFile] });
 
     working.select(true);
@@ -30,10 +26,7 @@ describe('WorkingDetailState', () => {
   });
 
   test('select(false) clears files and selected immediately, without waiting on any in-flight request', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const working = new WorkingDetailState(bridge);
-    working.setRepoId(REPO);
+    const { transport, state: working } = stateOnFake(WorkingDetailState, REPO);
     const first = deferred<ResultOf<'working.detail'>>();
     transport.onRequest = () => first.promise;
 
@@ -50,10 +43,7 @@ describe('WorkingDetailState', () => {
   });
 
   test('re-selecting after a deselect issues a fresh request rather than reusing stale data', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const working = new WorkingDetailState(bridge);
-    working.setRepoId(REPO);
+    const { transport, state: working } = stateOnFake(WorkingDetailState, REPO);
     transport.onRequest = () => ({ files: [oneFile] });
 
     working.select(true);
@@ -67,10 +57,7 @@ describe('WorkingDetailState', () => {
   });
 
   test('refresh() re-fetches only while selected', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const working = new WorkingDetailState(bridge);
-    working.setRepoId(REPO);
+    const { transport, state: working } = stateOnFake(WorkingDetailState, REPO);
     transport.onRequest = () => ({ files: [oneFile] });
 
     working.refresh();
@@ -87,19 +74,14 @@ describe('WorkingDetailState', () => {
   });
 
   test('selectFile moves the file cursor', () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const working = new WorkingDetailState(bridge);
+    const { state: working } = stateOnFake(WorkingDetailState);
     expect(working.selectedFile.value).toBe(-1);
     working.selectFile(2);
     expect(working.selectedFile.value).toBe(2);
   });
 
   test('a request error surfaces on error and leaves files empty', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const working = new WorkingDetailState(bridge);
-    working.setRepoId(REPO);
+    const { transport, state: working } = stateOnFake(WorkingDetailState, REPO);
     transport.onRequest = () => {
       throw new Error('boom');
     };

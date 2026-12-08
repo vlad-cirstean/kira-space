@@ -3,8 +3,7 @@ import type { CommitRecord } from '@kira/git-core';
 import { CommitStore } from '@kira/git-core';
 import type { HostStatus } from '@kira/git-ipc';
 import { sleep } from '@workbench/testing/unit/async';
-import { BridgeClient } from '../bridge/client.ts';
-import { FakeTransport } from '../testing/fakeTransport.ts';
+import { stateOnFake } from '../testing/fakeTransport.ts';
 import { ChangeRequestState } from './changeRequests.ts';
 
 const REPO = '/repos/a';
@@ -39,10 +38,7 @@ const EMPTY_INDEX = { complete: false, syncedAt: 0, branches: [] };
 
 describe('ChangeRequestState — per-commit selection debounce', () => {
   test('selecting several shas within the debounce window issues exactly one request, for the last one', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.calls.length = 0;
 
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [] });
@@ -60,10 +56,7 @@ describe('ChangeRequestState — per-commit selection debounce', () => {
 
 describe('ChangeRequestState — stale-response drop', () => {
   test('an older selection’s response landing after a newer one is selected is dropped', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
 
     let resolveFirst: ((v: unknown) => void) | undefined;
     transport.onRequest = (_method, params) => {
@@ -139,10 +132,7 @@ const PR_ONE = {
 
 describe('ChangeRequestState — refsChanged keeps facts and revalidates', () => {
   test('facts stay while the re-request runs, then the answer swaps in', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
 
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [PR_ONE] });
     pr.select('sha1');
@@ -172,10 +162,7 @@ describe('ChangeRequestState — refsChanged keeps facts and revalidates', () =>
   });
 
   test('a revalidated branch that lost its PR leaves byBranch', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [PR_ONE] });
     await pr.resolveBranch('b');
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [] });
@@ -186,10 +173,7 @@ describe('ChangeRequestState — refsChanged keeps facts and revalidates', () =>
   });
 
   test('switching back to a repo shows its last-known facts at once', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [PR_ONE] });
     await pr.resolveBranch('b');
 
@@ -203,10 +187,7 @@ describe('ChangeRequestState — refsChanged keeps facts and revalidates', () =>
 
 describe('ChangeRequestState — changeRequestsHeadedAt badges only a PR head', () => {
   test('a selected non-head commit gets no badge; the head does', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [PR_ONE] });
     pr.select('other');
     await sleep(350);
@@ -219,10 +200,7 @@ describe('ChangeRequestState — changeRequestsHeadedAt badges only a PR head', 
 
 describe('ChangeRequestState — a disabled repo never re-requests', () => {
   test('once a lookup answers "disabled", every later selection/branch resolve skips the network entirely', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
 
     transport.onRequest = () => ({ kind: 'disabled' });
     pr.select('sha1');
@@ -242,10 +220,7 @@ describe('ChangeRequestState — a disabled repo never re-requests', () => {
   });
 
   test('a repo change clears the disabled memo', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({ kind: 'disabled' });
     pr.select('sha1');
     await sleep(350);
@@ -262,10 +237,7 @@ describe('ChangeRequestState — a disabled repo never re-requests', () => {
 
 describe('ChangeRequestState — unavailable surfaces HostStatus', () => {
   test('an unavailable resolve sets status but not bySha', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     const status: HostStatus = { kind: 'unauthenticated', reason: 'run `gh auth login`' };
     transport.onRequest = () => ({ kind: 'unavailable', status });
 
@@ -281,10 +253,7 @@ describe('ChangeRequestState — unavailable surfaces HostStatus', () => {
 
 describe('ChangeRequestState — ensureSnapshot warms only uncached branches', () => {
   test('a branch already in byBranch is not re-requested', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = (_method, params) => ({
       kind: 'ok',
       changeRequests: [
@@ -316,10 +285,7 @@ describe('ChangeRequestState — ensureSnapshot warms only uncached branches', (
 // A branch answering "ok" with no PR never entered byBranch, so dedup re-requested it every call.
 describe('ChangeRequestState — resolveBranch caches a "no PR" answer', () => {
   test('a branch that resolves to no PR is not re-requested by a later ensureSnapshot', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({ kind: 'ok', changeRequests: [] });
 
     await pr.ensureSnapshot(['no-pr-branch']);
@@ -339,10 +305,7 @@ describe('ChangeRequestState — resolveBranch caches a "no PR" answer', () => {
 
 describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
   test('never more than 6 branch.resolveChangeRequest requests are in flight at once', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
 
     const resolvers: Array<(v: unknown) => void> = [];
     transport.onRequest = () =>
@@ -375,10 +338,7 @@ describe('ChangeRequestState — ensureSnapshot bounds its own fan-out', () => {
 describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => {
   test('walks every ancestor from a PR branch tip', async () => {
     const { store, shas } = buildChain(3);
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({
       kind: 'ok',
       changeRequests: [
@@ -412,10 +372,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
     store.append(record(b, [shared]));
     store.append(record(shared, []));
 
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = (_method, params) => {
       const branch = (params as { branch: string }).branch;
       const headSha = branch === 'branchA' ? a : b;
@@ -452,10 +409,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
   test('a tip outside the loaded window contributes nothing', async () => {
     const { store, shas } = buildChain(2);
     const outsideSha = sha(999);
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = (_method, params) => {
       const branch = (params as { branch: string }).branch;
       const headSha = branch === 'loaded' ? shas[0] : outsideSha;
@@ -489,10 +443,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
 
   test('a budget cutoff stops the walk mid-history', async () => {
     const { store, shas } = buildChain(5);
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({
       kind: 'ok',
       changeRequests: [
@@ -538,10 +489,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
     store.append(record(m1, [m2]));
     store.append(record(m2, []));
 
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({
       kind: 'ok',
       changeRequests: [
@@ -569,10 +517,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
 
   test('a repo switch clears changeRequestByAncestry', async () => {
     const { store, shas } = buildChain(2);
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
     transport.onRequest = () => ({
       kind: 'ok',
       changeRequests: [
@@ -602,10 +547,7 @@ describe('ChangeRequestState — rebuildAncestry: bounded ancestry walk', () => 
 // marker a newer request owns.
 describe('ChangeRequestState — F9: a stale resolveBranch across a same-repo refsChanged clear', () => {
   test('the stale request neither overwrites the fresh answer nor lets a duplicate concurrent fetch start', async () => {
-    const transport = new FakeTransport();
-    const bridge = new BridgeClient(transport);
-    const pr = new ChangeRequestState(bridge);
-    pr.setRepoId(REPO);
+    const { transport, state: pr } = stateOnFake(ChangeRequestState, REPO);
 
     const resolvers: Array<(v: unknown) => void> = [];
     transport.onRequest = (method) =>
@@ -685,8 +627,7 @@ describe('ChangeRequestState — persisted index', () => {
   });
 
   test('a complete index fills byBranch in one bump and ends per-branch lookups', async () => {
-    const transport = new FakeTransport();
-    const pr = new ChangeRequestState(new BridgeClient(transport));
+    const { transport, state: pr } = stateOnFake(ChangeRequestState);
     transport.onRequest = (method) =>
       method === 'branch.changeRequestIndex'
         ? {
@@ -711,8 +652,7 @@ describe('ChangeRequestState — persisted index', () => {
   });
 
   test('changeRequestsChanged events coalesce to one request in flight and one queued', async () => {
-    const transport = new FakeTransport();
-    const pr = new ChangeRequestState(new BridgeClient(transport));
+    const { transport, state: pr } = stateOnFake(ChangeRequestState);
     const resolvers: Array<(v: unknown) => void> = [];
     transport.onRequest = (method) =>
       method === 'branch.changeRequestIndex'
