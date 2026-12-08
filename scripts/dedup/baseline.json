@@ -1,5 +1,5 @@
 {
-  "base": "ffbe8c96387fe929c9d44ab9ef8c9def2c3fa613",
+  "base": "9b512f8c5f69b7dd5dec5675831f3dd92c44bb77",
   "metrics": {
     "family.abort": 77,
     "family.cache": 121,
@@ -15,7 +15,7 @@
     "family.format": 18,
     "family.id-gen": 22,
     "family.json": 22,
-    "family.listener": 4,
+    "family.listener": 3,
     "family.natural-sort": 2,
     "family.pagination": 16,
     "family.path-glob": 28,
@@ -34,7 +34,7 @@
     "family.virtualization": 9,
     "go.prod": 777,
     "go.test": 336,
-    "ts.prod": 3755,
+    "ts.prod": 3722,
     "ts.test": 19629
   }
 }
