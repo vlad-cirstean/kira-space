@@ -13,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/runner/kiragit"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/runnertest"
 )
 
@@ -190,4 +191,23 @@ func TestKiraGitOfflineQueueRunsOnReconnect(t *testing.T) {
 		}
 		return false
 	})
+}
+
+// A routed op for a repository this host was never seeded with is refused, creates no mirror and
+// reaches no origin.
+func TestRoutedOpRefusesUnseededRepo(t *testing.T) {
+	e := newOpsEnv(t)
+	op := &proto.RoutedOp{Op: proto.OpPull, Repo: "stranger", Branch: "task/x", Dir: e.wt, GitDir: e.repo, Runner: "/opt/kira/bin/kira-runner"}
+	for _, kind := range []string{proto.OpPull, proto.OpPush, proto.OpFetch} {
+		op.Op = kind
+		err := e.ops.run(context.Background(), op, func(string, ...any) {})
+		if err == nil || !strings.Contains(err.Error(), "not seeded") {
+			t.Fatalf("%s: %v", kind, err)
+		}
+	}
+	if p, _ := e.mirrors.Path("stranger"); p != "" {
+		if _, err := os.Stat(p); err == nil {
+			t.Fatalf("mirror %s was created", p)
+		}
+	}
 }

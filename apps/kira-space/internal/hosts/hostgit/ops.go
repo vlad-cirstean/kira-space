@@ -133,6 +133,9 @@ func (o *Ops) run(ctx context.Context, op *proto.RoutedOp, say func(string, ...a
 	if err := o.check(ctx, op); err != nil {
 		return err
 	}
+	if _, err := o.Mirrors.Existing(op.Repo); err != nil {
+		return err
+	}
 	source, err := o.Sources(op.Repo)
 	if err != nil {
 		return err
@@ -224,7 +227,7 @@ func (o *Ops) pull(ctx context.Context, op *proto.RoutedOp, origin string, say f
 		spec = "+refs/heads/" + b + ":refs/remotes/origin/" + b
 		hostSpec = "+refs/remotes/origin/" + b + ":refs/remotes/origin/" + b
 	}
-	mirror, err := o.Mirrors.Ensure(ctx, op.Repo)
+	mirror, err := o.Mirrors.Existing(op.Repo)
 	if err != nil {
 		return err
 	}

@@ -28,6 +28,19 @@ func (m *Mirrors) Path(repoID string) (string, error) {
 	return filepath.Join(m.Dir, repoID+".git"), nil
 }
 
+// Existing is the mirror directory of repoID, which must have been seeded already: a routed op
+// never creates one, so a host cannot name a repository it was never given.
+func (m *Mirrors) Existing(repoID string) (string, error) {
+	p, err := m.Path(repoID)
+	if err != nil {
+		return "", err
+	}
+	if _, err := os.Stat(filepath.Join(p, "HEAD")); err != nil {
+		return "", fmt.Errorf("hostgit: repo %q is not seeded on this host", repoID)
+	}
+	return p, nil
+}
+
 // Ensure creates the bare mirror when it does not exist yet.
 func (m *Mirrors) Ensure(ctx context.Context, repoID string) (string, error) {
 	p, err := m.Path(repoID)
