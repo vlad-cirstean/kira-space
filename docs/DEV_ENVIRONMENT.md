@@ -633,6 +633,13 @@ lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing fr
 - `audit:js`: `bun audit --json` over `bun.lock`, every severity. Needs network (npm advisory
   endpoint). PR CI and on demand. 0.2s. A new advisory fails with no code change.
 - `bun run audit` runs both audits.
+- `lint:licenses`: Go (`go-licenses` v2.0.1 per module and OS pass, test deps included; installed
+  by `scripts/install-go-licenses.sh`) and JS (reader over every real `node_modules` directory,
+  `spdx-expression-parse` for `OR`/`AND`), classified by `scripts/checks/licensePolicy.json`
+  (`allow`, `deny`, `review`, per-package `packages` overrides). Every direct dependency needs a
+  `direct` entry, so a new one forces a product-tier review (community edition, gated feature).
+  Offline. Pre-push on a lockfile, `package.json`, `go.mod` or `go.sum` change (full run); PR CI;
+  `lint:all`. About 7s.
 - Go PATH quirk: `/usr/local/go` is older than the module's toolchain. `GOTOOLCHAIN=auto` switches
   `go` itself, but go/packages tools then type-check with the PATH `go` and fail. `gotool.ts`
   puts `$(go env GOROOT)/bin` first on PATH for every spawn.

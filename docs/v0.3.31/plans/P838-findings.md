@@ -214,7 +214,7 @@ CC-BY-4.0 need their text or attribution.
 
 **`@vscode/codicons` 0.0.46-24, CC-BY-4.0, shipped (renderer icon font).**
 - Use (V): `packages/theme/src/base.css` imports `codicon.css`; 35 glyph names in
-  `packages/theme/src/icons.ts`; 14 files reference `codicon`; 5 SVGs in `site/src/data/icons.ts`.
+  `packages/theme/src/icons.ts`; 14 files reference `codicon`; 23 SVG imports in `site/src/data/icons.ts`.
   `dist/assets` holds two codicon fonts (this package's and `monaco-editor`'s own copy, V).
 - Popularity (V): 686k per week, updated 2026-12-07.
 - Alternatives: `lucide-vue-next` 1.0.0 and `lucide-static` 1.89.0, ISC (V; 1.6M and 2.4M per
