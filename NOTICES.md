@@ -352,3 +352,22 @@ Refresh it by downloading the same URL again.
 
 `github.com/vektah/gqlparser/v2` (MIT, with its dependency `github.com/agnivade/levenshtein`, MIT)
 validates GraphQL documents in `schema_test.go`. Test-only; not shipped in the app binary.
+
+## go-sql-driver/mysql
+
+The MySQL and MariaDB adapters link `github.com/go-sql-driver/mysql` v1.11.0, unmodified, under
+MPL-2.0. Source of that exact version: <https://github.com/go-sql-driver/mysql/tree/v1.11.0>.
+Licence text: <https://mozilla.org/MPL/2.0/>. MPL-2.0 is file-level: Kira's own files are not
+covered by it.
+
+## elkjs
+
+The lazy diagram-layout chunk loaded through `mermaid` includes `elkjs` 0.12.2, unmodified.
+`elkjs` is licensed `EPL-2.0 OR GPL-3.0-or-later`; Kira takes it under EPL-2.0. Source:
+<https://github.com/kieler/elkjs>. Licence text: <https://www.eclipse.org/legal/epl-2.0/>.
+
+## Inter and JetBrains Mono (website)
+
+The website under `site/` bundles `@fontsource-variable/inter` 5.3.0 and
+`@fontsource/jetbrains-mono` 5.3.0, unmodified, under SIL Open Font License 1.1. The app does not
+ship them. Licence text: <https://openfontlicense.org/open-font-license-official-text/>.
