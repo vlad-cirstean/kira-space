@@ -9,6 +9,52 @@ stays in table order). Phases run in table order unless the owner batches them.
 
 | # | Phase | Status |
 |---|-------|--------|
-| P838 Part 1: check suite core, TODO/skip guard, Go dead code, vulnerability audits | Shared lower-only baseline core (moved out of `scripts/dedup/ratchet.ts`), TODO/FIXME and test-skip guard (`lint:skips`), whole-program Go `deadcode` (`lint:dead:go`), Go and JS vulnerability audits (`audit:go` via `govulncheck`, `audit:js` via `bun audit`); each runs on the whole tree with a baseline, wired per plan (network checks in PR CI and on demand). Findings go to `plans/P838-findings.md`. No fixes beyond what a check needs to run. Net about 650 code lines, about 1,100 with JSON baselines. Plan `plans/P838.md`. | Not started |
+| P838 Part 1: check suite core, TODO/skip guard, Go dead code, vulnerability audits | Shared lower-only baseline core (moved out of `scripts/dedup/ratchet.ts`), TODO/FIXME and test-skip guard (`lint:skips`), whole-program Go `deadcode` (`lint:dead:go`), Go and JS vulnerability audits (`audit:go` via `govulncheck`, `audit:js` via `bun audit`); each runs on the whole tree with a baseline, wired per plan (network checks in PR CI and on demand). Findings go to `plans/P838-findings.md`. No fixes beyond what a check needs to run. Net about 650 code lines, about 1,100 with JSON baselines. Plan `plans/P838.md`. | Done |
 | P838 Part 2: licence check (Go and JS) | `lint:licenses`: `go-licenses` for Go and a lockfile reader with `spdx-expression-parse` for JS, against the fully-open-source rule, plus a reviewed `direct` list (a new direct dependency forces a review). Owner decision 2026-12-08: for every copyleft or restricted dependency the check flags (MPL-2.0, EPL, GPL, LGPL, OFL, CC-BY: today `go-sql-driver/mysql`, `golang-lru/v2`, `lightningcss`, `elkjs`, the `mariadb` driver, fonts and data), the findings evaluate permissive alternatives (MIT, Apache-2.0, BSD, ISC) of similar capability and popularity: capability gaps, download or star counts, maintenance, migration size and risk, and whether the dependency is build-time only or shipped. Replacement phases follow the findings. About 580 lines. Plan `plans/P838.md` Part 2. | Not started |
 | P838 Part 3: dependency boundaries and TS import cycles | `lint:deps` and `lint:cycles` with dependency-cruiser (all 11 `biome.json` import-boundary overrides ported, since some are dead; fixes the one real violation `GrpcRequestView.vue:46`), Go depguard rules in `.golangci.yml`; completes the findings file with ranked fix groups and owner-decision items. About 820 lines. Plan `plans/P838.md` Part 3. | Not started |
+
+### P838 Part 1 Result
+
+Commits (base `9ba0e2dbe`): `3cbfed6cf` ratchet core, `f72c188cd` skips, `67411d8fc` dead code,
+`7a10ddb41` audits, `3e669c094` hooks and CI, `c0cf9e819` docs and findings, `d8547669f` reuse
+`runCmd` (the first `lint:dup` run flagged a duplicate spawn helper in `gotool.ts`).
+
+Net: +873 / -86 lines over the part's files (`git diff --numstat 9ba0e2dbe`, excluding SPEC and
+`plans/P838.md`). Split: code and wiring +666 / -68, JSON baselines +153, docs and findings +54 /
+-18 (rounded, includes the findings file).
+
+Files: `scripts/checks/{ratchet,ratchet.spec,gotool,skips,skips.spec,deadcode,govuln,jsaudit}.ts`,
+`scripts/checks/baselines/{skips,deadgo,govuln,jsaudit}.json`, `scripts/dedup/{ratchet,ratchet.spec,
+config}.ts`, `knip.json`, `package.json`, `go.mod`, `go.sum`, `.githooks/pre-push`,
+`.github/workflows/pr.yml`, `docs/DEV_ENVIRONMENT.md`, `docs/architecture/{testing,
+known-open-items}.md`, `plans/P838-findings.md`.
+
+Checks run, real counts (detail in `plans/P838-findings.md`):
+
+- `lint:dup` unchanged: within baseline (4.6 to 5.9 s), `baseline.json` untouched.
+- `lint:skips`: 0 hard-fail, 0 TODO outside 4 allow-listed files, 29 TS runtime skips in 9 files,
+  87 Go skips in 61 files (baseline 70 keys), 0.4 s.
+- `lint:dead:go`: linux 43, darwin-purego 37, intersection 37 in 25 files (baseline 37 keys);
+  nested module 0; 729 without `-test`; about 50 s.
+- `audit:go`: 1 called OSV `GO-2026-6859` in root-linux and root-darwin (baseline 2 keys), nested
+  0 called; about 66 to 78 s.
+- `audit:js`: 24 advisories in 11 packages (baseline 24 keys); 0.2 s.
+- `typecheck`, `lint` (pre-commit ran it on every commit), `lint:dead` (knip), `bun test
+  scripts/checks scripts/dedup` (31 pass), `go build ./...`: green.
+- Proof runs (deliberate violation, then clean rerun) for every check: findings "Proof runs".
+
+Deviations from the plan:
+
+- TS runtime skips measured 29 (plan 18): `heap-ram.spec.ts` holds 21, not 9. Go 87 (plan 88; the
+  88th was a commented `t.Skip`).
+- `deadcode.ts` and `govuln.ts` run their OS and module passes in sequence, not in parallel: three
+  parallel type-checks were OOM-killed in the sandbox.
+- `package.json` also carries the `test:unit` entry for `scripts/checks` (group 1) and the
+  `lint:all` addition of `lint:dead:go` (group 4), not only the group pathspecs listed.
+- `scripts/dedup/config.ts` gained an `env` option on `runCmd` (follow-up commit `d8547669f`) so
+  `gotool.ts` reuses it.
+- `lint:skips` allow-list also holds its own `skips.ts` and `skips.spec.ts` (marker words in
+  patterns and cases).
+- `lint:skips` ratchets also `test.skipIf(` and `testInfo.skip(` as runtime skips (none present).
+- Not done, belongs to Parts 2 and 3: `lint:all` additions `lint:cycles` and `lint:licenses`,
+  their hook and CI steps, `overview.md` and `ui.md` edits.
