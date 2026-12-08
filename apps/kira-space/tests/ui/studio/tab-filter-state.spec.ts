@@ -9,6 +9,7 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
 import type { StudioPortSnapshot } from './support/mockStream';
 import {
@@ -52,12 +53,10 @@ function definitionOf(path: string, qualifiedName: string) {
 }
 
 const DEFINITION_CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Tab Filter DB', 'green'),
-    response: postgresConnectionSummary('conn-tab-filter-def', 'Tab Filter DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Tab Filter DB', 'green'),
+    postgresConnectionSummary('conn-tab-filter-def', 'Tab Filter DB', 'green'),
+  ),
   ...ORDER_FIXTURE.control,
   ...[
     [ORDER_ITEMS_PATH, 'app.order_items'],
@@ -70,12 +69,10 @@ const DEFINITION_CONTROL: ControlSnapshot[] = [
 ];
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Tab Filter DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Tab Filter DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Tab Filter DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Tab Filter DB', 'green'),
+  ),
   ...FIXTURE.control,
   {
     channel: IPC.treeDescribe,

@@ -22,6 +22,7 @@ import {
 } from './support/cellEditorCaptures';
 import { primaryChord } from './support/chord';
 import { connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { diffEditorText, editorText as sharedEditorText } from './support/editorText';
 import { readSnapshot } from './support/engineFixture';
 import { gridCell, gridCellSelector, gridScroller } from './support/grid';
@@ -208,12 +209,7 @@ const RO_CONNECTION_SUMMARY = {
 };
 
 const CONTROL_1: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Cell Editor DB', 'green'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Cell Editor DB', 'green'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID),
   {
     channel: IPC.connectionsCreate,
@@ -633,12 +629,7 @@ const CONNECTION_SUMMARY_2 = postgresConnectionSummary(
 );
 
 const CONTROL_2: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Format Actions DB', 'blue'),
-    response: CONNECTION_SUMMARY_2,
-  },
+  ...newConnectionControl(connectionCreateArgs('Format Actions DB', 'blue'), CONNECTION_SUMMARY_2),
   ...connectAndExpandControl(CONNECTION_ID_2),
 ];
 
@@ -912,12 +903,7 @@ const CONNECTION_ID_3 = 'conn-cell-editor-ownership';
 const CONNECTION_SUMMARY_3 = postgresConnectionSummary(CONNECTION_ID_3, 'Ownership DB', 'green');
 
 const CONTROL_3: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Ownership DB', 'green'),
-    response: CONNECTION_SUMMARY_3,
-  },
+  ...newConnectionControl(connectionCreateArgs('Ownership DB', 'green'), CONNECTION_SUMMARY_3),
   ...connectAndExpandControl(CONNECTION_ID_3),
   {
     channel: IPC.treeDefinition,

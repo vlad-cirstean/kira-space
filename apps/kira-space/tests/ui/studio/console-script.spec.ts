@@ -5,6 +5,7 @@ import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { createConnection, newConnectionArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { textPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { connectAndExpandControl, connectionSummary } from './support/engineFixture';
@@ -49,12 +50,10 @@ test('a typed SQLite script runs as the contract statement list and renders its 
 }) => {
   const ID = 'conn-console-script';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: newConnectionArgs('Script DB', 'sqlite', 'script.db'),
-      response: connectionSummary('sqlite', 0, 'script.db', '', ID, 'Script DB', 'none'),
-    },
+    ...newConnectionControl(
+      newConnectionArgs('Script DB', 'sqlite', 'script.db'),
+      connectionSummary('sqlite', 0, 'script.db', '', ID, 'Script DB', 'none'),
+    ),
     ...connectAndExpandControl(ID, 'SQLite 3.46', CAPS, []),
   ];
   const run = (stmts: string[], out: PageSummary[]): PortSnapshot => ({
@@ -123,12 +122,10 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
   const delimiterStatements = contract<string[]>(scenario, 'mysql#delimiterStatements');
   const delimiterPages = contract<PageSummary[]>(scenario, 'mysql#delimiterPages');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: newConnectionArgs('Delimiter DB', 'mysql'),
-      response: connectionSummary('mysql', 3306, 'kira_test', 'root', ID, 'Delimiter DB', 'none'),
-    },
+    ...newConnectionControl(
+      newConnectionArgs('Delimiter DB', 'mysql'),
+      connectionSummary('mysql', 3306, 'kira_test', 'root', ID, 'Delimiter DB', 'none'),
+    ),
     ...connectAndExpandControl(ID, 'MySQL 8.4.11', CAPS, []),
   ];
   const { window: page } = await relaunch({

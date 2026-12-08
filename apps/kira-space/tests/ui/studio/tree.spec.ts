@@ -4,6 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
 import {
   ANALYTICS_CHILDREN,
@@ -40,12 +41,7 @@ const SEQUENCE_PATH = `${APP_PATH}/sequence:invoice_number_seq`;
 const SEQUENCES_FOLDER_PATH = `${APP_PATH}#sequence`;
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Tree DB', 'blue'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Tree DB', 'blue'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID),
   {
     channel: IPC.treeChildren,
@@ -656,12 +652,7 @@ test('a partitioned table expands to its partitions on demand and still opens it
     hasChildren: false,
   }));
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Tree DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Tree DB', 'blue'), CONNECTION_SUMMARY),
     ...fixture.control.map((snap) => {
       const args = snap.args as { path?: string } | undefined;
       if (snap.channel !== IPC.treeChildren || args?.path !== APP_PATH) return snap;

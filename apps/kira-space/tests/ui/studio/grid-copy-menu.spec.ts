@@ -6,6 +6,7 @@ import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { executeSnap } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { gridCell, gutterCell } from './support/grid';
@@ -71,12 +72,10 @@ test('console grid — right-click copy acts on the selection and matches the ke
   const CONNECTION_ID = 'conn-grid-copy-console';
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Grid Copy DB', 'cyan'),
-      response: postgresConnectionSummary(CONNECTION_ID, 'Grid Copy DB', 'cyan'),
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Grid Copy DB', 'cyan'),
+      postgresConnectionSummary(CONNECTION_ID, 'Grid Copy DB', 'cyan'),
+    ),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [
@@ -186,12 +185,10 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
   const CONNECTION_ID = 'conn-grid-copy-data';
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Grid Copy Data DB', 'green'),
-      response: postgresConnectionSummary(CONNECTION_ID, 'Grid Copy Data DB', 'green'),
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Grid Copy Data DB', 'green'),
+      postgresConnectionSummary(CONNECTION_ID, 'Grid Copy Data DB', 'green'),
+    ),
     ...FIXTURE.control,
   ];
   const { window: page } = await relaunch({
