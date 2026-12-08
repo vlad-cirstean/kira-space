@@ -59,11 +59,11 @@ func (b *TaskBoard) runnerRunFor(ctx context.Context, run model.AdeRun, l agentL
 	if _, ok := harness.StreamerOf(l.agent); !ok {
 		return nil
 	}
-	agent, db := b.runnerPorts(ctx, l.agent.ID())
+	agent, db := b.runnerPortsOf(ctx, run.TaskID, l.agent.ID())
 	if agent == 0 {
 		return nil
 	}
-	return &runnerRun{h: b.deps.AgentRunner.NewRun(run.ID, b.detachRun), agent: agent, dbPort: db}
+	return &runnerRun{h: b.runnerRunOf(ctx, run), agent: agent, dbPort: db}
 }
 
 // detachRun says a cancelled run context is the app quitting, not a stop: the child lives on.
@@ -281,4 +281,14 @@ func (b *TaskBoard) removeRunFiles(runID string) {
 			slog.Warn("ade: remove run file", "scope", "ade", "file", f, "err", err)
 		}
 	}
+}
+
+// runnerRunOf is the runner session of a run on its task's host runner.
+func (b *TaskBoard) runnerRunOf(ctx context.Context, run model.AdeRun) harness.Reattachable {
+	if host, err := b.hostOfTask(run.TaskID); err == nil && host != "" && b.deps.Hosts != nil {
+		if rh, err := b.deps.Hosts.Runner(ctx, host); err == nil {
+			return rh.NewRun(run.ID, b.detachRun)
+		}
+	}
+	return b.deps.AgentRunner.NewRun(run.ID, b.detachRun)
 }

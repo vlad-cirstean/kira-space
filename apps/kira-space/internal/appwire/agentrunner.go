@@ -69,6 +69,11 @@ func (w *Wired) wireAgentRunner(
 	registry.SetAgentBackend(fleet.Backend)
 	tracker.SetDetaches(fleet.Detaches)
 	tracker.SetHooks(fleet.Compose(hooks.Compose))
+	tracker.SetPlacer(func(terminalID, taskID string) {
+		if t, err := repositories.AdeTasks.GetTask(taskID); err == nil {
+			fleet.Place(terminalID, t.HostID)
+		}
+	})
 	if _, err := host.GC(); err != nil {
 		slog.Warn("agent runner: gc", "scope", "ade", "err", err)
 	}

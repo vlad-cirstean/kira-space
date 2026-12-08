@@ -170,6 +170,8 @@ type Tracker struct {
 	tools map[string]openTools
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
+	// placer says which host serves a launch; nil keeps every launch local.
+	placer func(terminalID, taskID string)
 
 	// detaches reports whether a quit leaves a terminal's agent running; detached holds the records
 	// MarkQuit left running, which Reconcile must not stop while their terminals close.
@@ -264,6 +266,20 @@ func (t *Tracker) SetHooks(fn func(provider, terminalID, cwd, command, configFil
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.hooks = fn
+}
+
+// SetPlacer installs the callback that tells the runner fleet which host serves a task's launch;
+// call once before any window exists.
+func (t *Tracker) SetPlacer(fn func(terminalID, taskID string)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.placer = fn
+}
+
+func (t *Tracker) placerFn() func(terminalID, taskID string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.placer
 }
 
 func (t *Tracker) hooksFn() func(string, string, string, string, string, []string) (string, []string, error) {
@@ -575,6 +591,9 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	// Build the command first: Open rejects an over-long one afterwards, leaving a row for a run
 	// that never was.
 	composed, env := command, slices.Clone(intent.Env)
+	if place := t.placerFn(); place != nil && intent.TaskID != "" {
+		place(terminalID, intent.TaskID)
+	}
 	if hooks := t.hooksFn(); hooks != nil {
 		var hookEnv []string
 		var err error

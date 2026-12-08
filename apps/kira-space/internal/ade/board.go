@@ -77,10 +77,10 @@ type TaskBoardDeps struct {
 	// listeners. GrantStore keeps the grants of runner agents across restarts.
 	AgentRunner RunnerHost
 	// Hosts runs the tasks of Docker hosts; nil keeps every task Local.
-	Hosts HostPlace
-	GrantStore  tokenauth.Store
-	DbAudit     DbAuditReader
-	Runner      gitclient.Runner
+	Hosts      HostPlace
+	GrantStore tokenauth.Store
+	DbAudit    DbAuditReader
+	Runner     gitclient.Runner
 	// Ops is the operation log for sessions, setups and MCP calls.
 	Ops *oplog.Log
 	// Scripts runs the deploy-sha scripts; nil means the OS runner.

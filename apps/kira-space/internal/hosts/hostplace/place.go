@@ -46,6 +46,9 @@ type Config struct {
 	OpStore hostgit.OpStore
 	// MCP answers MCPDial streams of a host's agents (agentrunner.Host.ServePeer).
 	MCP func(ctx context.Context, first proto.Message, st pack.HalfCloser)
+	// ShipRoots are the folders whose files a launch command may name and the host gets a copy of:
+	// the temp dir and the Kira home. Files elsewhere stay the host's own.
+	ShipRoots []string
 	// Shell is the shell in a host; empty is agentrunner.RemoteShell.
 	Shell string
 	Log   *slog.Logger
@@ -174,7 +177,7 @@ func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote,
 	return &agentrunner.Remote{
 		ID: hostID, Client: cl, Shell: p.cfg.Shell,
 		Ship: func(ctx context.Context, terminalID, command string) (string, error) {
-			return ship(ctx, cl, terminalID, command)
+			return ship(ctx, cl, p.cfg.ShipRoots, terminalID, command)
 		},
 	}, nil
 }

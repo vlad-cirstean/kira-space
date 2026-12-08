@@ -22,13 +22,8 @@ type HostPlace interface {
 	Seed(ctx context.Context, hostID, repoID, base, branch string, log func(line string)) (string, error)
 	// Worktree is the host path of the worktree of branch of repoID.
 	Worktree(repoID, branch string) string
-	// Runner is the runner session factory of hostID, starting the host when it is down.
-	Runner(ctx context.Context, hostID string) (HostRunner, error)
-}
-
-// HostRunner starts a script in a host as a pipe session of its runner.
-type HostRunner interface {
-	Run(ctx context.Context, runID string, argv []string, o procgroup.Opts) (procgroup.Exit, error)
+	// Runner is the runner of hostID, starting the host when it is down.
+	Runner(ctx context.Context, hostID string) (RunnerHost, error)
 }
 
 // hostOfTask is the Docker host of a task: "" for Local.
@@ -134,11 +129,32 @@ func (b *TaskBoard) setupHostRunner(ctx context.Context, sb model.AdeTaskBranch)
 	if err != nil || host == "" {
 		return nil, err
 	}
-	hr, err := b.deps.Hosts.Runner(ctx, host)
+	rh, err := b.deps.Hosts.Runner(ctx, host)
 	if err != nil {
 		return nil, fmt.Errorf("host runner: %w", err)
 	}
 	return gitprepare.NewSpawnRunner(func(ctx context.Context, argv []string, o procgroup.Opts) (procgroup.Exit, error) {
-		return hr.Run(ctx, "setup-"+sb.ID, argv, o)
+		return rh.NewRun("setup-"+sb.ID, func(context.Context) bool { return false }).Run(ctx, argv, o)
 	}), nil
+}
+
+// runnerPortsOf are the proxy ports a task's launch uses: its host's runner for a host task, the
+// local runner otherwise. Zero ports keep the agent on this process's own listeners.
+func (b *TaskBoard) runnerPortsOf(ctx context.Context, taskID, provider string) (agent, db int) {
+	host, err := b.hostOfTask(taskID)
+	if err != nil || host == "" {
+		return b.runnerPorts(ctx, provider)
+	}
+	if b.deps.Hosts == nil || b.deps.GrantStore == nil {
+		return 0, 0
+	}
+	rh, err := b.deps.Hosts.Runner(ctx, host)
+	if err != nil {
+		slog.Warn("ade: host runner", "scope", "ade", "host", host, "err", err)
+		return 0, 0
+	}
+	if a, d, ok := rh.MCPPorts(ctx, provider); ok {
+		return a, d
+	}
+	return 0, 0
 }

@@ -17,7 +17,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostplace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/docker"
-	"github.com/kirathecat/kira-studio/internal/procgroup"
 )
 
 // wireDockerHosts builds the Docker host side of the runner: the host store, the Manager over the
@@ -67,8 +66,8 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 				return fn(append(git.askpassBroker.Env(), opEnv...))
 			})
 		},
-		OpStore: repositories.HostGitOps,
-		MCP:     w.AgentRunner.ServePeer,
+		OpStore: repositories.HostGitOps, ShipRoots: []string{os.TempDir(), config.KiraSpaceHome()},
+		MCP: w.AgentRunner.ServePeer,
 	})
 	if err != nil {
 		slog.Warn("docker hosts: place", "scope", "ade", "err", err)
@@ -107,20 +106,8 @@ func (a adeHostPlace) Worktree(repoID, branch string) string {
 	return hostplace.Worktree(repoID, branch)
 }
 
-func (a adeHostPlace) Runner(_ context.Context, hostID string) (ade.HostRunner, error) {
-	return hostRunner{fleet: a.fleet, hostID: hostID}, nil
-}
-
-// hostRunner runs one script as a pipe session of the host's runner.
-type hostRunner struct {
-	fleet  *agentrunner.Fleet
-	hostID string
-}
-
-func (r hostRunner) Run(ctx context.Context, runID string, argv []string, o procgroup.Opts) (procgroup.Exit, error) {
-	r.fleet.Place(runID, r.hostID)
-	defer r.fleet.Place(runID, "")
-	return r.fleet.NewRun(runID, func(context.Context) bool { return false }).Run(ctx, argv, o)
+func (a adeHostPlace) Runner(ctx context.Context, hostID string) (ade.RunnerHost, error) {
+	return a.fleet.For(ctx, hostID)
 }
 
 // hostPrompter asks for the credential of a routed git op; no window started it, so any may answer.
