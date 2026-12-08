@@ -17,7 +17,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P840 Part 2: small TS cycles (group 8) | Break the 4 small TS import cycles (api-core `http/dynamic/catalog` and `generators`, `escape`, `substitute`, `transforms`; ade `adeReposUi` and `adeView`; studio `tree` and `schemaColumns`) and lower the cycle baseline. About 225 changed lines. Plan `plans/P840.md`. | Done |
 | P841 | Break the 17 app tab/workspace state cycles (group 10): `state/{tabs,workspace,coderepos,repoTabs,terminalTabs,tabKinds}`, `repo/git/*`, `repo/state/repoLinks`, `studio/state/tabKinds`; lower the cycle baseline. Net about 300 across 15 files, risk medium to high; splits into Part rows if the plan exceeds 600 changed lines. UI specs cover it (run once at phase end). Plan `plans/P841.md`. | Done |
 | P842 Part 1: runner protocol | handshake, CBOR frame codec, smux link, codec and handshake fuzzing. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 1). | Done |
-| P842 Part 2: runner event journal | CRC32C segments, torn-tail recover, retention, full-disk pause, recover fuzzing. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 2). | Not started |
+| P842 Part 2: runner event journal | CRC32C segments, torn-tail recover, retention, full-disk pause, recover fuzzing. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 2). | Done |
 | P842 Part 3: runner sessions | PTY and pipe agents, attach from seq, replay, attach supersede. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 3). | Not started |
 | P842 Part 4: runner daemon | 0600 unix socket with peer-uid check, `--stdio` mode, hook relay, idle exit, `kira-runner` build and bundle. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 4). | Not started |
 | P842 Part 5: desktop runner client | reconnect state machine, ack and dedupe, `runner_sessions`, local launcher, side-by-side versions. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 5). | Not started |
@@ -226,6 +226,14 @@ New `internal/runner/proto` (6 source files, 3 test files, about 480 lines with 
 Checks: `go build ./...`, `go vet`, `bun run lint:go` 0 issues, `go test -race ./internal/runner/...` pass; `lint:licenses`, `lint:deps`, `lint:dead:go`, `audit:go`, `lint:skips` within baseline, none raised. Fuzz 120 s per target: `FuzzFrameDecode` 16.1M execs, `FuzzHandshake` clean, no crashers.
 
 Deviations: decoder also forbids CBOR tags and indefinite lengths (stricter than the plan). Control stream is the first client-opened stream, not literally smux id 1 (smux ids start at 2 and 3). Unrelated `go.sum` drift from `go mod tidy` (go-cmdtest, google/renameio v0.1.0, x/tools) left out. Fuzz ran 2 min per target, not 10; no `testdata/fuzz` corpus checked in (seeds live in `f.Add`). `runner-lean` allow list also names `filelock`, `localsock`, `fsnotify`, `renameio`, `gopsutil`; `runnertest` is excluded.
+
+### P842 Part 2 Result
+
+New `internal/runner/journal` (`fs.go`, `record.go`, `log.go`, `session.go`, 2 test files, `testdata/fuzz` regression corpus). Stdlib plus `backoff/v5` (already direct); no new dependency. Exported: `FS`, `File`, `OS`, `IsDiskFull`; `Kind` (`KindOutput|Line|Hook|Exit|Gap|Meta`), `Record`, `MaxPayload`, `Gap`, `GapReason`, `EncodeGap`, `DecodeGap`; `Log` (`OpenLog`, `Append`, `Sync`, `LastSeq`, `Close`), `LogOptions`, `RecoverReport`, `Trim`; `Session` (`OpenSession`, `Append`, `AppendWait`, `Read`, `LastSeq`, `Sync`, `Close`, `Remove`, `Recovery`), `SessionOptions` (`FS`, `SegmentSize`, `OutputRetain`, `SyncInterval`, `RetryInitial`, `RetryMax`, `OnPause`), `Reader` (`Next`, `Close`). Section in `docs/architecture/runner.md`.
+
+Checks: `go build ./...`, `go vet`, `bun run lint:go` 0 issues, `go test -race ./internal/runner/...` pass; `lint:licenses`, `lint:deps`, `lint:dead:go`, `audit:go`, `lint:skips` within baseline. `FuzzJournalRecover` 120 s clean (17.5k execs, disk bound); first run found an undetected truncation of a sealed segment at a record boundary, fixed by sealing (rename to `<first>-<last>.seg` at rotation), crasher kept in the corpus.
+
+Deviations: retention gap is synthesized on read from a durable `trim` file (`Seq` = newest lost output seq), not a stored record, so seq stays dense and ordered. `AppendWait` retries the blocked record instead of dropping it; `gap{disk}` appears only when the caller's ctx ends first. Retention keeps whole segments totalling at least 8 MiB (8 to 12 MiB). Fuzz ran 2 min, not 10.
 
 ## P842 owner decisions
 
