@@ -41,8 +41,9 @@
     "audit:go": "bun scripts/checks/govuln.ts",
     "audit:js": "bun scripts/checks/jsaudit.ts",
     "lint:skips": "bun scripts/checks/skips.ts",
+    "lint:licenses": "bun scripts/checks/licenses.ts",
     "dup:primitives": "bun scripts/dedup/primitives.ts",
-    "lint:all": "bun run lint && bun run lint:go && bun run lint:dead && bun run lint:dead:go",
+    "lint:all": "bun run lint && bun run lint:go && bun run lint:dead && bun run lint:dead:go && bun run lint:licenses",
     "format": "biome check --write .",
     "typecheck": "sh -c 'bun run typecheck:web & p6=$!; bun run typecheck:mobile & p11=$!; bun run typecheck:unit & p7=$!; bun run typecheck:api-core & p4=$!; bun run typecheck:git & p5=$!; bun run typecheck:tests & p8=$!; bun run typecheck:docker & p10=$!; bun run typecheck:copy & p12=$!; bun run typecheck:site & p13=$!; bun run typecheck:docs-check & p14=$!; fail=0; wait $p6 || fail=1; wait $p11 || fail=1; wait $p7 || fail=1; wait $p4 || fail=1; wait $p5 || fail=1; wait $p8 || fail=1; wait $p10 || fail=1; wait $p12 || fail=1; wait $p13 || fail=1; wait $p14 || fail=1; exit $fail'",
     "typecheck:site": "cd site && bun run check",
@@ -110,6 +111,7 @@
     "knip": "6.50.0",
     "mariadb": "3.5.5",
     "pg": "8.23.1",
+    "spdx-expression-parse": "4.0.0",
     "testcontainers": "12.2.2",
     "typescript": "6.0.3"
   },

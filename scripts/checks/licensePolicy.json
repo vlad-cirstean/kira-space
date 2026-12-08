@@ -1,0 +1,529 @@
+{
+  "allow": [
+    "MIT",
+    "MIT-0",
+    "ISC",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "CC0-1.0",
+    "Unlicense",
+    "BlueOak-1.0.0",
+    "Python-2.0",
+    "PSF-2.0"
+  ],
+  "deny": [
+    "BUSL-1.1",
+    "SSPL-1.0",
+    "Elastic-2.0",
+    "Commons-Clause",
+    "PolyForm-*",
+    "CC-BY-NC-*",
+    "CC-BY-ND-*",
+    "CC-BY-NC-ND-*",
+    "UNLICENSED",
+    "SEE LICENSE IN *"
+  ],
+  "review": ["MPL-*", "LGPL-*", "GPL-*", "AGPL-*", "EPL-*", "OFL-*", "CC-BY-*"],
+  "packages": {
+    "go": {
+      "github.com/segmentio/asm": {
+        "license": "MIT-0",
+        "note": "v1.2.1 LICENSE is MIT No Attribution (verified in the module cache); the classifier reports Unknown. No NOTICES.md entry needed."
+      }
+    },
+    "js": {
+      "khroma": {
+        "license": "MIT",
+        "note": "package.json declares no licence; the shipped license file is the MIT License (verified, v2.1.0). Attribution only, as every MIT dependency."
+      }
+    }
+  },
+  "direct": {
+    "go": {
+      "github.com/AfterShip/clickhouse-sql-parser": {
+        "reviewed": "baseline"
+      },
+      "github.com/adhocore/gronx": {
+        "reviewed": "baseline"
+      },
+      "github.com/aws/aws-sdk-go-v2": {
+        "reviewed": "baseline"
+      },
+      "github.com/aws/aws-sdk-go-v2/config": {
+        "reviewed": "baseline"
+      },
+      "github.com/aws/aws-sdk-go-v2/credentials": {
+        "reviewed": "baseline"
+      },
+      "github.com/aws/aws-sdk-go-v2/service/s3": {
+        "reviewed": "baseline"
+      },
+      "github.com/aws/aws-sdk-go-v2/service/sqs": {
+        "reviewed": "baseline"
+      },
+      "github.com/aws/smithy-go": {
+        "reviewed": "baseline"
+      },
+      "github.com/aymanbagabas/go-udiff": {
+        "reviewed": "baseline"
+      },
+      "github.com/bufbuild/protocompile": {
+        "reviewed": "baseline"
+      },
+      "github.com/cenkalti/backoff/v5": {
+        "reviewed": "baseline"
+      },
+      "github.com/coder/websocket": {
+        "reviewed": "baseline"
+      },
+      "github.com/containerd/errdefs": {
+        "reviewed": "baseline"
+      },
+      "github.com/creack/pty": {
+        "reviewed": "baseline"
+      },
+      "github.com/dlclark/regexp2/v2": {
+        "reviewed": "baseline"
+      },
+      "github.com/docker/cli": {
+        "reviewed": "baseline"
+      },
+      "github.com/docker/go-connections": {
+        "reviewed": "baseline"
+      },
+      "github.com/elazarl/goproxy": {
+        "reviewed": "baseline"
+      },
+      "github.com/fsnotify/fsevents": {
+        "reviewed": "baseline"
+      },
+      "github.com/fsnotify/fsnotify": {
+        "reviewed": "baseline"
+      },
+      "github.com/go-sql-driver/mysql": {
+        "reviewed": "baseline"
+      },
+      "github.com/google/flatbuffers": {
+        "reviewed": "baseline"
+      },
+      "github.com/google/go-cmp": {
+        "reviewed": "baseline"
+      },
+      "github.com/google/jsonschema-go": {
+        "reviewed": "baseline"
+      },
+      "github.com/google/renameio/v2": {
+        "reviewed": "baseline"
+      },
+      "github.com/google/uuid": {
+        "reviewed": "baseline"
+      },
+      "github.com/hashicorp/golang-lru/v2": {
+        "reviewed": "baseline"
+      },
+      "github.com/huandu/go-sqlbuilder": {
+        "reviewed": "baseline"
+      },
+      "github.com/itchyny/gojq": {
+        "reviewed": "baseline"
+      },
+      "github.com/jackc/pgx/v5": {
+        "reviewed": "baseline"
+      },
+      "github.com/keybase/go-keychain": {
+        "reviewed": "baseline"
+      },
+      "github.com/kirathecat/kira-studio": {
+        "reviewed": "baseline"
+      },
+      "github.com/matoous/go-nanoid/v2": {
+        "reviewed": "baseline"
+      },
+      "github.com/moby/moby/api": {
+        "reviewed": "baseline"
+      },
+      "github.com/moby/moby/client": {
+        "reviewed": "baseline"
+      },
+      "github.com/modelcontextprotocol/go-sdk": {
+        "reviewed": "baseline"
+      },
+      "github.com/pingcap/tidb/pkg/parser": {
+        "reviewed": "baseline"
+      },
+      "github.com/redis/go-redis/v9": {
+        "reviewed": "baseline"
+      },
+      "github.com/rivo/uniseg": {
+        "reviewed": "baseline"
+      },
+      "github.com/rqlite/sql": {
+        "reviewed": "baseline"
+      },
+      "github.com/santhosh-tekuri/jsonschema/v6": {
+        "reviewed": "baseline"
+      },
+      "github.com/shirou/gopsutil/v4": {
+        "reviewed": "baseline"
+      },
+      "github.com/tailscale/hujson": {
+        "reviewed": "baseline"
+      },
+      "github.com/testcontainers/testcontainers-go": {
+        "reviewed": "baseline"
+      },
+      "github.com/testcontainers/testcontainers-go/modules/clickhouse": {
+        "reviewed": "baseline"
+      },
+      "github.com/testcontainers/testcontainers-go/modules/kafka": {
+        "reviewed": "baseline"
+      },
+      "github.com/testcontainers/testcontainers-go/modules/mariadb": {
+        "reviewed": "baseline"
+      },
+      "github.com/testcontainers/testcontainers-go/modules/mysql": {
+        "reviewed": "baseline"
+      },
+      "github.com/testcontainers/testcontainers-go/modules/postgres": {
+        "reviewed": "baseline"
+      },
+      "github.com/twmb/franz-go": {
+        "reviewed": "baseline"
+      },
+      "github.com/twmb/franz-go/pkg/kadm": {
+        "reviewed": "baseline"
+      },
+      "github.com/twmb/franz-go/pkg/kmsg": {
+        "reviewed": "baseline"
+      },
+      "github.com/vektah/gqlparser/v2": {
+        "reviewed": "baseline"
+      },
+      "github.com/wailsapp/wails/v3": {
+        "reviewed": "baseline"
+      },
+      "github.com/wasilibs/go-pgquery": {
+        "reviewed": "baseline"
+      },
+      "github.com/yuin/goldmark/v2": {
+        "reviewed": "baseline"
+      },
+      "go.mongodb.org/mongo-driver/v2": {
+        "reviewed": "baseline"
+      },
+      "go.yaml.in/yaml/v3": {
+        "reviewed": "baseline"
+      },
+      "golang.org/x/image": {
+        "reviewed": "baseline"
+      },
+      "golang.org/x/mod": {
+        "reviewed": "baseline"
+      },
+      "golang.org/x/net": {
+        "reviewed": "baseline"
+      },
+      "golang.org/x/sync": {
+        "reviewed": "baseline"
+      },
+      "golang.org/x/sys": {
+        "reviewed": "baseline"
+      },
+      "golang.org/x/text": {
+        "reviewed": "baseline"
+      },
+      "golang.org/x/time": {
+        "reviewed": "baseline"
+      },
+      "google.golang.org/grpc": {
+        "reviewed": "baseline"
+      },
+      "google.golang.org/protobuf": {
+        "reviewed": "baseline"
+      },
+      "modernc.org/sqlite": {
+        "reviewed": "baseline"
+      },
+      "mvdan.cc/sh/v3": {
+        "reviewed": "baseline"
+      },
+      "sigs.k8s.io/yaml": {
+        "reviewed": "baseline"
+      }
+    },
+    "js": {
+      "@astrojs/check": {
+        "reviewed": "baseline"
+      },
+      "@astrojs/markdown-remark": {
+        "reviewed": "baseline"
+      },
+      "@astrojs/starlight": {
+        "reviewed": "baseline"
+      },
+      "@astrojs/starlight-tailwind": {
+        "reviewed": "baseline"
+      },
+      "@babel/parser": {
+        "reviewed": "baseline"
+      },
+      "@biomejs/biome": {
+        "reviewed": "baseline"
+      },
+      "@dagrejs/dagre": {
+        "reviewed": "baseline"
+      },
+      "@faker-js/faker": {
+        "reviewed": "baseline"
+      },
+      "@fontsource-variable/inter": {
+        "reviewed": "baseline"
+      },
+      "@fontsource/jetbrains-mono": {
+        "reviewed": "baseline"
+      },
+      "@intlify/message-compiler": {
+        "reviewed": "baseline"
+      },
+      "@lucide/vue": {
+        "reviewed": "baseline"
+      },
+      "@playwright/test": {
+        "reviewed": "baseline"
+      },
+      "@tailwindcss/vite": {
+        "reviewed": "baseline"
+      },
+      "@tanstack/vue-query": {
+        "reviewed": "baseline"
+      },
+      "@tanstack/vue-virtual": {
+        "reviewed": "baseline"
+      },
+      "@testcontainers/kafka": {
+        "reviewed": "baseline"
+      },
+      "@testcontainers/mariadb": {
+        "reviewed": "baseline"
+      },
+      "@testcontainers/postgresql": {
+        "reviewed": "baseline"
+      },
+      "@tiptap/core": {
+        "reviewed": "baseline"
+      },
+      "@tiptap/extension-list": {
+        "reviewed": "baseline"
+      },
+      "@tiptap/extensions": {
+        "reviewed": "baseline"
+      },
+      "@tiptap/markdown": {
+        "reviewed": "baseline"
+      },
+      "@tiptap/starter-kit": {
+        "reviewed": "baseline"
+      },
+      "@tiptap/vue-3": {
+        "reviewed": "baseline"
+      },
+      "@types/node": {
+        "reviewed": "baseline"
+      },
+      "@types/pg": {
+        "reviewed": "baseline"
+      },
+      "@typescript/native-preview": {
+        "reviewed": "baseline"
+      },
+      "@vitejs/plugin-vue": {
+        "reviewed": "baseline"
+      },
+      "@vscode/codicons": {
+        "reviewed": "baseline"
+      },
+      "@vue-flow/core": {
+        "reviewed": "baseline"
+      },
+      "@vue/compiler-core": {
+        "reviewed": "baseline"
+      },
+      "@vue/compiler-sfc": {
+        "reviewed": "baseline"
+      },
+      "@vueuse/core": {
+        "reviewed": "baseline"
+      },
+      "@wailsio/runtime": {
+        "reviewed": "baseline"
+      },
+      "@xterm/addon-fit": {
+        "reviewed": "baseline"
+      },
+      "@xterm/addon-serialize": {
+        "reviewed": "baseline"
+      },
+      "@xterm/addon-web-links": {
+        "reviewed": "baseline"
+      },
+      "@xterm/xterm": {
+        "reviewed": "baseline"
+      },
+      "anser": {
+        "reviewed": "baseline"
+      },
+      "astro": {
+        "reviewed": "baseline"
+      },
+      "bun-types": {
+        "reviewed": "baseline"
+      },
+      "class-variance-authority": {
+        "reviewed": "baseline"
+      },
+      "clsx": {
+        "reviewed": "baseline"
+      },
+      "dompurify": {
+        "reviewed": "baseline"
+      },
+      "flatbuffers": {
+        "reviewed": "baseline"
+      },
+      "flatqueue": {
+        "reviewed": "baseline"
+      },
+      "heap-snapshot-toolkit": {
+        "reviewed": "baseline"
+      },
+      "htmlparser2": {
+        "reviewed": "baseline"
+      },
+      "jscpd": {
+        "reviewed": "baseline"
+      },
+      "jsonc-parser": {
+        "reviewed": "baseline"
+      },
+      "knip": {
+        "reviewed": "baseline"
+      },
+      "mariadb": {
+        "reviewed": "baseline"
+      },
+      "markdown-it": {
+        "reviewed": "baseline"
+      },
+      "mermaid": {
+        "reviewed": "baseline"
+      },
+      "modern-screenshot": {
+        "reviewed": "baseline"
+      },
+      "monaco-editor": {
+        "reviewed": "baseline"
+      },
+      "nanoid": {
+        "reviewed": "baseline"
+      },
+      "pg": {
+        "reviewed": "baseline"
+      },
+      "pinia": {
+        "reviewed": "baseline"
+      },
+      "reka-ui": {
+        "reviewed": "baseline"
+      },
+      "remark-directive": {
+        "reviewed": "baseline"
+      },
+      "remark-frontmatter": {
+        "reviewed": "baseline"
+      },
+      "remark-gfm": {
+        "reviewed": "baseline"
+      },
+      "remark-mdx": {
+        "reviewed": "baseline"
+      },
+      "remark-parse": {
+        "reviewed": "baseline"
+      },
+      "seti-icons": {
+        "reviewed": "baseline"
+      },
+      "sharp": {
+        "reviewed": "baseline"
+      },
+      "shlex": {
+        "reviewed": "baseline"
+      },
+      "simple-icons": {
+        "reviewed": "baseline"
+      },
+      "slickgrid": {
+        "reviewed": "baseline"
+      },
+      "spdx-expression-parse": {
+        "reviewed": "2026-12-08"
+      },
+      "sql-formatter": {
+        "reviewed": "baseline"
+      },
+      "tailwind-merge": {
+        "reviewed": "baseline"
+      },
+      "tailwindcss": {
+        "reviewed": "baseline"
+      },
+      "testcontainers": {
+        "reviewed": "baseline"
+      },
+      "tw-animate-css": {
+        "reviewed": "baseline"
+      },
+      "typescript": {
+        "reviewed": "baseline"
+      },
+      "unified": {
+        "reviewed": "baseline"
+      },
+      "uqr": {
+        "reviewed": "baseline"
+      },
+      "uuid": {
+        "reviewed": "baseline"
+      },
+      "vite": {
+        "reviewed": "baseline"
+      },
+      "vue": {
+        "reviewed": "baseline"
+      },
+      "vue-draggable-plus": {
+        "reviewed": "baseline"
+      },
+      "vue-i18n": {
+        "reviewed": "baseline"
+      },
+      "vue-router": {
+        "reviewed": "baseline"
+      },
+      "vue-sonner": {
+        "reviewed": "baseline"
+      },
+      "vue-tsc": {
+        "reviewed": "baseline"
+      },
+      "yaml": {
+        "reviewed": "baseline"
+      },
+      "zod": {
+        "reviewed": "baseline"
+      }
+    }
+  }
+}
