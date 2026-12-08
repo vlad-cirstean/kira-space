@@ -1,0 +1,93 @@
+package appwire
+
+import (
+	"errors"
+	"log/slog"
+	"path/filepath"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/internal/appevent"
+	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/terminal"
+)
+
+// RunnerOptions turns on agent terminals on the local kira-runner. Nil keeps every agent on a
+// local PTY.
+type RunnerOptions struct {
+	// Source is the bundled kira-runner binary.
+	Source string
+	// Home is the runner state root; "" is <KiraSpaceHome>/runner.
+	Home string
+	// Version names this desktop's daemon dir; "" is the build version.
+	Version string
+}
+
+// wireAgentRunner builds the runner host and routes agent terminals through it: launches compose
+// the runner's hook endpoint, the registry starts marked launches on it, quits detach, and agents
+// the last process left on the runner reattach. Failure leaves agents local.
+func (w *Wired) wireAgentRunner(
+	o *RunnerOptions, repositories *repos.Repos, registry *terminal.Registry, tracker *ade.Tracker,
+	hooks *harness.Hooks, agents harness.Selector, emitter appevent.Emitter, broker terminalArbiter,
+) {
+	if o == nil || o.Source == "" {
+		return
+	}
+	home, version := o.Home, o.Version
+	if home == "" {
+		home = filepath.Join(config.KiraSpaceHome(), "runner")
+	}
+	if version == "" {
+		version = buildinfo.Version
+	}
+	host := agentrunner.New(agentrunner.Config{
+		Home: home, Version: version, Source: o.Source, KiraVersion: buildinfo.Version,
+		Store: repositories.RunnerSessions,
+		Decoder: func(provider string) harness.HookDecoder {
+			p, ok := agents.Registry.Get(provider)
+			if !ok {
+				return nil
+			}
+			d, _ := p.(harness.HookDecoder)
+			return d
+		},
+		Deliver: hooks.Deliver,
+		Keep:    func(terminalID string) bool { _, ok := tracker.RecordOf(terminalID); return ok },
+	})
+	w.AgentRunner = host
+	registry.SetAgentBackend(host.Backend)
+	tracker.SetDetaches(host.Detaches)
+	tracker.SetHooks(host.Compose(hooks.Compose))
+	if _, err := host.GC(); err != nil {
+		slog.Warn("agent runner: gc", "scope", "ade", "err", err)
+	}
+
+	svc := &terminal.Service{Emit: emitter, Registry: registry}
+	tracker.ReattachAll(func(rec model.AdeSession) bool {
+		be, err := host.Reattach(rec.TerminalID, rec.Provider, rec.Cwd)
+		if err != nil {
+			if !errors.Is(err, agentrunner.ErrGone) {
+				slog.Warn("agent runner: reattach", "scope", "ade", "session", rec.ID, "err", err)
+			}
+			return false
+		}
+		_, err = svc.Reattach(terminal.OpenParams{
+			ID: rec.TerminalID, Cwd: rec.Cwd, Cols: 80, Rows: 24, Agent: true, Backend: be,
+		}, rec.TerminalID, func(b []byte) { broker.Output(rec.TerminalID, b) }, func() { broker.Exited(rec.TerminalID) })
+		if err != nil {
+			slog.Warn("agent runner: register reattached terminal", "scope", "ade", "session", rec.ID, "err", err)
+			return false
+		}
+		return true
+	})
+}
+
+// terminalArbiter is the part of the mobile terminal broker a reattached agent feeds.
+type terminalArbiter interface {
+	Output(id string, data []byte)
+	Exited(id string)
+}

@@ -29,6 +29,10 @@ type Backend interface {
 	Stop(cause CloseCause, done <-chan struct{})
 }
 
+// CloseTimings are how long Stop waits after the hangup before it kills, and after the kill before
+// it gives up; a runner backend uses the same.
+func CloseTimings() (grace, killWait time.Duration) { return closeGracePeriod, closeKillWait }
+
 // ptyBackend is a login shell on a PTY this process owns.
 type ptyBackend struct {
 	id   string

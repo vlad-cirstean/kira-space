@@ -171,6 +171,12 @@ type Tracker struct {
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 
+	// detaches reports whether a quit leaves a terminal's agent running; detached holds the records
+	// MarkQuit left running, which Reconcile must not stop while their terminals close.
+	detaches   func(terminalID string) bool
+	detached   map[string]bool
+	reattached []string
+
 	// graceTimers are pending Reconcile timers, stopped by Close; graceWG waits for a running one.
 	graceTimers map[string]*time.Timer
 	graceWG     sync.WaitGroup
@@ -212,6 +218,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		background:     map[string]int{},
 		wake:           map[string]bool{},
 		fresh:          map[string]bool{},
+		detached:       map[string]bool{},
 		turn:           map[string]turnState{},
 		tools:          map[string]openTools{},
 		graceTimers:    map[string]*time.Timer{},
@@ -793,7 +800,7 @@ func (t *Tracker) Reconcile() {
 	var toStop []string
 	for recordID, spawnedAt := range t.spawnedAt {
 		terminalID, ok := t.byRecord[recordID]
-		if !ok {
+		if !ok || t.detached[recordID] {
 			continue
 		}
 		if liveSet[terminalID] {
@@ -1028,15 +1035,81 @@ func (t *Tracker) Get(id string) (*model.AdeSession, error) {
 	return t.deps.Store.Get(id)
 }
 
+// SetDetaches installs the check MarkQuit uses to leave a record running: its agent survives the
+// quit on the runner and the next start reattaches it.
+func (t *Tracker) SetDetaches(fn func(terminalID string) bool) {
+	t.mu.Lock()
+	t.detaches = fn
+	t.mu.Unlock()
+}
+
+// ReattachAll adopts every running TUI record whose agent outlived the last process: attach
+// reports whether the terminal is live again. Adopted records count as running from now, so the
+// restore offer and boot recovery leave them alone. It returns their ids.
+func (t *Tracker) ReattachAll(attach func(rec model.AdeSession) bool) []string {
+	rows, err := t.deps.Store.ListRunningTUI()
+	if err != nil {
+		slog.Warn("ade: reattach: list running", "scope", "ade", "err", err)
+		return nil
+	}
+	var ids []string
+	for _, rec := range rows {
+		if rec.TerminalID == "" {
+			continue
+		}
+		// Tracked before the attach: the journal replays hook events as soon as it opens.
+		now := t.deps.Now()
+		t.mu.Lock()
+		t.live[rec.TerminalID] = rec.ID
+		t.byRecord[rec.ID] = rec.TerminalID
+		t.spawnedAt[rec.ID] = now
+		t.agentSessionID[rec.ID] = rec.AgentSessionID
+		t.armGraceLocked(rec.ID)
+		t.mu.Unlock()
+		if attach(rec) {
+			ids = append(ids, rec.ID)
+			continue
+		}
+		t.mu.Lock()
+		t.forgetLocked(rec.ID, now)
+		t.mu.Unlock()
+	}
+	t.mu.Lock()
+	t.reattached = ids
+	t.mu.Unlock()
+	return ids
+}
+
+// Reattached lists the record ids ReattachAll adopted.
+func (t *Tracker) Reattached() []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.reattached)
+}
+
 // MarkQuit flags live TUI records for the next start's restore offer; call before terminals shut
-// down.
+// down. A record whose agent detaches stays running and unflagged.
 func (t *Tracker) MarkQuit() {
 	t.mu.Lock()
+	detaches := t.detaches
 	marks := make(map[string]bool, len(t.byRecord))
-	for recordID := range t.byRecord {
+	terminals := make(map[string]string, len(t.byRecord))
+	for recordID, terminalID := range t.byRecord {
 		marks[recordID] = t.turn[recordID] == turnBusy || t.background[recordID] > 0 || t.tools[recordID].count() > 0
+		terminals[recordID] = terminalID
 	}
 	t.mu.Unlock()
+	if detaches != nil {
+		// Outside mu: the check reads the tracker back.
+		for recordID, terminalID := range terminals {
+			if detaches(terminalID) {
+				delete(marks, recordID)
+				t.mu.Lock()
+				t.detached[recordID] = true
+				t.mu.Unlock()
+			}
+		}
+	}
 	if err := t.deps.Store.MarkRestore(marks); err != nil {
 		slog.Warn("ade: mark sessions for restore", "scope", "ade", "err", err)
 	}

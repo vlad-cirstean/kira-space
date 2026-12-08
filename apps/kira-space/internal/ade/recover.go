@@ -17,8 +17,9 @@ const appName = "Space"
 var restartOutcome = model.AdeRunOutcome{Outcome: runoutcome.ForProcess(runoutcome.Process{End: runoutcome.EndRestart, App: appName})}
 
 // Recover settles the last process life's leftovers: running runs become stuck, setups failed,
-// sessions stopped; cut runs become the restore offer.
-func (b *TaskBoard) Recover() error {
+// sessions stopped; cut runs become the restore offer. keep lists session ids whose agents survived
+// on the runner: they stay running.
+func (b *TaskBoard) Recover(keep ...string) error {
 	now := b.deps.Now().UnixMilli()
 	runs, err := b.deps.Tasks.RecoverRunning(now, restartOutcome)
 	if err != nil {
@@ -35,7 +36,7 @@ func (b *TaskBoard) Recover() error {
 		}
 		b.setPendingNote(sb.ID, noteSetupFailed)
 	}
-	if err := b.deps.Sessions.StopAllTaskRunning(now); err != nil {
+	if err := b.deps.Sessions.StopAllTaskRunning(now, keep...); err != nil {
 		return fmt.Errorf("ade: recover: %w", err)
 	}
 	b.fillRestoreOffer(runs)

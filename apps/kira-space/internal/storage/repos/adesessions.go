@@ -337,8 +337,8 @@ func (r *AdeSessionsRepo) SetLastActive(id string, lastActiveAt int64) error {
 }
 
 // StopAllTaskRunning marks every 'running' row 'stopped' and clears terminal_id (boot recovery: no
-// previous process survives).
-func (r *AdeSessionsRepo) StopAllTaskRunning(now int64) error {
+// previous process survives), except the keep ids, whose agents run on a runner that outlived it.
+func (r *AdeSessionsRepo) StopAllTaskRunning(now int64, keep ...string) error {
 	c := kiraschema.AdeSessions
 	ub := r.Dialect.Update(c.Table)
 	// A row running at boot was cut by a crash: flag TUI task rows for restore.
@@ -346,6 +346,13 @@ func (r *AdeSessionsRepo) StopAllTaskRunning(now int64) error {
 		" <> " + ub.Var("") + " THEN " + ub.Var(1) + " ELSE " + c.RestorePending + " END"
 	ub.Set(ub.Assign(c.State, model.AdeSessionStateStopped), ub.Assign(c.TerminalID, nil), ub.Assign(c.LastActiveAt, now), restore).
 		Where(ub.Equal(c.State, model.AdeSessionStateRunning))
+	if len(keep) > 0 {
+		ids := make([]any, len(keep))
+		for i, id := range keep {
+			ids[i] = id
+		}
+		ub.Where(ub.NotIn(c.ID, ids...))
+	}
 	if _, err := sqlb.Exec(r.DB, ub); err != nil {
 		return fmt.Errorf("repos: stop all running task sessions: %w", err)
 	}

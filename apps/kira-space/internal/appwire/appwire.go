@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentusage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
@@ -78,7 +79,9 @@ import (
 
 // Options carries the OS seams main owns.
 type Options struct {
-	Repos *repos.Repos
+	// Runner puts agent terminals on the local kira-runner; nil keeps them on local PTYs.
+	Runner *RunnerOptions
+	Repos  *repos.Repos
 	// UpdateChecker replaces the update checker (flow tests); nil builds one.
 	UpdateChecker *appupdate.Checker
 	// Authorizer is shared by connections and variables, so a reveal grace is too; nil builds one.
@@ -205,12 +208,14 @@ type Wired struct {
 	Quitter         *shell.Quitter
 	CredentialRelay *gitcred.Relay
 
-	Git           gitWired
-	Tracker       *ade.Tracker
-	AgentHooks    *harness.Hooks
-	AgentNotify   *agentnotify.Notifier
-	TermBroker    *mobileterm.Broker
-	TermRegistry  *terminal.Registry
+	Git          gitWired
+	Tracker      *ade.Tracker
+	AgentHooks   *harness.Hooks
+	AgentNotify  *agentnotify.Notifier
+	TermBroker   *mobileterm.Broker
+	TermRegistry *terminal.Registry
+	// AgentRunner is nil when agents run on local PTYs.
+	AgentRunner   *agentrunner.Host
 	AdeBoard      *ade.TaskBoard
 	KeepAwakeCtl  *keepawake.Controller
 	Metrics       *metrics.Ticker
@@ -476,6 +481,7 @@ func Build(opts Options) (*Wired, error) {
 
 	termBroker := wireTermBroker(adeTracker, terminalRegistry, emitter)
 	w.TermBroker = termBroker
+	w.wireAgentRunner(opts.Runner, repositories, terminalRegistry, adeTracker, agentHooks, w.Agents, emitter, termBroker)
 	hermetic := func() bool {
 		settings, err := repositories.Settings.GetAll()
 		return err != nil || settings.Agent.Hermetic
@@ -747,6 +753,9 @@ func (w *Wired) teardown(db io.Closer) {
 	// open; shutdownTracker then flushes in-memory last-active times.
 	w.Tracker.MarkQuit() // mark open before PTY exits stop rows
 	terminal.ShutdownBound(w.Terminal.BoundService)
+	if w.AgentRunner != nil {
+		w.AgentRunner.Close()
+	}
 	w.sched.Close()
 	w.runLoader.Close()
 	w.runs.Close()
