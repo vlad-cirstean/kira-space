@@ -112,7 +112,47 @@ Deviations: Biome held 12 `noRestrictedImports` overrides, not 11. The seam rule
 rule covers every package but `db-fixtures` (a probe showed `packages/*/src` skipped `packages/shared`).
 The `useSeenSaved` fix landed; no boundary violation remains. Commit order: cycle baseline and depguard
 landed before the boundaries commit (its first attempt failed the 100-column comment check).
-| P839 | Dependency fixes (P838 findings groups 1-3, 5-7, 9, 12): Go toolchain 1.27.3 to 1.27.4 for GO-2026-6859 (`go.mod` in root and `apps/kira-space/tests/claude`, install scripts, CI pins); in-range JS upgrades (`bun audit fix`, 14 advisories in 6 packages incl. critical `cross-spawn`); audit threshold (PR CI fails on high and critical, reports moderate and low); blocked JS advisories (`dompurify` override for the renderer, nth-check, svgo, glob, minimatch override or baseline with a named reason); replace `hashicorp/golang-lru/v2` (MPL-2.0) with `jellydator/ttlcache/v3` (MIT; 6 files, 16 constructors, `internal/bytelru` as fallback); replace the `mariadb` devDependency (LGPL-2.1) with `mysql2` (MIT) in `packages/db-fixtures/support/mariadb.ts` (real MariaDB run goes to PR CI, Docker is unavailable here); `NOTICES.md` sections for go-sql-driver/mysql, elkjs, OFL-1.1 fonts; fix doc drift `docs/architecture/git.md:127`. Net about 235, risk low to medium. Plan `plans/P839.md`. | Not started |
+### P839 Result
+
+Commits (base `2ed02e441`): `f2a016bc5` Go 1.27.4, `18d1f1af5` in-range JS upgrades, `cae3dd0dd`
+audit:js threshold, `20aad0af4` dompurify and svgo overrides, `f32b62841` ttlcache, `d20f74c5c`
+mysql2, `cc5195f08` notices and docs. Net 165+ / 136- over 26 files, excluding `bun.lock` and `go.sum`.
+
+Baselines (lower only): `govuln.json` 2 to 0; `jsaudit.json` 24 to 10 (C2), then 0 after C3 and C4
+(C3 and C4 went in order; the baseline was regenerated once at C3 because C4's lockfile was already
+in the tree, so no intermediate 4-key state was committed); `licenses.json` 12 to 11 (C5) to 10 (C6).
+
+Checks: `audit:go` called 0 on root-linux, root-darwin and the nested module; `audit:js` 0 blocking,
+4 moderate printed as `report:` lines (2 glob, 2 minimatch); `lint:go` 0 issues; `lint:dead:go` and
+`lint:dead` (knip) within baseline; `lint:licenses` within baseline; `typecheck`, `lint`, `lint:all`,
+`build` pass; `test:unit` 2050 pass. Go tests `ade`, `gitsession`, `mobileweb`, `flows/mobileflow`,
+`flows/adeflow` pass (`adeflow` 286 s; one earlier run timed out under load, lone rerun passed). One
+targeted UI run at C4 (`proof-markdown`, `cell-editor`): 16 passed.
+
+C3 (audit threshold) was approved by the owner before it landed: high and critical block, moderate
+and low print `report:` lines, an unknown severity label blocks.
+
+Findings:
+- `monaco-editor` 0.58.0 imports its own vendored DOMPurify 3.4.17, never the npm package. The root
+  `dompurify` override only replaces the unused npm copy; both advisories need `SAFE_FOR_TEMPLATES`,
+  which neither Monaco nor the app sets. Recorded in known open items.
+- `seti-icons` never loads its `svgo` 1.x; the nested override clears 3 svgo and 1 nth-check
+  advisory, `lockfileVersion` 1 to 3. `astro/svgo` stays 4.1.0.
+- ttlcache maps every golang-lru call used (strict LRU, same eviction). The idempotency store uses
+  `WithDisableTouchOnHit`, so TTL counts from the write; no cleanup goroutine.
+
+Unproven here: the mariadb to mysql2 swap in `packages/db-fixtures/support/mariadb.ts` (seed now
+loaded with one `multipleStatements` root connection). No Docker in this sandbox and `e2e-real` runs
+in no workflow. Owner to run `bun run test:e2e-real -- mariadb-real` on a Docker host.
+
+Deviations: `site:build` fails here on a missing screenshot asset (`framed/build-start-board.webp`),
+unrelated to the dependency changes; `astro check` is clean. Bindings and `frontend/dist` had to be
+generated first (`scripts/setup.sh`, `bun run build`). Stale `node_modules/.bun/mariadb@3.5.5` had to
+be deleted for `lint:licenses` to see the key drop; a fresh install has no such copy. The plan's Go
+test path `./apps/kira-space/internal/fileservice` is `./internal/fileservice`. `go mod tidy` drift
+(6 `go.sum` lines for go-cmdtest, renameio, x/tools submodules) was left out.
+
+| P839 | Dependency fixes (P838 findings groups 1-3, 5-7, 9, 12): Go toolchain 1.27.3 to 1.27.4 for GO-2026-6859 (`go.mod` in root and `apps/kira-space/tests/claude`, install scripts, CI pins); in-range JS upgrades (`bun audit fix`, 14 advisories in 6 packages incl. critical `cross-spawn`); audit threshold (PR CI fails on high and critical, reports moderate and low); blocked JS advisories (`dompurify` override for the renderer, nth-check, svgo, glob, minimatch override or baseline with a named reason); replace `hashicorp/golang-lru/v2` (MPL-2.0) with `jellydator/ttlcache/v3` (MIT; 6 files, 16 constructors, `internal/bytelru` as fallback); replace the `mariadb` devDependency (LGPL-2.1) with `mysql2` (MIT) in `packages/db-fixtures/support/mariadb.ts` (real MariaDB run goes to PR CI, Docker is unavailable here); `NOTICES.md` sections for go-sql-driver/mysql, elkjs, OFL-1.1 fonts; fix doc drift `docs/architecture/git.md:127`. Net about 235, risk low to medium. Plan `plans/P839.md`. | Done |
 | P840 Part 1: dead Go functions (group 4) | Remove the 37 dead Go functions `lint:dead:go` reports (all of `internal/workerproc`, `internal/layeringtest.Run`, 25 files; baseline to 0). Plan `plans/P840.md` (about 495 changed lines). | Not started |
 | P840 Part 2: small TS cycles (group 8) | Break the 4 small TS import cycles (api-core `http/dynamic/catalog` and `generators`, `escape`, `substitute`, `transforms`; ade `adeReposUi` and `adeView`; studio `tree` and `schemaColumns`) and lower the cycle baseline. About 225 changed lines. Plan `plans/P840.md`. | Not started |
 | P841 | Break the 17 app tab/workspace state cycles (group 10): `state/{tabs,workspace,coderepos,repoTabs,terminalTabs,tabKinds}`, `repo/git/*`, `repo/state/repoLinks`, `studio/state/tabKinds`; lower the cycle baseline. Net about 300 across 15 files, risk medium to high; splits into Part rows if the plan exceeds 600 changed lines. UI specs cover it (run once at phase end). Plan `plans/P841.md`. | Not started |
