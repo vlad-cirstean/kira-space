@@ -14,6 +14,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/daemon"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/runnertest"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
@@ -30,6 +32,8 @@ type standIn struct {
 	engDn bool   // engine unreachable
 	links []io.Closer
 	rms   int
+	// olders are the daemons of other runner versions in the container, by version.
+	olders map[string]*runnertest.Proc
 }
 
 func (b *standIn) Build(_ context.Context, _ hosts.Host, log io.Writer) (string, error) {
@@ -58,6 +62,36 @@ func (b *standIn) Start(_ context.Context, _ hosts.Host, image string) (transpor
 		return nil, err
 	}
 	return gate{b, transport.ProcStdio{Argv: []string{self, "--stdio", "--state", b.proc.State}, Tag: "docker:test"}}, nil
+}
+
+// Busy lists the versions of b.olders that hold a session, as `kira-runner list` does in a
+// container; Reach dials one.
+func (b *standIn) Busy(ctx context.Context, _ hosts.Host) ([]string, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	var out []string
+	for v, p := range b.olders {
+		c, err := client.Dial(ctx, transport.UnixSocket{Path: daemon.SockPath(p.State)}, client.Options{KiraVersion: "test"})
+		if err != nil {
+			return nil, err
+		}
+		list, err := c.List(ctx)
+		_ = c.Close()
+		if err != nil {
+			return nil, err
+		}
+		if slices.ContainsFunc(list, func(s proto.SessionInfo) bool { return s.Running }) {
+			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+func (b *standIn) Reach(_ hosts.Host, ver string) transport.Transport {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	self, _ := os.Executable()
+	return gate{b, transport.ProcStdio{Argv: []string{self, "--stdio", "--state", b.olders[ver].State}, Tag: "docker:test"}}
 }
 
 func (b *standIn) Stop(context.Context, hosts.Host) error {
@@ -256,5 +290,45 @@ func TestManagerRecreateAfterRestartSeesLiveSession(t *testing.T) {
 	}
 	if err := m2.Remove(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) || b.rms != 0 {
 		t.Fatalf("Remove after restart = %v, removes %d", err, b.rms)
+	}
+}
+
+// A container keeps the daemon of an earlier runner version side by side with the current one.
+// Its agent must refuse Recreate and Remove and stay reachable through Older.
+func TestManagerSeesSessionOfEarlierRunnerVersion(t *testing.T) {
+	m, b, _ := newManager(t)
+	ctx := context.Background()
+	if _, err := m.Start(ctx, "h1"); err != nil {
+		t.Fatal(err)
+	}
+	old := runnertest.StartProc(t)
+	b.olders = map[string]*runnertest.Proc{"v-old": old}
+	oc, err := client.Dial(ctx, old.Transport(), client.Options{KiraVersion: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = oc.Close() })
+	if _, err := oc.Start(ctx, runnertest.PipeSpec("s-old", "sleep 30")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Recreate(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) || b.rms != 0 {
+		t.Fatalf("Recreate with an earlier version's session = %v, removes %d", err, b.rms)
+	}
+	if err := m.Remove(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) || b.rms != 0 {
+		t.Fatalf("Remove with an earlier version's session = %v, removes %d", err, b.rms)
+	}
+	if vs, err := m.Busy(ctx, "h1"); err != nil || !slices.Equal(vs, []string{"v-old"}) {
+		t.Fatalf("Busy = %v, %v", vs, err)
+	}
+	cl, err := m.Older(ctx, "h1", "v-old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := cl.List(ctx)
+	if err != nil || len(list) != 1 || list[0].Session != "s-old" {
+		t.Fatalf("older link lists %+v, %v", list, err)
+	}
+	if _, err := m.Older(ctx, "h1", "v-none"); !errors.Is(err, hosts.ErrNoDaemon) {
+		t.Fatalf("Older of a version without sessions = %v", err)
 	}
 }

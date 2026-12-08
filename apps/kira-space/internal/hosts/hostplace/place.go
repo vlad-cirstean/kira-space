@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
@@ -212,6 +213,9 @@ type hostStore struct {
 	store  *hoststore.Store
 }
 
+// olderTimeout bounds the lookup of an earlier runner version's daemon.
+const olderTimeout = 30 * time.Second
+
 // Remote is the runner of hostID for an agentrunner.Fleet, starting the host when it is down.
 func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote, error) {
 	if err := p.cfg.Manager.Ready(hostID); err != nil {
@@ -230,6 +234,16 @@ func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote,
 		Ship: func(ctx context.Context, terminalID, command string) (string, error) {
 			return ship(ctx, cl, p.cfg.WorkRoot, p.cfg.ShipRoots, terminalID, command)
 		},
+		Older: func(ver string) (*client.Client, error) {
+			ctx, cancel := context.WithTimeout(context.Background(), olderTimeout)
+			defer cancel()
+			c, err := p.cfg.Manager.Older(ctx, hostID, ver)
+			if errors.Is(err, hosts.ErrNoDaemon) {
+				return nil, agentrunner.ErrGone
+			}
+			return c, err
+		},
+		Busy: func(ctx context.Context) ([]string, error) { return p.cfg.Manager.Busy(ctx, hostID) },
 	}, nil
 }
 

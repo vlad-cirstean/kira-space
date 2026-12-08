@@ -67,6 +67,11 @@ type Remote struct {
 	// Ship copies the files a launch command names (hook settings and shim) into the host and
 	// returns the command with host paths. The command is a shell line this process composed.
 	Ship func(ctx context.Context, terminalID, command string) (string, error)
+	// Older is the link to the daemon of an earlier runner version in the host; ErrGone when that
+	// daemon holds no session. A host keeps one daemon per runner version side by side.
+	Older func(ver string) (*client.Client, error)
+	// Busy lists the runner versions in the host that hold a live session.
+	Busy func(ctx context.Context) ([]string, error)
 }
 
 // RemoteShell is the shell a host session starts when Remote.Shell is empty.
@@ -313,9 +318,11 @@ func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, err
 // clientFor is the link to the daemon of version ver; a version with no running daemon lost its
 // sessions.
 func (h *Host) clientFor(ver string) (*client.Client, error) {
-	if ver == h.cfg.Version || h.remote() != nil { // a host runs one daemon at a time
-
+	if ver == h.cfg.Version {
 		return h.cl, nil
+	}
+	if rm := h.remote(); rm != nil {
+		return rm.Older(ver)
 	}
 	dir := h.launcher.Dir(ver)
 	if daemon.LockFree(dir) {
@@ -380,7 +387,21 @@ func (h *Host) Keeps(it livework.Item) bool {
 // starts a daemon.
 func (h *Host) Links(ctx context.Context) []livework.Link {
 	if rm := h.remote(); rm != nil {
-		return []livework.Link{{Host: h.ID(), Client: rm.Client}}
+		out := []livework.Link{{Host: h.ID(), Client: rm.Client}}
+		vs, err := rm.Busy(ctx)
+		if err != nil {
+			h.cfg.Log.Warn("agent runner: list host versions", "scope", "ade", "host", h.ID(), "err", err)
+			return out
+		}
+		for _, v := range vs {
+			if v == h.cfg.Version {
+				continue
+			}
+			if cl, err := rm.Older(v); err == nil {
+				out = append(out, livework.Link{Host: h.ID(), Client: cl})
+			}
+		}
+		return out
 	}
 	vs, err := h.launcher.Versions(ctx)
 	if err != nil {

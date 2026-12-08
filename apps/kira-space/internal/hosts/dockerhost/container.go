@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -305,13 +306,36 @@ func (c Containers) Remove(ctx context.Context, hostID string, withVolumes bool)
 // Transport is `docker exec -i` into the container, running this version's runner in --stdio mode
 // with its state on the work volume. Agents live in the daemon, so they outlive the exec.
 func (c Containers) Transport(hostID, label string) transport.ProcStdio {
+	return c.transportOf(hostID, label, c.Runner.Version)
+}
+
+// transportOf is Transport to the daemon of runner version ver, which Install left in the
+// container.
+func (c Containers) transportOf(hostID, label, ver string) transport.ProcStdio {
 	bin := c.CLI.Bin
 	if bin == "" {
 		bin = "docker"
 	}
 	return transport.ProcStdio{
-		Argv: []string{bin, "exec", "-i", "-u", userArg, ContainerName(hostID), c.runnerPath(), "--stdio", "--state", workDir + "/runner/" + c.Runner.Version},
+		Argv: []string{bin, "exec", "-i", "-u", userArg, ContainerName(hostID), optDir + "/runner/" + ver + "/kira-runner", "--stdio", "--state", workDir + "/runner/" + ver},
 		Env:  c.CLI.Env,
 		Tag:  "docker:" + label,
 	}
+}
+
+// Busy lists the runner versions whose daemon holds a running session, from `kira-runner list`
+// over the work volume's runner home. It fails when a daemon does not answer: that daemon may
+// hold agents.
+func (c Containers) Busy(ctx context.Context, hostID string) ([]string, error) {
+	out, err := c.CLI.Output(ctx, "exec", "-u", userArg, ContainerName(hostID), c.runnerPath(), "list", "--home", workDir+"/runner")
+	if err != nil {
+		return nil, err
+	}
+	var vs []string
+	for _, line := range strings.Split(out, "\n") {
+		if f := strings.Fields(line); len(f) > 0 && !slices.Contains(vs, f[0]) {
+			vs = append(vs, f[0])
+		}
+	}
+	return vs, nil
 }

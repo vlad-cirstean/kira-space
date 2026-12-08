@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sync"
 	"time"
 
@@ -34,7 +35,9 @@ const ConnectTimeout = 30 * time.Second
 
 // Refusals Manager returns to its caller.
 var (
-	ErrNotStarted   = errors.New("hosts: host is not started")
+	ErrNotStarted = errors.New("hosts: host is not started")
+	// ErrNoDaemon: no daemon of that runner version holds a session in the container.
+	ErrNoDaemon     = errors.New("hosts: no runner daemon of that version")
 	ErrSessionsLive = errors.New("hosts: host has live sessions")
 	// ErrOffline is Ready's answer for a host whose runner link is down.
 	ErrOffline = errors.New("host is offline")
@@ -60,6 +63,12 @@ type Backend interface {
 	Stop(ctx context.Context, h Host) error
 	// Remove deletes the container; withVolumes also deletes the work and home volumes.
 	Remove(ctx context.Context, h Host, withVolumes bool) error
+	// Busy lists the runner versions in h's running container that hold a live session: every
+	// daemon, not only the current version's, since a container keeps one daemon per runner
+	// version side by side. A container that does not run lists none.
+	Busy(ctx context.Context, h Host) ([]string, error)
+	// Reach is the transport to the daemon of runner version ver in h's container.
+	Reach(h Host, ver string) transport.Transport
 }
 
 // Info is a host's state for the UI.
@@ -96,6 +105,8 @@ type entry struct {
 	run    sync.Mutex // one transition (build, start, stop, recreate, remove) at a time
 	info   Info
 	client *client.Client
+	// olders are the links to daemons of earlier runner versions, by version.
+	olders map[string]*client.Client
 	log    capBuffer
 }
 
@@ -374,7 +385,64 @@ func (m *Manager) live(ctx context.Context, id string, h Host, e *entry) (bool, 
 			return true, nil
 		}
 	}
-	return false, nil
+	// An older desktop's daemon keeps its agents when a newer runner version starts its own.
+	busy, err := m.Backend.Busy(ctx, h)
+	if err != nil {
+		return false, fmt.Errorf("host %s runner cannot be asked: %w", id, err)
+	}
+	return len(busy) > 0, nil
+}
+
+// Busy lists the runner versions of host id's container that hold a live session, every
+// daemon's. It never starts the host.
+func (m *Manager) Busy(ctx context.Context, id string) ([]string, error) {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	return m.Backend.Busy(ctx, h)
+}
+
+// Older is the link to the daemon of runner version ver in host id's container, for a session an
+// earlier desktop started. ErrNoDaemon: that daemon holds no session. It never starts the host.
+func (m *Manager) Older(ctx context.Context, id, ver string) (*client.Client, error) {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	busy, err := m.Backend.Busy(ctx, h)
+	if err != nil {
+		return nil, err
+	}
+	// A cached link to a daemon without sessions is dropped: redialing would start it again.
+	if !slices.Contains(busy, ver) {
+		if c, ok := e.olders[ver]; ok {
+			c.Close()
+			delete(e.olders, ver)
+		}
+		return nil, ErrNoDaemon
+	}
+	if c, ok := e.olders[ver]; ok {
+		return c, nil
+	}
+	cfg := client.Config{
+		Transport: m.Backend.Reach(h, ver), Store: m.Seqs, Options: client.Options{KiraVersion: m.KiraVersion},
+	}
+	if m.Peer != nil {
+		cfg.Options.OnPeerStream = m.Peer(id)
+	}
+	if m.Tune != nil {
+		m.Tune(&cfg)
+	}
+	c := client.New(cfg)
+	if e.olders == nil {
+		e.olders = map[string]*client.Client{}
+	}
+	e.olders[ver] = c
+	return c, nil
 }
 
 // Stop stops the container. Agents in it end with it; sessions reattach nowhere until Start.
@@ -395,6 +463,10 @@ func (m *Manager) Stop(ctx context.Context, id string) (Info, error) {
 }
 
 func (m *Manager) closeClient(e *entry) {
+	for v, c := range e.olders {
+		c.Close()
+		delete(e.olders, v)
+	}
 	if e.client != nil {
 		e.client.Close()
 		e.client = nil

@@ -86,3 +86,39 @@ func (b *Backend) Remove(ctx context.Context, h hosts.Host, withVolumes bool) er
 	}
 	return c.Remove(ctx, h.ID, withVolumes)
 }
+
+// Busy lists the runner versions with a live session; a container that does not run has none.
+func (b *Backend) Busy(ctx context.Context, h hosts.Host) ([]string, error) {
+	c, err := b.containers()
+	if err != nil {
+		return nil, err
+	}
+	st, err := c.Status(ctx, h.ID)
+	if err != nil || !st.Running {
+		return nil, err
+	}
+	return c.Busy(ctx, h.ID)
+}
+
+// Reach is the `docker exec -i` transport to the daemon of runner version ver.
+func (b *Backend) Reach(h hosts.Host, ver string) transport.Transport {
+	return reach{b: b, h: h, ver: ver}
+}
+
+// reach resolves the Docker connection on each dial, so a context switch applies to a link that
+// redials.
+type reach struct {
+	b   *Backend
+	h   hosts.Host
+	ver string
+}
+
+func (r reach) Name() string { return "docker:" + r.h.Name + ":" + r.ver }
+
+func (r reach) Dial(ctx context.Context) (transport.Link, error) {
+	c, err := r.b.containers()
+	if err != nil {
+		return nil, err
+	}
+	return c.transportOf(r.h.ID, r.h.Name, r.ver).Dial(ctx)
+}
