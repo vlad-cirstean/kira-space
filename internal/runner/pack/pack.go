@@ -6,6 +6,7 @@ package pack
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os/exec"
@@ -88,49 +89,60 @@ func benign(err error) bool {
 }
 
 // Service is a running process seen as one half-closable stream: Write feeds its stdin, Read
-// drains its stdout, CloseWrite ends stdin.
+// drains its stdout, CloseWrite ends stdin. procgroup.RunSession runs it; two pipes carry bytes.
 type Service struct {
-	cmd  *exec.Cmd
-	in   io.WriteCloser
-	out  io.ReadCloser
-	stop func()
+	inW  *io.PipeWriter
+	outR *io.PipeReader
+	done chan struct{}
+	exit procgroup.Exit
+	err  error
 }
 
 // Start runs argv in its own session. stderr (may be nil) receives the process's diagnostics. A
 // cancelled ctx stops it with SIGTERM, then SIGKILL after grace.
 func Start(ctx context.Context, argv, env []string, dir string, stderr io.Writer, grace time.Duration) (*Service, error) {
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	cmd.Env, cmd.Dir, cmd.Stderr = env, dir, stderr
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	stop := procgroup.GracefulCancel(cmd, grace, procgroup.Kill)
-	in, err := cmd.StdinPipe()
-	if err != nil {
+	if _, err := exec.LookPath(argv[0]); err != nil {
 		return nil, err
 	}
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
-	}
-	if err := cmd.Start(); err != nil {
-		return nil, err
-	}
-	return &Service{cmd: cmd, in: in, out: out, stop: stop}, nil
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	s := &Service{inW: inW, outR: outR, done: make(chan struct{})}
+	go func() {
+		defer close(s.done)
+		s.exit, s.err = procgroup.RunSession(ctx, argv, procgroup.Opts{
+			Dir: dir, Env: env, Stdin: inR, Stdout: outW, Stderr: stderr, Timeout: maxServiceRun, Grace: grace,
+		})
+		_ = inR.Close()
+		_ = outW.CloseWithError(s.err) // a nil error reads as EOF
+	}()
+	return s, nil
 }
 
-func (s *Service) Read(p []byte) (int, error)  { return s.out.Read(p) }
-func (s *Service) Write(p []byte) (int, error) { return s.in.Write(p) }
-func (s *Service) CloseWrite() error           { return s.in.Close() }
+// maxServiceRun bounds one service process: a fetch or push of an enormous history.
+const maxServiceRun = 24 * time.Hour
 
-// Close ends stdin and stops the process group. Wait still reports its exit.
+func (s *Service) Read(p []byte) (int, error)  { return s.outR.Read(p) }
+func (s *Service) Write(p []byte) (int, error) { return s.inW.Write(p) }
+func (s *Service) CloseWrite() error           { return s.inW.Close() }
+
+// Close ends stdin and drops unread output; the process ends when it sees EOF or SIGPIPE. Wait
+// still reports its exit.
 func (s *Service) Close() error {
-	_ = s.in.Close()
-	_ = procgroup.Kill(s.cmd.Process.Pid, syscall.SIGTERM)
+	_ = s.inW.Close()
+	_ = s.outR.Close()
 	return nil
 }
 
-// Wait reaps the process after Read returned EOF and returns its exit error, nil on status 0.
+// Wait returns the process's exit as an error: nil on status 0.
 func (s *Service) Wait() error {
-	err := s.cmd.Wait()
-	s.stop()
-	return err
+	<-s.done
+	switch {
+	case s.err != nil:
+		return s.err
+	case s.exit.Code != 0:
+		return fmt.Errorf("exit status %d", s.exit.Code)
+	case s.exit.TimedOut:
+		return errors.New("timed out")
+	}
+	return nil
 }

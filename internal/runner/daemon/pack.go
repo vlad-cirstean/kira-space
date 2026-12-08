@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -52,9 +51,12 @@ func validRepo(ctx context.Context, repo string) error {
 	if !filepath.IsAbs(repo) {
 		return errors.New("pack: repo must be an absolute path")
 	}
-	cmd := exec.CommandContext(ctx, "git", "-C", repo, "rev-parse", "--git-dir")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("pack: %s is not a git repository: %s", repo, strings.TrimSpace(string(out)))
+	res, err := runGit(ctx, &proto.GitExec{Dir: repo, Args: []string{"rev-parse", "--git-dir"}, TimeoutMs: 10000})
+	if err != nil {
+		return fmt.Errorf("pack: %s is not a git directory: %w", repo, err)
+	}
+	if res.Code != 0 {
+		return fmt.Errorf("pack: %s is not a git repository: %s", repo, strings.TrimSpace(string(res.Stderr)))
 	}
 	return nil
 }

@@ -107,9 +107,9 @@ func (b *boundedBuf) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// gitCommandEnv is the environment of one git child: the daemon's own, the hygiene variables, then
+// gitChildEnv is the environment of one git child: the daemon's own, the hygiene variables, then
 // the caller's GIT_* extras.
-func gitCommandEnv(extra []string) ([]string, error) {
+func gitChildEnv(extra []string) ([]string, error) {
 	env := append(os.Environ(), gitEnv...)
 	for _, e := range extra {
 		k, _, ok := strings.Cut(e, "=")
@@ -134,7 +134,7 @@ func runGit(ctx context.Context, m *proto.GitExec) (*proto.GitResult, error) {
 	if len(m.Stdin) > proto.MaxGitStdin {
 		return nil, errors.New("git: stdin too large")
 	}
-	env, err := gitCommandEnv(m.Env)
+	env, err := gitChildEnv(m.Env)
 	if err != nil {
 		return nil, err
 	}
