@@ -35,7 +35,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P842 Part 17: launch dialog host picker and offline UI | offline terminal and blocked ops, pane notices, flow and UI specs. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 17). | Not started |
 | P844 | Script resume starts the script: resuming a script from anywhere starts it without opening its module (today it only starts after the user goes to that module). Owner request 2026-12-08. Plan `plans/P844.md`. | Done |
 | P845 | Window colors and title bar polish: color picker shows the same colors as the actual color; review window tabs use the window color, not the repo color (one window per repo/branch); gap between the Kira icon and title and the traffic-light buttons in the title bar. Owner request 2026-12-08. Plan `plans/P845.md`. | Not started |
-| P846 | Task list tooltips revamp: layout and copy redone from scratch, readable at a glance. Owner request 2026-12-08. Plan `plans/P846.md`. | Not started |
+| P846 | Task list tooltips revamp: layout and copy redone from scratch, readable at a glance. Owner request 2026-12-08. Plan `plans/P846.md`. | Done |
 | P847 | `kira-git` over exec: the exec environment misses the shell config git needs (hooks do not run). Owner request 2026-12-08. Plan `plans/P847.md`. | Done |
 | P848 | SlickGrid fast-scroll regression: rows vanish and take a while to repaint after the latest SlickGrid upgrade. Owner request 2026-12-08. Plan `plans/P848.md`. | Not started |
 
@@ -345,6 +345,16 @@ Deviations: `runner_grants` has a `kind` column (`agent`, `db`) and key `(sessio
 ### P844 Result
 
 Done. Cause: a normal script's PTY started only from the terminal view's mount (useTerminalMount isFirstOpen), so a restored or ADE-started script waited until its Automations tab showed. Fix: the Automations seam's openTerminalTab starts the session in the terminals store (`startLaunchSession`) when the tab has a launch; restore dialogs show a failed start as a row error; RunScriptDialog, runScript and Continue in terminal await it. Dropped RestoreLaunchTTL and its flow test. Tests: termflow TestRunsRestore (backend half, unchanged), UI automations-restore and session-restore updated (start without a tab click, one open per token, failed start row error). Commits: c50111772, 0805da1d8, 0fe00e8dd.
+
+### P846 Result
+
+Done. Task list tooltips rebuilt on `TooltipDetails` (title, rows, hint): default tooltip no longer lays label and tip side by side; one `AdeProgressTip` with a row per step (`tipRows` replace `barTip`, `workflowTip` and `BranchProgress.tip`); branch tip regrouped (status, Owner, Base, Worktree, Step, Merged into, Deployed to, origin); attention tip with kind, wait and action; sessions, tag, action, orchestrator, parent and automation tips as title plus hint. New `AdeAttachTip` (attach icon and checked-out chip share it). Copy: 55 values rewritten, 15 keys added, 12 removed (dead span tip, `taskStatus.tooltip`, progress tip lines, step kind labels, `branchRow.review.tooltip`, `branchTip.progress.label`). `TooltipDetails` gained `data-slot`, row `parts`, `hintParts`, a `title` slot and `max-w-80`; the default tooltip variant aligns a `kbd` to the title line.
+
+Tests: new UI spec `ade-v2-row-tips.spec.ts` (6 tests); `ade-v2-progress.spec.ts` rewritten for `tipRows` (plus skipped step and branch note cases); literals updated in `ade-v2-pair-check`, `ade-v2-panel`, `ade-v2-review-open`, `ade-v2-review-uncommitted`, `ade-v2-task-row` and `ade-v2-board-parity`. No flow test: presentation only, no IPC change. Visual baselines re-record from CI image: `plan-branch-tip.png`, `plan-branch-plain-tip.png` (`visual/ade-plan-branches.spec.ts`), `ade-branch-tip.png` (`visual/colour-band.spec.ts`).
+
+Checks: biome, typecheck, `lint:rules` (catalog C1-C11 with `--unused`, copy, conventions, ui primitives, ade colours), `lint:dup`, `lint:cycles`, `lint:deps`, `lint:skips`, `lint:dead` within baseline.
+
+Deviations: `baseMarker.startsFromOtherTask` and `startsFromOwner` keep their text (the mockup parity spec binds them); the plan table listed them. C3/C4 reworded `taskAction.runScript` ("Runs the command {command}"), `branchTag.merged` ("Already merged into main") and `progress.tip.todo` ("Not started yet"); the run fact reuses `common.withDetail.label` (`api (Running)`), so `progress.tip.run.label` is not added. Waiting since shows `formatDateTime` after the relative time, not `formatClockTime` (milliseconds). `reviewChoice.working` keeps its `\n`-joined hint part. `ade-step-percent` is hidden below the 512 px card width the board never exceeds, so the spec hovers only the segments (same `AdeProgressTip`). The uncommitted-only review tip no longer names the base, so `ade-v2-review-open` and `ade-v2-review-uncommitted` assert the base chip only for tips with commits. Commits 2 and 3 carry code only; all `en.json` edits land in commit 4.
 
 ### P847 Result
 
