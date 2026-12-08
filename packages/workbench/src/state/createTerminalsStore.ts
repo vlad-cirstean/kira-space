@@ -63,6 +63,8 @@ export interface TerminalsControl {
   /** Tab move (Kira Space only; absent in Docker exec). */
   terminalHold?(terminalId: string): Promise<TerminalHold>;
   terminalAdopt?(terminalId: string): Promise<TerminalAdopt>;
+  /** Takes a terminal no window owns (an agent reattached after a restart). */
+  terminalClaim?(terminalId: string): Promise<TerminalAdopt>;
   terminalRelease?(terminalId: string): Promise<void>;
 }
 
@@ -424,6 +426,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
     async function adoptTerminalSession(
       tab: AdoptedTerminalTab,
       payload: TabTerminalPayload,
+      opts: { claim?: boolean } = {},
     ): Promise<void> {
       const { tabId } = tab;
       ensureSubscribed();
@@ -446,11 +449,17 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       adopting.set(tabId, []);
       void attachHeadlessTerminal(tabId, tab.launchKind);
       try {
-        if (!control.terminalAdopt) throw new Error('terminal move is not supported');
-        replayAdopted(tabId, await control.terminalAdopt(tabId));
+        const take = opts.claim ? control.terminalClaim : control.terminalAdopt;
+        if (!take) throw new Error('terminal move is not supported');
+        replayAdopted(tabId, await take(tabId));
       } catch (err) {
         adopting.delete(tabId);
         logError('terminals', `${tabId}: adopt failed`, err);
+        // A refused claim leaves no trace: the terminal belongs to another window.
+        if (opts.claim) {
+          forget(tabId);
+          return;
+        }
         const sess = byTabId.get(tabId);
         if (sess) {
           sess.status = 'failed';

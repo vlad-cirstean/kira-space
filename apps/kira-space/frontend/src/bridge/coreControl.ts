@@ -188,6 +188,8 @@ export const coreControl = {
     unwrap(TerminalService.Hold({ terminalId })).then((r) => trust<TerminalHold>(r)),
   terminalAdopt: (terminalId: string): Promise<TerminalAdopt> =>
     unwrap(TerminalService.Adopt({ terminalId, windowKey })).then((r) => trust<TerminalAdopt>(r)),
+  terminalClaim: (terminalId: string): Promise<TerminalAdopt> =>
+    unwrap(TerminalService.Claim({ terminalId, windowKey })).then((r) => trust<TerminalAdopt>(r)),
   terminalRelease: (terminalId: string): Promise<void> =>
     unwrap(TerminalService.Release({ terminalId })),
   onTerminal: (cb: (event: TerminalEvent) => void): (() => void) => on(CHANNEL.terminal, cb),

@@ -122,6 +122,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   terminalClose: 'TerminalService.Close',
   terminalHold: 'TerminalService.Hold',
   terminalAdopt: 'TerminalService.Adopt',
+  terminalClaim: 'TerminalService.Claim',
   terminalRelease: 'TerminalService.Release',
 
   windowsOpenNew: 'WindowsService.OpenNew',

@@ -234,6 +234,7 @@ export const IPC = {
   terminalClose: 'kira:terminal:close',
   terminalHold: 'kira:terminal:hold',
   terminalAdopt: 'kira:terminal:adopt',
+  terminalClaim: 'kira:terminal:claim',
   terminalRelease: 'kira:terminal:release',
   terminal: 'kira:terminal:data',
 

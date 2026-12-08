@@ -6,7 +6,7 @@ import { useDateFormat } from '@vueuse/core';
 import { useAutomationsModule } from '@workbench/automations/module';
 import { errorText } from '@workbench/bridge/codedError';
 import TerminalHostView from '@workbench/terminal/TerminalHostView.vue';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import HostOfflineBanner from '../../../hosts/HostOfflineBanner.vue';
 import { hostLinkDown } from '../../../hosts/hostState';
 import { useHostOf } from '../../../hosts/queries';
@@ -44,6 +44,19 @@ const tab = computed(() => ({
     launchKind: 'agent' as const,
   },
 }));
+
+// A running agent no window holds (reattached after a restart) is claimed here: the held output
+// replays and keys reach it. Another window's terminal refuses the claim; Show stays.
+async function claimReattached(): Promise<void> {
+  const s = props.view.session;
+  if (props.view.headless || s.state !== 'running' || !s.terminalId || held.value) return;
+  await terminals.adoptTerminalSession(
+    { tabId: s.terminalId, codeRepoId: '', cwd: s.cwd, command: '', launchKind: 'agent' },
+    { snapshot: '', cols: 100, rows: 30, status: 'running', shell: '' },
+    { claim: true },
+  );
+}
+watch(() => props.view.session.terminalId, claimReattached, { immediate: true });
 
 useMarkSeenOnView(
   () => props.view.session.id,
