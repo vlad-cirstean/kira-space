@@ -136,10 +136,15 @@ export const NETWORKS = [
   },
 ];
 
+/** Handlers for an engine with no images, volumes or networks. */
+export const NO_RESOURCES = { Images: () => [], Volumes: () => [], Networks: () => [] };
+
 export async function setupDocker(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
   opts: {
     status?: unknown;
+    containers?: ReturnType<typeof container>[];
+    detail?: Json;
     handlers?: Record<string, (args: unknown) => unknown>;
     launch?: Parameters<typeof relaunch>[0];
   } = {},
@@ -147,7 +152,7 @@ export async function setupDocker(
   const { window: page, control } = await relaunch({ ...opts.launch, control: [] });
   const state = {
     status: opts.status ?? OK_STATUS,
-    containers: seedContainers(),
+    containers: opts.containers ?? seedContainers(),
     restore: {
       state: 'none',
       engineId: '',
@@ -168,7 +173,7 @@ export async function setupDocker(
       InspectContainer: (a) => {
         const c = state.containers.find((x) => x.id === (a as { id: string }).id);
         return c
-          ? containerDetail(c, { env: ['SECRET=hunter2'] })
+          ? containerDetail(c, opts.detail ?? { env: ['SECRET=hunter2'] })
           : { error: { code: 'E_NOT_FOUND', message: 'no such container' } };
       },
       Inspect: () => ({ raw: '{"Id":"x"}' }),
