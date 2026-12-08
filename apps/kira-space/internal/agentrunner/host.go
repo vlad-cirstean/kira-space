@@ -51,8 +51,24 @@ type Config struct {
 	MCPAddr func(which string) string
 	// Keep reports whether a session survives a quit: only tracked ones, others die with Kira.
 	Keep func(terminalID string) bool
-	Log  *slog.Logger
+	// Remote, when set, makes the Host serve a Docker host's runner instead of the local daemon.
+	Remote *Remote
+	Log    *slog.Logger
 }
+
+// Remote is the runner of a Docker host. The hosts Manager owns the link: closing the Host leaves
+// it open.
+type Remote struct {
+	ID     string         // runner_sessions host id
+	Client *client.Client // link to the host's runner
+	Shell  string         // shell in the host; default /bin/sh
+	// Ship copies the files a launch command names (hook settings and shim) into the host and
+	// returns the command with host paths. The command is a shell line this process composed.
+	Ship func(ctx context.Context, terminalID, command string) (string, error)
+}
+
+// RemoteShell is the shell a host session starts when Remote.Shell is empty.
+const RemoteShell = "/bin/sh"
 
 // Host owns the link to the runner and the sessions on it.
 type Host struct {
@@ -73,20 +89,34 @@ func New(cfg Config) *Host {
 	}
 	l := &client.Launcher{Home: cfg.Home, Version: cfg.Version, Source: cfg.Source, Options: client.Options{KiraVersion: cfg.KiraVersion}}
 	h := &Host{cfg: cfg, launcher: l, marks: map[string]string{}, live: map[string]struct{}{}, olders: map[string]*client.Client{}}
+	if cfg.Remote != nil {
+		h.launcher, h.cl = nil, cfg.Remote.Client
+		return h
+	}
 	h.cl = h.newClient(l.Transport())
 	return h
 }
 
+// ID is the runner_sessions host id of this runner.
+func (h *Host) ID() string {
+	if h.cfg.Remote != nil {
+		return h.cfg.Remote.ID
+	}
+	return LocalHostID
+}
+
+func (h *Host) remote() *Remote { return h.cfg.Remote }
+
 func (h *Host) newClient(t transport.Transport) *client.Client {
 	return client.New(client.Config{
 		Transport: t, Store: h.cfg.Store, Log: h.cfg.Log,
-		Options: client.Options{KiraVersion: h.cfg.KiraVersion, OnPeerStream: h.servePeer},
+		Options: client.Options{KiraVersion: h.cfg.KiraVersion, OnPeerStream: h.ServePeer},
 	})
 }
 
-// servePeer answers the streams a runner opens to this desktop: MCP calls of its agents, spliced
+// ServePeer answers the streams a runner opens to this desktop: MCP calls of its agents, spliced
 // to this process's own MCP servers. Any other stream is closed unanswered.
-func (h *Host) servePeer(ctx context.Context, first proto.Message, st pack.HalfCloser) {
+func (h *Host) ServePeer(ctx context.Context, first proto.Message, st pack.HalfCloser) {
 	d, ok := first.(*proto.MCPDial)
 	if !ok {
 		return
@@ -118,6 +148,9 @@ func (h *Host) MCPPorts(ctx context.Context, provider string) (agent, db int, ok
 
 // Close detaches every session; agents keep running.
 func (h *Host) Close() {
+	if h.remote() != nil {
+		return // the Manager owns the link
+	}
 	h.mu.Lock()
 	olders := h.olders
 	h.olders = map[string]*client.Client{}
@@ -149,9 +182,27 @@ func (h *Host) Compose(next func(provider, terminalID, cwd, command, configFile 
 			h.cfg.Log.Warn("agent runner unavailable; launching on a local terminal", "scope", "ade", "err", herr)
 			return composed, env, nil
 		}
+		if rm := h.remote(); rm != nil {
+			if rm.Ship != nil {
+				if composed, err = rm.Ship(ctx, terminalID, composed); err != nil {
+					h.unmark(terminalID)
+					return "", nil, fmt.Errorf("host %s: %w", rm.ID, err)
+				}
+			}
+			env = withoutDesktopPaths(env)
+		}
 		h.mark(terminalID, provider)
 		return composed, withHookEndpoint(env, he), nil
 	}
+}
+
+// desktopOnly are the hook variables whose values name files or sockets of this machine.
+var desktopOnly = []string{"KIRA_AGENT_STATUSLINE_SOCKET=", "KIRA_AGENT_STATUSLINE_TOKEN=", "KIRA_AGENT_CURL="}
+
+func withoutDesktopPaths(env []string) []string {
+	return slices.DeleteFunc(slices.Clone(env), func(e string) bool {
+		return slices.ContainsFunc(desktopOnly, func(p string) bool { return strings.HasPrefix(e, p) })
+	})
 }
 
 func withHookEndpoint(env []string, he *proto.HookEnvReply) []string {
@@ -188,9 +239,8 @@ func (h *Host) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
 	if !ok {
 		return nil, false, nil
 	}
-	argv, env := terminal.LaunchSpec(p, terminal.LoginShell())
-	spec := proto.SpawnSpec{Session: p.ID, Mode: proto.ModePTY, Argv: argv, Env: env, Dir: p.Cwd, Cols: p.Cols, Rows: p.Rows}
-	row := repos.RunnerSession{SessionID: p.ID, HostID: LocalHostID, RunnerVer: h.cfg.Version, Kind: proto.ModePTY, Owner: p.ID}
+	spec := h.ptySpec(p)
+	row := repos.RunnerSession{SessionID: p.ID, HostID: h.ID(), RunnerVer: h.cfg.Version, Kind: proto.ModePTY, Owner: p.ID}
 	if err := h.cfg.Store.Put(row); err != nil {
 		return nil, false, fmt.Errorf("agent runner: %w", err)
 	}
@@ -208,9 +258,28 @@ func (h *Host) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
 	return b, true, nil
 }
 
+// ptySpec is the spawn of an agent terminal: this machine's environment for the local runner,
+// only the session variables for a host's, where they add to the host's own base.
+func (h *Host) ptySpec(p terminal.OpenParams) proto.SpawnSpec {
+	spec := proto.SpawnSpec{Session: p.ID, Mode: proto.ModePTY, Dir: p.Cwd, Cols: p.Cols, Rows: p.Rows}
+	if rm := h.remote(); rm != nil {
+		spec.Argv, spec.AddEnv = terminal.HostLaunchSpec(p, cmpShell(rm.Shell))
+		return spec
+	}
+	spec.Argv, spec.Env = terminal.LaunchSpec(p, terminal.LoginShell())
+	return spec
+}
+
+func cmpShell(s string) string {
+	if s == "" {
+		return RemoteShell
+	}
+	return s
+}
+
 // Reattach adopts a session this desktop started in an earlier life. ErrGone: the runner lost it.
 func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, error) {
-	rows, err := h.cfg.Store.ListByHost(LocalHostID)
+	rows, err := h.cfg.Store.ListByHost(h.ID())
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +308,8 @@ func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, err
 // clientFor is the link to the daemon of version ver; a version with no running daemon lost its
 // sessions.
 func (h *Host) clientFor(ver string) (*client.Client, error) {
-	if ver == h.cfg.Version {
+	if ver == h.cfg.Version || h.remote() != nil { // a host runs one daemon at a time
+		
 		return h.cl, nil
 	}
 	dir := h.launcher.Dir(ver)
@@ -266,7 +336,10 @@ func (h *Host) Detaches(terminalID string) bool {
 
 // GC removes the dirs of stopped daemons no session row points at; the current version stays.
 func (h *Host) GC() ([]string, error) {
-	rows, err := h.cfg.Store.ListByHost(LocalHostID)
+	if h.remote() != nil {
+		return nil, nil
+	}
+	rows, err := h.cfg.Store.ListByHost(h.ID())
 	if err != nil {
 		return nil, err
 	}

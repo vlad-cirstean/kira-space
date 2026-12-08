@@ -48,14 +48,18 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 		}
 	}
 	h := r.h
-	row := repos.RunnerSession{SessionID: r.id, HostID: LocalHostID, RunnerVer: h.cfg.Version, Kind: proto.ModePipe, Owner: r.id}
+	row := repos.RunnerSession{SessionID: r.id, HostID: h.ID(), RunnerVer: h.cfg.Version, Kind: proto.ModePipe, Owner: r.id}
 	if err := h.cfg.Store.Put(row); err != nil {
 		return procgroup.Exit{}, fmt.Errorf("agent runner: %w", err)
 	}
 	sctx, cancel := context.WithTimeout(ctx, rpcTimeout)
-	sp, err := h.cl.Start(sctx, proto.SpawnSpec{
-		Session: r.id, Mode: proto.ModePipe, Argv: argv, Env: o.Env, Dir: o.Dir, Stdin: prompt, CloseStdin: true,
-	})
+	spec := proto.SpawnSpec{Session: r.id, Mode: proto.ModePipe, Argv: argv, Env: o.Env, Dir: o.Dir, Stdin: prompt, CloseStdin: true}
+	if rm := h.remote(); rm != nil {
+		// The command line names this machine's shell and the env its own variables: the host runs
+		// its own shell, and the caller's variables add to the host's base.
+		spec.Argv, spec.Env, spec.AddEnv = append([]string{cmpShell(rm.Shell)}, argv[1:]...), nil, o.Env
+	}
+	sp, err := h.cl.Start(sctx, spec)
 	cancel()
 	if err != nil {
 		_ = h.cfg.Store.Delete(r.id)
@@ -71,7 +75,7 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 
 // Follow joins the session an earlier life started. o.Timeout is what is left of the run's limit.
 func (r *Run) Follow(ctx context.Context, o procgroup.Opts) (procgroup.Exit, error) {
-	rows, err := r.h.cfg.Store.ListByHost(LocalHostID)
+	rows, err := r.h.cfg.Store.ListByHost(r.h.ID())
 	if err != nil {
 		return procgroup.Exit{}, err
 	}
@@ -244,7 +248,7 @@ func (f *lineFeed) exitRecord() *proto.ExitPayload {
 // HeldRuns lists the headless runs whose session the runner still holds. A row whose session or
 // daemon is gone is dropped: that run settles as it does without a runner.
 func (h *Host) HeldRuns(ctx context.Context) ([]string, error) {
-	rows, err := h.cfg.Store.ListByHost(LocalHostID)
+	rows, err := h.cfg.Store.ListByHost(h.ID())
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +298,7 @@ func (h *Host) sessionsOf(ctx context.Context, ver string) (map[string]bool, err
 
 // DropRun forgets a run's session and row: nothing follows it any more.
 func (h *Host) DropRun(ctx context.Context, runID string) {
-	rows, err := h.cfg.Store.ListByHost(LocalHostID)
+	rows, err := h.cfg.Store.ListByHost(h.ID())
 	if err == nil {
 		if i := slices.IndexFunc(rows, func(s repos.RunnerSession) bool { return s.SessionID == runID }); i >= 0 {
 			if cl, cerr := h.clientFor(rows[i].RunnerVer); cerr == nil {
