@@ -1,6 +1,6 @@
 import type { GrpcSavedRequest, HttpSavedRequest } from '@shared/domain/collections';
 import { type Ref, shallowRef, watch } from 'vue';
-import { usePublishSeenSaved } from '../../api/state/tabClose';
+import { usePublishSeenSaved } from '../../../api/state/tabClose';
 
 // Saved request a tab last synced with, sent as Save guard. Follows the saved row while no unsaved
 // edit exists; else keeps older.
