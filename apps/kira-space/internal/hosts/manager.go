@@ -341,14 +341,29 @@ func (m *Manager) Existing(id string) (*client.Client, error) {
 	return e.client, nil
 }
 
-// live reports whether the runner holds a running session. An unreachable runner holds none the
-// desktop can see.
-func (m *Manager) live(ctx context.Context, e *entry) (bool, error) {
-	if e.client == nil {
+// live reports whether the runner holds a running session. A container that does not run holds
+// none. A running container whose link is down (desktop restarted, docker exec dropped) is
+// reconnected first: when the runner cannot be asked, live fails rather than assume idle, so
+// Recreate and Remove never kill agents they cannot see.
+func (m *Manager) live(ctx context.Context, id string, h Host, e *entry) (bool, error) {
+	st, err := m.Backend.Status(ctx, h)
+	if err != nil {
+		return false, err
+	}
+	if !st.Running {
 		return false, nil
 	}
-	if s, _ := e.client.State(); s != client.StateConnected {
-		return false, nil
+	if e.client == nil {
+		tr, err := m.Backend.Start(ctx, h, st.Image)
+		if err != nil {
+			return false, fmt.Errorf("host %s runner cannot be asked: %w", id, err)
+		}
+		e.client = m.newClient(id, e, tr)
+	}
+	wait, cancel := context.WithTimeout(ctx, ConnectTimeout)
+	defer cancel()
+	if _, err := e.client.Wait(wait); err != nil {
+		return false, fmt.Errorf("host %s runner cannot be asked: %w", id, err)
 	}
 	list, err := e.client.List(ctx)
 	if err != nil {
@@ -396,7 +411,7 @@ func (m *Manager) Recreate(ctx context.Context, id string) (Info, error) {
 	e := m.entry(id)
 	e.run.Lock()
 	defer e.run.Unlock()
-	if live, err := m.live(ctx, e); err != nil {
+	if live, err := m.live(ctx, id, h, e); err != nil {
 		return m.Info(id), err
 	} else if live {
 		return m.Info(id), ErrSessionsLive
@@ -417,7 +432,7 @@ func (m *Manager) Remove(ctx context.Context, id string) error {
 	e := m.entry(id)
 	e.run.Lock()
 	defer e.run.Unlock()
-	if live, err := m.live(ctx, e); err != nil {
+	if live, err := m.live(ctx, id, h, e); err != nil {
 		return err
 	} else if live {
 		return ErrSessionsLive

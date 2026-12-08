@@ -226,3 +226,35 @@ func TestManagerOfflineThenReconnect(t *testing.T) {
 		t.Fatalf("Start with the engine down = %+v, %v", info, err)
 	}
 }
+
+// After a desktop restart the manager has no link yet; Recreate and Remove must reconnect and
+// see the live agent instead of assuming idle.
+func TestManagerRecreateAfterRestartSeesLiveSession(t *testing.T) {
+	m1, b, _ := newManager(t)
+	ctx := context.Background()
+	if _, err := m1.Start(ctx, "h1"); err != nil {
+		t.Fatal(err)
+	}
+	cl, err := m1.Client(ctx, "h1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := cl.Start(ctx, runnertest.PipeSpec("s1", "sleep 30")); err != nil {
+		t.Fatal(err)
+	}
+	m1.Close()
+	m2 := &hosts.Manager{
+		Hosts: fixedHosts{}, Backend: b, Seqs: &runnertest.MemStore{}, KiraVersion: "test",
+		Tune: func(c *client.Config) {
+			c.OfflineAfter, c.Backoff = 2, runnertest.ConstantGap(5*time.Millisecond)
+			c.Log = slog.New(slog.DiscardHandler)
+		},
+	}
+	t.Cleanup(m2.Close)
+	if _, err := m2.Recreate(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) || b.rms != 0 {
+		t.Fatalf("Recreate after restart = %v, removes %d", err, b.rms)
+	}
+	if err := m2.Remove(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) || b.rms != 0 {
+		t.Fatalf("Remove after restart = %v, removes %d", err, b.rms)
+	}
+}
