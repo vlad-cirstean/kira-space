@@ -1017,7 +1017,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		Bin: b.deps.AgentBin, Dir: l.path, Prompt: l.prompt, SessionID: b.sessionAgentID(sessionID),
 		Resume: l.resume, MCPConfigs: []string{cfg}, Config: b.configScope(), AllowedTools: roundTools(agent, allowedTools(agent, withDbMcpTool(def, space, def.AllowedTools), space, orchestrator), round), DisallowedTools: withoutExternalDb(def, def.DisallowedTools),
 		Timeout: l.timeout, Stage: stageValues(def.Settings, agent), ContextFile: l.contextFile, App: prep.App,
-		Hermetic: b.hermetic() && len(ticked.UserMCP) == 0, Spawner: rr.spawner(),
+		Hermetic: b.hermetic() && len(ticked.UserMCP) == 0, Spawner: rr.launcher(),
 	}
 	spec.Env = gitprepare.BuildEnv(withAppEnv(os.Environ(), prep.App), gitprepare.Vars{WorktreePath: l.path})
 	if rebase {

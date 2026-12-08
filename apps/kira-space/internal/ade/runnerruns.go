@@ -17,7 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// runnerPromptMax keeps the prompt, which travels in the spawn frame, well inside the 1 MiB frame
+// runnerPromptMax keeps the prompt, which travels in the start frame, well inside the 1 MiB frame
 // limit with the environment beside it; a longer one runs on this process.
 const runnerPromptMax = 512 << 10
 
@@ -42,7 +42,7 @@ func (r *runnerRun) dbPorts() int {
 	return r.dbPort
 }
 
-func (r *runnerRun) spawner() harness.Spawner {
+func (r *runnerRun) launcher() harness.Spawner {
 	if r == nil {
 		return nil
 	}

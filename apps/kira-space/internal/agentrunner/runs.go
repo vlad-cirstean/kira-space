@@ -218,7 +218,7 @@ func (f *lineFeed) line(lp proto.LinePayload) error {
 	if f.part == nil {
 		f.part = map[uint8][]byte{}
 	}
-	text := append(f.part[lp.Stream], lp.Text...)
+	text := slices.Concat(f.part[lp.Stream], lp.Text)
 	if lp.Partial {
 		f.part[lp.Stream] = text
 		return nil
