@@ -43,7 +43,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P833 Part 2: T15 | 46 inline connect blocks in 35 `tests/ui`, `tests/visual`, `tests/ipc` files become `connectFirst(page[, name])` (net about 266, P825 Table B T15). Plan `plans/P833.md` Part 2. | Done |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Done |
 | P835 Part 1: T09 | 16 inline read snapshots in `apps/kira-space/tests/ui/studio/interaction.spec.ts` become file-local `readSnap(payload, columns, rows)` over `engineFixture.orderItemsPage`, with file-local `ID_COLUMN`, `NAME_COLUMN` and four table column consts (net about 494, P825 Table B T09, covers T17 and T20 lines there). Plan `plans/P835.md` Part 1. | Done |
-| P835 Part 2: T10 and T02 | `data-view.spec.ts` page consts use `postgresFixture` `BIG_ROWS_COLUMNS` and `bigRowsRows` (net about 354, T10); `mask-preview.spec.ts` uses `engineFixture` `connectAndExpandControl` and `readSnapshot` in file-local `maskPreviewControl`, `http-curl.spec.ts` file-local `secretCurlControl` (net about 124, T02). No support file changes. Plan `plans/P835.md` Part 2. | Not started |
+| P835 Part 2: T10 and T02 | `data-view.spec.ts` page consts use `postgresFixture` `BIG_ROWS_COLUMNS` and `bigRowsRows` (net about 354, T10); `mask-preview.spec.ts` uses `engineFixture` `connectAndExpandControl` and `readSnapshot` in file-local `maskPreviewControl`, `http-curl.spec.ts` file-local `secretCurlControl` (net about 124, T02). No support file changes. Plan `plans/P835.md` Part 2. | Done |
 | P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Not started |
 | P837 | Test helper U04: `stateOnFake` in `packages/git-ui/src/testing/fakeTransport.ts`, net 80. Plan `plans/P837.md`. | Not started |
 
@@ -499,4 +499,16 @@ Done. Plan `plans/P835.md` Part 1. One sequential Sonnet implementer. Commits: `
 - Parity: throwaway scratchpad script evaluated old and new `PORT`; `JSON.stringify` identical for all 16 snapshots (position fields, `truncatedCells`, `pageSize`). Selectors, waits, timeouts, snapshot order unchanged.
 - Run once, no shards: `ui` project `interaction.spec.ts` 1 passed (18.1 s). `typecheck:tests`, `lint` clean.
 - Baseline: `ts.test` 17,577 to 16,989.
+- Deviations: none.
+
+### P835 Part 2 Result
+
+Done. Plan `plans/P835.md` Part 2. One sequential Sonnet implementer. Commits: `5c397b6c3` T10, `fc93a445a` T02, `96a54c390` baseline, then this result.
+
+- Recount: `data-view.spec.ts` 10 `name: 'hash'`, 2 `bigRowsRows(`, 3 `BIG_ROWS_COLUMNS`; `mask-preview.spec.ts` 2 `IPC.connectionsConnect`, 6 `IPC.treeChildren`, 2 `op: DATA_OP.read`; `http-curl.spec.ts` 3 `IPC.variablesReveal,`, 4 `secretRequestSetup`; equal to the plan.
+- Changed lines: `data-view` 19/373, `http-curl` 27/53, `mask-preview` 27/125; equal to the plan; part net -478.
+- Grep counts after: `name: 'hash'` 10 to 0, `bigRowsRows(` 2 to 11, `BIG_ROWS_COLUMNS` 3 to 13; mask-preview `connectionsConnect`, `treeChildren`, `DATA_OP.read` all 0; `variablesReveal,` 3 to 1, `secretRequestSetup` 4 to 0, `secretCurlControl(` 0 to 4.
+- Parity: throwaway scratchpad script asserted every removed hash row equals `md5(String(id))` and matches the `bigRowsRows(count, start)` ids (PAGE_Q reversed); the 10 column literals equal `BIG_ROWS_COLUMNS`; mask-preview's two CONTROL blocks proved identical outside the correlation-key entry. Selectors, waits, timeouts, snapshot order unchanged.
+- Run once, no shards: `ui` project, 3 specs, 19 passed (18.8 s). `typecheck:tests`, `lint` clean.
+- Baseline: `ts.test` 16,989 to 16,449.
 - Deviations: none.
