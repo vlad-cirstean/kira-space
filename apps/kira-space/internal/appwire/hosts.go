@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
@@ -79,6 +80,21 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 	fleet.Remote = place.Remote
 	w.HostsMgr, w.HostPlace = mgr, place
 	w.hostStore = store
+}
+
+// wireHostsSvc builds the Settings service over the host records. The runtime is the manager when
+// Docker hosts are wired; a state change pushes the list.
+func (w *Wired) wireHostsSvc(repositories *repos.Repos) {
+	records := w.hostStore
+	if records == nil {
+		records = &hostspkg.Store{DB: repositories.HostGitOps.DB, Dialect: repositories.HostGitOps.Dialect}
+	}
+	svc := &bridge.HostsService{Records: records, Emit: w.Emitter}
+	if w.HostsMgr != nil {
+		svc.Runtime = w.HostsMgr
+		w.HostsMgr.OnChange = func(string, hostspkg.Info) { bridge.PublishHosts(svc) }
+	}
+	w.HostsSvc = svc
 }
 
 // adeHosts is the board's view of the Docker hosts; nil when none are wired.

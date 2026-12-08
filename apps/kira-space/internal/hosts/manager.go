@@ -65,6 +65,8 @@ type Info struct {
 	State  State
 	Reason string // set with StateError
 	Image  string // last built image ref
+	// RunnerVersion is the version the runner in the container reported at its handshake.
+	RunnerVersion string
 	// RecreatePending: the container runs an older image than the last build. Recreate it when no
 	// session is live.
 	RecreatePending bool
@@ -250,7 +252,8 @@ func (m *Manager) start(ctx context.Context, id string, h Host, e *entry) (Info,
 	}
 	wait, cancel := context.WithTimeout(ctx, ConnectTimeout)
 	defer cancel()
-	if _, err := e.client.Wait(wait); err != nil {
+	conn, err := e.client.Wait(wait)
+	if err != nil {
 		// An unreachable runner is offline (the link keeps dialing); only a refusal needs the user.
 		if s, _ := e.client.State(); s == client.StateFailed {
 			return m.fail(id, e, fmt.Errorf("runner: %w", err))
@@ -260,6 +263,7 @@ func (m *Manager) start(ctx context.Context, id string, h Host, e *entry) (Info,
 	st, _ := m.Backend.Status(ctx, h)
 	m.update(id, e, func(i *Info) {
 		i.State, i.Reason = StateConnected, ""
+		i.RunnerVersion = conn.Info().RunnerVersion
 		i.RecreatePending = st.Image != "" && st.Image != image
 	})
 	return m.Info(id), nil
@@ -358,7 +362,7 @@ func (m *Manager) Stop(ctx context.Context, id string) (Info, error) {
 	if err := m.Backend.Stop(ctx, h); err != nil {
 		return m.fail(id, e, err)
 	}
-	m.update(id, e, func(i *Info) { i.State, i.Reason = StateStopped, "" })
+	m.update(id, e, func(i *Info) { i.State, i.Reason, i.RunnerVersion = StateStopped, "", "" })
 	return m.Info(id), nil
 }
 

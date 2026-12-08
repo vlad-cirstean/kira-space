@@ -253,6 +253,7 @@ type Wired struct {
 	Lifecycle       *bridge.LifecycleService
 	Work            *livework.Service // the live work a quit or Stop all ends
 	WorkSvc         *bridge.WorkService
+	HostsSvc        *bridge.HostsService
 	KeepAwake       *bridge.KeepAwakeService
 	Mobile          *bridge.MobileAccessService
 	WindowsSvc      *bridge.WindowsService
@@ -643,6 +644,7 @@ func Build(opts Options) (*Wired, error) {
 	w.CustomScripts.Scripts = &scripts.Service{Loader: loader}
 	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: w.Router}
 	w.wireWork(terminalRegistry, runs)
+	w.wireHostsSvc(repositories)
 	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() }})
 	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: w.quitStatus, Work: w.Work}
 	w.Update = &bridge.UpdateService{Checker: updateChecker, Installer: updateInstaller, Quit: w.Quitter.RequestQuit}
@@ -729,7 +731,7 @@ func (w *Wired) Bound() []application.Service {
 		application.NewService(w.CodeWorkspace), application.NewService(w.GitHost), application.NewService(w.Link),
 		application.NewService(w.Files), application.NewService(w.Settings), application.NewService(w.Layout),
 		application.NewService(w.Tabs), application.NewService(w.CustomScripts), application.NewService(w.ScriptRuns), application.NewService(w.SessionRestore), application.NewService(w.Terminal),
-		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle), application.NewService(w.WorkSvc),
+		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle), application.NewService(w.WorkSvc), application.NewService(w.HostsSvc),
 		application.NewService(w.KeepAwake), application.NewService(w.Mobile), application.NewService(w.WindowsSvc), application.NewService(w.Update),
 		application.NewService(w.AgentNotifySvc), application.NewService(w.AgentUsageSvc),
 		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),

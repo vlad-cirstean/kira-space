@@ -2135,8 +2135,47 @@
         }
       },
       "hosts": {
+        "baseMissing": {
+          "body": "A custom image needs a base image."
+        },
+        "baseSet": {
+          "body": "The kira-dev image takes no base image."
+        },
+        "engineDown": {
+          "body": "Docker isn’t reachable. Start Docker and retry."
+        },
+        "imageKind": {
+          "body": "Choose the kira-dev image or a custom base image."
+        },
+        "inUse": {
+          "body": "Can’t remove this host. Tasks still use it."
+        },
+        "kind": {
+          "body": "Only Docker hosts exist for now."
+        },
+        "name": {
+          "body": "A host name needs 1 to 64 characters."
+        },
+        "nameTaken": {
+          "body": "A host with this name already exists."
+        },
+        "noEngine": {
+          "body": "Can’t run this host: Docker isn’t available."
+        },
+        "notFound": {
+          "body": "This host no longer exists."
+        },
         "notOnHost": {
           "body": "{feature} does not run in a Docker host yet. Use a task on this computer for it."
+        },
+        "scriptSize": {
+          "body": "The setup script is too long. The limit is 65,536 bytes."
+        },
+        "seedDepth": {
+          "body": "Seed depth must be 1 or more."
+        },
+        "sessionsLive": {
+          "body": "Can’t change this host. Agents or runs are live in it. Stop them first."
         }
       },
       "menu": {

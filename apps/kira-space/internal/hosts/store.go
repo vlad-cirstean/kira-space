@@ -153,3 +153,13 @@ func (s *Store) Delete(id string) error {
 	}
 	return nil
 }
+
+// TaskCount is how many tasks, archived ones too, run in the host.
+func (s *Store) TaskCount(id string) (int, error) {
+	t := kiraschema.AdeTasks
+	sb := s.Dialect.Select("COUNT(*)").From(t.Table)
+	sb.Where(sb.Equal(t.HostID, id))
+	var n int
+	err := sqlb.QueryRow(s.DB, sb).Scan(&n)
+	return n, err
+}

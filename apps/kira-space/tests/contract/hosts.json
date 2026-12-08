@@ -1,0 +1,47 @@
+{
+  "HostsService.List#absent": [
+    {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "build box",
+      "reason": "",
+      "recreatePending": false,
+      "runnerVersion": "",
+      "seedDepth": 50,
+      "state": "absent"
+    }
+  ],
+  "HostsService.List#connected": [
+    {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "build box",
+      "reason": "",
+      "recreatePending": false,
+      "runnerVersion": "dev",
+      "seedDepth": 50,
+      "state": "connected"
+    }
+  ],
+  "HostsService.List#stopped": [
+    {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "ci box",
+      "reason": "",
+      "recreatePending": false,
+      "runnerVersion": "",
+      "seedDepth": null,
+      "state": "stopped"
+    }
+  ]
+}

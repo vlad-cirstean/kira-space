@@ -1,0 +1,108 @@
+package adeflow_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/internal/prompts"
+)
+
+// A host is added, built, started, edited, stopped and removed through HostsService, and each
+// state change reaches every window. UI half: tests/ui hosts.spec.ts (scenario hosts).
+func TestHostsService(t *testing.T) {
+	app := flowharness.New(t, flowharness.WithHosts(), flowharness.WithTrackerGrace(time.Second))
+	svc := app.W.HostsSvc
+
+	if list, err := svc.List(); err != nil || len(list) != 0 {
+		t.Fatalf("List before any host = %+v, %v, want none", list, err)
+	}
+	seed := 50
+	added, err := svc.Add(bridge.HostFieldsArgs{Name: "build box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}, SeedDepth: &seed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if added.State != "absent" || added.Kind != hosts.KindDocker || added.SeedDepth == nil || *added.SeedDepth != 50 {
+		t.Fatalf("added host = %+v, want an absent Docker host with seed depth 50", added)
+	}
+	list, _ := svc.List()
+	app.Contract(t, "hosts", "HostsService.List#absent", list)
+
+	if _, err := svc.Add(bridge.HostFieldsArgs{Name: "build box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}}); err == nil ||
+		!strings.Contains(err.Error(), "A host with this name already exists.") {
+		t.Fatalf("Add with a taken name = %v, want the name-taken text", err)
+	}
+	if _, err := svc.Add(bridge.HostFieldsArgs{Name: "custom", Image: hosts.ImageSpec{Kind: hosts.ImageCustom}}); err == nil ||
+		!strings.Contains(err.Error(), "A custom image needs a base image.") {
+		t.Fatalf("Add of a custom image without a base = %v, want the base text", err)
+	}
+
+	mark := app.Events.Mark()
+	started, err := svc.Start(ctx, bridge.HostIDArgs{ID: added.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if started.State != "connected" || started.RunnerVersion == "" {
+		t.Fatalf("started host = %+v, want connected with the runner version", started)
+	}
+	ev := app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e flowharness.Event) bool {
+		var got []bridge.HostView
+		e.Decode(t, &got)
+		return len(got) == 1 && got[0].State == "connected"
+	}, waitFor)
+	list, _ = svc.List()
+	app.Contract(t, "hosts", "HostsService.List#connected", list)
+	_ = ev
+
+	if log, err := svc.BuildLog(bridge.HostIDArgs{ID: added.ID}); err != nil || !strings.Contains(log, "built stand-in image") {
+		t.Fatalf("BuildLog = %q, %v, want the image build output", log, err)
+	}
+
+	renamed, err := svc.Update(bridge.UpdateHostArgs{ID: added.ID, HostFieldsArgs: bridge.HostFieldsArgs{Name: "ci box", Image: added.Image}})
+	if err != nil || renamed.Name != "ci box" || renamed.SeedDepth != nil {
+		t.Fatalf("Update = %+v, %v, want the new name and full history", renamed, err)
+	}
+
+	// Stop all of the host asks first, with the host as the prompt ref.
+	if err := app.W.WorkSvc.AskStopAll(bridge.WorkHostArgs{Host: added.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if ps := promptOf(app, prompts.KindStopWork); len(ps) != 1 || ps[0].ID != "stop-work:"+added.ID {
+		t.Fatalf("stop-work prompts = %+v, want one for the host", ps)
+	}
+	if err := app.W.WorkSvc.DismissStopAll(bridge.WorkHostArgs{Host: added.ID}); err != nil {
+		t.Fatal(err)
+	}
+
+	stopped, err := svc.Stop(ctx, bridge.HostIDArgs{ID: added.ID})
+	if err != nil || stopped.State != "stopped" || stopped.RunnerVersion != "" {
+		t.Fatalf("Stop = %+v, %v, want a stopped host", stopped, err)
+	}
+	list, _ = svc.List()
+	app.Contract(t, "hosts", "HostsService.List#stopped", list)
+
+	mark = app.Events.Mark()
+	if err := svc.Remove(ctx, bridge.HostIDArgs{ID: added.ID}); err != nil {
+		t.Fatal(err)
+	}
+	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e flowharness.Event) bool {
+		var got []bridge.HostView
+		e.Decode(t, &got)
+		return len(got) == 0
+	}, waitFor)
+}
+
+// A host with a task refuses Remove and keeps its container.
+func TestHostsRemoveRefusals(t *testing.T) {
+	f := newHostFixture(t, nil, "")
+	svc := f.app.W.HostsSvc
+	if err := svc.Remove(ctx, bridge.HostIDArgs{ID: f.hostID}); err == nil || !strings.Contains(err.Error(), "Tasks still use it") {
+		t.Fatalf("Remove of a host with a task = %v, want the in-use text", err)
+	}
+	if list, _ := svc.List(); len(list) != 1 {
+		t.Fatalf("hosts after the refusal = %+v, want the host kept", list)
+	}
+}
