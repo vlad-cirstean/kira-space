@@ -25,7 +25,7 @@ const (
 // OpRecord is what the desktop keeps of one routed op of a host: a host_git_ops row.
 type OpRecord = repos.HostGitOp
 
-// OpStore persists OpRecords, one row per host and op id.
+// OpStore persists OpRecords, one row per host, runner version and op id.
 type OpStore interface {
 	Put(OpRecord) error
 }
@@ -34,11 +34,13 @@ type OpStore interface {
 // It moves objects between the host repo and a mirror over pack streams and talks to origin from
 // the mirror, with credentials that never leave the desktop.
 type Ops struct {
-	HostID  string
-	Mirrors *Mirrors
-	Bridge  *Bridge
-	Link    Link
-	Kira    string // the executable that answers `gitbridge`
+	HostID string
+	// RunnerVer is the version of the host's runner; its op ids restart with each version.
+	RunnerVer func() string
+	Mirrors   *Mirrors
+	Bridge    *Bridge
+	Link      Link
+	Kira      string // the executable that answers `gitbridge`
 	// Sources maps a repository id to the user's clone on this machine; its origin is the remote.
 	Sources func(repoID string) (string, error)
 	// Creds runs fn with the environment git needs to log in to origin (the askpass broker's
@@ -54,6 +56,13 @@ func (o *Ops) now() time.Time {
 		return o.Now()
 	}
 	return time.Now()
+}
+
+func (o *Ops) runnerVer() string {
+	if o.RunnerVer == nil {
+		return ""
+	}
+	return o.RunnerVer()
 }
 
 func (o *Ops) put(r OpRecord) {
@@ -77,7 +86,7 @@ func (o *Ops) ServePeer(ctx context.Context, first proto.Message, st pack.HalfCl
 	defer stop()
 	go func() { _, _ = io.Copy(io.Discard, st); stop() }()
 	rec := OpRecord{
-		HostID: o.HostID, OpID: op.ID, Op: op.Op, RepoID: op.Repo, Branch: op.Branch,
+		HostID: o.HostID, RunnerVer: o.runnerVer(), OpID: op.ID, Op: op.Op, RepoID: op.Repo, Branch: op.Branch,
 		State: OpRunning, Replayed: op.Replayed, CreatedMs: op.QueuedMs,
 	}
 	if rec.CreatedMs == 0 {

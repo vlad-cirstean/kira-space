@@ -116,7 +116,7 @@ func (p *Place) mirrors(hostID string) *hostgit.Mirrors {
 
 func (p *Place) opsOf(hostID string) *hostgit.Ops {
 	return &hostgit.Ops{
-		HostID: hostID, Mirrors: p.mirrors(hostID), Bridge: p.bridge, Link: p, Kira: p.cfg.Kira,
+		HostID: hostID, RunnerVer: func() string { return p.cfg.Manager.Info(hostID).RunnerVersion }, Mirrors: p.mirrors(hostID), Bridge: p.bridge, Link: p, Kira: p.cfg.Kira,
 		Sources: p.cfg.Sources, Creds: p.cfg.Creds, Store: p.cfg.OpStore,
 		OnError: func(err error) { p.cfg.Log.Warn("host git op record", "scope", "ade", "host", hostID, "err", err) },
 	}

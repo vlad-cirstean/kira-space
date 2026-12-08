@@ -1175,6 +1175,7 @@ var GitHostSyncState = struct {
 var HostGitOps = struct {
 	Table     string
 	HostID    string
+	RunnerVer string
 	OpID      string
 	Op        string
 	RepoID    string
@@ -1187,6 +1188,7 @@ var HostGitOps = struct {
 }{
 	Table:     "host_git_ops",
 	HostID:    "host_id",
+	RunnerVer: "runner_ver",
 	OpID:      "op_id",
 	Op:        "op",
 	RepoID:    "repo_id",

@@ -211,3 +211,18 @@ func TestRoutedOpRefusesUnseededRepo(t *testing.T) {
 		}
 	}
 }
+
+// A new runner version's op ids restart at 1: they never overwrite the old version's rows.
+func TestHostGitOpsKeyedByRunnerVersion(t *testing.T) {
+	e := newOpsEnv(t)
+	for _, ver := range []string{"v1", "v2"} {
+		rec := OpRecord{HostID: "h2", RunnerVer: ver, OpID: 1, Op: "push", RepoID: "r", State: OpBlocked, Reason: ver, CreatedMs: 10}
+		if err := e.store.Put(rec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := e.store.ListByHost("h2", 10)
+	if err != nil || len(rows) != 2 {
+		t.Fatalf("rows %+v, %v", rows, err)
+	}
+}

@@ -10,6 +10,7 @@ import (
 // HostGitOp is one routed git op (`kira-git push|pull|fetch`) a host sent to this desktop.
 type HostGitOp struct {
 	HostID    string
+	RunnerVer string // the runner version whose counter issued OpID
 	OpID      uint
 	Op        string // "push", "pull" or "fetch"
 	RepoID    string
@@ -35,9 +36,9 @@ func (r *HostGitOpsRepo) Put(o HostGitOp) error {
 		replayed = 1
 	}
 	ib := r.Dialect.InsertInto(t.Table).
-		Cols(t.HostID, t.OpID, t.Op, t.RepoID, t.Branch, t.State, t.Reason, t.Replayed, t.CreatedMs, t.DoneMs).
-		Values(o.HostID, o.OpID, o.Op, o.RepoID, o.Branch, o.State, o.Reason, replayed, o.CreatedMs, o.DoneMs)
-	sqlb.Upsert(ib, []string{t.HostID, t.OpID}, []string{t.Op, t.RepoID, t.Branch, t.State, t.Reason, t.Replayed, t.DoneMs}, "")
+		Cols(t.HostID, t.RunnerVer, t.OpID, t.Op, t.RepoID, t.Branch, t.State, t.Reason, t.Replayed, t.CreatedMs, t.DoneMs).
+		Values(o.HostID, o.RunnerVer, o.OpID, o.Op, o.RepoID, o.Branch, o.State, o.Reason, replayed, o.CreatedMs, o.DoneMs)
+	sqlb.Upsert(ib, []string{t.HostID, t.RunnerVer, t.OpID}, []string{t.Op, t.RepoID, t.Branch, t.State, t.Reason, t.Replayed, t.DoneMs}, "")
 	_, err := sqlb.Exec(r.DB, ib)
 	return err
 }
@@ -45,7 +46,7 @@ func (r *HostGitOpsRepo) Put(o HostGitOp) error {
 // ListByHost returns a host's newest ops first, at most limit.
 func (r *HostGitOpsRepo) ListByHost(hostID string, limit int) ([]HostGitOp, error) {
 	t := kiraschema.HostGitOps
-	sb := r.Dialect.Select(t.HostID, t.OpID, t.Op, t.RepoID, t.Branch, t.State, t.Reason, t.Replayed, t.CreatedMs, t.DoneMs).From(t.Table)
+	sb := r.Dialect.Select(t.HostID, t.RunnerVer, t.OpID, t.Op, t.RepoID, t.Branch, t.State, t.Reason, t.Replayed, t.CreatedMs, t.DoneMs).From(t.Table)
 	sb.Where(sb.Equal(t.HostID, hostID)).OrderBy(t.CreatedMs + " DESC").Limit(limit)
 	rows, err := sqlb.Query(r.DB, sb)
 	if err != nil {
@@ -56,7 +57,7 @@ func (r *HostGitOpsRepo) ListByHost(hostID string, limit int) ([]HostGitOp, erro
 	for rows.Next() {
 		var o HostGitOp
 		var replayed int
-		if err := rows.Scan(&o.HostID, &o.OpID, &o.Op, &o.RepoID, &o.Branch, &o.State, &o.Reason, &replayed, &o.CreatedMs, &o.DoneMs); err != nil {
+		if err := rows.Scan(&o.HostID, &o.RunnerVer, &o.OpID, &o.Op, &o.RepoID, &o.Branch, &o.State, &o.Reason, &replayed, &o.CreatedMs, &o.DoneMs); err != nil {
 			return nil, err
 		}
 		o.Replayed = replayed == 1
