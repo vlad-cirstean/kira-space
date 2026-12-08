@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	lru "github.com/hashicorp/golang-lru/v2"
+	"github.com/jellydator/ttlcache/v3"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 
@@ -203,7 +203,7 @@ type TaskBoard struct {
 	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
 	repoCfg        repoConfigCache
 	facts          boardFacts
-	wfMemo         *lru.Cache[string, wfMemoEntry]
+	wfMemo         *ttlcache.Cache[string, wfMemoEntry]
 	ops            singleflight.Group // identical in-flight operations join
 	refreshTails   sync.WaitGroup     // background tails of Refresh calls
 	history        historyMemo

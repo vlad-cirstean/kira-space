@@ -3,7 +3,7 @@ package gitsession
 import (
 	"sync"
 
-	lru "github.com/hashicorp/golang-lru/v2"
+	"github.com/jellydator/ttlcache/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/bytelru"
@@ -22,25 +22,30 @@ type detailCacheKey struct {
 
 // detailCache caches commit.detail by <sha>:<parentIndex>, LRU by count.
 type detailCache struct {
-	c *lru.Cache[detailCacheKey, porcelain.CommitDetail]
+	c *ttlcache.Cache[detailCacheKey, porcelain.CommitDetail]
 }
 
 func newDetailCache() *detailCache {
-	c, _ := lru.New[detailCacheKey, porcelain.CommitDetail](detailCacheCap) // only errs on size <= 0
+	c := ttlcache.New[detailCacheKey, porcelain.CommitDetail](ttlcache.WithCapacity[detailCacheKey, porcelain.CommitDetail](detailCacheCap))
 	return &detailCache{c: c}
 }
 
 func (c *detailCache) get(sha string, parentIndex int) (porcelain.CommitDetail, bool) {
-	return c.c.Get(detailCacheKey{sha, parentIndex})
+	it := c.c.Get(detailCacheKey{sha, parentIndex})
+	if it == nil {
+		var zero porcelain.CommitDetail
+		return zero, false
+	}
+	return it.Value(), true
 }
 
 func (c *detailCache) set(sha string, parentIndex int, v porcelain.CommitDetail) {
-	c.c.Add(detailCacheKey{sha, parentIndex}, v)
+	c.c.Set(detailCacheKey{sha, parentIndex}, v, ttlcache.DefaultTTL)
 }
 
 // dropAll evicts every entry on refsChanged, before the fan-out like Walk's stale mark.
 func (c *detailCache) dropAll() {
-	c.c.Purge()
+	c.c.DeleteAll()
 }
 
 // valueCache holds one value per repo, dropped on refsChanged before the fan-out; preflight and
@@ -98,25 +103,30 @@ type mergeBaseCacheValue struct {
 // mergeBaseCache caches `git merge-base` by ref-name pair, not sha, so ref moves change results;
 // LRU, dropped on refsChanged.
 type mergeBaseCache struct {
-	c *lru.Cache[mergeBaseCacheKey, mergeBaseCacheValue]
+	c *ttlcache.Cache[mergeBaseCacheKey, mergeBaseCacheValue]
 }
 
 func newMergeBaseCache() *mergeBaseCache {
-	c, _ := lru.New[mergeBaseCacheKey, mergeBaseCacheValue](mergeBaseCacheCap) // only errs on size <= 0
+	c := ttlcache.New[mergeBaseCacheKey, mergeBaseCacheValue](ttlcache.WithCapacity[mergeBaseCacheKey, mergeBaseCacheValue](mergeBaseCacheCap))
 	return &mergeBaseCache{c: c}
 }
 
 func (c *mergeBaseCache) get(base, branch string) (mergeBaseCacheValue, bool) {
-	return c.c.Get(mergeBaseCacheKey{base, branch})
+	it := c.c.Get(mergeBaseCacheKey{base, branch})
+	if it == nil {
+		var zero mergeBaseCacheValue
+		return zero, false
+	}
+	return it.Value(), true
 }
 
 func (c *mergeBaseCache) set(base, branch string, v mergeBaseCacheValue) {
-	c.c.Add(mergeBaseCacheKey{base, branch}, v)
+	c.c.Set(mergeBaseCacheKey{base, branch}, v, ttlcache.DefaultTTL)
 }
 
 // dropAll evicts every entry on refsChanged and invalidateAfterWrite, before the fan-out.
 func (c *mergeBaseCache) dropAll() {
-	c.c.Purge()
+	c.c.DeleteAll()
 }
 
 type diffCacheKey struct {

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	lru "github.com/hashicorp/golang-lru/v2"
+	"github.com/jellydator/ttlcache/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -30,10 +30,10 @@ const (
 
 type rebaseKey struct{ BaseTip, Tip string }
 
-type rebaseCache = lru.Cache[rebaseKey, []string]
+type rebaseCache = ttlcache.Cache[rebaseKey, []string]
 
 func newRebaseCache() *rebaseCache {
-	c, _ := lru.New[rebaseKey, []string](rebaseCacheCap)
+	c := ttlcache.New[rebaseKey, []string](ttlcache.WithCapacity[rebaseKey, []string](rebaseCacheCap))
 	return c
 }
 
@@ -93,7 +93,8 @@ func newRebaseChecker(ctx context.Context, gitStatus func(context.Context) gitcl
 // peek reports the current state without starting work; ok is false when nothing is cached, running
 // or failed.
 func (c *rebaseChecker) peek(repoID string, cache *rebaseCache, key rebaseKey) (rebaseState, bool) {
-	if paths, ok := cache.Get(key); ok {
+	if it := cache.Get(key); it != nil {
+		paths := it.Value()
 		return rebaseState{Check: conflictDone, Paths: paths}, true
 	}
 	id := jobID{repoID, key}
@@ -128,7 +129,8 @@ func (c *rebaseChecker) forgetFailures(repoID string) {
 // failure is recorded.
 func (c *rebaseChecker) request(j rebaseJob) <-chan struct{} {
 	start := time.Now()
-	if paths, ok := j.cache.Get(j.key); ok {
+	if it := j.cache.Get(j.key); it != nil {
+		paths := it.Value()
 		logRebase(j, "cached", len(paths), "", true, start)
 		done := make(chan struct{})
 		close(done)
@@ -160,7 +162,7 @@ func (c *rebaseChecker) request(j rebaseJob) <-chan struct{} {
 		if err != nil {
 			c.recordFailure(id, j, err, prior+1)
 		} else {
-			j.cache.Add(j.key, paths)
+			j.cache.Set(j.key, paths, ttlcache.DefaultTTL)
 		}
 		c.mu.Unlock()
 		if err != nil {

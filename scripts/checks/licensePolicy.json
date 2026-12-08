@@ -120,9 +120,6 @@
       "github.com/google/uuid": {
         "reviewed": "baseline"
       },
-      "github.com/hashicorp/golang-lru/v2": {
-        "reviewed": "baseline"
-      },
       "github.com/huandu/go-sqlbuilder": {
         "reviewed": "baseline"
       },
@@ -131,6 +128,9 @@
       },
       "github.com/jackc/pgx/v5": {
         "reviewed": "baseline"
+      },
+      "github.com/jellydator/ttlcache/v3": {
+        "reviewed": "2026-12-08"
       },
       "github.com/keybase/go-keychain": {
         "reviewed": "baseline"
