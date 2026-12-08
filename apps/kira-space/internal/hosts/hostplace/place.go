@@ -147,6 +147,9 @@ func (p *Place) Seed(ctx context.Context, rq SeedRequest) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if err := p.cfg.Manager.Ready(rq.HostID); err != nil {
+		return "", fmt.Errorf("host %s: %w", h.Name, err)
+	}
 	if _, err := p.cfg.Manager.Client(ctx, rq.HostID); err != nil {
 		return "", fmt.Errorf("host %s: %w", h.Name, err)
 	}
@@ -211,6 +214,13 @@ type hostStore struct {
 
 // Remote is the runner of hostID for an agentrunner.Fleet, starting the host when it is down.
 func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote, error) {
+	if err := p.cfg.Manager.Ready(hostID); err != nil {
+		name := hostID
+		if h, gerr := p.cfg.Hosts.Get(hostID); gerr == nil {
+			name = h.Name
+		}
+		return nil, fmt.Errorf("host %s: %w", name, err)
+	}
 	cl, err := p.cfg.Manager.Client(ctx, hostID)
 	if err != nil {
 		return nil, err

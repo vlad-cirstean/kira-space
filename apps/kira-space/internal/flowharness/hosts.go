@@ -3,6 +3,7 @@ package flowharness
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -28,13 +29,65 @@ func (a *App) HostWork() string {
 	return a.hostStandIn.work
 }
 
+// CutHostLink drops the link to the stand-in host and refuses every dial until HealHostLink: the
+// host goes reconnecting, then offline. The runner and its sessions keep running, as a container
+// does behind a lost network.
+func (a *App) CutHostLink() { a.hostStandIn.cutLink(true) }
+
+// HealHostLink lets the client dial the stand-in host again.
+func (a *App) HealHostLink() { a.hostStandIn.cutLink(false) }
+
 // standIn is a hosts.Backend whose container is a runner on this machine, reached over stdio like
 // `docker exec -i <container> kira-runner --stdio`.
 type standIn struct {
 	runner, state, work string
 
-	mu sync.Mutex
-	st hosts.ContainerStatus
+	mu   sync.Mutex
+	st   hosts.ContainerStatus
+	cut  bool
+	live []transport.Link
+}
+
+func (s *standIn) cutLink(cut bool) {
+	s.mu.Lock()
+	s.cut = cut
+	var drop []transport.Link
+	if cut {
+		drop, s.live = s.live, nil
+	}
+	s.mu.Unlock()
+	for _, l := range drop {
+		_ = l.Close()
+	}
+}
+
+// cuttable is the stand-in's transport: dials fail while the link is cut.
+type cuttable struct {
+	inner transport.Transport
+	s     *standIn
+}
+
+func (c cuttable) Name() string { return c.inner.Name() }
+
+func (c cuttable) Dial(ctx context.Context) (transport.Link, error) {
+	c.s.mu.Lock()
+	cut := c.s.cut
+	c.s.mu.Unlock()
+	if cut {
+		return nil, errors.New("flowharness: host link cut")
+	}
+	l, err := c.inner.Dial(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c.s.mu.Lock()
+	defer c.s.mu.Unlock()
+	if c.s.cut {
+		_ = l.Close()
+		return nil, errors.New("flowharness: host link cut")
+	}
+	c.s.live = append(c.s.live, l)
+	return l, nil
 }
 
 func newStandIn(root, runner string) (*standIn, error) {
@@ -62,7 +115,7 @@ func (s *standIn) Start(_ context.Context, _ hosts.Host, image string) (transpor
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.st = hosts.ContainerStatus{Exists: true, Running: true, Image: image}
-	return transport.ProcStdio{Argv: []string{s.runner, "--stdio", "--state", s.state}, Tag: "docker:flow"}, nil
+	return cuttable{inner: transport.ProcStdio{Argv: []string{s.runner, "--stdio", "--state", s.state}, Tag: "docker:flow"}, s: s}, nil
 }
 
 func (s *standIn) Stop(context.Context, hosts.Host) error {

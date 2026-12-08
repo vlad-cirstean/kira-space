@@ -1,0 +1,30 @@
+{
+  "HostsService.List#offline": [
+    {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "flow-host",
+      "reason": "",
+      "recreatePending": false,
+      "runnerVersion": "dev",
+      "seedDepth": null,
+      "state": "offline"
+    }
+  ],
+  "HostsService.Ops#blocked": [
+    {
+      "branch": "feat/host-offline",
+      "createdMs": 1700000000000,
+      "doneMs": 1700000001000,
+      "op": "push",
+      "opId": 1,
+      "reason": "push origin feat/host-offline: rejected (non-fast-forward)",
+      "replayed": true,
+      "repoId": "<id:2>",
+      "state": "blocked"
+    }
+  ]
+}

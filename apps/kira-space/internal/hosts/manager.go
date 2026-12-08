@@ -36,6 +36,8 @@ const ConnectTimeout = 30 * time.Second
 var (
 	ErrNotStarted   = errors.New("hosts: host is not started")
 	ErrSessionsLive = errors.New("hosts: host has live sessions")
+	// ErrOffline is Ready's answer for a host whose runner link is down.
+	ErrOffline = errors.New("host is offline")
 	// ErrEngineDown is what a Backend wraps when the engine cannot be reached.
 	ErrEngineDown = errors.New("hosts: engine not reachable")
 )
@@ -149,6 +151,17 @@ func (m *Manager) Info(id string) Info {
 		return e.info
 	}
 	return Info{State: StateAbsent}
+}
+
+// Ready is nil unless the host's link is down (reconnecting or offline): work that needs the host
+// now refuses at once instead of waiting for a reconnect. A host never started is ready, since the
+// work starts it.
+func (m *Manager) Ready(id string) error {
+	switch m.Info(id).State {
+	case StateReconnecting, StateOffline:
+		return ErrOffline
+	}
+	return nil
 }
 
 // BuildLog is the newest part of the host's image build output.

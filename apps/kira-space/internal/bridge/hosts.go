@@ -6,6 +6,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
@@ -30,11 +31,17 @@ type HostRuntime interface {
 	Remove(ctx context.Context, id string) error
 }
 
+// HostOpLog is the routed git ops a host sent to this desktop. *repos.HostGitOpsRepo satisfies it.
+type HostOpLog interface {
+	ListByHost(hostID string, limit int) ([]repos.HostGitOp, error)
+}
+
 // HostsService lists, edits and runs the Docker hosts. Runtime is nil when this build has no
 // engine: records still edit, and running one answers noEngine.
 type HostsService struct {
 	Records HostRecords
 	Runtime HostRuntime
+	OpLog   HostOpLog
 	Emit    appcore.Emitter
 }
 
@@ -50,6 +57,23 @@ type HostView struct {
 	RunnerVersion   string          `json:"runnerVersion"`
 	RecreatePending bool            `json:"recreatePending"`
 }
+
+// HostOpView is one routed git op of a host. Replayed ops waited in the host's queue while the
+// desktop was away; a blocked one carries git's message in Reason.
+type HostOpView struct {
+	OpID      uint   `json:"opId"`
+	Op        string `json:"op"`
+	RepoID    string `json:"repoId"`
+	Branch    string `json:"branch"`
+	State     string `json:"state"`
+	Reason    string `json:"reason"`
+	Replayed  bool   `json:"replayed"`
+	CreatedMs int64  `json:"createdMs"`
+	DoneMs    int64  `json:"doneMs"`
+}
+
+// hostOpsLimit is how many of a host's newest ops Ops returns.
+const hostOpsLimit = 100
 
 // HostFieldsArgs are the fields a user edits.
 type HostFieldsArgs struct {
@@ -224,4 +248,27 @@ func (s *HostsService) BuildLog(args HostIDArgs) (string, error) {
 		return "", hostsErr(err)
 	}
 	return s.Runtime.BuildLog(args.ID), nil
+}
+
+// Ops is the newest routed git ops of a host, newest first. The rows keep their state when the
+// host goes offline: a blocked op stays blocked until its next run.
+func (s *HostsService) Ops(args HostIDArgs) ([]HostOpView, error) {
+	if s.OpLog == nil {
+		return []HostOpView{}, nil
+	}
+	if _, err := s.Records.Get(args.ID); err != nil {
+		return nil, hostsErr(err)
+	}
+	rows, err := s.OpLog.ListByHost(args.ID, hostOpsLimit)
+	if err != nil {
+		return nil, ipcerr.InternalErr(err)
+	}
+	out := make([]HostOpView, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, HostOpView{
+			OpID: r.OpID, Op: r.Op, RepoID: r.RepoID, Branch: r.Branch, State: r.State,
+			Reason: r.Reason, Replayed: r.Replayed, CreatedMs: r.CreatedMs, DoneMs: r.DoneMs,
+		})
+	}
+	return out, nil
 }

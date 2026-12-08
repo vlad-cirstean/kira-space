@@ -26,6 +26,10 @@ const (
 	stopGrace = 3 * time.Second
 )
 
+// ErrHostOffline is what a stop returns for a host whose link is down: asking would wait for a
+// reconnect that may never come.
+var ErrHostOffline = errors.New("host is offline")
+
 // Item is one piece of live work. Runner items are held by a kira-runner; others run in this
 // process.
 type Item struct {
@@ -146,9 +150,18 @@ func (s *Service) links(ctx context.Context, runners []Runners) []Link {
 	return out
 }
 
+// reachable reports whether the link is up; a request to any other state waits for a reconnect.
+func reachable(l Link) bool {
+	st, _ := l.Client.State()
+	return st == client.StateConnected
+}
+
 // listing is the running sessions of one daemon as items; a daemon that does not answer in time
 // yields none.
 func (s *Service) listing(ctx context.Context, l Link) []Item {
+	if !reachable(l) {
+		return nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, listBudget)
 	defer cancel()
 	live, err := l.Client.Live(ctx)
@@ -170,14 +183,27 @@ func (s *Service) listing(ctx context.Context, l Link) []Item {
 // StopAll ends the work of host ("" is every host): local work through its own services first,
 // each recording a stop by the user, then every runner session of the host as the backstop.
 func (s *Service) StopAll(ctx context.Context, host string) error {
+	links := s.links(ctx, s.sources())
+	if host != "" && host != LocalHost {
+		// Its owners would wait on a link that is down: refuse the whole stop.
+		for _, l := range links {
+			if l.Host == host && !reachable(l) {
+				return fmt.Errorf("%s: %w", hostName(l), ErrHostOffline)
+			}
+		}
+	}
 	var errs []error
 	if host == "" || host == LocalHost {
 		errs = append(errs, s.stopLocal(ctx))
 	} else {
 		errs = append(errs, s.stopHosted(ctx, host))
 	}
-	for _, l := range s.links(ctx, s.sources()) {
+	for _, l := range links {
 		if host != "" && l.Host != host {
+			continue
+		}
+		if !reachable(l) {
+			errs = append(errs, fmt.Errorf("%s: %w", hostName(l), ErrHostOffline))
 			continue
 		}
 		if _, err := l.Client.StopAll(ctx, stopGrace, false); err != nil {
