@@ -56,18 +56,18 @@ export {
   SWATCH_RING,
 } from './bandClasses';
 
-const HUE_BG: Record<Hue, string> = {
-  red: 'bg-hue-red',
-  teal: 'bg-hue-teal',
-  amber: 'bg-hue-amber',
-  violet: 'bg-hue-violet',
-  blue: 'bg-hue-blue',
-  orange: 'bg-hue-orange',
-  magenta: 'bg-hue-magenta',
-  green: 'bg-hue-green',
-  lime: 'bg-hue-lime',
-  sky: 'bg-hue-sky',
-  grey: 'bg-hue-grey',
+const HUE_BAND_BG: Record<Hue, string> = {
+  red: 'bg-hue-red-band border border-border',
+  teal: 'bg-hue-teal-band border border-border',
+  amber: 'bg-hue-amber-band border border-border',
+  violet: 'bg-hue-violet-band border border-border',
+  blue: 'bg-hue-blue-band border border-border',
+  orange: 'bg-hue-orange-band border border-border',
+  magenta: 'bg-hue-magenta-band border border-border',
+  green: 'bg-hue-green-band border border-border',
+  lime: 'bg-hue-lime-band border border-border',
+  sky: 'bg-hue-sky-band border border-border',
+  grey: 'bg-hue-grey-band border border-border',
 };
 
 export const HUE_TEXT: Record<Hue, string> = {
@@ -84,19 +84,25 @@ export const HUE_TEXT: Record<Hue, string> = {
   grey: 'text-hue-grey',
 };
 
-/** Picker swatch: keeps its colour when checked (RadioGroupItem would turn it primary). */
+/** Picker swatch: paints the rest band its owner wears, framed by the border token; keeps it when
+ * checked (RadioGroupItem would turn it primary). */
 export const HUE_SWATCH: Record<Hue, string> = {
-  red: 'bg-hue-red data-[state=checked]:bg-hue-red',
-  teal: 'bg-hue-teal data-[state=checked]:bg-hue-teal',
-  amber: 'bg-hue-amber data-[state=checked]:bg-hue-amber',
-  violet: 'bg-hue-violet data-[state=checked]:bg-hue-violet',
-  blue: 'bg-hue-blue data-[state=checked]:bg-hue-blue',
-  orange: 'bg-hue-orange data-[state=checked]:bg-hue-orange',
-  magenta: 'bg-hue-magenta data-[state=checked]:bg-hue-magenta',
-  green: 'bg-hue-green data-[state=checked]:bg-hue-green',
-  lime: 'bg-hue-lime data-[state=checked]:bg-hue-lime',
-  sky: 'bg-hue-sky data-[state=checked]:bg-hue-sky',
-  grey: 'bg-hue-grey data-[state=checked]:bg-hue-grey',
+  red: 'bg-hue-red-band border-border data-[state=checked]:bg-hue-red-band data-[state=checked]:border-border',
+  teal: 'bg-hue-teal-band border-border data-[state=checked]:bg-hue-teal-band data-[state=checked]:border-border',
+  amber:
+    'bg-hue-amber-band border-border data-[state=checked]:bg-hue-amber-band data-[state=checked]:border-border',
+  violet:
+    'bg-hue-violet-band border-border data-[state=checked]:bg-hue-violet-band data-[state=checked]:border-border',
+  blue: 'bg-hue-blue-band border-border data-[state=checked]:bg-hue-blue-band data-[state=checked]:border-border',
+  orange:
+    'bg-hue-orange-band border-border data-[state=checked]:bg-hue-orange-band data-[state=checked]:border-border',
+  magenta:
+    'bg-hue-magenta-band border-border data-[state=checked]:bg-hue-magenta-band data-[state=checked]:border-border',
+  green:
+    'bg-hue-green-band border-border data-[state=checked]:bg-hue-green-band data-[state=checked]:border-border',
+  lime: 'bg-hue-lime-band border-border data-[state=checked]:bg-hue-lime-band data-[state=checked]:border-border',
+  sky: 'bg-hue-sky-band border-border data-[state=checked]:bg-hue-sky-band data-[state=checked]:border-border',
+  grey: 'bg-hue-grey-band border-border data-[state=checked]:bg-hue-grey-band data-[state=checked]:border-border',
 };
 
 const SWATCH_NONE =
@@ -107,8 +113,8 @@ export function swatchClass(color: string): string {
   return hue ? HUE_SWATCH[hue] : color === 'none' ? SWATCH_NONE : '';
 }
 
-/** Picker swatch mark: a colour dot, an empty ring for none; other surfaces paint the owner's band
- * (`bandStyle`). */
+/** Picker swatch mark: a dot painting the rest band the owner's surfaces wear (`bandStyle`), the
+ * slash for none. */
 export type ColorMark = 'swatch';
 
 const MARK_SHAPE: Record<ColorMark, string> = {
@@ -117,9 +123,7 @@ const MARK_SHAPE: Record<ColorMark, string> = {
 
 export function colorMarkClass(mark: ColorMark, color: string | null | undefined): string {
   const hue = hueOfName(color);
-  return hue
-    ? `${MARK_SHAPE[mark]} ${HUE_BG[hue]}`
-    : `${MARK_SHAPE[mark]} bg-none border border-border`;
+  return hue ? `${MARK_SHAPE[mark]} ${HUE_BAND_BG[hue]}` : `${MARK_SHAPE[mark]} swatch-none`;
 }
 
 export function inkTextClass(color: string | null | undefined): string {

@@ -115,6 +115,43 @@ test('repo, worktree, script and nav rows and the repo tab share one band ground
   expect([sky.rest, sky.hover]).toContain(await paintOf(tab));
 });
 
+test('a colour swatch paints the band its owner wears', async ({ relaunch }) => {
+  const { window: page } = await relaunch({
+    control: [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }],
+  });
+  await installGitStreamMock(page, REPO.repoId, {
+    'repo.open': undefined,
+    'worktree.list': WORKTREE_LIST_RESULT,
+  });
+  await gotoAdeRepos(page);
+  const group = page.locator('[data-testid="repo-color"]');
+  const red = group.locator('[data-testid="color-red"]');
+  const skySwatch = group.locator('[data-testid="color-sky"]');
+  await expect(red).toBeVisible();
+  const border = (el: Locator) => el.evaluate((n) => getComputedStyle(n).borderTopColor);
+  await expect.poll(() => paintOf(red)).toBe(hueBand('red').rest);
+  expect(await border(red)).not.toBe('rgba(0, 0, 0, 0)');
+  // The checked swatch (legacy `cyan` paints `sky`) keeps its band and border.
+  await expect(skySwatch).toHaveAttribute('data-state', 'checked');
+  expect(await paintOf(skySwatch)).toBe(hueBand('sky').rest);
+  expect(await border(skySwatch)).not.toBe('rgba(0, 0, 0, 0)');
+
+  await page.mouse.move(2, 2);
+  const navRow = page.locator(`[data-testid="ade-repos-repo"][data-repo-id="${REPO.id}"]`);
+  expect(await paintOf(navRow)).toBe(await paintOf(skySwatch));
+
+  await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
+  await page
+    .locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`)
+    .click({ button: 'right' });
+  await page.locator('[data-testid="menu-item-color"]').click();
+  const swatchOf = (id: string) =>
+    page.locator(`[data-testid="menu-item-${id}"] [data-testid="menu-swatch"]`);
+  await expect(swatchOf('color-red')).toBeVisible();
+  expect(await paintOf(swatchOf('color-red'))).toBe(hueBand('red').rest);
+  await expect(swatchOf('color-none')).toHaveClass(/swatch-none/);
+});
+
 test('a linked worktree tab takes its anchor repo colour', async ({ relaunch }) => {
   const worktree = {
     ...REPO,
