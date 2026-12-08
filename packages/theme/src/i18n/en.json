@@ -10734,6 +10734,14 @@
       }
     },
     "hosts": {
+      "banner": {
+        "offline": {
+          "hint": "Host {name} is offline. The agent keeps running. Output replays when it reconnects."
+        },
+        "reconnecting": {
+          "hint": "Reconnecting to host {name}. Input is off until it is back."
+        }
+      },
       "buildLog": {
         "empty": "No build output yet",
         "title": "Build log"
@@ -10799,6 +10807,34 @@
         "tooltip": "Runs in {name}: {state}",
         "unknown": {
           "label": "Docker host"
+        }
+      },
+      "ops": {
+        "queued": {
+          "label": "Queued while offline"
+        },
+        "row": {
+          "label": "{op} {branch}"
+        }
+      },
+      "pane": {
+        "notice": {
+          "hint": "Files and git for this task live in host {name}. This pane is read-only."
+        },
+        "offline": {
+          "hint": "Host {name} is offline. Files and git for this task live there. This pane is read-only."
+        }
+      },
+      "picker": {
+        "absent": {
+          "hint": "{name} builds its image on first run."
+        },
+        "label": "Runs in",
+        "orchestrator": {
+          "hint": "Orchestrator tasks run on this computer."
+        },
+        "stopped": {
+          "hint": "{name} starts when the task runs."
         }
       },
       "state": {

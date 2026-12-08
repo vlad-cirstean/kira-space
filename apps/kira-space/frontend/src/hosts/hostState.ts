@@ -41,3 +41,13 @@ const WORST: readonly HostState[] = [
 export function worstState(states: readonly HostState[]): HostState {
   return WORST.find((s) => states.includes(s)) ?? 'absent';
 }
+
+/** A task can be created in the host: a stopped or absent one starts (and builds) on launch. */
+export function hostLaunchable(state: HostState): boolean {
+  return state === 'absent' || state === 'stopped' || state === 'starting' || state === 'connected';
+}
+
+/** The runner link is down: work waits for the host and writes are refused. */
+export function hostLinkDown(state: HostState): boolean {
+  return state === 'reconnecting' || state === 'offline';
+}

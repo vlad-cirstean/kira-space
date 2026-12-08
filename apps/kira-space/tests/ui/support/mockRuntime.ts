@@ -48,6 +48,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   hostsStop: 'HostsService.Stop',
   hostsRecreate: 'HostsService.Recreate',
   hostsBuildLog: 'HostsService.BuildLog',
+  hostsOps: 'HostsService.Ops',
   workLive: 'WorkService.Live',
   workStopAll: 'WorkService.StopAll',
   workAskStopAll: 'WorkService.AskStopAll',

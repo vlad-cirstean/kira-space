@@ -25,7 +25,7 @@ import type { HeadState, ResultOf, ReviewComment } from '@kira/git-ipc';
 import type { AgentEvent, AgentSessionsEvent } from '@shared/domain/agent';
 import type { PaletteColor } from '@shared/domain/color';
 import type { GitCredentialPrompt } from '@shared/domain/git';
-import type { HostFields, HostView } from '@shared/domain/hosts';
+import type { HostFields, HostOpView, HostView } from '@shared/domain/hosts';
 import type {
   MobileDevice,
   MobilePairingActionResult,
@@ -382,6 +382,8 @@ const spaceControl = {
   hostsRecreate: (id: string): Promise<HostView> =>
     unwrap(HostsService.Recreate({ id })).then((r) => trust<HostView>(r)),
   hostsBuildLog: (id: string): Promise<string> => unwrap(HostsService.BuildLog({ id })),
+  hostsOps: (id: string): Promise<HostOpView[]> =>
+    unwrap(HostsService.Ops({ id })).then((r) => trust<HostOpView[]>(r ?? [])),
 
   configSyncStatus: (): Promise<ConfigSyncStatus> =>
     unwrap(ConfigSyncService.Status()).then((r) => trust<ConfigSyncStatus>(r)),

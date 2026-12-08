@@ -78,3 +78,18 @@ export function useHostBuildLog(id: () => string, building: () => boolean) {
     queryClient,
   );
 }
+
+/** The routed git ops of a host. The host's state keys the query, so a reconnect (replayed ops) and
+ * a drop both fetch again. */
+export function useHostOps(hostId: () => string | undefined) {
+  const host = useHostOf(hostId);
+  return useQuery(
+    {
+      queryKey: computed(() => ['hosts', 'ops', hostId(), host.value?.state]),
+      queryFn: () => control.hostsOps(hostId() ?? ''),
+      enabled: () => !!hostId() && !!host.value,
+      staleTime: 0,
+    },
+    queryClient,
+  );
+}

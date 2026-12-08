@@ -7,6 +7,9 @@ import { useAutomationsModule } from '@workbench/automations/module';
 import { errorText } from '@workbench/bridge/codedError';
 import TerminalHostView from '@workbench/terminal/TerminalHostView.vue';
 import { computed, ref, useTemplateRef } from 'vue';
+import HostOfflineBanner from '../../../hosts/HostOfflineBanner.vue';
+import { hostLinkDown } from '../../../hosts/hostState';
+import { useHostOf } from '../../../hosts/queries';
 import { useMobileTerminalsStore } from '../../../state/mobileTerminals';
 import { useTerminalsStore } from '../../../state/terminals';
 import AdeRunSandboxBadge from '../panel/AdeRunSandboxBadge.vue';
@@ -23,7 +26,11 @@ const terminal = useAutomationsModule();
 const focus = useFocusSession();
 const tabs = useAdePanelTabsStore();
 const missing = ref(false);
-const host = useTemplateRef<InstanceType<typeof TerminalHostView>>('host');
+const termView = useTemplateRef<InstanceType<typeof TerminalHostView>>('term');
+
+// The host link is down: the agent runs on, but keys cannot reach it until the link is back.
+const host = useHostOf(() => props.view.hostId || undefined);
+const linkDown = computed(() => !!host.value && hostLinkDown(host.value.state));
 
 const held = computed(() => terminals.terminalSession(props.view.session.terminalId) !== undefined);
 const hold = computed(() => phones.holdOf(props.view.session.terminalId));
@@ -46,8 +53,8 @@ useMarkSeenOnView(
 
 // Gives the keyboard to the terminal; nothing to focus while a phone or another window holds it.
 function focusTerminal(): void {
-  if (!held.value || hold.value) return;
-  host.value?.focusTerminal();
+  if (!held.value || hold.value || linkDown.value) return;
+  termView.value?.focusTerminal();
 }
 defineExpose({ focusTerminal });
 
@@ -72,11 +79,14 @@ async function show(): Promise<void> {
     <div v-if="view.session.sandbox" class="flex shrink-0 items-center bg-chrome px-1.5">
       <AdeRunSandboxBadge :session-id="view.session.id" :badge="view.session.sandbox" />
     </div>
+    <HostOfflineBanner :host-id="view.hostId" />
     <div v-if="held" class="relative flex min-h-0 flex-1 flex-col">
       <TerminalHostView
-        ref="host"
+        ref="term"
         :key="view.session.terminalId"
         class="min-h-0 flex-1"
+        :inert="linkDown"
+        :data-readonly="linkDown"
         :tab="tab"
         :deps="terminal.host"
       />

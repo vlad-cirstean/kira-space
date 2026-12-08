@@ -36,5 +36,19 @@ export interface HostView extends HostFields {
   recreatePending: boolean;
 }
 
+/** One routed git op of a host (`kira-git push|pull|fetch`). A replayed op waited in the host's
+ * queue while the desktop was away; a blocked one carries git's message in `reason`. */
+export interface HostOpView {
+  opId: number;
+  op: 'push' | 'pull' | 'fetch';
+  repoId: string;
+  branch: string;
+  state: 'running' | 'done' | 'blocked';
+  reason: string;
+  replayed: boolean;
+  createdMs: number;
+  doneMs: number;
+}
+
 /** The longest setup script the host record takes. */
 export const HOST_SCRIPT_MAX_BYTES = 64 * 1024;

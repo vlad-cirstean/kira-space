@@ -35,6 +35,7 @@ export const IPC = {
   hostsStop: 'kira:hosts:stop',
   hostsRecreate: 'kira:hosts:recreate',
   hostsBuildLog: 'kira:hosts:buildLog',
+  hostsOps: 'kira:hosts:ops',
   hostsChanged: 'kira:hosts:changed',
   workLive: 'kira:work:live',
   workStopAll: 'kira:work:stopAll',
