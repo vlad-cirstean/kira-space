@@ -7350,7 +7350,7 @@
         }
       },
       "agentOrigin": {
-        "tooltip": "Added or named by the agent"
+        "tooltip": "Added or named by an agent"
       },
       "agents": {
         "tab": {
@@ -7464,7 +7464,7 @@
       "board": {
         "branchTag": {
           "baseAttention": {
-            "tooltip": "The branch it is stacked on needs attention"
+            "tooltip": "Its base branch needs attention"
           },
           "baseBehind": {
             "label": "Base behind"
@@ -7474,7 +7474,7 @@
           },
           "baseMissing": {
             "label": "Base missing",
-            "tooltip": "Base {base} no longer exists"
+            "tooltip": "Base {base} was deleted or renamed"
           },
           "behind": {
             "label": "{behind} behind {base}",
@@ -7489,34 +7489,34 @@
           },
           "clean": {
             "label": "Clean",
-            "tooltip": "No shared files with work merging before it"
+            "tooltip": "No file overlap with work that merges first"
           },
           "conflict": {
             "label": "Conflict"
           },
           "merged": {
-            "tooltip": "Landed on main"
+            "tooltip": "Already merged into main"
           },
           "notCreated": {
             "label": "Not created",
-            "tooltip": "{agent} creates it when the task starts"
+            "tooltip": "{agent} creates this branch when the task starts"
           },
           "notPushed": {
             "label": "Not pushed",
-            "tooltip": "Rebased locally; the remote still has the old commits"
+            "tooltip": "Rebased locally, not pushed yet"
           },
           "pairCheckFailed": {
-            "tooltip": "Checking for conflicts with other work failed, so the status is unknown; refreshing retries it"
+            "tooltip": "Couldn’t check for conflicts with other work, refresh to retry"
           },
           "parked": {
-            "tooltip": "Kept out of the merge order"
+            "tooltip": "Stays out of the merge order"
           },
           "preparing": {
             "label": "Preparing {duration}",
-            "tooltip": "Running the prepare-worktree script"
+            "tooltip": "Running the setup script for this worktree"
           },
           "rebaseConflicts": {
-            "tooltip": "Conflicts with {base} if rebased: {files}"
+            "tooltip": "A rebase onto {base} would conflict in {files}"
           },
           "rebaseFailed": {
             "label": "Rebase failed",
@@ -7524,11 +7524,11 @@
           },
           "rebaseInProgress": {
             "label": "Rebase in progress",
-            "tooltip": "A rebase is left half-done in the worktree"
+            "tooltip": "A rebase was left unfinished in this worktree"
           },
           "rebaseNeedsYou": {
             "label": "Rebase needs you",
-            "tooltip": "The rebase agent needs you"
+            "tooltip": "The rebase agent stopped and needs your help"
           },
           "rebasePending": {
             "label": "Base changed, rebase pending"
@@ -7537,31 +7537,31 @@
             "hint": "Base changed from {from} to {to}. The branch isn’t rebased onto it yet."
           },
           "rebasing": {
-            "tooltip": "A background run is rebasing this branch"
+            "tooltip": "An agent is rebasing this branch"
           },
           "review": {
             "label": "Review",
-            "tooltip": "Someone else’s branch"
+            "tooltip": "Someone else’s branch, read-only here"
           },
           "reviewOverlap": {
-            "tooltip": "Overlaps {branch}: {files}"
+            "tooltip": "Changes the same files as {branch}: {files}"
           },
           "seeLog": {
             "label": "See log",
             "tooltip": "Open the rebase log"
           },
           "setupFailed": {
-            "tooltip": "The prepare-worktree script failed"
+            "tooltip": "The setup script failed in this worktree"
           },
           "setupLog": {
             "tooltip": "Open the setup log"
           },
           "sharesFiles": {
             "label": "After {branch}",
-            "tooltip": "Shares {file} with {branch}; merges after it"
+            "tooltip": "Merges after {branch}, both change {file}"
           },
           "start": {
-            "tooltip": "Start {product} in its worktree"
+            "tooltip": "Opens {product} in this branch’s worktree"
           },
           "takeOver": {
             "tooltip": "Continue the rebase yourself in {product}"
@@ -7627,7 +7627,7 @@
         },
         "passDone": {
           "label": "Pass done",
-          "tooltip": "This pass is finished; start the next one when you are ready"
+          "tooltip": "Pass finished, ready for the next one"
         },
         "reviewChoice": {
           "createFirst": {
@@ -7646,10 +7646,10 @@
             "tooltip": "Review {branch} against {base}, plus {count} uncommitted change | Review {branch} against {base}, plus {count} uncommitted changes"
           },
           "reviewUncommitted": {
-            "tooltip": "Review {count} uncommitted change on {branch}; no commits on top of {base} yet | Review {count} uncommitted changes on {branch}; no commits on top of {base} yet"
+            "tooltip": "Review {count} uncommitted change on {branch}, no commits yet | Review {count} uncommitted changes on {branch}, no commits yet"
           },
           "working": {
-            "tooltip": "An agent is still working; the review updates as it commits"
+            "tooltip": "Updates as the working agent commits"
           }
         },
         "setup": {
@@ -7666,51 +7666,54 @@
         "taskAction": {
           "advance": {
             "label": "Next stage ›",
-            "tooltip": "{step} is done; move to {next}"
+            "tooltip": "Moves the task from {step} to {next}"
           },
           "approve": {
-            "tooltip": "Run “{step}”"
+            "tooltip": "Approves and starts “{step}”"
           },
           "archive": {
             "hint": "Stops its agents, deletes its worktrees and hides it. Branches, notes and links are kept; it stays in history."
           },
           "finish": {
             "label": "Finish",
-            "tooltip": "{step} is done; finish the workflow"
+            "tooltip": "Ends the workflow after {step}"
           },
           "nextPass": {
             "label": "Run next pass",
-            "tooltip": "Start the next pass at {step}"
+            "tooltip": "Starts the next pass at {step}"
           },
           "resume": {
             "label": "Resume {step}",
-            "tooltip": "Continue your last {step} session in {product}"
+            "tooltip": "Reopens your last {step} session in {product}"
           },
           "retryFailed": {
-            "tooltip": "{step} failed; see its output on the task tab"
+            "tooltip": "Runs the failed {step} step again"
           },
           "retryStuck": {
-            "tooltip": "{step} is stuck; see its output on the task tab"
+            "tooltip": "Runs the stuck {step} step again"
           },
           "runAgents": {
-            "tooltip": "Run {step} with background agents ({headless})"
+            "tooltip": "Runs {step} in the background with {headless}"
           },
           "runNeedsRepo": {
-            "tooltip": "Choose a repository, then run {step}"
+            "tooltip": "Add a repository to the task to run {step}"
           },
           "runReview": {
-            "tooltip": "Start {step}; it waits for your review"
+            "tooltip": "Starts {step}, which waits for your review"
           },
           "runScript": {
-            "tooltip": "Run: {command}"
+            "tooltip": "Runs the command {command}"
           },
           "session": {
             "label": "Start {step}",
-            "tooltip": "Open an interactive {product} session for {step}"
+            "tooltip": "Opens {product} for {step} in a terminal"
           },
           "takeOver": {
-            "tooltip": "{step} needs you; continue it yourself in {product}"
+            "tooltip": "Continue {step} yourself in {product}"
           }
+        },
+        "taskBlocked": {
+          "tooltip": "A run or worktree setup failed or is stuck"
         },
         "taskMenu": {
           "branchNames": {
@@ -7786,10 +7789,10 @@
           }
         },
         "taskMerged": {
-          "tooltip": "Every branch landed on main"
+          "tooltip": "All branches are merged into main"
         },
-        "taskStatus": {
-          "tooltip": "Task status"
+        "taskParked": {
+          "tooltip": "Its branches stay out of the merge order"
         }
       },
       "branchPanel": {
@@ -8528,7 +8531,7 @@
         },
         "badge": {
           "label": "Orchestrator",
-          "tooltip": "Orchestrator that spawns child tasks and works in passes"
+          "tooltip": "Creates child tasks and runs in passes"
         },
         "chain": {
           "brief": {
@@ -8562,13 +8565,16 @@
         },
         "parent": {
           "archived": {
-            "tooltip": "Spawned by {title}, which is archived"
+            "tooltip": "Orchestrator that created this task, now archived"
+          },
+          "click": {
+            "tooltip": "Click to open it"
           },
           "label": "Spawned by",
           "open": {
             "aria": "Open orchestrator {title}"
           },
-          "tooltip": "Spawned by {title}; click to open it"
+          "tooltip": "Orchestrator that created this task"
         },
         "parkRefused": {
           "tooltip": "An orchestrator can’t be parked; switch it back to a task first"
@@ -8723,34 +8729,35 @@
           "checkedOut": {
             "label": "On {branch}"
           },
+          "checkedOutElsewhere": {
+            "label": "Branch checked out elsewhere"
+          },
           "detachedMain": {
-            "tooltip": "Detached. {branch} is checked out in the main checkout, {worktree}"
+            "tooltip": "{branch} is in the main checkout at {worktree}"
           },
           "detachedNone": {
-            "tooltip": "Detached. {branch} is not checked out anywhere. The next start checks it out here again"
+            "tooltip": "{branch} isn’t checked out, the next start checks it out here"
           },
           "detachedOther": {
-            "tooltip": "Detached. {branch} is checked out in {worktree}"
+            "tooltip": "{branch} is in another worktree at {worktree}"
           },
           "detachedSwitched": {
-            "tooltip": "Worktree folder now has {head} checked out, not {branch}"
+            "tooltip": "This worktree has {head} checked out instead of {branch}"
           },
           "detachedTask": {
-            "tooltip": "Detached. {branch} is checked out in {task}, worktree {worktree}"
+            "tooltip": "{branch} is in task {task} at {worktree}"
           },
           "menuTitle": {
             "label": "{name} in {repo}"
           },
-          "review": {
-            "tooltip": "Someone else’s branch, read-only here"
-          },
           "shared": {
-            "tooltip": "Checked out here. Also on {tasks}"
-          }
-        },
-        "branchTip": {
-          "progress": {
-            "label": "Progress"
+            "tooltip": "Checked out here, also on {tasks}"
+          },
+          "sharedTasks": {
+            "label": "Branch shared with other tasks"
+          },
+          "switched": {
+            "label": "Worktree on another branch"
           }
         },
         "card": {
@@ -8769,17 +8776,26 @@
           "openPr": {
             "aria": "Open {title} — {status}"
           },
+          "sessionsAnswer": {
+            "tooltip": "Click to open the session and answer"
+          },
           "sessionsFinished": {
-            "tooltip": "Agent finished, no session working"
+            "tooltip": "Agents finished"
           },
           "sessionsInput": {
-            "tooltip": "An agent needs your input"
+            "tooltip": "Agent needs your input"
+          },
+          "sessionsList": {
+            "tooltip": "Click to see this task’s sessions"
+          },
+          "sessionsResult": {
+            "tooltip": "Click to open the session and see the result"
           },
           "sessionsRunning": {
-            "tooltip": "{count} agent session running | {count} agent sessions running"
+            "tooltip": "Agent working | {count} agents working"
           },
           "sessionsUnseen": {
-            "tooltip": "Agent finished. Open the session to see its result"
+            "tooltip": "Agent finished, result not viewed"
           },
           "status": {
             "aria": "Status: {status}. Change status"
@@ -8846,9 +8862,6 @@
           },
           "spanNoteMerges": {
             "label": "Day {day}/{count}, merges"
-          },
-          "spanTip": {
-            "tooltip": "Continues from {day}; click to open"
           }
         }
       },
@@ -8963,38 +8976,28 @@
         }
       },
       "progress": {
-        "barTipRun": {
-          "label": "{nick} {state}"
-        },
         "fix": {
           "label": "{step} · fix {count}"
         },
         "sentBack": {
           "label": "{step} ↩ sent back"
         },
-        "stepAgent": {
-          "label": "{name} (agent)"
-        },
         "stepDone": {
           "label": "{name} ✓"
-        },
-        "stepManual": {
-          "label": "{name} (manual)"
-        },
-        "stepReview": {
-          "label": "{name} (review)"
-        },
-        "stepScript": {
-          "label": "{name} (script)"
         },
         "stuck": {
           "label": "{step} · stuck"
         },
-        "tipLine": {
-          "tooltip": "{n}. {name}: {detail}"
-        },
-        "tipLineNote": {
-          "tooltip": "{n}. {name}: {state} ({note})"
+        "tip": {
+          "current": {
+            "status": "In progress"
+          },
+          "percent": {
+            "label": "{percent} done"
+          },
+          "todo": {
+            "status": "Not started yet"
+          }
         },
         "waiting": {
           "label": "{step} · waiting"
@@ -9016,20 +9019,20 @@
       "rebase": {
         "abort": {
           "label": "Abort rebase",
-          "tooltip": "Run git rebase --abort in {branch}"
+          "tooltip": "Abort the unfinished rebase in {branch}"
         },
         "baseMissing": {
-          "tooltip": "Base {base} no longer exists; change the base first"
+          "tooltip": "Base {base} is gone, change the base first"
         },
         "busy": {
           "tooltip": "A run is working on {branch}"
         },
         "changeBase": {
           "label": "Change base…",
-          "tooltip": "Change base of {branch} (now {base})"
+          "tooltip": "Change the base of {branch}, now {base}"
         },
         "changeBaseDraft": {
-          "tooltip": "Change base of the new branch (now {base})"
+          "tooltip": "Change the base of the new branch, now {base}"
         },
         "conflictWith": {
           "tooltip": "Conflicts with {base}: {files}"
@@ -9051,7 +9054,7 @@
           "label": "Retry rebase onto {base}"
         },
         "sharesFile": {
-          "tooltip": "Shares {file} with {base}; rebase onto it"
+          "tooltip": "Rebase onto {base} first, both change {file}"
         }
       },
       "repoGate": {
@@ -9424,6 +9427,17 @@
         },
         "working": {
           "status": "Agent working"
+        }
+      },
+      "rowTip": {
+        "onClick": {
+          "label": "On click"
+        },
+        "owner": {
+          "label": "Owner"
+        },
+        "waitingSince": {
+          "label": "Waiting since"
         }
       },
       "runDialog": {

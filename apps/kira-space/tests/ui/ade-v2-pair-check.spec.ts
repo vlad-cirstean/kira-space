@@ -32,7 +32,7 @@ test('a pair whose check failed shows unknown on every own branch, not clean or 
     await expect(tag).toBeVisible();
     await tag.hover();
     await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
-      'refreshing retries it',
+      'refresh to retry',
     );
   }
 });

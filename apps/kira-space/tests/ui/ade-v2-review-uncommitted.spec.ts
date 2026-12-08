@@ -39,7 +39,7 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   await btn.locator('xpath=..').hover();
   const tooltip = page.locator(tip);
   await expect(tooltip).toContainText('uncommitted change');
-  await expect(tooltip).toContainText('no commits on top of');
+  await expect(tooltip).toContainText('no commits yet');
   await expect(tooltip.locator('[data-var="branch"]')).toHaveText(facts.name);
   await expect(tooltip.locator('[data-var="base"]')).toHaveText(facts.base);
   await page.mouse.move(0, 0);
