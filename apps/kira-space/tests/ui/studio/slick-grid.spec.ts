@@ -663,6 +663,28 @@ test('P22 postscript follow-up — grid teardown actually removes the document s
   expect(await netListeners()).toBe(0);
 });
 
+/**
+ * In-page scroll steps spaced past the chase's quiet window, so each chase can land beside the next
+ * step's scroll event whatever the host load. CDP wheel ticks arrive at load-dependent gaps, so a
+ * doubled frame is not guaranteed through them.
+ */
+async function pacedScroll(
+  viewport: ReturnType<typeof rightViewport>,
+  steps = 40,
+  deltaY = 300,
+  gapMs = 30,
+): Promise<void> {
+  await viewport.evaluate(
+    async (el, [n, dy, gap]) => {
+      for (let i = 0; i < n; i++) {
+        el.scrollTop += dy;
+        await new Promise((resolve) => setTimeout(resolve, gap));
+      }
+    },
+    [steps, deltaY, gapMs] as const,
+  );
+}
+
 async function flingFromRest(
   page: import('@playwright/test').Page,
   viewport: ReturnType<typeof rightViewport>,
@@ -752,7 +774,7 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
     window.__kiraGridTuning.chaseFrameGateOverride = false;
   });
   await page.evaluate(() => window.__kiraScrollTrace?.start());
-  await wheelFling(page, viewport);
+  await pacedScroll(viewport);
   await page.waitForTimeout(300);
   const msGateOnly = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   await page.evaluate(() => {
