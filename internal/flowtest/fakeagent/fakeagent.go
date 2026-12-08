@@ -124,6 +124,16 @@ type GhRule struct {
 	Emit   string `json:"emit,omitempty"`
 	Stderr string `json:"stderr,omitempty"`
 	Exit   int    `json:"exit,omitempty"`
+	// PidFile receives "<own pid>\n<child pid>" (child 0 without SpawnChild) before output starts.
+	PidFile string `json:"pidFile,omitempty"`
+	// SpawnChild forks `sleep 600` into gh's process group, stdio /dev/null.
+	SpawnChild bool `json:"spawnChild,omitempty"`
+	// ChildIgnoresTerm makes the child ignore SIGTERM, so only a group SIGKILL ends it.
+	ChildIgnoresTerm bool `json:"childIgnoresTerm,omitempty"`
+	// ChildHoldsStdout gives the child gh's stdout, so the pipe stays open after gh exits.
+	ChildHoldsStdout bool `json:"childHoldsStdout,omitempty"`
+	// Hang sleeps after output until killed; gh itself keeps default SIGTERM handling.
+	Hang bool `json:"hang,omitempty"`
 }
 
 // KubectlRule is one answer of the fake kubectl; Stdout is written as is.
@@ -235,6 +245,13 @@ func runGh(scen Scenario, dir string, args []string) int {
 		if !strings.Contains(joined, r.Match) {
 			continue
 		}
+		if r.PidFile != "" {
+			child := 0
+			if r.SpawnChild {
+				child = spawnSleeper(r.ChildIgnoresTerm, r.ChildHoldsStdout)
+			}
+			writeFile(r.PidFile, []byte(fmt.Sprintf("%d\n%d", os.Getpid(), child)))
+		}
 		_, _ = os.Stdout.WriteString(r.Stdout)
 		if r.Emit != "" {
 			raw, err := os.ReadFile(r.Emit)
@@ -247,10 +264,28 @@ func runGh(scen Scenario, dir string, args []string) int {
 		if r.Stderr != "" {
 			fmt.Fprintln(os.Stderr, r.Stderr)
 		}
+		if r.Hang {
+			time.Sleep(time.Hour)
+		}
 		return r.Exit
 	}
 	fmt.Fprintln(os.Stderr, "fakeagent: no gh rule for:", joined)
 	return 1
+}
+
+// spawnSleeper forks `sleep 600` into the caller's process group; returns its pid, 0 on failure.
+func spawnSleeper(ignoreTerm, holdStdout bool) int {
+	c := exec.Command("sleep", "600")
+	if ignoreTerm {
+		c = exec.Command("sh", "-c", "trap '' TERM; exec sleep 600")
+	}
+	if holdStdout {
+		c.Stdout = os.Stdout
+	}
+	if err := c.Start(); err != nil {
+		return 0
+	}
+	return c.Process.Pid
 }
 
 func runKubectl(scen Scenario, dir string, args []string) int {
@@ -275,10 +310,7 @@ func runRuled(tool string, rules []KubectlRule, dir string, args []string) int {
 		if r.PidFile != "" {
 			child := 0
 			if r.SpawnChild {
-				c := exec.Command("sleep", "600")
-				if err := c.Start(); err == nil {
-					child = c.Process.Pid
-				}
+				child = spawnSleeper(false, false)
 			}
 			writeFile(r.PidFile, []byte(fmt.Sprintf("%d\n%d", os.Getpid(), child)))
 		}
