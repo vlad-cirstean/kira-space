@@ -1,0 +1,26 @@
+{
+  "base": "0fb31edd367584296d8b96940c728e2898411f04",
+  "metrics": {
+    "apps/kira-space/frontend/src/ade/v2/state/adeReposUi.ts>apps/kira-space/frontend/src/ade/v2/state/adeView.ts": 1,
+    "apps/kira-space/frontend/src/repo/git/hostHandlers.ts>apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/repo/git/transport.ts": 1,
+    "apps/kira-space/frontend/src/repo/git/hostHandlers.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/repo/git/transport.ts": 1,
+    "apps/kira-space/frontend/src/repo/git/hostHandlers.ts>apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/repo/git/transport.ts": 1,
+    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
+    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
+    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
+    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
+    "apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/terminalTabs.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts": 1,
+    "apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts": 1,
+    "apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/state/repoTabs.ts": 1,
+    "apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
+    "apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
+    "apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/api/state/tabClose.ts>apps/kira-space/frontend/src/state/tabs.ts": 1,
+    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
+    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/api/state/tabClose.ts": 1,
+    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/api/state/tabClose.ts>apps/kira-space/frontend/src/studio/api/state/collections.ts>apps/kira-space/frontend/src/studio/api/tabs.ts": 1,
+    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/project/state/tree.ts>apps/kira-space/frontend/src/studio/state/viewCommands.ts": 1,
+    "apps/kira-space/frontend/src/studio/project/state/tree.ts>apps/kira-space/frontend/src/studio/state/schemaColumns.ts": 1,
+    "packages/api-core/src/http/dynamic/catalog.ts>packages/api-core/src/http/dynamic/generators.ts": 1,
+    "packages/api-core/src/http/escape.ts>packages/api-core/src/http/substitute.ts>packages/api-core/src/http/transforms.ts": 1
+  }
+}
