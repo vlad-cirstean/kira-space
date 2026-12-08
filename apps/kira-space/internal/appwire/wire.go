@@ -27,6 +27,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostgit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
@@ -43,8 +44,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// RunArgvShim runs the askpass subcommand before anything Wails-related, so it never starts a
-// window.
+// RunArgvShim runs the askpass and gitbridge (git's ext:: helper for host tasks) subcommands
+// before anything Wails-related, so they never start a window.
 func RunArgvShim(args []string) (code int, ok bool) {
 	if len(args) < 2 {
 		return 0, false
@@ -52,6 +53,8 @@ func RunArgvShim(args []string) (code int, ok bool) {
 	switch args[1] {
 	case "askpass":
 		return gitaskpass.RunHelper(args[2:], os.Environ(), os.Stdout), true
+	case "gitbridge":
+		return hostgit.RunBridgeShim(args[2:], os.Environ(), os.Stdin, os.Stdout, os.Stderr), true
 	case "memory-mcp", "memory-ingest", "memory-embed", "memory-check":
 		return retiredMemoryCommand(args[1], os.Stderr), true
 	}
