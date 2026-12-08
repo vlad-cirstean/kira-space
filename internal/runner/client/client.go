@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -113,13 +114,15 @@ type Client struct {
 	conn     *Conn
 	changed  chan struct{} // closed and replaced on every state change
 	sessions map[string]*Session
+	owner    string // names this client in Attach, so the runner can tell its stale links apart
+	gen      uint64 // links attached so far
 }
 
 // New starts connecting. It never blocks; watch State or call Wait.
 func New(cfg Config) *Client {
 	cfg.defaults()
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &Client{cfg: cfg, ctx: ctx, cancel: cancel, changed: make(chan struct{})}
+	c := &Client{cfg: cfg, ctx: ctx, cancel: cancel, changed: make(chan struct{}), owner: rand.Text()}
 	c.run.Add(1)
 	go c.loop()
 	return c
@@ -260,6 +263,15 @@ func (c *Client) loop() {
 			return
 		}
 		first = false
+		if c.ctx.Err() != nil {
+			// Closed while dialing: an Attach sent now could land after a replacement client's
+			// and supersede it.
+			_ = conn.Close()
+			c.drop()
+			c.setState(StateClosed, nil)
+			c.endSessions(ErrClosed)
+			return
+		}
 		c.attach(conn)
 		select {
 		case <-conn.Done():
@@ -313,6 +325,8 @@ func (c *Client) setStateOnce(s State, err error) {
 // attach publishes conn and starts a pump for every open session.
 func (c *Client) attach(conn *Conn) {
 	c.mu.Lock()
+	c.gen++
+	conn.owner, conn.gen = c.owner, c.gen
 	c.conn = conn
 	for _, s := range c.sessions {
 		c.startPump(s, conn)
@@ -362,7 +376,9 @@ func (c *Client) Open(id string, h Handler) (*Session, error) {
 		c.sessions = newSessionMap()
 	}
 	c.sessions[id] = s
-	if c.conn != nil && c.state == StateConnected {
+	// attach publishes c.conn and starts pumps under this lock, before the state turns Connected;
+	// keying on the state here would leave a session opened in between with no pump.
+	if c.conn != nil {
 		c.startPump(s, c.conn)
 	}
 	return s, nil

@@ -15,6 +15,8 @@ import (
 var (
 	// ErrSuperseded ends an Attach that a newer Attach for the same session replaced.
 	ErrSuperseded = errors.New("runner: attach superseded")
+	// ErrStale ends an Attach that an older link of the same client sent after a newer one.
+	ErrStale = errors.New("runner: stale attach")
 	// ErrAhead ends an Attach whose FromSeq is past the journal.
 	ErrAhead = errors.New("runner: attach from a seq the journal never reached")
 )
@@ -35,10 +37,22 @@ type deadliner interface{ SetWriteDeadline(time.Time) error }
 // returns nil after the exit record and a Detached{exited} frame, or when ctx ends with its own
 // error; a write error ends it too.
 func (s *Session) Attach(ctx context.Context, w io.Writer, from uint64) error {
+	return s.AttachAs(ctx, w, from, "", 0)
+}
+
+// AttachAs is Attach for a client that names itself: an attach from the same owner on an older
+// link gen than the last one accepted is stale, a leftover of a link that died before this frame
+// was read. It ends with ErrStale and leaves the live attach alone.
+func (s *Session) AttachAs(ctx context.Context, w io.Writer, from uint64, owner string, gen uint64) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	a := &attachment{cancel: cancel}
 	s.mu.Lock()
+	if owner != "" && owner == s.seenOwner && gen < s.seenGen {
+		s.mu.Unlock()
+		return ErrStale
+	}
+	s.seenOwner, s.seenGen = owner, gen
 	if s.att != nil {
 		s.att.cancel(ErrSuperseded)
 	}

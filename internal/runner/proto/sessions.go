@@ -88,10 +88,15 @@ type Spawned struct {
 }
 
 // Attach opens a record stream from FromSeq. A second Attach for the session supersedes the first.
+// Owner names the client instance and Gen counts its links: an Attach from a link older than the
+// one holding the session is stale (it was delayed past a reconnect) and never supersedes. Both
+// are zero from a client that sends none.
 type Attach struct {
 	Head
 	Session string `cbor:"session"`
 	FromSeq uint64 `cbor:"fromSeq"`
+	Owner   string `cbor:"owner,omitempty"`
+	Gen     uint64 `cbor:"gen,omitempty"`
 }
 
 // Detach ends an Attach stream from the client side.

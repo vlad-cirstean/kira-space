@@ -39,6 +39,10 @@ type Conn struct {
 
 	wmu sync.Mutex // serialises control-stream writes
 
+	// owner and gen name this link in every Attach; the client sets them before any pump runs.
+	owner string
+	gen   uint64
+
 	mu      sync.Mutex
 	nextReq uint
 	pending map[uint]chan proto.Message
@@ -275,7 +279,7 @@ func (c *Conn) Attach(session string, fromSeq uint64) (*AttachStream, error) {
 		return nil, ErrLinkLost
 	}
 	a := &AttachStream{st: st, br: bufio.NewReader(st)}
-	if err := proto.WriteFrame(st, &proto.Attach{Session: session, FromSeq: fromSeq}); err != nil {
+	if err := proto.WriteFrame(st, &proto.Attach{Session: session, FromSeq: fromSeq, Owner: c.owner, Gen: c.gen}); err != nil {
 		_ = st.Close()
 		return nil, fmt.Errorf("%w: %v", ErrLinkLost, err)
 	}

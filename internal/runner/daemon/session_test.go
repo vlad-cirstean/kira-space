@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"os"
@@ -194,6 +195,46 @@ func TestPipeSessionLinesAndExit(t *testing.T) {
 	if got[proto.StreamStdout] != "got:hi" || got[proto.StreamStderr] != "oops" || exit.Code != 3 {
 		t.Fatalf("lines %v exit %+v", got, exit)
 	}
+}
+
+// An attach from an older link of the same client, read after a newer link attached, is stale: it
+// ends alone and leaves the live attach running. A different owner still supersedes.
+func TestAttachStaleLinkIgnored(t *testing.T) {
+	m := newManager(t, t.TempDir(), nil)
+	s := spawn(t, m, sh("stale", proto.ModePTY, `while :; do echo x; sleep 0.005; done`))
+	attachAs := func(owner string, gen uint64) chan error {
+		fin := make(chan error, 1)
+		c1, c2 := net.Pipe()
+		go func() { _, _ = io.Copy(io.Discard, c2) }()
+		go func() { fin <- s.AttachAs(t.Context(), c1, 1, owner, gen); _ = c1.Close() }()
+		t.Cleanup(func() { _ = c2.Close() })
+		return fin
+	}
+	newer := attachAs("a", 2)
+	time.Sleep(50 * time.Millisecond)
+	select {
+	case err := <-attachAs("a", 1):
+		if !errors.Is(err, ErrStale) {
+			t.Fatalf("stale attach: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("stale attach kept running")
+	}
+	select {
+	case err := <-newer:
+		t.Fatalf("live attach ended: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	other := attachAs("b", 1)
+	select {
+	case err := <-newer:
+		if !errors.Is(err, ErrSuperseded) {
+			t.Fatalf("live attach: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("another client did not supersede")
+	}
+	_ = other
 }
 
 // Of two concurrent attaches exactly one is superseded; both streams stay dense from their start.

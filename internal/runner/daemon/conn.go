@@ -141,8 +141,8 @@ func (c *clientConn) attach(st *smux.Stream, br *bufio.Reader, a *proto.Attach) 
 			}
 		}
 	}()
-	if err := sess.Attach(ctx, st, a.FromSeq); err != nil &&
-		!errors.Is(err, ErrSuperseded) && !errors.Is(err, context.Canceled) {
+	if err := sess.AttachAs(ctx, st, a.FromSeq, a.Owner, a.Gen); err != nil &&
+		!errors.Is(err, ErrSuperseded) && !errors.Is(err, ErrStale) && !errors.Is(err, context.Canceled) {
 		c.s.log.Info("attach ended", "session", a.Session, "err", err.Error())
 	}
 }

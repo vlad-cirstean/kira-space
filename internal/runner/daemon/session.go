@@ -55,17 +55,19 @@ type Session struct {
 	wmu   sync.Mutex // orders appends: journal seq order equals tail order
 	ended bool       // the exit record is in; guarded by wmu, so nothing lands after it
 
-	mu       sync.Mutex // guards everything below
-	tail     []journal.Record
-	tailSize int
-	last     uint64 // seq of the newest appended record
-	durable  uint64 // newest seq on disk; attach streams deliver only up to it
-	acked    uint64
-	wake     chan struct{} // closed and replaced when durable or exited change
-	att      *attachment
-	exited   bool
-	exit     proto.ExitPayload
-	proc     *child
+	mu        sync.Mutex // guards everything below
+	tail      []journal.Record
+	tailSize  int
+	last      uint64 // seq of the newest appended record
+	durable   uint64 // newest seq on disk; attach streams deliver only up to it
+	acked     uint64
+	wake      chan struct{} // closed and replaced when durable or exited change
+	att       *attachment
+	seenOwner string // newest Attach accepted from a named client, and its link gen
+	seenGen   uint64
+	exited    bool
+	exit      proto.ExitPayload
+	proc      *child
 
 	paused    *atomic.Bool // journal disk full
 	syncReq   chan struct{}
