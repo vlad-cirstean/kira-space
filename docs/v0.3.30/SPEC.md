@@ -42,7 +42,8 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P833 Part 1: T14 and `connectFirst` | Test helper `connectFirst(page, name?)` in `apps/kira-space/tests/ui/studio/support/connect.ts`, called by `connectAndExpand`, `connectRedis`, `connectMongo`; 25 inline postgres create-connect-expand copies in 15 specs become `connectAndExpand(page, name)` (net about 283, P825 Table B T14). T16 dropped: net about 50, under the bar. Plan `plans/P833.md` Part 1. | Done |
 | P833 Part 2: T15 | 46 inline connect blocks in 35 `tests/ui`, `tests/visual`, `tests/ipc` files become `connectFirst(page[, name])` (net about 266, P825 Table B T15). Plan `plans/P833.md` Part 2. | Done |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Done |
-| P835 | Test helpers T02, T09, T10: `postgresFixture.ts` and `interaction.spec.ts`, net 555. Plan `plans/P835.md`. | Not started |
+| P835 Part 1: T09 | 16 inline read snapshots in `apps/kira-space/tests/ui/studio/interaction.spec.ts` become file-local `readSnap(payload, columns, rows)` over `engineFixture.orderItemsPage`, with file-local `ID_COLUMN`, `NAME_COLUMN` and four table column consts (net about 494, P825 Table B T09, covers T17 and T20 lines there). Plan `plans/P835.md` Part 1. | Not started |
+| P835 Part 2: T10 and T02 | `data-view.spec.ts` page consts use `postgresFixture` `BIG_ROWS_COLUMNS` and `bigRowsRows` (net about 354, T10); `mask-preview.spec.ts` uses `engineFixture` `connectAndExpandControl` and `readSnapshot` in file-local `maskPreviewControl`, `http-curl.spec.ts` file-local `secretCurlControl` (net about 124, T02). No support file changes. Plan `plans/P835.md` Part 2. | Not started |
 | P836 | Test helper T13: `dockerFixture.ts`, net 90, risk med. Plan `plans/P836.md`. | Not started |
 | P837 | Test helper U04: `stateOnFake` in `packages/git-ui/src/testing/fakeTransport.ts`, net 80. Plan `plans/P837.md`. | Not started |
 
