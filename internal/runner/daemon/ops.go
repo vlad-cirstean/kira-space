@@ -55,7 +55,7 @@ type opQueue struct {
 }
 
 func openOpQueue(dir string, now func() time.Time) (*opQueue, error) {
-	q := &opQueue{path: filepath.Join(dir, opsFile), now: now, subs: map[uint]chan proto.Message{}, wake: make(chan struct{}, 1)}
+	q := &opQueue{path: filepath.Join(dir, opsFile), now: now, subs: map[uint]chan proto.Message{}, wake: newOpWake()}
 	b, err := os.ReadFile(q.path)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
@@ -74,6 +74,9 @@ func openOpQueue(dir string, now func() time.Time) (*opQueue, error) {
 	}
 	return q, nil
 }
+
+// newOpWake returns the one-slot wake channel poke signals.
+func newOpWake() chan struct{} { return make(chan struct{}, 1) }
 
 func (q *opQueue) save() error {
 	b, err := json.Marshal(&q.doc)
