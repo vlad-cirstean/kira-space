@@ -325,6 +325,8 @@ Tests: flows `adeflow.TestAgentSurvivesRestart`, `termflow.TestRunnerAgentTermin
 
 Deviations: statusline not relayed (runner serves `/hook` only). A reattached terminal stays held until a window adopts it (Part 17). `HookReply` decisions, headless runs, hoststore and `hostgit.Ops` wiring stay for Parts 13 to 15.
 
+Fixes: `TestArchivedTaskKeepsData` raced the task status advance (snapshot taken at run done, now waits for status done); `MarkQuit` and `startPTY` restructured to stay inside the `lint:dup` cache and spawn baselines.
+
 
 ## P842 owner decisions
 
