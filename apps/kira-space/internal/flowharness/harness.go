@@ -83,11 +83,8 @@ type options struct {
 	restoreWindow   time.Duration
 	rebaseTimeout   time.Duration
 	taskWait        time.Duration
-	callWait        time.Duration
-	mobilePoll      time.Duration
 	providers       []harness.Provider
 	crSync          gitsession.CRSyncConfig
-	updates         *ade.UpdatesConfig
 	wayland         bool
 	windowFocus     bool
 	dockerExtra     []docker.Option
@@ -123,10 +120,6 @@ func WithGitHost(p githost.Provider) Opt {
 // branch.syncChangeRequests.
 func WithChangeRequestSync(c gitsession.CRSyncConfig) Opt { return func(o *options) { o.crSync = c } }
 
-// WithTrackedUpdates replaces the tracked item watcher config; default Disabled, so only Refresh
-// observes.
-func WithTrackedUpdates(c ade.UpdatesConfig) Opt { return func(o *options) { o.updates = &c } }
-
 // WithWayland makes the capture hotkey report a Wayland session.
 func WithWayland() Opt { return func(o *options) { o.wayland = true } }
 
@@ -158,14 +151,8 @@ func WithMobileClock(now func() time.Time) Opt { return func(o *options) { o.mob
 
 func WithClock(c scriptruns.Clock) Opt { return func(o *options) { o.clock = c } }
 
-// WithMobilePoll sets the phone network supervisor's re-check interval (10s default).
-func WithMobilePoll(d time.Duration) Opt { return func(o *options) { o.mobilePoll = d } }
-
 // WithTaskRequestWait bounds how long create_task waits for the user.
 func WithTaskRequestWait(d time.Duration) Opt { return func(o *options) { o.taskWait = d } }
-
-// WithCallWait bounds how long a state call blocks before it answers pending or waiting.
-func WithCallWait(d time.Duration) Opt { return func(o *options) { o.callWait = d } }
 
 // WithRebaseTimeout bounds an ADE rebase run (20 minutes default).
 func WithRebaseTimeout(d time.Duration) Opt { return func(o *options) { o.rebaseTimeout = d } }
@@ -260,9 +247,6 @@ func New(t *testing.T, opts ...Opt) *App {
 			Disabled: true, MinGap: time.Nanosecond, ChecksInterval: time.Nanosecond,
 			BackoffInitial: 20 * time.Millisecond, BackoffMax: 100 * time.Millisecond,
 		}
-	}
-	if o.updates == nil {
-		o.updates = &ade.UpdatesConfig{Disabled: true}
 	}
 	root, err := os.MkdirTemp("", "ksf")
 	if err != nil {
@@ -462,8 +446,10 @@ func (a *App) build() {
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
 		ExecEnv:   execEnv,
 		Providers: registry,
-		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
-		Repos: r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
+		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync,
+		// Disabled: only Refresh observes tracked items.
+		TrackedUpdates: ade.UpdatesConfig{Disabled: true},
+		Repos:          r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
 		Locator: gitclient.NewHostLocator(), KeepAwakeDriver: a.KeepAwake, FileHandlers: a.opts.fileHandlers,
 		MobileAssets: fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>phone</title>")}},
 		MobileIsLAN:  func(ip netip.Addr) bool { return ip.IsLoopback() },

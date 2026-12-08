@@ -38,26 +38,6 @@ func ReadFirstPage(path model.NodePath) Scenario {
 	}
 }
 
-// ReadIsRefused asserts Read fails with exactly wantCode.
-func ReadIsRefused(path model.NodePath, wantCode adapters.ErrorCode) Scenario {
-	return Scenario{
-		Name: "read: refused with " + string(wantCode),
-		Run: func(t *testing.T, a adapters.Adapter, cfg model.ResolvedConnectionConfig) {
-			t.Helper()
-			_, err := a.Read(context.Background(), adapters.ReadRequest{
-				Path: path, PageSize: bigPageSize, Cursor: firstPageCursor(),
-			}, adapters.NewOpCtx("scenario-read-is-refused"))
-			if err == nil {
-				t.Fatal("Read: want an error, got nil")
-			}
-			code, _ := adapters.CodeOf(err)
-			if code != wantCode {
-				t.Errorf("code = %v, want %v (err: %v)", code, wantCode, err)
-			}
-		},
-	}
-}
-
 // CountMatchesRead asserts Count agrees with a single-page Read's row total, gated on c.ExactCount.
 func CountMatchesRead(path model.NodePath) Scenario {
 	return Scenario{

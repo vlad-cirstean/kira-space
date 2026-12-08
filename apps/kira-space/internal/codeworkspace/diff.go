@@ -40,12 +40,6 @@ type DiffContent struct {
 	ContentHash string `json:"contentHash,omitempty"`
 }
 
-// ReadDiff reads relPath's HEAD and worktree content for a diff tab, validating relPath against the
-// session root.
-func ReadDiff(ctx context.Context, s *Session, relPath string) (DiffContent, error) {
-	return ReadDiffGated(ctx, s, relPath, DiffGate{})
-}
-
 func ReadDiffGated(ctx context.Context, s *Session, relPath string, gate DiffGate) (DiffContent, error) {
 	cf, err := s.catfileSession()
 	if err != nil {
@@ -54,8 +48,8 @@ func ReadDiffGated(ctx context.Context, s *Session, relPath string, gate DiffGat
 	return readDiffAt(ctx, cf, s.Root, "HEAD", relPath, gate)
 }
 
-// ReadDiffAt is ReadDiff over an explicit root and revision; a linked worktree passes its own tip,
-// as "HEAD" is the main checkout's.
+// ReadDiffAt is ReadDiffGated over an explicit root and revision, ungated; a linked worktree
+// passes its own tip, as "HEAD" is the main checkout's.
 func ReadDiffAt(ctx context.Context, cf *catfile.Session, root, headRev, relPath string) (DiffContent, error) {
 	return readDiffAt(ctx, cf, root, headRev, relPath, DiffGate{})
 }

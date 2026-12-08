@@ -218,7 +218,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - normalizeColor in monaco.ts converts rgba() to #RRGGBBAA because editor.defineTheme colors go through Color.fromHex, which accepts only hex and returns red, not an error, for other forms; translucent tokens like --kira-scrollbar and --kira-search-match normalize to rgba.
 
 - Build Monaco model URIs (kira-repo://<repoId>/<path>) with Uri.from, not string interpolation, because paths containing a space, #, ? or % do not survive a template-literal round trip.
-- The repo-diff tab reads a path's HEAD-vs-worktree content via ReadDiff in internal/codeworkspace/diff.go: the worktree side through ReadFile classification, the HEAD side through the session's lazily-built catfile.Session, both at the same 8 MiB gate.
+- The repo-diff tab reads a path's HEAD-vs-worktree content via ReadDiffGated in internal/codeworkspace/diff.go: the worktree side through ReadFile classification, the HEAD side through the session's lazily-built catfile.Session, both at the same 8 MiB gate.
 - The diff wire format has no status field: HEAD missing means the file was added, worktree missing means deleted.
 - The diff editor is mounted readOnly/domReadOnly with renderMarginRevertIcon false and renderGutterMenu false, which is not cosmetic: both widgets surface revert/apply affordances that would let a user trigger a write.
 - Keep the diff editor's diffAlgorithm at its pinned default; never use 'advanced-wasm' or 'advanced-external', because they resolve an external computer this bundle doesn't ship.

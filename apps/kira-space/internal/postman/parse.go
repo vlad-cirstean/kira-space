@@ -170,14 +170,6 @@ func (u *unnamedKeys) next() string {
 	}
 }
 
-func DecodeVariables(raw json.RawMessage) (vars []Variable, ok bool) {
-	if t := bytes.TrimSpace(raw); len(t) == 0 || t[0] != '[' {
-		return nil, false
-	}
-	vars, _ = decodeVariables(raw)
-	return vars, true
-}
-
 type variableCounts struct {
 	Disabled int // skipped: Postman marks them disabled
 	Empty    int // imported with value ""

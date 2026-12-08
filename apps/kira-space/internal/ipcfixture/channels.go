@@ -8,7 +8,6 @@ const (
 	channelConnectionsStates  = "kira:connections:states"
 	channelConnectionsConnect = "kira:connections:connect"
 	channelTreeChildren       = "kira:tree:children"
-	channelTreeDescribe       = "kira:tree:describe"
 	channelTreeDefinition     = "kira:tree:definition"
 	channelOpsRecent          = "kira:oplog:recent"
 	channelOpsCancel          = "kira:oplog:cancel"

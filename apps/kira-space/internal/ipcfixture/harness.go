@@ -266,17 +266,6 @@ func (r *Recorder) TreeChildren(t *testing.T, connectionID, path string, refresh
 	return result
 }
 
-func (r *Recorder) TreeDescribe(t *testing.T, connectionID, path string, refresh bool, tabID *string) tree.DescribeResult {
-	t.Helper()
-	args := bridge.TreeDescribeArgs{ConnectionID: connectionID, Path: path, Refresh: refresh, TabID: tabID}
-	result, err := r.App.TreeSvc.Describe(args)
-	if err != nil {
-		t.Fatalf("ipcfixture: tree describe %s %q: %v", connectionID, path, err)
-	}
-	r.recordControl(channelTreeDescribe, args, result)
-	return result
-}
-
 func (r *Recorder) TreeDefinition(t *testing.T, connectionID, path string, refresh bool, tabID *string) tree.DefinitionResult {
 	t.Helper()
 	args := bridge.TreeDescribeArgs{ConnectionID: connectionID, Path: path, Refresh: refresh, TabID: tabID}
