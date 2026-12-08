@@ -5,7 +5,12 @@ import {
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
 import { expect, studioTest, taskFilesWindowTest, test } from './fixtures';
-import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
+import {
+  grpcTab,
+  modeTab,
+  openHttpModeAndNewRequest,
+  savedHttpRequest,
+} from './studio/support/apiMode';
 import {
   connectAndExpand,
   connectFirst,
@@ -394,18 +399,7 @@ studioTest.describe('databases module', () => {
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/healthz',
-    headers: [],
-    bodyMode: 'code',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz', { bodyMode: 'code' });
 
   studioTest(
     'collections tree — arrows, expand and collapse, Enter opens, Shift+F10 and focus return',

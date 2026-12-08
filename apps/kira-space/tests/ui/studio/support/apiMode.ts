@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from '../../fixtures';
 
-// One shared copy of ModeTab/openHttpModeAndNewRequest/grpcTab/httpResponse.
+// One shared copy of ModeTab/openHttpModeAndNewRequest/grpcTab/httpResponse/savedHttpRequest.
 
 export function modeTab(page: Page, mode: 'studio' | 'api' | 'automations' | 'docker'): Locator {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
@@ -82,3 +82,46 @@ export async function openHttpRequestView(page: Page): Promise<void> {
   await openHttpModeAndNewRequest(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
 }
+
+/** The saved HTTP request `collectionsGetRequest` returns; `overrides` wins. */
+export function savedHttpRequest(
+  url: string,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    method: 'GET',
+    url,
+    headers: [],
+    bodyMode: 'none',
+    body: '',
+    code: '',
+    codeLanguage: 'json',
+    urlEncoded: [],
+    formData: [],
+    binaryFile: null,
+    ...overrides,
+  };
+}
+
+/** Describe result for one unary method, `demo.Echo/SayHello`. */
+export const UNARY_SCHEMA = {
+  services: [
+    {
+      name: 'demo.Echo',
+      fullName: 'demo.Echo',
+      methods: [
+        {
+          name: 'SayHello',
+          fullName: 'demo.Echo/SayHello',
+          clientStreaming: false,
+          serverStreaming: false,
+          inputType: 'demo.HelloRequest',
+          outputType: 'demo.HelloReply',
+          requestTemplate: '{\n  "name": ""\n}',
+        },
+      ],
+    },
+  ],
+  mode: 'reflection',
+  warnings: [] as string[],
+};

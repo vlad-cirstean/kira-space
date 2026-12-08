@@ -2,7 +2,14 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, apiTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { grpcTab, httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
+import {
+  grpcTab,
+  httpResponse,
+  modeTab,
+  openHttpModeAndNewRequest,
+  savedHttpRequest,
+  UNARY_SCHEMA,
+} from './support/apiMode';
 import { stableBoundingBox } from './support/editorText';
 
 // Guards three restyle regressions: a de-duplicated affordance, an HTML-validity fix, a control's
@@ -23,28 +30,6 @@ test('collections empty state has no duplicate action buttons (D6)', async ({ re
     page.locator('.side-empty [data-slot="button"][data-variant^="dialog"]'),
   ).toHaveCount(0);
 });
-
-const UNARY_SCHEMA = {
-  services: [
-    {
-      name: 'demo.Echo',
-      fullName: 'demo.Echo',
-      methods: [
-        {
-          name: 'SayHello',
-          fullName: 'demo.Echo/SayHello',
-          clientStreaming: false,
-          serverStreaming: false,
-          inputType: 'demo.HelloRequest',
-          outputType: 'demo.HelloReply',
-          requestTemplate: '{\n  "name": ""\n}',
-        },
-      ],
-    },
-  ],
-  mode: 'reflection',
-  warnings: [] as string[],
-};
 
 const GRPC_HISTORY_ENTRY = {
   id: 'call-1',
@@ -190,16 +175,7 @@ function httpRequestTab(
     order,
     active,
     state: {
-      method: 'GET',
-      url: '',
-      headers: [],
-      bodyMode: 'none',
-      body: '',
-      code: '',
-      codeLanguage: 'json',
-      urlEncoded: [],
-      formData: [],
-      binaryFile: null,
+      ...savedHttpRequest(''),
       itemId: null,
       name: '',
       requestPane: 'body',
@@ -801,18 +777,7 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/healthz',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
     { channel: IPC.collectionsGetRequest, response: HEALTH_REQUEST },
@@ -924,18 +889,7 @@ test('the request variables panel lists the variables the request uses with thei
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/{{region}}/{{apiKey}}',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/{{region}}/{{apiKey}}');
   const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, description: '' };
   const ENV_VAR = {
     id: 'var-env',

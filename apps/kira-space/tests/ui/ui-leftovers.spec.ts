@@ -6,7 +6,7 @@ import {
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { apiTest, expect, studioTest, taskFilesWindowTest, test } from './fixtures';
-import { httpResponse, modeTab } from './studio/support/apiMode';
+import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
 import { primaryChord } from './studio/support/chord';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
@@ -469,18 +469,7 @@ studioTest.describe('databases module', () => {
       },
     ],
   };
-  const HEALTH_REQUEST = {
-    method: 'GET',
-    url: 'https://api.example.com/healthz',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
 
   studioTest('Ctrl/Cmd+S in an HTTP request tab calls the save mock', async ({ relaunch }) => {
     const { window: page, control } = await relaunch({
@@ -602,16 +591,7 @@ studioTest.describe('databases module', () => {
       order: 0,
       active: true,
       state: {
-        method: 'GET',
-        url: 'https://api.example.com/users',
-        headers: [],
-        bodyMode: 'none',
-        body: '',
-        code: '',
-        codeLanguage: 'json',
-        urlEncoded: [],
-        formData: [],
-        binaryFile: null,
+        ...savedHttpRequest('https://api.example.com/users'),
         itemId: null,
         name: '',
         requestPane: 'body',

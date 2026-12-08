@@ -4,7 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
-import { openHttpMode } from './support/apiMode';
+import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 
 const NOW = '2026-01-01T00:00:00.000Z';
@@ -60,18 +60,12 @@ const TREE = {
   ],
 };
 
-const CREATE_ORDER_REQUEST = {
+const CREATE_ORDER_REQUEST = savedHttpRequest('https://api.example.com/v2/orders', {
   method: 'POST',
-  url: 'https://api.example.com/v2/orders',
   headers: [{ name: 'Content-Type', value: 'application/json', enabled: true }],
   bodyMode: 'code',
-  body: '',
   code: '{"sku":"widget"}',
-  codeLanguage: 'json',
-  urlEncoded: [],
-  formData: [],
-  binaryFile: null,
-};
+});
 
 test('collections — the tree renders and a request opens into the existing tab kind', async ({
   relaunch,

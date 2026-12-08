@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { httpResponse, openHttpMode } from './support/apiMode';
+import { httpResponse, openHttpMode, savedHttpRequest } from './support/apiMode';
 import {
   collectionRow,
   matrixCell,
@@ -42,18 +42,7 @@ const TREE = {
     },
   ],
 };
-const HEALTH_REQUEST = {
-  method: 'GET',
-  url: 'https://api.example.com/healthz',
-  headers: [],
-  bodyMode: 'none',
-  body: '',
-  code: '',
-  codeLanguage: 'json',
-  urlEncoded: [],
-  formData: [],
-  binaryFile: null,
-};
+const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
 
 async function openVariablesDialog(page: Page): Promise<void> {
   await openHttpMode(page);

@@ -3,7 +3,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import type { ControlSnapshot } from '../ipc/support/types';
 import { expect, reviewTest, studioTest, test } from '../ui/fixtures';
-import { modeTab } from '../ui/studio/support/apiMode';
+import { modeTab, savedHttpRequest } from '../ui/studio/support/apiMode';
 import { openVariablesTab } from '../ui/studio/support/apiRows';
 import { connectionCreateArgs, createConnection } from '../ui/studio/support/connect';
 import {
@@ -141,18 +141,7 @@ const API: ControlSnapshot[] = [
   },
   {
     channel: IPC.collectionsGetRequest,
-    response: {
-      method: 'GET',
-      url: ITEM.url,
-      headers: [],
-      bodyMode: 'none',
-      body: '',
-      code: '',
-      codeLanguage: 'json',
-      urlEncoded: [],
-      formData: [],
-      binaryFile: null,
-    },
+    response: savedHttpRequest(ITEM.url),
   },
   {
     channel: IPC.variablesListEnvironments,

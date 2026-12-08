@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { openHttpMode } from './support/apiMode';
+import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { dragRow, settleFrames } from './support/tree';
@@ -138,18 +138,7 @@ test('a folder moves to another collection from its menu, and its open request t
   const request = idOf(nested.items, 'List all orders');
   const map = contract<Record<string, string>>(KEY, 'result#across');
   const newRequest = map[request];
-  const savedRequest = {
-    method: 'GET',
-    url: 'https://api.example.com/list',
-    headers: [],
-    bodyMode: 'none',
-    body: '',
-    code: '',
-    codeLanguage: 'json',
-    urlEncoded: [],
-    formData: [],
-    binaryFile: null,
-  };
+  const savedRequest = savedHttpRequest('https://api.example.com/list');
   const { window: page, control } = await relaunch({
     control: [
       ...list(nested, moved),

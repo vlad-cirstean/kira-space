@@ -1,6 +1,6 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { openHttpMode } from '../../ui/studio/support/apiMode';
+import { openHttpMode, savedHttpRequest } from '../../ui/studio/support/apiMode';
 import { openVariablesTab } from '../../ui/studio/support/apiRows';
 import { IPC } from '../../ui/support/ipcChannels';
 
@@ -65,18 +65,7 @@ const CONTROL: ControlSnapshot[] = [
   },
   {
     channel: IPC.collectionsGetRequest,
-    response: {
-      method: 'GET',
-      url: ITEM.url,
-      headers: [],
-      bodyMode: 'none',
-      body: '',
-      code: '',
-      codeLanguage: 'json',
-      urlEncoded: [],
-      formData: [],
-      binaryFile: null,
-    },
+    response: savedHttpRequest(ITEM.url),
   },
   {
     channel: IPC.variablesListEnvironments,

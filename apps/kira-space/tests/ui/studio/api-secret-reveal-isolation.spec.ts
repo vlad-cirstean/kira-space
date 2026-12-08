@@ -1,7 +1,7 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { openHttpMode } from './support/apiMode';
+import { openHttpMode, savedHttpRequest } from './support/apiMode';
 import {
   collectionRow,
   matrixCell,
@@ -38,18 +38,7 @@ const TREE = {
     },
   ],
 };
-const HEALTH_REQUEST = {
-  method: 'GET',
-  url: 'https://api.example.com/healthz',
-  headers: [],
-  bodyMode: 'none',
-  body: '',
-  code: '',
-  codeLanguage: 'json',
-  urlEncoded: [],
-  formData: [],
-  binaryFile: null,
-};
+const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
 
 test('a secret revealed via Copy as curl does not skip re-auth in the later-opened Variables dialog', async ({
   relaunch,
