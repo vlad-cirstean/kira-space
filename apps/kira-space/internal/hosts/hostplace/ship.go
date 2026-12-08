@@ -10,8 +10,12 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 )
+
+// wrapChars are the quote marks a shell word may be wrapped in.
+const wrapChars = "'\""
 
 // settingsFlag finds the `--settings <path>` of a launch command; the path is shell-quoted.
 var settingsFlag = regexp.MustCompile(`--settings\s+('[^']*'|"[^"]*"|\S+)`)
@@ -24,7 +28,7 @@ func ship(ctx context.Context, cl *client.Client, roots []string, terminalID, co
 	if m == nil {
 		return shipPaths(ctx, cl, roots, terminalID, command)
 	}
-	local := unquote(command[m[2]:m[3]])
+	local := strings.Trim(command[m[2]:m[3]], wrapChars)
 	raw, err := os.ReadFile(local)
 	if err != nil {
 		return "", fmt.Errorf("read hook settings: %w", err)
@@ -37,7 +41,7 @@ func ship(ctx context.Context, cl *client.Client, roots []string, terminalID, co
 	files := cl.Files(dir)
 	var werr error
 	doc = mapStrings(doc, func(s string) string {
-		t := unquote(s)
+		t := strings.Trim(s, wrapChars)
 		st, err := os.Stat(t)
 		if !filepath.IsAbs(t) || err != nil || !st.Mode().IsRegular() || !under(roots, t) || werr != nil {
 			return s
@@ -52,7 +56,7 @@ func ship(ctx context.Context, cl *client.Client, roots []string, terminalID, co
 			werr = fmt.Errorf("ship %s: %w", name, err)
 			return s
 		}
-		return "sh " + shellQuote(path.Join(dir, name))
+		return "sh " + loginshell.Quote(path.Join(dir, name))
 	})
 	if werr != nil {
 		return "", werr
@@ -64,7 +68,7 @@ func ship(ctx context.Context, cl *client.Client, roots []string, terminalID, co
 	if _, err := files.Write(ctx, "settings.json", out, nil); err != nil {
 		return "", fmt.Errorf("ship settings: %w", err)
 	}
-	return shipPaths(ctx, cl, roots, terminalID, command[:m[2]]+shellQuote(path.Join(dir, "settings.json"))+command[m[3]:])
+	return shipPaths(ctx, cl, roots, terminalID, command[:m[2]]+loginshell.Quote(path.Join(dir, "settings.json"))+command[m[3]:])
 }
 
 // cmdPath finds a quoted or bare absolute path in a launch command.
@@ -78,7 +82,7 @@ func shipPaths(ctx context.Context, cl *client.Client, roots []string, terminalI
 	files := cl.Files(dir)
 	var werr error
 	out := cmdPath.ReplaceAllStringFunc(command, func(m string) string {
-		p := strings.TrimSpace(unquote(strings.TrimSpace(m)))
+		p := strings.TrimSpace(strings.Trim(strings.TrimSpace(m), wrapChars))
 		st, err := os.Stat(p)
 		if werr != nil || err != nil || !st.Mode().IsRegular() || !under(roots, p) {
 			return m
@@ -94,7 +98,7 @@ func shipPaths(ctx context.Context, cl *client.Client, roots []string, terminalI
 			return m
 		}
 		lead := m[:len(m)-len(strings.TrimLeft(m, " \t\n"))]
-		return lead + shellQuote(path.Join(dir, name))
+		return lead + loginshell.Quote(path.Join(dir, name))
 	})
 	return out, werr
 }
@@ -124,12 +128,3 @@ func mapStrings(v any, fn func(string) string) any {
 	}
 	return v
 }
-
-func unquote(s string) string {
-	if len(s) >= 2 && (s[0] == '\'' && s[len(s)-1] == '\'' || s[0] == '"' && s[len(s)-1] == '"') {
-		return s[1 : len(s)-1]
-	}
-	return s
-}
-
-func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }

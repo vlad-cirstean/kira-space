@@ -133,7 +133,7 @@ func (b *TaskBoard) setupHostRunner(ctx context.Context, sb model.AdeTaskBranch)
 	if err != nil {
 		return nil, fmt.Errorf("host runner: %w", err)
 	}
-	return gitprepare.NewSpawnRunner(func(ctx context.Context, argv []string, o procgroup.Opts) (procgroup.Exit, error) {
+	return gitprepare.NewLaunchRunner(func(ctx context.Context, argv []string, o procgroup.Opts) (procgroup.Exit, error) {
 		return rh.NewRun("setup-"+sb.ID, func(context.Context) bool { return false }).Run(ctx, argv, o)
 	}), nil
 }
