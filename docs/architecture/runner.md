@@ -190,6 +190,13 @@ Kira runner: static Go daemon that owns agent processes, survives desktop restar
 - Seed log: the seed resets the branch's setup log and writes its steps; the next setup keeps them (`seededLogs`).
 - Tests: `adeflow.TestHostTask`, `TestHostStopAll`, `TestHostAgent`.
 
+## Hosts UI (P842 Part 16)
+
+- `bridge.HostsService` (`List`, `Add`, `Update`, `Remove`, `Build`, `Start`, `Stop`, `Recreate`, `BuildLog`) wraps `hosts.Store` and `hosts.Manager`. `Manager.OnChange` pushes the whole list on `kira:hosts:changed` (`bridge.PublishHosts`); the frontend applies it to the TanStack Query cache (`useHostsQuery`).
+- `Remove` refuses while tasks use the host (`Store.TaskCount`), then removes the container, then the record. Failures map to `backend.space.hosts.*.body` keys.
+- Screens: Settings Hosts pane (`HostsPane.vue`), `HostBadge` in the task header and plan card (Local or the host), title-bar `HostStateIndicator`. Per-host Stop all is `WorkService.AskStopAll{host}`.
+- Tests: flows `adeflow.TestHostsService`, `TestHostsRemoveRefusals`; UI spec `tests/ui/hosts.spec.ts` (contract `hosts`).
+
 ## Quit and Stop all (P849)
 
 - Tags: `proto.Tag{Kind, Owner, Title}` on `Spawn` and on `SessionInfo` (`TagAgent`, `TagRun`, `TagScript`; none is an orphan). `List` answers per session the tag, `Pid` and `StartMs`. An older daemon omits all three and its sessions read as untagged.
