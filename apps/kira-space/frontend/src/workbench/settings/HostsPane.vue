@@ -24,8 +24,8 @@ import MenuItems from '@workbench/components/MenuItems.vue';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, ref } from 'vue';
-import HostBuildLogDialog from '../../hosts/HostBuildLogDialog.vue';
-import HostEditDialog from '../../hosts/HostEditDialog.vue';
+import HostBuildLog from '../../hosts/HostBuildLog.vue';
+import HostEditForm from '../../hosts/HostEditForm.vue';
 import HostStateDot from '../../hosts/HostStateDot.vue';
 import { HOST_STATE_LABEL } from '../../hosts/hostState';
 import { useHostMutations, useHostsQuery } from '../../hosts/queries';
@@ -240,11 +240,11 @@ function itemsOf(h: HostView): MenuItem[] {
       </TableBody>
     </Table>
 
-    <HostEditDialog
+    <HostEditForm
       v-if="editing"
       :host="editing === 'new' ? undefined : editing"
       @close="editing = null"
     />
-    <HostBuildLogDialog v-if="logHost" :host="logHost" @close="logOf = null" />
+    <HostBuildLog v-if="logHost" :host="logHost" @close="logOf = null" />
   </div>
 </template>

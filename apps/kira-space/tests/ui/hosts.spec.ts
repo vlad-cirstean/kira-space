@@ -1,10 +1,9 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, type Relaunch, test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
-import type { ControlSnapshot } from './support/types';
 
 // UI half of adeflow TestHostsService and TestHostStopAll: Settings Hosts pane, title-bar
 // indicator, per-host actions. Contract hosts.
@@ -17,7 +16,7 @@ const connected = contract<Host[]>('hosts', 'HostsService.List#connected');
 const stopped = contract<Host[]>('hosts', 'HostsService.List#stopped');
 const id = connected[0]?.id ?? '';
 
-const withHosts = (list: Host[]): ControlSnapshot[] => [
+const withHosts = (list: Host[]) => [
   { channel: IPC.hostsList, response: list },
   { channel: IPC.hostsStart, response: null },
   { channel: IPC.hostsStop, response: null },
@@ -26,18 +25,20 @@ const withHosts = (list: Host[]): ControlSnapshot[] => [
   { channel: IPC.hostsUpdate, response: stopped[0] },
 ];
 
-async function openPane(
-  relaunch: (o: { control: ControlSnapshot[] }) => Promise<{
-    window: Page;
-    control: { log(): { channel: string; args?: unknown }[] };
-  }>,
-  list: Host[],
-) {
+async function openPane(relaunch: Relaunch, list: Host[]) {
   const { window: page, control: handle } = await relaunch({ control: withHosts(list) });
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-Hosts')).click();
   return { page, handle };
+}
+
+type Handle = Awaited<ReturnType<typeof openPane>>['handle'];
+
+// The one call sent on `channel`, once it lands.
+async function sent(handle: Handle, channel: string) {
+  await expect.poll(() => calls(handle, channel)).toHaveLength(1);
+  return JSON.stringify(calls(handle, channel)[0]?.args);
 }
 
 const act = async (page: Page, action: string) => {
@@ -69,8 +70,7 @@ test('contract: an empty list shows the empty state', async ({ relaunch }) => {
 test('contract: Start sends the host id', async ({ relaunch }) => {
   const { page, handle } = await openPane(relaunch, stopped);
   await act(page, 'start');
-  await expect.poll(() => calls(handle, IPC.hostsStart)).toHaveLength(1);
-  expect(calls(handle, IPC.hostsStart)[0]?.args).toEqual({ id });
+  expect(await sent(handle, IPC.hostsStart)).toBe(JSON.stringify({ id }));
 });
 
 test('contract: Stop asks first, then sends the host id', async ({ relaunch }) => {
@@ -85,16 +85,14 @@ test('contract: Stop asks first, then sends the host id', async ({ relaunch }) =
 test('contract: Stop work asks to stop all work on that host', async ({ relaunch }) => {
   const { page, handle } = await openPane(relaunch, connected);
   await act(page, 'stop-work');
-  await expect.poll(() => calls(handle, IPC.workAskStopAll)).toHaveLength(1);
-  expect(calls(handle, IPC.workAskStopAll)[0]?.args).toEqual({ host: id });
+  expect(await sent(handle, IPC.workAskStopAll)).toBe(JSON.stringify({ host: id }));
 });
 
 test('contract: Remove asks first, then sends the host id', async ({ relaunch }) => {
   const { page, handle } = await openPane(relaunch, stopped);
   await act(page, 'remove');
   await page.locator(t('confirm-dialog-confirm')).click();
-  await expect.poll(() => calls(handle, IPC.hostsRemove)).toHaveLength(1);
-  expect(calls(handle, IPC.hostsRemove)[0]?.args).toEqual({ id });
+  expect(await sent(handle, IPC.hostsRemove)).toBe(JSON.stringify({ id }));
 });
 
 test('contract: Edit saves the new name', async ({ relaunch }) => {
@@ -102,8 +100,7 @@ test('contract: Edit saves the new name', async ({ relaunch }) => {
   await act(page, 'edit');
   await page.locator(t('host-edit-name')).fill('ci box');
   await page.locator(t('host-edit-save')).click();
-  await expect.poll(() => calls(handle, IPC.hostsUpdate)).toHaveLength(1);
-  expect(JSON.stringify(calls(handle, IPC.hostsUpdate)[0]?.args)).toContain('ci box');
+  expect(await sent(handle, IPC.hostsUpdate)).toContain('ci box');
 });
 
 test('contract: Add sends the new host', async ({ relaunch }) => {
@@ -111,8 +108,7 @@ test('contract: Add sends the new host', async ({ relaunch }) => {
   await page.locator(t('hosts-add')).click();
   await page.locator(t('host-edit-name')).fill('build box');
   await page.locator(t('host-edit-save')).click();
-  await expect.poll(() => calls(handle, IPC.hostsAdd)).toHaveLength(1);
-  expect(JSON.stringify(calls(handle, IPC.hostsAdd)[0]?.args)).toContain('build box');
+  expect(await sent(handle, IPC.hostsAdd)).toContain('build box');
 });
 
 test('contract: the title-bar indicator lists hosts and opens the pane', async ({ relaunch }) => {
