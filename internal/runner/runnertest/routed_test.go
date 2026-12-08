@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
@@ -179,5 +180,48 @@ func TestRoutedOpRefusals(t *testing.T) {
 	}
 	if ops, _ := helper(t, state).OpStatus(context.Background()); len(ops) != 0 {
 		t.Fatalf("a refused op is never queued: %+v", ops)
+	}
+}
+
+// A desktop that never answers fails the op at the timeout instead of queueing it again, and the
+// next op runs.
+func TestRoutedOpTimeoutFailsAndUnblocksQueue(t *testing.T) {
+	Leaks(t)
+	state := t.TempDir()
+	InProcess(t, state, func(c *daemon.ServerConfig) { c.OpTimeout = 300 * time.Millisecond })
+	hang := make(chan struct{})
+	t.Cleanup(func() { close(hang) })
+	var mu sync.Mutex
+	n := 0
+	NewClient(t, Unix(state), &MemStore{}, func(c *client.Config) {
+		c.Options.OnPeerStream = func(_ context.Context, first proto.Message, st pack.HalfCloser) {
+			op, ok := first.(*proto.RoutedOp)
+			if !ok {
+				return
+			}
+			mu.Lock()
+			n++
+			stuck := n == 1
+			mu.Unlock()
+			if stuck {
+				<-hang
+				return
+			}
+			_ = proto.WriteFrame(st, &proto.OpDone{ID: op.ID})
+		}
+	})
+	for _, b := range []string{"a", "b"} {
+		if _, err := helper(t, state).RoutedOp(context.Background(), routed(b), func(string) {}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	WaitFor(t, 10*time.Second, "the first op to fail and the second to run", func() bool {
+		ops, err := helper(t, state).OpStatus(context.Background())
+		return err == nil && len(ops) == 2 && ops[0].State == proto.OpFailed && ops[1].State == proto.OpOK
+	})
+	mu.Lock()
+	defer mu.Unlock()
+	if n < 2 {
+		t.Fatalf("desktop saw %d ops", n)
 	}
 }

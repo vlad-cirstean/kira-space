@@ -41,8 +41,10 @@ type ServerConfig struct {
 	IdleTimeout time.Duration
 	// DecisionTimeout is how long a decision hook waits for the desktop. Default 60 s.
 	DecisionTimeout time.Duration
-	Now             func() time.Time // idle measurement. Default time.Now.
-	Log             *slog.Logger     // default: runner.log in State
+	// OpTimeout is how long a routed op may run on the desktop before it fails. Default 30 min.
+	OpTimeout time.Duration
+	Now       func() time.Time // idle measurement. Default time.Now.
+	Log       *slog.Logger     // default: runner.log in State
 	// UserEnv is the base environment of every child the daemon starts: git, pack services,
 	// sessions without Env. nil probes the login shell.
 	UserEnv *loginshell.UserEnv
@@ -54,6 +56,9 @@ func (c *ServerConfig) defaults() {
 	}
 	if c.DecisionTimeout == 0 {
 		c.DecisionTimeout = DefaultDecisionTimeout
+	}
+	if c.OpTimeout == 0 {
+		c.OpTimeout = opRunTimeout
 	}
 	if c.Now == nil {
 		c.Now = time.Now

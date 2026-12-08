@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"path"
 	"strings"
 	"time"
@@ -70,6 +71,11 @@ func (o *Ops) ServePeer(ctx context.Context, first proto.Message, st pack.HalfCl
 	if !ok {
 		return
 	}
+	// The runner sends nothing after the op: a read that ends means it closed the stream (its
+	// timeout passed or the link broke), so the op, credential prompt included, stops too.
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	go func() { _, _ = io.Copy(io.Discard, st); stop() }()
 	rec := OpRecord{
 		HostID: o.HostID, OpID: op.ID, Op: op.Op, RepoID: op.Repo, Branch: op.Branch,
 		State: OpRunning, Replayed: op.Replayed, CreatedMs: op.QueuedMs,

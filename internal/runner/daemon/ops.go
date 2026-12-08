@@ -338,7 +338,7 @@ func (s *Server) drainOps() {
 // runOp sends req to the desktop and records what comes back. It reports false when the exchange
 // broke; the op is then queued again and waits for the next link.
 func (s *Server) runOp(desk *clientConn, req proto.RoutedOp) bool {
-	ctx, cancel := context.WithTimeout(s.ctx, opRunTimeout)
+	ctx, cancel := context.WithTimeout(s.ctx, s.cfg.OpTimeout)
 	defer cancel()
 	ds, err := desk.mux.OpenStream()
 	if err != nil {
@@ -355,6 +355,12 @@ func (s *Server) runOp(desk *clientConn, req proto.RoutedOp) bool {
 	for {
 		m, err := proto.ReadFrame(br)
 		if err != nil {
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				// A desktop that never answers would run the same op first forever: fail it.
+				s.ops.step(req.ID, "runner: no answer from the desktop in "+s.cfg.OpTimeout.String())
+				s.ops.finish(req.ID, 1)
+				return true
+			}
 			s.ops.requeue(req.ID)
 			return false
 		}
