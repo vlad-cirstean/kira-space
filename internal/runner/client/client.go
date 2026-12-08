@@ -64,7 +64,12 @@ type Config struct {
 	OfflineAfter int
 	// OnState is called from the client's own goroutine on every state change, in order.
 	OnState func(State, error)
-	Log     *slog.Logger
+	// Intercept sits between frame decode and dispatch on every attach stream: it gets each
+	// Record and Detached and returns what the session then applies. Nil passes messages through.
+	// The fault suite uses it to reorder and duplicate; the client trusts the link's order, so a
+	// record arriving below the applied seq is dropped.
+	Intercept func(proto.Message) []proto.Message
+	Log       *slog.Logger
 }
 
 func (c *Config) defaults() {

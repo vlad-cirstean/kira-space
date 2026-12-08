@@ -133,6 +133,8 @@ func init() {
 	register[HookEnvReply](TypeHookEnvReply)
 	register[Forget](TypeForget)
 	register[Forgotten](TypeForgotten)
+	register[Debug](TypeDebug)
+	register[DebugInfo](TypeDebugInfo)
 }
 
 var errNotRegistered = errors.New("runner proto: message type not registered")

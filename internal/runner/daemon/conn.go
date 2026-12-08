@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"net"
+	"os"
+	"runtime"
 	"sync"
 	"syscall"
 
@@ -194,6 +196,11 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 			return errReply(m.Req, err)
 		}
 		return &proto.Forgotten{Req: m.Req}
+	case *proto.Debug:
+		if os.Getenv(DebugEnv) != "1" {
+			return &proto.Error{Code: proto.CodeUnsupported, Message: "runner: debug disabled", ReqID: m.Req}
+		}
+		return c.s.debugInfo(m.Req)
 	case *proto.HookEnv:
 		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.token}
 	}
@@ -210,4 +217,24 @@ func (c *clientConn) withSession(id string, fn func(*Session) error) proto.Messa
 		return errReply(0, err)
 	}
 	return nil
+}
+
+// DebugEnv enables the Debug message. Test daemons set it; a production daemon never answers.
+const DebugEnv = "KIRA_RUNNER_DEBUG"
+
+func (s *Server) debugInfo(req uint) *proto.DebugInfo {
+	return &proto.DebugInfo{
+		Req: req, Goroutines: runtime.NumGoroutine(), FDs: openFDs(),
+		Sessions: len(s.mgr.List()), Live: s.mgr.Live(),
+	}
+}
+
+// openFDs counts this process's open descriptors.
+func openFDs() int {
+	for _, dir := range []string{"/proc/self/fd", "/dev/fd"} {
+		if ents, err := os.ReadDir(dir); err == nil {
+			return len(ents)
+		}
+	}
+	return -1
 }

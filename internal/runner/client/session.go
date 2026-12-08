@@ -124,14 +124,20 @@ func (s *Session) pump(conn *Conn) {
 			}
 			return
 		}
-		switch m := m.(type) {
-		case *proto.Record:
-			if !s.apply(st, m, &sinceAck) {
+		msgs := []proto.Message{m}
+		if s.c.cfg.Intercept != nil {
+			msgs = s.c.cfg.Intercept(m)
+		}
+		for _, m := range msgs {
+			switch m := m.(type) {
+			case *proto.Record:
+				if !s.apply(st, m, &sinceAck) {
+					return
+				}
+			case *proto.Detached:
+				s.detached(st, m)
 				return
 			}
-		case *proto.Detached:
-			s.detached(st, m)
-			return
 		}
 	}
 }

@@ -7,6 +7,8 @@ const (
 	TypeHookEnvReply uint = 30
 	TypeForget       uint = 31
 	TypeForgotten    uint = 32
+	TypeDebug        uint = 33
+	TypeDebugInfo    uint = 34
 )
 
 // Error codes the daemon answers control requests with.
@@ -54,4 +56,21 @@ type Forget struct {
 type Forgotten struct {
 	Head
 	Req uint `cbor:"id"`
+}
+
+// Debug asks a daemon started with KIRA_RUNNER_DEBUG=1 for its resource counts; any other daemon
+// answers Error{unsupported}. The fault suite uses it to check for leaks.
+type Debug struct {
+	Head
+	Req uint `cbor:"id"`
+}
+
+// DebugInfo answers Debug.
+type DebugInfo struct {
+	Head
+	Req        uint `cbor:"id"`
+	Goroutines int  `cbor:"goroutines"`
+	FDs        int  `cbor:"fds"`
+	Sessions   int  `cbor:"sessions"`
+	Live       int  `cbor:"live"`
 }

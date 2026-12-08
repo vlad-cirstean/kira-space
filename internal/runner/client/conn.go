@@ -157,6 +157,8 @@ func replyID(m proto.Message) (uint, bool) {
 		return m.Req, true
 	case *proto.Forgotten:
 		return m.Req, true
+	case *proto.DebugInfo:
+		return m.Req, true
 	}
 	return 0, false
 }
@@ -246,6 +248,16 @@ func (c *Conn) HookEnv(ctx context.Context) (*proto.HookEnvReply, error) {
 func (c *Conn) Forget(ctx context.Context, session string) error {
 	_, err := c.call(ctx, func(req uint) proto.Message { return &proto.Forget{Req: req, Session: session} })
 	return err
+}
+
+// Debug reads the daemon's goroutine, descriptor and session counts. The daemon answers only when
+// it runs with KIRA_RUNNER_DEBUG=1.
+func (c *Conn) Debug(ctx context.Context) (*proto.DebugInfo, error) {
+	m, err := c.call(ctx, func(req uint) proto.Message { return &proto.Debug{Req: req} })
+	if err != nil {
+		return nil, err
+	}
+	return m.(*proto.DebugInfo), nil
 }
 
 // AttachStream is one session's record stream.
