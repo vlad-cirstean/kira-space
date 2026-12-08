@@ -167,7 +167,7 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 		if err != nil {
 			return errReply(m.Req, err)
 		}
-		return &proto.Spawned{Req: m.Req, Session: sess.ID(), Created: created, LastSeq: sess.Info().LastSeq}
+		return &proto.Spawned{Req: m.Req, Session: sess.ID(), Created: created, LastSeq: sess.Info().LastSeq, Pid: sess.PID()}
 	case *proto.List:
 		return &proto.SessionList{Req: m.Req, Sessions: mgr.List()}
 	case *proto.Input:

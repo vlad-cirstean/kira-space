@@ -94,6 +94,16 @@ func (s *Session) ID() string { return s.id }
 // Done is closed once the child ended and its exit record is journaled.
 func (s *Session) Done() <-chan struct{} { return s.done }
 
+// PID is the running child's pid, 0 once it ended.
+func (s *Session) PID() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.proc == nil {
+		return 0
+	}
+	return s.proc.pid
+}
+
 // Info reports the session for List.
 func (s *Session) Info() proto.SessionInfo {
 	s.mu.Lock()

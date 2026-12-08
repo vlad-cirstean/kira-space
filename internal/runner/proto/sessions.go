@@ -85,6 +85,8 @@ type Spawned struct {
 	Session string `cbor:"session"`
 	Created bool   `cbor:"created"`
 	LastSeq uint64 `cbor:"lastSeq"`
+	// Pid is the child's pid on the runner's host, 0 once it exited.
+	Pid int `cbor:"pid,omitempty"`
 }
 
 // Attach opens a record stream from FromSeq. A second Attach for the session supersedes the first.
