@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/mcphttp"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 )
@@ -38,6 +39,9 @@ const (
 type SessionIdentity struct {
 	SessionID, TaskID, StepID, RunID, Cwd string
 	Scope                                 Scope
+	// RunnerPort, when set, routes the agent through the runner's DB proxy on that loopback port;
+	// the grant then persists (SessionPool.Store) so its token outlives this process.
+	RunnerPort int
 }
 
 type sessionToken struct {
@@ -150,6 +154,9 @@ type SessionPool struct {
 	log       *slog.Logger
 	// OnEnd ends the session's kept variables on release; set before the first Grant.
 	OnEnd func(sessionID string)
+	// Store keeps the grants of runner agents across restarts; set before the first Grant. Nil
+	// refuses them.
+	Store tokenauth.Store
 
 	tokens SessionTokens
 
@@ -173,42 +180,66 @@ func (p *SessionPool) Grant(id SessionIdentity) (harness.MCPServer, func(), erro
 	if err != nil {
 		return harness.MCPServer{}, nil, fmt.Errorf("dbmcp: mint session token: %w", err)
 	}
+	if id.RunnerPort != 0 && p.Store == nil {
+		return harness.MCPServer{}, nil, errors.New("dbmcp: a runner grant needs a grant store")
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.closed {
-		return harness.MCPServer{}, nil, errors.New("dbmcp: session server is shut down")
+	if err := p.startLocked(); err != nil {
+		return harness.MCPServer{}, nil, err
 	}
-	if p.srv == nil {
-		cfg := p.build(&p.tokens)
-		cfg.Token, cfg.Sessions, cfg.Port = nil, &p.tokens, EphemeralPort
-		srv, err := New(cfg)
-		if err != nil {
-			return harness.MCPServer{}, nil, err
+	if id.RunnerPort != 0 {
+		if err := p.persist(id, hash, salt); err != nil {
+			return harness.MCPServer{}, nil, fmt.Errorf("dbmcp: store session grant: %w", err)
 		}
-		go func() {
-			if err := srv.Serve(); err != nil {
-				p.log.Warn("db mcp session server", "scope", "dbmcp", "err", err)
-			}
-		}()
-		p.srv = srv
 	}
 	tokenID := p.tokens.add(hash, salt, id)
 	p.grants++
+	url := p.srv.URL()
+	if id.RunnerPort != 0 {
+		url = fmt.Sprintf("http://127.0.0.1:%d%s", id.RunnerPort, mcphttp.Path)
+	}
 	entry := harness.MCPServer{
 		Name:    SessionServerName,
-		URL:     p.srv.URL(),
+		URL:     url,
 		Headers: map[string]string{"Authorization": "Bearer " + plain},
 		Timeout: harness.MCPCallTimeout,
 	}
 	var once sync.Once
-	return entry, func() { once.Do(func() { p.release(tokenID, id.SessionID) }) }, nil
+	return entry, func() { once.Do(func() { p.release(tokenID, id, hash) }) }, nil
 }
 
-func (p *SessionPool) release(tokenID uint64, sessionID string) {
+// startLocked starts the server when it is not running; p.mu is held.
+func (p *SessionPool) startLocked() error {
+	if p.closed {
+		return errors.New("dbmcp: session server is shut down")
+	}
+	if p.srv != nil {
+		return nil
+	}
+	cfg := p.build(&p.tokens)
+	cfg.Token, cfg.Sessions, cfg.Port = nil, &p.tokens, EphemeralPort
+	srv, err := New(cfg)
+	if err != nil {
+		return err
+	}
+	go func() {
+		if err := srv.Serve(); err != nil {
+			p.log.Warn("db mcp session server", "scope", "dbmcp", "err", err)
+		}
+	}()
+	p.srv = srv
+	return nil
+}
+
+func (p *SessionPool) release(tokenID uint64, id SessionIdentity, hash []byte) {
 	p.tokens.remove(tokenID)
-	p.approvals.AbandonSession(sessionID)
+	if id.RunnerPort != 0 {
+		_ = p.Store.Delete(id.SessionID, tokenauth.KindDB, hash)
+	}
+	p.approvals.AbandonSession(id.SessionID)
 	if p.OnEnd != nil {
-		p.OnEnd(sessionID)
+		p.OnEnd(id.SessionID)
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()

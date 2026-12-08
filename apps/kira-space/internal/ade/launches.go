@@ -421,6 +421,8 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		pa.RecordID = ids.NewID()
 	}
 	grant := agentmcp.Grant{RunID: runID, TaskID: tc.task.ID, SessionID: cmpNonEmpty(pa.Resume, pa.RecordID), Space: true, Orchestrator: tc.task.Kind == model.AdeTaskKindOrchestrator, Agent: agent}
+	var dbPort int
+	grant.RunnerPort, dbPort = b.runnerPorts(ctx, agent.ID())
 	var tools []harness.MCPTool
 	if runID != "" {
 		grant.Results = resultSpecs(stepResultsOf(tc, pa.StepID))
@@ -428,7 +430,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		grant.StepID = grantStep
 	}
 	sdef := tuiStepDef(tc, cmpNonEmpty(pa.StepID, grantStep))
-	releaseDb, err := b.grantDbMcp(sdef, dbmcp.SessionIdentity{SessionID: grant.SessionID, TaskID: tc.task.ID, RunID: runID, Cwd: pa.Cwd}, &grant)
+	releaseDb, err := b.grantDbMcp(sdef, dbmcp.SessionIdentity{SessionID: grant.SessionID, TaskID: tc.task.ID, RunID: runID, Cwd: pa.Cwd, RunnerPort: dbPort}, &grant)
 	if err != nil {
 		return adewire.Launch{}, err
 	}

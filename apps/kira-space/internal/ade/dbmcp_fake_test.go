@@ -12,3 +12,5 @@ type fakeDbMcp struct{}
 func (fakeDbMcp) Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error) {
 	return harness.MCPServer{Name: "kira-studio-session", URL: "http://127.0.0.1:1/mcp"}, func() {}, nil
 }
+
+func (fakeDbMcp) Restore(string) (func(), error) { return func() {}, nil }

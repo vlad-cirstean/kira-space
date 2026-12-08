@@ -19,6 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/claude/hooks"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
+	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 	"github.com/kirathecat/kira-studio/internal/terminal"
@@ -45,6 +46,9 @@ type Config struct {
 	Decoder func(provider string) harness.HookDecoder
 	// Deliver receives each decoded hook event, in journal order.
 	Deliver func(harness.AgentEvent)
+	// MCPAddr is the loopback host:port of this desktop's own MCP server for which (proto.MCPAgent
+	// or proto.MCPDB), "" while it is not running. The runner's proxy forwards agents' calls to it.
+	MCPAddr func(which string) string
 	// Keep reports whether a session survives a quit: only tracked ones, others die with Kira.
 	Keep func(terminalID string) bool
 	Log  *slog.Logger
@@ -75,8 +79,41 @@ func New(cfg Config) *Host {
 
 func (h *Host) newClient(t transport.Transport) *client.Client {
 	return client.New(client.Config{
-		Transport: t, Store: h.cfg.Store, Options: client.Options{KiraVersion: h.cfg.KiraVersion}, Log: h.cfg.Log,
+		Transport: t, Store: h.cfg.Store, Log: h.cfg.Log,
+		Options: client.Options{KiraVersion: h.cfg.KiraVersion, OnPeerStream: h.servePeer},
 	})
+}
+
+// servePeer answers the streams a runner opens to this desktop: MCP calls of its agents, spliced
+// to this process's own MCP servers. Any other stream is closed unanswered.
+func (h *Host) servePeer(ctx context.Context, first proto.Message, st pack.HalfCloser) {
+	d, ok := first.(*proto.MCPDial)
+	if !ok {
+		return
+	}
+	addr := ""
+	if h.cfg.MCPAddr != nil {
+		addr = h.cfg.MCPAddr(d.Which)
+	}
+	if err := client.ServeMCP(ctx, st, addr); err != nil {
+		h.cfg.Log.Info("agent runner: mcp call refused", "scope", "ade", "which", d.Which, "err", err)
+	}
+}
+
+// MCPPorts returns the ports of the runner's MCP proxy for a launch of provider; ok is false when
+// the provider's agent does not run on the runner or the runner does not answer.
+func (h *Host) MCPPorts(ctx context.Context, provider string) (agent, db int, ok bool) {
+	if h.cfg.Decoder(provider) == nil {
+		return 0, 0, false
+	}
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	env, err := h.cl.MCPEnv(ctx)
+	if err != nil {
+		h.cfg.Log.Warn("agent runner: mcp proxy unavailable", "scope", "ade", "err", err)
+		return 0, 0, false
+	}
+	return env.Agent, env.DB, true
 }
 
 // Close detaches every session; agents keep running.
@@ -241,12 +278,13 @@ func (h *Host) GC() ([]string, error) {
 }
 
 func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string) (*backend, error) {
-	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, decode: h.cfg.Decoder(provider)}
+	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, decode: h.cfg.Decoder(provider), ready: make(chan struct{})}
 	ss, err := cl.Open(id, b)
 	if err != nil {
 		return nil, fmt.Errorf("agent runner: attach: %w", err)
 	}
 	b.ss = ss
+	close(b.ready)
 	h.mu.Lock()
 	h.live[id] = struct{}{}
 	h.mu.Unlock()
@@ -262,6 +300,7 @@ type backend struct {
 	pid    int
 	cwd    string
 	decode harness.HookDecoder
+	ready  chan struct{} // closed once ss is set; Apply may run while Open returns
 
 	mu      sync.Mutex
 	onData  func([]byte)
@@ -303,11 +342,21 @@ func (b *backend) output(data []byte) {
 	b.onData(data)
 }
 
+// noDecider is the reason a decision hook is denied: this desktop has no approval path for it.
+const noDecider = "Kira has no approval path for this request"
+
 func (b *backend) hook(r *proto.Record) {
 	var hp proto.HookPayload
 	if err := proto.Decode(r.Payload, &hp); err != nil {
 		b.h.cfg.Log.Warn("agent runner: undecodable hook record", "scope", "ade", "session", b.id, "seq", r.Seq, "err", err)
 		return
+	}
+	if deny, ok := daemon.DecisionDeny(hp.Body, noDecider); ok {
+		<-b.ready
+		// Answered at once; the runner drops a reply for a hook that already timed out (a replay).
+		if err := b.ss.HookReply(r.Seq, deny); err != nil {
+			b.h.cfg.Log.Warn("agent runner: decision reply", "scope", "ade", "session", b.id, "seq", r.Seq, "err", err)
+		}
 	}
 	if b.decode == nil {
 		return

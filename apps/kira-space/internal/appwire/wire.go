@@ -158,7 +158,7 @@ func wireAdeTask(
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
 	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
-	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, onReposChanged func(),
+	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerMCP, onReposChanged func(),
 ) *ade.TaskBoard {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
@@ -168,6 +168,7 @@ func wireAdeTask(
 	board := ade.NewTaskBoard(ade.TaskBoardDeps{
 		Agent:  agents,
 		Proofs: proofs, DbMcp: dbMcp, DbAudit: repositories.DbAudit,
+		AgentRunner: runner, GrantStore: repositories.RunnerGrants,
 		ContextFile: runs.ContextFile,
 		AgentConfig: runs.AgentConfig, Servers: runs.Servers,
 		Ops:     git.opLog,
@@ -246,6 +247,7 @@ func wireAdeTask(
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetStartedHandler(board.OnTUIStarted)
+	board.RestoreRunnerGrants(tracker.Reattached())
 	if err := board.Recover(tracker.Reattached()...); err != nil {
 		slog.Warn("ade: recover task board", "scope", "ade", "err", err)
 	}

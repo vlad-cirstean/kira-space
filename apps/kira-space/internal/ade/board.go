@@ -38,6 +38,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/internal/tokenauth"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -71,9 +72,13 @@ type TaskBoardDeps struct {
 	// Proofs attaches proof sessions to tasks; nil disables the proof tools.
 	Proofs ProofLinks
 	// DbMcp mints the per-session Kira Studio server entry; nil fails db_mcp launches.
-	DbMcp   DbMcpSessions
-	DbAudit DbAuditReader
-	Runner  gitclient.Runner
+	DbMcp DbMcpSessions
+	// AgentRunner says where a launch's agent runs; nil keeps every grant on this process's own
+	// listeners. GrantStore keeps the grants of runner agents across restarts.
+	AgentRunner RunnerMCP
+	GrantStore  tokenauth.Store
+	DbAudit     DbAuditReader
+	Runner      gitclient.Runner
 	// Ops is the operation log for sessions, setups and MCP calls.
 	Ops *oplog.Log
 	// Scripts runs the deploy-sha scripts; nil means the OS runner.
@@ -259,7 +264,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
-	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, OnFinish: b.recordFinish, Space: b, Review: b, SandboxGit: b, Git: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder})
+	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, OnFinish: b.recordFinish, Space: b, Review: b, SandboxGit: b, Git: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
 		deps.Tracker.deps.Ops, deps.Tracker.deps.OpSubject = deps.Ops, b.opSubject
 	}

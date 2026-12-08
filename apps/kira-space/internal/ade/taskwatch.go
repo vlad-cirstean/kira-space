@@ -60,15 +60,23 @@ func callerKey(c agentmcp.SpaceCall) string { return cmpNonEmpty(c.SessionID, c.
 // folder until release.
 func (b *TaskBoard) registerSpaceGrant(g agentmcp.Grant) (string, func(), error) {
 	cfg, release, err := b.agent.Register(g)
-	if err != nil || !g.Space || g.TaskID == "" || b.files == nil {
+	if err != nil {
 		return cfg, release, err
+	}
+	return cfg, b.watchedGrant(g, release), nil
+}
+
+// watchedGrant makes release also stop the task folder watch of a Space grant.
+func (b *TaskBoard) watchedGrant(g agentmcp.Grant, release func()) func() {
+	if !g.Space || g.TaskID == "" || b.files == nil {
+		return release
 	}
 	call := spaceCallOf(g)
 	b.watchTask(call)
-	return cfg, func() {
+	return func() {
 		b.unwatchTask(call)
 		release()
-	}, nil
+	}
 }
 
 func (b *TaskBoard) watchTask(call agentmcp.SpaceCall) {

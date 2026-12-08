@@ -3,7 +3,9 @@ package appwire
 import (
 	"errors"
 	"log/slog"
+	"net"
 	"path/filepath"
+	"strconv"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
@@ -13,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
@@ -56,6 +59,7 @@ func (w *Wired) wireAgentRunner(
 			return d
 		},
 		Deliver: hooks.Deliver,
+		MCPAddr: w.mcpAddr,
 		Keep:    func(terminalID string) bool { _, ok := tracker.RecordOf(terminalID); return ok },
 	})
 	w.AgentRunner = host
@@ -84,6 +88,34 @@ func (w *Wired) wireAgentRunner(
 		}
 		return true
 	})
+}
+
+// mcpAddr is where the runner's proxy reaches this desktop's own MCP server for which. The board
+// and the DB pool exist after the host does, so both are read when a call arrives.
+func (w *Wired) mcpAddr(which string) string {
+	port := 0
+	switch which {
+	case proto.MCPAgent:
+		if w.AdeBoard != nil {
+			port = w.AdeBoard.MCPPort()
+		}
+	case proto.MCPDB:
+		if w.DbMcpSessions != nil {
+			port = w.DbMcpSessions.Port()
+		}
+	}
+	if port == 0 {
+		return ""
+	}
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+}
+
+// runnerMCP is the board's view of the runner host; nil when agents run on local terminals.
+func (w *Wired) runnerMCP() ade.RunnerMCP {
+	if w.AgentRunner == nil {
+		return nil
+	}
+	return w.AgentRunner
 }
 
 // terminalArbiter is the part of the mobile terminal broker a reattached agent feeds.

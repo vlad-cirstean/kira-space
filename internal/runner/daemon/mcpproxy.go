@@ -113,8 +113,9 @@ func (p *mcpProxy) handler(which string) http.Handler {
 		FlushInterval: -1, // Streamable HTTP holds server-sent streams open
 		Transport: &http.Transport{
 			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) { return p.dial(ctx, which) },
-			// A desktop that went away takes its streams with it; never reuse across the gap.
-			IdleConnTimeout: 30 * time.Second,
+			// One stream per request: a desktop that restarted takes its streams with it, and a
+			// request on a reused dead one would surface as an offline answer.
+			DisableKeepAlives: true,
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			w.Header().Set("Content-Type", "application/json")

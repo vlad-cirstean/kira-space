@@ -44,6 +44,23 @@ var decisionEvents = map[string]func(reason string) []byte{
 	},
 }
 
+// DecisionDeny returns the body that denies a hook that waits for the desktop's decision, with
+// reason; false for any other hook body. A desktop with no way to decide answers with it at once
+// instead of leaving the agent to wait for the timeout.
+func DecisionDeny(body []byte, reason string) ([]byte, bool) {
+	var ev struct {
+		Name string `json:"hook_event_name"`
+	}
+	if json.Unmarshal(body, &ev) != nil {
+		return nil, false
+	}
+	deny, ok := decisionEvents[ev.Name]
+	if !ok {
+		return nil, false
+	}
+	return deny(reason), true
+}
+
 func denyBody(specific map[string]any) []byte {
 	b, err := json.Marshal(map[string]any{"hookSpecificOutput": specific})
 	if err != nil {
