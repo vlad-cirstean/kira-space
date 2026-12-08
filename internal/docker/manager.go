@@ -150,6 +150,31 @@ func (m *Manager) client() (*client.Client, Endpoint, error) {
 	return cli, ep, nil
 }
 
+// APIClient is the engine client for callers outside the package (Docker hosts: volumes, inspect,
+// CopyToContainer). It follows the endpoint the UI selected and is rebuilt when that changes, so
+// callers fetch it per use and never keep it.
+func (m *Manager) APIClient() (*client.Client, error) {
+	cli, _, err := m.client()
+	return cli, err
+}
+
+// CLIEnv names this engine for a docker CLI child (build, exec): a context endpoint by name, any
+// other by host. The CLI keeps reading its own credentials and TLS material; Kira never does.
+func (m *Manager) CLIEnv() ([]string, error) {
+	_, ep, err := m.client()
+	if err != nil {
+		return nil, err
+	}
+	return ep.cliEnv(), nil
+}
+
+func (e Endpoint) cliEnv() []string {
+	if e.Source == sourceContext || e.Source == sourceSelected && e.Context != defaultContext {
+		return []string{"DOCKER_CONTEXT=" + e.Context, "DOCKER_HOST="}
+	}
+	return []string{"DOCKER_HOST=" + e.Host, "DOCKER_CONTEXT="}
+}
+
 func (m *Manager) resetLocked() {
 	if m.cli != nil {
 		_ = m.cli.Close()
