@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -114,7 +115,7 @@ func (b *boundedBuf) Write(p []byte) (int, error) {
 // gitChildEnv is the environment of one git child: the user environment, the hygiene variables,
 // then the caller's GIT_* extras.
 func gitChildEnv(base, extra []string) ([]string, error) {
-	env := append(base, gitEnv...)
+	env := slices.Concat(base, gitEnv)
 	for _, e := range extra {
 		k, _, ok := strings.Cut(e, "=")
 		if !ok || !envKeyRe.MatchString(k) {

@@ -8,6 +8,7 @@ import (
 	"io"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,7 +37,7 @@ func (b bufStream) Read(p []byte) (int, error) { return b.r.Read(p) }
 // packEnv is the environment of a git service child: the user environment (receive-pack runs
 // pre-receive and post-receive hooks), then the hygiene variables.
 func packEnv(base []string, protocol string) ([]string, error) {
-	env := append(base, gitEnv...)
+	env := slices.Concat(base, gitEnv)
 	if protocol != "" {
 		if !protocolRe.MatchString(protocol) {
 			return nil, errors.New("pack: bad protocol value")
