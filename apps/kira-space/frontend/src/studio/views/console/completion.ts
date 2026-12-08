@@ -7,7 +7,9 @@ import {
   type RelationColumns,
 } from '@shared/domain/tree';
 import type { EditorCompletionSource } from '../../editor/completion';
-import { rowKey, useTreeStore } from '../../project/state/tree';
+import { rowKey } from '../../project/rowKey';
+import { useTreeStore } from '../../project/state/tree';
+import { useConnectionsStore } from '../../state/connections';
 import { useMongoFieldSampleStore } from '../shared/mongoFieldSample';
 import {
   MONGO_QUERY_OPERATORS,
@@ -44,25 +46,69 @@ const RELATION_CONTAINER_KINDS = new Set(['database', 'schema']);
 
 const RELATION_NODE_KINDS = new Set(['table', 'view', 'matview']);
 
-// Same for SQL: walks the console path back to the last database:/schema: segment, reading relation
-// names only. Root consoles use `rootRelationNames`.
-export function consoleRelationNames(connectionId: string, path: string): string[] {
+// null: the path does not decode; []: no database:/schema: segment; else the segments through the
+// last one, the container completion resolves against.
+function containerSegments(connectionId: string, path: string): PathSegment[] | null {
   let segments: PathSegment[];
   try {
     segments = decodePath(connectionId, path).segments;
   } catch {
-    return [];
+    return null;
   }
-  let cut = -1;
   for (let i = segments.length - 1; i >= 0; i--) {
-    if (RELATION_CONTAINER_KINDS.has(segments[i]?.kind ?? '')) {
-      cut = i;
-      break;
-    }
+    if (RELATION_CONTAINER_KINDS.has(segments[i]?.kind ?? '')) return segments.slice(0, i + 1);
   }
-  if (cut < 0) return path === '' ? rootRelationNames(connectionId) : [];
-  const containerPath = encodePath(segments.slice(0, cut + 1));
-  const nodes = useTreeStore().children[rowKey(connectionId, containerPath)] ?? [];
+  return [];
+}
+
+/**
+ * Resolves a root console's container from loaded tree children, no IPC: connected database, else
+ * one named like `database`, else the only one; postgres `schema:public`.
+ */
+function rootContainerPathFor(connectionId: string): string | null {
+  const treeStore = useTreeStore();
+  const roots = treeStore.children[rowKey(connectionId, '')];
+  if (!roots || roots.length === 0) return null;
+  const databases = roots.filter((n) => n.kind === 'database');
+  if (databases.length === 0) return null;
+
+  const record = useConnectionsStore().connectionRecord(connectionId);
+  const dbNode =
+    databases.find((n) => n.detail === 'connected') ??
+    databases.find((n) => n.name === record?.database) ??
+    (databases.length === 1 ? databases[0] : undefined);
+  if (!dbNode) return null;
+
+  const dbSegment: PathSegment = { kind: 'database', name: dbNode.name };
+  if (record?.kind !== 'postgres') return encodePath([dbSegment]);
+
+  // Postgres rejects a database-only path: resolve only when the schema is unambiguous.
+  const schemas = (treeStore.children[rowKey(connectionId, encodePath([dbSegment]))] ?? []).filter(
+    (n) => n.kind === 'schema',
+  );
+  const schemaNode =
+    schemas.find((n) => n.name === 'public') ?? (schemas.length === 1 ? schemas[0] : undefined);
+  if (!schemaNode) return null;
+  return encodePath([dbSegment, { kind: 'schema', name: schemaNode.name }]);
+}
+
+/**
+ * Walks back to the last database:/schema: segment, the container completion resolves against;
+ * falls to rootContainerPathFor only at the connection root, else null.
+ */
+export function containerPathFor(connectionId: string, path: string): string | null {
+  const segments = containerSegments(connectionId, path);
+  if (!segments) return null;
+  if (segments.length > 0) return encodePath(segments);
+  return path === '' ? rootContainerPathFor(connectionId) : null;
+}
+
+// Same for SQL: reads relation names only. Root consoles use `rootRelationNames`.
+export function consoleRelationNames(connectionId: string, path: string): string[] {
+  const segments = containerSegments(connectionId, path);
+  if (!segments) return [];
+  if (segments.length === 0) return path === '' ? rootRelationNames(connectionId) : [];
+  const nodes = useTreeStore().children[rowKey(connectionId, encodePath(segments))] ?? [];
   return nodes.filter((n) => RELATION_NODE_KINDS.has(n.kind)).map((n) => n.name);
 }
 

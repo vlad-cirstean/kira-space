@@ -10,12 +10,11 @@ import { pinia } from '../../../frontend/src/state/pinia';
 
 setActivePinia(pinia);
 
-const { containerPathFor } = await import('../../../frontend/src/studio/state/schemaColumns');
 const { useConnectionsStore } = await import('../../../frontend/src/studio/state/connections');
 const connectionsStore = useConnectionsStore();
 const { useTreeStore } = await import('../../../frontend/src/studio/project/state/tree');
 const treeStore = useTreeStore();
-const { consoleRelationNames } = await import(
+const { consoleRelationNames, containerPathFor } = await import(
   '../../../frontend/src/studio/views/console/completion'
 );
 

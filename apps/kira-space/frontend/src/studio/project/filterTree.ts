@@ -6,7 +6,8 @@ import { compareNatural, matchesQuery } from '@workbench/behaviour/match';
 import { useConnectionsStore } from '../state/connections';
 import { isVisible, toSets } from './filter';
 import { isLeafNode, labelForKind } from './grouping';
-import { rowKey, useTreeStore } from './state/tree';
+import { rowKey } from './rowKey';
+import { useTreeStore } from './state/tree';
 
 // The dialog's model, derived from the treeStore.children cache the tree renders from: no IPC.
 

@@ -17,15 +17,10 @@ import { useObjectStoreStore } from '../state/objectStore';
 import { schemaDialectFor, useSchemaDialogStore } from '../state/schemas';
 import { type CountableKind, countTab, dataQueryCommands } from '../state/viewCommands';
 import { nodeIcon } from '../theme/icons';
+import { rowKey } from './rowKey';
 import { revealConnectionSecret } from './state/connectionReveal';
 import { useCredentialsDialogStore } from './state/credentialsDialog';
-import {
-  groupParentPath,
-  rowKey,
-  type TreeRowVm,
-  useFiltersDialogStore,
-  useTreeStore,
-} from './state/tree';
+import { groupParentPath, type TreeRowVm, useFiltersDialogStore, useTreeStore } from './state/tree';
 
 // Shared by the relation, collection, stream and browse row menus: open pair, "Open definition",
 // copy-name pair, count row. `row` is the minimal row-like shape.

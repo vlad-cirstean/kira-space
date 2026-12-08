@@ -18,6 +18,7 @@ import { useSchemaColumnsStore } from '../../state/schemaColumns';
 import { reloadTabsForTarget } from '../../state/viewCommands';
 import { isVisible, toSets, type VisibilitySets } from '../filter';
 import { isLeafNode, labelForGroup, partitionChildren } from '../grouping';
+import { rowKey } from '../rowKey';
 
 export interface TreeRowVm {
   key: string;
@@ -49,12 +50,6 @@ function groupPath(parentPath: string, kind: NodeKind): string {
 // The parent path a group's own Refresh/menu actions target; inverse of groupPath().
 export function groupParentPath(path: string): string {
   return path.slice(0, path.lastIndexOf('#'));
-}
-
-// Pure and at module scope so non-store callers (schemaColumns.ts, filterTree.ts, completion.ts,
-// specs) format a key without a store instance.
-export function rowKey(connectionId: string, path: string): string {
-  return `${connectionId}|${path}`;
 }
 
 interface SearchStats {
