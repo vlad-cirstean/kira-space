@@ -66,7 +66,7 @@ func (s *Seeder) say(format string, a ...any) {
 // Seed runs the three steps: mirror up to date, host repo fetches from the mirror, worktree.
 func (s *Seeder) Seed(ctx context.Context, sp SeedSpec) (SeedResult, error) {
 	var res SeedResult
-	if err := validateSeed(sp); err != nil {
+	if err := checkSeed(sp); err != nil {
 		return res, err
 	}
 	x := Exec{Link: s.Link, HostID: sp.HostID}
@@ -100,7 +100,7 @@ func (s *Seeder) Seed(ctx context.Context, sp SeedSpec) (SeedResult, error) {
 	return res, nil
 }
 
-func validateSeed(sp SeedSpec) error {
+func checkSeed(sp SeedSpec) error {
 	if err := checkID("host", sp.HostID); err != nil {
 		return err
 	}

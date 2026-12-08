@@ -52,14 +52,20 @@ type Git struct {
 
 // Run runs git in dir with extra env and returns stdout. A non-zero exit is an *Error.
 func (g Git) Run(ctx context.Context, dir string, env []string, args ...string) (string, error) {
+	out, _, err := g.RunAll(ctx, dir, env, args...)
+	return out, err
+}
+
+// RunAll is Run that also returns stderr, which holds the lines a remote printed.
+func (g Git) RunAll(ctx context.Context, dir string, env []string, args ...string) (stdout, stderr string, err error) {
 	res, err := gitclient.Run(ctx, g.Runner, g.Path, gitclient.Spec{Dir: dir, Args: args, Env: env, Setsid: true})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if res.ExitCode != 0 {
-		return string(res.Stdout), &Error{Args: args, Code: res.ExitCode, Stderr: string(res.Stderr)}
+		return string(res.Stdout), string(res.Stderr), &Error{Args: args, Code: res.ExitCode, Stderr: string(res.Stderr)}
 	}
-	return string(res.Stdout), nil
+	return string(res.Stdout), string(res.Stderr), nil
 }
 
 // Exec runs git inside a host through its runner link.

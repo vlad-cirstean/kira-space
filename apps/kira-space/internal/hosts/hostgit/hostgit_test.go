@@ -13,6 +13,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/runnertest"
 )
@@ -39,6 +40,14 @@ func localGit(t testing.TB, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
+func localGitErr(dir string, args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), ident...)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
 // source makes the user's clone: branch main with n commits.
 func source(t testing.TB, n int) string {
 	t.Helper()
@@ -54,14 +63,32 @@ func source(t testing.TB, n int) string {
 	return dir
 }
 
-type testLink struct{ c *client.Client }
+// testLink is the host's link; a test swaps the client to model the desktop leaving and returning.
+type testLink struct {
+	mu sync.Mutex
+	c  *client.Client
+}
 
-func (l testLink) Conn(ctx context.Context, _ string) (*client.Conn, error) { return l.c.Wait(ctx) }
+func (l *testLink) Conn(ctx context.Context, _ string) (*client.Conn, error) {
+	l.mu.Lock()
+	c := l.c
+	l.mu.Unlock()
+	return c.Wait(ctx)
+}
+
+func (l *testLink) set(c *client.Client) {
+	l.mu.Lock()
+	l.c = c
+	l.mu.Unlock()
+}
 
 type fixture struct {
 	mirrors *Mirrors
-	link    testLink
+	link    *testLink
+	cl      *client.Client
 	work    string // the host's work volume, a local directory: the daemon runs in this process
+	state   string // the daemon's state dir
+	ops     *Ops   // set by a test that wants routed ops answered
 	logs    []string
 	mu      sync.Mutex
 }
@@ -79,12 +106,31 @@ func newFixture(t *testing.T) *fixture {
 	f := &fixture{
 		mirrors: &Mirrors{Dir: filepath.Join(t.TempDir(), "mirrors"), Git: Git{Runner: gitclient.NewExecRunner(), Path: gitPath}},
 		work:    t.TempDir(),
+		state:   state,
 	}
-	cl := runnertest.NewClient(t, runnertest.Unix(state), &runnertest.MemStore{}, func(c *client.Config) {
-		c.Options.OnPeerStream = f.mirrors.ServePeer
-	})
-	f.link = testLink{cl}
+	f.cl = f.desktop(t)
+	f.link = &testLink{c: f.cl}
 	return f
+}
+
+// desktop starts a desktop client: it registers with the runner and answers its peer streams.
+func (f *fixture) desktop(t *testing.T) *client.Client {
+	t.Helper()
+	return runnertest.NewClient(t, runnertest.Unix(f.state), &runnertest.MemStore{}, func(c *client.Config) {
+		c.Options.OnPeerStream = f.peer
+	})
+}
+
+// peer answers the streams the host's runner opens: pack streams, and routed ops once f.ops is set.
+func (f *fixture) peer(ctx context.Context, first proto.Message, st pack.HalfCloser) {
+	f.mu.Lock()
+	ops := f.ops
+	f.mu.Unlock()
+	if ops == nil {
+		f.mirrors.ServePeer(ctx, first, st)
+		return
+	}
+	PeerHandler(f.mirrors, ops)(ctx, first, st)
 }
 
 func (f *fixture) seeder(files Files) *Seeder {
