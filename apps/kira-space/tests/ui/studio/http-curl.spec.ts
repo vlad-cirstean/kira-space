@@ -188,39 +188,41 @@ test('copy as curl with no secrets never reveals or sends anything', async ({ re
   }
 });
 
-function secretRequestSetup(): { ENV: object; SECRET_VAR: object } {
-  return {
-    ENV: { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true },
-    SECRET_VAR: {
-      id: 'var-apikey',
-      scope: 'environment',
-      ownerId: 'env-1',
-      name: 'apiKey',
-      value: '',
-      isSecret: true,
-      sortOrder: 0,
+/** Prod env with one secret, `apiKey`; `revealResponse` answers its unconfirmed reveal. */
+function secretCurlControl(revealResponse: object): ControlSnapshot[] {
+  return [
+    { channel: IPC.collectionsList, response: { collections: [], items: [] } },
+    {
+      channel: IPC.variablesListEnvironments,
+      response: [{ id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true }],
     },
-  };
+    {
+      channel: IPC.variablesList,
+      args: { scope: 'environment', ownerId: 'env-1' },
+      response: [
+        {
+          id: 'var-apikey',
+          scope: 'environment',
+          ownerId: 'env-1',
+          name: 'apiKey',
+          value: '',
+          isSecret: true,
+          sortOrder: 0,
+        },
+      ],
+    },
+    {
+      channel: IPC.variablesReveal,
+      args: { variableId: 'var-apikey', confirmed: false },
+      response: revealResponse,
+    },
+  ];
 }
 
 test('copy as curl with a secret: masked by default, revealed by one gated action', async ({
   relaunch,
 }) => {
-  const { ENV, SECRET_VAR } = secretRequestSetup();
-  const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.variablesListEnvironments, response: [ENV] },
-    {
-      channel: IPC.variablesList,
-      args: { scope: 'environment', ownerId: 'env-1' },
-      response: [SECRET_VAR],
-    },
-    {
-      channel: IPC.variablesReveal,
-      args: { variableId: 'var-apikey', confirmed: false },
-      response: { value: 's3cr3t-key', error: null, outcome: 'revealed' },
-    },
-  ];
+  const CONTROL = secretCurlControl({ value: 's3cr3t-key', error: null, outcome: 'revealed' });
   const { window: page, control } = await relaunch({ control: CONTROL });
 
   await openHttpRequestView(page);
@@ -262,21 +264,7 @@ test('copy as curl with a secret: masked by default, revealed by one gated actio
 test('copy as curl with a secret: a cancelled reveal leaves the reference literal', async ({
   relaunch,
 }) => {
-  const { ENV, SECRET_VAR } = secretRequestSetup();
-  const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.variablesListEnvironments, response: [ENV] },
-    {
-      channel: IPC.variablesList,
-      args: { scope: 'environment', ownerId: 'env-1' },
-      response: [SECRET_VAR],
-    },
-    {
-      channel: IPC.variablesReveal,
-      args: { variableId: 'var-apikey', confirmed: false },
-      response: { value: null, error: null, outcome: 'cancelled' },
-    },
-  ];
+  const CONTROL = secretCurlControl({ value: null, error: null, outcome: 'cancelled' });
   const { window: page } = await relaunch({ control: CONTROL });
 
   await openHttpRequestView(page);
@@ -297,21 +285,7 @@ test('copy as curl with a secret: a cancelled reveal leaves the reference litera
 test('a dynamic value is frozen across the reveal, and stays distinct per occurrence', async ({
   relaunch,
 }) => {
-  const { ENV, SECRET_VAR } = secretRequestSetup();
-  const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.collectionsList, response: { collections: [], items: [] } },
-    { channel: IPC.variablesListEnvironments, response: [ENV] },
-    {
-      channel: IPC.variablesList,
-      args: { scope: 'environment', ownerId: 'env-1' },
-      response: [SECRET_VAR],
-    },
-    {
-      channel: IPC.variablesReveal,
-      args: { variableId: 'var-apikey', confirmed: false },
-      response: { value: 's3cr3t-key', error: null, outcome: 'revealed' },
-    },
-  ];
+  const CONTROL = secretCurlControl({ value: 's3cr3t-key', error: null, outcome: 'revealed' });
   const { window: page } = await relaunch({ control: CONTROL });
 
   await openHttpRequestView(page);
