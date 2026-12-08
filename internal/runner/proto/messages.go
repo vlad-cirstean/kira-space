@@ -160,6 +160,10 @@ func init() {
 	register[OpDone](TypeOpDone)
 	register[OpStatus](TypeOpStatus)
 	register[OpList](TypeOpList)
+	register[MCPEnv](TypeMCPEnv)
+	register[MCPEnvReply](TypeMCPEnvReply)
+	register[MCPDial](TypeMCPDial)
+	register[MCPReady](TypeMCPReady)
 }
 
 var errNotRegistered = errors.New("runner proto: message type not registered")

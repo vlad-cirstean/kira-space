@@ -178,6 +178,8 @@ func replyID(m proto.Message) (uint, bool) {
 		return m.Req, true
 	case *proto.HookEnvReply:
 		return m.Req, true
+	case *proto.MCPEnvReply:
+		return m.Req, true
 	case *proto.Forgotten:
 		return m.Req, true
 	case *proto.DebugInfo:

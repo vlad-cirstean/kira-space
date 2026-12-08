@@ -91,6 +91,7 @@ type Server struct {
 	hooks    *hookRelay
 	desk     deskSlot // the desktop link reverse streams go to
 	ops      *opQueue // routed ops waiting for or running on the desktop
+	mcp      *mcpProxy
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -135,12 +136,16 @@ func Start(cfg ServerConfig) (*Server, error) {
 				_ = c.Close()
 			}
 		}
+		if s.mcp != nil {
+			s.mcp.close()
+		}
 		if s.mgr != nil {
 			_ = s.mgr.Close()
 		}
 		return nil, errors.Join(err, s.release())
 	}
 	s.lastBusy = cfg.Now()
+	s.mcp.serve()
 	s.wg.Add(4)
 	go s.opLoop()
 	go s.acceptLoop()
@@ -183,6 +188,9 @@ func (s *Server) open() error {
 	}
 	tok, err := localsock.RandHex(32)
 	if err != nil {
+		return err
+	}
+	if s.mcp, err = s.openMCPProxy(); err != nil {
 		return err
 	}
 	s.hooks = newHookRelay(mgr, tok, s.cfg.DecisionTimeout)
@@ -234,6 +242,9 @@ func (s *Server) Close() error {
 		}
 		if s.hookSrv != nil {
 			err = errors.Join(err, s.hookSrv.Close())
+		}
+		if s.mcp != nil {
+			s.mcp.close()
 		}
 		s.mu.Lock()
 		for c := range s.conns {
