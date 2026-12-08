@@ -7,7 +7,7 @@ import type { RestoreConfirm, RestoreRow } from '@workbench/restore/types';
 import { appUpdateStoreKey } from '@workbench/state/createAppUpdateStore';
 import { computed, inject, ref } from 'vue';
 import { useDismissRunsRestore, useRestoreRuns } from './restoreQueries';
-import { runRestoreRows, useOpenRestoredRun } from './rows';
+import { runRestoreRows, useOpenRestoredRuns } from './rows';
 
 const props = defineProps<{ items: readonly ScriptRunRestoreItem[] }>();
 const emit = defineEmits<{ close: [] }>();
@@ -28,7 +28,7 @@ const errors = computed(() => {
 });
 
 const rows = computed<RestoreRow[]>(() => runRestoreRows(props.items, errors.value));
-const openStarted = useOpenRestoredRun();
+const openStarted = useOpenRestoredRuns();
 
 const callError = computed(() => {
   const err = restore.error.value ?? dismiss.error.value;
@@ -46,15 +46,7 @@ async function submit({ ids }: RestoreConfirm): Promise<void> {
         return it ? [{ runId: id, hash: it.hash }] : [];
       }),
     );
-    for (const o of res.items) {
-      const it = byId.get(o.runId);
-      if (!it || !o.started) continue;
-      try {
-        await openStarted(it, o.started);
-      } catch (err) {
-        openErrors.value = new Map(openErrors.value).set(o.runId, errorText(err));
-      }
-    }
+    openErrors.value = await openStarted([...byId.values()], res.items);
     if (res.items.every((o) => o.started) && openErrors.value.size === 0) emit('close');
   } catch {
     // Surfaced through `callError`.
