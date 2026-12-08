@@ -76,6 +76,7 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
       - run: bun run lint:dead
+      - run: bun run lint:cycles
       - run: bun run lint:dead:go
       - run: bun run lint:dup
       - name: Cache go-licenses binary (keyed on the install script, which pins the version, and go.mod, which pins the toolchain it's built against)
