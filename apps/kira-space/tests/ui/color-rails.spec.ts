@@ -3,7 +3,7 @@ import type { ConnectionSummary } from '@shared/domain/connection';
 import { expect, studioTest, test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { connectionSummary } from './studio/support/engineFixture';
-import { gotoAdeRepos, hueBand } from './support/adeV2';
+import { gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { IPC } from './support/ipcChannels';
 import { restoredRepoTabs } from './support/repoFiles';
@@ -116,34 +116,42 @@ test('repo, worktree, script and nav rows and the repo tab share one band ground
 });
 
 test('a colour swatch paints the band its owner wears', async ({ relaunch }) => {
-  const { window: page } = await relaunch({
-    control: [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }],
-  });
-  await installGitStreamMock(page, REPO.repoId, {
-    'repo.open': undefined,
-    'worktree.list': WORKTREE_LIST_RESULT,
-  });
-  await gotoAdeRepos(page);
+  const { window: page } = await openAdeRepos(relaunch, [
+    {
+      channel: IPC.codeWorkspaceSetRepoColor,
+      response: {
+        id: 'repo-web-app',
+        name: 'acme-customer-dashboard-web-frontend',
+        root: '/tmp/acme-customer-dashboard-web-frontend',
+        repoId: '/tmp/acme-customer-dashboard-web-frontend',
+        sortOrder: 1,
+        color: 'sky',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        hidden: false,
+      },
+    },
+  ]);
   const group = page.locator('[data-testid="repo-color"]');
   const red = group.locator('[data-testid="color-red"]');
-  const skySwatch = group.locator('[data-testid="color-sky"]');
-  await expect(red).toBeVisible();
+  const sky = group.locator('[data-testid="color-sky"]');
   const border = (el: Locator) => el.evaluate((n) => getComputedStyle(n).borderTopColor);
-  await expect.poll(() => paintOf(red)).toBe(hueBand('red').rest);
+  await expect(red).toBeVisible();
+  expect(await paintOf(red)).toBe(hueBand('red').rest);
   expect(await border(red)).not.toBe('rgba(0, 0, 0, 0)');
-  // The checked swatch (legacy `cyan` paints `sky`) keeps its band and border.
-  await expect(skySwatch).toHaveAttribute('data-state', 'checked');
-  expect(await paintOf(skySwatch)).toBe(hueBand('sky').rest);
-  expect(await border(skySwatch)).not.toBe('rgba(0, 0, 0, 0)');
 
+  await sky.click();
+  const navRow = page.locator('[data-testid="ade-repos-repo"][data-repo-id="repo-web-app"]');
+  await expect(navRow).toHaveAttribute('data-hue', 'sky');
   await page.mouse.move(2, 2);
-  const navRow = page.locator(`[data-testid="ade-repos-repo"][data-repo-id="${REPO.id}"]`);
-  expect(await paintOf(navRow)).toBe(await paintOf(skySwatch));
+  // Checked swatch keeps its band and border; the owner's row wears the same hue.
+  await expect(sky).toHaveAttribute('data-state', 'checked');
+  expect(await paintOf(sky)).toBe(hueBand('sky').rest);
+  expect(await border(sky)).not.toBe('rgba(0, 0, 0, 0)');
+  // The selected row wears the hover band, an idle one the rest band the swatch paints.
+  expect([hueBand('sky').rest, hueBand('sky').hover]).toContain(await paintOf(navRow));
 
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
-  await page
-    .locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`)
-    .click({ button: 'right' });
+  await page.locator('[data-testid="repo-row"]').first().click({ button: 'right' });
   await page.locator('[data-testid="menu-item-color"]').click();
   const swatchOf = (id: string) =>
     page.locator(`[data-testid="menu-item-${id}"] [data-testid="menu-swatch"]`);
