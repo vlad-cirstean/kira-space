@@ -37,7 +37,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P830 | Fix F004: shared options and teardown core for the two slickgrid hosts (named bugRisk). Net 20, risk med. Plan `plans/P830.md`. | Done |
 | P831 | Fix F024: `githost/github/runner.go` moves onto `procgroup.RunSession`; fixes missing group SIGKILL and `ErrWaitDelay` handling (named bugRisk, net -15). Plan `plans/P831.md`. | Done |
 | P832 Part 1: T04 studio specs | Test helper `newConnectionControl(args, summary)` in `apps/kira-space/tests/ui/studio/support/connectionArgs.ts`; T04 prologue (empty `connectionsList` plus `connectionsCreate`) in the 12 T04 specs, 76 sites, net about 304 (P825 Table B). Plan `plans/P832.md` Part 1. | Done. Result below. |
-| P832 Part 2: T04 rest and T05 | T04 prologue in 38 more `tests/ui` and `tests/visual` files (net about 75); T05 hand-written `ConnectionSummary` literals in 7 specs become `engineFixture.connectionSummary(...)` plus overrides (net about 182; `port` accepts null). Plan `plans/P832.md` Part 2. | Not started |
+| P832 Part 2: T04 rest and T05 | T04 prologue in 38 more `tests/ui` and `tests/visual` files (net about 75); T05 hand-written `ConnectionSummary` literals in 7 specs become `engineFixture.connectionSummary(...)` plus overrides (net about 182; `port` accepts null). Plan `plans/P832.md` Part 2. | Done. Result below. |
 | P832 Part 3: T01 | 23 stale 17-key `connectionsCreate` args literals in 13 specs become `<engine>CreateArgs(name)`, folded into `newConnectionControl` (net about 500). Plan `plans/P832.md` Part 3. | Not started |
 | P833 | Test helpers T14, T15 (T16 rides along): `connect.ts` helper, net 360. Plan `plans/P833.md`. | Not started |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Not started |
@@ -323,6 +323,17 @@ Done. Plan `plans/P832.md` Part 1. One sequential Sonnet implementer. Commits: `
 - Specs run once, no shards: `ui` 79 passed (11 files plus grid-copy-menu and console-large-result), `ui-clipboard` `grid-copy-menu` 2 passed, `ui-timing --no-deps` `console-large-result` 9 passed. `typecheck:tests` and `lint` clean.
 - Baseline: `ts.test` 19,629 to 19,452.
 - Deviations: none. Helper doc comment shortened to fit N23 (100 columns).
+
+### P832 Part 2 Result
+
+Done. Plan `plans/P832.md` Part 2. One sequential Sonnet implementer. Commits: `616d33c23` 34 `tests/ui` specs, `ce0765de9` 4 visual specs, `b098532fd` `connectionSummary` port type plus 7 T05 specs, `489b7709d` baseline, then this result.
+
+- Recount: 38 T04 sites in 38 files (34 ui, 4 visual), one each, equal to the plan. Left alone, other shapes: `control-sizing` stale 17-key literal (Part 3), `ui-leftovers` two non-prologue `connectionsCreate` snapshots.
+- T05: 6 literals checked by a throwaway script deep-equal to the new expression (all true); `connection-paste-credentials` `BASE` deleted, `conn` spreads `connectionSummary`. `engineFixture.connectionSummary` `port` is `ConnectionSummary['port']`.
+- Changed lines (`git diff --shortstat c866cc42d -- apps/kira-space/tests`): 46 files, 197 insertions, 474 deletions; net -277 (plan about -257).
+- Specs run once, no shards: `ui` 165 passed, 1 skipped (`native-copy`, `browserName` guard, existing); `ui-clipboard` 4 passed; `visual` 6 passed before and after, same set, no baseline re-record. `typecheck:tests`, `lint` clean.
+- Baseline: `ts.test` 19,452 to 19,198.
+- Deviations: `color-rails` keeps its `type ConnectionSummary` import because the const keeps its annotation (plan's "keep annotation" rule over "drop import"). Unused `IPC` imports removed in 17 specs.
 
 ### P831 Result
 
