@@ -9,6 +9,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
+import { type Baseline, lowerBaseline, type Metrics, raisedMetrics } from '../checks/ratchet';
 import {
   DUPL_THRESHOLD,
   git,
@@ -29,13 +30,6 @@ export interface Instance {
   file: string;
   start: number;
   end: number;
-}
-
-export type Metrics = Record<string, number>;
-
-interface Baseline {
-  base: string;
-  metrics: Metrics;
 }
 
 const BASELINE_PATH = join(TOOL_DIR, 'baseline.json');
@@ -94,34 +88,6 @@ export function parseDupl(text: string): Instance[] {
     out.push({ file: m[4], start: Number(m[5]), end: Number(m[6]) });
   }
   return out;
-}
-
-/** Metrics measured above their baseline; metrics without a baseline are not compared. */
-export function raisedMetrics(baseline: Metrics, measured: Metrics): string[] {
-  return Object.keys(measured)
-    .filter((k) => k in baseline && measured[k] > baseline[k])
-    .sort();
-}
-
-/** Baseline with each metric lowered to its measured value; `refused` lists raises. */
-export function lowerBaseline(
-  baseline: Metrics,
-  measured: Metrics,
-): { next: Metrics; refused: string[]; changed: boolean } {
-  const next: Metrics = { ...baseline };
-  const refused = raisedMetrics(baseline, measured);
-  let changed = false;
-  for (const [k, v] of Object.entries(measured)) {
-    if (!(k in baseline) || v < baseline[k]) {
-      next[k] = v;
-      changed = true;
-    }
-  }
-  return {
-    next: Object.fromEntries(Object.entries(next).sort(([a], [b]) => (a < b ? -1 : 1))),
-    refused,
-    changed,
-  };
 }
 
 function exemptPaths(): RegExp[] {
