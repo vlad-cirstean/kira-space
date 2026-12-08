@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/pack"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
 
@@ -75,6 +77,9 @@ type Manager struct {
 	KiraVersion string
 	// OnChange is called after every state change (the `kira:hosts:changed` push in Part 16).
 	OnChange func(id string, info Info)
+	// Peer answers the streams host id's runner opens to the desktop (reverse pack streams, MCP
+	// calls). Nil leaves them unanswered.
+	Peer func(id string) func(ctx context.Context, first proto.Message, st pack.HalfCloser)
 	// Tune adjusts the client config of each new link (backoff and offline threshold in tests).
 	Tune func(*client.Config)
 
@@ -263,6 +268,9 @@ func (m *Manager) newClient(id string, e *entry, tr transport.Transport) *client
 	cfg := client.Config{
 		Transport: tr, Store: m.Seqs, Options: client.Options{KiraVersion: m.KiraVersion},
 		OnState: func(s client.State, err error) { m.linkState(id, e, s, err) },
+	}
+	if m.Peer != nil {
+		cfg.Options.OnPeerStream = m.Peer(id)
 	}
 	if m.Tune != nil {
 		m.Tune(&cfg)
