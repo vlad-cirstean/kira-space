@@ -39,6 +39,8 @@ func Main(m *testing.M) {
 			os.Exit(runHelperClient(os.Args[2:]))
 		case "pack-bridge":
 			os.Exit(runPackBridge(os.Args[2:]))
+		case KiraGitArg:
+			os.Exit(runKiraGit(os.Args[2:]))
 		case PackClientArg:
 			os.Exit(runPackClient(os.Args[2:]))
 		}

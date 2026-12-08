@@ -9,6 +9,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
+	"github.com/kirathecat/kira-studio/internal/runner/kiragit"
 	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
@@ -18,6 +19,9 @@ const (
 	// PackClientArg: `<exe> pack-client <state> <service> <repo>` is a desktop-side bridge. It
 	// opens a PackStream to the daemon in <state> and pipes stdin and stdout through it.
 	PackClientArg = "pack-client"
+	// KiraGitArg: `<exe> kira-git <args>` is the host-side kira-git command, talking to the daemon
+	// named by EnvState.
+	KiraGitArg = "kira-git"
 	// EnvPackCut makes pack-client cut its link after that many bytes read from the daemon.
 	EnvPackCut = "KIRA_PACKTEST_CUT"
 	// EnvState names the daemon pack-bridge talks to (the same name the real kira-runner reads).
@@ -41,6 +45,15 @@ func runPackBridge(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// runKiraGit acts as `kira-git` on the host, in the current directory.
+func runKiraGit(args []string) int {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return 1
+	}
+	return kiragit.Run(context.Background(), os.Getenv(EnvState), cwd, args, os.Stdout, os.Stderr)
 }
 
 func runPackClient(args []string) int {

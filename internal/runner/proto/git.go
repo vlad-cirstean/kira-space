@@ -10,6 +10,11 @@ const (
 	TypeBridgeOpen uint = 68
 	TypeServe      uint = 69
 	TypeServed     uint = 70
+	TypeRoutedOp   uint = 71
+	TypeOpStep     uint = 72
+	TypeOpDone     uint = 73
+	TypeOpStatus   uint = 74
+	TypeOpList     uint = 75
 )
 
 // Pack services a PackStream may run.
@@ -89,4 +94,79 @@ type Serve struct {
 type Served struct {
 	Head
 	Req uint `cbor:"id"`
+}
+
+// Routed ops `kira-git` asks the desktop for.
+const (
+	OpPush  = "push"
+	OpPull  = "pull"
+	OpFetch = "fetch"
+)
+
+// Routed op states in OpInfo.
+const (
+	OpQueued  = "queued"  // waits for the desktop
+	OpRunning = "running" // the desktop works on it
+	OpOK      = "done"
+	OpFailed  = "failed"
+)
+
+// ExitTempFail is `kira-git`'s exit code for a queued op (EX_TEMPFAIL).
+const ExitTempFail = 75
+
+// RoutedOp asks for one op that needs the user's credentials. `kira-git` sends it to its daemon
+// on a new stream. The daemon answers OpStep frames and one OpDone. It queues the op when no
+// desktop is linked (OpDone.Queued), else forwards it on a reverse stream to the desktop, which
+// answers the same way. ID is set by the daemon, never by `kira-git`.
+type RoutedOp struct {
+	Head
+	ID     uint   `cbor:"id,omitempty"`
+	Op     string `cbor:"op"`
+	Repo   string `cbor:"repo"`             // desktop repository id: the host repo is <Repo>.git
+	Dir    string `cbor:"dir"`              // host worktree
+	GitDir string `cbor:"gitDir"`           // host bare repository
+	Branch string `cbor:"branch,omitempty"` // empty for fetch of every branch
+	Runner string `cbor:"runner"`           // kira-runner path in the host, for the pack-bridge URL
+	// Replayed is set on an op that waited in the queue; the desktop shows it as late.
+	Replayed bool  `cbor:"replayed,omitempty"`
+	QueuedMs int64 `cbor:"queuedMs,omitempty"`
+}
+
+// OpStep is one plain output line of a routed op.
+type OpStep struct {
+	Head
+	Line string `cbor:"line"`
+}
+
+// OpDone ends a routed op. Code is the exit code `kira-git` returns; Queued means no desktop took
+// the op and it waits under ID.
+type OpDone struct {
+	Head
+	ID     uint `cbor:"id"`
+	Code   int  `cbor:"code"`
+	Queued bool `cbor:"queued,omitempty"`
+}
+
+// OpStatus asks the daemon for its queue and last results; the answer is an OpList.
+type OpStatus struct {
+	Head
+}
+
+// OpInfo is one routed op as the daemon holds it.
+type OpInfo struct {
+	ID        uint     `cbor:"id"`
+	Op        string   `cbor:"op"`
+	Repo      string   `cbor:"repo"`
+	Branch    string   `cbor:"branch,omitempty"`
+	State     string   `cbor:"state"`
+	Code      int      `cbor:"code,omitempty"`
+	Lines     []string `cbor:"lines,omitempty"` // the last output lines
+	CreatedMs int64    `cbor:"createdMs"`
+	DoneMs    int64    `cbor:"doneMs,omitempty"`
+}
+
+// OpList answers OpStatus, oldest first.
+type OpList struct {
+	Head
+	Ops []OpInfo `cbor:"ops"`
 }

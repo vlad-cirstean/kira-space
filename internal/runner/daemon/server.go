@@ -90,6 +90,7 @@ type Server struct {
 	hookSrv  *http.Server
 	hooks    *hookRelay
 	desk     deskSlot // the desktop link reverse streams go to
+	ops      *opQueue // routed ops waiting for or running on the desktop
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -140,7 +141,8 @@ func Start(cfg ServerConfig) (*Server, error) {
 		return nil, errors.Join(err, s.release())
 	}
 	s.lastBusy = cfg.Now()
-	s.wg.Add(3)
+	s.wg.Add(4)
+	go s.opLoop()
 	go s.acceptLoop()
 	go s.serveHooks()
 	go s.idleLoop()
@@ -168,6 +170,9 @@ func (s *Server) open() error {
 		return err
 	}
 	s.mgr = mgr
+	if s.ops, err = openOpQueue(s.cfg.State, s.cfg.Now); err != nil {
+		return err
+	}
 	var ln net.Listener
 	if ln, s.sock, err = listenUnix(s.cfg.State, SockFile, "s"); err != nil {
 		return err

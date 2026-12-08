@@ -58,6 +58,58 @@ func (c *Conn) GitExec(ctx context.Context, spec proto.GitExec) (*proto.GitResul
 	return nil, errors.New("runner sent an unexpected git answer")
 }
 
+// RoutedOp asks the runner's daemon for a routed op (push, pull or fetch through the desktop) and
+// passes each output line to step until the op ends. A queued op ends with OpDone.Queued. ctx
+// ending closes the stream; the daemon keeps the op.
+func (c *Conn) RoutedOp(ctx context.Context, op proto.RoutedOp, step func(line string)) (*proto.OpDone, error) {
+	st, br, err := c.openFirst(&op)
+	if err != nil {
+		return nil, err
+	}
+	defer st.Close()
+	defer context.AfterFunc(ctx, func() { _ = st.Close() })()
+	for {
+		m, err := proto.ReadFrame(br)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			return nil, fmt.Errorf("%w: %v", ErrLinkLost, err)
+		}
+		switch m := m.(type) {
+		case *proto.OpStep:
+			step(m.Line)
+		case *proto.OpDone:
+			return m, nil
+		case *proto.Error:
+			return nil, m
+		default:
+			return nil, errors.New("runner sent an unexpected op answer")
+		}
+	}
+}
+
+// OpStatus lists the daemon's routed ops, oldest first.
+func (c *Conn) OpStatus(ctx context.Context) ([]proto.OpInfo, error) {
+	st, br, err := c.openFirst(&proto.OpStatus{})
+	if err != nil {
+		return nil, err
+	}
+	defer st.Close()
+	defer context.AfterFunc(ctx, func() { _ = st.Close() })()
+	m, err := proto.ReadFrame(br)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrLinkLost, err)
+	}
+	switch m := m.(type) {
+	case *proto.OpList:
+		return m.Ops, nil
+	case *proto.Error:
+		return nil, m
+	}
+	return nil, errors.New("runner sent an unexpected status answer")
+}
+
 // PackConn is a raw pack protocol stream to a git service on the runner.
 type PackConn struct {
 	st *smux.Stream

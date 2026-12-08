@@ -215,6 +215,7 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 	case *proto.Serve:
 		if m.Role == proto.RoleDesktop {
 			c.s.desk.set(c)
+			c.s.ops.poke()
 		}
 		return &proto.Served{Req: m.Req}
 	case *proto.HookEnv:

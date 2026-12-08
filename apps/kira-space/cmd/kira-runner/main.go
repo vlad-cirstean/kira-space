@@ -5,6 +5,7 @@
 //	kira-runner --stdio [--state <dir>]
 //	kira-runner idle
 //	kira-runner pack-bridge <service> desktop:<repoId>
+//	kira-git push [branch] | pull | fetch | status   (this binary under the name kira-git)
 //	kira-runner version
 package main
 
@@ -24,7 +25,12 @@ import (
 // version is stamped by the build (-X main.version).
 var version = "dev"
 
-func main() { os.Exit(run(os.Args[1:])) }
+func main() {
+	if filepath.Base(os.Args[0]) == "kira-git" {
+		os.Exit(runKiraGit(os.Args[1:]))
+	}
+	os.Exit(run(os.Args[1:]))
+}
 
 func run(args []string) int {
 	if len(args) == 0 {
@@ -39,6 +45,8 @@ func run(args []string) int {
 		return runIdle()
 	case "pack-bridge":
 		return runPackBridge(args[1:])
+	case "kira-git":
+		return runKiraGit(args[1:])
 	case "version":
 		fmt.Println(version)
 		return 0

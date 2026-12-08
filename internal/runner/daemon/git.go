@@ -64,8 +64,8 @@ func (d *deskSlot) get() *clientConn {
 	return d.c
 }
 
-// streamOp serves the messages that own a whole stream (GitExec, PackStream, BridgeOpen). It
-// reports whether m was one.
+// streamOp serves the messages that own a whole stream: GitExec, PackStream, BridgeOpen,
+// RoutedOp and OpStatus. It reports whether m was one.
 func (c *clientConn) streamOp(st *smux.Stream, br *bufio.Reader, m proto.Message) bool {
 	switch m := m.(type) {
 	case *proto.GitExec:
@@ -74,6 +74,10 @@ func (c *clientConn) streamOp(st *smux.Stream, br *bufio.Reader, m proto.Message
 		c.packStream(st, br, m)
 	case *proto.BridgeOpen:
 		c.bridge(st, br, m)
+	case *proto.RoutedOp:
+		c.routedOp(st, m)
+	case *proto.OpStatus:
+		c.opStatus(st)
 	default:
 		return false
 	}

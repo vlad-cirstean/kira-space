@@ -155,6 +155,11 @@ func init() {
 	register[BridgeOpen](TypeBridgeOpen)
 	register[Serve](TypeServe)
 	register[Served](TypeServed)
+	register[RoutedOp](TypeRoutedOp)
+	register[OpStep](TypeOpStep)
+	register[OpDone](TypeOpDone)
+	register[OpStatus](TypeOpStatus)
+	register[OpList](TypeOpList)
 }
 
 var errNotRegistered = errors.New("runner proto: message type not registered")

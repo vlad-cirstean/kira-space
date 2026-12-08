@@ -11,6 +11,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
+	"github.com/kirathecat/kira-studio/internal/runner/kiragit"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
 
@@ -46,4 +47,22 @@ func runPackBridge(args []string) int {
 		return 1
 	}
 	return 0
+}
+
+// runKiraGit is `kira-git <push|pull|fetch|status>`: argv[0] kira-git (a symlink to this binary
+// in the host image) or `kira-runner kira-git`.
+func runKiraGit(args []string) int {
+	state, err := helperState()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "kira-git:", err)
+		return 1
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "kira-git:", err)
+		return 1
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	return kiragit.Run(ctx, filepath.Clean(state), cwd, args, os.Stdout, os.Stderr)
 }
