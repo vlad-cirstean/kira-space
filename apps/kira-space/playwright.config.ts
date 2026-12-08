@@ -21,7 +21,12 @@ export default defineConfig({
     {
       name: 'ui',
       testDir: './tests/ui',
-      testIgnore: ['studio/budgets.spec.ts', 'studio/perf.spec.ts', 'ade-v2-retention.spec.ts'],
+      testIgnore: [
+        'studio/budgets.spec.ts',
+        'studio/perf.spec.ts',
+        'studio/slick-grid-layers.spec.ts',
+        'ade-v2-retention.spec.ts',
+      ],
       grepInvert: wallClockBudgetTitles,
       use: { browserName: 'webkit' },
       fullyParallel: true,
@@ -43,12 +48,11 @@ export default defineConfig({
       fullyParallel: true,
       workers: '100%',
     },
-    // ade-v2-retention.spec.ts reads Chromium DOM counters over CDP and forces GC, which WebKit
-    // lacks.
+    // These read Chromium-only CDP state (DOM counters, GC, layer tree), which WebKit lacks.
     {
       name: 'ui-heap',
       testDir: './tests/ui',
-      testMatch: ['ade-v2-retention.spec.ts'],
+      testMatch: ['ade-v2-retention.spec.ts', 'studio/slick-grid-layers.spec.ts'],
       use: { browserName: 'chromium' },
       fullyParallel: true,
       workers: '100%',
