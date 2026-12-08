@@ -111,7 +111,7 @@ func (w *Wired) mcpAddr(which string) string {
 }
 
 // runnerMCP is the board's view of the runner host; nil when agents run on local terminals.
-func (w *Wired) runnerMCP() ade.RunnerMCP {
+func (w *Wired) runnerMCP() ade.RunnerHost {
 	if w.AgentRunner == nil {
 		return nil
 	}

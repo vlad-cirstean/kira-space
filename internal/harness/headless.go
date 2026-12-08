@@ -58,6 +58,8 @@ type HeadlessSpec struct {
 	// Hermetic loads none of the user's agent config; Isolated already does, Hermetic also sets the
 	// provider's hermetic env. Only the provider maps it.
 	Hermetic bool
+	// Spawner runs the child; nil means LocalSpawner. Only a Streamer provider honours another.
+	Spawner Spawner
 }
 
 type ConfigScope int

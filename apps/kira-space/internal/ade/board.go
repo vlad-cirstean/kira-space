@@ -75,7 +75,7 @@ type TaskBoardDeps struct {
 	DbMcp DbMcpSessions
 	// AgentRunner says where a launch's agent runs; nil keeps every grant on this process's own
 	// listeners. GrantStore keeps the grants of runner agents across restarts.
-	AgentRunner RunnerMCP
+	AgentRunner RunnerHost
 	GrantStore  tokenauth.Store
 	DbAudit     DbAuditReader
 	Runner      gitclient.Runner
@@ -219,6 +219,7 @@ type TaskBoard struct {
 	panelEdits panelEdits // pending panel edits per task
 
 	restore restoreOffer // agents a restart cut, offered once per boot
+	adopted adoptedRuns  // headless runs the runner kept through the quit, followed from Recover
 
 	runMu            sync.Mutex                 // guards live, setupLive, archiving, taskMus, finishes, stepMsgs
 	live             map[string]*liveRun        // by run id

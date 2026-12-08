@@ -811,7 +811,9 @@ type outcome struct {
 	exit                 *int
 	noAdvance            bool // a user stop: the engine does not move the task on
 	lost                 bool // a resume whose agent conversation is gone
-	out                  model.AdeRunOutcome
+	// resumeID, set on a stuck run, is the conversation Resume continues.
+	resumeID string
+	out      model.AdeRunOutcome
 }
 
 // fromOutcome converts the shared outcome; the run note is its reason.
@@ -977,8 +979,9 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	if space {
 		b.markSynced(cmpNonEmpty(l.sessionID, run.ID))
 	}
-	grant := agentmcp.Grant{RunID: run.ID, TaskID: run.TaskID, SessionID: l.sessionID, Space: space, Orchestrator: orchestrator, Git: l.git, Review: l.review, Sandbox: grantSandbox, Agent: l.agent, Results: grantResults(rebase || round, def), OneShot: true}
-	releaseDb, err := b.grantDbMcp(def, dbmcp.SessionIdentity{SessionID: l.sessionID, TaskID: run.TaskID, RunID: run.ID, Cwd: l.path}, &grant)
+	rr := b.runnerRunFor(ctx, run, l, space, sbx)
+	grant := agentmcp.Grant{RunID: run.ID, TaskID: run.TaskID, SessionID: l.sessionID, Space: space, Orchestrator: orchestrator, Git: l.git, Review: l.review, Sandbox: grantSandbox, Agent: l.agent, Results: grantResults(rebase || round, def), OneShot: true, RunnerPort: rr.agentPort()}
+	releaseDb, err := b.grantDbMcp(def, dbmcp.SessionIdentity{SessionID: l.sessionID, TaskID: run.TaskID, RunID: run.ID, Cwd: l.path, RunnerPort: rr.dbPorts()}, &grant)
 	if err != nil {
 		fail(err)
 		return
@@ -1014,7 +1017,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		Bin: b.deps.AgentBin, Dir: l.path, Prompt: l.prompt, SessionID: b.sessionAgentID(sessionID),
 		Resume: l.resume, MCPConfigs: []string{cfg}, Config: b.configScope(), AllowedTools: roundTools(agent, allowedTools(agent, withDbMcpTool(def, space, def.AllowedTools), space, orchestrator), round), DisallowedTools: withoutExternalDb(def, def.DisallowedTools),
 		Timeout: l.timeout, Stage: stageValues(def.Settings, agent), ContextFile: l.contextFile, App: prep.App,
-		Hermetic: b.hermetic() && len(ticked.UserMCP) == 0,
+		Hermetic: b.hermetic() && len(ticked.UserMCP) == 0, Spawner: rr.spawner(),
 	}
 	spec.Env = gitprepare.BuildEnv(withAppEnv(os.Environ(), prep.App), gitprepare.Vars{WorktreePath: l.path})
 	if rebase {
@@ -1055,12 +1058,21 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	if stopWatch != nil {
 		stopWatch()
 	}
-	sink.flush()
+	b.settleAgent(ctx, run, l, runEnd{exit: exit, err: runErr, res: res, sink: sink, sbx: sbx, complete: complete, headless: headless}, release)
+}
+
+// settleAgent ends a supervised run: flush its log, release its grants and record the outcome. A
+// run whose child outlives the app (ErrDetached) keeps its grants and its row running.
+func (b *TaskBoard) settleAgent(ctx context.Context, run model.AdeRun, l agentLaunch, e runEnd, release func()) {
+	e.sink.flush()
+	if errors.Is(e.err, harness.ErrDetached) {
+		return
+	}
 	release()
 	if b.ctx.Err() != nil {
 		return // app quit: rows stay running
 	}
-	b.endAgentRun(ctx, run, l, runEnd{exit: exit, err: runErr, res: res, sink: sink, sbx: sbx, complete: complete, headless: headless})
+	b.endAgentRun(ctx, run, l, e)
 }
 
 // preflightAgent checks a smart step's MCP servers and writes the agent context file.
@@ -1382,10 +1394,14 @@ func (b *TaskBoard) recordOutcomeLocked(run model.AdeRun, sessionID string, out 
 	if (out.state == model.AdeRunFailed || out.state == model.AdeRunDone) && !out.noAdvance {
 		loop, out = b.decideRoute(run, out)
 	}
-	updated, err := b.deps.Tasks.UpdateRun(run.ID, model.AdeRunPatch{
+	patch := model.AdeRunPatch{
 		State: &out.state, Note: &out.note, Summary: &out.summary, ExitCode: out.exit, FinishedAt: &now,
 		Outcome: storedOutcome(out.out),
-	})
+	}
+	if out.resumeID != "" {
+		patch.Launch = &model.AdeRunLaunch{ResumeID: out.resumeID}
+	}
+	updated, err := b.deps.Tasks.UpdateRun(run.ID, patch)
 	if err != nil {
 		slog.Warn("ade: record run outcome", "scope", "ade", "run", run.ID, "err", err)
 		return

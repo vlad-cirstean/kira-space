@@ -159,7 +159,7 @@ func wireAdeTask(
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
 	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
-	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerMCP, onReposChanged func(),
+	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, onReposChanged func(),
 ) *ade.TaskBoard {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
@@ -248,6 +248,7 @@ func wireAdeTask(
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetStartedHandler(board.OnTUIStarted)
+	board.ReattachRuns(context.Background())
 	board.RestoreRunnerGrants(tracker.Reattached())
 	if err := board.Recover(tracker.Reattached()...); err != nil {
 		slog.Warn("ade: recover task board", "scope", "ade", "err", err)

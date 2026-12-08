@@ -7,5 +7,6 @@ type journalKind = journal.Kind
 const (
 	kindOutput = journal.KindOutput
 	kindHook   = journal.KindHook
+	kindLine   = journal.KindLine
 	kindExit   = journal.KindExit
 )

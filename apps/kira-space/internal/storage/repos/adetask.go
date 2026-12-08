@@ -1926,8 +1926,8 @@ func (r *AdeTaskRepo) CountRunning() (int, error) {
 }
 
 // A step run with a Claude session keeps it as ResumeID so Resume can continue; other launch
-// columns clear.
-func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome) ([]model.AdeRun, error) {
+// columns clear. Runs in keep, still held by a kira-runner, stay running.
+func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome, keep ...string) ([]model.AdeRun, error) {
 	outcome, err := encodeOutcome(&out)
 	if err != nil {
 		return nil, err
@@ -1940,6 +1940,13 @@ func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome) ([]mode
 	ub.Set(ub.Assign(c.State, model.AdeRunStuck), ub.Assign(c.Note, out.Reason), ub.Assign(c.FinishedAt, now),
 		ub.Assign(c.OutcomeJSON, outcome), ub.Assign(c.LaunchNote, ""), ub.Assign(c.LaunchPrompt, ""), ub.Assign(c.LaunchExtra, ""), resume).
 		Where(ub.Equal(c.State, model.AdeRunRunning)).Returning(adeRunColumns...)
+	if len(keep) > 0 {
+		ids := make([]any, len(keep))
+		for i, id := range keep {
+			ids[i] = id
+		}
+		ub.Where(ub.NotIn(c.ID, ids...))
+	}
 	rows, err := sqlb.Query(r.DB, ub)
 	runs, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
 		run, err := scanAdeRun(rows)
