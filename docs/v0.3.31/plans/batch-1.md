@@ -1,6 +1,6 @@
 # Batch 1: P839, P840, P841
 
-Three streams, one worktree each, all off base commit `77a45a5f8` (chapter branch head). Each stream implements its own plan (`P839.md`, `P840.md`, `P841.md`).
+Three streams, one worktree each, all off base commit `09e22640d` (chapter branch head). Each stream implements its own plan (`P839.md`, `P840.md`, `P841.md`).
 
 | Stream | Phases | Worktree | Branch |
 |---|---|---|---|
