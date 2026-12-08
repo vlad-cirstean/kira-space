@@ -220,11 +220,10 @@ func TestHostStopAll(t *testing.T) {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return syscall.Kill(pid, 0) != nil })
-	// The host's own stop reaches the run through its runner: the board sees the child end, not a
-	// stop by the user (the board's user stop path is local work's).
-	ended := waitRun(t, app, f.taskID, "one", "failed")
-	if ended.Outcome == nil || ended.Outcome.Source != "exit" {
-		t.Fatalf("run after the host's Stop all = %+v, want an exit", ended)
+	// The host's stop goes through the board's user stop, as local work's does.
+	ended := waitRun(t, app, f.taskID, "one", "stuck")
+	if ended.Note != "stopped by you" {
+		t.Fatalf("run after the host's Stop all = %+v, want a stop by the user", ended)
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
 		s, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{Host: f.hostID})

@@ -162,8 +162,18 @@ func (w *Wired) wireWork(registry *terminal.Registry, runs *scriptruns.Service) 
 				}
 				return nil
 			},
+			Stop: func(_ context.Context, owners []string) error {
+				for _, id := range owners {
+					registry.Close(id)
+				}
+				return nil
+			},
 		},
-		livework.Local{Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() }, StopAll: func(ctx context.Context) error { return w.AdeBoard.StopLiveRuns(ctx) }},
+		livework.Local{
+			Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() },
+			StopAll: func(ctx context.Context) error { return w.AdeBoard.StopLiveRuns(ctx) },
+			Stop:    func(ctx context.Context, owners []string) error { return w.AdeBoard.StopRuns(ctx, owners) },
+		},
 		livework.Local{Kind: proto.TagScript, IDs: runs.LiveIDs, StopAll: func(context.Context) error { return runs.StopAll() }},
 	)
 	if w.AgentFleet != nil {

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -53,6 +54,8 @@ type Local struct {
 	Kind    string
 	IDs     func() []string // from memory
 	StopAll func(ctx context.Context) error
+	// Stop ends the named owners, each as a stop by the user. Nil: this kind never runs in a host.
+	Stop func(ctx context.Context, owners []string) error
 }
 
 // Service answers what is live and stops it.
@@ -170,6 +173,8 @@ func (s *Service) StopAll(ctx context.Context, host string) error {
 	var errs []error
 	if host == "" || host == LocalHost {
 		errs = append(errs, s.stopLocal(ctx))
+	} else {
+		errs = append(errs, s.stopHosted(ctx, host))
 	}
 	for _, l := range s.links(ctx, s.sources()) {
 		if host != "" && l.Host != host {
@@ -187,6 +192,41 @@ func hostName(l Link) string {
 		return l.Name
 	}
 	return l.Host
+}
+
+// stopHosted ends the work of one host through the in-process owners that track it, so each ends
+// as a stop by the user and not as the exit the runner's own stop would show.
+func (s *Service) stopHosted(ctx context.Context, host string) error {
+	runners := s.sources()
+	var items []Item
+	for _, r := range runners {
+		items = append(items, r.Held()...)
+	}
+	for _, l := range s.links(ctx, runners) {
+		if l.Host == host {
+			items = append(items, s.listing(ctx, l)...)
+		}
+	}
+	owners := map[string][]string{}
+	for _, it := range filterHost(items, host) {
+		if !slices.Contains(owners[it.Kind], it.Owner) {
+			owners[it.Kind] = append(owners[it.Kind], it.Owner)
+		}
+	}
+	errs := make([]error, len(s.local))
+	var wg sync.WaitGroup
+	for i, l := range s.local {
+		if l.Stop == nil || len(owners[l.Kind]) == 0 {
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = l.Stop(ctx, owners[l.Kind])
+		}()
+	}
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 func (s *Service) stopLocal(ctx context.Context) error {

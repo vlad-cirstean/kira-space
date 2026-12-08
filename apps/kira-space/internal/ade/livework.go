@@ -20,8 +20,16 @@ func (b *TaskBoard) LiveRunIDs() []string {
 // StopLiveRuns stops every live run, each recorded as stopped by the user. A run that ends on its
 // own meanwhile is not an error.
 func (b *TaskBoard) StopLiveRuns(ctx context.Context) error {
+	return b.StopRuns(ctx, b.LiveRunIDs())
+}
+
+// StopRuns stops the named runs the same way; one that is not live is skipped.
+func (b *TaskBoard) StopRuns(ctx context.Context, ids []string) error {
 	var g errgroup.Group
-	for _, id := range b.LiveRunIDs() {
+	for _, id := range ids {
+		if !slices.Contains(b.LiveRunIDs(), id) {
+			continue
+		}
 		g.Go(func() error {
 			err := b.StopRun(ctx, id)
 			if err != nil && !slices.Contains(b.LiveRunIDs(), id) {
