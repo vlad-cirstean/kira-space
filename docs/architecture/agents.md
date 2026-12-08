@@ -48,7 +48,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   `ScriptLauncher.BeginAgent` checks it against the command and returns the env, a stale or mismatched
   token is the `backend.core.scriptRun.expired.body` conflict. `SessionID` is `""` when the agent assigns it
   after launch.
-- A normal script's terminal launch token (`Start`) lives `LaunchTTL` (60 s). One `Restore` issues lives `RestoreLaunchTTL` (30 min): its tab mounts when the person opens it, which can be long after the restore click. Both are single-use and in memory.
+- A normal script's terminal launch token (`Start`, also what `Restore` issues) lives `LaunchTTL` (60 s), single-use, in memory. The window opens the terminal when it opens the tab, not at view mount, so a restored script starts at the restore click.
 - Hook events carry a neutral `harness.EventKind` (`SessionStart`, `SessionEnd`, `UserPromptSubmit`,
   `PreToolUse`, `PostToolUse`, `Notification`, `Stop`); the values equal the wire strings, so the bridge
   and frontend see no change. The provider maps its own names (Claude: table in `claude/hooks/http.go`,

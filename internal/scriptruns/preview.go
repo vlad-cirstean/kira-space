@@ -113,8 +113,6 @@ type planned struct {
 	headless    harness.Headless
 	timeout     time.Duration
 	timeoutText string
-	// restored says Restore issued the run, so a terminal launch token lives RestoreLaunchTTL.
-	restored bool
 }
 
 // planOpts tunes plan: claimed skips the busy check (the caller holds the claim); headless also
@@ -370,17 +368,13 @@ func (s *Service) Preview(args RunArgs) (Preview, error) {
 }
 
 // Start runs what Preview showed; a script changed since the preview is refused.
-func (s *Service) Start(args StartArgs) (Started, error) { return s.start(args, false) }
-
-// start is Start; restored marks a Restore's run, whose terminal token outlives LaunchTTL.
-func (s *Service) start(args StartArgs, restored bool) (Started, error) {
+func (s *Service) Start(args StartArgs) (Started, error) {
 	s.startMu.Lock()
 	defer s.startMu.Unlock()
 	p, err := s.plan(s.lifeCtx(), args.RunArgs, planOpts{})
 	if err != nil {
 		return Started{}, err
 	}
-	p.restored = restored
 	var taskID, branchID string
 	if a := p.preview.ADE; a != nil {
 		taskID, branchID = a.TaskID, a.BranchID
@@ -411,11 +405,7 @@ func (s *Service) claimWorktree(p *planned, keep bool) (*planned, error) {
 	}
 	if !keep {
 		release()
-		np, err := s.plan(s.lifeCtx(), p.args, p.opts)
-		if np != nil {
-			np.restored = p.restored
-		}
-		return np, err
+		return s.plan(s.lifeCtx(), p.args, p.opts)
 	}
 	o := p.opts
 	o.claimed = true
@@ -424,7 +414,7 @@ func (s *Service) claimWorktree(p *planned, keep bool) (*planned, error) {
 		release()
 		return nil, err
 	}
-	np.release, np.trigger, np.restored = release, p.trigger, p.restored
+	np.release, np.trigger = release, p.trigger
 	return np, nil
 }
 
