@@ -15,6 +15,8 @@ type Info struct {
 	Size    int64
 	Version Version
 	Dir     bool
+	// Stale marks a view served from an offline cache; Local never sets it.
+	Stale bool
 }
 
 type Entry struct {
@@ -45,6 +47,9 @@ var (
 	// ErrTooManyFiles marks a listing over MaxFiles.
 	ErrTooManyFiles = errors.New("taskfiles/store: too many files")
 	ErrConflict     = errors.New("taskfiles/store: version conflict")
+	// ErrUnavailable marks a store that cannot be reached: a write is refused, a read has no
+	// cached copy.
+	ErrUnavailable = errors.New("taskfiles/store: unavailable")
 )
 
 type Store interface {
