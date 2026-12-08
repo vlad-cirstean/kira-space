@@ -183,7 +183,7 @@ func TestSessionCloseKillsProcessGroup(t *testing.T) {
 		t.Run(shell, func(t *testing.T) {
 			sess, col := openShellSession(t, shell, "close-kills-group-"+shell)
 			childPID := startJob(t, sess, col, "sleep 300 &")
-			shellPID := sess.cmd.Process.Pid
+			shellPID := sess.PID()
 
 			shellPG, errS := syscall.Getpgid(shellPID)
 			childPG, errC := syscall.Getpgid(childPID)

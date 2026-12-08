@@ -12,27 +12,27 @@ import (
 
 const cwdTimeout = 2 * time.Second
 
-// liveCwd is the pty foreground group's working directory, else the shell's, else the start cwd: a
+// Cwd is the pty foreground group's working directory, else the shell's, else the start cwd: a
 // running tool prints paths relative to its own.
-func (s *Session) liveCwd() string {
+func (b *ptyBackend) Cwd() string {
 	ctx, cancel := context.WithTimeout(context.Background(), cwdTimeout)
 	defer cancel()
-	if pgid := s.foregroundPgid(); pgid > 0 {
+	if pgid := b.foregroundPgid(); pgid > 0 {
 		if dir := processCwd(ctx, pgid); dir != "" {
 			return dir
 		}
 	}
-	if s.cmd != nil && s.cmd.Process != nil {
-		if dir := processCwd(ctx, int32(s.cmd.Process.Pid)); dir != "" {
+	if b.cmd != nil && b.cmd.Process != nil {
+		if dir := processCwd(ctx, int32(b.cmd.Process.Pid)); dir != "" {
 			return dir
 		}
 	}
-	return s.cwd
+	return b.cwd
 }
 
 // foregroundPgid reads TIOCGPGRP through SyscallConn; ptmx.Fd() would force blocking mode.
-func (s *Session) foregroundPgid() int32 {
-	rc, err := s.ptmx.SyscallConn()
+func (b *ptyBackend) foregroundPgid() int32 {
+	rc, err := b.ptmx.SyscallConn()
 	if err != nil {
 		return 0
 	}

@@ -4,16 +4,12 @@ package terminal
 
 import (
 	"errors"
-	"log/slog"
 	"os"
-	"os/exec"
 	"os/signal"
 	"sort"
 	"sync"
 	"syscall"
 	"time"
-
-	"github.com/creack/pty"
 
 	"github.com/kirathecat/kira-studio/internal/procroots"
 )
@@ -39,7 +35,7 @@ var ErrDuplicateSession = errors.New("terminal: session id already in use")
 // the new session is closed.
 var ErrRegistryClosed = errors.New("terminal: window or registry closed during open")
 
-// Session is one live PTY: the process, the master fd and the single reader goroutine owning both;
+// Session is one live PTY child behind a Backend and the single reader goroutine pumping it;
 // exported methods are goroutine-safe.
 type Session struct {
 	id    string
@@ -48,8 +44,7 @@ type Session struct {
 	agent bool
 	// windowKey is the owning window, guarded by Registry.mu: Reown moves it.
 	windowKey  string
-	cmd        *exec.Cmd
-	ptmx       *os.File
+	be         Backend
 	onData     func([]byte)
 	onExit     func(code int, err error)
 	onEnd      func(code int, cause CloseCause)
@@ -63,50 +58,42 @@ type Session struct {
 
 func (s *Session) ID() string { return s.id }
 
-func (s *Session) PID() int { return s.cmd.Process.Pid }
+func (s *Session) PID() int { return s.be.PID() }
 
 func (s *Session) Shell() string { return s.shell }
 
-// newSession spawns the login shell at p.Cwd; Registry.Open starts the reader once registered, so
-// callbacks never see an unfindable session.
+// liveCwd is the child's current directory, the start cwd when the backend cannot tell.
+func (s *Session) liveCwd() string {
+	if dir := s.be.Cwd(); dir != "" {
+		return dir
+	}
+	return s.cwd
+}
+
+// newSession spawns the login shell at p.Cwd on a local PTY; Registry.Open starts the reader once
+// registered, so callbacks never see an unfindable session.
 func newSession(p OpenParams) (*Session, error) {
-	handleIgnoredSighup()
 	shellPath := loginShell()
-	args := []string{"-l", "-i"}
-	if p.Command != "" {
-		args = append(args, "-c", p.Command)
-	}
-	cmd := exec.Command(shellPath, args...)
-	cmd.Dir = p.Cwd
-	cmd.Env = append(os.Environ(), sessionEnv()...)
-	cmd.Env = append(cmd.Env, p.Env...)
-	// Setsid makes the shell a process-group leader so Close signals the whole group; dash, disown
-	// and nohup jobs outlive it.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-
-	ptmx, err := pty.StartWithSize(cmd, &pty.Winsize{Rows: p.Rows, Cols: p.Cols})
+	be, err := startPTY(p, shellPath)
 	if err != nil {
 		return nil, err
 	}
-	ptmx, err = pollablePtmx(ptmx)
-	if err != nil {
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
-		return nil, err
-	}
+	return sessionOn(p, shellPath, be), nil
+}
 
+// sessionOn wraps a started backend in a Session for p.
+func sessionOn(p OpenParams, shell string, be Backend) *Session {
 	return &Session{
 		id:     p.ID,
-		shell:  shellPath,
+		shell:  shell,
 		cwd:    p.Cwd,
 		agent:  p.Agent,
-		cmd:    cmd,
-		ptmx:   ptmx,
+		be:     be,
 		onData: p.OnData,
 		onExit: p.OnExit,
 		onEnd:  p.OnEnd,
 		done:   make(chan struct{}),
-	}, nil
+	}
 }
 
 var sighupOnce sync.Once
@@ -119,55 +106,15 @@ func handleIgnoredSighup() {
 	})
 }
 
-// readLoop is the one reader goroutine: it feeds onData per chunk and ends on a read error or when
-// a closer closes the master.
+// readLoop is the one reader goroutine: it pumps the backend into onData, then ends the session.
 func (s *Session) readLoop() {
-	var (
-		code    int
-		waitErr error
-	)
-	exited := make(chan struct{})
-	readDone := make(chan struct{})
-	go func() {
-		code, waitErr = waitExitCode(s.cmd)
-		close(exited)
-	}()
-	go func() {
-		select {
-		case <-readDone:
-		case <-exited:
-			t := time.NewTimer(exitDrain)
-			defer t.Stop()
-			select {
-			case <-readDone:
-			case <-t.C:
-				_ = s.ptmx.Close()
-			}
-		}
-	}()
-
-	buf := make([]byte, readBufSize)
-	for {
-		n, err := s.ptmx.Read(buf)
-		if n > 0 {
-			data := make([]byte, n)
-			copy(data, buf[:n])
-			s.onData(data)
-		}
-		if err != nil {
-			break
-		}
-	}
-
-	close(readDone)
-	<-exited
+	code, waitErr := s.be.Pump(s.onData)
 
 	s.mu.Lock()
 	s.closed = true
 	cause := s.cause
 	s.mu.Unlock()
 
-	_ = s.ptmx.Close()
 	if s.onEnd != nil {
 		s.onEnd(code, cause)
 	}
@@ -175,18 +122,6 @@ func (s *Session) readLoop() {
 	// Unregister before done: callers expect the session gone once closeFor returns.
 	s.unregister()
 	close(s.done)
-}
-
-func waitExitCode(cmd *exec.Cmd) (int, error) {
-	err := cmd.Wait()
-	if err == nil {
-		return 0, nil
-	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		return exitErr.ExitCode(), nil
-	}
-	return -1, err
 }
 
 // Write sends b to the pty master; a no-op once closed, since a keystroke can race a shell exit.
@@ -197,8 +132,7 @@ func (s *Session) Write(b []byte) error {
 	if closed {
 		return nil
 	}
-	_, err := s.ptmx.Write(b)
-	return err
+	return s.be.Write(b)
 }
 
 // Resize applies cols/rows via TIOCSWINSZ; a no-op once closed, like Write.
@@ -209,12 +143,10 @@ func (s *Session) Resize(cols, rows uint16) error {
 	if closed {
 		return nil
 	}
-	return setWinsize(s.ptmx, &pty.Winsize{Rows: rows, Cols: cols})
+	return s.be.Resize(cols, rows)
 }
 
-// Close is idempotent: SIGHUP the process group (jobs outside it are not signalled), wait
-// closeGracePeriod, SIGKILL, wait closeKillWait, close the master, wait once more, then log and
-// give up. Closing the fd first would race the reader into a use-after-close.
+// Close is idempotent; the backend decides how the child ends.
 func (s *Session) Close() { s.closeFor(CauseUser) }
 
 // closeFor is Close recording why; the first closer's cause stands.
@@ -228,34 +160,7 @@ func (s *Session) closeFor(cause CloseCause) {
 	s.cause = cause
 	s.mu.Unlock()
 
-	pid := s.cmd.Process.Pid
-	_ = syscall.Kill(-pid, syscall.SIGHUP)
-
-	select {
-	case <-s.done:
-		return
-	case <-time.After(closeGracePeriod):
-	}
-
-	_ = syscall.Kill(-pid, syscall.SIGKILL)
-
-	select {
-	case <-s.done:
-		return
-	case <-time.After(closeKillWait):
-	}
-
-	// Still not done: the shell survived SIGKILL or readLoop is stuck. The master is non-blocking
-	// and netpoller-registered, so Close interrupts a pending Read; this wait bounds the rest: a
-	// logged leak of one goroutine beats hanging every Close caller.
-	_ = s.ptmx.Close()
-
-	select {
-	case <-s.done:
-	case <-time.After(closeKillWait):
-		slog.Warn("terminal: session did not exit after SIGKILL and ptmx close",
-			"scope", "terminal", "id", s.id, "pid", pid)
-	}
+	s.be.Stop(cause, s.done)
 }
 
 type CloseCause int
@@ -281,6 +186,8 @@ type OpenParams struct {
 	Env    []string
 	Agent  bool
 	Script bool
+	// Backend, when set, is an already running child to adopt instead of spawning one (reattach).
+	Backend Backend
 	// OnData runs on the reader goroutine per chunk; never concurrently with itself or after
 	// OnExit.
 	OnData func([]byte)
@@ -307,6 +214,8 @@ type Registry struct {
 	pending map[string]string
 	doomed  map[string]struct{}
 	spawn   func(OpenParams) (*Session, error)
+	// agents, when set, may take an agent session's child; see SetAgentBackend.
+	agents AgentBackend
 
 	// OnChange runs outside the mutex after an agent session registers or is removed, on its own
 	// goroutine, never concurrently with itself; changes during a call coalesce. It fires from
@@ -352,14 +261,45 @@ func (r *Registry) notifyChange() {
 }
 
 func NewRegistry() *Registry {
-	return &Registry{
+	r := &Registry{
 		sessions: map[string]*Session{},
 		byWindow: map[string]map[string]struct{}{},
 		outs:     map[string]*outputCoalescer{},
 		pending:  map[string]string{},
 		doomed:   map[string]struct{}{},
-		spawn:    newSession,
 	}
+	r.spawn = r.spawnSession
+	return r
+}
+
+// AgentBackend offers an agent session's child to another owner. ok false leaves the session on a
+// local PTY, so a launch the owner cannot serve (another provider, no runner) behaves as before.
+type AgentBackend func(p OpenParams) (be Backend, ok bool, err error)
+
+// SetAgentBackend installs the agent backend; call before any Open.
+func (r *Registry) SetAgentBackend(fn AgentBackend) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.agents = fn
+}
+
+func (r *Registry) spawnSession(p OpenParams) (*Session, error) {
+	if p.Backend != nil {
+		return sessionOn(p, loginShell(), p.Backend), nil
+	}
+	r.mu.Lock()
+	agents := r.agents
+	r.mu.Unlock()
+	if p.Agent && agents != nil {
+		be, ok, err := agents(p)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			return sessionOn(p, loginShell(), be), nil
+		}
+	}
+	return newSession(p)
 }
 
 // Open spawns a session at p.Cwd under p.ID, which must not be live; the id is reserved first so
@@ -404,11 +344,13 @@ func (r *Registry) Open(p OpenParams) (*Session, error) {
 		return nil, ErrRegistryClosed
 	}
 	untrack := func() {}
-	switch {
-	case p.Agent:
-		untrack = procroots.Agents.Track(sess.PID())
-	case p.Script:
-		untrack = procroots.Scripts.Track(sess.PID())
+	if pid := sess.PID(); pid > 0 {
+		switch {
+		case p.Agent:
+			untrack = procroots.Agents.Track(pid)
+		case p.Script:
+			untrack = procroots.Scripts.Track(pid)
+		}
 	}
 	sess.windowKey = p.WindowKey
 	sess.unregister = func() {
