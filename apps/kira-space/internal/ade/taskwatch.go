@@ -118,7 +118,7 @@ func (b *TaskBoard) newTaskWatch(taskID string) (*taskWatch, error) {
 	tw := &taskWatch{b: b, taskID: taskID, callers: map[string]*callerRef{}, paths: map[string]struct{}{}, done: make(chan struct{})}
 	tw.deb = fileservice.NewDebouncer(taskWatchQuiet, taskWatchMaxWait, tw.fire)
 	if r, ok := st.(store.Rooted); ok {
-		err = tw.watchFolder(r.Root())
+		err = tw.startLocal(r.Root())
 	} else if f, ok := st.(store.Follower); ok {
 		tw.followHost(f)
 	} else {
@@ -131,8 +131,8 @@ func (b *TaskBoard) newTaskWatch(taskID string) (*taskWatch, error) {
 	return tw, nil
 }
 
-// watchFolder watches a folder on this machine.
-func (t *taskWatch) watchFolder(root string) error {
+// startLocal watches a folder on this machine.
+func (t *taskWatch) startLocal(root string) error {
 	if root == "" {
 		return errors.New("no task folder")
 	}
@@ -169,7 +169,7 @@ func (t *taskWatch) handleChange(ctx context.Context, f store.Store, ch store.Ch
 		return
 	}
 	for _, rel := range ch.Paths {
-		if !hostPathWatched(rel) {
+		if !hostPathSeen(rel) {
 			continue
 		}
 		if info, err := f.Stat(ctx, rel); err == nil && info.Dir {
@@ -187,8 +187,9 @@ func (t *taskWatch) queueUnder(ctx context.Context, f store.Store, dir string) {
 		slog.Warn(taskWatchEvents, "scope", "ade", "task", t.taskID, "err", err)
 		return
 	}
+	under := dir + "/"
 	for _, e := range entries {
-		if !e.Dir && e.Refused == "" && strings.HasPrefix(e.Rel, dir+"/") {
+		if !e.Dir && e.Refused == "" && strings.HasPrefix(e.Rel, under) {
 			t.queue(keepTaskFile(e.Rel))
 		}
 	}
@@ -197,9 +198,9 @@ func (t *taskWatch) queueUnder(ctx context.Context, f store.Store, dir string) {
 // taskWatchListCap bounds the listing behind a new folder in a host.
 const taskWatchListCap = 2000
 
-// hostPathWatched says a path of a host folder is one the local watch would see: a file at the root
+// hostPathSeen says a path of a host folder is one the local watch would see: a file at the root
 // or under a watched top folder.
-func hostPathWatched(rel string) bool {
+func hostPathSeen(rel string) bool {
 	segs := strings.Split(rel, "/")
 	return len(segs) == 1 || watchedTopDirs[segs[0]]
 }
