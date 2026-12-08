@@ -27,7 +27,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P842 Part 9: Docker host record and image build | host record and layered `kira-dev` image build (Stream C). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 9). | Done |
 | P842 Part 10: `kira-git` routed ops | routed ops with offline queue and host ops prompt (Stream B, after Part 8). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 10). | Done |
 | P842 Part 11: Docker container lifecycle | container lifecycle, runner copy-in, docker exec transport, real-container suites (Stream C, after Part 9). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 11). | Done |
-| P842 Part 12: agent terminals on the runner | terminal backend seam, tracker reattach, hook relay decode, detach on quit. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 12). | Not started |
+| P842 Part 12: agent terminals on the runner | terminal backend seam, tracker reattach, hook relay decode, detach on quit. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 12). | Done |
 | P842 Part 13: MCP proxy through the runner | persisted grants, fail-closed MCP and approvals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 13). | Not started |
 | P842 Part 14: headless runs on the runner | harness spawner seam, run reattach at recover. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 14). | Not started |
 | P842 Part 15: host tasks in ADE | task host, launch into host, seed step, host prepare, named refusals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 15). | Not started |
@@ -314,6 +314,16 @@ New: `ProcStdio` transport (`internal/runner/transport`, own pipes, 64 KiB stder
 Tests: fault suite over `ProcStdio` (cut, truncate, half-close, partition; dense ledger, one exit), manager lifecycle and offline/reconnect with a stand-in backend, general real-container `TestHostSessionOverExec` and `TestBuildCustomImage`, complete suite (`KIRA_FLOW_COMPLETE=1`): image cache, recreate keeps volumes, runner update side by side with a live session, stop then reconnect, alpine user layer, missing git/curl named. All passed here with real Docker (`KIRA_FLOW_DOCKER=require`).
 
 Deviations: alpine scenario installs no packages (sandbox proxy CA blocks `apk`); it asserts uid 1000, a running static runner and the git/curl `CheckError`. Seed and `kira-git push` scenarios belong to stream B. The host user is addressed as `1000:1000`.
+
+### P842 Part 12 Result
+
+New: `terminal.Backend` seam (`ptyBackend` keeps the local PTY; `Registry.SetAgentBackend`, `OpenParams.Backend`, `Service.Reattach` with held output), `hooks.DecodeEvent` and `harness.HookDecoder` and `Hooks.Deliver` (one decode for HTTP and runner relay), env-driven hook shim (`KIRA_AGENT_HOOK_SOCKET`, `KIRA_AGENT_HOOK_TOKEN`, `KIRA_AGENT_CURL`; status line stays on the desktop listener via `KIRA_AGENT_STATUSLINE_*`), `Spawned.Pid`, package `agentrunner` (`Host`, `Compose`, `Backend`, `Reattach`, `Detaches`, `Bundled`), `Tracker.ReattachAll` and `SetDetaches`, `Recover(keep...)`, `appwire.Options.Runner`, `flowharness.WithRunner`.
+
+Behaviour: agent terminals of providers with a hook decoder (Claude) run on the local runner; quit detaches tracked sessions and leaves them running; the next start reattaches from `runner_sessions.last_seq`, replaying hooks once; lost sessions settle as before. No bundled binary or an unreachable runner keeps the agent on a local PTY.
+
+Tests: flows `adeflow.TestAgentSurvivesRestart`, `termflow.TestRunnerAgentTerminalClose`. No UI spec: no frontend change.
+
+Deviations: statusline not relayed (runner serves `/hook` only). A reattached terminal stays held until a window adopts it (Part 17). `HookReply` decisions, headless runs, hoststore and `hostgit.Ops` wiring stay for Parts 13 to 15.
 
 
 ## P842 owner decisions

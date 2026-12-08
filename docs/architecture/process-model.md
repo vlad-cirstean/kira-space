@@ -96,7 +96,9 @@ the user's `~/.claude/settings.json`, project `.claude/settings(.local).json` or
 file (audited: no writer exists, and none ever did). Hooks ride `--settings <hooks.json>` plus the
 `KIRA_*` env on launches Kira Space composes, from a private temp dir deleted on `Close`. The shim
 exits 0 before any request unless `KIRA_AGENT_HOOK_TOKEN` and `KIRA_TERMINAL_ID` are set, so a
-`hooks.json` or copied entry loaded in the user's own sessions is inert. MCP registration
+`hooks.json` or copied entry loaded in the user's own sessions is inert. For an agent on the runner
+(P842 Part 12) the same shim posts to the runner's hook relay: `KIRA_AGENT_HOOK_SOCKET` and
+`KIRA_AGENT_HOOK_TOKEN` name it, and `docs/architecture/runner.md` has the rest. MCP registration
 (Settings > Studio MCP) is a separate, explicit user action that edits
 `~/.claude.json` through the `claude` CLI and is out of this rule. Real-flow proof:
 `flows/claudeflow` (fake HOME, seeded settings, byte snapshots).
