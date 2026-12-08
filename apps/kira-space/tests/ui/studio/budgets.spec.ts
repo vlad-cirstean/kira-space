@@ -6,6 +6,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { createConnection } from './support/connect';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { GRID_SCROLLER_SELECTOR, gridCellSelector, gridScroller } from './support/grid';
 import {
   measureClickToDom,
@@ -121,30 +122,7 @@ const APP_CHILDREN_WITH_SCROLL_GRID = (() => {
 })();
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Budgets DB',
-      kind: 'postgres',
-      color: 'cyan',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Budgets DB'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID).map((snap) =>
     snap.channel === IPC.treeChildren && (snap.args as { path?: string })?.path === APP_PATH
       ? {

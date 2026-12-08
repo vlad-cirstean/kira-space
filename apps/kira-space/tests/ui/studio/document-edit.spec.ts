@@ -2,9 +2,9 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { createConnection } from './support/connect';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { editorText } from './support/editorText';
 import {
   DB_PATH as MONGO_DB_PATH,
@@ -42,30 +42,10 @@ const PROJECTED = contract<{ rows: [string, string][] }>(SCENARIO, 'read:project
 
 const FIXTURE = widgetsFixture(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Mongo Edit',
-      kind: 'mongodb',
-      color: 'green',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 27017,
-      database: 'kira_test',
-      username: 'kira',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: mongoConnectionSummary(CONNECTION_ID, 'Mongo Edit', 'green'),
-  },
+  ...newConnectionControl(
+    mongoCreateArgs('Mongo Edit'),
+    mongoConnectionSummary(CONNECTION_ID, 'Mongo Edit', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

@@ -13,7 +13,7 @@ import {
   createConnection,
   openConsoleFromMenu,
 } from './support/connect';
-import { newConnectionControl } from './support/connectionArgs';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { executeSnap, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import {
@@ -28,30 +28,7 @@ const FIXTURE = orderItemsFixture(CONNECTION_ID);
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Sizing DB', 'blue');
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Sizing DB',
-      kind: 'postgres',
-      color: 'blue',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Sizing DB'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
 ];
 

@@ -3,6 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { createConnection } from './support/connect';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { gridScroller } from './support/grid';
 import { percentile } from './support/measure';
 import {
@@ -25,30 +26,7 @@ async function retainedBytes(page: Page): Promise<number> {
 }
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Perf DB',
-      kind: 'postgres',
-      color: 'grey',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Perf DB'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID),
   {
     channel: IPC.treeDescribe,

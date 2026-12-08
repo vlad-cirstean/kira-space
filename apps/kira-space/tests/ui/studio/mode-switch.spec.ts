@@ -6,6 +6,7 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
 import { createConnection } from './support/connect';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
@@ -37,30 +38,7 @@ async function renderedModes(page: Page): Promise<string[]> {
 }
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Mode DB',
-      kind: 'postgres',
-      color: 'blue',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Mode DB'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
 ];
 

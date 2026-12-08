@@ -5,8 +5,8 @@ import {
 } from '../../ipc/redis/redis.fixture';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { createConnection, disconnectConnection } from './support/connect';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH as MONGO_DB_PATH,
   mongoConnectionSummary,
@@ -22,30 +22,10 @@ import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from '
 const MONGO_ID = 'conn-doc-drop';
 const MONGO_FIXTURE = widgetsFixture(MONGO_ID);
 const MONGO_CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Mongo Drop',
-      kind: 'mongodb',
-      color: 'green',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 27017,
-      database: 'kira_test',
-      username: 'kira',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: mongoConnectionSummary(MONGO_ID, 'Mongo Drop', 'green'),
-  },
+  ...newConnectionControl(
+    mongoCreateArgs('Mongo Drop'),
+    mongoConnectionSummary(MONGO_ID, 'Mongo Drop', 'green'),
+  ),
   ...MONGO_FIXTURE.control,
   connectionsDisconnectSnapshot(MONGO_ID),
 ];

@@ -4,6 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { createConnection } from './support/connect';
+import { mariadbCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH,
   mariadbConnectionSummary,
@@ -30,30 +31,7 @@ const OP_RECORD = {
 };
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'FontRoles',
-      kind: 'mariadb',
-      color: 'amber',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 3306,
-      database: 'kira_test',
-      username: 'kira',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(mariadbCreateArgs('FontRoles'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
   { channel: IPC.opsRecent, response: [dbOp(OP_RECORD)] },
 ];

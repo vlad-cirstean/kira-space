@@ -4,6 +4,7 @@ import type { ControlSnapshot } from '../ipc/support/types';
 import { apiTest, expect, studioTest, test } from './fixtures';
 import { openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { createConnection } from './studio/support/connect';
+import { newConnectionControl, postgresCreateArgs } from './studio/support/connectionArgs';
 import {
   APP_PATH,
   DB_PATH,
@@ -12,7 +13,6 @@ import {
   postgresConnectionSummary,
 } from './studio/support/postgresFixture';
 import { expandRow, findRow, openRowMenu } from './studio/support/tree';
-import { IPC } from './support/ipcChannels';
 
 // Every pane/column resize bar is neutral grey (--kira-resize*), never blue; idle is --kira-border,
 // hover and drag one step up.
@@ -95,30 +95,10 @@ apiTest('monaco sash hover border is grey', async ({ relaunch }) => {
 studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-resize-colour';
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Resize Colour DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
-    },
+    ...newConnectionControl(
+      postgresCreateArgs('Resize Colour DB'),
+      postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
+    ),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({

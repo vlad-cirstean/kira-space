@@ -7,6 +7,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { createConnection } from './support/connect';
+import { postgresCreateArgs } from './support/connectionArgs';
 import { gridCell as gridCellAt } from './support/grid';
 import {
   BIG_ROWS_PATH,
@@ -24,25 +25,7 @@ const PLAIN_COLOR = 'rgb(212, 212, 216)'; // --kira-fg, #d4d4d8
 
 const CONNECTION_CREATE_SNAPSHOT: ControlSnapshot = {
   channel: IPC.connectionsCreate,
-  args: {
-    name: 'Row Coloring DB',
-    kind: 'postgres',
-    color: 'blue',
-    mode: 'fields',
-    readOnly: false,
-    host: '127.0.0.1',
-    port: 5432,
-    database: 'kira_test',
-    username: 'postgres',
-    password: null,
-    uri: null,
-    options: {},
-    preconnect: null,
-    preconnectSidecar: false,
-    preconnectDelaySec: 0,
-    autoExplain: false,
-    throttlePerSec: 0,
-  },
+  args: postgresCreateArgs('Row Coloring DB'),
   response: CONNECTION_SUMMARY,
 };
 
