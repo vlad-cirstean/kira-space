@@ -2,6 +2,7 @@ package runnertest
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -82,9 +83,31 @@ func (m *modelRun) startClient() {
 }
 
 func (m *modelRun) attach(s *modelSession) {
-	var err error
-	if s.open, err = m.c.Open(s.id, s.view); err != nil {
-		m.t.Fatalf("open %s: %v", s.id, err)
+	s.open = reopen(m.t, m.c, s.id, s.view)
+}
+
+// reopen opens id again after a superseded session: the client drops the old one from its table
+// a moment after the session reports done.
+func reopen(t testing.TB, c *client.Client, id string, h client.Handler) *client.Session {
+	t.Helper()
+	for {
+		ns, err := c.Open(id, h)
+		if errors.Is(err, client.ErrOpen) {
+			time.Sleep(time.Millisecond)
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ns
+	}
+}
+
+// revive reopens the primary view when a stale attach (one a closed temporary client sent before
+// it closed, still in flight) superseded it. The seq store resumes it where it stopped.
+func (m *modelRun) revive(s *modelSession) {
+	if s.open != nil && done(s.open) && errors.Is(s.open.Err(), client.ErrSuperseded) {
+		s.open = reopen(m.t, m.c, s.id, s.view)
 	}
 }
 
@@ -135,10 +158,12 @@ func matches(s *modelSession, l *Ledger) string {
 }
 
 // converge waits until the view equals the model.
-func (m *modelRun) converge(s *modelSession, l *Ledger) {
+func (m *modelRun) converge(s *modelSession, l *Ledger, tick func()) {
 	m.t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
 	for {
+		m.revive(s)
+		tick()
 		why := matches(s, l)
 		if why == "" {
 			break
@@ -255,7 +280,7 @@ func (m *modelRun) finish(s *modelSession) {
 		if err != nil {
 			m.t.Fatal(err)
 		}
-		WaitFor(m.t, 15*time.Second, "exit applied to "+s.id, func() bool { return len(s.view.Exits()) == 1 })
+		WaitFor(m.t, 15*time.Second, "exit applied to "+s.id, func() bool { m.revive(s); return len(s.view.Exits()) == 1 })
 	} else {
 		d, _ := m.srv.Manager().Session(s.id)
 		if err := d.CloseInput(); err != nil {
@@ -282,32 +307,48 @@ func (m *modelRun) replay(s *modelSession, from uint64) {
 	if err != nil {
 		m.t.Fatal(err)
 	}
-	defer rs.Close()
+	defer func() { rs.Close() }()
+	// A stale attach from a closed client can supersede the replay view; the seq store resumes it.
+	revive := func() {
+		if done(rs) && errors.Is(rs.Err(), client.ErrSuperseded) {
+			rs = reopen(m.t, c, s.id, led)
+		}
+	}
 	WaitFor(m.t, 15*time.Second, "replay to catch up", func() bool {
+		revive()
 		n := s.info(m).LastSeq
 		es := led.Entries()
 		return (len(es) > 0 && es[len(es)-1].Seq >= n) || done(rs) || (n <= from)
 	})
 	if from == 0 {
-		m.converge(s, led)
+		m.converge(s, led, revive)
 		return
 	}
 	if s.pty {
 		return
 	}
-	// Close the replay view first: a second attach supersedes the first, and a late-arriving
-	// replay attach would otherwise supersede the truth view.
-	rs.Close()
+	// Close the replay client first: a second attach supersedes the first, and a replay attach
+	// still in flight would otherwise supersede the truth view.
+	c.Close()
 	got := led.Entries()
 	truth := &Ledger{}
 	c2 := NewClient(m.t, Unix(m.state), &MemStore{}, nil)
 	defer c2.Close()
-	ts, err := c2.Open(s.id, truth)
-	if err != nil {
-		m.t.Fatal(err)
-	}
-	defer ts.Close()
+	// A replay attach still in flight can supersede the truth view once; reopen until one holds.
+	// The truth ledger and c2's seq store carry on, so the reopen resumes where it stopped.
+	var ts *client.Session
+	defer func() {
+		if ts != nil {
+			ts.Close()
+		}
+	}()
 	WaitFor(m.t, 15*time.Second, "truth to catch up", func() bool {
+		if ts == nil || (done(ts) && errors.Is(ts.Err(), client.ErrSuperseded)) {
+			if ts != nil {
+				ts.Close()
+			}
+			ts = reopen(m.t, c2, s.id, truth)
+		}
 		es := truth.Entries()
 		return len(es) > 0 && es[len(es)-1].Seq >= s.info(m).LastSeq
 	})
@@ -393,7 +434,7 @@ func runModel(t *testing.T, data []byte) {
 		m.step(data[i], data[i+1])
 		for _, s := range m.sess {
 			if s.open != nil {
-				m.converge(s, s.view)
+				m.converge(s, s.view, func() {})
 			}
 		}
 	}
