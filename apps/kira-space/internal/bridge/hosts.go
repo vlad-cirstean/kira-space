@@ -140,6 +140,7 @@ func hostsErr(err error) error {
 		{hosts.ErrNameTaken, "backend.space.hosts.nameTaken.body"},
 		{hosts.ErrInUse, "backend.space.hosts.inUse.body"},
 		{hosts.ErrSessionsLive, "backend.space.hosts.sessionsLive.body"},
+		{hosts.ErrRunnerSilent, "backend.space.hosts.runnerSilent.body"},
 		{hosts.ErrEngineDown, "backend.space.hosts.engineDown.body"},
 	}
 	for _, k := range keys {

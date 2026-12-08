@@ -2171,6 +2171,9 @@
         "runnerDown": {
           "body": "Can’t reach the runner of host {host}. Check that the host runs, then run the step again."
         },
+        "runnerSilent": {
+          "body": "Can’t tell whether agents run in this host. Stop the host first, then retry."
+        },
         "scriptSize": {
           "body": "The setup script is too long. The limit is 65,536 bytes."
         },

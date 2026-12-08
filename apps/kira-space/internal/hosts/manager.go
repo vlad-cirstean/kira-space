@@ -39,6 +39,9 @@ var (
 	// ErrNoDaemon: no daemon of that runner version holds a session in the container.
 	ErrNoDaemon     = errors.New("hosts: no runner daemon of that version")
 	ErrSessionsLive = errors.New("hosts: host has live sessions")
+	// ErrRunnerSilent: the host's runner cannot say whether sessions run, so Recreate and Remove
+	// refuse. Stopping the host first ends them.
+	ErrRunnerSilent = errors.New("hosts: host runner cannot be asked")
 	// ErrOffline is Ready's answer for a host whose runner link is down.
 	ErrOffline = errors.New("host is offline")
 	// ErrEngineDown is what a Backend wraps when the engine cannot be reached.
@@ -364,17 +367,24 @@ func (m *Manager) live(ctx context.Context, id string, h Host, e *entry) (bool, 
 	if !st.Running {
 		return false, nil
 	}
-	if e.client == nil {
+	fresh := e.client == nil
+	if fresh {
 		tr, err := m.Backend.Start(ctx, h, st.Image)
+		if errors.Is(err, ErrEngineDown) {
+			return false, err
+		}
 		if err != nil {
-			return false, fmt.Errorf("host %s runner cannot be asked: %w", id, err)
+			return false, fmt.Errorf("host %s: %w: %w", id, ErrRunnerSilent, err)
 		}
 		e.client = m.newClient(id, e, tr)
 	}
 	wait, cancel := context.WithTimeout(ctx, ConnectTimeout)
 	defer cancel()
 	if _, err := e.client.Wait(wait); err != nil {
-		return false, fmt.Errorf("host %s runner cannot be asked: %w", id, err)
+		if fresh {
+			m.closeClient(e) // the link this check opened keeps redialing a broken runner
+		}
+		return false, fmt.Errorf("host %s: %w: %w", id, ErrRunnerSilent, err)
 	}
 	list, err := e.client.List(ctx)
 	if err != nil {
@@ -388,7 +398,7 @@ func (m *Manager) live(ctx context.Context, id string, h Host, e *entry) (bool, 
 	// An older desktop's daemon keeps its agents when a newer runner version starts its own.
 	busy, err := m.Backend.Busy(ctx, h)
 	if err != nil {
-		return false, fmt.Errorf("host %s runner cannot be asked: %w", id, err)
+		return false, fmt.Errorf("host %s: %w: %w", id, ErrRunnerSilent, err)
 	}
 	return len(busy) > 0, nil
 }

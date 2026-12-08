@@ -30,6 +30,7 @@ type standIn struct {
 	ref   string // image the next Build returns
 	down  bool   // container stopped: dials fail
 	engDn bool   // engine unreachable
+	mute  bool   // the container runs but its runner never answers
 	links []io.Closer
 	rms   int
 	// olders are the daemons of other runner versions in the container, by version.
@@ -135,7 +136,7 @@ type gate struct {
 func (g gate) Name() string { return g.inner.Name() }
 func (g gate) Dial(ctx context.Context) (transport.Link, error) {
 	g.b.mu.Lock()
-	down := g.b.down
+	down := g.b.down || g.b.mute
 	g.b.mu.Unlock()
 	if down {
 		return nil, errors.New("container is not running")
@@ -330,5 +331,31 @@ func TestManagerSeesSessionOfEarlierRunnerVersion(t *testing.T) {
 	}
 	if _, err := m.Older(ctx, "h1", "v-none"); !errors.Is(err, hosts.ErrNoDaemon) {
 		t.Fatalf("Older of a version without sessions = %v", err)
+	}
+}
+
+// A running container whose runner does not answer refuses Recreate and Remove with a named
+// error, and the link the check opened is closed again.
+func TestManagerRecreateWithSilentRunner(t *testing.T) {
+	m1, b, _ := newManager(t)
+	if _, err := m1.Start(context.Background(), "h1"); err != nil {
+		t.Fatal(err)
+	}
+	m1.Close()
+	m2 := &hosts.Manager{
+		Hosts: fixedHosts{}, Backend: b, Seqs: &runnertest.MemStore{}, KiraVersion: "test",
+		Tune: func(c *client.Config) { c.Log = slog.New(slog.DiscardHandler) },
+	}
+	t.Cleanup(m2.Close)
+	b.mu.Lock()
+	b.mute = true
+	b.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	if _, err := m2.Recreate(ctx, "h1"); !errors.Is(err, hosts.ErrRunnerSilent) || b.rms != 0 {
+		t.Fatalf("Recreate with a silent runner = %v, removes %d", err, b.rms)
+	}
+	if _, err := m2.Existing("h1"); !errors.Is(err, hosts.ErrNotStarted) {
+		t.Fatalf("the check left its link open: %v", err)
 	}
 }
