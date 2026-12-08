@@ -51,6 +51,32 @@ linters:
           deny:
             - pkg: github.com/kirathecat/kira-studio/apps/
               desc: gitprepare must not import app packages.
+        # runner.md: the daemon is lean and reusable; it knows no terminal, harness or app package.
+        # runnertest is test support and may reach further.
+        runner-lean:
+          list-mode: strict
+          files:
+            - "**/internal/runner/**"
+            - "**/apps/kira-space/cmd/kira-runner/**"
+            - "!$test"
+            - "!**/internal/runner/runnertest/**"
+          allow:
+            - $gostd
+            - github.com/kirathecat/kira-studio/internal/runner
+            - github.com/kirathecat/kira-studio/internal/procgroup
+            - github.com/kirathecat/kira-studio/internal/fswatch
+            - github.com/kirathecat/kira-studio/internal/bytering
+            - github.com/kirathecat/kira-studio/internal/kirapaths
+            - github.com/kirathecat/kira-studio/internal/filelock
+            - github.com/kirathecat/kira-studio/internal/localsock
+            - github.com/creack/pty
+            - github.com/cenkalti/backoff/v5
+            - github.com/fxamacker/cbor/v2
+            - github.com/xtaci/smux
+            - github.com/google/renameio
+            - github.com/fsnotify/fsnotify
+            - github.com/shirou/gopsutil
+            - golang.org/x/sys
     sloglint:
       static-msg: true
       key-naming-case: camel
