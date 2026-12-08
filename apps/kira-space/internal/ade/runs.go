@@ -1097,7 +1097,7 @@ func (b *TaskBoard) wireTicked(ctx context.Context, l agentLaunch, runID string)
 }
 
 // headlessApp prepares app agent settings; isolated runs (rebase, smart) take none, being explicit.
-// A Space run adds Kira's own git deny and compaction reminder.
+// A Space run adds Kira's own compaction reminder.
 func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID, taskID string, space bool) (agentcfg.Prepared, error) {
 	if l.git != nil || l.smart != nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
@@ -1112,14 +1112,9 @@ func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID, taskI
 	return b.prepareApp(ctx, launch)
 }
 
-// bashGitDeny keeps task agents off git in Bash: Kira learns of branches and worktrees only from
-// the exec tool.
-const bashGitDeny = "Bash(git:*)"
-
 // withSpaceSettings adds what every Space launch carries beyond the user's settings. The reminder
 // is static for the launch: it never varies per turn.
 func (b *TaskBoard) withSpaceSettings(l agentcfg.Launch, taskID string) (agentcfg.Launch, error) {
-	l.Deny = []string{bashGitDeny}
 	dir, err := b.filesDir(taskID)
 	if err != nil {
 		return l, err
