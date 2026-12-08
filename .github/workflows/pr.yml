@@ -76,7 +76,11 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
       - run: bun run lint:dead
+      - run: bun run lint:dead:go
       - run: bun run lint:dup
+      # Need network (vuln.go.dev, npm advisory endpoint); a new advisory fails with no code change.
+      - run: bun run audit:go
+      - run: bun run audit:js
       - run: bun run verify:packaging
       - run: bun run test:unit
 
