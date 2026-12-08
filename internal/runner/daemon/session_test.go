@@ -402,6 +402,45 @@ func TestRestartEndsLeftoverSession(t *testing.T) {
 	}
 }
 
+// A kill between journaling the exit and writing meta must not add a Lost exit behind the real one.
+func TestRestartKeepsJournaledExit(t *testing.T) {
+	dir := t.TempDir()
+	a := newManager(t, dir, nil)
+	sa := spawn(t, a, sh("done", proto.ModePipe, `echo hi; exit 3`))
+	select {
+	case <-sa.Done():
+	case <-time.After(10 * time.Second):
+		t.Fatal("child did not exit")
+	}
+	if err := a.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeMeta(filepath.Join(dir, "journal", "done"), func(m *meta) { m.Exited, m.Exit = false, nil }); err != nil {
+		t.Fatal(err)
+	}
+	b := newManager(t, dir, nil)
+	sb, ok := b.Session("done")
+	if !ok {
+		t.Fatal("session not reopened")
+	}
+	if info := sb.Info(); info.Exit == nil || info.Exit.Lost || info.Exit.Code != 3 {
+		t.Fatalf("info %+v", info)
+	}
+	recs, _, err := startAttach(t, sb, 1).finish(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exits := 0
+	for _, r := range recs {
+		if journal.Kind(r.Kind) == journal.KindExit {
+			exits++
+		}
+	}
+	if exits != 1 || journal.Kind(recs[len(recs)-1].Kind) != journal.KindExit {
+		t.Fatalf("%d exit records, last %+v", exits, recs[len(recs)-1])
+	}
+}
+
 // Input and resize reach the PTY, a resize is journaled, Ack is kept, and only an exited session
 // can be removed.
 func TestInputResizeAckRemove(t *testing.T) {

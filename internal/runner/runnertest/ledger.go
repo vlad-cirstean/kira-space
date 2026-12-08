@@ -139,7 +139,7 @@ func (l *Ledger) Check(dense bool) string {
 			}
 		}
 		if e.Exit != nil && i != len(es)-1 {
-			return fmt.Sprintf("exit at seq %d is not last", e.Seq)
+			return fmt.Sprintf("exit at seq %d is not last: seq %d kind %d follows", e.Seq, es[i+1].Seq, es[i+1].Kind)
 		}
 	}
 	if dense && len(es) > 0 && es[0].Seq != 1 {

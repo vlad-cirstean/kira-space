@@ -170,12 +170,40 @@ func (m *Manager) reopen(id string) (*Session, error) {
 		return s, nil
 	}
 	killStale(mt)
+	// A kill between journaling the exit and writing meta leaves the real exit as the last record;
+	// a second, Lost one would follow an exit the client may already have applied.
+	if e, ok := journaledExit(j); ok {
+		s.markExited(e)
+		return s, nil
+	}
 	e := proto.ExitPayload{Code: -1, Lost: true, At: s.now()}
 	if _, err := s.recordPayload(journal.KindExit, &e); err != nil {
 		return nil, errors.Join(err, s.stop())
 	}
 	s.markExited(e)
 	return s, nil
+}
+
+// journaledExit returns the exit payload when the journal's newest record is the exit record.
+func journaledExit(j *journal.Session) (proto.ExitPayload, bool) {
+	last := j.LastSeq()
+	if last == 0 {
+		return proto.ExitPayload{}, false
+	}
+	r, err := j.Read(last)
+	if err != nil {
+		return proto.ExitPayload{}, false
+	}
+	defer r.Close()
+	rec, err := r.Next()
+	if err != nil || rec.Kind != journal.KindExit || rec.Seq != last {
+		return proto.ExitPayload{}, false
+	}
+	var e proto.ExitPayload
+	if proto.Decode(rec.Payload, &e) != nil {
+		return proto.ExitPayload{}, false
+	}
+	return e, true
 }
 
 func exitOrLost(e *proto.ExitPayload) *proto.ExitPayload {
