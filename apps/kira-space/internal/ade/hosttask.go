@@ -28,6 +28,9 @@ type HostPlace interface {
 
 // hostOfTask is the Docker host of a task: "" for Local.
 func (b *TaskBoard) hostOfTask(taskID string) (string, error) {
+	if b.deps.Tasks == nil {
+		return "", nil
+	}
 	t, err := b.deps.Tasks.GetTask(taskID)
 	if err != nil {
 		return "", err
