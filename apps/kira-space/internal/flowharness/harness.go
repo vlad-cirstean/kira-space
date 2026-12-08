@@ -92,6 +92,7 @@ type options struct {
 	heldCaps        *[2]int
 	approvalTimeout time.Duration
 	runner          bool
+	hosts           bool
 	loginShell      bool
 }
 
@@ -201,6 +202,8 @@ func (noGhLocator) Locate(string) (string, []string, bool) {
 type App struct {
 	t         *testing.T
 	runnerSrc string
+	// hostStandIn is the engine behind the Docker hosts; nil without WithHosts.
+	hostStandIn *standIn
 	// Root is the short temp root: t.TempDir paths on macOS exceed the 104-byte unix socket limit.
 	Root, Home, SpaceHome, Work, BinDir, FakeDir string
 	dbMcpPort                                    int
@@ -276,6 +279,11 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	for _, d := range []string{a.Home, a.Work, a.BinDir, a.FakeDir} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if o.hosts {
+		if a.hostStandIn, err = newStandIn(root, runnerSrc); err != nil {
 			t.Fatal(err)
 		}
 	}

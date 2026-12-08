@@ -1,12 +1,10 @@
 package flowharness
 
 import (
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sync"
-	"syscall"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
@@ -64,7 +62,11 @@ func (a *App) runnerOptions() *appwire.RunnerOptions {
 	if a.runnerSrc == "" {
 		return nil
 	}
-	return &appwire.RunnerOptions{Source: a.runnerSrc, Home: filepath.Join(a.Root, "runner"), Version: runnerVersion}
+	o := &appwire.RunnerOptions{Source: a.runnerSrc, Home: filepath.Join(a.Root, "runner"), Version: runnerVersion}
+	if s := a.hostStandIn; s != nil {
+		o.HostBackend, o.HostWorkRoot, o.HostRunner = s, s.work, s.runner
+	}
+	return o
 }
 
 // RunnerDir is the state dir of the flow app's daemon.
@@ -72,14 +74,8 @@ func (a *App) RunnerDir() string { return filepath.Join(a.Root, "runner", runner
 
 // stopRunner kills the flow app's daemon; its sessions hang up with it.
 func (a *App) stopRunner() {
-	raw, err := os.ReadFile(filepath.Join(a.Root, "runner", runnerVersion, "state.json"))
-	if err != nil {
-		return
-	}
-	var doc struct {
-		Pid int `json:"pid"`
-	}
-	if json.Unmarshal(raw, &doc) == nil && doc.Pid > 0 {
-		_ = syscall.Kill(doc.Pid, syscall.SIGKILL)
+	killDaemon(filepath.Join(a.Root, "runner", runnerVersion))
+	if a.hostStandIn != nil {
+		killDaemon(a.hostStandIn.state)
 	}
 }
