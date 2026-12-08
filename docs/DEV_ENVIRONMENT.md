@@ -615,6 +615,32 @@ families.
   commits `baseline.json`; `--update` refuses a raise. Exempt paths: `exemptions.json`, kind
   `path`.
 
+## Codebase checks: `scripts/checks/` (P838)
+
+Each check is one `bun run` script over the whole tree. All share `scripts/checks/ratchet.ts`:
+lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing from it counts as 0
+(a new violation fails at once), `--update` writes only lowered values and refuses a raise.
+`lint:dup` uses the same core.
+
+- `lint:skips`: hard-fail forms (`.only`, `.fixme`, `.todo`, `xit`/`fit`, `test.skip('title', fn)`);
+  ratchets runtime skips (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK per file. In
+  `lint:rules` (pre-commit, PR CI). 0.4s.
+- `lint:dead:go`: `deadcode -test` per Go module, linux and darwin (`-tags purego`), a function must
+  be dead on both. Pre-push when `.go` changed; PR CI. About 50s here, passes run in sequence
+  (parallel passes ran out of memory).
+- `audit:go`: `govulncheck` (a `go tool` in `go.mod`), ratchets called findings only. Needs
+  network (`vuln.go.dev`). PR CI and on demand, never in hooks. About 66s here.
+- `audit:js`: `bun audit --json` over `bun.lock`, every severity. Needs network (npm advisory
+  endpoint). PR CI and on demand. 0.2s. A new advisory fails with no code change.
+- `bun run audit` runs both audits.
+- Go PATH quirk: `/usr/local/go` is older than the module's toolchain. `GOTOOLCHAIN=auto` switches
+  `go` itself, but go/packages tools then type-check with the PATH `go` and fail. `gotool.ts`
+  puts `$(go env GOROOT)/bin` first on PATH for every spawn.
+- A foreign `GOOS` cannot exec a tool built for it, so `gotool.ts` builds each tool once for the
+  host and runs that binary with `GOOS=darwin`.
+- Darwin pass approximates macOS: `GOOS=darwin -tags purego` without cgo, so `darwin && cgo` files
+  stay unanalysed (Known open items).
+
 ## Mac checklist (user-run)
 
 The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbelt, so these steps wait for a Mac.
@@ -789,7 +815,7 @@ pre-push design.
   everywhere, including CI — `actions/setup-go` with `go-version-file: go.mod` already makes 1.27.3
   the runner's default toolchain there, so a plain `go install` in CI already builds correctly; the
   `GOTOOLCHAIN` pin in the script is belt-and-braces so the same one command works locally too.
-- **Pre-commit stays exactly `bun run lint` + `bun run typecheck`** (~15s) — golangci-lint and knip
+- **Pre-commit stays exactly `bun run lint` + `bun run typecheck`** (~15s; `lint:skips` adds 0.4s) — golangci-lint and knip
   are deliberately not in it. `golangci-lint`'s cost is bimodal: ~1s warm, but minutes on a cold Go
   build cache (fresh clone, dependency bump, toolchain change) — a per-commit hook with a multi-
   minute p99 gets routed around with `--no-verify`, which `docs/WORKING_AGREEMENT.md` forbids as a
