@@ -2,7 +2,7 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectAndExpand, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { diffEditorText, editorText } from './support/editorText';
 import { cellText, gridCell, gutterCell } from './support/grid';
@@ -12,7 +12,7 @@ import {
   compositePkConnectAndOpen,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { connectionRow, expandRow, findRow } from './support/tree';
 
 const RO_CONNECTION_ID = 'conn-mutations-ro';
 const RO_CONNECTION_SUMMARY = {
@@ -162,18 +162,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   test.setTimeout(180_000);
   const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
 
-  await createConnection(page, 'postgres', 'Mutations DB');
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Mutations DB');
 
   const compositeRow = await findRow(page, COMPOSITE_PK_PATH);
   await compositeRow.dblclick();

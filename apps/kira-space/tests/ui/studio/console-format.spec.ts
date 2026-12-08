@@ -2,11 +2,10 @@ import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import {
+  connectAndExpand,
   connectMongo,
   connectRedis,
-  createConnection,
   openConsoleFromMenu,
 } from './support/connect';
 import {
@@ -22,8 +21,6 @@ import {
   mongoConnectionSummary,
 } from './support/mongoFixture';
 import {
-  APP_PATH,
-  DB_PATH,
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
@@ -32,21 +29,10 @@ import {
   connectControl as redisConnectControl,
   redisConnectionSummary,
 } from './support/redisFixture';
-import { connectionRow, expandRow, openRowMenu } from './support/tree';
+import { openRowMenu } from './support/tree';
 
 async function connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void> {
-  await createConnection(page, 'postgres', name);
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, name);
 }
 
 async function consoleText(view: Locator): Promise<string> {

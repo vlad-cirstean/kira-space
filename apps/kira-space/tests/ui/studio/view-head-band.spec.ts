@@ -2,13 +2,13 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { connectionRow, findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-band';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -24,17 +24,8 @@ test('a connection colour bands its data view head and tree rows, and leaves the
   relaunch,
 }) => {
   const { window: page } = await relaunch({ control: CONTROL });
-  await createConnection(page, 'postgres', 'Band DB');
+  await connectAndExpand(page, 'Band DB');
   const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
   const sky = hueBand('sky');
 
   await page.mouse.move(2, 2);

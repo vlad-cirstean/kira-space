@@ -5,14 +5,14 @@ import { installFakeTimers } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
-import { createConnection } from './support/connect';
+import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-mode-switch';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -43,18 +43,7 @@ const CONTROL: ControlSnapshot[] = [
 ];
 
 async function createAndConnect(page: import('@playwright/test').Page): Promise<void> {
-  await createConnection(page, 'postgres', 'Mode DB');
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Mode DB');
 }
 
 test('mode switch — the mode tabs, an empty Http mode, and Studio state that survives the round trip', async ({

@@ -7,12 +7,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
-import {
-  connectAndExpand,
-  connectionCreateArgs,
-  createConnection,
-  openConsoleFromMenu,
-} from './support/connect';
+import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { executeSnap, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
@@ -21,7 +16,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-control-sizing';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -33,18 +28,7 @@ const CONTROL: ControlSnapshot[] = [
 ];
 
 async function connectAndOpenGrid(page: Page): Promise<void> {
-  await createConnection(page, 'postgres', 'Sizing DB');
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Sizing DB');
 
   const row = await findRow(page, ORDER_ITEMS_PATH);
   await row.dblclick();

@@ -8,7 +8,7 @@ import {
   settleTooltipSkipDelay,
 } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectAndExpand, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import {
   COMPOSITE_PK_META,
@@ -17,7 +17,7 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { assertTooltipShows, tooltipContent } from './support/tooltip';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { connectionRow, expandRow, findRow } from './support/tree';
 
 // Real-captured app.composite_pk fixture, as mutations.spec.ts uses; one continuous session, no
 // relaunch().
@@ -59,18 +59,7 @@ const PORT: PortSnapshot[] = [...RW_PORT, ...RO_FIXTURE.port];
  * prop.
  */
 async function openConnectionAndGrid(page: Page): Promise<void> {
-  await createConnection(page, 'postgres', 'Tooltips DB');
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Tooltips DB');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
 }

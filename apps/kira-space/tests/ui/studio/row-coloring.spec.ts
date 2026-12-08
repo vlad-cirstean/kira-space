@@ -6,7 +6,7 @@ import {
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectAndExpand } from './support/connect';
 import { postgresCreateArgs } from './support/connectionArgs';
 import { gridCell as gridCellAt } from './support/grid';
 import {
@@ -14,7 +14,7 @@ import {
   bigRowsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-row-coloring';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Row Coloring DB', 'blue');
@@ -30,18 +30,7 @@ const CONNECTION_CREATE_SNAPSHOT: ControlSnapshot = {
 };
 
 async function connectAndOpenBigRows(page: Page): Promise<void> {
-  await createConnection(page, 'postgres', 'Row Coloring DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Row Coloring DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();

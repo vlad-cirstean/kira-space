@@ -5,7 +5,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
-import { createConnection } from './support/connect';
+import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { GRID_SCROLLER_SELECTOR, gridCellSelector, gridScroller } from './support/grid';
 import {
@@ -23,10 +23,9 @@ import {
   bigRowsFixture,
   bigRowsHugePage,
   connectAndExpandControl,
-  DB_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow, openRowMenu } from './support/tree';
 
 const CONNECTION_ID = 'conn-budgets';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Budgets DB', 'cyan');
@@ -278,18 +277,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   test.setTimeout(90_000);
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 
-  await createConnection(page, 'postgres', 'Budgets DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, APP_PATH);
+  await connectAndExpand(page, 'Budgets DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
 
   await bigRowsRow.dblclick();

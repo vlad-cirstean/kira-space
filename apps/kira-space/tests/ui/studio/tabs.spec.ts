@@ -4,7 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import {
   ORDER_ITEMS_PATH,
@@ -12,7 +12,7 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { tabLocator } from './support/tabs';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow, openRowMenu } from './support/tree';
 
 const CONNECTION_ID = 'conn-tabs';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -39,18 +39,7 @@ async function menuItemIds(page: import('@playwright/test').Page): Promise<strin
 }
 
 async function createAndConnect(page: import('@playwright/test').Page): Promise<void> {
-  await createConnection(page, 'postgres', 'Tabs DB');
-
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Tabs DB');
 }
 
 test('tabs — independent state, context menu, colours', async ({ relaunch }) => {

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { gridScroller } from './support/grid';
 import { percentile } from './support/measure';
@@ -12,11 +12,10 @@ import {
   bigRowsFixture,
   bigRowsHugePage,
   connectAndExpandControl,
-  DB_PATH,
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { closeAllTabs } from './support/tabs';
-import { expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow, openRowMenu } from './support/tree';
 
 const CONNECTION_ID = 'conn-perf';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'grey');
@@ -44,18 +43,7 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', asy
   test.setTimeout(120_000);
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 
-  await createConnection(page, 'postgres', 'Perf DB');
-
-  const connRow = page.locator('[data-testid="tree-row"][data-kind="connection"]');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
-
-  await expandRow(page, '');
-  await expandRow(page, DB_PATH);
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Perf DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
 
   await bigRowsRow.dblclick();

@@ -4,7 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { cellText, gridCell } from './support/grid';
 import {
@@ -13,7 +13,7 @@ import {
   compositePkConnectAndOpen,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { findRow } from './support/tree';
 
 // J-GRID-013 / J-GRID-035, UI half of dbflow TestGridPasteNullAndEmpty: a pasted TSV ending in an
 // empty field sends NULL, never ''.
@@ -48,18 +48,7 @@ test('pasting an empty last field stages NULL and sends the contract ops', async
   test.setTimeout(180_000);
   const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardShim(page);
-  await createConnection(page, 'postgres', 'Paste DB');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
-  await expandRow(page, '');
-  await expandRow(page, 'database:kira_test');
-  await expandRow(page, 'database:kira_test/schema:app');
+  await connectAndExpand(page, 'Paste DB');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   const grid = page.locator('[data-testid="data-grid"]');
   await expect(grid).toBeVisible();
