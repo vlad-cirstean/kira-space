@@ -36,7 +36,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P829 | Fix F032: `keptvars.SortPairs`; apivars uses the shared spellings, closing bridge masking gap for JSON-escaped and base64 echoes of a secret (named bugRisk). Net 25, risk med. Plan `plans/P829.md`. | Done |
 | P830 | Fix F004: shared options and teardown core for the two slickgrid hosts (named bugRisk). Net 20, risk med. Plan `plans/P830.md`. | Done |
 | P831 | Fix F024: `githost/github/runner.go` moves onto `procgroup.RunSession`; fixes missing group SIGKILL and `ErrWaitDelay` handling (named bugRisk, net -15). Plan `plans/P831.md`. | Done |
-| P832 Part 1: T04 studio specs | Test helper `newConnectionControl(args, summary)` in `apps/kira-space/tests/ui/studio/support/connectionArgs.ts`; T04 prologue (empty `connectionsList` plus `connectionsCreate`) in the 12 T04 specs, 76 sites, net about 304 (P825 Table B). Plan `plans/P832.md` Part 1. | Not started |
+| P832 Part 1: T04 studio specs | Test helper `newConnectionControl(args, summary)` in `apps/kira-space/tests/ui/studio/support/connectionArgs.ts`; T04 prologue (empty `connectionsList` plus `connectionsCreate`) in the 12 T04 specs, 76 sites, net about 304 (P825 Table B). Plan `plans/P832.md` Part 1. | Done. Result below. |
 | P832 Part 2: T04 rest and T05 | T04 prologue in 38 more `tests/ui` and `tests/visual` files (net about 75); T05 hand-written `ConnectionSummary` literals in 7 specs become `engineFixture.connectionSummary(...)` plus overrides (net about 182; `port` accepts null). Plan `plans/P832.md` Part 2. | Not started |
 | P832 Part 3: T01 | 23 stale 17-key `connectionsCreate` args literals in 13 specs become `<engine>CreateArgs(name)`, folded into `newConnectionControl` (net about 500). Plan `plans/P832.md` Part 3. | Not started |
 | P833 | Test helpers T14, T15 (T16 rides along): `connect.ts` helper, net 360. Plan `plans/P833.md`. | Not started |
@@ -312,6 +312,17 @@ Done. Plan `plans/P821.md`. One sequential implementer. Commits: `adf34860f` pri
 - Checks: typecheck, `lint` (check-docs 0 violations), `lint:dead`, `lint:dup` within baseline, `bun test scripts/dedup site/scripts` 37 pass, `go test ./internal/conventiontest` ok, `dup:primitives` prints. Final greps for the removed names, `featmap`, `feature map`, `testdata/features`, `kira-dedup` empty outside `docs/v0.3.30/` and `docs/history/`.
 - `~/.cache/kira-dedup` (`$KIRA_DEDUP_CACHE`) is untracked; a dev may remove it.
 - Deviations: (1) `baseline.json` rewritten by `lint:dup --update`: deleted tools counted in `ts.prod`, `family.diff` 101 to 100, `family.form-validate` 141 to 138, `family.json` 23 to 22, `family.natural-sort` 5 to 2, `ts.prod` 3840 to 3795; no raise. (2) `KIRA_UI_INVENTORY` collectors (`viteAppConfig.ts`, `packages/workbench/src/testing/ui/fixtures.ts`, `apps/kira-space/tests/mobile/fixtures.ts`) lost their only reader (`ui.ts`); app code left, follow-up. (3) No Part-2 row; no full non-UI run (chapter close does it).
+
+### P832 Part 1 Result
+
+Done. Plan `plans/P832.md` Part 1. One sequential Sonnet implementer. Commits: `fbefaeaf6` helper plus 5 specs, `e2b9e9636` other 7 specs, `9c44c6e35` baseline, then this result.
+
+- Recount: 76 sites in the 12 files, equal to the plan per file. `cell-editor` and `tree` hold other `connectionsCreate` snapshots (non-prologue shapes), left as is.
+- Changed lines (`git diff --shortstat cf5db1330..HEAD -- apps/kira-space/tests`): 13 files, 158 insertions, 461 deletions; net -303 (plan about -304). `connectionArgs.ts` +14.
+- Selectors, waits, timeouts and assertions untouched; only control-array prologues and imports changed. No remaining `{ channel: IPC.connectionsList, response: [] },` line in the 12 files.
+- Specs run once, no shards: `ui` 79 passed (11 files plus grid-copy-menu and console-large-result), `ui-clipboard` `grid-copy-menu` 2 passed, `ui-timing --no-deps` `console-large-result` 9 passed. `typecheck:tests` and `lint` clean.
+- Baseline: `ts.test` 19,629 to 19,452.
+- Deviations: none. Helper doc comment shortened to fit N23 (100 columns).
 
 ### P831 Result
 
