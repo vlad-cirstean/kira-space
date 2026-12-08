@@ -38,7 +38,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P831 | Fix F024: `githost/github/runner.go` moves onto `procgroup.RunSession`; fixes missing group SIGKILL and `ErrWaitDelay` handling (named bugRisk, net -15). Plan `plans/P831.md`. | Done |
 | P832 Part 1: T04 studio specs | Test helper `newConnectionControl(args, summary)` in `apps/kira-space/tests/ui/studio/support/connectionArgs.ts`; T04 prologue (empty `connectionsList` plus `connectionsCreate`) in the 12 T04 specs, 76 sites, net about 304 (P825 Table B). Plan `plans/P832.md` Part 1. | Done. Result below. |
 | P832 Part 2: T04 rest and T05 | T04 prologue in 38 more `tests/ui` and `tests/visual` files (net about 75); T05 hand-written `ConnectionSummary` literals in 7 specs become `engineFixture.connectionSummary(...)` plus overrides (net about 182; `port` accepts null). Plan `plans/P832.md` Part 2. | Done. Result below. |
-| P832 Part 3: T01 | 23 stale 17-key `connectionsCreate` args literals in 13 specs become `<engine>CreateArgs(name)`, folded into `newConnectionControl` (net about 500). Plan `plans/P832.md` Part 3. | Not started |
+| P832 Part 3: T01 | 23 stale 17-key `connectionsCreate` args literals in 13 specs become `<engine>CreateArgs(name)`, folded into `newConnectionControl` (net about 500). Plan `plans/P832.md` Part 3. | Done. Result below. |
 | P833 | Test helpers T14, T15 (T16 rides along): `connect.ts` helper, net 360. Plan `plans/P833.md`. | Not started |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Not started |
 | P835 | Test helpers T02, T09, T10: `postgresFixture.ts` and `interaction.spec.ts`, net 555. Plan `plans/P835.md`. | Not started |
@@ -334,6 +334,17 @@ Done. Plan `plans/P832.md` Part 2. One sequential Sonnet implementer. Commits: `
 - Specs run once, no shards: `ui` 165 passed, 1 skipped (`native-copy`, `browserName` guard, existing); `ui-clipboard` 4 passed; `visual` 6 passed before and after, same set, no baseline re-record. `typecheck:tests`, `lint` clean.
 - Baseline: `ts.test` 19,452 to 19,198.
 - Deviations: `color-rails` keeps its `type ConnectionSummary` import because the const keeps its annotation (plan's "keep annotation" rule over "drop import"). Unused `IPC` imports removed in 17 specs.
+
+### P832 Part 3 Result
+
+Done. Plan `plans/P832.md` Part 3. One sequential Sonnet implementer. Commits: `a3be2cdb5` slick-grid, `265ed5496` other 12 specs, `aca373f65` baseline, then this result.
+
+- Recount: 23 sites in 13 files, equal to the plan (slick-grid 11, 12 files one each). Single-create check: no support fixture emits `connectionsCreate`, so every array held exactly one; all 23 migrated, none left. `row-coloring` only swapped `args`. `control-sizing` stale literal (noted in Part 2) migrated.
+- `grep 'throttlePerSec: 0,'` outside `support/` now finds only `autocomplete.spec.ts` local `mariadbCreateArgs` helper (not a `connectionsCreate` literal, Part 1 file, left alone).
+- Changed lines (`git diff --shortstat 7d4be0701 -- apps/kira-space/tests`): 13 files, 48 insertions, 553 deletions; net -505 (plan about -500). Unused `IPC` imports removed in 5 specs. `slick-grid` `pacedScroll` change intact.
+- Specs run once, no shards: `ui` 67 passed (13 files minus budgets, perf); `ui-timing --no-deps` slick-grid, budgets, perf 4 passed, no flake. `typecheck:tests`, `lint` clean.
+- Baseline: `ts.test` 19,198 to 18,648.
+- Deviations: none.
 
 ### P831 Result
 
