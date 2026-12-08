@@ -180,7 +180,10 @@ func TestRunnerSoak(t *testing.T) {
 		if draw(2) == 0 {
 			return Plan{}
 		}
-		pl := RandomPlan(r, []Kind{KindCut, KindTruncate, KindHalfClose, KindPartition}[draw(4)])
+		kind := []Kind{KindCut, KindTruncate, KindHalfClose, KindPartition}[draw(4)]
+		rmu.Lock()
+		pl := RandomPlan(r, kind)
+		rmu.Unlock()
 		pl.After = pl.After/2 + 200 // let a handshake and some records through, so every link makes progress
 		pl.Hold /= 2
 		return pl
