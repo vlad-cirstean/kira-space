@@ -6,12 +6,11 @@ import ModuleStart from '@workbench/components/ModuleStart.vue';
 import { useCodeReposStore } from '../state/coderepos';
 import AdeShell from './v2/shell/AdeShell.vue';
 import { useAdeBoardUiStore } from './v2/state/adeBoardUi';
-import { useAdeReposUiStore } from './v2/state/adeReposUi';
+import { openAdeRepos } from './v2/state/adeView';
 
 // The `ade` mode's root: the v2 shell, or the front door until a repository is imported
 // (Repositories always shows).
 const codeReposStore = useCodeReposStore();
-const reposUi = useAdeReposUiStore();
 const board = useAdeBoardUiStore();
 </script>
 
@@ -27,7 +26,7 @@ const board = useAdeBoardUiStore();
         variant="dialog-primary"
         size="kira-lg"
         data-testid="ade-import"
-        @click="reposUi.open()"
+        @click="openAdeRepos()"
       >
         <CodiconIcon name="repo" :size="13" />
         {{ t('space.ade.view.import.label') }}

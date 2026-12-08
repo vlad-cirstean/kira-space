@@ -19,12 +19,11 @@ import { useProjectOptions } from '../../../repo/state/projectOptions';
 import AdeRepoTag from '../AdeRepoTag.vue';
 import { usePlanModel } from '../plan/usePlanModel';
 import { useAdeRepoGateStore } from '../state/adeRepoGate';
-import { useAdeReposUiStore } from '../state/adeReposUi';
+import { openAdeRepos } from '../state/adeView';
 
 // The agent never opens in the task folder, so pick a repo first; Continue adds the picks and the
 // start goes on.
 const gate = useAdeRepoGateStore();
-const reposUi = useAdeReposUiStore();
 const { model } = usePlanModel();
 
 const open = computed(() => gate.request !== null);
@@ -58,7 +57,7 @@ function drop(id: string): void {
 }
 function openRepos(): void {
   gate.cancel();
-  void reposUi.open();
+  void openAdeRepos();
 }
 </script>
 
