@@ -251,7 +251,7 @@ func TestFilesWatchCoalesces(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "notes"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ws, err := f.Watch(ctx, 3)
+	ws, err := f.Changes(ctx, 3)
 	if err != nil {
 		t.Fatal(err)
 	}

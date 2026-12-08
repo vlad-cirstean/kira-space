@@ -99,7 +99,7 @@ func (c *clientConn) serveStream(st *smux.Stream) {
 			return
 		}
 		if w, ok := m.(*proto.FileWatch); ok {
-			c.watch(st, br, w)
+			c.serveChanges(st, br, w)
 			return
 		}
 		if reply := c.control(m); reply != nil {

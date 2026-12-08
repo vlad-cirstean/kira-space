@@ -185,18 +185,18 @@ type WatchStream struct {
 	br *bufio.Reader
 }
 
-// Watch starts a change feed for the root. A runner that cannot watch (OS limits) gives
+// Changes starts a change feed for the root. A runner that cannot watch (OS limits) gives
 // Error{watchUnavailable}; the caller lists on a timer instead. maxDepth is the deepest listed
 // path in segments, 0 for unlimited.
-func (f *Files) Watch(ctx context.Context, maxDepth int) (*WatchStream, error) {
+func (f *Files) Changes(ctx context.Context, maxDepth int) (*WatchStream, error) {
 	conn, err := f.c.live()
 	if err != nil {
 		return nil, err
 	}
-	return conn.watch(ctx, f.root, maxDepth)
+	return conn.changes(ctx, f.root, maxDepth)
 }
 
-func (c *Conn) watch(ctx context.Context, root string, maxDepth int) (*WatchStream, error) {
+func (c *Conn) changes(ctx context.Context, root string, maxDepth int) (*WatchStream, error) {
 	st, err := c.mux.OpenStream()
 	if err != nil {
 		c.fail(fmt.Errorf("%w: %v", ErrLinkLost, err))

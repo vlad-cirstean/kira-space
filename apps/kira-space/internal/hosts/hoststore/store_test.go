@@ -284,7 +284,7 @@ func (f *fixture) watch(t *testing.T, depth int, scan bool) *changes {
 			f.st.scan(ctx, depth, func(ch Change) { c.ch <- ch })
 			return
 		}
-		_ = f.st.Watch(ctx, depth, func(ch Change) { c.ch <- ch })
+		_ = f.st.Follow(ctx, depth, func(ch Change) { c.ch <- ch })
 	}()
 	t.Cleanup(func() { cancel(); <-done })
 	return c

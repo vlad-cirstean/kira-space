@@ -38,7 +38,7 @@ type Config struct {
 type Store struct {
 	cfg   Config
 	files *client.Files
-	cache *cache
+	cache *offlineCopy
 }
 
 var _ store.Store = (*Store)(nil)
@@ -54,7 +54,7 @@ func New(cfg Config) (*Store, error) {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
-	c, err := openCache(cfg.Cache)
+	c, err := openCopy(cfg.Cache)
 	if err != nil {
 		return nil, err
 	}

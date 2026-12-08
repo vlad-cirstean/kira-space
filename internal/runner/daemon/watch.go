@@ -45,6 +45,8 @@ func (g *changes) markRescan() {
 	g.mu.Unlock()
 }
 
+func newChanges() *changes { return &changes{paths: map[string]struct{}{}} }
+
 // take returns the batch and empties it; nil when nothing changed.
 func (g *changes) take() *proto.FileChange {
 	g.mu.Lock()
@@ -63,10 +65,10 @@ func (g *changes) take() *proto.FileChange {
 	return out
 }
 
-// watch serves one watch stream: confirm, then send coalesced FileChange frames until the client
-// closes the stream. A watch that cannot start answers Error{watchUnavailable} and ends, and the
-// desktop polls instead.
-func (c *clientConn) watch(st io.Writer, br *bufio.Reader, w *proto.FileWatch) {
+// serveChanges serves one watch stream: confirm, then send coalesced FileChange frames until the
+// client closes the stream. A watch that cannot start answers Error{watchUnavailable} and ends,
+// and the desktop lists on a timer instead.
+func (c *clientConn) serveChanges(st io.Writer, br *bufio.Reader, w *proto.FileWatch) {
 	svc, err := fileService(w.Root)
 	if err != nil {
 		_ = proto.WriteFrame(st, fileError(err))
@@ -97,7 +99,7 @@ func (c *clientConn) watch(st io.Writer, br *bufio.Reader, w *proto.FileWatch) {
 			}
 		}
 	}()
-	pending := &changes{paths: map[string]struct{}{}}
+	pending := newChanges()
 	var wmu sync.Mutex
 	flush := fileservice.NewDebouncer(watchQuiet, watchMax, func() {
 		ch := pending.take()

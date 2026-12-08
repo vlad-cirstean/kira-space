@@ -18,24 +18,24 @@ type Change struct {
 	Rescan bool
 }
 
-// Watch feeds changes of the task folder to emit until ctx ends: the runner's watch while it can
+// Follow feeds changes of the task folder to emit until ctx ends: the runner's watch while it can
 // watch the folder, else a listing every Config.ScanEvery. It keeps the offline cache current
 // before each emit, survives link loss by waiting for the next link, and sends a Rescan after
 // every (re)connect, since changes may have landed while away. depth is the deepest watched path
 // in segments, 0 for unlimited. emit runs on the calling goroutine.
-func (s *Store) Watch(ctx context.Context, depth int, emit func(Change)) error {
+func (s *Store) Follow(ctx context.Context, depth int, emit func(Change)) error {
 	for ctx.Err() == nil {
 		conn, err := s.cfg.Client.Wait(ctx)
 		if err != nil {
 			return err
 		}
-		ws, err := s.files.Watch(ctx, depth)
+		ws, err := s.files.Changes(ctx, depth)
 		var pe *proto.Error
 		switch {
 		case err == nil:
 			s.catchUp(ctx, depth)
 			emit(Change{Rescan: true})
-			s.follow(ctx, ws, depth, emit)
+			s.forward(ctx, ws, depth, emit)
 			_ = ws.Close()
 			select {
 			case <-conn.Done():
@@ -63,8 +63,8 @@ func (s *Store) sleep(ctx context.Context) {
 	}
 }
 
-// follow forwards batches until the stream or link ends.
-func (s *Store) follow(ctx context.Context, ws *client.WatchStream, depth int, emit func(Change)) {
+// forward sends batches until the stream or link ends.
+func (s *Store) forward(ctx context.Context, ws *client.WatchStream, depth int, emit func(Change)) {
 	defer context.AfterFunc(ctx, func() { _ = ws.Close() })() // Next blocks until the stream closes
 	for ctx.Err() == nil {
 		ch, err := ws.Next()

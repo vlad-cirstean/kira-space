@@ -22,7 +22,7 @@ const (
 	dataDir   = "files"
 )
 
-// cached is what the cache knows about one path. Data says whether its bytes are on disk.
+// cached is what the copy knows about one path. Data says whether its bytes are on disk.
 type cached struct {
 	Size    int64         `json:"size"`
 	Version store.Version `json:"version"`
@@ -31,24 +31,27 @@ type cached struct {
 	Data    bool          `json:"data,omitempty"`
 }
 
-// cache is the offline copy of one task folder: file bytes under files/, one index of what is
+// offlineCopy is the offline copy of one task folder: file bytes under files/, one index of what is
 // known. It is private to the desktop user.
-type cache struct {
+// index maps a relative path to what the copy knows of it.
+type index map[string]cached
+
+type offlineCopy struct {
 	mu  sync.Mutex
 	svc *fileservice.Service
-	idx map[string]cached
+	idx index
 }
 
-func openCache(dir string) (*cache, error) {
+func openCopy(dir string) (*offlineCopy, error) {
 	svc, err := fileservice.New(fileservice.Policy{Root: dir, Private: true})
 	if err != nil {
-		return nil, fmt.Errorf("hoststore: cache: %w", err)
+		return nil, fmt.Errorf("hoststore: offline copy: %w", err)
 	}
-	c := &cache{svc: svc, idx: map[string]cached{}}
+	c := &offlineCopy{svc: svc, idx: index{}}
 	if raw, err := svc.ReadFile(indexName); err == nil {
 		// An unreadable index is a cold cache, not an error: the next list rebuilds it.
 		if json.Unmarshal(raw, &c.idx) != nil || c.idx == nil {
-			c.idx = map[string]cached{}
+			c.idx = index{}
 		}
 	}
 	return c, nil
@@ -57,7 +60,7 @@ func openCache(dir string) (*cache, error) {
 func dataName(rel string) string { return path.Join(dataDir, rel) }
 
 // saveLocked writes the index; the caller holds mu.
-func (c *cache) saveLocked() error {
+func (c *offlineCopy) saveLocked() error {
 	raw, err := json.Marshal(c.idx)
 	if err != nil {
 		return err
@@ -71,7 +74,7 @@ func entryOf(i store.Info, refused string, data bool) cached {
 }
 
 // putFile stores a file's bytes and info.
-func (c *cache) putFile(rel string, data []byte, i store.Info) error {
+func (c *offlineCopy) putFile(rel string, data []byte, i store.Info) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, err := c.svc.Write(dataName(rel), data, fileservice.WriteOptions{}); err != nil {
@@ -83,7 +86,7 @@ func (c *cache) putFile(rel string, data []byte, i store.Info) error {
 
 // putInfo records a path whose bytes are not kept. A file whose version moved loses the bytes it
 // had, since they no longer match.
-func (c *cache) putInfo(rel string, i store.Info, refused string) error {
+func (c *offlineCopy) putInfo(rel string, i store.Info, refused string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	old, had := c.idx[rel]
@@ -98,7 +101,7 @@ func (c *cache) putInfo(rel string, i store.Info, refused string) error {
 // applyList makes the index match a listing of depth segments: a file or a depth-limit folder the
 // listing lacks is gone. A cut listing only adds and updates. Folders above the limit are never
 // listed, so they stay until their path is dropped.
-func (c *cache) applyList(entries []store.Entry, depth int, complete bool) error {
+func (c *offlineCopy) applyList(entries []store.Entry, depth int, complete bool) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	seen := make(map[string]bool, len(entries))
@@ -126,25 +129,25 @@ func (c *cache) applyList(entries []store.Entry, depth int, complete bool) error
 }
 
 // forget drops a path and everything below it.
-func (c *cache) forget(rel string) error {
+func (c *offlineCopy) forget(rel string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.dropLocked(rel)
 	return c.saveLocked()
 }
 
-func (c *cache) dropLocked(rel string) {
+func (c *offlineCopy) dropLocked(rel string) {
 	_ = c.svc.RemoveAll(dataName(rel))
 	delete(c.idx, rel)
 	for k := range c.idx {
-		if strings.HasPrefix(k, rel+"/") {
+		if _, below := strings.CutPrefix(k, rel+"/"); below {
 			delete(c.idx, k)
 		}
 	}
 }
 
 // rename moves a path and everything below it.
-func (c *cache) rename(from, to string) error {
+func (c *offlineCopy) rename(from, to string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.dropLocked(to)
@@ -155,7 +158,7 @@ func (c *cache) rename(from, to string) error {
 	}
 	moved := map[string]cached{}
 	for k, v := range c.idx {
-		if k == from || strings.HasPrefix(k, from+"/") {
+		if _, below := strings.CutPrefix(k, from+"/"); below || k == from {
 			moved[to+strings.TrimPrefix(k, from)] = v
 			delete(c.idx, k)
 		}
@@ -166,19 +169,19 @@ func (c *cache) rename(from, to string) error {
 	return c.saveLocked()
 }
 
-func infoOfCached(e cached) store.Info {
+func infoOfKept(e cached) store.Info {
 	return store.Info{Size: e.Size, Version: e.Version, Dir: e.Dir, Stale: true}
 }
 
-func (c *cache) info(rel string) (store.Info, bool) {
+func (c *offlineCopy) info(rel string) (store.Info, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.idx[rel]
-	return infoOfCached(e), ok
+	return infoOfKept(e), ok
 }
 
 // read returns the cached bytes; data is false when the path is known but its bytes are not kept.
-func (c *cache) read(rel string) (data []byte, i store.Info, known, kept bool) {
+func (c *offlineCopy) read(rel string) (data []byte, i store.Info, known, kept bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.idx[rel]
@@ -186,17 +189,17 @@ func (c *cache) read(rel string) (data []byte, i store.Info, known, kept bool) {
 		return nil, store.Info{}, false, false
 	}
 	if !e.Data {
-		return nil, infoOfCached(e), true, false
+		return nil, infoOfKept(e), true, false
 	}
 	b, err := c.svc.ReadFile(dataName(rel))
 	if err != nil {
-		return nil, infoOfCached(e), true, false
+		return nil, infoOfKept(e), true, false
 	}
-	return b, infoOfCached(e), true, true
+	return b, infoOfKept(e), true, true
 }
 
 // has reports whether rel's bytes are kept.
-func (c *cache) has(rel string) bool {
+func (c *offlineCopy) has(rel string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.idx[rel].Data
@@ -204,7 +207,7 @@ func (c *cache) has(rel string) bool {
 
 // list is the offline listing: known paths in path order, a folder shown only at the depth limit,
 // as the live listing does.
-func (c *cache) list(opt store.ListOptions) ([]store.Entry, error) {
+func (c *offlineCopy) list(opt store.ListOptions) ([]store.Entry, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	depth := max(opt.MaxDepth, 1)
@@ -214,7 +217,7 @@ func (c *cache) list(opt store.ListOptions) ([]store.Entry, error) {
 		if segs > depth || (e.Dir && segs < depth) {
 			continue
 		}
-		out = append(out, store.Entry{Rel: rel, Info: infoOfCached(e), Refused: e.Refused})
+		out = append(out, store.Entry{Rel: rel, Info: infoOfKept(e), Refused: e.Refused})
 	}
 	// Walk order: depth first, by name within a folder, so "a/x" precedes "a.md".
 	sort.Slice(out, func(i, j int) bool {
@@ -227,14 +230,14 @@ func (c *cache) list(opt store.ListOptions) ([]store.Entry, error) {
 }
 
 // snapshot copies the index, to see what a new listing changed.
-func (c *cache) snapshot() map[string]cached {
+func (c *offlineCopy) snapshot() index {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return maps.Clone(c.idx)
 }
 
 // goneBy lists the paths of before that a listing of depth segments would have shown but did not.
-func goneBy(before map[string]cached, entries []store.Entry, depth int) []string {
+func goneBy(before index, entries []store.Entry, depth int) []string {
 	seen := make(map[string]bool, len(entries))
 	for _, e := range entries {
 		seen[e.Rel] = true
