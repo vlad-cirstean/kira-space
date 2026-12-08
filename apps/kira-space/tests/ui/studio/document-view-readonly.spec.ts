@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { createConnection } from './support/connect';
+import { connectFirst, createConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH as MONGO_DB_PATH,
@@ -9,7 +9,7 @@ import {
   WIDGETS_PATH,
   widgetsFixture,
 } from './support/mongoFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow } from './support/tree';
 
 const CONNECTION_ID = 'conn-doc-ro';
 const CONNECTION_SUMMARY = {
@@ -42,13 +42,7 @@ test('a read-only MongoDB connection disables Add/Edit/Delete on the document vi
 
   await createConnection(page, 'mongodb', 'Mongo RO');
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
 

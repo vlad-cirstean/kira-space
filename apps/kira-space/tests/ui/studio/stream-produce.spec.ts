@@ -6,7 +6,8 @@ import {
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { connectFirst } from './support/connect';
+import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
 // J-STR-011, UI half. The composer needs a non-empty body; empty and absent bodies are engine-only.
@@ -39,13 +40,7 @@ const READ = kafkaPorts.find(
 ) as PortSnapshot;
 
 async function openTopic(page: import('@playwright/test').Page) {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, TOPIC_PATH)).dblclick();
   const view = page.locator(`[data-testid="stream-view"][data-path="${TOPIC_PATH}"]`);

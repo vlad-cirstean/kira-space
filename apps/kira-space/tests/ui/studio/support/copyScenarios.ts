@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
+import { connectFirst } from './connect';
 import { explainSnap } from './explainContract';
 import {
   APP_PATH,
@@ -11,7 +12,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu, settleFrames } from './tree';
+import { expandRow, findRow, openRowMenu, settleFrames } from './tree';
 
 // Shared by copy-wording.spec.ts and copy-coverage.spec.ts: one Postgres connection with
 // app.composite_pk's three rows.
@@ -34,13 +35,7 @@ export const PG_ALLOW: RegExp[] = [
 ];
 
 export async function connectPostgres(page: Page): Promise<void> {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);

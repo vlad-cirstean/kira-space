@@ -15,6 +15,7 @@ import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ip
 import { runPreviewSnapshots } from './adePromptPreview';
 import { apiTest, expect, reviewTest, studioTest, test } from './fixtures';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
+import { connectFirst } from './studio/support/connect';
 import {
   connectPostgres,
   ITEMS_ALLOW,
@@ -39,13 +40,7 @@ import {
 } from './studio/support/mongoFixture';
 import { APP_PATH, COMPOSITE_PK_PATH } from './studio/support/postgresFixture';
 import { openSettings } from './studio/support/settings';
-import {
-  connectionRow,
-  expandRow,
-  findRow,
-  openBrowseLeaf,
-  openRowMenu,
-} from './studio/support/tree';
+import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
 import { adeFixture, adeV2Control, bandOf, openAdeRepos, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -552,13 +547,7 @@ studioTest.describe('databases module', () => {
       stream: fixture.port,
     });
     await setPseudoLocale(page);
-    await openRowMenu(page, '');
-    await page.click('[data-testid="menu-item-connect"]');
-    await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-      'data-status',
-      'connected',
-      { timeout: 10_000 },
-    );
+    await connectFirst(page);
     await expandRow(page, '');
     await expandRow(page, MONGO_DB_PATH);
     await (await findRow(page, WIDGETS_PATH)).dblclick();
@@ -571,13 +560,7 @@ studioTest.describe('databases module', () => {
   studioTest('key-value view', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
     await setPseudoLocale(page);
-    await openRowMenu(page, '');
-    await page.click('[data-testid="menu-item-connect"]');
-    await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-      'data-status',
-      'connected',
-      { timeout: 10_000 },
-    );
+    await connectFirst(page);
     await expandRow(page, '');
     const db0 = 'database:db0';
     const ns = `${db0}/namespace:user`;
@@ -599,13 +582,7 @@ studioTest.describe('databases module', () => {
   studioTest('stream view', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: sqsControl, stream: sqsPorts });
     await setPseudoLocale(page);
-    await openRowMenu(page, '');
-    await page.click('[data-testid="menu-item-connect"]');
-    await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-      'data-status',
-      'connected',
-      { timeout: 10_000 },
-    );
+    await connectFirst(page);
     await expandRow(page, '');
     await (await findRow(page, 'queue:orders-queue')).dblclick();
     const view = page.locator('[data-testid="stream-view"][data-path="queue:orders-queue"]');

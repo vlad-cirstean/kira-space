@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
 import {
@@ -130,12 +130,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await createConnection(page, 'postgres', 'Tree DB');
 
   const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
 
   expect(control.log().filter((e) => e.channel === IPC.connectionsConnect)).toHaveLength(1);
 

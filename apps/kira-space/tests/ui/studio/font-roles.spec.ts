@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
-import { createConnection } from './support/connect';
+import { connectFirst, createConnection } from './support/connect';
 import { mariadbCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH,
@@ -11,7 +11,7 @@ import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
 } from './support/mariadbFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 const CONNECTION_ID = 'conn-font-roles';
 const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'FontRoles', 'amber');
@@ -39,13 +39,7 @@ const CONTROL: ControlSnapshot[] = [
 async function connectAndOpenGrid(page: Page): Promise<void> {
   await createConnection(page, 'mariadb', 'FontRoles');
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
 

@@ -6,9 +6,10 @@ import {
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
+import { connectFirst } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH, SQS_REDRIVE_LIMIT } from './support/sqsFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow } from './support/tree';
 import { wireOps } from './support/wireOps';
 
 // A read-only SQS tab sets its poll hide time in the toolbar; the value rides the read request's
@@ -19,13 +20,7 @@ test('read-only sqs poll hide time: validated field, confirm text, filter on the
   const { control, stream: port } = readOnlySqsSnapshots([30, 60]);
   const { window: page, stream } = await relaunch({ control, stream: port });
 
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
 
@@ -87,13 +82,7 @@ const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
   }) as PortSnapshot;
 
 async function openQueue(page: import('@playwright/test').Page) {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, SQS_QUEUE_PATH)).dblclick();
   return page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);

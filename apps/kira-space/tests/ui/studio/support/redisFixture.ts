@@ -3,8 +3,9 @@ import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ControlSnapshot } from '../../../ipc/support/types';
 import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
+import { connectFirst } from './connect';
 import { connectionSummary } from './engineFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './tree';
+import { expandRow, findRow } from './tree';
 
 // Real capture of a Redis 7 container's connect() response, not hand-written.
 
@@ -63,13 +64,7 @@ export function redisConnectionSummary(
 export const REDIS_DB0 = 'database:db0';
 
 export async function openRedisBrowse(page: Page): Promise<void> {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, REDIS_DB0)).dblclick();
   await expect(page.locator('[data-testid="browse-view"]')).toHaveAttribute(

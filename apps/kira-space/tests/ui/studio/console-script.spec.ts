@@ -2,14 +2,17 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
-import { createConnection, newConnectionArgs, openConsoleFromMenu } from './support/connect';
+import {
+  connectFirst,
+  createConnection,
+  newConnectionArgs,
+  openConsoleFromMenu,
+} from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { textPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import { connectAndExpandControl, connectionSummary } from './support/engineFixture';
-import { connectionRow, openRowMenu } from './support/tree';
 
 interface PageSummary {
   columns: string[];
@@ -68,14 +71,7 @@ test('a typed SQLite script runs as the contract statement list and renders its 
 
   await installClipboardSpy(page, { lazy: true });
   await createConnection(page, 'sqlite', 'Script DB', 'script.db');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await openConsoleFromMenu(page, '');
 
   const view = page.locator('[data-testid="console-view"]');
@@ -143,14 +139,7 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
   });
 
   await createConnection(page, 'mysql', 'Delimiter DB');
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await openConsoleFromMenu(page, '');
 
   const view = page.locator('[data-testid="console-view"]');

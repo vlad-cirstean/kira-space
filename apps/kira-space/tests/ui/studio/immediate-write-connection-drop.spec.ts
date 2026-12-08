@@ -5,7 +5,7 @@ import {
 } from '../../ipc/redis/redis.fixture';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { createConnection, disconnectConnection } from './support/connect';
+import { connectFirst, createConnection, disconnectConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
   DB_PATH as MONGO_DB_PATH,
@@ -15,7 +15,7 @@ import {
 } from './support/mongoFixture';
 import { connectionsDisconnectSnapshot } from './support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
-import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
+import { expandRow, findRow, openBrowseLeaf } from './support/tree';
 
 // Documents, KeyValue and Browse keep data on a connection drop, read-only behind the stale strip.
 
@@ -43,13 +43,7 @@ test('documents keep rows and the open editor read-only after a drop', async ({ 
     stream: MONGO_FIXTURE.port,
   });
   await createConnection(page, 'mongodb', 'Mongo Drop');
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
   await (await findRow(page, WIDGETS_PATH)).dblclick();

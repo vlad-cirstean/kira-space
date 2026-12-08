@@ -5,10 +5,11 @@ import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/suppo
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
+import { connectFirst } from './support/connect';
 import { connectionSummary, readPayload } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import { POSTGRES_CAPS, SERVER_VERSION } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow } from './support/tree';
 
 // J-BC-032, UI half of dbflow TestGridFilterByValue: every cell's filter matches the contract, so a
 // drifting quoting rule fails.
@@ -163,13 +164,7 @@ for (const [engine, kind] of Object.entries(KINDS)) {
     ] as PortSnapshot[];
 
     const { window: p, stream: handle } = await relaunch({ control, stream });
-    const row = connectionRow(p, `Filter ${engine}`);
-    await expect(row).toBeVisible();
-    await openRowMenu(p, '');
-    await p.click('[data-testid="menu-item-connect"]');
-    await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-      timeout: 10_000,
-    });
+    await connectFirst(p, `Filter ${engine}`);
     await expandRow(p, '');
     await expandRow(p, DB_PATH);
     await (await findRow(p, TABLE_PATH)).dblclick();

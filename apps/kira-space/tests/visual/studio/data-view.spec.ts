@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { createConnection } from '../../ui/studio/support/connect';
+import { connectFirst, createConnection } from '../../ui/studio/support/connect';
 import { mariadbCreateArgs, newConnectionControl } from '../../ui/studio/support/connectionArgs';
 import {
   DB_PATH,
@@ -9,7 +9,7 @@ import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
 } from '../../ui/studio/support/mariadbFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
+import { expandRow, findRow } from '../../ui/studio/support/tree';
 import { settleFonts } from './support/settle';
 
 const CONNECTION_ID = 'conn-visual-data-view';
@@ -24,13 +24,7 @@ const CONTROL: ControlSnapshot[] = [
 async function connectAndOpenGrid(page: Page): Promise<void> {
   await createConnection(page, 'mariadb', 'VisualDataView');
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
 

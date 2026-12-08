@@ -19,6 +19,7 @@ import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   createConnection,
   openConsoleFromMenu,
@@ -41,7 +42,7 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
-import { connectionRow, expandRow, findRow, openBrowseLeaf, openRowMenu } from './support/tree';
+import { expandRow, findRow, openBrowseLeaf } from './support/tree';
 
 const BUDGET_MS = 500;
 const DOC_ROWS = 10_000;
@@ -53,14 +54,7 @@ const docPage = () => largeDocumentPage(DOC_ROWS, DOC_BYTES);
 
 async function connectMongoAndExpand(page: Page, name: string): Promise<void> {
   await createConnection(page, 'mongodb', name);
-  await expect(connectionRow(page)).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
 }
@@ -355,13 +349,7 @@ test('stream tab stays responsive on a page of huge bodies', async ({ relaunch }
     stream: [big, ...kafkaPorts.filter((s) => s !== ordersRead)],
   });
   await startProbe(page);
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
   await resetFreezeProbe(page);
   await (await findRow(page, TOPIC_PATH)).dblclick();

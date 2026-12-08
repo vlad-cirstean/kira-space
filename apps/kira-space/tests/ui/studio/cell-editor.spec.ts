@@ -21,7 +21,7 @@ import {
   WIDE_TABLE_ROWS,
 } from './support/cellEditorCaptures';
 import { primaryChord } from './support/chord';
-import { connectionCreateArgs, createConnection } from './support/connect';
+import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { diffEditorText, editorText as sharedEditorText } from './support/editorText';
 import { readSnapshot } from './support/engineFixture';
@@ -176,13 +176,7 @@ async function connectAndExpand(
   opts: { name: string; color: string; readOnly?: boolean },
 ): Promise<void> {
   await fillConnectionDialog(page, opts);
-  const connRow = connectionRow(page, opts.name);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page, opts.name);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);

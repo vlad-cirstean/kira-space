@@ -2,9 +2,9 @@ import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
+  connectFirst,
   connectMongo,
   connectRedis,
   createConnection,
@@ -30,7 +30,7 @@ import {
   connectControl as redisConnectControl,
   redisConnectionSummary,
 } from './support/redisFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 // MariaDB, MongoDB and Redis fixtures come from real containers;
 // 'orange' is not in `CONNECTION_COLOR_CHOICES`, so connections use 'amber'.
@@ -67,13 +67,7 @@ async function connectMariadb(
 ): Promise<void> {
   await createConnection(page, 'mariadb', name);
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   if (opts.expand ?? true) {
     await expandRow(page, '');
     await expandRow(page, MARIADB_DB_PATH);

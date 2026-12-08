@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
-import { createConnection } from '../../ui/studio/support/connect';
+import { connectFirst, createConnection } from '../../ui/studio/support/connect';
 import { newConnectionControl, postgresCreateArgs } from '../../ui/studio/support/connectionArgs';
 import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from '../../ui/studio/support/postgresFixture';
-import { connectionRow, openRowMenu } from '../../ui/studio/support/tree';
+import { openRowMenu } from '../../ui/studio/support/tree';
 import { settleFonts } from './support/settle';
 
 // The Schema (DDL) editor at rest: a pixel baseline guards its layout.
@@ -23,13 +23,7 @@ const CONTROL: ControlSnapshot[] = [
 async function connectAndExpandPostgres(page: Page): Promise<void> {
   await createConnection(page, 'postgres', 'Visual Schema');
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
 }
 
 test('Schema (DDL) editor at rest (P6)', async ({ relaunch }) => {

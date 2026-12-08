@@ -12,6 +12,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   disconnectConnection,
   openConsoleFromMenu,
@@ -25,7 +26,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 // Stream, Definition and Console results keep data on a connection drop behind the stale strip;
 // Stream writes lock.
@@ -34,13 +35,7 @@ const KAFKA_TOPIC_PATH = 'topic:orders';
 const SQS_QUEUE_PATH = 'queue:orders-queue';
 
 async function connectFixture(page: import('@playwright/test').Page): Promise<void> {
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-    'data-status',
-    'connected',
-    { timeout: 10_000 },
-  );
+  await connectFirst(page);
   await expandRow(page, '');
 }
 

@@ -7,6 +7,7 @@ import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   createConnection,
   openConsoleFromMenu,
@@ -28,7 +29,7 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, openRowMenu } from './support/tree';
+import { expandRow, openRowMenu } from './support/tree';
 
 const UNDO_KEY = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO_KEY = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+y';
@@ -827,13 +828,7 @@ test('Query console — a Mongo document result copies as JSON, one row or all d
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await installClipboardSpy(page, { lazy: true });
   await createConnection(page, 'mongodb', 'Console Doc Copy');
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, MONGO_DB_PATH);
   await openConsoleFromMenu(page, WIDGETS_PATH);

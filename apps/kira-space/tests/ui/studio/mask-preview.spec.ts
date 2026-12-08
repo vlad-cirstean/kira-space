@@ -3,6 +3,7 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
+import { connectFirst } from './support/connect';
 import { gridCell } from './support/grid';
 import {
   POSTGRES_CAPS,
@@ -10,7 +11,7 @@ import {
   SERVER_VERSION,
 } from './support/postgresFixture';
 import { tabLocator } from './support/tabs';
-import { connectionRow, expandRow, findRow, openRowMenu } from './support/tree';
+import { expandRow, findRow, openRowMenu } from './support/tree';
 
 // Mark a column PII from the header menu: the preview masks it and locks editing; turning it off
 // restores both.
@@ -198,13 +199,7 @@ test('grid mask preview — mark a column PII, preview masks and locks editing, 
 
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 
-  const connRow = connectionRow(page, 'Mask Preview DB');
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page, 'Mask Preview DB');
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);
@@ -355,13 +350,7 @@ test('grid mask preview — turns itself back off when the correlation key fetch
 
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 
-  const connRow = connectionRow(page, 'Mask Preview DB');
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page, 'Mask Preview DB');
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);

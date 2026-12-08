@@ -8,6 +8,7 @@ import { expect, studioTest, taskFilesWindowTest, test } from './fixtures';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import {
   connectAndExpand,
+  connectFirst,
   connectionCreateArgs,
   openConsoleFromMenu,
 } from './studio/support/connect';
@@ -26,13 +27,7 @@ import {
   postgresConnectionSummary,
 } from './studio/support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './studio/support/redisFixture';
-import {
-  connectionRow,
-  expandRow,
-  findRow,
-  openBrowseLeaf,
-  openRowMenu,
-} from './studio/support/tree';
+import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
 import { gotoAdeRepos, openFilesWindow, taskFilesControl } from './support/adeV2';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
@@ -660,13 +655,7 @@ studioTest.describe('databases module', () => {
         ],
         stream: fixture.port,
       });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await expandRow(page, 'database:kira_test');
       await (await findRow(page, WIDGETS_PATH)).dblclick();
@@ -710,13 +699,7 @@ studioTest.describe('databases module', () => {
     'stream — arrows, Home/End, Space selects, Shift+F10 menu and focus return',
     async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: sqsControl, stream: sqsPorts });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await (await findRow(page, 'queue:orders-queue')).dblclick();
       const view = page.locator('[data-testid="stream-view"][data-path="queue:orders-queue"]');
@@ -759,13 +742,7 @@ studioTest.describe('databases module', () => {
       page0.fields = ['alpha', 'bravo', 'charlie', 'delta'];
       page0.values = ['1', '2', '3', '4'];
       const { window: page } = await relaunch({ control: redisControl, stream: ports });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await openRowMenu(page, REDIS_DB0);
       await page.click('[data-testid="menu-item-open-console"]');
@@ -844,13 +821,7 @@ studioTest.describe('databases module', () => {
           },
         ],
       });
-      await openRowMenu(page, '');
-      await page.click('[data-testid="menu-item-connect"]');
-      await expect(connectionRow(page).locator('.status-dot')).toHaveAttribute(
-        'data-status',
-        'connected',
-        { timeout: 10_000 },
-      );
+      await connectFirst(page);
       await expandRow(page, '');
       await openRowMenu(page, 'database:kira_test');
       await page.click('[data-testid="menu-item-open-console"]');

@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { createConnection, openConsoleFromMenu } from './support/connect';
+import { connectFirst, createConnection, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { hoverWord, typeInto } from './support/editor';
 import { editorText } from './support/editorText';
@@ -14,30 +14,18 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
-import { connectionRow, expandRow, openRowMenu } from './support/tree';
+import { expandRow, openRowMenu } from './support/tree';
 
 async function connectPostgresOnly(page: Page, name: string, _color: string): Promise<void> {
   await createConnection(page, 'postgres', name);
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
 }
 
 async function connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void> {
   await createConnection(page, 'postgres', name);
 
-  const connRow = connectionRow(page);
-  await expect(connRow).toBeVisible();
-  await openRowMenu(page, '');
-  await page.click('[data-testid="menu-item-connect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
 }
