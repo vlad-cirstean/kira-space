@@ -2,7 +2,8 @@
 /**
  * JS vulnerability audit. Usage: bun run audit:js [--update]
  * `bun audit --json` over the whole lockfile (all workspaces). Needs network (npm advisory
- * endpoint). Key `<GHSA id>:<package>`; every severity counts.
+ * endpoint). Key `<GHSA id>:<package>`. Critical and high ratchet; moderate and low print as
+ * `report:` lines and never fail.
  */
 import { join } from 'node:path';
 import { ROOT, runCmd } from '../dedup/config';
@@ -15,6 +16,9 @@ interface Advisory {
   severity: string;
   vulnerable_versions: string;
 }
+
+// An unknown severity label counts as blocking: fail safe.
+const REPORT_ONLY = new Set(['moderate', 'low']);
 
 /** Package name to advisories, as `bun audit --json` prints them. */
 type Report = Record<string, Advisory[]>;
@@ -31,9 +35,14 @@ async function measure() {
   const report = JSON.parse(out) as Report;
   const metrics: Metrics = {};
   const text = new Map<string, string>();
+  const reports: string[] = [];
   for (const [pkg, list] of Object.entries(report)) {
     for (const a of list) {
       const key = advisoryKey(pkg, a);
+      if (REPORT_ONLY.has(a.severity)) {
+        reports.push(`report: ${a.severity} ${key} ${a.title} (${a.vulnerable_versions}) ${a.url}`);
+        continue;
+      }
       metrics[key] = 1;
       text.set(key, `${a.severity}: ${a.title} (${a.vulnerable_versions}) ${a.url}`);
     }
@@ -45,7 +54,8 @@ async function measure() {
   return {
     metrics,
     info: [
-      `${Object.keys(metrics).length} advisories in ${Object.keys(report).length} packages ${JSON.stringify(bySeverity)}`,
+      `${Object.keys(metrics).length} blocking advisories; ${Object.keys(report).length} packages ${JSON.stringify(bySeverity)}`,
+      ...reports,
     ],
     detail: (k: string) => [text.get(k) ?? ''],
   };

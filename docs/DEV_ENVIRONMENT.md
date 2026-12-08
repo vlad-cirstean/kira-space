@@ -642,7 +642,7 @@ lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing fr
   (parallel passes ran out of memory).
 - `audit:go`: `govulncheck` (a `go tool` in `go.mod`), ratchets called findings only. Needs
   network (`vuln.go.dev`). PR CI and on demand, never in hooks. About 66s here.
-- `audit:js`: `bun audit --json` over `bun.lock`, every severity. Needs network (npm advisory
+- `audit:js`: `bun audit --json` over `bun.lock`; fails on high and critical, moderate and low print as `report:` lines. Needs network (npm advisory
   endpoint). PR CI and on demand. 0.2s. A new advisory fails with no code change.
 - `bun run audit` runs both audits.
 - `lint:licenses`: Go (`go-licenses` v2.0.1 per module and OS pass, test deps included; installed
