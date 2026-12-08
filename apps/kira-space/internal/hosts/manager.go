@@ -107,10 +107,10 @@ func (b *capBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (b *capBuffer) Reset() {
+func (b *capBuffer) Clear() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.buf.Reset()
+	b.buf = bytes.Buffer{}
 }
 
 func (b *capBuffer) String() string {
@@ -185,7 +185,7 @@ func (m *Manager) Build(ctx context.Context, id string) (Info, error) {
 func (m *Manager) build(ctx context.Context, id string, h Host, e *entry) (Info, error) {
 	prev := m.Info(id)
 	m.update(id, e, func(i *Info) { i.State, i.Reason = StateBuilding, "" })
-	e.log.Reset()
+	e.log.Clear()
 	ref, err := m.Backend.Build(ctx, h, &e.log)
 	if err != nil {
 		m.update(id, e, func(i *Info) { *i = prev })

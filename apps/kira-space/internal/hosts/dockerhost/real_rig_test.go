@@ -53,7 +53,9 @@ func runnerBinary(goos, goarch string) (string, error) {
 type conn struct{ d *flowharness.Docker }
 
 func (c conn) APIClient() (*client.Client, error) { return c.d.Cli, nil }
-func (c conn) CLIEnv() ([]string, error)          { return []string{"DOCKER_HOST=" + c.d.Host, "DOCKER_CONTEXT="}, nil }
+func (c conn) CLIEnv() ([]string, error) {
+	return []string{"DOCKER_HOST=" + c.d.Host, "DOCKER_CONTEXT="}, nil
+}
 
 type oneHost struct{ h hosts.Host }
 

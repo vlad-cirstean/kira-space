@@ -21,7 +21,10 @@ type CLI struct {
 	Env []string // appended to the process environment
 }
 
-func (c CLI) command(ctx context.Context, args ...string) (*exec.Cmd, error) {
+// withContext starts the docker process under ctx.
+var withContext = exec.CommandContext
+
+func (c CLI) prepare(ctx context.Context, args ...string) (*exec.Cmd, error) {
 	bin := c.Bin
 	if bin == "" {
 		bin = "docker"
@@ -30,13 +33,13 @@ func (c CLI) command(ctx context.Context, args ...string) (*exec.Cmd, error) {
 	if err != nil {
 		return nil, ErrNoCLI
 	}
-	cmd := exec.CommandContext(ctx, path, args...)
+	cmd := withContext(ctx, path, args...)
 	cmd.Env = append(os.Environ(), c.Env...)
 	return cmd, nil
 }
 
 func (c CLI) HasImage(ctx context.Context, ref string) (bool, error) {
-	cmd, err := c.command(ctx, "image", "inspect", "--format", "{{.Id}}", ref)
+	cmd, err := c.prepare(ctx, "image", "inspect", "--format", "{{.Id}}", ref)
 	if err != nil {
 		return false, err
 	}
@@ -61,7 +64,7 @@ func (c CLI) Build(ctx context.Context, dir, tag string, log io.Writer) error {
 }
 
 func (c CLI) stream(ctx context.Context, log io.Writer, args ...string) error {
-	cmd, err := c.command(ctx, args...)
+	cmd, err := c.prepare(ctx, args...)
 	if err != nil {
 		return err
 	}
@@ -85,7 +88,7 @@ func (e *CommandError) Error() string {
 
 // Output runs a docker command and returns its stdout. A non-zero exit is a *CommandError.
 func (c CLI) Output(ctx context.Context, args ...string) (string, error) {
-	cmd, err := c.command(ctx, args...)
+	cmd, err := c.prepare(ctx, args...)
 	if err != nil {
 		return "", err
 	}

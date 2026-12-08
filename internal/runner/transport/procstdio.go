@@ -42,6 +42,8 @@ func (p ProcStdio) Name() string {
 	return "proc"
 }
 
+var newProc = exec.Command
+
 // Dial starts the process. ctx only gates the start: the link outlives it and ends at Close or
 // when the process exits.
 func (p ProcStdio) Dial(ctx context.Context) (Link, error) {
@@ -61,7 +63,7 @@ func (p ProcStdio) Dial(ctx context.Context) (Link, error) {
 		_, _ = inR.Close(), inW.Close()
 		return nil, err
 	}
-	cmd := exec.Command(p.Argv[0], p.Argv[1:]...)
+	cmd := newProc(p.Argv[0], p.Argv[1:]...)
 	cmd.Env = append(os.Environ(), p.Env...)
 	cmd.Stdin, cmd.Stdout = inR, outW
 	if p.Stderr != nil {
