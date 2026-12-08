@@ -18,7 +18,7 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import PanelBar from '@workbench/components/PanelBar.vue';
 import { computed, onUnmounted, useTemplateRef, watch } from 'vue';
 import { control } from '../../../bridge/control';
-import HostPaneNotice from '../../../hosts/HostPaneNotice.vue';
+import HostNotice from '../../../hosts/HostNotice.vue';
 import { requestReveal } from '../../../views/repo/reveal';
 import { useTaskHostId } from '../readQueries';
 import AdeFileSearch from './AdeFileSearch.vue';
@@ -126,7 +126,7 @@ const pane = useLiveSize(
     data-testid="ade-files-empty"
   />
   <div v-else class="flex h-full min-h-0 flex-col" data-testid="ade-files-body">
-    <HostPaneNotice :host-id="hostId" />
+    <HostNotice kind="pane" :host-id="hostId" />
     <PanelBar class="flex-row flex-wrap items-center">
       <NativeSelect
         v-if="targets.length > 1"

@@ -21,8 +21,8 @@ import Identifier from '@workbench/components/Identifier.vue';
 import { useContextMenuStore } from '@workbench/state/contextMenu';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { control } from '../../../bridge/control';
+import HostNotice from '../../../hosts/HostNotice.vue';
 import HostOpsList from '../../../hosts/HostOpsList.vue';
-import HostPaneNotice from '../../../hosts/HostPaneNotice.vue';
 import { useRepos } from '../../../repo/state/reposQueries';
 import AdeForcePushDialog from '../AdeForcePushDialog.vue';
 import { useRunAutomation } from '../automation/useRunAutomation';
@@ -420,7 +420,7 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
       data-testid="ade-branch-details"
     >
       <template v-if="card.task.hostId">
-        <HostPaneNotice :host-id="card.task.hostId" class="-mx-3 -mt-3" />
+        <HostNotice kind="pane" :host-id="card.task.hostId" class="-mx-3 -mt-3" />
         <HostOpsList
           :host-id="card.task.hostId"
           :code-repo-id="branch.codeRepoId"

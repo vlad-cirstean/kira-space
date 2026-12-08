@@ -4,6 +4,7 @@ import { createSharedComposable } from '@vueuse/core';
 import { queryClient } from '@workbench/state/queryClient';
 import { computed, onScopeDispose, type Ref } from 'vue';
 import { control } from '../bridge/control';
+import { hostLinkDown } from './hostState';
 
 const hostsKey = ['hosts'] as const;
 
@@ -24,6 +25,12 @@ export const useHostsQuery = createSharedComposable(() => {
 export function useHostOf(hostId: () => string | undefined): Ref<HostView | undefined> {
   const hosts = useHostsQuery();
   return computed(() => hosts.data.value?.find((h) => h.id === hostId()));
+}
+
+/** The host and whether its link is down (offline or reconnecting); a task without one is up. */
+export function useHostLink(hostId: () => string | undefined) {
+  const host = useHostOf(hostId);
+  return { host, down: computed(() => !!host.value && hostLinkDown(host.value.state)) };
 }
 
 // Each call publishes the new list, success or failure, so no mutation touches the cache.

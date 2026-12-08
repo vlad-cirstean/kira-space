@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '@theme/i18n';
 import CopyLogButton from '@workbench/components/CopyLogButton.vue';
-import HostOfflineBanner from '../../../hosts/HostOfflineBanner.vue';
+import HostNotice from '../../../hosts/HostNotice.vue';
 import AdeRunLog from '../panel/AdeRunLog.vue';
 import { useAdeReader } from '../reader';
 import { useLog } from '../readQueries';
@@ -38,7 +38,7 @@ async function loadWholeLog(runId: string) {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col" data-testid="ade-headless-pane">
-    <HostOfflineBanner :host-id="view.hostId" />
+    <HostNotice kind="banner" :host-id="view.hostId" />
     <div class="flex min-h-0 flex-1 flex-col p-2">
       <AdeRunLog v-if="view.session.runId" kind="run" :id="view.session.runId" max-height="none" />
     </div>

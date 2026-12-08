@@ -7,9 +7,8 @@ import { useAutomationsModule } from '@workbench/automations/module';
 import { errorText } from '@workbench/bridge/codedError';
 import TerminalHostView from '@workbench/terminal/TerminalHostView.vue';
 import { computed, ref, useTemplateRef, watch } from 'vue';
-import HostOfflineBanner from '../../../hosts/HostOfflineBanner.vue';
-import { hostLinkDown } from '../../../hosts/hostState';
-import { useHostOf } from '../../../hosts/queries';
+import HostNotice from '../../../hosts/HostNotice.vue';
+import { useHostLink } from '../../../hosts/queries';
 import { useMobileTerminalsStore } from '../../../state/mobileTerminals';
 import { useTerminalsStore } from '../../../state/terminals';
 import AdeRunSandboxBadge from '../panel/AdeRunSandboxBadge.vue';
@@ -29,8 +28,7 @@ const missing = ref(false);
 const termView = useTemplateRef<InstanceType<typeof TerminalHostView>>('term');
 
 // The host link is down: the agent runs on, but keys cannot reach it until the link is back.
-const host = useHostOf(() => props.view.hostId || undefined);
-const linkDown = computed(() => !!host.value && hostLinkDown(host.value.state));
+const { down: linkDown } = useHostLink(() => props.view.hostId || undefined);
 
 const held = computed(() => terminals.terminalSession(props.view.session.terminalId) !== undefined);
 const hold = computed(() => phones.holdOf(props.view.session.terminalId));
@@ -92,7 +90,7 @@ async function show(): Promise<void> {
     <div v-if="view.session.sandbox" class="flex shrink-0 items-center bg-chrome px-1.5">
       <AdeRunSandboxBadge :session-id="view.session.id" :badge="view.session.sandbox" />
     </div>
-    <HostOfflineBanner :host-id="view.hostId" />
+    <HostNotice kind="banner" :host-id="view.hostId" />
     <div v-if="held" class="relative flex min-h-0 flex-1 flex-col">
       <TerminalHostView
         ref="term"

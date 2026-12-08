@@ -5,7 +5,7 @@ import type { TerminalEvent } from '@shared/protocol/events';
 import { t } from '@theme/i18n';
 import { promiseTimeout } from '@vueuse/core';
 import { defineStore } from 'pinia';
-import { reactive } from 'vue';
+import { reactive, toRaw } from 'vue';
 import { TIMING } from '../behaviour/timing';
 import { errorText } from '../bridge/codedError';
 import { fireAndForget } from '../bridge/fireAndForget';
@@ -429,9 +429,10 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       opts: { claim?: boolean } = {},
     ): Promise<void> {
       const { tabId } = tab;
+      if (opts.claim && byTabId.has(tabId)) return;
       ensureSubscribed();
       lastSize.set(tabId, { cols: payload.cols, rows: payload.rows });
-      byTabId.set(tabId, {
+      const entry: TerminalSession = {
         tabId,
         codeRepoId: tab.codeRepoId,
         cwd: canonicalPath(tab.cwd),
@@ -440,7 +441,8 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
         exitCode: payload.exitCode ?? null,
         error: payload.error ?? null,
         shell: payload.shell,
-      });
+      };
+      byTabId.set(tabId, entry);
       if (payload.snapshot) snapshots.set(tabId, payload.snapshot);
       if (payload.status !== 'running') {
         void attachHeadlessTerminal(tabId, tab.launchKind);
@@ -455,17 +457,21 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       } catch (err) {
         adopting.delete(tabId);
         logError('terminals', `${tabId}: adopt failed`, err);
-        // A refused claim leaves no trace: the terminal belongs to another window.
-        if (opts.claim) {
-          forget(tabId);
-          return;
-        }
-        const sess = byTabId.get(tabId);
-        if (sess) {
-          sess.status = 'failed';
-          sess.error = errorText(err);
-        }
+        failAdopt(entry, !!opts.claim, err);
       }
+    }
+
+    /** A refused claim leaves no trace (the terminal belongs to another window) unless a launch
+     * registered the id meanwhile; a failed move marks the session failed. */
+    function failAdopt(entry: TerminalSession, claim: boolean, err: unknown): void {
+      const current = byTabId.get(entry.tabId);
+      if (claim) {
+        if (toRaw(current) === entry) forget(entry.tabId);
+        return;
+      }
+      if (!current) return;
+      current.status = 'failed';
+      current.error = errorText(err);
     }
 
     function terminalSession(tabId: string): TerminalSession | undefined {
