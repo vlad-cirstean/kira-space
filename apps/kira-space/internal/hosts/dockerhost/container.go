@@ -56,7 +56,7 @@ type Runner struct {
 	Binary  func(goos, goarch string) (string, error)
 }
 
-// CheckError names what the image lacks: a host runs git for the agent and curl for hooks.
+// CheckError names what the image lacks: a host runs git for the agent, curl and env for hooks.
 type CheckError struct{ Missing []string }
 
 func (e *CheckError) Error() string {
@@ -258,11 +258,12 @@ func runnerArchive(version, binPath string) (*bytes.Reader, error) {
 	return bytes.NewReader(buf.Bytes()), nil
 }
 
-// Check runs after start: the image must have git (the agent works in repos) and curl (the hook
-// shim posts with it). It names every missing tool.
+// Check runs after start: the image must have git (the agent works in repos), curl (the hook shim
+// posts with it) and env (husky and most hooks start with #!/usr/bin/env). It names every missing
+// tool.
 func (c Containers) Check(ctx context.Context, hostID string) error {
 	out, err := c.CLI.Output(ctx, "exec", "-u", userArg, ContainerName(hostID), "sh", "-c",
-		`for t in git curl; do command -v $t >/dev/null 2>&1 || echo $t; done`)
+		`for t in git curl env; do command -v $t >/dev/null 2>&1 || echo $t; done`)
 	if err != nil {
 		return err
 	}

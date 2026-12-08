@@ -136,3 +136,23 @@ func TestCompleteMissingTools(t *testing.T) {
 		t.Errorf("missing %v, reason %q", ce.Missing, info.Reason)
 	}
 }
+
+// A login shell in a host keeps the image PATH: /etc/profile resets it, /etc/profile.d/kira.sh
+// restores /opt/kira/bin, so kira-git resolves on Debian and on Alpine.
+func TestCompleteLoginPath(t *testing.T) {
+	flowharness.Complete(t)
+	for name, img := range map[string]hosts.ImageSpec{
+		"debian": debianGit(),
+		"alpine": {Kind: hosts.ImageCustom, Base: "mirror.gcr.io/library/alpine:3.22"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newRig(t, img, "t1")
+			buildImage(t, r.d, r.h.Image)
+			// Alpine has no git: Start still brings the container up, then fails the check.
+			_, _ = r.m.Start(ctx(t), r.h.ID)
+			if got := r.sh("sh -l -c 'command -v kira-git'"); got != "/opt/kira/bin/kira-git" {
+				t.Errorf("login shell kira-git = %q", got)
+			}
+		})
+	}
+}
