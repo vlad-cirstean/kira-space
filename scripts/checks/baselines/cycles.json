@@ -1,22 +1,4 @@
 {
-  "base": "a16fd0a05be93bb414e8f80a5f0978cf51c359de",
-  "metrics": {
-    "apps/kira-space/frontend/src/repo/git/hostHandlers.ts>apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/repo/git/transport.ts": 1,
-    "apps/kira-space/frontend/src/repo/git/hostHandlers.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/repo/git/transport.ts": 1,
-    "apps/kira-space/frontend/src/repo/git/hostHandlers.ts>apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/repo/git/transport.ts": 1,
-    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
-    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
-    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
-    "apps/kira-space/frontend/src/repo/git/reviewSession.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
-    "apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/terminalTabs.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts": 1,
-    "apps/kira-space/frontend/src/repo/state/repoLinks.ts>apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/tabKinds.ts": 1,
-    "apps/kira-space/frontend/src/state/coderepos.ts>apps/kira-space/frontend/src/state/workspace.ts>apps/kira-space/frontend/src/state/repoTabs.ts": 1,
-    "apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
-    "apps/kira-space/frontend/src/state/repoTabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
-    "apps/kira-space/frontend/src/state/tabKinds.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/api/state/tabClose.ts>apps/kira-space/frontend/src/state/tabs.ts": 1,
-    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/state/workspace.ts": 1,
-    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/api/state/tabClose.ts": 1,
-    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/api/state/tabClose.ts>apps/kira-space/frontend/src/studio/api/state/collections.ts>apps/kira-space/frontend/src/studio/api/tabs.ts": 1,
-    "apps/kira-space/frontend/src/state/tabs.ts>apps/kira-space/frontend/src/studio/state/tabKinds.ts>apps/kira-space/frontend/src/studio/project/state/tree.ts>apps/kira-space/frontend/src/studio/state/viewCommands.ts": 1
-  }
+  "base": "20d29462894a8e8661bb8360c3e5a269ed3f8264",
+  "metrics": {}
 }
