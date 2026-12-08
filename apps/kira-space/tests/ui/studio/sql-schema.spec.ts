@@ -3,7 +3,7 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { createConnection, openConsoleFromMenu } from './support/connect';
-import { postgresCreateArgs } from './support/connectionArgs';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { hoverWord, typeInto } from './support/editor';
 import { editorText } from './support/editorText';
 import {
@@ -63,12 +63,7 @@ test('Schema (DDL)… dialog stages until Save (D3)', async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-sql-schema-1';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     {
       channel: IPC.schemaSet,
@@ -118,12 +113,7 @@ test('the Schema (DDL) editor now offers keyword completion (P4)', async ({ rela
   const CONNECTION_ID = 'conn-sql-schema-ddl-autocomplete';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'red');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'red'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'red'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -145,12 +135,7 @@ test('a rejected Save shows the error and leaves the dialog open', async ({ rela
   const CONNECTION_ID = 'conn-sql-schema-save-error';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     {
       channel: IPC.schemaSet,
@@ -184,12 +169,7 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
   const CONNECTION_ID = 'conn-sql-schema-2';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     {
       channel: IPC.schemaGet,
@@ -237,12 +217,7 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   const CONNECTION_ID = 'conn-sql-schema-3';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     appSchemaColumnsSnapshot(CONNECTION_ID),
   ];
@@ -291,12 +266,7 @@ test('a console opened at the connection root still completes table names from w
   const CONNECTION_ID = 'conn-sql-schema-root';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'amber');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'amber'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'amber'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -332,12 +302,7 @@ test('a console opened at the connection root with nothing expanded offers no co
   const CONNECTION_ID = 'conn-sql-schema-root-cold';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'cyan');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'cyan'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'cyan'), CONNECTION_SUMMARY),
     ...connectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -362,12 +327,7 @@ test('hovering a column the cache knows about, that the user never opened, shows
   const CONNECTION_ID = 'conn-sql-schema-cache-hover';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     appSchemaColumnsSnapshot(CONNECTION_ID),
   ];
@@ -395,12 +355,7 @@ test('a DDL document still wins over the cache (D4)', async ({ relaunch, console
   label text NOT NULL
 );`;
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     appSchemaColumnsSnapshot(CONNECTION_ID),
     {
@@ -442,12 +397,7 @@ test('a diagnostic fires only for what the DDL cannot prove (D7)', async ({
   const CONNECTION_ID = 'conn-sql-schema-4';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     {
       channel: IPC.schemaGet,
@@ -479,12 +429,7 @@ test('hovering a known column shows its verbatim declared type (D8)', async ({ r
   const CONNECTION_ID = 'conn-sql-schema-5';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     {
       channel: IPC.schemaGet,
@@ -516,12 +461,7 @@ test('the "Fill from connection" button and the no-schema hint are gone (D7)', a
   const CONNECTION_ID = 'conn-sql-schema-no-fill';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Schema DB', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: postgresCreateArgs('Schema DB', 'green'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Schema DB', 'green'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
     {
       channel: IPC.schemaSet,

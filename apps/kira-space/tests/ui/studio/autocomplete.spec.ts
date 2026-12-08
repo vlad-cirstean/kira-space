@@ -10,7 +10,7 @@ import {
   createConnection,
   openConsoleFromMenu,
 } from './support/connect';
-import { mongoCreateArgs, redisCreateArgs } from './support/connectionArgs';
+import { mongoCreateArgs, newConnectionControl, redisCreateArgs } from './support/connectionArgs';
 import { hoverWord } from './support/editor';
 import { editorText } from './support/editorText';
 import {
@@ -85,12 +85,7 @@ test('autocomplete — SQL filter row (WHERE)', async ({ relaunch, consoleErrors
   const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'MariaDB', 'amber');
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mariadbCreateArgs('MariaDB'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mariadbCreateArgs('MariaDB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -125,12 +120,7 @@ test('autocomplete — Mongo filter row', async ({ relaunch, consoleErrors }) =>
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const FIXTURE = widgetsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -188,12 +178,7 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
     },
   ];
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const { window: page, stream } = await relaunch({ control: CONTROL, stream: PORT });
@@ -256,12 +241,7 @@ test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const FIXTURE = widgetsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -339,12 +319,7 @@ test('Mongo document row — Copy document surfaces a rejected clipboard write',
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const FIXTURE = widgetsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -380,12 +355,7 @@ test('autocomplete — console shows SQL keywords on a resolved dialect (MariaDB
   const CONNECTION_ID = 'conn-ac-mariadb-2';
   const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'MariaDB', 'amber');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mariadbCreateArgs('MariaDB'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mariadbCreateArgs('MariaDB'), CONNECTION_SUMMARY),
     ...mariadbConnectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -412,12 +382,7 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'MariaDB', 'amber');
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mariadbCreateArgs('MariaDB'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mariadbCreateArgs('MariaDB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -464,12 +429,7 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
   const CONNECTION_ID = 'conn-ac-mariadb-3';
   const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'MariaDB', 'amber');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mariadbCreateArgs('MariaDB'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mariadbCreateArgs('MariaDB'), CONNECTION_SUMMARY),
     ...mariadbConnectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -513,12 +473,7 @@ test('autocomplete — Mongo console completes collections, methods and operator
   const CONNECTION_ID = 'conn-ac-mongo-2';
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...mongoConnectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -566,12 +521,7 @@ test('autocomplete — Mongo console degrades to methods/operators when the data
   const CONNECTION_ID = 'conn-ac-mongo-3';
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...mongoConnectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -607,12 +557,7 @@ test("autocomplete — Mongo console offers a loaded collection's own field name
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const FIXTURE = widgetsFixture(CONNECTION_ID);
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
@@ -659,12 +604,7 @@ test('autocomplete — Redis console completes command names on the first token 
   const CONNECTION_ID = 'conn-ac-redis-1';
   const CONNECTION_SUMMARY = redisConnectionSummary(CONNECTION_ID, 'Redis', 'red');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: redisCreateArgs('Redis'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(redisCreateArgs('Redis'), CONNECTION_SUMMARY),
     ...redisConnectControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -696,12 +636,7 @@ test('console lint — SQL diagnostics (D24)', async ({ relaunch, consoleErrors 
   const CONNECTION_ID = 'conn-ac-mariadb-4';
   const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'MariaDB', 'amber');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mariadbCreateArgs('MariaDB'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mariadbCreateArgs('MariaDB'), CONNECTION_SUMMARY),
     ...mariadbConnectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -733,12 +668,7 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   const CONNECTION_ID = 'conn-ac-mongo-4';
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Mongo'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(mongoCreateArgs('Mongo'), CONNECTION_SUMMARY),
     ...mongoConnectAndExpandControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -792,12 +722,7 @@ test('console lint — Redis diagnostics (D24)', async ({ relaunch, consoleError
   const CONNECTION_ID = 'conn-ac-redis-2';
   const CONNECTION_SUMMARY = redisConnectionSummary(CONNECTION_ID, 'Redis', 'red');
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: redisCreateArgs('Redis'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(redisCreateArgs('Redis'), CONNECTION_SUMMARY),
     ...redisConnectControl(CONNECTION_ID),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
