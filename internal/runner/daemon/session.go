@@ -268,7 +268,11 @@ func (s *Session) CloseInput() error {
 	if c.in == nil {
 		return ErrNoStdin
 	}
-	return c.in.Close()
+	// A child that already exited closed its stdin: closing again is not a failure.
+	if err := c.in.Close(); err != nil && !errors.Is(err, os.ErrClosed) {
+		return err
+	}
+	return nil
 }
 
 // Resize sets the PTY size and journals it, so a replayed terminal resizes in step.
