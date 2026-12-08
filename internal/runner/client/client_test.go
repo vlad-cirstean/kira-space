@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -150,7 +151,7 @@ func TestReconnectResumesWithoutGapsOrRepeats(t *testing.T) {
 	c, states := newClient(t, tr, store, nil)
 
 	ctx := context.Background()
-	if _, err := c.Spawn(ctx, pipeSpec("s1", `for i in 1 2 3 4 5 6 7 8 9 10; do echo line$i; sleep 0.05; done`)); err != nil {
+	if _, err := c.Start(ctx, pipeSpec("s1", `for i in 1 2 3 4 5 6 7 8 9 10; do echo line$i; sleep 0.05; done`)); err != nil {
 		t.Fatal(err)
 	}
 	rec := &recorder{}
@@ -256,10 +257,10 @@ func TestSupersedeAndForget(t *testing.T) {
 	a, _ := newClient(t, tr, &memStore{}, nil)
 	b, _ := newClient(t, tr, &memStore{}, nil)
 	ctx := context.Background()
-	if _, err := a.Spawn(ctx, pipeSpec("s1", `sleep 0.3`)); err != nil {
+	if _, err := a.Start(ctx, pipeSpec("s1", `sleep 0.3`)); err != nil {
 		t.Fatal(err)
 	}
-	if sp, err := a.Spawn(ctx, pipeSpec("s1", `sleep 0.3`)); err != nil || sp.Created {
+	if sp, err := a.Start(ctx, pipeSpec("s1", `sleep 0.3`)); err != nil || sp.Created {
 		t.Fatalf("second Spawn = %+v, %v; want existing session", sp, err)
 	}
 	sa, err := a.Open("s1", &recorder{})
@@ -296,4 +297,98 @@ func TestSupersedeAndForget(t *testing.T) {
 	if list, err := b.List(ctx); err != nil || len(list) != 0 {
 		t.Fatalf("List after Forget = %v, %v", list, err)
 	}
+}
+
+func (r *recorder) saw(b string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, rec := range r.recs {
+		if strings.Contains(string(rec.Payload), b) {
+			return true
+		}
+	}
+	return false
+}
+
+// Input, close-input, resize, signal, hook env and hook reply reach the runner through a live
+// session; an explicit Close detaches without touching the agent.
+func TestSessionControls(t *testing.T) {
+	state := t.TempDir()
+	startDaemon(t, state)
+	c, _ := newClient(t, transport.UnixSocket{Path: daemon.SockPath(state)}, &memStore{}, nil)
+	ctx := context.Background()
+
+	if _, err := c.Start(ctx, proto.SpawnSpec{Session: "cat", Mode: proto.ModePipe, Argv: []string{"cat"}}); err != nil {
+		t.Fatal(err)
+	}
+	rec := &recorder{}
+	cat, err := c.Open("cat", rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cat.ID() != "cat" {
+		t.Fatalf("ID %q", cat.ID())
+	}
+	if err := cat.Input([]byte("hello\n")); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "echoed input", func() bool { return rec.saw("hello") })
+	if err := cat.CloseInput(); err != nil {
+		t.Fatal(err)
+	}
+	<-cat.Done()
+	if cat.Err() != nil {
+		t.Fatal(cat.Err())
+	}
+
+	spec := proto.SpawnSpec{Session: "pty", Mode: proto.ModePTY, Argv: []string{"sleep", "30"}, Cols: 80, Rows: 24}
+	if _, err := c.Start(ctx, spec); err != nil {
+		t.Fatal(err)
+	}
+	pty, err := c.Open("pty", &recorder{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pty.Resize(100, 30); err != nil {
+		t.Fatal(err)
+	}
+	if err := pty.HookReply(1, []byte("{}")); err != nil { // no waiting hook: the daemon drops it
+		t.Fatal(err)
+	}
+	env, err := c.HookEnv(ctx)
+	if err != nil || env.Socket == "" || env.Token == "" {
+		t.Fatalf("HookEnv = %+v, %v", env, err)
+	}
+	if err := pty.Signal(int(syscall.SIGTERM)); err != nil {
+		t.Fatal(err)
+	}
+	<-pty.Done()
+
+	if _, err := c.Start(ctx, pipeSpec("quiet", `sleep 30`)); err != nil {
+		t.Fatal(err)
+	}
+	q, err := c.Open("quiet", &recorder{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q.Close()
+	<-q.Done()
+	if !errors.Is(q.Err(), ErrClosed) {
+		t.Fatalf("closed session Err = %v", q.Err())
+	}
+	if list, err := c.List(ctx); err != nil || !slicesAnyRunning(list, "quiet") {
+		t.Fatalf("agent must outlive Close: %v, %v", list, err)
+	}
+	if got := StateOffline.String(); got != "offline" {
+		t.Fatalf("State string %q", got)
+	}
+}
+
+func slicesAnyRunning(list []proto.SessionInfo, id string) bool {
+	for _, s := range list {
+		if s.Session == id && s.Running {
+			return true
+		}
+	}
+	return false
 }

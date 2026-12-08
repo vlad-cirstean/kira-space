@@ -74,7 +74,7 @@ func Dial(ctx context.Context, t transport.Transport, o Options) (*Conn, error) 
 		_ = mux.Close()
 		return nil, err
 	}
-	c := &Conn{opts: o, mux: mux, ctl: ctl, info: ack, pending: map[uint]chan proto.Message{}, done: make(chan struct{})}
+	c := &Conn{opts: o, mux: mux, ctl: ctl, info: ack, pending: newPending(), done: make(chan struct{})}
 	go c.readLoop()
 	return c, nil
 }
@@ -214,9 +214,9 @@ func (c *Conn) call(ctx context.Context, build func(req uint) proto.Message) (pr
 	}
 }
 
-// Spawn starts a session; it is idempotent on the session id, so a retry after a link drop never
+// Start spawns a session; it is idempotent on the session id, so a retry after a link drop never
 // starts a second agent.
-func (c *Conn) Spawn(ctx context.Context, spec proto.SpawnSpec) (*proto.Spawned, error) {
+func (c *Conn) Start(ctx context.Context, spec proto.SpawnSpec) (*proto.Spawned, error) {
 	m, err := c.call(ctx, func(req uint) proto.Message { return &proto.Spawn{Req: req, SpawnSpec: spec} })
 	if err != nil {
 		return nil, err
@@ -303,3 +303,5 @@ func (a *AttachStream) Ack(session string, seq uint64) error {
 
 // Close ends the stream, which detaches.
 func (a *AttachStream) Close() error { return a.st.Close() }
+
+func newPending() map[uint]chan proto.Message { return map[uint]chan proto.Message{} }

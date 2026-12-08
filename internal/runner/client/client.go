@@ -114,7 +114,7 @@ type Client struct {
 func New(cfg Config) *Client {
 	cfg.defaults()
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &Client{cfg: cfg, ctx: ctx, cancel: cancel, changed: make(chan struct{}), sessions: map[string]*Session{}}
+	c := &Client{cfg: cfg, ctx: ctx, cancel: cancel, changed: make(chan struct{})}
 	c.run.Add(1)
 	go c.loop()
 	return c
@@ -139,6 +139,7 @@ func (c *Client) setState(s State, err error) {
 	close(c.changed)
 	c.changed = make(chan struct{})
 	c.mu.Unlock()
+	c.cfg.Log.Debug("runner state", "transport", c.cfg.Transport.Name(), "state", s.String())
 	if c.cfg.OnState != nil {
 		c.cfg.OnState(s, err)
 	}
@@ -181,9 +182,9 @@ func (c *Client) live() (*Conn, error) {
 	return c.conn, nil
 }
 
-// retry runs fn on a live link and, when the link dies mid-request, again on the next one.
+// onLink runs fn on a live link and, when the link dies mid-request, again on the next one.
 // Only idempotent requests belong here.
-func (c *Client) retry(ctx context.Context, fn func(*Conn) error) error {
+func (c *Client) onLink(ctx context.Context, fn func(*Conn) error) error {
 	for {
 		conn, err := c.Wait(ctx)
 		if err != nil {
@@ -196,29 +197,29 @@ func (c *Client) retry(ctx context.Context, fn func(*Conn) error) error {
 	}
 }
 
-// Spawn starts a session on the runner. Spawn is idempotent on the id, so a request cut by a link
+// Start spawns a session on the runner. It is idempotent on the id, so a request cut by a link
 // drop is sent again on the next link.
-func (c *Client) Spawn(ctx context.Context, spec proto.SpawnSpec) (sp *proto.Spawned, err error) {
-	err = c.retry(ctx, func(conn *Conn) (e error) { sp, e = conn.Spawn(ctx, spec); return })
+func (c *Client) Start(ctx context.Context, spec proto.SpawnSpec) (sp *proto.Spawned, err error) {
+	err = c.onLink(ctx, func(conn *Conn) (e error) { sp, e = conn.Start(ctx, spec); return })
 	return sp, err
 }
 
 // List returns every session the runner holds.
 func (c *Client) List(ctx context.Context) (out []proto.SessionInfo, err error) {
-	err = c.retry(ctx, func(conn *Conn) (e error) { out, e = conn.List(ctx); return })
+	err = c.onLink(ctx, func(conn *Conn) (e error) { out, e = conn.List(ctx); return })
 	return out, err
 }
 
 // HookEnv asks where agents reach the daemon's hook endpoint.
 func (c *Client) HookEnv(ctx context.Context) (env *proto.HookEnvReply, err error) {
-	err = c.retry(ctx, func(conn *Conn) (e error) { env, e = conn.HookEnv(ctx); return })
+	err = c.onLink(ctx, func(conn *Conn) (e error) { env, e = conn.HookEnv(ctx); return })
 	return env, err
 }
 
 // Forget deletes an exited session on the runner. A session already gone counts as done, which
 // makes a retry after a link drop safe.
 func (c *Client) Forget(ctx context.Context, session string) error {
-	err := c.retry(ctx, func(conn *Conn) error { return conn.Forget(ctx, session) })
+	err := c.onLink(ctx, func(conn *Conn) error { return conn.Forget(ctx, session) })
 	var pe *proto.Error
 	if errors.As(err, &pe) && pe.Code == proto.CodeNoSession {
 		return nil
@@ -352,6 +353,9 @@ func (c *Client) Open(id string, h Handler) (*Session, error) {
 	if _, dup := c.sessions[id]; dup {
 		return nil, fmt.Errorf("%w: %s", ErrOpen, id)
 	}
+	if c.sessions == nil {
+		c.sessions = newSessionMap()
+	}
 	c.sessions[id] = s
 	if c.conn != nil && c.state == StateConnected {
 		c.startPump(s, c.conn)
@@ -379,3 +383,5 @@ func (c *Client) remove(s *Session) {
 	}
 	c.mu.Unlock()
 }
+
+func newSessionMap() map[string]*Session { return map[string]*Session{} }

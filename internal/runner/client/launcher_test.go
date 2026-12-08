@@ -22,8 +22,9 @@ func TestMain(m *testing.M) {
 		state := fs.String("state", "", "")
 		_ = fs.Parse(os.Args[2:])
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
-		defer stop()
-		if err := daemon.Run(ctx, daemon.ServerConfig{State: *state, Version: "stand-in"}); err != nil && !errors.Is(err, daemon.ErrAlreadyRunning) {
+		err := daemon.Run(ctx, daemon.ServerConfig{State: *state, Version: "stand-in"})
+		stop()
+		if err != nil && !errors.Is(err, daemon.ErrAlreadyRunning) {
 			os.Exit(1)
 		}
 		return

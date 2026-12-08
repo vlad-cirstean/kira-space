@@ -39,11 +39,26 @@ func (s *Session) launchPTY(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error)
 	if err != nil {
 		return nil, err
 	}
+	// Resize reads the descriptor that closeRd releases: the lock keeps them apart.
+	var mu sync.Mutex
+	closed := false
 	c := &child{
 		pid: cmd.Process.Pid, in: ptmx, pumps: &sync.WaitGroup{},
-		resize:  func(cols, rows uint16) error { return pty.Setsize(ptmx, &pty.Winsize{Cols: cols, Rows: rows}) },
-		wait:    func() (int, int) { return waitCmd(cmd) },
-		closeRd: func() { _ = ptmx.Close() },
+		resize: func(cols, rows uint16) error {
+			mu.Lock()
+			defer mu.Unlock()
+			if closed {
+				return ErrExited
+			}
+			return pty.Setsize(ptmx, &pty.Winsize{Cols: cols, Rows: rows})
+		},
+		wait: func() (int, int) { return waitCmd(cmd) },
+		closeRd: func() {
+			mu.Lock()
+			defer mu.Unlock()
+			closed = true
+			_ = ptmx.Close()
+		},
 	}
 	c.pumps.Go(func() { s.pumpOutput(ptmx) })
 	return c, nil
