@@ -1,0 +1,266 @@
+{
+  "forbidden": [
+    {
+      "name": "views-no-app-workbench",
+      "severity": "error",
+      "comment": "SPEC \u00a711: views/* must not import from workbench/*; the dependency graph stays a tree.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/views/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/(workbench|studio/workbench)/"
+      }
+    },
+    {
+      "name": "views-kind-isolation",
+      "severity": "error",
+      "comment": "SPEC \u00a711: views/<kind>/* must not import another views/<kind>/*; use views/shared/ instead.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/views/([^/]+)/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/studio/views/[^/]+/",
+        "pathNot": "^apps/kira-space/frontend/src/studio/views/($1|shared)/"
+      }
+    },
+    {
+      "name": "project-no-views",
+      "severity": "error",
+      "comment": "SPEC \u00a711: project/ must not import views/ directly; dispatch through state/viewCommands.ts instead.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/project/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/(studio/)?views/"
+      }
+    },
+    {
+      "name": "project-no-api",
+      "severity": "error",
+      "comment": "P12 D16(c): project/ must not import api/ (nor http/): the mirror of the rule that already stopped api/ importing project/.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/project/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/studio/api/"
+      }
+    },
+    {
+      "name": "repo-no-views",
+      "severity": "error",
+      "comment": "C5 \u00a72: repo/ must not import views/ directly; dispatch through state/repoTabs.ts instead, mirroring project/'s own state/viewCommands.ts rule.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/repo/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/(studio/)?views/"
+      }
+    },
+    {
+      "name": "repo-no-api",
+      "severity": "error",
+      "comment": "C5 \u00a72: repo/ must not import api/ (nor http/): mirrors project/'s own rule against the same two modules.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/repo/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/studio/api/"
+      }
+    },
+    {
+      "name": "api-no-project",
+      "severity": "error",
+      "comment": "P1 D7: api/ must not import project/; Studio's connection tree is not Api's to reach into.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/api/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/studio/project/"
+      }
+    },
+    {
+      "name": "api-no-views",
+      "severity": "error",
+      "comment": "P1 D7: api/ must not import views/ directly, mirroring project/'s own rule; dispatch through state/viewCommands.ts instead.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/api/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/(studio/)?views/"
+      }
+    },
+    {
+      "name": "api-no-app-workbench",
+      "severity": "error",
+      "comment": "P12 D16(a)/D10: api/ must not import workbench/; PanelShell is a theme primitive now, so this ban is exception-free.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/api/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/(workbench|studio/workbench)/"
+      }
+    },
+    {
+      "name": "state-no-api-views",
+      "severity": "error",
+      "comment": "P12 D16(b): state/ and shortcuts/ must not reach into the Api module's own views; go through api/tabs.ts instead. Not a blanket views/ ban: state/tabKinds.ts and state/schemas.ts legitimately import Studio's own view modules.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/(state|shortcuts)/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/studio/views/(httprequest|grpcrequest)/"
+      }
+    },
+    {
+      "name": "api-views-no-project",
+      "severity": "error",
+      "comment": "P12 D16(d): views/httprequest/ and views/grpcrequest/ must not import project/; Studio's connection tree is not the Api views' to reach into either.",
+      "from": {
+        "path": "^apps/kira-space/frontend/src/studio/views/(httprequest|grpcrequest)/"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/src/studio/project/"
+      }
+    },
+    {
+      "name": "api-core-pure",
+      "severity": "error",
+      "comment": "P12 D16(e): packages/api-core is pure, DOM-free logic: no Vue, no CodeMirror, no app, no bindings.",
+      "from": {
+        "path": "^packages/api-core/"
+      },
+      "to": {
+        "path": "^apps/|node_modules/(vue|@codemirror/[^/]+)/"
+      }
+    },
+    {
+      "name": "shared-base",
+      "severity": "error",
+      "comment": "P12 D16(f): packages/shared is the base layer (shared -> api-core -> app); it must not import the app or the package built on top of it.",
+      "from": {
+        "path": "^packages/shared/"
+      },
+      "to": {
+        "path": "^apps/|^packages/api-core/"
+      }
+    },
+    {
+      "name": "git-family",
+      "severity": "error",
+      "comment": "SPEC \u00a77: the git module is its own package family; it must not import Studio's or Api's code.",
+      "from": {
+        "path": "^packages/(git-ipc|git-core|git-ui)/"
+      },
+      "to": {
+        "path": "^packages/(shared|api-core)/|^apps/kira-space/frontend/src/studio/"
+      }
+    },
+    {
+      "name": "git-pure",
+      "severity": "error",
+      "comment": "G1 \u00a75.2: git-ipc and git-core are pure, host-free logic: no Vue.",
+      "from": {
+        "path": "^packages/(git-ipc|git-core)/"
+      },
+      "to": {
+        "path": "node_modules/vue/"
+      }
+    },
+    {
+      "name": "docker-ui-no-app",
+      "severity": "error",
+      "comment": "The Docker module is a shared package; it must not import app code (each app injects its bindings) nor api-core.",
+      "from": {
+        "path": "^packages/docker-ui/"
+      },
+      "to": {
+        "path": "^apps/|^packages/api-core/"
+      }
+    },
+    {
+      "name": "workbench-no-app",
+      "severity": "error",
+      "comment": "P103 \u00a710/P127: packages/workbench is shared between both apps; it must not import either app's own code or a Wails binding directly, only through an injected control seam.",
+      "from": {
+        "path": "^packages/workbench/"
+      },
+      "to": {
+        "path": "^apps/"
+      }
+    },
+    {
+      "name": "renderer-no-db-driver",
+      "severity": "error",
+      "comment": "overview.md: the renderer must never import a DB driver; it reaches data only through the Go bridge.",
+      "from": {
+        "path": "^(apps/kira-space/frontend/(src|mobile)/|packages/(?!db-fixtures/)[^/]+/)"
+      },
+      "to": {
+        "path": "node_modules/(pg|mariadb|mysql2|mongodb|redis|ioredis|kafkajs|@grpc/grpc-js|better-sqlite3|testcontainers|@testcontainers/[^/]+)/"
+      }
+    },
+    {
+      "name": "renderer-no-node-core",
+      "severity": "error",
+      "comment": "G5 fence, renderer half (security.md): the renderer reaches Go only through bindings; no Node core module. Build-time Vite config and tests are exempt.",
+      "from": {
+        "path": "^(apps/kira-space/frontend/(src|mobile)|packages/[^/]+/src)/",
+        "pathNot": "\\.spec\\.ts$|/testing/|^packages/workbench/src/viteAppConfig\\.ts$"
+      },
+      "to": {
+        "dependencyTypes": ["core"]
+      }
+    },
+    {
+      "name": "bindings-through-seams",
+      "severity": "error",
+      "comment": "ui.md/security.md: the renderer reaches Go only through generated bindings, owned by bridge/ and the package seams (workbench bridge, boundGit, graphStream, docker context). Type-only imports are free.",
+      "from": {
+        "pathNot": "^apps/kira-space/frontend/src/(bridge|studio/bridge)/|^apps/kira-space/frontend/src/repo/git/boundGit\\.ts$|^apps/kira-space/frontend/src/studio/docker/context\\.ts$|^apps/kira-space/frontend/bindings/|^packages/workbench/src/bridge/|^apps/kira-space/frontend/src/repo/git/graphStream\\.ts$"
+      },
+      "to": {
+        "path": "^apps/kira-space/frontend/bindings/|node_modules/@wailsio/runtime/",
+        "dependencyTypesNot": ["type-only"]
+      }
+    },
+    {
+      "name": "not-to-unresolvable",
+      "severity": "error",
+      "comment": "An import that does not resolve hides its edges from every other rule; fix the alias or the path. Virtual modules are listed.",
+      "from": {},
+      "to": {
+        "couldNotResolve": true,
+        "pathNot": "^(bun|astro:.*|/wails/runtime\\.js)$"
+      }
+    },
+    {
+      "name": "no-circular",
+      "severity": "error",
+      "comment": "Import cycle (type-only edges ignored: they cannot cause an init-order bug). Baselined lower-only; new cycles fail. Exempt: the shadcn-vue generated `components/ui/<name>/index.ts` <-> component barrel pattern (owner decision P838 item 1).",
+      "from": {
+        "pathNot": "^packages/theme/src/components/ui/"
+      },
+      "to": {
+        "circular": true,
+        "viaOnly": {
+          "dependencyTypesNot": ["type-only"]
+        }
+      }
+    }
+  ],
+  "options": {
+    "doNotFollow": {
+      "path": "node_modules|^apps/kira-space/frontend/bindings/"
+    },
+    "exclude": {
+      "path": "(^|/)(dist|dist-mobile)/"
+    },
+    "tsPreCompilationDeps": true,
+    "combinedDependencies": true,
+    "enhancedResolveOptions": {
+      "exportsFields": ["exports"],
+      "conditionNames": ["import", "require", "node", "default", "types"],
+      "extensions": [".ts", ".vue", ".js", ".mjs", ".d.ts", ".json"]
+    }
+  }
+}
