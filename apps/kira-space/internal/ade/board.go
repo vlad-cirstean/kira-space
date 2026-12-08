@@ -182,6 +182,8 @@ type TaskBoard struct {
 	folderWMu   sync.Mutex
 	folderW     map[string]*folderWatcher
 	// watches holds folder watchers of tasks with a live agent grant.
+	// seededLogs marks the branches whose setup log holds a host seed that the next setup keeps.
+	seededLogs sync.Map
 	watchMu    sync.Mutex
 	watches    map[string]*taskWatch
 	grants     map[string]int // live Space grants per task, watched or not

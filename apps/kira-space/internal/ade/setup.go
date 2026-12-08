@@ -330,7 +330,7 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 	}
 	ref := settings.WorktreePrepareRun
 	if settings.WorktreePrepareScript == "" && ref == nil {
-		if err := b.deps.Logs.Reset(repos.AdeLogSetup, sb.ID, sb.TaskID); err != nil {
+		if err := b.resetSetupLog(sb); err != nil {
 			return err
 		}
 		now := b.deps.Now().UnixMilli()
@@ -360,7 +360,7 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 			return nil
 		}
 	}
-	if err := b.deps.Logs.Reset(repos.AdeLogSetup, sb.ID, sb.TaskID); err != nil {
+	if err := b.resetSetupLog(sb); err != nil {
 		endSetup()
 		return err
 	}
@@ -503,7 +503,7 @@ func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.A
 // recordSetupFailure stores a setup that failed before the script ran, so the card and panel show
 // why.
 func (b *TaskBoard) recordSetupFailure(sb model.AdeTaskBranch, note string) {
-	if err := b.deps.Logs.Reset(repos.AdeLogSetup, sb.ID, sb.TaskID); err != nil {
+	if err := b.resetSetupLog(sb); err != nil {
 		slog.Warn("ade: reset setup log", "scope", "ade", "branch", sb.ID, "err", err)
 	}
 	sink := b.newLogSink(repos.AdeLogSetup, sb.ID, sb.TaskID)
@@ -516,4 +516,13 @@ func (b *TaskBoard) recordSetupFailure(sb model.AdeTaskBranch, note string) {
 	}
 	b.setPendingNote(sb.ID, noteSetupFailed)
 	b.notifyBoard()
+}
+
+// resetSetupLog clears the branch's setup log for a new setup. A host task's seed has just written
+// its steps there, so the one setup that follows it keeps them.
+func (b *TaskBoard) resetSetupLog(sb model.AdeTaskBranch) error {
+	if _, seeded := b.seededLogs.LoadAndDelete(sb.ID); seeded {
+		return nil
+	}
+	return b.deps.Logs.Reset(repos.AdeLogSetup, sb.ID, sb.TaskID)
 }

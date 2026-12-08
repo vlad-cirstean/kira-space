@@ -146,10 +146,15 @@ func (b *TaskBoard) hostWorktree(ctx context.Context, hostID string, rec model.C
 	} else if _, local := localBranch(inv, name); local {
 		base = name
 	}
+	if err := b.deps.Logs.Reset(repos.AdeLogSetup, sb.ID, sb.TaskID); err != nil {
+		return worktreeResult{}, err
+	}
+	b.seededLogs.Store(sb.ID, true)
 	sink := b.newLogSink(repos.AdeLogSetup, sb.ID, sb.TaskID)
 	path, err := b.deps.Hosts.Seed(ctx, hostID, sb.CodeRepoID, base, name, func(line string) { sink.add(logEvent, line) })
 	sink.flush()
 	if err != nil {
+		b.seededLogs.Delete(sb.ID)
 		if fresh {
 			if rerr := b.deps.Tasks.SetBranchName(sb.ID, ""); rerr != nil {
 				slog.Warn("ade: release branch name", "scope", "ade", "branch", sb.ID, "err", rerr)
