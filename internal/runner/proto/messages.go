@@ -9,7 +9,8 @@ import (
 )
 
 // Message type ids, carried as map key "t". Ranges: 1-15 handshake and errors, 16-31 sessions,
-// 32-63 file ops, 64-95 git. Later Parts add entries to the init list below and ids here.
+// 32-63 file ops, 64-95 git, 96-99 MCP, 100-101 stop. Later Parts add entries to the init list
+// below and ids here.
 const (
 	TypeHello       uint = 1
 	TypeHelloAck    uint = 2
@@ -164,6 +165,8 @@ func init() {
 	register[MCPEnvReply](TypeMCPEnvReply)
 	register[MCPDial](TypeMCPDial)
 	register[MCPReady](TypeMCPReady)
+	register[StopAll](TypeStopAll)
+	register[StoppedAll](TypeStoppedAll)
 }
 
 var errNotRegistered = errors.New("runner proto: message type not registered")

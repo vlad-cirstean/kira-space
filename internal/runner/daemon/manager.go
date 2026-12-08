@@ -81,6 +81,7 @@ type meta struct {
 	StartMs int64              `json:"startMs,omitempty"`
 	Exited  bool               `json:"exited,omitempty"`
 	Exit    *proto.ExitPayload `json:"exit,omitempty"`
+	Tag     proto.Tag          `json:"tag,omitzero"`
 }
 
 func metaPath(dir string) string { return filepath.Join(dir, "session.json") }
@@ -167,6 +168,7 @@ func (m *Manager) reopen(id string) (*Session, error) {
 		return nil, err
 	}
 	s := newSession(m, id, mt.Mode, mt.Digest, dir, j, paused)
+	s.tag, s.startMs = mt.Tag, mt.StartMs
 	go s.flushLoop()
 	close(s.done)
 	if mt.Exited {
@@ -269,9 +271,10 @@ func (m *Manager) start(spec proto.SpawnSpec, digest string) (*Session, error) {
 		return nil, err
 	}
 	s := newSession(m, spec.Session, spec.Mode, digest, dir, j, paused)
+	s.tag = spec.Tag
 	go s.flushLoop()
 	fail := func(err error) (*Session, error) { return nil, errors.Join(err, s.remove()) }
-	if err := writeMeta(dir, func(mt *meta) { mt.Mode, mt.Digest = spec.Mode, digest }); err != nil {
+	if err := writeMeta(dir, func(mt *meta) { mt.Mode, mt.Digest, mt.Tag = spec.Mode, digest, spec.Tag }); err != nil {
 		return fail(err)
 	}
 	if _, err := s.recordPayload(journal.KindMeta, &proto.MetaPayload{Op: proto.MetaSpawn, Mode: spec.Mode, Cols: spec.Cols, Rows: spec.Rows, Digest: digest, At: s.now()}); err != nil {
@@ -281,13 +284,13 @@ func (m *Manager) start(spec proto.SpawnSpec, digest string) (*Session, error) {
 	if err != nil {
 		return fail(err)
 	}
-	s.mu.Lock()
-	s.proc = c
-	s.mu.Unlock()
 	var started int64
 	if p, err := process.NewProcess(int32(c.pid)); err == nil {
 		started, _ = p.CreateTime()
 	}
+	s.mu.Lock()
+	s.proc, s.startMs = c, started
+	s.mu.Unlock()
 	if err := writeMeta(dir, func(mt *meta) { mt.Pid, mt.StartMs = c.pid, started }); err != nil {
 		s.log.Error("session meta write failed", "err", err.Error())
 	}
@@ -366,11 +369,58 @@ func (m *Manager) Close() error {
 	for _, s := range all {
 		_ = s.Kill()
 	}
+	awaitEnded(all, 0)
 	var err error
 	for _, s := range all {
-		<-s.done
 		err = errors.Join(err, s.stop())
 	}
 	m.cancel()
 	return err
+}
+
+// awaitEnded waits until every session's child ended and its exit record is in. d 0 waits
+// without limit; otherwise it returns false once d passed with some still running.
+func awaitEnded(all []*Session, d time.Duration) bool {
+	var timeout <-chan time.Time
+	if d > 0 {
+		t := time.NewTimer(d)
+		defer t.Stop()
+		timeout = t.C
+	}
+	for _, s := range all {
+		select {
+		case <-s.done:
+		case <-timeout:
+			return false
+		}
+	}
+	return true
+}
+
+// StopAll hangs up every running session's process group, kills the groups still alive after
+// grace, waits for their exit records and returns the ids it stopped, sorted. A session spawned
+// while this runs is not in the snapshot and keeps running; the desktop stops launches first.
+func (m *Manager) StopAll(grace time.Duration) []string {
+	m.mu.Lock()
+	var run []*Session
+	for _, s := range m.sessions {
+		if s.Info().Running {
+			run = append(run, s)
+		}
+	}
+	m.mu.Unlock()
+	ids := make([]string, 0, len(run))
+	for _, s := range run {
+		ids = append(ids, s.id)
+		_ = s.Signal(syscall.SIGHUP)
+	}
+	slices.Sort(ids)
+	if awaitEnded(run, grace) {
+		return ids
+	}
+	for _, s := range run {
+		_ = s.Kill()
+	}
+	awaitEnded(run, m.cfg.DrainGrace+time.Second)
+	return ids
 }

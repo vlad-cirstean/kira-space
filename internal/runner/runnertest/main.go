@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
+	"github.com/kirathecat/kira-studio/internal/runner/stopcli"
 )
 
 // Environment a process daemon reads, so a scenario can shrink its journal.
@@ -29,8 +30,9 @@ const (
 // HelperClientArg makes the test binary run as a desktop client, so a scenario can kill -9 it.
 const HelperClientArg = "helper-client"
 
-// Main is a package's TestMain. The test binary stands in for kira-runner (`daemon --state dir`)
-// and for a killable desktop client (`helper-client`); anything else runs the tests.
+// Main is a package's TestMain. The test binary stands in for kira-runner (`daemon --state dir`),
+// a killable desktop client (`helper-client`) and `kira-runner list|stop`; anything else runs
+// the tests.
 func Main(m *testing.M) {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
@@ -44,6 +46,8 @@ func Main(m *testing.M) {
 			os.Exit(runKiraGit(os.Args[2:]))
 		case PackClientArg:
 			os.Exit(runPackClient(os.Args[2:]))
+		case "list", "stop":
+			os.Exit(stopcli.Run(os.Args[1], os.Args[2:], os.Stdout, os.Stderr))
 		}
 	}
 	os.Exit(m.Run())

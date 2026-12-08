@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 
 	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -260,6 +261,21 @@ func (c *Conn) List(ctx context.Context) ([]proto.SessionInfo, error) {
 		return nil, err
 	}
 	return m.(*proto.SessionList).Sessions, nil
+}
+
+// StopAll ends every running session (hangup, kill after grace; 0 takes the daemon's default)
+// and returns the ids it stopped. With exit the daemon closes after the answer. It runs on its
+// own stream, so a stop of several seconds never holds the control stream.
+func (c *Conn) StopAll(ctx context.Context, grace time.Duration, exit bool) ([]string, error) {
+	m, err := c.roundTrip(ctx, &proto.StopAll{Req: 1, GraceMs: uint32(grace.Milliseconds()), Exit: exit})
+	if err != nil {
+		return nil, err
+	}
+	done, ok := m.(*proto.StoppedAll)
+	if !ok {
+		return nil, fmt.Errorf("runner stop all: unexpected reply %T", m)
+	}
+	return done.Sessions, nil
 }
 
 // HookEnv asks where agents reach the daemon's hook endpoint.

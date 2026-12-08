@@ -109,11 +109,11 @@ func TestReadFrameRejects(t *testing.T) {
 
 func TestReadFrameUnknownTypeKeepsLink(t *testing.T) {
 	var link bytes.Buffer
-	link.Write(rawFrame(mustCBOR(t, map[string]any{"t": 99, "extra": "x"})))
+	link.Write(rawFrame(mustCBOR(t, map[string]any{"t": 250, "extra": "x"})))
 	link.Write(frameOf(t, &Error{Code: "c", Message: "m"}))
 	_, err := ReadFrame(&link)
 	var u *UnknownTypeError
-	if !errors.As(err, &u) || u.T != 99 || u.Reply().Code != CodeUnsupported {
+	if !errors.As(err, &u) || u.T != 250 || u.Reply().Code != CodeUnsupported {
 		t.Fatalf("got %v", err)
 	}
 	m, err := ReadFrame(&link)

@@ -46,6 +46,20 @@ const (
 	MetaResize = "resize"
 )
 
+// Session tag kinds. An empty kind is shown as other.
+const (
+	TagAgent  = "agent"
+	TagRun    = "run"
+	TagScript = "script"
+)
+
+// Tag says what a session is for, so a listing can tell work apart without the desktop's help.
+type Tag struct {
+	Kind  string `cbor:"kind"`
+	Owner string `cbor:"owner,omitempty"` // the desktop's id for the work: agent terminal, run, script
+	Title string `cbor:"title,omitempty"`
+}
+
 // SpawnSpec describes one agent child. Env nil means the daemon's user environment (login shell
 // resolved). Spawning an existing session id with the same spec is a no-op, so a retried Spawn
 // never starts a second child.
@@ -61,6 +75,7 @@ type SpawnSpec struct {
 	Rows       uint16   `cbor:"rows,omitempty"`
 	Stdin      []byte   `cbor:"stdin,omitempty"` // pipe: written at start
 	CloseStdin bool     `cbor:"closeStdin,omitempty"`
+	Tag        Tag      `cbor:"tag,omitzero"`
 }
 
 // Digest identifies the spec without exposing its environment.
@@ -154,6 +169,10 @@ type SessionInfo struct {
 	Acked   uint64       `cbor:"acked"`
 	Paused  bool         `cbor:"paused,omitempty"` // journal disk full, child blocked
 	Exit    *ExitPayload `cbor:"exit,omitempty"`
+	// Tag, Pid and StartMs come from daemons that know them; older ones omit all three.
+	Tag     Tag   `cbor:"tag,omitzero"`
+	Pid     int   `cbor:"pid,omitempty"` // child pid on the runner's host, only while running
+	StartMs int64 `cbor:"startMs,omitempty"`
 }
 
 // SessionList answers List.

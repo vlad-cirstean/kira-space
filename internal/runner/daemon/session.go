@@ -68,6 +68,8 @@ type Session struct {
 	exited    bool
 	exit      proto.ExitPayload
 	proc      *child
+	tag       proto.Tag // set before the session is published
+	startMs   int64     // child start time, 0 when unknown
 
 	paused    *atomic.Bool // journal disk full
 	syncReq   chan struct{}
@@ -109,9 +111,12 @@ func (s *Session) Info() proto.SessionInfo {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	info := proto.SessionInfo{Session: s.id, Mode: s.mode, Running: !s.exited, LastSeq: s.last, Acked: s.acked, Paused: s.paused.Load()}
+	info.Tag, info.StartMs = s.tag, s.startMs
 	if s.exited {
 		e := s.exit
 		info.Exit = &e
+	} else if s.proc != nil {
+		info.Pid = s.proc.pid
 	}
 	return info
 }

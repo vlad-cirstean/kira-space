@@ -12,12 +12,13 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/kiragit"
+	"github.com/kirathecat/kira-studio/internal/runner/stopcli"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
 
 // stateEnv names the daemon state dir for helpers git starts (pack-bridge): git passes no flags
 // through ext::, so the dir comes from the environment, else the same default --stdio uses.
-const stateEnv = "KIRA_RUNNER_STATE"
+const stateEnv = stopcli.StateEnv
 
 // helperState is the state dir of the daemon a helper process talks to.
 func helperState() (string, error) {

@@ -4,6 +4,8 @@
 //	kira-runner daemon --state <dir> [--idle <duration>]
 //	kira-runner --stdio [--state <dir>]
 //	kira-runner idle
+//	kira-runner list [--home <dir>]
+//	kira-runner stop [--home <dir>] [--grace <duration>]
 //	kira-runner pack-bridge <service> desktop:<repoId>
 //	kira-git push [branch] | pull | fetch | status   (this binary under the name kira-git)
 //	kira-runner version
@@ -20,6 +22,7 @@ import (
 	"syscall"
 
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
+	"github.com/kirathecat/kira-studio/internal/runner/stopcli"
 )
 
 // version is stamped by the build (-X main.version).
@@ -43,6 +46,8 @@ func run(args []string) int {
 		return runStdio(args[1:])
 	case "idle":
 		return runIdle()
+	case "list", "stop":
+		return stopcli.Run(args[0], args[1:], os.Stdout, os.Stderr)
 	case "pack-bridge":
 		return runPackBridge(args[1:])
 	case "kira-git":
@@ -55,7 +60,7 @@ func run(args []string) int {
 }
 
 func usage() int {
-	fmt.Fprintln(os.Stderr, "usage: kira-runner daemon --state <dir> [--idle <duration>] | --stdio [--state <dir>] | idle | version")
+	fmt.Fprintln(os.Stderr, "usage: kira-runner daemon --state <dir> [--idle <duration>] | --stdio [--state <dir>] | idle | list [--home <dir>] | stop [--home <dir>] [--grace <duration>] | version")
 	return 2
 }
 

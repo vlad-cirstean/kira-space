@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -216,6 +217,35 @@ func (c *Client) Start(ctx context.Context, spec proto.SpawnSpec) (sp *proto.Spa
 func (c *Client) List(ctx context.Context) (out []proto.SessionInfo, err error) {
 	err = c.onLink(ctx, func(conn *Conn) (e error) { out, e = conn.List(ctx); return })
 	return out, err
+}
+
+// Live lists the sessions whose child still runs.
+func (c *Client) Live(ctx context.Context) ([]proto.SessionInfo, error) {
+	all, err := c.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(all, func(i proto.SessionInfo) bool { return !i.Running }), nil
+}
+
+// StopAll ends every running session on the runner and returns their ids. A request cut by a link
+// drop is sent again on the next link: a second call stops nothing new. With exit the daemon
+// closes after answering, so the request is sent once on the live link and a link lost under it
+// counts as done: waiting for a next link would start a daemon again.
+func (c *Client) StopAll(ctx context.Context, grace time.Duration, exit bool) (ids []string, err error) {
+	if !exit {
+		err = c.onLink(ctx, func(conn *Conn) (e error) { ids, e = conn.StopAll(ctx, grace, false); return })
+		return ids, err
+	}
+	conn, err := c.live()
+	if err != nil {
+		return nil, err
+	}
+	ids, err = conn.StopAll(ctx, grace, true)
+	if errors.Is(err, ErrLinkLost) {
+		return ids, nil
+	}
+	return ids, err
 }
 
 // HookEnv asks where agents reach the daemon's hook endpoint.
