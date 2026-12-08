@@ -171,6 +171,9 @@ func (p *Place) Worktree(repoID, branch string) string {
 	return hostgit.WorktreePath(p.cfg.WorkRoot, repoID, branch)
 }
 
+// Work is the work volume in a host.
+func (p *Place) Work() string { return p.cfg.WorkRoot }
+
 // TaskRoot is the host path of a task's folder.
 func (p *Place) TaskRoot(taskID string) string { return path.Join(p.cfg.WorkRoot, "tasks", taskID) }
 

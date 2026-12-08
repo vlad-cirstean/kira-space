@@ -116,6 +116,8 @@ func (a adeHostPlace) TaskStore(ctx context.Context, hostID, taskID string) (sto
 	return st, nil
 }
 
+func (a adeHostPlace) Work() string { return a.place.Work() }
+
 func (a adeHostPlace) TaskRoot(taskID string) string { return a.place.TaskRoot(taskID) }
 
 func (a adeHostPlace) Runner(ctx context.Context, hostID string) (ade.RunnerHost, error) {

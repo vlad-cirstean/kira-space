@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -88,6 +89,13 @@ func taskFolderAllows(dir string) []string {
 }
 
 func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (harness.HeadlessSpec, error) {
+	note, err := b.hostOpsNote(taskID)
+	if err != nil {
+		return spec, err
+	}
+	if note != "" {
+		spec.Prompt = strings.TrimRight(spec.Prompt, "\n") + "\n\n" + note
+	}
 	dir, err := b.filesDir(taskID)
 	if err != nil || dir == "" {
 		return spec, err
@@ -104,6 +112,15 @@ func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (ha
 }
 
 func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
+	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
+		note, err := b.hostOpsNote(taskID)
+		if err != nil {
+			return err
+		}
+		if note != "" {
+			pa.Message = strings.TrimRight(pa.Message, "\n") + "\n\n" + note
+		}
+	}
 	dir, err := b.filesDir(taskID)
 	if err != nil || dir == "" {
 		return err

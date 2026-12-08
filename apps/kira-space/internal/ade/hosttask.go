@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
+	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -30,6 +31,8 @@ type HostPlace interface {
 	TaskStore(ctx context.Context, hostID, taskID string) (store.Follower, error)
 	// TaskRoot is the host path of the task folder.
 	TaskRoot(taskID string) string
+	// Work is the work volume in a host: worktrees, task folders and launch files live under it.
+	Work() string
 }
 
 // hostOfTask is the Docker host of a task: "" for Local.
@@ -42,6 +45,23 @@ func (b *TaskBoard) hostOfTask(taskID string) (string, error) {
 		return "", err
 	}
 	return t.HostID, nil
+}
+
+// hostOpsNote is the prompt text that names what runs in a host task's host and what routes
+// through the desktop; "" for a Local task.
+func (b *TaskBoard) hostOpsNote(taskID string) (string, error) {
+	host, err := b.hostOfTask(taskID)
+	if err != nil || host == "" {
+		return "", err
+	}
+	if b.deps.Hosts == nil {
+		return "", invalid("Docker hosts are not available")
+	}
+	name, err := b.deps.Hosts.Name(host)
+	if err != nil {
+		return "", err
+	}
+	return llmprompts.HostOps.Text(b.prompts(), llmprompts.HostOpsVars{Host: name, Work: b.deps.Hosts.Work()}), nil
 }
 
 // hostStore is the Store of a host task's folder. Opening it may start the host, so it is bounded.
