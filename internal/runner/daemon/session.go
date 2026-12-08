@@ -108,10 +108,19 @@ func (s *Session) now() int64 { return s.cfg.Now().UnixMilli() }
 // record appends one record and publishes it to the live tail. It blocks while the disk is full,
 // so the caller stops reading its child and nothing is lost.
 func (s *Session) record(kind journal.Kind, payload []byte) (uint64, error) {
+	return s.recordWith(kind, payload, nil)
+}
+
+// recordWith is record, calling onSeq with the new seq before the record is published, so a
+// caller can register interest in the record before any reader can see it.
+func (s *Session) recordWith(kind journal.Kind, payload []byte, onSeq func(uint64)) (uint64, error) {
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	seq, err := s.j.AppendWait(s.ctx, kind, payload)
 	if seq != 0 {
+		if onSeq != nil {
+			onSeq(seq)
+		}
 		s.push(journal.Record{Kind: kind, Seq: seq, Payload: payload})
 		s.requestFlush()
 	}
@@ -197,6 +206,10 @@ func (s *Session) requestFlushLater() {
 // AppendHook journals a hook event and returns once it is on disk, so the agent proceeds only
 // after the event is durable.
 func (s *Session) AppendHook(terminal string, body []byte) (uint64, error) {
+	return s.appendHookWith(terminal, body, nil)
+}
+
+func (s *Session) appendHookWith(terminal string, body []byte, onSeq func(uint64)) (uint64, error) {
 	if len(body) > proto.MaxHookBody {
 		return 0, ErrHookTooLarge
 	}
@@ -206,7 +219,11 @@ func (s *Session) AppendHook(terminal string, body []byte) (uint64, error) {
 	if exited {
 		return 0, ErrExited
 	}
-	return s.recordPayload(journal.KindHook, &proto.HookPayload{Terminal: terminal, Body: body, At: s.now()})
+	b, err := proto.Encode(&proto.HookPayload{Terminal: terminal, Body: body, At: s.now()})
+	if err != nil {
+		return 0, err
+	}
+	return s.recordWith(journal.KindHook, b, onSeq)
 }
 
 // Ack records the highest seq the client applied. Nothing is deleted on it; only output

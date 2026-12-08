@@ -128,6 +128,9 @@ func init() {
 	register[SessionList](TypeSessionList)
 	register[Record](TypeRecord)
 	register[Detached](TypeDetached)
+	register[HookReply](TypeHookReply)
+	register[HookEnv](TypeHookEnv)
+	register[HookEnvReply](TypeHookEnvReply)
 }
 
 var errNotRegistered = errors.New("runner proto: message type not registered")

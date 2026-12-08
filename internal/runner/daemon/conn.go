@@ -1,0 +1,208 @@
+package daemon
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"net"
+	"sync"
+	"syscall"
+
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
+	"github.com/xtaci/smux"
+)
+
+// maxSignal bounds the signal numbers a client may send.
+const maxSignal = 64
+
+// serveConn runs one client link: peer check, handshake, multiplexing, then a handler per stream.
+func (s *Server) serveConn(c net.Conn) {
+	defer c.Close()
+	uc, ok := c.(*net.UnixConn)
+	if !ok {
+		return
+	}
+	uid, err := peerUID(uc)
+	if err != nil {
+		s.log.Warn("peer credentials unreadable, refused", "err", err.Error())
+		return
+	}
+	if !s.cfg.PeerAllowed(uid) {
+		s.log.Warn("peer uid refused", "uid", uid)
+		return
+	}
+	s.clients.Add(1)
+	defer func() {
+		s.clients.Add(-1)
+		s.touch()
+	}()
+	info := proto.ServerInfo{Proto: proto.CurrentProto, RunnerVersion: s.cfg.Version, Host: s.cfg.Host}
+	if _, err := proto.ServerHandshake(s.ctx, c, info); err != nil {
+		s.log.Info("handshake failed", "err", err.Error())
+		return
+	}
+	mux, err := proto.NewServerSession(c)
+	if err != nil {
+		return
+	}
+	defer mux.Close()
+	ctx, cancel := context.WithCancel(s.ctx)
+	defer cancel()
+	cc := &clientConn{s: s, ctx: ctx, attached: map[string]context.CancelFunc{}}
+	var wg sync.WaitGroup
+	defer wg.Wait() // streams end once the mux closes
+	for {
+		st, err := mux.AcceptStream()
+		if err != nil {
+			return
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			cc.serveStream(st)
+		}()
+	}
+}
+
+// clientConn is the state of one authenticated link.
+type clientConn struct {
+	s   *Server
+	ctx context.Context
+
+	mu       sync.Mutex
+	attached map[string]context.CancelFunc // session id -> cancel of this link's attach
+}
+
+// serveStream reads frames from one stream. A stream whose first frame is Attach becomes that
+// session's record stream; any other stream is a request and response stream.
+func (c *clientConn) serveStream(st *smux.Stream) {
+	defer st.Close()
+	br := bufio.NewReader(st)
+	for {
+		m, err := proto.ReadFrame(br)
+		var unknown *proto.UnknownTypeError
+		if errors.As(err, &unknown) {
+			if proto.WriteFrame(st, unknown.Reply()) != nil {
+				return
+			}
+			continue
+		}
+		if err != nil {
+			return
+		}
+		if a, ok := m.(*proto.Attach); ok {
+			c.attach(st, br, a)
+			return
+		}
+		if reply := c.control(m); reply != nil {
+			if proto.WriteFrame(st, reply) != nil {
+				return
+			}
+		}
+	}
+}
+
+// attach streams a session's records to st until the client detaches, the stream closes, or a
+// newer attach supersedes it. While it runs, Ack and Detach frames may arrive on the same stream.
+func (c *clientConn) attach(st *smux.Stream, br *bufio.Reader, a *proto.Attach) {
+	sess, ok := c.s.mgr.Session(a.Session)
+	if !ok {
+		_ = proto.WriteFrame(st, &proto.Error{Code: proto.CodeNoSession, Message: ErrNoSession.Error()})
+		return
+	}
+	ctx, cancel := context.WithCancel(c.ctx)
+	defer cancel()
+	c.mu.Lock()
+	c.attached[a.Session] = cancel
+	c.mu.Unlock()
+	defer func() {
+		c.mu.Lock()
+		delete(c.attached, a.Session)
+		c.mu.Unlock()
+	}()
+	go func() {
+		defer cancel()
+		for {
+			m, err := proto.ReadFrame(br)
+			var unknown *proto.UnknownTypeError
+			if errors.As(err, &unknown) {
+				continue
+			}
+			if err != nil {
+				return
+			}
+			switch m := m.(type) {
+			case *proto.Ack:
+				sess.Ack(m.Seq)
+			case *proto.Detach:
+				return
+			}
+		}
+	}()
+	if err := sess.Attach(ctx, st, a.FromSeq); err != nil &&
+		!errors.Is(err, ErrSuperseded) && !errors.Is(err, context.Canceled) {
+		c.s.log.Info("attach ended", "session", a.Session, "err", err.Error())
+	}
+}
+
+// control answers one request; nil means no reply.
+func (c *clientConn) control(m proto.Message) proto.Message {
+	mgr := c.s.mgr
+	switch m := m.(type) {
+	case *proto.Spawn:
+		sess, created, err := mgr.Spawn(m.SpawnSpec)
+		if err != nil {
+			return errReply(m.Req, err)
+		}
+		return &proto.Spawned{Req: m.Req, Session: sess.ID(), Created: created, LastSeq: sess.Info().LastSeq}
+	case *proto.List:
+		return &proto.SessionList{Req: m.Req, Sessions: mgr.List()}
+	case *proto.Input:
+		return c.withSession(m.Session, func(s *Session) error {
+			if len(m.Data) > 0 {
+				if err := s.Write(m.Data); err != nil {
+					return err
+				}
+			}
+			if m.EOF {
+				return s.CloseInput()
+			}
+			return nil
+		})
+	case *proto.Resize:
+		return c.withSession(m.Session, func(s *Session) error { return s.Resize(m.Cols, m.Rows) })
+	case *proto.Signal:
+		if m.Sig < 1 || m.Sig > maxSignal {
+			return &proto.Error{Code: proto.CodeBadRequest, Message: "signal out of range"}
+		}
+		return c.withSession(m.Session, func(s *Session) error { return s.Signal(syscall.Signal(m.Sig)) })
+	case *proto.Ack:
+		return c.withSession(m.Session, func(s *Session) error { s.Ack(m.Seq); return nil })
+	case *proto.Detach:
+		c.mu.Lock()
+		cancel := c.attached[m.Session]
+		c.mu.Unlock()
+		if cancel != nil {
+			cancel()
+		}
+		return nil
+	case *proto.HookReply:
+		c.s.hooks.reply(m.Session, m.Seq, m.Body)
+		return nil
+	case *proto.HookEnv:
+		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.token}
+	}
+	return &proto.Error{Code: proto.CodeUnsupported, Message: "message not valid on a runner stream"}
+}
+
+// withSession runs fn on a session; an error becomes the reply.
+func (c *clientConn) withSession(id string, fn func(*Session) error) proto.Message {
+	s, ok := c.s.mgr.Session(id)
+	if !ok {
+		return errReply(0, ErrNoSession)
+	}
+	if err := fn(s); err != nil {
+		return errReply(0, err)
+	}
+	return nil
+}
