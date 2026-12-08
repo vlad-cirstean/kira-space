@@ -28,12 +28,7 @@ import type {
   OnHeaderClickEventArgs,
   SlickEventData,
 } from 'slickgrid';
-import {
-  GridAutosizeColsMode,
-  SlickEventHandler,
-  type SlickHybridSelectionModel,
-  SlickRange,
-} from 'slickgrid';
+import { SlickEventHandler, type SlickHybridSelectionModel, SlickRange } from 'slickgrid';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import { useTabsStore } from '../../../state/tabs';
@@ -64,11 +59,14 @@ import { displayText } from '../shared/page/display';
 import SearchFilterNotice from '../shared/page/SearchFilterNotice.vue';
 import { type EdgeHash, searchCellLayers } from '../shared/slick/cssLayers';
 import {
+  baseKiraGridOptions,
   computeCellFillHash,
   gutterColumn,
   renderedPageRowBand,
+  seedScrollVelocity,
   subscribeRangeSelecting,
   subscribeRowHeight,
+  teardownKiraGrid,
 } from '../shared/slick/gridHostShared';
 import { KiraSlickGrid } from '../shared/slick/kiraSlickGrid';
 import { createScrollVelocityTracker } from '../shared/slick/scrollVelocity';
@@ -1515,48 +1513,21 @@ onMounted(() => {
   editorCtx.commit = (row, name, value) =>
     pendingChangesStore.stageEdit(props.tabId, row, name, value);
 
-  // Compat shim. Bind `dataSource.extractValue`, not a closure: the option is fixed at
-  // construction.
   grid = new KiraSlickGrid(
     el,
     dataSource as CustomDataView<RowHandle>,
     buildColumns(p, order, currentWidths(), settledWidthsFor(p), rt()?.meta ?? null),
     {
-      rowHeight: rowHeight.value,
+      ...baseKiraGridOptions(rowHeight.value, (item, field) =>
+        dataSource?.extractValue(item, field),
+      ),
       // Tristate with `multiColumnSort: false` is the header click cycle; a span renders the ORDER
       // BY badge.
       tristateMultiColumnSort: true,
       multiColumnSort: false,
       numberedMultiColumnSort: true,
       sortColNumberInSeparateSpan: true,
-      enableColumnReorder: false,
-      enableHtmlRendering: false,
-      // Widths come from columns.ts; skipping autosizeColumns() also keeps getCellValue off the
-      // render path.
-      autosizeColsMode: GridAutosizeColsMode.LegacyOff,
-      selectedCellCssClass: 'kira-cell-selected',
-      // Ctrl/shift disjoint *row* selection; the default, stated explicitly.
-      multiSelect: true,
-      // slickgrid 6 renders large jumps synchronously; keep v5's 10 ms throttle (budgets.spec.ts).
-      // The sticky gutter is per-row `position: sticky`, not v6 pinning.
-      scrollRenderThrottling: 10,
-      // SlickGrid's wheel handler quantizes ticks to `deltaY * rowHeight`, discarding WebKit
-      // momentum; native `overflow:auto` suffices.
-      enableMouseWheelScrollHandler: false,
-      // Immediate render per large-delta tick stutters a macOS fling; the default defers to the 10
-      // ms throttle. Construction-time only.
-      forceSyncScrolling: false,
-      enableCellNavigation: true,
-      enableAddRow: false,
-      // Live via `setOptions`: SlickGrid reads `_options.editable` per edit attempt.
       editable: canEditTable(),
-      autoEdit: false,
-      autoCommitEdit: true,
-      asyncEditorLoading: false,
-      editorCellNavOnLRKeys: false,
-      explicitInitialization: true,
-      dataItemColumnValueExtractor: (item: RowHandle, columnDef: KiraColumn) =>
-        dataSource?.extractValue(item, String(columnDef.field)),
     },
   );
   attachScrollProbes(grid, scrollVelocityTracker, () => scrollEventSeq);
@@ -1587,14 +1558,12 @@ onMounted(() => {
   headerRowEls.value = Array.from(el.querySelectorAll<HTMLElement>('.slick-header-columns'));
 
   viewportEl = grid.getViewportNode() ?? null;
-  if (viewportEl && t) {
-    viewportEl.scrollTop = t.state.scrollTop;
-    viewportEl.scrollLeft = t.state.scrollLeft;
-  }
   if (viewportEl) {
-    // Seed after the restored scroll, before the first render: else `prevOffsetT` is 0 on a tab's
-    // first gesture and velocity() takes its `!prevOffsetT` branch.
-    scrollVelocityTracker.seed(viewportEl.scrollTop, performance.now());
+    seedScrollVelocity(
+      viewportEl,
+      scrollVelocityTracker,
+      t ? { top: t.state.scrollTop, left: t.state.scrollLeft } : undefined,
+    );
   }
   grid.render();
   syncSortIndicators();
@@ -1639,25 +1608,23 @@ onUnmounted(() => {
   closeFkPreview();
   unregisterGridHost(props.tabId);
   unregisterOpenEditFlush(props.tabId);
-  resizeObserver?.disconnect();
-  resizeObserver = null;
   persistScroll.cancel();
-  if (viewportEl) {
-    viewportEl.removeEventListener('scroll', onViewportScroll);
-    viewportEl.removeEventListener('scroll', onViewportScrollPersist);
-    scrollTrace.unregisterGrid(viewportEl);
-  }
+  if (viewportEl) scrollTrace.unregisterGrid(viewportEl);
   gridRootEl?.removeEventListener('input', onInsertGridInput);
   gridRootEl?.removeEventListener('keydown', onInsertGridKeydown);
   gridRootEl = null;
   headerRowEls.value = [];
-  eventHandler?.unsubscribeAll();
+  teardownKiraGrid({
+    grid,
+    eventHandler,
+    selectionModel,
+    resizeObserver,
+    viewportEl,
+    scrollListeners: [onViewportScroll, onViewportScrollPersist],
+  });
+  resizeObserver = null;
   eventHandler = null;
-  // `grid.destroy()` skips `selectionModel?.destroy()`; its `_eventHandler.unsubscribeAll()` needs
-  // this call.
-  selectionModel?.destroy();
   selectionModel = null;
-  grid?.destroy(true);
   grid = null;
   dataSource = null;
   viewportEl = null;
