@@ -590,6 +590,8 @@ onMounted(() => {
   grid.setSelectionModel(selectionModel);
 
   eventHandler = new SlickEventHandler();
+  eventHandler.subscribe(selectionModel.onSelectedRangesChanged, onSelectedRangesChanged);
+  subscribeRangeSelecting(eventHandler, selectionModel, onCellRangeSelecting);
   eventHandler.subscribe(grid.onRendered, tagRenderedRows);
   eventHandler.subscribe(grid.onRendered, onGridRendered);
   eventHandler.subscribe(grid.onClick, onGridClick);
@@ -598,8 +600,6 @@ onMounted(() => {
   eventHandler.subscribe(grid.onHeaderContextMenu, onGridHeaderContextMenu);
   eventHandler.subscribe(grid.onColumnsResized, onColumnsResized);
   eventHandler.subscribe(grid.onKeyDown, onKeydown);
-  eventHandler.subscribe(selectionModel.onSelectedRangesChanged, onSelectedRangesChanged);
-  subscribeRangeSelecting(eventHandler, selectionModel, onCellRangeSelecting);
 
   // Explicit init after subscriptions, as in SlickGridHost.vue.
   grid.init();
