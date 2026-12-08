@@ -42,7 +42,7 @@ func sh(id, mode, script string) proto.SpawnSpec {
 
 func spawn(t *testing.T, m *Manager, spec proto.SpawnSpec) *Session {
 	t.Helper()
-	s, created, err := m.Spawn(spec)
+	s, created, err := m.Create(spec)
 	if err != nil || !created {
 		t.Fatalf("spawn: created=%v err=%v", created, err)
 	}
@@ -334,7 +334,7 @@ func TestSpawnIdempotentAndConflict(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 16 {
 		wg.Go(func() {
-			if _, c, err := m.Spawn(spec); err != nil {
+			if _, c, err := m.Create(spec); err != nil {
 				t.Error(err)
 			} else if c {
 				mu.Lock()
@@ -349,7 +349,7 @@ func TestSpawnIdempotentAndConflict(t *testing.T) {
 	}
 	other := spec
 	other.Argv = []string{"sh", "-c", "sleep 31"}
-	if _, _, err := m.Spawn(other); !errors.Is(err, ErrSpecConflict) {
+	if _, _, err := m.Create(other); !errors.Is(err, ErrSpecConflict) {
 		t.Fatalf("different spec: %v", err)
 	}
 }

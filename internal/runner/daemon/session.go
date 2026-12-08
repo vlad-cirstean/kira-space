@@ -182,7 +182,7 @@ func (s *Session) flushLoop() {
 		s.mu.Unlock()
 		if err := s.j.Sync(); err != nil {
 			s.log.Warn("journal sync failed", "err", err.Error())
-			s.requestFlushLater()
+			s.requestFlush() // the gap below spaces the retry
 		} else {
 			s.mu.Lock()
 			if target > s.durable {
@@ -197,10 +197,6 @@ func (s *Session) flushLoop() {
 			return
 		}
 	}
-}
-
-func (s *Session) requestFlushLater() {
-	time.AfterFunc(s.cfg.FlushGap, s.requestFlush)
 }
 
 // AppendHook journals a hook event and returns once it is on disk, so the agent proceeds only

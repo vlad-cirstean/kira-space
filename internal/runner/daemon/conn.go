@@ -150,7 +150,7 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 	mgr := c.s.mgr
 	switch m := m.(type) {
 	case *proto.Spawn:
-		sess, created, err := mgr.Spawn(m.SpawnSpec)
+		sess, created, err := mgr.Create(m.SpawnSpec)
 		if err != nil {
 			return errReply(m.Req, err)
 		}

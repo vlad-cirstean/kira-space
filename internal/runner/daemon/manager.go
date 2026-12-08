@@ -201,9 +201,9 @@ func killStale(mt meta) {
 	_ = procgroup.Kill(mt.Pid, syscall.SIGKILL)
 }
 
-// Spawn starts a session, or returns the existing one when the id and spec match, so a retried
-// Spawn never starts a second agent. created reports whether this call started a child.
-func (m *Manager) Spawn(spec proto.SpawnSpec) (s *Session, created bool, err error) {
+// Create starts a session, or returns the existing one when the id and spec match, so a retried
+// spawn never starts a second agent. created reports whether this call started a child.
+func (m *Manager) Create(spec proto.SpawnSpec) (s *Session, created bool, err error) {
 	if !sessionID.MatchString(spec.Session) {
 		return nil, false, ErrBadSession
 	}

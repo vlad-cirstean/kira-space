@@ -178,7 +178,7 @@ func (s *Session) Append(kind Kind, payload []byte) (uint64, error) {
 // successful append is preceded by gap{disk}. Errors other than a full disk return at once.
 func (s *Session) AppendWait(ctx context.Context, kind Kind, payload []byte) (uint64, error) {
 	var seq uint64
-	full, err := s.retryDisk(ctx, func() error {
+	full, err := s.untilDiskFree(ctx, func() error {
 		var err error
 		seq, err = s.write(kind, payload)
 		return err
@@ -192,16 +192,16 @@ func (s *Session) AppendWait(ctx context.Context, kind Kind, payload []byte) (ui
 		return 0, err
 	}
 	if durable(kind) {
-		if _, err := s.retryDisk(ctx, s.logFor(kind).Sync); err != nil {
+		if _, err := s.untilDiskFree(ctx, s.logFor(kind).Sync); err != nil {
 			return seq, err
 		}
 	}
 	return seq, nil
 }
 
-// retryDisk runs op until it succeeds, retrying only on a full disk. full reports whether a
+// untilDiskFree runs op until it succeeds, repeating only on a full disk. full reports whether a
 // full disk was seen, so the caller knows a failure came from it.
-func (s *Session) retryDisk(ctx context.Context, op func() error) (full bool, err error) {
+func (s *Session) untilDiskFree(ctx context.Context, op func() error) (full bool, err error) {
 	paused := false
 	b := &backoff.ExponentialBackOff{
 		InitialInterval:     cmpOr(s.opt.RetryInitial, defaultRetryInitial),
@@ -237,13 +237,11 @@ func (s *Session) Sync() error { return errors.Join(s.out.Sync(), s.evt.Sync()) 
 
 func (s *Session) syncLoop(every time.Duration) {
 	defer close(s.done)
-	t := time.NewTicker(every)
-	defer t.Stop()
 	for {
 		select {
 		case <-s.stop:
 			return
-		case <-t.C:
+		case <-time.After(every):
 			if err := s.Sync(); err != nil && !errors.Is(err, ErrClosed) {
 				s.mu.Lock()
 				s.syncErr = err

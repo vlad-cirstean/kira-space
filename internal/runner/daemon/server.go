@@ -2,8 +2,6 @@ package daemon
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -19,6 +17,7 @@ import (
 
 	"github.com/google/renameio/v2"
 	"github.com/kirathecat/kira-studio/internal/filelock"
+	"github.com/kirathecat/kira-studio/internal/localsock"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
 
@@ -74,6 +73,8 @@ type stateDoc struct {
 	StartedMs int64  `json:"startedMs"`
 }
 
+type connSet map[net.Conn]struct{}
+
 // Server is one runner daemon: the unix socket, the hook endpoint and the sessions behind them.
 type Server struct {
 	cfg ServerConfig
@@ -96,7 +97,7 @@ type Server struct {
 	clients  atomic.Int64
 	mu       sync.Mutex
 	lastBusy time.Time
-	conns    map[net.Conn]struct{}
+	conns    connSet
 
 	done      chan struct{}
 	closeOnce sync.Once
@@ -123,7 +124,7 @@ func Start(cfg ServerConfig) (*Server, error) {
 	if !ok {
 		return nil, ErrAlreadyRunning
 	}
-	s := &Server{cfg: cfg, lock: lock, conns: map[net.Conn]struct{}{}, done: make(chan struct{})}
+	s := &Server{cfg: cfg, lock: lock, conns: connSet{}, done: make(chan struct{})}
 	s.ctx, s.cancel = context.WithCancel(context.Background())
 	if err := s.open(); err != nil {
 		s.cancel()
@@ -174,11 +175,11 @@ func (s *Server) open() error {
 	if s.hookLn, s.hookSock, err = listenUnix(s.cfg.State, hooksSockFile, "h"); err != nil {
 		return err
 	}
-	tok := make([]byte, 32)
-	if _, err := rand.Read(tok); err != nil {
+	tok, err := localsock.RandHex(32)
+	if err != nil {
 		return err
 	}
-	s.hooks = newHookRelay(mgr, hex.EncodeToString(tok), s.cfg.DecisionTimeout)
+	s.hooks = newHookRelay(mgr, tok, s.cfg.DecisionTimeout)
 	s.hookSrv = &http.Server{Handler: s.hooks, ReadHeaderTimeout: 10 * time.Second}
 	// The socket path moves only when the state path is too long; clear a stale pointer otherwise.
 	sp := filepath.Join(s.cfg.State, sockPathFile)
@@ -300,13 +301,11 @@ func (s *Server) serveHooks() {
 func (s *Server) idleLoop() {
 	defer s.wg.Done()
 	tick := max(s.cfg.IdleTimeout/10, 5*time.Millisecond)
-	t := time.NewTicker(tick)
-	defer t.Stop()
 	for {
 		select {
 		case <-s.ctx.Done():
 			return
-		case <-t.C:
+		case <-time.After(tick):
 		}
 		now := s.cfg.Now()
 		s.mu.Lock()

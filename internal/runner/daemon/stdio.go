@@ -7,11 +7,11 @@ import (
 	"io"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"syscall"
 	"time"
 
+	"github.com/cenkalti/backoff/v5"
 	"github.com/kirathecat/kira-studio/internal/filelock"
 )
 
@@ -83,23 +83,12 @@ func dialDaemon(ctx context.Context, opts StdioOptions) (*net.UnixConn, error) {
 			return nil, fmt.Errorf("start runner daemon: %w", err)
 		}
 	}
-	deadline := time.NewTimer(StartTimeout)
-	defer deadline.Stop()
-	tick := time.NewTicker(startPoll)
-	defer tick.Stop()
-	for {
-		c, err := dialOnce(ctx, opts.State)
-		if err == nil {
-			return c, nil
-		}
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case <-deadline.C:
-			return nil, fmt.Errorf("runner daemon not reachable in %s: %w", StartTimeout, err)
-		case <-tick.C:
-		}
+	c, err := backoff.Retry(ctx, func() (*net.UnixConn, error) { return dialOnce(ctx, opts.State) },
+		backoff.WithBackOff(backoff.NewConstantBackOff(startPoll)), backoff.WithMaxElapsedTime(StartTimeout))
+	if err != nil && ctx.Err() == nil {
+		return nil, fmt.Errorf("runner daemon not reachable in %s: %w", StartTimeout, err)
 	}
+	return c, err
 }
 
 func dialOnce(ctx context.Context, state string) (*net.UnixConn, error) {
@@ -128,10 +117,17 @@ func lockFree(state string) bool {
 // stdio, never waited on, so it survives the end of the caller (a `docker exec`, later ssh). A
 // second daemon for the same state dir loses the lock and exits.
 func StartProcess(exe, state string) error {
-	cmd := exec.Command(exe, "daemon", "--state", state)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if err := cmd.Start(); err != nil {
+	null, err := os.OpenFile(os.DevNull, os.O_RDWR, 0)
+	if err != nil {
 		return err
 	}
-	return cmd.Process.Release()
+	defer null.Close()
+	p, err := os.StartProcess(exe, []string{exe, "daemon", "--state", state}, &os.ProcAttr{
+		Files: []*os.File{null, null, null},
+		Sys:   &syscall.SysProcAttr{Setsid: true},
+	})
+	if err != nil {
+		return err
+	}
+	return p.Release()
 }
