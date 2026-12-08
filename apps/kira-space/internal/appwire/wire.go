@@ -38,6 +38,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/shell"
@@ -316,9 +317,9 @@ func newOpLog(repositories *repos.Repos) *oplog.Log {
 	return l
 }
 
-func wireGit(repositories *repos.Repos, locator cliprobe.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, repoFiles *repocfg.Store) gitWired {
+func wireGit(repositories *repos.Repos, userEnv *loginshell.UserEnv, locator cliprobe.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, repoFiles *repocfg.Store) gitWired {
 	opLog := newOpLog(repositories)
-	gitRunner := oplog.NewRecordingRunner(gitclient.NewExecRunner(), opLog)
+	gitRunner := oplog.NewRecordingRunner(gitclient.NewUserExecRunner(userEnv), opLog)
 	gitDiscovery := gitclient.NewDiscovery(locator, gitRunner, cliprobe.NewRealClock())
 	gitRegistry := gitsession.NewRegistry(gitRunner)
 	if hosts != nil {

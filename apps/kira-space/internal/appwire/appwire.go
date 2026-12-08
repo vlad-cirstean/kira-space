@@ -31,7 +31,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -65,6 +64,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 	"github.com/kirathecat/kira-studio/internal/keepawake"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/metrics"
 	"github.com/kirathecat/kira-studio/internal/procroots"
 	"github.com/kirathecat/kira-studio/internal/prompts"
@@ -151,8 +151,9 @@ type Options struct {
 	McpInstaller harness.MCPInstaller
 	// DockerExtra appends docker options (flow-test seam).
 	DockerExtra []docker.Option
-	// ExecEnv replaces the login-shell probe (flow-test seam).
-	ExecEnv func() execcmd.Env
+	// UserEnv is the environment of children that run user code (git and its hooks, exec CLIs); nil
+	// probes the login shell.
+	UserEnv *loginshell.UserEnv
 	// DbMcpPort overrides dbmcp.DefaultPort; zero keeps it.
 	DbMcpPort int
 	// WindowFocus replaces the registry's focus state and raise (flow-test seam); nil keeps the
@@ -343,6 +344,10 @@ func Build(opts Options) (*Wired, error) {
 	if opts.Cipher == nil {
 		opts.Cipher = secrets.New()
 	}
+	if opts.UserEnv == nil {
+		opts.UserEnv = loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: true})
+	}
+	opts.UserEnv.Start()
 	repositories.CustomScripts.Secrets = secrets.NewStore(repositories.CustomScripts.DB, opts.Cipher)
 
 	credentialRelay := gitcred.New()
@@ -353,7 +358,7 @@ func Build(opts Options) (*Wired, error) {
 		hosts = githostproviders.New(github.Options{}, azure.New(azure.Options{}))
 	}
 	w.RepoConfig = wireRepoConfig(repositories, hosts)
-	git := wireGit(repositories, opts.Locator, hosts, opts.ChangeRequestSync, w.RepoConfig)
+	git := wireGit(repositories, opts.UserEnv, opts.Locator, hosts, opts.ChangeRequestSync, w.RepoConfig)
 	w.Git, w.CredentialRelay = git, credentialRelay
 
 	// The tap feeds window-wide events to the phone event hub, which drops unlisted ones.

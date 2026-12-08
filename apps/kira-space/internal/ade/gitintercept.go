@@ -91,7 +91,7 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 		return out, err
 	}
 	if out.ExitCode == 0 && p.cmd.Op != execcmd.GitRead {
-		out.Notes = b.reconcileAfterGit(ctx, p, false)
+		out.Notes = append(out.Notes, b.reconcileAfterGit(ctx, p, false)...)
 	}
 	b.markStateDirty(p.tc.task.ID, true) // an exec call is agent activity; its effect shows in state.yaml
 	return out, nil
@@ -115,17 +115,24 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	}
 	env := []string{"GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no"}
 	args := p.cmd.Argv
+	var notes []string
 	if b.taskSandboxed(ctx, p.tc) {
 		// A hook is repo-controlled code a sandboxed agent can write, and exec runs it outside the
 		// sandbox.
 		args = append([]string{"-c", "core.hooksPath=" + hooksOff}, args...)
+		if p.cmd.Op != execcmd.GitRead {
+			notes = append(notes, hooksOffNote)
+		}
 	}
 	res, err := entry.RunGit(ctx, p.dir, args, env, kind)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
-	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated}, nil
+	return dbmcp.GitOutcome{Stdout: string(res.Stdout), Stderr: string(res.Stderr), ExitCode: res.ExitCode, Truncated: res.StdoutTruncated, Notes: notes}, nil
 }
+
+// hooksOffNote tells the agent a skipped hook is not a passed one.
+const hooksOffNote = "repo hooks did not run: this task has a sandboxed run, and exec runs git outside the sandbox"
 
 var hooksOff = func() string {
 	if runtime.GOOS == "windows" {

@@ -1,10 +1,8 @@
 package execcmd
 
 import (
-	"context"
-	"log/slog"
 	"os"
-	"sync"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
@@ -27,30 +25,18 @@ type Env struct {
 	Kubeconfig string
 }
 
-// ProbeEnv reads PATH and KUBECONFIG from the user's login shell, once per app run.
-func ProbeEnv() func() Env {
-	var (
-		once sync.Once
-		env  Env
-	)
+// EnvOf reads PATH and KUBECONFIG from the user environment, resolved once per app run.
+func EnvOf(u *loginshell.UserEnv) func() Env {
 	return func() Env {
-		once.Do(func() { env = probeEnv(context.Background()) })
+		var env Env
+		for _, kv := range u.Env() {
+			switch k, v, _ := strings.Cut(kv, "="); k {
+			case "PATH":
+				env.Path = v
+			case "KUBECONFIG":
+				env.Kubeconfig = v
+			}
+		}
 		return env
 	}
-}
-
-func probeEnv(ctx context.Context) Env {
-	base := Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
-	got, err := loginshell.ProbeEnv(ctx, []string{"PATH", "KUBECONFIG"})
-	if err != nil {
-		slog.Warn("shell environment probe failed", "scope", "exec", "err", err)
-		return base
-	}
-	if p := got["PATH"]; p != "" {
-		base.Path = p
-	}
-	if base.Kubeconfig == "" {
-		base.Kubeconfig = got["KUBECONFIG"]
-	}
-	return base
 }

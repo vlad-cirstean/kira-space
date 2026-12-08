@@ -217,9 +217,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	dbMcpSvc.Runs = bridge.NewScriptRunControl(w.runs)
 	dbMcpSvc.Scripts = bridge.NewScriptControl(w.runs)
 	dbMcpSvc.API = agentAPI
-	if dbMcpSvc.ExecEnv = opts.ExecEnv; dbMcpSvc.ExecEnv == nil {
-		dbMcpSvc.ExecEnv = execcmd.ProbeEnv()
-	}
+	dbMcpSvc.ExecEnv = execcmd.EnvOf(opts.UserEnv)
 	w.execGit = &dbmcp.LateGit{}
 	dbMcpSvc.ExecGit = w.execGit
 	dbMcpSvc.OpLog = w.Git.opLog

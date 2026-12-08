@@ -555,7 +555,7 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	if msg := r.outsideGate(); msg != "" {
 		return errResult(msg)
 	}
-	pathVar := os.Getenv("PATH")
+	pathVar := s.cfg.Exec.Env().Path
 	bin, err := execcmd.LookPath(r.cmd.Argv[0], pathVar)
 	if err != nil {
 		return errResult(fmt.Sprintf("%q was not found on the PATH. %s", r.cmd.Argv[0], execNothingRan))

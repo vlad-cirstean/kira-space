@@ -46,9 +46,9 @@ const (
 	MetaResize = "resize"
 )
 
-// SpawnSpec describes one agent child. Env nil means the daemon's own environment. Spawning an
-// existing session id with the same spec is a no-op, so a retried Spawn never starts a second
-// child.
+// SpawnSpec describes one agent child. Env nil means the daemon's user environment (login shell
+// resolved). Spawning an existing session id with the same spec is a no-op, so a retried Spawn
+// never starts a second child.
 type SpawnSpec struct {
 	Session    string   `cbor:"session"`
 	Mode       string   `cbor:"mode"`
