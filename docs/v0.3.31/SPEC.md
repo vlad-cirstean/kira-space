@@ -10,7 +10,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | # | Phase | Status |
 |---|-------|--------|
 | P838 Part 1: check suite core, TODO/skip guard, Go dead code, vulnerability audits | Shared lower-only baseline core (moved out of `scripts/dedup/ratchet.ts`), TODO/FIXME and test-skip guard (`lint:skips`), whole-program Go `deadcode` (`lint:dead:go`), Go and JS vulnerability audits (`audit:go` via `govulncheck`, `audit:js` via `bun audit`); each runs on the whole tree with a baseline, wired per plan (network checks in PR CI and on demand). Findings go to `plans/P838-findings.md`. No fixes beyond what a check needs to run. Net about 650 code lines, about 1,100 with JSON baselines. Plan `plans/P838.md`. | Done |
-| P838 Part 2: licence check (Go and JS) | `lint:licenses`: `go-licenses` for Go and a lockfile reader with `spdx-expression-parse` for JS, against the fully-open-source rule, plus a reviewed `direct` list (a new direct dependency forces a review). Owner decision 2026-12-08: for every copyleft or restricted dependency the check flags (MPL-2.0, EPL, GPL, LGPL, OFL, CC-BY: today `go-sql-driver/mysql`, `golang-lru/v2`, `lightningcss`, `elkjs`, the `mariadb` driver, fonts and data), the findings evaluate permissive alternatives (MIT, Apache-2.0, BSD, ISC) of similar capability and popularity: capability gaps, download or star counts, maintenance, migration size and risk, and whether the dependency is build-time only or shipped. Replacement phases follow the findings. About 580 lines. Plan `plans/P838.md` Part 2. | Not started |
+| P838 Part 2: licence check (Go and JS) | `lint:licenses`: `go-licenses` for Go and a lockfile reader with `spdx-expression-parse` for JS, against the fully-open-source rule, plus a reviewed `direct` list (a new direct dependency forces a review). Owner decision 2026-12-08: for every copyleft or restricted dependency the check flags (MPL-2.0, EPL, GPL, LGPL, OFL, CC-BY: today `go-sql-driver/mysql`, `golang-lru/v2`, `lightningcss`, `elkjs`, the `mariadb` driver, fonts and data), the findings evaluate permissive alternatives (MIT, Apache-2.0, BSD, ISC) of similar capability and popularity: capability gaps, download or star counts, maintenance, migration size and risk, and whether the dependency is build-time only or shipped. Replacement phases follow the findings. About 580 lines. Plan `plans/P838.md` Part 2. | Done |
 | P838 Part 3: dependency boundaries and TS import cycles | `lint:deps` and `lint:cycles` with dependency-cruiser (all 11 `biome.json` import-boundary overrides ported, since some are dead; fixes the one real violation `GrpcRequestView.vue:46`), Go depguard rules in `.golangci.yml`; completes the findings file with ranked fix groups and owner-decision items. About 820 lines. Plan `plans/P838.md` Part 3. | Not started |
 
 ### P838 Part 1 Result
@@ -58,3 +58,30 @@ Deviations from the plan:
 - `lint:skips` ratchets also `test.skipIf(` and `testInfo.skip(` as runtime skips (none present).
 - Not done, belongs to Parts 2 and 3: `lint:all` additions `lint:cycles` and `lint:licenses`,
   their hook and CI steps, `overview.md` and `ui.md` edits.
+
+### P838 Part 2 Result
+
+Commits (base `709dd52e0`): `2b6f544b4` licence check, `a22795fd0` hooks and CI, `f6148b742` and
+`cb30886c5` docs and findings, `d1afca57e` rename (the first `lint:dup` run flagged a helper named
+`glob` against the `path-glob` family).
+
+Net: +1,110 / -6 lines (`git diff --numstat 709dd52e0`, before this SPEC edit). Code and wiring
+about 360, `licensePolicy.json` 529 (formatted, 162 `direct` entries), baseline 17, findings and docs
+about 200.
+
+Checks run: `lint:licenses` 7 to 8 s, within baseline (12 keys: 2 Go, 10 JS); 1130 JS packages and
+182 Go library lines (root) read; 90 JS and 70 Go direct dependencies seeded `baseline`. `lint:dup`
+within baseline, `lint:dead` (knip), `lint`, `typecheck` (pre-commit), `bun run test:unit` (2050
+pass). Proof runs: findings "Part 2 proof runs".
+
+Findings: "Licence alternatives" in `plans/P838-findings.md` (per dependency: shipped or build-time,
+call sites, permissive candidates, gaps, migration, recommendation). Replace: `golang-lru/v2`
+(ttlcache) and `mariadb` (mysql2). Keep: `go-sql-driver/mysql` (spike go-mysql-org only on request),
+`lightningcss`, `elkjs`, fonts, codicons, sharp-libvips, `spdx-exceptions`; `NOTICES.md` sections
+missing for the shipped MPL, EPL and OFL ones.
+
+Deviations: `lint:licenses` is in the pre-push full-run branch only (any lockfile, `package.json`,
+`go.mod` or `go.sum` change already forces the full run through `hook-scope.sh`); no `overview.md`
+edit (no check list there). JS reader walks bun's `.bun/` store, so it sees 1130 packages (plan
+1101). `khroma` has no `license` field (plan said `MIT*`): `packages` override, MIT file verified.
+
