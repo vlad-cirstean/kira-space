@@ -35,7 +35,7 @@ Reopened 2026-12-07 after the close commits (`13d7bd7ce`, `885f5eac2`, `91786e65
 | P828 | Fix F031: `draftDiff` helper in `packages/workbench/src/behaviour` for repo settings dirty/patch (named bugRisk). Net 25, risk low. Plan `plans/P828.md`. | Done |
 | P829 | Fix F032: `keptvars.SortPairs`; apivars uses the shared spellings, closing bridge masking gap for JSON-escaped and base64 echoes of a secret (named bugRisk). Net 25, risk med. Plan `plans/P829.md`. | Done |
 | P830 | Fix F004: shared options and teardown core for the two slickgrid hosts (named bugRisk). Net 20, risk med. Plan `plans/P830.md`. | Done |
-| P831 | Fix F024: `githost/github/runner.go` moves onto `procgroup.RunSession`; fixes missing group SIGKILL and `ErrWaitDelay` handling (named bugRisk, net -15). Plan `plans/P831.md`. | Not started |
+| P831 | Fix F024: `githost/github/runner.go` moves onto `procgroup.RunSession`; fixes missing group SIGKILL and `ErrWaitDelay` handling (named bugRisk, net -15). Plan `plans/P831.md`. | Done |
 | P832 | Test helpers T04, T01, T05 (P825 Table B): `connectionArgs.ts` and `engineFixture.ts` under `apps/kira-space/tests/ui/`; about 60 specs migrate, net 1,090. Plan may split into Part 1/Part 2. Plan `plans/P832.md`. | Not started |
 | P833 | Test helpers T14, T15 (T16 rides along): `connect.ts` helper, net 360. Plan `plans/P833.md`. | Not started |
 | P834 | Test helpers T03, T11: `apiMode.ts`, net 230. Plan `plans/P834.md`. | Not started |
@@ -310,6 +310,18 @@ Done. Plan `plans/P821.md`. One sequential implementer. Commits: `adf34860f` pri
 - Checks: typecheck, `lint` (check-docs 0 violations), `lint:dead`, `lint:dup` within baseline, `bun test scripts/dedup site/scripts` 37 pass, `go test ./internal/conventiontest` ok, `dup:primitives` prints. Final greps for the removed names, `featmap`, `feature map`, `testdata/features`, `kira-dedup` empty outside `docs/v0.3.30/` and `docs/history/`.
 - `~/.cache/kira-dedup` (`$KIRA_DEDUP_CACHE`) is untracked; a dev may remove it.
 - Deviations: (1) `baseline.json` rewritten by `lint:dup --update`: deleted tools counted in `ts.prod`, `family.diff` 101 to 100, `family.form-validate` 141 to 138, `family.json` 23 to 22, `family.natural-sort` 5 to 2, `ts.prod` 3840 to 3795; no raise. (2) `KIRA_UI_INVENTORY` collectors (`viteAppConfig.ts`, `packages/workbench/src/testing/ui/fixtures.ts`, `apps/kira-space/tests/mobile/fixtures.ts`) lost their only reader (`ui.ts`); app code left, follow-up. (3) No Part-2 row; no full non-UI run (chapter close does it).
+
+### P831 Result
+
+Done. Plan `plans/P831.md`. One sequential Sonnet implementer. Commits: `bcb77ff56` fakeagent gh rules, `15b14c643` runner fix and flow test, `119903da4` dedup baseline, `c11121440` architecture note, then this result.
+
+- Changed lines (`git diff --stat c67e347ae..HEAD`, before this commit, plan file excluded): `runner.go` 54 (net -12 on `Run`), `runner_test.go` 19, `fakeagent.go` 40, `ghprocess_test.go` 102 new, `baseline.json` 6, `git.md` 2.
+- Parity checklist, all ticked: argv `ghPath` then args; env `buildEnv(os.Environ())` (`TestExecRunner_Run` green); stdin nil, dir ""; `Timeout <= 0` uses `apiTimeout`; own timeout returns `context.DeadlineExceeded`; outer cancel returns `ctx.Err()`; non-zero exit is `ExitCode` with nil error; 64 MiB truncation (`large_test.go`, `bounded_test.go`) green; start failure returned; grace, WaitDelay and kill seam unchanged vars; new group SIGKILL after Wait; new `ErrWaitDelay` keeps result and logs a warning.
+- Pre-fix proof, run on the old `runner.go` with fakeagent and flow test in place: `TestGhProbeTimeoutKillsGroup` failed `ghprocess_test.go:85: condition not met within 8s` (child alive). `TestGhProbeSurvivesHeldPipe` failed with status `notFound`, Reason `gh could not be started: exec: WaitDelay expired before I/O complete`. Both green after migration.
+- Tests, all green: `githost/...`, `procgroup/...`, `flowtest/...`, `conventiontest/...`; flows `githostflow` and `appflow` (57), `adeflow` and `dbmcpflow` (771, `-p 1`); dbmcpflow `Stop|Kube|Cli` after the `spawnSleeper` extraction (27). `go vet` and `lint:go` clean. `runner_test.go`: `TestExecRunner_CancellationStopsEscalationTimerAfterCleanExit` renamed `TestExecRunner_TimeoutKillsGroupOnceAndStopsEscalation`, wants 1 SIGKILL after `Run`, still 1 after `3 * gracefulStopDelay`.
+- Baseline: `family.process-run` 3 to 2, `family.spawn` 58 to 57; nothing rose.
+- Checks: `rtk bypass grep` for `GracefulCancel|exec.CommandContext|Setpgid` in `runner.go` returns nothing; `procgroup.RunSession(` count 1.
+- Deviations: none. No UI half, as planned (no new wire shape). `fakeagent.go` comment rewrapped once for N23.
 
 ### P830 Result
 
