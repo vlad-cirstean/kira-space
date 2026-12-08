@@ -217,12 +217,6 @@ func (s *Server) Done() <-chan struct{} { return s.done }
 // IdleExited reports whether the daemon stopped on its idle timeout.
 func (s *Server) IdleExited() bool { return s.idleExit.Load() }
 
-// Wait blocks until the daemon stopped, then returns Close's error.
-func (s *Server) Wait() error {
-	<-s.done
-	return s.closeErr
-}
-
 // Close stops serving, ends every session and releases the lock. Safe to call more than once.
 func (s *Server) Close() error {
 	s.closeOnce.Do(func() {
