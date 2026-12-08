@@ -6,6 +6,7 @@ import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { createConnection } from './support/connect';
+import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import {
   cellNavButton,
   gridCell,
@@ -193,30 +194,7 @@ function readSnapshot(pageSize: number): PortSnapshot {
 }
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: {
-      name: 'Slick Spike DB',
-      kind: 'postgres',
-      color: 'magenta',
-      mode: 'fields',
-      readOnly: false,
-      host: '127.0.0.1',
-      port: 5432,
-      database: 'kira_test',
-      username: 'postgres',
-      password: null,
-      uri: null,
-      options: {},
-      preconnect: null,
-      preconnectSidecar: false,
-      preconnectDelaySec: 0,
-      autoExplain: false,
-      throttlePerSec: 0,
-    },
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(postgresCreateArgs('Slick Spike DB'), CONNECTION_SUMMARY),
   ...connectAndExpandControl(CONNECTION_ID).map((snap) =>
     snap.channel === IPC.treeChildren && (snap.args as { path?: string })?.path === APP_PATH
       ? {
@@ -811,30 +789,7 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
     'amber',
   );
   const bigControl: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Select All Big DB',
-        kind: 'postgres',
-        color: 'amber',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: BIG_CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Select All Big DB'), BIG_CONNECTION_SUMMARY),
     ...bigRowsFixture(BIG_CONNECTION_ID).control,
   ];
   const bigPort: PortSnapshot[] = [
@@ -888,30 +843,7 @@ test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 
     'cyan',
   );
   const bigControl: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Search Big DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: BIG_CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Search Big DB'), BIG_CONNECTION_SUMMARY),
     ...bigRowsFixture(BIG_CONNECTION_ID).control,
   ];
   const bigPort: PortSnapshot[] = [
@@ -976,30 +908,7 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Select All Filter DB',
-        kind: 'postgres',
-        color: 'magenta',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Select All Filter DB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -1237,30 +1146,7 @@ test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, posit
   const CONNECTION_ID = 'conn-slick-navbtn';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Nav Button DB', 'grey');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Nav Button DB',
-        kind: 'postgres',
-        color: 'grey',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Nav Button DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
@@ -1315,30 +1201,7 @@ test('P22 postscript — PK/FK header badge and select-zone survive a tab switch
   const CONNECTION_ID = 'conn-slick-switchback';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Switchback DB', 'cyan');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Switchback DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Switchback DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
@@ -1388,30 +1251,7 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
   const CONNECTION_ID = 'conn-slick-resize-echo';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Resize Echo DB', 'cyan');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Resize Echo DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Resize Echo DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
@@ -1485,30 +1325,7 @@ test('P195 — a reload with very different data keeps the settled column widths
   const widePage = (wide.response as { page: { rows: (string | null)[][] } }).page;
   widePage.rows = widePage.rows.map((r) => r.map((v) => `${v}-${'w'.repeat(120)}`));
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Settled Widths DB',
-        kind: 'postgres',
-        color: 'cyan',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Settled Widths DB'), CONNECTION_SUMMARY),
     ...fixture.control,
   ];
   const { window: page } = await relaunch({ control, stream: fixture.port });
@@ -1549,30 +1366,7 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Select Highlight Filter DB',
-        kind: 'postgres',
-        color: 'blue',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Select Highlight Filter DB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -1631,30 +1425,7 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   const FIXTURE = bigRowsFixture(CONNECTION_ID);
 
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Range Filter Span DB',
-        kind: 'postgres',
-        color: 'grey',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Range Filter Span DB'), CONNECTION_SUMMARY),
     ...FIXTURE.control,
   ];
 
@@ -1713,30 +1484,7 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   const CONNECTION_ID = 'conn-slick-header-chrome';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Header Chrome DB', 'amber');
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: {
-        name: 'Header Chrome DB',
-        kind: 'postgres',
-        color: 'amber',
-        mode: 'fields',
-        readOnly: false,
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'kira_test',
-        username: 'postgres',
-        password: null,
-        uri: null,
-        options: {},
-        preconnect: null,
-        preconnectSidecar: false,
-        preconnectDelaySec: 0,
-        autoExplain: false,
-        throttlePerSec: 0,
-      },
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(postgresCreateArgs('Header Chrome DB'), CONNECTION_SUMMARY),
     ...orderItemsFixture(CONNECTION_ID).control,
   ];
   const { window: page } = await relaunch({
