@@ -1,4 +1,4 @@
-import { type MessageKey, t } from '@theme/i18n';
+import { t } from '@theme/i18n';
 import { runStateLabel } from '../runState';
 import type {
   Branch,
@@ -109,8 +109,16 @@ export interface TaskProgress {
   showBar: boolean;
   percent: number;
   tone: ProgressTone;
-  barTip: string;
-  workflowTip: string;
+  /** One row per workflow step for the progress tooltip. */
+  tipRows: ProgressTipRow[];
+}
+
+export interface ProgressTipRow {
+  id: string;
+  label: string;
+  value: string;
+  /** The step the task is at. */
+  current: boolean;
 }
 
 export interface ProgressInput {
@@ -350,8 +358,7 @@ export function buildTaskProgress(i: ProgressInput): TaskProgress {
       showBar: false,
       percent: 0,
       tone: 'amber',
-      barTip: '',
-      workflowTip: '',
+      tipRows: [],
     };
   }
   const steps = workflow ? buildSteps(i, workflow) : [];
@@ -396,39 +403,33 @@ export function buildTaskProgress(i: ProgressInput): TaskProgress {
     showBar: !finished && step !== null && step.kind !== 'manual',
     percent: Math.round(frac * 100),
     tone: finished ? 'green' : bad ? 'red' : 'amber',
-    barTip: auto
-      .map((s) =>
-        t('space.ade.progress.tipLine.tooltip', {
-          n: s.n,
-          name: s.name,
-          detail: s.runs
-            .map((r) =>
-              t('space.ade.progress.barTipRun.label', {
-                nick: nick(r.branchId),
-                state: r.state === 'done' ? '✓' : runStateLabel(r.state),
-              }),
-            )
-            .join(', '),
-        }),
-      )
-      .join('\n'),
-    workflowTip: t('theme.varText.aria', {
-      name: workflow?.name ?? task.workflowId,
-      value: steps
-        .map((s, k) => `${k < idx ? '✓ ' : k === idx ? '▸ ' : ''}${stepKindLabel(s)}`)
-        .join(' › '),
+    tipRows: steps.map((s, k) => {
+      const current = !finished && k === idx;
+      let value: string;
+      if (s.state === 'skipped') value = t('common.skipped.status');
+      else if (s.state === 'done' || k < idx) value = t('common.done.status');
+      else if (!current) value = t('space.ade.progress.tip.todo.status');
+      else {
+        const facts = [
+          t(bad ? 'space.common.status.blocked.status' : 'space.ade.progress.tip.current.status'),
+          ...(s.kind === 'manual'
+            ? []
+            : s.runs.map((r) =>
+                t('common.withDetail.label', {
+                  first: nick(r.branchId),
+                  second: runStateLabel(r.state),
+                }),
+              )),
+          ...(s.kind !== 'manual'
+            ? [t('space.ade.progress.tip.percent.label', { percent: `${Math.round(frac * 100)}%` })]
+            : []),
+        ];
+        value = facts.reduce((acc, f) => t('common.dotPair.label', { first: acc, second: f }));
+      }
+      return { id: s.id, label: s.name, value, current };
     }),
   };
 }
-
-const STEP_KIND = {
-  agent: 'space.ade.progress.stepAgent.label',
-  script: 'space.ade.progress.stepScript.label',
-  review: 'space.ade.progress.stepReview.label',
-  manual: 'space.ade.progress.stepManual.label',
-} as const satisfies Record<StepKind, MessageKey>;
-const stepKindLabel = (s: { kind: StepKind; name: string }): string =>
-  t(STEP_KIND[s.kind], { name: s.name });
 
 export type BranchSegState = 'done' | 'running' | 'bad' | 'pending';
 
@@ -437,7 +438,7 @@ export interface BranchProgress {
   /** `Implement`, `Implement · stuck`, `Tests ↩ sent back`, `Implement ✓`. */
   label: string;
   tone: 'amber' | 'red' | 'green' | 'grey';
-  tip: string;
+  tipRows: ProgressTipRow[];
 }
 
 /** One branch's own line while the task is at an automatic step; `null` otherwise. */
@@ -479,21 +480,14 @@ export function branchProgress(p: TaskProgress, branchId: string): BranchProgres
     if (pos.run.state === 'stuck' || pos.run.state === 'failed') tone = 'red';
     else if (pos.run.state === 'pending') tone = 'grey';
   }
-  const tip = own
-    .map(({ step, run }) =>
-      run.note
-        ? t('space.ade.progress.tipLineNote.tooltip', {
-            n: step.n,
-            name: step.name,
-            state: runStateLabel(run.state),
-            note: run.note,
-          })
-        : t('space.ade.progress.tipLine.tooltip', {
-            n: step.n,
-            name: step.name,
-            detail: runStateLabel(run.state),
-          }),
-    )
-    .join('\n');
-  return { segments, label, tone, tip };
+  const tipRows = own.map(({ step, run }): ProgressTipRow => {
+    const state = runStateLabel(run.state);
+    return {
+      id: step.id,
+      label: step.name,
+      value: run.note ? t('common.dotPair.label', { first: state, second: run.note }) : state,
+      current: run === pos?.run,
+    };
+  });
+  return { segments, label, tone, tipRows };
 }

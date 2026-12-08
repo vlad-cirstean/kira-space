@@ -66,7 +66,13 @@ describe('step targets and percent', () => {
     expect(p.percent).toBe(38);
     expect(p.totalSteps).toBe(4);
     expect(p.label).toBe('code 1/4');
-    expect(p.barTip.split('\n')[0]).toBe('2. plan: api ✓');
+    expect(p.tipRows[1]).toEqual({ id: 'plan', label: 'plan', value: 'Done', current: false });
+    expect(p.tipRows[2]).toEqual({
+      id: 'code',
+      label: 'code',
+      value: 'In progress · api (Done) · web-app (Running) · 38% done',
+      current: true,
+    });
   });
 
   test('only <repo> matches the nickname; an unmatched only has no targets', () => {
@@ -212,10 +218,32 @@ describe('current step', () => {
     expect(p.entryIndex).toBe(1);
   });
 
-  test('workflow tooltip marks done and current steps', () => {
-    expect(buildTaskProgress(input([...doneOn('plan')])).workflowTip).toBe(
-      'Feature: ✓ Spec (manual) › ✓ plan (agent) › ▸ code (agent) › pr (agent) › release (script)',
-    );
+  test('tip rows give each step its state and mark the current one', () => {
+    const rows = buildTaskProgress(input([...doneOn('plan')])).tipRows;
+    expect(rows.map((r) => [r.label, r.value, r.current])).toEqual([
+      ['Spec', 'Done', false],
+      ['plan', 'Done', false],
+      ['code', 'In progress · api (Pending) · web-app (Pending) · 25% done', true],
+      ['pr', 'Not started yet', false],
+      ['release', 'Not started yet', false],
+    ]);
+  });
+
+  test('a skipped step reads Skipped in the tip rows', () => {
+    const wf: Workflow = {
+      ...workflow,
+      steps: [
+        mkStep({ id: 'plan', runsOn: 'once' }),
+        mkStep({ id: 'code', skip: true }),
+        mkStep({ id: 'pr' }),
+      ],
+    };
+    const rows = buildTaskProgress(input([...doneOn('plan')], {}, wf)).tipRows;
+    expect(rows.map((r) => [r.label, r.value])).toEqual([
+      ['plan', 'Done'],
+      ['code', 'Skipped'],
+      ['pr', expect.stringMatching(/^In progress/)],
+    ]);
   });
 });
 
@@ -233,6 +261,17 @@ describe('branch progress line', () => {
     expect(lineOf([run('code', 'b_web', { state: 'stuck' })])?.label).toBe('code · stuck');
     expect(lineOf([run('code', 'b_web', { state: 'back' })])?.label).toBe('code ↩ sent back');
     expect(lineOf([])?.label).toBe('code · waiting');
+  });
+
+  test('tip rows list the branch’s own runs, with the run note after the state', () => {
+    const rows = lineOf([
+      run('code', 'b_web', { state: 'stuck', note: 'waiting for input' }),
+    ])?.tipRows;
+    expect(rows).toEqual([
+      { id: 'code', label: 'code', value: 'Needs you · waiting for input', current: true },
+      { id: 'pr', label: 'pr', value: 'Pending', current: false },
+      { id: 'release', label: 'release', value: 'Pending', current: false },
+    ]);
   });
 
   test('is absent without a step on the branch', () => {
