@@ -3,8 +3,8 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { readSnapshot } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import {
@@ -44,12 +44,10 @@ const CONFLICT = contract<{ Code: string; Message: string; Details: string }>(
 
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Lost ack DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Lost ack DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Lost ack DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Lost ack DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

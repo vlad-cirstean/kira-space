@@ -4,6 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import {
   ORDER_ITEMS_PATH,
@@ -44,12 +45,10 @@ test('a rename of a query another window changed asks first and writes only afte
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
   const { window: page, control } = await relaunch({
     control: [
-      { channel: IPC.connectionsList, response: [] },
-      {
-        channel: IPC.connectionsCreate,
-        args: connectionCreateArgs('Conflict DB', 'green'),
-        response: postgresConnectionSummary(CONNECTION_ID, 'Conflict DB', 'green'),
-      },
+      ...newConnectionControl(
+        connectionCreateArgs('Conflict DB', 'green'),
+        postgresConnectionSummary(CONNECTION_ID, 'Conflict DB', 'green'),
+      ),
       ...FIXTURE.control,
       { channel: IPC.queriesListConsole, args: LIST_ARGS, response: [STALE] },
       {

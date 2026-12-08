@@ -8,6 +8,7 @@ import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import {
   cellNavButton,
   cellText,
@@ -237,12 +238,7 @@ const EMPLOYEES_META: ObjectMeta = {
 };
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Interaction DB', 'green'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Interaction DB', 'green'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
   ...ORDER_ITEMS_FIXTURE.control,
   {

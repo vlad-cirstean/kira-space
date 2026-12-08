@@ -1,8 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { gridCell } from './support/grid';
 import {
   COMPOSITE_PK_PATH,
@@ -15,12 +15,10 @@ import { findRow, openRowMenu } from './support/tree';
 const CONNECTION_ID = 'conn-grid-drop';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Drop DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Drop DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Drop DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Drop DB', 'green'),
+  ),
   ...FIXTURE.control,
   connectionsDisconnectSnapshot(CONNECTION_ID),
 ];

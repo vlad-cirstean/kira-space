@@ -16,6 +16,7 @@ import {
   disconnectConnection,
   openConsoleFromMenu,
 } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { executeSnap, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import {
@@ -104,12 +105,10 @@ test('an sqs stream locks Send and Delete after a drop and keeps the polled mess
 const PG_ID = 'conn-view-drop';
 const PG_FIXTURE = orderItemsFixture(PG_ID);
 const PG_CONTROL_BASE: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('View Drop DB', 'green'),
-    response: postgresConnectionSummary(PG_ID, 'View Drop DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('View Drop DB', 'green'),
+    postgresConnectionSummary(PG_ID, 'View Drop DB', 'green'),
+  ),
   ...PG_FIXTURE.control,
   connectionsDisconnectSnapshot(PG_ID),
 ];

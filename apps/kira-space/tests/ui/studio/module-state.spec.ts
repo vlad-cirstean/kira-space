@@ -9,6 +9,7 @@ import { scrollTo, scrollTop } from '../support/scroll';
 import { modeTab } from './support/apiMode';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { container, openDocker, seedContainers, setupDocker } from './support/dockerFixture';
 import { gridScroller } from './support/grid';
 import {
@@ -48,12 +49,10 @@ const WIDE_META = {
 };
 
 const STUDIO_CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('State DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'State DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('State DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'State DB', 'green'),
+  ),
   ...FIXTURE.control,
   {
     channel: IPC.treeDescribe,

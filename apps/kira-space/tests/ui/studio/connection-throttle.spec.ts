@@ -1,8 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { openConnectionTab } from './support/connectionForm';
 import { typeInto } from './support/editor';
 import {
@@ -60,12 +60,10 @@ test('a console run that waits too long for the connection shows the busy error'
   const BUSY =
     'Waited 30 s for another operation on this connection to finish. A throttled connection runs one operation at a time. Retry, or raise or turn off the throttle in the connection settings.';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Throttle DB', 'green'),
-      response: postgresConnectionSummary(CONNECTION_ID, 'Throttle DB', 'green'),
-    },
+    ...newConnectionControl(
+      connectionCreateArgs('Throttle DB', 'green'),
+      postgresConnectionSummary(CONNECTION_ID, 'Throttle DB', 'green'),
+    ),
     ...FIXTURE.control,
   ];
   const PORT: PortSnapshot[] = [

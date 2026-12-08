@@ -11,6 +11,7 @@ import {
   connectionCreateArgs,
   openConsoleFromMenu,
 } from './studio/support/connect';
+import { newConnectionControl } from './studio/support/connectionArgs';
 import { editorText } from './studio/support/editorText';
 import {
   mongoConnectionSummary,
@@ -902,12 +903,10 @@ studioTest.describe('databases module', () => {
       const fixture = orderItemsFixture(id);
       const { window: page } = await relaunch({
         control: [
-          { channel: IPC.connectionsList, response: [] },
-          {
-            channel: IPC.connectionsCreate,
-            args: connectionCreateArgs('Saved DB', 'green'),
-            response: postgresConnectionSummary(id, 'Saved DB', 'green'),
-          },
+          ...newConnectionControl(
+            connectionCreateArgs('Saved DB', 'green'),
+            postgresConnectionSummary(id, 'Saved DB', 'green'),
+          ),
           ...fixture.control,
           {
             channel: IPC.queriesListConsole,

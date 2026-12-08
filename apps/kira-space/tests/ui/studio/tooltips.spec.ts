@@ -9,6 +9,7 @@ import {
 } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import {
   COMPOSITE_PK_META,
   COMPOSITE_PK_PATH,
@@ -36,12 +37,7 @@ const RO_CONNECTION_SUMMARY = {
 const RO_FIXTURE = compositePkConnectAndOpen(RO_CONNECTION_ID);
 
 const RW_CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Tooltips DB'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Tooltips DB'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
 ];
 const RW_PORT: PortSnapshot[] = [...FIXTURE.port];

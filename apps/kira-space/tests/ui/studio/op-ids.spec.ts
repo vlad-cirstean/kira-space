@@ -4,6 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { executeSnap, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import {
@@ -34,12 +35,7 @@ test('a console run sends a v7 opId; a v4 op row still shows in the widget', asy
     startedAt: new Date().toISOString(),
   };
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Op DB', 'green'),
-      response: summary,
-    },
+    ...newConnectionControl(connectionCreateArgs('Op DB', 'green'), summary),
     ...fixture.control,
     { channel: IPC.opsRecent, response: [legacy] },
     { channel: IPC.opsCancel, response: null },

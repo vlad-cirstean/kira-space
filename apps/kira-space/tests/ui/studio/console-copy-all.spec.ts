@@ -4,10 +4,9 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { createConnection, openConsoleFromMenu } from './support/connect';
-import { mongoCreateArgs } from './support/connectionArgs';
+import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import { typeInto } from './support/editor';
 import {
   DB_PATH,
@@ -31,12 +30,10 @@ test('Copy all writes canonical, relaxed, plain and shell text equal to the cont
 }) => {
   const CONNECTION_ID = 'conn-copy-all';
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: mongoCreateArgs('Copy All'),
-      response: mongoConnectionSummary(CONNECTION_ID, 'Copy All', 'green'),
-    },
+    ...newConnectionControl(
+      mongoCreateArgs('Copy All'),
+      mongoConnectionSummary(CONNECTION_ID, 'Copy All', 'green'),
+    ),
     ...mongoConnectAndExpandControl(CONNECTION_ID),
   ];
   const PORT: PortSnapshot[] = [

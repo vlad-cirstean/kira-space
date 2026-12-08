@@ -9,6 +9,7 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import {
   cellText,
   gridCell,
@@ -645,12 +646,7 @@ const CANCEL_ERROR = {
   code: 'E_CANCELLED',
 };
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Data View DB', 'green'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Data View DB', 'green'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
   {
     channel: IPC.treeDescribe,

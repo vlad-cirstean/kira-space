@@ -1,8 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { readSnapshot } from './support/engineFixture';
 import { gridCell } from './support/grid';
 import {
@@ -19,12 +19,10 @@ import { findRow } from './support/tree';
 const CONNECTION_ID = 'conn-commit-in-flight';
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('In-flight DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'In-flight DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('In-flight DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'In-flight DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

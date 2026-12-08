@@ -4,6 +4,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { gridCell } from './support/grid';
 import {
   COMPOSITE_PK_META,
@@ -56,12 +57,10 @@ const META = {
 
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Roundtrip DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Roundtrip DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Roundtrip DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Roundtrip DB', 'green'),
+  ),
   ...FIXTURE.control.filter((c) => c.channel !== IPC.treeDescribe),
   {
     channel: IPC.treeDescribe,

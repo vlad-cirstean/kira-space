@@ -2,10 +2,10 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { cellText, gridCell } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -23,12 +23,10 @@ const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const SENT = contract<{ ops: unknown[] }>('studio-grid-paste', 'mutate:ops');
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Paste DB'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Paste DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Paste DB'),
+    postgresConnectionSummary(CONNECTION_ID, 'Paste DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

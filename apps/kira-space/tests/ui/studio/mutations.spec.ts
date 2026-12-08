@@ -3,6 +3,7 @@ import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { diffEditorText, editorText } from './support/editorText';
 import { cellText, gridCell, gutterCell } from './support/grid';
 import {
@@ -25,12 +26,7 @@ const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Mutations D
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Mutations DB'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(connectionCreateArgs('Mutations DB'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
   {
     channel: IPC.connectionsCreate,

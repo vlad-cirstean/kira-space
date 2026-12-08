@@ -5,6 +5,7 @@ import { contract } from '../support/contract';
 import { dbOp, unmaskedOps } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { typeInto } from './support/editor';
 import {
   ORDER_ITEMS_PATH,
@@ -27,12 +28,7 @@ test('a refused op shows the error, leaves no running row, and history keeps the
     dbOp({ ...recorded, id: '0192f0a8-1b2c-7000-8000-00000000aaaa', connectionId: ID }),
   ]);
   const control: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Guard DB', 'green'),
-      response: summary,
-    },
+    ...newConnectionControl(connectionCreateArgs('Guard DB', 'green'), summary),
     ...fixture.control,
     { channel: IPC.opsRecent, response: [history] },
   ];

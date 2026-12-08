@@ -4,6 +4,7 @@ import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/suppo
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection, openConsoleFromMenu } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
 import { typeInto } from './support/editor';
 import { explainSnap } from './support/explainContract';
@@ -131,12 +132,7 @@ const ORDER_ITEMS_DEFINITION = {
 };
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Leaks A', 'blue'),
-    response: SUMMARY_A,
-  },
+  ...newConnectionControl(connectionCreateArgs('Leaks A', 'blue'), SUMMARY_A),
   ...FIXTURE_A.control,
   {
     channel: IPC.connectionsCreate,

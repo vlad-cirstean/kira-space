@@ -13,6 +13,7 @@ import {
   createConnection,
   openConsoleFromMenu,
 } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { executeSnap, numberPage } from './support/consolePages';
 import { typeInto } from './support/editor';
 import {
@@ -415,12 +416,7 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', as
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Console Sizing DB', 'blue');
   const CONSOLE_FIXTURE = orderItemsFixture(CONNECTION_ID);
   const CONSOLE_CONTROL: ControlSnapshot[] = [
-    { channel: IPC.connectionsList, response: [] },
-    {
-      channel: IPC.connectionsCreate,
-      args: connectionCreateArgs('Console Sizing DB', 'blue'),
-      response: CONNECTION_SUMMARY,
-    },
+    ...newConnectionControl(connectionCreateArgs('Console Sizing DB', 'blue'), CONNECTION_SUMMARY),
     ...CONSOLE_FIXTURE.control,
   ];
   const CONSOLE_PORT: PortSnapshot[] = [

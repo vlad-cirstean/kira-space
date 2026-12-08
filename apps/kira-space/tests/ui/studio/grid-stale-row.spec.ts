@@ -2,8 +2,8 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { gridCell } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -34,12 +34,10 @@ const CONFLICT = contract<{ Code: string; Message: string; Details: string }>(
 
 const FIXTURE = compositePkConnectAndOpen(CONNECTION_ID);
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Stale DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Stale DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Stale DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Stale DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

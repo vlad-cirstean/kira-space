@@ -1,6 +1,5 @@
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import {
   NULLS_AND_UNICODE_COLUMNS,
   NULLS_AND_UNICODE_ROWS,
@@ -9,6 +8,7 @@ import {
 } from './support/cellEditorCaptures';
 import { primaryChord } from './support/chord';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { gridCell } from './support/grid';
 import {
   NULLS_PATH,
@@ -41,12 +41,10 @@ const PORT: PortSnapshot[] = [
   { ...FIXTURE.port[0], response: { kind: 'read', page: PAGE, source: 'server' } },
 ];
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Truncated DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Truncated DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Truncated DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Truncated DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

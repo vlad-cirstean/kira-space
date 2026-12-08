@@ -1,9 +1,9 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { installClipboardShim } from './support/clipboard';
 import { connectionCreateArgs, createConnection } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { cellText, gridCell } from './support/grid';
 import {
   COMPOSITE_PK_PATH,
@@ -27,12 +27,10 @@ const OPS = [
 ];
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Keyboard DB'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Keyboard DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Keyboard DB'),
+    postgresConnectionSummary(CONNECTION_ID, 'Keyboard DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 

@@ -2,10 +2,10 @@ import type { Page } from '@playwright/test';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
-import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
+import { newConnectionControl } from './support/connectionArgs';
 import { gridCell, gutterCell } from './support/grid';
 import {
   COMPOSITE_PK_COLUMNS,
@@ -44,12 +44,10 @@ const PORT: PortSnapshot[] = [
   { ...READ, response: { kind: 'read', page: PAGE, source: 'server' } },
 ];
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: connectionCreateArgs('Clip DB', 'green'),
-    response: postgresConnectionSummary(CONNECTION_ID, 'Clip DB', 'green'),
-  },
+  ...newConnectionControl(
+    connectionCreateArgs('Clip DB', 'green'),
+    postgresConnectionSummary(CONNECTION_ID, 'Clip DB', 'green'),
+  ),
   ...FIXTURE.control,
 ];
 
