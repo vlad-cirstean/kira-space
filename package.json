@@ -17,6 +17,12 @@
     "packages/docker-ui",
     "site"
   ],
+  "overrides": {
+    "dompurify": "3.5.1",
+    "seti-icons": {
+      "svgo": "2.8.4"
+    }
+  },
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
     "setup": "sh scripts/setup.sh",
