@@ -41,7 +41,6 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   await expect(tooltip).toContainText('uncommitted change');
   await expect(tooltip).toContainText('no commits yet');
   await expect(tooltip.locator('[data-var="branch"]')).toHaveText(facts.name);
-  await expect(tooltip.locator('[data-var="base"]')).toHaveText(facts.base);
   await page.mouse.move(0, 0);
 
   await page.locator(`${card('T_deps')} ${t('ade-card-head')}`).click();

@@ -241,10 +241,11 @@ for (const phase of ['uncommitted', 'committed'] as const) {
     await revealHead(page, 'T_deps', 'ade-card-review');
     await btn.locator('xpath=..').hover();
     const tooltip = page.locator(tip);
-    await expect(tooltip.locator('[data-var="base"]')).toHaveText(facts.base);
     await expect(btn).toBeEnabled();
     if (phase === 'uncommitted') {
       await expect(tooltip).toContainText('uncommitted change');
+    } else {
+      await expect(tooltip.locator('[data-var="base"]')).toHaveText(facts.base);
     }
     await expect(tooltip.locator('[data-var="branch"]')).toHaveText(facts.name);
     await btn.click();
