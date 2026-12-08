@@ -65,8 +65,6 @@ export const useTabsStore = createTabsStore({
   // The module workspaces always exist, even at zero tabs.
   seedWorkspaceKeys: ['studio', 'api'],
   ...studioTabsHooks,
-  // state/workspace.ts imports closeWorkspaceTabs from here: a two-way call graph, not a cycle, as
-  // neither reads the other at module evaluation.
   onHydrated(tabs) {
     if (useOpenedFilesWindowStore().active) return;
     const openRepos: string[] = [];
@@ -166,7 +164,7 @@ export function tabsForWorkspace(key: WorkspaceKey): TabRecord[] {
   return useTabsStore().tabsForWorkspace(key);
 }
 
-// Exported for closeRepoWorkspace, so it needs only this action, not useTabsStore's whole surface.
+// Exported for state/wiring.ts's repo workspace close effect.
 export function closeWorkspaceTabs(key: WorkspaceKey): void {
   useTabsStore().closeWorkspaceTabs(key);
 }

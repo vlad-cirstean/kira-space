@@ -3,16 +3,29 @@ import { t } from '@theme/i18n';
 import { usePersistedState } from '@workbench/behaviour/persisted';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { windowKey } from '@workbench/lib/window';
-import { useViewStateStore } from '@workbench/state/viewState';
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
-import { reviewKeepKey } from '../repo/git/reviewSession';
-import { disposeGitTransport } from '../repo/git/transport';
 import { useModeStore } from './mode';
 import { useOpenedFilesWindowStore } from './openedFilesWindow';
-import { ensureWorkspaceShell } from './repoTabs';
-import { closeWorkspaceTabs } from './tabs';
+
+// Open and close effects owned by modules that import this one (repo tabs, tabs, git transport).
+// Injected by state/wiring.ts so this store imports none of them.
+interface RepoWorkspaceEffects {
+  ensureShell(repoId: string): void;
+  closeTabs(repoId: string): void;
+  release(repoId: string): void;
+}
+let effects: RepoWorkspaceEffects | null = null;
+
+export function wireRepoWorkspaceEffects(e: RepoWorkspaceEffects): void {
+  effects = e;
+}
+
+function repoWorkspaceEffects(): RepoWorkspaceEffects {
+  if (!effects) throw new Error('workspace: wireRepoWorkspaceEffects was never called');
+  return effects;
+}
 
 // Pinia store for one workspace kind, a repository: a WorkspaceKey is a bare code_repos id.
 export type WorkspaceKey = string;
@@ -84,7 +97,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (!state.openRepos.includes(repoId)) {
       state.openRepos = [...state.openRepos, repoId];
     }
-    ensureWorkspaceShell(repoId);
+    repoWorkspaceEffects().ensureShell(repoId);
     // Bookkeeping for the next launch.
     fireAndForget(control.codeWorkspaceOpenWorkspace(repoId), 'workspace');
     activateWorkspace(repoId);
@@ -104,14 +117,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   // Closes all of repoId's tabs, drops it from the switcher, stops its index/watcher and drops
   // caches.
   function closeRepoWorkspace(repoId: string): void {
-    closeWorkspaceTabs(repoId);
+    const fx = repoWorkspaceEffects();
+    fx.closeTabs(repoId);
     state.openRepos = state.openRepos.filter((id) => id !== repoId);
     // Bookkeeping for the next launch.
     fireAndForget(control.codeWorkspaceCloseWorkspace(repoId), 'workspace');
     // The pinned graph tab's transport is cached per repo workspace, independent of mount; closing
     // the workspace ends it.
-    disposeGitTransport(repoId);
-    useViewStateStore().drop(`${reviewKeepKey(repoId)}:`);
+    fx.release(repoId);
     if (lastRepoKey.value === repoId) lastRepoKey.value = null;
     if (state.active === repoId) activateWorkspace(GENERAL_WORKSPACE);
   }

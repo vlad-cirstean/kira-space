@@ -41,6 +41,7 @@ import { ensureWorkspaceShell } from './state/repoTabs';
 import { useSettingsStore } from './state/settings';
 import { useTabsStore } from './state/tabs';
 import { useTerminalsStore } from './state/terminals';
+import { wireStores } from './state/wiring';
 import { GENERAL_WORKSPACE, useWorkspaceStore } from './state/workspace';
 import { hydrateStudio, startStudioSync } from './studio/boot';
 import { installStudioDebugHooks } from './studio/debugHooks';
@@ -65,6 +66,7 @@ function mountApp(beforeMount?: (app: VueApp) => void): void {
 }
 
 async function mountShell(): Promise<void> {
+  wireStores();
   // Runs before app.use(pinia), so each store takes the module-level `pinia` explicitly.
   const agentSessionsStore = useAgentSessionsStore(pinia);
   const opsStore = useOpsStore(pinia);
