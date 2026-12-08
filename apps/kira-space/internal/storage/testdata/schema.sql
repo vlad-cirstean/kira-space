@@ -263,7 +263,7 @@ CREATE TABLE "ade_tasks" (
   since_json TEXT CHECK (since_json IS NULL OR json_valid(since_json)),
   workflow_json TEXT CHECK (workflow_json IS NULL OR json_valid(workflow_json)),
   parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL
-) STRICT;
+, host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT) STRICT;
 
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
@@ -578,6 +578,16 @@ CREATE TABLE host_git_ops (
   PRIMARY KEY (host_id, op_id)
 ) STRICT;
 
+CREATE TABLE hosts (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  name TEXT NOT NULL UNIQUE CHECK (length(name) BETWEEN 1 AND 64),
+  kind TEXT NOT NULL CHECK (kind = 'docker'),
+  image TEXT NOT NULL CHECK (json_valid(image)),
+  seed_depth INTEGER CHECK (seed_depth IS NULL OR seed_depth > 0),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0)
+) STRICT;
+
 CREATE TABLE "mobile_devices" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   label TEXT NOT NULL,
@@ -877,6 +887,8 @@ CREATE INDEX ade_task_handovers_from_task ON ade_task_handovers (from_task_id) W
 CREATE INDEX ade_task_handovers_task ON ade_task_handovers (task_id, created_at);
 
 CREATE INDEX ade_tasks_archived ON ade_tasks (archived_at) WHERE archived_at IS NOT NULL;
+
+CREATE INDEX ade_tasks_host ON ade_tasks (host_id) WHERE host_id IS NOT NULL;
 
 CREATE INDEX ade_tasks_parent ON ade_tasks (parent_id) WHERE parent_id IS NOT NULL;
 

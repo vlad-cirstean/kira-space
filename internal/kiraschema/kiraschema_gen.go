@@ -533,6 +533,7 @@ var AdeTasks = struct {
 	SinceJSON    string
 	WorkflowJSON string
 	ParentID     string
+	HostID       string
 }{
 	Table:        "ade_tasks",
 	ID:           "id",
@@ -555,6 +556,7 @@ var AdeTasks = struct {
 	SinceJSON:    "since_json",
 	WorkflowJSON: "workflow_json",
 	ParentID:     "parent_id",
+	HostID:       "host_id",
 }
 
 // AdeTrackedItems names table ade_tracked_items.
@@ -1194,6 +1196,27 @@ var HostGitOps = struct {
 	Replayed:  "replayed",
 	CreatedMs: "created_ms",
 	DoneMs:    "done_ms",
+}
+
+// Hosts names table hosts.
+var Hosts = struct {
+	Table     string
+	ID        string
+	Name      string
+	Kind      string
+	Image     string
+	SeedDepth string
+	CreatedAt string
+	UpdatedAt string
+}{
+	Table:     "hosts",
+	ID:        "id",
+	Name:      "name",
+	Kind:      "kind",
+	Image:     "image",
+	SeedDepth: "seed_depth",
+	CreatedAt: "created_at",
+	UpdatedAt: "updated_at",
 }
 
 // MobileDevices names table mobile_devices.
