@@ -129,6 +129,10 @@ type Server struct {
 	// shared holds the per-flags servers of the revision sharedRev; a prompt edit rebuilds them.
 	shared    map[toolSet]*mcp.Server
 	sharedRev uint64
+
+	// rowMu orders a grant row's finished write against its delete: a release never lets a write
+	// that started before it re-create the row afterwards.
+	rowMu sync.Mutex
 }
 
 // Options configure a Server; Space may be nil, in which case a Space grant is refused.
@@ -286,6 +290,7 @@ func (s *Server) markFinished(info *auth.TokenInfo) bool {
 		return true
 	}
 	type write struct {
+		id         uint64
 		grant      Grant
 		hash, salt []byte
 	}
@@ -299,7 +304,7 @@ func (s *Server) markFinished(info *auth.TokenInfo) bool {
 			}
 			s.tokens[i].finished = true
 			if g := s.tokens[i].grant; g.RunnerPort > 0 {
-				writes = append(writes, write{g, s.tokens[i].hash, s.tokens[i].salt})
+				writes = append(writes, write{s.tokens[i].id, g, s.tokens[i].hash, s.tokens[i].salt})
 			}
 		}
 	}
@@ -307,7 +312,7 @@ func (s *Server) markFinished(info *auth.TokenInfo) bool {
 	// The database write runs unlocked: a slow one never stalls every agent's token lookup. A
 	// failed write leaves the next restart with an unfinished grant.
 	for _, w := range writes {
-		_ = s.persist(w.grant, w.hash, w.salt, true)
+		s.persistFinished(w.id, w.grant, w.hash, w.salt)
 	}
 	return true
 }

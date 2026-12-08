@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/mcphttp"
@@ -67,10 +68,24 @@ func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
 	return s.store.Put(tokenauth.Persisted{Session: persistKey(g), Kind: tokenauth.KindAgent, Hash: hash, Salt: salt, Grant: doc})
 }
 
+// persistFinished stores the finished flag of registration id, unless a release already dropped it.
+func (s *Server) persistFinished(id uint64, g Grant, hash, salt []byte) {
+	s.rowMu.Lock()
+	defer s.rowMu.Unlock()
+	s.mu.Lock()
+	live := slices.ContainsFunc(s.tokens, func(r registration) bool { return r.id == id })
+	s.mu.Unlock()
+	if live {
+		_ = s.persist(g, hash, salt, true)
+	}
+}
+
 // unpersist drops a released grant's row. A failure is logged by the store's caller chain at worst:
 // the row is pruned at the next start.
 func (s *Server) unpersist(g Grant, hash []byte) {
 	if g.RunnerPort > 0 && s.store != nil {
+		s.rowMu.Lock()
+		defer s.rowMu.Unlock()
 		_ = s.store.Delete(persistKey(g), tokenauth.KindAgent, hash)
 	}
 }
@@ -111,6 +126,8 @@ func (s *Server) Restore(session string) ([]Grant, func(), error) {
 	}
 	release := func() {
 		s.dropRestored(ids)
+		s.rowMu.Lock()
+		defer s.rowMu.Unlock()
 		for _, h := range hashes {
 			_ = s.store.Delete(session, tokenauth.KindAgent, h)
 		}

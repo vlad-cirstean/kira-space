@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"os"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude"
@@ -145,3 +147,42 @@ func cfgEntry(t *testing.T, path string) (url, token string) {
 func runnerURLOf(t *testing.T, path string) string { u, _ := cfgEntry(t, path); return u }
 
 func tokenOf(t *testing.T, path string) string { _, tok := cfgEntry(t, path); return tok }
+
+// slowGrants parks Put once slow is set, until proceed closes.
+type slowGrants struct {
+	memGrants
+	slow             atomic.Bool
+	entered, proceed chan struct{}
+}
+
+func (g *slowGrants) Put(p tokenauth.Persisted) error {
+	if g.slow.Load() {
+		close(g.entered)
+		<-g.proceed
+	}
+	return g.memGrants.Put(p)
+}
+
+// A release that runs while the finished write is in flight must not leave the row behind.
+func TestReleaseWinsOverFinishedWrite(t *testing.T) {
+	store := &slowGrants{entered: make(chan struct{}), proceed: make(chan struct{})}
+	s := NewServer(Options{Dir: t.TempDir(), Store: store, OnFinish: func(string, Finish) {}})
+	t.Cleanup(func() { _ = s.Close() })
+	cfg, release, err := s.Register(Grant{Agent: claude.New(), RunID: "run-1", SessionID: "sess-1", OneShot: true, RunnerPort: 4242})
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.slow.Store(true)
+	finished := make(chan struct{})
+	go func() { s.finishedOnce(t, tokenOf(t, cfg)); close(finished) }()
+	<-store.entered
+	released := make(chan struct{})
+	go func() { release(); close(released) }()
+	time.Sleep(100 * time.Millisecond) // release reaches its delete while the write is parked
+	close(store.proceed)
+	<-finished
+	<-released
+	if len(store.rows) != 0 {
+		t.Fatalf("rows after release = %+v, want none", store.rows)
+	}
+}
