@@ -34,6 +34,14 @@ func TestStoreNameAndTaskRefusals(t *testing.T) {
 	if _, err := s.Create(hosts.Host{Name: "dev", Kind: hosts.KindDocker, Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}}); !errors.Is(err, hosts.ErrNameTaken) {
 		t.Fatalf("duplicate name = %v, want ErrNameTaken", err)
 	}
+	h.Image = hosts.ImageSpec{Kind: hosts.ImageCustom, Base: "debian:trixie-slim"}
+	h.Name = "dev2"
+	if _, err := s.Update(h); err != nil {
+		t.Fatal(err)
+	}
+	if all, err := s.List(); err != nil || len(all) != 1 || all[0].Name != "dev2" || all[0].Image.Base != "debian:trixie-slim" {
+		t.Fatalf("List after Update = %+v, %v", all, err)
+	}
 	if _, err := db.DB.Exec(`INSERT INTO ade_tasks (id, kind, color, created_at, host_id) VALUES ('t1', 'task', 0, 0, ?)`, h.ID); err != nil {
 		t.Fatal(err)
 	}

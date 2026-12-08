@@ -33,7 +33,7 @@ func imageJSON(s ImageSpec) (string, error) {
 
 // Create validates and inserts h, minting its id and timestamps.
 func (s *Store) Create(h Host) (Host, error) {
-	if err := h.Validate(); err != nil {
+	if err := h.Check(); err != nil {
 		return Host{}, err
 	}
 	img, err := imageJSON(h.Image)
@@ -61,7 +61,7 @@ func uniqueOr(err, other error) error {
 
 // Update replaces name, image and seed depth. Kind never changes.
 func (s *Store) Update(h Host) (Host, error) {
-	if err := h.Validate(); err != nil {
+	if err := h.Check(); err != nil {
 		return Host{}, err
 	}
 	img, err := imageJSON(h.Image)

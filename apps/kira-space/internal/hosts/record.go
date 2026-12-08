@@ -54,8 +54,8 @@ type Host struct {
 	UpdatedAt int64
 }
 
-// Validate checks the fields a user edits.
-func (h Host) Validate() error {
+// Check checks the fields a user edits.
+func (h Host) Check() error {
 	if n := utf8.RuneCountInString(strings.TrimSpace(h.Name)); n < 1 || utf8.RuneCountInString(h.Name) > MaxNameLen {
 		return ErrName
 	}
@@ -65,11 +65,11 @@ func (h Host) Validate() error {
 	if h.SeedDepth != nil && *h.SeedDepth < 1 {
 		return ErrSeedDepth
 	}
-	return h.Image.Validate()
+	return h.Image.Check()
 }
 
-// Validate checks an image spec on its own, so Settings can check before a host exists.
-func (s ImageSpec) Validate() error {
+// Check checks an image spec on its own, so Settings can ask before a host exists.
+func (s ImageSpec) Check() error {
 	switch s.Kind {
 	case ImageKiraDev:
 		if s.Base != "" {
