@@ -1,0 +1,167 @@
+package daemon
+
+import (
+	"bufio"
+	"bytes"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"sync"
+	"syscall"
+
+	"github.com/creack/pty"
+	"github.com/kirathecat/kira-studio/internal/runner/journal"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
+)
+
+const (
+	defaultCols = 80
+	defaultRows = 24
+	readSize    = 32 << 10
+)
+
+func (s *Session) launch(spec proto.SpawnSpec) (*child, error) {
+	cmd := exec.Command(spec.Argv[0], spec.Argv[1:]...)
+	cmd.Dir, cmd.Env = spec.Dir, spec.Env
+	if spec.Mode == proto.ModePTY {
+		return s.launchPTY(cmd, spec)
+	}
+	return s.launchPipe(cmd, spec)
+}
+
+func (s *Session) launchPTY(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error) {
+	cols, rows := cmp2(spec.Cols, defaultCols), cmp2(spec.Rows, defaultRows)
+	ptmx, err := pty.StartWithAttrs(cmd, &pty.Winsize{Cols: cols, Rows: rows}, childAttr(true))
+	if err != nil {
+		return nil, err
+	}
+	c := &child{
+		pid: cmd.Process.Pid, in: ptmx, pumps: &sync.WaitGroup{},
+		resize:  func(cols, rows uint16) error { return pty.Setsize(ptmx, &pty.Winsize{Cols: cols, Rows: rows}) },
+		wait:    func() (int, int) { return waitCmd(cmd) },
+		closeRd: func() { _ = ptmx.Close() },
+	}
+	c.pumps.Go(func() { s.pumpOutput(ptmx) })
+	return c, nil
+}
+
+func cmp2(v, def uint16) uint16 {
+	if v == 0 {
+		return def
+	}
+	return v
+}
+
+func (s *Session) launchPipe(cmd *exec.Cmd, spec proto.SpawnSpec) (*child, error) {
+	inR, inW, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+	outR, outW, err := os.Pipe()
+	if err != nil {
+		return nil, errors.Join(err, closeAll(inR, inW))
+	}
+	errR, errW, err := os.Pipe()
+	if err != nil {
+		return nil, errors.Join(err, closeAll(inR, inW, outR, outW))
+	}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = inR, outW, errW
+	cmd.SysProcAttr = childAttr(false)
+	startErr := cmd.Start()
+	// The child holds its own copies; ours would keep the pipes open past its exit.
+	_ = closeAll(inR, outW, errW)
+	if startErr != nil {
+		return nil, errors.Join(startErr, closeAll(inW, outR, errR))
+	}
+	c := &child{
+		pid: cmd.Process.Pid, in: inW, pumps: &sync.WaitGroup{},
+		wait:    func() (int, int) { return waitCmd(cmd) },
+		closeRd: func() { _ = closeAll(outR, errR, inW) },
+	}
+	c.pumps.Go(func() { s.pumpLines(outR, proto.StreamStdout) })
+	c.pumps.Go(func() { s.pumpLines(errR, proto.StreamStderr) })
+	if spec.Stdin != nil || spec.CloseStdin {
+		c.pumps.Go(func() {
+			if len(spec.Stdin) > 0 {
+				_, _ = inW.Write(spec.Stdin)
+			}
+			if spec.CloseStdin {
+				_ = inW.Close()
+			}
+		})
+	}
+	return c, nil
+}
+
+func closeAll(fs ...*os.File) error {
+	var err error
+	for _, f := range fs {
+		err = errors.Join(err, f.Close())
+	}
+	return err
+}
+
+// waitCmd reaps the child: exit code, or -1 and the signal number when a signal ended it.
+func waitCmd(cmd *exec.Cmd) (code, sig int) {
+	err := cmd.Wait()
+	if err == nil {
+		return 0, 0
+	}
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		if ws, ok := ee.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+			return -1, int(ws.Signal())
+		}
+		return ee.ExitCode(), 0
+	}
+	return -1, 0
+}
+
+// pumpOutput journals PTY bytes. Reading stops while the disk is full, so the child blocks on its
+// write and no byte is dropped.
+func (s *Session) pumpOutput(r io.Reader) {
+	buf := make([]byte, readSize)
+	for {
+		n, err := r.Read(buf)
+		if n > 0 {
+			if _, aerr := s.record(journal.KindOutput, bytes.Clone(buf[:n])); aerr != nil {
+				s.log.Error("output record failed", "err", aerr.Error())
+				return
+			}
+		}
+		if err != nil {
+			return
+		}
+	}
+}
+
+// pumpLines journals one record per line; a line over proto.MaxLine goes out in chunks.
+func (s *Session) pumpLines(r io.Reader, stream uint8) {
+	br := bufio.NewReaderSize(r, proto.MaxLine)
+	emit := func(text []byte, partial bool) bool {
+		_, err := s.recordPayload(journal.KindLine, &proto.LinePayload{Stream: stream, Partial: partial, Text: bytes.Clone(text), At: s.now()})
+		if err != nil {
+			s.log.Error("line record failed", "err", err.Error())
+		}
+		return err == nil
+	}
+	for {
+		line, err := br.ReadSlice('\n')
+		switch {
+		case err == nil:
+			if !emit(line[:len(line)-1], false) {
+				return
+			}
+		case errors.Is(err, bufio.ErrBufferFull):
+			if !emit(line, true) {
+				return
+			}
+		default:
+			if len(line) > 0 {
+				emit(line, false)
+			}
+			return
+		}
+	}
+}

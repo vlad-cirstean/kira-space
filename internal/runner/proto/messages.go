@@ -116,6 +116,18 @@ func init() {
 	register[HelloAck](TypeHelloAck)
 	register[HelloReject](TypeHelloReject)
 	register[Error](TypeError)
+	register[Spawn](TypeSpawn)
+	register[Spawned](TypeSpawned)
+	register[Attach](TypeAttach)
+	register[Detach](TypeDetach)
+	register[Ack](TypeAck)
+	register[Input](TypeInput)
+	register[Resize](TypeResize)
+	register[Signal](TypeSignal)
+	register[List](TypeList)
+	register[SessionList](TypeSessionList)
+	register[Record](TypeRecord)
+	register[Detached](TypeDetached)
 }
 
 var errNotRegistered = errors.New("runner proto: message type not registered")
