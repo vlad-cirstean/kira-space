@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostgit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostplace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/docker"
 )
 
@@ -106,6 +107,16 @@ func (a adeHostPlace) Seed(ctx context.Context, hostID, repoID, base, branch str
 func (a adeHostPlace) Worktree(repoID, branch string) string {
 	return a.place.Worktree(repoID, branch)
 }
+
+func (a adeHostPlace) TaskStore(ctx context.Context, hostID, taskID string) (store.Follower, error) {
+	st, err := a.place.Store(ctx, hostID, taskID)
+	if err != nil {
+		return nil, err
+	}
+	return st, nil
+}
+
+func (a adeHostPlace) TaskRoot(taskID string) string { return a.place.TaskRoot(taskID) }
 
 func (a adeHostPlace) Runner(ctx context.Context, hostID string) (ade.RunnerHost, error) {
 	return a.fleet.For(ctx, hostID)

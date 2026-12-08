@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -24,6 +26,10 @@ type HostPlace interface {
 	Worktree(repoID, branch string) string
 	// Runner is the runner of hostID, starting the host when it is down.
 	Runner(ctx context.Context, hostID string) (RunnerHost, error)
+	// TaskStore is the Store of the task folder in hostID, starting the host when it is down.
+	TaskStore(ctx context.Context, hostID, taskID string) (store.Follower, error)
+	// TaskRoot is the host path of the task folder.
+	TaskRoot(taskID string) string
 }
 
 // hostOfTask is the Docker host of a task: "" for Local.
@@ -37,6 +43,23 @@ func (b *TaskBoard) hostOfTask(taskID string) (string, error) {
 	}
 	return t.HostID, nil
 }
+
+// hostStore is the Store of a host task's folder. Opening it may start the host, so it is bounded.
+func (b *TaskBoard) hostStore(hostID, taskID string) (store.Follower, error) {
+	if b.deps.Hosts == nil {
+		return nil, invalid("Docker hosts are not available")
+	}
+	ctx, cancel := context.WithTimeout(b.ctx, hostStoreWait)
+	defer cancel()
+	st, err := b.deps.Hosts.TaskStore(ctx, hostID, taskID)
+	if err != nil {
+		return nil, fmt.Errorf("host task folder: %w", err)
+	}
+	return st, nil
+}
+
+// hostStoreWait bounds how long opening a host task's folder waits for its host to start.
+const hostStoreWait = 2 * time.Minute
 
 // refuseOnHost is the named refusal of a feature a host task does not have. A Local task passes.
 func (b *TaskBoard) refuseOnHost(taskID, feature string) error {

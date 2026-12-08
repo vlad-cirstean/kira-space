@@ -11,12 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// Change is one batch of changed paths under the task folder, slash-separated. Rescan means
-// events were lost or the link was away: list everything again.
-type Change struct {
-	Paths  []string
-	Rescan bool
-}
+// Change is one batch of changed paths under the task folder; Rescan covers events lost while the
+// link was away.
+type Change = store.Change
 
 // Follow feeds changes of the task folder to emit until ctx ends: the runner's watch while it can
 // watch the folder, else a listing every Config.ScanEvery. It keeps the offline cache current

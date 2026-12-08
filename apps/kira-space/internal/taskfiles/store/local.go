@@ -34,6 +34,8 @@ func NewLocal(root string) (*Local, error) {
 // Root is the resolved folder, for the UI's open and reveal actions and the agent's add-dir.
 func (l *Local) Root() string { return l.svc.Root() }
 
+var _ Rooted = (*Local)(nil)
+
 // ValidRel reports whether rel is a clean relative slash path with no empty, dot or dot-dot
 // segment.
 func ValidRel(rel string) error {

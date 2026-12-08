@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"path"
 	"path/filepath"
+	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
@@ -64,6 +65,9 @@ type Config struct {
 type Place struct {
 	cfg    Config
 	bridge *hostgit.Bridge
+
+	mu     sync.Mutex
+	stores map[string]hostStore // by host and task
 }
 
 var _ hostgit.Link = (*Place)(nil)
@@ -170,16 +174,36 @@ func (p *Place) Worktree(repoID, branch string) string {
 // TaskRoot is the host path of a task's folder.
 func (p *Place) TaskRoot(taskID string) string { return path.Join(p.cfg.WorkRoot, "tasks", taskID) }
 
-// Store is the Store of a task folder in hostID; the host is started when it is down.
+// Store is the Store of a task folder in hostID; the host is started when it is down. One Store
+// serves a task for as long as its host keeps one link, so the offline cache opens once.
 func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.Store, error) {
 	cl, err := p.cfg.Manager.Client(ctx, hostID)
 	if err != nil {
 		return nil, err
 	}
-	return hoststore.New(hoststore.Config{
+	key := hostID + "\x00" + taskID
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if s, ok := p.stores[key]; ok && s.client == cl {
+		return s.store, nil
+	}
+	st, err := hoststore.New(hoststore.Config{
 		Client: cl, Root: p.TaskRoot(taskID),
 		Cache: filepath.Join(p.cfg.Home, "hosts", hostID, "taskcache", taskID), Log: p.cfg.Log,
 	})
+	if err != nil {
+		return nil, err
+	}
+	if p.stores == nil {
+		p.stores = map[string]hostStore{}
+	}
+	p.stores[key] = hostStore{client: cl, store: st}
+	return st, nil
+}
+
+type hostStore struct {
+	client *client.Client
+	store  *hoststore.Store
 }
 
 // Remote is the runner of hostID for an agentrunner.Fleet, starting the host when it is down.

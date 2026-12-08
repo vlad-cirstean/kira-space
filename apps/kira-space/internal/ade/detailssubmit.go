@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -15,7 +14,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -283,9 +281,8 @@ func (b *TaskBoard) pruneGoneFileErrors(taskID string) bool {
 	if len(paths) == 0 {
 		return false
 	}
-	root, err := b.TaskFolder(taskID)
 	rows, rerr := df.idx.Files(taskID)
-	if err != nil || rerr != nil {
+	if rerr != nil {
 		return false
 	}
 	indexed := make(map[string]bool, len(rows))
@@ -298,10 +295,8 @@ func (b *TaskBoard) pruneGoneFileErrors(taskID string) bool {
 		if indexed[p] || indexed[rel] {
 			continue
 		}
-		if store.ValidRel(rel) == nil {
-			if _, err := fileservice.Host().Lstat(filepath.Join(root, filepath.FromSlash(rel))); err == nil {
-				continue
-			}
+		if df.folderHas(b.ctx, taskID, rel) {
+			continue
 		}
 		gone = append(gone, p)
 	}
@@ -366,16 +361,12 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 	for _, r := range rows {
 		indexed[r.RelPath] = true
 	}
-	root, err := b.TaskFolder(call.TaskID)
-	if err != nil {
-		return "", err
-	}
 	var kept []string
 	for _, rel := range rels {
 		if slices.Contains(kept, rel) {
 			continue
 		}
-		if _, err := fileservice.Host().Lstat(filepath.Join(root, filepath.FromSlash(rel))); err == nil || indexed[rel] {
+		if indexed[rel] || df.folderHas(ctx, call.TaskID, rel) {
 			kept = append(kept, rel)
 		}
 	}
@@ -559,6 +550,8 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 	return errors.Join(errs...)
 }
 
+// TaskFolder is the path of the task's folder on this machine. A host task's folder is in its host
+// and has no such path: the named refusal.
 func (b *TaskBoard) TaskFolder(taskID string) (string, error) {
 	if b.files == nil {
 		return "", nil
@@ -567,5 +560,19 @@ func (b *TaskBoard) TaskFolder(taskID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return st.(*store.Local).Root(), nil
+	r, ok := st.(store.Rooted)
+	if !ok {
+		return "", notOnHost("Opening the task folder")
+	}
+	return r.Root(), nil
+}
+
+// folderHas reports whether rel exists in the task's folder; a link counts, since submit names it.
+func (df *detailsFiles) folderHas(ctx context.Context, taskID, rel string) bool {
+	st, err := df.open(taskID)
+	if err != nil {
+		return false
+	}
+	_, err = st.Stat(ctx, rel)
+	return err == nil || errors.Is(err, store.ErrUnsafe)
 }

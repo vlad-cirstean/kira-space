@@ -41,7 +41,7 @@ type Store struct {
 	cache *offlineCopy
 }
 
-var _ store.Store = (*Store)(nil)
+var _ store.Follower = (*Store)(nil)
 
 // New returns the store of cfg.Root, opening its offline cache.
 func New(cfg Config) (*Store, error) {
@@ -61,8 +61,8 @@ func New(cfg Config) (*Store, error) {
 	return &Store{cfg: cfg, files: cfg.Client.Files(cfg.Root), cache: c}, nil
 }
 
-// Root is the task folder on the host.
-func (s *Store) Root() string { return s.cfg.Root }
+// HostPath is the task folder on the host. It is no local path, so Store is not a store.Rooted.
+func (s *Store) HostPath() string { return s.cfg.Root }
 
 // unreachable reports an error that means the runner cannot be asked: no live link, or the link
 // died mid-request.

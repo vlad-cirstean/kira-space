@@ -53,6 +53,8 @@ type detailsFiles struct {
 	diskMu  sync.Mutex
 	disk    map[string][]adewire.DiskChange
 	diskGen map[string]uint64
+
+	hostMemo sync.Map // task id -> host id
 }
 
 // fileError is the last invalid or rejected agent write of one path.
@@ -128,8 +130,33 @@ func sweepBlobs(blobs *store.Blobs, files *repos.TaskFilesRepo, cutoff time.Time
 	}
 }
 
+// open is the Store of a task's folder: a folder here, or the host's for a host task.
 func (df *detailsFiles) open(taskID string) (store.Store, error) {
-	return store.NewLocal(filepath.Join(df.root, pathSegment(taskID)))
+	host, err := df.hostOf(taskID)
+	if err != nil {
+		return nil, err
+	}
+	if host == "" {
+		return store.NewLocal(filepath.Join(df.root, pathSegment(taskID)))
+	}
+	return df.b.hostStore(host, taskID)
+}
+
+// hostOf is a task's host, "" for Local or a task no longer there. A task's host never changes,
+// so a found answer is kept.
+func (df *detailsFiles) hostOf(taskID string) (string, error) {
+	if h, ok := df.hostMemo.Load(taskID); ok {
+		return h.(string), nil
+	}
+	host, err := df.b.hostOfTask(taskID)
+	switch {
+	case errors.Is(err, repos.ErrTaskNotFound):
+		return "", nil
+	case err != nil:
+		return "", err
+	}
+	df.hostMemo.Store(taskID, host)
+	return host, nil
 }
 
 type detailsSession struct {
