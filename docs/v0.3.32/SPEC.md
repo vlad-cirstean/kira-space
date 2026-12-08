@@ -22,7 +22,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P842 Part 4: runner daemon | 0600 unix socket with peer-uid check, `--stdio` mode, hook relay, idle exit, `kira-runner` build and bundle. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 4). | Done |
 | P842 Part 5: desktop runner client | reconnect state machine, ack and dedupe, `runner_sessions`, local launcher, side-by-side versions. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 5). | Done |
 | P842 Part 6: runner fault suite | seeded chaos harness, model-based replay test, soak, leak checks. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 6). | Done |
-| P842 Part 7: runner file ops and task folder Store | file ops and watch, runner-backed task folder `Store` with offline cache (Stream A). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 7). | Not started |
+| P842 Part 7: runner file ops and task folder Store | file ops and watch, runner-backed task folder `Store` with offline cache (Stream A). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 7). | Done |
 | P842 Part 8: runner git and pack streams | git exec and pack streams, desktop bare mirror, gitbridge, seeding (Stream B). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 8). | Not started |
 | P842 Part 9: Docker host record and image build | host record and layered `kira-dev` image build (Stream C). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 9). | Not started |
 | P842 Part 10: `kira-git` routed ops | routed ops with offline queue and host ops prompt (Stream B, after Part 8). Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 10). | Not started |
@@ -274,6 +274,16 @@ Checks: `go build ./...`, `go vet`, darwin vet of `internal/runner/...`, `bun ru
 Deviations: scenarios live in `runnertest` beside the harness, not `runnerflow`, so the seed replay command works. The client has no reorder buffer, so reorder runs assert order and no repeats, not completeness. Handshake byte-flip offsets that stall until `HandshakeTimeout` are skipped in the flip test. The suite takes about 80 s under `-race` (`-short` runs 6 seeds).
 
 Flake fix: `TestRunnerSoak` failed 1 in 10-80 runs three ways. A slot used a client the soak just closed (`runner client closed`): slots now repeat idempotent `Start`/`Forget` on the replacement. A kill between the exit record and the meta write made the next daemon append a `Lost` exit behind the real one: `reopen` now keeps a journaled exit. An `Attach` from a link that died before its frame was read superseded the live link (`attached by another client`, session never exits): `Attach` carries `Owner` and `Gen`, the daemon refuses an older gen of the same owner (`ErrStale`), and a client closed while dialing no longer attaches. 150 clean 4 s soak runs, 8 clean `go test -race ./internal/runner/...`.
+
+### P842 Part 7 Result
+
+New: `proto/files.go` (ids 35-47), `daemon/files.go`, `daemon/watch.go`, `client/files.go` (`Client.Files(root)`), `apps/kira-space/internal/hosts/hoststore` (`Store`, offline copy, `Follow`), tests `runnertest/files_test.go` and `hoststore/store_test.go`. `store.Info.Stale` and `store.ErrUnavailable` added. `internal/fileservice` added to the `runner-lean` allow list (leaf package, same refuse policy as `Local`). No new dependency. Facts: `docs/architecture/runner.md` "File ops, watch, task folder store".
+
+Bug found by the suite: a chunked write checked `ifVersion` only at its first chunk, so an agent write between first and last chunk was overwritten; the last chunk now rechecks before commit (`fix(runner): recheck a chunked write's version before it commits`).
+
+Checks: `go build ./...`, `go vet`, darwin vet of `internal/runner/...`, `go test -race ./internal/runner/... ./apps/kira-space/internal/{taskfiles,hosts}/...` clean (a first run under parallel load hit the known `hook answered 410` flake in `TestChaosLink` and `TestChaosDuplicate`; both pass alone and in a lone full-package run), new concurrency tests 5 to 8 clean `-race` loops, `lint:go` 0 issues, `lint:dup`, `lint:dead:go`, `lint:skips`, `lint:licenses`, `lint:deps`, `audit:go` within baseline.
+
+Deviations: no `store.Rooted` interface (no caller until Part 15). Requests carry no id: each file op uses its own smux stream. Listing is one frame, cut at 4000 entries (`ErrTooManyFiles`; task callers cap at 500). `Store` wraps `*client.Client`, not `*client.Conn`, to see offline. Watch is `Store.Follow`, `Files.Changes` (dup ratchet family `file-watch`); the offline copy is `offlineCopy` (family `cache`). Wiring `Follow` into `SyncTaskFiles` is Part 15. `kill -9` of the daemon mid-upload leaves a hidden temp file, like the local store after a crash.
 
 ## P842 owner decisions
 
