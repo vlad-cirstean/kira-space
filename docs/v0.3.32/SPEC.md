@@ -36,7 +36,7 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P844 | Script resume starts the script: resuming a script from anywhere starts it without opening its module (today it only starts after the user goes to that module). Owner request 2026-12-08. Plan `plans/P844.md`. | Done |
 | P845 | Window colors and title bar polish: color picker shows the same colors as the actual color; review window tabs use the window color, not the repo color (one window per repo/branch); gap between the Kira icon and title and the traffic-light buttons in the title bar. Owner request 2026-12-08. Plan `plans/P845.md`. | Not started |
 | P846 | Task list tooltips revamp: layout and copy redone from scratch, readable at a glance. Owner request 2026-12-08. Plan `plans/P846.md`. | Not started |
-| P847 | `kira-git` over exec: the exec environment misses the shell config git needs (hooks do not run). Owner request 2026-12-08. Plan `plans/P847.md`. | Not started |
+| P847 | `kira-git` over exec: the exec environment misses the shell config git needs (hooks do not run). Owner request 2026-12-08. Plan `plans/P847.md`. | Done |
 | P848 | SlickGrid fast-scroll regression: rows vanish and take a while to repaint after the latest SlickGrid upgrade. Owner request 2026-12-08. Plan `plans/P848.md`. | Not started |
 
 ### P838 Part 1 Result
@@ -345,6 +345,16 @@ Deviations: `runner_grants` has a `kind` column (`agent`, `db`) and key `(sessio
 ### P844 Result
 
 Done. Cause: a normal script's PTY started only from the terminal view's mount (useTerminalMount isFirstOpen), so a restored or ADE-started script waited until its Automations tab showed. Fix: the Automations seam's openTerminalTab starts the session in the terminals store (`startLaunchSession`) when the tab has a launch; restore dialogs show a failed start as a row error; RunScriptDialog, runScript and Continue in terminal await it. Dropped RestoreLaunchTTL and its flow test. Tests: termflow TestRunsRestore (backend half, unchanged), UI automations-restore and session-restore updated (start without a tab click, one open per token, failed start row error). Commits: c50111772, 0805da1d8, 0fe00e8dd.
+
+### P847 Result
+
+Done. Commits (base `b07cc5156`): `d76126448` loginshell user env, `ba5397e35` desktop git env, `29b1bc1f2` runner env, `b981982b2` host profile, docs commit follows.
+
+Cause: git children started from the process environment (`gitclient/runner.go` `os.Environ()`, runner `gitChildEnv`/`packEnv`); a GUI-launched Kira and a `docker exec` daemon lack the login shell `PATH`, so hooks calling node/bun/go failed. Host `/etc/profile` also dropped `/opt/kira/bin`.
+
+Fix: `loginshell.UserEnv` (login `PATH` first, named toolchain variables only, `SHELL`), used by `gitclient` writes (reads use it once resolved), exec CLIs and unclassified commands, runner git, pack services and sessions without Env; `/etc/profile.d/kira.sh` in host images; `env` in the host check. Sandboxed tasks keep hooks off and the exec result now says so. Deviation: `loginshell.ProbeEnv` stays (agentcfg, agentport, opencode still call it); only `execcmd.ProbeEnv` is gone, and `ProbeEnv` now runs through `procgroup`.
+
+Tests: `TestUserEnvMerge`, `TestUserEnvProbe`, `TestGitExecHookLoginPath`, `TestGitExecSandboxedTask`, `TestGitExecUserEnv` pass; UI `ops-git-hook.spec.ts` passes. `TestCompleteLoginPath` compiles; not run (no docker daemon here). Files: `internal/loginshell`, `.golangci.yml`, `execcmd/env.go`, `dbmcp/exec_tools.go`, `gitclient/runner.go`, `ade/gitintercept.go`, `appwire/{appwire,wire,dbmodule}.go`, `flowharness/harness.go`, `internal/runner/daemon/*`, `runnertest`, `dockerhost`, docs.
 
 ## P842 owner decisions
 
