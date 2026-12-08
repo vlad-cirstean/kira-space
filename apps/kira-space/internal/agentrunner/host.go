@@ -309,7 +309,7 @@ func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, err
 // sessions.
 func (h *Host) clientFor(ver string) (*client.Client, error) {
 	if ver == h.cfg.Version || h.remote() != nil { // a host runs one daemon at a time
-		
+
 		return h.cl, nil
 	}
 	dir := h.launcher.Dir(ver)

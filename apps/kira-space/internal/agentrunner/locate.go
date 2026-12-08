@@ -8,13 +8,16 @@ import (
 
 // Bundled finds the kira-runner shipped with this build: Contents/Resources/runner/<os>-<arch> in
 // a macOS bundle, runner/<os>-<arch> beside the executable elsewhere.
-func Bundled() (string, bool) {
+func Bundled() (string, bool) { return BundledFor(runtime.GOOS, runtime.GOARCH) }
+
+// BundledFor is Bundled for another target: the Linux runner a Docker host copies in.
+func BundledFor(goos, goarch string) (string, bool) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", false
 	}
 	dir := filepath.Dir(exe)
-	sub := filepath.Join("runner", runtime.GOOS+"-"+runtime.GOARCH, "kira-runner")
+	sub := filepath.Join("runner", goos+"-"+goarch, "kira-runner")
 	for _, c := range []string{filepath.Join(dir, "..", "Resources", sub), filepath.Join(dir, sub)} {
 		if st, err := os.Stat(c); err == nil && !st.IsDir() {
 			return c, true
