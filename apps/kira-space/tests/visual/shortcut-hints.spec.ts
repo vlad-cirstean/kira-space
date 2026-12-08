@@ -4,6 +4,7 @@ import {
   connectionCreateArgs,
   openConsoleFromMenu,
 } from '../ui/studio/support/connect';
+import { newConnectionControl } from '../ui/studio/support/connectionArgs';
 import {
   BIG_ROWS_PATH,
   bigRowsFixture,
@@ -46,12 +47,10 @@ studioTest('console Run tooltip: label then chip', async ({ relaunch }) => {
   const fixture = bigRowsFixture(id);
   const { window: page } = await relaunch({
     control: [
-      { channel: IPC.connectionsList, response: [] },
-      {
-        channel: IPC.connectionsCreate,
-        args: connectionCreateArgs('Hints DB', 'green'),
-        response: postgresConnectionSummary(id, 'Hints DB', 'green'),
-      },
+      ...newConnectionControl(
+        connectionCreateArgs('Hints DB', 'green'),
+        postgresConnectionSummary(id, 'Hints DB', 'green'),
+      ),
       ...fixture.control,
     ],
     stream: fixture.port,

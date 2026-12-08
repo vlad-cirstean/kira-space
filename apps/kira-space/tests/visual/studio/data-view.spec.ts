@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { createConnection } from '../../ui/studio/support/connect';
-import { mariadbCreateArgs } from '../../ui/studio/support/connectionArgs';
+import { mariadbCreateArgs, newConnectionControl } from '../../ui/studio/support/connectionArgs';
 import {
   DB_PATH,
   mariadbConnectionSummary,
@@ -10,7 +10,6 @@ import {
   orderItemsFixture,
 } from '../../ui/studio/support/mariadbFixture';
 import { connectionRow, expandRow, findRow, openRowMenu } from '../../ui/studio/support/tree';
-import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';
 
 const CONNECTION_ID = 'conn-visual-data-view';
@@ -18,12 +17,7 @@ const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'VisualDataVi
 const FIXTURE = orderItemsFixture(CONNECTION_ID);
 
 const CONTROL: ControlSnapshot[] = [
-  { channel: IPC.connectionsList, response: [] },
-  {
-    channel: IPC.connectionsCreate,
-    args: mariadbCreateArgs('VisualDataView'),
-    response: CONNECTION_SUMMARY,
-  },
+  ...newConnectionControl(mariadbCreateArgs('VisualDataView'), CONNECTION_SUMMARY),
   ...FIXTURE.control,
 ];
 
