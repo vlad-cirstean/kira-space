@@ -206,8 +206,20 @@ apiTest('API: response find and body scroll survive a module round trip', async 
           }))
           .sort((a, b) => a.top - b.top)[0]?.text,
     );
-  await expect.poll(firstLine).toContain('[');
-  const atTop = await firstLine();
+  // The find reveals its match asynchronously after typing: wait for the first line to hold still.
+  let previous: string | null | undefined;
+  await expect
+    .poll(
+      async () => {
+        const current = await firstLine();
+        const still = current !== undefined && current === previous;
+        previous = current;
+        return still;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
+  const atTop = previous;
   await page
     .locator(`${t('http-request-view')} .monaco-editor`)
     .last()
