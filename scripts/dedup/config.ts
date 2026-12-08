@@ -35,10 +35,14 @@ export function gitOk(args: string[], cwd: string = ROOT): boolean {
 export function runCmd(
   cmd: readonly string[],
   cwd: string,
-  opts: { input?: string; okCodes?: readonly number[] } = {},
+  opts: { input?: string; okCodes?: readonly number[]; env?: NodeJS.ProcessEnv } = {},
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd[0], cmd.slice(1), { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(cmd[0], cmd.slice(1), {
+      cwd,
+      env: opts.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
     const out: Buffer[] = [];
     let err = '';
     child.stdout.on('data', (d: Buffer) => out.push(d));

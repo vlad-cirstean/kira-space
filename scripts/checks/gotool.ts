@@ -1,9 +1,8 @@
 /** Shared plumbing for checks that drive Go analysis tools (deadcode, govulncheck). */
-import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { git, ROOT } from '../dedup/config';
+import { git, ROOT, runCmd } from '../dedup/config';
 
 /** Every Go module dir (repo-relative, `.` for the root), from git: a new nested module counts. */
 export function goModuleDirs(): string[] {
@@ -27,30 +26,9 @@ export interface RunOpts {
  * them fail on newer language features.
  */
 export async function run(cmd: readonly string[], o: RunOpts): Promise<string> {
-  const root = (await spawnOut(['go', 'env', 'GOROOT'], { cwd: o.cwd, env: process.env })).trim();
+  const root = (await runCmd(['go', 'env', 'GOROOT'], o.cwd)).trim();
   const env = { ...process.env, ...o.env, PATH: `${join(root, 'bin')}:${process.env.PATH ?? ''}` };
-  return spawnOut(cmd, { cwd: o.cwd, env, okCodes: o.okCodes });
-}
-
-function spawnOut(
-  cmd: readonly string[],
-  o: { cwd: string; env: NodeJS.ProcessEnv; okCodes?: readonly number[] },
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(cmd[0], cmd.slice(1), { cwd: o.cwd, env: o.env });
-    const out: Buffer[] = [];
-    let err = '';
-    child.stdout.on('data', (d: Buffer) => out.push(d));
-    child.stderr.on('data', (d) => {
-      err += d;
-    });
-    child.on('error', reject);
-    child.on('close', (code) =>
-      code === 0 || (code !== null && o.okCodes?.includes(code))
-        ? resolve(Buffer.concat(out).toString('utf8'))
-        : reject(new Error(`${cmd.join(' ')} exited ${code}: ${err.trim().slice(-2000)}`)),
-    );
-  });
+  return runCmd(cmd, o.cwd, { env, okCodes: o.okCodes });
 }
 
 /**
