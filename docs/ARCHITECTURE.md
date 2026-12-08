@@ -37,6 +37,7 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`ui-conventions.md`](architecture/ui-conventions.md): Copy and i18n, Consistency conventions, UI leftover conventions, Shared pickers, UI uniformity rules.
 - [`process-model.md`](architecture/process-model.md): Process model, including updates and install stepping.
 - [`git.md`](architecture/git.md): Git module (Transport, Session model, Go packages, Frontend packages, native code workspace, external file opens, Git graph, Code review, Git blame, Git host abstraction, Azure Repos).
+- [`runner.md`](architecture/runner.md): Kira runner (wire protocol: handshake, CBOR frames, smux link).
 - [`agents.md`](architecture/agents.md): Agent harness, Hermetic launches, App prompts.
 - [`ade.md`](architecture/ade.md): ADE task planner core (Model and scope, Process wiring, Storage, Git facts, Workflows, Run engine, Resume, Restore, Task base and rebase runs, Interactive sessions, Orchestrator tasks, Git through exec, Worktree removal, Tests).
 - [`ade-agents.md`](architecture/ade-agents.md): Agent sandbox, Agent launch check, Agent notifications, Prompt routing, Agent usage limits, Worktree setup, Required services.
