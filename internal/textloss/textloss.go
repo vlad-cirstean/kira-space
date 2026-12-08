@@ -1,5 +1,5 @@
-// Package textloss lists protected tokens (numbers, quoted spans, identifiers, negations; for prose
-// also paths and names) a rewrite dropped. Pure.
+// Package textloss lists protected tokens (numbers, quoted spans, identifiers, negations) a
+// rewrite dropped. Pure.
 package textloss
 
 import (
@@ -17,19 +17,13 @@ var (
 	identRe    = regexp.MustCompile(`[A-Za-z0-9]+(?:[_.][A-Za-z0-9]+)+|\b[a-z]+[A-Z][A-Za-z0-9]*\b`)
 	negationRe = regexp.MustCompile(`(?i)\b(?:not|never|no|only|except)\b|n't\b`)
 	wordRe     = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
-	nameRe     = regexp.MustCompile(`\b[A-Z][A-Za-z0-9]*\b`)
-	capsRe     = regexp.MustCompile(`\b[A-Z]{2,}\b`)
 )
 
 // Lost lists the protected tokens of old that cur dropped, for prompt text (template actions,
 // spans, numbers, identifiers, schema fields, negations).
-func Lost(old, cur string, fields []string) []string { return lost(old, cur, fields, false) }
+func Lost(old, cur string, fields []string) []string { return lost(old, cur, fields) }
 
-// LostText is Lost for prose: also file paths (tokens holding "/") and names (capitalized words
-// except old's first, and all-caps words of 2+ letters).
-func LostText(old, cur string) []string { return lost(old, cur, nil, true) }
-
-func lost(old, cur string, fields []string, prose bool) []string {
+func lost(old, cur string, fields []string) []string {
 	var out []string
 	oa, na := actionRe.FindAllString(old, -1), actionRe.FindAllString(cur, -1)
 	if strings.Join(oa, "\x00") != strings.Join(na, "\x00") {
@@ -45,10 +39,6 @@ func lost(old, cur string, fields []string, prose bool) []string {
 			}
 		}
 	}
-	if prose {
-		out = append(out, lostSet(paths(ob), paths(nb))...)
-		out = append(out, lostSet(names(ob), names(nb))...)
-	}
 	nw := counts(wordRe.FindAllString(nb, -1))
 	ow := counts(wordRe.FindAllString(ob, -1))
 	for _, f := range fields {
@@ -63,49 +53,6 @@ func lost(old, cur string, fields []string, prose bool) []string {
 		}
 	}
 	slices.Sort(out)
-	return out
-}
-
-func lostSet(old, cur []string) []string {
-	var out []string
-	for _, t := range old {
-		if !slices.Contains(cur, t) {
-			out = append(out, t)
-		}
-	}
-	return out
-}
-
-// paths are the unique tokens holding "/", trimmed of surrounding punctuation.
-func paths(s string) []string {
-	var out []string
-	for _, f := range strings.Fields(s) {
-		f = strings.Trim(f, ".,;:()[]{}\"'`")
-		if strings.Contains(f, "/") && !slices.Contains(out, f) {
-			out = append(out, f)
-		}
-	}
-	return out
-}
-
-// names are capitalized words after the first word, plus all-caps words anywhere, unique.
-func names(s string) []string {
-	var out []string
-	add := func(w string) {
-		if !slices.Contains(out, w) {
-			out = append(out, w)
-		}
-	}
-	first := wordRe.FindStringIndex(s)
-	for _, m := range nameRe.FindAllStringIndex(s, -1) {
-		if first != nil && m[0] == first[0] {
-			continue
-		}
-		add(s[m[0]:m[1]])
-	}
-	for _, w := range capsRe.FindAllString(s, -1) {
-		add(w)
-	}
 	return out
 }
 

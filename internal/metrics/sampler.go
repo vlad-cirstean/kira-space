@@ -379,19 +379,3 @@ func gopsutilProbe(pid int32) (procSample, bool) {
 	}
 	return procSample{cpuSeconds: times.User + times.System, memBytes: mi.RSS, createTime: createTime}, true
 }
-
-// gopsutilCreateTime is probe_darwin.go's EPERM-fallback identity tag; its only consumer is built
-// darwin && cgo, invisible to default-target lint.
-//
-//nolint:unused // build-tag-only consumer, see above
-func gopsutilCreateTime(pid int32) (int64, bool) {
-	p, err := process.NewProcess(pid)
-	if err != nil {
-		return 0, false
-	}
-	ct, err := p.CreateTime()
-	if err != nil {
-		return 0, false
-	}
-	return ct, true
-}
