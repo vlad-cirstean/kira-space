@@ -2,7 +2,7 @@ import { expect, reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { GIT, reviewControl, t, target } from './support/reviewHunkDiff';
+import { GIT, reviewControl, t, target, webAppRepoControl } from './support/reviewHunkDiff';
 
 // Review sync: Fetch, Update for a local ref behind its remote, diverged status, change request
 // base hint. Backend half: adeflow TestReviewSync.
@@ -36,23 +36,7 @@ const fetchError = contract<{ error: { message: string } }>(
   'AdeTaskService.ReviewFetch#fetchError',
 );
 
-const REPOS = [
-  { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-  {
-    channel: IPC.codeWorkspaceListRepos,
-    response: [
-      {
-        id: target.codeRepoId,
-        name: 'web-app',
-        root: '/tmp/web-app',
-        repoId: target.gitRepoId,
-        sortOrder: 1,
-        color: 'none',
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-];
+const REPOS = [...webAppRepoControl()];
 
 const withSync = (sync: Sync, extra: Parameters<typeof reviewControl>[0] = []) =>
   reviewControl([...REPOS, { channel: IPC.adeTaskReviewSync, response: sync }, ...extra]);

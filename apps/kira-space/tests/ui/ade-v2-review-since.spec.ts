@@ -10,6 +10,7 @@ import {
   reviewControl,
   t,
   target,
+  webAppRepoControl,
 } from './support/reviewHunkDiff';
 
 // A diff colours the same reviewed or not: partial review shows as a gutter rail, never a content
@@ -35,23 +36,7 @@ const workingFile = (variant: 'reviewed' | 'unreviewed') =>
     reviewedRanges: { start: number; end: number }[];
   }>(WORKING, `AdeTaskService.ReviewWorkingFile#${variant}`);
 
-const REPOS = [
-  { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-  {
-    channel: IPC.codeWorkspaceListRepos,
-    response: [
-      {
-        id: target.codeRepoId,
-        name: 'web-app',
-        root: '/tmp/web-app',
-        repoId: target.gitRepoId,
-        sortOrder: 1,
-        color: 'none',
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-];
+const REPOS = [...webAppRepoControl()];
 
 interface Row {
   classes: string[];

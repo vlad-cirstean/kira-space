@@ -26,6 +26,7 @@ import {
   status,
   t,
   target,
+  webAppRepoControl,
 } from './support/reviewHunkDiff';
 import type { ControlSnapshot } from './support/types';
 
@@ -114,23 +115,7 @@ async function openPendingDiff(
 ): Promise<Page> {
   const { window: page } = await relaunch({
     storage: AGENT_PANEL_ON,
-    control: reviewControl([
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: repoColor,
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...webAppRepoControl(repoColor)]),
     gitStream: {
       ...GIT,
       extraResults: {
@@ -470,24 +455,7 @@ reviewTest('no uncommitted section for a clean worktree', async ({ relaunch }) =
 reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     storage: AGENT_PANEL_ON,
-    control: reviewControl([
-      ...withWorking,
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: 'none',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...withWorking, ...webAppRepoControl()]),
     gitStream: GIT,
   });
   await page.locator(t('ade-review-window')).waitFor();
@@ -547,23 +515,7 @@ reviewTest(
 reviewTest('a file already marked reviewed still opens its diff', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     storage: AGENT_PANEL_ON,
-    control: reviewControl([
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: 'none',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...webAppRepoControl()]),
     gitStream: {
       ...GIT,
       extraResults: {

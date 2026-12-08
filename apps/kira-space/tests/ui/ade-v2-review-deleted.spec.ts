@@ -9,6 +9,7 @@ import {
   reviewControl,
   t,
   target,
+  webAppRepoControl,
 } from './support/reviewHunkDiff';
 
 const WORKING = 'ade-review-working';
@@ -27,23 +28,7 @@ const committedFiles = contract<{ files: { change: { path: string } }[] }>(
 );
 const committedLeft = contract<{ content: string }>(COMMITTED, 'git:file.read#left');
 
-const REPOS = [
-  { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-  {
-    channel: IPC.codeWorkspaceListRepos,
-    response: [
-      {
-        id: target.codeRepoId,
-        name: 'web-app',
-        root: '/tmp/web-app',
-        repoId: target.gitRepoId,
-        sortOrder: 1,
-        color: 'none',
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-];
+const REPOS = [...webAppRepoControl()];
 
 const openWorking = (relaunch: Relaunch, diff: object = goneDiff) =>
   relaunch({

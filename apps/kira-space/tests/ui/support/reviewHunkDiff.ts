@@ -60,6 +60,27 @@ export function reviewControl(extra: readonly ControlSnapshot[] = []): ControlSn
   return adeV2Control([...defaults.filter((d) => !overridden.has(d.channel)), ...extra]);
 }
 
+/** Git-mode window plus the one `web-app` repo the review target points at. */
+export function webAppRepoControl(color = 'none'): ControlSnapshot[] {
+  return [
+    { channel: IPC.windowsEnsure, response: { mode: 'git' } },
+    {
+      channel: IPC.codeWorkspaceListRepos,
+      response: [
+        {
+          id: target.codeRepoId,
+          name: 'web-app',
+          root: '/tmp/web-app',
+          repoId: target.gitRepoId,
+          sortOrder: 1,
+          color,
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+    },
+  ];
+}
+
 export const boxOf = async (l: Locator) => {
   const b = await l.boundingBox();
   if (!b) throw new Error('no box');
@@ -107,23 +128,7 @@ export async function openHunkDiff(
     return { ...blob, content: lines.join('\n') };
   };
   const { window: page } = await relaunch({
-    control: reviewControl([
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: 'none',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...webAppRepoControl()]),
     gitStream: {
       ...GIT,
       extraResults: {
@@ -158,23 +163,7 @@ export async function openDiffWindow(
 ): Promise<Page> {
   const { window: page } = await relaunch({
     storage: AGENT_PANEL_ON,
-    control: reviewControl([
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: 'none',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...webAppRepoControl()]),
     gitStream: {
       ...GIT,
       extraResults: {
