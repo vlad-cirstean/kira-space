@@ -33,6 +33,11 @@ stays in table order). Phases run in table order unless the owner batches them.
 | P842 Part 15: host tasks in ADE | task host, launch into host, seed step, host prepare, named refusals. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 15). | Not started |
 | P842 Part 16: Hosts UI | bound service, Settings Hosts pane, location badges, title bar host state, flow and UI specs. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 16). | Not started |
 | P842 Part 17: launch dialog host picker and offline UI | offline terminal and blocked ops, pane notices, flow and UI specs. Owner decisions: section `P842 owner decisions` below. Plan `plans/P842.md` (Part 17). | Not started |
+| P844 | Script resume starts the script: resuming a script from anywhere starts it without opening its module (today it only starts after the user goes to that module). Owner request 2026-12-08. Plan `plans/P844.md`. | Not started |
+| P845 | Window colors and title bar polish: color picker shows the same colors as the actual color; review window tabs use the window color, not the repo color (one window per repo/branch); gap between the Kira icon and title and the traffic-light buttons in the title bar. Owner request 2026-12-08. Plan `plans/P845.md`. | Not started |
+| P846 | Task list tooltips revamp: layout and copy redone from scratch, readable at a glance. Owner request 2026-12-08. Plan `plans/P846.md`. | Not started |
+| P847 | `kira-git` over exec: the exec environment misses the shell config git needs (hooks do not run). Owner request 2026-12-08. Plan `plans/P847.md`. | Not started |
+| P848 | SlickGrid fast-scroll regression: rows vanish and take a while to repaint after the latest SlickGrid upgrade. Owner request 2026-12-08. Plan `plans/P848.md`. | Not started |
 
 ### P838 Part 1 Result
 
