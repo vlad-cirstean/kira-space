@@ -382,6 +382,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		Provider: agent.ID(), Op: args.Op,
 	}
 
+	var superseded []*oplog.Op
 	t.mu.Lock()
 	expired := t.pruneExpiredPendingLocked(now)
 	if intent.Resume {
@@ -394,11 +395,15 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		for id, p := range t.pending {
 			if p.RecordID == recordID {
 				delete(t.pending, id)
+				superseded = append(superseded, p.Op)
 			}
 		}
 	}
 	t.pending[terminalID] = intent
 	t.mu.Unlock()
+	for _, op := range superseded {
+		op.Finish(oplog.StatusError, opLaunchSuperseded)
+	}
 	t.releaseExpired(expired)
 	time.AfterFunc(t.deps.PendingTTL, func() { t.expirePending(terminalID) })
 
@@ -587,6 +592,12 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	defer func() {
 		if composeErr != nil {
 			intent.Op.Finish(oplog.StatusError, composeErr.Error())
+			// Intent is consumed and no live entry exists: nothing else releases the launch's
+			// grant, config files, isolation dir and sandbox. A raced resume keeps its binding,
+			// which the winning session's stop releases.
+			if !errors.Is(composeErr, ErrSessionRunning) {
+				t.releaseExpired([]string{intent.RecordID})
+			}
 			return
 		}
 		intent.Op.Finish(oplog.StatusOK, "")
