@@ -44,6 +44,12 @@ func TestHostOffline(t *testing.T) {
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: f.taskID, Body: "Written while connected."}); err != nil {
 		t.Fatal(err)
 	}
+	// "running" is set before the runner spawns the child; a cut before the desktop follows the
+	// run leaves it unheld and failed.
+	testx.WaitUntil(t, waitFor, func() bool {
+		sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{Host: f.hostID})
+		return err == nil && sum.Runs == 1
+	})
 	sb := f.branch(t)
 	// A push that waited in the host's queue while the desktop was away and then failed.
 	if err := app.W.Repos.HostGitOps.Put(repos.HostGitOp{
