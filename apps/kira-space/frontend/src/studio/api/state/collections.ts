@@ -18,7 +18,7 @@ import { usePersistedState } from '@workbench/behaviour/persisted';
 import { TIMING } from '@workbench/behaviour/timing';
 import { errorText } from '@workbench/bridge/codedError';
 import { logWarn } from '@workbench/bridge/log';
-import { invalidateEffective } from '@workbench/environments/queries';
+import { refreshEffective } from '@workbench/environments/queries';
 import { queryClient, refreshQuery } from '@workbench/state/queryClient';
 import { defineStore } from 'pinia';
 import { computed, reactive, toRef, toRefs, watch } from 'vue';
@@ -420,7 +420,7 @@ export const useCollectionsStore = defineStore('collections', () => {
       // The binding decides which environment Go reads for the collection's requests.
       onSuccess: async () => {
         await afterTreeListChange();
-        await invalidateEffective();
+        await refreshEffective();
       },
     },
     queryClient,

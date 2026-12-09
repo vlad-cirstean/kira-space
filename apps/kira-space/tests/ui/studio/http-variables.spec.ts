@@ -7,6 +7,7 @@ import {
   bindActiveEnvironment,
   httpResponse,
   openHttpMode,
+  PROD_ENV,
   savedHttpRequest,
 } from './support/apiMode';
 import {
@@ -168,13 +169,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
 });
 
 test('substitution reaches the wire, and a secret does not', async ({ relaunch }) => {
-  const ENV = {
-    id: 'env-1',
-    name: 'Prod',
-    file: 'prod.environment.yaml',
-    sortOrder: 0,
-    isActive: true,
-  };
+  const ENV = PROD_ENV;
   const HOST_VAR = {
     id: 'var-host',
     scope: 'environment',
@@ -284,13 +279,7 @@ test('an unresolved variable in URL, header and body blocks the send and lists t
 });
 
 test('precedence is environment-over-collection', async ({ relaunch }) => {
-  const ENV = {
-    id: 'env-1',
-    name: 'Prod',
-    file: 'prod.environment.yaml',
-    sortOrder: 0,
-    isActive: true,
-  };
+  const ENV = PROD_ENV;
   const ENV_REGION = {
     id: 'var-env-region',
     scope: 'environment',

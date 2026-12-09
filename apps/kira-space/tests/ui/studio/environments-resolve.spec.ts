@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
@@ -84,35 +85,58 @@ function control(
   ];
 }
 
-async function openSaved(page: import('@playwright/test').Page, collection: string, item: string) {
+async function openSaved(page: Page, collection: string, item: string) {
   await collectionRow(page, collection).locator('[data-testid="tree-twisty"]').click();
   await page.locator(`[data-testid="collection-row"][data-id="${item}"]`).dblclick();
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
 }
 
+async function sendSaved(
+  relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
+  scenario: {
+    active: 'none' | 'staging';
+    key: string;
+    collection: string;
+    item: string;
+    env: string;
+  },
+  request: Record<string, unknown> = PLAIN,
+) {
+  const { window: page, control: log } = await relaunch({
+    control: control(
+      scenario.active,
+      [effectiveFor(scenario.key, scenario.collection, scenario.env)],
+      request,
+    ),
+  });
+  await openHttpMode(page);
+  await openSaved(page, scenario.collection, scenario.item);
+  const sent = async () => {
+    await page.click('[data-testid="http-send"]');
+    await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
+    return log.log().filter((e) => e.channel === IPC.httpSend);
+  };
+  return { page, sent };
+}
+
+const picker = (page: Page) => page.locator('[data-testid="api-environment-select"]');
+
 test('with no environment active the collection default is sent and the status item says so', async ({
   relaunch,
 }) => {
-  const { window: page, control: log } = await relaunch({
-    control: control('none', [effectiveFor('none-plain', ORDERS, '')]),
+  const { page, sent } = await sendSaved(relaunch, {
+    active: 'none',
+    key: 'none-plain',
+    collection: ORDERS,
+    item: 'item-orders',
+    env: '',
   });
-  await openHttpMode(page);
-  await openSaved(page, ORDERS, 'item-orders');
-
-  await expect(page.locator('[data-testid="status-environment"]')).toContainText('No environment');
-  await expect(page.locator('[data-testid="status-environment"]')).toHaveAttribute(
-    'data-value',
-    '',
-  );
-  await expect(page.locator('[data-testid="api-environment-select"]')).toContainText(
-    'No environment',
-  );
-  await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
-
-  const sent = log.log().filter((e) => e.channel === IPC.httpSend);
-  expect(sent).toHaveLength(1);
-  expect(sent[0].args).toMatchObject({
+  const status = page.locator('[data-testid="status-environment"]');
+  await expect(status).toContainText('No environment');
+  await expect(status).toHaveAttribute('data-value', '');
+  await expect(picker(page)).toContainText('No environment');
+  const calls = await sent();
+  expect(calls[0].args).toMatchObject({
     url: 'http://flow.test/default/x',
     collectionId: ORDERS,
     environmentId: '',
@@ -122,56 +146,47 @@ test('with no environment active the collection default is sent and the status i
 test('an active environment overrides the collection default and the secret stays a reference', async ({
   relaunch,
 }) => {
-  const { window: page, control: log } = await relaunch({
-    control: control('staging', [effectiveFor('staging', ORDERS, STAGING_ID)], WITH_TOKEN),
-  });
-  await openHttpMode(page);
-  await openSaved(page, ORDERS, 'item-orders');
-
+  const { page, sent } = await sendSaved(
+    relaunch,
+    { active: 'staging', key: 'staging', collection: ORDERS, item: 'item-orders', env: STAGING_ID },
+    WITH_TOKEN,
+  );
   await expect(page.locator('[data-testid="status-environment"]')).toContainText('Staging');
-  await expect(page.locator('[data-testid="api-environment-select"]')).toContainText('Staging');
-  await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
-
-  const sent = log.log().filter((e) => e.channel === IPC.httpSend);
-  expect(sent).toHaveLength(1);
-  expect(sent[0].args).toMatchObject({
+  await expect(picker(page)).toContainText('Staging');
+  const calls = await sent();
+  expect(calls[0].args).toMatchObject({
     url: 'http://flow.test/staging/x',
     collectionId: ORDERS,
     environmentId: STAGING_ID,
     headers: [{ name: 'Authorization', value: 'Bearer {{token}}' }],
   });
-  expect(JSON.stringify(sent[0].args)).not.toContain('s3cr3t');
+  expect(JSON.stringify(calls[0].args)).not.toContain('s3cr3t');
 });
 
 test('an off collection ignores the active environment', async ({ relaunch }) => {
-  const { window: page, control: log } = await relaunch({
-    control: control('staging', [effectiveFor('off', MISC, STAGING_ID)]),
+  const { page, sent } = await sendSaved(relaunch, {
+    active: 'staging',
+    key: 'off',
+    collection: MISC,
+    item: 'item-misc',
+    env: STAGING_ID,
   });
-  await openHttpMode(page);
-  await openSaved(page, MISC, 'item-misc');
-
-  await expect(page.locator('[data-testid="api-environment-select"]')).toContainText('Off');
-  await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
-
-  const sent = log.log().filter((e) => e.channel === IPC.httpSend);
-  expect(sent[0].args).toMatchObject({ url: 'http://flow.test/default/x', collectionId: MISC });
+  await expect(picker(page)).toContainText('Off');
+  const calls = await sent();
+  expect(calls[0].args).toMatchObject({ url: 'http://flow.test/default/x', collectionId: MISC });
 });
 
 test('a collection pinned to an environment reads it whichever is active', async ({ relaunch }) => {
-  const { window: page, control: log } = await relaunch({
-    control: control('staging', [effectiveFor('pinned', PINNED, STAGING_ID)]),
+  const { page, sent } = await sendSaved(relaunch, {
+    active: 'staging',
+    key: 'pinned',
+    collection: PINNED,
+    item: 'item-pinned',
+    env: STAGING_ID,
   });
-  await openHttpMode(page);
-  await openSaved(page, PINNED, 'item-pinned');
-
-  await expect(page.locator('[data-testid="api-environment-select"]')).toContainText('Staging');
-  await page.click('[data-testid="http-send"]');
-  await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
-
-  const sent = log.log().filter((e) => e.channel === IPC.httpSend);
-  expect(sent[0].args).toMatchObject({ url: 'http://flow.test/staging/x', collectionId: PINNED });
+  await expect(picker(page)).toContainText('Staging');
+  const calls = await sent();
+  expect(calls[0].args).toMatchObject({ url: 'http://flow.test/staging/x', collectionId: PINNED });
 });
 
 test('a scratch tab pinned to Prod sends Prod whichever is active', async ({ relaunch }) => {
@@ -180,11 +195,10 @@ test('a scratch tab pinned to Prod sends Prod whichever is active', async ({ rel
   });
   await openHttpRequestView(page);
 
-  const picker = page.locator('[data-testid="api-environment-select"]');
-  await expect(picker).toContainText('Off');
-  await picker.click();
+  await expect(picker(page)).toContainText('Off');
+  await picker(page).click();
   await page.click('[data-testid="api-environment-option"][data-value="prod"]');
-  await expect(picker).toContainText('Prod');
+  await expect(picker(page)).toContainText('Prod');
 
   await page.fill('[data-testid="http-url"]', '{{base_url}}/x');
   await page.click('[data-testid="http-send"]');

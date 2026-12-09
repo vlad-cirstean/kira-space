@@ -135,3 +135,13 @@ export async function bindActiveEnvironment(page: Page): Promise<void> {
     'active',
   );
 }
+
+/** The one active environment most request specs seed. */
+export const PROD_ENV = {
+  id: 'env-1',
+  name: 'Prod',
+  file: 'prod.environment.yaml',
+  sortOrder: 0,
+  isActive: true,
+  description: '',
+};

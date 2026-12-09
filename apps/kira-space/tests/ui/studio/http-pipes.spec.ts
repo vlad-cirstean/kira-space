@@ -1,7 +1,12 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { bindActiveEnvironment, httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
+import {
+  bindActiveEnvironment,
+  httpResponse,
+  openHttpModeAndNewRequest,
+  PROD_ENV,
+} from './support/apiMode';
 import { editorText } from './support/editorText';
 
 // Go tests prove what Go masks; this file proves the UI adds no leak.
@@ -9,14 +14,7 @@ import { editorText } from './support/editorText';
 test('a piped secret is never resolved client-side — the literal reference reaches httpSend, and the mocked Go response comes back masked', async ({
   relaunch,
 }) => {
-  const ENV = {
-    id: 'env-1',
-    name: 'Prod',
-    file: 'prod.environment.yaml',
-    sortOrder: 0,
-    isActive: true,
-    description: '',
-  };
+  const ENV = PROD_ENV;
   const TOKEN_VAR = {
     id: 'var-token',
     scope: 'environment',
@@ -107,14 +105,7 @@ test('the Raw pane and the persisted history entry both show the masked referenc
     storedBytes: 0,
   };
 
-  const ENV = {
-    id: 'env-1',
-    name: 'Prod',
-    file: 'prod.environment.yaml',
-    sortOrder: 0,
-    isActive: true,
-    description: '',
-  };
+  const ENV = PROD_ENV;
   const TOKEN_VAR = {
     id: 'var-token',
     scope: 'environment',

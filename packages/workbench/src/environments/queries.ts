@@ -130,7 +130,7 @@ export function reconcileCollectionVariables(collectionIds: ReadonlySet<string>)
 }
 
 /** What a send reads changes with any list, binding, variable or file change. */
-export function invalidateEffective(): Promise<void> {
+export function refreshEffective(): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: effectiveRoot });
 }
 
@@ -142,16 +142,16 @@ export async function applyDataChange(change: ApiDataChange): Promise<void> {
   switch (change.kind) {
     case 'variables':
       await refreshQuery(environmentVariablesKey(change.scope, change.ownerId));
-      await invalidateEffective();
+      await refreshEffective();
       return;
     case 'environments':
       await Promise.all([refreshQuery(environmentsKey), refreshQuery(agentAccessKey)]);
       reconcileEnvironments();
-      await invalidateEffective();
+      await refreshEffective();
       return;
     case 'config':
       await Promise.all([refreshQuery(environmentsConfigKey), refreshQuery(agentAccessKey)]);
-      await invalidateEffective();
+      await refreshEffective();
       return;
     default:
       return;
@@ -305,7 +305,7 @@ async function applyEditedView(view: ApiConfigView, edits: ApiVariableEdit[]): P
     ),
     refreshQuery(agentAccessKey),
   ]);
-  await invalidateEffective();
+  await refreshEffective();
 }
 
 /**

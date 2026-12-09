@@ -71,11 +71,11 @@ func RowStem(db *sql.DB, d sqlb.Dialect, table, idCol, stemCol, id string) (stem
 // watch's stop, nil when watching failed.
 func StartFolder(label, dir string, writeDocs func() error, onChange func()) func() {
 	if err := writeDocs(); err != nil {
-		slog.Warn(label+": write AGENTS.md", "scope", "startup", "err", err)
+		slog.Warn("write AGENTS.md", "scope", "startup", "folder", label, "err", err)
 	}
 	stop, err := configfs.WatchDir(dir, ".yaml", onChange)
 	if err != nil {
-		slog.Warn(label+": watch folder", "scope", "startup", "err", err)
+		slog.Warn("watch folder", "scope", "startup", "folder", label, "err", err)
 		return nil
 	}
 	return stop

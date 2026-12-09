@@ -3,7 +3,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { bindActiveEnvironment, modeTab, openHttpRequestView } from './support/apiMode';
+import { bindActiveEnvironment, modeTab, openHttpRequestView, PROD_ENV } from './support/apiMode';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { editorText } from './support/editorText';
 
@@ -150,13 +150,7 @@ test('a parse error disables Import and shows the message', async ({ relaunch })
 });
 
 test('copy as curl with no secrets never reveals or sends anything', async ({ relaunch }) => {
-  const ENV = {
-    id: 'env-1',
-    name: 'Prod',
-    file: 'prod.environment.yaml',
-    sortOrder: 0,
-    isActive: true,
-  };
+  const ENV = PROD_ENV;
   const HOST_VAR = {
     id: 'var-host',
     scope: 'environment',

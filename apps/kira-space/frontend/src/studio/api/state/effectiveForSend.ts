@@ -14,7 +14,7 @@ import { useCollectionsStore } from './collections';
  * Where a request's binding lives: a saved request follows its collection, a scratch tab its own
  * state.
  */
-export function requestBinding(collectionId: string, scratchBinding: Binding): Binding {
+function requestBinding(collectionId: string, scratchBinding: Binding): Binding {
   if (collectionId === '') return scratchBinding;
   return useCollectionsStore().collectionRecord(collectionId)?.environment ?? BINDING_ACTIVE;
 }

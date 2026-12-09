@@ -14,8 +14,8 @@ import { useQuery } from '@tanstack/vue-query';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import {
   applyDataChange,
-  invalidateEffective,
   reconcileCollectionVariables,
+  refreshEffective,
 } from '@workbench/environments/queries';
 import { KEEP_WHILE_OPEN, queryClient, refreshQuery } from '@workbench/state/queryClient';
 import type { MaybeRefOrGetter } from 'vue';
@@ -131,7 +131,7 @@ export function reconcileTree(): void {
   }
   reconcileCollectionVariables(collectionIds);
   // A collection's binding sits in the tree, so what a send reads may have changed.
-  fireAndForget(invalidateEffective(), 'invalidateEffective');
+  fireAndForget(refreshEffective(), 'refreshEffective');
 }
 
 // ---- the listener ----
