@@ -32,6 +32,7 @@ export function openTerminalTab(opts: OpenTerminalTabOpts): { id: string; reused
       launchToken: opts.launch?.launchToken ?? '',
       taskId: opts.launch?.taskId ?? '',
       branchId: opts.launch?.branchId ?? '',
+      prepared: opts.launch?.prepared ?? '',
     }),
     { reuse: false, workspaceId: opts.workspaceId, replace: opts.replace },
   );

@@ -166,6 +166,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   approvalsList: 'ApprovalsService.List',
   approvalsAnswer: 'ApprovalsService.Answer',
   promptsList: 'PromptsService.List',
+  preparedTake: 'PreparedService.Take',
   promptsMainWindow: 'PromptsService.MainWindow',
   promptsClaim: 'PromptsService.Claim',
   promptsRaise: 'PromptsService.Raise',

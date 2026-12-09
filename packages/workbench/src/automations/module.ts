@@ -23,7 +23,7 @@ import type {
   SecretValues,
 } from '@shared/domain/scripts';
 import type { SecretStorageStatus } from '@shared/domain/secrets';
-import type { ScriptRunTabState, TerminalLaunchKind } from '@shared/domain/tabs';
+import type { ScriptRunTabState, TerminalLaunchKind, TerminalTabState } from '@shared/domain/tabs';
 import { type ComputedRef, computed, type InjectionKey, inject } from 'vue';
 import type { FormEdit } from '../config/configForm';
 import type { TerminalHostDeps } from '../terminal/terminalHost';
@@ -108,6 +108,8 @@ export interface TerminalLaunch {
   /** With `scriptId`, the tab's run key. */
   taskId?: string;
   branchId?: string;
+  /** Text an agent prepared: shown in a bar above the terminal, never run on open. */
+  prepared?: string;
 }
 
 export interface AutomationsModuleContext {
@@ -124,6 +126,8 @@ export interface AutomationsModuleContext {
   tabs: {
     list(): readonly { id: string; kind: string; state: unknown }[];
     activate(id: string): void;
+    /** Patches a terminal tab's state. */
+    patchTerminal(id: string, patch: Partial<TerminalTabState>): void;
   };
   host: TerminalHostDeps;
   scripts: ScriptsSeam;

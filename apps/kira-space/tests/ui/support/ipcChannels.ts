@@ -113,6 +113,7 @@ export const IPC = {
   promptsChanged: 'kira:prompts:changed',
   promptsReveal: 'kira:prompts:reveal',
   promptsList: 'kira:prompts:list',
+  preparedTake: 'kira:prepared:take',
   promptsMainWindow: 'kira:prompts:mainWindow',
   promptsClaim: 'kira:prompts:claim',
   promptsRaise: 'kira:prompts:raise',

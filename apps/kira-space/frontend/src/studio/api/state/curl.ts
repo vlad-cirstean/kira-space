@@ -73,12 +73,24 @@ export interface CurlPreview {
   error: string | null;
 }
 
-// Import-from-curl dialog store: one `open` flag; the pasted text stays a local ref in
-// ImportCurlDialog.vue.
-export const useImportCurlStore = defineStore('importCurl', () => {
-  const state = reactive({ open: false });
+/**
+ * Opens a fresh 'http-request' tab filled from the curl text, never an existing one. Returns false
+ * only on a parse error.
+ */
+export function openCurlRequestTab(text: string): boolean {
+  const parsed = parseCurl(text);
+  if ('error' in parsed) return false;
+  patchHttpRequestTabState(openApiRequestTab(), parsed.state);
+  return true;
+}
 
-  function openImportCurlDialog(): void {
+// Import-from-curl dialog store: one `open` flag and a one-shot `seed`; the pasted text stays a
+// local ref in ImportCurlDialog.vue, which takes the seed when it opens.
+export const useImportCurlStore = defineStore('importCurl', () => {
+  const state = reactive({ open: false, seed: '' });
+
+  function openImportCurlDialog(text = ''): void {
+    state.seed = text;
     state.open = true;
   }
 
@@ -97,15 +109,9 @@ export const useImportCurlStore = defineStore('importCurl', () => {
     return { summary: summarizeParsed(parsed.state), warnings: parsed.warnings, error: null };
   }
 
-  /**
-   * Opens a fresh 'http-request' tab, never the tab being edited. Returns false (dialog stays open)
-   * only on a parse error.
-   */
+  /** Returns false (dialog stays open) only on a parse error. */
   function submitImportCurl(text: string): boolean {
-    const parsed = parseCurl(text);
-    if ('error' in parsed) return false;
-    const id = openApiRequestTab();
-    patchHttpRequestTabState(id, parsed.state);
+    if (!openCurlRequestTab(text)) return false;
     closeImportCurlDialog();
     return true;
   }

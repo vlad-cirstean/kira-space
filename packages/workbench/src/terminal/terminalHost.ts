@@ -7,7 +7,7 @@ import type { TerminalMountSession } from './useTerminalMount';
 export type TerminalHostTabState = Pick<
   TerminalTabState,
   'codeRepoId' | 'cwd' | 'command' | 'launchKind'
-> & { scriptId?: string; launchToken?: string };
+> & { scriptId?: string; launchToken?: string; prepared?: string };
 
 export interface TerminalHostDeps {
   rendererDeps: TerminalRendererDeps;

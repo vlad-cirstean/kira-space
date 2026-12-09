@@ -47,6 +47,7 @@ import ConfigSyncReviewWindow from './configsync/ConfigSyncReviewWindow.vue';
 import ConfigSyncToast from './configsync/ConfigSyncToast.vue';
 import HostStateIndicator from './hosts/HostStateIndicator.vue';
 import OpenedFilesWindow from './openedfiles/OpenedFilesWindow.vue';
+import PreparedTabsHost from './prepared/PreparedTabsHost.vue';
 import SessionRestoreHost from './restore/SessionRestoreHost.vue';
 import { appPaletteCommands, closeTab, nextTab, prevTab } from './shortcuts/appCommands';
 import { runModuleAction } from './shortcuts/moduleActions';
@@ -259,6 +260,7 @@ function onToggleKeepAwake(): void {
     <ApiDialogs />
     <UploadObjectDialog v-if="objectStoreStore.open" />
     <PromptHost :kinds="promptKinds" />
+    <PreparedTabsHost />
     <CornerStack>
       <ApprovalsSurface />
       <PromptsToast />

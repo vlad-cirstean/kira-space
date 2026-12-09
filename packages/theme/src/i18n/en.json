@@ -16956,6 +16956,20 @@
       "moveTruncated": {
         "status": "Output truncated during move"
       },
+      "prepared": {
+        "heading": {
+          "label": "Prepared by your agent, nothing has run"
+        },
+        "insert": {
+          "label": "Insert"
+        },
+        "insertUnavailable": {
+          "tooltip": "The shell does not accept a safe paste, copy instead"
+        },
+        "tabLabel": {
+          "label": "Prepared script"
+        }
+      },
       "startFailed": {
         "error": "Couldn’t start the terminal."
       }

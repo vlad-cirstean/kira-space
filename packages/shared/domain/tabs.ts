@@ -44,6 +44,9 @@ export const terminalTabStateSchema = z.object({
   launchToken: z.string().default(''),
   taskId: z.string().default(''),
   branchId: z.string().default(''),
+  // Text an agent prepared (internal/prepared), shown in a bar above the terminal; never typed or
+  // run by Kira, and never copied by Duplicate.
+  prepared: z.string().default(''),
 });
 export type TerminalTabState = z.infer<typeof terminalTabStateSchema>;
 
