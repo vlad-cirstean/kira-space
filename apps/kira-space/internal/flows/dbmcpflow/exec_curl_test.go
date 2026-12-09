@@ -218,7 +218,7 @@ func TestExecCurl(t *testing.T) {
 	t.Run("listEnvironments", func(t *testing.T) {
 		f := newFixture(t)
 		_, sess, envID := f.execSetup(t, "127.0.0.1", false)
-		f.app.WriteAPIFile(t, "plain.environment.yaml", []byte("name: Plain\nvariables:\n  - name: a\n    value: b\n"))
+		f.app.WriteEnvironmentFile(t, "plain.environment.yaml", []byte("name: Plain\nvariables:\n  - name: a\n    value: b\n"))
 		res := callTool(t, sess, "list", map[string]any{"what": []string{"environments"}})
 		var out struct {
 			Environments []struct {

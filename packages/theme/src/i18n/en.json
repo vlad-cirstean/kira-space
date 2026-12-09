@@ -2007,6 +2007,9 @@
           "duplicateOrigin": {
             "body": "{file} already shares this origin."
           },
+          "environmentMoved": {
+            "body": "Environments moved out of the api folder. Move this file to the environments folder of the shared repository."
+          },
           "invalid": {
             "body": "The file is not valid ({message})."
           },

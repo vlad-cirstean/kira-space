@@ -59,7 +59,7 @@ func TestEnvironmentFiles(t *testing.T) {
 	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: prod.ID}); err != nil {
 		t.Fatal(err)
 	}
-	app.RemoveAPIFile(t, prod.File)
+	app.RemoveEnvironmentFile(t, prod.File)
 	envs, _ := app.W.Environments.List()
 	for _, e := range envs {
 		if e.IsActive || e.ID == prod.ID {
@@ -96,7 +96,7 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "VariablesService.ListEnvironments", envs)
+	app.Contract(t, sc, "EnvironmentsService.List", envs)
 	vars, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: env.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 func TestVariableHistoryAndRevert(t *testing.T) {
 	app := flowharness.New(t)
 	env := app.SeedEnvironment(t, "Hist", flowharness.APIVar{Name: "base", Value: "https://one.test"})
-	path := filepath.Join(app.W.ApiFiles.Dir(), env.File)
+	path := filepath.Join(app.W.EnvFiles.Dir(), env.File)
 	before, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

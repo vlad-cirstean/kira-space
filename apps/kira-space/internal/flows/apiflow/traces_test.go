@@ -166,7 +166,7 @@ func TestRestartKeepsApiState(t *testing.T) {
 	if err != nil || len(envs) != 1 || !envs[0].IsActive || envs[0].ID != env.ID {
 		t.Fatalf("environments after restart = %+v (%v), want dev still active", envs, err)
 	}
-	app.Contract(t, "api-restart", "VariablesService.ListEnvironments", envs)
+	app.Contract(t, "api-restart", "EnvironmentsService.List", envs)
 	vars, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: env.ID})
 	if err != nil || len(vars) != 1 {
 		t.Fatalf("variables = %+v (%v)", vars, err)

@@ -43,7 +43,7 @@ items:
 	app.WriteAPIFile(t, "beta.collection.yaml", []byte("name: Alpha\nitems: []\n"))
 	app.WriteAPIFile(t, "gamma.collection.yaml", []byte("name: Mid\nitems: []\n"))
 	for _, n := range []string{"dev", "prod", "stage"} {
-		app.WriteAPIFile(t, n+".environment.yaml", []byte("name: "+n+"\n"))
+		app.WriteEnvironmentFile(t, n+".environment.yaml", []byte("name: "+n+"\n"))
 	}
 
 	names := func() string {
@@ -204,7 +204,7 @@ items:
 	// Environments.
 	stage, dev := envID("stage"), envID("dev")
 	envDrag := bridge.EnvironmentsReorderArgs{IDs: []string{stage, dev}}
-	app.Contract(t, sc, "args:VariablesService.ReorderEnvironments#drag", envDrag, paths)
+	app.Contract(t, sc, "args:EnvironmentsService.Reorder#drag", envDrag, paths)
 	oneChange(bridge.ApiDataEnvironments, func() {
 		if err := app.W.Environments.Reorder(envDrag); err != nil {
 			t.Fatal(err)

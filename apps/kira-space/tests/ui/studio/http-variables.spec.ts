@@ -400,7 +400,7 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
   const origins = { http: 'http://flow.test' };
   const envs = contract<{ id: string; isActive: boolean }[]>(
     'api-boot',
-    'VariablesService.ListEnvironments',
+    'EnvironmentsService.List',
   );
   const vars = contract('api-boot', 'VariablesService.List', { origins });
   const sent = contract<{ url: string; environmentId: string }>(
@@ -452,7 +452,7 @@ async function sendWithHeader(page: Page, url: string, header: Header): Promise<
 
 /** Control for the api-http contracts' environment, which defines the secret `token`. */
 function apiHttpEnvControl(): ControlSnapshot[] {
-  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
+  const envs = contract<{ id: string }[]>('api-http', 'EnvironmentsService.List');
   return [
     { channel: IPC.variablesListEnvironments, response: envs },
     {

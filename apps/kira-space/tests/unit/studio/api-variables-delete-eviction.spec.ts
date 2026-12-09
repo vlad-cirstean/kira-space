@@ -63,7 +63,15 @@ function environment(id: string): ApiEnvironment {
 }
 
 function collection(id: string, name: string): CollectionSummary {
-  return { id, name, file: `${id}.yaml`, sortOrder: 0, createdAt: '', updatedAt: '' };
+  return {
+    id,
+    name,
+    file: `${id}.yaml`,
+    environment: 'active',
+    sortOrder: 0,
+    createdAt: '',
+    updatedAt: '',
+  };
 }
 
 function folder(id: string, collectionId: string): CollectionItemSummary {

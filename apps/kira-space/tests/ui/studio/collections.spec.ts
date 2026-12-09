@@ -469,7 +469,7 @@ test('collections — after a restart the tree and the active environment come b
   }>('api-restart', 'CollectionsService.List');
   const envs = contract<{ id: string; name: string; isActive: boolean }[]>(
     'api-restart',
-    'VariablesService.ListEnvironments',
+    'EnvironmentsService.List',
   );
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: tree },

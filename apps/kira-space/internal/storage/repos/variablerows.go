@@ -18,11 +18,11 @@ var ErrNoVariableRow = errors.New("no such row")
 // varTable names one variable table, its history table and the secret namespace its rows use, so
 // collection and environment variables share their reads.
 type varTable struct {
-	scope                                                                model.VariableScope
+	scope                                                               model.VariableScope
 	table, owner, id, name, sortOrder, isSecret, value, desc, secretRef string
-	secretOwner                                                          string
-	histTable, histID, histVariable, histValue, histSecret, histAt       string
-	histSealed                                                           string
+	secretOwner                                                         string
+	histTable, histID, histVariable, histValue, histSecret, histAt      string
+	histSealed                                                          string
 }
 
 func (t varTable) list(db *sql.DB, d sqlb.Dialect, ownerID string) ([]model.Variable, error) {

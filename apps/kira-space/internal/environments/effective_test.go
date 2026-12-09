@@ -13,7 +13,9 @@ func secret(name, ref string, set bool) model.Variable {
 }
 
 func TestEffective(t *testing.T) {
-	env := func(rows ...model.Variable) Layer { return Layer{Source: SourceEnvironment, Namespace: SecretOwner, Rows: rows} }
+	env := func(rows ...model.Variable) Layer {
+		return Layer{Source: SourceEnvironment, Namespace: SecretOwner, Rows: rows}
+	}
 	col := func(rows ...model.Variable) Layer {
 		return Layer{Source: SourceCollection, Namespace: CollectionSecretOwner, Rows: rows}
 	}

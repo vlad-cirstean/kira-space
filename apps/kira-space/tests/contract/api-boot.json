@@ -1,4 +1,15 @@
 {
+  "EnvironmentsService.List": [
+    {
+      "color": "none",
+      "description": "",
+      "file": "flow.environment.yaml",
+      "id": "<id:1>",
+      "isActive": true,
+      "name": "Flow",
+      "sortOrder": 0
+    }
+  ],
   "HttpService.Send": {
     "bodyBytes": 0,
     "bodyEncoding": "utf8",
@@ -21,17 +32,6 @@
       "secretSet": false,
       "sortOrder": 0,
       "value": "<http>"
-    }
-  ],
-  "VariablesService.ListEnvironments": [
-    {
-      "color": "none",
-      "description": "",
-      "file": "flow.environment.yaml",
-      "id": "<id:1>",
-      "isActive": true,
-      "name": "Flow",
-      "sortOrder": 0
     }
   ],
   "args:HttpService.Send": {

@@ -99,7 +99,7 @@ func TestExecReview(t *testing.T) {
 		f.allowCurl(t)
 		f.writeDev(t, "127.0.0.1", false)
 		envText := "name: Dev\ncolor: green\nagentReview:\n  read: send\n  write: review\nvariables:\n  - name: base_url\n    value: " + srv.URL + "\n    agent: true\n"
-		f.app.WriteAPIFile(t, devFile, []byte(envText))
+		f.app.WriteEnvironmentFile(t, devFile, []byte(envText))
 		envs, err := f.app.W.Environments.List()
 		if err != nil || len(envs) != 1 {
 			t.Fatalf("EnvironmentList = %+v, %v", envs, err)

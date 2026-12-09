@@ -227,12 +227,16 @@ func problemOf(v bridge.ApiConfigView, file string) *configfs.ViewProblem {
 // AGENTS.md documents every top-level option of both file kinds.
 func TestApiAgentsDocCoversSchemas(t *testing.T) {
 	app := flowharness.New(t)
-	doc, err := fileservice.Host().ReadFile(filepath.Join(app.W.ApiFiles.Dir(), "AGENTS.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"collection", "environment"} {
-		raw, err := os.ReadFile(filepath.Join("..", "..", "apifiles", "schema", name+".schema.json"))
+	for _, c := range []struct{ name, dir, pkg string }{
+		{"collection", app.W.ApiFiles.Dir(), "apifiles"},
+		{"environment", app.W.EnvFiles.Dir(), "environments"},
+	} {
+		name := c.name
+		doc, err := fileservice.Host().ReadFile(filepath.Join(c.dir, "AGENTS.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := os.ReadFile(filepath.Join("..", "..", c.pkg, "schema", name+".schema.json"))
 		if err != nil {
 			t.Fatal(err)
 		}

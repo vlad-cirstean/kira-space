@@ -12,9 +12,10 @@ const config = useApiConfig();
 const setSecret = useSetApiSecret();
 const deleteSecret = useDeleteApiSecret();
 
-const secrets = computed<ConfigSecretRow[]>(() =>
-  (config.data.value?.secrets ?? []).filter((s) => !s.referenced),
-);
+const unused = computed(() => (config.data.value?.secrets ?? []).filter((s) => !s.referenced));
+const secrets = computed<ConfigSecretRow[]>(() => unused.value);
+// A name in both namespaces lists twice; the first match acts, the other follows once it is gone.
+const ownerOf = (name: string) => unused.value.find((s) => s.name === name)?.owner ?? 'api';
 const storage = computed(() => config.data.value?.storage ?? null);
 </script>
 
@@ -26,11 +27,13 @@ const storage = computed(() => config.data.value?.storage ?? null);
     :set-secret="
       (name, value) =>
         setSecret
-          .mutateAsync({ name, value })
+          .mutateAsync({ owner: ownerOf(name), name, value })
           .then(() => undefined)
           .finally(setSecret.reset)
     "
-    :delete-secret="(name) => deleteSecret.mutateAsync(name).then(() => undefined)"
+    :delete-secret="
+      (name) => deleteSecret.mutateAsync({ owner: ownerOf(name), name }).then(() => undefined)
+    "
     testid-prefix="api-secret"
   >
     <template #title

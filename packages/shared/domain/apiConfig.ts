@@ -1,5 +1,5 @@
-// Mirrors internal/apifiles View: the Api module's config files and secret names; never a secret
-// value.
+// Mirrors bridge.ApiConfigView: the Api module's collection and environment files and secret
+// names; never a secret value.
 
 import type { McpReviewResults } from './connection';
 
@@ -27,7 +27,11 @@ export interface ApiSkippedItem {
   message: string;
 }
 
+/** Whose namespace holds a secret: collections ('api') or environments. */
+export type ApiSecretOwner = 'api' | 'environments';
+
 export interface ApiSecret {
+  owner: ApiSecretOwner;
   name: string;
   set: boolean;
   referenced: boolean;
@@ -35,6 +39,7 @@ export interface ApiSecret {
 
 export interface ApiConfigView {
   dir: string;
+  environmentsDir: string;
   files: ApiConfigFile[];
   secrets: ApiSecret[];
   storage: {
@@ -95,7 +100,7 @@ export interface ApiFormResult {
   problem: { line: number; col?: number; path?: string; message: string } | null;
 }
 
-/** One edit of ApiConfigService.EditVariables; mirrors apifiles.VariableEdit. */
+/** One edit of VariablesEditService.Edit; mirrors environments.VariableEdit. */
 export interface ApiVariableEdit {
   scope: 'collection' | 'environment';
   ownerId: string;

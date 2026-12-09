@@ -1,10 +1,12 @@
 import * as ApiConfigService from '@bindings/apiconfigservice.js';
 import * as CollectionsService from '@bindings/collectionsservice.js';
+import * as EnvironmentsService from '@bindings/environmentsservice.js';
 import * as GrpcHistoryService from '@bindings/grpchistoryservice.js';
 import * as GrpcService from '@bindings/grpcservice.js';
 import * as HttpService from '@bindings/httpservice.js';
 import type * as WailsModels from '@bindings/models.js';
 import * as ResponseHistoryService from '@bindings/responsehistoryservice.js';
+import * as VariablesEditService from '@bindings/variableseditservice.js';
 import * as VariablesService from '@bindings/variablesservice.js';
 // model.SavedRequest is a storage type: renderer types against it through vite's @bindings-internal
 // alias.
@@ -14,6 +16,7 @@ import type {
   ApiConfigView,
   ApiFileDetail,
   ApiFormResult,
+  ApiSecretOwner,
   ApiUnlockResult,
   ApiVariableEdit,
 } from '@shared/domain/apiConfig';
@@ -137,6 +140,9 @@ export const apiControl = {
   // subscriber.
   onApiDataChanged: (cb: (event: ApiDataChangedEvent) => void): (() => void) =>
     on(CHANNEL.apiDataChanged, cb),
+  // Environment files and their variables broadcast on their own channel, same payload.
+  onEnvironmentsChanged: (cb: (event: ApiDataChangedEvent) => void): (() => void) =>
+    on(CHANNEL.environmentsChanged, cb),
 
   // Wrappers typed against generated models, not `trust<T>()`: a saved request is trusted only as
   // tab state. Import/export cross as paths, never bytes.
@@ -231,21 +237,26 @@ export const apiControl = {
   // Config file status and secret names; SetSecret is write-only, no call returns a value.
   apiConfigView: (): Promise<ApiConfigView> =>
     unwrap(ApiConfigService.View()).then((r) => trust<ApiConfigView>(r)),
-  apiConfigSetSecret: (name: string, value: string): Promise<ApiConfigView> =>
-    unwrap(ApiConfigService.SetSecret({ name, value })).then((r) => trust<ApiConfigView>(r)),
-  apiConfigDeleteSecret: (name: string): Promise<ApiConfigView> =>
-    unwrap(ApiConfigService.DeleteSecret({ name })).then((r) => trust<ApiConfigView>(r)),
+  // owner: whose namespace holds the secret, 'api' (collections) or 'environments'.
+  apiConfigSetSecret: (
+    owner: ApiSecretOwner,
+    name: string,
+    value: string,
+  ): Promise<ApiConfigView> =>
+    unwrap(ApiConfigService.SetSecret({ owner, name, value })).then((r) => trust<ApiConfigView>(r)),
+  apiConfigDeleteSecret: (owner: ApiSecretOwner, name: string): Promise<ApiConfigView> =>
+    unwrap(ApiConfigService.DeleteSecret({ owner, name })).then((r) => trust<ApiConfigView>(r)),
   apiConfigAgentAccess: (): Promise<ApiAgentEnvironment[]> =>
-    unwrap(ApiConfigService.AgentAccess()).then((r) => trust<ApiAgentEnvironment[]>(r ?? [])),
+    unwrap(EnvironmentsService.AgentAccess()).then((r) => trust<ApiAgentEnvironment[]>(r ?? [])),
   // One batch of variable edits across the named files; a secret value is sealed in the same call.
   apiConfigEditVariables: (edits: ApiVariableEdit[]): Promise<ApiConfigView> =>
-    unwrap(ApiConfigService.EditVariables({ edits })).then((r) => trust<ApiConfigView>(r)),
+    unwrap(VariablesEditService.Edit({ edits })).then((r) => trust<ApiConfigView>(r)),
   // Unlock reveals values, so it is gated like every reveal; never rejects on a refusal.
   apiConfigUnlockVariables: (
     edits: ApiVariableEdit[],
     confirmed: boolean,
   ): Promise<ApiUnlockResult> =>
-    unwrap(ApiConfigService.UnlockVariables({ edits, confirmed })).then((r) =>
+    unwrap(VariablesEditService.Unlock({ edits, confirmed })).then((r) =>
       trust<ApiUnlockResult>(r),
     ),
   apiConfigFile: (file: string): Promise<ApiFileDetail> =>
@@ -266,24 +277,24 @@ export const apiControl = {
   // Wrappers typed against the shared domain mirrors, not generated models: nothing here becomes
   // tab state.
   variablesListEnvironments: (): Promise<ApiEnvironment[]> =>
-    unwrap(VariablesService.ListEnvironments()).then((r) => trust<ApiEnvironment[]>(r ?? [])),
+    unwrap(EnvironmentsService.List()).then((r) => trust<ApiEnvironment[]>(r ?? [])),
   variablesCreateEnvironment: (
     name: string,
     description = '',
     color: PaletteColor = 'none',
   ): Promise<ApiEnvironment> =>
-    unwrap(VariablesService.CreateEnvironment({ name, description, color })).then((r) =>
+    unwrap(EnvironmentsService.Create({ name, description, color })).then((r) =>
       trust<ApiEnvironment>(r),
     ),
   variablesDeleteEnvironment: (id: string): Promise<void> =>
-    unwrap(VariablesService.DeleteEnvironment({ id })),
+    unwrap(EnvironmentsService.Delete({ id })),
   variablesReorderEnvironments: (ids: string[]): Promise<void> =>
-    unwrap(VariablesService.ReorderEnvironments({ ids })),
+    unwrap(EnvironmentsService.Reorder({ ids })),
   variablesDuplicateEnvironment: (id: string): Promise<ApiEnvironment> =>
-    unwrap(VariablesService.DuplicateEnvironment({ id })).then((r) => trust<ApiEnvironment>(r)),
+    unwrap(EnvironmentsService.Duplicate({ id })).then((r) => trust<ApiEnvironment>(r)),
   // id: '' selects "No environment".
   variablesSetActiveEnvironment: (id: string): Promise<void> =>
-    unwrap(VariablesService.SetActiveEnvironment({ id })),
+    unwrap(EnvironmentsService.SetActive({ id })),
   variablesList: (scope: VariableScope, ownerId: string): Promise<ApiVariable[]> =>
     unwrap(VariablesService.List({ scope: scopeArg(scope), ownerId })).then((r) =>
       trust<ApiVariable[]>(r ?? []),

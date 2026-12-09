@@ -1,4 +1,15 @@
 {
+  "EnvironmentsService.List": [
+    {
+      "color": "none",
+      "description": "",
+      "file": "dev.environment.yaml",
+      "id": "<id:1>",
+      "isActive": true,
+      "name": "dev",
+      "sortOrder": 0
+    }
+  ],
   "HttpService.Send": {
     "bodyBytes": 0,
     "bodyEncoding": "utf8",
@@ -37,17 +48,6 @@
       "secretSet": true,
       "sortOrder": 0,
       "value": ""
-    }
-  ],
-  "VariablesService.ListEnvironments": [
-    {
-      "color": "none",
-      "description": "",
-      "file": "dev.environment.yaml",
-      "id": "<id:1>",
-      "isActive": true,
-      "name": "dev",
-      "sortOrder": 0
     }
   ],
   "args:HttpService.Send": {

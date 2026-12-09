@@ -16,9 +16,9 @@ const COLLECTION = uid(2);
 const LOCAL = uid(3);
 const NOW = '2026-01-01T00:00:00Z';
 
-const args = (step: string) => contract(KEY, `args:ApiConfigService.EditVariables#${step}`);
+const args = (step: string) => contract(KEY, `args:VariablesEditService.Edit#${step}`);
 const view = (step: string) => contract(KEY, `EditVariables#${step}`);
-const unlockArgs = (step: string) => contract(KEY, `args:ApiConfigService.UnlockVariables#${step}`);
+const unlockArgs = (step: string) => contract(KEY, `args:VariablesEditService.Unlock#${step}`);
 const unlockResult = (step: string) => contract(KEY, `UnlockVariables#${step}`);
 
 const TREE = {

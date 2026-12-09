@@ -142,7 +142,7 @@ func TestVariablePrecedence(t *testing.T) {
 	})
 
 	t.Run("a changed secret is used by the next send", func(t *testing.T) {
-		if _, err := app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Name: "dev.who", Value: "from-dev-2"}); err != nil {
+		if _, err := app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Owner: "environments", Name: "dev.who", Value: "from-dev-2"}); err != nil {
 			t.Fatal(err)
 		}
 		if got := sendWho(dev.ID); got != "who=from-dev-2" {
@@ -156,7 +156,7 @@ func TestVariablePrecedence(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := app.DB().Exec(`INSERT INTO api_variable_history (id, variable_id, value, is_secret, secret_value, recorded_at)
+		if _, err := app.DB().Exec(`INSERT INTO environment_variable_history (id, variable_id, value, is_secret, secret_value, recorded_at)
 			VALUES ('legacy-h1', ?, '', 1, ?, 1767225600000)`, vars[0].ID, sealed); err != nil {
 			t.Fatal(err)
 		}

@@ -255,6 +255,7 @@ async function handleApiDataChange(change: ApiDataChange): Promise<void> {
 }
 
 let unsubscribeApiDataChanged: (() => void) | null = null;
+let unsubscribeEnvironmentsChanged: (() => void) | null = null;
 
 /**
  * Called once in main.ts's bootstrap(), before its Promise.all: needs no data and must be live
@@ -262,9 +263,13 @@ let unsubscribeApiDataChanged: (() => void) | null = null;
  */
 export function initApiDataSync(): void {
   unsubscribeApiDataChanged?.();
+  unsubscribeEnvironmentsChanged?.();
+  // A broadcast has no user action to show an error: log only.
   unsubscribeApiDataChanged = control.onApiDataChanged((event) => {
-    // A broadcast has no user action to show an error: log only.
     fireAndForget(Promise.all(event.changes.map(handleApiDataChange)), 'apiDataChanged');
+  });
+  unsubscribeEnvironmentsChanged = control.onEnvironmentsChanged((event) => {
+    fireAndForget(Promise.all(event.changes.map(handleApiDataChange)), 'environmentsChanged');
   });
 }
 

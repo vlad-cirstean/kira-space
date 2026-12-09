@@ -72,7 +72,7 @@ func (f *fixture) execSetup(t *testing.T, hosts string, autoReads bool) (*server
 	f.base = srv.URL
 	f.writeDev(t, hosts, autoReads)
 	for _, name := range []string{"dev.token", "dev.other"} {
-		if _, err := f.app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Name: name, Value: apiSecret}); err != nil {
+		if _, err := f.app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Owner: "environments", Name: name, Value: apiSecret}); err != nil {
 			t.Fatal(err)
 		}
 	}

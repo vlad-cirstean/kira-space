@@ -571,6 +571,7 @@ export const IPC = {
   proofChanged: 'kira:proof:changed',
   // Every API-client mutation broadcasts the scopes it touched via Emit, driven by emitWailsEvent.
   apiDataChanged: 'kira:api:dataChanged',
+  environmentsChanged: 'kira:environments:changed',
   savedQueriesChanged: 'kira:savedQueries:changed',
   filterHistoryChanged: 'kira:filterHistory:changed',
 } as const;

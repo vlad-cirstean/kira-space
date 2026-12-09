@@ -291,6 +291,10 @@ func (s *Service) sharedProblem(module, file string, data []byte) string {
 			return i18n.T("backend.space.configSync.gate.invalid.body", map[string]string{"message": firstLine(err.Error())})
 		}
 	}
+	// Environments left the api folder in v0.3.33; a shared one there never applies.
+	if module == "api" && strings.HasSuffix(file, ".environment.yaml") {
+		return i18n.T("backend.space.configSync.gate.environmentMoved.body", nil)
+	}
 	if module == "repos" && s.o.Repos != nil {
 		if msg := s.o.Repos.CheckShared(data); msg != "" {
 			return i18n.T("backend.space.configSync.gate.invalid.body", map[string]string{"message": msg})

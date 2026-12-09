@@ -37,6 +37,15 @@ func (a *App) WriteEnvironmentFile(t testing.TB, file string, text []byte) {
 	a.seeder().WriteEnvironmentFile(t, file, text)
 }
 
+// RemoveEnvironmentFile deletes a file from the environments folder and reloads.
+func (a *App) RemoveEnvironmentFile(t testing.TB, file string) {
+	t.Helper()
+	if err := os.Remove(filepath.Join(a.W.EnvFiles.Dir(), file)); err != nil {
+		t.Fatal(err)
+	}
+	a.W.EnvFiles.Sync()
+}
+
 // SeedCollection writes a collection file named after name, with vars, and returns its row.
 func (a *App) SeedCollection(t testing.TB, name string, vars ...APIVar) model.Collection {
 	t.Helper()

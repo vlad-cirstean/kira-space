@@ -180,7 +180,7 @@ type EnvView struct {
 	Color            string    `json:"color"`
 	AutoApproveReads bool      `json:"autoApproveReads"`
 	Variables        []VarView `json:"variables"`
-	// Review stays off the wire of ApiConfigService.AgentAccess; dbmcp resolves it for agents.
+	// Review stays off the wire of EnvironmentsService.AgentAccess; dbmcp resolves it for agents.
 	Review ReviewSetting `json:"-"`
 }
 

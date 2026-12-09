@@ -43,7 +43,7 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "VariablesService.ListEnvironments", envs)
+	app.Contract(t, sc, "EnvironmentsService.List", envs)
 	vars, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: env.ID})
 	if err != nil {
 		t.Fatal(err)

@@ -20,7 +20,7 @@ func TestApiAgentAccess(t *testing.T) {
 	paths := flowharness.Replace(app.SpaceHome, "<home>")
 
 	seed := "name: Staging\nvariables:\n  - name: base_url\n    value: https://staging.example.com\n  - name: token\n    secret: ${secret:staging.token}\n"
-	app.WriteAPIFile(t, envFile, []byte(seed))
+	app.WriteEnvironmentFile(t, envFile, []byte(seed))
 	if got, err := app.W.Environments.AgentAccess(); err != nil || len(got) != 0 {
 		t.Fatalf("AgentAccess before sharing = %+v, %v, want none", got, err)
 	}

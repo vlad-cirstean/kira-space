@@ -33,7 +33,7 @@ func TestApiVariablesForm(t *testing.T) {
 		"    value: https://staging.example.com\n" +
 		"  - name: token\n" +
 		"    secret: ${secret:staging.token}\n"
-	app.WriteAPIFile(t, envFile, []byte(seed))
+	app.WriteEnvironmentFile(t, envFile, []byte(seed))
 	view, err := cfg.File(bridge.ApiFileArgs{File: envFile})
 	if err != nil || view.Text != seed || view.Problem != nil || view.Kind != "environment" {
 		t.Fatalf("File = %+v, %v, want the seed", view, err)
@@ -95,7 +95,7 @@ func TestApiVariablesForm(t *testing.T) {
 	if !ok || got.Description != "EU staging" || len(got.Variables) != 2 || got.Variables[1].Secret != "${secret:staging-eu.token}" {
 		t.Fatalf("decoded value = %#v", edited.Value)
 	}
-	if _, err := cfg.SetSecret(bridge.ApiSecretArgs{Name: "staging-eu.token", Value: typed}); err != nil {
+	if _, err := cfg.SetSecret(bridge.ApiSecretArgs{Owner: "environments", Name: "staging-eu.token", Value: typed}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -157,7 +157,7 @@ func TestApiVariablesForm(t *testing.T) {
 		t.Fatalf("SaveFile of bad text = %+v, %v, want a flagged file with last good rows", broken, err)
 	}
 	// Not valid UTF-8: the dialog opens read-only with no text.
-	app.WriteAPIFile(t, envFile, []byte(seed+"# caf\xe9\n"))
+	app.WriteEnvironmentFile(t, envFile, []byte(seed+"# caf\xe9\n"))
 	bin, err := cfg.File(bridge.ApiFileArgs{File: envFile})
 	if err != nil || bin.Editable || bin.Text != "" || bin.Problem == nil || !bin.LastGood {
 		t.Fatalf("File on non-UTF-8 = %+v, %v, want read-only, no text, a problem and last good rows", bin, err)

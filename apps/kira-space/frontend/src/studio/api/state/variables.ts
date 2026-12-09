@@ -276,11 +276,17 @@ async function apiIdsForTab(
 ): Promise<{ collectionId: string; environmentId: string }> {
   // Awaits the tree and environments queries first (cache-first), closing the "tree not loaded yet"
   // gap at send time.
-  await Promise.all([loadCollectionsTree(), loadEnvironments()]);
-  return {
-    collectionId: useCollectionsStore().collectionIdFor({ itemId }),
-    environmentId: useVariablesStore().environmentIdForTab(tabId),
-  };
+  const [, environments] = await Promise.all([loadCollectionsTree(), loadEnvironments()]);
+  const collections = useCollectionsStore();
+  const collectionId = collections.collectionIdFor({ itemId });
+  const tabEnvironmentId = useVariablesStore().environmentIdForTab(tabId);
+  // The collection's binding picks the environment: off reads none, active follows the tab, a
+  // stem pins one. A scratch request has no collection and follows the tab.
+  const binding = collections.collectionRecord(collectionId)?.environment ?? 'active';
+  if (binding === 'active') return { collectionId, environmentId: tabEnvironmentId };
+  if (binding === 'off') return { collectionId, environmentId: '' };
+  const pinned = environments.find((e) => e.file === `${binding}.environment.yaml`);
+  return { collectionId, environmentId: pinned?.id ?? '' };
 }
 
 /**

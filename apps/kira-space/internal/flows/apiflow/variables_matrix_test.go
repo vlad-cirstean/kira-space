@@ -29,7 +29,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 	col := app.SeedCollection(t, "Orders API",
 		flowharness.APIVar{Name: "base_url", Value: "https://orders.example.com"},
 		flowharness.APIVar{Name: "page_size", Value: "50"})
-	app.WriteAPIFile(t, "staging.environment.yaml", []byte("# Staging servers.\n"+
+	app.WriteEnvironmentFile(t, "staging.environment.yaml", []byte("# Staging servers.\n"+
 		"name: Staging # shown in the picker\n"+
 		"color: green\n"+
 		"variables:\n"+
@@ -37,7 +37,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 		"    value: https://staging.example.com\n"+
 		"  - name: token\n"+
 		"    value: plain-token-1\n"))
-	app.WriteAPIFile(t, "local.environment.yaml", []byte("name: Local\ncolor: blue\nvariables:\n  - name: base_url\n    value: http://localhost:8080\n"))
+	app.WriteEnvironmentFile(t, "local.environment.yaml", []byte("name: Local\ncolor: blue\nvariables:\n  - name: base_url\n    value: http://localhost:8080\n"))
 	envByName := func(name string) model.Environment {
 		t.Helper()
 		envs, err := app.W.Environments.List()
@@ -83,7 +83,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 	edit := func(name string, edits ...environments.VariableEdit) {
 		t.Helper()
 		args := bridge.VariablesEditArgs{Edits: edits}
-		app.Contract(t, sc, "args:ApiConfigService.EditVariables#"+name, args, mask, paths)
+		app.Contract(t, sc, "args:VariablesEditService.Edit#"+name, args, mask, paths)
 		mark := app.Events.Mark()
 		view, err := app.W.VariablesEdit.Edit(args)
 		if err != nil {
@@ -201,7 +201,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 	}
 	unlockFile := func(args bridge.ApiUnlockArgs, step string) bridge.ApiUnlockResult {
 		t.Helper()
-		app.Contract(t, sc, "args:ApiConfigService.UnlockVariables#"+step, args, mask, paths)
+		app.Contract(t, sc, "args:VariablesEditService.Unlock#"+step, args, mask, paths)
 		res, err := app.W.VariablesEdit.Unlock(args)
 		if err != nil {
 			t.Fatalf("UnlockVariables %s: %v", step, err)
@@ -293,7 +293,7 @@ func TestApiVariablesMatrix(t *testing.T) {
 	}
 
 	broken := "name: Local\nvariables:\n  - name: a\n    value: 1\n    secret: ${secret:x}\n"
-	app.WriteAPIFile(t, local.File, []byte(broken))
+	app.WriteEnvironmentFile(t, local.File, []byte(broken))
 	probe := env(local, environments.OpSet, "page_size")
 	probe.Value = new("1")
 	_, err = app.W.VariablesEdit.Edit(bridge.VariablesEditArgs{Edits: []environments.VariableEdit{probe}})

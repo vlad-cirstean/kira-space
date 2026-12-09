@@ -1,6 +1,7 @@
 {
   "ApiConfigService.View": {
     "dir": "<space>/config/api",
+    "environmentsDir": "<space>/config/environments",
     "files": [
       {
         "file": "orders-api.collection.yaml",
@@ -18,6 +19,7 @@
     "secrets": [
       {
         "name": "orders.token",
+        "owner": "api",
         "referenced": true,
         "set": false
       }
@@ -33,6 +35,7 @@
     "collections": [
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "orders-api.collection.yaml",
         "id": "<id:1>",
         "name": "Orders API",

@@ -1,4 +1,4 @@
-import type { ApiConfigView } from '@shared/domain/apiConfig';
+import type { ApiConfigView, ApiSecretOwner } from '@shared/domain/apiConfig';
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import { queryClient } from '@workbench/state/queryClient';
 import { control } from '../../bridge/control';
@@ -17,8 +17,8 @@ export function useApiAgentAccess() {
 export function useSetApiSecret() {
   return useMutation(
     {
-      mutationFn: (args: { name: string; value: string }) =>
-        control.apiConfigSetSecret(args.name, args.value),
+      mutationFn: (args: { owner: ApiSecretOwner; name: string; value: string }) =>
+        control.apiConfigSetSecret(args.owner, args.name, args.value),
       // The variables hold the typed secret: keep no cached copy once unobserved.
       gcTime: 0,
       onSuccess: (view: ApiConfigView) => queryClient.setQueryData(apiConfigKey, view),
@@ -30,7 +30,8 @@ export function useSetApiSecret() {
 export function useDeleteApiSecret() {
   return useMutation(
     {
-      mutationFn: (name: string) => control.apiConfigDeleteSecret(name),
+      mutationFn: (args: { owner: ApiSecretOwner; name: string }) =>
+        control.apiConfigDeleteSecret(args.owner, args.name),
       onSuccess: (view: ApiConfigView) => queryClient.setQueryData(apiConfigKey, view),
     },
     queryClient,
