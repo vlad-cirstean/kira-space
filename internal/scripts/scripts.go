@@ -75,6 +75,8 @@ type CustomScript struct {
 	// Space shows it.
 	UseAdeDir bool      `json:"useAdeDir"`
 	Schedule  *Schedule `json:"schedule"`
+	// Environment binds the run to the global environments: EnvOff, EnvActive or an environment id.
+	Environment string `json:"environment"`
 	// MCP is nil for a script without the mcp block (hidden from agents).
 	MCP          *MCPAccess `json:"mcp"`
 	SavedSecrets []string   `json:"savedSecrets"`
@@ -120,6 +122,8 @@ type CustomScriptFields struct {
 	Smart *Smart `json:"smart"`
 	// UseAdeDir: see CustomScript.
 	UseAdeDir bool `json:"useAdeDir"`
+	// Environment: see CustomScript; "" is EnvOff.
+	Environment string `json:"environment"`
 	// Schedule: see CustomScript.
 	Schedule *Schedule `json:"schedule"`
 	// MCP: see CustomScript.
@@ -193,6 +197,12 @@ func (f *CustomScriptFields) Validate(models harness.Catalog) error {
 		}
 	default:
 		return invalid("/dir", "backend.core.runs.dirInvalid.body")
+	}
+	if f.Environment == "" {
+		f.Environment = EnvOff
+	}
+	if !BindingRE.MatchString(f.Environment) {
+		return invalid("/environment", "backend.core.runs.environmentInvalid.body")
 	}
 	if f.Color == "" {
 		f.Color = "none"

@@ -1074,6 +1074,9 @@
         "dirKiraPath": {
           "body": "The kira folder takes no path."
         },
+        "environmentInvalid": {
+          "body": "The environment must be off, active or the name of an environment file."
+        },
         "fileChanged": {
           "body": "This script changed since you opened it."
         },

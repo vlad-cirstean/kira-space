@@ -113,3 +113,15 @@ func TestBindingEnvironmentID(t *testing.T) {
 		}
 	}
 }
+
+func TestExportable(t *testing.T) {
+	for name, want := range map[string]bool{
+		"base_url": true, "_x1": true, "Token": true,
+		"1abc": false, "with-dash": false, "with space": false, "": false,
+		"KIRA_TASK": false, "KIRA_PARAM_X": false, "kira_lower": true,
+	} {
+		if got := exportable(name); got != want {
+			t.Errorf("exportable(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
