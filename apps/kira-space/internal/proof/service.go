@@ -74,7 +74,7 @@ func (o reviewOwner) Answer(ref string, a approvals.Answer) error {
 		}
 		if len(a.Options) > 0 {
 			if err := json.Unmarshal(a.Options, &opt); err != nil {
-				return ipcerr.BadRequest("proof review options are malformed")
+				return ipcerr.Contract("proof review options are malformed")
 			}
 		}
 		return o.s.AcceptEdit(ref, opt.Token)
