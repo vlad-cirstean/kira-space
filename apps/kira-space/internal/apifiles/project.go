@@ -68,17 +68,9 @@ func (p *projection) Forget(file string) error {
 
 // tx runs fn in a transaction and, on commit, adds its reported changes to the pending set.
 func (s *Store) tx(fn func(tx *sql.Tx, ch *Changes) error) error {
-	tx, err := s.o.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("apifiles: begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
 	var ch Changes
-	if err := fn(tx, &ch); err != nil {
+	if err := environments.InTx(s.o.DB, "apifiles", func(tx *sql.Tx) error { return fn(tx, &ch) }); err != nil {
 		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("apifiles: commit: %w", err)
 	}
 	s.pend.merge(ch)
 	return nil

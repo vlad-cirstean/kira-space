@@ -91,16 +91,14 @@ func (s *Store) Dir() string { return s.o.Dir }
 // fatal.
 func (s *Store) Start() {
 	s.Sync()
-	model, err := DocModel()
-	if err == nil {
-		err = s.folder.WriteDocs(model)
-	}
-	if err != nil {
-		slog.Warn("environments: write AGENTS.md", "scope", "startup", "err", err)
-	}
-	stop, err := configfs.WatchDir(s.o.Dir, ".yaml", s.Sync)
-	if err != nil {
-		slog.Warn("environments: watch folder", "scope", "startup", "err", err)
+	stop := StartFolder("environments", s.o.Dir, func() error {
+		model, err := DocModel()
+		if err != nil {
+			return err
+		}
+		return s.folder.WriteDocs(model)
+	}, s.Sync)
+	if stop == nil {
 		return
 	}
 	s.mu.Lock()
@@ -310,27 +308,8 @@ func (s *Store) View() (View, error) {
 }
 
 func (s *Store) secretNames() (saved []string, referenced map[string]bool, err error) {
-	saved, err = s.o.Secrets.Names()
-	if err != nil {
-		return nil, nil, fmt.Errorf("environments: list saved secrets: %w", err)
-	}
 	c := kiraschema.EnvironmentVariables
-	sel := s.o.Dialect.Select(c.SecretRef).Distinct().From(c.Table)
-	sel.Where(sel.Equal(c.IsSecret, 1), sel.IsNotNull(c.SecretRef))
-	rows, err := sqlb.Query(s.o.DB, sel)
-	if err != nil {
-		return nil, nil, fmt.Errorf("environments: list referenced secrets: %w", err)
-	}
-	defer rows.Close()
-	referenced = map[string]bool{}
-	for rows.Next() {
-		var n string
-		if err := rows.Scan(&n); err != nil {
-			return nil, nil, err
-		}
-		referenced[n] = true
-	}
-	return saved, referenced, rows.Err()
+	return SecretCatalog(s.o.DB, s.o.Dialect, s.o.Secrets, "environments", c.Table, c.IsSecret, c.SecretRef)
 }
 
 // ---- reads ----
@@ -425,18 +404,15 @@ func (s *Store) freeStem(base string) string {
 }
 
 func (s *Store) fileOf(id string) (string, error) {
-	var stem sql.NullString
 	c := kiraschema.Environments
-	sel := s.o.Dialect.Select(c.Stem).From(c.Table)
-	sel.Where(sel.Equal(c.ID, id))
-	err := sqlb.QueryRow(s.o.DB, sel).Scan(&stem)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !stem.Valid {
-		return "", fmt.Errorf("%w: environment %s", ErrNotFound, id)
-	}
+	stem, ok, err := RowStem(s.o.DB, s.o.Dialect, c.Table, c.ID, c.Stem, id)
 	if err != nil {
 		return "", fmt.Errorf("environments: locate environment %s: %w", id, err)
 	}
-	return stem.String + FileExt, nil
+	if !ok {
+		return "", fmt.Errorf("%w: environment %s", ErrNotFound, id)
+	}
+	return stem + FileExt, nil
 }
 
 // PutSecret seals value as the secret name.
