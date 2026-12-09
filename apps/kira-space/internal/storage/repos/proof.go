@@ -27,6 +27,8 @@ const (
 	ProofBadState  ProofCode = "badState"
 	ProofLimit     ProofCode = "limit"
 	ProofBadRef    ProofCode = "badRef"
+	// ProofStale marks an answer given for a pending edit that has since changed.
+	ProofStale ProofCode = "stale"
 )
 
 // ProofError is a caller-correctable failure; Msg is agent-facing English.
@@ -249,15 +251,25 @@ func (r *ProofRepo) SetViewState(id string, rev, ordinal int, state string, now 
 
 // AcceptEdit makes the pending revision current, carrying unchanged steps' view state and deleting
 // the old revision.
-func (r *ProofRepo) AcceptEdit(id string, now time.Time) error {
-	return r.tx(func(tx *sql.Tx) error { return ProofCache{r.Dialect}.Accept(tx, id, now) })
+func (r *ProofRepo) AcceptEdit(id, token string, now time.Time) error {
+	return r.tx(func(tx *sql.Tx) error { return ProofCache{r.Dialect}.Accept(tx, id, token, now) })
 }
 
-// Accept is AcceptEdit inside the caller's transaction.
-func (c ProofCache) Accept(tx sqlb.Querier, id string, now time.Time) error {
+// Accept is AcceptEdit inside the caller's transaction. A non-empty token must match the pending
+// edit's PendingToken, else it fails with ProofStale; empty skips the check (the user's own edit).
+func (c ProofCache) Accept(tx sqlb.Querier, id, token string, now time.Time) error {
 	cur, pend, err := revs(tx, c.Dialect, id)
 	if err != nil {
 		return err
+	}
+	if token != "" {
+		got, err := c.pendingToken(tx, id, pend)
+		if err != nil {
+			return err
+		}
+		if got != token {
+			return proofErr(ProofStale, "the pending edit changed since it was shown")
+		}
 	}
 	ts := now.UnixMilli()
 	vs, st, pr, ps := kiraschema.ProofViewState, kiraschema.ProofSteps, kiraschema.ProofRevisions, kiraschema.ProofSessions

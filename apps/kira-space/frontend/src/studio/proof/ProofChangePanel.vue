@@ -127,7 +127,7 @@ const locked = computed(() => accept.isPending.value || reject.isPending.value);
         :pending="accept.isPending.value"
         :disabled="locked"
         data-testid="proof-accept"
-        @click="accept.mutate(detail.id)"
+        @click="accept.mutate({ sessionId: detail.id, token: pending.token })"
       >
         <CodiconIcon name="check" :size="13" />
         {{ t('studio.proof.change.accept.label') }}

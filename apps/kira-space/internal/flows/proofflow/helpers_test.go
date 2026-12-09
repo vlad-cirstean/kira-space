@@ -285,3 +285,35 @@ func session(t *testing.T, app *flowharness.App, id string) proof.Detail {
 	}
 	return d
 }
+
+// answerApprove approves it with the token its payload shows, as the dialog does.
+func answerApprove(t *testing.T, app *flowharness.App, it approvals.Item) approvals.Result {
+	t.Helper()
+	return answerApproveToken(t, app, it.ID, reviewToken(t, it))
+}
+
+func reviewToken(t *testing.T, it approvals.Item) string {
+	t.Helper()
+	var pl struct {
+		Token string `json:"token"`
+	}
+	if err := json.Unmarshal(it.Payload, &pl); err != nil || pl.Token == "" {
+		t.Fatalf("review payload token = %q (%v)", pl.Token, err)
+	}
+	return pl.Token
+}
+
+func answerApproveToken(t *testing.T, app *flowharness.App, id, token string) approvals.Result {
+	t.Helper()
+	opts, err := json.Marshal(map[string]string{"token": token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{
+		IDs: []string{id}, Approve: true, Options: map[string]json.RawMessage{id: opts},
+	})
+	if err != nil || len(res) != 1 {
+		t.Fatalf("answer %s = %+v (%v)", id, res, err)
+	}
+	return res[0]
+}

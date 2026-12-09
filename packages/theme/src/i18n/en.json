@@ -2881,6 +2881,9 @@
         }
       },
       "proof": {
+        "changed": {
+          "body": "The agent changed this proof after you opened it. Review the new version, then accept again."
+        },
         "clipboardUnavailable": {
           "body": "This system can’t copy several images to the clipboard. Save the screenshots instead."
         },

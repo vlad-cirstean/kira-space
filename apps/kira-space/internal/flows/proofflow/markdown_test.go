@@ -101,7 +101,7 @@ func TestProofMarkdown(t *testing.T) {
 	}
 	f.app.Contract(t, "proof-markdown", "ProofService.Step#table-bar-new", st, maskIDs)
 
-	if err := f.app.W.Proof.AcceptEdit(bridge.ProofSessionArgs{SessionID: id}); err != nil {
+	if err := f.app.W.Proof.AcceptEdit(bridge.ProofAcceptArgs{SessionID: id, Token: det.Pending.Token}); err != nil {
 		t.Fatal(err)
 	}
 	det = session(t, f.app, id)

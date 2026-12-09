@@ -1,7 +1,10 @@
 package repos
 
 import (
+	"crypto/sha256"
 	"database/sql"
+	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 
@@ -345,4 +348,63 @@ func (c ProofCache) SetRevisionText(q sqlb.Querier, sessionID string, rev int, n
 	up.Set(up.Assign(pr.Name, name), up.Assign(pr.Summary, summary)).Where(up.Equal(pr.SessionID, sessionID), up.Equal(pr.Rev, rev))
 	_, err := sqlb.Exec(q, up)
 	return err
+}
+
+// PendingToken fingerprints the pending edit's content (name, summary, steps and their payload
+// bytes), so an answer can name the edit it was shown. Empty when no edit is pending.
+func (r *ProofRepo) PendingToken(id string) (string, error) {
+	var pend sql.NullInt64
+	ps := kiraschema.ProofSessions
+	sel := r.Dialect.Select(ps.PendingRev).From(ps.Table)
+	sel.Where(sel.Equal(ps.ID, id))
+	if err := sqlb.QueryRow(r.DB, sel).Scan(&pend); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", nil
+		}
+		return "", err
+	}
+	if !pend.Valid {
+		return "", nil
+	}
+	return ProofCache{r.Dialect}.pendingToken(r.DB, id, int(pend.Int64))
+}
+
+func (c ProofCache) pendingToken(q sqlb.Querier, id string, rev int) (string, error) {
+	h := sha256.New()
+	put := func(v ...string) {
+		var n [8]byte
+		for _, x := range v {
+			binary.BigEndian.PutUint64(n[:], uint64(len(x)))
+			h.Write(n[:])
+			h.Write([]byte(x))
+		}
+	}
+	pr, st := kiraschema.ProofRevisions, kiraschema.ProofSteps
+	var name, summary, reason string
+	rq := c.Dialect.Select(pr.Name, pr.Summary, pr.Reason).From(pr.Table)
+	rq.Where(rq.Equal(pr.SessionID, id), rq.Equal(pr.Rev, rev))
+	if err := sqlb.QueryRow(q, rq).Scan(&name, &summary, &reason); err != nil {
+		return "", err
+	}
+	put(fmt.Sprint(rev), name, summary, reason)
+	sq := c.Dialect.Select(st.Ordinal, st.StepKey, st.Description, st.Query, st.Language, st.Source, st.View, st.Diff, st.Payload).From(st.Table)
+	sq.Where(sq.Equal(st.SessionID, id), sq.Equal(st.Rev, rev)).OrderBy(st.Ordinal)
+	rows, err := sqlb.Query(q, sq)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ord int
+		var key, desc, query, lang, src, view, diff string
+		var payload []byte
+		if err := rows.Scan(&ord, &key, &desc, &query, &lang, &src, &view, &diff, &payload); err != nil {
+			return "", err
+		}
+		put(fmt.Sprint(ord), key, desc, query, lang, src, view, diff, string(payload))
+	}
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)[:16]), nil
 }

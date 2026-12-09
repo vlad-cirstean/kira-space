@@ -158,6 +158,10 @@ func proofErr(err error) error {
 	if err == nil {
 		return nil
 	}
+	var ie *ipcerr.Error
+	if errors.As(err, &ie) {
+		return ie
+	}
 	var pe *repos.ProofError
 	if errors.As(err, &pe) {
 		if pe.Code == repos.ProofNotFound {
@@ -209,11 +213,17 @@ func (s *ProofService) SetViewState(args ProofSetViewStateArgs) error {
 	return proofErr(s.Svc.SetViewState(args.SessionID, args.Rev, args.Ordinal, args.State))
 }
 
-func (s *ProofService) AcceptEdit(args ProofSessionArgs) error {
+// ProofAcceptArgs names the pending edit the user was shown; Token comes from Detail.Pending.
+type ProofAcceptArgs struct {
+	SessionID string `json:"sessionId"`
+	Token     string `json:"token"`
+}
+
+func (s *ProofService) AcceptEdit(args ProofAcceptArgs) error {
 	if err := proofID(args.SessionID); err != nil {
 		return err
 	}
-	return proofErr(s.Svc.AcceptEdit(args.SessionID))
+	return proofErr(s.Svc.AcceptEdit(args.SessionID, args.Token))
 }
 
 func (s *ProofService) RejectEdit(args ProofSessionArgs) error {

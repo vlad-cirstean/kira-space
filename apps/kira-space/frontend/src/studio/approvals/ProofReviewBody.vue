@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { proofReviewPayloadSchema } from '@shared/domain/proof';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 
 const props = defineProps<{ item: ApprovalItem }>();
 
+const emit = defineEmits<{ options: [value: { token: string }] }>();
+
 const payload = computed(() => proofReviewPayloadSchema.parse(props.item.payload));
+
+// The answer names the edit this body shows, so an agent's later resubmit leaves Accept refused.
+watch(
+  () => payload.value.token,
+  (token) => emit('options', { token }),
+  { immediate: true },
+);
 
 function diffLines(diff: string): string[] {
   return diff.replace(/\n$/, '').split('\n');

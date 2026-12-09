@@ -128,7 +128,8 @@ export function useReviewEdit() {
     announceApp(message);
   };
   const accept = useMutation({
-    mutationFn: (sessionId: string) => control.proofAcceptEdit(sessionId),
+    mutationFn: (args: { sessionId: string; token: string }) =>
+      control.proofAcceptEdit(args.sessionId, args.token),
     onSuccess: () => settle(t('studio.proof.change.accepted.announce')),
   });
   const reject = useMutation({
