@@ -141,13 +141,21 @@ type Service struct {
 	pending map[string][]Target
 	// filesKey is the live files window's key, "" when none.
 	filesKey string
+	// opened holds every loose path delivered to the live files window: the only ones Write saves.
+	opened map[string]struct{}
 }
+
+// ErrNotOpened means Write got a path the files window was never given.
+var ErrNotOpened = errors.New("openedfiles: path was not opened in the files window")
+
+// ErrBadPath means Write got a path that is not absolute, clean and of a supported type.
+var ErrBadPath = errors.New("openedfiles: bad path")
 
 func New(repos RepoLister) *Service { return NewWithAfter(repos, RealAfter) }
 
 // NewWithAfter is New with an injected timer.
 func NewWithAfter(repos RepoLister, after After) *Service {
-	s := &Service{Repos: repos, pending: map[string][]Target{}}
+	s := &Service{Repos: repos, pending: map[string][]Target{}, opened: map[string]struct{}{}}
 	s.co = NewCoalescer(coalesceDelay, after, s.Open)
 	return s
 }
@@ -186,6 +194,11 @@ func (s *Service) deliver(targets []Target) {
 	s.openMu.Lock()
 	defer s.openMu.Unlock()
 	s.mu.Lock()
+	for _, t := range targets {
+		if t.RepoID == "" {
+			s.opened[t.Path] = struct{}{}
+		}
+	}
 	key := s.filesKey
 	if key != "" {
 		s.pending[key] = append(s.pending[key], targets...)
@@ -228,18 +241,49 @@ func (s *Service) Forget(windowKey string) {
 	delete(s.pending, windowKey)
 	if s.filesKey == windowKey {
 		s.filesKey = ""
+		clear(s.opened)
 	}
 	s.mu.Unlock()
+}
+
+// checkPath accepts an absolute, clean path with a vocabulary extension.
+func checkPath(path string) error {
+	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+		return errors.New("path must be absolute and clean")
+	}
+	if !filetypes.Supports(path) {
+		return fmt.Errorf("unsupported extension %q", filepath.Ext(path))
+	}
+	return nil
 }
 
 // Read reads a standalone file for the viewer: absolute, clean path with a vocabulary extension;
 // the filter only scopes this call.
 func (s *Service) Read(path string) (codeworkspace.FileContent, error) {
-	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
-		return codeworkspace.FileContent{}, errors.New("path must be absolute and clean")
-	}
-	if !filetypes.Supports(path) {
-		return codeworkspace.FileContent{}, fmt.Errorf("unsupported extension %q", filepath.Ext(path))
+	if err := checkPath(path); err != nil {
+		return codeworkspace.FileContent{}, err
 	}
 	return codeworkspace.ReadFile(fileservice.Host(), path)
+}
+
+// Write saves text over a loose file this process delivered to the files window, when its hash
+// equals baseHash. The write goes through a Service rooted at the file's folder that refuses a
+// symlink, hard-linked or special leaf.
+func (s *Service) Write(path, text, baseHash string) (string, error) {
+	if err := checkPath(path); err != nil {
+		return "", fmt.Errorf("%w: %w", ErrBadPath, err)
+	}
+	s.mu.Lock()
+	_, ok := s.opened[path]
+	s.mu.Unlock()
+	if !ok {
+		return "", ErrNotOpened
+	}
+	svc, err := fileservice.New(fileservice.Policy{
+		Root: filepath.Dir(path), Existing: true, Symlinks: fileservice.Refuse, PlainOnly: true,
+	})
+	if err != nil {
+		return "", err
+	}
+	return codeworkspace.WriteFile(svc, filepath.Base(path), text, baseHash)
 }

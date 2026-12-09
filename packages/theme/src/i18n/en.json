@@ -2318,6 +2318,9 @@
         "notOpenable": {
           "body": "Can’t open {path}. The file is missing, or Kira Space can’t show this type."
         },
+        "notOpened": {
+          "body": "Kira Space can only save files opened in this window."
+        },
         "window": {
           "title": "Opened files"
         }
