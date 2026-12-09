@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 
@@ -50,7 +49,7 @@ func parseSessionList(out []byte, q harness.SessionQuery) (id string, ok bool) {
 			continue
 		}
 		ms, ok := createdMillis(it.Created)
-		if !ok || ms < q.Since.UnixMilli() || slices.Contains(q.Exclude, it.ID) {
+		if !ok || ms < q.Since.UnixMilli() || (q.Taken != nil && q.Taken(it.ID)) {
 			continue
 		}
 		found = append(found, it.ID)

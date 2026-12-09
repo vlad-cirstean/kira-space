@@ -483,11 +483,16 @@ func (t *Tracker) learnSessionID(recordID string) (string, error) {
 	defer mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), locateTimeout)
 	defer cancel()
-	taken, err := t.deps.Store.AgentSessionIDsExcept(recordID)
-	if err != nil {
-		return "", fmt.Errorf("ade: learn session id: %w", err)
+	// A failed lookup counts as taken: claiming another record's conversation is worse than none.
+	taken := func(id string) bool {
+		owned, err := t.deps.Store.AgentSessionIDOwnedExcept(id, recordID)
+		if err != nil {
+			slog.Warn("ade: check agent session owner", "scope", "ade", "recordId", recordID, "err", err)
+			return true
+		}
+		return owned
 	}
-	id, err := loc.FindSession(ctx, harness.SessionQuery{Cwd: rec.Cwd, Since: time.UnixMilli(rec.StartedAt), Exclude: taken})
+	id, err := loc.FindSession(ctx, harness.SessionQuery{Cwd: rec.Cwd, Since: time.UnixMilli(rec.StartedAt), Taken: taken})
 	if err != nil {
 		slog.Warn("ade: find agent session", "scope", "ade", "recordId", recordID, "err", err)
 		return "", nil

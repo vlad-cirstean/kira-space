@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -616,7 +615,7 @@ func (locatorAgent) ID() string { return "locator" }
 
 func (l locatorAgent) FindSession(_ context.Context, q harness.SessionQuery) (string, error) {
 	time.Sleep(50 * time.Millisecond)
-	if slices.Contains(q.Exclude, l.candidate) {
+	if q.Taken != nil && q.Taken(l.candidate) {
 		return "", nil
 	}
 	return l.candidate, nil
