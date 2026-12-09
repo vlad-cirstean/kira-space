@@ -1139,6 +1139,22 @@ func (r *AdeTaskRepo) RunsOfTask(taskID string) ([]model.AdeRun, error) {
 	return by[taskID], err
 }
 
+// LatestStepRun returns the highest-attempt run of a step on a branch, review rounds excluded.
+func (r *AdeTaskRepo) LatestStepRun(taskID, stepID, branchID string) (model.AdeRun, bool, error) {
+	c := kiraschema.AdeRuns
+	sb := r.selectRuns()
+	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.StepID, stepID), sb.Equal(c.BranchID, branchID),
+		"COALESCE("+c.Purpose+", '') = ''").OrderBy(c.Attempt+" DESC").Limit(1)
+	run, err := scanAdeRun(sqlb.QueryRow(r.DB, sb))
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.AdeRun{}, false, nil
+	}
+	if err != nil {
+		return model.AdeRun{}, false, fmt.Errorf("repos: latest ade step run: %w", err)
+	}
+	return run, true, nil
+}
+
 // RecentRunsOfTask returns up to limit runs, newest first, without review rounds.
 func (r *AdeTaskRepo) RecentRunsOfTask(taskID string, limit int) ([]model.AdeRun, error) {
 	c := kiraschema.AdeRuns
