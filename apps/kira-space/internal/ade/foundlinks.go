@@ -25,12 +25,9 @@ type notesSource struct{ b *TaskBoard }
 func (notesSource) Name() string { return artifactSrcNotes }
 
 func (s notesSource) Artifacts(_ context.Context, sc ArtifactScope) ([]adewire.Artifact, []adewire.ArtifactGap, error) {
-	rows, err := s.b.deps.Tasks.Handovers(sc.Task.ID)
+	rows, _, err := s.b.deps.Tasks.HandoverPage(sc.Task.ID, "", maxFoundRows)
 	if err != nil {
 		return nil, nil, err
-	}
-	if len(rows) > maxFoundRows {
-		rows = rows[:maxFoundRows]
 	}
 	dismissed, err := s.b.deps.Tasks.FoundLinkDismissals(sc.Task.ID)
 	if err != nil {
