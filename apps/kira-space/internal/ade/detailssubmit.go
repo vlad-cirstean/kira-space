@@ -522,9 +522,18 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 		if paths, err = df.svc.Changed(ctx, taskID); err != nil {
 			return err
 		}
+		// "All" leaves files an open approval or agent error holds; naming a path overrides.
+		paths = slices.DeleteFunc(paths, func(p string) bool {
+			df.mu.Lock()
+			defer df.mu.Unlock()
+			_, held := df.pending[taskID][p]
+			_, errored := df.fileErrs[taskID][p]
+			return held || errored
+		})
 	}
 	ctx = withDetailsSession(b.ctxWithTask(ctx, taskID), detailsSession{role: taskfiles.RoleUser})
 	var errs []error
+	errsCleared := false
 	for _, p := range paths {
 		c := taskfiles.Classify(p)
 		if c.Kind == taskfiles.KindIgnored {
@@ -542,7 +551,14 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 		}
 		df.mu.Lock()
 		delete(df.pending[taskID], p)
+		if _, ok := df.fileErrs[taskID][p]; ok {
+			delete(df.fileErrs[taskID], p)
+			errsCleared = true
+		}
 		df.mu.Unlock()
+	}
+	if errsCleared {
+		b.markStateDirty(taskID, true)
 	}
 	df.putItem(b, taskID)
 	b.mirrorTask(taskID, userMirror)

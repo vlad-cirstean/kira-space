@@ -307,7 +307,7 @@ func TestDetailsFiles(t *testing.T) {
 		t.Fatalf("disk changes after accept = %+v", d)
 	}
 	dfWrite(t, folder, noteRel, "Typo.")
-	discard := adewire.DiskResolveArgs{TaskID: task.ID, Paths: []string{}}
+	discard := adewire.DiskResolveArgs{TaskID: task.ID, Paths: []string{noteRel}} // the dialog sends the paths it lists
 	app.Contract(t, dfScenario, "args:AdeTaskService.DetailsDiscardDisk", discard, dfMask)
 	if err := app.W.AdeTask.DetailsDiscardDisk(ctx, discard); err != nil {
 		t.Fatal(err)
@@ -315,6 +315,22 @@ func TestDetailsFiles(t *testing.T) {
 	if got := dfRead(t, folder, noteRel); got != "Edited by hand." {
 		t.Fatalf("note file after discard = %q, want it restored", got)
 	}
+	// 8. Discard all (no paths) leaves a file whose edit awaits approval.
+	dfWrite(t, folder, agentRel, "Held edit.")
+	dfSyncAs(t, app, task.ID, "session-3", agentRel)
+	dfWrite(t, folder, noteRel, "Typo again.")
+	if err := app.W.AdeTask.DetailsDiscardDisk(ctx, adewire.DiskResolveArgs{TaskID: task.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if got := dfRead(t, folder, noteRel); got != "Edited by hand." {
+		t.Fatalf("note file after discard all = %q, want it restored", got)
+	}
+	if got := dfRead(t, folder, agentRel); got != "Held edit." {
+		t.Fatalf("held file after discard all = %q, want the pending edit kept", got)
+	}
+	dfDetailsItem(t, app, task.ID)
+	dfAnswer(t, app, task.ID, false)
+
 	app.Contract(t, dfScenario, "AdeTaskService.Handovers#final", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 }
 
