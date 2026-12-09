@@ -345,11 +345,14 @@ export function useFileEdit(o: FileEditOptions) {
     if (now && o.mode === 'toggle') void checkDisk();
   });
 
-  // A window-close Discard hides the page, which keeps its drafts: drop them now.
+  // A window-close Discard hides the page, which keeps its drafts: drop them now. A reload that
+  // fails still ends the draft, so the shell's count of unsaved files stays true.
   watch(
     () => store.discardGen,
-    () => {
-      if (dirty.value) void reload();
+    async () => {
+      if (!dirty.value) return;
+      await reload();
+      if (dirty.value) leave();
     },
   );
 

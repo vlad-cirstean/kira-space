@@ -145,6 +145,19 @@ export function dropRepoFileTab(tabId: string): void {
   entries.delete(tabId);
 }
 
+/** Whether tabId's view is mounted, so its widget is live. */
+export function hasLiveEditor(tabId: string): boolean {
+  return entries.get(tabId)?.editor != null;
+}
+
+/** Drops the cached models of an unmounted tab: a remount reads the disk, not a stale draft. */
+export function discardTabModels(tabId: string): void {
+  const entry = entries.get(tabId);
+  if (!entry) return;
+  for (const uri of entry.uris) disposeModel(uri);
+  entry.known = null;
+}
+
 /** local-file's dropResources: same body as dropRepoFileTab. */
 export function dropLocalFileTab(tabId: string): void {
   dropRepoFileTab(tabId);
