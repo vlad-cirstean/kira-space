@@ -26,6 +26,7 @@
     "command": "Audit {branch} on {base} in {worktree} for {task}",
     "createdAt": "<time>",
     "dirMode": "kira",
+    "environment": "off",
     "id": "audit",
     "kind": "smart",
     "mcp": null,
@@ -208,6 +209,8 @@
         "value": "<home>/kira-space-wts/api/<wt>"
       }
     ],
+    "envSecret": false,
+    "envSkipped": [],
     "hash": "<masked>",
     "kind": "smart",
     "maxBudgetUsd": 1,

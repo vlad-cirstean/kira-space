@@ -5,6 +5,7 @@
     "command": "ls marker.txt; exit 4",
     "createdAt": "<time>",
     "dirMode": "fixed",
+    "environment": "off",
     "id": "list",
     "kind": "script",
     "mcp": null,

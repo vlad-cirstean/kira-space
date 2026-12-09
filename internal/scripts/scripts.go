@@ -183,6 +183,20 @@ func (f *CustomScriptFields) Validate(models harness.Catalog) error {
 			return err
 		}
 	}
+	if err := f.validPlace(); err != nil {
+		return err
+	}
+	if f.Color == "" {
+		f.Color = "none"
+	}
+	if !palette.Valid(f.Color) {
+		return invalid("/color", "backend.core.runs.colorInvalid.body")
+	}
+	return nil
+}
+
+// validPlace checks where a run executes (folder) and which environment it reads.
+func (f *CustomScriptFields) validPlace() error {
 	if f.DirMode == "" {
 		f.DirMode = DirModeKira
 	}
@@ -203,12 +217,6 @@ func (f *CustomScriptFields) Validate(models harness.Catalog) error {
 	}
 	if !BindingRE.MatchString(f.Environment) {
 		return invalid("/environment", "backend.core.runs.environmentInvalid.body")
-	}
-	if f.Color == "" {
-		f.Color = "none"
-	}
-	if !palette.Valid(f.Color) {
-		return invalid("/color", "backend.core.runs.colorInvalid.body")
 	}
 	return nil
 }
