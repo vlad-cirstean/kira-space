@@ -6,7 +6,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
-	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
 type runVars struct {
@@ -15,18 +14,76 @@ type runVars struct {
 }
 
 // substitute fills {task} {jira} {repo} {branch} {worktree} in one pass, so values are not
-// re-expanded; quote single-quotes them for shell.
-func substitute(text string, v runVars, quote bool) string {
-	val := func(s string) string {
-		if quote {
-			return loginshell.Quote(s)
-		}
-		return s
-	}
+// re-expanded.
+func substitute(text string, v runVars) string {
 	return strings.NewReplacer(
-		"{task}", val(v.Task), "{jira}", val(v.Jira), "{repo}", val(v.Repo),
-		"{branch}", val(v.Branch), "{worktree}", val(v.Worktree),
+		"{task}", v.Task, "{jira}", v.Jira, "{repo}", v.Repo,
+		"{branch}", v.Branch, "{worktree}", v.Worktree,
 	).Replace(text)
+}
+
+// scriptPlaceholders maps each script placeholder to the env var carrying its value.
+var scriptPlaceholders = []struct {
+	token, env string
+	get        func(runVars) string
+}{
+	{"{task}", "KIRA_VAR_TASK", func(v runVars) string { return v.Task }},
+	{"{jira}", "KIRA_VAR_JIRA", func(v runVars) string { return v.Jira }},
+	{"{repo}", "KIRA_VAR_REPO", func(v runVars) string { return v.Repo }},
+	{"{branch}", "KIRA_VAR_BRANCH", func(v runVars) string { return v.Branch }},
+	{"{worktree}", "KIRA_VAR_WORKTREE", func(v runVars) string { return v.Worktree }},
+}
+
+// scriptCommand rewrites each placeholder of a script to a reference to an env var holding the
+// value, so the shell never parses it as code. Quote context is tracked only to pick the form:
+// a wrong guess changes word splitting, never what executes.
+func scriptCommand(text string, v runVars) (string, []string) {
+	var out strings.Builder
+	const (
+		bare = iota
+		single
+		double
+	)
+	state := bare
+	for i := 0; i < len(text); {
+		matched := false
+		for _, p := range scriptPlaceholders {
+			if !strings.HasPrefix(text[i:], p.token) {
+				continue
+			}
+			ref := "${" + p.env + "}"
+			switch state {
+			case bare:
+				ref = `"` + ref + `"`
+			case single:
+				ref = `'"` + ref + `"'`
+			}
+			out.WriteString(ref)
+			i += len(p.token)
+			matched = true
+			break
+		}
+		if matched {
+			continue
+		}
+		c := text[i]
+		out.WriteByte(c)
+		i++
+		switch {
+		case c == '\\' && state != single && i < len(text):
+			out.WriteByte(text[i])
+			i++
+		case c == '\'' && state != double:
+			state = map[int]int{bare: single, single: bare}[state]
+		case c == '"' && state != single:
+			state = map[int]int{bare: double, double: bare}[state]
+		}
+	}
+	env := make([]string, len(scriptPlaceholders))
+	for i, p := range scriptPlaceholders {
+		env[i] = p.env + "=" + p.get(v)
+	}
+	return out.String(), env
 }
 
 type promptInput struct {
@@ -53,13 +110,13 @@ func stepVars(in promptInput) llmprompts.StepVars {
 		Title: in.Vars.Task, JiraKey: in.JiraKey, JiraURL: in.JiraURL,
 		Repo: in.Vars.Repo, Branch: in.Vars.Branch, Worktree: in.Vars.Worktree, Outside: in.Vars.Outside,
 		StepNumber: in.Step, StepCount: in.Of, StepName: in.Def.Name,
-		StepPrompt: strings.TrimRight(substitute(in.Def.Prompt, in.Vars, false), "\n"),
+		StepPrompt: strings.TrimRight(substitute(in.Def.Prompt, in.Vars), "\n"),
 		Extra:      in.Extra, Context: in.Context,
 		Finish: agentmcp.FinishVars(resultSpecs(in.Def.Results)),
 		Notes:  capNotes(in.Notes), Handover: capNotes(in.Handover), HandoverFrom: in.HandoverFrom, Files: in.Files,
 	}
 	if in.Message != "" {
-		v.Message = strings.TrimRight(substitute(in.Message, in.Vars, false), "\n")
+		v.Message = strings.TrimRight(substitute(in.Message, in.Vars), "\n")
 	}
 	return v
 }
@@ -105,7 +162,7 @@ func composeManualMessage(src llmprompts.Source, step adewire.WorkflowStep, titl
 		Notes: capNotes(notes), Repos: repoLineVars(repos), Folder: folder, Outside: step.OutsideRepo, Handover: capNotes(in.Body), HandoverFrom: in.From, Files: files,
 	}
 	if step.Prompt != "" {
-		v.StepPrompt = substitute(step.Prompt, repoVars(title, jiraKey, repos), false)
+		v.StepPrompt = substitute(step.Prompt, repoVars(title, jiraKey, repos))
 	}
 	return llmprompts.AdeManualMessage.Text(src, v)
 }

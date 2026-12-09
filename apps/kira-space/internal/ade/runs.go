@@ -778,7 +778,8 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 		go func() {
 			defer b.wg.Done()
 			defer endRun()
-			b.superviseScript(runCtx, updated, def, *rec, sb, path, substitute(def.Prompt, vars, true), timeout)
+			command, varEnv := scriptCommand(def.Prompt, vars)
+			b.superviseScript(runCtx, updated, def, *rec, sb, path, command, varEnv, timeout)
 		}()
 	}
 	return updated, nil
@@ -1307,7 +1308,7 @@ func reportOf(f agentmcp.Finish) *model.AgentReport {
 	return &model.AgentReport{ConflictedFiles: f.ConflictedFiles, LastGitError: f.LastGitError, Tried: f.Tried}
 }
 
-func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def stepDef, rec model.CodeRepo, sb model.AdeTaskBranch, path, command string, timeout time.Duration) {
+func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def stepDef, rec model.CodeRepo, sb model.AdeTaskBranch, path, command string, varEnv []string, timeout time.Duration) {
 	sink := b.newLogSink(repos.AdeLogRun, run.ID, run.TaskID)
 	sbx, err := b.prepareScriptSandbox(ctx, run, def, sb.Name, path)
 	if err != nil {
@@ -1319,6 +1320,7 @@ func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def s
 	defer b.endSandbox(run.ID, sbx)
 	shell, login := loginshell.ResolveShell(os.Getenv, loginshell.IsExecutableFile)
 	env := gitprepare.BuildEnv(os.Environ(), gitprepare.Vars{WorktreePath: path, WorktreeBranch: sb.Name, RepoRoot: rec.Root})
+	env = append(env, varEnv...)
 	spec := gitprepare.Spec{
 		Shell: shell, LoginShell: login, Script: command, Dir: path, Timeout: timeout, Env: env,
 		OnBatch: func(lines []gitprepare.Line) {
