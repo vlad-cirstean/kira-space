@@ -43,7 +43,7 @@ Verification:
 - `bun run test:claude -count=1 -run 'TestAdeReviewStep|TestAdeReviewLost'`, run 1: PASS (73.6 s, 0.0466 USD).
 - Same, run 2: PASS (67.5 s, 0.0435 USD).
 | P860: Agent prepares SQL, API calls and scripts for the user to run | Owner 2026-12-09: the agent hands the user things to run and inspect themselves, instead of running them (the approval prompt flow, but the user executes and reads the results). Small addition beside the existing agent tools, not a new tool family: one prepare action per module that opens a new tab in its module. API: the agent passes a curl, the API module parses it into a request tab (existing curl parser). SQL: opens verbatim (ad litteram) in a new SQL tab on the named connection. Script: opens verbatim in a new script tab. The agent never executes and gets back only "prepared". Reuse the existing tab-opening, curl-parse and agent MCP plumbing; ships with the e2e split (backend flow test and UI spec asserting the tab opens with the same content). Own Opus plan decides names, connection and target resolution, where an agent without a window opens the tab, and refusals. | Done |
-| P861: Edit files in both file viewers | Owner 2026-12-09: the viewer for external files and the viewer for a project file in a worktree become editable. Plain text edit only: no parsing, no new modules or language services, no autocomplete beyond what Monaco gives generically (generic tokenisation, if Monaco already ships it). No autosave. A banner with a Save button shows while the file is modified (design from shadcn-vue and Tailwind, find one that looks good; Discard stays out unless the plan finds it needed), plus Cmd/Ctrl+S via the existing shortcut system. Own Opus plan decides write path (go through `internal/fileservice`), conflict with disk changes while editing, binary and large-file refusals, unsaved-close prompt, and where the worktree viewer writes (task folder, host or runner tasks included or refused by name). Ships with the e2e split: backend flow test for the write and a UI spec for edit, banner, Save and Cmd+S asserting the same file content. | Todo |
+| P861: Edit files in both file viewers | Owner 2026-12-09: the viewer for external files and the viewer for a project file in a worktree become editable. Plain text edit only: no parsing, no new modules or language services, no autocomplete beyond what Monaco gives generically (generic tokenisation, if Monaco already ships it). No autosave. A banner with a Save button shows while the file is modified (design from shadcn-vue and Tailwind, find one that looks good; Discard stays out unless the plan finds it needed), plus Cmd/Ctrl+S via the existing shortcut system. Own Opus plan decides write path (go through `internal/fileservice`), conflict with disk changes while editing, binary and large-file refusals, unsaved-close prompt, and where the worktree viewer writes (task folder, host or runner tasks included or refused by name). Ships with the e2e split: backend flow test for the write and a UI spec for edit, banner, Save and Cmd+S asserting the same file content. | Done |
 | P862 Part 1: Environments backend module, data move and migration | New `internal/environments` replaces `apivars` and the environment half of `apifiles`; migration `0128`, one-shot file move, `EnvironmentsService`, flow test and migration test. UI rewired, behavior unchanged. Plan: `plans/P862.md` Part 1. | Todo |
 | P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Todo |
 | P862 Part 3: Scripts and ADE script references adopt environments | Run files get an `environment` binding; shell scripts get env vars, smart scripts plain values only; MCP run of an environment-bound script with secrets asks approval; flow test and UI spec. Plan: `plans/P862.md` Part 3. | Todo |
@@ -260,3 +260,24 @@ Plan: `plans/P860.md`. One new Studio MCP tool `prepare` (`kind` sql, curl or sc
 - Checks: Go tests for bridge, adewire, appwire, dbmcp, prompts, llmprompts, full dbmcpflow; 64 Playwright specs;
   `lint:go`, `lint:dup`, `lint:dead`, `lint:dead:go`, typechecks clean; `test:claude:db` passed (one
   `TestStudioMcpTasksThroughClaude` model flake passed on rerun). Not run: visual, wider non-UI suite.
+
+### P861 Result
+
+Plan: `plans/P861.md`. Both viewers edit as plain Monaco; no autosave; banner with Save; Cmd/Ctrl+S through the
+shortcut system. Opened (outside-repo) files and ADE task worktree files are new; repo files reuse the shared path.
+
+- Write path: shared guards in `codeworkspace` (`ErrBinary` NUL in first 8 KiB, `ErrGitDir`/`InGitDir`, one
+  `saveMu`, `FileContent.notUtf8`); `bridge/editwrite.go` maps errors for all three write services.
+  `OpenedFilesService.Write` allows only delivered paths (cleared on `Forget`), else E_FORBIDDEN.
+  `AdeTaskService.TaskFileWrite` refuses `.git` paths first and host tasks by name.
+- Frontend: `FileEditIo` (`repoFileIo`, `localFileIo`, `taskFileIo`), `FileEditStrips.vue`, `always` mode in
+  `useFileEdit`, shared `useEditorMount`. Task viewer asks to discard on opening another file, hit or branch;
+  Cancel keeps the draft. Host tasks stay read only.
+- Beyond the row: window-close hold (`kira:window:closeHeld`, `SetUnsaved`, `CloseDiscarding`), quit gate counts
+  unsaved files and `QuitPrompt` gains "Discard and quit"; `.git` and NUL refusals also apply to repo-file saves.
+  Close prompt copy under `space.windowClose.*` (rule U182).
+- Tests: Go flows `opened-file-edit`, `ade-task-file-edit`, `unsaved-close` contracts; UI specs
+  `opened-file-edit.spec.ts` (4), `ade-v2-task-file-edit.spec.ts` (5) on the same contracts. Specs type at buffer end.
+- Checks: Go tests 529 in 10 packages, `go vet`, `lint:go`, `bun run lint`, `lint:dup` in baseline, 50 targeted
+  specs. Load flakes passed alone: `TestStageHandover`, three `ade-v2` specs. Not run: real claude (no Claude code
+  touched), visual, ui-timing, `lint:dead`, `lint:cycles`, `lint:licenses`, full Go suite.
