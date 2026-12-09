@@ -37,6 +37,21 @@ func (s *Server) addPrepareTool(srv *mcp.Server, src llmprompts.Source) {
 	}, withPanicRecovery(s, "prepare", s.prepare))
 }
 
+// textProblem says why text cannot be prepared, "" when it can. A C0 control other than tab,
+// newline and carriage return is refused: ESC in a pasted script could end bracketed paste early
+// and run the rest.
+func textProblem(text string) string {
+	if !utf8.ValidString(text) {
+		return "text must be UTF-8"
+	}
+	for _, r := range text {
+		if r < 0x20 && r != '\t' && r != '\n' && r != '\r' || r == 0x7f {
+			return "text must not contain control characters other than tab and newline"
+		}
+	}
+	return ""
+}
+
 // prepare queues the text for the user's window and answers prepared, never a result: nothing runs.
 func (s *Server) prepare(_ context.Context, _ *mcp.CallToolRequest, args prepareArgs) (*mcp.CallToolResult, any, error) {
 	kind := prepared.Kind(args.Kind)
@@ -46,8 +61,8 @@ func (s *Server) prepare(_ context.Context, _ *mcp.CallToolRequest, args prepare
 	if len(args.Text) > prepareMaxBytes {
 		return errResult("text is over 256 KiB; prepare a shorter one")
 	}
-	if !utf8.ValidString(args.Text) || strings.ContainsRune(args.Text, 0) {
-		return errResult("text must be UTF-8 without NUL")
+	if msg := textProblem(args.Text); msg != "" {
+		return errResult(msg)
 	}
 	if strings.TrimSpace(args.Text) == "" {
 		return errResult("text is required")

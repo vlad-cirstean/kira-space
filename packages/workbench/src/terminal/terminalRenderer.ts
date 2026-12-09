@@ -323,13 +323,22 @@ export function canPasteIntoTerminal(tabId: string): boolean {
   return byTabId.get(tabId)?.term.modes.bracketedPasteMode === true;
 }
 
+// xterm's paste() keeps ESC: an embedded bracketed-paste end marker would end the paste early and
+// run the rest.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the control characters are the point
+const CONTROLS = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
+
+function stripControls(text: string): string {
+  return text.replace(CONTROLS, '');
+}
+
 /** Pastes text at tabId's prompt as bracketed paste: the shell inserts its newlines as text and
  * runs nothing until the user presses Enter. False, nothing sent, when the shell did not ask for
  * bracketed paste: a plain paste would run each line. */
 export function pasteIntoTerminal(tabId: string, text: string): boolean {
   const attached = byTabId.get(tabId);
   if (!attached?.term.modes.bracketedPasteMode) return false;
-  attached.term.paste(text.replace(/\n+$/, ''));
+  attached.term.paste(stripControls(text).replace(/\n+$/, ''));
   attached.term.focus();
   return true;
 }
