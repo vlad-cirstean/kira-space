@@ -1394,6 +1394,13 @@ func (b *TaskBoard) completeRun(run model.AdeRun, sessionID string, out outcome)
 	b.recordOutcomeLocked(run, sessionID, out)
 }
 
+// A transient store error must not leave a run running with no process: StopRun and the retry
+// guard both refuse that state.
+const (
+	outcomeWrites   = 3
+	outcomeWriteGap = 100 * time.Millisecond
+)
+
 // recordOutcomeLocked stores and acts on an outcome: a finished step routes, a user stop does not
 // advance.
 func (b *TaskBoard) recordOutcomeLocked(run model.AdeRun, sessionID string, out outcome) {
@@ -1411,7 +1418,16 @@ func (b *TaskBoard) recordOutcomeLocked(run model.AdeRun, sessionID string, out 
 	if out.resumeID != "" {
 		patch.Launch = &model.AdeRunLaunch{ResumeID: out.resumeID}
 	}
-	updated, err := b.deps.Tasks.UpdateRun(run.ID, patch)
+	var updated model.AdeRun
+	var err error
+	for try := 0; try < outcomeWrites; try++ {
+		if try > 0 {
+			time.Sleep(outcomeWriteGap)
+		}
+		if updated, err = b.deps.Tasks.UpdateRun(run.ID, patch); err == nil {
+			break
+		}
+	}
 	if err != nil {
 		slog.Warn("ade: record run outcome", "scope", "ade", "run", run.ID, "err", err)
 		return
@@ -1563,6 +1579,10 @@ func (b *TaskBoard) retryRun(ctx context.Context, runID string) error {
 	mu := b.taskMu(run.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
+	// A finish recorded while this call waited on the lock changes the state guards below.
+	if run, err = b.deps.Tasks.GetRun(runID); err != nil {
+		return err
+	}
 	if run.Purpose == model.AdeRunPurposeRebase {
 		return invalid("retry from the Rebase button: it shows the prompt first")
 	}

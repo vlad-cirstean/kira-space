@@ -556,6 +556,20 @@ func (b *TaskBoard) tuiBound(runID string) bool {
 	return false
 }
 
+// taskTUIBound says a live session is bound to any run of the task.
+func (b *TaskBoard) taskTUIBound(taskID string) (bool, error) {
+	runs, err := b.deps.Tasks.RunsOfTask(taskID)
+	if err != nil {
+		return false, err
+	}
+	for _, r := range runs {
+		if b.tuiBound(r.ID) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 	if b.ctx.Err() != nil {
 		return
