@@ -557,6 +557,8 @@ const IDLE_CONFIG_SYNC = {
 
 const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.gitResetWindow]: 'null',
+  [IPC.lifecycleSetUnsaved]: 'null',
+  [IPC.lifecycleCloseDiscarding]: 'null',
   [IPC.tabsSave]: 'null',
   [IPC.tabsCapabilities]: JSON.stringify({ dragOut: false }),
   [IPC.tabsTargets]: '[]',
