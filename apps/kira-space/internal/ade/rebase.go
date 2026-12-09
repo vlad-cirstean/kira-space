@@ -229,18 +229,8 @@ func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.On
 		}
 	}
 	if commit {
-		for i, n := range p.stack {
-			if n.sb.TaskID != tc.task.ID {
-				// Other tasks' branches were gated before this task's mutex was taken: waiting on a
-				// second task mutex here could deadlock with a rebase from the other side.
-				if paths[i] == "" {
-					return nil, invalid("the stack of %s changed while it was prepared: try again", p.root.Name)
-				}
-				continue
-			}
-			if paths[i], err = b.launchGate(ctx, tc, n.sb); err != nil {
-				return nil, err
-			}
+		if err := b.gateOwnStack(ctx, tc, p, paths); err != nil {
+			return nil, err
 		}
 		if sc, err = b.baseCtxFor(ctx, entry, root.CodeRepoID); err != nil { // the gate may have created branches
 			return nil, err
@@ -261,6 +251,26 @@ func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.On
 }
 
 func (p *rebasePlan) blockersClear() bool { return len(p.blockers) == 0 }
+
+// gateOwnStack runs the launch gate on the task's own stack branches, filling paths. Other tasks'
+// branches were gated before this task's mutex was taken: waiting on a second task mutex here
+// could deadlock with a rebase from the other side.
+func (b *TaskBoard) gateOwnStack(ctx context.Context, tc *taskCtx, p *rebasePlan, paths []string) error {
+	for i, n := range p.stack {
+		if n.sb.TaskID != tc.task.ID {
+			if paths[i] == "" {
+				return invalid("the stack of %s changed while it was prepared: try again", p.root.Name)
+			}
+			continue
+		}
+		path, err := b.launchGate(ctx, tc, n.sb)
+		if err != nil {
+			return err
+		}
+		paths[i] = path
+	}
+	return nil
+}
 
 // gateForeignStack gates the stack branches of other tasks, one task mutex at a time and before
 // the root task's own, so no path holds two.
@@ -735,7 +745,7 @@ func (b *TaskBoard) AbortRebase(ctx context.Context, args adewire.BranchArgs) er
 	if err != nil {
 		return err
 	}
-	if err := b.abortInWorktree(ctx, sb); err != nil {
+	if err := b.leaveRebase(ctx, sb); err != nil {
 		return err
 	}
 	b.recordAbort(ctx, sb) // verifies in git outside the task mutex
@@ -743,7 +753,8 @@ func (b *TaskBoard) AbortRebase(ctx context.Context, args adewire.BranchArgs) er
 	return nil
 }
 
-func (b *TaskBoard) abortInWorktree(ctx context.Context, sb model.AdeTaskBranch) error {
+// leaveRebase runs the abort in the worktree under the task mutex.
+func (b *TaskBoard) leaveRebase(ctx context.Context, sb model.AdeTaskBranch) error {
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()

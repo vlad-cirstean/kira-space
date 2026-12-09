@@ -21,6 +21,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
@@ -1084,9 +1085,14 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 		ctx = slotCtx
 	}
 	// The before-fetch reads hold the repo lock; the fetch itself runs after it drops.
-	remote, hasRemote, beforeTips, marksBefore, err := b.refreshBefore(ctx, id, entry)
+	before, err := b.readBefore(ctx, id, entry)
 	if err != nil {
 		return fail(err)
+	}
+	remote, hasRemote := before.remote, before.hasRemote
+	beforeTips := make(map[string]string, len(before.inv))
+	for _, r := range before.inv {
+		beforeTips[r.Ref] = r.Tip
 	}
 	if hasRemote {
 		res, err := b.runRemote(ctx, id, entry, gitsession.RemoteOpParams{Kind: "fetch", Remote: remote, Prune: true})
@@ -1098,27 +1104,28 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 			return nil, nil
 		}
 	}
-	return &refreshFetched{entry: entry, remote: remote, hasRemote: hasRemote, beforeTips: beforeTips, marksBefore: marksBefore}, nil
+	return &refreshFetched{entry: entry, remote: remote, hasRemote: hasRemote, beforeTips: beforeTips, marksBefore: before.marks}, nil
 }
 
-// refreshBefore reads the repo's branch tips and marks under the repo lock.
-func (b *TaskBoard) refreshBefore(ctx context.Context, id string, entry *gitsession.RepoEntry) (remote string, hasRemote bool, tips map[string]string, marks map[string]model.AdeBranchMark, err error) {
+// refreshBefore is what readBefore reads under the repo lock, ahead of the fetch.
+type refreshBefore struct {
+	remote    string
+	hasRemote bool
+	inv       []porcelain.InventoryRef
+	marks     map[string]model.AdeBranchMark
+}
+
+// readBefore reads the repo's branch inventory and marks under the repo lock.
+func (b *TaskBoard) readBefore(ctx context.Context, id string, entry *gitsession.RepoEntry) (out refreshBefore, err error) {
 	mu := b.repoMutex(id)
 	mu.Lock()
 	defer mu.Unlock()
-	remote, hasRemote = entry.DefaultRemote(ctx)
-	before, err := entry.BranchInventory(ctx)
-	if err != nil {
-		return "", false, nil, nil, err
+	out.remote, out.hasRemote = entry.DefaultRemote(ctx)
+	if out.inv, err = entry.BranchInventory(ctx); err != nil {
+		return refreshBefore{}, err
 	}
-	if marks, err = b.marksOfRepo(id); err != nil {
-		return "", false, nil, nil, err
-	}
-	tips = make(map[string]string, len(before))
-	for _, r := range before {
-		tips[r.Ref] = r.Tip
-	}
-	return remote, hasRemote, tips, marks, nil
+	out.marks, err = b.marksOfRepo(id)
+	return out, err
 }
 
 // refreshTail marks PR-merged branches and queues the conflict checks of the branches left.

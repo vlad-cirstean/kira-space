@@ -252,30 +252,8 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 			}
 		}
 	}
-	live, err := b.deps.Tasks.BranchesLive()
-	if err != nil {
+	if found, err := b.gitSiteForeign(ctx, p, byID); found || err != nil {
 		return err
-	}
-	for _, br := range live {
-		if br.TaskID == p.tc.task.ID {
-			continue
-		}
-		if rec, ok := byID[br.CodeRepoID]; ok && within(p.dir, b.ownWorktreePath(rec.Name, br)) {
-			p.site, p.rec, p.nick = siteOther, rec, repoNick(p.tc, rec)
-			return nil
-		}
-	}
-	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok {
-		if rec, ok := byID[g.repoID]; ok {
-			folder, err := b.mergeFolder(ctx, g, rec.Root)
-			if err != nil {
-				return err
-			}
-			if folder != "" && within(p.dir, folder) {
-				p.site, p.rec, p.nick, p.grant = siteMerge, rec, repoNick(p.tc, rec), &g
-				return nil
-			}
-		}
 	}
 	for _, rec := range recs {
 		if !within(p.dir, rec.Root) {
@@ -288,6 +266,38 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 		return nil
 	}
 	return fmt.Errorf("folder %s is not a registered repo or a task worktree. Run git in a repos[].path or repos[].nextWorktree folder of state.yaml", p.dir)
+}
+
+// gitSiteForeign sets the site when the folder is another task's worktree or this task's merge
+// folder.
+func (b *TaskBoard) gitSiteForeign(ctx context.Context, p *gitPlanned, byID map[string]model.CodeRepo) (bool, error) {
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return false, err
+	}
+	for _, br := range live {
+		if br.TaskID == p.tc.task.ID {
+			continue
+		}
+		if rec, ok := byID[br.CodeRepoID]; ok && within(p.dir, b.ownWorktreePath(rec.Name, br)) {
+			p.site, p.rec, p.nick = siteOther, rec, repoNick(p.tc, rec)
+			return true, nil
+		}
+	}
+	g, ok := b.mergeGrantOf(p.tc.task.ID)
+	if !ok {
+		return false, nil
+	}
+	rec, ok := byID[g.repoID]
+	if !ok {
+		return false, nil
+	}
+	folder, err := b.mergeFolder(ctx, g, rec.Root)
+	if err != nil || folder == "" || !within(p.dir, folder) {
+		return false, err
+	}
+	p.site, p.rec, p.nick, p.grant = siteMerge, rec, repoNick(p.tc, rec), &g
+	return true, nil
 }
 
 func repoNick(tc *taskCtx, rec model.CodeRepo) string {
