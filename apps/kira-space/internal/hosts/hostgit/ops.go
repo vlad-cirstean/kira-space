@@ -43,6 +43,9 @@ type Ops struct {
 	Kira      string // the executable that answers `gitbridge`
 	// Sources maps a repository id to the user's clone on this machine; its origin is the remote.
 	Sources func(repoID string) (string, error)
+	// OwnsBranch reports whether a task placed on this host owns branch of repoID. A routed push
+	// ships only such branches; nil refuses every push.
+	OwnsBranch func(repoID, branch string) (bool, error)
 	// Creds runs fn with the environment git needs to log in to origin (the askpass broker's
 	// per-op env). Nil runs fn with no credential help.
 	Creds   func(ctx context.Context, fn func(env []string) error) error
@@ -156,6 +159,9 @@ func (o *Ops) run(ctx context.Context, op *proto.RoutedOp, say func(string, ...a
 	origin = strings.TrimSpace(origin)
 	switch op.Op {
 	case proto.OpPush:
+		if err := o.checkPush(ctx, op, source); err != nil {
+			return err
+		}
 		return o.push(ctx, op, origin, say)
 	case proto.OpPull, proto.OpFetch:
 		return o.pull(ctx, op, origin, say)
@@ -184,6 +190,29 @@ func (o *Ops) withCreds(ctx context.Context, fn func(env []string) error) error 
 		return fn(env)
 	}
 	return o.Creds(ctx, func(opEnv []string) error { return fn(append(env, opEnv...)) })
+}
+
+// checkPush refuses a push that is not the host task's own branch: the user's credentials must not
+// carry whatever branch an agent names, the repository's default branch least of all.
+func (o *Ops) checkPush(ctx context.Context, op *proto.RoutedOp, source string) error {
+	if op.Branch == "" {
+		return errors.New("push needs a branch")
+	}
+	if o.OwnsBranch == nil {
+		return fmt.Errorf("push %s: not allowed from this host", op.Branch)
+	}
+	owned, err := o.OwnsBranch(op.Repo, op.Branch)
+	if err != nil {
+		return err
+	}
+	if !owned {
+		return fmt.Errorf("push %s: not a branch of a task in this host", op.Branch)
+	}
+	head, err := o.Mirrors.Git.Run(ctx, source, nil, "symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD")
+	if err == nil && strings.TrimPrefix(strings.TrimSpace(head), "origin/") == op.Branch {
+		return fmt.Errorf("push %s: the default branch is not pushed from a host", op.Branch)
+	}
+	return nil
 }
 
 func (o *Ops) push(ctx context.Context, op *proto.RoutedOp, origin string, say func(string, ...any)) error {

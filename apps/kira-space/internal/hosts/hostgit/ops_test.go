@@ -55,6 +55,11 @@ func newOpsEnv(t *testing.T) *opsEnv {
 	f.ops = &Ops{
 		HostID: "h1", Mirrors: f.mirrors, Bridge: b, Link: f.link, Kira: os.Args[0], Store: e.store,
 		Sources: func(string) (string, error) { return e.src, nil },
+		// The host's tasks own task/* branches and the scratch branches q<n>, and main too, so
+		// the default-branch refusal is the only thing that stops a push of it.
+		OwnsBranch: func(_, b string) (bool, error) {
+			return strings.HasPrefix(b, "task/") || strings.HasPrefix(b, "q") || b == "main", nil
+		},
 		OnError: func(err error) { t.Errorf("op store: %v", err) },
 	}
 	f.mu.Unlock()
@@ -209,6 +214,33 @@ func TestRoutedOpRefusesUnseededRepo(t *testing.T) {
 		if _, err := os.Stat(p); err == nil {
 			t.Fatalf("mirror %s was created", p)
 		}
+	}
+}
+
+// A routed push ships only a branch a task of this host owns, and never the repository's default
+// branch: the user's credentials do not carry whatever an agent names.
+func TestRoutedPushRefusesForeignAndDefaultBranches(t *testing.T) {
+	e := newOpsEnv(t)
+	localGit(t, e.src, "remote", "set-head", "origin", "main")
+	localGit(t, e.wt, "branch", "evil")
+	for _, tc := range []struct{ branch, want string }{
+		{"evil", "not a branch of a task in this host"},
+		{"main", "the default branch is not pushed from a host"},
+	} {
+		code, out := e.kiraGit(t, "push", tc.branch)
+		if code == 0 || !strings.Contains(out, tc.want) {
+			t.Errorf("push %s: exit %d, want a refusal saying %q\n%s", tc.branch, code, tc.want, out)
+		}
+	}
+	if got, err := localGitErr(e.origin, "rev-parse", "--verify", "-q", "refs/heads/evil"); err == nil {
+		t.Errorf("evil reached origin at %s", got)
+	}
+	if got := localGit(t, e.origin, "rev-parse", "main"); got != localGit(t, e.src, "rev-parse", "main") {
+		t.Errorf("origin main moved to %s", got)
+	}
+	e.ops.OwnsBranch = nil
+	if code, out := e.kiraGit(t, "push"); code == 0 || !strings.Contains(out, "not allowed from this host") {
+		t.Errorf("a host with no branch check pushed: exit %d\n%s", code, out)
 	}
 }
 

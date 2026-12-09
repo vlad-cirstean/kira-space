@@ -230,15 +230,17 @@ func RunPackBridge(ctx context.Context, tr transport.Transport, service, repoID,
 // packGrace is how long a bridge waits for git to hang up after the service ended.
 const packGrace = 5 * time.Second
 
-// ServePack answers a PackStream the runner opened to this desktop: it runs the git service named
-// in m on repoDir (a path on this machine, the caller's mapping of m.Repo) and relays bytes until
+// ServePack answers a PackStream the runner opened to this desktop: it runs git upload-pack on
+// repoDir (a path on this machine, the caller's mapping of m.Repo) and relays bytes until
 // the exchange ends. st is closed by the caller.
 func ServePack(ctx context.Context, m *proto.PackStream, st pack.HalfCloser, repoDir string) error {
 	fail := func(code string, err error) error {
 		_ = proto.WriteFrame(st, &proto.Error{Code: code, Message: err.Error()})
 		return err
 	}
-	if m.Service != proto.ServiceUploadPack && m.Service != proto.ServiceReceivePack {
+	// The host only fetches from the desktop; a receive-pack would let it write refs and objects
+	// into the mirror.
+	if m.Service != proto.ServiceUploadPack {
 		return fail(proto.CodeBadRequest, fmt.Errorf("pack: service %q is not allowed", m.Service))
 	}
 	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "LC_ALL=C")

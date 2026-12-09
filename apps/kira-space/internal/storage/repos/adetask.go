@@ -877,6 +877,15 @@ func (r *AdeTaskRepo) BranchesOfTask(taskID string) ([]model.AdeTaskBranch, erro
 	})
 }
 
+// HostBranchOwned reports whether a task placed on hostID has a branch named name in repoID.
+func (r *AdeTaskRepo) HostBranchOwned(hostID, repoID, name string) (bool, error) {
+	b, t := kiraschema.AdeTaskBranches, kiraschema.AdeTasks
+	rows, err := r.queryBranches(func(sb *sqlbuilder.SelectBuilder) []string {
+		return []string{sb.Equal("t."+t.HostID, hostID), sb.Equal("b."+b.CodeRepoID, repoID), sb.Equal("b."+b.Name, name)}
+	})
+	return len(rows) > 0, err
+}
+
 // GetBranch returns one branch by id; ErrBranchMissing if absent.
 func (r *AdeTaskRepo) GetBranch(id string) (model.AdeTaskBranch, error) {
 	sb := r.Dialect.Select(adeTaskBranchColumns...).From(kiraschema.AdeTaskBranches.Table)

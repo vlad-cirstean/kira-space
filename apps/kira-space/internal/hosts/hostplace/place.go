@@ -47,6 +47,9 @@ type Config struct {
 	// Creds runs fn with the environment git needs to log in to origin; see hostgit.Ops.
 	Creds   func(ctx context.Context, fn func(env []string) error) error
 	OpStore hostgit.OpStore
+	// OwnsBranch reports whether a task placed on hostID has branch in repoID: the only branches
+	// the host may push through the desktop.
+	OwnsBranch func(hostID, repoID, branch string) (bool, error)
 	// MCP answers MCPDial streams of a host's agents (agentrunner.Host.ServePeer).
 	MCP func(ctx context.Context, first proto.Message, st pack.HalfCloser)
 	// ShipRoots are the folders whose files a launch command may name and the host gets a copy of:
@@ -119,7 +122,8 @@ func (p *Place) opsOf(hostID string) *hostgit.Ops {
 	return &hostgit.Ops{
 		HostID: hostID, RunnerVer: func() string { return p.cfg.Manager.Info(hostID).RunnerVersion }, Mirrors: p.mirrors(hostID), Bridge: p.bridge, Link: p, Kira: p.cfg.Kira,
 		Sources: p.cfg.Sources, Creds: p.cfg.Creds, Store: p.cfg.OpStore,
-		OnError: func(err error) { p.cfg.Log.Warn("host git op record", "scope", "ade", "host", hostID, "err", err) },
+		OwnsBranch: func(repoID, branch string) (bool, error) { return p.cfg.OwnsBranch(hostID, repoID, branch) },
+		OnError:    func(err error) { p.cfg.Log.Warn("host git op record", "scope", "ade", "host", hostID, "err", err) },
 	}
 }
 

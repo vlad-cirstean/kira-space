@@ -220,8 +220,21 @@ func TestPackRefusals(t *testing.T) {
 	if _, err := f.link(t).PackStream(ctx, proto.ServiceUploadPack, newRepo(t, 1), "bad value!"); !errors.As(err, &perr) {
 		t.Errorf("a malformed protocol value is refused: %v", err)
 	}
+	// A host cannot push into a desktop repo: only upload-pack is served on a reverse stream.
+	desktop := newRepo(t, 2)
+	f.mu.Lock()
+	f.repos["r2"] = desktop
+	f.mu.Unlock()
+	hostSrc := newRepo(t, 2)
+	res := f.hostGit(t, hostSrc, "-c", "protocol.ext.allow=always", "push", desktopURL("r2"), "main:refs/heads/injected")
+	if res.Code == 0 {
+		t.Errorf("a host push to the desktop must fail: %+v", res)
+	}
+	if out, err := gitErr(desktop, nil, "rev-parse", "--verify", "-q", "refs/heads/injected"); err == nil {
+		t.Errorf("the host's push created a ref in the desktop repo: %s", out)
+	}
 	// An unknown desktop id comes back through the daemon's bridge as the desktop's error.
-	res := f.hostGit(t, bareRepo(t), "-c", "protocol.ext.allow=always", "fetch", desktopURL("nope"), "+refs/heads/main:refs/heads/main")
+	res = f.hostGit(t, bareRepo(t), "-c", "protocol.ext.allow=always", "fetch", desktopURL("nope"), "+refs/heads/main:refs/heads/main")
 	if res.Code == 0 || !strings.Contains(string(res.Stderr), "unknown repo nope") {
 		t.Errorf("unknown desktop repo: %+v", res)
 	}

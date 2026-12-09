@@ -69,7 +69,8 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 				return fn(append(git.askpassBroker.Env(), opEnv...))
 			})
 		},
-		OpStore: repositories.HostGitOps, ShipRoots: []string{os.TempDir(), config.KiraSpaceHome()},
+		OwnsBranch: repositories.AdeTasks.HostBranchOwned,
+		OpStore:    repositories.HostGitOps, ShipRoots: []string{os.TempDir(), config.KiraSpaceHome()},
 		MCP: w.AgentRunner.ServePeer, WorkRoot: o.HostWorkRoot, Runner: o.HostRunner,
 	})
 	if err != nil {
