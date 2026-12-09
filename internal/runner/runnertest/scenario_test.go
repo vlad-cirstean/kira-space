@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -26,6 +28,19 @@ func wantLines(n int) []string {
 		out[i] = fmt.Sprintf("line%d", i)
 	}
 	return out
+}
+
+// holdOpen makes script wait after its work until release runs. A session that must outlive its
+// hook posts needs it: a hook posted after the child ended is a legitimate 410, which a loaded
+// machine would otherwise hit by chance.
+func holdOpen(t testing.TB, script string) (string, func()) {
+	t.Helper()
+	hold := filepath.Join(t.TempDir(), "release")
+	return script + fmt.Sprintf("; while [ ! -e %q ]; do sleep 0.01; done", hold), func() {
+		if err := os.WriteFile(hold, nil, 0o600); err != nil {
+			t.Error(err)
+		}
+	}
 }
 
 // postHooks posts n hooks for session, a few ms apart. Strict ends at the first refusal; lenient
@@ -58,7 +73,11 @@ func drive(t testing.TB, c *client.Client, srv *daemon.Server, id string, o driv
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	if _, err := c.Start(ctx, PipeSpec(id, lineScript(lineCount))); err != nil {
+	script, release := lineScript(lineCount), func() {}
+	if o.hooks > 0 {
+		script, release = holdOpen(t, script)
+	}
+	if _, err := c.Start(ctx, PipeSpec(id, script)); err != nil {
 		t.Fatalf("start: %v", err)
 	}
 	if o.afterStart != nil {
@@ -72,13 +91,15 @@ func drive(t testing.TB, c *client.Client, srv *daemon.Server, id string, o driv
 	h := NewHooks(srv.HooksSockPath(), srv.HookToken())
 	t.Cleanup(h.Close)
 	posted := postHooks(h, id, o.hooks, !o.lenient)
+	postErr := <-posted
+	release()
 	select {
 	case <-s.Done():
 	case <-ctx.Done():
 		t.Fatalf("session never ended: applied %d records, last seq %d", led.Count(), s.Last())
 	}
-	if err := <-posted; err != nil {
-		t.Fatalf("hook post: %v", err)
+	if postErr != nil {
+		t.Fatalf("hook post: %v", postErr)
 	}
 	return led, s, h
 }

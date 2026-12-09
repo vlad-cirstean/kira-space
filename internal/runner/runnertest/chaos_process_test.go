@@ -82,8 +82,13 @@ func TestChaosKillAgent(t *testing.T) {
 		srv := InProcess(t, state, nil)
 		c := NewClient(t, Unix(state), &MemStore{}, nil)
 		ctx := t.Context()
+		bystanderScript, release := holdOpen(t, lineScript(lineCount*2))
 		for _, id := range []string{"victim", "bystander"} {
-			if _, err := c.Start(ctx, PipeSpec(id, lineScript(lineCount*2))); err != nil {
+			script := lineScript(lineCount * 2)
+			if id == "bystander" {
+				script = bystanderScript
+			}
+			if _, err := c.Start(ctx, PipeSpec(id, script)); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -107,6 +112,8 @@ func TestChaosKillAgent(t *testing.T) {
 		if err := syscall.Kill(-pgid, syscall.SIGKILL); err != nil {
 			t.Fatal(err)
 		}
+		postErr := <-posted
+		release()
 		for _, s := range []interface{ Done() <-chan struct{} }{sv, sb} {
 			select {
 			case <-s.Done():
@@ -114,8 +121,8 @@ func TestChaosKillAgent(t *testing.T) {
 				t.Fatal("a session never ended")
 			}
 		}
-		if err := <-posted; err != nil {
-			t.Fatal(err)
+		if postErr != nil {
+			t.Fatal(postErr)
 		}
 		if ex := victim.Exits(); len(ex) != 1 || ex[0].Signal != int(syscall.SIGKILL) {
 			t.Fatalf("victim exit %+v, want one exit by SIGKILL", ex)

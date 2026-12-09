@@ -144,7 +144,9 @@ func TestChaosConcurrentAttach(t *testing.T) {
 	Leaks(t)
 	Some(t, 1, func(t *testing.T, r *rand.Rand) {
 		state := t.TempDir()
-		InProcess(t, state, nil)
+		// 100 streams on a loaded machine: a short drain grace would cut a slow pump and drop the
+		// lines of a child that already exited cleanly.
+		InProcess(t, state, func(c *daemon.ServerConfig) { c.Sessions.DrainGrace = 20 * time.Second })
 		a := NewClient(t, Unix(state), &MemStore{}, nil)
 		b := NewClient(t, Unix(state), &MemStore{}, nil)
 		const sessions = 50

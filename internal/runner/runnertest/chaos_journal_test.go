@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
@@ -276,7 +277,9 @@ func tearTail(t *testing.T, r *rand.Rand, dirs ...string) {
 // client, and stops the daemon. It returns the line texts.
 func replayAfterRestart(t *testing.T, state string) []string {
 	t.Helper()
-	srv, err := daemon.Start(daemon.ServerConfig{State: state, Version: "chaos"})
+	// No login-shell probe: its fork holds the state lock until it execs, and the next replay
+	// starts right after this one closes.
+	srv, err := daemon.Start(daemon.ServerConfig{State: state, Version: "chaos", UserEnv: loginshell.NewUserEnv(loginshell.UserEnvOptions{})})
 	if err != nil {
 		t.Fatal(err)
 	}
