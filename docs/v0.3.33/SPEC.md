@@ -26,7 +26,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Done |
 | P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Done |
 | P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Done |
-| P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Todo |
+| P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Done |
 | P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Todo |
 | P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
 | P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Todo |
@@ -106,6 +106,24 @@ there). All fixed.
   `internal/localsock`; `harnessflow`; 68 Playwright specs across sandbox, session, stage and port; real
   `claude` rows for hooks, config isolation and ADE runs and sessions, all passed with no skips. Not run: full
   UI suite, `lint:go`, `lint:dup`.
+
+### P855 Result
+
+Review: 7 findings, all fixed.
+
+- P855-01: proof approval carries a content-hash token (Propose reuses revision numbers); stale token gets
+  `E_CONFLICT`, UI keeps the card. Flow test `stale_test.go`, UI spec `approvals-proof-stale`.
+- P855-02, -06: scheduled start and Run now share `startOnce` under `startMu`; missed fires record a skipped
+  row; scripts dispatch off the loop with a per-script busy guard. Also deflaked `TestScheduleRestart`.
+- P855-03: `step.finish` slot claimed before side effects, freed on refusal or failure.
+- P855-04: cap of 3 open `create_task` approvals per orchestrator.
+- P855-05: DB audit list returns newest 200 plus total, "Show older calls" widens by 200, refetch scoped to
+  the pushed task. No retention code: `StartCall` cap of 2000 and the task FK cascade already bound the table.
+  Wails bindings are gitignored; a regeneration must yield `DbAuditArgs{taskId, limit}` and `total`.
+- P855-07: git-scope DB session without git exec gets no tools.
+- Checks: Go tests for agentmcp (`-race`), ade, repos, dbmcp, bridge, scriptruns, adeflow, proofflow, termflow;
+  Playwright `ade-v2-db-audit`, `approvals-proof-stale`; typecheck; `lint:rules`; real `claude` rows (DB and
+  ADE runs) all passed. `lint:go`/`lint:dup` hits at the time were P851/P853 code, fixed in the chapter.
 
 ### P854 Result
 
