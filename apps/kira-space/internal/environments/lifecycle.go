@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -190,11 +191,15 @@ func (s *Store) duplicateSecrets(doc, root *yaml.Node, stem string, copied *[]st
 }
 
 // ImportVariables converts imported variables to file variables, a repeated name keeping the first;
-// put receives each secret's value under the name its file will reference.
-func ImportVariables(stem string, vars []postman.Variable, put func(name, value string)) []Variable {
+// put receives each secret's value under the name its file will reference. A secret name never
+// repeats one in taken (saved or referenced names, which an import must not overwrite).
+func ImportVariables(stem string, vars []postman.Variable, taken map[string]bool, put func(name, value string)) []Variable {
 	var out []Variable
 	seen := map[string]bool{}
-	secretNames := map[string]bool{}
+	secretNames := maps.Clone(taken)
+	if secretNames == nil {
+		secretNames = map[string]bool{}
+	}
 	for _, v := range vars {
 		if v.Name == "" || seen[v.Name] {
 			continue
@@ -229,7 +234,18 @@ func (s *Store) ImportPostman(env *postman.Environment) (string, error) {
 func (s *Store) importLocked(env *postman.Environment) (string, error) {
 	stem := s.freeStem(Slug(env.Name, "environment"))
 	puts := map[string]string{}
-	vars := ImportVariables(stem, env.Variables, func(name, value string) { puts[name] = value })
+	names, referenced, err := s.secretNames()
+	if err != nil {
+		return "", err
+	}
+	taken := map[string]bool{}
+	for _, n := range names {
+		taken[n] = true
+	}
+	for n := range referenced {
+		taken[n] = true
+	}
+	vars := ImportVariables(stem, env.Variables, taken, func(name, value string) { puts[name] = value })
 	if len(puts) > 0 && !s.o.Secrets.Status().Available {
 		return "", ErrSecretStoreOff
 	}
