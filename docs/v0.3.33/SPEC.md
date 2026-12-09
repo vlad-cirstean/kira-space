@@ -48,6 +48,7 @@ Verification:
 | P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Done |
 | P862 Part 3: Scripts and ADE script references adopt environments | Run files get an `environment` binding; shell scripts get env vars, smart scripts plain values only; MCP run of an environment-bound script with secrets asks approval; flow test and UI spec. Plan: `plans/P862.md` Part 3. | Done |
 | P863: Task files window and external-open polish | Owner 2026-12-09, three small fixes. (1) `.env` files do not show in the task Files window (the ADE task file viewer): find why (ignore rules, dotfile filtering, tree or search listing) and show them, while `.git` stays refused. (2) "Open in Finder" and "Open in VS Code" move into the task's More options menu, immediately after the Files button. (3) The Files button gets a different icon and a text label. Own Opus plan decides the cause of the hidden `.env` files, the exact menu order and icon, and whether the existing actions move or duplicate (move: never duplicate). Ships with the e2e split where behaviour changes (backend flow test for the `.env` listing, UI spec for the menu order, icon, label and `.env` row asserting the same result). | Done |
+| P864: Close chapter v0.3.33 | Owner 2026-12-09 chapter end: non-UI full run, 2 code review rounds, close by hand, PR. Result below. | Done |
 
 ### P851 Result
 
@@ -378,6 +379,18 @@ adopted). Owner decisions during the phase shaped the scope below.
   75 UI specs. After the rebase over the host-label change: build, typecheck, `bun run lint` and the Go tests for
   filesearch, codeworkspace, hosts and repoflow rerun clean. Not run: visual, screenshots, real-container, e2e-real,
   tests/claude. The chapter full run predates P863.
+
+### P864 Result
+
+Close by hand, no planner, no plan file.
+
+- Non-UI full run: done before P863. It predates P863, the title-bar change and the host labels.
+- After P863 only these reran: `go build`, typechecks, `bun run lint`, Go tests for `filesearch`, `codeworkspace`,
+  `hosts`, `repoflow`.
+- Code review: 2 rounds. Round 1: 6 findings. Round 2: 6 findings. All fixed; findings docs removed. Review fixes
+  ran only targeted Go tests, lint and typecheck.
+- Not run at chapter end, owner decision: UI suites (`ui`, `visual`, `ui-timing`, screenshots) and Playwright. Left
+  to PR CI.
 
 ### Small fixes without a phase (owner, 2026-12-09)
 
