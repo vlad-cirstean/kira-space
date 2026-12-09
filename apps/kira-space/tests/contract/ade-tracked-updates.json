@@ -15,6 +15,7 @@
         "itemKey": "<masked>",
         "kind": "changeRequest",
         "label": "#7",
+        "observedAt": 0,
         "taskId": "<masked>"
       }
     ]

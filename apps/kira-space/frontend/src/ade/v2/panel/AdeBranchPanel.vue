@@ -188,11 +188,11 @@ const words = computed(() =>
 const branchUrl = computed(() => changeRequests.data.value?.branchUrls[branch.value.id] ?? '');
 const FORCE_PUSH_CMD = 'git push --force-with-lease';
 
-const { pending } = useTaskUpdates();
+const { pending, markArgs } = useTaskUpdates();
 const markSeen = useMarkTrackedSeen();
 function markItemSeen(itemKey: string): void {
   const taskId = props.card.task.id;
-  if (pending(taskId, itemKey)) markSeen.mutate({ taskId, itemKeys: [itemKey] });
+  if (pending(taskId, itemKey)) markSeen.mutate(markArgs(taskId, [itemKey]));
 }
 // Opening the panel shows the branch's own changes.
 watch(

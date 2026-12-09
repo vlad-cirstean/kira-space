@@ -1649,6 +1649,8 @@ type TrackedUpdate struct {
 	Concepts  []string       `json:"concepts"`
 	Counts    map[string]int `json:"counts"` // commentAdded -> new comments
 	ChangedAt int64          `json:"changedAt"`
+	// ObservedAt is when the snapshot shown was taken; MarkTrackedSeen sends it back.
+	ObservedAt int64 `json:"observedAt"`
 }
 
 type TrackedUpdatesResult struct {
@@ -1658,4 +1660,6 @@ type TrackedUpdatesResult struct {
 type MarkTrackedSeenArgs struct {
 	TaskID   string   `json:"taskId"`
 	ItemKeys []string `json:"itemKeys"` // empty = every item of the task
+	// ObservedAt is the newest TrackedUpdate.ObservedAt shown; later changes stay unseen.
+	ObservedAt int64 `json:"observedAt"`
 }

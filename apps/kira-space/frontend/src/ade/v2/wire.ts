@@ -1469,6 +1469,8 @@ export interface TrackedUpdate {
   /** Count per concept. */
   counts: Record<string, number>;
   changedAt: number;
+  /** When the snapshot shown was taken; send it back with MarkTrackedSeen. */
+  observedAt: number;
 }
 export interface TrackedUpdatesResult {
   updates: TrackedUpdate[];
@@ -1477,4 +1479,6 @@ export interface MarkTrackedSeenArgs {
   taskId: string;
   /** Empty = every item of the task. */
   itemKeys: string[];
+  /** The newest `observedAt` the user was shown; later changes stay unseen. */
+  observedAt: number;
 }

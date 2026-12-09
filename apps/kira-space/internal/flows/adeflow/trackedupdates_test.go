@@ -23,7 +23,7 @@ const (
 	itPR7     = "https://forge.test/acme/api/-/merge_requests/7"
 )
 
-var tuMask = flowharness.Mask("taskId", "itemKey", "branchId", "changedAt")
+var tuMask = flowharness.Mask("taskId", "itemKey", "branchId", "changedAt", "observedAt")
 
 func trackedUpdates(t *testing.T, app *flowharness.App) []adewire.TrackedUpdate {
 	t.Helper()
@@ -113,7 +113,7 @@ func TestTrackedUpdates(t *testing.T) {
 
 	// Marking the item seen clears it; a refresh without a change keeps it clear.
 	mark = app.Events.Mark()
-	if err := app.W.AdeTask.MarkTrackedSeen(ctx, adewire.MarkTrackedSeenArgs{TaskID: f.taskID, ItemKeys: []string{"cr:" + crUp.BranchID}}); err != nil {
+	if err := app.W.AdeTask.MarkTrackedSeen(ctx, adewire.MarkTrackedSeenArgs{TaskID: f.taskID, ItemKeys: []string{"cr:" + crUp.BranchID}, ObservedAt: crUp.ObservedAt}); err != nil {
 		t.Fatal(err)
 	}
 	app.Events.WaitAfter(t, mark, adewire.ChannelUpdates, nil, waitFor)
@@ -130,8 +130,16 @@ func TestTrackedUpdates(t *testing.T) {
 		t.Fatalf("change request concepts = %v, want merged", crUp.Concepts)
 	}
 
+	// A mark that carries an older snapshot than the one stored leaves the change unseen.
+	if err := app.W.AdeTask.MarkTrackedSeen(ctx, adewire.MarkTrackedSeenArgs{TaskID: f.taskID, ObservedAt: crUp.ObservedAt - 1}); err != nil {
+		t.Fatal(err)
+	}
+	if ups := trackedUpdates(t, app); len(ups) != 1 {
+		t.Fatalf("updates after a mark of an older snapshot = %+v, want the merged change kept", ups)
+	}
+
 	// An empty key list marks every item of the task.
-	if err := app.W.AdeTask.MarkTrackedSeen(ctx, adewire.MarkTrackedSeenArgs{TaskID: f.taskID}); err != nil {
+	if err := app.W.AdeTask.MarkTrackedSeen(ctx, adewire.MarkTrackedSeenArgs{TaskID: f.taskID, ObservedAt: crUp.ObservedAt}); err != nil {
 		t.Fatal(err)
 	}
 	if ups := trackedUpdates(t, app); len(ups) != 0 {
