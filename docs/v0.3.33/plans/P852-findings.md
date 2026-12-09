@@ -130,6 +130,23 @@ invalidate, `repoFactsDeadlined` overlay (late flight only schedules one extra b
 - Fix: attribute to agent only for writes inside the agent's tool-call window (or paths the agent
   reported), else treat as user edit.
 
+## P852-13 Accept all / Discard all resolve files the dialog hides or locks
+
+- Severity: moderate
+- Dimension: correctness
+- Where: `internal/ade/detailssubmit.go:511-551` (`resolveDisk`), `internal/ade/detailssubmit.go:437`
+  (`DiskChanges` skips files with an agent error); `frontend/src/ade/v2/details/AdeDetailsDiskBanner.vue:42-45,129-143`
+- What: the footer buttons send `paths: []`. Backend then takes every path from `svc.Changed`, not
+  the list the dialog showed. That set includes files with an open details.edit approval (per-file
+  buttons are disabled for them via `locked`), files hidden for an open agent error, and files
+  changed after the dialog rendered. `resolveDisk` also never clears `fileErrs`.
+- Failure: agent writes README (pending approval) while the user reviews an unrelated edit. User
+  clicks Discard all: the agent's pending README is restored and its `df.pending` entry dropped, so
+  the approval vanishes unseen. A file hidden for an agent error is restored while its error stays
+  in `fileErrs`. Accept all adopts a pending agent edit as a user edit.
+- Fix: send the paths the dialog lists, minus locked ones; backend skips pending and errored paths
+  unless named explicitly.
+
 ## P852-09 `notifyBoard()` after any fact persist invalidates everything
 
 - Severity: nit
@@ -172,16 +189,98 @@ invalidate, `repoFactsDeadlined` overlay (late flight only schedules one extra b
   change is by design, so impact is a rare surprise, not data loss.
 - Fix: take `taskMu` in `UpdateTask` so the two serialize in a defined order.
 
+## P852-14 `SetPlan` full-order write reverts other windows' reorders
+
+- Severity: nit
+- Dimension: correctness
+- Where: `internal/storage/repos/adetask.go:883-915` (`SetPlan`); `frontend/src/ade/v2/board/dropPlan.ts:18-47`
+- What: every drag sends the client's full `order`. Backend writes it as-is; rows absent from it are
+  appended after. No baseline check.
+- Failure: window B reorders tasks; window A, on a pre-push snapshot, drags one card. A's stale
+  order undoes B's reorder. A task created in B but not yet in A's cache drops to the end of the
+  plan.
+- Fix: send a move (task, before-id, day) and apply it server-side, or send a plan revision and
+  refuse a stale one.
+
+## P852-15 Stage dialog duplicate submit drops typed notes silently
+
+- Severity: nit
+- Dimension: correctness
+- Where: `frontend/src/ade/v2/state/adeStageDialog.ts:176-203`; `frontend/src/ade/v2/state/adeOps.ts:134-135`
+- What: `submit` closes the dialog, then `ops.run`. While the same task's `setStep`/`nextPass` op
+  runs, `run` returns false; the `isRunning` branch returns without keeping `snapshot` or telling
+  the user.
+- Failure: user reopens the stage dialog during a slow move, types new notes, submits. Dialog
+  closes, nothing is sent, the notes are gone.
+- Fix: keep `snapshot` in `kept` on the duplicate path too, or disable submit while the op runs.
+
+## P852-16 `ChangeRequests` host kind comment contradicts code
+
+- Severity: nit
+- Dimension: architecture
+- Where: `internal/ade/board.go:848` vs `internal/ade/board.go:875-886`
+- What: doc says kind is the first non-ok kind; loop keeps overwriting, so it is the last failing
+  branch's (line 875 says so).
+- Failure: a reader trusting line 848 mis-reasons which failure the PR glyph shows.
+- Fix: correct the line 848 comment.
+
+## P852-17 `adeBoardUi` store carries non-view concerns
+
+- Severity: nit
+- Dimension: architecture
+- Where: `frontend/src/ade/v2/state/adeBoardUi.ts:26-30`
+- What: board view store also holds `runDrafts` (failed Run inputs) and `actionError` (per-task
+  failure text, written from about 10 files). CLAUDE.md: one store, one concern. Neither map is
+  pruned when a task leaves the board (`AdePanel.vue:26-27` prunes only tabs and composer).
+- Failure: store keeps growing in scope; stale entries for archived tasks live until reload.
+- Fix: move `actionError` and `runDrafts` to their own store with a `prune` wired next to the others.
+
+## P852-18 Plan model rebuild scans all tasks and full history per card
+
+- Severity: nit
+- Dimension: performance
+- Where: `frontend/src/ade/v2/plan/usePlanModel.ts:240-253` (`childrenOf`), `:298`
+  (`archivedChildren`), `:165` and `:187` (per-row `needs.items.find`, `sessions.some`)
+- What: each card filters every task and every history entry; each row scans needs items and
+  sessions. Model recomputes on every board push and every 30s tick (`TIMING.clockTickSlow`).
+- Failure: O(T x (T + H)) per rebuild; grows with unbounded history (P852-04).
+- Fix: index children by parent id, history by parent id, needs and sessions by branch id once per
+  rebuild.
+
 ## Handoff
 
 - P857 (git/rebase/delivery): `BaseBranchID` changes via `ChangeBase`/`setBranchBase` feed the same
   graph. Confirm they run `queueCycle` (with the precedence fix from P852-01) under the same lock as
   P852-02, or base edits can close the cycle instead.
 
-## Not covered
+## Coverage of second pass
 
-Time budget ran out before: `details.go` `planHandoverFiles`, `detailsmcp.go`, `detailsprompt.go`,
-`holders.go`, `facts.go`, `board.go` `Refresh` (904-954) and `ChangeRequests`, remote board variants,
-adeflow tests; frontend `plan/usePlanModel`, `useTaskWrites`, `usePlanDrag`,
-`details/useDetailsDisk`, `AdeDetailsDiskBanner`, `state/` stores, `ade/state.ts`,
-`settings/queries.ts`. No claim of clean for these.
+Reviewed, findings above where noted, clean otherwise:
+
+- `details.go` `planHandoverFiles`, `wanted`, `writeWanted`, `dropStale`, `mirror`: clean. Handed
+  ordinals, draft-to-handed rename and note paths do not collide; unsettled disk edits are kept.
+- `detailsdraft.go` targets and slugs: clean.
+- `detailsmcp.go` (`FinishSession`, `finishDraft`, `SubmitForFinish`, `runDraftTarget`): clean.
+- `detailsprompt.go` (`filesVars`): clean; nil agent falls through the `ToolLoader` assertion.
+- `holders.go`: clean. `donorBusy` takes no locks by design and says so; callers recheck.
+- `facts.go` (`pairFacts`, `mergedRule`, `atRisk`): clean.
+- `board.go` `Refresh`, `refreshRepo`, `refreshFetch`, `refreshTail`, `runRefreshTails`: clean.
+  Slot before repo mutex, tail counted in `wg`, `tailRunning` balanced. `ChangeRequests`: P852-16.
+- Remote variants (`remoteop.go`, `board_remote_test.go`): clean.
+- `detailssubmit.go` `DiskChanges`, `AcceptDisk`, `DiscardDisk`: P852-13.
+- adeflow tests for this slice (`queue_test.go`, `twowindows_test.go`, `handover_test.go`,
+  `notes_test.go`, `statuses_test.go`, `archive*_test.go`, `detailsfiles_test.go`): no false
+  assertions found. Gaps: `queue_test.go:83-95` checks only the direct two-node cycle, not the
+  base-plus-queue cycle of P852-01 or the concurrent case of P852-02; no test archives a task with
+  an open details.edit approval (P852-03). Fixes for those findings should add these cases.
+- Frontend `plan/usePlanModel.ts`: P852-18. `planModelMemo.ts`: clean.
+- `plan/useTaskWrites.ts`, `plan/usePlanDrag.ts`, `board/dropPlan.ts`: clean apart from P852-14.
+- `details/useDetailsDisk.ts`, `AdeDetailsDiskBanner.vue`: P852-13.
+- `state/` stores: `adeOps`, `adeOpMirror`, `adeStageDialog` (P852-15), `adeBoardUi` (P852-17),
+  `adeNoteComposer`, `adePanelTabs`, `adeDialogs`, `adeTakeOver`, `adeTerminals`, `adeRepoGate`,
+  `adeServicesGate`, `adeWorkflowDraft`, `adeDetailsList`, `adeView`, `adeReposUi`, `adeAgentsUi`,
+  `adeWorkflowsUi`, `useSetupWait`, `useRepoGate`, `useServicesGate`, `refusalTiming`, `activate`,
+  and the 8-to-19-line `adeAddUi`, `adeFilesWindow`, `adeReviewWindow`, `opTarget`: no further
+  issue.
+- `frontend/src/ade/state.ts`: clean (thin store instance).
+- `settings/queries.ts`: clean; secret mutation uses `gcTime: 0`.
