@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Review comment writes push a review event naming the session, so a second window refetches.
@@ -86,5 +88,74 @@ func TestReviewForwardDuringRound(t *testing.T) {
 	f.waitPhase(t, "waiting")
 	if prompt := fakeFile(t, f.app, "api-2.prompt"); !strings.Contains(prompt, "r.txt:2") {
 		t.Fatalf("round prompt lacks the comment line:\n%s", prompt)
+	}
+}
+
+// A lost round whose comments the user settled meanwhile starts no fallback agent; the round
+// stays stopped, offering Resume, with the review on the new-session route.
+func TestReviewFallbackSkippedWithoutOpenComments(t *testing.T) {
+	gate := filepath.Join(t.TempDir(), "gate")
+	f := newReviewFx(t, "implementer",
+		fakeagent.Action{Name: "done", Sh: rvImplement},
+		fakeagent.Action{Name: "lost", WaitFile: gate})
+	f.toReview(t, "feat/api-review-skip")
+	f.window(t)
+	c := f.comment(t, 1, "rename this", "")
+	if err := f.send("", ""); err != nil {
+		t.Fatalf("SendReview: %v", err)
+	}
+	f.waitPhase(t, "working")
+	f.setState(t, c.ID, "addressed")
+	if err := os.WriteFile(gate, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var st adewire.ReviewStepState
+	testx.WaitUntil(t, waitFor, func() bool {
+		st = f.step(t)
+		return st.Route == "new" && st.Run != nil && st.Run.Review != nil && st.Run.Review.Phase == "stuck"
+	})
+	if st.Round != nil && st.Round.Fallback {
+		t.Fatalf("round = %+v, want no fallback round", st.Round)
+	}
+	if files, _ := filepath.Glob(filepath.Join(f.app.FakeDir, "*-3.args")); len(files) > 0 {
+		t.Fatalf("a third agent started: %v", files)
+	}
+	if got := f.comments(t); len(got) != 1 || got[0].State != "addressed" {
+		t.Fatalf("comments = %+v, want the settled one untouched", got)
+	}
+}
+
+// Archive hands the comments to the branch row and unpins the session so Purge drops it; restore
+// pins the session again, so Purge keeps it.
+func TestReviewArchiveUnpinsRestorePins(t *testing.T) {
+	f := newReviewFx(t, "implementer", fakeagent.Action{Name: "done", Sh: rvImplement})
+	f.toReview(t, "feat/api-review-pin")
+	f.window(t)
+	f.comment(t, 1, "keep me", "")
+	store := f.app.W.Git.Registry().Review
+	repoID, branch := f.tgt.GitRepoID, f.tgt.Branch
+	has := func() bool {
+		bs, err := store.Branches(ctx, repoID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.Contains(bs, branch)
+	}
+
+	if err := store.Purge(ctx, repoID, branch); err != nil || !has() {
+		t.Fatalf("Purge of a live task's session: err %v, present %v, want it kept", err, has())
+	}
+	args := adewire.TaskArgs{TaskID: f.taskID}
+	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
+		t.Fatalf("ArchiveTask: %v", err)
+	}
+	if err := store.Purge(ctx, repoID, branch); err != nil || has() {
+		t.Fatalf("Purge after archive: err %v, present %v, want the session dropped", err, has())
+	}
+	if _, err := f.app.W.AdeTask.RestoreTask(ctx, args); err != nil {
+		t.Fatalf("RestoreTask: %v", err)
+	}
+	if err := store.Purge(ctx, repoID, branch); err != nil || !has() {
+		t.Fatalf("Purge after restore: err %v, present %v, want the session kept", err, has())
 	}
 }
