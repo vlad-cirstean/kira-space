@@ -66,10 +66,10 @@ type Backend interface {
 	Stop(ctx context.Context, h Host) error
 	// Remove deletes the container; withVolumes also deletes the work and home volumes.
 	Remove(ctx context.Context, h Host, withVolumes bool) error
-	// Busy lists the runner versions in h's running container that hold a live session: every
-	// daemon, not only the current version's, since a container keeps one daemon per runner
+	// LiveVersions lists the runner versions in h's running container that hold a live session:
+	// every daemon, not only the current version's, since a container keeps one daemon per runner
 	// version side by side. A container that does not run lists none.
-	Busy(ctx context.Context, h Host) ([]string, error)
+	LiveVersions(ctx context.Context, h Host) ([]string, error)
 	// Reach is the transport to the daemon of runner version ver in h's container.
 	Reach(h Host, ver string) transport.Transport
 }
@@ -396,21 +396,21 @@ func (m *Manager) live(ctx context.Context, id string, h Host, e *entry) (bool, 
 		}
 	}
 	// An older desktop's daemon keeps its agents when a newer runner version starts its own.
-	busy, err := m.Backend.Busy(ctx, h)
+	busy, err := m.Backend.LiveVersions(ctx, h)
 	if err != nil {
 		return false, fmt.Errorf("host %s: %w: %w", id, ErrRunnerSilent, err)
 	}
 	return len(busy) > 0, nil
 }
 
-// Busy lists the runner versions of host id's container that hold a live session, every
+// LiveVersions lists the runner versions of host id's container that hold a live session, every
 // daemon's. It never starts the host.
-func (m *Manager) Busy(ctx context.Context, id string) ([]string, error) {
+func (m *Manager) LiveVersions(ctx context.Context, id string) ([]string, error) {
 	h, err := m.Hosts.Get(id)
 	if err != nil {
 		return nil, err
 	}
-	return m.Backend.Busy(ctx, h)
+	return m.Backend.LiveVersions(ctx, h)
 }
 
 // Older is the link to the daemon of runner version ver in host id's container, for a session an
@@ -423,7 +423,7 @@ func (m *Manager) Older(ctx context.Context, id, ver string) (*client.Client, er
 	e := m.entry(id)
 	e.run.Lock()
 	defer e.run.Unlock()
-	busy, err := m.Backend.Busy(ctx, h)
+	busy, err := m.Backend.LiveVersions(ctx, h)
 	if err != nil {
 		return nil, err
 	}

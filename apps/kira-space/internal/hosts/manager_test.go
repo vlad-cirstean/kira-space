@@ -65,9 +65,9 @@ func (b *standIn) Start(_ context.Context, _ hosts.Host, image string) (transpor
 	return gate{b, transport.ProcStdio{Argv: []string{self, "--stdio", "--state", b.proc.State}, Tag: "docker:test"}}, nil
 }
 
-// Busy lists the versions of b.olders that hold a session, as `kira-runner list` does in a
+// LiveVersions lists the versions of b.olders that hold a session, as `kira-runner list` does in a
 // container; Reach dials one.
-func (b *standIn) Busy(ctx context.Context, _ hosts.Host) ([]string, error) {
+func (b *standIn) LiveVersions(ctx context.Context, _ hosts.Host) ([]string, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	var out []string
@@ -318,8 +318,8 @@ func TestManagerSeesSessionOfEarlierRunnerVersion(t *testing.T) {
 	if err := m.Remove(ctx, "h1"); !errors.Is(err, hosts.ErrSessionsLive) || b.rms != 0 {
 		t.Fatalf("Remove with an earlier version's session = %v, removes %d", err, b.rms)
 	}
-	if vs, err := m.Busy(ctx, "h1"); err != nil || !slices.Equal(vs, []string{"v-old"}) {
-		t.Fatalf("Busy = %v, %v", vs, err)
+	if vs, err := m.LiveVersions(ctx, "h1"); err != nil || !slices.Equal(vs, []string{"v-old"}) {
+		t.Fatalf("LiveVersions = %v, %v", vs, err)
 	}
 	cl, err := m.Older(ctx, "h1", "v-old")
 	if err != nil {

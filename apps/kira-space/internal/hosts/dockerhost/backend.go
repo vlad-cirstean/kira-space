@@ -87,8 +87,9 @@ func (b *Backend) Remove(ctx context.Context, h hosts.Host, withVolumes bool) er
 	return c.Remove(ctx, h.ID, withVolumes)
 }
 
-// Busy lists the runner versions with a live session; a container that does not run has none.
-func (b *Backend) Busy(ctx context.Context, h hosts.Host) ([]string, error) {
+// LiveVersions lists the runner versions with a live session; a container that does not run has
+// none.
+func (b *Backend) LiveVersions(ctx context.Context, h hosts.Host) ([]string, error) {
 	c, err := b.containers()
 	if err != nil {
 		return nil, err
@@ -97,7 +98,7 @@ func (b *Backend) Busy(ctx context.Context, h hosts.Host) ([]string, error) {
 	if err != nil || !st.Running {
 		return nil, err
 	}
-	return c.Busy(ctx, h.ID)
+	return c.LiveVersions(ctx, h.ID)
 }
 
 // Reach is the `docker exec -i` transport to the daemon of runner version ver.

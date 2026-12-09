@@ -247,7 +247,9 @@ func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote,
 			}
 			return c, err
 		},
-		Busy: func(ctx context.Context) ([]string, error) { return p.cfg.Manager.Busy(ctx, hostID) },
+		LiveVersions: func(ctx context.Context) ([]string, error) {
+			return p.cfg.Manager.LiveVersions(ctx, hostID)
+		},
 	}, nil
 }
 

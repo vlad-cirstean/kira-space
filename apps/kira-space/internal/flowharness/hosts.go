@@ -118,9 +118,9 @@ func (s *standIn) Start(_ context.Context, _ hosts.Host, image string) (transpor
 	return cuttable{inner: transport.ProcStdio{Argv: []string{s.runner, "--stdio", "--state", s.state}, Tag: "docker:flow"}, s: s}, nil
 }
 
-// Busy lists nothing: the stand-in container runs one daemon, the current version's, which the
-// manager's own link covers.
-func (s *standIn) Busy(context.Context, hosts.Host) ([]string, error) { return nil, nil }
+// LiveVersions lists nothing: the stand-in container runs one daemon, the current version's,
+// which the manager's own link covers.
+func (s *standIn) LiveVersions(context.Context, hosts.Host) ([]string, error) { return nil, nil }
 
 // Reach is the stand-in's daemon whatever the version: no other version ever runs here.
 func (s *standIn) Reach(hosts.Host, string) transport.Transport {

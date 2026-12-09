@@ -72,8 +72,8 @@ type Remote struct {
 	// Older is the link to the daemon of an earlier runner version in the host; ErrGone when that
 	// daemon holds no session. A host keeps one daemon per runner version side by side.
 	Older func(ver string) (*client.Client, error)
-	// Busy lists the runner versions in the host that hold a live session.
-	Busy func(ctx context.Context) ([]string, error)
+	// LiveVersions lists the runner versions in the host that hold a live session.
+	LiveVersions func(ctx context.Context) ([]string, error)
 }
 
 // RemoteShell is the shell a host session starts when Remote.Shell is empty.
@@ -411,7 +411,7 @@ func (h *Host) Keeps(it livework.Item) bool {
 func (h *Host) Links(ctx context.Context) []livework.Link {
 	if rm := h.remote(); rm != nil {
 		out := []livework.Link{{Host: h.ID(), Client: rm.Client}}
-		vs, err := rm.Busy(ctx)
+		vs, err := rm.LiveVersions(ctx)
 		if err != nil {
 			h.cfg.Log.Warn("agent runner: list host versions", "scope", "ade", "host", h.ID(), "err", err)
 			return out

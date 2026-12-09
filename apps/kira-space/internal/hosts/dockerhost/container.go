@@ -323,10 +323,10 @@ func (c Containers) transportOf(hostID, label, ver string) transport.ProcStdio {
 	}
 }
 
-// Busy lists the runner versions whose daemon holds a running session, from `kira-runner list`
-// over the work volume's runner home. It fails when a daemon does not answer: that daemon may
-// hold agents.
-func (c Containers) Busy(ctx context.Context, hostID string) ([]string, error) {
+// LiveVersions lists the runner versions whose daemon holds a running session, from
+// `kira-runner list` over the work volume's runner home. It fails when a daemon does not
+// answer: that daemon may hold agents.
+func (c Containers) LiveVersions(ctx context.Context, hostID string) ([]string, error) {
 	out, err := c.CLI.Output(ctx, "exec", "-u", userArg, ContainerName(hostID), c.runnerPath(), "list", "--home", workDir+"/runner")
 	if err != nil {
 		return nil, err
