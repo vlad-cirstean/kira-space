@@ -95,4 +95,21 @@ func TestGitExecMerge(t *testing.T) {
 	if out, bad := f.git(t, "git -C "+mergeWT+" merge feat/merge"); !bad {
 		t.Fatalf("merge after the grant ended = %s, want a refusal", out)
 	}
+
+	// EndMerge drops a live grant without recording a merge; ending again with none is fine.
+	if err := f.app.W.AdeTask.BeginMerge(ctx, adewire.BeginMergeArgs{BranchID: branch.ID, Target: "develop", Push: true}); err != nil {
+		t.Fatal(err)
+	}
+	if out, bad := f.git(t, "git -C "+mergeWT+" merge feat/merge"); bad {
+		t.Fatalf("merge under a fresh grant = %s, want it to run", out)
+	}
+	if err := f.app.W.AdeTask.EndMerge(ctx, adewire.BranchArgs{BranchID: branch.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if out, bad := f.git(t, "git -C "+mergeWT+" merge feat/merge"); !bad {
+		t.Fatalf("merge after EndMerge = %s, want a refusal", out)
+	}
+	if err := f.app.W.AdeTask.EndMerge(ctx, adewire.BranchArgs{BranchID: branch.ID}); err != nil {
+		t.Fatalf("EndMerge without a grant: %v", err)
+	}
 }
