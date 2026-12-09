@@ -32,3 +32,32 @@ Verdict: no lever (full rebuild at the largest case is under the 100 ms user-wai
 behind a coalesced push, and an unchanged board costs 64 ns)
 Status: no lever
 
+### P868-05 Git graph and review, Go half: has `TestGraphStreamPerf` / `TestReviewPerf` moved since §2.13 / §2.18?
+Command: `KIRA_GIT_PERF=1 go test ./apps/kira-space/internal/flows/gitflow -run '^(TestGraphStreamPerf|TestReviewPerf)$' -count=1 -v`
+x5 (graph probe 6 runs including a warm-up one).
+Host: load1 0.92 when the lock command started; `/proc/loadavg` read 2.5 at the end (other streams run
+single-package `go test -race` outside the lock, allowed by the batch plan), so ms read slightly high.
+
+| probe | median [min-max] ms | recorded |
+|---|---|---|
+| `graph.stream` 20,000 commits, `firstChunk` | 180.2 [171.4-186.4] | §2.13 218 |
+| same, `total` | 182.7 [172.9-186.6] | §2.13 220 |
+| `review.files` 3011 files, cold | 27.5 [22.0-33.8] | §2.18 43-45 |
+| `review.files` warm | 22.6 [21.0-24.3] | 20-27 |
+| `diff-tree -M -C` (control) | 247.4 [226.8-276.6] | 214-342 |
+| `diff-tree -M` | 9.3 [8.5-13.4] | 10 |
+| `review.markMany` 100 files | 79.2 [71.1-81.0] | 69-79 |
+| `review.markMany` 1506 files (`markMany.half`) | 854 [799-1004] | 778-902 |
+| `review.files` with 1506 records | 132.0 [112.9-146.3] | 138-149 |
+| `review.mark` one file | 4.6 [4.4-5.8] | 7-12 |
+| `comment.list` | 4.9 [3.8-11.3] | n/a |
+| `fileDiff` huge, range / sinceReview | 11.6 [10.3-16.7] / 1.7 | n/a |
+| `file.read` huge | 8.7 [5.1-11.6] | n/a |
+
+No regression against §2.13 and §2.18. `markMany` 1506 files stays 0.8-1.0 s (target 600 ms was missed in
+§2.18 and left open); the only number above the 100 ms user-wait threshold. Its split is known from §2.18
+(compression at `BestCompression` 270 ms of 400 ms CPU, git reads, SQLite).
+Verdict (Go half): no lever beyond the known `markMany` item (`PutMany` compression); recorded as already
+analysed in §2.18, analyst decides whether it is reopened.
+Status: open for analyst (markMany only); UI half below
+
