@@ -123,7 +123,7 @@ type CustomScriptFields struct {
 	// UseAdeDir: see CustomScript.
 	UseAdeDir bool `json:"useAdeDir"`
 	// Environment: see CustomScript; "" is EnvOff.
-	Environment string `json:"environment"`
+	Environment string `json:"environment,omitempty"`
 	// Schedule: see CustomScript.
 	Schedule *Schedule `json:"schedule"`
 	// MCP: see CustomScript.

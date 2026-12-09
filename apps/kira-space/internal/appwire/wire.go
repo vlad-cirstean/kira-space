@@ -265,7 +265,7 @@ func wireAdeTask(
 			bridge.AdeTaskSessionsChanged(events)
 			bridge.KeepAwakeRecompute(keepAwake)
 		},
-		CustomScripts: runs.Scripts, ScriptsHome: runs.Home,
+		CustomScripts: runs.Scripts, ScriptsHome: runs.Home, Environment: runs.Environment,
 		ScriptRuns:   runs.Runs,
 		RepoServices: func(id string) []model.ScriptRef { return repoFiles.Repo(id).Services },
 		AgentDir:     adeRunsDir(config.KiraSpaceHome()),

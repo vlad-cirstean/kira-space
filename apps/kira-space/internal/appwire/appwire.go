@@ -521,8 +521,9 @@ func Build(opts Options) (*Wired, error) {
 		EmitLog:      func(p scriptruns.LogPush) { emitter.Emit(bridge.ChannelScriptRunLog, p) },
 		SmartTimeout: opts.SmartTimeout, ScheduleTimeout: opts.ScheduleTimeout, Prompts: w.Prompts, LlmPrompts: promptStore,
 		Agent: w.Agents, ContextFile: w.AgentContext.ContextFile, AgentConfig: w.agentConfig(),
-		Hermetic: hermetic,
-		Servers:  agentcfg.ServerSource{Store: w.AgentSettings, Hermetic: hermetic},
+		Hermetic:    hermetic,
+		Servers:     agentcfg.ServerSource{Store: w.AgentSettings, Hermetic: hermetic},
+		Environment: deps.Environments.RunEnv,
 	}
 	if opts.Clock != nil {
 		runs.Now = opts.Clock.Now

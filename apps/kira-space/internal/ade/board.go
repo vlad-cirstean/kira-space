@@ -124,6 +124,8 @@ type TaskBoardDeps struct {
 	// CustomScripts and ScriptsHome resolve a step's smart script and its folder.
 	CustomScripts *scripts.Repo
 	ScriptsHome   string
+	// Environment reads a referenced script's environment binding; nil gives it none.
+	Environment scripts.EnvSource
 	// ScriptRuns reports running Run scripts for the services status; nil reads none.
 	ScriptRuns   *scriptruns.Repo
 	RepoServices func(repoID string) []model.ScriptRef

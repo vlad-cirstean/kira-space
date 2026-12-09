@@ -26,6 +26,12 @@
           "label": "Choose folder…",
           "title": "Choose a run folder"
         },
+        "environmentActive": {
+          "hint": "A schedule or workflow starts this run with whichever environment is active then. Pin one to keep it fixed."
+        },
+        "environmentSmart": {
+          "hint": "A smart run gets plain values only, never secrets."
+        },
         "nameExample": {
           "example": "Build"
         },
@@ -227,6 +233,9 @@
       },
       "decline": {
         "label": "Decline"
+      },
+      "envSkipped": {
+        "label": "Not passed to the run: {names}"
       },
       "fillIn": {
         "error": "Fill in: {names}"

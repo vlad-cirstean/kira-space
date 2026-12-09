@@ -64,6 +64,8 @@ type ScriptPlan struct {
 	Hash, Command, Cwd, Blocker string
 	Missing                     []string
 	Params, Env                 []ApprovalValue
+	// EnvSecret says the bound environment holds a secret: the run asks whatever its policy.
+	EnvSecret bool
 }
 
 // ScriptRun is one run as the tools show it.
@@ -284,7 +286,7 @@ func (s *Server) runScript(ctx context.Context, req *mcp.CallToolRequest, a runS
 	if problem := planProblem(es.Name, plan); problem != "" {
 		return errResult(problem)
 	}
-	if policyAsks := es.Run != "allow"; policyAsks || confirm != "" {
+	if policyAsks := es.Run != "allow" || plan.EnvSecret; policyAsks || confirm != "" {
 		if res, err := s.approveScript(ctx, es, plan, confirmReason(policyAsks), confirm); res != nil || err != nil {
 			return res, nil, err
 		}

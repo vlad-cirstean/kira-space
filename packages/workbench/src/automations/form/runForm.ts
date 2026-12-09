@@ -19,6 +19,7 @@ export const RUN_FIELDS: readonly FieldSpec[] = [
   { path: ['dir'], unsetWhenEmpty: true },
   { path: ['path'], unsetWhenEmpty: true },
   { path: ['use_ade_dir'] },
+  { path: ['environment'], unsetWhen: 'off' },
   { path: ['params'], unsetWhenEmpty: true },
   { path: ['smart', 'model'] },
   { path: ['smart', 'max_budget_usd'] },

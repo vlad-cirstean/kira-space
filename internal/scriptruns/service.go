@@ -46,6 +46,8 @@ type Service struct {
 	Agent       harness.Selector
 	ContextFile func() (string, error)
 	AgentConfig agentcfg.PrepareFunc
+	// Environment reads a run's environment binding; nil means runs read none.
+	Environment scripts.EnvSource
 	// Servers is where a smart run's ticked MCP servers come from (hermetic: app settings, else the
 	// CLI's list); zero reads the CLI.
 	Servers agentcfg.ServerSource

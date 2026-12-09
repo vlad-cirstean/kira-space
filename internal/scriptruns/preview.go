@@ -47,25 +47,35 @@ type EnvVar struct {
 	Saved bool `json:"saved"`
 }
 
+// EnvFromPrefix starts the FromVar of a row that comes from the bound environment, not a param.
+const EnvFromPrefix = "env:"
+
+// FromEnvironment says the row is a variable of the bound environment.
+func (e EnvVar) FromEnvironment() bool { return strings.HasPrefix(e.FromVar, EnvFromPrefix) }
+
 type Preview struct {
 	Kind    string   `json:"kind"`
 	Missing []string `json:"missing"`
 	Blocker string   `json:"blocker"`
 	// SecretIssue says a saved secret could not be read, so the run asks for it.
-	SecretIssue  string         `json:"secretIssue"`
-	Dir          scripts.Dir    `json:"dir"`
-	Body         string         `json:"body"`
-	Prompt       []scripts.Part `json:"prompt"`
-	Suffix       string         `json:"suffix"`
-	Env          []EnvVar       `json:"env"`
-	Command      string         `json:"command"`
-	Model        string         `json:"model"`
-	MaxBudgetUSD float64        `json:"maxBudgetUsd"`
-	Timeout      string         `json:"timeout"`
-	Tools        []string       `json:"tools"`
-	Allowed      []string       `json:"allowedTools"`
-	MCP          []string       `json:"mcpServers"`
-	Hash         string         `json:"hash"`
+	SecretIssue string         `json:"secretIssue"`
+	Dir         scripts.Dir    `json:"dir"`
+	Body        string         `json:"body"`
+	Prompt      []scripts.Part `json:"prompt"`
+	Suffix      string         `json:"suffix"`
+	Env         []EnvVar       `json:"env"`
+	// EnvSkipped lists environment variables the run does not get: names not valid for a process,
+	// KIRA_ names, and secrets of a smart run. EnvSecret says the bound environment holds a secret.
+	EnvSkipped   []string `json:"envSkipped"`
+	EnvSecret    bool     `json:"envSecret"`
+	Command      string   `json:"command"`
+	Model        string   `json:"model"`
+	MaxBudgetUSD float64  `json:"maxBudgetUsd"`
+	Timeout      string   `json:"timeout"`
+	Tools        []string `json:"tools"`
+	Allowed      []string `json:"allowedTools"`
+	MCP          []string `json:"mcpServers"`
+	Hash         string   `json:"hash"`
 	// Needs lists what to pick before the run resolves; ADE is the resolved task and branch, nil
 	// without a task.
 	Needs Needs   `json:"needs"`
