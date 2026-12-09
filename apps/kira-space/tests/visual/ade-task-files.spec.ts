@@ -49,7 +49,8 @@ test('files window: launch error', async ({ relaunch }) => {
     relaunch,
     taskFilesControl([{ channel: IPC.adeTaskFileOpenInEditor, error: missing }]),
   );
-  await window.locator(t('ade-files-open-editor')).click();
+  await window.locator(`${t('ade-files-row')}[data-path="README.md"]`).click({ button: 'right' });
+  await window.locator(t('menu-item-open-in-editor')).click();
   await expect(window.locator(t('ade-files-launch-error'))).toBeVisible();
   await expect(window.locator(t('ade-files-window'))).toHaveScreenshot('files-launch-error.png');
 });

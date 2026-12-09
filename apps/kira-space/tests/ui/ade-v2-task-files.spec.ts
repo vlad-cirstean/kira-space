@@ -232,31 +232,28 @@ test('contract: a refused read shows the message in the viewer', async ({ relaun
   await expect(page.locator(t('ade-files-viewer-error'))).toContainText(refusal.message);
 });
 
-test('Reveal acts on the open file, else the worktree root; the label follows the launcher', async ({
+const menuItem = (id: string) => t(`menu-item-${id}`);
+async function rowMenu(page: Page, path: string, id: string): Promise<void> {
+  await page.locator(`${t('ade-files-row')}[data-path="${path}"]`).click({ button: 'right' });
+  await page.locator(menuItem(id)).click();
+}
+
+test('the row menu reveals and opens the row file; the header has no launch buttons', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
-  const reveal = page.locator(t('ade-files-reveal'));
-  await expect(reveal).toHaveAttribute('aria-label', /Reveal in file manager/);
-  await reveal.click();
+  await expect(page.locator(t('ade-files-refresh'))).toBeVisible();
+  await expect(page.locator(t('ade-files-reveal'))).toHaveCount(0);
+  await expect(page.locator(t('ade-files-open-editor'))).toHaveCount(0);
+  await page.locator(`${t('ade-files-row')}[data-path="README.md"]`).click({ button: 'right' });
+  await expect(page.locator(menuItem('reveal'))).toContainText('Reveal in file manager');
+  await page.locator(menuItem('reveal')).click();
   await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({
     branchId: FILES_BRANCH,
-    path: '',
-  });
-  await openTaskFile(page, 'README.md');
-  await reveal.click();
-  await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(2);
-  expect(calls(control, IPC.adeTaskFileReveal)[1]?.args).toEqual({
-    branchId: FILES_BRANCH,
     path: 'README.md',
   });
-});
-
-test('Open in VS Code sends the open file', async ({ relaunch }) => {
-  const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
-  await openTaskFile(page, 'README.md');
-  await page.locator(t('ade-files-open-editor')).click();
+  await rowMenu(page, 'README.md', 'open-in-editor');
   await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
     branchId: FILES_BRANCH,
@@ -271,20 +268,31 @@ test('contract: a missing editor shows its message', async ({ relaunch }) => {
     relaunch,
     taskFilesControl([{ channel: IPC.adeTaskFileOpenInEditor, error: missing }]),
   );
-  await page.locator(t('ade-files-open-editor')).click();
+  await rowMenu(page, 'README.md', 'open-in-editor');
   await expect(page.locator(t('ade-files-launch-error'))).toContainText(missing.message);
 });
 
-test('a build with no launchers shows neither action', async ({ relaunch }) => {
+test('a build with no launchers shows no row menu launch items', async ({ relaunch }) => {
   const { window: page } = await openFilesWindow(
     relaunch,
     taskFilesControl([
       { channel: IPC.adeTaskFilesLaunchers, response: { reveal: 'none', editor: false } },
     ]),
   );
-  await expect(page.locator(t('ade-files-refresh'))).toBeVisible();
-  await expect(page.locator(t('ade-files-reveal'))).toHaveCount(0);
-  await expect(page.locator(t('ade-files-open-editor'))).toHaveCount(0);
+  await page.locator(`${t('ade-files-row')}[data-path="README.md"]`).click({ button: 'right' });
+  await expect(page.locator(menuItem('reveal'))).toHaveCount(0);
+  await expect(page.locator(menuItem('open-in-editor'))).toHaveCount(0);
+});
+
+test('contract: an ignored .env lists in the tree', async ({ relaunch }) => {
+  const listing = contract<Listing>('ade-task-files', 'list#env');
+  expect(listing.paths).toContain('.env');
+  const { window: page } = await openFilesWindow(
+    relaunch,
+    taskFilesControl([{ channel: IPC.adeTaskFiles, response: listing }]),
+  );
+  await expect(page.locator(`${t('ade-files-row')}[data-path=".env"]`)).toBeVisible();
+  await expect(page.locator(`${t('ade-files-row')}[data-path="svc"]`)).toBeVisible();
 });
 
 test('contract: a task without a worktree shows the main worktree, collapsed', async ({
