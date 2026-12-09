@@ -11584,6 +11584,9 @@
         },
         "description": "Docker hosts run tasks in a container with their own tools. Local is this computer.",
         "empty": "No hosts yet",
+        "failure": {
+          "error": "“{name}”: {error}"
+        },
         "menu": {
           "aria": "Host actions for {name}"
         },

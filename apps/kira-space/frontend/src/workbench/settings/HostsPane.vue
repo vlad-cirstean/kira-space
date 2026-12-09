@@ -43,19 +43,32 @@ const logOf = ref<string | null>(null);
 // The dialog follows the live row, so a build in progress shows in its state.
 const logHost = computed(() => hosts.data.value?.find((h) => h.id === logOf.value));
 
+// One action's failure shows at a time: starting another clears the earlier ones, and the alert
+// names the host the action ran on.
+const acted = [m.build, m.start, m.stop, m.recreate, m.remove, m.askStopAll];
+const actedOn = ref('');
+function actOn(h: HostView, mutation: { mutate: (id: string) => void }): void {
+  for (const x of acted) x.reset();
+  actedOn.value = h.name;
+  mutation.mutate(h.id);
+}
+
 const failure = computed(
-  () =>
-    hosts.error.value ??
-    m.build.error.value ??
-    m.start.error.value ??
-    m.stop.error.value ??
-    m.recreate.error.value ??
-    m.remove.error.value ??
-    m.askStopAll.error.value,
+  () => hosts.error.value ?? acted.map((x) => x.error.value).find((e) => e != null) ?? null,
+);
+const failureText = computed(() =>
+  failure.value == null
+    ? ''
+    : hosts.error.value || !actedOn.value
+      ? errorText(failure.value)
+      : t('space.settings.hosts.failure.error', {
+          name: actedOn.value,
+          error: errorText(failure.value),
+        }),
 );
 
 const STARTABLE: readonly HostState[] = ['absent', 'stopped', 'offline', 'error'];
-const STOPPABLE: readonly HostState[] = ['connected', 'reconnecting', 'offline'];
+const STOPPABLE: readonly HostState[] = ['connected', 'reconnecting', 'offline', 'error'];
 const BUSY: readonly HostState[] = ['building', 'starting'];
 
 function imageText(h: HostView): string {
@@ -82,13 +95,13 @@ function itemsOf(h: HostView): MenuItem[] {
     extra: { disabled?: boolean; danger?: boolean } = {},
   ): MenuItem => ({ type: 'item', id, testId: `host-action-${id}`, label, run, ...extra });
   const out: MenuItem[] = [
-    item('build', t('space.settings.hosts.action.build.label'), () => m.build.mutate(h.id), {
+    item('build', t('space.settings.hosts.action.build.label'), () => actOn(h, m.build), {
       disabled: busy,
     }),
   ];
   if (STARTABLE.includes(h.state))
     out.push(
-      item('start', t('common.action.start.label'), () => m.start.mutate(h.id), {
+      item('start', t('common.action.start.label'), () => actOn(h, m.start), {
         disabled: busy,
       }),
     );
@@ -101,7 +114,7 @@ function itemsOf(h: HostView): MenuItem[] {
             message: t('space.settings.hosts.stopConfirm.body', { name: h.name }),
             confirmLabel: t('common.action.stop.label'),
           },
-          () => m.stop.mutate(h.id),
+          () => actOn(h, m.stop),
         ),
       ),
     );
@@ -114,14 +127,14 @@ function itemsOf(h: HostView): MenuItem[] {
             message: t('space.settings.hosts.recreateConfirm.body', { name: h.name }),
             confirmLabel: t('space.settings.hosts.recreateConfirm.confirm'),
           },
-          () => m.recreate.mutate(h.id),
+          () => actOn(h, m.recreate),
         ),
       ),
     );
   if (h.state === 'connected')
     out.push(
       item('stop-work', t('space.settings.hosts.action.stopWork.label'), () =>
-        m.askStopAll.mutate(h.id),
+        actOn(h, m.askStopAll),
       ),
     );
   out.push(
@@ -144,7 +157,7 @@ function itemsOf(h: HostView): MenuItem[] {
             ),
             confirmLabel: t('common.action.remove.label'),
           },
-          () => m.remove.mutate(h.id),
+          () => actOn(h, m.remove),
         ),
       { danger: true },
     ),
@@ -159,7 +172,7 @@ function itemsOf(h: HostView): MenuItem[] {
     <FieldDescription>{{ t('space.settings.hosts.signIn.hint') }}</FieldDescription>
 
     <Alert v-if="failure" variant="error" data-testid="hosts-pane-error"
-      ><AlertDescription>{{ errorText(failure) }}</AlertDescription></Alert
+      ><AlertDescription>{{ failureText }}</AlertDescription></Alert
     >
 
     <div>

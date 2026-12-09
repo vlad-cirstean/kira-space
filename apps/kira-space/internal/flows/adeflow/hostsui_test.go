@@ -147,3 +147,28 @@ func TestHostsRemoveRefusals(t *testing.T) {
 		t.Fatalf("hosts after the refusal = %+v, want the host kept", list)
 	}
 }
+
+// A host whose start failed after the container came up sits in error with the container running;
+// Stop works from there and leaves it stopped. UI half: tests/ui hosts.spec.ts (scenario hosts).
+func TestHostsStopFromError(t *testing.T) {
+	app := flowharness.New(t, flowharness.WithHosts(), flowharness.WithTrackerGrace(time.Second))
+	svc := app.W.HostsSvc
+	added, err := svc.Add(bridge.HostFieldsArgs{Name: "broken box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.FailHostStart("The image has no git.")
+	if _, err := svc.Start(ctx, bridge.HostIDArgs{ID: added.ID}); err == nil {
+		t.Fatal("Start of a host that fails its check succeeded")
+	}
+	list, _ := svc.List()
+	if len(list) != 1 || list[0].State != "error" || !app.HostContainerRunning() {
+		t.Fatalf("host after the failed start = %+v, container running %v, want error with it running", list, app.HostContainerRunning())
+	}
+	app.Contract(t, "hosts", "HostsService.List#error", list)
+
+	stopped, err := svc.Stop(ctx, bridge.HostIDArgs{ID: added.ID})
+	if err != nil || stopped.State != "stopped" || app.HostContainerRunning() {
+		t.Fatalf("Stop from error = %+v, %v, container running %v, want stopped", stopped, err, app.HostContainerRunning())
+	}
+}
