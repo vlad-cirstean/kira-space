@@ -148,7 +148,11 @@ func (b *TaskBoard) abandonAllTaskRequests() {
 	}
 }
 
-func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.Time) *taskRequest {
+// maxOpenTaskRequests caps the create_task approvals one orchestrator holds open at once, so a
+// looping or parallel agent cannot flood the queue.
+const maxOpenTaskRequests = 3
+
+func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.Time) (*taskRequest, error) {
 	ref := ids.NewID()
 	pl := taskCreatePayload{
 		ParentTaskID: parentID, ParentTitle: p.parentTitle, Title: p.title,
@@ -178,11 +182,20 @@ func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.T
 	if q.byID == nil {
 		q.byID = map[string]*taskRequest{}
 	}
+	open := 0
+	for _, o := range q.byID {
+		if o.parentID == parentID {
+			open++
+		}
+	}
+	if open >= maxOpenTaskRequests {
+		return nil, agentmcp.ToolError(fmt.Sprintf("%d create_task requests are already waiting for the user's answer. Wait for pending task requests to be answered before asking for more.", open))
+	}
 	q.byID[ref] = r
 	if b.deps.Approvals != nil {
 		b.deps.Approvals.Put(r.item)
 	}
-	return r
+	return r, nil
 }
 
 // SpawnTask implements agentmcp.OrchestratorTools; bad input fails before any prompt, and the call
@@ -193,7 +206,10 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 		return agentmcp.CreateTaskResult{}, err
 	}
 	wait := b.taskRequestWait()
-	req := b.openTaskRequest(call.TaskID, plan, b.deps.Now().Add(wait))
+	req, err := b.openTaskRequest(call.TaskID, plan, b.deps.Now().Add(wait))
+	if err != nil {
+		return agentmcp.CreateTaskResult{}, err
+	}
 	op := b.startAgentOp(ctx, opAgentApproval, call.TaskID, plan.title)
 	noted := b.holdRunNote(call.RunID, noteTaskApproval)
 	b.notifyBoard()

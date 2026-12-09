@@ -562,3 +562,46 @@ func TestOrchestratorSecondPassSeesFirstPassChild(t *testing.T) {
 		t.Fatalf("child branch = %+v, want the api repo it was created with", got)
 	}
 }
+
+// One orchestrator holds at most three create_task approvals open: a fourth call is refused with an
+// agent-fixable message and never reaches the queue; answering one frees a slot.
+func TestOrchestratorTaskRequestCap(t *testing.T) {
+	f := newORFixture(t, nil, nil, flowharness.WithTaskRequestWait(20*time.Second))
+	call := agentmcp.SpaceCall{TaskID: f.orch.ID}
+	spawn := func(title string) (agentmcp.CreateTaskResult, error) {
+		return f.app.W.AdeBoard.SpawnTask(ctx, call, agentmcp.CreateTaskArgs{Title: title, Workflow: "flow", Brief: "do " + title})
+	}
+	type outcome struct {
+		res agentmcp.CreateTaskResult
+		err error
+	}
+	done := make(chan outcome, 4)
+	for _, title := range []string{"one", "two", "three"} {
+		go func() { r, e := spawn(title); done <- outcome{r, e} }()
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return len(taskItems(f.app)) == 3 })
+
+	_, err := spawn("four")
+	if err == nil || !strings.Contains(err.Error(), "Wait for pending task requests") {
+		t.Fatalf("fourth call = %v, want the pending-requests refusal", err)
+	}
+	if n := len(taskItems(f.app)); n != 3 {
+		t.Fatalf("open items = %d, want 3", n)
+	}
+
+	items := taskItems(f.app)
+	answerTask(t, f.app, items[0], false)
+	if o := <-done; o.err != nil || o.res.Outcome != agentmcp.TaskDenied {
+		t.Fatalf("answered call = %+v, %v; want denied", o.res, o.err)
+	}
+	go func() { r, e := spawn("five"); done <- outcome{r, e} }()
+	testx.WaitUntil(t, waitFor, func() bool { return len(taskItems(f.app)) == 3 })
+	for _, it := range taskItems(f.app) {
+		answerTask(t, f.app, it, false)
+	}
+	for range 3 {
+		if o := <-done; o.err != nil {
+			t.Fatalf("call = %+v, %v", o.res, o.err)
+		}
+	}
+}
