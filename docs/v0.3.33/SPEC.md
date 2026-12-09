@@ -4,10 +4,11 @@ Chapter v0.3.33, branch `chapter/v0.3.33`, tag `v0.3.33`. First phase `P850` (hi
 chapter v0.3.32 close). Starts from `main` at v0.3.32 (`061c41790`).
 
 Owner request 2026-12-09 (second): after P850, an in-depth code review of the ADE module, chunked by e2e
-functionality (each slice traced frontend to bridge to backend to git, runner and MCP), never by file. Three
-parallel streams, one Opus reviewer per slice covering architecture/security, correctness and business
-logic, and performance. Reviewers report only; findings go to `plans/` and are committed before any fixer
-starts. Fix phases (rows added after the findings land) run per stream the same way.
+functionality (each slice traced frontend to bridge to backend to git, runner and MCP), never by file. Eight
+slices, never more than 3 streams (review or fix) at once, in waves: P851-P853, then P854-P856, then
+P857-P858. Per slice: one Opus reviewer (architecture/security, correctness and business logic, performance)
+reports only; findings go to `plans/P<n>-findings.md`, committed before one Sonnet fixer works them. A
+finding outside the slice is noted in the findings file for its owner slice, never fixed across slices.
 
 Owner request 2026-12-09: run the real `claude` tests after v0.3.32 and open a PR for what they find.
 Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates the chapter. `TestAdeManualSession`,
@@ -17,6 +18,11 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | # | Phase | Status |
 |---|-------|--------|
 | P850: `TestAdeReviewLost` fails on real claude | Root-cause and fix: `review_test.go:195` "condition not met within 3m0s" on v0.3.31 and v0.3.32. Fix the product bug, or the test if the test is wrong. Rerun `TestAdeReviewStep|TestAdeReviewLost` with `-count=1` after the fix. | Todo |
-| P851: ADE review, stream A: task lifecycle and board | Slice: create task/branch/worktree/folder, taskwf/workflows/steps/runengine/runs, board state/refresh/remote/step/writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, orchestrator, setup, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,request,settings,shell,panel}` and `ade/state.ts`. Findings in `plans/P851-findings.md`. | Todo |
-| P852: ADE review, stream B: agent execution | Slice: launches, sessions and stage sessions, tracker and holders, hooks, runner runs and grants, host tasks and host link, sandbox, agents and agent tools, ADE MCP tools (details, db, proof), smart steps and automation, restore, recover and resume, live work and Stop all, idle watch. Frontend: `ade/v2/{sessions,run,agents,automation,stage,services,context,port}`. Findings in `plans/P852-findings.md`. | Todo |
-| P853: ADE review, stream C: review and delivery | Slice: review, review step, comments, send, sync, working copy, rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, links, Jira and found links, handover, deploy, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{review,pr,files,links,artifacts,repos,updates,jira,pushMerge}`. Findings in `plans/P853-findings.md`. | Todo |
+| P851: ADE review: task creation and workflow engine | Slice: Create task, branch, worktree and folder; workflows, steps, run engine, runs, task workflow. Frontend: `ade/v2/{request,run,stage}` entry points. Review then fix, findings in `plans/P851-findings.md`. | Todo |
+| P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Todo |
+| P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Todo |
+| P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Todo |
+| P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Todo |
+| P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Todo |
+| P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
+| P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Todo |
