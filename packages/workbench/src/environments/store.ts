@@ -8,7 +8,7 @@ import {
 } from '@shared/domain/environments';
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import { defineStore } from 'pinia';
-import { computed, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { useTaskAction } from '../behaviour/asyncAction';
 import { queryClient, refreshQuery } from '../state/queryClient';
 import { registerTabRuntimeCleanup } from '../state/tabRuntime';
@@ -76,7 +76,8 @@ export const useEnvironmentsStore = defineStore('environments', () => {
   //
   // An incognito tab on the active binding picks its own environment in memory, so switching
   // environment never moves the app-wide one. Absent until the user picks.
-  const overrides = new Map<string, string>(); // tab id to environment id ('' = none)
+  // Reactive so every picker, head colour and variables panel follows a pick.
+  const overrides = reactive(new Map<string, string>()); // tab id to environment id ('' = none)
 
   function overrideFor(tabId: string): string | undefined {
     return useEnvironmentsModule().isIncognito(tabId) ? overrides.get(tabId) : undefined;

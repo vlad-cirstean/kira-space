@@ -7,6 +7,7 @@ import type { ApiVariable } from '@shared/domain/variables';
 import { queryClient, refreshQuery } from '@workbench/state/queryClient';
 import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 import { setActivePinia } from 'pinia';
+import { computed } from 'vue';
 import { pinia } from '../../../frontend/src/state/pinia';
 import { benignTabsSave } from './support/benignTabsSave.ts';
 
@@ -134,6 +135,26 @@ describe('a removed environment evicts the incognito override and the cached var
     await flush();
 
     expect(environmentsStore.environmentIdFor('active', tabId)).toBe('');
+  });
+
+  test('an incognito Off pick survives a list change and a pick moves readers of the override', async () => {
+    const tabId = 'tab-incognito-off';
+    const envId = 'env-kept-1';
+    queryClient.setQueryData(apiEnvironmentsKey, [environment(envId)]);
+    await flush();
+    useTabIncognitoStore().setIncognito(tabId, true);
+    const read = computed(() => environmentsStore.environmentIdFor('active', tabId));
+    expect(read.value).toBe('');
+    environmentsStore.setOverride(tabId, envId);
+    expect(read.value).toBe(envId);
+    environmentsStore.setOverride(tabId, '');
+    expect(read.value).toBe('');
+    expect(environmentsStore.overrideFor(tabId)).toBe('');
+
+    queryClient.setQueryData(apiEnvironmentsKey, [environment(envId), environment('env-kept-2')]);
+    await flush();
+
+    expect(environmentsStore.overrideFor(tabId)).toBe('');
   });
 
   test('a removed environment evicts its cached variables query, not just the environments list', async () => {

@@ -48,7 +48,12 @@ const label = computed(() => {
 });
 const value = computed(() => {
   if (props.mode === 'active') return shown.value?.id ?? null;
-  if (inMemory.value) return store.overrideFor(props.tabId) ?? BINDING_ACTIVE;
+  if (inMemory.value) {
+    const override = store.overrideFor(props.tabId);
+    if (override === undefined) return BINDING_ACTIVE;
+    // The store keeps Off as '' (no environment), which its eviction watch leaves alone.
+    return override === '' ? BINDING_OFF : override;
+  }
   return props.binding;
 });
 
@@ -58,7 +63,10 @@ function choose(next: string): void {
     return;
   }
   if (inMemory.value) {
-    store.setOverride(props.tabId, next === BINDING_ACTIVE ? null : next);
+    store.setOverride(
+      props.tabId,
+      next === BINDING_ACTIVE ? null : next === BINDING_OFF ? '' : next,
+    );
     return;
   }
   emit('select', next);
