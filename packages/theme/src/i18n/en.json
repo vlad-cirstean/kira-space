@@ -6370,6 +6370,13 @@
           "body": "Added to the first message of a manual step session that runs under the sandbox."
         }
       },
+      "adeMergePrompt": {
+        "description": "Lists the git steps to merge a branch into an integration branch, then the conflict and push rules.",
+        "title": "Merge prompt",
+        "usedBy": {
+          "body": "Shown in the merge dialog and sent to the agent that merges."
+        }
+      },
       "adePanelForwardMessage": {
         "description": "Sent to the agents running in the current step with the task panel changes you made, as a diff.",
         "title": "Panel changes message",

@@ -1,9 +1,12 @@
 import { type MessageKey, t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
+import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { isPreparing } from '../state/useSetupWait';
 import type {
   ArchiveRisk,
   ArchiveTaskArgs,
+  BeginMergeArgs,
+  BranchArgs,
   Launch,
   OpenSessionEvent,
   RebaseArgs,
@@ -33,6 +36,11 @@ export interface FlowDeps {
   rebase: (args: RebaseArgs) => Promise<unknown>;
   setBranchBase: (args: SetBranchBaseArgs) => Promise<void>;
   recordMerge: (args: RecordMergeArgs) => Promise<void>;
+  /** Lets the branch's agent run the merge's git steps through exec. */
+  beginMerge: (args: BeginMergeArgs) => Promise<void>;
+  endMerge: (args: BranchArgs) => Promise<void>;
+  /** The merge prompt rendered in Go. */
+  mergePrompt: (spec: DialogSpec, push: boolean) => Promise<string>;
   archiveTask: (args: ArchiveTaskArgs) => Promise<void>;
   archiveRisk: (args: TaskArgs) => Promise<ArchiveRisk>;
   confirmArchive: (taskId: string) => Promise<boolean>;
@@ -139,15 +147,20 @@ async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState):
   }
 }
 
-/** Recorded only when the dialog's own turn finishes (`Stop`), never on `SessionEnd`. */
+/** Recorded only when the dialog's own turn finishes (`Stop`), never on `SessionEnd`. The grant
+ * lets the agent's exec git do the merge; it ends with the turn. */
 async function sendMerge(deps: FlowDeps, spec: DialogSpec, state: DialogState): Promise<void> {
   const branchId = spec.branchId ?? '';
   const target = spec.target ?? '';
   const taskId = taskOfBranch(deps, branchId);
   const key = `merge:${branchId}:${target}`;
   deps.pending.add(key);
+  let granted = false;
   try {
-    const { watch, launch } = await deliverToBranch(deps, spec, messageOf(deps, spec, state));
+    const message = state.msg ?? (await deps.mergePrompt(spec, state.push));
+    await deps.beginMerge({ branchId, target, push: state.push });
+    granted = true;
+    const { watch, launch } = await deliverToBranch(deps, spec, message);
     announce(deps, launch, taskId, branchId);
     deps.closeDialog();
     void (watch as TurnWatch | null)?.done.then(async (outcome: TurnOutcome) => {
@@ -160,10 +173,12 @@ async function sendMerge(deps: FlowDeps, spec: DialogSpec, state: DialogState): 
       } catch (err) {
         deps.setActionError(taskId, errorText(err));
       } finally {
+        fireAndForget(deps.endMerge({ branchId }), 'ade.merge');
         deps.pending.remove(key);
       }
     });
   } catch (err) {
+    if (granted) fireAndForget(deps.endMerge({ branchId }), 'ade.merge');
     deps.pending.remove(key);
     failInDialog(deps, err);
   }

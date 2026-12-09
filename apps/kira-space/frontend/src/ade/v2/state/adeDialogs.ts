@@ -1,13 +1,16 @@
+import { useQueryClient } from '@tanstack/vue-query';
 import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { defineStore } from 'pinia';
 import { reactive, ref } from 'vue';
 import type { RebaseAct } from '../board/rebaseActions';
+import { previewPlain } from '../board/runMessage';
 import {
   changeBaseSpec,
   type DialogSpec,
   mergeSpec,
+  mergeVars,
   rebaseSpec,
   sessionSpec,
   startSpec,
@@ -17,9 +20,12 @@ import { adeTurns } from '../dialog/turnWatch';
 import { useDialogCtx } from '../dialog/useDialogCtx';
 import { useLaunchOpener } from '../dialog/useLaunchOpener';
 import {
+  adePromptPreviewOptions,
   useAbortRebase,
   useArchiveRisk,
   useArchiveTask,
+  useBeginMerge,
+  useEndMerge,
   useLaunchStep,
   useRebase,
   useRecordMerge,
@@ -65,6 +71,9 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const baseM = useSetBranchBase();
   const abortM = useAbortRebase();
   const mergeM = useRecordMerge();
+  const beginMergeM = useBeginMerge();
+  const endMergeM = useEndMerge();
+  const queryClient = useQueryClient();
   const riskM = useArchiveRisk();
   const archiveM = useArchiveTask();
 
@@ -102,6 +111,15 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
       rebase: (a) => rebaseM.mutateAsync(a),
       setBranchBase: (a) => baseM.mutateAsync(a),
       recordMerge: (a) => mergeM.mutateAsync(a),
+      beginMerge: (a) => beginMergeM.mutateAsync(a),
+      endMerge: (a) => endMergeM.mutateAsync(a),
+      // The dialog's own preview query holds the same key, so this is a cache read.
+      mergePrompt: async (sp, withPush) => {
+        const v = mergeVars(c, sp, withPush);
+        if (!v) return '';
+        const r = await queryClient.fetchQuery(adePromptPreviewOptions('ade.merge.prompt', v));
+        return previewPlain(r.parts);
+      },
       // Background: the dialog closes at once; the op's chip shows progress and a failure toasts.
       archiveTask: (a) => {
         ops.run(
@@ -150,6 +168,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
         override: override.value,
         autostash: autostash.value,
         preview: null,
+        mergePrompt: '',
       });
     }
   }

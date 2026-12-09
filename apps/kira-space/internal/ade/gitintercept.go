@@ -28,6 +28,7 @@ const (
 	siteOwn   gitSite = iota // a folder of one of this task's rows
 	siteMain                 // the repo's main checkout
 	siteOther                // a worktree of another task
+	siteMerge                // the worktree of the integration branch a merge grant names
 )
 
 type gitPlanned struct {
@@ -39,6 +40,8 @@ type gitPlanned struct {
 	nick string
 	row  *model.AdeTaskBranch // siteOwn
 	call agentmcp.SpaceCall
+	// grant is the task's merge grant when this command rides on it.
+	grant *mergeGrant
 }
 
 // GitExec is the board's git for exec; TaskBoard.RunGit is the sandbox's spawn, so this seam is an
@@ -242,6 +245,18 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 			return nil
 		}
 	}
+	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok {
+		if rec, ok := byID[g.repoID]; ok {
+			folder, err := b.mergeFolder(ctx, g, rec.Root)
+			if err != nil {
+				return err
+			}
+			if folder != "" && within(p.dir, folder) {
+				p.site, p.rec, p.nick, p.grant = siteMerge, rec, repoNick(p.tc, rec), &g
+				return nil
+			}
+		}
+	}
 	for _, rec := range recs {
 		if !within(p.dir, rec.Root) {
 			continue
@@ -268,6 +283,8 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 		return nil
 	}
 	switch p.site {
+	case siteMerge:
+		return b.gateMergeSite(ctx, p, *p.grant)
 	case siteOther:
 		return fmt.Errorf("%s is a worktree of another task; it is read-only here", p.dir)
 	case siteMain:
@@ -526,6 +543,11 @@ func (b *TaskBoard) gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []m
 		}
 		return nil
 	}
+	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && g.repoID == p.rec.ID && c.Branch == g.target {
+		// The merge's own worktree: adopted as nobody's branch row.
+		p.grant = &g
+		return nil
+	}
 	if text, err := b.reservedBranchText(ctx, p.rec.ID, c.Branch); err != nil {
 		return err
 	} else if text != "" {
@@ -582,6 +604,9 @@ func (b *TaskBoard) gateRemote(ctx context.Context, p *gitPlanned, live []model.
 		return err
 	}
 	if p.cmd.Op != execcmd.GitPush || p.cmd.Branch == "" {
+		return nil
+	}
+	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && g.repoID == p.rec.ID && g.pushesTarget(p.cmd) {
 		return nil
 	}
 	src := p.cmd.Branch

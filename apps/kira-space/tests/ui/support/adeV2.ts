@@ -286,6 +286,8 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
     { channel: IPC.adeTaskRestoreTask, response: adeFixture('task') },
     { channel: IPC.adeTaskRecordMerge },
+    { channel: IPC.adeTaskBeginMerge },
+    { channel: IPC.adeTaskEndMerge },
     { channel: IPC.adeTaskSetQueuedAfter },
     { channel: IPC.adeTaskRebasePreview, response: REBASE_PREVIEW },
     { channel: IPC.adeTaskRebase, response: { runId: 'run-rebase', noOp: false } },

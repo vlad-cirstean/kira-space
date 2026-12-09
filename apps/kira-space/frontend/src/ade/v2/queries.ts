@@ -21,6 +21,7 @@ import type {
   AddNoteArgs,
   AddTaskRepoArgs,
   ArchiveTaskArgs,
+  BeginMergeArgs,
   Board,
   BranchArgs,
   CaptureTaskArgs,
@@ -518,6 +519,14 @@ export function useStopRun() {
 
 export function useRecordMerge() {
   return useMutation({ mutationFn: (args: RecordMergeArgs) => control.adeTaskRecordMerge(args) });
+}
+
+export function useBeginMerge() {
+  return useMutation({ mutationFn: (args: BeginMergeArgs) => control.adeTaskBeginMerge(args) });
+}
+
+export function useEndMerge() {
+  return useMutation({ mutationFn: (args: BranchArgs) => control.adeTaskEndMerge(args) });
 }
 
 export function useArchiveRisk() {

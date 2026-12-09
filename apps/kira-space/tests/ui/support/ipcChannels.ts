@@ -353,6 +353,8 @@ export const IPC = {
   adeTaskArchivedTask: 'kira:adetask:archivedTask',
   adeTaskRestoreTask: 'kira:adetask:restoreTask',
   adeTaskRecordMerge: 'kira:adetask:recordMerge',
+  adeTaskBeginMerge: 'kira:adetask:beginMerge',
+  adeTaskEndMerge: 'kira:adetask:endMerge',
   adeTaskSetQueuedAfter: 'kira:adetask:setQueuedAfter',
   adeTaskRebasePreview: 'kira:adetask:rebasePreview',
   adeTaskRebase: 'kira:adetask:rebase',

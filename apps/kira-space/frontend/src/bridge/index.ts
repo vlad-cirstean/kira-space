@@ -613,6 +613,9 @@ const spaceControl = {
     unwrap(AdeTaskService.RemoveFolder(args)),
   adeTaskRecordMerge: (args: V2.RecordMergeArgs): Promise<void> =>
     unwrap(AdeTaskService.RecordMerge(args)),
+  adeTaskBeginMerge: (args: V2.BeginMergeArgs): Promise<void> =>
+    unwrap(AdeTaskService.BeginMerge(args)),
+  adeTaskEndMerge: (args: V2.BranchArgs): Promise<void> => unwrap(AdeTaskService.EndMerge(args)),
   adeTaskStartRun: (args: V2.StartRunArgs): Promise<V2.StartRunResult> =>
     unwrap(AdeTaskService.StartRun(args)).then((r) => trust<V2.StartRunResult>(r)),
   adeTaskSetTaskWorkflow: (args: V2.SetTaskWorkflowArgs): Promise<V2.Task> =>

@@ -71,7 +71,7 @@ func (b *TaskBoard) notifyRepos() {
 }
 
 func (b *TaskBoard) repoConfig(codeRepoID string) (model.AdeRepoConfig, error) {
-	configs, err := b.deps.RepoConfig.List()
+	configs, err := b.repoConfigs()
 	if err != nil {
 		return model.AdeRepoConfig{}, err
 	}

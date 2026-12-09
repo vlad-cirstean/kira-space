@@ -83,6 +83,15 @@ type RebaseVars struct {
 	Stack     []RebaseStackVar `json:"stack" prompt:"required"`
 }
 
+// MergeVars fills the merge prompt: Branch merges into Target; Push asks for the push.
+type MergeVars struct {
+	Repo   string `json:"repo"`
+	Branch string `json:"branch" prompt:"required"`
+	Target string `json:"target" prompt:"required"`
+	Remote string `json:"remote" prompt:"required"`
+	Push   bool   `json:"push"`
+}
+
 // RepoLineVars is one repository of a launch message; ReadOnlyRoot makes it read-only.
 type RepoLineVars struct {
 	Repo         string `json:"repo"`
@@ -463,6 +472,20 @@ var AdeRebasePrompt = define(Entry{
 		{Name: "feat/b", Worktree: "/work/kira-space/feat-b", ParentRef: "feat/a", ParentName: "feat/a", ParentBefore: "1a2b3c4"},
 	},
 })
+
+var AdeMergePrompt = define(Entry{
+	ID: "ade.merge.prompt", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeMergePrompt.title",
+	PurposeKey: "llmPrompts.entry.adeMergePrompt.description",
+	UsedByKey:  "llmPrompts.entry.adeMergePrompt.usedBy.body",
+	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Run git only through the exec tool, never in Bash.
+1. git fetch {{.Remote}}
+2. Use the worktree of {{.Target}} from git worktree list. If none: git worktree add PATH {{.Target}}, PATH = repos[].nextWorktree in state.yaml.
+3. In it: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
+Resolve conflicts by editing files, then git add and git commit.
+{{if .Push}}Then push: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
+If anything is unclear, ask me before changing anything.`,
+}, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true})
 
 var AdeStepPrompt = define(Entry{
 	ID: "ade.step.prompt", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,

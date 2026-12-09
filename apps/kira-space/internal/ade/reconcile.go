@@ -34,6 +34,8 @@ type gitHint struct {
 	dir     string
 	nick    string
 	stopped bool
+	// merge marks a worktree add made under a merge grant: it is not a task branch.
+	merge bool
 }
 
 type reconSched struct {
@@ -102,7 +104,7 @@ func (b *TaskBoard) reconcileTask(ctx context.Context, taskID string) {
 }
 
 func (b *TaskBoard) reconcileAfterGit(ctx context.Context, p *gitPlanned, stopped bool) []string {
-	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped})
+	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped, merge: p.grant != nil})
 }
 
 // reconcileRepo adopts the worktree a hinted `worktree add` made, then moves rows whose folder git
@@ -112,7 +114,7 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gi
 	if err != nil {
 		return nil
 	}
-	if h != nil && h.cmd.Op == execcmd.GitWorktreeAdd {
+	if h != nil && h.cmd.Op == execcmd.GitWorktreeAdd && !h.merge {
 		if inv, err := b.lockedInventory(ctx, entry, rec.ID); err == nil {
 			notes = append(notes, b.adoptWorktree(ctx, rec, h, entry, inv)...)
 		}

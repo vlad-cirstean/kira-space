@@ -834,6 +834,24 @@ func (s *AdeTaskService) RecordMerge(ctx context.Context, args adewire.RecordMer
 	return adeTaskError(s.Engine.RecordMerge(ctx, args.BranchID, args.Target))
 }
 
+func (s *AdeTaskService) BeginMerge(ctx context.Context, args adewire.BeginMergeArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return err
+	}
+	if err := validateAdeBranchName(args.Target, "target"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.BeginMerge(ctx, args.BranchID, args.Target, args.Push))
+}
+
+func (s *AdeTaskService) EndMerge(ctx context.Context, args adewire.BranchArgs) error {
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.EndMerge(args.BranchID))
+}
+
 func (s *AdeTaskService) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/jellydator/ttlcache/v3"
 
@@ -257,32 +258,9 @@ func (b *TaskBoard) saveMark(sc *boardCtx, branchID, kind, name, tip string) {
 // RecordMerge remembers a merge into target from the app's merge dialog; the only writer of
 // recorded=1, pinning the tip at that moment.
 func (b *TaskBoard) RecordMerge(ctx context.Context, branchID, target string) error {
-	branches, err := b.deps.Tasks.BranchesLive()
+	sb, err := b.mergeRow(ctx, branchID, target)
 	if err != nil {
 		return err
-	}
-	var sb *model.AdeTaskBranch
-	for i := range branches {
-		if branches[i].ID == branchID {
-			sb = &branches[i]
-		}
-	}
-	if sb == nil {
-		return invalid("branch %s not found", branchID)
-	}
-	if sb.Kind != model.AdeBranchKindMine || sb.Name == "" {
-		return invalid("only a created branch of mine can record a merge")
-	}
-	cfg, err := b.repoConfig(sb.CodeRepoID)
-	if err != nil {
-		return err
-	}
-	configured := false
-	for _, t := range withoutMain(cfg.IntegrationBranches, b.mainShortName(ctx, sb.CodeRepoID)) {
-		configured = configured || t == target
-	}
-	if !configured {
-		return invalid("%q is not an integration branch of this repo", target)
 	}
 	entry, err := b.openRepo(ctx, sb.CodeRepoID)
 	if err != nil {
@@ -313,6 +291,7 @@ func (b *TaskBoard) RecordMerge(ctx context.Context, branchID, target string) er
 	if err != nil {
 		return err
 	}
+	b.mergeGrants.Delete(sb.TaskID)
 	b.notifyBoard()
 	return nil
 }
@@ -382,4 +361,33 @@ func newlyMerged(branches []model.AdeTaskBranch, facts *repoResult, before map[s
 		}
 	}
 	return out
+}
+
+// mergeRow is the live created branch a merge into target concerns; target must be one of the
+// repo's configured integration branches.
+func (b *TaskBoard) mergeRow(ctx context.Context, branchID, target string) (*model.AdeTaskBranch, error) {
+	branches, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return nil, err
+	}
+	var sb *model.AdeTaskBranch
+	for i := range branches {
+		if branches[i].ID == branchID {
+			sb = &branches[i]
+		}
+	}
+	if sb == nil {
+		return nil, invalid("branch %s not found", branchID)
+	}
+	if sb.Kind != model.AdeBranchKindMine || sb.Name == "" {
+		return nil, invalid("only a created branch of mine can record a merge")
+	}
+	cfg, err := b.repoConfig(sb.CodeRepoID)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.Contains(withoutMain(cfg.IntegrationBranches, b.mainShortName(ctx, sb.CodeRepoID)), target) {
+		return nil, invalid("%q is not an integration branch of this repo", target)
+	}
+	return sb, nil
 }

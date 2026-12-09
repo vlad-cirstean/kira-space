@@ -1,0 +1,7 @@
+Merge feat/login into develop (repo kira-space). Run git only through the exec tool, never in Bash.
+1. git fetch origin
+2. Use the worktree of develop from git worktree list. If none: git worktree add PATH develop, PATH = repos[].nextWorktree in state.yaml.
+3. In it: git merge --ff-only origin/develop, then git merge feat/login
+Resolve conflicts by editing files, then git add and git commit.
+Then push: git push origin develop
+If anything is unclear, ask me before changing anything.

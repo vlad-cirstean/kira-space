@@ -326,6 +326,8 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskArchivedTask: 'AdeTaskService.ArchivedTask',
   adeTaskRestoreTask: 'AdeTaskService.RestoreTask',
   adeTaskRecordMerge: 'AdeTaskService.RecordMerge',
+  adeTaskBeginMerge: 'AdeTaskService.BeginMerge',
+  adeTaskEndMerge: 'AdeTaskService.EndMerge',
   adeTaskSetQueuedAfter: 'AdeTaskService.SetQueuedAfter',
   adeTaskRebasePreview: 'AdeTaskService.RebasePreview',
   adeTaskRebase: 'AdeTaskService.Rebase',

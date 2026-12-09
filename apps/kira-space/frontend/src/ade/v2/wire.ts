@@ -1371,6 +1371,12 @@ export interface RecordMergeArgs {
   branchId: string;
   target: string;
 }
+export interface BeginMergeArgs {
+  branchId: string;
+  target: string;
+  push: boolean;
+}
+
 export interface StartRunArgs {
   taskId: string;
   branchNames: Record<string, string> /* branchId -> name, '' = derived from the task title */;
