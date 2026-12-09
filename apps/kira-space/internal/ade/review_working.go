@@ -293,7 +293,7 @@ func (b *TaskBoard) ReviewWorkingStamp(ctx context.Context, branchID string, pat
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-func (b *TaskBoard) workingHashMemo(codeRepoID string) *ttlcache.Cache[workingStatKey, string] {
+func (b *TaskBoard) workingHashes(codeRepoID string) *ttlcache.Cache[workingStatKey, string] {
 	caches, _ := b.cachesFor(codeRepoID)
 	return caches.hashes
 }

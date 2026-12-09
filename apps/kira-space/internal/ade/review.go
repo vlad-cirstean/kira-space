@@ -314,7 +314,7 @@ func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire
 	if err != nil {
 		return adewire.ReviewWorking{}, err
 	}
-	memo := b.workingHashMemo(sb.CodeRepoID)
+	memo := b.workingHashes(sb.CodeRepoID)
 	hashes := make(map[string]string, len(paths))
 	for _, path := range paths {
 		if c, ok := read[path]; ok {
