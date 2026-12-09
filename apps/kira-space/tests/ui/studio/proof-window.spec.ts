@@ -667,7 +667,7 @@ test('a pending edit shows the diff, compares old to new, and accepts', async ({
         .filter((c) => c.channel === IPC.proofAcceptEdit)
         .map((c) => c.args),
     )
-    .toEqual([{ sessionId: PENDING_ID }]);
+    .toEqual([{ sessionId: PENDING_ID, token: (pending.pending as { token: string }).token }]);
   await expect(page.locator('[data-testid="proof-change"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="proof-pending"]')).toHaveCount(0);
 });
