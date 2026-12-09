@@ -57,9 +57,11 @@ func TestHeadlessRunSurvivesRestart(t *testing.T) {
 		t.Fatalf("pipe sessions = %d, want the run's one", n)
 	}
 
+	// The board is closed inside the callback, so read the id before the quit.
+	id := runID(t, f)
 	f.app.RestartAfter(func(db *sql.DB) {
 		var state string
-		if err := db.QueryRow(`SELECT state FROM ade_runs WHERE id = ?`, runID(t, f)).Scan(&state); err != nil || state != "running" {
+		if err := db.QueryRow(`SELECT state FROM ade_runs WHERE id = ?`, id).Scan(&state); err != nil || state != "running" {
 			t.Fatalf("after quit the run is %q (%v), want running", state, err)
 		}
 		if syscall.Kill(pid, 0) != nil {
