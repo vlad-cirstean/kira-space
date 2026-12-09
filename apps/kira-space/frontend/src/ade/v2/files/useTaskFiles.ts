@@ -108,6 +108,18 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
     const kind = revealer.value;
     return kind === 'none' ? '' : t(revealLabelKey(kind));
   }
+  const targetOf = (path: string) =>
+    t(path === '' ? 'common.worktree.label' : 'space.ade.files.target.file.label');
+  function revealTooltip(path: string): string {
+    return t('common.dashPair.label', { first: revealLabel(), second: targetOf(path) });
+  }
+  function editorTooltip(path: string): string {
+    return t('common.dashPair.label', {
+      first: t('space.ade.files.openInEditor.label'),
+      second: targetOf(path),
+    });
+  }
+  /** Context-menu entries for the row at `path`; empty when this build offers neither action. */
   function menuItems(path: string): MenuItem[] {
     const items: MenuItem[] = [];
     if (canReveal.value) {
@@ -132,6 +144,13 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
   }
 
   return {
+    canReveal,
+    canOpenEditor,
+    revealLabel,
+    reveal: (path: string) => reveal.mutate(path),
+    openInEditor: (path: string) => openInEditor.mutate(path),
+    revealTooltip,
+    editorTooltip,
     menuItems,
   };
 }

@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import CodiconIcon from '@theme/CodiconIcon.vue';
-import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
-import { Button } from '@theme/components/ui/button';
-import { TooltipDisabledTrigger } from '@theme/components/ui/tooltip';
+import VarText from '@theme/components/VarText.vue';
 import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
 import { computed } from 'vue';
@@ -54,35 +51,28 @@ function openFilesWindow(ev: MouseEvent): void {
 
 <template>
   <AdeTaskActionButton :card="card" />
-  <TextTooltip v-if="choices.length" :parts="reviewTip">
-    <TooltipDisabledTrigger :disabled="reviewDisabled">
-      <Button
-        variant="toolbar"
-        size="kira"
-        :disabled="reviewDisabled"
-        data-testid="ade-panel-review"
-        @click="(ev: MouseEvent) => reviewCode.openTask(card, ev.currentTarget as HTMLElement)"
-      >
-        <CodiconIcon name="git-compare" :size="13" />
-        {{ t('space.ade.board.taskMenu.reviewCode.label') }}
-      </Button>
-    </TooltipDisabledTrigger>
-  </TextTooltip>
-  <TextTooltip v-if="hasRepo" :text="t('space.ade.panel.files.tooltip')">
-    <TooltipDisabledTrigger :disabled="filesDisabled">
-      <Button
-        variant="toolbar"
-        size="kira"
-        :disabled="filesDisabled"
-        class="shrink-0"
-        data-testid="ade-panel-files"
-        @click="openFilesWindow"
-      >
-        <CodiconIcon name="list-tree" :size="13" />
-        {{ t('common.module.files.label') }}
-      </Button>
-    </TooltipDisabledTrigger>
-  </TextTooltip>
+  <TooltipIconButton
+    v-if="choices.length"
+    icon="git-compare"
+    :text="t('space.ade.board.taskMenu.reviewCode.label')"
+    :label="t('space.ade.board.taskMenu.reviewCode.label')"
+    disabled-trigger
+    :disabled="reviewDisabled"
+    data-testid="ade-panel-review"
+    @click="(ev: MouseEvent) => reviewCode.openTask(card, ev.currentTarget as HTMLElement)"
+  >
+    <VarText :parts="reviewTip" />
+  </TooltipIconButton>
+  <TooltipIconButton
+    v-if="hasRepo"
+    icon="list-tree"
+    :text="t('common.module.files.label')"
+    :label="t('space.ade.panel.files.tooltip')"
+    disabled-trigger
+    :disabled="filesDisabled"
+    data-testid="ade-panel-files"
+    @click="openFilesWindow"
+  />
   <TooltipIconButton
     icon="ellipsis"
     :label="t('common.moreActions.tooltip')"

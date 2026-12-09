@@ -28,7 +28,7 @@ import AdeFileTree from './AdeFileTree.vue';
 import AdeFileViewer from './AdeFileViewer.vue';
 import { useAdeFileSearchStore } from './state/fileSearch';
 import { type FilesMode, useAdeFilesUiStore } from './state/filesUi';
-import { taskFileTabId, useTaskFilesListing } from './useTaskFiles';
+import { taskFileTabId, useTaskFileLaunch, useTaskFilesListing } from './useTaskFiles';
 import { useTaskFileTargets } from './useTaskFileTargets';
 
 // One branch at a time. The viewer edits the worktree (read only for a host task); leaving a
@@ -72,6 +72,9 @@ const modeItems = computed(() => [
 const openFile = computed(() => filesUi.openFile[branchId.value] ?? null);
 
 const listing = useTaskFilesListing(branchId);
+const launch = useTaskFileLaunch(branchId);
+// Reveal and Open in VS Code act on the open file, else the worktree root.
+const actionPath = computed(() => openFile.value ?? '');
 const launchError = computed(() => filesUi.launchError[branchId.value] ?? '');
 const listingError = computed(() => (listing.error.value ? errorText(listing.error.value) : ''));
 
@@ -183,6 +186,22 @@ const pane = useLiveSize(
         />
       </div>
       <div v-else class="flex-1" />
+      <TooltipIconButton
+        v-if="launch.canReveal.value"
+        icon="folder-opened"
+        :text="launch.revealLabel()"
+        :label="launch.revealTooltip(actionPath)"
+        data-testid="ade-files-reveal"
+        @click="launch.reveal(actionPath)"
+      />
+      <TooltipIconButton
+        v-if="launch.canOpenEditor.value"
+        icon="code"
+        :text="t('space.ade.files.openInEditor.label')"
+        :label="launch.editorTooltip(actionPath)"
+        data-testid="ade-files-open-editor"
+        @click="launch.openInEditor(actionPath)"
+      />
       <TooltipIconButton
         icon="refresh"
         :label="t('space.ade.files.refresh.tooltip')"

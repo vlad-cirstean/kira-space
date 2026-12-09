@@ -15,7 +15,8 @@ import { ariaKeyShortcuts } from '@theme/shortcutText';
 import { computed, useTemplateRef } from 'vue';
 
 // Shared Tooltip > Button > CodiconIcon shape. `label` is tooltip text and `aria-label`
-// (`ariaLabel` overrides); other attrs reach the Button via $attrs.
+// (`ariaLabel` overrides); other attrs reach the Button via $attrs. `text` adds a visible label
+// after the icon (the labelled toolbar button: size `kira`, no aria-label, the text names it).
 defineOptions({ inheritAttrs: false });
 
 withDefaults(
@@ -23,6 +24,8 @@ withDefaults(
     icon: string;
     label: string;
     ariaLabel?: string;
+    /** Visible label after the icon. */
+    text?: string;
     iconSize?: CodiconSize;
     disabledTrigger?: boolean;
     variant?: ButtonVariants['variant'];
@@ -41,10 +44,11 @@ withDefaults(
   }>(),
   {
     ariaLabel: undefined,
+    text: undefined,
     iconSize: 13,
     disabledTrigger: false,
     variant: 'toolbar',
-    size: 'kira-icon',
+    size: undefined,
     outline: undefined,
     pressed: undefined,
     tone: undefined,
@@ -70,14 +74,15 @@ defineExpose({ $el: computed(() => buttonRef.value?.$el) });
           ref="buttonRef"
           :variant="variant"
           :outline="outline"
-          :size="size"
-          :aria-label="ariaLabel ?? label"
+          :size="size ?? (text ? 'kira' : 'kira-icon')"
+          :aria-label="ariaLabel ?? (text ? undefined : label)"
           :aria-pressed="pressed"
           :aria-keyshortcuts="shortcut && ariaKeyShortcuts(shortcut)"
           :data-tone="tone"
           v-bind="$attrs"
         >
           <CodiconIcon :name="icon" :size="iconSize" />
+          <template v-if="text">{{ text }}</template>
           <slot name="badge" />
         </Button>
       </TooltipDisabledTrigger>
@@ -86,14 +91,15 @@ defineExpose({ $el: computed(() => buttonRef.value?.$el) });
         ref="buttonRef"
         :variant="variant"
         :outline="outline"
-        :size="size"
-        :aria-label="ariaLabel ?? label"
+        :size="size ?? (text ? 'kira' : 'kira-icon')"
+        :aria-label="ariaLabel ?? (text ? undefined : label)"
         :aria-pressed="pressed"
         :aria-keyshortcuts="shortcut && ariaKeyShortcuts(shortcut)"
         :data-tone="tone"
         v-bind="$attrs"
       >
         <CodiconIcon :name="icon" :size="iconSize" />
+        <template v-if="text">{{ text }}</template>
         <slot name="badge" />
       </Button>
     </TooltipTrigger>
