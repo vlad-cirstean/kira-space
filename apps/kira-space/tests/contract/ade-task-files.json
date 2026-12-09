@@ -207,7 +207,7 @@
     "text": "# Readme\nthe needle is here\n"
   },
   "read#gitFile": {
-    "bytes": 65,
+    "bytes": 0,
     "kind": "found",
     "language": "plaintext",
     "limitBytes": 8388608,

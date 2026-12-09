@@ -85,11 +85,12 @@ func TestTaskFiles(t *testing.T) {
 		t.Fatalf(".git listed as a folder, want the linked worktree's pointer file")
 	}
 	// It reads, flagged read only: the viewer shows it, nothing edits it.
+	// bytes masked: pointer length depends on the random temp root name.
 	ptr, err := app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: ".git"})
 	if err != nil || ptr.Kind != "found" || !strings.HasPrefix(ptr.Text, "gitdir:") || !ptr.ReadOnly {
 		t.Fatalf("read .git = %+v, %v, want the read-only gitdir pointer", ptr, err)
 	}
-	app.Contract(t, taskFilesScenario, "read#gitFile", ptr, flowharness.Mask("text", "stat"))
+	app.Contract(t, taskFilesScenario, "read#gitFile", ptr, flowharness.Mask("text", "stat", "bytes"))
 
 	readArgs := bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "README.md"}
 	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileRead", readArgs)
