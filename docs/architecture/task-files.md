@@ -74,6 +74,7 @@ Agent-written evidence the user reviews in a dedicated window. P420 built storag
 - The task panel's Files tab became a window. The `ade-panel-files` icon in the task panel header (not a tab, not in useTaskMenu, so not in the right-click or More menu; guard U214) calls AdeTaskService.OpenFilesWindow; a second call focuses the open window. One window per task, with the branch picker for several rows. The header icon shows for any task with a repo row and is enabled even without a worktree (P765).
 - Keys start with `adefiles-` (ade.FilesWindowKeyPrefix). The task-to-key registry lives in memory on TaskBoard (internal/ade/fileswindow.go), not in a table: a Files window pins nothing. It is never restored; ephemeralWindowKey makes the shell delete its window row on close and purge it at boot. FilesWindowTarget answers the boot query of main.ts; the window shows no workbench.
 - Archive closes it with the task's review windows (TaskBoard.closeTaskWindows through Deps.CloseWindow). A native close runs ForgetFilesWindow from OnWindowClosing, which releases the task's file sessions.
+- The viewer is editable (P861; details in git.md): Monaco writable once the file reads as UTF-8 text, an unsaved banner with Save, Cmd/Ctrl+S, `AdeTaskService.TaskFileWrite` for the save. Opening another file or branch with unsaved edits asks to discard, and closing the window holds on the discard prompt (process-model.md "Window close hold"). A host task's viewer is read only: `TaskFileWrite` answers `notOnHost`. A path under `.git` is refused.
 
 ### Task artifacts (P409)
 
