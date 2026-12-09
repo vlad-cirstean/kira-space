@@ -303,8 +303,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskRepoBranches, response: REPO_BRANCHES },
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
   ];
-  const overridden = new Set(extra.map((s) => s.channel));
-  return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
+  return withOverrides(defaults, extra);
 }
 
 export async function openPlan(
@@ -473,6 +472,15 @@ function script(id: string, name: string, kind: 'script' | 'smart', command: str
   };
 }
 
+/** A channel in `extra` replaces every default snapshot of that channel. */
+function withOverrides(
+  defaults: readonly ControlSnapshot[],
+  extra: readonly ControlSnapshot[],
+): ControlSnapshot[] {
+  const overridden = new Set(extra.map((s) => s.channel));
+  return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
+}
+
 export function alertsInPlan(b: AdeBoardFx): void {
   const alerts = b.tasks.find((x) => x.id === 'T_alerts');
   if (!alerts) throw new Error('fixture tasks missing');
@@ -553,8 +561,7 @@ export function taskFilesControl(extra: readonly ControlSnapshot[] = []): Contro
     { channel: IPC.adeTaskFileOpenInEditor },
     { channel: IPC.adeTaskFilesLaunchers, response: contract('ade-task-files', 'launchers') },
   ];
-  const overridden = new Set(extra.map((s) => s.channel));
-  return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
+  return withOverrides(defaults, extra);
 }
 
 /** Per-folder listing snapshots of one branch; a name ending in "/" is a folder. */

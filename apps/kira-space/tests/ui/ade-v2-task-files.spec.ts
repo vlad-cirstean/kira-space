@@ -19,6 +19,13 @@ const rowPaths = (page: Page) =>
   page
     .locator(t('ade-files-row'))
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-path')));
+async function expectOpenedInEditor(control: Parameters<typeof calls>[0], path: string) {
+  await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
+    branchId: FILES_BRANCH,
+    path,
+  });
+}
 const editorText = (page: Page) => page.locator(`${t('ade-files-viewer')} .view-lines`);
 
 interface DirListing {
@@ -297,11 +304,7 @@ test('the header buttons reveal and open the open file, else the root; same look
   });
   await openTaskFile(page, 'README.md');
   await editor.click();
-  await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
-    branchId: FILES_BRANCH,
-    path: 'README.md',
-  });
+  await expectOpenedInEditor(control, 'README.md');
   await expect(page.locator(t('ade-files-launch-error'))).toHaveCount(0);
 });
 
@@ -316,11 +319,7 @@ test('the row menu reveals and opens the row file', async ({ relaunch }) => {
     path: 'README.md',
   });
   await rowMenu(page, 'README.md', 'open-in-editor');
-  await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
-    branchId: FILES_BRANCH,
-    path: 'README.md',
-  });
+  await expectOpenedInEditor(control, 'README.md');
 });
 
 test('contract: a missing editor shows its message', async ({ relaunch }) => {
