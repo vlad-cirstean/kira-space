@@ -55,7 +55,7 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
       if (step.kind === 'agent') ui.runTaskId = taskId;
       else
         await runOp('startRun', taskId, c, () =>
-          writes.start.mutateAsync({ taskId, branchNames: {}, message: '' }),
+          writes.start.mutateAsync({ taskId, branchNames: {}, message: '', fromStepId: step.id }),
         );
     } else if (a.kind === 'approve') {
       if (!(await ensureRepo(taskId, step.needsRepo)) || !(await ensureServices(taskId))) return;

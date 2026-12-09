@@ -9046,6 +9046,9 @@
         "stepDone": {
           "label": "{name} ✓"
         },
+        "stepRemoved": {
+          "label": "Step removed"
+        },
         "stuck": {
           "label": "{step} · stuck"
         },
