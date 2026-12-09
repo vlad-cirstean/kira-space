@@ -1156,6 +1156,61 @@ Targets at 3000 files: steady open under 800 ms met in the best runs (524-816); 
 (345-455) outside the loaded runs; `review.files` warm under 30 ms met (20-27). Boot to first row is
 unchanged (about 2 s), as it was not a cause.
 
+### 2.19 P859 — SlickGrid sideways and diagonal scroll
+
+Base `a3aeb2443`. `KiraSlickGrid.pinGutter` set the inherited custom property `--kira-gutter-x` on the grid container per
+sideways or diagonal scroll event. Both engines restyle every descendant on such a change (about 1,800 nodes for 765
+mounted cells), and the host's `scrollTop` read forced it inside the scroll handler. Fix F1: inline `translateX` per
+mounted gutter cell (`placeGutterCells`), no writes while `kira-gutter-sticky`. Pure vertical cost has no measured lever
+and is unchanged. Owner judges feel on a real Mac.
+
+Method: spike grid (1000 rows x 61 columns), viewport 1440x900, `bun run build:test`, 120 rAF steps per scenario.
+Metric A, scroll dispatch ms per event: a `window` capture `scroll` listener stamps the start, a viewport bubble listener
+added after mount reads `scrollTop` and stamps the end. Metric B (Chromium only): CDP `Tracing`, `UpdateLayoutTree`
+`elementCount`. Interleaved base/variant A/Bs only; headless Linux uses software raster, so Paint and Raster are
+exaggerated. Playwright WebKit is WebKitGTK, not WKWebView. Absolute ms are not Mac numbers; ratios are.
+
+Metric A (planner's runs), ms per event, interleaved medians:
+
+| Scenario | Engine | Base | `skip` (no var writes) | `inline` (per-cell transform) |
+| --- | --- | --- | --- | --- |
+| Horizontal 40 px/frame | WebKit | 62.3 (58-66); 69.7 in a second run | 1.38; 1.97 | 2.45 |
+| Horizontal wheel 100 px ticks | WebKit | 58.2 | 1.76 | n/a |
+| Diagonal 120 down, 3 right | WebKit | 99.7 (99-108) | 0.73 (render moved to rAF, undercounts) | 8.2 |
+| Vertical 120 px/frame | WebKit | 10.1-10.7 | 10.4-10.8 | 10.8 |
+| Horizontal 40 px/frame | Chromium | 11.2-12.1 | 0.35-0.43 | 0.65 |
+| Horizontal wheel | Chromium | 10.1 | 0.35 | n/a |
+| Diagonal | Chromium | 18.0 | 0.29 (undercounts) | 1.78 |
+| Vertical 120 px/frame | Chromium | 3.2-3.7 | 3.4-3.6 | 3.4 |
+
+Metric B, Chromium trace, 120 horizontal steps (base runs under load; ratios hold):
+
+| | Base | `skip` |
+| --- | --- | --- |
+| `UpdateLayoutTree` total | 4,288 ms / 217 recalcs | 150 ms / 216 |
+| Elements restyled | 215,156 (about 1,800 per event) | 2,964 (about 46 per recalc) |
+| `EventDispatch:scroll` per step | 37.6 ms, of which `UpdateLayoutTree` 34.3 | 1.9 ms, of which 0.48 |
+
+Vertical levers measured as noise: `OVERSCAN_PX` 560/400/240, cells `display: block`, stopping cell
+`mouseover`/`mouseout` at the viewport, sticky gutter off during sideways scroll (inconclusive).
+
+Probe: `apps/kira-space/tests/perf/studio/grid-axis-scroll.spec.ts` (report-only; `TRACE=1` adds `renderMs`):
+`bun run build:test && bunx playwright test --config=apps/kira-space/playwright.perf.config.ts --project=perf grid-axis-scroll`.
+
+Implementer's before/after, WebKit, same probe run back-to-back on base then fix, 3 rounds x 120 steps, mean (p50) ms
+per event. The 4-core sandbox was shared with other streams (load average 19-27), so absolute numbers read high and
+vertical is noisy; read the ratio:
+
+| Scenario | Base | After |
+| --- | --- | --- |
+| Horizontal | 77.1 (68) | 4.3 (2) |
+| Diagonal | 99.7 (91) | 17.0 (15) |
+| Vertical (unchanged) | 26.8 (23) | 22.3 (18) |
+
+Regression guard (Chromium, deterministic): `slick-grid-layers.spec.ts` "P859" sums `UpdateLayoutTree.elementCount`
+over 20 sideways and 20 diagonal steps and asserts a per-step mean below `mountedCells / 4`. Base: 1,746 per step
+(limit 204). Fixed: passes.
+
 ## 3. Manual procedures (macOS, packaged build)
 
 Not yet run — no macOS hardware here. Run these once on macOS 26+ arm64 and record the results
