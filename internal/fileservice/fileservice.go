@@ -26,7 +26,7 @@
 //     ignores the umask and re-tightens a looser file, KeepPerm copies the existing mode.
 //  7. Caps. Read(name, max): max 0 means Policy.MaxRead, else DefaultMaxRead. A file over the
 //     cap, or growing past it while read, is ErrTooLarge. Walk past MaxFiles is ErrTooManyFiles
-//     with the first entries returned.
+//     with the first entries returned. WalkOptions.SkipUnreadable skips a denied subfolder.
 //  8. Errors. A *fs.PathError whose Path is the rel name (rooted) or absolute name (host-wide);
 //     OS failures keep their errno. Policy failures carry a *PolicyError. Remove of a missing
 //     name is nil.
@@ -190,6 +190,8 @@ type WalkOptions struct {
 	MaxDepth int // deepest listed path in segments; a dir at the limit is listed, not entered; 0 = none
 	MaxFiles int
 	SkipDir  func(rel string) bool
+	// SkipUnreadable skips a subfolder whose readdir is denied; the walked root still fails.
+	SkipUnreadable bool
 }
 
 func versionOf(fi fs.FileInfo) Version {

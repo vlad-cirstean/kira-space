@@ -92,6 +92,9 @@ type walker struct {
 func (w *walker) dir(dir, relDir string, depth int) error {
 	ents, err := readDir(w.t.fsys, dir)
 	if err != nil {
+		if w.o.SkipUnreadable && relDir != "" && errors.Is(err, fs.ErrPermission) {
+			return nil
+		}
 		return w.t.fail("walk", err)
 	}
 	for _, e := range ents {
