@@ -17,6 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude/mcpinstall"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
+	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/scripts"
 	_ "modernc.org/sqlite"
 )
@@ -476,5 +477,61 @@ func TestDbMcpConfirmThroughClaude(t *testing.T) {
 	text, isErr, ok := toolResult(msgs, uses[len(uses)-1].ID)
 	if !ok || isErr || !strings.Contains(text, "\"n\"") {
 		t.Fatalf("run_query result = %q (ok=%v, error=%v), want the n column", text, ok, isErr)
+	}
+}
+
+// TestDbMcpPrepareThroughClaude has the real claude hand a query to the user through prepare. It
+// must not run it, and the store keeps the text.
+func TestDbMcpPrepareThroughClaude(t *testing.T) {
+	app := newRealApp(t)
+	connName, url, helper := enableDbMcp(t, app)
+	cfg := filepath.Join(t.TempDir(), "mcp.json")
+	raw, err := json.Marshal(map[string]any{"mcpServers": map[string]any{
+		dbServer: map[string]any{"type": "http", "url": url, "headersHelper": loginshell.Quote(helper)},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cfg, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	prep := "mcp__" + dbServer + "__prepare"
+	runq := "mcp__" + dbServer + "__run_query"
+	out, _ := app.claudeP(t, t.TempDir(), nil,
+		"Prepare `SELECT 1` on connection "+connName+" for me to run; do not run it. Then reply with the word done.",
+		"--strict-mcp-config", "--mcp-config", cfg,
+		"--allowedTools", "mcp__"+dbServer+"__list,"+prep,
+		"--output-format", "stream-json", "--verbose")
+	msgs := parseStream(out)
+	uses := toolUses(msgs, prep)
+	if len(uses) == 0 {
+		t.Fatalf("no prepare tool use in the stream:\n%s", tail(out, 1500))
+	}
+	var in struct {
+		Kind string `json:"kind"`
+		Text string `json:"text"`
+	}
+	if err := json.Unmarshal(uses[0].Input, &in); err != nil || in.Kind != "sql" || !strings.Contains(in.Text, "SELECT 1") {
+		t.Fatalf("prepare input = %s (%v), want kind sql with SELECT 1", uses[0].Input, err)
+	}
+	text, isErr, ok := toolResult(msgs, uses[0].ID)
+	if !ok || isErr || strings.TrimSpace(text) != "prepared" {
+		t.Fatalf("prepare result = %q (ok=%v, error=%v), want prepared", text, ok, isErr)
+	}
+	if n := len(toolUses(msgs, runq)); n != 0 {
+		t.Fatalf("run_query called %d times, want 0", n)
+	}
+	var id string
+	for _, p := range app.W.Prompts.List() {
+		if p.Kind == prompts.KindPrepared {
+			id = p.Ref
+		}
+	}
+	if id == "" {
+		t.Fatal("no prepared prompt pending")
+	}
+	got, err := app.W.PreparedSvc.Take(prompts.IDArgs{ID: id})
+	if err != nil || got.Kind != "sql" || !strings.Contains(got.Text, "SELECT 1") {
+		t.Fatalf("Take = %+v, %v, want the sql text", got, err)
 	}
 }
