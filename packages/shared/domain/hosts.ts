@@ -34,6 +34,8 @@ export interface HostView extends HostFields {
   runnerVersion: string;
   /** The container runs an older image than the last build. */
   recreatePending: boolean;
+  /** The Docker daemon is reached over tcp or ssh, not a local socket or pipe. */
+  remote: boolean;
 }
 
 /** One routed git op of a host (`kira-git push|pull|fetch`). A replayed op waited in the host's

@@ -37,7 +37,7 @@ const { host, down } = useHostLink(() => props.hostId);
   >
     <AlertDescription>{{
       t(down ? 'space.hosts.pane.offline.hint' : 'space.hosts.pane.notice.hint', {
-        name: host?.name ?? t('space.hosts.location.unknown.label'),
+        name: host?.name ?? t('common.product.docker.label'),
       })
     }}</AlertDescription>
   </Alert>

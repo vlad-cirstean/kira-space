@@ -1,5 +1,5 @@
-import type { HostState } from '@shared/domain/hosts';
-import type { MessageKey } from '@theme/i18n';
+import type { HostState, HostView } from '@shared/domain/hosts';
+import { type MessageKey, t } from '@theme/i18n';
 
 export const HOST_STATE_LABEL: Record<HostState, MessageKey> = {
   absent: 'space.hosts.state.absent.status',
@@ -50,4 +50,9 @@ export function hostLaunchable(state: HostState): boolean {
 /** The runner link is down: work waits for the host and writes are refused. */
 export function hostLinkDown(state: HostState): boolean {
   return state === 'reconnecting' || state === 'offline';
+}
+
+/** The host's name; a remote Docker host says so. */
+export function hostLabel(h: Pick<HostView, 'name' | 'remote'>): string {
+  return h.remote ? t('space.hosts.location.remote.label', { name: h.name }) : h.name;
 }

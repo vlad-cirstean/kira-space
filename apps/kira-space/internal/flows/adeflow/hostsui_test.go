@@ -32,6 +32,18 @@ func TestHostsService(t *testing.T) {
 	}
 	list, _ := svc.List()
 	app.Contract(t, "hosts", "HostsService.List#absent", list)
+	if list[0].Remote {
+		t.Fatalf("host over a local daemon = %+v, want remote false", list[0])
+	}
+
+	// A tcp or ssh endpoint makes every host remote; Local never lists.
+	svc.Remote = func() bool { return true }
+	remote, _ := svc.List()
+	if len(remote) != 1 || !remote[0].Remote {
+		t.Fatalf("host over a remote daemon = %+v, want remote true", remote)
+	}
+	app.Contract(t, "hosts", "HostsService.List#remote", remote)
+	svc.Remote = nil
 
 	if _, err := svc.Add(bridge.HostFieldsArgs{Name: "build box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}}); err == nil ||
 		!strings.Contains(err.Error(), "A host with this name already exists.") {

@@ -197,8 +197,9 @@ func (m *Manager) dropFallbackClient() bool {
 	return true
 }
 
-// endpointRemote reports whether the endpoint is tcp:// or ssh://, without building a client.
-func (m *Manager) endpointRemote() bool {
+// EndpointRemote reports whether the endpoint is tcp:// or ssh://, without building a client.
+// A unix socket or npipe is a local daemon.
+func (m *Manager) EndpointRemote() bool {
 	m.mu.Lock()
 	cli, ep, selected := m.cli, m.endpoint, m.selected
 	m.mu.Unlock()

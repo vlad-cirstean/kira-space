@@ -3732,6 +3732,9 @@
     "left": {
       "status": "{time} left"
     },
+    "local": {
+      "label": "Local"
+    },
     "logs": {
       "filter": {
         "placeholder": "Filter lines"
@@ -10894,12 +10897,8 @@
         "tooltip": "Host status"
       },
       "location": {
-        "local": {
-          "label": "On this computer"
-        },
-        "tooltip": "Runs in {name}: {state}",
-        "unknown": {
-          "label": "Docker host"
+        "remote": {
+          "label": "{name} · remote"
         }
       },
       "ops": {
@@ -10912,19 +10911,19 @@
       },
       "pane": {
         "notice": {
-          "hint": "Files and git for this task live in host {name}. This pane is read-only."
+          "hint": "Read-only. Files and git live in {name}."
         },
         "offline": {
-          "hint": "Host {name} is offline. Files and git for this task live there. This pane is read-only."
+          "hint": "{name} is offline. Read-only."
         }
       },
       "picker": {
         "absent": {
           "hint": "{name} builds its image on first run."
         },
-        "label": "Runs in",
+        "label": "Run in",
         "orchestrator": {
-          "hint": "Orchestrator tasks run on this computer."
+          "hint": "Orchestrator runs locally."
         },
         "stopped": {
           "hint": "{name} starts when the task runs."
@@ -11666,7 +11665,7 @@
         "add": {
           "label": "Add host…"
         },
-        "description": "Docker hosts run tasks in a container with their own tools. Local is this computer.",
+        "description": "Docker hosts run tasks in a container with their own tools.",
         "empty": "No hosts yet",
         "failure": {
           "error": "“{name}”: {error}"
@@ -12496,9 +12495,6 @@
         "title": "Date and time",
         "unparseable": {
           "status": "Not a recognizable {format} value"
-        },
-        "zoneLocal": {
-          "label": "Local"
         },
         "zoneUtc": {
           "label": "UTC"

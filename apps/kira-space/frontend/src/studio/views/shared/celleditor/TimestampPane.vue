@@ -34,7 +34,7 @@ const FIELD_PATTERN = 'YYYY-MM-DD HH:mm:ss';
 const zoneOptions = computed(() => [
   {
     value: 'local' as const,
-    label: t('studio.cellEditor.timestamp.zoneLocal.label'),
+    label: t('common.local.label'),
     testid: 'cell-editor-timestamp-zone-local',
   },
   {
