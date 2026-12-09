@@ -260,6 +260,9 @@ func Search(ctx context.Context, files *fileservice.Service, req Request, onFile
 	}()
 
 	for o := range outcomes {
+		if stats.Truncated || ctx.Err() != nil {
+			continue // drain only: a worker's send can win over runCtx.Done() after the cap or a cancel
+		}
 		stats.FilesScanned++
 		if o.skipped {
 			stats.FilesSkipped++

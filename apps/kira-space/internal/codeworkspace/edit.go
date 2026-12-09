@@ -34,8 +34,8 @@ var (
 // one file cannot interleave hash compare and replace.
 var saveMu sync.Mutex
 
-// InGitDir reports whether any path segment of name is .git, case-insensitive; content search skips
-// such paths.
+// InGitDir reports whether any path segment of name is .git, case-insensitive; the edit guards
+// refuse such paths.
 func InGitDir(name string) bool {
 	for _, seg := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == filepath.Separator }) {
 		if strings.EqualFold(seg, ".git") {
