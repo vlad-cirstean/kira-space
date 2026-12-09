@@ -1,6 +1,7 @@
 package ade
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -34,10 +35,10 @@ var scriptPlaceholders = []struct {
 	{"{worktree}", "KIRA_VAR_WORKTREE", func(v runVars) string { return v.Worktree }},
 }
 
-// scriptCommand rewrites each placeholder of a script to a reference to an env var holding the
+// scriptEnvRewrite rewrites each placeholder of a script to a reference to an env var holding the
 // value, so the shell never parses it as code. Quote context is tracked only to pick the form:
 // a wrong guess changes word splitting, never what executes.
-func scriptCommand(text string, v runVars) (string, []string) {
+func scriptEnvRewrite(text string, v runVars) (string, []string) {
 	var out strings.Builder
 	const (
 		bare = iota
@@ -54,9 +55,9 @@ func scriptCommand(text string, v runVars) (string, []string) {
 			ref := "${" + p.env + "}"
 			switch state {
 			case bare:
-				ref = `"` + ref + `"`
+				ref = fmt.Sprintf("%c%s%c", 0x22, ref, 0x22)
 			case single:
-				ref = `'"` + ref + `"'`
+				ref = fmt.Sprintf("'%c%s%c'", 0x22, ref, 0x22)
 			}
 			out.WriteString(ref)
 			i += len(p.token)

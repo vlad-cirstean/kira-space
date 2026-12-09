@@ -777,7 +777,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 		go func() {
 			defer b.wg.Done()
 			defer endRun()
-			command, varEnv := scriptCommand(def.Prompt, vars)
+			command, varEnv := scriptEnvRewrite(def.Prompt, vars)
 			b.superviseScript(runCtx, updated, def, *rec, sb, path, command, varEnv, timeout)
 		}()
 	}

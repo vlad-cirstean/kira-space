@@ -18,7 +18,7 @@ func TestScriptCommandValuesStayData(t *testing.T) {
 		"single": `printf %s '{task}'`,
 		"mixed":  `printf %s "a '{task}' b" ; printf %s 'c "{task}" d'`,
 	} {
-		cmd, env := scriptCommand(script, runVars{Task: evil})
+		cmd, env := scriptEnvRewrite(script, runVars{Task: evil})
 		c := exec.Command("sh", "-c", cmd)
 		c.Env = append(os.Environ(), env...)
 		out, err := c.Output()
@@ -32,7 +32,7 @@ func TestScriptCommandValuesStayData(t *testing.T) {
 			t.Fatalf("%s: no output", name)
 		}
 	}
-	cmd, env := scriptCommand(`printf %s "{task}"`, runVars{Task: evil})
+	cmd, env := scriptEnvRewrite(`printf %s "{task}"`, runVars{Task: evil})
 	c := exec.Command("sh", "-c", cmd)
 	c.Env = append(os.Environ(), env...)
 	out, _ := c.Output()

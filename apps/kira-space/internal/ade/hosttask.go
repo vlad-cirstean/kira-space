@@ -167,7 +167,7 @@ func (b *TaskBoard) hostSeedPlan(ctx context.Context, sb model.AdeTaskBranch, na
 	if err != nil {
 		return "", "", false, err
 	}
-	base, fresh = sc.mainName, sb.Name == ""
+	fresh = sb.Name == ""
 	name = sb.Name
 	if fresh {
 		br := sc.resolveBase(sb)
