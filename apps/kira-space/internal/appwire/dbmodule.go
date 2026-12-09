@@ -207,6 +207,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	dbMcpApprovals := dbmcp.NewApprovalBroker(time.Now, w.Approvals)
 	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals)
 	dbMcpSvc.Port = opts.DbMcpPort
+	dbMcpSvc.Prepared = w.Prepared
 	dbMcpSvc.SessionAudit = w.dbAudit
 	dbMcpApprovals.SetObserver(w.dbAudit)
 	dbMcpSessions := bridge.NewDbMcpSessions(dbMcpSvc)
