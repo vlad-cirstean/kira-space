@@ -305,7 +305,7 @@ func TestRegexMatcherPrefilterEqualsRE2(t *testing.T) {
 		}
 		re := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(q))
 		for _, l := range lines {
-			got, want := matchesOnLine(m, []byte(l), 100), re.FindAllIndex([]byte(l), 100)
+			got, want := matchesOnLine(m, []byte(l), 100), re.FindAllStringIndex(l, 100)
 			if !reflect.DeepEqual(got, want) {
 				t.Errorf("query %q line %q: got %v, want %v", q, l, got, want)
 			}
