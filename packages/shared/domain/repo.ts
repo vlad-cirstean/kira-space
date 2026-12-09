@@ -36,6 +36,8 @@ export const fileContentSchema = /*#__PURE__*/ z.object({
   limitBytes: z.number(),
   language: z.string(),
   stat: fileStatSchema.optional(),
+  // Found text that is not valid UTF-8: viewable, never editable.
+  notUtf8: z.boolean().optional(),
 });
 export type FileContent = z.infer<typeof fileContentSchema>;
 

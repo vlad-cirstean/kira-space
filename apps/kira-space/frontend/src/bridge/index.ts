@@ -440,6 +440,10 @@ const spaceControl = {
     ),
   openedFilesRead: (path: string): Promise<FileContent> =>
     unwrap(OpenedFilesService.Read({ path })).then((r) => trust<FileContent>(r)),
+  openedFilesWrite: (path: string, text: string, baseHash: string): Promise<WriteFileResult> =>
+    unwrap(OpenedFilesService.Write({ path, text, baseHash })).then((r) =>
+      trust<WriteFileResult>(r),
+    ),
   openedFilesTerminalResolve: (args: OpenedFilesTerminalResolveArgs): Promise<(string | null)[]> =>
     unwrap<{ paths: string[] | null }>(OpenedFilesService.TerminalResolve(args)).then((r) =>
       (r.paths ?? []).map((p) => p || null),
@@ -740,6 +744,15 @@ const spaceControl = {
     ),
   adeTaskFileRead: (branchId: string, path: string, ifStat?: FileStat): Promise<FileRead> =>
     unwrap(AdeTaskService.TaskFileRead({ branchId, path, ifStat })).then((r) => trust<FileRead>(r)),
+  adeTaskFileWrite: (
+    branchId: string,
+    path: string,
+    text: string,
+    baseHash: string,
+  ): Promise<WriteFileResult> =>
+    unwrap(AdeTaskService.TaskFileWrite({ branchId, path, text, baseHash })).then((r) =>
+      trust<WriteFileResult>(r),
+    ),
   // One 1-based line; the all-zero sha marks an uncommitted line. Not cancellable: the bound
   // promise has no abort.
   adeTaskFileBlame: (

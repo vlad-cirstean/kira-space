@@ -123,6 +123,12 @@ export const coreControl = {
   windowFlushed: (): void => {
     void LifecycleService.WindowFlushed({ windowKey });
   },
+  // Files with unsaved edits in this page: above 0 the shell holds a close and signals it back.
+  lifecycleSetUnsaved: (count: number): Promise<void> =>
+    unwrap(LifecycleService.SetUnsaved({ windowKey, count })),
+  lifecycleCloseDiscarding: (): Promise<void> =>
+    unwrap(LifecycleService.CloseDiscarding({ windowKey })),
+  onWindowCloseHeld: (cb: () => void): (() => void) => on(CHANNEL.windowCloseHeld, cb),
 
   filesChooseFolder: (title?: string): Promise<FolderChoice> =>
     unwrap(FilesService.ChooseFolder({ title: title ?? '' })).then((r) => trust<FolderChoice>(r)),
