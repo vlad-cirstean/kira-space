@@ -10,7 +10,7 @@ import { Card } from '@theme/components/ui/card';
 import { Toggle } from '@theme/components/ui/toggle';
 import { t } from '@theme/i18n';
 import { useMutationAction } from '@workbench/behaviour/asyncAction';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AdeNoteEntry from '../notes/AdeNoteEntry.vue';
 import { AdeNotesEditor, prefetchNotesEditor } from '../notes/asyncEditor';
 import {
@@ -51,8 +51,21 @@ const artifacts = useTaskArtifacts(
   () => taskId.value,
   () => props.active,
 );
-const dbAudit = useTaskDbAudit(() => taskId.value);
-const auditCount = computed(() => dbAudit.data.value?.entries.length ?? 0);
+// 0 asks for the backend's default page; "Show older" widens it by one page of calls.
+const AUDIT_PAGE = 200;
+const auditLimit = ref(0);
+const dbAudit = useTaskDbAudit(
+  () => taskId.value,
+  () => auditLimit.value,
+);
+const auditCount = computed(() => dbAudit.data.value?.total ?? 0);
+const auditShown = computed(() => dbAudit.data.value?.entries.length ?? 0);
+function showOlderAudit(): void {
+  auditLimit.value = auditShown.value + AUDIT_PAGE;
+}
+watch(taskId, () => {
+  auditLimit.value = 0;
+});
 const add = useAddNote();
 
 const entries = computed(() =>
@@ -199,5 +212,15 @@ const editing = ref<string | null>(null);
         @open-session="emit('openSession', $event)"
       />
     </template>
+    <Button
+      v-if="list.showDbAudit && auditCount > auditShown"
+      variant="toolbar"
+      size="kira"
+      data-testid="ade-dbaudit-older"
+      @click="showOlderAudit"
+      ><CodiconIcon name="history" :size="13" />{{
+        t('space.ade.details.dbAudit.older.label', { shown: auditShown, total: auditCount })
+      }}</Button
+    >
   </div>
 </template>

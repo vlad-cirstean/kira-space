@@ -7971,6 +7971,9 @@
           "limits": {
             "label": "Limits: {limits}"
           },
+          "older": {
+            "label": "Show older calls ({shown} of {total})"
+          },
           "reason": {
             "label": "Reason: {reason}"
           },

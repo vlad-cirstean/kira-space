@@ -714,8 +714,15 @@ export interface DbAuditEntry {
   durationMs: number | null;
   approvals: DbAuditApproval[];
 }
+export interface DbAuditArgs {
+  taskId: string;
+  /** 0 asks for the default page. */
+  limit: number;
+}
 export interface DbAuditResult {
   entries: DbAuditEntry[];
+  /** Every call the task holds; above entries.length means older calls remain. */
+  total: number;
 }
 export interface DbAuditEvent {
   taskId: string;

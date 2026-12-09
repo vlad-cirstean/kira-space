@@ -86,10 +86,15 @@ export function installAdeSignals(
     void queryClient.invalidateQueries({ queryKey: proofsPrefix });
   });
   // A burst of Studio calls refetches the trail once.
+  const dbAuditTasks = new Set<string>();
   const refreshDbAudit = useDebounceFn(() => {
-    void queryClient.invalidateQueries({ queryKey: dbAuditPrefix });
+    for (const taskId of dbAuditTasks) {
+      void queryClient.invalidateQueries({ queryKey: [...dbAuditPrefix, taskId] });
+    }
+    dbAuditTasks.clear();
   }, TIMING.search);
-  control.onAdeTaskDbAudit(() => {
+  control.onAdeTaskDbAudit((event) => {
+    dbAuditTasks.add(event.taskId);
     void refreshDbAudit();
   });
   control.onAdeTaskRuns(refreshReviewStep);

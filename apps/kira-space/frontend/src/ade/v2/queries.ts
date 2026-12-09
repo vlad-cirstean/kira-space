@@ -589,11 +589,15 @@ export function useTaskProofs(taskId: MaybeRefOrGetter<string>) {
 
 /** Database calls and approvals of a task's agent sessions, newest first; a dbAudit push
  * refetches. */
-export function useTaskDbAudit(taskId: MaybeRefOrGetter<string>) {
-  return useQuery({
-    queryKey: [...dbAuditPrefix, taskId] as const,
-    queryFn: () => control.adeTaskDbAudit({ taskId: toValue(taskId) }),
-  });
+export function useTaskDbAudit(
+  taskId: MaybeRefOrGetter<string>,
+  limit: MaybeRefOrGetter<number> = 0,
+) {
+  return useQuery(() => ({
+    queryKey: [...dbAuditPrefix, toValue(taskId), toValue(limit)] as const,
+    queryFn: () => control.adeTaskDbAudit({ taskId: toValue(taskId), limit: toValue(limit) }),
+    placeholderData: keepPreviousData,
+  }));
 }
 
 /** Deletes a proof: its folder and rows go; the chain refetches. */

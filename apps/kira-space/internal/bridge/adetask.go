@@ -992,14 +992,14 @@ func (s *AdeTaskService) TaskProofs(ctx context.Context, args adewire.TaskArgs) 
 	return adewire.TaskProofsResult{Proofs: rows}, adeTaskError(err)
 }
 
-// DbAudit lists a task's Kira Studio calls and approvals, newest first, archived tasks too.
-func (s *AdeTaskService) DbAudit(ctx context.Context, args adewire.TaskArgs) (adewire.DbAuditResult, error) {
+// DbAudit lists a task's newest Kira Studio calls and approvals, newest first, archived tasks too.
+func (s *AdeTaskService) DbAudit(ctx context.Context, args adewire.DbAuditArgs) (adewire.DbAuditResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
 		return adewire.DbAuditResult{}, err
 	}
-	rows, err := s.Engine.DbAudit(ctx, args.TaskID)
-	return adewire.DbAuditResult{Entries: rows}, adeTaskError(err)
+	rows, total, err := s.Engine.DbAudit(ctx, args.TaskID, args.Limit)
+	return adewire.DbAuditResult{Entries: rows, Total: total}, adeTaskError(err)
 }
 
 // UpdateHandover replaces a handover body (note up to 1 MiB, others 16 KiB); empty deletes it.

@@ -628,7 +628,7 @@ const spaceControl = {
     unwrap(AdeTaskService.AddNote(args)).then((r) => trust<V2.Handover>(r)),
   adeTaskProofs: (args: V2.TaskArgs): Promise<V2.TaskProofsResult> =>
     unwrap(AdeTaskService.TaskProofs(args)).then((r) => trust<V2.TaskProofsResult>(r)),
-  adeTaskDbAudit: (args: V2.TaskArgs): Promise<V2.DbAuditResult> =>
+  adeTaskDbAudit: (args: V2.DbAuditArgs): Promise<V2.DbAuditResult> =>
     unwrap(AdeTaskService.DbAudit(args)).then((r) => trust<V2.DbAuditResult>(r)),
   adeTaskUpdateHandover: (args: V2.UpdateHandoverArgs): Promise<void> =>
     unwrap(AdeTaskService.UpdateHandover(args)),

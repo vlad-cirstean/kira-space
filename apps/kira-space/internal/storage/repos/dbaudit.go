@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"fmt"
 
+	"github.com/huandu/go-sqlbuilder"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
@@ -117,11 +119,25 @@ var dbAuditCols = []string{
 	kiraschema.AdeDbAudit.Reason, kiraschema.AdeDbAudit.Stage, dbAuditCoalesce(kiraschema.AdeDbAudit.ExemptionJSON),
 }
 
-// ListForTask returns the task's calls newest first, each with its approvals oldest first.
-func (r *DbAuditRepo) ListForTask(taskID string) ([]model.DbAuditCall, error) {
+// ListForTask returns the task's newest limit calls newest first, each with its approvals oldest
+// first, and how many calls the task holds in all; limit <= 0 lists every call.
+func (r *DbAuditRepo) ListForTask(taskID string, limit int) ([]model.DbAuditCall, int, error) {
 	a := kiraschema.AdeDbAudit
+	total, err := adeCount(r.DB, r.Dialect, a.Table, func(sb *sqlbuilder.SelectBuilder) []string {
+		return []string{sb.Equal(a.TaskID, taskID), sb.Equal(a.Kind, model.DbAuditKindCall)}
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("repos: count db audit: %w", err)
+	}
 	sb := r.Dialect.Select(dbAuditCols...).From(a.Table)
-	sb.Where(sb.Equal(a.TaskID, taskID)).OrderBy(a.StartedMs+" DESC", sqlb.RowID+" DESC")
+	sb.Where(sb.Equal(a.TaskID, taskID))
+	if limit > 0 {
+		newest := r.Dialect.Select(a.ID).From(a.Table)
+		newest.Where(newest.Equal(a.TaskID, taskID), newest.Equal(a.Kind, model.DbAuditKindCall)).
+			OrderBy(a.StartedMs+" DESC", sqlb.RowID+" DESC").Limit(limit)
+		sb.Where(sb.Or(sb.In(a.ID, newest), sb.In(a.CallID, newest)))
+	}
+	sb.OrderBy(a.StartedMs+" DESC", sqlb.RowID+" DESC")
 	rows, err := sqlb.Query(r.DB, sb)
 	all, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (dbAuditRow, bool, error) {
 		var x dbAuditRow
@@ -133,7 +149,7 @@ func (r *DbAuditRepo) ListForTask(taskID string) ([]model.DbAuditCall, error) {
 		return x, true, err
 	})
 	if err != nil {
-		return nil, fmt.Errorf("repos: list db audit: %w", err)
+		return nil, 0, fmt.Errorf("repos: list db audit: %w", err)
 	}
 	var calls []model.DbAuditCall
 	approvals := map[string][]model.DbAuditApproval{}
@@ -161,7 +177,7 @@ func (r *DbAuditRepo) ListForTask(taskID string) ([]model.DbAuditCall, error) {
 		}
 		calls[i].Approvals = a
 	}
-	return calls, nil
+	return calls, total, nil
 }
 
 type dbAuditRow struct {

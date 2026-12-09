@@ -668,8 +668,17 @@ type DbAuditEntry struct {
 	Approvals          []DbAuditApproval `json:"approvals"`
 }
 
+// DbAuditArgs asks for a task's newest Limit calls; 0 means the default page.
+type DbAuditArgs struct {
+	TaskID string `json:"taskId"`
+	Limit  int    `json:"limit"`
+}
+
+// DbAuditResult lists the newest calls; Total counts every call the task holds, so a list shorter
+// than Total has older calls to load.
 type DbAuditResult struct {
 	Entries []DbAuditEntry `json:"entries"`
+	Total   int            `json:"total"`
 }
 
 // DbAuditEvent is the payload of ChannelDbAudit: the task whose trail changed.
