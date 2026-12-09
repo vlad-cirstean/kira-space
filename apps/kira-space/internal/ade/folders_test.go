@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 )
 
 func mk(t *testing.T, parts ...string) string {
@@ -185,5 +187,29 @@ func TestImportFolder_midScanChangesKeepUnhiddenRepo(t *testing.T) {
 		if want := r.ID != h.mid; r.Hidden != want {
 			t.Errorf("repo %s hidden = %v, want %v", r.Name, r.Hidden, want)
 		}
+	}
+}
+
+func TestAddFolder_failedImportKeepsFolderWatched(t *testing.T) {
+	skipWithoutGitQueue(t)
+	h := newBoardHarness(t)
+	root := t.TempDir()
+	_, main1 := initQueueRepo(t)
+	if err := os.Rename(main1, filepath.Join(root, "one")); err != nil {
+		t.Fatal(err)
+	}
+	h.status.Store(gitclient.GitStatus{Kind: "tooOld", Detected: "2.30.0", Required: "2.38.0"})
+	if _, err := h.board.AddFolder(context.Background(), root, true); err == nil {
+		t.Fatal("AddFolder with unusable git = nil, want the import error")
+	}
+	repos, err := h.board.Repos(context.Background())
+	if err != nil || len(repos.Folders) != 1 {
+		t.Fatalf("folders = %+v, %v, want the stored folder listed", repos.Folders, err)
+	}
+	h.board.folderWMu.Lock()
+	_, watched := h.board.folderW[root]
+	h.board.folderWMu.Unlock()
+	if !watched {
+		t.Fatal("folder not watched after a failed import")
 	}
 }
