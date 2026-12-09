@@ -45,7 +45,7 @@ Verification:
 | P860: Agent prepares SQL, API calls and scripts for the user to run | Owner 2026-12-09: the agent hands the user things to run and inspect themselves, instead of running them (the approval prompt flow, but the user executes and reads the results). Small addition beside the existing agent tools, not a new tool family: one prepare action per module that opens a new tab in its module. API: the agent passes a curl, the API module parses it into a request tab (existing curl parser). SQL: opens verbatim (ad litteram) in a new SQL tab on the named connection. Script: opens verbatim in a new script tab. The agent never executes and gets back only "prepared". Reuse the existing tab-opening, curl-parse and agent MCP plumbing; ships with the e2e split (backend flow test and UI spec asserting the tab opens with the same content). Own Opus plan decides names, connection and target resolution, where an agent without a window opens the tab, and refusals. | Done |
 | P861: Edit files in both file viewers | Owner 2026-12-09: the viewer for external files and the viewer for a project file in a worktree become editable. Plain text edit only: no parsing, no new modules or language services, no autocomplete beyond what Monaco gives generically (generic tokenisation, if Monaco already ships it). No autosave. A banner with a Save button shows while the file is modified (design from shadcn-vue and Tailwind, find one that looks good; Discard stays out unless the plan finds it needed), plus Cmd/Ctrl+S via the existing shortcut system. Own Opus plan decides write path (go through `internal/fileservice`), conflict with disk changes while editing, binary and large-file refusals, unsaved-close prompt, and where the worktree viewer writes (task folder, host or runner tasks included or refused by name). Ships with the e2e split: backend flow test for the write and a UI spec for edit, banner, Save and Cmd+S asserting the same file content. | Done |
 | P862 Part 1: Environments backend module, data move and migration | New `internal/environments` replaces `apivars` and the environment half of `apifiles`; migration `0128`, one-shot file move, `EnvironmentsService`, flow test and migration test. UI rewired, behavior unchanged. Plan: `plans/P862.md` Part 1. | Done |
-| P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Todo |
+| P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Done |
 | P862 Part 3: Scripts and ADE script references adopt environments | Run files get an `environment` binding; shell scripts get env vars, smart scripts plain values only; MCP run of an environment-bound script with secrets asks approval; flow test and UI spec. Plan: `plans/P862.md` Part 3. | Todo |
 
 ### P851 Result
@@ -302,3 +302,29 @@ Plan: `plans/P862.md`. Backend only; UI behaviour unchanged.
   `lint:dead:go`, `lint:deps`, `lint:dup` (baseline lowered, go.prod 723), `bun run lint`, typechecks clean; 130 UI
   specs (`studio/api-*`, collections, http-variables, config-sync*). Not run: other UI, visual, real claude, second
   full Go run. `UnusedSecrets` owner is a heuristic (`ownerOf`).
+
+### P862 Part 2 Result
+
+Plan: `plans/P862.md`. One environments UI, API adopts it.
+
+- Frontend (`packages/workbench/src/environments/` plus app seam): `useEnvironmentsStore` (active selection and
+  per-tab override), TanStack queries, `EnvironmentPicker` (modes `active` and `binding`), status item, editor tab
+  `environments-editor` (legacy `environments` tab kind maps to it), `EnvironmentFileEditor` mounted in
+  `ApiDialogs`, shortcut `app.environments` with Go menu accelerator.
+- API adoption: HTTP and gRPC use the binding picker; `effectiveForSend`; `EnvironmentSelect.vue` and
+  `mergeVariableRows` deleted (Go merges; first duplicate wins, covered by `effective_test.go`, so
+  `api-variables-duplicate-names.spec.ts` was deleted). Scratch tabs default to `off`; `CreateCollection` writes no
+  `environment` key; imported collections still write `active`. New backend `SetCollectionEnvironment` and
+  `CollectionsService.SetEnvironment`; bad binding returns `E_CONTRACT`; pinned stem naming no environment
+  resolves to none; incognito pick overrides only the `active` binding.
+- Bug caught: rebinding a collection did not refresh effective values; `invalidateEffective()` after rebind.
+- Tests: UI spec `environments-resolve.spec.ts` (5) on contract `environments-resolve.json`; Go flow records
+  `List#none-active`, `#staging-active`; many API specs ported to bindings (`bindActiveEnvironment` helper);
+  `go-ts-api-parity` and `http-substitution` pointed at `internal/environments`; `harness_test` count 60.
+- Checks: `lint:dup` (two shared-builder refactors, baseline lowered), `lint:dead`, `lint:dead:go`, `lint:go`,
+  `bun run lint`, build, vet, `test:unit` 2049; Go tests for touched packages; Playwright 326 specs (one
+  `ade-v2-panel-forward` load flake passed 3 of 3 alone). `TestHostStopSettlesRuns` passed alone. Not run:
+  visual, ui-timing, full Go suite.
+- Deviations: `effectiveForSend.ts` replaces `collectionVariables.ts`; seam has no `onChanged` (pushes via
+  `initApiDataSync`); `variables*Environment` control names kept; `RequestVariablesPanel` keeps per-owner rows;
+  `ChannelApiEnvironments` kept; tab title keeps `common.module.variables.label`.
