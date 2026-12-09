@@ -175,7 +175,18 @@
         "kind": "script",
         "mcp": null,
         "name": "env-ghost",
-        "params": [],
+        "params": [
+          {
+            "default": [
+              "hi"
+            ],
+            "name": "note",
+            "options": [],
+            "required": false,
+            "secret": false,
+            "type": "text"
+          }
+        ],
         "savedSecrets": [],
         "schedule": null,
         "smart": null,
@@ -461,7 +472,15 @@
       "path": "<space>/automations/env-ghost",
       "pending": false
     },
-    "env": [],
+    "env": [
+      {
+        "fromVar": "note",
+        "name": "KIRA_PARAM_NOTE",
+        "saved": false,
+        "secret": false,
+        "value": "hi"
+      }
+    ],
     "envSecret": false,
     "envSkipped": [],
     "hash": "<masked>",

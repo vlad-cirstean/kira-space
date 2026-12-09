@@ -180,7 +180,8 @@ func TestRunsEnvironment(t *testing.T) {
 	}
 	app.Contract(t, sc, "EnvironmentsService.List", envs, masks...)
 
-	ghost := create(scripts.CustomScriptFields{Name: "env-ghost", Command: "true", Environment: "ghost"})
+	ghost := create(scripts.CustomScriptFields{Name: "env-ghost", Command: "true", Environment: "ghost",
+		Params: []scripts.Param{{Name: "note", Type: scripts.ParamText, Default: []string{"hi"}}}})
 	if pv := preview("unknown", ghost); !strings.Contains(pv.Blocker, "ghost") {
 		t.Errorf("unknown pin blocker = %q, want it to name the environment", pv.Blocker)
 	}
