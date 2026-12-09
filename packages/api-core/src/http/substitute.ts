@@ -55,7 +55,7 @@ export interface SubstitutionResult {
  * text between, with no nesting (`{{a{{b}}}}` takes `a{{b`). One pass: a resolved `{{other}}` is
  * not re-expanded.
  *
- * Go's apivars.ResolveRequest runs a second pass on purpose (`auth = Bearer {{apiKey}}`), so a
+ * Go's environments.ResolveRequest runs a second pass on purpose (`auth = Bearer {{apiKey}}`), so a
  * nested verbatim secret name is still reported `deferred`, unless the outer reference had a
  * pipeline that consumes the raw text first.
  *

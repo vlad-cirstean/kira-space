@@ -12,6 +12,8 @@ setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
 const { queryClient } = await import('@workbench/state/queryClient');
+const { provideEnvironments } = await import('../../../frontend/src/environments/seam');
+provideEnvironments();
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();
@@ -22,6 +24,9 @@ beforeEach(() => {
   (
     control as unknown as { variablesListEnvironments: typeof control.variablesListEnvironments }
   ).variablesListEnvironments = async () => [];
+  (
+    control as unknown as { environmentsEffective: typeof control.environmentsEffective }
+  ).environmentsEffective = async () => [];
 });
 const { openApiRequestTab } = await import('../../../frontend/src/studio/api/tabs');
 const { useTabsStore } = await import('../../../frontend/src/state/tabs');

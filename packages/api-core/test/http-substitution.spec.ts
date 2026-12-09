@@ -26,7 +26,7 @@ const cases: Case[] = JSON.parse(
   readFileSync(
     resolvePath(
       import.meta.dir,
-      '../../../apps/kira-space/internal/apivars/testdata/substitution.json',
+      '../../../apps/kira-space/internal/environments/testdata/substitution.json',
     ),
     'utf8',
   ),

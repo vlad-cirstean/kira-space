@@ -43,8 +43,8 @@ export interface ResolvedRequest {
 }
 
 /**
- * The renderer's "stage 2": the twin of `internal/apivars.ResolveRequest`'s second pass, over an
- * already-resolved request rather than raw tab state.
+ * The renderer's "stage 2": the twin of `internal/environments.ResolveRequest`'s second pass,
+ * over an already-resolved request rather than raw tab state.
  */
 export function applySecretValues(
   resolved: ResolvedRequest,

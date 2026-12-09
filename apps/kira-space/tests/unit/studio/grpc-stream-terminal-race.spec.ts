@@ -26,10 +26,15 @@ const { grpcSchemaKey, grpcSchemaSourceFor } = await import(
 );
 const { queryClient } = await import('@workbench/state/queryClient');
 const grpcRequestViewStore = useGrpcRequestViewStore();
+const { provideEnvironments } = await import('../../../frontend/src/environments/seam');
+provideEnvironments();
 
 (
   control as unknown as { variablesListEnvironments: typeof control.variablesListEnvironments }
 ).variablesListEnvironments = async () => [];
+(
+  control as unknown as { environmentsEffective: typeof control.environmentsEffective }
+).environmentsEffective = async () => [];
 (control as unknown as { collectionsList: typeof control.collectionsList }).collectionsList =
   async () => ({ collections: [], items: [] });
 

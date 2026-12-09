@@ -126,9 +126,9 @@ describe('Go/TS Postman code-language parity (P4 D17)', () => {
 });
 
 describe('Go/TS transform vocabulary parity (P17 D7)', () => {
-  test('apivars.transformNames (Go) matches TRANSFORM_NAMES (TS)', () => {
+  test('environments.transformNames (Go) matches TRANSFORM_NAMES (TS)', () => {
     const source = readFileSync(
-      resolve(import.meta.dir, '../../../apps/kira-space/internal/apivars/transforms.go'),
+      resolve(import.meta.dir, '../../../apps/kira-space/internal/environments/transforms.go'),
       'utf8',
     );
     const goNames = extractGoStringSet(source, 'transformNames');
