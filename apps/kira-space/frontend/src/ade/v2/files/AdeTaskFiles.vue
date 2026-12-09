@@ -16,9 +16,11 @@ import { usePersistedState } from '@workbench/behaviour/persisted';
 import { errorText } from '@workbench/bridge/codedError';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import PanelBar from '@workbench/components/PanelBar.vue';
-import { computed, onUnmounted, useTemplateRef, watch } from 'vue';
+import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
+import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import { control } from '../../../bridge/control';
 import HostNotice from '../../../hosts/HostNotice.vue';
+import { useFileEditStore } from '../../../state/fileEdit';
 import { requestReveal } from '../../../views/repo/reveal';
 import { useTaskHostId } from '../readQueries';
 import AdeFileSearch from './AdeFileSearch.vue';
@@ -29,7 +31,8 @@ import { type FilesMode, useAdeFilesUiStore } from './state/filesUi';
 import { taskFileTabId, useTaskFileLaunch, useTaskFilesListing } from './useTaskFiles';
 import { useTaskFileTargets } from './useTaskFileTargets';
 
-// One branch at a time; the worktree is the agent's, so nothing here edits.
+// One branch at a time. The viewer edits the worktree (read only for a host task); leaving a
+// file with unsaved edits asks first.
 const props = defineProps<{ taskId: string }>();
 const filesUi = useAdeFilesUiStore();
 const searchStore = useAdeFileSearchStore();
@@ -79,15 +82,39 @@ function refresh(): void {
   void queryClient.invalidateQueries({ queryKey: ['adetask', 'files', branchId.value] });
 }
 
-function onOpen(path: string): void {
+const fileEdit = useFileEditStore();
+const confirmDialog = useConfirmDialogStore();
+
+// Opening another file or branch drops the open file's draft: ask first, Cancel changes nothing.
+async function confirmLeave(): Promise<boolean> {
+  const path = openFile.value;
+  if (!path || !fileEdit.isDirty(taskFileTabId(branchId.value, path))) return true;
+  return confirmDialog.confirm({
+    title: t('common.tab.discard.title'),
+    message: t('space.ade.files.discard.body', { path }),
+    confirmLabel: t('common.action.discard.label'),
+    tone: 'danger',
+  });
+}
+
+async function onOpen(path: string): Promise<void> {
+  if (path !== openFile.value && !(await confirmLeave())) return;
   filesUi.openFile[branchId.value] = path;
 }
-function onSearchOpen(
+async function onSearchOpen(
   path: string,
   reveal: { line: number; column: number; endColumn?: number },
-): void {
+): Promise<void> {
+  if (path !== openFile.value && !(await confirmLeave())) return;
   filesUi.openFile[branchId.value] = path;
   requestReveal(taskFileTabId(branchId.value, path), reveal);
+}
+// Remounts the select on Cancel: it keeps the choice the user made, though the branch stayed.
+const selectKey = ref(0);
+async function onBranch(next: string): Promise<void> {
+  if (next === branchId.value) return;
+  if (await confirmLeave()) filesUi.patch({ branchId: next });
+  else selectKey.value++;
 }
 
 // The worktree session lives while the window shows it; leaving the branch or closing releases it;
@@ -130,11 +157,12 @@ const pane = useLiveSize(
     <PanelBar class="flex-row flex-wrap items-center">
       <NativeSelect
         v-if="targets.length > 1"
+        :key="selectKey"
         :aria-label="t('common.field.branch.label')"
         variant="bordered"
         :model-value="branchId"
         data-testid="ade-files-branch"
-        @update:model-value="(v) => filesUi.patch({ branchId: String(v) })"
+        @update:model-value="(v) => onBranch(String(v))"
       >
         <option v-for="o in branchOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
       </NativeSelect>
@@ -221,6 +249,7 @@ const pane = useLiveSize(
           :key="`${branchId}:${openFile}`"
           :branch-id="branchId"
           :path="openFile"
+          :host-task="!!hostId"
         />
         <EmptyState
           v-else

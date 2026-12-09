@@ -8177,6 +8177,9 @@
         "copyRelPath": {
           "label": "Copy relative path"
         },
+        "discard": {
+          "body": "{path} has unsaved changes. Opening another file discards them."
+        },
         "main": {
           "tooltip": "This branch has no worktree, so its repository’s main worktree shows here"
         },

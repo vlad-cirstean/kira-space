@@ -10,13 +10,15 @@ import { useAdeFilesUiStore } from './state/filesUi';
 
 const launchersKey = ['adetask', 'files', 'launchers'] as const;
 const filesKey = (branchId: string) => ['adetask', 'files', branchId] as const;
+/** The listing query's key; a save invalidates it so git status badges follow. */
+export const taskFileListKey = (branchId: string) => [...filesKey(branchId), 'list'] as const;
 
 /** Refetches on mount, window focus and Refresh. */
 export function useTaskFilesListing(branchId: MaybeRefOrGetter<string>) {
   return useQuery<TaskFileListing>(() => {
     const id = toValue(branchId);
     return {
-      queryKey: [...filesKey(id), 'list'],
+      queryKey: taskFileListKey(id),
       queryFn: () => control.adeTaskFiles({ branchId: id }),
       enabled: id !== '',
       staleTime: 0,
