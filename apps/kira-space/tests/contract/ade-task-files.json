@@ -19,9 +19,17 @@
     "line": 1,
     "path": "b.txt"
   },
+  "args:AdeTaskService.TaskFileOpenInEditor#root": {
+    "branchId": "<id:1>",
+    "path": ""
+  },
   "args:AdeTaskService.TaskFileRead": {
     "branchId": "<id:1>",
     "path": "README.md"
+  },
+  "args:AdeTaskService.TaskFileReveal#root": {
+    "branchId": "<id:1>",
+    "path": ""
   },
   "args:AdeTaskService.TaskFiles": {
     "branchId": "<id:1>"
@@ -55,6 +63,25 @@
       "README.md": "?",
       "escape": "?",
       "src/": "?"
+    },
+    "truncated": false
+  },
+  "list#env": {
+    "main": false,
+    "paths": [
+      ".env",
+      ".env.example",
+      ".env.local",
+      ".gitignore",
+      "base.txt",
+      "svc/.env",
+      "svc/main.go"
+    ],
+    "root": "<worktree>",
+    "status": {
+      ".env.example": "?",
+      ".gitignore": "?",
+      "svc/": "?"
     },
     "truncated": false
   },

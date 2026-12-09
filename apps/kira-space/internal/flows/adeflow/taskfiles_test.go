@@ -98,6 +98,7 @@ func TestTaskFiles(t *testing.T) {
 	_, err = app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "../x"})
 	app.Contract(t, taskFilesScenario, "refusal", map[string]string{"code": errCode(err), "message": errMessage(err)})
 
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileReveal#root", bridge.AdeTaskFileArgs{BranchID: br.ID})
 	if err := app.W.AdeTask.TaskFileReveal(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +119,7 @@ func TestTaskFiles(t *testing.T) {
 		t.Fatalf("reveal under a deleted directory = %v, want E_NOT_FOUND", err)
 	}
 
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileOpenInEditor#root", bridge.AdeTaskFileArgs{BranchID: br.ID})
 	if err := app.W.AdeTask.TaskFileOpenInEditor(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "src/a.go"}); err != nil {
 		t.Fatal(err)
 	}
@@ -145,6 +147,58 @@ func TestTaskFiles(t *testing.T) {
 	}
 	if app.W.AdeBoard.TaskFilesPeek(br.ID) != nil {
 		t.Fatal("file session survived the archive")
+	}
+}
+
+// Gitignored env files list, read and search like any file; other ignored files and trees do not.
+func TestTaskFilesEnv(t *testing.T) {
+	f, br := doneFixture(t, "feat/api-env")
+	app, wt := f.app, br.Worktree
+	files := map[string]string{
+		".gitignore":            ".env*\n!.env.example\nnode_modules/\n*.log\n",
+		".env":                  "TOKEN=needle\n",
+		".env.local":            "A=1\n",
+		".env.example":          "A=\n",
+		"svc/.env":              "B=2\n",
+		"svc/main.go":           "package svc\n",
+		"node_modules/pkg/.env": "C=3\n",
+		"debug.log":             "x\n",
+	}
+	for name, text := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(wt, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeIn(t, wt, name, text)
+	}
+	branch := adewire.BranchArgs{BranchID: br.ID}
+	list, err := app.W.AdeTask.TaskFiles(ctx, branch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(list.Paths)
+	want := strings.Split(gitOut(t, wt, "ls-files", "--cached", "--others", "--exclude-standard"), "\n")
+	want = append(want, ".env", ".env.local", "svc/.env")
+	sort.Strings(want)
+	if !slices.Equal(list.Paths, want) {
+		t.Fatalf("paths = %v, want git's list plus the three ignored env files %v", list.Paths, want)
+	}
+	for _, p := range list.Paths {
+		if strings.HasSuffix(p, "/") || codeworkspace.InGitDir(p) || strings.HasPrefix(p, "node_modules/") || p == "debug.log" {
+			t.Fatalf("listing holds %q", p)
+		}
+	}
+	app.Contract(t, taskFilesScenario, "list#env", list, flowharness.Replace(wt, "<worktree>"))
+
+	read, err := app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: ".env"})
+	if err != nil || read.Kind != "found" || read.Text != "TOKEN=needle\n" {
+		t.Fatalf("read .env = %+v, %v", read, err)
+	}
+	if h, err := app.W.AdeTask.TaskFilesSearch(ctx, bridge.AdeTaskFilesSearchArgs{BranchID: br.ID, WindowKey: "wenv", Query: "needle"}); err != nil || h.SearchID == "" {
+		t.Fatalf("search = %+v, %v", h, err)
+	}
+	waitSearchDone(t, app, "wenv")
+	if found, _, _ := taskSearchHits(app, "wenv"); len(found) != 1 || !slices.Equal(found[".env"], []int{1}) {
+		t.Fatalf("search hits = %v, want .env:1", found)
 	}
 }
 
