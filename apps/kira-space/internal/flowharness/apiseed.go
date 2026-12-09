@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
@@ -80,6 +81,14 @@ func (a *App) SeedCollectionBound(t testing.TB, name string, binding environment
 	}
 	t.Fatalf("collection file %s did not load", file)
 	return model.Collection{}
+}
+
+// BindCollection sets the collection's environment binding through the bridge, as the picker does.
+func (a *App) BindCollection(t testing.TB, collectionID string, binding environments.Binding) {
+	t.Helper()
+	if err := a.W.Collections.SetEnvironment(bridge.CollectionsSetEnvironmentArgs{CollectionID: collectionID, Binding: string(binding)}); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // SeedEnvironment writes an environment file named after name, with vars, and returns its row.

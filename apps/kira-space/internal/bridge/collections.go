@@ -303,6 +303,24 @@ func (s *CollectionsService) Rename(args CollectionsTargetArgs) error {
 	return apiFilesErr(err)
 }
 
+type CollectionsSetEnvironmentArgs struct {
+	CollectionID string `json:"collectionId"`
+	// Binding is off, active or an environment id.
+	Binding string `json:"binding"`
+}
+
+// SetEnvironment binds the collection's requests to an environment: off, active or one id.
+func (s *CollectionsService) SetEnvironment(args CollectionsSetEnvironmentArgs) error {
+	if args.CollectionID == "" {
+		return ipcerr.Required("collectionId")
+	}
+	binding, err := environments.ParseBinding(args.Binding)
+	if err != nil {
+		return ipcerr.Contract("%s", err.Error())
+	}
+	return apiFilesErr(s.Files.SetCollectionEnvironment(args.CollectionID, binding))
+}
+
 type CollectionsDeleteManyArgs struct {
 	CollectionIDs []string `json:"collectionIds"`
 	ItemIDs       []string `json:"itemIds"`

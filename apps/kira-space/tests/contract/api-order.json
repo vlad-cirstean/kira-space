@@ -108,7 +108,7 @@
       },
       {
         "createdAt": "<time>",
-        "environment": "active",
+        "environment": "off",
         "file": "last.collection.yaml",
         "id": "<id:11>",
         "name": "Last",

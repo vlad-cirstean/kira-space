@@ -487,7 +487,7 @@ func (s *Store) DeleteSecret(name string) error { return s.o.Secrets.Delete(name
 // CreateCollection writes a new empty collection file named after name; returns the row id.
 func (s *Store) CreateCollection(name string) (string, error) {
 	stem, err := createFile(s, s.collections, CollectionExt, environments.Slug(name, "collection"), func(string) ([]byte, error) {
-		return configfs.RenderYAML(CollectionFile{Name: name, Environment: string(environments.BindingActive), Items: []Item{}}, "")
+		return configfs.RenderYAML(CollectionFile{Name: name, Items: []Item{}}, "")
 	})
 	if err != nil {
 		return "", err

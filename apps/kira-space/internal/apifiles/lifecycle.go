@@ -177,6 +177,27 @@ func (s *Store) RenameCollection(collectionID, name string) error {
 	})
 }
 
+// SetCollectionEnvironment binds the collection's requests to an environment: off drops the key,
+// active or an environment id writes it.
+func (s *Store) SetCollectionEnvironment(collectionID string, binding environments.Binding) error {
+	file, err := s.collectionFile(collectionID)
+	if err != nil {
+		return err
+	}
+	return s.editCollection(file, func(src []byte) ([]byte, error) {
+		doc, root, err := configfs.ParseMapping(src)
+		if err != nil {
+			return nil, err
+		}
+		if binding == environments.BindingOff {
+			configfs.RemoveKey(root, "environment")
+		} else {
+			environments.SetScalar(root, "environment", string(binding))
+		}
+		return configfs.EncodeYAML(doc)
+	})
+}
+
 // ---- delete ----
 
 func (s *Store) deleteFiles(files []string) error {

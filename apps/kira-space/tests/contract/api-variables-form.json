@@ -20,7 +20,7 @@
       }
     ],
     "file": "orders-api.collection.yaml",
-    "text": "name: Orders API\nenvironment: active\nitems: []\n"
+    "text": "name: Orders API\nitems: []\n"
   },
   "args:ApiConfigService.Form#edited": {
     "edits": [
@@ -95,7 +95,7 @@
     "lastGood": false,
     "path": "<space>/config/api/orders-api.collection.yaml",
     "problem": null,
-    "text": "name: Orders API\nenvironment: active\nitems: []\n"
+    "text": "name: Orders API\nitems: []\n"
   },
   "file#nonUtf8": {
     "editable": false,
@@ -142,9 +142,8 @@
   },
   "form#collection": {
     "problem": null,
-    "text": "name: Orders API\nenvironment: active\nitems: []\nvariables:\n  - name: base_url\n    value: https://orders.example.com\n",
+    "text": "name: Orders API\nitems: []\nvariables:\n  - name: base_url\n    value: https://orders.example.com\n",
     "value": {
-      "environment": "active",
       "items": [],
       "name": "Orders API",
       "variables": [

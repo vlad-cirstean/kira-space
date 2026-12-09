@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -93,6 +94,7 @@ func TestDynamicValues(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
 	col := newCollection(t, app, "dyn")
+	app.BindCollection(t, col.ID, environments.BindingActive)
 	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "sk", Value: "dyn-secret-77", Secret: true})
 
 	args := get(srv.URL + "/echo?id=gen-1&ts=gen-2&k={{sk}}")
@@ -121,6 +123,7 @@ func TestRestartKeepsApiState(t *testing.T) {
 	app := flowharness.New(t)
 	srv := flowharness.HTTP(t)
 	col := newCollection(t, app, "persist")
+	app.BindCollection(t, col.ID, environments.BindingActive)
 	folder, err := app.W.Collections.CreateItem(bridge.CollectionsCreateItemArgs{CollectionID: col.ID, Kind: "folder", Name: "folder"})
 	if err != nil {
 		t.Fatal(err)

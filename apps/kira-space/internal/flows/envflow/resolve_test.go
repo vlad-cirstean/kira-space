@@ -33,6 +33,24 @@ func TestEnvironmentsResolve(t *testing.T) {
 	pinned := app.SeedCollectionBound(t, "Pinned", environments.Binding("staging"),
 		flowharness.APIVar{Name: "base_url", Value: srv.URL + "/default"})
 
+	// The picker lists the environments with none active, then with Staging active.
+	envs, err := app.W.Environments.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Contract(t, sc, "EnvironmentsService.List#none-active", envs)
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: staging.ID}); err != nil {
+		t.Fatal(err)
+	}
+	envs, err = app.W.Environments.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Contract(t, sc, "EnvironmentsService.List#staging-active", envs)
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{}); err != nil {
+		t.Fatal(err)
+	}
+
 	tree, err := app.W.Collections.List()
 	if err != nil {
 		t.Fatal(err)
@@ -106,5 +124,16 @@ func TestEnvironmentsResolve(t *testing.T) {
 	// A scratch request has no collection and follows the picker.
 	if _, err := request("scratch", "", prod.ID, false); err != nil || lastPath() != "/prod/x" {
 		t.Fatalf("scratch send under Prod = %v at %q, want /prod/x", err, lastPath())
+	}
+
+	// The picker rebinds a collection: active follows the picker; a bad binding is refused.
+	if err := app.W.Collections.SetEnvironment(bridge.CollectionsSetEnvironmentArgs{CollectionID: misc.ID, Binding: "active"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := request("rebound", misc.ID, staging.ID, true); err != nil || lastPath() != "/staging/x" {
+		t.Fatalf("send after binding active = %v at %q, want /staging/x", err, lastPath())
+	}
+	if err := app.W.Collections.SetEnvironment(bridge.CollectionsSetEnvironmentArgs{CollectionID: misc.ID, Binding: "bad/stem"}); testx.AsIpcErr(t, err).Code != "E_CONTRACT" {
+		t.Fatalf("bad binding = %v, want E_CONTRACT", err)
 	}
 }
