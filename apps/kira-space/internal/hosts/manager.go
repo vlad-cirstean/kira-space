@@ -403,6 +403,16 @@ func (m *Manager) live(ctx context.Context, id string, h Host, e *entry) (bool, 
 	return len(busy) > 0, nil
 }
 
+// Running reports whether host id's container runs now. It never starts the host.
+func (m *Manager) Running(ctx context.Context, id string) bool {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return false
+	}
+	st, err := m.Backend.Status(ctx, h)
+	return err == nil && st.Running
+}
+
 // LiveVersions lists the runner versions of host id's container that hold a live session, every
 // daemon's. It never starts the host.
 func (m *Manager) LiveVersions(ctx context.Context, id string) ([]string, error) {

@@ -78,6 +78,7 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 	}
 	mgr.Peer = place.Peer
 	fleet.Remote = place.Remote
+	fleet.Running = mgr.Running
 	w.HostsMgr, w.HostPlace = mgr, place
 	w.hostStore = store
 }

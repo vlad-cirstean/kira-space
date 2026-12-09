@@ -410,7 +410,7 @@ func (h *Host) Keeps(it livework.Item) bool {
 // starts a daemon.
 func (h *Host) Links(ctx context.Context) []livework.Link {
 	if rm := h.remote(); rm != nil {
-		out := []livework.Link{{Host: h.ID(), Client: rm.Client}}
+		out := []livework.Link{{Host: h.ID(), Name: rm.Name, Client: rm.Client}}
 		vs, err := rm.LiveVersions(ctx)
 		if err != nil {
 			h.cfg.Log.Warn("agent runner: list host versions", "scope", "ade", "host", h.ID(), "err", err)
@@ -421,7 +421,7 @@ func (h *Host) Links(ctx context.Context) []livework.Link {
 				continue
 			}
 			if cl, err := rm.Older(v); err == nil {
-				out = append(out, livework.Link{Host: h.ID(), Client: cl})
+				out = append(out, livework.Link{Host: h.ID(), Name: rm.Name, Client: cl})
 			}
 		}
 		return out

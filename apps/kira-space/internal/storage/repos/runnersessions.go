@@ -85,3 +85,35 @@ func (r *RunnerSessionsRepo) Delete(session string) error {
 	_, err := sqlb.Exec(r.DB, db)
 	return err
 }
+
+// HostIDs lists the hosts that own at least one session row.
+func (r *RunnerSessionsRepo) HostIDs() ([]string, error) {
+	t := kiraschema.RunnerSessions
+	sb := r.Dialect.Select(t.HostID).Distinct().From(t.Table).OrderBy(t.HostID)
+	rows, err := sqlb.Query(r.DB, sb)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// HostOf is the host that owns session's row; ok is false when the session has none.
+func (r *RunnerSessionsRepo) HostOf(session string) (hostID string, ok bool, err error) {
+	t := kiraschema.RunnerSessions
+	sb := r.Dialect.Select(t.HostID).From(t.Table)
+	sb.Where(sb.Equal(t.SessionID, session))
+	err = sqlb.QueryRow(r.DB, sb).Scan(&hostID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	return hostID, err == nil, err
+}
