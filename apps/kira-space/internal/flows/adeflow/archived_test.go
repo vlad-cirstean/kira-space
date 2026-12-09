@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
+	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -61,8 +62,19 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 		Range: lineRange(2), Body: "rename this", Kind: "change",
 	}, &added)
 
+	mark := app.Events.Mark()
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
 		t.Fatalf("ArchiveTask: %v", err)
+	}
+	// The archive's board push tells windows to refetch History; the board itself carries none.
+	app.Events.WaitAfter(t, mark, adewire.ChannelBoard, func(ev flowtest.Event) bool {
+		var p adewire.BoardChangedEvent
+		ev.Decode(t, &p)
+		return p.History
+	}, waitFor)
+	hist := history(t, app)
+	if len(hist) != 1 || hist[0].TaskID != f.taskID {
+		t.Fatalf("history after archive = %+v, want the task", hist)
 	}
 	// Review sessions are keyed by repo and branch name: archive moves the comments onto the row.
 	liveComments := func() int {
@@ -102,6 +114,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	app.Contract(t, "ade-archived", "AdeTaskService.ArchivedTask", got, flowharness.Mask(
 		"id", "taskId", "branchId", "codeRepoId", "runId", "sessionId", "createdAt", "addedAt", "archivedAt", "startedAt", "finishedAt",
 		"exitCode", "since", "color"))
+	app.Contract(t, "ade-archived", "AdeTaskService.History", adewire.HistoryResult{History: hist}, flowharness.Mask("archivedAt"))
 
 	// Nothing is purged with time: the run log stays.
 	if again := logText(t, app, "run", run.ID); again != runLog {
@@ -112,9 +125,9 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	if err != nil || restored.ID != f.taskID || len(restored.BranchIDs) != 1 {
 		t.Fatalf("RestoreTask = %+v, %v", restored, err)
 	}
-	b := board(t, app)
-	if len(b.History) != 0 || len(b.Plan.Order) != 1 || b.Plan.Order[0] != f.taskID || b.Plan.Day[f.taskID] != "" {
-		t.Fatalf("board after restore: history %+v, plan %+v, want the task in Later", b.History, b.Plan)
+	b, hist := board(t, app), history(t, app)
+	if len(hist) != 0 || len(b.Plan.Order) != 1 || b.Plan.Order[0] != f.taskID || b.Plan.Day[f.taskID] != "" {
+		t.Fatalf("board after restore: history %+v, plan %+v, want the task in Later", hist, b.Plan)
 	}
 	rb := branchOf(t, b, f.taskID, f.repoID)
 	if rb.Name != archivedBranch || rb.Worktree != "" || rb.Setup != nil {

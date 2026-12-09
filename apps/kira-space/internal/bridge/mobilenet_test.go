@@ -25,6 +25,9 @@ import (
 type idleReader struct{}
 
 func (idleReader) Board(context.Context) (adewire.Board, error) { return adewire.Board{}, nil }
+func (idleReader) History(context.Context) (adewire.HistoryResult, error) {
+	return adewire.HistoryResult{}, nil
+}
 func (idleReader) ChangeRequests(context.Context) (adewire.ChangeRequestsResult, error) {
 	return adewire.ChangeRequestsResult{}, nil
 }

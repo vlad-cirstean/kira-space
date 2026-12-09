@@ -74,6 +74,7 @@ func (s *Server) routes() []route {
 		{method: http.MethodGet, path: "/api/events", access: accessDevice, kind: kindStream,
 			handle: func(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) { s.handleEvents(w, r, d) }},
 		read("/api/ade/board", readJSON(s, "board", true, s.cfg.Reader.Board)),
+		read("/api/ade/history", readJSON(s, "history", true, s.cfg.Reader.History)),
 		read("/api/ade/change-requests", readJSON(s, "change-requests", true, s.cfg.Reader.ChangeRequests)),
 		read("/api/ade/sessions", readJSON(s, "sessions", false, func(ctx context.Context) (any, error) {
 			v, err := s.cfg.Reader.Sessions(ctx)

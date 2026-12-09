@@ -26,6 +26,9 @@ var ErrInvalidInput = errors.New("ade: invalid input")
 // ErrStale marks a write built from a board seen before the task moved on; maps to E_CONFLICT.
 var ErrStale = errors.New("ade: task moved on")
 
+// ErrPlanChanged marks a SetPlan built on a plan order another write changed; maps to E_CONFLICT.
+var ErrPlanChanged = repos.ErrPlanChanged
+
 // ErrWorkingChanged marks a working-review write built from since-changed file content; maps to
 // E_CONFLICT.
 var ErrWorkingChanged = errors.New("ade: working file changed")
@@ -223,21 +226,9 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 	}
 	var converted []model.AdeTaskBranch
 	if p.Kind != nil && *p.Kind == model.AdeTaskKindTask {
-		prev, err := b.deps.Tasks.GetTask(args.TaskID)
-		if err != nil {
+		var err error
+		if converted, err = b.reviewBranchesToMine(args.TaskID); err != nil {
 			return adewire.Task{}, err
-		}
-		if prev.Kind == model.AdeTaskKindReview {
-			live, err := b.deps.Tasks.BranchesLive()
-			if err != nil {
-				return adewire.Task{}, err
-			}
-			for _, sb := range live {
-				if sb.TaskID == args.TaskID && sb.Kind == model.AdeBranchKindReview && sb.Name != "" {
-					sb.Kind = model.AdeBranchKindMine
-					converted = append(converted, sb)
-				}
-			}
 		}
 	}
 	var prevTask *model.AdeTask
@@ -267,6 +258,27 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 		b.prepareAttached(ctx, sb)
 	}
 	return b.wireTask(task)
+}
+
+// reviewBranchesToMine returns a review task's named review branches as mine, or none when the task
+// is not a review.
+func (b *TaskBoard) reviewBranchesToMine(taskID string) ([]model.AdeTaskBranch, error) {
+	prev, err := b.deps.Tasks.GetTask(taskID)
+	if err != nil || prev.Kind != model.AdeTaskKindReview {
+		return nil, err
+	}
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return nil, err
+	}
+	var out []model.AdeTaskBranch
+	for _, sb := range live {
+		if sb.TaskID == taskID && sb.Kind == model.AdeBranchKindReview && sb.Name != "" {
+			sb.Kind = model.AdeBranchKindMine
+			out = append(out, sb)
+		}
+	}
+	return out, nil
 }
 
 func (b *TaskBoard) AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error) {
@@ -568,7 +580,7 @@ func (b *TaskBoard) SetPlan(_ context.Context, args adewire.SetPlanArgs) error {
 			return invalid("days names %q, which is not a live task", id)
 		}
 	}
-	if err := b.deps.Tasks.SetPlan(args.Order, args.Days); err != nil {
+	if err := b.deps.Tasks.SetPlan(args.Rev, args.Order, args.Days); err != nil {
 		return err
 	}
 	b.notifyBoard()

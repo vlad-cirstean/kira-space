@@ -152,6 +152,7 @@
     "gaps": []
   },
   "event:kira:adetask:board#hostRefresh": {
+    "history": false,
     "refs": true,
     "taskIds": [
       "T_alerts"

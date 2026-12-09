@@ -2,7 +2,6 @@
   "AdeTaskService.Board#afterPhoneApprove": {
     "autofetchMinutes": 0,
     "branches": [],
-    "history": [],
     "pairs": [],
     "plan": {
       "backlog": [],
@@ -11,6 +10,7 @@
         "<id:2>",
         "<id:3>"
       ],
+      "orderRev": "<masked>",
       "queuedAfter": {},
       "unpushed": {}
     },

@@ -90,8 +90,8 @@ func (b *TaskBoard) archivedFolders() map[string]bool {
 	return out
 }
 
-// rewatchArchived restarts the idle watch so a task archived after start drops its watches.
-func (b *TaskBoard) rewatchArchived() {
+// dropArchivedFolders restarts the idle watch so a task archived after start drops its watches.
+func (b *TaskBoard) dropArchivedFolders() {
 	b.watchMu.Lock()
 	old := b.idle
 	b.idle = nil

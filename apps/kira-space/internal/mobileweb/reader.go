@@ -12,6 +12,7 @@ import (
 // satisfies it and no write method is listed.
 type Reader interface {
 	Board(ctx context.Context) (adewire.Board, error)
+	History(ctx context.Context) (adewire.HistoryResult, error)
 	ChangeRequests(ctx context.Context) (adewire.ChangeRequestsResult, error)
 	Sessions(ctx context.Context) (adewire.SessionsResult, error)
 	Workflows(ctx context.Context) (adewire.WorkflowsResult, error)

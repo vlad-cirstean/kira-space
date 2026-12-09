@@ -2,7 +2,9 @@ package repos
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,7 +31,9 @@ var (
 	// ErrStatusUnknown marks a status id missing from the status set.
 	ErrStatusUnknown = errors.New("repos: unknown task status")
 	// ErrShelfTarget marks a Shelve beforeID that is not on the target shelf.
-	ErrShelfTarget  = errors.New("repos: before task is not on that shelf")
+	ErrShelfTarget = errors.New("repos: before task is not on that shelf")
+	// ErrPlanChanged marks a SetPlan built on a plan order that has since changed.
+	ErrPlanChanged  = errors.New("repos: plan order changed")
 	ErrBranchOnTask = errors.New("repos: branch is already on a task")
 	ErrDraftInRepo  = errors.New("repos: task already has a branch slot waiting for a name in that repo")
 	ErrReviewKind   = errors.New("repos: a task only moves between task and parked or orchestrator, and a review task only becomes a task")
@@ -938,9 +942,19 @@ func (r *AdeTaskRepo) PlanRows() ([]model.AdeTaskPlanRow, error) {
 	return out, nil
 }
 
+// PlanRev names a plan order: a hash of its task ids in position order.
+func PlanRev(ids []string) string {
+	h := sha256.New()
+	for _, id := range ids {
+		h.Write([]byte(id))
+		h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil)[:8])
+}
+
 // SetPlan rewrites plan positions in order, unlisted rows keep relative order after; days sets each
-// key's day (nil: Later).
-func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
+// key's day (nil: Later). ErrPlanChanged if the stored order no longer has rev.
+func (r *AdeTaskRepo) SetPlan(rev string, order []string, days map[string]*string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
 		return fmt.Errorf("repos: begin set ade task plan: %w", err)
@@ -956,12 +970,14 @@ func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 		inOrder[id] = true
 	}
 	final := append(make([]string, 0, len(order)), order...)
+	var stored []string
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
 			return fmt.Errorf("repos: scan ade task plan: %w", err)
 		}
+		stored = append(stored, id)
 		if !inOrder[id] {
 			final = append(final, id)
 		}
@@ -971,6 +987,9 @@ func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 		return fmt.Errorf("repos: ade task plan rows: %w", err)
 	}
 	rows.Close()
+	if PlanRev(stored) != rev {
+		return ErrPlanChanged
+	}
 	for i, id := range final {
 		ub := r.Dialect.Update(pl.Table)
 		ub.Set(ub.Assign(pl.Position, i)).Where(ub.Equal(pl.TaskID, id))

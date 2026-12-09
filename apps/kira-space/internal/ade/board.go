@@ -467,7 +467,6 @@ type boardData struct {
 	runs      map[string][]model.AdeRun
 	reviews   map[string]model.AdeReview
 	setups    map[string]model.AdeWorktreeSetup
-	history   []adewire.HistoryEntry
 	handovers map[string]repos.BoardHandover
 }
 
@@ -496,9 +495,6 @@ func (b *TaskBoard) load() (boardData, error) {
 		return d, err
 	}
 	if d.setups, err = b.deps.Tasks.SetupByBranch(); err != nil {
-		return d, err
-	}
-	if d.history, err = b.historyEntries(); err != nil {
 		return d, err
 	}
 	d.handovers, err = b.deps.Tasks.BoardHandovers()
@@ -648,6 +644,11 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	for _, t := range d.tasks {
 		live[t.ID] = true
 	}
+	planIDs := make([]string, len(d.plan))
+	for i, p := range d.plan {
+		planIDs[i] = p.TaskID
+	}
+	plan.Rev = repos.PlanRev(planIDs)
 	for _, p := range d.plan {
 		if !live[p.TaskID] {
 			continue
@@ -685,7 +686,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 		autofetch = b.deps.AutofetchMinutes()
 	}
 	return adewire.Board{
-		Tasks: tasks, Statuses: toWireStatuses(d.statuses), StatusDefaults: toWireDefaults(d.defaults), Branches: branches, Plan: plan, Pairs: pairs, History: d.history,
+		Tasks: tasks, Statuses: toWireStatuses(d.statuses), StatusDefaults: toWireDefaults(d.defaults), Branches: branches, Plan: plan, Pairs: pairs,
 		Repos: states, WorktreeBasePath: WorktreesBase(b.deps.HomeDir), AutofetchMinutes: autofetch,
 	}
 }

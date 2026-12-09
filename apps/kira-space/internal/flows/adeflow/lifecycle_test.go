@@ -65,11 +65,11 @@ func TestArchiveRisk(t *testing.T) {
 	if out := gitOut(t, f.repo.Dir, "branch", "--list", "feat/api-risk"); out == "" {
 		t.Fatal("archive deleted the branch")
 	}
-	b := board(t, app)
-	if len(b.Tasks) != 0 || len(b.History) != 1 || b.History[0].TaskID != f.taskID {
-		t.Fatalf("board after archive: tasks %d, history %+v", len(b.Tasks), b.History)
+	b, hist := board(t, app), history(t, app)
+	if len(b.Tasks) != 0 || len(hist) != 1 || hist[0].TaskID != f.taskID {
+		t.Fatalf("board after archive: tasks %d, history %+v", len(b.Tasks), hist)
 	}
-	if got := b.History[0].Title; got != liveTitle {
+	if got := hist[0].Title; got != liveTitle {
 		t.Fatalf("history title = %q, want the live title %q", got, liveTitle)
 	}
 	if tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: key}); err != nil || tgt != nil {

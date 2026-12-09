@@ -26,7 +26,7 @@ export function movePlanArgs(
   const at = before === null ? -1 : order.indexOf(before);
   if (at >= 0) order.splice(at, 0, taskId);
   else order.push(taskId);
-  return { order, days: { [taskId]: isoOf(today, day) } };
+  return { orderRev: plan.orderRev, order, days: { [taskId]: isoOf(today, day) } };
 }
 
 /** `ids` move together, in order, to just before the first remaining task already on `toDay`. */
@@ -43,7 +43,11 @@ export function shiftPlanArgs(
   if (at < 0) at = rest.length;
   const days: Record<string, string | null> = {};
   for (const id of ids) days[id] = iso;
-  return { order: [...rest.slice(0, at), ...ids, ...rest.slice(at)], days };
+  return {
+    orderRev: plan.orderRev,
+    order: [...rest.slice(0, at), ...ids, ...rest.slice(at)],
+    days,
+  };
 }
 
 /** No self-drops; a drop on an auto-placed review item lands on its band; a band refuses past days,

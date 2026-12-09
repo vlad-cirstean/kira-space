@@ -139,6 +139,17 @@ export function adeBoard(edit: (board: AdeBoardFx) => void): AdeBoardFx {
   return board;
 }
 
+/** The archived-history read the Plan opens with; `edit` changes its entries. */
+export function adeHistory(edit: (history: AdeHistoryFx) => void): AdeHistoryFx {
+  const history = adeFixture<AdeHistoryFx>('history');
+  edit(history);
+  return history;
+}
+
+export interface AdeHistoryFx {
+  history: ({ taskId: string; archivedAt: number } & Record<string, unknown>)[];
+}
+
 export const adeBoardSnapshot = (edit: (board: AdeBoardFx) => void): ControlSnapshot => ({
   channel: IPC.adeTaskBoard,
   response: adeBoard(edit),
@@ -180,6 +191,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.windowsEnsure, response: { mode: 'ade' } },
     { channel: IPC.codeWorkspaceListRepos, response: REPO_RECORDS },
     { channel: IPC.adeTaskBoard, response: adeFixture('board') },
+    { channel: IPC.adeTaskHistory, response: adeFixture('history') },
     { channel: IPC.adeTaskChangeRequests, response: adeFixture('change-requests') },
     { channel: IPC.gitHostProviders, response: adeFixture('host-providers') },
     { channel: IPC.adeTaskWorkflows, response: adeFixture('workflows') },

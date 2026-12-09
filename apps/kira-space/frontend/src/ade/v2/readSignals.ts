@@ -4,6 +4,7 @@ import { appendChunks, mergeRuns } from './pushMerge';
 import {
   boardKey,
   changeRequestsKey,
+  historyKey,
   logKey,
   panelForwardPrefix,
   runSandboxKey,
@@ -32,9 +33,11 @@ export function installAdeReadSignals(queryClient: QueryClient, source: AdeSigna
   const boardGate = createRefetchGate(queryClient, boardKey);
   const changeRequestsGate = createRefetchGate(queryClient, changeRequestsKey);
   const sessionsGate = createRefetchGate(queryClient, sessionsKey);
+  const historyGate = createRefetchGate(queryClient, historyKey);
   source.onBoard((change) => {
     boardGate.signal();
     if (change.refs) changeRequestsGate.signal();
+    if (change.history) historyGate.signal();
     invalidateTaskFamily(queryClient, panelForwardPrefix, change);
   });
   source.onWorkflows(() => {

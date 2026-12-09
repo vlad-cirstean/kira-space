@@ -717,6 +717,8 @@ type Plan struct {
 	Unpushed    map[string]bool   `json:"unpushed"`
 	// Backlog holds the Backlog shelf's task ids in order.
 	Backlog []string `json:"backlog"`
+	// Rev names the plan order; SetPlan refuses a write built on another rev.
+	Rev string `json:"orderRev"`
 }
 
 type HistoryEntry struct {
@@ -765,7 +767,6 @@ type Board struct {
 	Branches         []Branch        `json:"branches"`
 	Plan             Plan            `json:"plan"`
 	Pairs            []Pair          `json:"pairs"`
-	History          []HistoryEntry  `json:"history"`
 	Repos            []RepoState     `json:"repos"`
 	WorktreeBasePath string          `json:"worktreeBasePath"`
 	AutofetchMinutes int             `json:"autofetchMinutes"`
@@ -929,6 +930,13 @@ type Launch struct {
 type BoardChangedEvent struct {
 	Refs    bool     `json:"refs"`    // git refs, branch facts or change requests may have changed
 	TaskIDs []string `json:"taskIds"` // changed tasks; null means unknown, treat as all
+	History bool     `json:"history"` // archived tasks may have changed: refetch History
+}
+
+// HistoryResult is the archived tasks, newest first; read apart from the board so a board push
+// does not carry them.
+type HistoryResult struct {
+	History []HistoryEntry `json:"history"`
 }
 
 type RunsChangedEvent struct {
@@ -1053,6 +1061,7 @@ type HostLinkTarget struct {
 }
 
 type SetPlanArgs struct {
+	Rev   string             `json:"orderRev"` // Plan.Rev the order was built from
 	Order []string           `json:"order"`
 	Days  map[string]*string `json:"days"`
 }

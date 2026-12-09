@@ -10,6 +10,7 @@ import { withShelved } from './board/shelf';
 import {
   archivedTaskKey,
   boardKey,
+  historyKey,
   panelForwardPrefix,
   runSandboxKey,
   sessionsKey,
@@ -536,6 +537,7 @@ export function useRestoreTask() {
       queryClient.removeQueries({ queryKey: archivedTaskKey(args.taskId), exact: true });
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: boardKey, exact: true }),
+        queryClient.invalidateQueries({ queryKey: historyKey, exact: true }),
         queryClient.invalidateQueries({ queryKey: sessionsKey, exact: true }),
       ]);
     },

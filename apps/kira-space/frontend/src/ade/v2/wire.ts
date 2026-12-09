@@ -760,6 +760,8 @@ export interface Plan {
   queuedAfter: Record<string, string> /* branchId -> branchId */;
   unpushed: Record<string, boolean>;
   backlog: string[] /* Backlog shelf taskIds in order */;
+  /** Version of `order`; a plan write names the one it started from. */
+  orderRev: string;
 }
 export interface HistoryEntry {
   taskId: string;
@@ -780,6 +782,10 @@ export interface RepoState {
   /** Repo facts shown from the last good, past the deadline; a push follows. */
   updating?: boolean;
 }
+/** Archived tasks, newest first; read apart from the board. */
+export interface HistoryResult {
+  history: HistoryEntry[];
+}
 export interface Board {
   tasks: Task[];
   statuses: TaskStatusDef[];
@@ -787,7 +793,6 @@ export interface Board {
   branches: Branch[];
   plan: Plan;
   pairs: Pair[];
-  history: HistoryEntry[];
   repos: RepoState[] /* repos used by tasks only */;
   worktreeBasePath: string;
   autofetchMinutes: number;
@@ -1081,6 +1086,8 @@ export interface BoardChangedEvent {
   refs?: boolean;
   /** Tasks the push touches; null or absent means all. */
   taskIds?: string[] | null;
+  /** True: archived tasks may have changed; refetch the history. */
+  history?: boolean;
 }
 export interface LogEvent {
   kind: LogKind;
@@ -1264,6 +1271,8 @@ export interface HostLinkTarget {
   onTaskId: string /* live task already holding branch */;
 }
 export interface SetPlanArgs {
+  /** `plan.orderRev` the order was built from; a changed order refuses the write. */
+  orderRev: string;
   order: string[];
   days: Record<string, string | null> /* null = Later */;
 }

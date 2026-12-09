@@ -131,6 +131,7 @@ beforeAll(() => {
   const nick = (id: string) => nicks.get(id) ?? id;
   timeline = buildTimeline({
     board,
+    history: [],
     settings: SETTINGS,
     today: TODAY,
     localDayOf: (ms) => new Date(ms).toISOString().slice(0, 10),

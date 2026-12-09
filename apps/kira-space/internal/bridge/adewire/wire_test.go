@@ -19,6 +19,7 @@ func TestFixturesMatchWireTypes(t *testing.T) {
 	table := map[string]func() any{
 		"board.json":               func() any { return new(Board) },
 		"change-requests.json":     func() any { return new(ChangeRequestsResult) },
+		"history.json":             func() any { return new(HistoryResult) },
 		"host-providers.json":      func() any { return new(githost.Providers) },
 		"workflows.json":           func() any { return new(WorkflowsResult) },
 		"workflow-yaml.json":       func() any { return new(WorkflowYaml) },

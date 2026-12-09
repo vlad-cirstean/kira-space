@@ -50,7 +50,6 @@ function orchestratorBoard(edit: (orch: Json, child: Json) => void = () => {}) {
     board.statuses = base.statuses;
     board.repos = base.repos;
     board.branches = [];
-    board.history = [];
     board.plan = {
       backlog: [],
       day: { [ORCH]: '2026-09-22', [CHILD]: '2026-09-22' },

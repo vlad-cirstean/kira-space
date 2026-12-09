@@ -37,7 +37,6 @@
         "worktree": ""
       }
     ],
-    "history": [],
     "pairs": [],
     "plan": {
       "backlog": [],
@@ -46,6 +45,7 @@
         "<id:2>",
         "<id:3>"
       ],
+      "orderRev": "<masked>",
       "queuedAfter": {},
       "unpushed": {}
     },

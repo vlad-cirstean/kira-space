@@ -23,6 +23,11 @@ func TestTwoWindowsEditOneTask(t *testing.T) {
 	}
 	const rounds = 8
 	days := []string{"2030-03-04", "2030-03-05"}
+	// The first write fixes the order; later ones resend it unchanged.
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: []string{task.ID, other.ID}}); err != nil {
+		t.Fatal(err)
+	}
+	planRev := board(t, app).Plan.Rev
 	var wg sync.WaitGroup
 	errs := make(chan error, 3*rounds)
 	run := func(f func(i int) error) {
@@ -51,7 +56,8 @@ func TestTwoWindowsEditOneTask(t *testing.T) {
 			return err
 		}
 		day := days[i%2]
-		return app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: []string{task.ID, other.ID}, Days: map[string]*string{task.ID: &day}})
+		// Same order every round, so the rev read here stays current.
+		return app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: planRev, Order: []string{task.ID, other.ID}, Days: map[string]*string{task.ID: &day}})
 	})
 	wg.Wait()
 	close(errs)

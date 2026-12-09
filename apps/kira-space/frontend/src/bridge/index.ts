@@ -487,6 +487,8 @@ const spaceControl = {
   // Payload-free pushes invalidate queries.
   adeTaskBoard: (): Promise<V2.Board> =>
     unwrap(AdeTaskService.Board()).then((r) => trust<V2.Board>(r)),
+  adeTaskHistory: (): Promise<V2.HistoryResult> =>
+    unwrap(AdeTaskService.History()).then((r) => trust<V2.HistoryResult>(r)),
   adeTaskChangeRequests: (): Promise<V2.ChangeRequestsResult> =>
     unwrap(AdeTaskService.ChangeRequests()).then((r) => trust<V2.ChangeRequestsResult>(r)),
   adeTaskRefresh: (args: V2.RefreshArgs): Promise<V2.RefreshResult> =>

@@ -249,6 +249,7 @@ export const IPC = {
   agentUsageGet: 'kira:agentusage:get',
   agentUsage: 'kira:agent:usage',
   adeTaskBoard: 'kira:adetask:board:call',
+  adeTaskHistory: 'kira:adetask:history',
   adeTaskChangeRequests: 'kira:adetask:changeRequests',
   adeTaskRefresh: 'kira:adetask:refresh',
   adeTaskForcePush: 'kira:adetask:forcePush',

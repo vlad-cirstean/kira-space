@@ -6,12 +6,14 @@ import type { BoardChangedEvent } from './wire';
 export interface BoardChange {
   refs: boolean;
   taskIds: string[] | null;
+  history: boolean;
 }
 
 /** Reads a push payload; none, unknown shape or empty `taskIds` means everything changed. */
 export function normalizeBoardEvent(raw: BoardChangedEvent | null | undefined): BoardChange {
   return {
     refs: raw?.refs !== false,
+    history: raw?.history !== false,
     taskIds: Array.isArray(raw?.taskIds) && raw.taskIds.length > 0 ? raw.taskIds : null,
   };
 }

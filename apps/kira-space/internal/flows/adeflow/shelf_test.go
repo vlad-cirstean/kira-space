@@ -109,7 +109,7 @@ func TestShelves(t *testing.T) {
 	}
 	wantShelves("Backlog to Later before a task", []string{"planned", "one"}, []string{"two"})
 
-	if err := svc.SetPlan(ctx, adewire.SetPlanArgs{Order: board(t, app).Plan.Order, Days: map[string]*string{two.ID: &today}}); err != nil {
+	if err := svc.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: board(t, app).Plan.Order, Days: map[string]*string{two.ID: &today}}); err != nil {
 		t.Fatal(err)
 	}
 	b = board(t, app)
@@ -119,7 +119,7 @@ func TestShelves(t *testing.T) {
 	if err := shelve(two, adewire.ShelfBacklog, ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.SetPlan(ctx, adewire.SetPlanArgs{Order: board(t, app).Plan.Order, Days: map[string]*string{two.ID: nil}}); err != nil {
+	if err := svc.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: board(t, app).Plan.Order, Days: map[string]*string{two.ID: nil}}); err != nil {
 		t.Fatal(err)
 	}
 	wantShelves("Plan > Later takes a Backlog task off Backlog", []string{"planned", "one", "two"}, []string{})

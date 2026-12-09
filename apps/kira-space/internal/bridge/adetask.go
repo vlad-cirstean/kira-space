@@ -102,6 +102,7 @@ var adeTaskCatalog = []struct {
 	key  string
 }{
 	{ade.ErrStale, ipcerr.CodeConflict, "backend.space.ade.taskMoved.body"},
+	{ade.ErrPlanChanged, ipcerr.CodeConflict, "backend.space.ade.planChanged.body"},
 	{gitsession.ErrRangedMarkOnNonText, ipcerr.CodeBadRequest, "backend.space.gitrpc.rangedMarkNeedsText.body"},
 	{gitsession.ErrCommentNotText, ipcerr.CodeBadRequest, "backend.space.gitrpc.commentNeedsText.body"},
 	{gitsession.ErrCommentRangeOutOfFile, ipcerr.CodeBadRequest, "backend.space.gitrpc.commentRangePastEnd.body"},
@@ -335,6 +336,9 @@ func validateSetPlan(a adewire.SetPlanArgs) error {
 	if len(a.Order) > adeTaskMaxPlanKeys || len(a.Days) > adeTaskMaxPlanKeys {
 		return adeTaskInvalid("plan is too large")
 	}
+	if a.Rev == "" {
+		return adeTaskInvalid("rev is required")
+	}
 	for _, id := range a.Order {
 		if err := validateAdeTaskID(id, "order"); err != nil {
 			return err
@@ -357,6 +361,12 @@ func (s *AdeTaskService) Board(ctx context.Context) (adewire.Board, error) {
 	ctx = adeUserCtx(ctx)
 	b, err := s.Engine.Board(ctx)
 	return b, adeTaskError(err)
+}
+
+// History reads the archived tasks apart from the board.
+func (s *AdeTaskService) History(_ context.Context) (adewire.HistoryResult, error) {
+	r, err := s.Engine.History()
+	return r, adeTaskError(err)
 }
 
 func (s *AdeTaskService) ChangeRequests(ctx context.Context) (adewire.ChangeRequestsResult, error) {

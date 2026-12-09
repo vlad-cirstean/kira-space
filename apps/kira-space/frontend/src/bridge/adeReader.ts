@@ -3,6 +3,7 @@ import { control } from './control';
 
 export const controlAdeReader: AdeReader = {
   board: () => control.adeTaskBoard(),
+  history: () => control.adeTaskHistory(),
   changeRequests: () => control.adeTaskChangeRequests(),
   sessions: () => control.adeTaskSessions(),
   workflows: () => control.adeTaskWorkflows(),

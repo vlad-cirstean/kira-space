@@ -34,18 +34,21 @@
     ]
   },
   "event:kira:adetask:board": {
+    "history": false,
     "refs": false,
     "taskIds": [
       "T_alerts"
     ]
   },
   "event:kira:adetask:board#proofEdit": {
+    "history": false,
     "refs": false,
     "taskIds": [
       "T_alerts"
     ]
   },
   "event:kira:adetask:board#scopedPush": {
+    "history": false,
     "refs": false,
     "taskIds": [
       "T_alerts"

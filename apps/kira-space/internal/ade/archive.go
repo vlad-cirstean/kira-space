@@ -222,7 +222,7 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	if b.files != nil {
 		b.files.forgetTask(taskID)
 	}
-	b.goTracked(b.rewatchArchived)
+	b.goTracked(b.dropArchivedFolders)
 	b.sweepBlobs()
 	b.snapshotReviewComments(ctx, tc.branches)
 	b.notifyBoard()

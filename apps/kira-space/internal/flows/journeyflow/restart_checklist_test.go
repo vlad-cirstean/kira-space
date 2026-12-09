@@ -94,7 +94,12 @@ func TestRestartChecklist(t *testing.T) {
 		taskIDs = append(taskIDs, task.ID)
 	}
 	wantOrder := []string{taskIDs[2], taskIDs[0], taskIDs[1]}
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: wantOrder}); err != nil {
+	cur, err := app.W.AdeTask.Board(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	planRev := cur.Plan.Rev
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: planRev, Order: wantOrder}); err != nil {
 		t.Fatal(err)
 	}
 

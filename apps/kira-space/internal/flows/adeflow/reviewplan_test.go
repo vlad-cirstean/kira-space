@@ -31,14 +31,14 @@ func TestReviewPlanDay(t *testing.T) {
 	}
 
 	day := "2026-10-12"
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: plan.Order, Days: map[string]*string{id: &day}}); err != nil {
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: plan.Rev, Order: plan.Order, Days: map[string]*string{id: &day}}); err != nil {
 		t.Fatal(err)
 	}
 	if got := board(t, app).Plan.Day[id]; got != day {
 		t.Fatalf("day = %q, want %q", got, day)
 	}
 
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: plan.Order, Days: map[string]*string{id: nil}}); err != nil {
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: plan.Rev, Order: plan.Order, Days: map[string]*string{id: nil}}); err != nil {
 		t.Fatal(err)
 	}
 	if got, ok := board(t, app).Plan.Day[id]; ok {

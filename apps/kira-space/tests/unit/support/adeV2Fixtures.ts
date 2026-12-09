@@ -113,7 +113,15 @@ export function mkRun(over: Partial<Run> & Pick<Run, 'taskId' | 'stepId' | 'bran
 }
 
 export function mkPlan(over: Partial<Plan> = {}): Plan {
-  return { day: {}, order: [], queuedAfter: {}, unpushed: {}, backlog: [], ...over };
+  return {
+    day: {},
+    order: [],
+    queuedAfter: {},
+    unpushed: {},
+    backlog: [],
+    orderRev: 'rev-1',
+    ...over,
+  };
 }
 
 export function mkStep(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>): WorkflowStep {

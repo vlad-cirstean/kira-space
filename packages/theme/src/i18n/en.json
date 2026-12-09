@@ -1776,6 +1776,9 @@
             "body": "Background runs take no messages. Take over a run to send."
           }
         },
+        "planChanged": {
+          "body": "The plan changed in another window. Refresh it and move the task again."
+        },
         "restore": {
           "branchGone": {
             "body": "Its branch is no longer on the task."

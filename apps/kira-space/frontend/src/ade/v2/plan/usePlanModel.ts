@@ -161,8 +161,8 @@ interface Ctx {
 }
 
 interface CtxIndex {
-  childrenOf: ReadonlyMap<string, Task[]>;
-  historyChildren: ReadonlyMap<string, string[]>;
+  subtasksOf: ReadonlyMap<string, Task[]>;
+  archivedSubtasks: ReadonlyMap<string, string[]>;
   /** First asking item per branch and per task. */
   askByBranch: ReadonlyMap<string, NeedsYou['items'][number]>;
   askByTask: ReadonlyMap<string, NeedsYou['items'][number]>;
@@ -182,10 +182,10 @@ function buildIndex(
   needs: NeedsYou,
   sessions: readonly Session[],
 ): CtxIndex {
-  const childrenOf = new Map<string, Task[]>();
-  for (const x of board.tasks) if (x.parentId) pushTo(childrenOf, x.parentId, x);
-  const historyChildren = new Map<string, string[]>();
-  for (const h of history) if (h.parentId) pushTo(historyChildren, h.parentId, h.taskId);
+  const subtasksOf = new Map<string, Task[]>();
+  for (const x of board.tasks) if (x.parentId) pushTo(subtasksOf, x.parentId, x);
+  const archivedSubtasks = new Map<string, string[]>();
+  for (const h of history) if (h.parentId) pushTo(archivedSubtasks, h.parentId, h.taskId);
   const askByBranch = new Map<string, NeedsYou['items'][number]>();
   const askByTask = new Map<string, NeedsYou['items'][number]>();
   for (const n of needs.items) {
@@ -200,8 +200,8 @@ function buildIndex(
     if (x.branchId) branchesWithSession.add(x.branchId);
   }
   return {
-    childrenOf,
-    historyChildren,
+    subtasksOf,
+    archivedSubtasks,
     askByBranch,
     askByTask,
     sessionsByTask,
@@ -289,7 +289,7 @@ function parentOf(c: Ctx, task: Task): ParentModel | null {
 }
 
 function childrenOf(c: Ctx, id: string): ChildModel[] {
-  return (c.index.childrenOf.get(id) ?? []).map((x) => {
+  return (c.index.subtasksOf.get(id) ?? []).map((x) => {
     const progress = c.progress.get(x.id) as TaskProgress;
     return {
       id: x.id,
@@ -344,7 +344,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     orchestrator: task.kind === 'orchestrator',
     parent: parentOf(c, task),
     children: childrenOf(c, id),
-    archivedChildren: c.index.historyChildren.get(id) ?? [],
+    archivedChildren: c.index.archivedSubtasks.get(id) ?? [],
     shelf: shelfOf(c.board, id),
     allMerged: mine.length > 0 && mine.every((br) => br.mergedIntoMain),
   };

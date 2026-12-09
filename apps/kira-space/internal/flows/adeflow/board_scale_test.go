@@ -23,7 +23,7 @@ func TestBoardThreeHundredTasks(t *testing.T) {
 	}
 	order := slices.Clone(ids)
 	slices.Reverse(order)
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: order}); err != nil {
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: order}); err != nil {
 		t.Fatal(err)
 	}
 	later := func(b adewire.Board) []string {
@@ -46,7 +46,7 @@ func TestBoardThreeHundredTasks(t *testing.T) {
 		days[id] = &day
 	}
 	days["no-such-task"] = &day
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: order, Days: days}); err == nil {
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: order, Days: days}); err == nil {
 		t.Fatal("SetPlan with an unknown task id succeeded")
 	}
 	for _, id := range order[:50] {
@@ -55,7 +55,7 @@ func TestBoardThreeHundredTasks(t *testing.T) {
 		}
 	}
 	delete(days, "no-such-task")
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: order, Days: days}); err != nil {
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: order, Days: days}); err != nil {
 		t.Fatal(err)
 	}
 	app.Restart()

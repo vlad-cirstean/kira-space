@@ -213,6 +213,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   terminalAgentSessions: 'TerminalService.AgentSessions',
 
   adeTaskBoard: 'AdeTaskService.Board',
+  adeTaskHistory: 'AdeTaskService.History',
   adeTaskChangeRequests: 'AdeTaskService.ChangeRequests',
   adeTaskRefresh: 'AdeTaskService.Refresh',
   adeTaskForcePush: 'AdeTaskService.ForcePush',

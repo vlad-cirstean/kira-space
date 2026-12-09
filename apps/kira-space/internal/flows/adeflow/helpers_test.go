@@ -139,6 +139,16 @@ func board(t *testing.T, app *flowharness.App) adewire.Board {
 	return b
 }
 
+// history is the archived tasks, read apart from the board.
+func history(t *testing.T, app *flowharness.App) []adewire.HistoryEntry {
+	t.Helper()
+	r, err := app.W.AdeTask.History(ctx)
+	if err != nil {
+		t.Fatalf("History: %v", err)
+	}
+	return r.History
+}
+
 // freshBranch is repoID's board row after a synchronous refresh, so dirtyToken matches disk.
 func freshBranch(t *testing.T, app *flowharness.App, taskID, repoID string) adewire.Branch {
 	t.Helper()
