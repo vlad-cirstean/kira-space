@@ -27,7 +27,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Done |
 | P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Done |
 | P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Done |
-| P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Todo |
+| P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Done |
 | P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
 | P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Done |
 | P859: SlickGrid scroll smoothness, both axes | Owner 2026-12-09: the v0.3.32 P848 fix helped a lot, but scroll is still choppy, especially horizontal, on both axes. Find the remaining per-frame cost (layout, paint, row and cell rendering, scroll handlers, column virtualisation, `will-change` and layers) with a real CDP trace, then fix. Plan from measured evidence. Owner judges feel on a real Mac. Runs after the ADE review waves (stream slot), own Opus plan. | Todo |
@@ -149,6 +149,27 @@ Review: 7 findings, all fixed.
 - Checks: Go tests for agentmcp (`-race`), ade, repos, dbmcp, bridge, scriptruns, adeflow, proofflow, termflow;
   Playwright `ade-v2-db-audit`, `approvals-proof-stale`; typecheck; `lint:rules`; real `claude` rows (DB and
   ADE runs) all passed. `lint:go`/`lint:dup` hits at the time were P851/P853 code, fixed in the chapter.
+
+### P856 Result
+
+Review: 12 findings (2 important, 7 moderate, 3 nit), all fixed.
+
+- P856-01: comment writes (including agent replies) push `ReviewEvent` on `ChannelReview` via a `gitreview.Store`
+  `OnComments` hook; the review window refetches and repaints, across windows.
+- P856-02: round and forward prompts show each comment's projected line plus a stale marker.
+- P856-03: `Store.AdoptSession` renames the session when the branch spelling changes; the window refetches its
+  target on board and review events. `reviewMoved` does not compare `tgt.Branch` (needs git under the lock).
+- P856-04: review steps on host tasks are refused up front (`checkWorkflowHost`).
+- P856-05, -06: forward refused while a round is live; `MarkSent` matches the sent body, so an edited comment
+  stays open.
+- P856-07: archive unpins, restore re-pins. P856-08: fallback runs outside the task lock, sends open comments
+  only, skipped when none remain.
+- P856-09, -10, -12: working-review reads memoized (stat-gated hash, worktree-only reads), `roundCommits` uses
+  the cached range count, review-step refetch key narrowed. Frontend invalidation not narrowed.
+- P856-11: round bookkeeping split into `prepareRound`/`commitRound`; an `InsertRun` failure after the bump is
+  narrower but still possible.
+- Checks: Go tests for gitreview, ade, codeworkspace, bridge, appwire, llmprompts and `flows/...` (two load
+  timeouts passed alone); 188 Playwright `ui` specs; `lint:go`, typechecks clean. Not run: visual suites.
 
 ### P858 Result
 
