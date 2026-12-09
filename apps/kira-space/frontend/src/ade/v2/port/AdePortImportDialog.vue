@@ -12,7 +12,7 @@ import { useVirtualRows, VIRTUAL_ROW_CLASS } from '@workbench/behaviour/virtualR
 import OpLogCodeBlock from '@workbench/components/OpLogCodeBlock.vue';
 import { useRowHeight } from '@workbench/lib/rowHeight';
 import { computed, ref } from 'vue';
-import AdePortDialogShell from './AdePortDialogShell.vue';
+import AdePortFrame from './AdePortFrame.vue';
 import { useCancelPort, useImportApply, useImportPreview } from './queries';
 import type { ImportPreview, PortItem, PortProvider } from './types';
 import { usePortPreview } from './usePortPreview';
@@ -98,7 +98,7 @@ const stateVariant = { new: 'ok', same: 'default', conflict: 'warn', skipped: 'd
 </script>
 
 <template>
-  <AdePortDialogShell
+  <AdePortFrame
     v-model:open="open"
     :title="t('space.ade.port.importDialog.title', { agent: provider.label })"
     :hint="t('space.ade.port.importDialog.hint')"
@@ -218,5 +218,5 @@ const stateVariant = { new: 'ok', same: 'default', conflict: 'warn', skipped: 'd
         {{ t('space.ade.port.importApply.label', { count: picked.size }) }}
       </Button>
     </template>
-  </AdePortDialogShell>
+  </AdePortFrame>
 </template>

@@ -18,7 +18,7 @@ import { t } from '@theme/i18n';
 import { useCopy } from '@workbench/behaviour/clipboard';
 import MonacoDiff from '@workbench/editor/MonacoDiff.vue';
 import { computed, ref } from 'vue';
-import AdePortDialogShell from './AdePortDialogShell.vue';
+import AdePortFrame from './AdePortFrame.vue';
 import { useCancelPort, useExportApply, useExportPreview } from './queries';
 import type { ExportPreview, PortProvider } from './types';
 import { usePortPreview } from './usePortPreview';
@@ -76,7 +76,7 @@ const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 </script>
 
 <template>
-  <AdePortDialogShell
+  <AdePortFrame
     v-model:open="open"
     :title="t('space.ade.port.exportDialog.title', { agent: provider.label })"
     :hint="t('space.ade.port.exportDialog.hint')"
@@ -206,5 +206,5 @@ const fileName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
         {{ t('space.ade.port.exportApply.label') }}
       </Button>
     </template>
-  </AdePortDialogShell>
+  </AdePortFrame>
 </template>
