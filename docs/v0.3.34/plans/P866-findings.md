@@ -657,3 +657,80 @@ and `write.go` internals (trusted as R1/R2 covered them); `internal/filesearch` 
 read); `PreparedScriptBar.vue`; `bridge/files.go` dialogs.
 
 Counts R3: critical 0, high 0, medium 1, low 1. Handover items 0.
+
+### R3 second pass
+
+Base unchanged: `39cfe91bf`. This pass reads in depth what the first pass skimmed. It also confirms
+R3-02's evidence against the full `fileservice` source. No new findings.
+
+#### Not findings (R3 second pass)
+
+- `fileservice` rooted path (`path.go`, `write.go`): `cleanName` refuses absolute paths, `..`,
+  NUL and empty segments. Every rooted operation runs on an `os.Root` opened per call, including
+  `MkdirAll`, `OpenRoot(dir)` and the renameio temp file with its rename. A symlink swapped in
+  after `contain`'s `EvalSymlinks` (Contain) or after `walk`'s Lstat (Refuse) therefore cannot
+  leave the root. A TOCTOU race only changes which in-root file is hit. `os.Root` reports an
+  escape as `path escapes from parent`, which `wrapErr` turns into `ErrEscapes`. A dangling leaf
+  symlink is refused. A Contain write to a leaf symlink replaces the resolved in-root target, not
+  the link. The atomic rename gives the name a new inode, so a hard-linked twin keeps its old
+  content. Exclusive create hard-links the temp file inside the sub-root.
+- Host-wide `fileservice` (no root) takes absolute names unchecked by design. Bound calls that
+  hand it a renderer path: collections export (`CollectionsExportArgs.Path`, from the ChooseSave
+  dialog) and the proof shot and clip paths. Shot names are server-built (`safeJpegName`, folder
+  ID lookup). A renderer that sends its own path gains nothing it lacks already:
+  `terminal.OpenArgs.Command` runs any shell command by design.
+- `internal/terminal/validate.go`: it checks the terminal ID shape, window key, dimensions, launch
+  kind and token lengths. `scriptId` requires the script kind, `cwd` must be absolute and
+  `Command` has a size cap. Its own comment says the cwd check is not a trust boundary. The script
+  and agent launch tokens are single-use, server-side state.
+- `bridge/terminal.go` only embeds `BoundService`. `bridge/clitools.go` holds wire types only. In
+  `bridge/update.go` the renderer passes no URL or version: `InstallUpdate` stages the
+  server-cached target.
+- `bridge/agentport.go` plus `internal/agentport`: `Restore`'s `File` must match
+  `^<base>\.kira-backup-<stamp>(-N)?$`, which leaves no room for `/`. It resolves against the
+  provider's own target folder, must be a regular file (Lstat) and never writes `~/.claude.json`.
+  `ExportApply` writes only the files a server-side preview session holds, picked by role and
+  hash-checked against staleness.
+- `bridge/hosts.go`: Add and Update store only name, kind, image spec and seed depth (`Host.Check`).
+  The base image goes to the Docker engine API (`HasImage`, `Pull`), not to argv. The build
+  context is in-memory: a Dockerfile plus `setup.sh`. A newline in the base ref could only add
+  Dockerfile lines, which run inside the container just as the setup script does.
+- `bridge/files.go`: every path comes from a native dialog, and the renderer sends only a title,
+  filters and a default name (`filepath.Base`). The file is Stat-only: no read, no write.
+- Codeworkspace and filesearch as a security surface:
+  - Every call resolves its root server-side, from a `code_repos` row ID or from the task branch
+    (that branch's worktree, else the main one). The renderer never sends a root.
+  - The renderer path goes through `files.Path` under `Policy{Root, Existing}` (Contain), so `..`
+    and out-of-root symlinks are refused.
+  - `ListDir` and the find and search walk do not enter symlinks. `scanFile` Stats first and skips
+    non-regular files (no FIFO hang), files over the size cap and binaries.
+  - Matching runs on Go RE2 (linear time) with match and preview caps.
+  - A `.git` directory is writable, which `security.md` documents as a decision. A `.git` pointer
+    file is refused before `Path` runs.
+- `PreparedScriptBar.vue`: the text renders through interpolation inside `CodeBlock` (no
+  `v-html`). Insert uses `pasteIntoTerminal` (`stripControls`, bracketed paste, no Enter). Copy
+  hands over raw text, but the MCP `prepare` tool (`dbmcp/prepare_tool.go` `textProblem`) already
+  refuses every C0 control except tab, LF and CR, and refuses DEL. So an agent cannot use this
+  bar to feed P866-R3-01.
+
+#### Coverage (R3 second pass)
+
+Read in full: `internal/fileservice/{path.go,write.go}` plus `fileservice.go` (`Policy`, `refusal`, `New`),
+`apps/kira-space/internal/bridge/{terminal,clitools,hosts,update,agentport,files}.go`,
+`internal/terminal/validate.go`, `internal/agentport/backups.go`, `ExportApply`,
+`hosts/record.go` checks, `dockerhost/images.go` base use, `bridge/codeworkspace.go`
+`ReadFile` and `WriteFile`, `codeworkspace/{edit,list}.go`, `ade/taskfiles.go` `TaskFileWrite`,
+`bridge/adetask_files.go`, `filesearch/{walk,search}.go` (`Search`, `scanFile`),
+`PreparedScriptBar.vue`, `prepared/openPrepared.ts`, `dbmcp/prepare_tool.go`,
+`bridge/collections.go` export path, `bridge/proofshots.go` save path.
+
+Still unread, with reasons:
+- `fileservice` `read.go` and `list.go` bodies: they use the same `resolve`, so the boundary is
+  the code reviewed above.
+- `codeworkspace` `ImportRepo` path handling: it takes a renderer path inside the
+  renderer-trusted model already covered by `terminal.OpenArgs.Command`.
+- `filesearch` `newMatcher` internals: they are RE2-based, so their risk is performance, not
+  trust.
+
+Counts R3 second pass: critical 0, high 0, medium 0, low 0. Handover items 0. R3 totals: critical
+0, high 0, medium 1, low 1; handover 0.
