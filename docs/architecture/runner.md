@@ -1,6 +1,6 @@
 # Kira runner
 
-Kira runner: static Go daemon that owns agent processes, survives desktop restarts, serves one wire protocol. Plan: `docs/v0.3.32/plans/P842.md`. Each P842 Part appends its section.
+Kira runner: static Go daemon that owns agent processes, survives desktop restarts, serves one wire protocol. History: `docs/HISTORY.md` (v0.3.32 P842). Each P842 Part has its section.
 
 ## Protocol (P842 Part 1)
 
