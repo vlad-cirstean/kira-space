@@ -258,9 +258,31 @@ func (b *TaskBoard) setTaskBranch(ctx context.Context, args adewire.SetTaskBranc
 			b.prepareAttached(ctx, next)
 		}
 	} else if err := b.createNamed(ctx, tc, *rec, &next, args.Name); err != nil {
+		b.undoDetach(ctx, *rec, old, next.ID)
 		return adewire.Branch{}, err
 	}
 	return b.wireRow(ctx, next.ID)
+}
+
+// undoDetach puts the detached row and its worktree back after the new branch failed, so the task
+// keeps its old branch; best effort, what cannot be restored is logged.
+func (b *TaskBoard) undoDetach(ctx context.Context, rec model.CodeRepo, old model.AdeTaskBranch, replacementID string) {
+	if err := b.deps.Tasks.UndoDetach(old, replacementID); err != nil {
+		slog.Warn("ade: restore detached branch row", "scope", "ade", "branch", old.ID, "err", err)
+		b.notifyBoard()
+		return
+	}
+	if old.Name != "" {
+		res, err := b.ensureWorktree(ctx, rec, old, newBranchName{})
+		if err != nil {
+			slog.Warn("ade: restore detached worktree", "scope", "ade", "branch", old.ID, "err", err)
+		} else if res.Fresh {
+			if err := b.startSetup(rec, old, res.Name, res.Path, b.onSetupReady); err != nil {
+				slog.Warn("ade: restart setup of restored branch", "scope", "ade", "branch", old.ID, "err", err)
+			}
+		}
+	}
+	b.notifyBoard()
 }
 
 func (b *TaskBoard) createNamed(ctx context.Context, tc *taskCtx, rec model.CodeRepo, row *model.AdeTaskBranch, name string) error {

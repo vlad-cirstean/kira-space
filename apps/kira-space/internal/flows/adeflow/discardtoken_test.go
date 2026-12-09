@@ -76,3 +76,20 @@ func TestArchiveWithRunningAgentEditing(t *testing.T) {
 		t.Fatalf("worktree after archive: %v, want gone", err)
 	}
 }
+
+// A new branch git cannot create (its name collides with the old branch's ref) leaves the task on
+// its old branch, worktree included.
+func TestSetTaskBranchFailureKeepsOldBranch(t *testing.T) {
+	f, br := doneFixture(t, "feat/api-keep")
+	_, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: br.ID, Name: "feat/api-keep/sub"})
+	if err == nil {
+		t.Fatal("SetTaskBranch onto a name git refuses succeeded")
+	}
+	got := branchOf(t, board(t, f.app), f.taskID, f.repoID)
+	if got.Name != "feat/api-keep" || got.Worktree == "" {
+		t.Fatalf("branch after the failed change = %q at %q, want feat/api-keep with its worktree", got.Name, got.Worktree)
+	}
+	if _, err := os.Stat(got.Worktree); err != nil {
+		t.Fatalf("old worktree not restored: %v", err)
+	}
+}

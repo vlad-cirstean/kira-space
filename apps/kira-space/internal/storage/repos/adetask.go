@@ -793,6 +793,45 @@ func (r *AdeTaskRepo) DetachBranch(id string, replacement *model.AdeTaskBranch, 
 	return nil
 }
 
+// UndoDetach reverses DetachBranch after the replacement could not be made: the replacement row
+// goes, the detached row is live again (or inserted again when detaching deleted it), and
+// dependents of the replacement point back at it.
+func (r *AdeTaskRepo) UndoDetach(old model.AdeTaskBranch, replacementID string) error {
+	tx, err := r.DB.Begin()
+	if err != nil {
+		return fmt.Errorf("repos: begin undo detach ade branch %s: %w", old.ID, err)
+	}
+	defer tx.Rollback() //nolint:errcheck
+	bc := kiraschema.AdeTaskBranches
+	del := r.Dialect.DeleteFrom(bc.Table)
+	del.Where(del.Equal(bc.ID, replacementID))
+	if _, err := sqlb.Exec(tx, del); err != nil {
+		return fmt.Errorf("repos: drop replacement ade branch %s: %w", replacementID, err)
+	}
+	ub := r.Dialect.Update(bc.Table)
+	ub.Set(ub.Assign(bc.ArchivedAt, nil)).Where(ub.Equal(bc.ID, old.ID))
+	res, err := sqlb.Exec(tx, ub)
+	if err != nil {
+		return fmt.Errorf("repos: restore ade branch %s: %w", old.ID, err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		if err := insertTaskBranch(tx, r.Dialect, old); err != nil {
+			return err
+		}
+	}
+	for _, col := range []string{bc.BaseBranchID, bc.QueuedAfter} {
+		up := r.Dialect.Update(bc.Table)
+		up.Set(up.Assign(col, old.ID)).Where(up.Equal(col, replacementID))
+		if _, err := sqlb.Exec(tx, up); err != nil {
+			return fmt.Errorf("repos: repoint ade branches at %s: %w", old.ID, err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("repos: commit undo detach ade branch %s: %w", old.ID, err)
+	}
+	return nil
+}
+
 func (r *AdeTaskRepo) queryBranches(where func(sb *sqlbuilder.SelectBuilder) []string) ([]model.AdeTaskBranch, error) {
 	b, t := kiraschema.AdeTaskBranches, kiraschema.AdeTasks
 	sb := r.Dialect.Select(adeQual("b", adeTaskBranchColumns)...).From(b.Table + " b")
@@ -1144,7 +1183,7 @@ func (r *AdeTaskRepo) LatestStepRun(taskID, stepID, branchID string) (model.AdeR
 	c := kiraschema.AdeRuns
 	sb := r.selectRuns()
 	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.StepID, stepID), sb.Equal(c.BranchID, branchID),
-		"COALESCE("+c.Purpose+", '') = ''").OrderBy(c.Attempt+" DESC").Limit(1)
+		"COALESCE("+c.Purpose+", '') = ''").OrderBy(c.Attempt + " DESC").Limit(1)
 	run, err := scanAdeRun(sqlb.QueryRow(r.DB, sb))
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.AdeRun{}, false, nil
