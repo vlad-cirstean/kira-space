@@ -30,6 +30,14 @@ type AdeTaskFileArgs struct {
 	IfStat *codeworkspace.FileStat `json:"ifStat,omitempty"`
 }
 
+// AdeTaskFileWriteArgs saves Text over Path when the file's hash equals BaseHash.
+type AdeTaskFileWriteArgs struct {
+	BranchID string `json:"branchId"`
+	Path     string `json:"path"`
+	Text     string `json:"text"`
+	BaseHash string `json:"baseHash"`
+}
+
 type AdeTaskFileBlameArgs struct {
 	BranchID string `json:"branchId"`
 	Path     string `json:"path"`
@@ -86,6 +94,26 @@ func (s *AdeTaskService) TaskFileRead(ctx context.Context, args AdeTaskFileArgs)
 	}
 	c, err := s.Engine.TaskFileRead(ctx, args.BranchID, args.Path, args.IfStat)
 	return c, adeTaskError(err)
+}
+
+// TaskFileWrite saves an edited worktree file atomically if the base hash holds; a changed or
+// deleted file is E_CONFLICT, untouched.
+func (s *AdeTaskService) TaskFileWrite(ctx context.Context, args AdeTaskFileWriteArgs) (CodeWorkspaceWriteResult, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return CodeWorkspaceWriteResult{}, err
+	}
+	if args.Path == "" {
+		return CodeWorkspaceWriteResult{}, ipcerr.Required("path")
+	}
+	hash, err := s.Engine.TaskFileWrite(ctx, args.BranchID, args.Path, args.Text, args.BaseHash)
+	if isEditWriteErr(err) {
+		return CodeWorkspaceWriteResult{}, editWriteError(err)
+	}
+	if err != nil {
+		return CodeWorkspaceWriteResult{}, adeTaskError(err)
+	}
+	return CodeWorkspaceWriteResult{Hash: hash}, nil
 }
 
 func (s *AdeTaskService) TaskFileBlame(ctx context.Context, args AdeTaskFileBlameArgs) (porcelain.BlameLine, error) {

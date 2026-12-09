@@ -33,8 +33,9 @@ var (
 // one file cannot interleave hash compare and replace.
 var saveMu sync.Mutex
 
-// gitSegment reports whether any path segment of name is .git, case-insensitive.
-func gitSegment(name string) bool {
+// InGitDir reports whether any path segment of name is .git, case-insensitive; callers check it
+// before resolving name, since a linked worktree's .git is a file.
+func InGitDir(name string) bool {
 	for _, seg := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == filepath.Separator }) {
 		if strings.EqualFold(seg, ".git") {
 			return true
@@ -106,7 +107,7 @@ func WriteFile(svc *fileservice.Service, name, text, baseHash string) (string, e
 	if strings.IndexByte(text[:min(len(text), binarySniffBytes)], 0) >= 0 {
 		return "", ErrBinary
 	}
-	if gitSegment(name) {
+	if InGitDir(name) {
 		return "", ErrGitDir
 	}
 	info, err := svc.Stat(name)

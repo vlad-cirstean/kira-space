@@ -75,9 +75,9 @@ func mainWorktree(ctx context.Context, entry *gitsession.RepoEntry) (string, err
 }
 
 // taskSession opens or reuses the branch worktree's file session; a row without one uses its repo's
-// main worktree and main is true.
-func (b *TaskBoard) taskSession(ctx context.Context, branchID string) (sess *codeworkspace.Session, main bool, err error) {
-	entry, sb, worktree, err := b.taskWorktree(ctx, branchID, nil)
+// main worktree and main is true; gate may refuse the task first.
+func (b *TaskBoard) taskSession(ctx context.Context, branchID string, gate func(tc *taskCtx, sb model.AdeTaskBranch) error) (sess *codeworkspace.Session, main bool, err error) {
+	entry, sb, worktree, err := b.taskWorktree(ctx, branchID, gate)
 	if err != nil {
 		return nil, false, err
 	}
@@ -107,7 +107,7 @@ type TaskFileListing struct {
 }
 
 func (b *TaskBoard) TaskFiles(ctx context.Context, branchID string) (TaskFileListing, error) {
-	sess, main, err := b.taskSession(ctx, branchID)
+	sess, main, err := b.taskSession(ctx, branchID, nil)
 	if err != nil {
 		return TaskFileListing{}, err
 	}
@@ -119,7 +119,7 @@ func (b *TaskBoard) TaskFiles(ctx context.Context, branchID string) (TaskFileLis
 }
 
 func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifStat *codeworkspace.FileStat) (codeworkspace.FileContent, error) {
-	sess, _, err := b.taskSession(ctx, branchID)
+	sess, _, err := b.taskSession(ctx, branchID, nil)
 	if err != nil {
 		return codeworkspace.FileContent{}, err
 	}
@@ -131,6 +131,32 @@ func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifSt
 		return codeworkspace.FileContent{}, badPath(err)
 	}
 	return codeworkspace.ReadFileIf(files, rel, ifStat)
+}
+
+// TaskFileWrite saves text over a worktree file when its hash equals baseHash ("" means absent),
+// returning the new hash. The root is the one TaskFileRead uses, so the task folder is unreachable;
+// a host task's worktree is not on this machine and is refused.
+func (b *TaskBoard) TaskFileWrite(ctx context.Context, branchID, rel, text, baseHash string) (string, error) {
+	if codeworkspace.InGitDir(rel) {
+		return "", codeworkspace.ErrGitDir
+	}
+	sess, _, err := b.taskSession(ctx, branchID, func(tc *taskCtx, _ model.AdeTaskBranch) error {
+		if tc.task.HostID != "" {
+			return notOnHost("Editing worktree files")
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	files, err := sess.Files()
+	if err != nil {
+		return "", err
+	}
+	if _, err := files.Path(rel); err != nil {
+		return "", badPath(err)
+	}
+	return codeworkspace.WriteFile(files, rel, text, baseHash)
 }
 
 // TaskFileBlame blames one 1-based line of a worktree file, in the branch's worktree else the main
@@ -156,7 +182,7 @@ func (b *TaskBoard) TaskFileBlame(ctx context.Context, branchID, rel string, lin
 }
 
 func (b *TaskBoard) TaskFilesSession(ctx context.Context, branchID string) (*codeworkspace.Session, error) {
-	sess, _, err := b.taskSession(ctx, branchID)
+	sess, _, err := b.taskSession(ctx, branchID, nil)
 	return sess, err
 }
 
@@ -167,7 +193,7 @@ func (b *TaskBoard) TaskFilesPeek(branchID string) *codeworkspace.Session {
 func (b *TaskBoard) TaskFilesClose(branchID string) { b.taskFiles.Close(branchID) }
 
 func (b *TaskBoard) TaskFileTarget(ctx context.Context, branchID, rel string) (root, abs string, err error) {
-	sess, _, err := b.taskSession(ctx, branchID)
+	sess, _, err := b.taskSession(ctx, branchID, nil)
 	if err != nil {
 		return "", "", err
 	}
