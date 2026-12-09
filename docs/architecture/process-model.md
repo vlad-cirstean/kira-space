@@ -234,7 +234,6 @@ packaged app does not), where the identical application code runs unchanged over
 - bridge.WindowsService.Ensure is called once at renderer boot to register a window key (needed for -tags server builds with no native shell); on the native shell it is always a no-op because main.go already creates the windows row.
 - Closing one of several open windows deletes its windows row, cascading its tabs via tabs.window_key ON DELETE CASCADE; closing the last window leaves the row so the next Dock click or relaunch reopens the same workbench with tabs.
 - ApplicationShouldTerminateAfterLastWindowClosed is false (P56), keeping the app running after the last window closes.
-
 - Menu commands are delivered only to the focused window, while state changes (e.g. connection-state change, settings update) are broadcast to every window.
 - internal/appevent.Emitter (appcore.Emitter is a plain alias) has three delivery shapes over DispatchWailsEvent: Emit (broadcast), EmitTo(windowKey, …) (exactly one window by key), and EmitFocused (the focused window).
 - Emit broadcast is used for the seven state-change channels and for the quit handshake's flush-before-close signal, which every window must answer; EmitTo is used for the per-window close-flush handshake; EmitFocused is used for the menu's twelve signal channels.
