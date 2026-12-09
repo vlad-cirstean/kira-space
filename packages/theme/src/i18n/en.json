@@ -1595,6 +1595,9 @@
         "mobilePairing": {
           "title": "{count} phones ask for access"
         },
+        "prepared": {
+          "title": "{count} items were prepared for you"
+        },
         "schedule": {
           "title": "{count} scripts wait for confirmation"
         },

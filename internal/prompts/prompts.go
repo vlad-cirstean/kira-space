@@ -17,6 +17,9 @@ const (
 	KindMasking Kind = "masking"
 	// KindApproval is one pending agent approval (internal/approvals); Ref is the item id.
 	KindApproval Kind = "approval"
+	// KindPrepared is agent-prepared SQL, curl or script
+	// (apps/kira-space/internal/prepared); Ref is the item id.
+	KindPrepared Kind = "prepared"
 )
 
 // Prompt is one popup, never carrying a statement, git prompt text, pairing code or params.

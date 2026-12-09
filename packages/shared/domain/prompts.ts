@@ -12,6 +12,7 @@ export const promptKindSchema = /*#__PURE__*/ z.enum([
   'handover',
   'masking',
   'approval',
+  'prepared',
 ]);
 export type PromptKind = z.infer<typeof promptKindSchema>;
 
