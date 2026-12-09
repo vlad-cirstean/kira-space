@@ -651,3 +651,101 @@ func TestReviewRoundStateIsSubsetOfSpaceState(t *testing.T) {
 		}
 	}
 }
+
+// gatedSpace holds SubmitForFinish until released and counts its calls.
+type gatedSpace struct {
+	*fakeSpace
+	entered chan struct{}
+	proceed chan struct{}
+	mu      sync.Mutex
+	submits int
+	fail    bool
+}
+
+func (g *gatedSpace) SubmitForFinish(context.Context, SpaceCall, string, bool) (SubmitFinish, error) {
+	g.mu.Lock()
+	g.submits++
+	fail := g.fail
+	g.mu.Unlock()
+	g.entered <- struct{}{}
+	<-g.proceed
+	if fail {
+		return SubmitFinish{Refuse: "fix the draft first"}, nil
+	}
+	return SubmitFinish{Reply: "submitted"}, nil
+}
+
+// Two parallel step.finish calls of a OneShot grant submit once: the second is refused before any
+// side effect, and a refused submit frees the slot for the agent's retry.
+func TestStepFinishParallelSubmitsOnce(t *testing.T) {
+	space := &gatedSpace{fakeSpace: &fakeSpace{}, entered: make(chan struct{}, 4), proceed: make(chan struct{})}
+	var mu sync.Mutex
+	finishes := 0
+	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) { mu.Lock(); finishes++; mu.Unlock() }, Space: space})
+	t.Cleanup(func() { _ = srv.Close() })
+	cfg, release, err := srv.Register(Grant{Agent: claude.New(), RunID: "run-1", TaskID: "task-1", Space: true, OneShot: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	first, err := connect(t, cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := connect(t, cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan map[string]any, 1)
+	go func() {
+		_, reply := stateCall(t, first, "step.finish", map[string]any{"status": "done"})
+		done <- reply
+	}()
+	<-space.entered
+	_, reply := stateCall(t, second, "step.finish", map[string]any{"status": "done"})
+	if it := firstItem(t, reply); it["status"] != "invalid" || !strings.Contains(it["message"].(string), "still being processed") {
+		t.Fatalf("parallel call = %v; want a busy refusal", reply)
+	}
+	close(space.proceed)
+	if it := firstItem(t, <-done); it["status"] != "done" {
+		t.Fatalf("first call = %v; want done", it)
+	}
+	if res, reply := stateCall(t, second, "step.finish", map[string]any{"status": "done"}); !res.IsError && firstItem(t, reply)["status"] != "invalid" {
+		t.Fatalf("call after the finish = %v; want refused", reply)
+	}
+	space.mu.Lock()
+	defer space.mu.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
+	if space.submits != 1 || finishes != 1 {
+		t.Fatalf("submits = %d, finishes = %d; want one each", space.submits, finishes)
+	}
+}
+
+func TestStepFinishRefusedSubmitFreesSlot(t *testing.T) {
+	space := &gatedSpace{fakeSpace: &fakeSpace{}, entered: make(chan struct{}, 4), proceed: make(chan struct{}), fail: true}
+	close(space.proceed)
+	finishes := 0
+	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) { finishes++ }, Space: space})
+	t.Cleanup(func() { _ = srv.Close() })
+	cfg, release, err := srv.Register(Grant{Agent: claude.New(), RunID: "run-1", TaskID: "task-1", Space: true, OneShot: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	sess, err := connect(t, cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, reply := stateCall(t, sess, "step.finish", map[string]any{"status": "done"})
+	if it := firstItem(t, reply); it["status"] != "invalid" {
+		t.Fatalf("refused submit = %v; want invalid", reply)
+	}
+	space.mu.Lock()
+	space.fail = false
+	space.mu.Unlock()
+	_, reply = stateCall(t, sess, "step.finish", map[string]any{"status": "done"})
+	if it := firstItem(t, reply); it["status"] != "done" || finishes != 1 {
+		t.Fatalf("retry = %v, finishes %d; want accepted once", reply, finishes)
+	}
+}

@@ -96,6 +96,7 @@ func resultsOrImplicit(r []ResultSpec) []ResultSpec {
 type registration struct {
 	id         uint64 // unique per registration: one run id may register again before the first releases
 	finished   bool   // a OneShot grant's finish_step was accepted
+	finishing  bool   // a OneShot grant's finish_step is being submitted
 	grant      Grant
 	hash, salt []byte
 	// server carries this run's finish_step schema; nil means the shared server for its flags.
@@ -283,6 +284,43 @@ func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 // stepFinished is the refusal a OneShot grant gets after its accepted finish_step.
 const stepFinished = "step already finished"
 
+const finishBusy = "another finish call of this step is still being processed; do not repeat it, wait for its result"
+
+// claimFinish takes a OneShot grant's finish slot before any side effect, so parallel calls cannot
+// both submit. refuse is set when the step finished or another call holds the slot; the caller
+// releases a claim whose submit failed.
+func (s *Server) claimFinish(info *auth.TokenInfo) (release func(), refuse string) {
+	r, ok := s.registered(info)
+	if !ok {
+		return func() {}, ""
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.tokens {
+		if s.tokens[i].id != r.id {
+			continue
+		}
+		switch {
+		case s.tokens[i].finished:
+			return nil, stepFinished
+		case s.tokens[i].finishing:
+			return nil, finishBusy
+		}
+		s.tokens[i].finishing = true
+		id := r.id
+		return func() {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			for j := range s.tokens {
+				if s.tokens[j].id == id {
+					s.tokens[j].finishing = false
+				}
+			}
+		}, ""
+	}
+	return func() {}, ""
+}
+
 // markFinished flags the registration behind info; false when it was already flagged.
 func (s *Server) markFinished(info *auth.TokenInfo) bool {
 	r, ok := s.registered(info)
@@ -393,6 +431,14 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 	}
 	if msg := checkFinish(args); msg != "" {
 		return "", msg, nil
+	}
+	if g.OneShot {
+		release, why := s.claimFinish(info)
+		if why != "" {
+			return "", why, nil
+		}
+		// Held through the submit and the record; markFinished then makes the slot permanent.
+		defer release()
 	}
 	var submitted, summary string
 	if g.Space && g.TaskID != "" && s.space != nil {
