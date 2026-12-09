@@ -297,11 +297,10 @@ repo-wide).
   exists for either, so a `<script>` block's contents color as HTML text, not as TypeScript/
   JavaScript — the alternative is a hand-written SFC Monarch grammar, which
   `docs/WORKING_AGREEMENT.md`'s library-reuse-first rule declines.
-- **The task Files window's search has no include/exclude filter.** A repository that commits its
-  dependencies (a vendored `vendor/` tree) searches them, because enumeration is unchanged
-  `codeworkspace.EnumerateAll` — the right answer is a glob library (`bmatcuk/doublestar` or
-  `gobwas/glob`, both MIT, since `path.Match` has no `**`) plus a two-field UI, deferred whole
-  rather than half-built.
+- **The task Files window's search reads everything on disk.** There is no skip list, gitignore or
+  include/exclude filter: `node_modules`, build output and `.git` text files are all searched, so a large
+  tree is slower. The Stop button (`TaskFilesCancelSearch`) and the match caps bound a run; only binary
+  file content is skipped (NUL in the first 8 KiB).
 - **The task Files window's search results are a point-in-time snapshot with no live update.** A file
   changed, created or deleted after a search ran is not reflected until the search is re-run — the
   same posture the window's tree takes for its own listing.

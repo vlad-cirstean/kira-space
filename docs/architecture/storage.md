@@ -384,6 +384,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 
 ## File watching (P699)
 
+- `apps/kira-space/internal/filesearch` is the one file-search seam: `Search(ctx, *fileservice.Service, Request, onFile)` (content, RE2, `errgroup` workers, streamed unordered per file) and `Find(ctx, *fileservice.Service, query)` (base names, NFC and case folded). Contract in task-files.md "File search service".
 - `internal/fswatch` (module root, leaf package) is the one watch seam; only it imports fsnotify or fsevents (guard G7, test files included). Consumers watch through `fileservice.Service.Watch` (aliases `Event`, `Op`, `Watcher`, `Debouncer`); only `fileservice` imports fswatch (G8). Consumers: gitclient repo watcher, ade folder watch, ade task watch, configfs `WatchDir`.
 - Backends: FSEvents (darwin with cgo, one stream per `Watcher`, `FileEvents | WatchRoot`, device 0) and fsnotify (everywhere else and cgo off). The fsnotify backend compiles on every platform so a macOS test binary runs the contract suite on both.
 - `Watch(Options{Roots, MaxDepth, SkipDir, Latency})`. Roots must be existing dirs; they resolve symlinks for the backend, events keep the caller's spelling (Clean, NFC; case-insensitive root match on darwin). Nested roots attribute to the deepest.
