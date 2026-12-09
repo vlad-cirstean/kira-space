@@ -3572,6 +3572,9 @@
       "file": {
         "label": "File"
       },
+      "filterByName": {
+        "placeholder": "Filter by name"
+      },
       "id": {
         "label": "ID"
       },
@@ -3590,8 +3593,14 @@
       "network": {
         "label": "Network"
       },
+      "newVariableValue": {
+        "placeholder": "Value in {name}"
+      },
       "noColour": {
         "label": "No colour"
+      },
+      "noEnvironment": {
+        "option": "No environment"
       },
       "number": {
         "label": "Number"
@@ -3646,6 +3655,9 @@
       },
       "value": {
         "label": "Value"
+      },
+      "variableCount": {
+        "label": "{count} variable | {count} variables"
       }
     },
     "fileCount": {
@@ -3751,10 +3763,25 @@
       "status": "Match {position} of {total}"
     },
     "mcp": {
+      "access": {
+        "label": "Agent access"
+      },
       "askFirst": {
         "label": "Ask me first"
       },
-      "label": "MCP"
+      "label": "MCP",
+      "reviewAlways": {
+        "option": "Always"
+      },
+      "reviewInheritOff": {
+        "option": "App setting (off)"
+      },
+      "reviewInheritOn": {
+        "option": "App setting (on)"
+      },
+      "reviewNever": {
+        "option": "Never"
+      }
     },
     "merge": {
       "label": "Merge"
@@ -11890,37 +11917,6 @@
   },
   "studio": {
     "api": {
-      "agentAccess": {
-        "autoApproveReads": {
-          "label": "Auto-approve read requests from agents"
-        },
-        "available": {
-          "aria": "Make {name} available to agents"
-        },
-        "hosts": {
-          "aria": "Hosts {name} may be sent to",
-          "hint": "Use a host name, optionally with a port or a wildcard subdomain.",
-          "placeholder": "Add a host, then press Enter"
-        },
-        "hostsRequired": {
-          "error": "Add at least one allowed host."
-        },
-        "intro": {
-          "body": "Choose which variables an agent can reference by name in a request. A secret also needs the hosts it may be sent to."
-        },
-        "reviewIntro": {
-          "body": "Hold an agent’s API response for your review before the agent gets it. Inherit follows Kira’s Studio MCP setting."
-        },
-        "reviewLegend": {
-          "label": "Response review"
-        },
-        "reviewRead": {
-          "label": "Reads"
-        },
-        "reviewWrite": {
-          "label": "Writes"
-        }
-      },
       "collections": {
         "copyName": {
           "label": "{name} copy"
@@ -11998,9 +11994,6 @@
         "environments": {
           "label": "Environments"
         },
-        "filterByName": {
-          "placeholder": "Filter by name"
-        },
         "importCollection": {
           "label": "Import collection…"
         },
@@ -12035,22 +12028,6 @@
         },
         "unknownDynamic": {
           "tooltip": "{name} is an unknown dynamic value"
-        }
-      },
-      "config": {
-        "lastGood": {
-          "hint": "This has an error. The app uses the last good version."
-        },
-        "problems": {
-          "aria": "Config problems"
-        },
-        "skipped": {
-          "hint": "The rest of the collection is loaded. An item that loaded before keeps its last good version. Fix the items to load them.",
-          "label": "Line {line}, {label}: {message}",
-          "title": "{count} item in {name} isn’t loaded | {count} items in {name} aren’t loaded"
-        },
-        "variables": {
-          "empty": "No variables here"
         }
       },
       "copyAsCurl": {
@@ -12112,28 +12089,6 @@
         },
         "title": "Edit as raw HTTP"
       },
-      "environments": {
-        "active": {
-          "aria": "Active environment: {name}",
-          "tooltip": "Active"
-        },
-        "activeGroup": {
-          "aria": "Active environment"
-        },
-        "deleteConfirm": {
-          "body": "“{name}” and its variables will be deleted.",
-          "title": "Delete environment?"
-        },
-        "manage": {
-          "label": "Variables and environments"
-        },
-        "new": {
-          "label": "New environment"
-        },
-        "none": {
-          "option": "No environment"
-        }
-      },
       "hover": {
         "badTransform": {
           "hint": "“{name}” is not a transform. Try {transforms}."
@@ -12185,23 +12140,6 @@
         },
         "summary": {
           "description": "Imported “{name}”: {requests}, {folders}."
-        },
-        "variables": {
-          "label": "{count} variable | {count} variables"
-        }
-      },
-      "reveal": {
-        "failed": {
-          "error": "Couldn’t reveal the value."
-        },
-        "history": {
-          "body": "This prior value will be displayed in plain text."
-        },
-        "revealConfirm": {
-          "title": "Show value?"
-        },
-        "variable": {
-          "body": "This variable’s value will be displayed in plain text."
         }
       },
       "saveRequest": {
@@ -12258,103 +12196,7 @@
           "label": "Variable"
         }
       },
-      "variableHistory": {
-        "empty": "No previous values"
-      },
       "variables": {
-        "actions": {
-          "aria": "Actions for {name}"
-        },
-        "cell": {
-          "clear": {
-            "label": "Clear value"
-          },
-          "inherited": {
-            "tooltip": "Uses the default from {collection}. Type to override it in {environment}"
-          },
-          "input": {
-            "aria": "Value of {name} in {owner}"
-          },
-          "overridden": {
-            "tooltip": "Every environment overrides this default"
-          },
-          "replace": {
-            "label": "Replace secret value"
-          },
-          "secretInput": {
-            "placeholder": "New secret value"
-          },
-          "setDefault": {
-            "placeholder": "Set a default"
-          },
-          "shared": {
-            "tooltip": "Shared with agents"
-          }
-        },
-        "column": {
-          "agent": {
-            "label": "Agent access…"
-          },
-          "broken": {
-            "tooltip": "The file has a problem. Its values are read-only until it is fixed"
-          },
-          "default": {
-            "tooltip": "Default for every environment"
-          },
-          "makeActive": {
-            "tooltip": "Make this the active environment"
-          },
-          "moveLeft": {
-            "label": "Move left"
-          },
-          "moveRight": {
-            "label": "Move right"
-          },
-          "rename": {
-            "label": "Rename or recolor…"
-          },
-          "yaml": {
-            "label": "Edit YAML…"
-          }
-        },
-        "delete": {
-          "confirm": {
-            "body": "Delete {name} from every file that holds it. Requests that use it stop resolving.",
-            "title": "Delete variable"
-          }
-        },
-        "empty": {
-          "description": "Variables hold the values your requests share, such as a base URL or a token. Add defaults for the collection, then override them per environment.",
-          "title": "No variables yet"
-        },
-        "footer": {
-          "environments": {
-            "label": "{count} environment | {count} environments"
-          },
-          "missing": {
-            "status": "{count} value missing | {count} values missing"
-          },
-          "saved": {
-            "hint": "Edits save to the files as you make them."
-          }
-        },
-        "grid": {
-          "aria": "Variables by environment"
-        },
-        "new": {
-          "value": {
-            "aria": "Value for the new variable in {name}",
-            "placeholder": "Value in {name}"
-          }
-        },
-        "rename": {
-          "findUsages": {
-            "label": "Find usages"
-          },
-          "notice": {
-            "description": "Renamed {from} to {to}. Requests that still use the old name stop resolving."
-          }
-        },
         "request": {
           "all": {
             "label": "All variables"
@@ -12390,51 +12232,7 @@
           "title": {
             "label": "Variables in this request"
           }
-        },
-        "row": {
-          "copyReference": {
-            "label": "Copy reference"
-          },
-          "describe": {
-            "label": "Edit description…"
-          },
-          "description": {
-            "aria": "Description of {name}"
-          },
-          "lock": {
-            "label": "Make secret"
-          },
-          "lockMixed": {
-            "label": "Make secret in every file"
-          },
-          "name": {
-            "aria": "Name of {name}"
-          },
-          "share": {
-            "label": "Share with agents"
-          },
-          "unlock": {
-            "label": "Make plain"
-          }
-        },
-        "unlock": {
-          "confirm": {
-            "body": "{name} stops being a secret and its value is written to the file in plain text.",
-            "title": "Make variable plain"
-          }
-        },
-        "unusedSecrets": {
-          "title": "Unused secrets"
         }
-      },
-      "variablesDialog": {
-        "file": {
-          "aria": "Variables YAML"
-        },
-        "tabs": {
-          "aria": "Variables sections"
-        },
-        "title": "Variables of {name}"
       }
     },
     "beautify": {
@@ -14720,9 +14518,6 @@
           }
         },
         "mcp": {
-          "access": {
-            "label": "Agent access"
-          },
           "allow": {
             "label": "Allow"
           },
@@ -14803,9 +14598,6 @@
             "description": "The app setting is in the Studio MCP settings.",
             "label": "Review results"
           },
-          "reviewAlways": {
-            "option": "Always"
-          },
           "reviewEnforceDeny": {
             "body": "Withhold, no answer in 10 minutes or a cancel returns an error with no rows."
           },
@@ -14820,15 +14612,6 @@
           },
           "reviewEnforceWho": {
             "body": "Kira enforces review in the app. The query runs, then its result waits until you send or withhold it."
-          },
-          "reviewInheritOff": {
-            "option": "App setting (off)"
-          },
-          "reviewInheritOn": {
-            "option": "App setting (on)"
-          },
-          "reviewNever": {
-            "option": "Never"
           },
           "reviewNote": {
             "label": "Check each result before the AI gets it"
@@ -16748,6 +16531,241 @@
     "collectionMenu": {
       "move": {
         "label": "Move to collection"
+      }
+    },
+    "environments": {
+      "active": {
+        "aria": "Active environment: {name}",
+        "tooltip": "Active"
+      },
+      "activeGroup": {
+        "aria": "Active environment"
+      },
+      "agentAccess": {
+        "autoApproveReads": {
+          "label": "Auto-approve read requests from agents"
+        },
+        "available": {
+          "aria": "Make {name} available to agents"
+        },
+        "hosts": {
+          "aria": "Hosts {name} may be sent to",
+          "hint": "Use a host name, optionally with a port or a wildcard subdomain.",
+          "placeholder": "Add a host, then press Enter"
+        },
+        "hostsRequired": {
+          "error": "Add at least one allowed host."
+        },
+        "intro": {
+          "body": "Choose which variables an agent can reference by name in a request. A secret also needs the hosts it may be sent to."
+        },
+        "reviewIntro": {
+          "body": "Hold an agent’s API response for your review before the agent gets it. Inherit follows Kira’s Studio MCP setting."
+        },
+        "reviewLegend": {
+          "label": "Response review"
+        },
+        "reviewRead": {
+          "label": "Reads"
+        },
+        "reviewWrite": {
+          "label": "Writes"
+        }
+      },
+      "config": {
+        "lastGood": {
+          "hint": "This has an error. The app uses the last good version."
+        },
+        "problems": {
+          "aria": "Config problems"
+        },
+        "skipped": {
+          "hint": "The rest of the collection is loaded. An item that loaded before keeps its last good version. Fix the items to load them.",
+          "label": "Line {line}, {label}: {message}",
+          "title": "{count} item in {name} isn’t loaded | {count} items in {name} aren’t loaded"
+        },
+        "variables": {
+          "empty": "No variables here"
+        }
+      },
+      "deleteConfirm": {
+        "body": "“{name}” and its variables will be deleted.",
+        "title": "Delete environment?"
+      },
+      "fileEditor": {
+        "file": {
+          "aria": "Variables YAML"
+        },
+        "tabs": {
+          "aria": "Variables sections"
+        },
+        "title": "Variables of {name}"
+      },
+      "manage": {
+        "label": "Variables and environments"
+      },
+      "new": {
+        "label": "New environment"
+      },
+      "picker": {
+        "active": {
+          "option": "Active ({name})"
+        },
+        "binding": {
+          "aria": "Environment for this request"
+        },
+        "noneActive": {
+          "option": "Active (no environment)"
+        }
+      },
+      "reveal": {
+        "failed": {
+          "error": "Couldn’t reveal the value."
+        },
+        "history": {
+          "body": "This prior value will be displayed in plain text."
+        },
+        "revealConfirm": {
+          "title": "Show value?"
+        },
+        "variable": {
+          "body": "This variable’s value will be displayed in plain text."
+        }
+      },
+      "statusItem": {
+        "tooltip": "Switch the active environment"
+      },
+      "variableHistory": {
+        "empty": "No previous values"
+      },
+      "variables": {
+        "actions": {
+          "aria": "Actions for {name}"
+        },
+        "cell": {
+          "clear": {
+            "label": "Clear value"
+          },
+          "inherited": {
+            "tooltip": "Uses the default from {collection}. Type to override it in {environment}"
+          },
+          "input": {
+            "aria": "Value of {name} in {owner}"
+          },
+          "overridden": {
+            "tooltip": "Every environment overrides this default"
+          },
+          "replace": {
+            "label": "Replace secret value"
+          },
+          "secretInput": {
+            "placeholder": "New secret value"
+          },
+          "setDefault": {
+            "placeholder": "Set a default"
+          },
+          "shared": {
+            "tooltip": "Shared with agents"
+          }
+        },
+        "column": {
+          "agent": {
+            "label": "Agent access…"
+          },
+          "broken": {
+            "tooltip": "The file has a problem. Its values are read-only until it is fixed"
+          },
+          "default": {
+            "tooltip": "Default for every environment"
+          },
+          "makeActive": {
+            "tooltip": "Make this the active environment"
+          },
+          "moveLeft": {
+            "label": "Move left"
+          },
+          "moveRight": {
+            "label": "Move right"
+          },
+          "rename": {
+            "label": "Rename or recolor…"
+          },
+          "yaml": {
+            "label": "Edit YAML…"
+          }
+        },
+        "delete": {
+          "confirm": {
+            "body": "Delete {name} from every file that holds it. Requests that use it stop resolving.",
+            "title": "Delete variable"
+          }
+        },
+        "empty": {
+          "description": "Variables hold the values your requests share, such as a base URL or a token. Add defaults for the collection, then override them per environment.",
+          "title": "No variables yet"
+        },
+        "footer": {
+          "environments": {
+            "label": "{count} environment | {count} environments"
+          },
+          "missing": {
+            "status": "{count} value missing | {count} values missing"
+          },
+          "saved": {
+            "hint": "Edits save to the files as you make them."
+          }
+        },
+        "grid": {
+          "aria": "Variables by environment"
+        },
+        "new": {
+          "value": {
+            "aria": "Value for the new variable in {name}"
+          }
+        },
+        "rename": {
+          "findUsages": {
+            "label": "Find usages"
+          },
+          "notice": {
+            "description": "Renamed {from} to {to}. Requests that still use the old name stop resolving."
+          }
+        },
+        "row": {
+          "copyReference": {
+            "label": "Copy reference"
+          },
+          "describe": {
+            "label": "Edit description…"
+          },
+          "description": {
+            "aria": "Description of {name}"
+          },
+          "lock": {
+            "label": "Make secret"
+          },
+          "lockMixed": {
+            "label": "Make secret in every file"
+          },
+          "name": {
+            "aria": "Name of {name}"
+          },
+          "share": {
+            "label": "Share with agents"
+          },
+          "unlock": {
+            "label": "Make plain"
+          }
+        },
+        "unlock": {
+          "confirm": {
+            "body": "{name} stops being a secret and its value is written to the file in plain text.",
+            "title": "Make variable plain"
+          }
+        },
+        "unusedSecrets": {
+          "title": "Unused secrets"
+        }
       }
     },
     "findBar": {

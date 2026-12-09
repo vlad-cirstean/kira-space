@@ -5,10 +5,10 @@ import ConfigFileDialog from '@workbench/config/ConfigFileDialog.vue';
 import { configName } from '@workbench/config/configName';
 import { useConfigFormDraft } from '@workbench/config/useConfigFormDraft';
 import { computed, ref, watch } from 'vue';
-import ApiAgentAccessForm from './ApiAgentAccessForm.vue';
+import AgentAccessForm from './AgentAccessForm.vue';
 import EnvironmentFields from './EnvironmentFields.vue';
-import { useApiFile, useApiForm, useSaveApiFile } from './state/apiFileQueries';
-import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
+import { useEnvironmentFileEditorStore } from './fileEditor';
+import { useFile, useFileForm, useSaveFile } from './queries';
 import UnusedSecrets from './UnusedSecrets.vue';
 import { FILE_FIELDS, VARIABLES_SECTION_POINTERS, type VariablesSection } from './variablesForm';
 
@@ -16,10 +16,10 @@ import { FILE_FIELDS, VARIABLES_SECTION_POINTERS, type VariablesSection } from '
 // changed elsewhere gets Reload and Overwrite.
 type FileModel = ApiEnvironmentFileModel | ApiCollectionFileModel;
 
-const dialogStore = useApiVariablesDialogStore();
-const query = useApiFile(() => dialogStore.file);
-const save = useSaveApiFile();
-const applyForm = useApiForm(() => dialogStore.file ?? '');
+const dialogStore = useEnvironmentFileEditorStore();
+const query = useFile(() => dialogStore.file);
+const save = useSaveFile();
+const applyForm = useFileForm(() => dialogStore.file ?? '');
 
 const detail = computed(() => query.data.value);
 const isEnvironment = computed(() => detail.value?.kind === 'environment');
@@ -48,7 +48,7 @@ const sections = computed<VariablesSection[]>(() =>
 );
 const LABEL = {
   environment: () => t('common.field.environment.label'),
-  agent: () => t('studio.project.connectionDialog.mcp.access.label'),
+  agent: () => t('common.mcp.access.label'),
   yaml: () => t('common.yaml.label'),
 } as const satisfies Record<VariablesSection, () => string>;
 const items = computed(() =>
@@ -68,17 +68,17 @@ function close(): void {
     :draft="draft"
     :query="query"
     :title="
-      t('studio.api.variablesDialog.title', {
+      t('workbench.environments.fileEditor.title', {
         name: model?.name ?? configName(detail?.file ?? ''),
       })
     "
     testid-prefix="api-variables"
     :sections="items"
-    :tabs-aria="t('studio.api.variablesDialog.tabs.aria')"
-    :yaml-aria="t('studio.api.variablesDialog.file.aria')"
+    :tabs-aria="t('workbench.environments.fileEditor.tabs.aria')"
+    :yaml-aria="t('workbench.environments.fileEditor.file.aria')"
     :pointers="VARIABLES_SECTION_POINTERS"
     :last-good="detail?.lastGood"
-    :last-good-hint="t('studio.api.config.lastGood.hint')"
+    :last-good-hint="t('workbench.environments.config.lastGood.hint')"
     :problem="detail?.problem"
     :editable="detail?.editable ?? true"
     @close="close"
@@ -89,7 +89,7 @@ function close(): void {
         v-model="draft.model.value as ApiEnvironmentFileModel"
         :error-for="draft.errorFor"
       />
-      <ApiAgentAccessForm
+      <AgentAccessForm
         v-else-if="current === 'agent' && isEnvironment"
         v-model="draft.model.value as ApiEnvironmentFileModel"
         :error-for="draft.errorFor"

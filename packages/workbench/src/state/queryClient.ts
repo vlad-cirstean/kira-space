@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/vue-query';
+import { QueryClient, type QueryKey } from '@tanstack/vue-query';
 
 // Query keys: flat `[domain, ...ids]` tuples. One factory, two profiles; data stays fresh forever
 // (`staleTime: Infinity`) since reads are push-invalidated; refetch-on-mount queries say
@@ -38,3 +38,20 @@ export function createQueryClient({ remote }: { remote: boolean }): QueryClient 
 // Desktop client, exported so non-component code can invalidate; main.ts hands it to
 // VueQueryPlugin.
 export const queryClient = createQueryClient({ remote: false });
+
+/**
+ * Refetches a key after a push or a write. The second invalidate covers a fetch already in flight,
+ * which invalidateQueries skips when inactive.
+ */
+export async function refreshQuery(queryKey: QueryKey): Promise<void> {
+  const inFlight = queryClient.getQueryCache().find({ queryKey, exact: true })?.promise;
+  await queryClient.invalidateQueries({ queryKey, exact: true });
+  if (inFlight) {
+    // Only settling matters; the fetch's own caller reports a failure.
+    await inFlight.then(
+      () => undefined,
+      () => undefined,
+    );
+    await queryClient.invalidateQueries({ queryKey, exact: true });
+  }
+}

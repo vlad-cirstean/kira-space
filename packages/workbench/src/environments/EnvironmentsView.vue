@@ -14,41 +14,39 @@ import {
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { useElementSize } from '@vueuse/core';
-import { openActivePanelSearch } from '@workbench/behaviour/panelSearch';
 import MenuItems from '@workbench/components/MenuItems.vue';
 import ViewHead from '@workbench/components/ViewHead.vue';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
-import { useConnectionsStore } from '../state/connections';
-import ApiConfigProblems from './ApiConfigProblems.vue';
+import ConfigProblems from './ConfigProblems.vue';
+import EnvironmentsMatrix from './EnvironmentsMatrix.vue';
 import InlineValueInput from './InlineValueInput.vue';
-import { useCollectionsStore } from './state/collections';
-import { useMatrixModel } from './state/matrixModel';
-import { useVariableSetStore, useVariablesStore } from './state/variables';
-import { useVariablesMatrixStore } from './state/variablesMatrix';
-import VariablesMatrix from './VariablesMatrix.vue';
+import { useEnvironmentsMatrixStore } from './matrixEdits';
+import { useMatrixModel } from './matrixModel';
+import { useEnvironmentsModule } from './module';
+import { useEnvironmentsStore } from './store';
+import { useVariableSetStore } from './variableSet';
 
 // The Variables tab: a row per name, a column per file (collection defaults, then each
 // environment). Below NARROW_PX, one picked column.
 const NARROW_PX = 760;
 
-const matrix = useVariablesMatrixStore();
-const variablesStore = useVariablesStore();
+const matrix = useEnvironmentsMatrixStore();
+const environmentsStore = useEnvironmentsStore();
 const variableSetStore = useVariableSetStore();
-const collectionsStore = useCollectionsStore();
-const connectionsStore = useConnectionsStore();
+const host = useEnvironmentsModule();
 const model = useMatrixModel();
 
 const root = useTemplateRef<HTMLElement>('root');
 const { width } = useElementSize(root);
 const narrow = computed(() => width.value > 0 && width.value < NARROW_PX);
 
-const error = computed(() => matrix.error ?? variableSetStore.error ?? variablesStore.error);
+const error = computed(() => matrix.error ?? variableSetStore.error ?? environmentsStore.error);
 function dismissError(): void {
   matrix.dismissError();
   variableSetStore.setVariableSetError(null);
-  variablesStore.dismissError();
+  environmentsStore.dismissError();
 }
 
 const hasOwners = computed(() => model.owners.value.length > 0);
@@ -103,7 +101,7 @@ const ownerItems = computed<MenuItem[]>(() => [
 
 async function createEnvironment(name: string): Promise<void> {
   matrix.addingEnvironment = false;
-  const created = await variablesStore.createEnvironment(name);
+  const created = await environmentsStore.createEnvironment(name);
   if (created) matrix.shownOwnerId = created.id;
 }
 
@@ -115,12 +113,13 @@ async function focusNewRow(): Promise<void> {
 
 function findUsages(): void {
   if (!matrix.renamed) return;
-  collectionsStore.search = `{{${matrix.renamed.from}}}`;
+  host.findUsages(matrix.renamed.from);
   matrix.renamed = null;
-  openActivePanelSearch();
 }
 
 // A collection owner (or none) leaves the head plain; an environment paints it.
+const secretStorage = computed(() => host.secretStorage());
+
 const headColor = computed(() =>
   model.shownOwner.value?.scope === 'environment' ? model.shownOwner.value.color : undefined,
 );
@@ -138,7 +137,7 @@ const headColor = computed(() =>
       <div class="w-56"
         ><SearchField
           v-model="matrix.filter"
-          :placeholder="t('studio.api.common.filterByName.placeholder')"
+          :placeholder="t('common.field.filterByName.placeholder')"
           data-testid="variables-filter"
         /></div
       >
@@ -170,7 +169,7 @@ const headColor = computed(() =>
         class="w-48"
         value=""
         :placeholder="t('common.environmentName.aria')"
-        :label="t('studio.api.environments.new.label')"
+        :label="t('workbench.environments.new.label')"
         data-testid="matrix-new-env-name"
         @commit="createEnvironment"
         @cancel="matrix.addingEnvironment = false"
@@ -182,7 +181,7 @@ const headColor = computed(() =>
         data-testid="matrix-new-env"
         @click="matrix.addingEnvironment = true"
         ><CodiconIcon :name="ICON.environments" :size="13" />
-        {{ t('studio.api.environments.new.label') }}</Button
+        {{ t('workbench.environments.new.label') }}</Button
       >
       <Button
         v-if="hasOwners"
@@ -208,7 +207,7 @@ const headColor = computed(() =>
     </Alert>
     <Alert v-else-if="matrix.renamed" variant="info" strip data-testid="variables-renamed">
       <AlertDescription>{{
-        t('studio.api.variables.rename.notice.description', {
+        t('workbench.environments.variables.rename.notice.description', {
           from: matrix.renamed.from,
           to: matrix.renamed.to,
         })
@@ -220,7 +219,7 @@ const headColor = computed(() =>
           data-testid="variables-find-usages"
           @click="findUsages"
           ><CodiconIcon :name="ICON.search" :size="13" />
-          {{ t('studio.api.variables.rename.findUsages.label') }}</Button
+          {{ t('workbench.environments.variables.rename.findUsages.label') }}</Button
         >
         <TooltipIconButton
           :icon="ICON.close"
@@ -231,22 +230,22 @@ const headColor = computed(() =>
       </AlertAction>
     </Alert>
     <Alert
-      v-else-if="connectionsStore.secretStorage && !connectionsStore.secretStorage.available"
+      v-else-if="secretStorage && !secretStorage.available"
       variant="warn"
       strip
       data-testid="variables-secrets-unavailable"
     >
-      <AlertDescription>{{ connectionsStore.secretStorage.reason }}</AlertDescription>
+      <AlertDescription>{{ secretStorage.reason }}</AlertDescription>
     </Alert>
-    <ApiConfigProblems />
+    <ConfigProblems />
 
     <EmptyState
       v-if="isEmpty"
       fill
       data-testid="matrix-empty"
       :icon="ICON.variables"
-      :title="t('studio.api.variables.empty.title')"
-      :description="t('studio.api.variables.empty.description')"
+      :title="t('workbench.environments.variables.empty.title')"
+      :description="t('workbench.environments.variables.empty.description')"
     >
       <div class="flex gap-2">
         <Button
@@ -264,31 +263,31 @@ const headColor = computed(() =>
           data-testid="matrix-empty-new-env"
           @click="matrix.addingEnvironment = true"
           ><CodiconIcon :name="ICON.environments" :size="13" />
-          {{ t('studio.api.environments.new.label') }}</Button
+          {{ t('workbench.environments.new.label') }}</Button
         >
         <Button
           v-if="model.collections.value.length === 0"
           variant="dialog"
           size="kira-lg"
           data-testid="matrix-empty-new-collection"
-          @click="collectionsStore.createCollection()"
+          @click="host.createCollection()"
           ><CodiconIcon :name="ICON.newCollection" :size="13" />
           {{ t('common.newCollection.label') }}</Button
         >
       </div>
     </EmptyState>
     <template v-else>
-      <VariablesMatrix :model="model" :narrow="narrow" />
+      <EnvironmentsMatrix :model="model" :narrow="narrow" />
       <div
         class="flex shrink-0 items-center gap-3 border-t border-border px-3 py-1.5 text-kira-sm text-subtle"
         data-testid="matrix-footer"
       >
         <span data-testid="matrix-footer-counts">{{
           t('common.commaPair.label', {
-            first: t('studio.api.importReport.variables.label', {
+            first: t('common.field.variableCount.label', {
               count: model.allNames.value.length,
             }),
-            second: t('studio.api.variables.footer.environments.label', {
+            second: t('workbench.environments.variables.footer.environments.label', {
               count: model.envOwners.value.length,
             }),
           })
@@ -299,11 +298,13 @@ const headColor = computed(() =>
           data-testid="matrix-footer-missing"
           ><CodiconIcon :name="ICON.warning" :size="12" />
           {{
-            t('studio.api.variables.footer.missing.status', { count: model.missingCount.value })
+            t('workbench.environments.variables.footer.missing.status', {
+              count: model.missingCount.value,
+            })
           }}</span
         >
         <span v-if="!narrow" class="ml-auto">{{
-          t('studio.api.variables.footer.saved.hint')
+          t('workbench.environments.variables.footer.saved.hint')
         }}</span>
       </div>
     </template>

@@ -9,12 +9,12 @@ import {
 import type { HttpCodeLanguage } from '@shared/domain/http';
 import { t } from '@theme/i18n';
 import { copyOrReportError } from '@workbench/behaviour/clipboard';
+import { loadVariableRows } from '@workbench/environments/queries';
+import { createRevealExpiry } from '@workbench/environments/revealExpiry';
+import { useVariableSetStore } from '@workbench/environments/variableSet';
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 import { openApiRequestTab, patchHttpRequestTabState } from '../tabs';
-import { loadVariableRows } from './apiQueries';
-import { createRevealExpiry } from './revealExpiry';
-import { useVariableSetStore } from './variables';
 
 const CODE_LABEL: Readonly<Record<HttpCodeLanguage, string>> = {
   javascript: 'JavaScript',
@@ -210,8 +210,9 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
     state.resolved = null;
     // Nothing generated is persisted: dropped on close, as `revealedValues` is.
     revealedSecretValuesExpiry.clearAll();
-    // revealSecretValues writes variables.ts's `revealedValues`, not `revealedSecretValues`:
-    // closing only the latter left an entry ApiVariablesDialog.vue trusted with no re-auth.
+    // revealSecretValues writes the variable set store's `revealedValues`, not
+    // `revealedSecretValues`: closing only the latter left an entry the file editor trusted with no
+    // re-auth.
     useVariableSetStore().clearRevealed();
   }
 
@@ -234,8 +235,8 @@ export const useCopyAsCurlStore = defineStore('copyAsCurl', () => {
   }
 
   /**
-   * Environment wins over collection, as mergeVariableRows. async because loadVariableRows is
-   * cache-first, fetching only after an invalidating broadcast.
+   * Environment wins over collection, as the effective variables do. async because loadVariableRows
+   * is cache-first, fetching only after an invalidating broadcast.
    */
   async function findSecretVariableId(
     name: string,

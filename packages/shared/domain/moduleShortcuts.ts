@@ -4,7 +4,7 @@ import type { ShortcutId } from './shortcuts';
 /** The global chords whose effect follows the active module. */
 export type ModuleAction = Extract<
   ShortcutId,
-  'app.new' | 'app.newAlternate' | 'app.import' | 'api.environments'
+  'app.new' | 'app.newAlternate' | 'app.import' | 'app.environments'
 >;
 
 /**
@@ -12,11 +12,11 @@ export type ModuleAction = Extract<
  * importing the app.
  */
 export const MODULE_SHORTCUTS = {
-  studio: ['app.new', 'app.import'],
-  api: ['app.new', 'app.newAlternate', 'app.import', 'api.environments'],
-  automations: ['app.new', 'app.newAlternate'],
-  ade: ['app.new'],
-  git: ['app.new'],
+  studio: ['app.new', 'app.import', 'app.environments'],
+  api: ['app.new', 'app.newAlternate', 'app.import', 'app.environments'],
+  automations: ['app.new', 'app.newAlternate', 'app.environments'],
+  ade: ['app.new', 'app.environments'],
+  git: ['app.new', 'app.environments'],
 } as const satisfies Partial<Record<AppMode, readonly ModuleAction[]>>;
 
 export type MappedModule = keyof typeof MODULE_SHORTCUTS;

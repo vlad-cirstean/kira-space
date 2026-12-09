@@ -1,6 +1,5 @@
 // TypeScript mirrors of Go's model.Variable/Environment/VariableHistoryEntry and
-// apivars.RevealResult.
-import type { PaletteColor } from './color';
+// environments.RevealResult.
 
 export const VARIABLE_SCOPES = ['collection', 'environment'] as const;
 export type VariableScope = (typeof VARIABLE_SCOPES)[number];
@@ -17,17 +16,6 @@ export interface ApiVariable {
   description: string;
   /** A secret row whose sealed value exists; always false for a plain row. */
   secretSet: boolean;
-}
-
-export interface ApiEnvironment {
-  id: string;
-  name: string;
-  /** The environment's config file name in the api folder. */
-  file: string;
-  sortOrder: number;
-  isActive: boolean;
-  description: string;
-  color: PaletteColor;
 }
 
 export interface ApiVariableHistoryEntry {

@@ -1,12 +1,11 @@
 import type { PaletteColor } from '@shared/domain/color';
 import type { ApiVariable } from '@shared/domain/variables';
-import { matchesQuery } from '@workbench/behaviour/match';
 import { computed } from 'vue';
-import { useApiAgentAccess, useApiConfig } from './apiConfig';
-import { useVariableMatrix } from './apiQueries';
-import { useCollectionsStore } from './collections';
-import { useVariablesStore } from './variables';
-import { useVariablesMatrixStore } from './variablesMatrix';
+import { matchesQuery } from '../behaviour/match';
+import { useEnvironmentsMatrixStore } from './matrixEdits';
+import { useEnvironmentsModule } from './module';
+import { useAgentAccess, useConfig, useVariableMatrix } from './queries';
+import { useEnvironmentsStore } from './store';
 
 export interface MatrixOwner {
   scope: 'collection' | 'environment';
@@ -24,18 +23,18 @@ export type RowLock = 'none' | 'all' | 'mixed';
 
 /** The Variables tab's data: one row per name, one column per owner file. Derived, never stored. */
 export function useMatrixModel() {
-  const collectionsStore = useCollectionsStore();
-  const variablesStore = useVariablesStore();
-  const matrix = useVariablesMatrixStore();
-  const config = useApiConfig();
-  const access = useApiAgentAccess();
+  const host = useEnvironmentsModule();
+  const environmentsStore = useEnvironmentsStore();
+  const matrix = useEnvironmentsMatrixStore();
+  const config = useConfig();
+  const access = useAgentAccess();
 
-  const collections = computed(() => collectionsStore.collections);
+  const collections = computed(() => host.collections());
   const collection = computed(
     () =>
       collections.value.find((c) => c.id === matrix.collectionId) ?? collections.value[0] ?? null,
   );
-  const environments = computed(() => variablesStore.environments);
+  const environments = computed(() => environmentsStore.environments);
   const rows = useVariableMatrix(
     () => collection.value?.id ?? '',
     () => environments.value.map((e) => e.id),

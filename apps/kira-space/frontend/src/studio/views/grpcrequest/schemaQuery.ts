@@ -4,13 +4,14 @@ import { useQuery } from '@tanstack/vue-query';
 import { refDebounced } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
+import { loadEffective } from '@workbench/environments/queries';
+import { useEnvironmentsStore } from '@workbench/environments/store';
 import { KEEP_WHILE_OPEN, queryClient } from '@workbench/state/queryClient';
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { computed, type MaybeRefOrGetter, toValue, watch } from 'vue';
 import type { GrpcRequestTabRecord } from '../../../state/tabDomain';
-import { loadVariableRows } from '../../api/state/apiQueries';
 import { useCollectionsStore } from '../../api/state/collections';
-import { mergeVariableRows, useVariablesStore } from '../../api/state/variables';
+import { sendEnvironmentId, splitEffective } from '../../api/state/effectiveForSend';
 import { control } from '../../bridge/control';
 import { resolveWithDynamic } from '../shared/request/resolve';
 import { resolveGrpcTabState } from './resolve';
@@ -38,6 +39,7 @@ export interface GrpcSchemaSource {
 export function grpcSchemaSourceFor(tab: GrpcRequestTabRecord): GrpcSchemaSource {
   const { state } = tab;
   const collections = useCollectionsStore();
+  const environments = useEnvironmentsStore();
   return {
     mode: state.descriptorMode,
     target: state.target,
@@ -48,7 +50,12 @@ export function grpcSchemaSourceFor(tab: GrpcRequestTabRecord): GrpcSchemaSource
     importPaths: state.importPaths,
     metadata: state.metadata,
     collectionId: collections.collectionIdFor(state),
-    environmentId: useVariablesStore().environmentIdForTab(tab.id),
+    environmentId: sendEnvironmentId(
+      environments.environments,
+      collections.collectionIdFor(state),
+      state.environment,
+      environments.overrideFor(tab.id),
+    ),
     ready: state.itemId === null || collections.loaded,
   };
 }
@@ -87,11 +94,9 @@ async function describeSchema(
   let target = source.target;
   let metadata: GrpcMetaPairWire[] = [];
   if (source.mode === 'reflection') {
-    const [collectionRows, environmentRows] = await Promise.all([
-      loadVariableRows('collection', source.collectionId),
-      loadVariableRows('environment', source.environmentId),
-    ]);
-    const { values, secretNames } = mergeVariableRows(collectionRows, environmentRows);
+    const { values, secretNames } = splitEffective(
+      await loadEffective(source.collectionId, source.environmentId),
+    );
     const fields = { target: source.target, metadata: source.metadata, message: '' };
     const resolved = await resolveWithDynamic((dynamic) =>
       resolveGrpcTabState(fields, values, secretNames, dynamic),

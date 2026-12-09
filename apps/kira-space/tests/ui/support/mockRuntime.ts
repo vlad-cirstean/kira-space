@@ -12,6 +12,7 @@ import {
 import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
 import { STUDIO_TAB_KIND_MODE, type StudioTabKind } from '../../../frontend/src/state/tabDomain';
 import { contract } from './contract';
+import { effectiveBody } from './effectiveMock';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
@@ -400,6 +401,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   collectionsDeleteMany: 'CollectionsService.DeleteMany',
   collectionsMoveItems: 'CollectionsService.MoveItems',
   collectionsReorderCollections: 'CollectionsService.ReorderCollections',
+  collectionsSetEnvironment: 'CollectionsService.SetEnvironment',
   collectionsImport: 'CollectionsService.Import',
   collectionsExport: 'CollectionsService.Export',
   apiConfigView: 'ApiConfigService.View',
@@ -423,6 +425,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   variablesDuplicateEnvironment: 'EnvironmentsService.Duplicate',
   variablesReorderEnvironments: 'EnvironmentsService.Reorder',
   variablesSetActiveEnvironment: 'EnvironmentsService.SetActive',
+  environmentsEffective: 'EnvironmentsService.Effective',
   variablesList: 'VariablesService.List',
   variablesHistory: 'VariablesService.History',
   variablesReveal: 'VariablesService.Reveal',
@@ -800,7 +803,8 @@ export async function installControlMocks(
       }
       return undefined;
     },
-    resolveMissingBody: (channel, byChannel) => {
+    resolveMissingBody: (channel, byChannel, callArgs) => {
+      if (channel === IPC.environmentsEffective) return effectiveBody(byChannel, callArgs);
       if (channel === IPC.opsCancel) {
         void page
           .evaluate(() =>

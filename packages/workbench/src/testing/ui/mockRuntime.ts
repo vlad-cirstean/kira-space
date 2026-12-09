@@ -150,6 +150,7 @@ export interface InstallControlMocksConfig {
   resolveMissingBody?: (
     channel: string,
     byChannel: ReadonlyMap<string, ControlSnapshot[]>,
+    callArgs: unknown,
   ) => string | undefined;
 }
 
@@ -217,7 +218,7 @@ export async function installControlMocks(
     channel: string,
     callArgs: unknown,
   ): Promise<void> {
-    const missingBody = config.resolveMissingBody?.(channel, byChannel);
+    const missingBody = config.resolveMissingBody?.(channel, byChannel, callArgs);
     if (missingBody !== undefined) {
       await route.fulfill({ status: 200, contentType: 'application/json', body: missingBody });
       return;

@@ -13,8 +13,8 @@ import { ICON } from '@theme/icons';
 import { cn } from '@theme/lib/utils';
 import { computed, ref, watch } from 'vue';
 import InlineValueInput from './InlineValueInput.vue';
+import { cellKey, useEnvironmentsMatrixStore } from './matrixEdits';
 import SecretCellInput from './SecretCellInput.vue';
-import { cellKey, useVariablesMatrixStore } from './state/variablesMatrix';
 
 // One Variables-tab cell: plain value, masked secret, dimmed default, or nothing. Enter or blur
 // commits, Escape cancels; the parent makes the edit call.
@@ -49,7 +49,7 @@ const emit = defineEmits<{
   reveal: [];
 }>();
 
-const matrix = useVariablesMatrixStore();
+const matrix = useEnvironmentsMatrixStore();
 const key = computed(() => cellKey(props.ownerId, props.name));
 const editing = computed(() => matrix.editing === key.value);
 
@@ -100,7 +100,7 @@ function onEye(): void {
 }
 
 const inheritedTooltip = computed(() =>
-  t('studio.api.variables.cell.inherited.tooltip', {
+  t('workbench.environments.variables.cell.inherited.tooltip', {
     collection: props.collectionName,
     environment: props.ownerName,
   }),
@@ -123,22 +123,24 @@ const surface = computed(() =>
       <SecretCellInput
         v-if="editing && isSecret"
         :set="secretSet"
-        :label="t('studio.api.variables.cell.input.aria', { name, owner: ownerName })"
-        :placeholder="t('studio.api.variables.cell.secretInput.placeholder')"
+        :label="t('workbench.environments.variables.cell.input.aria', { name, owner: ownerName })"
+        :placeholder="t('workbench.environments.variables.cell.secretInput.placeholder')"
         @commit="commit"
         @cancel="cancel"
       />
       <InlineValueInput
         v-else-if="editing"
         :value="plain"
-        :label="t('studio.api.variables.cell.input.aria', { name, owner: ownerName })"
+        :label="t('workbench.environments.variables.cell.input.aria', { name, owner: ownerName })"
         allow-empty
         data-testid="matrix-cell-input"
         @commit="commit"
         @cancel="cancel"
       />
       <template v-else-if="kind === 'value'">
-        <TextTooltip v-if="overridden" :text="t('studio.api.variables.cell.overridden.tooltip')"
+        <TextTooltip
+          v-if="overridden"
+          :text="t('workbench.environments.variables.cell.overridden.tooltip')"
           ><span class="min-w-0 truncate font-data text-kira-md text-subtle">{{
             plain
           }}</span></TextTooltip
@@ -161,7 +163,7 @@ const surface = computed(() =>
           <TooltipIconButton
             v-if="!readonly"
             :icon="ICON.edit"
-            :label="t('studio.api.variables.cell.replace.label')"
+            :label="t('workbench.environments.variables.cell.replace.label')"
             :data-testid="`matrix-replace-${name}-${ownerId}`"
             @click.stop="begin"
           />
@@ -205,10 +207,12 @@ const surface = computed(() =>
         v-else
         class="text-kira-sm text-subtle opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100"
         >{{
-          t('studio.api.variables.cell.setDefault.placeholder')
+          t('workbench.environments.variables.cell.setDefault.placeholder')
         }}</span
       >
-      <TextTooltip v-if="shared && !editing" :text="t('studio.api.variables.cell.shared.tooltip')"
+      <TextTooltip
+        v-if="shared && !editing"
+        :text="t('workbench.environments.variables.cell.shared.tooltip')"
         ><CodiconIcon name="hubot" :size="12" class="ml-auto shrink-0 text-subtle" /></TextTooltip
       >
     </div>

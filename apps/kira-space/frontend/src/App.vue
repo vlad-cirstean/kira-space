@@ -149,7 +149,7 @@ function moduleActionSubscriptions(): Array<() => void> {
     on(control.onNew, 'app.new'),
     on(control.onNewAlternate, 'app.newAlternate'),
     on(control.onImport, 'app.import'),
-    on(control.onApiEnvironments, 'api.environments'),
+    on(control.onApiEnvironments, 'app.environments'),
   ];
 }
 

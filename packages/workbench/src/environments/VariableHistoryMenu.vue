@@ -10,7 +10,7 @@ import { rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { reactive } from 'vue';
-import { useVariableSetStore } from './state/variables';
+import { useVariableSetStore } from './variableSet';
 
 const variableSetStore = useVariableSetStore();
 
@@ -57,7 +57,7 @@ function onEye(entry: ApiVariableHistoryEntry): void {
         kind="empty"
         data-testid="variable-history-empty"
         >{{
-          t('studio.api.variableHistory.empty')
+          t('workbench.environments.variableHistory.empty')
         }}</InlineState
       >
       <div

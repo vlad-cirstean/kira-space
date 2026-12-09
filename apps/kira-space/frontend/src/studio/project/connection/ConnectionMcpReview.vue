@@ -3,8 +3,8 @@ import type { ConnectionFileMcp } from '@shared/domain/connectionConfig';
 import { BROWSE_KINDS } from '@shared/domain/dbmcp';
 import { FieldDescription, FieldLegend, FieldSet } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
+import ReviewChoiceField from '@workbench/components/ReviewChoiceField.vue';
 import { useSettingsStore } from '../../../state/settings';
-import ReviewChoiceField from '../../components/ReviewChoiceField.vue';
 
 // Result review per mode: which run_query results Kira holds for the user before the agent gets
 // them.

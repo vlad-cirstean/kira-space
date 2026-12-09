@@ -1,5 +1,5 @@
 import type { ApiFileVariable } from '@shared/domain/apiConfig';
-import type { FieldSpec } from '@workbench/config/configForm';
+import type { FieldSpec } from '../config/configForm';
 
 // Every leaf the variables dialog writes, in the file's own keys. A collection's name and
 // description never change here.

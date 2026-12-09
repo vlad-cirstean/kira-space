@@ -9,6 +9,7 @@ import { useTreePointerDrag } from '@workbench/behaviour/treePointerDrag';
 import { useTreeShortcuts } from '@workbench/behaviour/treeShortcuts';
 import { useTreeVirtualRows } from '@workbench/behaviour/treeVirtualRows';
 import { STICKY_ROW_CLASS, VIRTUAL_ROW_CLASS } from '@workbench/behaviour/virtualRows';
+import { useEnvironmentsStore } from '@workbench/environments/store';
 import { useRowHeight } from '@workbench/lib/rowHeight';
 import { isPrimaryModifier } from '@workbench/shortcuts/keys';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
@@ -30,7 +31,6 @@ import { useCollectionSelectionStore } from './state/collectionSelection';
 import { type CollectionRowVm, useCollectionsStore } from './state/collections';
 import { useImportCurlStore } from './state/curl';
 import { useDynamicValuesStore } from './state/dynamicValues';
-import { useVariablesStore } from './state/variables';
 import { hasOpenRequestTab } from './tabs';
 
 const confirmDialogStore = useConfirmDialogStore();
@@ -39,7 +39,7 @@ const dynamicValuesStore = useDynamicValuesStore();
 const collectionsStore = useCollectionsStore();
 const selection = useCollectionSelectionStore();
 const importCurlStore = useImportCurlStore();
-const variablesStore = useVariablesStore();
+const environmentsStore = useEnvironmentsStore();
 
 // TreeHost's recipe inlined via useTreeVirtualRows, as ProjectTree.vue, not a wrapper component.
 const { single: rowHeight } = useRowHeight();
@@ -127,8 +127,8 @@ const actions: CollectionMenuActions = {
   importPostman: () => void collectionsStore.importPostman(),
   importCurl: () => importCurlStore.openImportCurlDialog(),
   exportCollection: (row) => void collectionsStore.exportCollection(row.id, row.name),
-  variables: (row) => variablesStore.openEnvironments(row.id),
-  environments: () => variablesStore.openEnvironments(),
+  variables: (row) => environmentsStore.openEditor(row.id),
+  environments: () => environmentsStore.openEditor(),
   dynamicValues: () => dynamicValuesStore.openDynamicValuesDialog(),
 };
 

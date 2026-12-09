@@ -1,16 +1,16 @@
 import type { ApiUnlockResult, ApiVariableEdit } from '@shared/domain/apiConfig';
-import { useTaskAction } from '@workbench/behaviour/asyncAction';
-import { queryClient } from '@workbench/state/queryClient';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { editVariables, unlockVariables } from './apiQueries';
+import { useTaskAction } from '../behaviour/asyncAction';
+import { queryClient } from '../state/queryClient';
+import { editVariables, unlockVariables } from './queries';
 
 export function cellKey(ownerId: string, name: string): string {
   return `${ownerId}\u0000${name}`;
 }
 
 // Variables tab UI state; rows are query data, every edit goes through `edit`.
-export const useVariablesMatrixStore = defineStore('variablesMatrix', () => {
+export const useEnvironmentsMatrixStore = defineStore('environmentsMatrix', () => {
   const filter = ref('');
   /** Collection behind the default column; '' means the first. */
   const collectionId = ref('');

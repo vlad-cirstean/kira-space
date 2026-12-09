@@ -15,13 +15,20 @@ Global environments, independent of the Api module. Package `apps/kira-space/int
 
 ## Binding and precedence
 
-- A consumer reads one environment: `off` (default when absent), `active` or a pinned environment stem. `Binding.EnvironmentID(active)`; a pinned stem maps to its row through `Service.Resolve` (unknown stem is `NotFound`). Collections store it as `environment` in the collection file; a scratch request (no collection) reads the active one. Part 2 adds scratch tabs and other consumers.
-- Precedence lives in Go only: `Effective(layers...)`, environment layer first, then collection. First row of a name wins inside a layer; a higher layer's secret shadows lower layers even when unset or unreadable. `Service.EffectiveFor(collection, active)` applies the binding; `NewResolver(collection, active)` resolves secrets for a send. The renderer substitutes plain values from `EnvironmentsService.Effective` and `variablesForSend` follows the binding; Go resolves secret references.
+- A consumer reads one environment: `off` (default when absent), `active` or a pinned environment stem. `Binding.EnvironmentID(active)`; a pinned stem maps to its row through `Service.Resolve` (unknown stem is `NotFound`). Collections store it as `environment` in the collection file, and `CreateCollection` writes no key, so a new collection reads none; `CollectionsService.SetEnvironment(collectionId, binding)` edits it (a pinned binding is the file stem). A scratch request tab (no collection) keeps its binding in `tab.state.environment`, defaulting to `off` (`active` for a tab saved before P862, drop at v0.4.0). An imported collection is written bound to `active`.
+- Precedence lives in Go only: `Effective(layers...)`, environment layer first, then collection. First row of a name wins inside a layer; a higher layer's secret shadows lower layers even when unset or unreadable. `Service.EffectiveFor(collection, active)` applies the binding; `NewResolver(collection, active)` resolves secrets for a send. The renderer substitutes plain values from `EnvironmentsService.Effective` (`effectiveForSend(tabId, itemId)` in `studio/api/state/effectiveForSend.ts`: a collection send passes the caller's active environment and Go applies the binding, a scratch send passes the environment its binding names); Go resolves secret references. A pinned stem naming no environment resolves to none.
 
 ## Bound surface and events
 
 - `EnvironmentsService`: `List`, `Create`, `Delete`, `Duplicate` (copies sealed values), `Reorder`, `SetActive`, `AgentAccess`, `Effective`. `VariablesService`: `List`, `History`, `Reveal`, `RevealHistory` (either owner). `VariablesEditService`: `Edit`, `Unlock` (one batch across collection and environment files). `ApiConfigService` keeps the combined view, owner-tagged secrets and file calls routed by suffix.
 - Event `kira:environments:changed` (`ApiDataChanged` payload; kinds `environments`, `variables` scope environment, `config`). Collection changes stay on `kira:api:dataChanged`.
+
+## Frontend
+
+- Code lives in `packages/workbench/src/environments/`; the app provides an `EnvironmentsSeam` at startup (`apps/kira-space/frontend/src/environments/seam.ts`, via `startStudioSync`), because a package cannot import app code. Server state is TanStack Query (`queries.ts`: list, variable rows per owner, `Effective`, config files); `applyDataChange` turns each `kira:api:dataChanged` and `kira:environments:changed` change into a refetch.
+- One Pinia store `useEnvironmentsStore`: the environment list, the active selection and each incognito tab's in-memory pick (an incognito tab on the `active` binding picks for itself, never moving the app-wide one). `resolveEnvironmentId(list, binding, override)` is the one binding lookup.
+- One picker `EnvironmentPicker.vue`: mode `active` (status bar `EnvironmentStatusItem.vue`, every module) and mode `binding` (request toolbars: Off, Active (name), each environment pinned). A saved request edits its collection's binding; a scratch tab edits its own state.
+- One editor tab, kind `environments-editor` (`EnvironmentsView.vue`: the matrix, the file editor, config problems), global like a terminal: it opens in the visible workspace, one per workspace, from the picker, the collections panel or the shortcut `app.environments` (⌥⌘E, in every module). Persisted `environments` and `variable-set` tabs reopen as it (`restoreLegacyVariableTabs`; drop at v0.4.0).
 
 ## Config sync
 
@@ -30,9 +37,9 @@ Global environments, independent of the Api module. Package `apps/kira-space/int
 ## Migration from v0.3.32 (drop at v0.4.0)
 
 - SQL `0128_p862_environments.sql`: copies `api_environments`, the environment rows of `api_variables` and their history into the new tables with the same ids, rebuilds `api_variables` without `environment_id` and `secret_value`, renames the `config_last_valid` folder.
-- `environments.MoveFromAPI` (appwire startup, idempotent): copies each `*.environment.yaml` from the api folder, copies referenced sealed secrets owner `api` to `environments`, adds `environment: active` to collection files without the key (keeps the old active-environment behavior), moves the config sync mode, deactivated list and merge bases, then removes the originals and the moved secrets no collection file names. Marked `// drop at v0.4.0` (`migrate.go`).
+- `environments.MoveFromAPI` (appwire startup, idempotent): copies each `*.environment.yaml` from the api folder, copies referenced sealed secrets owner `api` to `environments`, adds `environment: active` to collection files without the key (keeps the old active-environment behavior; a collection created afterwards has no key and reads none), moves the config sync mode, deactivated list and merge bases, then removes the originals and the moved secrets no collection file names. Marked `// drop at v0.4.0` (`migrate.go`).
 
 ## Tests
 
 - Unit `environments/effective_test.go` (layer, shadowing and duplicate-name matrix).
-- Flows `envflow`: `TestEnvironmentsResolve` (contract `environments-resolve.json`), `TestEnvironmentsMigration`; `configsyncflow` `TestEnvironmentsModuleAndMovedFile`; storage `TestMigration0128Environments`. The `apiflow` flows cover variables, edits, agent access and files over both stores.
+- Flows `envflow`: `TestEnvironmentsResolve` (contract `environments-resolve.json`, read by `tests/ui/studio/environments-resolve.spec.ts`, which asserts the same resolved URLs, masked header and picker labels), `TestEnvironmentsMigration`; `configsyncflow` `TestEnvironmentsModuleAndMovedFile`; storage `TestMigration0128Environments`. The `apiflow` flows cover variables, edits, agent access and files over both stores.

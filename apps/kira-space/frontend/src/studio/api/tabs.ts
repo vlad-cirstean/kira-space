@@ -17,7 +17,6 @@ import {
   type HttpRequestTabRecord,
 } from '../../state/tabDomain';
 import { type OpenTabResult, useTabsStore } from '../../state/tabs';
-import { useVariablesMatrixStore } from './state/variablesMatrix';
 
 // Tab helpers over the generic openTab/patchTabState primitives.
 
@@ -166,13 +165,4 @@ export function findHttpRequestTab(id: string): HttpRequestTabRecord | null {
 
 export function findGrpcRequestTab(id: string): GrpcRequestTabRecord | null {
   return asGrpcRequestTab(useTabsStore().tabs.find((t) => t.id === id));
-}
-
-/**
- * The Variables tab (kind `environments`): one fixed-path tab, so the action focuses it. A
- * collection id points its default column there.
- */
-export function openVariablesTab(collectionId?: string): OpenTabResult {
-  if (collectionId) useVariablesMatrixStore().focusCollection(collectionId);
-  return useTabsStore().openTab('environments', null, 'environments', () => ({}), { reuse: true });
 }

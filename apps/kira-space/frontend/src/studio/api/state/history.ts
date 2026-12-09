@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/vue-query';
 import { errorText } from '@workbench/bridge/codedError';
-import { KEEP_WHILE_OPEN, queryClient } from '@workbench/state/queryClient';
+import { KEEP_WHILE_OPEN, queryClient, refreshQuery } from '@workbench/state/queryClient';
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { computed, type MaybeRefOrGetter, reactive, toValue, watch } from 'vue';
-import { refreshApiQuery } from './apiQueries';
 
 // Response-history server state as TanStack Query plus per-tab UI state. Keys mirror Go's scope
 // key. The list observer runs only while History shows.
@@ -146,7 +145,7 @@ export function createHistoryQueries<
     const key = listKeyFor(tabId);
     if (!key) return;
     ensure(tabId).viewingId = null;
-    void refreshApiQuery(key);
+    void refreshQuery(key);
   }
 
   async function del(tabId: string, id: string): Promise<void> {
@@ -162,7 +161,7 @@ export function createHistoryQueries<
     state.actionError = null;
     if (state.viewingId === id) state.viewingId = null;
     queryClient.removeQueries({ queryKey: snapshotKey(id), exact: true });
-    await refreshApiQuery(key);
+    await refreshQuery(key);
   }
 
   /** The destructive, unrecoverable action: the caller gates it behind confirm(). */
@@ -184,7 +183,7 @@ export function createHistoryQueries<
     for (const entry of queryClient.getQueryData<Entry[]>(key) ?? []) {
       queryClient.removeQueries({ queryKey: snapshotKey(entry.id), exact: true });
     }
-    await refreshApiQuery(key);
+    await refreshQuery(key);
   }
 
   return {

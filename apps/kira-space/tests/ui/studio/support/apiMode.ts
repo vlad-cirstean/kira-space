@@ -125,3 +125,13 @@ export const UNARY_SCHEMA = {
   mode: 'reflection',
   warnings: [] as string[],
 };
+
+/** A new scratch request reads no environment; this binds it to the active one. */
+export async function bindActiveEnvironment(page: Page): Promise<void> {
+  await page.click('[data-testid="api-environment-select"]');
+  await page.click('[data-testid="api-environment-option-active"]');
+  await expect(page.locator('[data-testid="api-environment-select"]')).toHaveAttribute(
+    'data-value',
+    'active',
+  );
+}

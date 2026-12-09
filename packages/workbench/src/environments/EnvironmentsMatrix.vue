@@ -28,24 +28,25 @@ import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { runMenuShortcut, useContextMenuStore } from '@workbench/state/contextMenu';
 import { type ComponentPublicInstance, computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import EnvironmentColumnMenu from './EnvironmentColumnMenu.vue';
+import { useEnvironmentFileEditorStore } from './fileEditor';
 import InlineValueInput from './InlineValueInput.vue';
-import { variableCellMenu, variableRowMenu } from './menu';
-import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
-import type { MatrixModel, MatrixOwner } from './state/matrixModel';
-import { useVariableSetStore, useVariablesStore } from './state/variables';
-import { cellKey, useVariablesMatrixStore } from './state/variablesMatrix';
+import { cellKey, useEnvironmentsMatrixStore } from './matrixEdits';
+import type { MatrixModel, MatrixOwner } from './matrixModel';
+import { variableCellMenu, variableRowMenu } from './menus';
+import { useEnvironmentsStore } from './store';
 import VariableCell from './VariableCell.vue';
 import VariableHistoryMenu from './VariableHistoryMenu.vue';
+import { useVariableSetStore } from './variableSet';
 import { defaultAgentHosts } from './variablesForm';
 
 // A row per name, a column per file (collection default, then each environment). Every commit is an
 // EditVariables call; the file is the draft.
 const props = defineProps<{ model: MatrixModel; narrow: boolean }>();
 
-const matrix = useVariablesMatrixStore();
-const variablesStore = useVariablesStore();
+const matrix = useEnvironmentsMatrixStore();
+const environmentsStore = useEnvironmentsStore();
 const variableSetStore = useVariableSetStore();
-const dialogStore = useApiVariablesDialogStore();
+const dialogStore = useEnvironmentFileEditorStore();
 const confirmDialogStore = useConfirmDialogStore();
 const contextMenuStore = useContextMenuStore();
 
@@ -56,7 +57,7 @@ const columns = computed<MatrixOwner[]>(() =>
       : []
     : props.model.owners.value,
 );
-const activeId = computed(() => variablesStore.activeEnvironmentId);
+const activeId = computed(() => environmentsStore.activeId);
 
 // Each environment column keeps at least this width; the grid scrolls sideways past it.
 const NAME_COL_REM = 14;
@@ -146,9 +147,9 @@ async function toggleLock(name: string): Promise<void> {
     holders.map((o) => edit(o, name, 'unlock')),
     () =>
       confirmDialogStore.confirm({
-        title: t('studio.api.variables.unlock.confirm.title'),
-        message: t('studio.api.variables.unlock.confirm.body', { name }),
-        confirmLabel: t('studio.api.variables.row.unlock.label'),
+        title: t('workbench.environments.variables.unlock.confirm.title'),
+        message: t('workbench.environments.variables.unlock.confirm.body', { name }),
+        confirmLabel: t('workbench.environments.variables.row.unlock.label'),
         tone: 'danger',
       }),
   );
@@ -170,8 +171,8 @@ async function commitRowEdit(name: string, value: string): Promise<void> {
 
 async function removeRow(name: string): Promise<void> {
   const ok = await confirmDialogStore.confirm({
-    title: t('studio.api.variables.delete.confirm.title'),
-    message: t('studio.api.variables.delete.confirm.body', { name }),
+    title: t('workbench.environments.variables.delete.confirm.title'),
+    message: t('workbench.environments.variables.delete.confirm.body', { name }),
     confirmLabel: t('common.action.delete.label'),
     tone: 'danger',
   });
@@ -303,15 +304,15 @@ function onCellKeydown(e: KeyboardEvent): void {
   <div class="min-h-0 flex-1 overflow-auto" data-testid="variables-matrix-scroll">
     <RadioGroup
       class="contents"
-      :aria-label="t('studio.api.environments.activeGroup.aria')"
+      :aria-label="t('workbench.environments.activeGroup.aria')"
       :model-value="activeId"
-      @update:model-value="(id) => variablesStore.setActiveEnvironment(String(id))"
+      @update:model-value="(id) => environmentsStore.setActive(String(id))"
     >
       <Table
         columns
         class="table-fixed"
         :style="{ minWidth: tableMinWidth }"
-        :aria-label="t('studio.api.variables.grid.aria')"
+        :aria-label="t('workbench.environments.variables.grid.aria')"
       >
         <colgroup>
           <col class="w-56">
@@ -334,13 +335,13 @@ function onCellKeydown(e: KeyboardEvent): void {
                   <TextTooltip
                     :text="
                       col.isActive
-                        ? t('studio.api.environments.active.tooltip')
-                        : t('studio.api.variables.column.makeActive.tooltip')
+                        ? t('workbench.environments.active.tooltip')
+                        : t('workbench.environments.variables.column.makeActive.tooltip')
                     "
                   >
                     <RadioGroupItem
                       :value="col.id"
-                      :aria-label="t('studio.api.environments.active.aria', { name: col.name })"
+                      :aria-label="t('workbench.environments.active.aria', { name: col.name })"
                       :data-testid="`matrix-activate-${col.id}`"
                     />
                   </TextTooltip>
@@ -350,10 +351,12 @@ function onCellKeydown(e: KeyboardEvent): void {
                     }}</span></ColourChip
                   >
                   <Badge v-if="col.isActive" class="ml-1">{{
-                    t('studio.api.environments.active.tooltip')
+                    t('workbench.environments.active.tooltip')
                   }}</Badge>
                 </template>
-                <TextTooltip v-else :text="t('studio.api.variables.column.default.tooltip')"
+                <TextTooltip
+                  v-else
+                  :text="t('workbench.environments.variables.column.default.tooltip')"
                   ><span class="flex min-w-0 items-center gap-1 text-kira-md text-muted-foreground"
                     ><CodiconIcon name="library" :size="13" />
                     <span class="truncate" data-testid="matrix-col-name">{{ col.name }}</span></span
@@ -361,7 +364,7 @@ function onCellKeydown(e: KeyboardEvent): void {
                 >
                 <TextTooltip
                   v-if="col.broken"
-                  :text="t('studio.api.variables.column.broken.tooltip')"
+                  :text="t('workbench.environments.variables.column.broken.tooltip')"
                   ><CodiconIcon :name="ICON.warning" :size="12" class="text-warn" /></TextTooltip
                 >
                 <span class="ml-auto"><EnvironmentColumnMenu :owner="col" /></span>
@@ -371,7 +374,7 @@ function onCellKeydown(e: KeyboardEvent): void {
               <TooltipIconButton
                 v-if="!narrow"
                 :icon="ICON.add"
-                :label="t('studio.api.environments.new.label')"
+                :label="t('workbench.environments.new.label')"
                 data-testid="matrix-add-env-col"
                 @click="matrix.addingEnvironment = true"
               />
@@ -404,8 +407,8 @@ function onCellKeydown(e: KeyboardEvent): void {
                   :allow-empty="matrix.rowEdit.mode === 'describe'"
                   :label="
                     matrix.rowEdit.mode === 'describe'
-                      ? t('studio.api.variables.row.description.aria', { name })
-                      : t('studio.api.variables.row.name.aria', { name })
+                      ? t('workbench.environments.variables.row.description.aria', { name })
+                      : t('workbench.environments.variables.row.name.aria', { name })
                   "
                   data-testid="matrix-row-input"
                   @commit="(text) => commitRowEdit(name, text)"
@@ -430,10 +433,10 @@ function onCellKeydown(e: KeyboardEvent): void {
                     :icon="model.lockOf(name) === 'none' ? 'unlock' : 'lock'"
                     :label="
                       model.lockOf(name) === 'none'
-                        ? t('studio.api.variables.row.lock.label')
+                        ? t('workbench.environments.variables.row.lock.label')
                         : model.lockOf(name) === 'all'
-                          ? t('studio.api.variables.row.unlock.label')
-                          : t('studio.api.variables.row.lockMixed.label')
+                          ? t('workbench.environments.variables.row.unlock.label')
+                          : t('workbench.environments.variables.row.lockMixed.label')
                     "
                     :pressed="model.lockOf(name) === 'all'"
                     :data-testid="`matrix-secret-${name}`"
@@ -474,7 +477,7 @@ function onCellKeydown(e: KeyboardEvent): void {
             <TableCell class="text-center">
               <MenuIconButton
                 :icon="ICON.moreActions"
-                :label="t('studio.api.variables.actions.aria', { name })"
+                :label="t('workbench.environments.variables.actions.aria', { name })"
                 :items="() => rowMenu(name)"
                 :data-testid="`matrix-row-menu-${name}`"
               />
@@ -501,8 +504,10 @@ function onCellKeydown(e: KeyboardEvent): void {
                 v-model="newValue"
                 size="kira"
                 class="font-data"
-                :placeholder="t('studio.api.variables.new.value.placeholder', { name: col.name })"
-                :aria-label="t('studio.api.variables.new.value.aria', { name: col.name })"
+                :placeholder="t('common.field.newVariableValue.placeholder', { name: col.name })"
+                :aria-label="
+                  t('workbench.environments.variables.new.value.aria', { name: col.name })
+                "
                 data-testid="matrix-new-value"
                 @keydown.enter.prevent="addRow"
                 @keydown.esc.stop.prevent="clearNewRow"

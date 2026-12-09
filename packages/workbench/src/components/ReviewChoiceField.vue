@@ -20,13 +20,11 @@ const items = computed(() =>
     {
       value: 'inherit',
       label: t(
-        props.appOn
-          ? 'studio.project.connectionDialog.mcp.reviewInheritOn.option'
-          : 'studio.project.connectionDialog.mcp.reviewInheritOff.option',
+        props.appOn ? 'common.mcp.reviewInheritOn.option' : 'common.mcp.reviewInheritOff.option',
       ),
     },
-    { value: 'review', label: t('studio.project.connectionDialog.mcp.reviewAlways.option') },
-    { value: 'send', label: t('studio.project.connectionDialog.mcp.reviewNever.option') },
+    { value: 'review', label: t('common.mcp.reviewAlways.option') },
+    { value: 'send', label: t('common.mcp.reviewNever.option') },
   ].map((i) => ({ ...i, testid: `${props.testid}-${i.value}`, disabled: props.disabled })),
 );
 </script>

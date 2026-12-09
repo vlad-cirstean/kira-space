@@ -121,8 +121,8 @@ const studioTabKindSchema = /*#__PURE__*/ z.enum([
   'http-request',
   // Second 'api' kind: a protocol and a surface, named like 'http-request'.
   'grpc-request',
-  // The fourth 'api' kind: the environment list.
-  'environments',
+  // The environments editor: one global tab, opened in whichever module is visible.
+  'environments-editor',
 ]);
 export type StudioTabKind = z.infer<typeof studioTabKindSchema>;
 
@@ -138,7 +138,7 @@ export const STUDIO_TAB_KIND_MODE: Record<StudioTabKind, TabScope> = {
   browse: 'studio',
   'http-request': 'api',
   'grpc-request': 'api',
-  environments: 'api',
+  'environments-editor': 'api',
 };
 
 // Every field defaulted, so a row missing a field still passes safeParse.
@@ -215,7 +215,7 @@ export const browseTabStateSchema = /*#__PURE__*/ z.object({
 });
 export type BrowseTabState = z.infer<typeof browseTabStateSchema>;
 
-// The environments tab carries no state: an empty object for parseState to validate.
+// The environments editor tab carries no state: an empty object for parseState to validate.
 export const environmentsTabStateSchema = /*#__PURE__*/ z.object({});
 export type EnvironmentsTabState = z.infer<typeof environmentsTabStateSchema>;
 
@@ -307,7 +307,7 @@ const tabRecordSchema = /*#__PURE__*/ z.discriminatedUnion('kind', [
   }),
   /*#__PURE__*/ z.object({
     ...tabRecordBase,
-    kind: z.literal('environments'),
+    kind: z.literal('environments-editor'),
     state: environmentsTabStateSchema,
   }),
 ]);

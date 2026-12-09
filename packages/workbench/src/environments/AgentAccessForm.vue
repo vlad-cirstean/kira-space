@@ -19,9 +19,9 @@ import {
   TagsInputItemText,
 } from '@theme/components/ui/tags-input';
 import { t } from '@theme/i18n';
+import ReviewChoiceField from '@workbench/components/ReviewChoiceField.vue';
 import { useId } from 'vue';
-import { useSettingsStore } from '../../state/settings';
-import ReviewChoiceField from '../components/ReviewChoiceField.vue';
+import { useEnvironmentsModule } from './module';
 import { cleanVariable, defaultAgentHosts } from './variablesForm';
 
 // Which environment variables an agent may use via API request tools, and where a secret may go.
@@ -29,12 +29,12 @@ import { cleanVariable, defaultAgentHosts } from './variablesForm';
 const props = defineProps<{ errorFor: (pointer: string) => string | undefined }>();
 const env = defineModel<ApiEnvironmentFileModel>({ required: true });
 const readsId = useId();
-const settingsStore = useSettingsStore();
+const host = useEnvironmentsModule();
 
 // A class left out of agentReview is inherit; the object is dropped once both are.
 const REVIEW_CLASSES = [
-  { cls: 'read', label: 'studio.api.agentAccess.reviewRead.label' },
-  { cls: 'write', label: 'studio.api.agentAccess.reviewWrite.label' },
+  { cls: 'read', label: 'workbench.environments.agentAccess.reviewRead.label' },
+  { cls: 'write', label: 'workbench.environments.agentAccess.reviewWrite.label' },
 ] as const;
 type ReviewClass = (typeof REVIEW_CLASSES)[number]['cls'];
 
@@ -78,7 +78,7 @@ function setHosts(index: number, v: ApiFileVariable, hosts: string[]): void {
 
 function hostsError(index: number, v: ApiFileVariable): string | undefined {
   if (v.secret && v.agent && !v.agentHosts?.length) {
-    return t('studio.api.agentAccess.hostsRequired.error');
+    return t('workbench.environments.agentAccess.hostsRequired.error');
   }
   return (
     props.errorFor(`/variables/${index}/agentHosts`) ?? props.errorFor(`/variables/${index}/agent`)
@@ -88,7 +88,7 @@ function hostsError(index: number, v: ApiFileVariable): string | undefined {
 
 <template>
   <div class="flex flex-col gap-3 p-3" data-testid="api-section-agent">
-    <FieldDescription>{{ t('studio.api.agentAccess.intro.body') }}</FieldDescription>
+    <FieldDescription>{{ t('workbench.environments.agentAccess.intro.body') }}</FieldDescription>
     <Field orientation="horizontal">
       <Checkbox
         :id="readsId"
@@ -97,7 +97,7 @@ function hostsError(index: number, v: ApiFileVariable): string | undefined {
         @update:model-value="(v) => (env.agentAutoApproveReads = v === true)"
       />
       <FieldLabel :for="readsId">{{
-        t('studio.api.agentAccess.autoApproveReads.label')
+        t('workbench.environments.agentAccess.autoApproveReads.label')
       }}</FieldLabel>
     </Field>
     <FieldError v-if="props.errorFor('/agentAutoApproveReads')">{{
@@ -105,13 +105,15 @@ function hostsError(index: number, v: ApiFileVariable): string | undefined {
     }}</FieldError>
 
     <FieldSet data-testid="api-agent-review">
-      <FieldLegend>{{ t('studio.api.agentAccess.reviewLegend.label') }}</FieldLegend>
-      <FieldDescription>{{ t('studio.api.agentAccess.reviewIntro.body') }}</FieldDescription>
+      <FieldLegend>{{ t('workbench.environments.agentAccess.reviewLegend.label') }}</FieldLegend>
+      <FieldDescription>{{
+        t('workbench.environments.agentAccess.reviewIntro.body')
+      }}</FieldDescription>
       <ReviewChoiceField
         v-for="c in REVIEW_CLASSES"
         :key="c.cls"
         :label="t(c.label)"
-        :app-on="settingsStore.dbMcp.execReview.curl?.[c.cls] ?? false"
+        :app-on="host.agentReviewOn(c.cls)"
         :testid="`api-agent-review-${c.cls}`"
         :model-value="reviewOf(c.cls)"
         @update:model-value="(v) => setReview(c.cls, v)"
@@ -131,7 +133,7 @@ function hostsError(index: number, v: ApiFileVariable): string | undefined {
         <div class="flex items-center gap-2">
           <Checkbox
             :model-value="v.agent ?? false"
-            :aria-label="t('studio.api.agentAccess.available.aria', { name: v.name })"
+            :aria-label="t('workbench.environments.agentAccess.available.aria', { name: v.name })"
             :data-testid="`api-agent-available-${v.name}`"
             @update:model-value="(on) => toggle(i, v, on === true)"
           />
@@ -151,19 +153,21 @@ function hostsError(index: number, v: ApiFileVariable): string | undefined {
               <TagsInputItemDelete />
             </TagsInputItem>
             <TagsInputInput
-              :placeholder="t('studio.api.agentAccess.hosts.placeholder')"
-              :aria-label="t('studio.api.agentAccess.hosts.aria', { name: v.name })"
+              :placeholder="t('workbench.environments.agentAccess.hosts.placeholder')"
+              :aria-label="t('workbench.environments.agentAccess.hosts.aria', { name: v.name })"
             />
           </TagsInput>
           <FieldError v-if="hostsError(i, v)" :data-testid="`api-agent-hosts-error-${v.name}`">{{
             hostsError(i, v)
           }}</FieldError>
-          <FieldDescription>{{ t('studio.api.agentAccess.hosts.hint') }}</FieldDescription>
+          <FieldDescription>{{
+            t('workbench.environments.agentAccess.hosts.hint')
+          }}</FieldDescription>
         </div>
       </li>
     </ul>
     <InlineState kind="empty" v-if="!(env.variables ?? []).length" data-testid="api-agent-empty">{{
-      t('studio.api.config.variables.empty')
+      t('workbench.environments.config.variables.empty')
     }}</InlineState>
   </div>
 </template>

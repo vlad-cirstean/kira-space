@@ -22,6 +22,7 @@ import type {
 } from '@shared/domain/apiConfig';
 import type { ImportResult } from '@shared/domain/collections';
 import type { PaletteColor } from '@shared/domain/color';
+import type { EffectiveVariable, Environment } from '@shared/domain/environments';
 import type {
   GrpcCallEvent,
   GrpcCallResultWire,
@@ -37,7 +38,6 @@ import type {
 } from '@shared/domain/http';
 import type { ResponseHistoryEntry, ResponseHistorySnapshot } from '@shared/domain/responseHistory';
 import type {
-  ApiEnvironment,
   ApiVariable,
   ApiVariableHistoryEntry,
   RevealResult,
@@ -228,6 +228,9 @@ export const apiControl = {
   /** Puts the listed collections first, in order. */
   collectionsReorderCollections: (ids: string[]): Promise<void> =>
     unwrap(CollectionsService.ReorderCollections({ ids })),
+  /** binding: 'off', 'active' or an environment id. */
+  collectionsSetEnvironment: (collectionId: string, binding: string): Promise<void> =>
+    unwrap(CollectionsService.SetEnvironment({ collectionId, binding })),
   collectionsImport: (paths: string[]): Promise<ImportResult> =>
     unwrap(CollectionsService.Import({ paths })).then((r) => trust<ImportResult>(r)),
   // ExportReport.secretCount lets the panel say "N secret values were not written" once.
@@ -276,25 +279,33 @@ export const apiControl = {
 
   // Wrappers typed against the shared domain mirrors, not generated models: nothing here becomes
   // tab state.
-  variablesListEnvironments: (): Promise<ApiEnvironment[]> =>
-    unwrap(EnvironmentsService.List()).then((r) => trust<ApiEnvironment[]>(r ?? [])),
+  variablesListEnvironments: (): Promise<Environment[]> =>
+    unwrap(EnvironmentsService.List()).then((r) => trust<Environment[]>(r ?? [])),
   variablesCreateEnvironment: (
     name: string,
     description = '',
     color: PaletteColor = 'none',
-  ): Promise<ApiEnvironment> =>
+  ): Promise<Environment> =>
     unwrap(EnvironmentsService.Create({ name, description, color })).then((r) =>
-      trust<ApiEnvironment>(r),
+      trust<Environment>(r),
     ),
   variablesDeleteEnvironment: (id: string): Promise<void> =>
     unwrap(EnvironmentsService.Delete({ id })),
   variablesReorderEnvironments: (ids: string[]): Promise<void> =>
     unwrap(EnvironmentsService.Reorder({ ids })),
-  variablesDuplicateEnvironment: (id: string): Promise<ApiEnvironment> =>
-    unwrap(EnvironmentsService.Duplicate({ id })).then((r) => trust<ApiEnvironment>(r)),
+  variablesDuplicateEnvironment: (id: string): Promise<Environment> =>
+    unwrap(EnvironmentsService.Duplicate({ id })).then((r) => trust<Environment>(r)),
   // id: '' selects "No environment".
   variablesSetActiveEnvironment: (id: string): Promise<void> =>
     unwrap(EnvironmentsService.SetActive({ id })),
+  /** What a send in the collection reads when `environmentId` is the caller's active one. */
+  environmentsEffective: (
+    collectionId: string,
+    environmentId: string,
+  ): Promise<EffectiveVariable[]> =>
+    unwrap(EnvironmentsService.Effective({ collectionId, environmentId })).then((r) =>
+      trust<EffectiveVariable[]>(r ?? []),
+    ),
   variablesList: (scope: VariableScope, ownerId: string): Promise<ApiVariable[]> =>
     unwrap(VariablesService.List({ scope: scopeArg(scope), ownerId })).then((r) =>
       trust<ApiVariable[]>(r ?? []),

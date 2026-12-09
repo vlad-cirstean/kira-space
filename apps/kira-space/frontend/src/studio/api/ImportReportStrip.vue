@@ -5,12 +5,12 @@ import { Alert, AlertAction, AlertDescription } from '@theme/components/ui/alert
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
+import { useEnvironmentsStore } from '@workbench/environments/store';
 import { computed } from 'vue';
 import { useCollectionsStore } from './state/collections';
-import { useVariablesStore } from './state/variables';
 
 const collectionsStore = useCollectionsStore();
-const variablesStore = useVariablesStore();
+const environmentsStore = useEnvironmentsStore();
 
 // Each warning is the app quietly diverging from the file (script not run, auth dropped). No
 // preview dialog; deleting the collection undoes.
@@ -57,7 +57,7 @@ const lines = computed<FileLine[]>(() =>
         kind: 'environment',
         text: t('studio.api.importReport.environment.description', {
           name: r.name,
-          variables: t('studio.api.importReport.variables.label', { count: r.variables }),
+          variables: t('common.field.variableCount.label', { count: r.variables }),
         }),
         warnings: r.warnings,
       };
@@ -103,9 +103,9 @@ const lines = computed<FileLine[]>(() =>
         <Button
           variant="toolbar"
           size="kira"
-          shortcut="api.environments"
+          shortcut="app.environments"
           data-testid="import-report-open-variables"
-          @click="variablesStore.openEnvironments()"
+          @click="environmentsStore.openEditor()"
           ><CodiconIcon :name="ICON.variables" :size="13" />
           {{ t('studio.api.importReport.openVariables.label') }}</Button
         >

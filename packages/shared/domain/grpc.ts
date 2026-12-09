@@ -1,5 +1,6 @@
 import { type MessageKey, t } from '@theme/i18n';
 import { z } from 'zod';
+import { BINDING_OFF, bindingSchema } from './environments';
 
 /** One gRPC metadata pair; keys arrive lowercased. */
 export interface GrpcMetaPairWire {
@@ -163,6 +164,8 @@ export const grpcRequestTabStateSchema = /*#__PURE__*/ z.object({
   metadata: /*#__PURE__*/ z.array(grpcMetadataSchema).default([]),
   itemId: z.string().nullable().default(null),
   name: z.string().default(''),
+  // Environment a scratch tab reads; a saved request reads its collection's binding.
+  environment: bindingSchema,
   requestPane: grpcRequestPaneSchema.default('message'),
   responsePane: grpcResponsePaneSchema.default('messages'),
   requestPaneHeight: z.number().int().min(0).default(0),
@@ -171,7 +174,7 @@ export const grpcRequestTabStateSchema = /*#__PURE__*/ z.object({
 export type GrpcRequestTabState = z.infer<typeof grpcRequestTabStateSchema>;
 
 export function defaultGrpcRequestTabState(): GrpcRequestTabState {
-  return grpcRequestTabStateSchema.parse({});
+  return grpcRequestTabStateSchema.parse({ environment: BINDING_OFF });
 }
 
 /** The saved name, else Service/Method, else the target, else 'New gRPC request'. */

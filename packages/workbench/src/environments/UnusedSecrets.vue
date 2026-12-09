@@ -5,12 +5,12 @@ import ConfigSecretsSection, {
   type ConfigSecretRow,
 } from '@workbench/config/ConfigSecretsSection.vue';
 import { computed } from 'vue';
-import { useApiConfig, useDeleteApiSecret, useSetApiSecret } from './state/apiConfig';
+import { useConfig, useDeleteSecret, useSetSecret } from './queries';
 
 // Saved secrets no file references, listed for deletion; the shared section owns list and dialogs.
-const config = useApiConfig();
-const setSecret = useSetApiSecret();
-const deleteSecret = useDeleteApiSecret();
+const config = useConfig();
+const setSecret = useSetSecret();
+const deleteSecret = useDeleteSecret();
 
 const unused = computed(() => (config.data.value?.secrets ?? []).filter((s) => !s.referenced));
 const secrets = computed<ConfigSecretRow[]>(() => unused.value);
@@ -37,7 +37,10 @@ const storage = computed(() => config.data.value?.storage ?? null);
     testid-prefix="api-secret"
   >
     <template #title
-      ><SectionHeading flush :label="t('studio.api.variables.unusedSecrets.title')" /></template
+      ><SectionHeading
+        flush
+        :label="t('workbench.environments.variables.unusedSecrets.title')"
+      /></template
     >
   </ConfigSecretsSection>
 </template>

@@ -2,7 +2,7 @@
 // close.
 
 import { useTimeoutFn } from '@vueuse/core';
-import { TIMING } from '@workbench/behaviour/timing';
+import { TIMING } from '../behaviour/timing';
 
 /**
  * Keyed expiry scheduler over one reactive string map: `schedule(key)` arms or re-arms a timer,

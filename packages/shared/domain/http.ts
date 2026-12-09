@@ -1,5 +1,6 @@
 import { type MessageKey, t } from '@theme/i18n';
 import { z } from 'zod';
+import { BINDING_OFF, bindingSchema } from './environments';
 
 import { type HttpVersion, httpVersionSchema } from './settings';
 
@@ -226,6 +227,8 @@ export const httpRequestTabStateSchema = /*#__PURE__*/ z.object({
   // here, not in `path`: duplicateTab copies `path` but duplicateState clears the id.
   itemId: z.string().nullable().default(null),
   name: z.string().default(''),
+  // Environment a scratch tab reads; a saved request reads its collection's binding.
+  environment: bindingSchema,
   // Per-request overrides of the seven api settings, null (inherit) until the Settings panel is
   // touched. `.default({})` does not type-check against the pinned zod.
   settings: httpRequestSettingsSchema.default({
@@ -247,7 +250,7 @@ export const httpRequestTabStateSchema = /*#__PURE__*/ z.object({
 export type HttpRequestTabState = z.infer<typeof httpRequestTabStateSchema>;
 
 export function defaultHttpRequestTabState(): HttpRequestTabState {
-  return httpRequestTabStateSchema.parse({});
+  return httpRequestTabStateSchema.parse({ environment: BINDING_OFF });
 }
 
 // Catalog keys only; text lives in en.json and `t(` runs at call time. No Go mirror.
