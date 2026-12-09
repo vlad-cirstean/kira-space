@@ -22,7 +22,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | # | Phase | Status |
 |---|-------|--------|
 | P850: `TestAdeReviewLost` fails on real claude | Root-cause and fix: `review_test.go:195` "condition not met within 3m0s" on v0.3.31 and v0.3.32. Fix the product bug, or the test if the test is wrong. Rerun `TestAdeReviewStep|TestAdeReviewLost` with `-count=1` after the fix. | Done |
-| P851: ADE review: task creation and workflow engine | Slice: Create task, branch, worktree and folder; workflows, steps, run engine, runs, task workflow. Frontend: `ade/v2/{request,run,stage}` entry points. Review then fix, findings in `plans/P851-findings.md`. | Todo |
+| P851: ADE review: task creation and workflow engine | Slice: Create task, branch, worktree and folder; workflows, steps, run engine, runs, task workflow. Frontend: `ade/v2/{request,run,stage}` entry points. Review then fix, findings in `plans/P851-findings.md`. | Done |
 | P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Todo |
 | P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Todo |
 | P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Todo |
@@ -45,3 +45,27 @@ Verification:
 | P860: Agent prepares SQL, API calls and scripts for the user to run | Owner 2026-12-09: the agent hands the user things to run and inspect themselves, instead of running them (the approval prompt flow, but the user executes and reads the results). Small addition beside the existing agent tools, not a new tool family: one prepare action per module that opens a new tab in its module. API: the agent passes a curl, the API module parses it into a request tab (existing curl parser). SQL: opens verbatim (ad litteram) in a new SQL tab on the named connection. Script: opens verbatim in a new script tab. The agent never executes and gets back only "prepared". Reuse the existing tab-opening, curl-parse and agent MCP plumbing; ships with the e2e split (backend flow test and UI spec asserting the tab opens with the same content). Own Opus plan decides names, connection and target resolution, where an agent without a window opens the tab, and refusals. | Todo |
 | P861: Edit files in both file viewers | Owner 2026-12-09: the viewer for external files and the viewer for a project file in a worktree become editable. Plain text edit only: no parsing, no new modules or language services, no autocomplete beyond what Monaco gives generically (generic tokenisation, if Monaco already ships it). No autosave. A banner with a Save button shows while the file is modified (design from shadcn-vue and Tailwind, find one that looks good; Discard stays out unless the plan finds it needed), plus Cmd/Ctrl+S via the existing shortcut system. Own Opus plan decides write path (go through `internal/fileservice`), conflict with disk changes while editing, binary and large-file refusals, unsaved-close prompt, and where the worktree viewer writes (task folder, host or runner tasks included or refused by name). Ships with the e2e split: backend flow test for the write and a UI spec for edit, banner, Save and Cmd+S asserting the same file content. | Todo |
 | P862: Unify environments in one global store | Owner 2026-12-09: one environments implementation and one presentation across features, in one global store, replacing per-feature env code. The plan surveys every current env or variable-set implementation (API collections and environment files, DB connections, scripts, Docker, ADE workflow vars, secrets) and its UI, then decides and records: what an environment is, one store (Pinia, one concern) and one picker and editor, the migration of each feature onto it, and what drops. Owner lean on API: environments yes, but off by default, only for requests or collections that need them; the plan decides. The owner leaves the API decision to the plan: either API requests use the global environments (variables and secrets resolved from the active one) or the API module keeps no environments and uses the unified variables only; the plan picks one with reasons, including how today API environment files and saved requests migrate. A new minor-free migration only for unreleased state; no legacy paths kept beyond the previous minor. Ships with the e2e split (backend flow test and UI spec asserting the same resolved values). Needs an Opus plan with a design pass before any implementer; a large phase, split into Parts in the plan if needed. | Todo |
+
+### P851 Result
+
+Review: base `9318d33e1`, 10 findings (2 important, 5 moderate, 3 nit) plus 1 handoff to P853. All fixed
+except as noted. Commits on the chapter branch (rebased from `stream/v0333-p851`).
+
+- P851-01: script placeholders reach `sh` as env vars (`"${KIRA_VAR_X}"`), so a hostile task title stays data.
+  `TestScriptCommandValuesStayData` runs real `sh`.
+- P851-02 and -06: a remote-only branch seeds the host from its own tip; the reseed no longer fetches into the
+  checked-out branch; the repo lock covers only the git parts, the seed has its own host and repo key.
+  `TestHostTaskRemoteOnlyBranch`.
+- P851-03, -07, -08: `retryRun` re-reads under the lock; `SetTaskWorkflow` refuses while archiving or a TUI
+  session is bound; a failed outcome write retries 3 times.
+- P851-04, -10: the Run dialog and quick action send the shown step; a missing entry step shows "Step removed"
+  in both Go and TS.
+- P851-05: start point checked before the detach; `undoDetach` restores the old branch row and worktree when
+  the new branch fails. Not re-linked: dependents the detach freed in the non-fill case.
+  `TestSetTaskBranchFailureKeepsOldBranch`.
+- P851-09: `lastRunOf` reads one row. Decision: `wireTask`'s other reads scale with board size, not task
+  history, so they stay.
+- Checks: Go build, vet and tests for `internal/ade`, `internal/storage/repos`, `internal/hosts/...`; full
+  `adeflow` passed except `TestHostOffline` once under load, which passed alone with `-count=2`; 32 Playwright
+  specs (`ade-v2-run`, `ade-v2-repo-required`). Not run: full UI suite, `lint:go`, `lint:dup` (chapter-end run
+  and CI cover them).
