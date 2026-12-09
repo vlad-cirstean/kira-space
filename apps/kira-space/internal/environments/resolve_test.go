@@ -1,4 +1,4 @@
-package apivars_test
+package environments_test
 
 import (
 	"encoding/base64"
@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -48,7 +48,7 @@ func loadCorpus(t *testing.T) []corpusCase {
 func TestResolveAgainstTheSharedCorpus(t *testing.T) {
 	for _, c := range loadCorpus(t) {
 		t.Run(c.Name, func(t *testing.T) {
-			result := apivars.Resolve(c.Template, c.Values, c.Secrets)
+			result := environments.Resolve(c.Template, c.Values, c.Secrets)
 			if result.Text != c.Want {
 				t.Errorf("Text = %q, want %q", result.Text, c.Want)
 			}
@@ -76,7 +76,7 @@ func TestResolveAgainstTheSharedCorpus(t *testing.T) {
 
 // newResolveService opens a real migrated SQLite database and one collection file; addSecret saves
 // a secret and references it.
-func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string, addSecret func(name, value string)) {
+func newResolveService(t *testing.T) (svc *environments.Service, collectionID string, addSecret func(name, value string)) {
 	t.Helper()
 	t.Setenv("KIRA_INSECURE_SECRETS", "1")
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
@@ -87,7 +87,7 @@ func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string,
 	t.Cleanup(func() { _ = db.Close() })
 	cipher := secrets.New()
 	fx := apifilestest.New(t, db.DB, cipher)
-	seeder := apifilestest.Seeder{Store: fx.Store}
+	seeder := apifilestest.Seeder{Store: fx.Store, Env: fx.Env}
 	vars := []apifilestest.Var{}
 	seeder.Collection(t, "Orders", vars...)
 	cols, _, err := (&repos.CollectionsRepo{DB: db.DB}).List()
@@ -98,17 +98,17 @@ func newResolveService(t *testing.T) (svc *apivars.Service, collectionID string,
 		vars = append(vars, apifilestest.Var{Name: name, Value: value, Secret: true})
 		seeder.Collection(t, "Orders", vars...)
 	}
-	return apivars.New(repos.NewVariables(db.DB, cipher), nil, fx.Secrets), cols[0].ID, addSecret
+	return environments.NewService(repos.NewEnvironments(db.DB, cipher), repos.NewVariables(db.DB, cipher), nil, fx.EnvSecrets, fx.Secrets), cols[0].ID, addSecret
 }
 
 // findUsed reports whether name is in used and what it rendered to, ignoring order.
-func findUsed(used []apivars.UsedSecret, name string) (apivars.UsedSecret, bool) {
+func findUsed(used []environments.UsedSecret, name string) (environments.UsedSecret, bool) {
 	for _, u := range used {
 		if u.Name == name {
 			return u, true
 		}
 	}
-	return apivars.UsedSecret{}, false
+	return environments.UsedSecret{}, false
 }
 
 func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
@@ -174,7 +174,7 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 	})
 
 	// A piped secret's UsedSecret.Rendered is the transformed form, not the plaintext: what
-	// apivars.Replacer relies on.
+	// environments.Replacer relies on.
 	t.Run("a piped secret's Rendered is the transformed form, not the plaintext", func(t *testing.T) {
 		addSecret("piped", "hunter2")
 
@@ -219,7 +219,7 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 		if len(headers) != 2 || headers[0].Value != "s3cr3t" || headers[1].Value != wantB64 {
 			t.Fatalf("headers = %+v, want plain s3cr3t and base64 %s", headers, wantB64)
 		}
-		var dualEntries []apivars.UsedSecret
+		var dualEntries []environments.UsedSecret
 		for _, u := range used {
 			if u.Name == "dual" {
 				dualEntries = append(dualEntries, u)
@@ -232,7 +232,7 @@ func TestResolveRequestReturnsExactlyTheSecretsItSubstituted(t *testing.T) {
 }
 
 func TestNamesFindsEveryDistinctReferenceOnce(t *testing.T) {
-	got := apivars.Names("{{a}}/{{b}}?x={{a}}&y={{ c }}")
+	got := environments.Names("{{a}}/{{b}}?x={{a}}&y={{ c }}")
 	want := []string{"a", "b", "c"}
 	if len(got) != len(want) {
 		t.Fatalf("Names = %v, want %v", got, want)

@@ -1,4 +1,4 @@
-package apivars
+package environments
 
 import (
 	"net/url"

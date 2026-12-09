@@ -1,5 +1,5 @@
-// Package apifilestest seeds api config files for tests: the api_* tables project the files, so
-// tests write a file and load it.
+// Package apifilestest seeds api and environment config files for tests: the tables project the
+// files, so tests write a file and load it.
 package apifilestest
 
 import (
@@ -8,9 +8,11 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/secrets"
+	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
 // Var is a seeded variable; a Secret keeps its Value in the secret store, never in the file.
@@ -19,25 +21,39 @@ type Var struct {
 	Secret      bool
 }
 
+// Fixture holds both file stores of the Api module and the secret namespace of each.
 type Fixture struct {
-	Store   *apifiles.Store
-	Secrets *apifiles.Secrets
+	Store      *apifiles.Store
+	Secrets    *environments.Secrets
+	Env        *environments.Store
+	EnvSecrets *environments.Secrets
 }
 
-// New builds a store over a temp folder; its cipher never starts, so tests load with Sync.
+// New builds the stores over temp folders; their cipher never starts, so tests load with Sync.
 func New(t testing.TB, db *sql.DB, cipher *secrets.Cipher) *Fixture {
 	t.Helper()
-	sec := &apifiles.Secrets{Store: secrets.NewStore(db, cipher), DB: db}
+	store := secrets.NewStore(db, cipher)
+	var d sqlb.Dialect
+	sec := environments.NewSecrets(store, db, d, environments.CollectionSecretOwner)
+	envSec := environments.NewSecrets(store, db, d, environments.SecretOwner)
 	st, err := apifiles.New(apifiles.Options{DB: db, Dir: filepath.Join(t.TempDir(), "api"), Secrets: sec})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Fixture{Store: st, Secrets: sec}
+	env, err := environments.New(environments.Options{DB: db, Dir: filepath.Join(t.TempDir(), "environments"), Secrets: envSec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &Fixture{Store: st, Secrets: sec, Env: env, EnvSecrets: envSec}
 }
 
-type Seeder struct{ Store *apifiles.Store }
+// Seeder writes files into the stores; Env may be nil when a test seeds no environment.
+type Seeder struct {
+	Store *apifiles.Store
+	Env   *environments.Store
+}
 
-// WriteFile writes and loads a file in the api folder, as an external edit would.
+// WriteFile writes and loads a collection file in the api folder, as an external edit would.
 func (s Seeder) WriteFile(t testing.TB, file string, text []byte) {
 	t.Helper()
 	if err := fileservice.Host().WriteFile(filepath.Join(s.Store.Dir(), file), text, 0o644); err != nil {
@@ -46,28 +62,44 @@ func (s Seeder) WriteFile(t testing.TB, file string, text []byte) {
 	s.Store.Sync()
 }
 
-func (s Seeder) vars(t testing.TB, stem string, vars []Var) []apifiles.Variable {
+// WriteEnvironmentFile writes and loads a file in the environments folder.
+func (s Seeder) WriteEnvironmentFile(t testing.TB, file string, text []byte) {
 	t.Helper()
-	out := make([]apifiles.Variable, 0, len(vars))
+	if err := fileservice.Host().WriteFile(filepath.Join(s.Env.Dir(), file), text, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.Env.Sync()
+}
+
+func (s Seeder) vars(t testing.TB, stem string, vars []Var, put func(name, value string) error) []environments.Variable {
+	t.Helper()
+	out := make([]environments.Variable, 0, len(vars))
 	for _, v := range vars {
 		if !v.Secret {
-			out = append(out, apifiles.Variable{Name: v.Name, Value: v.Value})
+			out = append(out, environments.Variable{Name: v.Name, Value: v.Value})
 			continue
 		}
-		ref := apifiles.SecretName(stem, v.Name)
-		if err := s.Store.PutSecret(ref, v.Value); err != nil {
+		ref := environments.SecretName(stem, v.Name)
+		if err := put(ref, v.Value); err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, apifiles.Variable{Name: v.Name, Secret: "${secret:" + ref + "}"})
+		out = append(out, environments.Variable{Name: v.Name, Secret: "${secret:" + ref + "}"})
 	}
 	return out
 }
 
 // Collection writes an empty collection file named after name, with vars, returning its file name.
+// The collection reads the active environment, as a new collection does.
 func (s Seeder) Collection(t testing.TB, name string, vars ...Var) string {
 	t.Helper()
-	stem := apifiles.Slug(name, "collection")
-	text, err := configfs.RenderYAML(apifiles.CollectionFile{Name: name, Variables: s.vars(t, stem, vars), Items: []apifiles.Item{}}, "")
+	return s.CollectionBound(t, name, environments.BindingActive, vars...)
+}
+
+// CollectionBound is Collection with an explicit environment binding.
+func (s Seeder) CollectionBound(t testing.TB, name string, binding environments.Binding, vars ...Var) string {
+	t.Helper()
+	stem := environments.Slug(name, "collection")
+	text, err := configfs.RenderYAML(apifiles.CollectionFile{Name: name, Environment: string(binding), Variables: s.vars(t, stem, vars, s.Store.PutSecret), Items: []apifiles.Item{}}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,12 +111,12 @@ func (s Seeder) Collection(t testing.TB, name string, vars ...Var) string {
 // Environment writes an environment file named after name, with vars, returning its file name.
 func (s Seeder) Environment(t testing.TB, name string, vars ...Var) string {
 	t.Helper()
-	stem := apifiles.Slug(name, "environment")
-	text, err := configfs.RenderYAML(apifiles.EnvironmentFile{Name: name, Variables: s.vars(t, stem, vars)}, "")
+	stem := environments.Slug(name, "environment")
+	text, err := configfs.RenderYAML(environments.File{Name: name, Variables: s.vars(t, stem, vars, s.Env.PutSecret)}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := stem + apifiles.EnvironmentExt
-	s.WriteFile(t, file, text)
+	file := stem + environments.FileExt
+	s.WriteEnvironmentFile(t, file, text)
 	return file
 }

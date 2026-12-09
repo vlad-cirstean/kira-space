@@ -2,38 +2,28 @@ package apifiles
 
 import (
 	_ "embed"
-	"encoding/json"
-	"fmt"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 //go:embed schema/collection.schema.json
 var collectionSchema []byte
 
-//go:embed schema/environment.schema.json
-var environmentSchema []byte
-
 const (
 	ruleItemKind    = "An item has exactly one of items (a folder), http and grpc."
 	ruleItemUnique  = "Item ids are unique in the file."
 	ruleItemSkip    = "An item that breaks a rule is skipped: the rest of the file loads and the Api panel lists the item with its line. Of two items with the same id, the first one loads."
-	ruleVarUnique   = "Variable names are unique in the file."
-	ruleVarKind     = "A variable has a value or a secret, not both."
-	ruleAgent       = "agentHosts is set only on a secret variable with agent: true, and that secret lists at least one allowed host. Each host is host, host:port or *.domain, with an optional http:// prefix."
 	ruleStemCollect = "The file name without .collection.yaml is the collection id: lowercase letters, digits and -, starting with a letter or digit, up to 64 characters. A file with another name is listed but not used."
-	ruleStemEnv     = "The file name without .environment.yaml is the environment id: lowercase letters, digits and -, starting with a letter or digit, up to 64 characters. A file with another name is listed but not used."
 )
 
 func problem(path, key string, vars map[string]string) *configfs.Problem {
-	return &configfs.Problem{Path: path, Message: i18n.T(key, vars)}
+	return environments.Problem(path, key, vars)
 }
 
 func itemKindRule() configfs.Rule[CollectionFile] {
@@ -90,65 +80,12 @@ func itemUniqueRule() configfs.Rule[CollectionFile] {
 	}}
 }
 
-func varUniqueRule[T any](vars func(T) []Variable) configfs.Rule[T] {
-	return configfs.Rule[T]{Doc: ruleVarUnique, Check: func(f T, _ configfs.Locator) *configfs.Problem {
-		seen := map[string]bool{}
-		for i, v := range vars(f) {
-			if seen[v.Name] {
-				return problem(fmt.Sprintf("/variables/%d/name", i), "backend.studio.apiFiles.variableDuplicate.body", map[string]string{"name": v.Name})
-			}
-			seen[v.Name] = true
-		}
-		return nil
-	}}
-}
-
-func varKindRule[T any](vars func(T) []Variable) configfs.Rule[T] {
-	return configfs.Rule[T]{Doc: ruleVarKind, Check: func(f T, _ configfs.Locator) *configfs.Problem {
-		for i, v := range vars(f) {
-			if v.Value != "" && v.Secret != "" {
-				return problem(fmt.Sprintf("/variables/%d/secret", i), "backend.studio.apiFiles.variableBoth.body", map[string]string{"name": v.Name})
-			}
-		}
-		return nil
-	}}
-}
-
-func agentRule() configfs.Rule[EnvironmentFile] {
-	return configfs.Rule[EnvironmentFile]{Doc: ruleAgent, Check: func(f EnvironmentFile, _ configfs.Locator) *configfs.Problem {
-		for i, v := range f.Variables {
-			if p := agentProblem(i, v); p != nil {
-				return p
-			}
-		}
-		return nil
-	}}
-}
-
-func agentProblem(i int, v Variable) *configfs.Problem {
-	at := fmt.Sprintf("/variables/%d/agentHosts", i)
-	vars := map[string]string{"name": v.Name}
-	switch {
-	case len(v.AgentHosts) > 0 && (!v.Agent || v.Secret == ""):
-		return problem(at, "backend.studio.apiFiles.agentHostsMisplaced.body", vars)
-	case v.Agent && v.Secret != "" && len(v.AgentHosts) == 0:
-		return problem(fmt.Sprintf("/variables/%d/agent", i), "backend.studio.apiFiles.agentHostsRequired.body", vars)
-	}
-	for j, h := range v.AgentHosts {
-		if _, err := apiaccess.ParseHostRule(h); err != nil {
-			return problem(fmt.Sprintf("%s/%d", at, j), "backend.studio.apiFiles.agentHostInvalid.body", map[string]string{"name": v.Name, "host": h})
-		}
-	}
-	return nil
-}
-
-func collectionVars(f CollectionFile) []Variable   { return f.Variables }
-func environmentVars(f EnvironmentFile) []Variable { return f.Variables }
+func collectionVars(f CollectionFile) []Variable { return f.Variables }
 
 // withStem refuses a file whose name is not a valid id, before the content is read.
 func withStem[T any](ext string, decode configfs.DecodeFunc[T]) configfs.DecodeFunc[T] {
 	return func(file string, src []byte) (T, *configfs.Problem) {
-		if _, ok := StemOf(file, ext); !ok {
+		if _, ok := environments.StemOf(file, ext); !ok {
 			var zero T
 			return zero, &configfs.Problem{Message: i18n.T("backend.studio.apiFiles.fileName.body", nil)}
 		}
@@ -195,16 +132,14 @@ func collectionStandIn(doc any, n int) any {
 type decoders struct {
 	collection     configfs.DecodeFunc[CollectionFile]
 	collectionLoad configfs.DecodeFunc[CollectionFile]
-	environment    configfs.DecodeFunc[EnvironmentFile]
 	collectionDoc  configfs.DocModel
-	environmentDoc configfs.DocModel
 }
 
 func newDecoders() (decoders, error) {
 	var d decoders
 	skipDec, cdoc, err := configfs.YAMLSchemaSkip[CollectionFile](collectionSchema,
 		configfs.Skip{Element: collectionElement, StandIn: collectionStandIn, Max: maxSkippedItems},
-		itemKindRule(), itemUniqueRule(), varUniqueRule(collectionVars), varKindRule(collectionVars))
+		itemKindRule(), itemUniqueRule(), environments.VarUniqueRule(collectionVars), environments.VarKindRule(collectionVars))
 	if err != nil {
 		return d, err
 	}
@@ -226,36 +161,10 @@ func newDecoders() (decoders, error) {
 		}
 		return f, nil
 	}
-	envSchema, err := assembleEnvironmentSchema()
-	if err != nil {
-		return d, err
-	}
-	environment, edoc, err := configfs.YAMLSchema[EnvironmentFile](envSchema,
-		varUniqueRule(environmentVars), varKindRule(environmentVars), agentRule())
-	if err != nil {
-		return d, err
-	}
 	cdoc.Rules = append(cdoc.Rules, ruleItemSkip, ruleStemCollect)
-	edoc.Rules = append(edoc.Rules, ruleStemEnv)
 	d.collection, d.collectionLoad = withStem(CollectionExt, strict), withStem(CollectionExt, load)
-	d.environment = withStem(EnvironmentExt, environment)
-	d.collectionDoc, d.environmentDoc = cdoc, edoc
+	d.collectionDoc = cdoc
 	return d, nil
-}
-
-// assembleEnvironmentSchema writes the palette into the schema, so they cannot drift.
-func assembleEnvironmentSchema() ([]byte, error) {
-	var root map[string]any
-	if err := json.Unmarshal(environmentSchema, &root); err != nil {
-		return nil, fmt.Errorf("apifiles: schema: %w", err)
-	}
-	names := palette.Names()
-	enum := make([]any, len(names))
-	for i, n := range names {
-		enum[i] = n
-	}
-	root["properties"].(map[string]any)["color"].(map[string]any)["enum"] = enum
-	return json.Marshal(root)
 }
 
 // pruneSkipped builds f.Skipped and removes the stand-ins the decode left at the skipped pointers.

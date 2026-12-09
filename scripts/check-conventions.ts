@@ -718,8 +718,11 @@ const SQL_FILES = [
   'apps/kira-space/internal/apifiles/project.go',
   'apps/kira-space/internal/apifiles/store.go',
   'apps/kira-space/internal/apifiles/lifecycle.go',
-  'apps/kira-space/internal/apifiles/secrets.go',
-  'apps/kira-space/internal/apifiles/agentenv.go',
+  'apps/kira-space/internal/environments/secrets.go',
+  'apps/kira-space/internal/environments/store.go',
+  'apps/kira-space/internal/environments/lifecycle.go',
+  'apps/kira-space/internal/environments/project.go',
+  'apps/kira-space/internal/environments/migrate.go',
   'apps/kira-space/internal/apifiles/order.go',
   'apps/kira-space/internal/bridge/collections.go',
 ];

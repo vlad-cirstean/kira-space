@@ -1,9 +1,9 @@
-package apivars_test
+package environments_test
 
 import (
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 )
 
 func TestBase64DecodeTransform_MatchesWHATWGForgivingBase64(t *testing.T) {
@@ -25,7 +25,7 @@ func TestBase64DecodeTransform_MatchesWHATWGForgivingBase64(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok := apivars.ApplyPipeline([]string{"base64decode"}, tc.input)
+			got, ok := environments.ApplyPipeline([]string{"base64decode"}, tc.input)
 			if ok != tc.ok {
 				t.Fatalf("ApplyPipeline(%q) ok = %v, want %v (got %q)", tc.input, ok, tc.ok, got)
 			}

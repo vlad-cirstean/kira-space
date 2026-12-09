@@ -1,4 +1,4 @@
-package apivars
+package environments
 
 import (
 	"context"
@@ -226,7 +226,7 @@ func nestedDeferredSecretRefs(value string, pipeline []string, secrets map[strin
 }
 
 // unresolvedNames lists, first-seen, every referenced name in fields that is not a key of secrets.
-func unresolvedNames(fields []string, secrets map[string]string) []string {
+func unresolvedNames(fields []string, secrets map[string]struct{}) []string {
 	seen := map[string]bool{}
 	var out []string
 	for _, f := range fields {
@@ -303,7 +303,7 @@ func referencedFields(url string, headers []httpclient.Header, body httpclient.B
 // Resolver is the reusable half of stage 2: fetch each secret in one scope once, then substitute
 // and track use.
 type Resolver struct {
-	refs         map[string]string // secret variable name to secret ref
+	refs         map[string]secretRef // secret variable name to its namespaced secret
 	src          configfs.SecretSource
 	secretValues map[string]string
 	used         []UsedSecret
@@ -324,19 +324,47 @@ type UsedSecret struct {
 }
 
 // NewResolver names every secret variable reachable from the scope (environment over collection); a
-// value opens only when text references it.
+// value opens only when text references it. A higher layer's secret shadows a lower one of the same
+// name, set or not.
 func (s *Service) NewResolver(collectionID, environmentID string) (*Resolver, error) {
-	refs, err := s.deps.Repo.SecretRefsFor(collectionID, environmentID)
+	vars, err := s.Effective(collectionID, environmentID)
 	if err != nil {
 		return nil, err
 	}
-	return &Resolver{refs: refs, src: s.deps.Secrets.Snapshot(), secretValues: map[string]string{}, usedSeen: map[string]bool{}}, nil
+	src := layeredSource{
+		SecretOwner:           s.deps.EnvSecrets.Snapshot(),
+		CollectionSecretOwner: s.deps.CollSecrets.Snapshot(),
+	}
+	return &Resolver{refs: secretRefs(vars), src: src, secretValues: map[string]string{}, usedSeen: map[string]bool{}}, nil
+}
+
+// layeredSource routes a secret to its namespace's snapshot.
+type layeredSource map[string]configfs.SecretSource
+
+func (l layeredSource) Secret(ctx context.Context, ns, name string) (string, error) {
+	src, ok := l[ns]
+	if !ok {
+		return "", configfs.ErrSecretMissing
+	}
+	return src.Secret(ctx, "", name)
 }
 
 // NewResolverFor is NewResolver over an explicit variable-to-secret map and source, for callers not
-// using api_variables rows.
+// reading the variable rows.
 func NewResolverFor(refs map[string]string, src configfs.SecretSource) *Resolver {
-	return &Resolver{refs: refs, src: src, secretValues: map[string]string{}, usedSeen: map[string]bool{}}
+	named := make(map[string]secretRef, len(refs))
+	for k, v := range refs {
+		named[k] = secretRef{name: v}
+	}
+	return &Resolver{refs: named, src: src, secretValues: map[string]string{}, usedSeen: map[string]bool{}}
+}
+
+func (r *Resolver) refNames() map[string]struct{} {
+	out := make(map[string]struct{}, len(r.refs))
+	for k := range r.refs {
+		out[k] = struct{}{}
+	}
+	return out
 }
 
 // Any reports whether this scope has any secret; false lets a caller skip walking its fields.
@@ -363,14 +391,15 @@ func (r *Resolver) URLText(text string) string {
 // load opens each referenced secret once.
 func (r *Resolver) load(text string) {
 	for _, name := range Names(text) {
-		ref, ok := r.refs[name]
+		sr, ok := r.refs[name]
 		if !ok {
 			continue
 		}
+		ref := sr.name
 		if _, done := r.secretValues[name]; done {
 			continue
 		}
-		v, err := r.src.Secret(context.Background(), "", ref)
+		v, err := r.src.Secret(context.Background(), sr.namespace, ref)
 		switch {
 		case err == nil:
 			r.secretValues[name] = v
@@ -378,7 +407,7 @@ func (r *Resolver) load(text string) {
 		case errors.Is(err, configfs.ErrSecretMissing):
 			r.err = ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.apiFiles.secretUnset.body", map[string]string{"name": ref})
 		default:
-			slog.Warn("an api secret could not be read", "scope", "apivars", "name", ref, "err", err)
+			slog.Warn("an api secret could not be read", "scope", "environments", "name", ref, "err", err)
 			r.err = ipcerr.T(ipcerr.CodeSecretStore, "backend.studio.apiFiles.secretUnreadable.body", map[string]string{"name": ref})
 		}
 	}
@@ -401,7 +430,7 @@ func (r *Resolver) text(text string, sanitize func(string) string) string {
 }
 
 // Used is every substituted secret span, one entry per distinct (Name, Placeholder), so
-// apivars.Replacer leaves no plaintext or piped form unmasked; nil if none.
+// Replacer leaves no plaintext or piped form unmasked; nil if none.
 func (r *Resolver) Used() []UsedSecret {
 	if len(r.used) == 0 {
 		return nil
@@ -432,7 +461,7 @@ func (s *Service) ResolveRequest(
 	}
 	// The renderer already resolved plain and dynamic references, so a name outside this scope's
 	// secrets has no value: send nothing rather than literal {{name}}.
-	if names := unresolvedNames(referencedFields(url, headers, body), resolver.refs); len(names) > 0 {
+	if names := unresolvedNames(referencedFields(url, headers, body), resolver.refNames()); len(names) > 0 {
 		return url, headers, body, nil, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.http.unresolvedVariables.body",
 			map[string]string{"names": strings.Join(names, ", ")})
 	}
@@ -489,7 +518,7 @@ func (s *Service) ResolveRequest(
 			seenNames[u.Name] = true
 			names = append(names, u.Name)
 		}
-		slog.Debug("resolved secret references for a send", "scope", "apivars", "count", len(names), "names", names)
+		slog.Debug("resolved secret references for a send", "scope", "environments", "count", len(names), "names", names)
 	}
 
 	return resolvedURL, resolvedHeaders, resolvedBody, used, nil

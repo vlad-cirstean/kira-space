@@ -106,7 +106,7 @@ func (h historyTable[T]) Record(
 
 	environment := ""
 	if in.EnvironmentID != "" {
-		env := kiraschema.APIEnvironments
+		env := kiraschema.Environments
 		esb := d.Select(env.Name).From(env.Table)
 		esb.Where(esb.Equal(env.ID, in.EnvironmentID))
 		if err := sqlb.QueryRow(tx, esb).Scan(&environment); err != nil && err != sql.ErrNoRows {

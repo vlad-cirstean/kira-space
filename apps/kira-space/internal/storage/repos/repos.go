@@ -9,8 +9,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
-// Variables and MaskKeys need one, so they come from NewVariables and NewMaskKeys once the cipher
-// is wired.
+// Variables, Environments and MaskKeys need one, so they come from NewVariables, NewEnvironments
+// and NewMaskKeys once the cipher is wired.
 type Repos struct {
 	Settings              *SettingsRepo
 	Windows               *WindowsRepo
@@ -42,6 +42,7 @@ type Repos struct {
 	Metadata              *MetadataCacheRepo
 	Collections           *CollectionsRepo
 	Variables             *VariablesRepo
+	Environments          *EnvironmentsRepo
 	ResponseHistory       *ResponseHistoryRepo
 	GrpcHistory           *GrpcHistoryRepo
 	MaskRules             *MaskRulesRepo

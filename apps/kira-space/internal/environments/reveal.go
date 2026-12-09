@@ -1,4 +1,4 @@
-package apivars
+package environments
 
 import (
 	"errors"
@@ -6,6 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
@@ -36,26 +37,40 @@ func (s *Service) Reveal(variableID string, confirmed bool) RevealResult {
 	return s.reveal(revealReason, variableID, confirmed, s.revealVariable, "variable")
 }
 
-// RevealHistory is Reveal for api_variable_history: an old value is as sensitive as the current
+// RevealHistory is Reveal for a variable's history: an old value is as sensitive as the current
 // one.
 func (s *Service) RevealHistory(historyID string, confirmed bool) RevealResult {
 	if historyID == "" {
 		msg := "historyId is required"
 		return RevealResult{Outcome: OutcomeError, Error: &msg}
 	}
-	return s.reveal(revealReason, historyID, confirmed, s.deps.Repo.RevealHistoryValue, "variable history entry")
+	return s.reveal(revealReason, historyID, confirmed, s.revealHistoryValue, "variable history entry")
 }
 
-// revealVariable opens the secret a variable row points at; an unset secret is an error the caller
-// turns into an error result.
+// revealVariable opens the secret a variable row points at, in the environments or the collection
+// rows; an unset secret is an error the caller turns into an error result.
 func (s *Service) revealVariable(variableID string) (string, error) {
-	ref, err := s.deps.Repo.SecretRefOf(variableID)
+	store := s.deps.EnvSecrets
+	ref, err := s.deps.Env.SecretRefOf(variableID)
+	if errors.Is(err, repos.ErrNoVariableRow) {
+		store = s.deps.CollSecrets
+		ref, err = s.deps.Collections.SecretRefOf(variableID)
+	}
 	if err != nil {
 		return "", err
 	}
-	v, err := s.deps.Secrets.Reveal(ref)
+	v, err := store.Reveal(ref)
 	if errors.Is(err, configfs.ErrSecretMissing) {
 		return "", fmt.Errorf("the secret %s is not set", ref)
+	}
+	return v, err
+}
+
+// revealHistoryValue decrypts one history entry's sealed value from whichever table holds it.
+func (s *Service) revealHistoryValue(historyID string) (string, error) {
+	v, err := s.deps.Env.RevealHistoryValue(historyID)
+	if errors.Is(err, repos.ErrNoVariableRow) {
+		return s.deps.Collections.RevealHistoryValue(historyID)
 	}
 	return v, err
 }
@@ -71,7 +86,7 @@ func (s *Service) reveal(reason, id string, confirmed bool, decrypt func(string)
 	switch outcome {
 	case localauth.GateAuthError:
 		msg := err.Error()
-		slog.Warn("local authentication errored before reveal", "scope", "apivars", "subject", subject, "id", id, "err", msg)
+		slog.Warn("local authentication errored before reveal", "scope", "environments", "subject", subject, "id", id, "err", msg)
 		return RevealResult{Outcome: OutcomeError, Error: &msg}
 	case localauth.GateCancelled:
 		// The user cancelled on purpose: no message, that would nag.
@@ -80,10 +95,10 @@ func (s *Service) reveal(reason, id string, confirmed bool, decrypt func(string)
 		return RevealResult{Outcome: OutcomeConfirmationRequired}
 	case localauth.GateFetchError:
 		msg := err.Error()
-		slog.Warn("reveal failed", "scope", "apivars", "subject", subject, "id", id, "err", msg)
+		slog.Warn("reveal failed", "scope", "environments", "subject", subject, "id", id, "err", msg)
 		return RevealResult{Outcome: OutcomeError, Error: &msg}
 	}
 	// Log the subject, never the value (same as connections.Service.Reveal).
-	slog.Info("secret revealed", "scope", "apivars", "subject", subject, "id", id)
+	slog.Info("secret revealed", "scope", "environments", "subject", subject, "id", id)
 	return RevealResult{Outcome: OutcomeRevealed, Value: value}
 }

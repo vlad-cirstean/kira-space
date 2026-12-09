@@ -1,4 +1,4 @@
-package apifiles
+package environments
 
 import (
 	"context"
@@ -13,44 +13,50 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// SecretOwner owns every Api secret: one module-wide namespace of names a file's `${secret:name}`
-// refers to.
-const SecretOwner = "api"
+// SecretOwner owns every environment secret: one namespace of names a file's `${secret:name}`
+// refers to. The collection files' secrets keep the owner "api".
+const SecretOwner = "environments"
 
 // ErrSecretUnreadable marks a saved value that cannot be decrypted.
-var ErrSecretUnreadable = errors.New("apifiles: the saved secret cannot be read")
+var ErrSecretUnreadable = errors.New("environments: the saved secret cannot be read")
 
-// Secrets is the module's sealed values: secret_values rows of scope variable, owner api.
+// Secrets is one namespace of sealed values: secret_values rows of scope variable and one owner.
 type Secrets struct {
-	Store   *secrets.Store
-	DB      *sql.DB
-	Dialect sqlb.Dialect
+	store   *secrets.Store
+	db      *sql.DB
+	dialect sqlb.Dialect
+	owner   string
+}
+
+// NewSecrets seals values under owner: SecretOwner for environments, "api" for collections.
+func NewSecrets(store *secrets.Store, db *sql.DB, dialect sqlb.Dialect, owner string) *Secrets {
+	return &Secrets{store: store, db: db, dialect: dialect, owner: owner}
 }
 
 // Status reports whether values can be sealed here.
-func (s *Secrets) Status() secrets.Status { return s.Store.Status() }
+func (s *Secrets) Status() secrets.Status { return s.store.Status() }
 
 // Put seals value as name.
 func (s *Secrets) Put(name, value string) error {
-	return s.Store.Put(s.DB, secrets.ScopeVariable, SecretOwner, name, value)
+	return s.store.Put(s.db, secrets.ScopeVariable, s.owner, name, value)
 }
 
 // Delete removes name; an absent name is not an error.
 func (s *Secrets) Delete(name string) error {
 	c := kiraschema.SecretValues
-	del := s.Dialect.DeleteFrom(c.Table)
-	del.Where(del.Equal(c.Scope, string(secrets.ScopeVariable)), del.Equal(c.Owner, SecretOwner), del.Equal(c.Name, name))
-	_, err := sqlb.Exec(s.DB, del)
+	del := s.dialect.DeleteFrom(c.Table)
+	del.Where(del.Equal(c.Scope, string(secrets.ScopeVariable)), del.Equal(c.Owner, s.owner), del.Equal(c.Name, name))
+	_, err := sqlb.Exec(s.db, del)
 	return err
 }
 
 // Names lists the saved names, never the values.
 func (s *Secrets) Names() ([]string, error) {
-	m, err := s.Store.Names(secrets.ScopeVariable)
+	m, err := s.store.Names(secrets.ScopeVariable)
 	if err != nil {
 		return nil, err
 	}
-	return m[SecretOwner], nil
+	return m[s.owner], nil
 }
 
 // Reveal opens one value; a name that is not set wraps configfs.ErrSecretMissing.
@@ -58,15 +64,16 @@ func (s *Secrets) Reveal(name string) (string, error) {
 	return s.Snapshot().Secret(context.Background(), "", name)
 }
 
-// Opened is every Api secret decrypted once: the values, and the names that cannot be read.
+// Opened is every secret of one namespace decrypted once: the values, and the names that cannot be
+// read.
 type Opened struct {
 	vals       map[string]string
 	unreadable map[string]error
 }
 
-// OpenAll decrypts every Api secret once.
+// OpenAll decrypts every secret of the namespace once.
 func (s *Secrets) OpenAll() (*Opened, error) {
-	vals, unreadable, err := s.Store.Open(secrets.ScopeVariable, SecretOwner)
+	vals, unreadable, err := s.store.Open(secrets.ScopeVariable, s.owner)
 	if err != nil {
 		return nil, err
 	}
@@ -96,8 +103,8 @@ func (o *Opened) Source() configfs.SecretSource {
 	})
 }
 
-// Snapshot resolves ${secret:name} for one send: the first reference decrypts every Api secret
-// once.
+// Snapshot resolves ${secret:name} for one send: the first reference decrypts every secret of the
+// namespace once.
 func (s *Secrets) Snapshot() configfs.SecretSource {
 	var (
 		once   sync.Once

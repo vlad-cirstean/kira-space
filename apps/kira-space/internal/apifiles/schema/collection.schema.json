@@ -10,6 +10,12 @@
       "maxLength": 200,
       "description": "Collection name shown in the Api panel."
     },
+    "environment": {
+      "type": "string",
+      "default": "off",
+      "pattern": "^(off|active|[a-z0-9][a-z0-9-]{0,63})$",
+      "description": "The environment this collection's requests read: off (none), active (the active environment) or an environment id, the file name without .environment.yaml."
+    },
     "variables": {
       "type": "array",
       "description": "Collection variables, used as {{name}} in requests. An environment variable of the same name wins.",
