@@ -119,6 +119,7 @@ var adeTaskCatalog = []struct {
 	{repos.ErrRunNotFound, ipcerr.CodeNotFound, "backend.space.ade.runNotFound.body"},
 	{ade.ErrSessionNotFound, ipcerr.CodeNotFound, "backend.space.ade.sessionNotFound.body"},
 	{repos.ErrOrchestratorKind, ipcerr.CodeBadRequest, "backend.space.ade.orchestratorKind.body"},
+	{ade.ErrHandoverChanged, ipcerr.CodeConflict, "backend.space.ade.handoverChanged.body"},
 	{ade.ErrHandoverReadOnly, ipcerr.CodeBadRequest, "backend.space.ade.handoverReadOnly.body"},
 	{ade.ErrNoMainWorktree, ipcerr.CodeNotFound, "backend.space.ade.files.noMainWorktree.body"},
 	{ade.ErrBadPath, ipcerr.CodeBadRequest, "backend.space.ade.files.badPath.body"},
@@ -1000,7 +1001,7 @@ func (s *AdeTaskService) UpdateHandover(ctx context.Context, args adewire.Update
 	if err := validateAdeNotes(args.Body); err != nil {
 		return err
 	}
-	return adeTaskError(s.Engine.UpdateHandover(ctx, args.ID, args.Body))
+	return adeTaskError(s.Engine.UpdateHandover(ctx, args.ID, args.Body, args.UpdatedAt))
 }
 
 // DismissHandover hides the "move to next stage" prompt; the draft stays.

@@ -656,6 +656,8 @@ export function useUpdateHandover() {
   return useMutation({
     mutationFn: (args: UpdateHandoverArgs) => control.adeTaskUpdateHandover(args),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: handoversPrefix }),
+    // A refused write (the row changed) reloads the row before the next save.
+    onError: () => queryClient.invalidateQueries({ queryKey: handoversPrefix }),
   });
 }
 

@@ -681,6 +681,9 @@ type UpdateHandoverArgs struct {
 	ID string `json:"id"`
 	// Body '' deletes the row.
 	Body string `json:"body"`
+	// UpdatedAt is the row's updatedAt when the edit began; a newer row refuses the write. 0 skips
+	// the check.
+	UpdatedAt int64 `json:"updatedAt"`
 }
 
 // StepDoneArgs ends the current manual step; non-empty Notes replace the stage's draft handover,

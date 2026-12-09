@@ -728,6 +728,8 @@ export interface UpdateHandoverArgs {
   id: string;
   /** '' deletes the row. A note row may reach 1 MiB, other rows 16 KiB. */
   body: string;
+  /** The row's `updatedAt` when the edit began; a newer row refuses the write. 0 skips it. */
+  updatedAt: number;
 }
 /** `notes` replaces the stage's draft handover; '' drops it; absent keeps it. */
 export interface StepDoneArgs {

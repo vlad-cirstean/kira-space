@@ -305,6 +305,7 @@ test('Task tab shows no handover; Notes lists the draft and moves; an edit sends
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toEqual({
     id: 'h_0',
     body: 'Corrected note.',
+    updatedAt: expect.any(Number),
   });
 });
 
