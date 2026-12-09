@@ -95,6 +95,37 @@ func TestHostsService(t *testing.T) {
 	}, waitFor)
 }
 
+// Build makes the image without starting the container; Recreate replaces a running container and
+// reconnects the runner.
+func TestHostsBuildRecreate(t *testing.T) {
+	app := flowharness.New(t, flowharness.WithHosts(), flowharness.WithTrackerGrace(time.Second))
+	svc := app.W.HostsSvc
+	added, err := svc.Add(bridge.HostFieldsArgs{Name: "rebuild box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	built, err := svc.Build(ctx, bridge.HostIDArgs{ID: added.ID})
+	if err != nil || built.State != "absent" || built.RecreatePending {
+		t.Fatalf("Build = %+v, %v, want an absent host with nothing to recreate", built, err)
+	}
+	if log, err := svc.BuildLog(bridge.HostIDArgs{ID: added.ID}); err != nil || !strings.Contains(log, "built stand-in image") {
+		t.Fatalf("BuildLog = %q, %v, want the image build output", log, err)
+	}
+	if _, err := svc.Start(ctx, bridge.HostIDArgs{ID: added.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if rebuilt, err := svc.Build(ctx, bridge.HostIDArgs{ID: added.ID}); err != nil || rebuilt.State != "connected" || rebuilt.RecreatePending {
+		t.Fatalf("Build of a running host = %+v, %v, want it still connected on the same image", rebuilt, err)
+	}
+	recreated, err := svc.Recreate(ctx, bridge.HostIDArgs{ID: added.ID})
+	if err != nil || recreated.State != "connected" || recreated.RunnerVersion == "" {
+		t.Fatalf("Recreate = %+v, %v, want a connected host with the runner version", recreated, err)
+	}
+	if err := svc.Remove(ctx, bridge.HostIDArgs{ID: added.ID}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // A host with a task refuses Remove and keeps its container.
 func TestHostsRemoveRefusals(t *testing.T) {
 	f := newHostFixture(t, nil, "")
