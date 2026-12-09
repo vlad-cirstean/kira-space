@@ -13,13 +13,14 @@ export const closeTab = (): void => useTabsStore().closeActiveTab();
  * other entry point (button, menu item, chord): the API ones, API mode only. */
 export function appPaletteCommands(isMainWindow: () => boolean): () => PaletteCommand[] {
   const modeStore = useModeStore();
-  const stopAll: PaletteCommand = {
+  // Built per call: a label made once would keep the locale of first load.
+  const stopAll = (): PaletteCommand => ({
     id: 'work.stopAll',
     label: t('common.action.stopAll.label'),
     run: () => void coreControl.workAskStopAll(''),
-  };
+  });
   return () => [
-    stopAll,
+    stopAll(),
     ...(isMainWindow() && modeStore.active === 'api' ? studioPaletteCommands() : []),
   ];
 }
