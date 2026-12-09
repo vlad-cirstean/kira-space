@@ -113,6 +113,17 @@ func CleanArtifactAs(in ArtifactInput, kindOK func(string) bool) (ArtifactInput,
 	return in, ""
 }
 
+// NormalizeArtifactURL is the stored form of a link URL; text that does not parse as one is only
+// trimmed.
+func NormalizeArtifactURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil {
+		return strings.TrimRight(raw, "/")
+	}
+	return normalizeArtifactURL(u)
+}
+
 // normalizeArtifactURL is the dedupe form: lower-case scheme and host, no fragment or trailing
 // slash, query kept.
 func normalizeArtifactURL(u *url.URL) string {
