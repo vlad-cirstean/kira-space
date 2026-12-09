@@ -30,7 +30,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Done |
 | P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
 | P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Done |
-| P859: SlickGrid scroll smoothness, both axes | Owner 2026-12-09: the v0.3.32 P848 fix helped a lot, but scroll is still choppy, especially horizontal, on both axes. Find the remaining per-frame cost (layout, paint, row and cell rendering, scroll handlers, column virtualisation, `will-change` and layers) with a real CDP trace, then fix. Plan from measured evidence. Owner judges feel on a real Mac. Runs after the ADE review waves (stream slot), own Opus plan. | Todo |
+| P859: SlickGrid scroll smoothness, both axes | Owner 2026-12-09: the v0.3.32 P848 fix helped a lot, but scroll is still choppy, especially horizontal, on both axes. Find the remaining per-frame cost (layout, paint, row and cell rendering, scroll handlers, column virtualisation, `will-change` and layers) with a real CDP trace, then fix. Plan from measured evidence. Owner judges feel on a real Mac. Runs after the ADE review waves (stream slot), own Opus plan. | Done |
 
 ### P850 Result
 
@@ -190,3 +190,25 @@ Review: 9 findings (3 moderate, 6 nit), all fixed.
 - Renamed `AdePortDialogShell.vue` to `AdePortFrame.vue`: the `lint:dup` dialog family counts by file name.
 - Checks: Go tests for ade, bridge, storage, agentmcp, adeflow, configsyncflow; 108 Playwright `ui` specs
   (3 load flakes, pass on lone rerun); `lint:go`, `lint:dup`, typechecks clean. Not run: visual suites.
+
+### P859 Result
+
+Plan: `docs/v0.3.33/plans/P859.md`, from a real CDP trace. Root cause: `pinGutter` wrote the inherited custom
+property `--kira-gutter-x` on every `scrollLeft` change; every child restyled (about 1,800 nodes for 765 cells)
+and the next `scrollTop` read forced that inside the scroll handler. Also hit mostly-vertical scrolls that drift
+sideways.
+
+- Fix: inline `translateX` on mounted gutter cells (`placeGutterCells`, through `getCellNode(row, 0)` since
+  `cellNodesByColumnIdx` fills lazily); no writes in the sticky phase; cleared on entering sticky, written once
+  at unstick; new rows placed after `super.render()`.
+- Guard: `slick-grid-layers.spec.ts` counts restyled elements per sideways and diagonal step (1,746 on base,
+  limit 204); shown failing on base. Probe `tests/perf/studio/grid-axis-scroll.spec.ts` reports only. `docs/PERF.md`
+  2.19, `docs/architecture/overview.md` updated.
+- WebKitGTK probe, mean ms per scroll event, loaded sandbox: horizontal 77 to 4, diagonal 100 to 17, vertical
+  27 to 22 (unchanged). Plan numbers (quieter run): horizontal 62 to 1.4-2.5, diagonal 100 to 8.
+- Pure vertical has no fix: overscan, flex to block and mouse-event skips measured as noise. Not invented.
+- Not WKWebView and not a Mac: owner judges feel on a real Mac (sideways, drifting vertical, diagonal flings on
+  the 1000x61 grid and a 10,000-row result; unstick frame at gesture end).
+- Checks: `ui` grid specs 82 passed (2 load flakes passed alone); `ui-heap` 2; `ui-timing` 11; typechecks, lint
+  rules clean. `lint:dup` `family.cache` 122 vs 121 predates P859 (same on its base); handled at chapter end.
+  Not run: `visual`.
