@@ -84,7 +84,12 @@ func (s *Store) ImportCollection(tree *postman.Tree) (string, error) {
 
 func (s *Store) importCollectionLocked(tree *postman.Tree) (string, error) {
 	stem := s.freeStem(CollectionExt, environments.Slug(tree.Name, "collection"))
-	file := CollectionFile{Name: s.freeCollectionName(tree.Name), Environment: string(environments.BindingActive), Variables: environments.ImportVariables(stem, tree.Variables, nil, nil), Items: itemsOf(tree, stem, s)}
+	saved, referenced, err := s.secretNames()
+	if err != nil {
+		return "", err
+	}
+	vars := environments.ImportVariables(stem, tree.Variables, environments.TakenSecrets(saved, referenced), nil)
+	file := CollectionFile{Name: s.freeCollectionName(tree.Name), Environment: string(environments.BindingActive), Variables: vars, Items: itemsOf(tree, stem, s)}
 	if js, err := encodeJSON(tree.Origin); err == nil {
 		s.setOrigin(stem, "", js)
 	}

@@ -190,6 +190,18 @@ func (s *Store) duplicateSecrets(doc, root *yaml.Node, stem string, copied *[]st
 	return configfs.EncodeYAML(doc)
 }
 
+// TakenSecrets is the set of secret names an import must not reuse: saved and referenced ones.
+func TakenSecrets(saved []string, referenced map[string]bool) map[string]bool {
+	taken := maps.Clone(referenced)
+	if taken == nil {
+		taken = map[string]bool{}
+	}
+	for _, n := range saved {
+		taken[n] = true
+	}
+	return taken
+}
+
 // ImportVariables converts imported variables to file variables, a repeated name keeping the first;
 // put receives each secret's value under the name its file will reference. A secret name never
 // repeats one in taken (saved or referenced names, which an import must not overwrite).
@@ -238,14 +250,7 @@ func (s *Store) importLocked(env *postman.Environment) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	taken := map[string]bool{}
-	for _, n := range names {
-		taken[n] = true
-	}
-	for n := range referenced {
-		taken[n] = true
-	}
-	vars := ImportVariables(stem, env.Variables, taken, func(name, value string) { puts[name] = value })
+	vars := ImportVariables(stem, env.Variables, TakenSecrets(names, referenced), func(name, value string) { puts[name] = value })
 	if len(puts) > 0 && !s.o.Secrets.Status().Available {
 		return "", ErrSecretStoreOff
 	}
