@@ -264,16 +264,12 @@ func (f files) client(ctx context.Context, hostID string) (*client.Client, error
 	return f.p.cfg.Manager.Client(ctx, hostID)
 }
 
-func (f files) Write(ctx context.Context, hostID, hostPath string, r io.Reader) error {
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return err
-	}
+func (f files) Write(ctx context.Context, hostID, hostPath string, r io.Reader, size int64) error {
 	cl, err := f.client(ctx, hostID)
 	if err != nil {
 		return err
 	}
-	_, err = cl.Files(path.Dir(hostPath)).Write(ctx, path.Base(hostPath), data, nil)
+	_, err = cl.Files(path.Dir(hostPath)).WriteStream(ctx, path.Base(hostPath), r, size)
 	return err
 }
 

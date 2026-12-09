@@ -299,7 +299,7 @@ func (u *uploads) chunk(svc *fileservice.Service, m *proto.FileWrite, opt filese
 		u.m[m.Upload] = up
 	}
 	if up == nil || up.root != m.Root || up.path != m.Path || up.size != m.Offset ||
-		up.size+int64(len(m.Data)) > fileservice.DefaultMaxRead {
+		up.size+int64(len(m.Data)) > uploadLimit(m.Max) {
 		u.discardLocked(m.Upload)
 		return nil, fmt.Errorf("%w: upload %q out of order or over the cap", fileservice.ErrInvalidPath, m.Upload)
 	}
@@ -312,6 +312,12 @@ func (u *uploads) chunk(svc *fileservice.Service, m *proto.FileWrite, opt filese
 		delete(u.m, m.Upload)
 	}
 	return up.pending, nil
+}
+
+// uploadLimit is the size a chunked upload may reach: the default read cap, or what it asked for
+// up to proto.MaxUpload.
+func uploadLimit(asked int64) int64 {
+	return min(max(asked, fileservice.DefaultMaxRead), proto.MaxUpload)
 }
 
 func (u *uploads) discardLocked(id string) {

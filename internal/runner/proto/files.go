@@ -34,6 +34,9 @@ const (
 const (
 	FileChunk      = 512 << 10
 	MaxListEntries = 4000
+	// MaxUpload is the most a chunked upload may reach when it asks for more than the default read
+	// cap (a repository bundle); the runner stages it in a temp file, never in memory.
+	MaxUpload = 8 << 30
 )
 
 // FileInfo describes one path under a file root. Version is opaque, a token that changes when the
@@ -116,6 +119,9 @@ type FileWrite struct {
 	Last      bool   `cbor:"last,omitempty"`
 	IfSet     bool   `cbor:"ifSet,omitempty"`
 	IfVersion string `cbor:"ifVersion,omitempty"`
+	// Max is the size a chunked upload may reach; 0 keeps the default read cap, and the runner
+	// bounds it by MaxUpload.
+	Max int64 `cbor:"max,omitempty"`
 }
 
 // FileRemove deletes a file, or a folder with everything in it; a missing path answers

@@ -220,7 +220,7 @@ func TestSeedDepth(t *testing.T) {
 // localFiles writes into the directory the in-process daemon also sees as the host.
 type localFiles struct{}
 
-func (localFiles) Write(_ context.Context, _, p string, r io.Reader) error {
+func (localFiles) Write(_ context.Context, _, p string, r io.Reader, _ int64) error {
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}

@@ -18,9 +18,10 @@ import (
 )
 
 // Files writes and removes a file in a host. The bundle fallback needs it; the host task Store's
-// file ops satisfy it.
+// file ops satisfy it. Write streams r, which holds exactly size bytes, so a large bundle is never
+// held in memory.
 type Files interface {
-	Write(ctx context.Context, hostID, hostPath string, r io.Reader) error
+	Write(ctx context.Context, hostID, hostPath string, r io.Reader, size int64) error
 	Remove(ctx context.Context, hostID, hostPath string) error
 }
 
@@ -175,7 +176,9 @@ func firstLine(err error) string {
 	return l
 }
 
-// bundle carries the base branch's history in one file written through the host's file ops.
+// bundle carries the base branch's history in one file streamed through the host's file ops. A
+// bundle holds the whole history whatever Depth says (git cannot bundle a shallow slice), so Depth
+// only trims what the host keeps after its fetch.
 func (s *Seeder) bundle(ctx context.Context, x Exec, sp SeedSpec, repo, refspec string) error {
 	mirror, err := s.Mirrors.Path(sp.RepoID)
 	if err != nil {
@@ -190,14 +193,14 @@ func (s *Seeder) bundle(ctx context.Context, x Exec, sp SeedSpec, repo, refspec 
 	if _, err := s.Mirrors.Git.Run(ctx, mirror, nil, "bundle", "create", "-q", file, "refs/heads/"+sp.Base); err != nil {
 		return fmt.Errorf("bundle create: %w", err)
 	}
-	f, _, err := fileservice.Host().Open(file)
+	f, info, err := fileservice.Host().Open(file)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	hostFile := path.Join(sp.WorkRoot, "tmp", sp.RepoID+".bundle")
 	s.say("host: write bundle %s", hostFile)
-	if err := s.Files.Write(ctx, sp.HostID, hostFile, f); err != nil {
+	if err := s.Files.Write(ctx, sp.HostID, hostFile, f, info.Size); err != nil {
 		return fmt.Errorf("bundle write: %w", err)
 	}
 	defer func() { _ = s.Files.Remove(ctx, sp.HostID, hostFile) }()

@@ -167,6 +167,37 @@ func (f *Files) Write(ctx context.Context, path string, data []byte, ifVersion *
 	}
 }
 
+// WriteStream replaces a file whole from r, which holds exactly size bytes, without holding it in
+// memory: chunks go out as they are read. A file over the default read cap asks the runner for a
+// larger upload.
+func (f *Files) WriteStream(ctx context.Context, path string, r io.Reader, size int64) (proto.FileInfo, error) {
+	if size <= proto.FileChunk {
+		data, err := io.ReadAll(io.LimitReader(r, size))
+		if err != nil {
+			return proto.FileInfo{}, err
+		}
+		return f.Write(ctx, path, data, nil)
+	}
+	w := proto.FileWrite{Root: f.root, Path: path, Upload: ids.NewID(), Max: size}
+	buf := make([]byte, proto.FileChunk)
+	for off := int64(0); ; {
+		n, err := io.ReadFull(r, buf[:min(int64(len(buf)), size-off)])
+		if err != nil {
+			return proto.FileInfo{}, fmt.Errorf("read upload at %d of %d: %w", off, size, err)
+		}
+		c := w
+		c.Data, c.Offset, c.Last = buf[:n], off, off+int64(n) == size
+		m, err := f.call(ctx, &c)
+		if err != nil {
+			return proto.FileInfo{}, err
+		}
+		if c.Last {
+			return m.(*proto.FileStatus).Info, nil
+		}
+		off += int64(n)
+	}
+}
+
 // Remove deletes a file, or a folder with everything in it; a missing path gives Error{notExist}.
 func (f *Files) Remove(ctx context.Context, path string) error {
 	_, err := f.call(ctx, &proto.FileRemove{Root: f.root, Path: path})
