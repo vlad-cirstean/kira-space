@@ -44,7 +44,7 @@ Verification:
 - Same, run 2: PASS (67.5 s, 0.0435 USD).
 | P860: Agent prepares SQL, API calls and scripts for the user to run | Owner 2026-12-09: the agent hands the user things to run and inspect themselves, instead of running them (the approval prompt flow, but the user executes and reads the results). Small addition beside the existing agent tools, not a new tool family: one prepare action per module that opens a new tab in its module. API: the agent passes a curl, the API module parses it into a request tab (existing curl parser). SQL: opens verbatim (ad litteram) in a new SQL tab on the named connection. Script: opens verbatim in a new script tab. The agent never executes and gets back only "prepared". Reuse the existing tab-opening, curl-parse and agent MCP plumbing; ships with the e2e split (backend flow test and UI spec asserting the tab opens with the same content). Own Opus plan decides names, connection and target resolution, where an agent without a window opens the tab, and refusals. | Done |
 | P861: Edit files in both file viewers | Owner 2026-12-09: the viewer for external files and the viewer for a project file in a worktree become editable. Plain text edit only: no parsing, no new modules or language services, no autocomplete beyond what Monaco gives generically (generic tokenisation, if Monaco already ships it). No autosave. A banner with a Save button shows while the file is modified (design from shadcn-vue and Tailwind, find one that looks good; Discard stays out unless the plan finds it needed), plus Cmd/Ctrl+S via the existing shortcut system. Own Opus plan decides write path (go through `internal/fileservice`), conflict with disk changes while editing, binary and large-file refusals, unsaved-close prompt, and where the worktree viewer writes (task folder, host or runner tasks included or refused by name). Ships with the e2e split: backend flow test for the write and a UI spec for edit, banner, Save and Cmd+S asserting the same file content. | Done |
-| P862 Part 1: Environments backend module, data move and migration | New `internal/environments` replaces `apivars` and the environment half of `apifiles`; migration `0128`, one-shot file move, `EnvironmentsService`, flow test and migration test. UI rewired, behavior unchanged. Plan: `plans/P862.md` Part 1. | Todo |
+| P862 Part 1: Environments backend module, data move and migration | New `internal/environments` replaces `apivars` and the environment half of `apifiles`; migration `0128`, one-shot file move, `EnvironmentsService`, flow test and migration test. UI rewired, behavior unchanged. Plan: `plans/P862.md` Part 1. | Done |
 | P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Todo |
 | P862 Part 3: Scripts and ADE script references adopt environments | Run files get an `environment` binding; shell scripts get env vars, smart scripts plain values only; MCP run of an environment-bound script with secrets asks approval; flow test and UI spec. Plan: `plans/P862.md` Part 3. | Todo |
 
@@ -281,3 +281,24 @@ shortcut system. Opened (outside-repo) files and ADE task worktree files are new
 - Checks: Go tests 529 in 10 packages, `go vet`, `lint:go`, `bun run lint`, `lint:dup` in baseline, 50 targeted
   specs. Load flakes passed alone: `TestStageHandover`, three `ade-v2` specs. Not run: real claude (no Claude code
   touched), visual, ui-timing, `lint:dead`, `lint:cycles`, `lint:licenses`, full Go suite.
+
+### P862 Part 1 Result
+
+Plan: `plans/P862.md`. Backend only; UI behaviour unchanged.
+
+- New `internal/environments`: env files, bindings, `Resolve`, `Effective`, `EffectiveFor` (honours the collection
+  binding; added beyond the plan). `shared.go` holds helpers shared with `apifiles` (InTx, SecretCatalog, RowStem,
+  StartFolder). `migrate.go` one-shot `MoveFromAPI`, marked drop at v0.4.0; migration `0128_p862_environments.sql`.
+- Bridge: `EnvironmentsService`, `VariablesEditService` (Edit/Unlock); `apiconfig`, `apidata`, `collections`, `http`
+  updated; secrets owner-scoped (`environments` or `api`); event `kira:environments:changed` (payload as
+  `kira:api:dataChanged`). Seeded collections write `environment: active`. Config sync gains an `environments` module.
+- Renderer substitutes plain values from `Effective`; secrets resolve in Go only; a higher-layer secret shadows lower
+  layers. Bindings in collection files: off, active or pinned stem.
+- Tests: `envflow`, `configsyncflow`, storage migration test, contract `environments-resolve.json` (UI half
+  `environments-resolve.spec.ts` is Part 2). Docs: `docs/architecture/environments.md` plus topic updates.
+- Chapter regressions fixed on the way: `EndMerge` flow (in `TestGitExecMerge`), `llmpromptsflow` count 129
+  (P857 and P860 entries), `proof/service.go` G1 via `ipcerr.Contract`.
+- Checks: full Go run 154 packages ok before final fixes, then touched packages and the three fixes rerun; `lint:go`,
+  `lint:dead:go`, `lint:deps`, `lint:dup` (baseline lowered, go.prod 723), `bun run lint`, typechecks clean; 130 UI
+  specs (`studio/api-*`, collections, http-variables, config-sync*). Not run: other UI, visual, real claude, second
+  full Go run. `UnusedSecrets` owner is a heuristic (`ownerOf`).
