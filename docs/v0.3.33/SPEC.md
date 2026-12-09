@@ -24,7 +24,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P850: `TestAdeReviewLost` fails on real claude | Root-cause and fix: `review_test.go:195` "condition not met within 3m0s" on v0.3.31 and v0.3.32. Fix the product bug, or the test if the test is wrong. Rerun `TestAdeReviewStep|TestAdeReviewLost` with `-count=1` after the fix. | Done |
 | P851: ADE review: task creation and workflow engine | Slice: Create task, branch, worktree and folder; workflows, steps, run engine, runs, task workflow. Frontend: `ade/v2/{request,run,stage}` entry points. Review then fix, findings in `plans/P851-findings.md`. | Done |
 | P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Todo |
-| P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Todo |
+| P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Done |
 | P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Todo |
 | P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Todo |
 | P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Todo |
@@ -69,3 +69,25 @@ except as noted. Commits on the chapter branch (rebased from `stream/v0333-p851`
   `adeflow` passed except `TestHostOffline` once under load, which passed alone with `-count=2`; 32 Playwright
   specs (`ade-v2-run`, `ade-v2-repo-required`). Not run: full UI suite, `lint:go`, `lint:dup` (chapter-end run
   and CI cover them).
+
+### P853 Result
+
+Review: base `3d90d0c49`, 9 findings (2 important, 2 moderate, 5 nit) plus 1 handoff to P852 (idlewatch, fixed
+there). All fixed.
+
+- P853-02: `Compose` failure releases the launch (grant, MCP config, isolation dir, sandbox) through
+  `OnTUIStopped`; skipped for `ErrSessionRunning`, where the winning session owns the binding. Test covers the
+  tracker half only (`TestTracker_ComposeFailureReleasesLaunch`).
+- P853-03: hook and statusline token is a per-terminal HMAC bound to `X-Kira-Terminal`; `TestTokenBoundToTerminal`.
+  Runner relay untouched.
+- P853-04: take over of a sandboxed headless step run keeps the sandbox (`TestSandboxHeadlessTakeOver`). Not
+  covered: a headless rebase run stays unsandboxed (its step is not in the workflow).
+- P853-01: dropped the unread `CwdMissing` stat; sessions push goes through `createRefetchGate`. `ListTask`
+  stays unbounded (UI lists all sessions).
+- P853-05, -06, -07, -08, -09: stage move drops pending launches; superseded resume finishes its op-log entry;
+  port dialogs ignore late previews; `Recover` keeps reattached TUI MCP configs; `SessionStart` queries one id
+  (no new index, no migration). No dedicated tests for 05, 07.
+- Checks: Go build; tests for `internal/ade`, `flows/adeflow`, `storage/repos`, `internal/harness/...`,
+  `internal/localsock`; `harnessflow`; 68 Playwright specs across sandbox, session, stage and port; real
+  `claude` rows for hooks, config isolation and ADE runs and sessions, all passed with no skips. Not run: full
+  UI suite, `lint:go`, `lint:dup`.
