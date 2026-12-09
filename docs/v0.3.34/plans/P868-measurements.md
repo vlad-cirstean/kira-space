@@ -61,3 +61,56 @@ Verdict (Go half): no lever beyond the known `markMany` item (`PutMany` compress
 analysed in §2.18, analyst decides whether it is reopened.
 Status: open for analyst (markMany only); UI half below
 
+### P868-08 Memory, Go half: does `TestRAMProbeAgents` still match §2.17?
+Command: `KIRA_RAM_PROBE=1 KIRA_RAM_OUT=<dir> go test ./apps/kira-space/internal/flows/adeflow -run '^TestRAMProbeAgents$' -count=1 -v`
+x3 (81 s each), `go tool pprof -sample_index=inuse_space -top -base heap-boot heap-idle60`.
+Host: load1 0.97 / 0.33 / 0.28 at the start of each run (`LOADAVG` lines), runs 3.
+
+| checkpoint | heapInuse MB median [min-max] | goroutines | app anon MB |
+|---|---|---|---|
+| boot | 11.56 [11.36-11.65] | 44 | 36.8 |
+| board200 | 12.27 [12.23-12.36] | 49 | 34.9 |
+| sessions4 | 21.78 [18.85-21.90] | 80 | 46.5 |
+| idle60 | 24.56 [24.38-24.62] | 80 | 55.7 [55.5-59.8] |
+| pushes50 | 26.01 [25.75-26.23] | 80 | 60.9 |
+| stopped4 | 25.62 [25.44-25.88] | 55 | 54.3 |
+
+`idle60` heapInuse 24.56 vs §2.17 24.6 [1.2]: same. `mobileterm` rows in the `-base heap-boot heap-idle60`
+inuse top: none in all 3 runs (§2.17 target 0.3 MB, met, still 0). `anon` at `idle60` 55.7 vs §2.17 "Go anon
+`idle60` 58.6 [2.9]" (that figure includes the probe's own base64 frames): inside noise.
+Verdict (Go half): no lever, no growth since §2.17.
+Status: no lever (Go half); WebKit/Chromium `heap-ram` below
+
+### P868-01 Startup, Go half: share of `appwire.Build`, per service
+Command: new report-only `TestStartupProbe` (`apps/kira-space/internal/flows/adeflow/startup_probe_test.go`):
+`KIRA_STARTUP_PROBE=1 go test ./apps/kira-space/internal/flows/adeflow -run '^TestStartupProbe$' -count=1 -v
+-cpuprofile startup.cpu -o adeflow.test`, then `go tool pprof -peek 'appwire.Build$'` and `-top -cum
+-focus='App..Restart'`. World: flow harness, 5 imported idle repos, 200 tasks (non-archived) on the board,
+15 `Restart()` (Quit, `storage.Open`, `appwire.Build`, services) each followed by one `Board()`.
+Host: load1 0.09, runs 15.
+
+| metric | median [min-max] |
+|---|---|
+| `Restart()` wall (includes harness teardown waits) | 225.7 ms [187.0-604.8] |
+| first `Board()` after restart | 66.5 ms [52.6-81.6] |
+
+CPU profile of the 15 restarts (5.41 s total samples; 1.02 s under `Restart`, so 68 ms CPU per boot):
+
+| child of `appwire.Build` (0.99 s, 66 ms per boot) | share of Build |
+|---|---|
+| `wireAdeTask` | 64.7% (0.64 s, 43 ms per boot), of which `TaskBoard.Recover` 0.60 s: `syncLiveStatuses` -> `syncStatusWith` -> `loadTaskCtx` per task (SQLite `BranchesOfTask`, `GetTask`, `LatestRuns` N+1, 200 tasks) |
+| `wireAdapters` | 9.1% |
+| `wireDbServices` | 8.1% |
+| `wireRepoConfig` | 7.1% (jsonschema `compileSchema` 0.16 s in the run, 11 ms per boot) |
+| `wireAgentSettings`, `wireTracker` | 3.0% each |
+| `scripts.NewLoader`, `Loader.Start`, `scriptruns.Recover`, `KeepAwakeRecompute` | 1-2% each |
+
+`storage.Open` is a further 0.17 s (11 ms per boot, one third of it from `New`). The harness cannot isolate
+`Build` wall time without a production change; CPU is the share. `wireAdeTask.Recover` is synchronous inside
+`Build` and scales with the task count (N queries per task at boot); at 200 tasks it costs 43 ms CPU per boot.
+Frontend half and the share of total cold start: see P868-01b below.
+Verdict (Go half): lever candidate for the analyst: `TaskBoard.Recover` / `syncLiveStatuses` at 43 ms is
+above 10% of Go init (65%) and grows linearly with tasks, but below the 100 ms user-wait line at 200 tasks;
+analyst decides against the frontend share.
+Status: open for analyst
+

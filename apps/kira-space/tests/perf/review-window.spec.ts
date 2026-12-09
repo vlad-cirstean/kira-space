@@ -30,6 +30,27 @@ async function timed(page: Page, label: string, act: () => Promise<void>): Promi
   console.log(`REVIEWUI ${label} ms=${Date.now() - t0}`);
 }
 
+/** Git requests so far, by method, with equal-params repeats flagged (`REVIEWCALLS`). */
+async function gitCalls(page: Page, label: string, from: number): Promise<number> {
+  const { reqs, params } = await page.evaluate(() => {
+    const w = window as unknown as { __kiraGitRequests: string[]; __kiraGitParams: unknown[] };
+    return { reqs: w.__kiraGitRequests.slice(), params: w.__kiraGitParams.slice() };
+  });
+  const by = new Map<string, number>();
+  const dup = new Map<string, number>();
+  reqs.slice(from).forEach((m, i) => {
+    by.set(m, (by.get(m) ?? 0) + 1);
+    const k = `${m} ${JSON.stringify(params[from + i] ?? null)}`;
+    dup.set(k, (dup.get(k) ?? 0) + 1);
+  });
+  console.log(
+    `REVIEWCALLS ${label} total=${reqs.length - from} ${[...by].map(([m, n]) => `${m}=${n}`).join(' ')}`,
+  );
+  for (const [k, n] of dup)
+    if (n > 1) console.log(`REVIEWCALLS ${label} DUP x${n} ${k.slice(0, 160)}`);
+  return reqs.length;
+}
+
 reviewTest('review window, big PR', async ({ relaunch }) => {
   const start = Date.now();
   const { window: page } = await relaunch({
@@ -79,8 +100,10 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
     `REVIEWUI files=${N} boot ms=${Date.now() - start} rows=${await rows.count()} dom=${dom}`,
   );
 
+  let seen = await gitCalls(page, 'windowOpen', 0);
   const fileRows = rows.filter({ hasText: '.ts' });
   for (let k = 1; k <= 5; k++) {
+    if (k === 2) seen = await gitCalls(page, 'firstFileOpen', seen);
     await timed(page, 'open', async () => {
       await fileRows.nth(k).click();
       await page
@@ -89,6 +112,7 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
         .waitFor();
     });
   }
+  seen = await gitCalls(page, 'fileSwitch x4', seen);
   for (let k = 0; k < 3; k++) {
     await timed(page, 'mark', () =>
       rows
