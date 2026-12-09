@@ -144,6 +144,16 @@ func (s *Service) Begin(scriptID, terminalID, token string) (terminal.ScriptLaun
 			return terminal.ScriptLaunch{}, ipcerr.T(ipcerr.CodeConflict, "backend.core.scriptRun.expired.body", nil)
 		}
 		dir, command, env, params, trigger, ade, mask = l.dir, l.command, l.env, l.params, l.trigger, l.ade, l.mask
+	} else if rec.Environment != "" && rec.Environment != scripts.EnvOff {
+		// A launch without a planned run still reads the script's environment.
+		p, err := s.plan(s.lifeCtx(), RunArgs{ScriptID: scriptID}, planOpts{informational: true})
+		if err != nil {
+			return terminal.ScriptLaunch{}, err
+		}
+		if p.preview.Blocker != "" {
+			return terminal.ScriptLaunch{}, ipcerr.BadRequest(p.preview.Blocker)
+		}
+		env, mask = p.envList, p.mask
 	}
 	now := s.now()
 	run := Run{

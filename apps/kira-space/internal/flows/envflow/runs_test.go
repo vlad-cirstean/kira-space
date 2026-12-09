@@ -2,6 +2,8 @@ package envflow
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -9,9 +11,12 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/secrets"
+	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Contract runs-environment: a run file binds an environment (off, active or a pinned id). A shell
@@ -61,7 +66,8 @@ func TestRunsEnvironment(t *testing.T) {
 	// names a process cannot take are listed as not exported.
 	shell := create(scripts.CustomScriptFields{
 		Name: "env-probe", Command: `printf "%s|%s" "$base_url" "$token"`, Environment: "staging",
-		MCP: &scripts.MCPAccess{Enabled: true, Run: scripts.MCPRunAllow, Description: "Prints its environment."},
+		Params: []scripts.Param{{Name: "note", Type: scripts.ParamText, Default: []string{"hi"}}},
+		MCP:    &scripts.MCPAccess{Enabled: true, Run: scripts.MCPRunAllow, Description: "Prints its environment."},
 	})
 	if shell.Environment != "staging" {
 		t.Fatalf("created run binds %q, want staging", shell.Environment)
@@ -105,6 +111,22 @@ func TestRunsEnvironment(t *testing.T) {
 		t.Errorf("run record = %+v, %v, want a command without the secret", run, err)
 	}
 
+	// A terminal launch with no planned run still reads the binding: secret reaches the process.
+	reachedDir := t.TempDir()
+	reached := filepath.Join(reachedDir, "reached")
+	tty := create(scripts.CustomScriptFields{
+		Name: "env-terminal", Environment: "staging", Command: `printf "%s|%s" "$base_url" "$token" > ` + reached,
+	})
+	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
+		TerminalID: "t-env", WindowKey: "w-env", Cols: 80, Rows: 24, LaunchKind: terminal.LaunchKindScript, ScriptID: tty.ID,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, 30*time.Second, func() bool {
+		raw, err := os.ReadFile(reached)
+		return err == nil && string(raw) == srv.URL+"/staging|"+secret
+	})
+
 	// A smart run gets plain values only: the secret is listed as not passed.
 	smart := create(scripts.CustomScriptFields{
 		Name: "env-smart", Kind: scripts.KindSmart, Command: "Report the build", Environment: "staging",
@@ -134,6 +156,30 @@ func TestRunsEnvironment(t *testing.T) {
 	if pv := preview("off", off); len(pv.Env) != 0 || off.Environment != scripts.EnvOff {
 		t.Errorf("off run: rows = %+v binding %q, want none", pv.Env, off.Environment)
 	}
+	// The form binds a run: one node edit on environment, the picker sends the pinned id.
+	view, err := app.W.CustomScripts.File(bridge.CustomScriptsFileArgs{File: off.ID + ".yaml"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Contract(t, sc, "CustomScriptsService.File#off", view, masks...)
+	read, err := app.W.CustomScripts.Form(bridge.CustomScriptsFormArgs{File: off.ID + ".yaml", Text: view.Text, Edits: []configfs.Edit{}})
+	if err != nil || read.Problem != nil {
+		t.Fatalf("Form read = %+v, %v", read, err)
+	}
+	app.Contract(t, sc, "CustomScriptsService.Form#read", read, masks...)
+	bind := bridge.CustomScriptsFormArgs{File: off.ID + ".yaml", Text: view.Text, Edits: []configfs.Edit{{Path: []string{"environment"}, Value: "staging"}}}
+	app.Contract(t, sc, "args:CustomScriptsService.Form#bind", bind, masks...)
+	bound, err := app.W.CustomScripts.Form(bind)
+	if err != nil || bound.Problem != nil || !strings.Contains(bound.Text, "environment: staging") {
+		t.Fatalf("Form bind = %+v, %v, want environment: staging in the text", bound, err)
+	}
+	app.Contract(t, sc, "CustomScriptsService.Form#bind", bound, masks...)
+	envs, err := app.W.Environments.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Contract(t, sc, "EnvironmentsService.List", envs, masks...)
+
 	ghost := create(scripts.CustomScriptFields{Name: "env-ghost", Command: "true", Environment: "ghost"})
 	if pv := preview("unknown", ghost); !strings.Contains(pv.Blocker, "ghost") {
 		t.Errorf("unknown pin blocker = %q, want it to name the environment", pv.Blocker)
@@ -141,4 +187,9 @@ func TestRunsEnvironment(t *testing.T) {
 	if _, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{Name: "bad", Command: "true", Environment: "Not A Stem"}}); err == nil {
 		t.Errorf("a binding that is not off, active or an id was accepted")
 	}
+	snap, err := app.W.CustomScripts.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Contract(t, sc, "CustomScriptsService.List", snap, append(masks, flowharness.Replace(reachedDir, "<tmp>"))...)
 }
