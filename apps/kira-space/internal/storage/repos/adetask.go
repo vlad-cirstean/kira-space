@@ -863,6 +863,16 @@ func (r *AdeTaskRepo) BranchesLive() ([]model.AdeTaskBranch, error) {
 	})
 }
 
+// BranchesLiveOfTask returns the non-archived branches of one live task.
+func (r *AdeTaskRepo) BranchesLiveOfTask(taskID string) ([]model.AdeTaskBranch, error) {
+	return r.queryBranches(func(sb *sqlbuilder.SelectBuilder) []string {
+		return []string{
+			sb.Equal("b."+kiraschema.AdeTaskBranches.TaskID, taskID),
+			sb.IsNull("t." + kiraschema.AdeTasks.ArchivedAt), sb.IsNull("b." + kiraschema.AdeTaskBranches.ArchivedAt),
+		}
+	})
+}
+
 // BranchesArchived returns the branches of archived tasks (history).
 func (r *AdeTaskRepo) BranchesArchived() ([]model.AdeTaskBranch, error) {
 	return r.queryBranches(func(sb *sqlbuilder.SelectBuilder) []string {
@@ -1932,8 +1942,20 @@ func (r *AdeTaskRepo) Reviews() (map[string]model.AdeReview, error) {
 	runs := kiraschema.AdeRuns
 	liveRuns := r.Dialect.Select(runs.ID).From(runs.Table)
 	liveRuns.Where(liveRuns.In(runs.TaskID, adeLiveTaskIDs(r.Dialect)))
+	return r.reviewsWhere(liveRuns)
+}
+
+// ReviewsOfTask is Reviews for the runs of one task, live or archived.
+func (r *AdeTaskRepo) ReviewsOfTask(taskID string) (map[string]model.AdeReview, error) {
+	runs := kiraschema.AdeRuns
+	taskRuns := r.Dialect.Select(runs.ID).From(runs.Table)
+	taskRuns.Where(taskRuns.Equal(runs.TaskID, taskID))
+	return r.reviewsWhere(taskRuns)
+}
+
+func (r *AdeTaskRepo) reviewsWhere(runIDs *sqlbuilder.SelectBuilder) (map[string]model.AdeReview, error) {
 	sb := r.selectReviews()
-	sb.Where(sb.In(kiraschema.AdeReviews.RunID, liveRuns))
+	sb.Where(sb.In(kiraschema.AdeReviews.RunID, runIDs))
 	rows, err := sqlb.Query(r.DB, sb)
 	list, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeReview, bool, error) {
 		var v model.AdeReview

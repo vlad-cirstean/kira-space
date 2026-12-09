@@ -28,7 +28,7 @@ func (b *TaskBoard) ArchivedTask(taskID string) (adewire.ArchivedTask, error) {
 	if err != nil {
 		return adewire.ArchivedTask{}, err
 	}
-	reviews, err := b.deps.Tasks.Reviews()
+	reviews, err := b.deps.Tasks.ReviewsOfTask(taskID)
 	if err != nil {
 		return adewire.ArchivedTask{}, err
 	}
@@ -79,7 +79,7 @@ func (b *TaskBoard) RestoreTask(ctx context.Context, taskID string) (adewire.Tas
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	reviews, err := b.deps.Tasks.Reviews()
+	reviews, err := b.deps.Tasks.ReviewsOfTask(taskID)
 	if err != nil {
 		return adewire.Task{}, err
 	}

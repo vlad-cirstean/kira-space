@@ -42,31 +42,29 @@ func trimInvalid(err error) string {
 }
 
 func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
-	branches, err := b.deps.Tasks.BranchesLive()
+	branches, err := b.deps.Tasks.BranchesLiveOfTask(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
 	var ids []string
 	for _, br := range branches {
-		if br.TaskID == t.ID {
-			ids = append(ids, br.ID)
-		}
+		ids = append(ids, br.ID)
 	}
 	runs, err := b.deps.Tasks.RunsOfTask(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	reviews, err := b.deps.Tasks.Reviews()
+	reviews, err := b.deps.Tasks.ReviewsOfTask(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
 	out := b.toWireTask(t, ids, runs, reviews)
 	b.decorateTask(&out, t, b.liveWorkflows())
-	bh, err := b.deps.Tasks.BoardHandovers()
+	bh, err := b.deps.Tasks.BoardHandoversOf(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	b.applyHandovers(&out, bh[t.ID], branches)
+	b.applyHandovers(&out, bh, branches)
 	b.badgeTasks([]adewire.Task{out})
 	one := []adewire.Task{out}
 	b.applyParents(one)
