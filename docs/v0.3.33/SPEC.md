@@ -107,24 +107,6 @@ there). All fixed.
   `claude` rows for hooks, config isolation and ADE runs and sessions, all passed with no skips. Not run: full
   UI suite, `lint:go`, `lint:dup`.
 
-### P855 Result
-
-Review: 7 findings, all fixed.
-
-- P855-01: proof approval carries a content-hash token (Propose reuses revision numbers); stale token gets
-  `E_CONFLICT`, UI keeps the card. Flow test `stale_test.go`, UI spec `approvals-proof-stale`.
-- P855-02, -06: scheduled start and Run now share `startOnce` under `startMu`; missed fires record a skipped
-  row; scripts dispatch off the loop with a per-script busy guard. Also deflaked `TestScheduleRestart`.
-- P855-03: `step.finish` slot claimed before side effects, freed on refusal or failure.
-- P855-04: cap of 3 open `create_task` approvals per orchestrator.
-- P855-05: DB audit list returns newest 200 plus total, "Show older calls" widens by 200, refetch scoped to
-  the pushed task. No retention code: `StartCall` cap of 2000 and the task FK cascade already bound the table.
-  Wails bindings are gitignored; a regeneration must yield `DbAuditArgs{taskId, limit}` and `total`.
-- P855-07: git-scope DB session without git exec gets no tools.
-- Checks: Go tests for agentmcp (`-race`), ade, repos, dbmcp, bridge, scriptruns, adeflow, proofflow, termflow;
-  Playwright `ade-v2-db-audit`, `approvals-proof-stale`; typecheck; `lint:rules`; real `claude` rows (DB and
-  ADE runs) all passed. `lint:go`/`lint:dup` hits at the time were P851/P853 code, fixed in the chapter.
-
 ### P854 Result
 
 Review: base `5c4d42a80`, 15 findings (2 important, 8 moderate, 5 nit). All fixed.
@@ -149,3 +131,21 @@ Review: base `5c4d42a80`, 15 findings (2 important, 8 moderate, 5 nit). All fixe
   12/12; real `claude` ADE row passed. Not run: Docker tests, full non-UI suite.
 - Carried to the chapter lint pass, from P851 commits: `ineffassign` at `ade/hosttask.go:170`, `lint:dup`
   `family.spawn` 58 over 57 and `family.sql-ident` 10 over 9 from `ade/vars.go:40`.
+
+### P855 Result
+
+Review: 7 findings, all fixed.
+
+- P855-01: proof approval carries a content-hash token (Propose reuses revision numbers); stale token gets
+  `E_CONFLICT`, UI keeps the card. Flow test `stale_test.go`, UI spec `approvals-proof-stale`.
+- P855-02, -06: scheduled start and Run now share `startOnce` under `startMu`; missed fires record a skipped
+  row; scripts dispatch off the loop with a per-script busy guard. Also deflaked `TestScheduleRestart`.
+- P855-03: `step.finish` slot claimed before side effects, freed on refusal or failure.
+- P855-04: cap of 3 open `create_task` approvals per orchestrator.
+- P855-05: DB audit list returns newest 200 plus total, "Show older calls" widens by 200, refetch scoped to
+  the pushed task. No retention code: `StartCall` cap of 2000 and the task FK cascade already bound the table.
+  Wails bindings are gitignored; a regeneration must yield `DbAuditArgs{taskId, limit}` and `total`.
+- P855-07: git-scope DB session without git exec gets no tools.
+- Checks: Go tests for agentmcp (`-race`), ade, repos, dbmcp, bridge, scriptruns, adeflow, proofflow, termflow;
+  Playwright `ade-v2-db-audit`, `approvals-proof-stale`; typecheck; `lint:rules`; real `claude` rows (DB and
+  ADE runs) all passed. `lint:go`/`lint:dup` hits at the time were P851/P853 code, fixed in the chapter.
