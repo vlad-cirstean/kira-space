@@ -435,5 +435,5 @@ test('a task with several worktrees picks the branch, and leaving one closes its
   await expect.poll(() => calls(control, IPC.adeTaskFiles)).toHaveLength(2);
   expect(calls(control, IPC.adeTaskFiles)[1]?.args).toEqual({ branchId: other, dir: '' });
   await expect.poll(() => calls(control, IPC.adeTaskFilesClose)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskFilesClose)[0]?.args).toEqual(first);
+  expect(calls(control, IPC.adeTaskFilesClose)[0]?.args).toEqual({ branchId: first.branchId });
 });
