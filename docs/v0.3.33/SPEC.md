@@ -47,7 +47,7 @@ Verification:
 | P862 Part 1: Environments backend module, data move and migration | New `internal/environments` replaces `apivars` and the environment half of `apifiles`; migration `0128`, one-shot file move, `EnvironmentsService`, flow test and migration test. UI rewired, behavior unchanged. Plan: `plans/P862.md` Part 1. | Done |
 | P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Done |
 | P862 Part 3: Scripts and ADE script references adopt environments | Run files get an `environment` binding; shell scripts get env vars, smart scripts plain values only; MCP run of an environment-bound script with secrets asks approval; flow test and UI spec. Plan: `plans/P862.md` Part 3. | Done |
-| P863: Task files window and external-open polish | Owner 2026-12-09, three small fixes. (1) `.env` files do not show in the task Files window (the ADE task file viewer): find why (ignore rules, dotfile filtering, tree or search listing) and show them, while `.git` stays refused. (2) "Open in Finder" and "Open in VS Code" move into the task's More options menu, immediately after the Files button. (3) The Files button gets a different icon and a text label. Own Opus plan decides the cause of the hidden `.env` files, the exact menu order and icon, and whether the existing actions move or duplicate (move: never duplicate). Ships with the e2e split where behaviour changes (backend flow test for the `.env` listing, UI spec for the menu order, icon, label and `.env` row asserting the same result). | Todo |
+| P863: Task files window and external-open polish | Owner 2026-12-09, three small fixes. (1) `.env` files do not show in the task Files window (the ADE task file viewer): find why (ignore rules, dotfile filtering, tree or search listing) and show them, while `.git` stays refused. (2) "Open in Finder" and "Open in VS Code" move into the task's More options menu, immediately after the Files button. (3) The Files button gets a different icon and a text label. Own Opus plan decides the cause of the hidden `.env` files, the exact menu order and icon, and whether the existing actions move or duplicate (move: never duplicate). Ships with the e2e split where behaviour changes (backend flow test for the `.env` listing, UI spec for the menu order, icon, label and `.env` row asserting the same result). | Done |
 
 ### P851 Result
 
@@ -351,3 +351,36 @@ Plan: `plans/P862.md`. Scripts and ADE script references read environments.
 - Checks: `lint:dup`, `lint:dead`, `lint:dead:go`, `lint:go`, `bun run lint`, build, vet, `test:unit` 2049, Go tests
   for scripts, scriptruns, environments, ade, dbmcp, bridge, appwire, envflow, termflow, adeflow, dbmcpflow; 163 UI
   specs. Not run: full Playwright, visual, ui-timing, e2e-real, tests/claude.
+
+### P863 Result
+
+Plans: `plans/P863.md`, `P863-listing.md` (owner dropped git from the Files window), `P863-search-lib.md` (no library
+adopted). Owner decisions during the phase shaped the scope below.
+
+- Listing reads disk, not git: lazy tree (`ListDir` per expanded folder), backend name filter `TaskFilesFind`,
+  separate badge query `TaskFilesStatus`. `enumerate.go`, `ListFiles` and the old listing types are gone. `.env`,
+  `node_modules` and `.git` list.
+- `.git`: listed, readable, searchable. A `.git` directory writes with no confirmation; a `.git` that is a file
+  (linked worktree pointer) and any path under it is read-only (`ErrGitFile`, `E_BAD_REQUEST`, viewer read-only
+  strip). Decided by a stat of the root `.git` entry. Linked worktrees do not reach the real hooks (known open item).
+- Content search: new leaf package `internal/filesearch` (`Search`, `Find` over `fileservice`), reusable. Reads
+  everything on disk (no skip list, no gitignore, no toggle); only binary content is skipped (8 KiB NUL sniff).
+  `errgroup` with `NumCPU` workers, unordered (20k small files: 1.5x to 2.4x faster than sequential, kept despite the
+  plan saying sequential). ASCII case-fold prefilter, equivalent to `(?i)` RE2 by test. No new dependency.
+- Menu and buttons: Open in Finder and Open in VS Code in the task More menu (also kept in the Files window header
+  by owner request); Files button labelled with codicon `list-tree`; toolbar buttons share one look via
+  `TooltipIconButton` text variant.
+- Tests: flow `TestTaskFilesEnv` and `TestTaskFiles` on contract `ade-task-files` (checked against `os.ReadDir`),
+  UI specs `ade-v2-task-files`, `ade-v2-task-files-window` on the same contract; `read#gitFile` and
+  `TaskFileWrite#gitFile` keys.
+- Checks: Go tests for fileservice, filesearch, codeworkspace, bridge, ade, adeflow, repoflow; build, vet, `lint:go`,
+  `bun run lint`, `lint:dup`, `lint:dead`, `lint:dead:go`, `lint:licenses`, `lint:deps`, `audit:go`, `test:unit`;
+  75 UI specs. After the rebase over the host-label change: build, typecheck, `bun run lint` and the Go tests for
+  filesearch, codeworkspace, hosts and repoflow rerun clean. Not run: visual, screenshots, real-container, e2e-real,
+  tests/claude. The chapter full run predates P863.
+
+### Small fixes without a phase (owner, 2026-12-09)
+
+- Title-bar traffic-light inset 82px to 84px (`6405baf8f`); not measured on a Mac.
+- Host labels shortened and remote Docker marked "{name} · remote" (`39779ed50`); `common.local.label` replaces two
+  "Local" keys; switching Docker context does not push the hosts list until the next host state change.
