@@ -633,6 +633,35 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 
 	// Build the command first: Open rejects an over-long one afterwards, leaving a row for a run
 	// that never was.
+	composed, env, err := t.applyLaunchHooks(intent, terminalID, cwd, command)
+	if err != nil {
+		return "", nil, err
+	}
+	now := t.deps.Now()
+	if err := t.recordLaunch(intent, terminalID, now); err != nil {
+		return "", nil, err
+	}
+	t.registerLive(intent, terminalID, now)
+
+	// Compose runs before the PTY registers, so a racing Reconcile must not stop a new record.
+
+	if t.deps.OnChange != nil {
+		t.deps.OnChange()
+	}
+	if !intent.Resume && intent.TaskID != "" {
+		t.mu.Lock()
+		onStarted := t.deps.OnStarted
+		t.mu.Unlock()
+		if onStarted != nil {
+			onStarted(intent.TaskID)
+		}
+	}
+
+	return composed, env, nil
+}
+
+// applyLaunchHooks applies hooks and the prompt to the launch command and returns it with the env.
+func (t *Tracker) applyLaunchHooks(intent pendingIntent, terminalID, cwd, command string) (string, []string, error) {
 	composed, env := command, slices.Clone(intent.Env)
 	if place := t.placerFn(); place != nil && intent.TaskID != "" {
 		place(terminalID, intent.TaskID)
@@ -656,14 +685,17 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	if len(composed) > terminal.MaxCommandBytes {
 		return "", nil, fmt.Errorf("%w: command is too long", ErrInvalidInput)
 	}
+	return composed, env, nil
+}
 
-	now := t.deps.Now()
+// recordLaunch marks a resumed record running or inserts a fresh one.
+func (t *Tracker) recordLaunch(intent pendingIntent, terminalID string, now time.Time) error {
 	if intent.Resume {
 		// Reserve before MarkRunning so concurrent composes cannot resume one record.
 		t.mu.Lock()
 		if _, held := t.byRecord[intent.RecordID]; held {
 			t.mu.Unlock()
-			return "", nil, ErrSessionRunning
+			return ErrSessionRunning
 		}
 		t.byRecord[intent.RecordID] = terminalID
 		t.mu.Unlock()
@@ -671,22 +703,27 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 			t.mu.Lock()
 			delete(t.byRecord, intent.RecordID)
 			t.mu.Unlock()
-			return "", nil, fmt.Errorf("ade: compose: %w", err)
+			return fmt.Errorf("ade: compose: %w", err)
 		}
-	} else {
-		rec := model.AdeSession{
-			ID: intent.RecordID, AgentSessionID: intent.AgentSessionID, Cwd: intent.Cwd,
-			State: model.AdeSessionStateRunning, TerminalID: terminalID,
-			StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
-			Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
-			StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider,
-		}
-		if err := t.deps.Store.InsertTUI(rec); err != nil {
-			return "", nil, fmt.Errorf("ade: compose: %w", err)
-		}
+		return nil
 	}
+	rec := model.AdeSession{
+		ID: intent.RecordID, AgentSessionID: intent.AgentSessionID, Cwd: intent.Cwd,
+		State: model.AdeSessionStateRunning, TerminalID: terminalID,
+		StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
+		Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
+		StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider,
+	}
+	if err := t.deps.Store.InsertTUI(rec); err != nil {
+		return fmt.Errorf("ade: compose: %w", err)
+	}
+	return nil
+}
 
+// registerLive tracks the launched record under its terminal.
+func (t *Tracker) registerLive(intent pendingIntent, terminalID string, now time.Time) {
 	t.mu.Lock()
+	defer t.mu.Unlock()
 	t.live[terminalID] = intent.RecordID
 	t.byRecord[intent.RecordID] = terminalID
 	t.spawnedAt[intent.RecordID] = now
@@ -695,23 +732,6 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 		t.fresh[intent.RecordID] = true
 	}
 	t.armGraceLocked(intent.RecordID)
-	t.mu.Unlock()
-
-	// Compose runs before the PTY registers, so a racing Reconcile must not stop a new record.
-
-	if t.deps.OnChange != nil {
-		t.deps.OnChange()
-	}
-	if !intent.Resume && intent.TaskID != "" {
-		t.mu.Lock()
-		onStarted := t.deps.OnStarted
-		t.mu.Unlock()
-		if onStarted != nil {
-			onStarted(intent.TaskID)
-		}
-	}
-
-	return composed, env, nil
 }
 
 // Abort is BoundService.AbortAgent's target after Open failed: a fresh record is deleted, a resumed
