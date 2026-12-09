@@ -246,7 +246,15 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			prevTask = &t
 		}
 	}
-	task, err := b.deps.Tasks.UpdateTask(args.TaskID, patch)
+	// A status write orders against the automatic status sync, which runs under the task lock.
+	task, err := func() (model.AdeTask, error) {
+		if patch.StatusID != nil {
+			mu := b.taskMu(args.TaskID)
+			mu.Lock()
+			defer mu.Unlock()
+		}
+		return b.deps.Tasks.UpdateTask(args.TaskID, patch)
+	}()
 	b.touchHistory()
 	if err != nil {
 		return adewire.Task{}, err
