@@ -317,6 +317,11 @@ func (b *TaskBoard) UpdateHandover(_ context.Context, id, body string, seenAt in
 	if row == nil {
 		return invalid("handover %s not found", id)
 	}
+	if t, err := b.deps.Tasks.GetTask(row.TaskID); err != nil {
+		return err
+	} else if t.ArchivedAt != nil {
+		return invalid("task is archived: its handovers are read-only")
+	}
 	if seenAt != 0 && row.UpdatedAt != seenAt {
 		return ErrHandoverChanged
 	}
