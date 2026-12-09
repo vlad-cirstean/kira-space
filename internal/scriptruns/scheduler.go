@@ -37,16 +37,23 @@ type entry struct {
 	tz   string
 }
 
-// Scheduler fires scheduled scripts only while the app is open: a missed fire is skipped, never
-// caught up.
+// Scheduler fires scheduled scripts only while the app is open: a missed fire is recorded as a
+// skipped run, never caught up.
 type Scheduler struct {
 	Svc   *Service
 	Clock Clock // nil = the real clock
 	Late  time.Duration
 
-	fire   func(scriptID string, due time.Time)
+	fire func(scriptID string, due time.Time)
+	// miss records a fire that was dropped, with the reason.
+	miss   func(scriptID string, due time.Time, reason string)
 	list   func() ([]scripts.CustomScript, error)
 	retire func(scriptID, reason string)
+
+	// mu guards busy; busy holds the scripts whose fire has not returned yet.
+	mu       sync.Mutex
+	busy     map[string]bool
+	inflight sync.WaitGroup
 
 	entries map[string]entry
 	wake    chan struct{}
@@ -70,9 +77,13 @@ func (s *Scheduler) Start() {
 		if s.fire == nil {
 			s.fire = s.fireScript
 		}
+		if s.miss == nil {
+			s.miss = s.missScript
+		}
 		if s.list == nil {
 			s.list = s.Svc.Scripts.List
 		}
+		s.busy = map[string]bool{}
 		if s.retire == nil {
 			s.retire = s.Svc.retire
 		}
@@ -102,6 +113,7 @@ func (s *Scheduler) Close() {
 		close(s.stop)
 	}
 	<-s.done
+	s.inflight.Wait()
 }
 
 func (s *Scheduler) loop() {
@@ -194,10 +206,48 @@ func (s *Scheduler) tick(now time.Time) {
 	sort.Slice(dues, func(i, j int) bool { return dues[i].e.next.Before(dues[j].e.next) })
 	for _, d := range dues {
 		if now.Sub(d.e.next) <= s.Late {
-			s.fire(d.id, d.e.next)
+			s.dispatch(d.id, d.e.next)
+		} else {
+			s.miss(d.id, d.e.next, "missed: Kira Space was asleep or busy at the due time")
 		}
 		s.advance(d.id, d.e, now)
 	}
+}
+
+// dispatch fires one script off the loop, so a slow start (git or worktree checks) never delays
+// another script's fire past Late. A script whose previous fire has not returned records a miss.
+func (s *Scheduler) dispatch(id string, due time.Time) {
+	s.mu.Lock()
+	if s.busy[id] {
+		s.mu.Unlock()
+		s.miss(id, due, "missed: the previous start of this script was still in progress")
+		return
+	}
+	s.busy[id] = true
+	s.inflight.Add(1)
+	s.mu.Unlock()
+	go func() {
+		defer s.inflight.Done()
+		defer func() {
+			s.mu.Lock()
+			delete(s.busy, id)
+			s.mu.Unlock()
+		}()
+		s.fire(id, due)
+	}()
+}
+
+// missScript records the dropped fire of an enabled schedule as a skipped run.
+func (s *Scheduler) missScript(scriptID string, due time.Time, reason string) {
+	rec, err := s.Svc.Scripts.Get(scriptID)
+	if err != nil {
+		slog.Warn("scheduler: load script", "scope", "scriptruns", "err", err)
+		return
+	}
+	if rec == nil || rec.Schedule == nil || !rec.Schedule.Enabled {
+		return
+	}
+	s.Svc.skip(*rec, due, reason)
 }
 
 // advance moves an entry past its fire: the next instant, and from
@@ -244,16 +294,19 @@ func (s *Scheduler) fireScript(scriptID string, due time.Time) {
 		svc.skip(*rec, due, why)
 		return
 	}
-	if rec.Schedule.Confirm {
+	_, err = svc.startOnce(*rec, "", func() (Started, error) {
+		if !rec.Schedule.Confirm {
+			return svc.startScheduled(p, nil)
+		}
 		run := svc.newRun(p, nil)
 		run.State, run.StartedAt, run.CreatedAt, run.Trigger = StateWaiting, nil, due.UnixMilli(), TriggerScheduled
 		run.SessionID = ""
 		if svc.record(run) {
 			svc.openPrompt(run)
 		}
-		return
-	}
-	if _, err := svc.startScheduled(p, nil); err != nil {
+		return Started{}, nil
+	})
+	if err != nil {
 		svc.skip(*rec, due, errText(err))
 	}
 }

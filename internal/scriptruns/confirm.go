@@ -48,7 +48,7 @@ func (s *Service) ConfirmAccept(runID, hash string, secrets map[string][]string)
 	if err := checkStart(p, hash); err != nil {
 		return Started{}, err
 	}
-	return s.startScheduled(p, &run)
+	return s.startOnce(*rec, run.ID, func() (Started, error) { return s.startScheduled(p, &run) })
 }
 
 // ConfirmDecline ends a waiting run as declined; a run already answered is left alone.
@@ -74,5 +74,5 @@ func (s *Service) RunScheduleNow(scriptID, hash string, secrets map[string][]str
 	if err := checkStart(p, hash); err != nil {
 		return Started{}, err
 	}
-	return s.startScheduled(p, nil)
+	return s.startOnce(*rec, "", func() (Started, error) { return s.startScheduled(p, nil) })
 }
