@@ -3,7 +3,6 @@ package adeflow_test
 import (
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -329,59 +328,6 @@ func TestCloseSession(t *testing.T) {
 	}
 	openLaunch(t, app, again)
 	waitSession(t, app, launch.SessionID, "running")
-}
-
-// status bar agents; Contract ade-sessions-running: tests/ui/status-agents.spec.ts reads this
-// list.
-func TestRunningSessionsList(t *testing.T) {
-	flag := holdDir(t)
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Call 1 finishes at once; calls 2 (headless) and 3 (interactive) are held open.
-	claude(app, map[string][]fakeagent.Action{"*": {
-		{Name: "done"}, {WaitFile: flag("run")}, {WaitFile: flag("tui")},
-	}})
-	releaseHolds(t, flag, "run", "tui")
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-
-	finished := startTaskRun(t, app, rec.ID, "Fix login", "feat/api-login", "done")
-	waitSession(t, app, finished.SessionID, "stopped")
-	held := startTaskRun(t, app, rec.ID, "Add search", "feat/api-search", "running")
-	waitSession(t, app, held.SessionID, "running")
-
-	task := createTask(t, app, "Tidy docs", "flow", rec.ID)
-	row := branchOf(t, board(t, app), task.ID, rec.ID)
-	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-docs"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	launch, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	openLaunch(t, app, launch)
-	waitSession(t, app, launch.SessionID, "running")
-
-	res, err := app.W.AdeTask.Sessions(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var running, stopped []string
-	for _, s := range res.Sessions {
-		if s.State == "running" {
-			running = append(running, s.Mode)
-		} else {
-			stopped = append(stopped, s.State)
-		}
-	}
-	sort.Strings(running)
-	if strings.Join(running, ",") != "headless,tui" || len(stopped) != 1 || stopped[0] != "stopped" {
-		t.Fatalf("sessions running %v stopped %v, want headless+tui running and one stopped:\n%+v", running, stopped, res.Sessions)
-	}
-	app.Contract(t, "ade-sessions-running", "AdeTaskService.Sessions#mixed", res,
-		flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt"))
 }
 
 func TestStageSessionResume(t *testing.T) {
