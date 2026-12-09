@@ -919,7 +919,6 @@ export interface Session {
   resumes: string /* headless claude id */;
   purpose: '' | 'review';
   cwd: string;
-  cwdMissing: boolean;
   sandbox: RunSandboxBadge | null /* tui manual step */;
   startedAt: number;
   lastActiveAt: number;

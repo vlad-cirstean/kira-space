@@ -901,7 +901,6 @@ type Session struct {
 	Resumes        string `json:"resumes"`
 	Purpose        string `json:"purpose"` // '' | 'review'
 	Cwd            string `json:"cwd"`
-	CwdMissing     bool   `json:"cwdMissing"`
 	StartedAt      int64  `json:"startedAt"`
 	LastActiveAt   int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
