@@ -217,7 +217,7 @@ function onToggleKeepAwake(): void {
   <!-- disable-hoverable-content matches the app's pointer-events: none tooltip. -->
   <TooltipProvider>
     <CaptureWindow v-if="capture.item" />
-    <AdeReviewWindow v-else-if="reviewWindow.target" />
+    <AdeReviewWindow v-else-if="reviewWindow.target" :key="reviewWindow.epoch" />
     <AdeTaskFilesWindow v-else-if="filesWindow.taskId" />
     <OpenedFilesWindow v-else-if="openedFilesWindow.active" />
     <ConfigSyncReviewWindow v-else-if="configSyncWindow.active" />

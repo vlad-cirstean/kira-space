@@ -671,10 +671,14 @@ export function useDismissHandover() {
   return useMutation({ mutationFn: (args: TaskArgs) => control.adeTaskDismissHandover(args) });
 }
 
-/** A branch's review step; the review, board and runs pushes refetch it. */
-export function useReviewStep(branchId: MaybeRefOrGetter<string>) {
+/** A branch's review step, keyed by its task so a push names only its own; review, board and runs
+ * pushes refetch it. */
+export function useReviewStep(
+  taskId: MaybeRefOrGetter<string>,
+  branchId: MaybeRefOrGetter<string>,
+) {
   return useQuery({
-    queryKey: [...reviewStepPrefix, branchId] as const,
+    queryKey: [...reviewStepPrefix, taskId, branchId] as const,
     queryFn: () => control.adeTaskReviewStep({ branchId: toValue(branchId) }),
   });
 }
