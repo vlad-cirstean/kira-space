@@ -52,6 +52,7 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 	)
 	state := bare
 	var heredocs []heredoc
+	arith := 0 // open parens of an arithmetic expression, where << is a shift
 	for i := 0; i < len(text); {
 		if p, ok := placeholderAt(text, i); ok {
 			ref := "${" + p.env + "}"
@@ -67,6 +68,10 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 		}
 		c := text[i]
 		if state == bare {
+			if next, ok := arithSpecial(&out, text, i, &arith); ok {
+				i = next
+				continue
+			}
 			if next, ok := bareSpecial(&out, text, i, &heredocs); ok {
 				i = next
 				continue
@@ -89,6 +94,30 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 		env[i] = p.env + "=" + p.get(v)
 	}
 	return out.String(), env
+}
+
+// arithSpecial copies the parens of an arithmetic expression and the << inside it,
+// so a shift is never read as a heredoc. It returns the next index.
+func arithSpecial(out *strings.Builder, text string, i int, depth *int) (int, bool) {
+	switch c := text[i]; {
+	case *depth == 0 && c == '(' && strings.HasPrefix(text[i:], "((") &&
+		(i == 0 || strings.ContainsRune("$ \t\n;&|()", rune(text[i-1]))):
+		*depth = 2
+		out.WriteString("((")
+		return i + 2, true
+	case *depth > 0 && (c == '(' || c == ')'):
+		if c == '(' {
+			*depth++
+		} else {
+			*depth--
+		}
+		out.WriteByte(c)
+		return i + 1, true
+	case *depth > 0 && strings.HasPrefix(text[i:], "<<"):
+		out.WriteString("<<")
+		return i + 2, true
+	}
+	return i, false
 }
 
 // bareSpecial handles a comment, a heredoc operator or the newline that starts pending heredoc
@@ -154,7 +183,8 @@ func parseHeredoc(s string) (heredoc, int) {
 		n++
 	}
 	word := s[start:n]
-	if word == "" {
+	// A delimiter starts with a letter, underscore or quote: <<= and <<2 are not heredocs.
+	if word == "" || !strings.ContainsRune("_'\"\\", rune(word[0])) && !isLetter(word[0]) {
 		return h, 0
 	}
 	if strings.ContainsAny(word, `'"\\`) {
@@ -164,6 +194,8 @@ func parseHeredoc(s string) (heredoc, int) {
 	h.delim = word
 	return h, n
 }
+
+func isLetter(b byte) bool { return b|0x20 >= 'a' && b|0x20 <= 'z' }
 
 // copyHeredocBody copies the body that starts at i through its terminator line into out and
 // returns the index after it. An unquoted body gets bare env references; a body with no

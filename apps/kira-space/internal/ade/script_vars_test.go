@@ -51,6 +51,8 @@ func TestScriptCommentAndHeredocPlaceholders(t *testing.T) {
 		"heredoc":      {"cat <<EOF\nit's {task}\nEOF\necho {task}", "it's hello\nhello\n"},
 		"quoted":       {"cat <<'EOF'\nit's {task}\nEOF\necho {task}", "it's {task}\nhello\n"},
 		"dash":         {"cat <<-EOF\n\t{task}\n\tEOF\necho {task}", "hello\nhello\n"},
+		"shift":        {"echo $((1<<2))\necho '{task}'", "4\nhello\n"},
+		"shift var":    {"n=3; echo $(( 1 << n )) $(( (1<<n) + 1 ))\necho '{task}'", "8 9\nhello\n"},
 	} {
 		cmd, env := scriptEnvRewrite(tc.script, runVars{Task: "hello"})
 		c := exec.Command("sh", "-c", cmd)
@@ -62,5 +64,14 @@ func TestScriptCommentAndHeredocPlaceholders(t *testing.T) {
 		if string(out) != tc.want {
 			t.Fatalf("%s: got %q want %q", name, out, tc.want)
 		}
+	}
+}
+
+// Double parens are bash only, so the rewrite is checked directly: <<= opens no heredoc and the
+// quote form of the later placeholder stays right.
+func TestScriptArithmeticCommandIsNoHeredoc(t *testing.T) {
+	got, _ := scriptEnvRewrite("(( x <<= 1 ))\necho '{task}'", runVars{Task: "hello"})
+	if want := "(( x <<= 1 ))\necho ''\"${KIRA_VAR_TASK}\"''"; got != want {
+		t.Fatalf("got %q want %q", got, want)
 	}
 }
