@@ -1,12 +1,12 @@
 {
-  "base": "cd6a7bbab8f5d15fc2cf9baeac2495ddbd9afe7d",
+  "base": "705bb5dd7494f1cb8244e7c4301f35c3338902da",
   "metrics": {
     "family.abort": 77,
     "family.cache": 121,
     "family.case": 1,
     "family.clipboard": 23,
     "family.debounce": 66,
-    "family.dialog": 83,
+    "family.dialog": 82,
     "family.diff": 100,
     "family.error-map": 31,
     "family.event-bus": 28,
@@ -34,7 +34,7 @@
     "family.virtualization": 9,
     "go.prod": 723,
     "go.test": 336,
-    "ts.prod": 3560,
-    "ts.test": 15855
+    "ts.prod": 3553,
+    "ts.test": 15805
   }
 }

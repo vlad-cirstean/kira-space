@@ -81,6 +81,28 @@ export function menuForSelection(
   return items;
 }
 
+function renameItem(row: CollectionRowVm, actions: CollectionMenuActions): MenuItem {
+  return {
+    type: 'item',
+    id: 'rename',
+    label: t('common.action.rename.label'),
+    icon: ICON.rename,
+    shortcut: 'tree.rename',
+    run: () => actions.rename(row),
+  };
+}
+
+function duplicateItem(row: CollectionRowVm, actions: CollectionMenuActions): MenuItem {
+  return {
+    type: 'item',
+    id: 'duplicate',
+    label: t('common.action.duplicate.label'),
+    icon: ICON.duplicate,
+    shortcut: 'tree.duplicate',
+    run: () => actions.duplicate(row),
+  };
+}
+
 function deleteItem(row: CollectionRowVm, actions: CollectionMenuActions): MenuItem {
   return {
     type: 'item',
@@ -105,22 +127,8 @@ export function menuForRow(row: CollectionRowVm, actions: CollectionMenuActions)
         run: () => actions.open(row),
       },
       { type: 'separator' },
-      {
-        type: 'item',
-        id: 'rename',
-        label: t('common.action.rename.label'),
-        icon: ICON.rename,
-        shortcut: 'tree.rename',
-        run: () => actions.rename(row),
-      },
-      {
-        type: 'item',
-        id: 'duplicate',
-        label: t('common.action.duplicate.label'),
-        icon: ICON.duplicate,
-        shortcut: 'tree.duplicate',
-        run: () => actions.duplicate(row),
-      },
+      renameItem(row, actions),
+      duplicateItem(row, actions),
       {
         type: 'item',
         id: 'copy-url',
@@ -158,14 +166,7 @@ export function menuForRow(row: CollectionRowVm, actions: CollectionMenuActions)
       run: () => actions.newFolder(row),
     },
     { type: 'separator' },
-    {
-      type: 'item',
-      id: 'rename',
-      label: t('common.action.rename.label'),
-      icon: ICON.rename,
-      shortcut: 'tree.rename',
-      run: () => actions.rename(row),
-    },
+    renameItem(row, actions),
   ];
 
   if (row.kind === 'collection') {
@@ -189,17 +190,7 @@ export function menuForRow(row: CollectionRowVm, actions: CollectionMenuActions)
       },
     );
   } else {
-    items.push(
-      {
-        type: 'item',
-        id: 'duplicate',
-        label: t('common.action.duplicate.label'),
-        icon: ICON.duplicate,
-        shortcut: 'tree.duplicate',
-        run: () => actions.duplicate(row),
-      },
-      moveMenu([row], actions),
-    );
+    items.push(duplicateItem(row, actions), moveMenu([row], actions));
   }
 
   items.push({ type: 'separator' }, deleteItem(row, actions));
