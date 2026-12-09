@@ -168,6 +168,8 @@ type Tracker struct {
 	turn map[string]turnState
 	// tools holds started, unended tool calls; MarkQuit counts an open call as work.
 	tools map[string]openTools
+	// toolAt is each record's last tool event time; memory only. Missing means no hook signal.
+	toolAt map[string]time.Time
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 	// placer says which host serves a launch; nil keeps every launch local.
@@ -223,6 +225,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		detached:       map[string]bool{},
 		turn:           map[string]turnState{},
 		tools:          map[string]openTools{},
+		toolAt:         map[string]time.Time{},
 		graceTimers:    map[string]*time.Timer{},
 		learning:       map[string]bool{},
 	}
@@ -825,6 +828,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 		lastActive = now.UnixMilli()
 	}
 	delete(t.agentSessionID, recordID)
+	delete(t.toolAt, recordID)
 	delete(t.fresh, recordID)
 	t.clearTurnLocked(recordID)
 	delete(t.wake, recordID)
@@ -973,6 +977,7 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 	case harness.EventToolStart:
 		t.turn[recordID] = turnBusy
 		t.tools[recordID] = t.tools[recordID].start(ev.ToolUseID)
+		t.toolAt[recordID] = t.deps.Now()
 		if ev.Wakes && ev.AgentID == "" {
 			t.wake[recordID] = true
 		}
@@ -981,6 +986,7 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 		if open, ok := t.tools[recordID]; ok {
 			t.tools[recordID] = open.end(ev.ToolUseID)
 		}
+		t.toolAt[recordID] = t.deps.Now()
 	case harness.EventPrompt:
 		t.turn[recordID] = turnBusy
 		if ev.AgentID == "" {
@@ -1063,6 +1069,23 @@ const (
 	turnIdle                     // a main Stop with no background work or wake
 	turnInput                    // a permission or question prompt waits
 )
+
+// ToolWindow reports whether the agent session ran a tool call now or within grace. known is false
+// with no tool event seen for it (no hook signal), so the caller cannot tell.
+func (t *Tracker) ToolWindow(sessionID string, grace time.Duration) (known, active bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for rec, at := range t.toolAt {
+		if rec != sessionID && t.agentSessionID[rec] != sessionID {
+			continue
+		}
+		known = true
+		if t.tools[rec].count() > 0 || t.deps.Now().Sub(at) <= grace {
+			return true, true
+		}
+	}
+	return known, false
+}
 
 // openTools holds tool calls without an end event; id-less calls are only counted.
 type openTools struct {

@@ -19,8 +19,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// While an agent holds a Space grant, the task folder is watched and saved edits apply as that
-// agent's; several grants: board push only.
+// While an agent holds a Space grant, the task folder is watched and saves inside the agent's tool
+// window apply as that agent's; others stay external edits for the disk banner. Several grants:
+// board push only.
 
 const (
 	taskWatchQuiet   = 300 * time.Millisecond
@@ -47,7 +48,8 @@ type taskWatch struct {
 
 	mu      sync.Mutex
 	callers map[string]*callerRef
-	paths   map[string]struct{} // slash paths relative to root since the last pass
+	paths   map[string]struct{} // slash paths relative to root since the last pass, agent writes
+	outside int                 // saves seen outside the agent's tool window since the last pass
 	stopped bool
 	done    chan struct{}
 }
@@ -373,17 +375,41 @@ func (t *taskWatch) queue(rel string) {
 		t.mu.Unlock()
 		return
 	}
-	t.paths[rel] = struct{}{}
+	if t.agentWrote() {
+		t.paths[rel] = struct{}{}
+	} else if _, ok := t.paths[rel]; !ok {
+		t.outside++
+	}
 	t.mu.Unlock()
 	t.deb.Schedule()
 }
 
+// agentWrote says the sole live agent plausibly wrote a save seen now: a tool call is open or just
+// ended. With no hook signal for it the answer is yes. A save outside the window is the user's
+// external edit: it stays for the disk banner, never applies as the agent's (mu held).
+func (t *taskWatch) agentWrote() bool {
+	if len(t.callers) != 1 || t.b.deps.Tracker == nil {
+		return true
+	}
+	for _, ref := range t.callers {
+		known, active := t.b.deps.Tracker.ToolWindow(ref.call.SessionID, toolWindowGrace)
+		return !known || active
+	}
+	return true
+}
+
+// toolWindowGrace covers the file event lag behind a tool call's end.
+const toolWindowGrace = 3 * time.Second
+
 func (t *taskWatch) fire() {
-	rels, call, one := t.take()
+	rels, call, one, outside := t.take()
+	if len(rels) == 0 && outside > 0 {
+		t.b.notifyBoardNow(taskChanged(t.taskID))
+	}
 	t.run(rels, call, one)
 }
 
-func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool) {
+func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool, outside int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	rels = make([]string, 0, len(t.paths))
@@ -392,12 +418,13 @@ func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool) {
 	}
 	sort.Strings(rels)
 	t.paths = map[string]struct{}{}
+	outside, t.outside = t.outside, 0
 	if len(t.callers) == 1 {
 		for _, ref := range t.callers {
 			call, one = ref.call, true
 		}
 	}
-	return rels, call, one
+	return rels, call, one, outside
 }
 
 // run applies the paths as the one live caller; with none or several callers the edits wait for the
