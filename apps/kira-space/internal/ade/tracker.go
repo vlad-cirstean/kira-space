@@ -308,6 +308,26 @@ func (t *Tracker) pruneExpiredPendingLocked(now time.Time) []string {
 	return expired
 }
 
+// dropPending removes a task's prepared-but-uncomposed intents that drop selects by step id and
+// purpose, releasing what each launch registered.
+func (t *Tracker) dropPending(taskID string, drop func(stepID, purpose string) bool) {
+	var ops []*oplog.Op
+	var records []string
+	t.mu.Lock()
+	for id, p := range t.pending {
+		if p.TaskID == taskID && drop(p.StepID, p.Purpose) {
+			delete(t.pending, id)
+			ops = append(ops, p.Op)
+			records = append(records, p.RecordID)
+		}
+	}
+	t.mu.Unlock()
+	for _, op := range ops {
+		op.Finish(oplog.StatusError, opLaunchSuperseded)
+	}
+	t.releaseExpired(records)
+}
+
 // releaseExpired tells OnStopped about intents that never composed; mu must not be held.
 func (t *Tracker) releaseExpired(recordIDs []string) {
 	if len(recordIDs) == 0 {

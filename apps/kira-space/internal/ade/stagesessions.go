@@ -30,6 +30,13 @@ func (b *TaskBoard) stageSessions(taskID, from, to string) ([]model.AdeSession, 
 // closeStageSessionsLocked closes a move's stage sessions, skipping any that exited; the caller
 // holds taskMu.
 func (b *TaskBoard) closeStageSessionsLocked(taskID, from, to string) error {
+	// A launch prepared but not yet opened would start under the new stage with the old grant.
+	if tr, err := b.tracker(); err == nil {
+		tr.dropPending(taskID, func(stepID, purpose string) bool {
+			review := purpose == model.AdeSessionPurposeReview
+			return review && from == reviewStepID && to != reviewStepID || !review && stepID != "" && stepID != to
+		})
+	}
 	rows, err := b.stageSessions(taskID, from, to)
 	if err != nil || len(rows) == 0 {
 		return err

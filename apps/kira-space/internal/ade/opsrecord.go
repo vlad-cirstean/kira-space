@@ -27,7 +27,7 @@ const (
 	// opRefreshTail is the oplog kind of a failed Refresh tail (category git).
 	opRefreshTail      = "refreshTail"
 	opTerminalLost     = "The terminal never started the session."
-	opLaunchSuperseded = "A newer resume replaced this launch."
+	opLaunchSuperseded = "A newer launch or a stage move replaced this launch."
 )
 
 // sessionOps holds each live agent session's op until its outcome lands, keyed by session record
