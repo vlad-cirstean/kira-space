@@ -10,6 +10,10 @@ P857-P858. Per slice: one Opus reviewer (architecture/security, correctness and 
 reports only; findings go to `plans/P<n>-findings.md`, committed before one Sonnet fixer works them. A
 finding outside the slice is noted in the findings file for its owner slice, never fixed across slices.
 
+Chapter end (owner 2026-12-09): after the last phase, the standard non-UI full run with fixes, then 2 code
+review rounds (one Opus reviewer each over the whole chapter diff, Sonnet fixer after each), then the close
+phase by hand, then the PR.
+
 Owner request 2026-12-09: run the real `claude` tests after v0.3.32 and open a PR for what they find.
 Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates the chapter. `TestAdeManualSession`,
 `TestAdeRestoreSessionContinue` and `TestAdeReviewStep` failed once at 90 to 180 s and passed on rerun
