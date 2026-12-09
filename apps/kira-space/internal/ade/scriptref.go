@@ -6,6 +6,7 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
 
@@ -59,11 +60,14 @@ func (b *TaskBoard) resolveScriptRef(all []scripts.CustomScript, use scriptUse, 
 		return nil, refFail("needs a value for %s", strings.Join(missing, ", "))
 	}
 	rendered := maps.Clone(vars)
-	env := []string{}
+	res := &resolvedScript{script: script, dir: adeDir}
+	env, err := b.referenceEnv(script, res)
+	if err != nil {
+		return nil, err
+	}
 	for _, v := range scripts.BuiltinVars {
 		env = append(env, scripts.BuiltinEnv(v)+"="+rendered[v])
 	}
-	res := &resolvedScript{script: script, dir: adeDir}
 	for _, v := range vals {
 		env = append(env, scripts.EnvName(v.Name)+"="+v.Env)
 		if v.Secret {
@@ -81,6 +85,31 @@ func (b *TaskBoard) resolveScriptRef(all []scripts.CustomScript, use scriptUse, 
 		res.dir = dir.Path
 	}
 	return res, nil
+}
+
+// referenceEnv exports the variables of the script's own environment binding, ahead of the
+// built-ins and params so those win. A normal script gets secrets, which join res.secrets for
+// masking; a smart script gets plain values only. An unresolved binding fails the reference.
+func (b *TaskBoard) referenceEnv(script scripts.CustomScript, res *resolvedScript) ([]string, error) {
+	env := []string{}
+	if b.deps.Environment == nil || script.Environment == "" || script.Environment == scripts.EnvOff {
+		return env, nil
+	}
+	re, err := b.deps.Environment(script.Environment, script.Kind != scripts.KindSmart)
+	if err != nil {
+		var ie *ipcerr.Error
+		if errors.As(err, &ie) && ie.Message != "" {
+			return nil, refFail("environment: %s", ie.Message)
+		}
+		return nil, refFail("environment: %s", err)
+	}
+	for _, v := range re.Vars {
+		env = append(env, v.Name+"="+v.Value)
+		if v.Secret {
+			res.secrets = append(res.secrets, v.Value)
+		}
+	}
+	return env, nil
 }
 
 // findRefScript finds the one script of use.kind named name; a problem is a refReason.

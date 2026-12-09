@@ -16,7 +16,7 @@ import (
 func TestApiOrder(t *testing.T) {
 	app := flowharness.New(t)
 	const sc = "api-order"
-	cs, vs := app.W.Collections, app.W.Variables
+	cs := app.W.Collections
 	paths := flowharness.Replace(app.SpaceHome, "<home>")
 
 	app.WriteAPIFile(t, "alpha.collection.yaml", []byte(`name: Zeta
@@ -43,7 +43,7 @@ items:
 	app.WriteAPIFile(t, "beta.collection.yaml", []byte("name: Alpha\nitems: []\n"))
 	app.WriteAPIFile(t, "gamma.collection.yaml", []byte("name: Mid\nitems: []\n"))
 	for _, n := range []string{"dev", "prod", "stage"} {
-		app.WriteAPIFile(t, n+".environment.yaml", []byte("name: "+n+"\n"))
+		app.WriteEnvironmentFile(t, n+".environment.yaml", []byte("name: "+n+"\n"))
 	}
 
 	names := func() string {
@@ -60,7 +60,7 @@ items:
 	}
 	envNames := func() string {
 		t.Helper()
-		envs, err := vs.ListEnvironments()
+		envs, err := app.W.Environments.List()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -86,7 +86,7 @@ items:
 	}
 	envID := func(name string) string {
 		t.Helper()
-		envs, err := vs.ListEnvironments()
+		envs, err := app.W.Environments.List()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -111,7 +111,7 @@ items:
 	}
 	recordEnvs := func(key string) {
 		t.Helper()
-		envs, err := vs.ListEnvironments()
+		envs, err := app.W.Environments.List()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -172,7 +172,7 @@ items:
 	}
 
 	app.Restart()
-	cs, vs = app.W.Collections, app.W.Variables
+	cs = app.W.Collections
 	if got := names(); got != "Aaa,Alpha,Last" {
 		t.Errorf("order after restart = %s, want Aaa,Alpha,Last", got)
 	}
@@ -203,17 +203,17 @@ items:
 
 	// Environments.
 	stage, dev := envID("stage"), envID("dev")
-	envDrag := bridge.VariablesReorderEnvironmentsArgs{IDs: []string{stage, dev}}
-	app.Contract(t, sc, "args:VariablesService.ReorderEnvironments#drag", envDrag, paths)
+	envDrag := bridge.EnvironmentsReorderArgs{IDs: []string{stage, dev}}
+	app.Contract(t, sc, "args:EnvironmentsService.Reorder#drag", envDrag, paths)
 	oneChange(bridge.ApiDataEnvironments, func() {
-		if err := vs.ReorderEnvironments(envDrag); err != nil {
+		if err := app.W.Environments.Reorder(envDrag); err != nil {
 			t.Fatal(err)
 		}
 	})
 	if got := envNames(); got != "stage,dev,prod" {
 		t.Errorf("environments after the drag = %s, want stage,dev,prod", got)
 	}
-	if _, err := vs.DuplicateEnvironment(bridge.VariablesEnvironmentIDArgs{ID: dev}); err != nil {
+	if _, err := app.W.Environments.Duplicate(bridge.EnvironmentsIDArgs{ID: dev}); err != nil {
 		t.Fatal(err)
 	}
 	if got := envNames(); !strings.HasPrefix(got, "stage,dev,prod,") || strings.Count(got, ",") != 3 {
@@ -226,7 +226,7 @@ items:
 	if err := cs.ReorderCollections(bridge.CollectionsReorderCollectionsArgs{}); ipcErr(t, err).Code != "E_CONTRACT" {
 		t.Errorf("empty ids = %v, want E_CONTRACT", err)
 	}
-	if err := vs.ReorderEnvironments(bridge.VariablesReorderEnvironmentsArgs{}); ipcErr(t, err).Code != "E_CONTRACT" {
+	if err := app.W.Environments.Reorder(bridge.EnvironmentsReorderArgs{}); ipcErr(t, err).Code != "E_CONTRACT" {
 		t.Errorf("empty environment ids = %v, want E_CONTRACT", err)
 	}
 	alpha := collectionID("Alpha")
@@ -235,7 +235,7 @@ items:
 		if ie := ipcErr(t, err); ie.Code != "E_BAD_REQUEST" || !strings.Contains(ie.Message, "order no longer matches") {
 			t.Errorf("%s id = %+v, want E_BAD_REQUEST with the invalidOrder text", name, ie)
 		}
-		err = vs.ReorderEnvironments(bridge.VariablesReorderEnvironmentsArgs{IDs: ids})
+		err = app.W.Environments.Reorder(bridge.EnvironmentsReorderArgs{IDs: ids})
 		if ie := ipcErr(t, err); ie.Code != "E_BAD_REQUEST" {
 			t.Errorf("%s environment id = %+v, want E_BAD_REQUEST", name, ie)
 		}

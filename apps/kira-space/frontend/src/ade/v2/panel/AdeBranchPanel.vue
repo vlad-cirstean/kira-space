@@ -36,6 +36,7 @@ import AdeSessionsTab from '../sessions/AdeSessionsTab.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { THEME_TONE } from '../tones';
 import { useMarkTrackedSeen } from '../updates/queries';
 import { useTaskUpdates } from '../updates/useTaskUpdates';
@@ -49,6 +50,8 @@ import { type HeaderAction, headerActions } from './headerActions';
 const props = defineProps<{ card: CardModel; row: CardModel['rows'][number]; model: PlanModel }>();
 
 const ui = useAdeBoardUiStore();
+
+const failures = useAdeTaskFailuresStore();
 const tabs = useAdePanelTabsStore();
 const tab = computed({
   get: () => tabs.branchTab(props.row.id),
@@ -185,11 +188,11 @@ const words = computed(() =>
 const branchUrl = computed(() => changeRequests.data.value?.branchUrls[branch.value.id] ?? '');
 const FORCE_PUSH_CMD = 'git push --force-with-lease';
 
-const { pending } = useTaskUpdates();
+const { pending, markArgs } = useTaskUpdates();
 const markSeen = useMarkTrackedSeen();
 function markItemSeen(itemKey: string): void {
   const taskId = props.card.task.id;
-  if (pending(taskId, itemKey)) markSeen.mutate({ taskId, itemKeys: [itemKey] });
+  if (pending(taskId, itemKey)) markSeen.mutate(markArgs(taskId, [itemKey]));
 }
 // Opening the panel shows the branch's own changes.
 watch(
@@ -341,10 +344,10 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
           ><AlertDescription>{{ setupError }}</AlertDescription></Alert
         >
         <Alert
-          v-if="ui.actionError[card.task.id]"
+          v-if="failures.actionError[card.task.id]"
           variant="error"
           data-testid="ade-panel-action-error"
-          ><AlertDescription>{{ ui.actionError[card.task.id] }}</AlertDescription></Alert
+          ><AlertDescription>{{ failures.actionError[card.task.id] }}</AlertDescription></Alert
         >
       </DetailHeader>
     </template>

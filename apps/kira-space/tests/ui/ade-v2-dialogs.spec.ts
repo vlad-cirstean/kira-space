@@ -100,20 +100,44 @@ test('a running background run disables the rebase act with a tip', async ({ rel
   await expect(page.getByRole('menuitem', { name: /Rebase onto main/ })).toBeDisabled();
 });
 
-test('Merge from the fix menu: path, push line, recorded only after a Stop', async ({
+// What the Go registry renders for `ade.merge.prompt`; the backend half runs the same commands
+// through exec (adeflow TestGitExecMerge).
+const MERGE_PROMPT = [
+  'Merge feat/auth into develop (repo web).',
+  '1. git fetch origin',
+  '2. Use the worktree of develop from git worktree list.',
+].join('\n');
+const mergePreview = {
+  channel: IPC.llmPromptsPreview,
+  response: { errors: [], parts: [{ text: MERGE_PROMPT, var: '', value: '' }] },
+};
+const mergeCalls = (control: Parameters<typeof calls>[0]) =>
+  calls(control, IPC.llmPromptsPreview).filter(
+    (c) => (c.args as { id?: string } | undefined)?.id === 'ade.merge.prompt',
+  );
+
+test('Merge from the fix menu: Go prompt, grant, recorded only after a Stop', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await openPlan(relaunch);
+  const { window: page, control } = await openPlan(relaunch, [mergePreview]);
   await page.locator(row('b_authui')).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Merge into develop' }).click();
   await expect(page.locator(t('ade-dialog-title'))).toHaveText('Merge into develop');
   const message = page.locator(t('ade-dialog-message'));
-  await expect(message).toHaveValue(
-    /~\/kira-space-wts\/acme-customer-dashboard-web-frontend\/_develop/,
-  );
+  await expect(message).toHaveValue(MERGE_PROMPT);
+  await expect
+    .poll(() => mergeCalls(control).at(-1)?.args)
+    .toMatchObject({
+      id: 'ade.merge.prompt',
+      vars: { target: 'develop', push: false },
+    });
   await expect(page.locator(t('ade-dialog-push-label'))).toHaveText('Also push develop');
   await page.locator(t('ade-dialog-push')).click();
-  await expect(message).toHaveValue(/git push origin develop/);
+  await expect
+    .poll(() => mergeCalls(control).at(-1)?.args)
+    .toMatchObject({
+      vars: { target: 'develop', push: true },
+    });
   const target = page.locator(t('ade-dialog-target-0'));
   await expect(target).toHaveAttribute('data-slot', 'secondary-tabs');
   const newSession = target.locator('button', { hasText: 'new session' });
@@ -121,6 +145,12 @@ test('Merge from the fix menu: path, push line, recorded only after a Stop', asy
   await expect(newSession).toHaveClass(/data-\[state=on\]:bg-select/);
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskBeginMerge)[0]?.args).toEqual({
+    branchId: 'b_authui',
+    target: 'develop',
+    push: true,
+  });
+  expect(calls(control, IPC.adeTaskStartBranch)[0]?.args).toMatchObject({ message: MERGE_PROMPT });
   expect(calls(control, IPC.adeTaskRecordMerge)).toHaveLength(0);
   await emitAgentSessions(page, ['term-tk01']);
   await emitAgentEvent(page, 'term-tk01', 'Stop');
@@ -129,10 +159,11 @@ test('Merge from the fix menu: path, push line, recorded only after a Stop', asy
     branchId: 'b_authui',
     target: 'develop',
   });
+  await expect.poll(() => calls(control, IPC.adeTaskEndMerge)).toHaveLength(1);
 });
 
 test('a session that ends first records nothing and says so', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
+  const { window: page, control } = await openPlan(relaunch, [mergePreview]);
   await page.locator(row('b_authui')).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Merge into develop' }).click();
   await page
@@ -147,6 +178,7 @@ test('a session that ends first records nothing and says so', async ({ relaunch 
     'The session ended before the merge finished; nothing recorded.',
   );
   expect(calls(control, IPC.adeTaskRecordMerge)).toHaveLength(0);
+  await expect.poll(() => calls(control, IPC.adeTaskEndMerge)).toHaveLength(1);
 });
 
 test('Details lists Merge and Re-merge buttons and the stale tip invites a right click', async ({

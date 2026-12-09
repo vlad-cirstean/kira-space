@@ -12,6 +12,7 @@ import {
 import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
 import { STUDIO_TAB_KIND_MODE, type StudioTabKind } from '../../../frontend/src/state/tabDomain';
 import { contract } from './contract';
+import { effectiveBody } from './effectiveMock';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
@@ -39,6 +40,8 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   lifecycleConfirmQuit: 'LifecycleService.ConfirmQuit',
   lifecycleCancelQuit: 'LifecycleService.CancelQuit',
   lifecycleQuitStatus: 'LifecycleService.QuitStatus',
+  lifecycleSetUnsaved: 'LifecycleService.SetUnsaved',
+  lifecycleCloseDiscarding: 'LifecycleService.CloseDiscarding',
   hostsList: 'HostsService.List',
   hostsAdd: 'HostsService.Add',
   hostsUpdate: 'HostsService.Update',
@@ -109,6 +112,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   openedFilesIsFilesWindow: 'OpenedFilesService.IsFilesWindow',
   openedFilesPending: 'OpenedFilesService.Pending',
   openedFilesRead: 'OpenedFilesService.Read',
+  openedFilesWrite: 'OpenedFilesService.Write',
   openedFilesTerminalResolve: 'OpenedFilesService.TerminalResolve',
   openedFilesTerminalOpen: 'OpenedFilesService.TerminalOpen',
   codeWorkspaceOpenWorkspace: 'CodeWorkspaceService.OpenWorkspace',
@@ -166,6 +170,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   approvalsList: 'ApprovalsService.List',
   approvalsAnswer: 'ApprovalsService.Answer',
   promptsList: 'PromptsService.List',
+  preparedTake: 'PreparedService.Take',
   promptsMainWindow: 'PromptsService.MainWindow',
   promptsClaim: 'PromptsService.Claim',
   promptsRaise: 'PromptsService.Raise',
@@ -213,6 +218,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   terminalAgentSessions: 'TerminalService.AgentSessions',
 
   adeTaskBoard: 'AdeTaskService.Board',
+  adeTaskHistory: 'AdeTaskService.History',
   adeTaskChangeRequests: 'AdeTaskService.ChangeRequests',
   adeTaskRefresh: 'AdeTaskService.Refresh',
   adeTaskForcePush: 'AdeTaskService.ForcePush',
@@ -254,7 +260,10 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskAddNote: 'AdeTaskService.AddNote',
   adeTaskProofs: 'AdeTaskService.TaskProofs',
   adeTaskFiles: 'AdeTaskService.TaskFiles',
+  adeTaskFilesStatus: 'AdeTaskService.TaskFilesStatus',
+  adeTaskFilesFind: 'AdeTaskService.TaskFilesFind',
   adeTaskFileRead: 'AdeTaskService.TaskFileRead',
+  adeTaskFileWrite: 'AdeTaskService.TaskFileWrite',
   adeTaskFileBlame: 'AdeTaskService.TaskFileBlame',
   adeTaskFilesSearch: 'AdeTaskService.TaskFilesSearch',
   adeTaskFilesCancelSearch: 'AdeTaskService.TaskFilesCancelSearch',
@@ -325,6 +334,8 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskArchivedTask: 'AdeTaskService.ArchivedTask',
   adeTaskRestoreTask: 'AdeTaskService.RestoreTask',
   adeTaskRecordMerge: 'AdeTaskService.RecordMerge',
+  adeTaskBeginMerge: 'AdeTaskService.BeginMerge',
+  adeTaskEndMerge: 'AdeTaskService.EndMerge',
   adeTaskSetQueuedAfter: 'AdeTaskService.SetQueuedAfter',
   adeTaskRebasePreview: 'AdeTaskService.RebasePreview',
   adeTaskRebase: 'AdeTaskService.Rebase',
@@ -392,29 +403,31 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   collectionsDeleteMany: 'CollectionsService.DeleteMany',
   collectionsMoveItems: 'CollectionsService.MoveItems',
   collectionsReorderCollections: 'CollectionsService.ReorderCollections',
+  collectionsSetEnvironment: 'CollectionsService.SetEnvironment',
   collectionsImport: 'CollectionsService.Import',
   collectionsExport: 'CollectionsService.Export',
   apiConfigView: 'ApiConfigService.View',
   apiConfigSetSecret: 'ApiConfigService.SetSecret',
   apiConfigDeleteSecret: 'ApiConfigService.DeleteSecret',
-  apiConfigEditVariables: 'ApiConfigService.EditVariables',
-  apiConfigUnlockVariables: 'ApiConfigService.UnlockVariables',
+  apiConfigEditVariables: 'VariablesEditService.Edit',
+  apiConfigUnlockVariables: 'VariablesEditService.Unlock',
   apiConfigFile: 'ApiConfigService.File',
   apiConfigSaveFile: 'ApiConfigService.SaveFile',
   apiConfigForm: 'ApiConfigService.Form',
-  apiConfigAgentAccess: 'ApiConfigService.AgentAccess',
+  apiConfigAgentAccess: 'EnvironmentsService.AgentAccess',
   connectionConfigView: 'ConnectionConfigService.View',
   connectionConfigFile: 'ConnectionConfigService.File',
   connectionConfigSaveFile: 'ConnectionConfigService.SaveFile',
   connectionConfigForm: 'ConnectionConfigService.Form',
   connectionConfigDeleteFile: 'ConnectionConfigService.DeleteFile',
   connectionConfigSetSecret: 'ConnectionConfigService.SetSecret',
-  variablesListEnvironments: 'VariablesService.ListEnvironments',
-  variablesCreateEnvironment: 'VariablesService.CreateEnvironment',
-  variablesDeleteEnvironment: 'VariablesService.DeleteEnvironment',
-  variablesDuplicateEnvironment: 'VariablesService.DuplicateEnvironment',
-  variablesReorderEnvironments: 'VariablesService.ReorderEnvironments',
-  variablesSetActiveEnvironment: 'VariablesService.SetActiveEnvironment',
+  variablesListEnvironments: 'EnvironmentsService.List',
+  variablesCreateEnvironment: 'EnvironmentsService.Create',
+  variablesDeleteEnvironment: 'EnvironmentsService.Delete',
+  variablesDuplicateEnvironment: 'EnvironmentsService.Duplicate',
+  variablesReorderEnvironments: 'EnvironmentsService.Reorder',
+  variablesSetActiveEnvironment: 'EnvironmentsService.SetActive',
+  environmentsEffective: 'EnvironmentsService.Effective',
   variablesList: 'VariablesService.List',
   variablesHistory: 'VariablesService.History',
   variablesReveal: 'VariablesService.Reveal',
@@ -544,6 +557,8 @@ const IDLE_CONFIG_SYNC = {
 
 const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.gitResetWindow]: 'null',
+  [IPC.lifecycleSetUnsaved]: 'null',
+  [IPC.lifecycleCloseDiscarding]: 'null',
   [IPC.tabsSave]: 'null',
   [IPC.tabsCapabilities]: JSON.stringify({ dragOut: false }),
   [IPC.tabsTargets]: '[]',
@@ -792,7 +807,8 @@ export async function installControlMocks(
       }
       return undefined;
     },
-    resolveMissingBody: (channel, byChannel) => {
+    resolveMissingBody: (channel, byChannel, callArgs) => {
+      if (channel === IPC.environmentsEffective) return effectiveBody(byChannel, callArgs);
       if (channel === IPC.opsCancel) {
         void page
           .evaluate(() =>

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -616,7 +615,7 @@ func (locatorAgent) ID() string { return "locator" }
 
 func (l locatorAgent) FindSession(_ context.Context, q harness.SessionQuery) (string, error) {
 	time.Sleep(50 * time.Millisecond)
-	if slices.Contains(q.Exclude, l.candidate) {
+	if q.Taken != nil && q.Taken(l.candidate) {
 		return "", nil
 	}
 	return l.candidate, nil
@@ -664,4 +663,26 @@ func testProvider(t *testing.T) harness.Provider {
 		t.Fatal("default provider missing")
 	}
 	return p
+}
+
+// A Compose that fails after the intent is consumed must release the launch's resources:
+// nothing else knows the record, so OnStopped is the only path to its grant, config files,
+// isolation dir and sandbox.
+func TestTracker_ComposeFailureReleasesLaunch(t *testing.T) {
+	tr, _, _, _ := newTestTracker(t)
+	var released []string
+	tr.SetStoppedHandler(func(id string) { released = append(released, id) })
+	tr.SetHooks(func(_, _, _, command, _ string, _ []string) (string, []string, error) {
+		return "", nil, errors.New("host down")
+	})
+	res, err := tr.Prepare(PrepareArgs{TaskID: "t1", Cwd: "/repo"})
+	if err != nil {
+		t.Fatalf("Prepare: %v", err)
+	}
+	if _, _, err := tr.Compose(res.TerminalID, "", res.Command); err == nil {
+		t.Fatal("Compose: want hook error")
+	}
+	if len(released) != 1 || released[0] != res.RecordID {
+		t.Fatalf("released = %v, want [%s]", released, res.RecordID)
+	}
 }

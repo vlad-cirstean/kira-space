@@ -3,6 +3,7 @@
     "collections": [
       {
         "createdAt": "<masked>",
+        "environment": "active",
         "file": "copy.collection.yaml",
         "id": "<masked>",
         "name": "Copy",

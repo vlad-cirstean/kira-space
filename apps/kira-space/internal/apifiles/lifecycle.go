@@ -1,13 +1,13 @@
 package apifiles
 
 import (
-	"database/sql"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
@@ -18,8 +18,6 @@ import (
 // ErrInvalidMove marks a placement nesting a folder in itself or naming a neighbour outside the
 // target folder.
 var ErrInvalidMove = errors.New("apifiles: the placement is not valid")
-
-const copySuffix = " copy"
 
 func itemsSeq(item *yaml.Node) *yaml.Node {
 	if i := configfs.MapIndex(item, "items"); i >= 0 {
@@ -33,14 +31,6 @@ func itemKey(item *yaml.Node) string {
 		return item.Content[i].Value
 	}
 	return ""
-}
-
-func setScalar(m *yaml.Node, key, value string) {
-	if i := configfs.MapIndex(m, key); i >= 0 {
-		m.Content[i].Value, m.Content[i].Tag, m.Content[i].Style = value, "!!str", 0
-		return
-	}
-	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: value})
 }
 
 type cutPoint struct {
@@ -167,7 +157,7 @@ func (s *Store) RenameItem(itemID, name string) error {
 		if item == nil {
 			return nil, ErrItemGone
 		}
-		setScalar(item, "name", name)
+		environments.SetScalar(item, "name", name)
 		return configfs.EncodeYAML(doc)
 	})
 }
@@ -182,7 +172,28 @@ func (s *Store) RenameCollection(collectionID, name string) error {
 		if err != nil {
 			return nil, err
 		}
-		setScalar(root, "name", name)
+		environments.SetScalar(root, "name", name)
+		return configfs.EncodeYAML(doc)
+	})
+}
+
+// SetCollectionEnvironment binds the collection's requests to an environment: off drops the key,
+// active or an environment id writes it.
+func (s *Store) SetCollectionEnvironment(collectionID string, binding environments.Binding) error {
+	file, err := s.collectionFile(collectionID)
+	if err != nil {
+		return err
+	}
+	return s.editCollection(file, func(src []byte) ([]byte, error) {
+		doc, root, err := configfs.ParseMapping(src)
+		if err != nil {
+			return nil, err
+		}
+		if binding == environments.BindingOff {
+			configfs.RemoveKey(root, "environment")
+		} else {
+			environments.SetScalar(root, "environment", string(binding))
+		}
 		return configfs.EncodeYAML(doc)
 	})
 }
@@ -486,9 +497,9 @@ func (s *Store) undoCopies(dest string, tops []string, cause error) error {
 // rekey gives a copied subtree ids free in the target file.
 func rekey(n *yaml.Node, taken map[string]bool, pairs *[]keyPair) {
 	old := itemKey(n)
-	id := freeName(old, func(c string) bool { return taken[c] })
+	id := environments.FreeName(old, func(c string) bool { return taken[c] })
 	taken[id] = true
-	setScalar(n, "id", id)
+	environments.SetScalar(n, "id", id)
 	*pairs = append(*pairs, keyPair{old, id})
 	if seq := itemsSeq(n); seq != nil && seq.Kind == yaml.SequenceNode {
 		for _, ch := range seq.Content {
@@ -523,121 +534,4 @@ func (s *Store) repointHistory(rows []keyPair, reverse bool) error {
 		}
 	}
 	return tx.Commit()
-}
-
-// ---- environments ----
-
-func (s *Store) environmentFile(id string) (string, error) {
-	var stem sql.NullString
-	c := kiraschema.APIEnvironments
-	sel := s.o.Dialect.Select(c.Stem).From(c.Table)
-	sel.Where(sel.Equal(c.ID, id))
-	err := sqlb.QueryRow(s.o.DB, sel).Scan(&stem)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !stem.Valid {
-		return "", fmt.Errorf("%w: environment %s", ErrNotFound, id)
-	}
-	if err != nil {
-		return "", fmt.Errorf("apifiles: locate environment %s: %w", id, err)
-	}
-	return stem.String + EnvironmentExt, nil
-}
-
-func (s *Store) DeleteEnvironment(id string) error {
-	file, err := s.environmentFile(id)
-	if err != nil {
-		return err
-	}
-	return s.deleteFiles([]string{file})
-}
-
-// DuplicateEnvironment copies the file as "<name> copy", returns the new row id and copies each
-// secret so the original's is untouched.
-func (s *Store) DuplicateEnvironment(id string) (string, error) {
-	file, err := s.environmentFile(id)
-	if err != nil {
-		return "", err
-	}
-	if e, ok := s.environments.Get(file); !ok {
-		return "", fmt.Errorf("%w: %s", ErrNotFound, file)
-	} else if e.Problem != nil {
-		return "", &BrokenError{File: file, Line: e.Problem.Line}
-	}
-	src, _, err := s.environments.Read(file)
-	if err != nil {
-		return "", err
-	}
-	doc, root, err := configfs.ParseMapping(src)
-	if err != nil {
-		return "", err
-	}
-	name := ""
-	if i := configfs.MapIndex(root, "name"); i >= 0 {
-		name = root.Content[i].Value
-	}
-	name += copySuffix
-	setScalar(root, "name", name)
-	var copied []string
-	stem, err := createFile(s, s.environments, EnvironmentExt, Slug(name, "environment"), func(stem string) ([]byte, error) {
-		return s.duplicateSecrets(doc, root, stem, &copied)
-	})
-	if err != nil {
-		for _, n := range copied {
-			_ = s.o.Secrets.Delete(n)
-		}
-		return "", err
-	}
-	return s.environmentIDByStem(stem)
-}
-
-// duplicateSecrets seals each secret variable of the copy under stem with the original's value,
-// appends to copied and returns the document.
-func (s *Store) duplicateSecrets(doc, root *yaml.Node, stem string, copied *[]string) ([]byte, error) {
-	names, referenced, err := s.secretNames()
-	if err != nil {
-		return nil, err
-	}
-	taken := map[string]bool{}
-	saved := map[string]bool{}
-	for _, n := range names {
-		taken[n], saved[n] = true, true
-	}
-	for n := range referenced {
-		taken[n] = true
-	}
-	seq := variablesSeq(root, false)
-	if seq == nil {
-		return configfs.EncodeYAML(doc)
-	}
-	for _, v := range seq.Content {
-		if v.Kind != yaml.MappingNode {
-			continue
-		}
-		old := SecretNameOf(scalarOf(v, "secret"))
-		if old == "" {
-			continue
-		}
-		fresh := freeName(SecretName(stem, scalarOf(v, "name")), func(c string) bool { return taken[c] })
-		taken[fresh] = true
-		if saved[old] {
-			if err := s.copySecret(old, fresh); err != nil {
-				return nil, err
-			}
-			*copied = append(*copied, fresh)
-		}
-		if err := setValue(v, "secret", "${secret:"+fresh+"}"); err != nil {
-			return nil, err
-		}
-	}
-	return configfs.EncodeYAML(doc)
-}
-
-func (s *Store) copySecret(from, to string) error {
-	val, err := s.o.Secrets.Reveal(from)
-	if err != nil {
-		return err
-	}
-	if err := s.o.Secrets.Put(to, val); err != nil {
-		return fmt.Errorf("apifiles: copy secret: %w", err)
-	}
-	return nil
 }

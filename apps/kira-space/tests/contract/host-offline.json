@@ -9,6 +9,7 @@
       "name": "flow-host",
       "reason": "",
       "recreatePending": false,
+      "remote": false,
       "runnerVersion": "dev",
       "seedDepth": null,
       "state": "offline"

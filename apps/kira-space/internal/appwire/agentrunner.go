@@ -1,11 +1,13 @@
 package appwire
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
@@ -85,9 +87,16 @@ func (w *Wired) wireAgentRunner(
 		slog.Warn("agent runner: gc", "scope", "ade", "err", err)
 	}
 
+	// Hosts that kept sessions through the quit join first, so their agents and runs reattach.
+	rejoinCtx, cancelRejoin := context.WithTimeout(context.Background(), 2*time.Minute)
+	if err := fleet.Rejoin(rejoinCtx); err != nil {
+		slog.Warn("agent runner: rejoin hosts", "scope", "ade", "err", err)
+	}
+	cancelRejoin()
+
 	svc := &terminal.Service{Emit: emitter, Registry: registry}
 	tracker.ReattachAll(func(rec model.AdeSession) bool {
-		be, err := host.Reattach(rec.TerminalID, rec.Provider, rec.Cwd)
+		be, err := fleet.Reattach(context.Background(), fleet.HostOfSession(rec.TerminalID), rec.TerminalID, rec.Provider, rec.Cwd)
 		if err != nil {
 			if !errors.Is(err, agentrunner.ErrGone) {
 				slog.Warn("agent runner: reattach", "scope", "ade", "session", rec.ID, "err", err)

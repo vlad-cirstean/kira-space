@@ -26,7 +26,7 @@ func (f *fixture) writeDev(t *testing.T, hosts string, autoReads bool) {
 		"  - name: base_url\n    value: BASE\n    agent: true\n" +
 		"  - name: token\n    secret: ${secret:dev.token}\n    agent: true\n    agentHosts: [" + hosts + "]\n" +
 		"  - name: other\n    secret: ${secret:dev.other}\n"
-	f.app.WriteAPIFile(t, devFile, []byte(strings.Replace(text, "BASE", f.base, 1)))
+	f.app.WriteEnvironmentFile(t, devFile, []byte(strings.Replace(text, "BASE", f.base, 1)))
 }
 
 var expiresIn = regexp.MustCompile(`"expiresInSeconds":\d+`)
@@ -213,11 +213,11 @@ func (f *fixture) apiEnv(t *testing.T, hosts string, autoReads bool) (envID stri
 	t.Helper()
 	f.writeDev(t, hosts, autoReads)
 	for _, name := range []string{"dev.token", "dev.other"} {
-		if _, err := f.app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Name: name, Value: apiSecret}); err != nil {
+		if _, err := f.app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Owner: "environments", Name: name, Value: apiSecret}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	envs, err := f.app.W.ApiFiles.EnvironmentList()
+	envs, err := f.app.W.Environments.List()
 	if err != nil || len(envs) != 1 {
 		t.Fatalf("EnvironmentList = %+v, %v", envs, err)
 	}

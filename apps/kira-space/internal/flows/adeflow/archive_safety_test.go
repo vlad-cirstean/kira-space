@@ -78,7 +78,7 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	if got, err := os.ReadFile(filepath.Join(dirtyDir, "untracked.txt")); err != nil || string(got) != "wip\n" {
 		t.Fatalf("untracked file after refused archive = %q, %v", got, err)
 	}
-	if len(board(t, app).History) != 0 {
+	if len(history(t, app)) != 0 {
 		t.Fatal("task archived by a refused archive")
 	}
 
@@ -252,7 +252,7 @@ func TestArchivedHistoryAtScale(t *testing.T) {
 	app.Restart()
 
 	check := func(label string) {
-		hist := board(t, app).History
+		hist := history(t, app)
 		if len(hist) != total {
 			t.Fatalf("%s: history = %d entries, want %d", label, len(hist), total)
 		}
@@ -282,7 +282,7 @@ func TestArchivedHistoryAtScale(t *testing.T) {
 	if _, err := app.W.AdeTask.RestoreTask(ctx, adewire.TaskArgs{TaskID: oldest}); err != nil {
 		t.Fatalf("restore oldest: %v", err)
 	}
-	if n := len(board(t, app).History); n != total-1 {
+	if n := len(history(t, app)); n != total-1 {
 		t.Fatalf("history after restore = %d, want %d", n, total-1)
 	}
 	if got := taskOf(t, board(t, app), oldest).Title; got != "Archived task 0000" {

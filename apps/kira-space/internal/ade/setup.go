@@ -113,14 +113,15 @@ func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb m
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return worktreeResult{}, err
 	}
-	mu := b.repoMutex(sb.CodeRepoID)
-	mu.Lock()
-	defer mu.Unlock()
+	// A host seed streams the repo for minutes: it takes the repo lock only for its git parts.
 	if host, err := b.hostOfTask(sb.TaskID); err != nil {
 		return worktreeResult{}, err
 	} else if host != "" {
 		return b.hostWorktree(ctx, host, rec, sb, naming)
 	}
+	mu := b.repoMutex(sb.CodeRepoID)
+	mu.Lock()
+	defer mu.Unlock()
 	entry, err := b.openRepo(ctx, sb.CodeRepoID)
 	if err != nil {
 		return worktreeResult{}, err

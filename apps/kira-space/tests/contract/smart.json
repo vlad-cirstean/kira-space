@@ -5,6 +5,7 @@
     "command": "Say hi about {topic}",
     "createdAt": "<time>",
     "dirMode": "kira",
+    "environment": "off",
     "id": "ask",
     "kind": "smart",
     "mcp": null,
@@ -53,6 +54,7 @@
     "command": "Say hi",
     "createdAt": "<time>",
     "dirMode": "kira",
+    "environment": "off",
     "id": "ask",
     "kind": "smart",
     "mcp": null,
@@ -210,6 +212,8 @@
         "value": "cats"
       }
     ],
+    "envSecret": false,
+    "envSkipped": [],
     "hash": "<masked>",
     "kind": "smart",
     "maxBudgetUsd": 1,

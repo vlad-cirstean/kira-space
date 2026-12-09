@@ -21,6 +21,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
@@ -123,6 +124,8 @@ type TaskBoardDeps struct {
 	// CustomScripts and ScriptsHome resolve a step's smart script and its folder.
 	CustomScripts *scripts.Repo
 	ScriptsHome   string
+	// Environment reads a referenced script's environment binding; nil gives it none.
+	Environment scripts.EnvSource
 	// ScriptRuns reports running Run scripts for the services status; nil reads none.
 	ScriptRuns   *scriptruns.Repo
 	RepoServices func(repoID string) []model.ScriptRef
@@ -177,6 +180,11 @@ type TaskBoard struct {
 	filesWin  filesWindows
 
 	importMu sync.Mutex // serializes repo imports
+	queueMu  sync.Mutex // serializes queue-link and base writes with their cycle check
+	// rebaseStarts holds each repo's start mutex: one rebase starts per repo at a time.
+	rebaseStarts sync.Map
+	// mergeGrants holds each task's mergeGrant, keyed by task id.
+	mergeGrants sync.Map
 	// afterImport is a test hook run after each scanned repo import.
 	afterImport func(codeRepoID string)
 	folderWMu   sync.Mutex
@@ -400,6 +408,11 @@ func (b *TaskBoard) repoMutex(codeRepoID string) *sync.Mutex {
 	return m
 }
 
+func (b *TaskBoard) rebaseStartMu(codeRepoID string) *sync.Mutex {
+	m, _ := b.rebaseStarts.LoadOrStore(codeRepoID, &sync.Mutex{})
+	return m.(*sync.Mutex)
+}
+
 func (b *TaskBoard) cachesFor(codeRepoID string) (*repoCaches, *rebaseCache) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -466,7 +479,6 @@ type boardData struct {
 	runs      map[string][]model.AdeRun
 	reviews   map[string]model.AdeReview
 	setups    map[string]model.AdeWorktreeSetup
-	history   []adewire.HistoryEntry
 	handovers map[string]repos.BoardHandover
 }
 
@@ -495,9 +507,6 @@ func (b *TaskBoard) load() (boardData, error) {
 		return d, err
 	}
 	if d.setups, err = b.deps.Tasks.SetupByBranch(); err != nil {
-		return d, err
-	}
-	if d.history, err = b.historyEntries(); err != nil {
 		return d, err
 	}
 	d.handovers, err = b.deps.Tasks.BoardHandovers()
@@ -579,11 +588,13 @@ func (b *TaskBoard) writeBoardMarks(w model.AdeBranchFactWrites, marks []model.A
 		return
 	}
 	b.goTracked(func() {
-		ok := true
-		if err := b.deps.Tasks.MarkBranchFacts(w); err != nil {
+		ok, changed := true, false
+		n, err := b.deps.Tasks.MarkBranchFacts(w)
+		if err != nil {
 			slog.Warn("ade board: mark branch facts", "scope", "ade", "err", err)
 			ok = false
 		}
+		changed = n > 0
 		for _, m := range marks {
 			if b.deps.Facts == nil {
 				break
@@ -591,9 +602,12 @@ func (b *TaskBoard) writeBoardMarks(w model.AdeBranchFactWrites, marks []model.A
 			if err := b.deps.Facts.UpsertMark(m); err != nil {
 				slog.Warn("ade board: save mark", "scope", "ade", "branch", m.BranchID, "err", err)
 				ok = false
+				continue
 			}
+			changed = true
 		}
-		if ok {
+		// Rows that already held these facts (a racing build wrote them) change nothing to show.
+		if ok && changed {
 			b.notifyBoard()
 		}
 	})
@@ -642,6 +656,11 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	for _, t := range d.tasks {
 		live[t.ID] = true
 	}
+	planIDs := make([]string, len(d.plan))
+	for i, p := range d.plan {
+		planIDs[i] = p.TaskID
+	}
+	plan.Rev = repos.PlanRev(planIDs)
 	for _, p := range d.plan {
 		if !live[p.TaskID] {
 			continue
@@ -679,7 +698,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 		autofetch = b.deps.AutofetchMinutes()
 	}
 	return adewire.Board{
-		Tasks: tasks, Statuses: toWireStatuses(d.statuses), StatusDefaults: toWireDefaults(d.defaults), Branches: branches, Plan: plan, Pairs: pairs, History: d.history,
+		Tasks: tasks, Statuses: toWireStatuses(d.statuses), StatusDefaults: toWireDefaults(d.defaults), Branches: branches, Plan: plan, Pairs: pairs,
 		Repos: states, WorktreeBasePath: WorktreesBase(b.deps.HomeDir), AutofetchMinutes: autofetch,
 	}
 }
@@ -845,7 +864,7 @@ func (b *TaskBoard) ChangeRequests(ctx context.Context) (adewire.ChangeRequestsR
 	return out, nil
 }
 
-// resolveRepoHost looks up host and change requests; kind is the first non-ok kind.
+// resolveRepoHost looks up host and change requests; kind is the last failing branch's non-ok kind.
 func resolveRepoHost(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch) (kind string, host *githost.Info, found map[string]adewire.ChangeRequest, urls map[string]string) {
 	kind = "ok"
 	if info, ok := entry.HostInfo(ctx); ok {
@@ -1041,7 +1060,7 @@ func (b *TaskBoard) refreshRepo(ctx context.Context, id string) (out adewire.Rep
 
 	facts := b.repoFacts(ctx, id, mine, nil)
 	out.MergedInto = newlyMerged(mine, facts, f.marksBefore)
-	if err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{HadCommits: facts.hadCommits, Recounted: facts.recounted, Merged: facts.merged, Unmerged: facts.unmerged}); err != nil {
+	if _, err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{HadCommits: facts.hadCommits, Recounted: facts.recounted, Merged: facts.merged, Unmerged: facts.unmerged}); err != nil {
 		return refreshFailure(id, err), nil
 	}
 	return out, func(tctx context.Context) { b.refreshTail(tctx, id, f.entry, mine, facts) }
@@ -1067,20 +1086,14 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 		defer release()
 		ctx = slotCtx
 	}
-	mu := b.repoMutex(id)
-	mu.Lock()
-	defer mu.Unlock()
-	remote, hasRemote := entry.DefaultRemote(ctx)
-	before, err := entry.BranchInventory(ctx)
+	// The before-fetch reads hold the repo lock; the fetch itself runs after it drops.
+	before, err := b.readBefore(ctx, id, entry)
 	if err != nil {
 		return fail(err)
 	}
-	marksBefore, err := b.marksOfRepo(id)
-	if err != nil {
-		return fail(err)
-	}
-	beforeTips := make(map[string]string, len(before))
-	for _, r := range before {
+	remote, hasRemote := before.remote, before.hasRemote
+	beforeTips := make(map[string]string, len(before.inv))
+	for _, r := range before.inv {
 		beforeTips[r.Ref] = r.Tip
 	}
 	if hasRemote {
@@ -1093,14 +1106,35 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 			return nil, nil
 		}
 	}
-	return &refreshFetched{entry: entry, remote: remote, hasRemote: hasRemote, beforeTips: beforeTips, marksBefore: marksBefore}, nil
+	return &refreshFetched{entry: entry, remote: remote, hasRemote: hasRemote, beforeTips: beforeTips, marksBefore: before.marks}, nil
+}
+
+// refreshBefore is what readBefore reads under the repo lock, ahead of the fetch.
+type refreshBefore struct {
+	remote    string
+	hasRemote bool
+	inv       []porcelain.InventoryRef
+	marks     map[string]model.AdeBranchMark
+}
+
+// readBefore reads the repo's branch inventory and marks under the repo lock.
+func (b *TaskBoard) readBefore(ctx context.Context, id string, entry *gitsession.RepoEntry) (out refreshBefore, err error) {
+	mu := b.repoMutex(id)
+	mu.Lock()
+	defer mu.Unlock()
+	out.remote, out.hasRemote = entry.DefaultRemote(ctx)
+	if out.inv, err = entry.BranchInventory(ctx); err != nil {
+		return refreshBefore{}, err
+	}
+	out.marks, err = b.marksOfRepo(id)
+	return out, err
 }
 
 // refreshTail marks PR-merged branches and queues the conflict checks of the branches left.
 func (b *TaskBoard) refreshTail(ctx context.Context, id string, entry *gitsession.RepoEntry, mine []model.AdeTaskBranch, facts *repoResult) {
 	prMerged := b.checkPrMerges(ctx, entry, mine, facts)
 	if len(prMerged) > 0 {
-		if err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{Merged: prMerged}); err != nil {
+		if _, err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{Merged: prMerged}); err != nil {
 			slog.Warn("ade refresh: mark pr merged", "scope", "ade", "repo", id, "err", err)
 			root := entry.Summary.Root
 			b.deps.Ops.Record(ctx, oplog.Meta{Category: oplog.CategoryGit, Kind: opRefreshTail, RepoRoot: root, RepoName: filepath.Base(root)},
@@ -1205,40 +1239,83 @@ func (b *TaskBoard) forcePush(ctx context.Context, branchID string) (adewire.For
 		return adewire.ForcePushResult{}, err
 	}
 	out := adewire.ForcePushResult{BranchID: branchID}
+	refuse := func(err error) (adewire.ForcePushResult, error) {
+		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
+		return out, nil
+	}
 	if br.Name == "" {
 		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: i18n.T("backend.space.ade.branchNotCreated.body", nil)}
 		return out, nil
 	}
+	if err := b.forcePushable(br); err != nil {
+		return refuse(err)
+	}
 	// Slot before repoMutex: a queued push waits without the repo lock.
 	ctx, release, err := b.holdRemoteSlot(ctx, br.CodeRepoID)
 	if err != nil {
-		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
-		return out, nil
+		return refuse(err)
 	}
 	defer release()
+	entry, params, err := b.forcePushPlan(ctx, br)
+	if err != nil {
+		return refuse(err)
+	}
+	res, err := b.runRemote(ctx, br.CodeRepoID, entry, params)
+	if err != nil {
+		return refuse(err)
+	}
+	out.Error = remoteOpError(res.Error)
+	b.notifyBoard()
+	return out, nil
+}
+
+// forcePushable refuses a branch that is not a live branch of the user's own task, or that a
+// rebase or step run holds.
+func (b *TaskBoard) forcePushable(br model.AdeTaskBranch) error {
+	if err := b.refuseOnHost(br.TaskID, "ForcePush"); err != nil {
+		return err
+	}
+	if err := b.checkNotArchiving(br.TaskID); err != nil {
+		return err
+	}
+	live, err := b.deps.Tasks.BranchesLiveOfTask(br.TaskID)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(live, func(r model.AdeTaskBranch) bool { return r.ID == br.ID }) {
+		return invalid("%s is not on a live task", br.Name)
+	}
+	if br.Kind != model.AdeBranchKindMine {
+		return invalid("only your own branch can be force-pushed")
+	}
+	if r, err := b.deps.Tasks.RunningRebaseOn(br.ID); err != nil {
+		return err
+	} else if r != nil {
+		return invalid("a rebase is running on %s", br.Name)
+	}
+	if busy, err := b.deps.Tasks.HasActiveStepRunOn(br.ID); err != nil {
+		return err
+	} else if busy {
+		return invalid("a run is working on %s", br.Name)
+	}
+	return nil
+}
+
+// forcePushPlan preflights the push under the repo lock; the push runs after it drops.
+func (b *TaskBoard) forcePushPlan(ctx context.Context, br model.AdeTaskBranch) (*gitsession.RepoEntry, gitsession.RemoteOpParams, error) {
 	mu := b.repoMutex(br.CodeRepoID)
 	mu.Lock()
 	defer mu.Unlock()
 	entry, err := b.openRepo(ctx, br.CodeRepoID)
 	if err != nil {
-		return adewire.ForcePushResult{}, err
+		return nil, gitsession.RemoteOpParams{}, err
 	}
 	remote := forcePushRemote(ctx, entry, br.Name)
 	pf, err := entry.PushPreflight(ctx, remote, br.Name)
 	if err != nil {
-		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
-		return out, nil
+		return nil, gitsession.RemoteOpParams{}, err
 	}
-	res, err := b.runRemote(ctx, br.CodeRepoID, entry, gitsession.RemoteOpParams{
-		Kind: "forcePush", Remote: remote, Branch: br.Name, ExpectedRemoteTip: pf.RemoteTip,
-	})
-	if err != nil {
-		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
-		return out, nil
-	}
-	out.Error = remoteOpError(res.Error)
-	b.notifyBoard()
-	return out, nil
+	return entry, gitsession.RemoteOpParams{Kind: "forcePush", Remote: remote, Branch: br.Name, ExpectedRemoteTip: pf.RemoteTip}, nil
 }
 
 // lastFetchAt reads the worktree's own FETCH_HEAD; git writes it per linked worktree.

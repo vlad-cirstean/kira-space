@@ -2,10 +2,12 @@ import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import type { CollectionItemSummary, CollectionSummary } from '@shared/domain/collections';
-import type { ApiEnvironment, ApiVariable } from '@shared/domain/variables';
-import { queryClient } from '@workbench/state/queryClient';
+import type { Environment } from '@shared/domain/environments';
+import type { ApiVariable } from '@shared/domain/variables';
+import { queryClient, refreshQuery } from '@workbench/state/queryClient';
 import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 import { setActivePinia } from 'pinia';
+import { computed } from 'vue';
 import { pinia } from '../../../frontend/src/state/pinia';
 import { benignTabsSave } from './support/benignTabsSave.ts';
 
@@ -32,25 +34,27 @@ afterAll(() => {
 (control as unknown as { tabsSave: typeof control.tabsSave }).tabsSave = () => Promise.resolve();
 restoreAfterEach(control);
 await benignTabsSave();
-const { useVariablesStore } = await import('../../../frontend/src/studio/api/state/variables');
+const { provideEnvironments } = await import('../../../frontend/src/environments/seam');
+const { useEnvironmentsStore } = await import('@workbench/environments/store');
 const {
-  apiVariablesKey,
-  apiEnvironmentsKey,
-  apiCollectionsTreeKey,
+  environmentVariablesKey: apiVariablesKey,
+  environmentsKey: apiEnvironmentsKey,
   loadVariableRows,
   reconcileEnvironments,
-  reconcileTree,
-  refreshApiQuery,
-} = await import('../../../frontend/src/studio/api/state/apiQueries');
+} = await import('@workbench/environments/queries');
+const { apiCollectionsTreeKey, reconcileTree } = await import(
+  '../../../frontend/src/studio/api/state/apiQueries'
+);
 const { useTabIncognitoStore } = await import('../../../frontend/src/studio/state/tabIncognito');
 const { useCollectionsStore } = await import('../../../frontend/src/studio/api/state/collections');
 
-const variablesStore = useVariablesStore();
+provideEnvironments();
+const environmentsStore = useEnvironmentsStore();
 useCollectionsStore();
 // Lets both stores' initial fetch settle before any test runs.
 await new Promise((resolve) => setTimeout(resolve, 0));
 
-function environment(id: string): ApiEnvironment {
+function environment(id: string): Environment {
   return {
     id,
     name: id,
@@ -63,7 +67,15 @@ function environment(id: string): ApiEnvironment {
 }
 
 function collection(id: string, name: string): CollectionSummary {
-  return { id, name, file: `${id}.yaml`, sortOrder: 0, createdAt: '', updatedAt: '' };
+  return {
+    id,
+    name,
+    file: `${id}.yaml`,
+    environment: 'active',
+    sortOrder: 0,
+    createdAt: '',
+    updatedAt: '',
+  };
 }
 
 function folder(id: string, collectionId: string): CollectionItemSummary {
@@ -111,18 +123,38 @@ describe('a removed environment evicts the incognito override and the cached var
     queryClient.setQueryData(apiEnvironmentsKey, [environment(envId)]);
     await flush();
     useTabIncognitoStore().setIncognito(tabId, true);
-    await variablesStore.selectEnvironmentForTab(tabId, envId);
-    expect(variablesStore.environmentIdForTab(tabId)).toBe(envId);
+    environmentsStore.setOverride(tabId, envId);
+    expect(environmentsStore.environmentIdFor('active', tabId)).toBe(envId);
 
     (
       control as unknown as { variablesListEnvironments: typeof control.variablesListEnvironments }
     ).variablesListEnvironments = async () => [];
 
-    await refreshApiQuery(apiEnvironmentsKey);
+    await refreshQuery(apiEnvironmentsKey);
     reconcileEnvironments();
     await flush();
 
-    expect(variablesStore.environmentIdForTab(tabId)).toBe('');
+    expect(environmentsStore.environmentIdFor('active', tabId)).toBe('');
+  });
+
+  test('an incognito Off pick survives a list change and a pick moves readers of the override', async () => {
+    const tabId = 'tab-incognito-off';
+    const envId = 'env-kept-1';
+    queryClient.setQueryData(apiEnvironmentsKey, [environment(envId)]);
+    await flush();
+    useTabIncognitoStore().setIncognito(tabId, true);
+    const read = computed(() => environmentsStore.environmentIdFor('active', tabId));
+    expect(read.value).toBe('');
+    environmentsStore.setOverride(tabId, envId);
+    expect(read.value).toBe(envId);
+    environmentsStore.setOverride(tabId, '');
+    expect(read.value).toBe('');
+    expect(environmentsStore.overrideFor(tabId)).toBe('');
+
+    queryClient.setQueryData(apiEnvironmentsKey, [environment(envId), environment('env-kept-2')]);
+    await flush();
+
+    expect(environmentsStore.overrideFor(tabId)).toBe('');
   });
 
   test('a removed environment evicts its cached variables query, not just the environments list', async () => {
@@ -136,13 +168,13 @@ describe('a removed environment evicts the incognito override and the cached var
       control as unknown as { variablesListEnvironments: typeof control.variablesListEnvironments }
     ).variablesListEnvironments = async () => [];
 
-    await refreshApiQuery(apiEnvironmentsKey);
+    await refreshQuery(apiEnvironmentsKey);
     reconcileEnvironments();
 
     // reconcileEnvironments reads the query cache directly (an imperative reader) —
     // no reactivity lag to wait out here.
     expect(queryClient.getQueryData(apiVariablesKey('environment', envId))).toBeUndefined();
-    expect(queryClient.getQueryData<ApiEnvironment[]>(apiEnvironmentsKey)).toEqual([]);
+    expect(queryClient.getQueryData<Environment[]>(apiEnvironmentsKey)).toEqual([]);
 
     // A later loadVariableRows for the evicted id must re-fetch, not return a stale cache entry.
     let calls = 0;
@@ -173,7 +205,7 @@ describe('a removed collection evicts the collection-scope variables query (reco
     (control as unknown as { collectionsList: typeof control.collectionsList }).collectionsList =
       async () => ({ collections: [], items: [] });
 
-    await refreshApiQuery(apiCollectionsTreeKey);
+    await refreshQuery(apiCollectionsTreeKey);
     reconcileTree();
 
     // reconcileTree reads the query cache directly (an imperative reader) — no reactivity

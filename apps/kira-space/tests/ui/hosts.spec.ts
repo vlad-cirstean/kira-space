@@ -14,19 +14,24 @@ type Host = { id: string; name: string; state: string } & Record<string, unknown
 const absent = contract<Host[]>('hosts', 'HostsService.List#absent');
 const connected = contract<Host[]>('hosts', 'HostsService.List#connected');
 const stopped = contract<Host[]>('hosts', 'HostsService.List#stopped');
+const failed = contract<Host[]>('hosts', 'HostsService.List#error');
 const id = connected[0]?.id ?? '';
 
-const withHosts = (list: Host[]) => [
+const withHosts = (list: Host[], refused: string[] = []) => [
   { channel: IPC.hostsList, response: list },
-  { channel: IPC.hostsStart, response: null },
-  { channel: IPC.hostsStop, response: null },
+  refused.includes(IPC.hostsStart)
+    ? { channel: IPC.hostsStart, error: { code: 'invalid', message: 'The image has no git.' } }
+    : { channel: IPC.hostsStart, response: null },
+  refused.includes(IPC.hostsStop)
+    ? { channel: IPC.hostsStop, error: { code: 'invalid', message: 'The engine is down.' } }
+    : { channel: IPC.hostsStop, response: null },
   { channel: IPC.hostsRemove, response: null },
   { channel: IPC.hostsAdd, response: absent[0] },
   { channel: IPC.hostsUpdate, response: stopped[0] },
 ];
 
-async function openPane(relaunch: Relaunch, list: Host[]) {
-  const { window: page, control: handle } = await relaunch({ control: withHosts(list) });
+async function openPane(relaunch: Relaunch, list: Host[], refused: string[] = []) {
+  const { window: page, control: handle } = await relaunch({ control: withHosts(list, refused) });
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-dialog')).waitFor();
   await page.locator(t('settings-section-Hosts')).click();
@@ -80,6 +85,28 @@ test('contract: Stop asks first, then sends the host id', async ({ relaunch }) =
   expect(calls(handle, IPC.hostsStop)).toHaveLength(0);
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect.poll(() => calls(handle, IPC.hostsStop)).toHaveLength(1);
+});
+
+test('contract: a host in error can be stopped', async ({ relaunch }) => {
+  const { page, handle } = await openPane(relaunch, failed);
+  await expect(page.locator(t('host-state'))).toHaveAttribute('data-state', 'error');
+  await act(page, 'stop');
+  await page.locator(t('confirm-dialog-confirm')).click();
+  expect(await sent(handle, IPC.hostsStop)).toBe(JSON.stringify({ id: failed[0]?.id }));
+});
+
+test('contract: a refused action names the host and the next action clears it', async ({
+  relaunch,
+}) => {
+  const { page } = await openPane(relaunch, failed, [IPC.hostsStart, IPC.hostsStop]);
+  const alert = page.locator(t('hosts-pane-error'));
+  await page.locator(t(`host-menu-${failed[0]?.id}`)).click();
+  await page.locator(t('host-action-start')).click();
+  await expect(alert).toHaveText('“broken box”: The image has no git.');
+  await page.locator(t(`host-menu-${failed[0]?.id}`)).click();
+  await page.locator(t('host-action-stop')).click();
+  await page.locator(t('confirm-dialog-confirm')).click();
+  await expect(alert).toHaveText('“broken box”: The engine is down.');
 });
 
 test('contract: Stop work asks to stop all work on that host', async ({ relaunch }) => {

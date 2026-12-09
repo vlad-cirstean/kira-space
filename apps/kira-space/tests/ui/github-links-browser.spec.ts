@@ -71,7 +71,13 @@ test('the branch panel PR link marks its pending update seen, the branch link do
     'AdeTaskService.TrackedUpdates#changed',
   ).updates.find((u) => u.kind === 'changeRequest');
   if (!crFx) throw new Error('contract lacks a change request update');
-  const update = { ...crFx, taskId: 'T_auth', itemKey: 'cr:b_auth', branchId: 'b_auth' };
+  const update = {
+    ...crFx,
+    taskId: 'T_auth',
+    itemKey: 'cr:b_auth',
+    branchId: 'b_auth',
+    observedAt: 1700,
+  };
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskChangeRequests, response: fx },
     { channel: IPC.adeTaskTrackedUpdates, response: { updates: [update] } },
@@ -93,5 +99,6 @@ test('the branch panel PR link marks its pending update seen, the branch link do
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({
     taskId: 'T_auth',
     itemKeys: ['cr:b_auth'],
+    observedAt: 1700,
   });
 });

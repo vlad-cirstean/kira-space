@@ -101,7 +101,27 @@ test('editing the handed agent row uses the same editor and sends UpdateHandover
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toEqual({
     id: 'h_1',
     body: 'Corrected handover.',
+    updatedAt: expect.any(Number),
   });
+});
+
+test('a save refused for a changed row keeps the text and the next save resends', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    chainSnapshot('T_alerts'),
+    { channel: IPC.adeTaskUpdateHandover, error: { code: 'conflict', message: 'entry changed' } },
+  ]);
+  await openDetails(page);
+  const row = page.locator(`${t('ade-task-chain')} ${t('ade-handover-row')}`);
+  await row.locator(t('ade-handover-edit')).click();
+  await row.locator('.ProseMirror').fill('Corrected handover.');
+  await row.locator(t('ade-handover-save')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
+  await expect(row.locator(t('ade-handover-error'))).toBeVisible();
+  await expect(row.locator('.ProseMirror')).toHaveText('Corrected handover.');
+  await row.locator(t('ade-handover-save')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(2);
 });
 
 test('an archived task shows the chain read-only: no Add, no editor controls', async ({

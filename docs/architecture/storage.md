@@ -68,9 +68,9 @@ On-disk state: data home, SQLite schema and migrations, secrets, metadata cache,
 - The credential paste panel shows a review (masked password, guessed badge, candidate picker) and applies nothing until Apply; it clears its text and result on apply, cancel and unmount, which drops references but does not zero memory since JS strings are immutable.
 - Credential paste does not parse URIs, URLs, JDBC, JSON, YAML or percent-decoding; URIs stay in the Connection URI field.
 - Update credentials… writes username and password only, keeps every other field, and reconnects a live connection on a password-only change (Go already reconnects on a username change).
-- A collection/environment variable's secret value reveal goes through the same internal/localauth.Authorizer as connection passwords; main.go constructs exactly one and passes it via appwire.Options to both connections.Service and internal/apivars.Service, making the 5-minute grace process-wide.
+- A collection/environment variable's secret value reveal goes through the same internal/localauth.Authorizer as connection passwords; main.go constructs exactly one and passes it via appwire.Options to both connections.Service and internal/environments.Service, making the 5-minute grace process-wide.
 - Revealing a connection password and then a variable's value within the grace window prompts only once.
-- apivars.RevealResult is redeclared rather than imported from connections.RevealResult, because importing Studio's internal/connections from the Api-scoped internal/apivars would violate the SPEC's module boundary; the four-outcome shape (revealed | cancelled | confirmation-required | error) is redeclared on both Go and TypeScript sides.
+- environments.RevealResult is redeclared rather than imported from connections.RevealResult, because importing Studio's internal/connections from internal/environments would violate the SPEC's module boundary; the four-outcome shape (revealed | cancelled | confirmation-required | error) is redeclared on both Go and TypeScript sides.
 - Sending a request that substitutes a secret never prompts, because the reveal gate is about display, not use (D9).
 - Route any surface that renders a secret variable's substituted value as visible text through the revealVariable/localauth gate, because it counts as a reveal.
 - Copy as curl is masked by default (showing {{name}} literally), goes through the revealVariable/localauth gate when un-masked, and never persists what it shows.
@@ -197,13 +197,12 @@ api_items(id, collection_id, parent_id, kind, name, sort_order, method, url, pro
                                                        -- protocol ('http'|'grpc', default 'http',
                                                        -- P11) added by ALTER TABLE, not a new
                                                        -- migration's table — see below
-api_environments(id, name, sort_order, is_active, created_at, updated_at)  -- P5; top-level,
-                                                       -- no collection_id; at most one is_active;
-                                                       -- sort_order set by ReorderEnvironments (P524)
-api_variables(id, collection_id, environment_id, name, value, is_secret, secret_value,
-               sort_order, created_at, updated_at)      -- P5; owned by exactly one of
-                                                       -- collection_id/environment_id (CHECK);
-                                                       -- value/secret_value are mutually exclusive
+environments(id, name, description, color, stem, sort_order, is_active, ...)  -- P862; global,
+                                                       -- at most one is_active; see environments.md
+environment_variables, environment_variable_history     -- P862; same shape as the api pair
+api_variables(id, collection_id, name, value, is_secret, secret_ref,
+               sort_order, created_at, updated_at)      -- P5; collection variables only (P862 dropped
+                                                       -- environment_id and secret_value)
 api_variable_history(id, variable_id, value, is_secret, secret_value, recorded_at)
                                                        -- P5; per-entry, capped at 20, variable_id
                                                        -- ON DELETE CASCADE
@@ -243,11 +242,11 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 - Member order within a JSON object is not preserved on Postman export, because map[string]json.RawMessage re-marshals sorted.
 - Postman scripts and auth are preserved inert at every level (never executed or applied), so a request relying on collection-level Bearer auth will 401 when sent until an auth surface is built.
 - A collection's top-level variable[] is promoted out of origin_json into api_variables rows, because P5 requires that level to be resolvable; folder-, item- and url.variable-level variables stay inert.
-- A variable is one api_variables row owned by either a collection or an environment, never both and never neither, enforced by a CHECK constraint rather than a discriminator column; the two nullable foreign keys carry that fact and give ON DELETE CASCADE.
-- Environments are top-level, separate from a collection's own variables, because a scratch request tab (no itemId) belongs to no collection and so an environment-scoped variable set must exist independently.
-- At send time a variable reference resolves against the active environment first, then the request's own collection, then nothing.
+- A variable row belongs to one table: `api_variables` for a collection, `environment_variables` for an environment (P862); each has its own history table.
+- Environments are global (see `environments.md`): a scratch request tab belongs to no collection and still reads one.
+- At send time a variable reference resolves against the environment the collection's binding names, then the collection, then nothing (`environments.Effective`).
 - A secret's plaintext never leaves api_variables except through a gated reveal; this is guaranteed by schema: value and secret_value are separate columns (value = '' whenever is_secret = 1, secret_value set only then), so the editor's list query cannot return plaintext or ciphertext.
-- internal/apivars.Service.Reveal and RevealHistory are the only paths to a secret variable's value, gated by the same *internal/localauth.Authorizer instance that connections' reveal uses, so a 5-minute grace granted by either kind of reveal covers the other.
+- internal/environments.Service.Reveal and RevealHistory are the only paths to a secret variable's value, gated by the same *internal/localauth.Authorizer instance that connections' reveal uses, so a 5-minute grace granted by either kind of reveal covers the other.
 - Variable history is stored in api_variable_history, one row per prior value, capped at 20 per variable with the same dedupe-then-trim discipline as connection_filter_history.
 - Variable history is recorded only when a value actually changes; a secret's change is detected by decrypting the stored value and comparing plaintext, because GCM nonces make ciphertext comparison meaningless.
 - A history restore writes through the ordinary update path, so the restore is itself recorded in history.
@@ -308,7 +307,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 | `connections`, `connection_ddl`, `connection_tree_filters`, `connection_saved_queries`, `connection_mask_rules` | user action | user action; all cascade on connection delete |
 | `scripts`, `script_collections` | run file written or edited | file deleted (the row and its saved secrets go; run history stays); a collection row goes when no run names it |
 | `secret_values` | save of a secret script param | user clear, param removal, script or collection delete (same tx); one row per saved value |
-| `api_collections`, `api_items`, `api_environments`, `api_variables` | user action / import | user action; import capped at 64 MiB upstream |
+| `api_collections`, `api_items`, `environments`, `environment_variables`, `api_variables` | user action / import | user action; import capped at 64 MiB upstream |
 | `tabs` | open tabs | rewritten per window per save; cascades on window close |
 | `windows` | live windows | one row per live window (+1 for session restore) |
 | `connection_metadata_cache` | browsing | 4 MiB/row, 200 rows/connection, dropped whole on every reconnect |
@@ -385,6 +384,7 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 
 ## File watching (P699)
 
+- `apps/kira-space/internal/filesearch` is the one file-search seam: `Search(ctx, *fileservice.Service, Request, onFile)` (content, RE2, `errgroup` workers, streamed unordered per file) and `Find(ctx, *fileservice.Service, query)` (base names, NFC and case folded). Contract in task-files.md "File search service".
 - `internal/fswatch` (module root, leaf package) is the one watch seam; only it imports fsnotify or fsevents (guard G7, test files included). Consumers watch through `fileservice.Service.Watch` (aliases `Event`, `Op`, `Watcher`, `Debouncer`); only `fileservice` imports fswatch (G8). Consumers: gitclient repo watcher, ade folder watch, ade task watch, configfs `WatchDir`.
 - Backends: FSEvents (darwin with cgo, one stream per `Watcher`, `FileEvents | WatchRoot`, device 0) and fsnotify (everywhere else and cgo off). The fsnotify backend compiles on every platform so a macOS test binary runs the contract suite on both.
 - `Watch(Options{Roots, MaxDepth, SkipDir, Latency})`. Roots must be existing dirs; they resolve symlinks for the backend, events keep the caller's spelling (Clean, NFC; case-insensitive root match on darwin). Nested roots attribute to the deepest.

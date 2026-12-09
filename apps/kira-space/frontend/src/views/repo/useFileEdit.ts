@@ -7,9 +7,9 @@ import { isConflict } from '@workbench/bridge/codedError';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { computed, type Ref, watch } from 'vue';
-import { control } from '../../bridge/control';
 import { useFileEditStore } from '../../state/fileEdit';
 import { useTabsStore } from '../../state/tabs';
+import type { FileEditIo } from './fileEditIo';
 import type { MonacoModule } from './monaco';
 import { EDIT_OPTIONS, READ_OPTIONS } from './useReadonlyFileViewer';
 
@@ -18,38 +18,48 @@ type Model = import('monaco-editor').editor.ITextModel;
 
 export interface FileEditOptions {
   tabId: string;
-  path: string;
   /** Element the Save chord is scoped to. */
   root: Ref<HTMLElement | null>;
-  repoId: () => string | null;
-  /** Markdown files edit as Source: called on entering edit mode. */
-  showSource: () => void;
-  /** The buffer text on leaving edit mode, feeding the markdown Reading render. */
+  /** The file's read and write, null when it has none (a tab without a repository). */
+  io: () => FileEditIo | null;
+  /**
+   * `toggle`: Edit and Done buttons switch the view in and out of edit mode. `always`: the view
+   * is writable from the first read and the disk is followed through `diskRead`.
+   */
+  mode: 'toggle' | 'always';
+  /** Toggle mode: markdown files edit as Source, called on entering edit mode. */
+  showSource?: () => void;
+  /** The buffer text after it left edit mode or followed the disk, feeding the markdown Reading. */
   onText: (text: string) => void;
   /**
-   * Blame line numbers stop matching once the text changes: dropped on enter, restored on leave.
+   * Blame line numbers stop matching once the text changes: dropped on the first edit, restored
+   * once the buffer is clean again. Omitted by views without blame.
    */
-  dropBlame: () => void;
-  restoreBlame: () => void;
+  dropBlame?: () => void;
+  restoreBlame?: () => void;
   /** The file is gone from disk and the user chose to drop the editor. */
   onGone: () => void;
+  /** A save landed. */
+  onSaved?: () => void;
 }
 
 /**
- * Edit mode of one mounted file view: option switching, hash-guarded save, discard prompt, on-focus
- * disk re-check. State surviving a tab switch lives in `useFileEditStore`.
+ * Editing of one mounted file view: option switching, hash-guarded save, discard prompt, disk
+ * re-check. State surviving a tab switch lives in `useFileEditStore`.
  */
 export function useFileEdit(o: FileEditOptions) {
   const store = useFileEditStore();
   const tabsStore = useTabsStore();
   const confirmDialog = useConfirmDialogStore();
-  const readMutation = useMutation({
-    mutationFn: (repoId: string) => control.codeWorkspaceReadFileForEdit(repoId, o.path),
-  });
+  const readMutation = useMutation({ mutationFn: (io: FileEditIo) => io.read() });
   const writeMutation = useMutation({
-    mutationFn: (a: { repoId: string; text: string; baseHash: string }) =>
-      control.codeWorkspaceWriteFile(a.repoId, o.path, a.text, a.baseHash),
+    mutationFn: (a: { io: FileEditIo; text: string; baseHash: string }) =>
+      a.io.write(a.text, a.baseHash),
   });
+  // Always mode: blame stops matching on the first edit and returns once the buffer is clean.
+  let blameDropped = false;
+  // A buffer replaced from disk is not an edit.
+  let syncing = false;
 
   let editor: StandaloneEditor | null = null;
   const NO_SUGGEST_ACTION = 'kira.noSuggest'; // doubles as the required label; never shown
@@ -74,12 +84,32 @@ export function useFileEdit(o: FileEditOptions) {
     contentSub =
       m?.onDidChangeContent(() => {
         const s = store.sessions[o.tabId];
-        if (s) store.setDirty(o.tabId, m.getAlternativeVersionId() !== s.savedVersionId);
+        if (!s || syncing) return;
+        const now = m.getAlternativeVersionId() !== s.savedVersionId;
+        const was = s.dirty;
+        store.setDirty(o.tabId, now);
+        if (o.mode === 'always' && now && !was) firstEdit();
+        if (o.mode === 'always' && !now && was) settled();
       }) ?? null;
+  }
+
+  function firstEdit(): void {
+    // A preview tab is evicted by the next single-click open, taking the draft.
+    tabsStore.promoteTab(o.tabId);
+    if (!blameDropped) o.dropBlame?.();
+    blameDropped = true;
+  }
+
+  function settled(): void {
+    if (o.mode !== 'always' || !blameDropped) return;
+    blameDropped = false;
+    o.restoreBlame?.();
   }
 
   function failureText(c: EditContent): string {
     switch (c.kind) {
+      case 'readOnly':
+        return t('common.state.readOnly.status');
       case 'notUtf8':
         return t('space.repo.file.notUtf8.error');
       case 'binary':
@@ -92,10 +122,10 @@ export function useFileEdit(o: FileEditOptions) {
   }
 
   async function readFresh(): Promise<EditContent | null> {
-    const repoId = o.repoId();
-    if (!repoId) return null;
+    const io = o.io();
+    if (!io) return null;
     try {
-      return await readMutation.mutateAsync(repoId);
+      return await readMutation.mutateAsync(io);
     } catch (err) {
       surface.fail(err);
       return null;
@@ -106,8 +136,12 @@ export function useFileEdit(o: FileEditOptions) {
   function syncBuffer(text: string, hash: string): void {
     const m = model();
     if (!m) return;
+    syncing = true;
     if (m.getValue() !== text) m.setValue(text);
+    syncing = false;
     store.markSaved(o.tabId, hash, m.getAlternativeVersionId());
+    o.onText(text);
+    settled();
   }
 
   function enterOptions(): void {
@@ -116,10 +150,12 @@ export function useFileEdit(o: FileEditOptions) {
   }
 
   /**
-   * Called once the editor exists. Re-applies edit options when the tab was editing before a tab
-   * switch, then re-checks the disk.
+   * Called once the editor exists. Toggle mode re-applies edit options when the tab was editing
+   * before a tab switch, then re-checks the disk. Always mode begins the session on `fresh`, the
+   * mount's read (a session kept across a tab switch follows it as a disk read instead); `null`
+   * leaves the view read only.
    */
-  function attach(e: StandaloneEditor, mod: MonacoModule): void {
+  function attach(e: StandaloneEditor, mod: MonacoModule, fresh?: EditContent | null): void {
     editor = e;
     // Manual completion (Ctrl+Space, Cmd+I) would open a "No suggestions" widget: a no-op
     // `addAction` shadows it. `addCommand` is global and would pin this closure.
@@ -135,6 +171,14 @@ export function useFileEdit(o: FileEditOptions) {
       ],
       run: () => {},
     });
+    if (o.mode === 'always') {
+      if (fresh?.kind !== 'found') return;
+      const resumed = store.isEditing(o.tabId);
+      if (!resumed) store.begin(o.tabId, fresh.hash, e.getModel()?.getAlternativeVersionId() ?? 0);
+      enterOptions();
+      if (resumed) diskRead(fresh);
+      return;
+    }
     if (!store.isEditing(o.tabId)) return;
     enterOptions();
     void checkDisk();
@@ -161,8 +205,8 @@ export function useFileEdit(o: FileEditOptions) {
     if (m.getValue() !== fresh.text) m.setValue(fresh.text);
     // A preview tab is evicted by the next single-click open, taking the draft.
     tabsStore.promoteTab(o.tabId);
-    o.showSource();
-    o.dropBlame();
+    o.showSource?.();
+    o.dropBlame?.();
     store.begin(o.tabId, fresh.hash, m.getAlternativeVersionId());
     enterOptions();
     editor.focus();
@@ -175,24 +219,28 @@ export function useFileEdit(o: FileEditOptions) {
     store.end(o.tabId);
     const m = model();
     if (m) o.onText(m.getValue());
-    o.restoreBlame();
+    if (o.mode === 'toggle') o.restoreBlame?.();
+    else settled();
   }
 
   async function persist(force: boolean): Promise<void> {
-    const repoId = o.repoId();
+    const io = o.io();
     const m = model();
     const session = store.sessions[o.tabId];
-    if (!repoId || !m || !session || saving.value) return;
+    if (!io || !m || !session || saving.value) return;
     if (!force && !session.dirty) return;
     const versionId = m.getAlternativeVersionId();
     // preserveBOM: Monaco strips a leading BOM from the model; a save would drop it.
     const text = m.getValue(undefined, true);
     surface.reset();
     try {
-      const res = await writeMutation.mutateAsync({ repoId, text, baseHash: session.baseHash });
+      const res = await writeMutation.mutateAsync({ io, text, baseHash: session.baseHash });
       store.markSaved(o.tabId, res.hash, versionId);
       // The user may have typed while the write ran.
-      store.setDirty(o.tabId, m.getAlternativeVersionId() !== versionId);
+      const typed = m.getAlternativeVersionId() !== versionId;
+      store.setDirty(o.tabId, typed);
+      if (!typed) settled();
+      o.onSaved?.();
     } catch (err) {
       if (isConflict(err)) {
         const probe = await readFresh();
@@ -265,15 +313,19 @@ export function useFileEdit(o: FileEditOptions) {
 
   /**
    * The file may have changed under the editor: a clean buffer follows the disk, a dirty one raises
-   * the conflict now, not at Save.
+   * the conflict now, not at Save. A file gone from disk raises it too in toggle mode, and in
+   * always mode drops a clean view (a dirty one keeps its draft).
    */
-  async function checkDisk(): Promise<void> {
-    if (!store.isEditing(o.tabId) || busy.value) return;
-    const fresh = await readFresh();
+  function diskRead(fresh: EditContent): void {
     const s = store.sessions[o.tabId];
-    if (!fresh || !s) return;
+    if (!s) return;
     if (fresh.kind === 'missing') {
-      store.setConflict(o.tabId, 'gone');
+      if (o.mode === 'always' && !s.dirty) {
+        leave();
+        o.onGone();
+      } else {
+        store.setConflict(o.tabId, 'gone');
+      }
     } else if (fresh.kind !== 'found') {
       store.setConflict(o.tabId, 'changed');
     } else if (fresh.hash !== s.baseHash) {
@@ -282,10 +334,27 @@ export function useFileEdit(o: FileEditOptions) {
     }
   }
 
+  async function checkDisk(): Promise<void> {
+    if (!store.isEditing(o.tabId) || busy.value) return;
+    const fresh = await readFresh();
+    if (fresh) diskRead(fresh);
+  }
+
   const focused = useWindowFocus();
   watch(focused, (now) => {
-    if (now) void checkDisk();
+    if (now && o.mode === 'toggle') void checkDisk();
   });
+
+  // A window-close Discard hides the page, which keeps its drafts: drop them now. A reload that
+  // fails still ends the draft, so the shell's count of unsaved files stays true.
+  watch(
+    () => store.discardGen,
+    async () => {
+      if (!dirty.value) return;
+      await reload();
+      if (dirty.value) leave();
+    },
+  );
 
   useShortcut(o.root, ['form.save'], () => void save(), {
     capture: true,
@@ -301,6 +370,7 @@ export function useFileEdit(o: FileEditOptions) {
     errorMessage,
     attach,
     detach,
+    diskRead,
     enter,
     save,
     done,

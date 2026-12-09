@@ -28,7 +28,7 @@ func TestEnvironmentFiles(t *testing.T) {
 	}
 	names := func() []string {
 		t.Helper()
-		envs, err := vs.ListEnvironments()
+		envs, err := app.W.Environments.List()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -40,14 +40,14 @@ func TestEnvironmentFiles(t *testing.T) {
 	}
 
 	// CreateEnvironment writes a file named after the environment.
-	created, err := vs.CreateEnvironment(bridge.VariablesCreateEnvironmentArgs{Name: "Stage Env", Description: "shared", Color: "green"})
+	created, err := app.W.Environments.Create(bridge.EnvironmentsCreateArgs{Name: "Stage Env", Description: "shared", Color: "green"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if created.File != "stage-env.environment.yaml" || created.Color != "green" || created.Description != "shared" {
 		t.Fatalf("CreateEnvironment = %+v, want stage-env.environment.yaml, green, shared", created)
 	}
-	if _, err := vs.CreateEnvironment(bridge.VariablesCreateEnvironmentArgs{Name: "", Color: "none"}); ipcErr(t, err).Code != "E_BAD_REQUEST" {
+	if _, err := app.W.Environments.Create(bridge.EnvironmentsCreateArgs{Name: "", Color: "none"}); ipcErr(t, err).Code != "E_BAD_REQUEST" {
 		t.Fatalf("CreateEnvironment with no name = %v, want E_BAD_REQUEST", err)
 	}
 	if len(names()) != 3 {
@@ -56,11 +56,11 @@ func TestEnvironmentFiles(t *testing.T) {
 
 	// Removing the active environment's file: the list loses it, nothing stays active, a send
 	// naming it resolves the collection's value.
-	if err := vs.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: prod.ID}); err != nil {
 		t.Fatal(err)
 	}
-	app.RemoveAPIFile(t, prod.File)
-	envs, _ := vs.ListEnvironments()
+	app.RemoveEnvironmentFile(t, prod.File)
+	envs, _ := app.W.Environments.List()
 	for _, e := range envs {
 		if e.IsActive || e.ID == prod.ID {
 			t.Fatalf("environment %q survives the removal of the active environment's file", e.Name)
@@ -89,14 +89,14 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 	srv := flowharness.HTTP(t)
 	const sc = "api-boot"
 	env := app.SeedEnvironment(t, "Flow", flowharness.APIVar{Name: "base", Value: srv.URL})
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: env.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "VariablesService.ListEnvironments", envs)
+	app.Contract(t, sc, "EnvironmentsService.List", envs)
 	vars, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: env.ID})
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestActiveEnvironmentResolvesBase(t *testing.T) {
 func TestVariableHistoryAndRevert(t *testing.T) {
 	app := flowharness.New(t)
 	env := app.SeedEnvironment(t, "Hist", flowharness.APIVar{Name: "base", Value: "https://one.test"})
-	path := filepath.Join(app.W.ApiFiles.Dir(), env.File)
+	path := filepath.Join(app.W.EnvFiles.Dir(), env.File)
 	before, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

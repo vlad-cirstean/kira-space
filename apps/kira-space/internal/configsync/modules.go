@@ -8,7 +8,7 @@ import (
 
 // syncModules are the module names a sync can carry. repos syncs by origin URL, entry by entry;
 // only repocfg's shared keys apply.
-var syncModules = []string{"connections", "api", "runs", "workflows", "steps", "agent", "prompts", "repos"}
+var syncModules = []string{"connections", "api", "environments", "runs", "workflows", "steps", "agent", "prompts", "repos"}
 
 // Modes of a module.
 const (

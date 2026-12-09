@@ -10,7 +10,7 @@ import { t } from '@theme/i18n';
 import { useMutationAction } from '@workbench/behaviour/asyncAction';
 import { formatRelative } from '@workbench/behaviour/format';
 import CopyIconButton from '@workbench/components/CopyIconButton.vue';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import AdeOriginSession from '../details/AdeOriginSession.vue';
 import { useUpdateHandover } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
@@ -47,17 +47,31 @@ const child = computed(() => childOf(props.handover));
 const author = computed(() => noteAuthor(props.handover));
 
 const text = ref('');
+// The row's updatedAt when the edit began: the backend refuses a save over a newer row.
+const seenAt = ref(0);
 watch(
   () => props.editing,
   (on) => {
-    if (on) text.value = props.handover.body;
+    if (on) {
+      text.value = props.handover.body;
+      seenAt.value = props.handover.updatedAt;
+    }
   },
   { immediate: true },
 );
 const saving = useMutationAction(update);
 async function save(): Promise<void> {
   const unchanged = text.value === props.handover.body;
-  if (unchanged || (await saving.run({ id: props.handover.id, body: text.value }))) emit('done');
+  if (
+    unchanged ||
+    (await saving.run({ id: props.handover.id, body: text.value, updatedAt: seenAt.value }))
+  ) {
+    emit('done');
+    return;
+  }
+  // A refusal reloaded the row; the next save overwrites it.
+  await nextTick();
+  seenAt.value = props.handover.updatedAt;
 }
 
 function time(h: Handover): string {

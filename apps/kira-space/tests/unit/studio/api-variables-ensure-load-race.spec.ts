@@ -8,9 +8,10 @@ import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
 restoreAfterEach(control);
-const { apiVariablesKey, loadVariableRows, refreshApiQuery } = await import(
-  '../../../frontend/src/studio/api/state/apiQueries'
+const { environmentVariablesKey: apiVariablesKey, loadVariableRows } = await import(
+  '@workbench/environments/queries'
 );
+const { refreshQuery: refreshApiQuery } = await import('@workbench/state/queryClient');
 
 function variable(overrides: Partial<ApiVariable>): ApiVariable {
   return {

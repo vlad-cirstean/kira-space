@@ -276,3 +276,8 @@ packaged app does not), where the identical application code runs unchanged over
 - The App menu About is Wails' `NSAlert` (name, description, version) and cannot hold a link, so the GitHub link lives in Settings About.
 - Self-update runs a shell script downloaded at click time with the user's privileges from the main branch of a public repo, so anyone who can push to main can change what every user's Update click runs. Branch protection on main is therefore a security boundary; TLS and the contract marker guard transport and compatibility, not authorship. Since P330 a chapter PR from this repo squash-merges itself once `pr.yml`'s required checks pass, with no review, so push access to a `chapter/v*` branch is the same boundary.
 
+## Window close hold
+
+- A window with unsaved file edits holds its own close (P861). The frontend reports its count through `LifecycleService.SetUnsaved(windowKey, count)` (`useUnsavedClose`, fed by `useFileEditStore.dirtyCount`; count 0..100000, else Contract). `CloseFlushCoordinator` keeps the count per window (`SetUnsaved`, `Unsaved`, `Release`, `Drop`).
+- A close of a window with a count above 0, outside a quit, is held: the coordinator emits `kira:window:closeHeld` to that window instead of flushing and closing. The window asks to discard; Discard calls `LifecycleService.CloseDiscarding`, which releases the hold and closes through the normal flush. Cancel does nothing, so the window stays open.
+- Quit: `QuitStatus.unsaved` is the sum of every window's count and counts as live work for the quit gate (`LiveFn`). With only unsaved edits the prompt offers Discard and quit; a quit never holds each window separately (`AttachCloseFlush` takes `Quitter.Quitting`). `OnWindowClosing` drops the window's count.

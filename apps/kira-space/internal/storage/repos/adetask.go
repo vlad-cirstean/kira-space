@@ -2,7 +2,9 @@ package repos
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -29,7 +31,9 @@ var (
 	// ErrStatusUnknown marks a status id missing from the status set.
 	ErrStatusUnknown = errors.New("repos: unknown task status")
 	// ErrShelfTarget marks a Shelve beforeID that is not on the target shelf.
-	ErrShelfTarget  = errors.New("repos: before task is not on that shelf")
+	ErrShelfTarget = errors.New("repos: before task is not on that shelf")
+	// ErrPlanChanged marks a SetPlan built on a plan order that has since changed.
+	ErrPlanChanged  = errors.New("repos: plan order changed")
 	ErrBranchOnTask = errors.New("repos: branch is already on a task")
 	ErrDraftInRepo  = errors.New("repos: task already has a branch slot waiting for a name in that repo")
 	ErrReviewKind   = errors.New("repos: a task only moves between task and parked or orchestrator, and a review task only becomes a task")
@@ -793,6 +797,45 @@ func (r *AdeTaskRepo) DetachBranch(id string, replacement *model.AdeTaskBranch, 
 	return nil
 }
 
+// UndoDetach reverses DetachBranch after the replacement could not be made: the replacement row
+// goes, the detached row is live again (or inserted again when detaching deleted it), and
+// dependents of the replacement point back at it.
+func (r *AdeTaskRepo) UndoDetach(old model.AdeTaskBranch, replacementID string) error {
+	tx, err := r.DB.Begin()
+	if err != nil {
+		return fmt.Errorf("repos: begin undo detach ade branch %s: %w", old.ID, err)
+	}
+	defer tx.Rollback() //nolint:errcheck
+	bc := kiraschema.AdeTaskBranches
+	del := r.Dialect.DeleteFrom(bc.Table)
+	del.Where(del.Equal(bc.ID, replacementID))
+	if _, err := sqlb.Exec(tx, del); err != nil {
+		return fmt.Errorf("repos: drop replacement ade branch %s: %w", replacementID, err)
+	}
+	ub := r.Dialect.Update(bc.Table)
+	ub.Set(ub.Assign(bc.ArchivedAt, nil)).Where(ub.Equal(bc.ID, old.ID))
+	res, err := sqlb.Exec(tx, ub)
+	if err != nil {
+		return fmt.Errorf("repos: restore ade branch %s: %w", old.ID, err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		if err := insertTaskBranch(tx, r.Dialect, old); err != nil {
+			return err
+		}
+	}
+	for _, col := range []string{bc.BaseBranchID, bc.QueuedAfter} {
+		up := r.Dialect.Update(bc.Table)
+		up.Set(up.Assign(col, old.ID)).Where(up.Equal(col, replacementID))
+		if _, err := sqlb.Exec(tx, up); err != nil {
+			return fmt.Errorf("repos: repoint ade branches at %s: %w", old.ID, err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("repos: commit undo detach ade branch %s: %w", old.ID, err)
+	}
+	return nil
+}
+
 func (r *AdeTaskRepo) queryBranches(where func(sb *sqlbuilder.SelectBuilder) []string) ([]model.AdeTaskBranch, error) {
 	b, t := kiraschema.AdeTaskBranches, kiraschema.AdeTasks
 	sb := r.Dialect.Select(adeQual("b", adeTaskBranchColumns)...).From(b.Table + " b")
@@ -824,6 +867,16 @@ func (r *AdeTaskRepo) BranchesLive() ([]model.AdeTaskBranch, error) {
 	})
 }
 
+// BranchesLiveOfTask returns the non-archived branches of one live task.
+func (r *AdeTaskRepo) BranchesLiveOfTask(taskID string) ([]model.AdeTaskBranch, error) {
+	return r.queryBranches(func(sb *sqlbuilder.SelectBuilder) []string {
+		return []string{
+			sb.Equal("b."+kiraschema.AdeTaskBranches.TaskID, taskID),
+			sb.IsNull("t." + kiraschema.AdeTasks.ArchivedAt), sb.IsNull("b." + kiraschema.AdeTaskBranches.ArchivedAt),
+		}
+	})
+}
+
 // BranchesArchived returns the branches of archived tasks (history).
 func (r *AdeTaskRepo) BranchesArchived() ([]model.AdeTaskBranch, error) {
 	return r.queryBranches(func(sb *sqlbuilder.SelectBuilder) []string {
@@ -836,6 +889,15 @@ func (r *AdeTaskRepo) BranchesOfTask(taskID string) ([]model.AdeTaskBranch, erro
 	return r.queryBranches(func(sb *sqlbuilder.SelectBuilder) []string {
 		return []string{sb.Equal("b."+kiraschema.AdeTaskBranches.TaskID, taskID)}
 	})
+}
+
+// HostBranchOwned reports whether a task placed on hostID has a branch named name in repoID.
+func (r *AdeTaskRepo) HostBranchOwned(hostID, repoID, name string) (bool, error) {
+	b, t := kiraschema.AdeTaskBranches, kiraschema.AdeTasks
+	rows, err := r.queryBranches(func(sb *sqlbuilder.SelectBuilder) []string {
+		return []string{sb.Equal("t."+t.HostID, hostID), sb.Equal("b."+b.CodeRepoID, repoID), sb.Equal("b."+b.Name, name)}
+	})
+	return len(rows) > 0, err
 }
 
 // GetBranch returns one branch by id; ErrBranchMissing if absent.
@@ -880,9 +942,19 @@ func (r *AdeTaskRepo) PlanRows() ([]model.AdeTaskPlanRow, error) {
 	return out, nil
 }
 
+// PlanRev names a plan order: a hash of its task ids in position order.
+func PlanRev(ids []string) string {
+	h := sha256.New()
+	for _, id := range ids {
+		h.Write([]byte(id))
+		h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil)[:8])
+}
+
 // SetPlan rewrites plan positions in order, unlisted rows keep relative order after; days sets each
-// key's day (nil: Later).
-func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
+// key's day (nil: Later). ErrPlanChanged if the stored order no longer has rev.
+func (r *AdeTaskRepo) SetPlan(rev string, order []string, days map[string]*string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
 		return fmt.Errorf("repos: begin set ade task plan: %w", err)
@@ -898,12 +970,14 @@ func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 		inOrder[id] = true
 	}
 	final := append(make([]string, 0, len(order)), order...)
+	var stored []string
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
 			return fmt.Errorf("repos: scan ade task plan: %w", err)
 		}
+		stored = append(stored, id)
 		if !inOrder[id] {
 			final = append(final, id)
 		}
@@ -913,6 +987,9 @@ func (r *AdeTaskRepo) SetPlan(order []string, days map[string]*string) error {
 		return fmt.Errorf("repos: ade task plan rows: %w", err)
 	}
 	rows.Close()
+	if PlanRev(stored) != rev {
+		return ErrPlanChanged
+	}
 	for i, id := range final {
 		ub := r.Dialect.Update(pl.Table)
 		ub.Set(ub.Assign(pl.Position, i)).Where(ub.Equal(pl.TaskID, id))
@@ -1077,51 +1154,67 @@ func (r *AdeTaskRepo) ClearBasePending(ids []string) error {
 
 // Unmerged clears a record only while merged_tip equals the stale tip it saw, so a concurrent
 // re-record survives.
-func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) error {
+func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) (changed int64, err error) {
 	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 {
-		return nil
+		return 0, nil
 	}
 	tx, err := r.DB.Begin()
 	if err != nil {
-		return fmt.Errorf("repos: begin mark ade branch facts: %w", err)
+		return 0, fmt.Errorf("repos: begin mark ade branch facts: %w", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
 	bc := kiraschema.AdeTaskBranches
 	for _, id := range w.HadCommits {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.HadCommits, 1)).Where(ub.Equal(bc.ID, id), ub.Equal(bc.HadCommits, 0))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: mark ade branch had commits %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: mark ade branch had commits %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	for id, had := range w.Recounted {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.HadCommits, boolInt(had)), ub.Assign(bc.RecountCommits, 0)).
 			Where(ub.Equal(bc.ID, id), ub.Equal(bc.RecountCommits, 1))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: mark ade branch recount %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: mark ade branch recount %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	for id, m := range w.Merged {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.MergedAt, m.At), ub.Assign(bc.MergedTip, m.Tip)).
 			Where(ub.Equal(bc.ID, id), ub.Or(ub.IsNull(bc.MergedAt), ub.NotEqual(bc.MergedTip, m.Tip)))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: mark ade branch merged %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: mark ade branch merged %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	for id, stale := range w.Unmerged {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.MergedAt, nil), ub.Assign(bc.MergedTip, "")).
 			Where(ub.Equal(bc.ID, id), ub.IsNotNull(bc.MergedAt), ub.Equal(bc.MergedTip, stale))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: clear ade branch merged %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: clear ade branch merged %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("repos: commit mark ade branch facts: %w", err)
+		return 0, fmt.Errorf("repos: commit mark ade branch facts: %w", err)
 	}
-	return nil
+	return changed, nil
+}
+
+func rowsOf(res sql.Result) int64 {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 1 // unknown: count it as changed
+	}
+	return n
 }
 
 // RunsByLiveTask returns the runs of live (unarchived) tasks grouped by task id, oldest first.
@@ -1137,6 +1230,22 @@ func (r *AdeTaskRepo) RunsOfTask(taskID string) ([]model.AdeRun, error) {
 		return []string{sb.Equal(kiraschema.AdeRuns.TaskID, taskID)}
 	})
 	return by[taskID], err
+}
+
+// LatestStepRun returns the highest-attempt run of a step on a branch, review rounds excluded.
+func (r *AdeTaskRepo) LatestStepRun(taskID, stepID, branchID string) (model.AdeRun, bool, error) {
+	c := kiraschema.AdeRuns
+	sb := r.selectRuns()
+	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.StepID, stepID), sb.Equal(c.BranchID, branchID),
+		"COALESCE("+c.Purpose+", '') = ''").OrderBy(c.Attempt + " DESC").Limit(1)
+	run, err := scanAdeRun(sqlb.QueryRow(r.DB, sb))
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.AdeRun{}, false, nil
+	}
+	if err != nil {
+		return model.AdeRun{}, false, fmt.Errorf("repos: latest ade step run: %w", err)
+	}
+	return run, true, nil
 }
 
 // RecentRunsOfTask returns up to limit runs, newest first, without review rounds.
@@ -1868,8 +1977,20 @@ func (r *AdeTaskRepo) Reviews() (map[string]model.AdeReview, error) {
 	runs := kiraschema.AdeRuns
 	liveRuns := r.Dialect.Select(runs.ID).From(runs.Table)
 	liveRuns.Where(liveRuns.In(runs.TaskID, adeLiveTaskIDs(r.Dialect)))
+	return r.reviewsWhere(liveRuns)
+}
+
+// ReviewsOfTask is Reviews for the runs of one task, live or archived.
+func (r *AdeTaskRepo) ReviewsOfTask(taskID string) (map[string]model.AdeReview, error) {
+	runs := kiraschema.AdeRuns
+	taskRuns := r.Dialect.Select(runs.ID).From(runs.Table)
+	taskRuns.Where(taskRuns.Equal(runs.TaskID, taskID))
+	return r.reviewsWhere(taskRuns)
+}
+
+func (r *AdeTaskRepo) reviewsWhere(runIDs *sqlbuilder.SelectBuilder) (map[string]model.AdeReview, error) {
 	sb := r.selectReviews()
-	sb.Where(sb.In(kiraschema.AdeReviews.RunID, liveRuns))
+	sb.Where(sb.In(kiraschema.AdeReviews.RunID, runIDs))
 	rows, err := sqlb.Query(r.DB, sb)
 	list, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeReview, bool, error) {
 		var v model.AdeReview

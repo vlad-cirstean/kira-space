@@ -114,9 +114,12 @@ function ensureColumnRules(columnCount: number): void {
  * `SlickGrid` subclass overriding `getRenderedRange`, the one coupling point to SlickGrid
  * internals: its 3-row runway is smaller than this app's (~20) and not velocity-scaled.
  * `setScroller` reparents the scrolling `.slick-header` into the viewport as a sticky strip; the
- * gutter (`alwaysRenderColumn`) is `absolute`, pinned by `--kira-gutter-x` (`pinGutter`) and
- * per-row `position: sticky` only while a sideways scroll runs. On a `slickgrid` bump re-check:
- * `getRenderedRange()` returning `{ top, bottom, leftPx, rightPx }`, `_headerScrollContainer`,
+ * gutter (`alwaysRenderColumn`) is `absolute`, pinned by an inline `translateX` per mounted gutter
+ * cell (`pinGutter`, `placeGutterCells`): an inherited container var restyled the whole grid per
+ * scroll event. It is per-row `position: sticky` only while a sideways scroll runs. On a
+ * `slickgrid` bump re-check: `getCellNode(row, 0)` is the gutter node, `getRenderedRange()`
+ * returning
+ * `{ top, bottom, leftPx, rightPx }`, `_headerScrollContainer`,
  * `_viewportScrollContainerY`, `Utils.height`/`Utils.offset`, `scrollToX`'s `translate3d`
  * (neutralized in CSS), `_handleScroll`'s 0.8 threshold, `alwaysRenderColumn` culling, and that no
  * per-row `position: sticky` cell composites every row.
@@ -161,8 +164,10 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
    */
   declare private chaseSeenSeq: number;
 
-  /** Last `--kira-gutter-x` written; `declare`d like `chaseHandle`. */
+  /** Last `scrollLeft` applied to mounted gutter cells; `declare`d like `chaseHandle`. */
   declare private gutterX: number | undefined;
+  /** True from a horizontal-dominant scroll until `unstickGutter` fires; `declare`d likewise. */
+  declare private gutterSticky: boolean | undefined;
   declare private unstickGutter: ReturnType<typeof useDebounceFn> | undefined;
 
   /**
@@ -239,7 +244,6 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     const gutter = this.columns[0]?.alwaysRenderColumn ? this.columns[0] : undefined;
     box.classList.toggle('kira-pinned-gutter', gutter !== undefined);
     box.style.setProperty('--sg-gutter-w', `${gutter?.width ?? 0}px`);
-    box.style.setProperty('--kira-gutter-x', '0px');
     box.style.setProperty('--sg-top-panel-h', `${o.topPanelHeight}px`);
     box.style.setProperty('--sg-preheader-h', `${o.preHeaderPanelHeight}px`);
     box.style.setProperty('--sg-topheader-h', `${o.topHeaderPanelHeight}px`);
@@ -369,24 +373,47 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
   }
 
   /**
-   * Gutter follows `scrollLeft` through `--kira-gutter-x`; a horizontal-dominant scroll also adds
-   * `kira-gutter-sticky` (native pin, no one-frame lag) until `TIMING.gutterUnstick` after the
-   * last such event. Vertical scroll never touches layers.
+   * Gutter follows `scrollLeft` through an inline `translateX` on each mounted gutter cell; a
+   * horizontal-dominant scroll instead adds `kira-gutter-sticky` (native pin, no one-frame lag)
+   * until `TIMING.gutterUnstick` after the last such event, with no writes while sticky. Vertical
+   * scroll never touches layers.
    */
   private pinGutter(horizontal: boolean): void {
     const box = this._container;
     if (this._options.rtl || !box.classList.contains('kira-pinned-gutter')) return;
-    if (this.scrollLeft !== this.gutterX) {
-      this.gutterX = this.scrollLeft;
-      box.style.setProperty('--kira-gutter-x', `${this.scrollLeft}px`);
+    if (!horizontal) {
+      if (!this.gutterSticky && this.scrollLeft !== this.gutterX) {
+        this.placeGutterCells(this.scrollLeft);
+      }
+      return;
     }
-    if (!horizontal) return;
-    box.classList.add('kira-gutter-sticky');
+    if (!this.gutterSticky) {
+      this.gutterSticky = true;
+      // Inline `translateX` would beat the sticky rule's `transform: none`.
+      this.placeGutterCells(null);
+      box.classList.add('kira-gutter-sticky');
+    }
     // `useDebounceFn` has no `cancel` here: a timer pending at `destroy` finds `_container` nulled.
     this.unstickGutter ??= useDebounceFn(() => {
-      this._container?.classList.remove('kira-gutter-sticky');
+      const el = this._container;
+      if (!el) return;
+      // Pin before unpin, in one task: no frame shows the gutter at x=0.
+      this.gutterSticky = false;
+      this.placeGutterCells(this.scrollLeft);
+      el.classList.remove('kira-gutter-sticky');
     }, TIMING.gutterUnstick);
     void this.unstickGutter();
+  }
+
+  /** Inline `translateX` on every mounted row's gutter cell (column 0); null or 0 clears it. */
+  private placeGutterCells(x: number | null): void {
+    const value = x ? `translateX(${x}px)` : '';
+    for (const key in this.rowsCache) {
+      // Lazily indexes a freshly built row's cells; column 0 is the gutter.
+      const cell = this.getCellNode(Number(key), 0);
+      if (cell && cell.style.transform !== value) cell.style.transform = value;
+    }
+    this.gutterX = x ?? undefined;
   }
 
   /** A catch-up render pending at unmount would re-enter `render()` against a torn-down grid. */
@@ -399,6 +426,7 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     this.chaseSeenSeq = -1;
     this.unstickGutter = undefined;
     this.gutterX = undefined;
+    this.gutterSticky = undefined;
     super.destroy(shouldDestroyAllElements);
   }
 
@@ -541,6 +569,8 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     const start = performance.now();
     window.__kiraGridScrollWorkStart?.(start);
     super.render();
+    // Rows (re)built while scrolled sideways outside the sticky phase start at x=0.
+    if (!this.gutterSticky && this.gutterX) this.placeGutterCells(this.gutterX);
     scrollTrace.noteRenderMs(performance.now() - start);
   }
 }

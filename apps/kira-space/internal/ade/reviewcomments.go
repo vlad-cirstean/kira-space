@@ -94,11 +94,13 @@ func (b *TaskBoard) snapshotRowComments(ctx context.Context, store *gitreview.St
 	if err := b.deps.Tasks.SetBranchReviewComments(sb.ID, string(raw)); err != nil {
 		return err
 	}
-	if len(cs) == 0 {
-		return nil
+	if len(cs) > 0 {
+		if _, err := store.ClearComments(ctx, repoID, branch); err != nil {
+			return err
+		}
 	}
-	_, err = store.ClearComments(ctx, repoID, branch)
-	return err
+	// The snapshot now holds the comments: the session goes back to the idle sweep.
+	return store.SetPinned(ctx, repoID, branch, false)
 }
 
 // storedComments decodes a row's snapshot; ok is false if none.
@@ -139,6 +141,11 @@ func (b *TaskBoard) restoreRowComments(ctx context.Context, store *gitreview.Sto
 	if _, err := store.ClearComments(ctx, repoID, branch); err != nil {
 		return err
 	}
+	if len(cs) > 0 {
+		if err := store.SetPinned(ctx, repoID, branch, true); err != nil {
+			return err
+		}
+	}
 	for _, sc := range cs {
 		added, err := store.AddComment(ctx, repoID, branch, gitreview.Comment{
 			Path: sc.Path, Range: gitreview.LineRange{Start: sc.Start, End: sc.End}, Body: sc.Body,
@@ -159,7 +166,7 @@ func (b *TaskBoard) restoreRowComments(ctx context.Context, store *gitreview.Sto
 			return err
 		}
 		if sc.SentAt != nil {
-			if err := store.MarkSent(ctx, repoID, branch, []string{added.ID}, time.UnixMilli(*sc.SentAt)); err != nil {
+			if err := store.MarkSent(ctx, repoID, branch, []gitreview.SentComment{{ID: added.ID, Body: sc.Body}}, time.UnixMilli(*sc.SentAt)); err != nil {
 				return err
 			}
 		}

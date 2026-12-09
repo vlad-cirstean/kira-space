@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { PALETTE_COLOR_CHOICES, type PaletteColor } from '@shared/domain/color';
+import { BINDING_ACTIVE, BINDING_OFF, type Binding } from '@shared/domain/environments';
 import type { RunFile } from '@shared/domain/scripts';
-import { Field, FieldError, FieldLabel } from '@theme/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import SwatchPicker from '@theme/SwatchPicker.vue';
+import EnvironmentPicker from '@workbench/environments/EnvironmentPicker.vue';
 import { computed, useId } from 'vue';
 import { useAutomationsModule } from '../module';
 import { paramsOf } from './runForm';
@@ -37,6 +39,8 @@ const color = computed({
     file.value.color = v === 'none' ? '' : v;
   },
 });
+const binding = computed<Binding>(() => file.value.environment || BINDING_OFF);
+const environmentError = computed(() => props.errorFor('/environment'));
 const nameError = computed(() => props.errorFor('/name'));
 const bodyError = computed(() => props.errorFor(smart.value ? '/prompt' : '/command'));
 </script>
@@ -84,6 +88,30 @@ const bodyError = computed(() => props.errorFor(smart.value ? '/prompt' : '/comm
         />
       </Field>
     </div>
+
+    <Field>
+      <FieldLabel>{{ t('common.field.environment.label') }}</FieldLabel>
+      <div class="flex" data-testid="script-dialog-environment">
+        <EnvironmentPicker
+          mode="binding"
+          :binding="binding"
+          @select="(b) => (file.environment = b)"
+        />
+      </div>
+      <FieldDescription
+        v-if="binding === BINDING_ACTIVE"
+        data-testid="script-dialog-environment-hint"
+        >{{
+          t('automations.dialog.script.environmentActive.hint')
+        }}</FieldDescription
+      >
+      <FieldDescription v-if="smart && binding !== BINDING_OFF">{{
+        t('automations.dialog.script.environmentSmart.hint')
+      }}</FieldDescription>
+      <FieldError v-if="environmentError" data-testid="script-dialog-environment-error">{{
+        environmentError
+      }}</FieldError>
+    </Field>
 
     <ScriptBodyField
       v-model="body"

@@ -12,7 +12,9 @@ setActivePinia(pinia);
 const { control } = await import('../../../frontend/src/studio/bridge/control');
 restoreAfterEach(control);
 const { useCopyAsCurlStore } = await import('../../../frontend/src/studio/api/state/curl');
-const { useVariableSetStore } = await import('../../../frontend/src/studio/api/state/variables');
+const { provideEnvironments } = await import('../../../frontend/src/environments/seam');
+provideEnvironments();
+const { useVariableSetStore } = await import('@workbench/environments/variableSet');
 
 const store = useCopyAsCurlStore();
 

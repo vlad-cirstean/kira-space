@@ -2545,7 +2545,8 @@
     ],
     "queuedAfter": {},
     "unpushed": {},
-    "backlog": []
+    "backlog": [],
+    "orderRev": "rev-1"
   },
   "pairs": [
     {
@@ -2553,44 +2554,6 @@
       "b": "b_sara",
       "shared": ["src/payments/client.ts"],
       "conflicts": []
-    }
-  ],
-  "history": [
-    {
-      "taskId": "H_1",
-      "title": "Audit log for admin actions",
-      "codeRepoIds": ["repo-web-app", "repo-api"],
-      "mergedAt": 1789981200000,
-      "archivedAt": 1789981200000
-    },
-    {
-      "taskId": "H_2",
-      "title": "Fix login redirect loop",
-      "jiraKey": "KIRA-77",
-      "codeRepoIds": ["repo-web-app"],
-      "mergedAt": 1789722000000,
-      "archivedAt": 1789722000000
-    },
-    {
-      "taskId": "H_3",
-      "title": "Pagination cursor",
-      "codeRepoIds": ["repo-api"],
-      "mergedAt": 1789722000000,
-      "archivedAt": 1789722000000
-    },
-    {
-      "taskId": "H_4",
-      "title": "Team invites",
-      "codeRepoIds": ["repo-web-app", "repo-api", "repo-mobile"],
-      "mergedAt": 1789549200000,
-      "archivedAt": 1789549200000
-    },
-    {
-      "taskId": "H_5",
-      "title": "Old search spike",
-      "codeRepoIds": ["repo-web-app"],
-      "mergedAt": null,
-      "archivedAt": 1789030800000
     }
   ],
   "repos": [

@@ -287,3 +287,13 @@ func TestTaskBase(t *testing.T) {
 		}
 	})
 }
+
+// A start built for a step the task has left is refused, never run on the current step.
+func TestStartRunRefusesStaleStep(t *testing.T) {
+	f := newBaseFx(t)
+	task, br := f.task(t, "Fix login", adewire.BaseChoice{})
+	_, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: "feat/stale"}, FromStepID: "gone"})
+	if err == nil || !strings.Contains(err.Error(), "E_CONFLICT") {
+		t.Fatalf("StartRun from a stale step = %v, want a conflict", err)
+	}
+}

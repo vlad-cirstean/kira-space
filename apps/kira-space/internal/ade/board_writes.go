@@ -26,6 +26,9 @@ var ErrInvalidInput = errors.New("ade: invalid input")
 // ErrStale marks a write built from a board seen before the task moved on; maps to E_CONFLICT.
 var ErrStale = errors.New("ade: task moved on")
 
+// ErrPlanChanged marks a SetPlan built on a plan order another write changed; maps to E_CONFLICT.
+var ErrPlanChanged = repos.ErrPlanChanged
+
 // ErrWorkingChanged marks a working-review write built from since-changed file content; maps to
 // E_CONFLICT.
 var ErrWorkingChanged = errors.New("ade: working file changed")
@@ -42,31 +45,29 @@ func trimInvalid(err error) string {
 }
 
 func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
-	branches, err := b.deps.Tasks.BranchesLive()
+	branches, err := b.deps.Tasks.BranchesLiveOfTask(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
 	var ids []string
 	for _, br := range branches {
-		if br.TaskID == t.ID {
-			ids = append(ids, br.ID)
-		}
+		ids = append(ids, br.ID)
 	}
 	runs, err := b.deps.Tasks.RunsOfTask(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	reviews, err := b.deps.Tasks.Reviews()
+	reviews, err := b.deps.Tasks.ReviewsOfTask(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
 	out := b.toWireTask(t, ids, runs, reviews)
 	b.decorateTask(&out, t, b.liveWorkflows())
-	bh, err := b.deps.Tasks.BoardHandovers()
+	bh, err := b.deps.Tasks.BoardHandoversOf(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	b.applyHandovers(&out, bh[t.ID], branches)
+	b.applyHandovers(&out, bh, branches)
 	b.badgeTasks([]adewire.Task{out})
 	one := []adewire.Task{out}
 	b.applyParents(one)
@@ -126,6 +127,13 @@ type newTask struct {
 
 func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error) {
 	jiraKey, jiraURL := jiraFields(args.Jira)
+	if args.Jira == nil && strings.TrimSpace(args.JiraText) != "" {
+		ref, ok := ParseJiraRef(args.JiraText)
+		if !ok {
+			return newTask{}, linkRefusal(linkErrNotJira)
+		}
+		jiraKey, jiraURL = ref.Key, ref.URL
+	}
 	title := strings.TrimSpace(args.Title)
 	if title == "" && jiraKey == "" {
 		return newTask{}, invalid("a task needs a title or a Jira key")
@@ -148,6 +156,9 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 		wf, ok := b.deps.Workflows.Get(args.WorkflowID)
 		if !ok {
 			return newTask{}, invalid("workflow %q not found", args.WorkflowID)
+		}
+		if err := checkWorkflowHost(args.HostID, wf); err != nil {
+			return newTask{}, err
 		}
 		task.WorkflowID, task.EntryStepID = wf.ID, firstStepID(wf)
 		for _, st := range wf.Steps {
@@ -225,21 +236,9 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 	}
 	var converted []model.AdeTaskBranch
 	if p.Kind != nil && *p.Kind == model.AdeTaskKindTask {
-		prev, err := b.deps.Tasks.GetTask(args.TaskID)
-		if err != nil {
+		var err error
+		if converted, err = b.reviewBranchesToMine(args.TaskID); err != nil {
 			return adewire.Task{}, err
-		}
-		if prev.Kind == model.AdeTaskKindReview {
-			live, err := b.deps.Tasks.BranchesLive()
-			if err != nil {
-				return adewire.Task{}, err
-			}
-			for _, sb := range live {
-				if sb.TaskID == args.TaskID && sb.Kind == model.AdeBranchKindReview && sb.Name != "" {
-					sb.Kind = model.AdeBranchKindMine
-					converted = append(converted, sb)
-				}
-			}
 		}
 	}
 	var prevTask *model.AdeTask
@@ -248,7 +247,15 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			prevTask = &t
 		}
 	}
-	task, err := b.deps.Tasks.UpdateTask(args.TaskID, patch)
+	// A status write orders against the automatic status sync, which runs under the task lock.
+	task, err := func() (model.AdeTask, error) {
+		if patch.StatusID != nil {
+			mu := b.taskMu(args.TaskID)
+			mu.Lock()
+			defer mu.Unlock()
+		}
+		return b.deps.Tasks.UpdateTask(args.TaskID, patch)
+	}()
 	b.touchHistory()
 	if err != nil {
 		return adewire.Task{}, err
@@ -261,6 +268,27 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 		b.prepareAttached(ctx, sb)
 	}
 	return b.wireTask(task)
+}
+
+// reviewBranchesToMine returns a review task's named review branches as mine, or none when the task
+// is not a review.
+func (b *TaskBoard) reviewBranchesToMine(taskID string) ([]model.AdeTaskBranch, error) {
+	prev, err := b.deps.Tasks.GetTask(taskID)
+	if err != nil || prev.Kind != model.AdeTaskKindReview {
+		return nil, err
+	}
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return nil, err
+	}
+	var out []model.AdeTaskBranch
+	for _, sb := range live {
+		if sb.TaskID == taskID && sb.Kind == model.AdeBranchKindReview && sb.Name != "" {
+			sb.Kind = model.AdeBranchKindMine
+			out = append(out, sb)
+		}
+	}
+	return out, nil
 }
 
 func (b *TaskBoard) AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error) {
@@ -562,7 +590,7 @@ func (b *TaskBoard) SetPlan(_ context.Context, args adewire.SetPlanArgs) error {
 			return invalid("days names %q, which is not a live task", id)
 		}
 	}
-	if err := b.deps.Tasks.SetPlan(args.Order, args.Days); err != nil {
+	if err := b.deps.Tasks.SetPlan(args.Rev, args.Order, args.Days); err != nil {
 		return err
 	}
 	b.notifyBoard()
@@ -615,7 +643,38 @@ func (b *TaskBoard) CaptureTask(_ context.Context, args adewire.CaptureTaskArgs)
 	return b.wireTask(task)
 }
 
+// parentRef names a row a branch would sit on: by id, else by branch name in its repo.
+type parentRef struct{ id, repoID, name string }
+
+// writeLinks runs write under queueMu once the live rows read now show no cycle through the given
+// parent edges of selfID: a plan's earlier check can predate another window's base or queue write,
+// and only one such write passes check and store at a time. Callers hold their task mutex.
+func (b *TaskBoard) writeLinks(selfID string, parents []parentRef, write func() error) error {
+	b.queueMu.Lock()
+	defer b.queueMu.Unlock()
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]model.AdeTaskBranch, len(live))
+	for _, br := range live {
+		byID[br.ID] = br
+	}
+	for _, br := range live {
+		for _, p := range parents {
+			named := p.name != "" && br.CodeRepoID == p.repoID && br.Name == p.name
+			if (br.ID == p.id && p.id != "" || named) && br.ID != selfID && queueCycle(byID, selfID, br) {
+				return invalid("that base or queue link would form a cycle (%s is stacked on this branch)", cmpNonEmpty(br.Name, "an unnamed branch"))
+			}
+		}
+	}
+	return write()
+}
+
 func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfterArgs) error {
+	// Read, cycle check and write run as one step: two opposite links never both pass.
+	b.queueMu.Lock()
+	defer b.queueMu.Unlock()
 	live, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
 		return err
@@ -710,8 +769,8 @@ func (b *TaskBoard) Repos(_ context.Context) (adewire.ReposResult, error) {
 	return out, nil
 }
 
-// queueCycle reports whether walking parents from start reaches selfID; parent is base branch, else
-// queue link, else base name.
+// queueCycle reports whether any parent chain from start reaches selfID. Every parent edge counts
+// (base branch, queue link, base name), so the answer holds under any precedence between them.
 func queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.AdeTaskBranch) bool {
 	byName := make(map[[2]string]string, len(byID))
 	for _, br := range byID {
@@ -721,28 +780,32 @@ func queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.
 		}
 		byName[key] = br.ID // an owner row beats adopted rows
 	}
-	cur := start
-	for range len(byID) + 1 {
-		parent := cur.BaseBranchID
-		if parent == "" {
-			parent = cur.QueuedAfter
+	seen := map[string]bool{}
+	stack := []model.AdeTaskBranch{start}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if seen[cur.ID] {
+			continue
 		}
-		if parent == "" && cur.Base != "" {
-			parent = byName[[2]string{cur.CodeRepoID, cur.Base}]
+		seen[cur.ID] = true
+		parents := []string{cur.BaseBranchID, cur.QueuedAfter}
+		if cur.Base != "" {
+			parents = append(parents, byName[[2]string{cur.CodeRepoID, cur.Base}])
 		}
-		if parent == "" || parent == cur.ID {
-			return false
+		for _, parent := range parents {
+			if parent == "" || parent == cur.ID {
+				continue
+			}
+			if parent == selfID {
+				return true
+			}
+			if next, ok := byID[parent]; ok {
+				stack = append(stack, next)
+			}
 		}
-		if parent == selfID {
-			return true
-		}
-		next, ok := byID[parent]
-		if !ok {
-			return false
-		}
-		cur = next
 	}
-	return true
+	return false
 }
 
 func (b *TaskBoard) hostRegistry() *githost.Registry {

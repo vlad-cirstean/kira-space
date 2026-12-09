@@ -1,0 +1,52 @@
+{
+  "ApprovalsService.Answer": [
+    {
+      "code": "E_CONFLICT",
+      "error": "The agent changed this proof after you opened it. Review the new version, then accept again.",
+      "id": "proof.review:<session>"
+    }
+  ],
+  "ApprovalsService.List": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "proof.review:<session>",
+      "kind": "proof.review",
+      "operation": {
+        "class": "review",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "",
+        "cwd": "",
+        "source": "",
+        "step": "",
+        "task": ""
+      },
+      "payload": {
+        "name": "Guarded",
+        "reason": "",
+        "revision": 2,
+        "sessionId": "<session>",
+        "slug": "guarded",
+        "steps": [
+          {
+            "description": "shown to the user",
+            "diff": "added",
+            "ordinal": 1
+          }
+        ],
+        "taskId": "<id:1>",
+        "token": "<masked>"
+      },
+      "reason": "review",
+      "target": {
+        "color": "",
+        "kind": "proof",
+        "location": "",
+        "name": "Guarded",
+        "readOnly": false
+      }
+    }
+  ]
+}

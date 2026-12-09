@@ -8,7 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
@@ -180,7 +180,7 @@ type EnvView struct {
 	Color            string    `json:"color"`
 	AutoApproveReads bool      `json:"autoApproveReads"`
 	Variables        []VarView `json:"variables"`
-	// Review stays off the wire of ApiConfigService.AgentAccess; dbmcp resolves it for agents.
+	// Review stays off the wire of EnvironmentsService.AgentAccess; dbmcp resolves it for agents.
 	Review ReviewSetting `json:"-"`
 }
 
@@ -191,15 +191,15 @@ type Globals struct {
 	MaxRedirects  int
 }
 
-// EnvSource reads environment files (apifiles.Store satisfies it).
+// EnvSource reads environment files (environments.Store satisfies it).
 type EnvSource interface {
-	EnvironmentList() ([]apifiles.EnvironmentRef, error)
-	EnvironmentByID(id string) (apifiles.EnvironmentRef, error)
+	List() ([]environments.Ref, error)
+	ByID(id string) (environments.Ref, error)
 }
 
-// SecretOpener decrypts the Api secrets (apifiles.Secrets satisfies it).
+// SecretOpener decrypts the Api secrets (environments.Secrets satisfies it).
 type SecretOpener interface {
-	OpenAll() (*apifiles.Opened, error)
+	OpenAll() (*environments.Opened, error)
 }
 
 // OpRunner runs a logged operation (adapterhost.Host satisfies it).

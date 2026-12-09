@@ -70,7 +70,7 @@ func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key strin
 	AttachCloseFlush(win, key, d.CloseFlush, func() bool {
 		hide, _ := closeDecision(ephemeral, d.Windows.OthersReal(key))
 		return hide
-	})
+	}, d.Quitter.Quitting)
 	win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { d.Windows.Touch(key) })
 	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		d.Quitter.Flushed(key)

@@ -86,9 +86,9 @@ A task lists its links grouped as issues, change requests and other. A Related l
 
 <DocShot id="space-files-window" />
 
-The files icon in the task panel header opens the task's Files window. It shows every worktree of the task, with a branch picker when there are several. Filter by name or search file contents.
+The Files button in the task panel header opens the task's Files window. It shows every worktree of the task, with a branch picker when there are several. The tree lists what is on disk, ignored files, `node_modules` and `.git` included, and opens a folder when you expand it. Filter by name or search file contents. Search reads every text file on disk, so a large tree takes longer; Stop ends it.
 
-Open any file in a read-only viewer. Markdown files have a reading view. Right-click a file to copy its path, reveal it in the file manager, or open it in VS Code. Open in VS Code opens the worktree and the file, and says so when VS Code is not installed. Nothing in the window edits a file.
+Open any file in the viewer. Markdown files have a reading view. Right-click a file to copy its path, reveal it in the file manager, or open it in VS Code. Open in VS Code opens the worktree and the file, and says so when VS Code is not installed. The window header has the same two actions for the open file, else the worktree. The task's More menu also has Reveal and Open in VS Code, right after Review code, for the task's worktree. The viewer edits text files; a `.git` file in a linked worktree is read only.
 
 ## Base branch and stacking
 

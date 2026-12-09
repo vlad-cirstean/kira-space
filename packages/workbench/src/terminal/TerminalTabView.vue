@@ -9,6 +9,7 @@ import RunOutcomeBlock from '../automations/runs/RunOutcomeBlock.vue';
 import RunStatusBadge from '../automations/runs/RunStatusBadge.vue';
 import { useScriptRunByTerminal } from '../automations/runs/runsQueries';
 import { useAsyncAction } from '../behaviour/asyncAction';
+import PreparedScriptBar from './PreparedScriptBar.vue';
 // Wraps TerminalHostView.vue. Repo and module terminals are one tab kind; a script tab adds its run
 // status strip and result block.
 import TerminalHostView, { type TerminalHostTabState } from './TerminalHostView.vue';
@@ -30,6 +31,12 @@ async function tail(): Promise<string> {
 
 <template>
   <TerminalHostView :tab="tab" :deps="ctx.host" :hide-footer="ended">
+    <PreparedScriptBar
+      v-if="tab.state.prepared"
+      :tab-id="tab.id"
+      :text="tab.state.prepared"
+      @dismiss="ctx.tabs.patchTerminal(tab.id, { prepared: '' })"
+    />
     <div
       v-if="scriptRun"
       class="flex shrink-0 items-center gap-2 bg-chrome px-1 py-0.5 text-kira-sm"

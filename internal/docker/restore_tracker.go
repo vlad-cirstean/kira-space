@@ -169,7 +169,7 @@ func (r *restoreTracker) run(ctx context.Context, done chan struct{}) {
 // tickGated skips background ticks on a remote endpoint no window watches: an ssh endpoint would
 // hold a session open all day.
 func (r *restoreTracker) tickGated(ctx context.Context) {
-	if r.m.endpointRemote() && !r.m.events.watching() {
+	if r.m.EndpointRemote() && !r.m.events.watching() {
 		return
 	}
 	r.tick(ctx)

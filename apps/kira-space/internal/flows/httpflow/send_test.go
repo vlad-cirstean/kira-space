@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -27,8 +28,9 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	app.BindCollection(t, col.ID, environments.BindingActive)
 	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "token", Value: secretToken, Secret: true})
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: env.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -39,11 +41,11 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	// in the send args and the history list".
 	const sc = "api-http"
 	opts := flowharness.Replace(srv.URL, "<http>")
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}
-	app.Contract(t, sc, "VariablesService.ListEnvironments", envs)
+	app.Contract(t, sc, "EnvironmentsService.List", envs)
 	vars, err := app.W.Variables.List(bridge.VariablesScopeArgs{Scope: model.VariableScopeEnvironment, OwnerID: env.ID})
 	if err != nil {
 		t.Fatal(err)

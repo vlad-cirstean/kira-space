@@ -9,7 +9,7 @@ import type {
 } from '@shared/domain/http';
 import { t } from '@theme/i18n';
 import { defineStore } from 'pinia';
-import { variablesForSend } from '../../api/state/variables';
+import { effectiveForSend } from '../../api/state/effectiveForSend';
 import { findHttpRequestTab } from '../../api/tabs';
 import { control } from '../../bridge/control';
 import { useTabIncognitoStore } from '../../state/tabIncognito';
@@ -138,8 +138,8 @@ export const useHttpRequestViewStore = defineStore('httpRequestView', () => {
     const opId = beginRequest(rt);
 
     try {
-      // variablesForSend awaits cache-first queries; refetches only after a broadcast invalidation.
-      const { collectionId, environmentId, values, secretNames } = await variablesForSend(
+      // effectiveForSend awaits cache-first queries; refetches only after a broadcast invalidation.
+      const { collectionId, environmentId, values, secretNames } = await effectiveForSend(
         tabId,
         tab.state.itemId,
       );
@@ -233,7 +233,7 @@ export async function resolveForExport(tabId: string): Promise<ExportResolution 
   const tab = findHttpRequestTab(tabId);
   if (!tab) return null;
 
-  const { values, secretNames } = await variablesForSend(tabId, tab.state.itemId);
+  const { values, secretNames } = await effectiveForSend(tabId, tab.state.itemId);
   const resolved = await resolveWithDynamic((dynamic) =>
     resolveTabState(tab.state, values, secretNames, dynamic),
   );

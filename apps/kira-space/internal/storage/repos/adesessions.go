@@ -302,25 +302,20 @@ func (r *AdeSessionsRepo) ProviderOfAgentSession(agentSessionID string) (string,
 	return id, nil
 }
 
-// AgentSessionIDsExcept lists the non-empty agent session ids of every row but id.
-func (r *AdeSessionsRepo) AgentSessionIDsExcept(id string) ([]string, error) {
+// AgentSessionIDOwnedExcept reports whether a row other than exceptID holds agentSessionID.
+func (r *AdeSessionsRepo) AgentSessionIDOwnedExcept(agentSessionID, exceptID string) (bool, error) {
 	c := kiraschema.AdeSessions
-	sb := r.Dialect.Select(c.AgentSessionID).From(c.Table)
-	sb.Where(sb.NotEqual(c.AgentSessionID, ""), sb.NotEqual(c.ID, id))
-	rows, err := sqlb.Query(r.DB, sb)
+	sb := r.Dialect.Select(c.ID).From(c.Table)
+	sb.Where(sb.Equal(c.AgentSessionID, agentSessionID), sb.NotEqual(c.ID, exceptID)).Limit(1)
+	var found string
+	err := sqlb.QueryRow(r.DB, sb).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
 	if err != nil {
-		return nil, fmt.Errorf("repos: list agent session ids: %w", err)
+		return false, fmt.Errorf("repos: agent session owner %s: %w", agentSessionID, err)
 	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			return nil, fmt.Errorf("repos: scan agent session id: %w", err)
-		}
-		ids = append(ids, s)
-	}
-	return ids, rows.Err()
+	return true, nil
 }
 
 // SetLastActive bumps last_active_at alone, for every hook event of a running session, with no row

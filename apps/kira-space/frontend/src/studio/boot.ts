@@ -1,3 +1,4 @@
+import { provideEnvironments } from '../environments/seam';
 import { pinia } from '../state/pinia';
 import { initApiDataSync } from './api/state/apiQueries';
 import { useTreeStore } from './project/state/tree';
@@ -15,6 +16,7 @@ import { initSchemaSync } from './state/schemas';
  * needs no data, so it runs before hydration.
  */
 export function startStudioSync(): void {
+  provideEnvironments();
   initApiDataSync();
   initConnectionConfigSync();
   useTreeStore(pinia).initTreeSync();

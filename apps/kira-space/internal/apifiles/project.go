@@ -9,22 +9,17 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/postman"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
-	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-const (
-	folderCollections  = "api-collections"
-	folderEnvironments = "api-environments"
-	// variableHistoryLimit bounds the prior values kept per variable.
-	variableHistoryLimit = 20
-)
+const folderCollections = "api-collections"
 
 // projection is a configfs.Projection for one file kind: keeps the last good JSON and writes each
 // file's domain rows in one transaction.
@@ -41,7 +36,7 @@ func (p *projection) Snapshot() (map[string]string, error) {
 }
 
 func (p *projection) Record(file, valueJSON string, now int64) error {
-	stem, ok := StemOf(file, p.ext)
+	stem, ok := environments.StemOf(file, p.ext)
 	if !ok {
 		return nil
 	}
@@ -64,7 +59,7 @@ func (p *projection) Forget(file string) error {
 		if _, err := sqlb.Exec(tx, del); err != nil {
 			return fmt.Errorf("apifiles: forget last valid %s: %w", file, err)
 		}
-		if stem, ok := StemOf(file, p.ext); ok {
+		if stem, ok := environments.StemOf(file, p.ext); ok {
 			return p.forget(tx, stem, ch)
 		}
 		return nil
@@ -73,17 +68,9 @@ func (p *projection) Forget(file string) error {
 
 // tx runs fn in a transaction and, on commit, adds its reported changes to the pending set.
 func (s *Store) tx(fn func(tx *sql.Tx, ch *Changes) error) error {
-	tx, err := s.o.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("apifiles: begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
 	var ch Changes
-	if err := fn(tx, &ch); err != nil {
+	if err := environments.InTx(s.o.DB, "apifiles", func(tx *sql.Tx) error { return fn(tx, &ch) }); err != nil {
 		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("apifiles: commit: %w", err)
 	}
 	s.pend.merge(ch)
 	return nil
@@ -136,16 +123,24 @@ func (s *Store) recordCollection(tx *sql.Tx, stem, valueJSON string, ch *Changes
 		}
 		ch.Tree = true
 	}
+	if s.bindings[stem] != f.Environment {
+		if _, seen := s.bindings[stem]; seen {
+			ch.Tree = true
+		}
+		s.bindings[stem] = f.Environment
+	}
 	if err := s.syncItems(tx, id, stem, f.Items, f.Skipped, ch); err != nil {
 		return err
 	}
-	if err := syncVariables(tx, d, OwnerCollection, id, f.Variables, ch); err != nil {
-		return err
+	changed, err := environments.SyncVariables(tx, d, environments.CollectionTable, id, f.Variables)
+	if changed {
+		ch.variables(id)
 	}
-	return nil
+	return err
 }
 
 func (s *Store) forgetCollection(tx *sql.Tx, stem string, ch *Changes) error {
+	delete(s.bindings, stem)
 	d := s.o.Dialect
 	c := kiraschema.APICollections
 	var id string
@@ -164,7 +159,7 @@ func (s *Store) forgetCollection(tx *sql.Tx, stem string, ch *Changes) error {
 		return fmt.Errorf("apifiles: delete collection %s: %w", stem, err)
 	}
 	ch.Tree = true
-	ch.variables(OwnerCollection, id)
+	ch.variables(id)
 	return reindex(tx, d, c.Table, c.ID, c.SortOrder, c.Name, c.Stem)
 }
 
@@ -437,236 +432,9 @@ func shedOrigin(originJSON string, req model.SavedRequest) string {
 	return js
 }
 
-// ---- environments ----
-
-func (s *Store) recordEnvironment(tx *sql.Tx, stem, valueJSON string, ch *Changes) error {
-	var f EnvironmentFile
-	if err := json.Unmarshal([]byte(valueJSON), &f); err != nil {
-		return fmt.Errorf("apifiles: decode %s: %w", stem, err)
-	}
-	color := palette.Normalize(orDefault(f.Color, "none"))
-	now := kiratime.NowMs()
-	d := s.o.Dialect
-	c := kiraschema.APIEnvironments
-	var id, name, description, oldColor string
-	sel := d.Select(c.ID, c.Name, c.Description, c.Color).From(c.Table)
-	sel.Where(sel.Equal(c.Stem, stem))
-	err := sqlb.QueryRow(tx, sel).Scan(&id, &name, &description, &oldColor)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		id = ids.NewID()
-		order, err := sqlb.NextSortOrder(tx, d, c.Table, c.SortOrder, nil)
-		if err != nil {
-			return err
-		}
-		ib := d.InsertInto(c.Table).Cols(c.ID, c.Name, c.SortOrder, c.IsActive, c.Description, c.Color, c.CreatedAt, c.UpdatedAt, c.Stem).
-			Values(id, f.Name, order, 0, f.Description, color, now, now, stem)
-		if _, err := sqlb.Exec(tx, ib); err != nil {
-			return fmt.Errorf("apifiles: insert environment %s: %w", stem, err)
-		}
-		ch.Environments = true
-	case err != nil:
-		return fmt.Errorf("apifiles: read environment %s: %w", stem, err)
-	case name != f.Name || description != f.Description || oldColor != color:
-		ub := d.Update(c.Table)
-		ub.Set(ub.Assign(c.Name, f.Name), ub.Assign(c.Description, f.Description), ub.Assign(c.Color, color), ub.Assign(c.UpdatedAt, now)).
-			Where(ub.Equal(c.ID, id))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("apifiles: update environment %s: %w", stem, err)
-		}
-		ch.Environments = true
-	}
-	if err := syncVariables(tx, d, OwnerEnvironment, id, f.Variables, ch); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (s *Store) forgetEnvironment(tx *sql.Tx, stem string, ch *Changes) error {
-	d := s.o.Dialect
-	c := kiraschema.APIEnvironments
-	var id string
-	sel := d.Select(c.ID).From(c.Table)
-	sel.Where(sel.Equal(c.Stem, stem))
-	err := sqlb.QueryRow(tx, sel).Scan(&id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("apifiles: read environment %s: %w", stem, err)
-	}
-	del := d.DeleteFrom(c.Table)
-	del.Where(del.Equal(c.ID, id))
-	if _, err := sqlb.Exec(tx, del); err != nil {
-		return fmt.Errorf("apifiles: delete environment %s: %w", stem, err)
-	}
-	ch.Environments = true
-	ch.variables(OwnerEnvironment, id)
-	return reindex(tx, d, c.Table, c.ID, c.SortOrder, c.Name, c.Stem)
-}
-
 func reindex(tx *sql.Tx, d sqlb.Dialect, table, key, order string, orderBy ...string) error {
 	return sqlb.ReindexSortOrder(tx, d, sqlb.SortSet{
 		Table: table, Key: key, Order: order,
 		Select: d.Select(key).From(table).OrderBy(orderBy...),
 	})
-}
-
-// ---- variables ----
-
-type varRow struct {
-	id, value, ref, description string
-	secret                      bool
-	order                       int
-}
-
-func secretRef(ref string) string {
-	refs, p := configfs.Refs(ref)
-	if p != nil || len(refs) != 1 || refs[0].Kind != configfs.RefSecret {
-		return ""
-	}
-	return refs[0].Name
-}
-
-// SecretNameOf is the secret name of a variable's `${secret:name}` reference, "" for none.
-func SecretNameOf(ref string) string { return secretRef(ref) }
-
-func syncVariables(tx *sql.Tx, d sqlb.Dialect, scope, ownerID string, vars []Variable, ch *Changes) error {
-	c := kiraschema.APIVariables
-	column := c.CollectionID
-	if scope == OwnerEnvironment {
-		column = c.EnvironmentID
-	}
-	existing, all, err := loadVariableRows(tx, d, column, ownerID)
-	if err != nil {
-		return err
-	}
-	kept := map[string]bool{}
-	now := kiratime.NowMs()
-	changed := false
-	for i, v := range vars {
-		secret := v.Secret != ""
-		ref := secretRef(v.Secret)
-		value := v.Value
-		if secret {
-			value = ""
-		}
-		var refArg any
-		if secret {
-			refArg = ref
-		}
-		old, found := existing[v.Name]
-		if !found {
-			ib := d.InsertInto(c.Table).Cols(c.ID, column, c.Name, c.Value, c.IsSecret, c.SecretValue, c.SortOrder, c.Description, c.SecretRef,
-				c.CreatedAt, c.UpdatedAt).
-				Values(ids.NewID(), ownerID, v.Name, value, boolInt(secret), nil, i, v.Description, refArg, now, now)
-			if _, err := sqlb.Exec(tx, ib); err != nil {
-				return fmt.Errorf("apifiles: insert variable: %w", err)
-			}
-			changed = true
-			continue
-		}
-		kept[old.id] = true
-		if old.secret == secret && old.value == value && old.ref == ref && old.description == v.Description && old.order == i {
-			continue
-		}
-		if err := updateVariable(tx, d, old, v, value, secret, refArg, i, now); err != nil {
-			return err
-		}
-		changed = true
-	}
-	for _, id := range all {
-		if kept[id] {
-			continue
-		}
-		del := d.DeleteFrom(c.Table)
-		del.Where(del.Equal(c.ID, id))
-		if _, err := sqlb.Exec(tx, del); err != nil {
-			return fmt.Errorf("apifiles: delete variable: %w", err)
-		}
-		changed = true
-	}
-	if changed {
-		ch.variables(scope, ownerID)
-	}
-	return nil
-}
-
-func loadVariableRows(tx *sql.Tx, d sqlb.Dialect, column, ownerID string) (map[string]varRow, []string, error) {
-	c := kiraschema.APIVariables
-	sel := d.Select(c.ID, c.Name, c.Value, c.IsSecret, "COALESCE("+c.SecretRef+", '')", c.Description, c.SortOrder).From(c.Table)
-	sel.Where(sel.Equal(column, ownerID)).OrderBy(c.SortOrder, sqlb.RowID)
-	rows, err := sqlb.Query(tx, sel)
-	if err != nil {
-		return nil, nil, fmt.Errorf("apifiles: read variables: %w", err)
-	}
-	defer rows.Close()
-	existing := map[string]varRow{}
-	var all []string
-	for rows.Next() {
-		var name string
-		var r varRow
-		var secret int
-		if err := rows.Scan(&r.id, &name, &r.value, &secret, &r.ref, &r.description, &r.order); err != nil {
-			return nil, nil, fmt.Errorf("apifiles: scan variable: %w", err)
-		}
-		r.secret = secret != 0
-		all = append(all, r.id)
-		if _, dup := existing[name]; !dup {
-			existing[name] = r
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, nil, fmt.Errorf("apifiles: variables: %w", err)
-	}
-	return existing, all, nil
-}
-
-func updateVariable(tx *sql.Tx, d sqlb.Dialect, old varRow, v Variable, value string, secret bool, refArg any, order int, now int64) error {
-	if !old.secret && !secret && old.value != value {
-		if err := recordHistory(tx, d, old.id, old.value, now); err != nil {
-			return err
-		}
-	}
-	if secret && !old.secret {
-		h := kiraschema.APIVariableHistory
-		del := d.DeleteFrom(h.Table)
-		del.Where(del.Equal(h.VariableID, old.id), del.Equal(h.IsSecret, 0))
-		if _, err := sqlb.Exec(tx, del); err != nil {
-			return fmt.Errorf("apifiles: purge plain history: %w", err)
-		}
-	}
-	c := kiraschema.APIVariables
-	ub := d.Update(c.Table)
-	ub.Set(ub.Assign(c.Value, value), ub.Assign(c.IsSecret, boolInt(secret)), ub.Assign(c.SecretValue, nil), ub.Assign(c.SecretRef, refArg),
-		ub.Assign(c.Description, v.Description), ub.Assign(c.SortOrder, order), ub.Assign(c.UpdatedAt, now)).
-		Where(ub.Equal(c.ID, old.id))
-	if _, err := sqlb.Exec(tx, ub); err != nil {
-		return fmt.Errorf("apifiles: update variable: %w", err)
-	}
-	return nil
-}
-
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}
-
-func recordHistory(tx *sql.Tx, d sqlb.Dialect, variableID, old string, now int64) error {
-	h := kiraschema.APIVariableHistory
-	ib := d.InsertInto(h.Table).Cols(h.ID, h.VariableID, h.Value, h.IsSecret, h.SecretValue, h.RecordedAt).
-		Values(ids.NewID(), variableID, old, 0, nil, now)
-	if _, err := sqlb.Exec(tx, ib); err != nil {
-		return fmt.Errorf("apifiles: insert history: %w", err)
-	}
-	keep := d.Select(h.ID).From(h.Table)
-	keep.Where(keep.Equal(h.VariableID, variableID)).OrderBy(h.RecordedAt+" DESC", sqlb.RowID+" DESC").Limit(variableHistoryLimit)
-	del := d.DeleteFrom(h.Table)
-	del.Where(del.Equal(h.VariableID, variableID), del.NotIn(h.ID, keep))
-	if _, err := sqlb.Exec(tx, del); err != nil {
-		return fmt.Errorf("apifiles: trim history: %w", err)
-	}
-	return nil
 }

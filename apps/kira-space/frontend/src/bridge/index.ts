@@ -440,6 +440,10 @@ const spaceControl = {
     ),
   openedFilesRead: (path: string): Promise<FileContent> =>
     unwrap(OpenedFilesService.Read({ path })).then((r) => trust<FileContent>(r)),
+  openedFilesWrite: (path: string, text: string, baseHash: string): Promise<WriteFileResult> =>
+    unwrap(OpenedFilesService.Write({ path, text, baseHash })).then((r) =>
+      trust<WriteFileResult>(r),
+    ),
   openedFilesTerminalResolve: (args: OpenedFilesTerminalResolveArgs): Promise<(string | null)[]> =>
     unwrap<{ paths: string[] | null }>(OpenedFilesService.TerminalResolve(args)).then((r) =>
       (r.paths ?? []).map((p) => p || null),
@@ -487,6 +491,8 @@ const spaceControl = {
   // Payload-free pushes invalidate queries.
   adeTaskBoard: (): Promise<V2.Board> =>
     unwrap(AdeTaskService.Board()).then((r) => trust<V2.Board>(r)),
+  adeTaskHistory: (): Promise<V2.HistoryResult> =>
+    unwrap(AdeTaskService.History()).then((r) => trust<V2.HistoryResult>(r)),
   adeTaskChangeRequests: (): Promise<V2.ChangeRequestsResult> =>
     unwrap(AdeTaskService.ChangeRequests()).then((r) => trust<V2.ChangeRequestsResult>(r)),
   adeTaskRefresh: (args: V2.RefreshArgs): Promise<V2.RefreshResult> =>
@@ -611,6 +617,9 @@ const spaceControl = {
     unwrap(AdeTaskService.RemoveFolder(args)),
   adeTaskRecordMerge: (args: V2.RecordMergeArgs): Promise<void> =>
     unwrap(AdeTaskService.RecordMerge(args)),
+  adeTaskBeginMerge: (args: V2.BeginMergeArgs): Promise<void> =>
+    unwrap(AdeTaskService.BeginMerge(args)),
+  adeTaskEndMerge: (args: V2.BranchArgs): Promise<void> => unwrap(AdeTaskService.EndMerge(args)),
   adeTaskStartRun: (args: V2.StartRunArgs): Promise<V2.StartRunResult> =>
     unwrap(AdeTaskService.StartRun(args)).then((r) => trust<V2.StartRunResult>(r)),
   adeTaskSetTaskWorkflow: (args: V2.SetTaskWorkflowArgs): Promise<V2.Task> =>
@@ -626,7 +635,7 @@ const spaceControl = {
     unwrap(AdeTaskService.AddNote(args)).then((r) => trust<V2.Handover>(r)),
   adeTaskProofs: (args: V2.TaskArgs): Promise<V2.TaskProofsResult> =>
     unwrap(AdeTaskService.TaskProofs(args)).then((r) => trust<V2.TaskProofsResult>(r)),
-  adeTaskDbAudit: (args: V2.TaskArgs): Promise<V2.DbAuditResult> =>
+  adeTaskDbAudit: (args: V2.DbAuditArgs): Promise<V2.DbAuditResult> =>
     unwrap(AdeTaskService.DbAudit(args)).then((r) => trust<V2.DbAuditResult>(r)),
   adeTaskUpdateHandover: (args: V2.UpdateHandoverArgs): Promise<void> =>
     unwrap(AdeTaskService.UpdateHandover(args)),
@@ -721,20 +730,36 @@ const spaceControl = {
     ),
   // Read-only file view of a task branch's worktree: only a branch id and a relative path cross the
   // boundary.
-  adeTaskFiles: (args: V2.BranchArgs): Promise<V2.TaskFileListing> =>
+  adeTaskFiles: (args: V2.TaskFilesDirArgs): Promise<V2.TaskFileDir> =>
     unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFiles>>>(
       AdeTaskService.TaskFiles(args),
     ).then((r) =>
-      trust<V2.TaskFileListing>({
+      trust<V2.TaskFileDir>({
         ...r,
-        paths: r.paths ?? [],
-        status: r.status ?? {},
+        entries: r.entries ?? [],
         root: r.root ?? '',
         main: r.main ?? false,
       }),
     ),
+  adeTaskFilesStatus: (args: V2.BranchArgs): Promise<V2.TaskFileStatus> =>
+    unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFilesStatus>>>(
+      AdeTaskService.TaskFilesStatus(args),
+    ).then((r) => trust<V2.TaskFileStatus>(r.status ?? {})),
+  adeTaskFilesFind: (branchId: string, query: string): Promise<V2.TaskFoundPaths> =>
+    unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFilesFind>>>(
+      AdeTaskService.TaskFilesFind({ branchId, query }),
+    ).then((r) => trust<V2.TaskFoundPaths>({ ...r, paths: r.paths ?? [] })),
   adeTaskFileRead: (branchId: string, path: string, ifStat?: FileStat): Promise<FileRead> =>
     unwrap(AdeTaskService.TaskFileRead({ branchId, path, ifStat })).then((r) => trust<FileRead>(r)),
+  adeTaskFileWrite: (
+    branchId: string,
+    path: string,
+    text: string,
+    baseHash: string,
+  ): Promise<WriteFileResult> =>
+    unwrap(AdeTaskService.TaskFileWrite({ branchId, path, text, baseHash })).then((r) =>
+      trust<WriteFileResult>(r),
+    ),
   // One 1-based line; the all-zero sha marks an uncommitted line. Not cancellable: the bound
   // promise has no abort.
   adeTaskFileBlame: (

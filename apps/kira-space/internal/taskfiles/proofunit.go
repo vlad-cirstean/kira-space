@@ -453,7 +453,7 @@ func (a *unitTx) edit(u *repos.ProofUnit, before ProofHead, changes []Change) er
 	if err := a.propose(u, before); err != nil {
 		return err
 	}
-	if err := a.s.cfg.Proof.Cache.Accept(a.tx.Querier(), u.Session.ID, a.s.cfg.Now()); err != nil {
+	if err := a.s.cfg.Proof.Cache.Accept(a.tx.Querier(), u.Session.ID, "", a.s.cfg.Now()); err != nil {
 		return err
 	}
 	if err := a.putRows(true); err != nil {

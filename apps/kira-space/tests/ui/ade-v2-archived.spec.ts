@@ -1,9 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, archivedTaskFx, bandOf, FIXED_NOW, openPlan } from './support/adeV2';
+import {
+  adeFixture,
+  adeHistory,
+  archivedTaskFx,
+  bandOf,
+  FIXED_NOW,
+  openPlan,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { emitWailsEvent } from './support/mockRuntime';
 
 // Archived work stays viewable and read-only; Restore brings it back. Contract ade-archived;
 // backend half adeflow TestArchivedTaskKeepsData.
@@ -60,14 +68,12 @@ test('picking an old archived task reveals its day and opens its panel', async (
 });
 
 test('finding a task archived today opens History on Today', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    const h = (b.history as { taskId: string; archivedAt: number }[]).find(
-      (e) => e.taskId === 'H_1',
-    );
-    if (h) h.archivedAt = FIXED_NOW - 36e5;
+  const history = adeHistory((h) => {
+    const entry = h.history.find((e) => e.taskId === 'H_1');
+    if (entry) entry.archivedAt = FIXED_NOW - 36e5;
   });
   const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
+    { channel: IPC.adeTaskHistory, response: history },
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx('H_1') },
   ]);
   await pickArchived(page, 'H_1');
@@ -221,4 +227,23 @@ test('a refused Resume shows the error and launches nothing', async ({ relaunch 
     'branch feat/api-keep is on task',
   );
   expect(calls(control, IPC.adeTaskTakeOver)).toHaveLength(0);
+});
+
+// Backend half adeflow TestArchivedTaskKeepsData: the archive's board push carries history: true.
+test('archived history refetches only on a push that flags it', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch);
+  await expect.poll(() => calls(control, IPC.adeTaskHistory)).toHaveLength(1);
+  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+    refs: false,
+    taskIds: ['T_cart'],
+    history: false,
+  });
+  await expect.poll(() => calls(control, IPC.adeTaskBoard)).toHaveLength(2);
+  expect(calls(control, IPC.adeTaskHistory)).toHaveLength(1);
+  await emitWailsEvent(page, IPC.adeTaskBoardChanged, {
+    refs: false,
+    taskIds: ['H_1'],
+    history: true,
+  });
+  await expect.poll(() => calls(control, IPC.adeTaskHistory)).toHaveLength(2);
 });

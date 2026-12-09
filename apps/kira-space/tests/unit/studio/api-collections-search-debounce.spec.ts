@@ -19,7 +19,15 @@ function seedTree(collections: CollectionSummary[], items: CollectionItemSummary
 }
 
 function collection(id: string, name: string, sortOrder = 0): CollectionSummary {
-  return { id, name, file: `${id}.yaml`, sortOrder, createdAt: '', updatedAt: '' };
+  return {
+    id,
+    name,
+    file: `${id}.yaml`,
+    environment: 'active',
+    sortOrder,
+    createdAt: '',
+    updatedAt: '',
+  };
 }
 
 function folder(

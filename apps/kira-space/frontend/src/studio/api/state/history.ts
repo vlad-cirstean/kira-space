@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/vue-query';
+import { type QueryKey, useQuery } from '@tanstack/vue-query';
 import { errorText } from '@workbench/bridge/codedError';
-import { KEEP_WHILE_OPEN, queryClient } from '@workbench/state/queryClient';
+import { KEEP_WHILE_OPEN, queryClient, refreshQuery } from '@workbench/state/queryClient';
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { computed, type MaybeRefOrGetter, reactive, toValue, watch } from 'vue';
-import { refreshApiQuery } from './apiQueries';
 
 // Response-history server state as TanStack Query plus per-tab UI state. Keys mirror Go's scope
 // key. The list observer runs only while History shows.
@@ -146,12 +145,17 @@ export function createHistoryQueries<
     const key = listKeyFor(tabId);
     if (!key) return;
     ensure(tabId).viewingId = null;
-    void refreshApiQuery(key);
+    void refreshQuery(key);
   }
 
-  async function del(tabId: string, id: string): Promise<void> {
+  /** Runs a mutation, then clears the error, applies its local effect and refetches the list. */
+  async function mutate(
+    tabId: string,
+    run: () => Promise<void>,
+    apply: (state: Ui, key: QueryKey) => void,
+  ): Promise<void> {
     try {
-      await opts.remove(id);
+      await run();
     } catch (err) {
       if (opts.findTab(tabId)) ensure(tabId).actionError = message(err);
       return;
@@ -160,31 +164,36 @@ export function createHistoryQueries<
     if (!key) return;
     const state = ensure(tabId);
     state.actionError = null;
-    if (state.viewingId === id) state.viewingId = null;
-    queryClient.removeQueries({ queryKey: snapshotKey(id), exact: true });
-    await refreshApiQuery(key);
+    apply(state, key);
+    await refreshQuery(key);
+  }
+
+  function del(tabId: string, id: string): Promise<void> {
+    return mutate(
+      tabId,
+      () => opts.remove(id),
+      (state) => {
+        if (state.viewingId === id) state.viewingId = null;
+        queryClient.removeQueries({ queryKey: snapshotKey(id), exact: true });
+      },
+    );
   }
 
   /** The destructive, unrecoverable action: the caller gates it behind confirm(). */
-  async function clearAll(tabId: string): Promise<void> {
+  function clearAll(tabId: string): Promise<void> {
     const tab = opts.findTab(tabId);
-    if (!tab) return;
+    if (!tab) return Promise.resolve();
     const itemId = tab.state.itemId ?? '';
-    try {
-      await opts.clear(itemId, tabId);
-    } catch (err) {
-      if (opts.findTab(tabId)) ensure(tabId).actionError = message(err);
-      return;
-    }
-    const key = listKeyFor(tabId);
-    if (!key) return;
-    const state = ensure(tabId);
-    state.actionError = null;
-    state.viewingId = null;
-    for (const entry of queryClient.getQueryData<Entry[]>(key) ?? []) {
-      queryClient.removeQueries({ queryKey: snapshotKey(entry.id), exact: true });
-    }
-    await refreshApiQuery(key);
+    return mutate(
+      tabId,
+      () => opts.clear(itemId, tabId),
+      (state, key) => {
+        state.viewingId = null;
+        for (const entry of queryClient.getQueryData<Entry[]>(key) ?? []) {
+          queryClient.removeQueries({ queryKey: snapshotKey(entry.id), exact: true });
+        }
+      },
+    );
   }
 
   return {

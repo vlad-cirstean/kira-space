@@ -4,108 +4,218 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 const maxApiSecretBytes = 64 << 10
 
 // ApiConfigService is the Api module's config surface: file status, secret names (never values) and
-// write-only secret edits.
+// write-only secret edits, over the collection and environment files together.
 type ApiConfigService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
-	Agent *agentapi.Service
-	// Auth gates UnlockVariables; the shared authorizer, so one grace window.
-	Auth *localauth.Authorizer
+	Env   *environments.Store
 }
 
-// ApiSecretArgs saves one secret; the value is write-only.
+// ApiConfigFile is one collection or environment file's status.
+type ApiConfigFile struct {
+	File     string                `json:"file"`
+	Kind     string                `json:"kind"`
+	Path     string                `json:"path"`
+	Name     string                `json:"name"`
+	Problem  *configfs.ViewProblem `json:"problem"`
+	LastGood bool                  `json:"lastGood"`
+	// Skipped lists items a partly loaded collection left out.
+	Skipped []apifiles.SkippedView `json:"skipped"`
+}
+
+// ApiConfigSecret is one secret name of one owner: "api" for collections, "environments" for
+// environments.
+type ApiConfigSecret struct {
+	Owner      string `json:"owner"`
+	Name       string `json:"name"`
+	Set        bool   `json:"set"`
+	Referenced bool   `json:"referenced"`
+}
+
+// ApiConfigView is everything the Api config panels show.
+type ApiConfigView struct {
+	Dir             string            `json:"dir"`
+	EnvironmentsDir string            `json:"environmentsDir"`
+	Files           []ApiConfigFile   `json:"files"`
+	Secrets         []ApiConfigSecret `json:"secrets"`
+	Storage         secrets.Status    `json:"storage"`
+}
+
+func configView(files *apifiles.Store, env *environments.Store) (ApiConfigView, error) {
+	cv, err := files.View()
+	if err != nil {
+		return ApiConfigView{}, ipcerr.InternalErr(err)
+	}
+	ev, err := env.View()
+	if err != nil {
+		return ApiConfigView{}, ipcerr.InternalErr(err)
+	}
+	out := ApiConfigView{
+		Dir: cv.Dir, EnvironmentsDir: ev.Dir, Storage: cv.Storage,
+		Files: make([]ApiConfigFile, 0, len(cv.Files)+len(ev.Files)), Secrets: make([]ApiConfigSecret, 0, len(cv.Secrets)+len(ev.Secrets)),
+	}
+	for _, f := range cv.Files {
+		out.Files = append(out.Files, ApiConfigFile{File: f.File, Kind: f.Kind, Path: f.Path, Name: f.Name, Problem: f.Problem, LastGood: f.LastGood, Skipped: f.Skipped})
+	}
+	for _, f := range ev.Files {
+		out.Files = append(out.Files, ApiConfigFile{File: f.File, Kind: f.Kind, Path: f.Path, Name: f.Name, Problem: f.Problem, LastGood: f.LastGood, Skipped: []apifiles.SkippedView{}})
+	}
+	for _, sv := range cv.Secrets {
+		out.Secrets = append(out.Secrets, ApiConfigSecret{Owner: environments.CollectionSecretOwner, Name: sv.Name, Set: sv.Set, Referenced: sv.Referenced})
+	}
+	for _, sv := range ev.Secrets {
+		out.Secrets = append(out.Secrets, ApiConfigSecret{Owner: environments.SecretOwner, Name: sv.Name, Set: sv.Set, Referenced: sv.Referenced})
+	}
+	return out, nil
+}
+
+func (s *ApiConfigService) View() (ApiConfigView, error) { return configView(s.Files, s.Env) }
+
+// ApiSecretArgs saves one secret; the value is write-only. Owner is "api" (default) or
+// "environments".
 type ApiSecretArgs struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
+	Owner string `json:"owner"`
 }
 
 type ApiSecretNameArgs struct {
-	Name string `json:"name"`
+	Name  string `json:"name"`
+	Owner string `json:"owner"`
 }
 
-func (s *ApiConfigService) View() (apifiles.View, error) {
-	v, err := s.Files.View()
-	if err != nil {
-		return apifiles.View{}, ipcerr.InternalErr(err)
-	}
-	return v, nil
+type secretStore interface {
+	PutSecret(name, value string) error
+	DeleteSecret(name string) error
 }
 
-// AgentAccess lists environments sharing variables with agents: names and hosts, never values.
-func (s *ApiConfigService) AgentAccess() ([]agentapi.EnvView, error) {
-	envs, err := s.Agent.Environments()
-	if err != nil {
-		return nil, ipcerr.InternalErr(err)
+func (s *ApiConfigService) storeOf(owner string) (secretStore, error) {
+	switch owner {
+	case "", environments.CollectionSecretOwner:
+		return s.Files, nil
+	case environments.SecretOwner:
+		return s.Env, nil
 	}
-	return envs, nil
+	return nil, ipcerr.Contract("owner must be 'api' or 'environments'")
 }
 
 // SetSecret seals one secret value; a store that cannot seal keeps its E_SECRET_STORE code.
-func (s *ApiConfigService) SetSecret(args ApiSecretArgs) (apifiles.View, error) {
-	if !apifiles.ValidSecretName(args.Name) {
-		return apifiles.View{}, ipcerr.BadRequest(i18n.T("backend.core.agentSettings.secretName.body", nil))
+func (s *ApiConfigService) SetSecret(args ApiSecretArgs) (ApiConfigView, error) {
+	store, err := s.storeOf(args.Owner)
+	if err != nil {
+		return ApiConfigView{}, err
+	}
+	if !environments.ValidSecretName(args.Name) {
+		return ApiConfigView{}, ipcerr.BadRequest(i18n.T("backend.core.agentSettings.secretName.body", nil))
 	}
 	if len(args.Value) == 0 || len(args.Value) > maxApiSecretBytes || strings.ContainsRune(args.Value, 0) {
-		return apifiles.View{}, ipcerr.BadRequest(i18n.T("backend.core.agentSettings.secretValue.body", nil))
+		return ApiConfigView{}, ipcerr.BadRequest(i18n.T("backend.core.agentSettings.secretValue.body", nil))
 	}
-	if err := s.Files.PutSecret(args.Name, args.Value); err != nil {
-		return apifiles.View{}, ipcerr.Wrap(err)
+	if err := store.PutSecret(args.Name, args.Value); err != nil {
+		return ApiConfigView{}, ipcerr.Wrap(err)
 	}
-	emitApiData(s.Deps.Events, configChange())
+	s.emitConfig(args.Owner)
 	return s.View()
 }
 
-func (s *ApiConfigService) DeleteSecret(args ApiSecretNameArgs) (apifiles.View, error) {
-	if err := s.Files.DeleteSecret(args.Name); err != nil {
-		return apifiles.View{}, ipcerr.Wrap(err)
+func (s *ApiConfigService) DeleteSecret(args ApiSecretNameArgs) (ApiConfigView, error) {
+	store, err := s.storeOf(args.Owner)
+	if err != nil {
+		return ApiConfigView{}, err
+	}
+	if err := store.DeleteSecret(args.Name); err != nil {
+		return ApiConfigView{}, ipcerr.Wrap(err)
+	}
+	s.emitConfig(args.Owner)
+	return s.View()
+}
+
+func (s *ApiConfigService) emitConfig(owner string) {
+	if owner == environments.SecretOwner {
+		emitEnvironments(s.Deps.Events, configChange())
+		return
 	}
 	emitApiData(s.Deps.Events, configChange())
-	return s.View()
+}
+
+// VariablesEditService edits variables in collection and environment files together: one batch
+// validates every file before the first write.
+type VariablesEditService struct {
+	Deps  appcore.Deps
+	Files *apifiles.Store
+	Env   *environments.Store
+	// Auth gates Unlock; the shared authorizer, so one grace window.
+	Auth *localauth.Authorizer
 }
 
 const maxVariableEdits = 500
 
-type ApiEditVariablesArgs struct {
-	Edits []apifiles.VariableEdit `json:"edits"`
+type VariablesEditArgs struct {
+	Edits []environments.VariableEdit `json:"edits"`
 }
 
-// EditVariables edits collection and environment files in place (comments and key order stay) and
-// seals secrets; a problem file writes nothing.
-func (s *ApiConfigService) EditVariables(args ApiEditVariablesArgs) (apifiles.View, error) {
+// Edit edits files in place (comments and key order stay) and seals secrets; a problem file in
+// either store writes nothing.
+func (s *VariablesEditService) Edit(args VariablesEditArgs) (ApiConfigView, error) {
 	if len(args.Edits) == 0 || len(args.Edits) > maxVariableEdits {
-		return apifiles.View{}, ipcerr.Contract("edits: between 1 and %d edits", maxVariableEdits)
+		return ApiConfigView{}, ipcerr.Contract("edits: between 1 and %d edits", maxVariableEdits)
 	}
 	if err := checkVariableEdits(args.Edits); err != nil {
-		return apifiles.View{}, err
+		return ApiConfigView{}, err
 	}
 	for _, e := range args.Edits {
-		if e.Op == apifiles.OpUnlock {
-			return apifiles.View{}, ipcerr.Contract("unlock goes through UnlockVariables")
+		if e.Op == environments.OpUnlock {
+			return ApiConfigView{}, ipcerr.Contract("unlock goes through Unlock")
 		}
 	}
-	if err := s.Files.EditVariables(args.Edits); err != nil {
-		return apifiles.View{}, apiFilesErr(err)
+	if err := s.commit(args.Edits); err != nil {
+		return ApiConfigView{}, apiFilesErr(err)
 	}
-	return s.View()
+	return configView(s.Files, s.Env)
+}
+
+// commit plans each store's edits first, then writes both.
+func (s *VariablesEditService) commit(edits []environments.VariableEdit) error {
+	var collection, environment []environments.VariableEdit
+	for _, e := range edits {
+		switch e.Scope {
+		case environments.KindCollection:
+			collection = append(collection, e)
+		case environments.KindEnvironment:
+			environment = append(environment, e)
+		default:
+			return environments.ErrEditInvalid
+		}
+	}
+	collectionPlan, err := s.Files.PlanVariableEdits(collection)
+	if err != nil {
+		return err
+	}
+	environmentPlan, err := s.Env.PlanVariableEdits(environment)
+	if err != nil {
+		return err
+	}
+	return environments.CommitPlans(collectionPlan, environmentPlan)
 }
 
 func tooBig(v *string) bool {
 	return v != nil && (len(*v) > maxApiSecretBytes || strings.ContainsRune(*v, 0))
 }
 
-func checkVariableEdits(edits []apifiles.VariableEdit) error {
+func checkVariableEdits(edits []environments.VariableEdit) error {
 	for _, e := range edits {
 		if e.OwnerID == "" {
 			return ipcerr.Required("ownerId")
@@ -123,7 +233,7 @@ func checkVariableEdits(edits []apifiles.VariableEdit) error {
 	return nil
 }
 
-// Outcomes of UnlockVariables, the vocabulary of every reveal gate.
+// Outcomes of Unlock, the vocabulary of every reveal gate.
 const (
 	UnlockDone                 = "done"
 	UnlockCancelled            = "cancelled"
@@ -134,28 +244,28 @@ const unlockReason = "unlock a saved variable value."
 
 // ApiUnlockArgs unlocks secret variables; Confirmed counts only where the OS cannot authenticate.
 type ApiUnlockArgs struct {
-	Edits     []apifiles.VariableEdit `json:"edits"`
-	Confirmed bool                    `json:"confirmed"`
+	Edits     []environments.VariableEdit `json:"edits"`
+	Confirmed bool                        `json:"confirmed"`
 }
 
 // ApiUnlockResult names the gate's decision; View is set only when Outcome is done.
 type ApiUnlockResult struct {
 	Outcome string         `json:"outcome"`
-	View    *apifiles.View `json:"view"`
+	View    *ApiConfigView `json:"view"`
 }
 
-// UnlockVariables writes secret values back to files as plain text behind the reveal gate; a
-// declined prompt changes nothing.
-func (s *ApiConfigService) UnlockVariables(args ApiUnlockArgs) (ApiUnlockResult, error) {
+// Unlock writes secret values back to files as plain text behind the reveal gate; a declined
+// prompt changes nothing.
+func (s *VariablesEditService) Unlock(args ApiUnlockArgs) (ApiUnlockResult, error) {
 	if len(args.Edits) == 0 || len(args.Edits) > maxVariableEdits {
 		return ApiUnlockResult{}, ipcerr.Contract("edits: between 1 and %d edits", maxVariableEdits)
 	}
 	if err := checkVariableEdits(args.Edits); err != nil {
 		return ApiUnlockResult{}, err
 	}
-	edits := make([]apifiles.VariableEdit, len(args.Edits))
+	edits := make([]environments.VariableEdit, len(args.Edits))
 	for i, e := range args.Edits {
-		if e.Op != apifiles.OpUnlock {
+		if e.Op != environments.OpUnlock {
 			return ApiUnlockResult{}, ipcerr.Contract("edits: every edit is an unlock")
 		}
 		// The renderer's flag never reaches the store; only the gate's grant sets it.
@@ -173,10 +283,10 @@ func (s *ApiConfigService) UnlockVariables(args ApiUnlockArgs) (ApiUnlockResult,
 	case localauth.Unavailable:
 		return ApiUnlockResult{Outcome: UnlockConfirmationRequired}, nil
 	}
-	if err := s.Files.EditVariables(edits); err != nil {
+	if err := s.commit(edits); err != nil {
 		return ApiUnlockResult{}, apiFilesErr(err)
 	}
-	view, err := s.View()
+	view, err := configView(s.Files, s.Env)
 	if err != nil {
 		return ApiUnlockResult{}, err
 	}
@@ -202,31 +312,53 @@ type ApiFormArgs struct {
 	Edits []configfs.Edit `json:"edits"`
 }
 
-func (s *ApiConfigService) File(args ApiFileArgs) (apifiles.FileDetail, error) {
+// ApiFileDetail is one file's text and state, whichever store holds it.
+type ApiFileDetail struct {
+	configfs.FileView
+	Kind string `json:"kind"`
+}
+
+func isEnvironmentFile(file string) bool { return strings.HasSuffix(file, environments.FileExt) }
+
+func (s *ApiConfigService) File(args ApiFileArgs) (ApiFileDetail, error) {
 	if args.File == "" {
-		return apifiles.FileDetail{}, ipcerr.Required("file")
+		return ApiFileDetail{}, ipcerr.Required("file")
+	}
+	if isEnvironmentFile(args.File) {
+		d, err := s.Env.FileText(args.File)
+		if err != nil {
+			return ApiFileDetail{}, apiFilesErr(err)
+		}
+		return ApiFileDetail{FileView: d.FileView, Kind: d.Kind}, nil
 	}
 	d, err := s.Files.FileText(args.File)
 	if err != nil {
-		return apifiles.FileDetail{}, apiFilesErr(err)
+		return ApiFileDetail{}, apiFilesErr(err)
 	}
-	return d, nil
+	return ApiFileDetail{FileView: d.FileView, Kind: d.Kind}, nil
 }
 
 // SaveFile writes the text; invalid text is saved with its problem and the last good content keeps
 // serving.
-func (s *ApiConfigService) SaveFile(args ApiSaveFileArgs) (apifiles.FileDetail, error) {
+func (s *ApiConfigService) SaveFile(args ApiSaveFileArgs) (ApiFileDetail, error) {
 	if args.File == "" {
-		return apifiles.FileDetail{}, ipcerr.Required("file")
+		return ApiFileDetail{}, ipcerr.Required("file")
 	}
 	if args.BaseHash == "" {
-		return apifiles.FileDetail{}, ipcerr.Required("baseHash")
+		return ApiFileDetail{}, ipcerr.Required("baseHash")
+	}
+	if isEnvironmentFile(args.File) {
+		d, err := s.Env.SaveFile(args.File, args.BaseHash, args.Text)
+		if err != nil {
+			return ApiFileDetail{}, apiFilesErr(err)
+		}
+		return ApiFileDetail{FileView: d.FileView, Kind: d.Kind}, nil
 	}
 	d, err := s.Files.SaveFile(args.File, args.BaseHash, args.Text)
 	if err != nil {
-		return apifiles.FileDetail{}, apiFilesErr(err)
+		return ApiFileDetail{}, apiFilesErr(err)
 	}
-	return d, nil
+	return ApiFileDetail{FileView: d.FileView, Kind: d.Kind}, nil
 }
 
 // Form applies edits to the draft and decodes it; stateless, the dialog saves the text with
@@ -238,7 +370,15 @@ func (s *ApiConfigService) Form(args ApiFormArgs) (configfs.FormResult, error) {
 	if len(args.Text) > configfs.MaxFileBytes {
 		return configfs.FormResult{}, ipcerr.BadRequest(configfs.ErrTooLarge.Error())
 	}
-	res, err := s.Files.Form(args.File, args.Text, args.Edits)
+	var (
+		res configfs.FormResult
+		err error
+	)
+	if isEnvironmentFile(args.File) {
+		res = s.Env.Form(args.File, args.Text, args.Edits)
+	} else {
+		res, err = s.Files.Form(args.File, args.Text, args.Edits)
+	}
 	if err != nil {
 		return configfs.FormResult{}, apiFilesErr(err)
 	}

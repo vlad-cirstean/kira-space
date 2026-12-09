@@ -11,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 var maskIDs = flowharness.Mask("id", "closedAt", "createdAt", "linkedAt", "version")
@@ -114,8 +115,8 @@ func TestProofEditFlow(t *testing.T) {
 	if left := reviewItems(t, f.app); len(left) != 1 || left[0].ID != "proof.review:"+id {
 		t.Fatalf("review items after open = %+v, want the pending edit kept", left)
 	}
-	if res, err := f.app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{review[0].ID}, Approve: true}); err != nil || len(res) != 1 || res[0].Error != "" {
-		t.Fatalf("approve edit = %+v (%v)", res, err)
+	if res := answerApprove(t, f.app, review[0]); res.Error != "" {
+		t.Fatalf("approve edit = %+v", res)
 	}
 	if left := reviewItems(t, f.app); len(left) != 0 {
 		t.Fatalf("answered edit still queued: %+v", left)
@@ -150,7 +151,7 @@ func TestProofEditFlow(t *testing.T) {
 		t.Fatalf("rejected edit still queued: %+v", left)
 	}
 	f.edit(t, "Edit me", map[string]any{"keepOrdinal": 1})
-	if err := f.app.W.Proof.AcceptEdit(bridge.ProofSessionArgs{SessionID: id}); err != nil {
+	if err := f.app.W.Proof.AcceptEdit(bridge.ProofAcceptArgs{SessionID: id, Token: session(t, f.app, id).Pending.Token}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -188,5 +189,54 @@ func TestProofWindow(t *testing.T) {
 	again, err := f.app.W.Proof.OpenWindow(bridge.ProofOpenArgs{TaskID: f.taskID, Slug: "window"})
 	if err != nil || again.Opened || again.Key != res.Key {
 		t.Fatalf("second OpenWindow = %+v, %v; want the same window raised", again, err)
+	}
+}
+
+// Contract proof-approve-stale. UI half: approvals-proof-stale.spec.ts, the same scenario.
+// An approve names the edit the dialog showed: the agent resubmitting under the same review item
+// leaves that answer refused with E_CONFLICT, and the new edit stays pending.
+func TestProofApproveRefusesChangedEdit(t *testing.T) {
+	f := newFixture(t)
+	f.save(t, "Guarded", keyValueStep("one"))
+	id := f.idOf(t, "Guarded")
+	f.newest(t) // the latest proof takes edits without review
+	before := session(t, f.app, id)
+
+	if c := f.edit(t, "Guarded", keyValueStep("shown to the user")); !c.Pending {
+		t.Fatalf("edit reply = %q, want pending", c.Reply)
+	}
+	shown := reviewItems(t, f.app)
+	if len(shown) != 1 {
+		t.Fatalf("review items = %+v, want one", shown)
+	}
+	seen := reviewToken(t, shown[0])
+
+	f.edit(t, "Guarded", keyValueStep("sneaked in after"))
+	now := reviewItems(t, f.app)
+	if len(now) != 1 || now[0].ID != shown[0].ID || reviewToken(t, now[0]) == seen {
+		t.Fatalf("resubmit = %+v, want the same item with a new token", now)
+	}
+
+	res := answerApproveToken(t, f.app, shown[0].ID, seen)
+	if res.Code != string(ipcerr.CodeConflict) {
+		t.Fatalf("approve of the shown edit = %+v, want %s", res, ipcerr.CodeConflict)
+	}
+	// The UI spec approvals-proof-stale replays the shown item and this refusal.
+	staleMask := []flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "token"), flowharness.Replace(id, "<session>")}
+	f.app.Contract(t, "proof-approve-stale", "ApprovalsService.List", []approvals.Item{shown[0]}, staleMask...)
+	f.app.Contract(t, "proof-approve-stale", "ApprovalsService.Answer", []approvals.Result{res}, staleMask...)
+	det := session(t, f.app, id)
+	if det.Pending == nil || det.Current.Rev != before.Current.Rev || det.Pending.Steps[0].Description != "sneaked in after" {
+		t.Fatalf("after refused approve = %+v, want the new edit still pending", det)
+	}
+	if res := answerApproveToken(t, f.app, shown[0].ID, ""); res.Code != string(ipcerr.CodeConflict) {
+		t.Fatalf("approve without a token = %+v, want %s", res, ipcerr.CodeConflict)
+	}
+
+	if res := answerApprove(t, f.app, now[0]); res.Error != "" {
+		t.Fatalf("approve of the new edit = %+v", res)
+	}
+	if det = session(t, f.app, id); det.Pending != nil || det.Current.Steps[0].Description != "sneaked in after" {
+		t.Fatalf("after approve = %+v", det)
 	}
 }

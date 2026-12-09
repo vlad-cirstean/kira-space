@@ -10,6 +10,7 @@ import { usePlanModel } from '../plan/usePlanModel';
 import { useStartAdHoc } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { useServicesGate } from '../state/useServicesGate';
 
 /** A branch-worktree terminal in the Git module, or an agent session with no first message. */
@@ -18,6 +19,7 @@ export function useTaskLaunch(
   branchId?: MaybeRefOrGetter<string | undefined>,
 ) {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const ops = useAdeOpsStore();
   const { model, sessions } = usePlanModel();
   const opener = useLaunchOpener();
@@ -48,7 +50,7 @@ export function useTaskLaunch(
     try {
       if (!(await ensureServices(id))) return;
     } catch (err) {
-      ui.actionError[id] = errorText(err);
+      failures.actionError[id] = errorText(err);
       ui.select(id);
       return;
     }

@@ -22,7 +22,7 @@ func TestAHistorySecretOpensOnlyUnderItsOwnScope(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO api_collections (id, name, sort_order, created_at, updated_at) VALUES (?, 'Orders', 0, ?, ?)`, collID, now, now); err != nil {
 		t.Fatalf("seed collection: %v", err)
 	}
-	if _, err := db.Exec(`INSERT INTO api_variables (id, collection_id, name, value, is_secret, secret_value, sort_order, created_at, updated_at) VALUES (?, ?, 'k', '', 1, NULL, 0, ?, ?)`, varID, collID, now, now); err != nil {
+	if _, err := db.Exec(`INSERT INTO api_variables (id, collection_id, name, value, is_secret, sort_order, created_at, updated_at) VALUES (?, ?, 'k', '', 1, 0, ?, ?)`, varID, collID, now, now); err != nil {
 		t.Fatalf("seed variable: %v", err)
 	}
 	insert := func(scope secrets.Scope, plain string) string {

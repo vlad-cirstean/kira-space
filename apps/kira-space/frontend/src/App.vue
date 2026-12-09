@@ -47,6 +47,7 @@ import ConfigSyncReviewWindow from './configsync/ConfigSyncReviewWindow.vue';
 import ConfigSyncToast from './configsync/ConfigSyncToast.vue';
 import HostStateIndicator from './hosts/HostStateIndicator.vue';
 import OpenedFilesWindow from './openedfiles/OpenedFilesWindow.vue';
+import PreparedTabsHost from './prepared/PreparedTabsHost.vue';
 import SessionRestoreHost from './restore/SessionRestoreHost.vue';
 import { appPaletteCommands, closeTab, nextTab, prevTab } from './shortcuts/appCommands';
 import { runModuleAction } from './shortcuts/moduleActions';
@@ -72,6 +73,7 @@ import { useConnectionDialogStore } from './studio/state/connectionDialogs';
 import { useDatagripImportStore } from './studio/state/datagripImport';
 import { useObjectStoreStore } from './studio/state/objectStore';
 import UploadObjectDialog from './studio/workbench/UploadObjectDialog.vue';
+import { useUnsavedClose } from './views/repo/useUnsavedClose';
 import { createAutomationsModule } from './workbench/automationsModule';
 import GitCredentialDialog from './workbench/GitCredentialDialog.vue';
 import { createWorkbenchHost } from './workbench/host';
@@ -97,6 +99,8 @@ const keepAwakeStore = useKeepAwakeStore();
 const paletteStore = usePaletteStore();
 const appUpdateStore = useAppUpdateStore();
 provide(appUpdateStoreKey, appUpdateStore);
+// Drafts in file views hold this window's close and join the quit prompt.
+useUnsavedClose();
 const promptKinds = {
   schedule: markRaw(ScheduleConfirmPrompt),
   'git-credential': markRaw(GitCredentialDialog),
@@ -145,7 +149,7 @@ function moduleActionSubscriptions(): Array<() => void> {
     on(control.onNew, 'app.new'),
     on(control.onNewAlternate, 'app.newAlternate'),
     on(control.onImport, 'app.import'),
-    on(control.onApiEnvironments, 'api.environments'),
+    on(control.onApiEnvironments, 'app.environments'),
   ];
 }
 
@@ -217,7 +221,7 @@ function onToggleKeepAwake(): void {
   <!-- disable-hoverable-content matches the app's pointer-events: none tooltip. -->
   <TooltipProvider>
     <CaptureWindow v-if="capture.item" />
-    <AdeReviewWindow v-else-if="reviewWindow.target" />
+    <AdeReviewWindow v-else-if="reviewWindow.target" :key="reviewWindow.epoch" />
     <AdeTaskFilesWindow v-else-if="filesWindow.taskId" />
     <OpenedFilesWindow v-else-if="openedFilesWindow.active" />
     <ConfigSyncReviewWindow v-else-if="configSyncWindow.active" />
@@ -259,6 +263,7 @@ function onToggleKeepAwake(): void {
     <ApiDialogs />
     <UploadObjectDialog v-if="objectStoreStore.open" />
     <PromptHost :kinds="promptKinds" />
+    <PreparedTabsHost />
     <CornerStack>
       <ApprovalsSurface />
       <PromptsToast />

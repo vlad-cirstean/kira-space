@@ -515,5 +515,13 @@
     },
     "stepName": "review",
     "targetRunId": "<masked>"
+  },
+  "error:AdeTaskService.ForwardReviewComments#round-live": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"A review round is already running.\"}",
+  "error:AdeTaskService.SetTaskWorkflow#review-on-host": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"Review steps does not run in a Docker host yet. Use a task on this computer for it.\"}",
+  "event:kira:adetask:review": {
+    "branch": "<masked>",
+    "branchId": "",
+    "gitRepoId": "<masked>",
+    "taskId": "<masked>"
   }
 }

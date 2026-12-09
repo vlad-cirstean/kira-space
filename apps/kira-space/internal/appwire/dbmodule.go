@@ -1,6 +1,7 @@
 package appwire
 
 import (
+	"errors"
 	"log/slog"
 	"path/filepath"
 	"time"
@@ -19,16 +20,17 @@ import (
 	_ "github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/sqs"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/enginecache"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
@@ -46,6 +48,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
 type dbModule struct {
@@ -54,7 +57,9 @@ type dbModule struct {
 	oplogWiring    *oplog.DbSource
 	connFiles      *connfiles.Loader
 	apiFiles       *apifiles.Store
-	apiSecrets     *apifiles.Secrets
+	apiSecrets     *environments.Secrets
+	envFiles       *environments.Store
+	envSecrets     *environments.Secrets
 	// authorizer is the one reveal gate; connections, variables and kept values share its grace
 	// window.
 	authorizer *localauth.Authorizer
@@ -73,6 +78,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	// Variables and the per-connection correlation key need a Cipher, so they are built apart from
 	// repos.New.
 	repositories.Variables = repos.NewVariables(db.DB, opts.Cipher)
+	repositories.Environments = repos.NewEnvironments(db.DB, opts.Cipher)
 	maskKeysRepo := repos.NewMaskKeys(db.DB, opts.Cipher)
 
 	// The connections folder; its callbacks reach the later connections service and run only after
@@ -99,7 +105,17 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	maskRulesSvc = maskrules.New(repositories.MaskRules, maskKeysRepo, connFiles)
 
 	// The SAME authorizer connections.New gets, so reveal grace is shared with variable reveals.
-	apiSecrets := &apifiles.Secrets{Store: secrets.NewStore(db.DB, opts.Cipher), DB: db.DB}
+	secretStore := secrets.NewStore(db.DB, opts.Cipher)
+	apiSecrets := environments.NewSecrets(secretStore, db.DB, sqlb.SQLite, environments.CollectionSecretOwner)
+	envSecrets := environments.NewSecrets(secretStore, db.DB, sqlb.SQLite, environments.SecretOwner)
+	// drop at v0.4.0: environments leave the api folder once, before either folder loads.
+	if err := environments.MoveFromAPI(environments.MoveOptions{
+		DB:     db.DB,
+		APIDir: configfs.ModuleDir(home, apifiles.Folder), EnvDir: configfs.ModuleDir(home, environments.Folder),
+		SyncDir: filepath.Join(configfs.Root(home), configsync.DirName),
+	}); err != nil {
+		return nil, err
+	}
 	apiFiles, err := apifiles.New(apifiles.Options{
 		DB: db.DB, Dir: configfs.ModuleDir(home, apifiles.Folder), Secrets: apiSecrets,
 		OnChange: func(ch apifiles.Changes) { bridge.EmitApiChanges(emitter, ch) },
@@ -107,9 +123,23 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	if err != nil {
 		return nil, err
 	}
+	envFiles, err := environments.New(environments.Options{
+		DB: db.DB, Dir: configfs.ModuleDir(home, environments.Folder), Secrets: envSecrets,
+		OnChange: func(ch environments.Changes) { bridge.EmitEnvironmentChanges(emitter, ch) },
+	})
+	if err != nil {
+		return nil, err
+	}
 	deps.DB = db.DB
 	deps.StartedAt = time.Now().UnixMilli()
-	deps.ApiVars = apivars.New(repositories.Variables, authorizer, apiSecrets)
+	deps.Environments = environments.NewService(repositories.Environments, repositories.Variables, authorizer, envSecrets, apiSecrets)
+	deps.Environments.UseBindings(func(collectionID string) (environments.Binding, bool, error) {
+		b, err := apiFiles.Binding(collectionID)
+		if errors.Is(err, apifiles.ErrNotFound) {
+			return environments.BindingOff, false, nil
+		}
+		return b, err == nil, err
+	})
 	deps.MaskRules = maskRulesSvc
 	deps.ConnectionFiles = connFiles
 
@@ -188,7 +218,7 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 
 	return &dbModule{
 		router: router, connectionsSvc: connectionsSvc, oplogWiring: oplogWiring,
-		connFiles: connFiles, apiFiles: apiFiles, apiSecrets: apiSecrets, authorizer: authorizer,
+		connFiles: connFiles, apiFiles: apiFiles, apiSecrets: apiSecrets, envFiles: envFiles, envSecrets: envSecrets, authorizer: authorizer,
 	}, nil
 }
 
@@ -207,6 +237,7 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	dbMcpApprovals := dbmcp.NewApprovalBroker(time.Now, w.Approvals)
 	dbMcpSvc := bridge.NewDbMcpService(deps, installer, dbMcpApprovals)
 	dbMcpSvc.Port = opts.DbMcpPort
+	dbMcpSvc.Prepared = w.Prepared
 	dbMcpSvc.SessionAudit = w.dbAudit
 	dbMcpApprovals.SetObserver(w.dbAudit)
 	dbMcpSessions := bridge.NewDbMcpSessions(dbMcpSvc)
@@ -282,10 +313,11 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 		}
 		return ""
 	}}
-	agentAPI := &agentapi.Service{Kept: w.Kept, Envs: dbm.apiFiles, Secrets: dbm.apiSecrets, Ops: dbm.router.Host(), Globals: bridge.AgentAPIGlobals(repositories.Settings), Access: bridge.AgentAPIAccess(repositories.Settings)}
+	agentAPI := &agentapi.Service{Kept: w.Kept, Envs: dbm.envFiles, Secrets: dbm.envSecrets, Ops: dbm.router.Host(), Globals: bridge.AgentAPIGlobals(repositories.Settings), Access: bridge.AgentAPIAccess(repositories.Settings)}
 	embedded := w.wireEmbedded(deps, installer, dbm.connectionsSvc, dbm.oplogWiring, proofSvc, agentAPI, opts)
 	w.KeptVars.Staged = embedded.dbMcpSvc.Approvals
 	dbm.apiFiles.Start()
+	dbm.envFiles.Start()
 	dbm.connFiles.Start()
 
 	w.Router = dbm.router
@@ -301,10 +333,13 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 	w.Schema = &bridge.SchemaService{Deps: deps}
 	w.Http = &bridge.HttpService{Deps: deps}
 	w.Grpc = &bridge.GrpcService{Deps: deps}
-	w.Collections = &bridge.CollectionsService{Deps: deps, Files: dbm.apiFiles}
-	w.Variables = &bridge.VariablesService{Deps: deps, Files: dbm.apiFiles}
-	w.ApiConfig = &bridge.ApiConfigService{Deps: deps, Files: dbm.apiFiles, Agent: agentAPI, Auth: dbm.authorizer}
+	w.Collections = &bridge.CollectionsService{Deps: deps, Files: dbm.apiFiles, Env: dbm.envFiles}
+	w.Variables = &bridge.VariablesService{Deps: deps}
+	w.VariablesEdit = &bridge.VariablesEditService{Deps: deps, Files: dbm.apiFiles, Env: dbm.envFiles, Auth: dbm.authorizer}
+	w.Environments = &bridge.EnvironmentsService{Deps: deps, Files: dbm.envFiles, Agent: agentAPI}
+	w.ApiConfig = &bridge.ApiConfigService{Deps: deps, Files: dbm.apiFiles, Env: dbm.envFiles}
 	w.ApiFiles = dbm.apiFiles
+	w.EnvFiles = dbm.envFiles
 	w.ResponseHistory = &bridge.ResponseHistoryService{Deps: deps}
 	w.GrpcHistory = &bridge.GrpcHistoryService{Deps: deps}
 	w.DataGrip = &bridge.DataGripService{Deps: deps}
@@ -333,6 +368,7 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 		dbm.connectionsSvc.Shutdown()
 		docker.StopRestoreBound(embedded.dockerSvc.BoundService)
 		dbm.apiFiles.Close()
+		dbm.envFiles.Close()
 		dbm.connFiles.Close()
 	}
 	return proofSvc, embedded.dbMcpSessions

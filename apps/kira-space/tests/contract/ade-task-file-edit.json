@@ -1,0 +1,19 @@
+{
+  "AdeTaskService.TaskFileWrite": {
+    "hash": "25e7f432b1cf765864ea6c367ea28f2385fa7e660a906e52c955e3421f75e303"
+  },
+  "AdeTaskService.TaskFileWrite#conflict": {
+    "code": "E_CONFLICT",
+    "message": "The file changed on disk. Refresh it or overwrite it."
+  },
+  "AdeTaskService.TaskFileWrite#gitFile": {
+    "code": "E_BAD_REQUEST",
+    "message": "This worktree’s Git pointer file is read only here, because its Git data lives elsewhere."
+  },
+  "args:AdeTaskService.TaskFileWrite": {
+    "baseHash": "365d0b84ae63c2afc293dedd2b00bdf0dc8d6ef70c9297d90f9e5682ab0d72ee",
+    "branchId": "<masked>",
+    "path": "notes.md",
+    "text": "# Notes\nedited\n"
+  }
+}

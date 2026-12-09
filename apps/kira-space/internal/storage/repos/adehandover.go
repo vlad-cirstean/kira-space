@@ -247,6 +247,17 @@ type BoardHandover struct {
 // BoardHandovers reads the newest handed row, open drafts and user notes of every live task in
 // three queries.
 func (r *AdeTaskRepo) BoardHandovers() (map[string]BoardHandover, error) {
+	return r.boardHandovers("")
+}
+
+// BoardHandoversOf is BoardHandovers for one task.
+func (r *AdeTaskRepo) BoardHandoversOf(taskID string) (BoardHandover, error) {
+	m, err := r.boardHandovers(taskID)
+	return m[taskID], err
+}
+
+// boardHandovers reads every task's facts, or only taskID's when set.
+func (r *AdeTaskRepo) boardHandovers(taskID string) (map[string]BoardHandover, error) {
 	out := map[string]BoardHandover{}
 	c := kiraschema.AdeTaskHandovers
 	newer := r.Dialect.Select("1").From(c.Table + " n")
@@ -255,6 +266,9 @@ func (r *AdeTaskRepo) BoardHandovers() (map[string]BoardHandover, error) {
 			newer.And("n."+c.CreatedAt+" = h."+c.CreatedAt, "n."+sqlb.RowID+" > h."+sqlb.RowID)))
 	sbLatest := r.Dialect.Select(handoverCols...).From(c.Table + " h")
 	sbLatest.Where(sbLatest.Equal(c.State, handoverHanded), sbLatest.NotExists(newer))
+	if taskID != "" {
+		sbLatest.Where(sbLatest.Equal(c.TaskID, taskID))
+	}
 	latest, err := r.queryHandovers(sbLatest)
 	if err != nil {
 		return nil, fmt.Errorf("repos: board handovers: %w", err)
@@ -266,6 +280,9 @@ func (r *AdeTaskRepo) BoardHandovers() (map[string]BoardHandover, error) {
 	}
 	sbDrafts := r.selectHandovers()
 	sbDrafts.Where(sbDrafts.Equal(c.State, handoverDraft)).OrderBy(c.UpdatedAt + " DESC")
+	if taskID != "" {
+		sbDrafts.Where(sbDrafts.Equal(c.TaskID, taskID))
+	}
 	drafts, err := r.queryHandovers(sbDrafts)
 	if err != nil {
 		return nil, fmt.Errorf("repos: board handover drafts: %w", err)
@@ -277,6 +294,9 @@ func (r *AdeTaskRepo) BoardHandovers() (map[string]BoardHandover, error) {
 	}
 	sbNotes := r.selectHandovers()
 	sbNotes.Where(sbNotes.Equal(c.State, handoverNote), sbNotes.Equal(c.Source, model.AdeHandoverSourceUser)).OrderBy(c.CreatedAt+" DESC", sqlb.RowID+" DESC")
+	if taskID != "" {
+		sbNotes.Where(sbNotes.Equal(c.TaskID, taskID))
+	}
 	notes, err := r.queryHandovers(sbNotes)
 	if err != nil {
 		return nil, fmt.Errorf("repos: board notes: %w", err)

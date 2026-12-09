@@ -39,7 +39,7 @@ func BuildTemplate(appName string, isDev bool) []shell.Section {
 		{Kind: shell.ItemSeparator},
 		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.commandPalette.label", nil), Accelerator: shell.Shortcuts["view.commandPalette"].Accelerator(), Channel: bridge.ChannelCommandPalette},
 		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.find.label", nil), Accelerator: shell.Shortcuts["view.find"].Accelerator(), Channel: bridge.ChannelViewFind},
-		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.environments.label", nil), Accelerator: shell.Shortcuts["api.environments"].Accelerator(), Channel: bridge.ChannelApiEnvironments},
+		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.environments.label", nil), Accelerator: shell.Shortcuts["app.environments"].Accelerator(), Channel: bridge.ChannelApiEnvironments},
 		{Kind: shell.ItemEmit, Label: i18n.T("backend.space.menu.reviewCode.label", nil), Accelerator: shell.Shortcuts["ade.reviewCode"].Accelerator(), Channel: bridge.ChannelReviewCode},
 		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.refresh.label", nil), Accelerator: shell.Shortcuts["view.refresh"].Accelerator(), Channel: bridge.ChannelViewRefresh},
 		{Kind: shell.ItemEmit, Label: i18n.T("backend.menu.runStatement.label", nil), Accelerator: shell.Shortcuts["view.run"].Accelerator(), Channel: bridge.ChannelViewRun},

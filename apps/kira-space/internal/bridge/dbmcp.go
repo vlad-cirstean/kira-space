@@ -50,6 +50,8 @@ type DbMcpService struct {
 	API dbmcp.APIRequester
 	// Kept backs list (what: temp) and the approval wait on kept values; nil leaves them off.
 	Kept dbmcp.KeptStore
+	// Prepared takes what the prepare tool hands the user; nil leaves the tool out.
+	Prepared dbmcp.PreparedSink
 	// Limits are extra run_query limits (flow tests); production adds its own in dbmcp.
 	Limits []dbmcp.Limit
 	// Port overrides dbmcp.DefaultPort (flow tests); zero keeps the default.
@@ -132,6 +134,7 @@ func (s *DbMcpService) serverConfig(port int) dbmcp.Config {
 		ExplainThreshold: s.explainThreshold,
 		PreviewResponses: s.previewResponses,
 		Exec:             s.execConfig(),
+		Prepared:         s.Prepared,
 		Logger:           slog.Default(),
 		Prompts:          s.Deps.Prompts,
 		Limits:           s.Limits,

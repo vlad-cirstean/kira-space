@@ -229,15 +229,8 @@ func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.On
 		}
 	}
 	if commit {
-		for i, n := range p.stack {
-			if n.sb.TaskID == tc.task.ID {
-				paths[i], err = b.launchGate(ctx, tc, n.sb)
-			} else {
-				paths[i], err = b.launchGateOf(ctx, n.sb)
-			}
-			if err != nil {
-				return nil, err
-			}
+		if err := b.gateOwnStack(ctx, tc, p, paths); err != nil {
+			return nil, err
 		}
 		if sc, err = b.baseCtxFor(ctx, entry, root.CodeRepoID); err != nil { // the gate may have created branches
 			return nil, err
@@ -259,15 +252,61 @@ func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.On
 
 func (p *rebasePlan) blockersClear() bool { return len(p.blockers) == 0 }
 
-func (b *TaskBoard) launchGateOf(ctx context.Context, sb model.AdeTaskBranch) (string, error) {
+// gateOwnStack runs the launch gate on the task's own stack branches, filling paths. Other tasks'
+// branches were gated before this task's mutex was taken: waiting on a second task mutex here
+// could deadlock with a rebase from the other side.
+func (b *TaskBoard) gateOwnStack(ctx context.Context, tc *taskCtx, p *rebasePlan, paths []string) error {
+	for i, n := range p.stack {
+		if n.sb.TaskID != tc.task.ID {
+			if paths[i] == "" {
+				return invalid("the stack of %s changed while it was prepared: try again", p.root.Name)
+			}
+			continue
+		}
+		path, err := b.launchGate(ctx, tc, n.sb)
+		if err != nil {
+			return err
+		}
+		paths[i] = path
+	}
+	return nil
+}
+
+// gateForeignStack gates the stack branches of other tasks, one task mutex at a time and before
+// the root task's own, so no path holds two.
+func (b *TaskBoard) gateForeignStack(ctx context.Context, root model.AdeTaskBranch) error {
+	if root.Name == "" || root.Kind != model.AdeBranchKindMine {
+		return nil // planRebase refuses it
+	}
+	entry, err := b.openRepo(ctx, root.CodeRepoID)
+	if err != nil {
+		return err
+	}
+	sc, err := b.baseCtxFor(ctx, entry, root.CodeRepoID)
+	if err != nil {
+		return err
+	}
+	for _, n := range rebaseStack(sc, root) {
+		if n.sb.TaskID == root.TaskID {
+			continue
+		}
+		if err := b.gateOfTask(ctx, n.sb); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (b *TaskBoard) gateOfTask(ctx context.Context, sb model.AdeTaskBranch) error {
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
 	tc, err := b.loadTaskCtx(sb.TaskID)
 	if err != nil {
-		return "", err
+		return err
 	}
-	return b.launchGate(ctx, tc, sb)
+	_, err = b.launchGate(ctx, tc, sb)
+	return err
 }
 
 // resolveRebaseTarget picks the ref the root goes onto; an unresolved base is a blocker, not an
@@ -431,6 +470,9 @@ func (b *TaskBoard) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewir
 	if err := b.refuseOnHost(root.TaskID, "Rebase"); err != nil {
 		return adewire.RebaseStart{}, err
 	}
+	if err := b.gateForeignStack(ctx, root); err != nil {
+		return adewire.RebaseStart{}, err
+	}
 	mu := b.taskMu(root.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -438,6 +480,11 @@ func (b *TaskBoard) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewir
 	if err != nil {
 		return adewire.RebaseStart{}, err
 	}
+	// One rebase starts per repo at a time: the blockers check and the run turning running are
+	// one step, so two roots never claim the same branch. Task mutex first, then this.
+	startMu := b.rebaseStartMu(root.CodeRepoID)
+	startMu.Lock()
+	defer startMu.Unlock()
 	p, err := b.planRebase(ctx, tc, onto, true)
 	if err != nil {
 		return adewire.RebaseStart{}, err
@@ -490,6 +537,21 @@ func (b *TaskBoard) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewir
 
 // storeRebaseBase writes the base change before the run starts, so a failed rebase keeps it.
 func (b *TaskBoard) storeRebaseBase(p *rebasePlan, noOp bool) error {
+	root := p.root
+	var parents []parentRef
+	if p.review.ID != "" {
+		parents = append(parents, parentRef{id: p.review.ID})
+	}
+	if p.changeBs {
+		parents = append(parents, parentRef{id: p.target.baseBranchID}, parentRef{repoID: root.CodeRepoID, name: p.target.base})
+	}
+	if len(parents) == 0 && !noOp {
+		return nil
+	}
+	return b.writeLinks(root.ID, parents, func() error { return b.writeRebaseBase(p, noOp) })
+}
+
+func (b *TaskBoard) writeRebaseBase(p *rebasePlan, noOp bool) error {
 	root := p.root
 	if p.review.ID != "" {
 		if err := b.deps.Tasks.SetQueuedAfter(root.ID, p.review.ID); err != nil {
@@ -639,24 +701,41 @@ func (b *TaskBoard) releaseRebaseGate(taskID string, spec model.AdeRebaseSpec) {
 	}
 }
 
-// applyRebaseFinish applies a finish_step call of a taken-over rebase run; git decides again.
+// finishable is a rebase run a user took over: stuck or failed, so only a finish_step call settles
+// it.
+func finishable(run model.AdeRun) bool {
+	return run.State == model.AdeRunStuck || run.State == model.AdeRunFailed
+}
+
+// applyRebaseFinish applies a finish_step call of a taken-over rebase run; git decides again. It
+// verifies before taking the task mutex, then re-checks the run under it.
 func (b *TaskBoard) applyRebaseFinish(run model.AdeRun, f agentmcp.Finish) {
 	spec, err := specOf(run)
 	if err != nil {
 		slog.Warn("ade: rebase spec", "scope", "ade", "run", run.ID, "err", err)
 		return
 	}
-	if latest, err := b.deps.Tasks.LatestRebaseRun(run.BranchID); err != nil || latest == nil || latest.ID != run.ID {
+	if !finishable(run) {
 		return
 	}
 	vctx, cancel := context.WithTimeout(b.ctx, verifyTimeout)
 	defer cancel()
 	chk := b.verifyRebase(vctx, spec)
-	end := outcome{}
-	if run.Outcome != nil {
-		end.out = *run.Outcome
+	mu := b.taskMu(run.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	cur, err := b.deps.Tasks.GetRun(run.ID)
+	if err != nil || !finishable(cur) {
+		return
 	}
-	b.settleRebase(run.ID, "", spec, decideRebaseOutcome(&f, chk, end), true)
+	if latest, err := b.deps.Tasks.LatestRebaseRun(cur.BranchID); err != nil || latest == nil || latest.ID != cur.ID {
+		return
+	}
+	end := outcome{}
+	if cur.Outcome != nil {
+		end.out = *cur.Outcome
+	}
+	b.settleRebase(cur.ID, "", spec, decideRebaseOutcome(&f, chk, end), true)
 }
 
 // AbortRebase aborts the operation in a branch worktree; the base stays changed, so the pending
@@ -666,6 +745,16 @@ func (b *TaskBoard) AbortRebase(ctx context.Context, args adewire.BranchArgs) er
 	if err != nil {
 		return err
 	}
+	if err := b.leaveRebase(ctx, sb); err != nil {
+		return err
+	}
+	b.recordAbort(ctx, sb) // verifies in git outside the task mutex
+	b.notifyBoard()
+	return nil
+}
+
+// leaveRebase runs the abort in the worktree under the task mutex.
+func (b *TaskBoard) leaveRebase(ctx context.Context, sb model.AdeTaskBranch) error {
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -700,14 +789,27 @@ func (b *TaskBoard) AbortRebase(ctx context.Context, args adewire.BranchArgs) er
 	if err := entry.WorktreeAbort(ctx, wt); err != nil {
 		return invalid("could not abort: %s", err)
 	}
-	b.recordAbort(ctx, sb)
-	b.notifyBoard()
 	return nil
 }
 
 // stackRebaseRun is the latest rebase run covering sb: rooted at sb, else at the nearest branch
 // below it.
 func (b *TaskBoard) stackRebaseRun(sb model.AdeTaskBranch) (*model.AdeRun, error) {
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return nil, err
+	}
+	// The parent rule is stackParent's, over the repo's live rows read once.
+	sc := &boardCtx{byID: map[string]model.AdeTaskBranch{}, byName: map[string]model.AdeTaskBranch{}}
+	for _, br := range live {
+		if br.CodeRepoID != sb.CodeRepoID {
+			continue
+		}
+		sc.byID[br.ID] = br
+		if br.Name != "" {
+			putByName(sc.byName, br)
+		}
+	}
 	seen := map[string]bool{}
 	for cur := sb; !seen[cur.ID]; {
 		seen[cur.ID] = true
@@ -715,15 +817,8 @@ func (b *TaskBoard) stackRebaseRun(sb model.AdeTaskBranch) (*model.AdeRun, error
 		if err != nil || run != nil {
 			return run, err
 		}
-		parent := cur.BaseBranchID
-		if parent == "" {
-			parent = cur.QueuedAfter
-		}
-		if parent == "" {
-			return nil, nil
-		}
-		next, err := b.deps.Tasks.GetBranch(parent)
-		if err != nil {
+		next, ok := sc.byID[stackParent(sc, cur)]
+		if !ok {
 			return nil, nil
 		}
 		cur = next
@@ -751,7 +846,10 @@ func (b *TaskBoard) recordAbort(ctx context.Context, sb model.AdeTaskBranch) {
 	}
 	facts.Aborted, facts.InProgress = true, false
 	out.Rebase = &facts
+	mu := b.taskMu(run.TaskID)
+	mu.Lock()
 	updated, err := b.deps.Tasks.UpdateRun(run.ID, model.AdeRunPatch{Outcome: &out})
+	mu.Unlock()
 	if err != nil {
 		slog.Warn("ade: record abort", "scope", "ade", "run", run.ID, "err", err)
 		return

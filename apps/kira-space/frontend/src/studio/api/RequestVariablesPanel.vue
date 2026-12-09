@@ -14,13 +14,13 @@ import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import ColourChip from '@workbench/components/ColourChip.vue';
 import MenuIconButton from '@workbench/components/MenuIconButton.vue';
+import InlineValueInput from '@workbench/environments/InlineValueInput.vue';
+import { useEnvironmentsMatrixStore } from '@workbench/environments/matrixEdits';
+import { useVariableRows } from '@workbench/environments/queries';
+import { useEnvironmentsStore } from '@workbench/environments/store';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, ref } from 'vue';
-import InlineValueInput from './InlineValueInput.vue';
-import { useVariableRows } from './state/apiQueries';
 import { useCollectionsStore } from './state/collections';
-import { useVariablesStore } from './state/variables';
-import { useVariablesMatrixStore } from './state/variablesMatrix';
 
 // The variables this request uses, resolved, with where each comes from. A missing one has an input
 // to add it to a file.
@@ -34,13 +34,13 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 
 const collectionsStore = useCollectionsStore();
-const variablesStore = useVariablesStore();
-const matrix = useVariablesMatrixStore();
+const environmentsStore = useEnvironmentsStore();
+const matrix = useEnvironmentsMatrixStore();
 const collectionRows = useVariableRows('collection', () => props.collectionId);
 const environmentRows = useVariableRows('environment', () => props.environmentId);
 
 const environment = computed(() =>
-  variablesStore.environments.find((e) => e.id === props.environmentId),
+  environmentsStore.environments.find((e) => e.id === props.environmentId),
 );
 const collectionName = computed(
   () => collectionsStore.collectionRecord(props.collectionId)?.name ?? '',
@@ -77,8 +77,8 @@ const rows = computed<Row[]>(() => {
 const targetId = ref<string | null>(null);
 const target = computed(() => {
   const id = targetId.value ?? props.environmentId;
-  if (id !== '' && variablesStore.environments.some((e) => e.id === id)) {
-    const env = variablesStore.environments.find((e) => e.id === id);
+  if (id !== '' && environmentsStore.environments.some((e) => e.id === id)) {
+    const env = environmentsStore.environments.find((e) => e.id === id);
     return { scope: 'environment' as const, id, name: env?.name ?? '' };
   }
   return { scope: 'collection' as const, id: props.collectionId, name: collectionName.value };
@@ -102,7 +102,7 @@ const targetItems = (): MenuItem[] => [
           targetId.value = '';
         },
       },
-      ...variablesStore.environments.map((e) => ({
+      ...environmentsStore.environments.map((e) => ({
         type: 'option' as const,
         id: `target-${e.id}`,
         value: e.id,
@@ -160,7 +160,7 @@ function sourceTooltip(row: Row): string {
 }
 
 function openAll(): void {
-  variablesStore.openEnvironments(props.collectionId || undefined);
+  environmentsStore.openEditor(props.collectionId || undefined);
   emit('close');
 }
 </script>
@@ -177,7 +177,7 @@ function openAll(): void {
           <ColourChip v-if="environment" :hue="hueOfName(environment.color)">{{
             environment.name
           }}</ColourChip>
-          <template v-else>{{ t('studio.api.environments.none.option') }}</template>
+          <template v-else>{{ t('common.field.noEnvironment.option') }}</template>
         </span>
       </div>
       <Alert v-if="matrix.error" variant="error" strip data-testid="request-variables-error">
@@ -211,7 +211,7 @@ function openAll(): void {
               v-model="fix[row.name]"
               size="kira"
               class="font-data"
-              :placeholder="t('studio.api.variables.new.value.placeholder', { name: target.name })"
+              :placeholder="t('common.field.newVariableValue.placeholder', { name: target.name })"
               :aria-label="t('studio.api.variables.request.fix.aria', { name: row.name })"
               :disabled="readonly || !canTarget"
               data-testid="request-var-fix-input"
@@ -280,7 +280,7 @@ function openAll(): void {
           variant="toolbar"
           size="kira"
           class="ml-auto"
-          shortcut="api.environments"
+          shortcut="app.environments"
           data-testid="request-variables-all"
           @click="openAll"
           ><CodiconIcon :name="ICON.variables" :size="13" />

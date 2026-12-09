@@ -38,7 +38,7 @@ var Shortcuts = map[string]Chord{
 	"app.newAlternate":           {Key: "N", CmdOrCtrl: true, Alt: true},
 	"app.import":                 {Key: "O", CmdOrCtrl: true},
 	"app.checkForUpdates":        {Key: "U", CmdOrCtrl: true, Shift: true},
-	"api.environments":           {Key: "E", CmdOrCtrl: true, Alt: true},
+	"app.environments":           {Key: "E", CmdOrCtrl: true, Alt: true},
 	"view.toggleProjectPanel":    {Key: "B", CmdOrCtrl: true},
 	"view.toggleOperationsPanel": {Key: "J", CmdOrCtrl: true},
 	"view.commandPalette":        {Key: "P", CmdOrCtrl: true, Shift: true},

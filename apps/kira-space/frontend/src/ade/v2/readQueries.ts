@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/vue-query';
 import type { MaybeRefOrGetter } from 'vue';
 import { computed, toValue } from 'vue';
 import { useAdeReader } from './reader';
-import type { Board, LogKind } from './wire';
+import type { HistoryEntry, LogKind } from './wire';
 
 // Push-driven read side of the ADE queries: staleTime is Infinity and `installAdeReadSignals`
 // invalidates; `shallow` queries replace the whole value per fetch.
 
 export const boardKey = ['adetask', 'board'] as const;
+export const historyKey = ['adetask', 'history'] as const;
 export const changeRequestsKey = ['adetask', 'changeRequests'] as const;
 export const workflowsKey = ['adetask', 'workflows'] as const;
 export const logKey = (kind: LogKind, id: string) => ['adetask', 'log', kind, id] as const;
@@ -36,13 +37,18 @@ export function useTaskHostId(taskId: () => string) {
   );
 }
 
-const NO_HISTORY: Board['history'] = [];
+const NO_HISTORY: HistoryEntry[] = [];
 
-/** Archived tasks of the board; the one reader of `board.history`, so history can move to its own
- * query. */
+/** Archived tasks, a query of their own: a board push does not carry them; the push flag
+ * `history` refetches. */
 export function useBoardHistory() {
-  const board = useBoard();
-  return computed(() => board.data.value?.history ?? NO_HISTORY);
+  const reader = useAdeReader();
+  const history = useQuery({
+    queryKey: historyKey,
+    shallow: true,
+    queryFn: () => reader.history(),
+  });
+  return computed(() => history.data.value?.history ?? NO_HISTORY);
 }
 
 export function useChangeRequests() {

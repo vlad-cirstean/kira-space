@@ -130,6 +130,23 @@ func overlapText(rec scripts.CustomScript, active Run) string {
 	return fmt.Sprintf("the previous run is still running (started %s)", clockText(started, rec.Schedule))
 }
 
+// startOnce is the one start path of a scheduled script (cron fire, Run now, accepted popup).
+// Under startMu, as Start holds it, it re-checks for a live run of the script and only then runs
+// start, so two starts racing for one script yield one run; exceptID is the waiting row being
+// answered.
+func (s *Service) startOnce(rec scripts.CustomScript, exceptID string, start func() (Started, error)) (Started, error) {
+	s.startMu.Lock()
+	defer s.startMu.Unlock()
+	active, err := s.Runs.Active(rec.ID, exceptID)
+	if err != nil {
+		return Started{}, ipcerr.InternalErr(err)
+	}
+	if active != nil {
+		return Started{}, ipcerr.New(string(ipcerr.CodeConflict), overlapText(rec, *active))
+	}
+	return start()
+}
+
 func (s *Service) skip(rec scripts.CustomScript, due time.Time, reason string) {
 	o := runoutcome.Skipped(reason, runoutcome.SourceSchedule)
 	now := s.now()

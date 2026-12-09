@@ -9,21 +9,21 @@ import { ICON } from '@theme/icons';
 import { usePanelHeaderSearch } from '@workbench/behaviour/panelSearch';
 import PanelBar from '@workbench/components/PanelBar.vue';
 import PanelHeader from '@workbench/components/PanelHeader.vue';
+import ConfigProblems from '@workbench/environments/ConfigProblems.vue';
+import { useEnvironmentsStore } from '@workbench/environments/store';
 import { registerCommand } from '@workbench/shortcuts/commands';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
-import ApiConfigProblems from './ApiConfigProblems.vue';
 import CollectionsTree from './CollectionsTree.vue';
 import ImportReportStrip from './ImportReportStrip.vue';
 import { useCollectionsStore } from './state/collections';
 import { useImportCurlStore } from './state/curl';
 import { useDynamicValuesStore } from './state/dynamicValues';
-import { useVariablesStore } from './state/variables';
 import { openApiRequestTab } from './tabs';
 
 const dynamicValuesStore = useDynamicValuesStore();
 const collectionsStore = useCollectionsStore();
 const importCurlStore = useImportCurlStore();
-const variablesStore = useVariablesStore();
+const environmentsStore = useEnvironmentsStore();
 
 // Tree in ProjectPanel.vue's panel-shell geometry; header `new-request` testid is the one front
 // door. `empty` means no collections and gates the search box.
@@ -53,7 +53,7 @@ function onNewCollection(): void {
 }
 
 function onEnvironments(): void {
-  variablesStore.openEnvironments();
+  environmentsStore.openEditor();
 }
 
 function onDynamicValues(): void {
@@ -113,7 +113,7 @@ onUnmounted(() => {
         <TooltipIconButton
           :icon="ICON.environments"
           :label="t('studio.api.common.environments.label')"
-          :shortcut="moduleShortcut('api', 'api.environments')"
+          :shortcut="moduleShortcut('api', 'app.environments')"
           data-testid="api-environments"
           @click="onEnvironments"
         />
@@ -143,7 +143,7 @@ onUnmounted(() => {
           </div>
         </div>
       </div>
-      <ApiConfigProblems />
+      <ConfigProblems />
     </template>
     <div v-else class="flex min-h-0 flex-1 flex-col">
       <ImportReportStrip />
@@ -154,7 +154,7 @@ onUnmounted(() => {
         :title="t('studio.api.collections.empty')"
         :description="t('studio.api.collections.emptyHint')"
       />
-      <ApiConfigProblems />
+      <ConfigProblems />
     </div>
   </div>
 </template>

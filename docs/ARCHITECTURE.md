@@ -46,6 +46,7 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`mobile.md`](architecture/mobile.md): Mobile agents web.
 - [`docker.md`](architecture/docker.md): Docker module.
 - [`studio-mcp.md`](architecture/studio-mcp.md): Approvals surface, Studio MCP server (DB MCP).
+- [`environments.md`](architecture/environments.md): Environments (files, secrets, binding and precedence, services, migration).
 - [`config-files.md`](architecture/config-files.md): Config files, Config sync.
 - [`cli-credentials.md`](architecture/cli-credentials.md): CLI credentials: never touched.
 - [`security.md`](architecture/security.md): Renderer security surface.

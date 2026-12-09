@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -32,7 +33,7 @@ func TestApiVariablesForm(t *testing.T) {
 		"    value: https://staging.example.com\n" +
 		"  - name: token\n" +
 		"    secret: ${secret:staging.token}\n"
-	app.WriteAPIFile(t, envFile, []byte(seed))
+	app.WriteEnvironmentFile(t, envFile, []byte(seed))
 	view, err := cfg.File(bridge.ApiFileArgs{File: envFile})
 	if err != nil || view.Text != seed || view.Problem != nil || view.Kind != "environment" {
 		t.Fatalf("File = %+v, %v, want the seed", view, err)
@@ -57,7 +58,7 @@ func TestApiVariablesForm(t *testing.T) {
 	}
 
 	read := call("read", envFile, []configfs.Edit{}, view.Text)
-	f, ok := read.Value.(apifiles.EnvironmentFile)
+	f, ok := read.Value.(environments.File)
 	if read.Problem != nil || read.Text != seed || !ok || f.Name != "Staging" || len(f.Variables) != 2 {
 		t.Fatalf("Form without edits = %+v, want the text unchanged and the file decoded", read)
 	}
@@ -90,17 +91,17 @@ func TestApiVariablesForm(t *testing.T) {
 	if a, b := strings.Index(edited.Text, "name:"), strings.Index(edited.Text, "variables:"); a > b {
 		t.Errorf("key order changed:\n%s", edited.Text)
 	}
-	got, ok := edited.Value.(apifiles.EnvironmentFile)
+	got, ok := edited.Value.(environments.File)
 	if !ok || got.Description != "EU staging" || len(got.Variables) != 2 || got.Variables[1].Secret != "${secret:staging-eu.token}" {
 		t.Fatalf("decoded value = %#v", edited.Value)
 	}
-	if _, err := cfg.SetSecret(bridge.ApiSecretArgs{Name: "staging-eu.token", Value: typed}); err != nil {
+	if _, err := cfg.SetSecret(bridge.ApiSecretArgs{Owner: "environments", Name: "staging-eu.token", Value: typed}); err != nil {
 		t.Fatal(err)
 	}
 
 	yamlSide := strings.Replace(view.Text, "name: Staging", "name: Staging yaml", 1)
 	changed := call("yaml", envFile, []configfs.Edit{}, yamlSide)
-	if got, ok := changed.Value.(apifiles.EnvironmentFile); !ok || got.Name != "Staging yaml" || changed.Text != yamlSide {
+	if got, ok := changed.Value.(environments.File); !ok || got.Name != "Staging yaml" || changed.Text != yamlSide {
 		t.Fatalf("Form of a YAML-side change = %+v", changed)
 	}
 
@@ -142,7 +143,7 @@ func TestApiVariablesForm(t *testing.T) {
 	if err != nil || back.Text != edited.Text {
 		t.Fatalf("File after SaveFile = %+v, %v", back, err)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +157,7 @@ func TestApiVariablesForm(t *testing.T) {
 		t.Fatalf("SaveFile of bad text = %+v, %v, want a flagged file with last good rows", broken, err)
 	}
 	// Not valid UTF-8: the dialog opens read-only with no text.
-	app.WriteAPIFile(t, envFile, []byte(seed+"# caf\xe9\n"))
+	app.WriteEnvironmentFile(t, envFile, []byte(seed+"# caf\xe9\n"))
 	bin, err := cfg.File(bridge.ApiFileArgs{File: envFile})
 	if err != nil || bin.Editable || bin.Text != "" || bin.Problem == nil || !bin.LastGood {
 		t.Fatalf("File on non-UTF-8 = %+v, %v, want read-only, no text, a problem and last good rows", bin, err)

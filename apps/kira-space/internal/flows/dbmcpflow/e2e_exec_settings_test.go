@@ -81,7 +81,7 @@ func TestE2ESettingsExec(t *testing.T) {
 
 	t.Run("environment review written while the card waits", func(t *testing.T) {
 		pending, req := card("step3", post)
-		f.app.WriteAPIFile(t, devFile, []byte("name: Dev\ncolor: green\nagentReview:\n  write: review\nvariables:\n"+
+		f.app.WriteEnvironmentFile(t, devFile, []byte("name: Dev\ncolor: green\nagentReview:\n  write: review\nvariables:\n"+
 			"  - name: base_url\n    value: "+srv.URL+"\n    agent: true\n"+
 			"  - name: token\n    secret: ${secret:dev.token}\n    agent: true\n    agentHosts: [127.0.0.1]\n"))
 		f.answerItems(t, true, req.Item.ID)

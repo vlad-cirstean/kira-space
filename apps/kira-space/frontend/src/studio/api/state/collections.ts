@@ -8,6 +8,7 @@ import type {
   ImportResult,
 } from '@shared/domain/collections';
 import { defaultGrpcSavedRequest, defaultHttpSavedRequest } from '@shared/domain/collections';
+import type { Binding } from '@shared/domain/environments';
 import { useMutation, useQuery } from '@tanstack/vue-query';
 import { joinSentences, t } from '@theme/i18n';
 import { refDebounced } from '@vueuse/core';
@@ -17,7 +18,8 @@ import { usePersistedState } from '@workbench/behaviour/persisted';
 import { TIMING } from '@workbench/behaviour/timing';
 import { errorText } from '@workbench/bridge/codedError';
 import { logWarn } from '@workbench/bridge/log';
-import { queryClient } from '@workbench/state/queryClient';
+import { refreshEffective } from '@workbench/environments/queries';
+import { queryClient, refreshQuery } from '@workbench/state/queryClient';
 import { defineStore } from 'pinia';
 import { computed, reactive, toRef, toRefs, watch } from 'vue';
 import { control } from '../../bridge/control';
@@ -40,7 +42,6 @@ import {
   loadSavedGrpcRequest,
   loadSavedRequest,
   reconcileTree,
-  refreshApiQuery,
 } from './apiQueries';
 import { collectionKey, itemKey } from './collectionKeys';
 import { useCollectionSelectionStore } from './collectionSelection';
@@ -141,7 +142,7 @@ export const useCollectionsStore = defineStore('collections', () => {
    * whose item or collection is gone, local or remote.
    */
   async function afterTreeListChange(): Promise<void> {
-    await refreshApiQuery(apiCollectionsTreeKey);
+    await refreshQuery(apiCollectionsTreeKey);
     reconcileTree();
   }
 
@@ -409,6 +410,28 @@ export const useCollectionsStore = defineStore('collections', () => {
 
   async function reorderCollections(ids: readonly string[]): Promise<boolean> {
     return surface.run(() => reorderCollectionsMutation.mutateAsync([...ids]));
+  }
+
+  const setEnvironmentMutation = useMutation(
+    {
+      mutationKey: ['apiCollectionsTree', 'setEnvironment'],
+      mutationFn: (args: { collectionId: string; binding: Binding }) =>
+        control.collectionsSetEnvironment(args.collectionId, args.binding),
+      // The binding decides which environment Go reads for the collection's requests.
+      onSuccess: async () => {
+        await afterTreeListChange();
+        await refreshEffective();
+      },
+    },
+    queryClient,
+  );
+
+  /** The collection's environment binding: 'off', 'active' or an environment stem. */
+  async function setCollectionEnvironment(
+    collectionId: string,
+    binding: Binding,
+  ): Promise<boolean> {
+    return surface.run(() => setEnvironmentMutation.mutateAsync({ collectionId, binding }));
   }
 
   function moveRowsToCollection(
@@ -808,6 +831,7 @@ export const useCollectionsStore = defineStore('collections', () => {
     renameRow,
     moveRows,
     reorderCollections,
+    setCollectionEnvironment,
     moveRowsToCollection,
     moveRowsToNewCollection,
     planDelete,

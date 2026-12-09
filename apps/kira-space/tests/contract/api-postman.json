@@ -54,6 +54,7 @@
     "collections": [
       {
         "createdAt": "<time>",
+        "environment": "active",
         "file": "flow-orders.collection.yaml",
         "id": "<id:1>",
         "name": "Flow Orders",

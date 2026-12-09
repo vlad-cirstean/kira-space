@@ -24,11 +24,12 @@ import { computed, ref } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
 import AdeRepoTag from '../AdeRepoTag.vue';
 import { baseOf } from '../board/rebaseActions';
+import { previewPlain } from '../board/runMessage';
 import { baseChoiceOf, baseGroups, baseOptions, baseValue } from '../branchOptions';
 import AdeSetupProgress from '../panel/AdeSetupProgress.vue';
-import { useRebasePreview, useRepoBranches } from '../queries';
+import { useAdePromptPreview, useRebasePreview, useRepoBranches } from '../queries';
 import { useAdeDialogsStore } from '../state/adeDialogs';
-import { composeDialog, isRebaseKind } from './compose';
+import { composeDialog, isRebaseKind, mergeVars } from './compose';
 
 // The one Claude dialog every opener shares: title, busy alert, targets, editable message, push
 // switch, archive risk, then the kind's send button.
@@ -50,6 +51,15 @@ const previewArgs = computed(() => {
   };
 });
 const preview = useRebasePreview(previewArgs);
+// Merge shows the registry prompt; a placeholder from the previous vars is not shown as current.
+const mergePreview = useAdePromptPreview('ade.merge.prompt', () => {
+  const c = dialogs.ctx;
+  const s = dialogs.spec;
+  return c && s ? mergeVars(c, s, dialogs.push) : null;
+});
+const mergePrompt = computed(() =>
+  mergePreview.isPlaceholderData.value ? '' : previewPlain(mergePreview.data.value?.parts ?? []),
+);
 
 const view = computed(() => {
   const c = dialogs.ctx;
@@ -61,6 +71,7 @@ const view = computed(() => {
     override: dialogs.override,
     autostash: dialogs.autostash,
     preview: preview.data.value ?? null,
+    mergePrompt: mergePrompt.value,
   });
 });
 

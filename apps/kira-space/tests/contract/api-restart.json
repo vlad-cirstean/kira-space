@@ -3,6 +3,7 @@
     "collections": [
       {
         "createdAt": "<time>",
+        "environment": "active",
         "file": "persist.collection.yaml",
         "id": "<id:1>",
         "name": "persist",
@@ -52,7 +53,7 @@
       }
     ]
   },
-  "VariablesService.ListEnvironments": [
+  "EnvironmentsService.List": [
     {
       "color": "none",
       "description": "",

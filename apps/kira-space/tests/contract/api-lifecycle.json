@@ -108,6 +108,7 @@
     "collections": [
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "billing.collection.yaml",
         "id": "<id:2>",
         "name": "Billing",
@@ -135,6 +136,7 @@
     "collections": [
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "orders.collection.yaml",
         "id": "<id:1>",
         "name": "Orders v2",
@@ -143,6 +145,7 @@
       },
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "billing.collection.yaml",
         "id": "<id:2>",
         "name": "Billing",
@@ -235,6 +238,7 @@
     "collections": [
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "orders.collection.yaml",
         "id": "<id:1>",
         "name": "Orders v2",
@@ -243,6 +247,7 @@
       },
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "billing.collection.yaml",
         "id": "<id:2>",
         "name": "Billing",
@@ -335,6 +340,7 @@
     "collections": [
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "orders.collection.yaml",
         "id": "<id:1>",
         "name": "Orders",
@@ -343,6 +349,7 @@
       },
       {
         "createdAt": "<time>",
+        "environment": "off",
         "file": "billing.collection.yaml",
         "id": "<id:2>",
         "name": "Billing",

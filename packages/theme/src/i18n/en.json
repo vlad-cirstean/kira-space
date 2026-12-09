@@ -26,6 +26,12 @@
           "label": "Choose folder…",
           "title": "Choose a run folder"
         },
+        "environmentActive": {
+          "hint": "A schedule or workflow starts this run with whichever environment is active then. Pin one to keep it fixed."
+        },
+        "environmentSmart": {
+          "hint": "A smart run gets plain values only, never secrets."
+        },
         "nameExample": {
           "example": "Build"
         },
@@ -227,6 +233,9 @@
       },
       "decline": {
         "label": "Decline"
+      },
+      "envSkipped": {
+        "label": "Not passed to the run: {names}"
       },
       "fillIn": {
         "error": "Fill in: {names}"
@@ -1074,6 +1083,9 @@
         "dirKiraPath": {
           "body": "The kira folder takes no path."
         },
+        "environmentInvalid": {
+          "body": "The environment must be off, active or the name of an environment file."
+        },
         "fileChanged": {
           "body": "This script changed since you opened it."
         },
@@ -1595,6 +1607,9 @@
         "mobilePairing": {
           "title": "{count} phones ask for access"
         },
+        "prepared": {
+          "title": "{count} items were prepared for you"
+        },
         "schedule": {
           "title": "{count} scripts wait for confirmation"
         },
@@ -1649,6 +1664,17 @@
       },
       "open": {
         "body": "Open Kira {app} to answer."
+      },
+      "prepared": {
+        "curl": {
+          "title": "API request prepared"
+        },
+        "script": {
+          "title": "Script prepared"
+        },
+        "sql": {
+          "title": "SQL prepared for {connection}"
+        }
       },
       "proofEdit": {
         "title": "Validation proof changed · {name}"
@@ -1732,6 +1758,9 @@
         "filesWindow": {
           "title": "Files · {task}"
         },
+        "handoverChanged": {
+          "body": "This entry changed while you edited. Save again to overwrite it, or cancel to see the new text."
+        },
         "handoverReadOnly": {
           "body": "This note is a copy of a child task’s handover. Edit the child’s handover instead."
         },
@@ -1740,6 +1769,9 @@
         },
         "jiraKeyInvalid": {
           "body": "That Jira key isn’t valid."
+        },
+        "jiraNotIssue": {
+          "body": "Not a Jira issue key or issue link."
         },
         "linkAlreadyLinked": {
           "body": "This task already has that link."
@@ -1772,6 +1804,9 @@
           "unreachable": {
             "body": "Background runs take no messages. Take over a run to send."
           }
+        },
+        "planChanged": {
+          "body": "The plan changed in another window. Refresh it and move the task again."
         },
         "restore": {
           "branchGone": {
@@ -1938,6 +1973,9 @@
         "fileChanged": {
           "body": "The file changed on disk. Refresh it or overwrite it."
         },
+        "gitFile": {
+          "body": "This worktree’s Git pointer file is read only here, because its Git data lives elsewhere."
+        },
         "notRegularFile": {
           "body": "That path isn’t a regular file."
         },
@@ -1947,8 +1985,14 @@
         "repoNotFound": {
           "body": "That repository isn’t in the workspace."
         },
+        "saveBinary": {
+          "body": "The text holds a null byte, so the file would read as binary. It wasn’t saved."
+        },
         "saveTooLarge": {
           "body": "The file is too large to save."
+        },
+        "unsafeFile": {
+          "body": "That file is a symlink, a hard link or a special file, so it wasn’t saved."
         },
         "workspaceClosed": {
           "body": "The workspace was closed. Reopen it and retry."
@@ -1974,6 +2018,9 @@
         "gate": {
           "duplicateOrigin": {
             "body": "{file} already shares this origin."
+          },
+          "environmentMoved": {
+            "body": "Environments moved out of the api folder. Move this file to the environments folder of the shared repository."
           },
           "invalid": {
             "body": "The file is not valid ({message})."
@@ -2285,6 +2332,9 @@
       "openedFiles": {
         "notOpenable": {
           "body": "Can’t open {path}. The file is missing, or Kira Space can’t show this type."
+        },
+        "notOpened": {
+          "body": "Kira Space can only save files opened in this window."
         },
         "window": {
           "title": "Opened files"
@@ -2875,6 +2925,9 @@
         }
       },
       "proof": {
+        "changed": {
+          "body": "The agent changed this proof after you opened it. Review the new version, then accept again."
+        },
         "clipboardUnavailable": {
           "body": "This system can’t copy several images to the clipboard. Save the screenshots instead."
         },
@@ -3531,6 +3584,9 @@
       "file": {
         "label": "File"
       },
+      "filterByName": {
+        "placeholder": "Filter by name"
+      },
       "id": {
         "label": "ID"
       },
@@ -3549,8 +3605,14 @@
       "network": {
         "label": "Network"
       },
+      "newVariableValue": {
+        "placeholder": "Value in {name}"
+      },
       "noColour": {
         "label": "No colour"
+      },
+      "noEnvironment": {
+        "option": "No environment"
       },
       "number": {
         "label": "Number"
@@ -3605,6 +3667,9 @@
       },
       "value": {
         "label": "Value"
+      },
+      "variableCount": {
+        "label": "{count} variable | {count} variables"
       }
     },
     "fileCount": {
@@ -3667,6 +3732,9 @@
     "left": {
       "status": "{time} left"
     },
+    "local": {
+      "label": "Local"
+    },
     "logs": {
       "filter": {
         "placeholder": "Filter lines"
@@ -3710,10 +3778,25 @@
       "status": "Match {position} of {total}"
     },
     "mcp": {
+      "access": {
+        "label": "Agent access"
+      },
       "askFirst": {
         "label": "Ask me first"
       },
-      "label": "MCP"
+      "label": "MCP",
+      "reviewAlways": {
+        "option": "Always"
+      },
+      "reviewInheritOff": {
+        "option": "App setting (off)"
+      },
+      "reviewInheritOn": {
+        "option": "App setting (on)"
+      },
+      "reviewNever": {
+        "option": "Never"
+      }
     },
     "merge": {
       "label": "Merge"
@@ -6358,6 +6441,13 @@
           "body": "Added to the first message of a manual step session that runs under the sandbox."
         }
       },
+      "adeMergePrompt": {
+        "description": "Lists the git steps to merge a branch into an integration branch, then the conflict and push rules.",
+        "title": "Merge prompt",
+        "usedBy": {
+          "body": "Shown in the merge dialog and sent to the agent that merges."
+        }
+      },
       "adePanelForwardMessage": {
         "description": "Sent to the agents running in the current step with the task panel changes you made, as a diff.",
         "title": "Panel changes message",
@@ -7962,6 +8052,9 @@
           "limits": {
             "label": "Limits: {limits}"
           },
+          "older": {
+            "label": "Show older calls ({shown} of {total})"
+          },
           "reason": {
             "label": "Reason: {reason}"
           },
@@ -8128,6 +8221,9 @@
       "files": {
         "copyRelPath": {
           "label": "Copy relative path"
+        },
+        "discard": {
+          "body": "{path} has unsaved changes. Opening another file discards them."
         },
         "main": {
           "tooltip": "This branch has no worktree, so its repository’s main worktree shows here"
@@ -9045,6 +9141,9 @@
         },
         "stepDone": {
           "label": "{name} ✓"
+        },
+        "stepRemoved": {
+          "label": "Step removed"
         },
         "stuck": {
           "label": "{step} · stuck"
@@ -10595,15 +10694,6 @@
           "changesRequested": {
             "status": "Changes requested"
           },
-          "commented": {
-            "status": "Commented"
-          },
-          "pending": {
-            "status": "Awaiting review"
-          },
-          "rejected": {
-            "status": "Rejected"
-          },
           "required": {
             "status": "Review required"
           }
@@ -10807,12 +10897,8 @@
         "tooltip": "Host status"
       },
       "location": {
-        "local": {
-          "label": "On this computer"
-        },
-        "tooltip": "Runs in {name}: {state}",
-        "unknown": {
-          "label": "Docker host"
+        "remote": {
+          "label": "{name} · remote"
         }
       },
       "ops": {
@@ -10825,19 +10911,19 @@
       },
       "pane": {
         "notice": {
-          "hint": "Files and git for this task live in host {name}. This pane is read-only."
+          "hint": "Read-only. Files and git live in {name}."
         },
         "offline": {
-          "hint": "Host {name} is offline. Files and git for this task live there. This pane is read-only."
+          "hint": "{name} is offline. Read-only."
         }
       },
       "picker": {
         "absent": {
           "hint": "{name} builds its image on first run."
         },
-        "label": "Runs in",
+        "label": "Run in",
         "orchestrator": {
-          "hint": "Orchestrator tasks run on this computer."
+          "hint": "Orchestrator runs locally."
         },
         "stopped": {
           "hint": "{name} starts when the task runs."
@@ -11579,8 +11665,11 @@
         "add": {
           "label": "Add host…"
         },
-        "description": "Docker hosts run tasks in a container with their own tools. Local is this computer.",
+        "description": "Docker hosts run tasks in a container with their own tools.",
         "empty": "No hosts yet",
+        "failure": {
+          "error": "“{name}”: {error}"
+        },
         "menu": {
           "aria": "Host actions for {name}"
         },
@@ -11829,41 +11918,16 @@
         },
         "tooltip": "Running agents"
       }
+    },
+    "windowClose": {
+      "discard": {
+        "body": "{count} file has unsaved changes. Closing the window discards it. | {count} files have unsaved changes. Closing the window discards them.",
+        "title": "Close window with unsaved changes"
+      }
     }
   },
   "studio": {
     "api": {
-      "agentAccess": {
-        "autoApproveReads": {
-          "label": "Auto-approve read requests from agents"
-        },
-        "available": {
-          "aria": "Make {name} available to agents"
-        },
-        "hosts": {
-          "aria": "Hosts {name} may be sent to",
-          "hint": "Use a host name, optionally with a port or a wildcard subdomain.",
-          "placeholder": "Add a host, then press Enter"
-        },
-        "hostsRequired": {
-          "error": "Add at least one allowed host."
-        },
-        "intro": {
-          "body": "Choose which variables an agent can reference by name in a request. A secret also needs the hosts it may be sent to."
-        },
-        "reviewIntro": {
-          "body": "Hold an agent’s API response for your review before the agent gets it. Inherit follows Kira’s Studio MCP setting."
-        },
-        "reviewLegend": {
-          "label": "Response review"
-        },
-        "reviewRead": {
-          "label": "Reads"
-        },
-        "reviewWrite": {
-          "label": "Writes"
-        }
-      },
       "collections": {
         "copyName": {
           "label": "{name} copy"
@@ -11941,9 +12005,6 @@
         "environments": {
           "label": "Environments"
         },
-        "filterByName": {
-          "placeholder": "Filter by name"
-        },
         "importCollection": {
           "label": "Import collection…"
         },
@@ -11978,22 +12039,6 @@
         },
         "unknownDynamic": {
           "tooltip": "{name} is an unknown dynamic value"
-        }
-      },
-      "config": {
-        "lastGood": {
-          "hint": "This has an error. The app uses the last good version."
-        },
-        "problems": {
-          "aria": "Config problems"
-        },
-        "skipped": {
-          "hint": "The rest of the collection is loaded. An item that loaded before keeps its last good version. Fix the items to load them.",
-          "label": "Line {line}, {label}: {message}",
-          "title": "{count} item in {name} isn’t loaded | {count} items in {name} aren’t loaded"
-        },
-        "variables": {
-          "empty": "No variables here"
         }
       },
       "copyAsCurl": {
@@ -12055,28 +12100,6 @@
         },
         "title": "Edit as raw HTTP"
       },
-      "environments": {
-        "active": {
-          "aria": "Active environment: {name}",
-          "tooltip": "Active"
-        },
-        "activeGroup": {
-          "aria": "Active environment"
-        },
-        "deleteConfirm": {
-          "body": "“{name}” and its variables will be deleted.",
-          "title": "Delete environment?"
-        },
-        "manage": {
-          "label": "Variables and environments"
-        },
-        "new": {
-          "label": "New environment"
-        },
-        "none": {
-          "option": "No environment"
-        }
-      },
       "hover": {
         "badTransform": {
           "hint": "“{name}” is not a transform. Try {transforms}."
@@ -12128,23 +12151,6 @@
         },
         "summary": {
           "description": "Imported “{name}”: {requests}, {folders}."
-        },
-        "variables": {
-          "label": "{count} variable | {count} variables"
-        }
-      },
-      "reveal": {
-        "failed": {
-          "error": "Couldn’t reveal the value."
-        },
-        "history": {
-          "body": "This prior value will be displayed in plain text."
-        },
-        "revealConfirm": {
-          "title": "Show value?"
-        },
-        "variable": {
-          "body": "This variable’s value will be displayed in plain text."
         }
       },
       "saveRequest": {
@@ -12201,103 +12207,7 @@
           "label": "Variable"
         }
       },
-      "variableHistory": {
-        "empty": "No previous values"
-      },
       "variables": {
-        "actions": {
-          "aria": "Actions for {name}"
-        },
-        "cell": {
-          "clear": {
-            "label": "Clear value"
-          },
-          "inherited": {
-            "tooltip": "Uses the default from {collection}. Type to override it in {environment}"
-          },
-          "input": {
-            "aria": "Value of {name} in {owner}"
-          },
-          "overridden": {
-            "tooltip": "Every environment overrides this default"
-          },
-          "replace": {
-            "label": "Replace secret value"
-          },
-          "secretInput": {
-            "placeholder": "New secret value"
-          },
-          "setDefault": {
-            "placeholder": "Set a default"
-          },
-          "shared": {
-            "tooltip": "Shared with agents"
-          }
-        },
-        "column": {
-          "agent": {
-            "label": "Agent access…"
-          },
-          "broken": {
-            "tooltip": "The file has a problem. Its values are read-only until it is fixed"
-          },
-          "default": {
-            "tooltip": "Default for every environment"
-          },
-          "makeActive": {
-            "tooltip": "Make this the active environment"
-          },
-          "moveLeft": {
-            "label": "Move left"
-          },
-          "moveRight": {
-            "label": "Move right"
-          },
-          "rename": {
-            "label": "Rename or recolor…"
-          },
-          "yaml": {
-            "label": "Edit YAML…"
-          }
-        },
-        "delete": {
-          "confirm": {
-            "body": "Delete {name} from every file that holds it. Requests that use it stop resolving.",
-            "title": "Delete variable"
-          }
-        },
-        "empty": {
-          "description": "Variables hold the values your requests share, such as a base URL or a token. Add defaults for the collection, then override them per environment.",
-          "title": "No variables yet"
-        },
-        "footer": {
-          "environments": {
-            "label": "{count} environment | {count} environments"
-          },
-          "missing": {
-            "status": "{count} value missing | {count} values missing"
-          },
-          "saved": {
-            "hint": "Edits save to the files as you make them."
-          }
-        },
-        "grid": {
-          "aria": "Variables by environment"
-        },
-        "new": {
-          "value": {
-            "aria": "Value for the new variable in {name}",
-            "placeholder": "Value in {name}"
-          }
-        },
-        "rename": {
-          "findUsages": {
-            "label": "Find usages"
-          },
-          "notice": {
-            "description": "Renamed {from} to {to}. Requests that still use the old name stop resolving."
-          }
-        },
         "request": {
           "all": {
             "label": "All variables"
@@ -12333,51 +12243,7 @@
           "title": {
             "label": "Variables in this request"
           }
-        },
-        "row": {
-          "copyReference": {
-            "label": "Copy reference"
-          },
-          "describe": {
-            "label": "Edit description…"
-          },
-          "description": {
-            "aria": "Description of {name}"
-          },
-          "lock": {
-            "label": "Make secret"
-          },
-          "lockMixed": {
-            "label": "Make secret in every file"
-          },
-          "name": {
-            "aria": "Name of {name}"
-          },
-          "share": {
-            "label": "Share with agents"
-          },
-          "unlock": {
-            "label": "Make plain"
-          }
-        },
-        "unlock": {
-          "confirm": {
-            "body": "{name} stops being a secret and its value is written to the file in plain text.",
-            "title": "Make variable plain"
-          }
-        },
-        "unusedSecrets": {
-          "title": "Unused secrets"
         }
-      },
-      "variablesDialog": {
-        "file": {
-          "aria": "Variables YAML"
-        },
-        "tabs": {
-          "aria": "Variables sections"
-        },
-        "title": "Variables of {name}"
       }
     },
     "beautify": {
@@ -12629,9 +12495,6 @@
         "title": "Date and time",
         "unparseable": {
           "status": "Not a recognizable {format} value"
-        },
-        "zoneLocal": {
-          "label": "Local"
         },
         "zoneUtc": {
           "label": "UTC"
@@ -14663,9 +14526,6 @@
           }
         },
         "mcp": {
-          "access": {
-            "label": "Agent access"
-          },
           "allow": {
             "label": "Allow"
           },
@@ -14746,9 +14606,6 @@
             "description": "The app setting is in the Studio MCP settings.",
             "label": "Review results"
           },
-          "reviewAlways": {
-            "option": "Always"
-          },
           "reviewEnforceDeny": {
             "body": "Withhold, no answer in 10 minutes or a cancel returns an error with no rows."
           },
@@ -14763,15 +14620,6 @@
           },
           "reviewEnforceWho": {
             "body": "Kira enforces review in the app. The query runs, then its result waits until you send or withhold it."
-          },
-          "reviewInheritOff": {
-            "option": "App setting (off)"
-          },
-          "reviewInheritOn": {
-            "option": "App setting (on)"
-          },
-          "reviewNever": {
-            "option": "Never"
           },
           "reviewNote": {
             "label": "Check each result before the AI gets it"
@@ -16693,6 +16541,241 @@
         "label": "Move to collection"
       }
     },
+    "environments": {
+      "active": {
+        "aria": "Active environment: {name}",
+        "tooltip": "Active"
+      },
+      "activeGroup": {
+        "aria": "Active environment"
+      },
+      "agentAccess": {
+        "autoApproveReads": {
+          "label": "Auto-approve read requests from agents"
+        },
+        "available": {
+          "aria": "Make {name} available to agents"
+        },
+        "hosts": {
+          "aria": "Hosts {name} may be sent to",
+          "hint": "Use a host name, optionally with a port or a wildcard subdomain.",
+          "placeholder": "Add a host, then press Enter"
+        },
+        "hostsRequired": {
+          "error": "Add at least one allowed host."
+        },
+        "intro": {
+          "body": "Choose which variables an agent can reference by name in a request. A secret also needs the hosts it may be sent to."
+        },
+        "reviewIntro": {
+          "body": "Hold an agent’s API response for your review before the agent gets it. Inherit follows Kira’s Studio MCP setting."
+        },
+        "reviewLegend": {
+          "label": "Response review"
+        },
+        "reviewRead": {
+          "label": "Reads"
+        },
+        "reviewWrite": {
+          "label": "Writes"
+        }
+      },
+      "config": {
+        "lastGood": {
+          "hint": "This has an error. The app uses the last good version."
+        },
+        "problems": {
+          "aria": "Config problems"
+        },
+        "skipped": {
+          "hint": "The rest of the collection is loaded. An item that loaded before keeps its last good version. Fix the items to load them.",
+          "label": "Line {line}, {label}: {message}",
+          "title": "{count} item in {name} isn’t loaded | {count} items in {name} aren’t loaded"
+        },
+        "variables": {
+          "empty": "No variables here"
+        }
+      },
+      "deleteConfirm": {
+        "body": "“{name}” and its variables will be deleted.",
+        "title": "Delete environment?"
+      },
+      "fileEditor": {
+        "file": {
+          "aria": "Variables YAML"
+        },
+        "tabs": {
+          "aria": "Variables sections"
+        },
+        "title": "Variables of {name}"
+      },
+      "manage": {
+        "label": "Variables and environments"
+      },
+      "new": {
+        "label": "New environment"
+      },
+      "picker": {
+        "active": {
+          "option": "Active ({name})"
+        },
+        "binding": {
+          "aria": "Environment for this request"
+        },
+        "noneActive": {
+          "option": "Active (no environment)"
+        }
+      },
+      "reveal": {
+        "failed": {
+          "error": "Couldn’t reveal the value."
+        },
+        "history": {
+          "body": "This prior value will be displayed in plain text."
+        },
+        "revealConfirm": {
+          "title": "Show value?"
+        },
+        "variable": {
+          "body": "This variable’s value will be displayed in plain text."
+        }
+      },
+      "statusItem": {
+        "tooltip": "Switch the active environment"
+      },
+      "variableHistory": {
+        "empty": "No previous values"
+      },
+      "variables": {
+        "actions": {
+          "aria": "Actions for {name}"
+        },
+        "cell": {
+          "clear": {
+            "label": "Clear value"
+          },
+          "inherited": {
+            "tooltip": "Uses the default from {collection}. Type to override it in {environment}"
+          },
+          "input": {
+            "aria": "Value of {name} in {owner}"
+          },
+          "overridden": {
+            "tooltip": "Every environment overrides this default"
+          },
+          "replace": {
+            "label": "Replace secret value"
+          },
+          "secretInput": {
+            "placeholder": "New secret value"
+          },
+          "setDefault": {
+            "placeholder": "Set a default"
+          },
+          "shared": {
+            "tooltip": "Shared with agents"
+          }
+        },
+        "column": {
+          "agent": {
+            "label": "Agent access…"
+          },
+          "broken": {
+            "tooltip": "The file has a problem. Its values are read-only until it is fixed"
+          },
+          "default": {
+            "tooltip": "Default for every environment"
+          },
+          "makeActive": {
+            "tooltip": "Make this the active environment"
+          },
+          "moveLeft": {
+            "label": "Move left"
+          },
+          "moveRight": {
+            "label": "Move right"
+          },
+          "rename": {
+            "label": "Rename or recolor…"
+          },
+          "yaml": {
+            "label": "Edit YAML…"
+          }
+        },
+        "delete": {
+          "confirm": {
+            "body": "Delete {name} from every file that holds it. Requests that use it stop resolving.",
+            "title": "Delete variable"
+          }
+        },
+        "empty": {
+          "description": "Variables hold the values your requests share, such as a base URL or a token. Add defaults for the collection, then override them per environment.",
+          "title": "No variables yet"
+        },
+        "footer": {
+          "environments": {
+            "label": "{count} environment | {count} environments"
+          },
+          "missing": {
+            "status": "{count} value missing | {count} values missing"
+          },
+          "saved": {
+            "hint": "Edits save to the files as you make them."
+          }
+        },
+        "grid": {
+          "aria": "Variables by environment"
+        },
+        "new": {
+          "value": {
+            "aria": "Value for the new variable in {name}"
+          }
+        },
+        "rename": {
+          "findUsages": {
+            "label": "Find usages"
+          },
+          "notice": {
+            "description": "Renamed {from} to {to}. Requests that still use the old name stop resolving."
+          }
+        },
+        "row": {
+          "copyReference": {
+            "label": "Copy reference"
+          },
+          "describe": {
+            "label": "Edit description…"
+          },
+          "description": {
+            "aria": "Description of {name}"
+          },
+          "lock": {
+            "label": "Make secret"
+          },
+          "lockMixed": {
+            "label": "Make secret in every file"
+          },
+          "name": {
+            "aria": "Name of {name}"
+          },
+          "share": {
+            "label": "Share with agents"
+          },
+          "unlock": {
+            "label": "Make plain"
+          }
+        },
+        "unlock": {
+          "confirm": {
+            "body": "{name} stops being a secret and its value is written to the file in plain text.",
+            "title": "Make variable plain"
+          }
+        },
+        "unusedSecrets": {
+          "title": "Unused secrets"
+        }
+      }
+    },
     "findBar": {
       "region": {
         "aria": "Find in view"
@@ -16755,13 +16838,19 @@
       }
     },
     "quitConfirm": {
+      "discardQuit": {
+        "label": "Discard and quit"
+      },
       "ending": {
         "body": "Some of it can’t keep running and will stop."
       },
       "keep": {
         "label": "Keep running"
       },
-      "title": "Quit {app}?"
+      "title": "Quit {app}?",
+      "unsaved": {
+        "body": "{count} file has unsaved changes. Quitting discards it. | {count} files have unsaved changes. Quitting discards them."
+      }
     },
     "restore": {
       "selection": {
@@ -16922,6 +17011,20 @@
       },
       "moveTruncated": {
         "status": "Output truncated during move"
+      },
+      "prepared": {
+        "heading": {
+          "label": "Prepared by your agent, nothing has run"
+        },
+        "insert": {
+          "label": "Insert"
+        },
+        "insertUnavailable": {
+          "tooltip": "The shell does not accept a safe paste, copy instead"
+        },
+        "tabLabel": {
+          "label": "Prepared script"
+        }
       },
       "startFailed": {
         "error": "Couldn’t start the terminal."

@@ -150,6 +150,9 @@ type Config struct {
 	Kept KeptStore
 	// Exec backs the exec tool, nil unregisters it; it is listed only while Exec.Enabled says so.
 	Exec *ExecConfig
+	// Prepared takes the SQL, curl and script the prepare tool hands the user; nil leaves it
+	// unregistered.
+	Prepared PreparedSink
 	// Limits are extra run_query limits beside the built-ins; nil means none.
 	Limits []Limit
 	// Prompts resolves the editable instruction and tool texts; nil means the registry defaults.
@@ -327,9 +330,13 @@ func (s *Server) server() *mcp.Server {
 }
 
 // serverFor is the tool set a request sees: the full one, or exec alone for a git-scope session.
+// A git-scope session never sees the full set: with git exec not wired it gets no tools.
 func (s *Server) serverFor(scope Scope) *mcp.Server {
-	if scope != ScopeGit || !s.gitExecOn() {
+	if scope != ScopeGit {
 		return s.server()
+	}
+	if !s.gitExecOn() {
+		return mcp.NewServer(&mcp.Implementation{Name: "kira-studio", Title: "Kira Studio", Version: serverVersion}, nil)
 	}
 	s.mcpMu.Lock()
 	defer s.mcpMu.Unlock()
@@ -390,6 +397,9 @@ func (s *Server) buildMCPServer() *mcp.Server {
 	}
 	if s.execEnabled() || s.gitExecOn() {
 		s.addExecTools(srv, src, ScopeFull)
+	}
+	if s.cfg.Prepared != nil {
+		s.addPrepareTool(srv, src)
 	}
 
 	if s.cfg.Audit != nil {

@@ -40,6 +40,10 @@ type offlineCopy struct {
 	mu  sync.Mutex
 	svc *fileservice.Service
 	idx index
+	// holds counts the open batches; while any is open the index is saved once, when the last
+	// closes, instead of after every change.
+	holds int
+	dirty bool
 }
 
 func openCopy(dir string) (*offlineCopy, error) {
@@ -59,8 +63,32 @@ func openCopy(dir string) (*offlineCopy, error) {
 
 func dataName(rel string) string { return path.Join(dataDir, rel) }
 
-// saveLocked writes the index; the caller holds mu.
+// hold batches index saves until the returned func runs: a sync that caches thousands of files
+// writes the index once, not once per file.
+func (c *offlineCopy) hold() func() {
+	c.mu.Lock()
+	c.holds++
+	c.mu.Unlock()
+	return func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.holds--; c.holds == 0 && c.dirty {
+			c.dirty = false
+			_ = c.writeIndexLocked() // a failed save only leaves the copy colder
+		}
+	}
+}
+
+// saveLocked writes the index, or marks it for the batch's end; the caller holds mu.
 func (c *offlineCopy) saveLocked() error {
+	if c.holds > 0 {
+		c.dirty = true
+		return nil
+	}
+	return c.writeIndexLocked()
+}
+
+func (c *offlineCopy) writeIndexLocked() error {
 	raw, err := json.Marshal(c.idx)
 	if err != nil {
 		return err
@@ -196,6 +224,14 @@ func (c *offlineCopy) read(rel string) (data []byte, i store.Info, known, kept b
 		return nil, infoOfKept(e), true, false
 	}
 	return b, infoOfKept(e), true, true
+}
+
+// current reports whether rel's bytes are kept at version v.
+func (c *offlineCopy) current(rel string, v store.Version) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e := c.idx[rel]
+	return e.Data && e.Version == v
 }
 
 // has reports whether rel's bytes are kept.

@@ -15,6 +15,8 @@ const historyMemoTTL = 30 * time.Second
 // historyMemo caches the board's history entries; archived rows change rarely.
 type historyMemo struct {
 	gen atomic.Uint64
+	// dirty marks a change the next board push has not announced yet.
+	dirty atomic.Bool
 
 	mu      sync.Mutex
 	built   uint64
@@ -24,7 +26,16 @@ type historyMemo struct {
 }
 
 // touchHistory drops the memo after any write that can change an archived task.
-func (b *TaskBoard) touchHistory() { b.history.gen.Add(1) }
+func (b *TaskBoard) touchHistory() {
+	b.history.gen.Add(1)
+	b.history.dirty.Store(true)
+}
+
+// History is the archived tasks; the board snapshot leaves them out.
+func (b *TaskBoard) History() (adewire.HistoryResult, error) {
+	entries, err := b.historyEntries()
+	return adewire.HistoryResult{History: entries}, err
+}
 
 // historyEntries returns the history wire, reading archived rows only on a memo miss; the slice is
 // shared read-only.

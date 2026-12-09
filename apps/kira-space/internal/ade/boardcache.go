@@ -206,6 +206,7 @@ func (b *TaskBoard) takeBoardPush() (adewire.BoardChangedEvent, bool) {
 		return adewire.BoardChangedEvent{}, false
 	}
 	ev := c.push.event()
+	ev.History = b.history.dirty.Swap(false)
 	c.push, c.pushTimer = boardChanges{}, nil
 	return ev, true
 }

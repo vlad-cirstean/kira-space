@@ -69,7 +69,8 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 				return fn(append(git.askpassBroker.Env(), opEnv...))
 			})
 		},
-		OpStore: repositories.HostGitOps, ShipRoots: []string{os.TempDir(), config.KiraSpaceHome()},
+		OwnsBranch: repositories.AdeTasks.HostBranchOwned,
+		OpStore:    repositories.HostGitOps, ShipRoots: []string{os.TempDir(), config.KiraSpaceHome()},
 		MCP: w.AgentRunner.ServePeer, WorkRoot: o.HostWorkRoot, Runner: o.HostRunner,
 	})
 	if err != nil {
@@ -78,6 +79,7 @@ func (w *Wired) wireDockerHosts(fleet *agentrunner.Fleet, repositories *repos.Re
 	}
 	mgr.Peer = place.Peer
 	fleet.Remote = place.Remote
+	fleet.Running = mgr.Running
 	w.HostsMgr, w.HostPlace = mgr, place
 	w.hostStore = store
 }
@@ -90,6 +92,18 @@ func (w *Wired) wireHostsSvc(repositories *repos.Repos) {
 		records = &hostspkg.Store{DB: repositories.HostGitOps.DB, Dialect: repositories.HostGitOps.Dialect}
 	}
 	svc := &bridge.HostsService{Records: records, OpLog: repositories.HostGitOps, Emit: w.Emitter}
+	if w.Docker != nil {
+		svc.Remote = docker.ConnectionOf(w.Docker.BoundService).EndpointRemote
+	}
+	if w.HostPlace != nil {
+		svc.Removed = w.HostPlace.Forget
+	}
+	svc.StopWork = func(ctx context.Context, hostID string) error {
+		if w.Work == nil {
+			return nil
+		}
+		return w.Work.StopAll(ctx, hostID)
+	}
 	if w.HostsMgr != nil {
 		svc.Runtime = w.HostsMgr
 		w.HostsMgr.OnChange = func(string, hostspkg.Info) { bridge.PublishHosts(svc) }
@@ -125,6 +139,13 @@ func (a adeHostPlace) Worktree(repoID, branch string) string {
 }
 
 func (a adeHostPlace) TaskStore(ctx context.Context, hostID, taskID string) (store.Follower, error) {
+	if !ade.StartsHost(ctx) {
+		st, err := a.place.StoreIfStarted(hostID, taskID)
+		if err != nil {
+			return nil, err
+		}
+		return st, nil
+	}
 	st, err := a.place.Store(ctx, hostID, taskID)
 	if err != nil {
 		return nil, err

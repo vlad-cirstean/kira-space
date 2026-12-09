@@ -5,6 +5,7 @@
     "command": "pwd",
     "createdAt": "<time>",
     "dirMode": "fixed",
+    "environment": "off",
     "id": "job-2",
     "kind": "script",
     "mcp": null,

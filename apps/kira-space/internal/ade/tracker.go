@@ -168,6 +168,8 @@ type Tracker struct {
 	turn map[string]turnState
 	// tools holds started, unended tool calls; MarkQuit counts an open call as work.
 	tools map[string]openTools
+	// toolAt is each record's last tool event time; memory only. Missing means no hook signal.
+	toolAt map[string]time.Time
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 	// placer says which host serves a launch; nil keeps every launch local.
@@ -223,6 +225,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		detached:       map[string]bool{},
 		turn:           map[string]turnState{},
 		tools:          map[string]openTools{},
+		toolAt:         map[string]time.Time{},
 		graceTimers:    map[string]*time.Timer{},
 		learning:       map[string]bool{},
 	}
@@ -308,6 +311,26 @@ func (t *Tracker) pruneExpiredPendingLocked(now time.Time) []string {
 	return expired
 }
 
+// dropPending removes a task's prepared-but-uncomposed intents that drop selects by step id and
+// purpose, releasing what each launch registered.
+func (t *Tracker) dropPending(taskID string, drop func(stepID, purpose string) bool) {
+	var ops []*oplog.Op
+	var records []string
+	t.mu.Lock()
+	for id, p := range t.pending {
+		if p.TaskID == taskID && drop(p.StepID, p.Purpose) {
+			delete(t.pending, id)
+			ops = append(ops, p.Op)
+			records = append(records, p.RecordID)
+		}
+	}
+	t.mu.Unlock()
+	for _, op := range ops {
+		op.Finish(oplog.StatusError, opLaunchSuperseded)
+	}
+	t.releaseExpired(records)
+}
+
 // releaseExpired tells OnStopped about intents that never composed; mu must not be held.
 func (t *Tracker) releaseExpired(recordIDs []string) {
 	if len(recordIDs) == 0 {
@@ -382,6 +405,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		Provider: agent.ID(), Op: args.Op,
 	}
 
+	var superseded []*oplog.Op
 	t.mu.Lock()
 	expired := t.pruneExpiredPendingLocked(now)
 	if intent.Resume {
@@ -394,11 +418,15 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		for id, p := range t.pending {
 			if p.RecordID == recordID {
 				delete(t.pending, id)
+				superseded = append(superseded, p.Op)
 			}
 		}
 	}
 	t.pending[terminalID] = intent
 	t.mu.Unlock()
+	for _, op := range superseded {
+		op.Finish(oplog.StatusError, opLaunchSuperseded)
+	}
 	t.releaseExpired(expired)
 	time.AfterFunc(t.deps.PendingTTL, func() { t.expirePending(terminalID) })
 
@@ -478,11 +506,16 @@ func (t *Tracker) learnSessionID(recordID string) (string, error) {
 	defer mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), locateTimeout)
 	defer cancel()
-	taken, err := t.deps.Store.AgentSessionIDsExcept(recordID)
-	if err != nil {
-		return "", fmt.Errorf("ade: learn session id: %w", err)
+	// A failed lookup counts as taken: claiming another record's conversation is worse than none.
+	taken := func(id string) bool {
+		owned, err := t.deps.Store.AgentSessionIDOwnedExcept(id, recordID)
+		if err != nil {
+			slog.Warn("ade: check agent session owner", "scope", "ade", "recordId", recordID, "err", err)
+			return true
+		}
+		return owned
 	}
-	id, err := loc.FindSession(ctx, harness.SessionQuery{Cwd: rec.Cwd, Since: time.UnixMilli(rec.StartedAt), Exclude: taken})
+	id, err := loc.FindSession(ctx, harness.SessionQuery{Cwd: rec.Cwd, Since: time.UnixMilli(rec.StartedAt), Taken: taken})
 	if err != nil {
 		slog.Warn("ade: find agent session", "scope", "ade", "recordId", recordID, "err", err)
 		return "", nil
@@ -587,6 +620,12 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	defer func() {
 		if composeErr != nil {
 			intent.Op.Finish(oplog.StatusError, composeErr.Error())
+			// Intent is consumed and no live entry exists: nothing else releases the launch's
+			// grant, config files, isolation dir and sandbox. A raced resume keeps its binding,
+			// which the winning session's stop releases.
+			if !errors.Is(composeErr, ErrSessionRunning) {
+				t.releaseExpired([]string{intent.RecordID})
+			}
 			return
 		}
 		intent.Op.Finish(oplog.StatusOK, "")
@@ -597,6 +636,35 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 
 	// Build the command first: Open rejects an over-long one afterwards, leaving a row for a run
 	// that never was.
+	composed, env, err := t.applyLaunchHooks(intent, terminalID, cwd, command)
+	if err != nil {
+		return "", nil, err
+	}
+	now := t.deps.Now()
+	if err := t.recordLaunch(intent, terminalID, now); err != nil {
+		return "", nil, err
+	}
+	t.registerLive(intent, terminalID, now)
+
+	// Compose runs before the PTY registers, so a racing Reconcile must not stop a new record.
+
+	if t.deps.OnChange != nil {
+		t.deps.OnChange()
+	}
+	if !intent.Resume && intent.TaskID != "" {
+		t.mu.Lock()
+		onStarted := t.deps.OnStarted
+		t.mu.Unlock()
+		if onStarted != nil {
+			onStarted(intent.TaskID)
+		}
+	}
+
+	return composed, env, nil
+}
+
+// applyLaunchHooks applies hooks and the prompt to the launch command and returns it with the env.
+func (t *Tracker) applyLaunchHooks(intent pendingIntent, terminalID, cwd, command string) (string, []string, error) {
 	composed, env := command, slices.Clone(intent.Env)
 	if place := t.placerFn(); place != nil && intent.TaskID != "" {
 		place(terminalID, intent.TaskID)
@@ -620,14 +688,17 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 	if len(composed) > terminal.MaxCommandBytes {
 		return "", nil, fmt.Errorf("%w: command is too long", ErrInvalidInput)
 	}
+	return composed, env, nil
+}
 
-	now := t.deps.Now()
+// recordLaunch marks a resumed record running or inserts a fresh one.
+func (t *Tracker) recordLaunch(intent pendingIntent, terminalID string, now time.Time) error {
 	if intent.Resume {
 		// Reserve before MarkRunning so concurrent composes cannot resume one record.
 		t.mu.Lock()
 		if _, held := t.byRecord[intent.RecordID]; held {
 			t.mu.Unlock()
-			return "", nil, ErrSessionRunning
+			return ErrSessionRunning
 		}
 		t.byRecord[intent.RecordID] = terminalID
 		t.mu.Unlock()
@@ -635,22 +706,27 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 			t.mu.Lock()
 			delete(t.byRecord, intent.RecordID)
 			t.mu.Unlock()
-			return "", nil, fmt.Errorf("ade: compose: %w", err)
+			return fmt.Errorf("ade: compose: %w", err)
 		}
-	} else {
-		rec := model.AdeSession{
-			ID: intent.RecordID, AgentSessionID: intent.AgentSessionID, Cwd: intent.Cwd,
-			State: model.AdeSessionStateRunning, TerminalID: terminalID,
-			StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
-			Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
-			StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider,
-		}
-		if err := t.deps.Store.InsertTUI(rec); err != nil {
-			return "", nil, fmt.Errorf("ade: compose: %w", err)
-		}
+		return nil
 	}
+	rec := model.AdeSession{
+		ID: intent.RecordID, AgentSessionID: intent.AgentSessionID, Cwd: intent.Cwd,
+		State: model.AdeSessionStateRunning, TerminalID: terminalID,
+		StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
+		Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
+		StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider,
+	}
+	if err := t.deps.Store.InsertTUI(rec); err != nil {
+		return fmt.Errorf("ade: compose: %w", err)
+	}
+	return nil
+}
 
+// registerLive tracks the launched record under its terminal.
+func (t *Tracker) registerLive(intent pendingIntent, terminalID string, now time.Time) {
 	t.mu.Lock()
+	defer t.mu.Unlock()
 	t.live[terminalID] = intent.RecordID
 	t.byRecord[intent.RecordID] = terminalID
 	t.spawnedAt[intent.RecordID] = now
@@ -659,23 +735,6 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 		t.fresh[intent.RecordID] = true
 	}
 	t.armGraceLocked(intent.RecordID)
-	t.mu.Unlock()
-
-	// Compose runs before the PTY registers, so a racing Reconcile must not stop a new record.
-
-	if t.deps.OnChange != nil {
-		t.deps.OnChange()
-	}
-	if !intent.Resume && intent.TaskID != "" {
-		t.mu.Lock()
-		onStarted := t.deps.OnStarted
-		t.mu.Unlock()
-		if onStarted != nil {
-			onStarted(intent.TaskID)
-		}
-	}
-
-	return composed, env, nil
 }
 
 // Abort is BoundService.AbortAgent's target after Open failed: a fresh record is deleted, a resumed
@@ -769,6 +828,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 		lastActive = now.UnixMilli()
 	}
 	delete(t.agentSessionID, recordID)
+	delete(t.toolAt, recordID)
 	delete(t.fresh, recordID)
 	t.clearTurnLocked(recordID)
 	delete(t.wake, recordID)
@@ -917,6 +977,7 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 	case harness.EventToolStart:
 		t.turn[recordID] = turnBusy
 		t.tools[recordID] = t.tools[recordID].start(ev.ToolUseID)
+		t.toolAt[recordID] = t.deps.Now()
 		if ev.Wakes && ev.AgentID == "" {
 			t.wake[recordID] = true
 		}
@@ -925,6 +986,7 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 		if open, ok := t.tools[recordID]; ok {
 			t.tools[recordID] = open.end(ev.ToolUseID)
 		}
+		t.toolAt[recordID] = t.deps.Now()
 	case harness.EventPrompt:
 		t.turn[recordID] = turnBusy
 		if ev.AgentID == "" {
@@ -1007,6 +1069,23 @@ const (
 	turnIdle                     // a main Stop with no background work or wake
 	turnInput                    // a permission or question prompt waits
 )
+
+// ToolWindow reports whether the agent session ran a tool call now or within grace. known is false
+// with no tool event seen for it (no hook signal), so the caller cannot tell.
+func (t *Tracker) ToolWindow(sessionID string, grace time.Duration) (known, active bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for rec, at := range t.toolAt {
+		if rec != sessionID && t.agentSessionID[rec] != sessionID {
+			continue
+		}
+		known = true
+		if t.tools[rec].count() > 0 || t.deps.Now().Sub(at) <= grace {
+			return true, true
+		}
+	}
+	return known, false
+}
 
 // openTools holds tool calls without an end event; id-less calls are only counted.
 type openTools struct {

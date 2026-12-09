@@ -44,6 +44,11 @@ function locked(c: DiskChange, needsText = false): boolean {
   return c.pending || (needsText && !!c.problem);
 }
 
+/** The paths the dialog lists that a footer button may resolve; never empty, which means all. */
+function resolvable(kind: 'accept' | 'discard'): string[] {
+  return (changes.data.value ?? []).filter((c) => !locked(c, kind === 'accept')).map((c) => c.path);
+}
+
 function stateLabel(c: DiskChange): string {
   return c.problem || t(`space.ade.details.diskState.${c.state}.label`);
 }
@@ -130,7 +135,8 @@ function stateLabel(c: DiskChange): string {
             variant="dialog"
             size="kira-lg"
             data-testid="ade-details-disk-discard-all"
-            @click="resolve('discard', [])"
+            :disabled="resolvable('discard').length === 0"
+            @click="resolve('discard', resolvable('discard'))"
           >
             {{ t('space.ade.details.diskDiscardAll.label') }}
           </Button>
@@ -138,7 +144,8 @@ function stateLabel(c: DiskChange): string {
             variant="dialog-primary"
             size="kira-lg"
             data-testid="ade-details-disk-accept-all"
-            @click="resolve('accept', [])"
+            :disabled="resolvable('accept').length === 0"
+            @click="resolve('accept', resolvable('accept'))"
           >
             {{ t('space.ade.details.diskAcceptAll.label') }}
           </Button>

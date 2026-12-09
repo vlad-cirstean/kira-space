@@ -10,6 +10,7 @@
         "command": "echo started; while [ ! -f '<stop>' ]; do sleep 0.1; done; echo bye; exit 4",
         "createdAt": "<masked>",
         "dirMode": "kira",
+        "environment": "off",
         "id": "serve",
         "kind": "script",
         "mcp": {
@@ -35,6 +36,7 @@
         "command": "echo hi",
         "createdAt": "<masked>",
         "dirMode": "kira",
+        "environment": "off",
         "id": "quick",
         "kind": "script",
         "mcp": {

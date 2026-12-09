@@ -208,7 +208,13 @@ test('a request tab with a body shows a tab-strip badge; one with none does not 
   await expect(withoutBody.locator('[data-testid="tab-badge"]')).toHaveCount(0);
 });
 
-const P15B_ENV = { id: 'env-p15b', name: 'Prod', sortOrder: 0, isActive: true };
+const P15B_ENV = {
+  id: 'env-p15b',
+  name: 'Prod',
+  file: 'prod.environment.yaml',
+  sortOrder: 0,
+  isActive: true,
+};
 const P15B_BASE_URL_VAR = {
   id: 'var-base-url',
   scope: 'environment',
@@ -890,7 +896,14 @@ test('the request variables panel lists the variables the request uses with thei
     ],
   };
   const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/{{region}}/{{apiKey}}');
-  const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, description: '' };
+  const ENV = {
+    id: 'env-1',
+    name: 'Prod',
+    file: 'prod.environment.yaml',
+    sortOrder: 0,
+    isActive: true,
+    description: '',
+  };
   const ENV_VAR = {
     id: 'var-env',
     scope: 'environment',
@@ -956,7 +969,13 @@ test('the request variables panel lists the variables the request uses with thei
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 });
 
-const GRPC_P18_ENV = { id: 'env-p18', name: 'Prod', sortOrder: 0, isActive: true };
+const GRPC_P18_ENV = {
+  id: 'env-p18',
+  name: 'Prod',
+  file: 'prod.environment.yaml',
+  sortOrder: 0,
+  isActive: true,
+};
 const GRPC_P18_BASE_URL_VAR = {
   id: 'var-target',
   scope: 'environment',
@@ -1011,6 +1030,7 @@ test('a metadata name cell suggests grpc-timeout (P18 D12)', async ({ relaunch }
 const GRPC_ENV_COLOR_A = {
   id: 'env-a',
   name: 'Prod',
+  file: 'prod.environment.yaml',
   sortOrder: 0,
   isActive: true,
   description: '',
@@ -1019,6 +1039,7 @@ const GRPC_ENV_COLOR_A = {
 const GRPC_ENV_COLOR_B = {
   id: 'env-b',
   name: 'Staging',
+  file: 'staging.environment.yaml',
   sortOrder: 1,
   isActive: false,
   description: '',
@@ -1055,8 +1076,8 @@ test('the environment select opens an app-drawn menu carrying each environment�
   if (!selectBox || !menuBox) throw new Error('api-environment-select or its menu has no box');
   expect(Math.round(menuBox.x + menuBox.width)).toBe(Math.round(selectBox.x + selectBox.width));
 
-  const noneRow = page.locator('[data-testid="api-environment-option-none"]');
-  await expect(noneRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/swatch-none/);
+  const offRow = page.locator('[data-testid="api-environment-option-off"]');
+  await expect(offRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/swatch-none/);
 
   const rows = page.locator('[data-testid="api-environment-option"]');
   await expect(rows).toHaveCount(2);
@@ -1067,7 +1088,7 @@ test('the environment select opens an app-drawn menu carrying each environment�
 
   await prodRow.click();
   await expect(menu).toHaveCount(0);
-  await expect(select).toHaveAttribute('data-value', 'env-a');
+  await expect(select).toHaveAttribute('data-value', 'prod');
 });
 
 test('an environment’s colour reaches the request view’s head band, and changes when the active environment changes (P18 D17)', async ({
@@ -1095,7 +1116,7 @@ test('an environment’s colour reaches the request view’s head band, and chan
   await expect(head.locator('[data-testid="conn-dot"]')).toHaveCount(0);
 
   await page.click('[data-testid="api-environment-select"]');
-  await page.click('[data-testid="api-environment-option"][data-value="env-b"]');
+  await page.click('[data-testid="api-environment-option"][data-value="staging"]');
 
   await expect(head).toHaveAttribute('data-hue', '');
 });

@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"log/slog"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
@@ -62,7 +63,7 @@ func (b *TaskBoard) launchReviewAgent(ctx context.Context, tc *taskCtx, tr *Trac
 		message = composeReviewMessage(b.prompts(), title, tc.task.JiraKey, tc.task.JiraURL, b.userNotes(tc.task.ID), lines, b.handoverFor(tc, cmpNonEmpty(stepID, b.currentStepID(tc))),
 			b.filesVarsFor(tc, "", "", "", false))
 		if step != nil && step.Prompt != "" {
-			message += "\n" + substitute(step.Prompt, repoVars(title, tc.task.JiraKey, lines), false)
+			message += "\n" + substitute(step.Prompt, repoVars(title, tc.task.JiraKey, lines))
 		}
 	}
 	l, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{
@@ -128,10 +129,15 @@ func (b *TaskBoard) forwardMessage(ctx context.Context, tc *taskCtx, sb model.Ad
 	if len(open) == 0 {
 		return "", nil, none, nil, invalid("%s", i18n.T("backend.space.ade.reviewStep.noOpen.body", nil))
 	}
+	var anchors map[string]commentAnchor
+	if entry, err := b.openRepo(ctx, sb.CodeRepoID); err == nil {
+		_, tip, _ := entry.WorktreeHead(ctx, tgt.Worktree)
+		anchors = b.commentAnchors(ctx, entry, tgt, tip)
+	}
 	message := llmprompts.AdeReviewForwardMessage.Text(b.prompts(), llmprompts.ReviewRoundVars{
 		Title: taskTitle(tc.task, tc.branches), JiraKey: tc.task.JiraKey, JiraURL: tc.task.JiraURL,
 		Repo: tc.nick[sb.CodeRepoID], Branch: sb.Name, Base: tgt.Base, Worktree: tgt.Worktree,
-		Comments: commentVars(open),
+		Comments: commentVars(open, anchors),
 	})
 	return message, open, tgt, store, nil
 }
@@ -171,6 +177,12 @@ func (b *TaskBoard) ForwardReviewComments(ctx context.Context, branchID string) 
 	if err := b.reviewableBranch(tc, sb); err != nil {
 		return 0, err
 	}
+	// The comments belong to a workflow round: removing them would fail its replies.
+	if live, err := b.branchRoundLive(sb); err != nil {
+		return 0, err
+	} else if live {
+		return 0, invalid("%s", i18n.T("backend.space.ade.reviewStep.roundLive.body", nil))
+	}
 	tr, err := b.tracker()
 	if err != nil {
 		return 0, err
@@ -200,4 +212,15 @@ func (b *TaskBoard) ForwardReviewComments(ctx context.Context, branchID string) 
 	}
 	b.emitReview(sb.TaskID, sb.ID)
 	return len(open), nil
+}
+
+// branchRoundLive reports whether a review round of the branch is pending or running.
+func (b *TaskBoard) branchRoundLive(sb model.AdeTaskBranch) (bool, error) {
+	rounds, err := b.deps.Tasks.ReviewRounds(sb.TaskID)
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(rounds, func(r model.AdeRun) bool {
+		return r.BranchID == sb.ID && (r.State == model.AdeRunPending || r.State == model.AdeRunRunning)
+	}), nil
 }

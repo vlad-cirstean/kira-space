@@ -55,7 +55,6 @@ function board(specs: TaskSpec[], extra: Partial<Board> = {}): Board {
     pairs: [],
     statuses: DEFAULT_STATUSES,
     statusDefaults: DEFAULT_STATUS_DEFAULTS,
-    history: [],
     repos: [],
     worktreeBasePath: '',
     autofetchMinutes: 0,
@@ -70,6 +69,7 @@ function view(b: Board, over: Partial<TimelineInput> = {}, settings = SETTINGS) 
     today: TODAY,
     localDayOf: (ms) => new Date(ms).toISOString().slice(0, 10),
     repoLabel: (id) => id,
+    history: [],
     showAllItems: false,
     showHistory: false,
     ...over,
@@ -303,15 +303,13 @@ describe('7-day window', () => {
 describe('history', () => {
   test('counts archived tasks inside the window and shows them on their day', () => {
     const noon = (offset: number) => Date.UTC(2026, 8, 22 + offset, 12);
-    const v = view(
-      board([{ id: 'a', day: 0 }], {
-        history: [
-          { taskId: 'h1', title: 'one', codeRepoIds: [], mergedAt: null, archivedAt: noon(-1) },
-          { taskId: 'h2', title: 'two', codeRepoIds: [], mergedAt: null, archivedAt: noon(-20) },
-        ],
-      }),
-      { showHistory: true },
-    );
+    const v = view(board([{ id: 'a', day: 0 }]), {
+      showHistory: true,
+      history: [
+        { taskId: 'h1', title: 'one', codeRepoIds: [], mergedAt: null, archivedAt: noon(-1) },
+        { taskId: 'h2', title: 'two', codeRepoIds: [], mergedAt: null, archivedAt: noon(-20) },
+      ],
+    });
     expect(v.historyCount).toBe(1);
     expect(v.historyTip).toBe('1 archived task in the last 2 weeks');
     expect(v.bands.find((x) => x.key === -1)?.history.map((h) => h.taskId)).toEqual(['h1']);

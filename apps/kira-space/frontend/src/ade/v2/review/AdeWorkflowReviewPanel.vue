@@ -35,7 +35,10 @@ import { useReviewComments } from './useReviewComments';
 const props = defineProps<{ target: ReviewWindowTarget }>();
 const emit = defineEmits<{ openFile: [path: string, origin: ReviewComment['origin']] }>();
 
-const step = useReviewStep(() => props.target.branchId);
+const step = useReviewStep(
+  () => props.target.taskId,
+  () => props.target.branchId,
+);
 const state = computed(() => step.data.value ?? null);
 const run = computed(() => state.value?.run ?? null);
 const phase = computed<ReviewPhase>(() => run.value?.review?.phase ?? 'waiting');

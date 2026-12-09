@@ -158,16 +158,9 @@ func (b *TaskBoard) decideLoop(tc *taskCtx, plan []stepView, run model.AdeRun, o
 }
 
 func (b *TaskBoard) lastRunOf(taskID, stepID, branchID string) (model.AdeRun, bool) {
-	runs, err := b.deps.Tasks.RunsOfTask(taskID)
+	last, found, err := b.deps.Tasks.LatestStepRun(taskID, stepID, branchID)
 	if err != nil {
 		return model.AdeRun{}, false
-	}
-	var last model.AdeRun
-	found := false
-	for _, r := range runs {
-		if r.Purpose == "" && r.StepID == stepID && r.BranchID == branchID && (!found || r.Attempt > last.Attempt) {
-			last, found = r, true
-		}
 	}
 	return last, found
 }

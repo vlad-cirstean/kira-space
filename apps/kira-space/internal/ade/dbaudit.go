@@ -10,22 +10,29 @@ import (
 
 // DbAuditReader is the audit store as the board reads it.
 type DbAuditReader interface {
-	ListForTask(taskID string) ([]model.DbAuditCall, error)
+	ListForTask(taskID string, limit int) ([]model.DbAuditCall, int, error)
 }
 
-// DbAudit lists a task's Kira Studio calls, newest first, with their approvals; archived tasks too.
-func (b *TaskBoard) DbAudit(_ context.Context, taskID string) ([]adewire.DbAuditEntry, error) {
+// DbAuditPage is how many calls a task's trail lists when the caller names no limit.
+const DbAuditPage = 200
+
+// DbAudit lists a task's newest limit Kira Studio calls (DbAuditPage when 0), newest first, with
+// their approvals; archived tasks too. total is every call the task holds.
+func (b *TaskBoard) DbAudit(_ context.Context, taskID string, limit int) (out []adewire.DbAuditEntry, total int, err error) {
 	task, err := b.deps.Tasks.GetTask(taskID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	out := []adewire.DbAuditEntry{}
+	out = []adewire.DbAuditEntry{}
 	if b.deps.DbAudit == nil {
-		return out, nil
+		return out, 0, nil
 	}
-	rows, err := b.deps.DbAudit.ListForTask(taskID)
+	if limit <= 0 {
+		limit = DbAuditPage
+	}
+	rows, total, err := b.deps.DbAudit.ListForTask(taskID, limit)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	tc := &taskCtx{}
 	if wf, ok := b.taskWorkflow(task); ok {
@@ -64,5 +71,5 @@ func (b *TaskBoard) DbAudit(_ context.Context, taskID string) ([]adewire.DbAudit
 		}
 		out = append(out, e)
 	}
-	return out, nil
+	return out, total, nil
 }

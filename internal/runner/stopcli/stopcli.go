@@ -48,14 +48,21 @@ func Run(cmd string, args []string, w, errw io.Writer) int {
 	return stop(context.Background(), w, errw, *home, *grace)
 }
 
+// hostWorkRunner is the runner home on a host container's work volume.
+const hostWorkRunner = "/kira/work/runner"
+
 // Home is the runner home to scan: the parent of $KIRA_RUNNER_STATE, else the desktop's
-// <KiraSpaceHome>/runner when it exists, else $HOME/.kira/runner (a host container).
+// <KiraSpaceHome>/runner when it exists, else the work volume's runner home of a host container
+// (/kira/work/runner, where its daemons keep state) when it exists, else $HOME/.kira/runner.
 func Home() (string, error) {
 	if s := os.Getenv(StateEnv); s != "" {
 		return filepath.Dir(s), nil
 	}
 	if d := filepath.Join(kirapaths.SpaceHome(), "runner"); isDir(d) {
 		return d, nil
+	}
+	if isDir(hostWorkRunner) {
+		return hostWorkRunner, nil
 	}
 	h, err := os.UserHomeDir()
 	if err != nil {

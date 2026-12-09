@@ -10,14 +10,31 @@ import type {
   ReviewCommentKind,
   ReviewFileStatus,
 } from '@kira/git-ipc';
-import type { FileListing } from '@shared/domain/repo';
+import type { FileStatusCode } from '@shared/domain/repo';
 import type { RunOutcome } from '@shared/domain/runOutcome';
 import type { StatusColour } from '@theme/colour';
 
-/** A branch's file listing and its root; main when that root is the main worktree. */
-export interface TaskFileListing extends FileListing {
+/** One folder entry read from disk; a symlink is a file entry. */
+export interface TaskFileEntry {
+  name: string;
+  dir: boolean;
+}
+/** One folder of a branch's worktree and its root; main when that root is the main worktree. */
+export interface TaskFileDir {
+  entries: TaskFileEntry[];
+  truncated: boolean;
   root: string;
   main: boolean;
+}
+/** Worktree paths whose name holds the filter. */
+export interface TaskFoundPaths {
+  paths: { path: string; dir: boolean }[];
+  truncated: boolean;
+}
+export type TaskFileStatus = Record<string, FileStatusCode>;
+export interface TaskFilesDirArgs {
+  branchId: string;
+  dir: string;
 }
 export interface Jira {
   key: string;
@@ -426,6 +443,9 @@ export interface FinishReviewArgs {
 export interface ReviewEvent {
   taskId: string;
   branchId: string;
+  /** A comment write names its review session here; taskId and branchId are then empty. */
+  gitRepoId?: string;
+  branch?: string;
 }
 /** What the agent reported beyond status and summary. */
 interface AgentReport {
@@ -714,8 +734,15 @@ export interface DbAuditEntry {
   durationMs: number | null;
   approvals: DbAuditApproval[];
 }
+export interface DbAuditArgs {
+  taskId: string;
+  /** 0 asks for the default page. */
+  limit: number;
+}
 export interface DbAuditResult {
   entries: DbAuditEntry[];
+  /** Every call the task holds; above entries.length means older calls remain. */
+  total: number;
 }
 export interface DbAuditEvent {
   taskId: string;
@@ -728,6 +755,8 @@ export interface UpdateHandoverArgs {
   id: string;
   /** '' deletes the row. A note row may reach 1 MiB, other rows 16 KiB. */
   body: string;
+  /** The row's `updatedAt` when the edit began; a newer row refuses the write. 0 skips it. */
+  updatedAt: number;
 }
 /** `notes` replaces the stage's draft handover; '' drops it; absent keeps it. */
 export interface StepDoneArgs {
@@ -758,6 +787,8 @@ export interface Plan {
   queuedAfter: Record<string, string> /* branchId -> branchId */;
   unpushed: Record<string, boolean>;
   backlog: string[] /* Backlog shelf taskIds in order */;
+  /** Version of `order`; a plan write names the one it started from. */
+  orderRev: string;
 }
 export interface HistoryEntry {
   taskId: string;
@@ -778,6 +809,10 @@ export interface RepoState {
   /** Repo facts shown from the last good, past the deadline; a push follows. */
   updating?: boolean;
 }
+/** Archived tasks, newest first; read apart from the board. */
+export interface HistoryResult {
+  history: HistoryEntry[];
+}
 export interface Board {
   tasks: Task[];
   statuses: TaskStatusDef[];
@@ -785,7 +820,6 @@ export interface Board {
   branches: Branch[];
   plan: Plan;
   pairs: Pair[];
-  history: HistoryEntry[];
   repos: RepoState[] /* repos used by tasks only */;
   worktreeBasePath: string;
   autofetchMinutes: number;
@@ -919,7 +953,6 @@ export interface Session {
   resumes: string /* headless claude id */;
   purpose: '' | 'review';
   cwd: string;
-  cwdMissing: boolean;
   sandbox: RunSandboxBadge | null /* tui manual step */;
   startedAt: number;
   lastActiveAt: number;
@@ -1080,6 +1113,8 @@ export interface BoardChangedEvent {
   refs?: boolean;
   /** Tasks the push touches; null or absent means all. */
   taskIds?: string[] | null;
+  /** True: archived tasks may have changed; refetch the history. */
+  history?: boolean;
 }
 export interface LogEvent {
   kind: LogKind;
@@ -1103,6 +1138,8 @@ export interface MobileOpenLaunchEvent {
 export interface CreateTaskArgs {
   title: string;
   jira: Jira | null;
+  /** A pasted Jira key or issue link; the backend parses it and refuses anything else. */
+  jiraText?: string;
   hostUrl: string;
   /** The first note; '' adds none. */
   notes: string;
@@ -1263,6 +1300,8 @@ export interface HostLinkTarget {
   onTaskId: string /* live task already holding branch */;
 }
 export interface SetPlanArgs {
+  /** `plan.orderRev` the order was built from; a changed order refuses the write. */
+  orderRev: string;
   order: string[];
   days: Record<string, string | null> /* null = Later */;
 }
@@ -1349,6 +1388,12 @@ export interface RecordMergeArgs {
   branchId: string;
   target: string;
 }
+export interface BeginMergeArgs {
+  branchId: string;
+  target: string;
+  push: boolean;
+}
+
 export interface StartRunArgs {
   taskId: string;
   branchNames: Record<string, string> /* branchId -> name, '' = derived from the task title */;
@@ -1450,6 +1495,8 @@ export interface TrackedUpdate {
   /** Count per concept. */
   counts: Record<string, number>;
   changedAt: number;
+  /** When the snapshot shown was taken; send it back with MarkTrackedSeen. */
+  observedAt: number;
 }
 export interface TrackedUpdatesResult {
   updates: TrackedUpdate[];
@@ -1458,4 +1505,6 @@ export interface MarkTrackedSeenArgs {
   taskId: string;
   /** Empty = every item of the task. */
   itemKeys: string[];
+  /** The newest `observedAt` the user was shown; later changes stay unseen. */
+  observedAt: number;
 }

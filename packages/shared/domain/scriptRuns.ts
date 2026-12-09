@@ -78,6 +78,7 @@ export const scriptRunEnvVarSchema = /*#__PURE__*/ z.object({
   name: z.string(),
   value: z.string(),
   secret: z.boolean(),
+  // The param a row comes from, or `env:<environment name>` for a bound-environment variable.
   fromVar: z.string(),
   saved: z.boolean(),
 });
@@ -123,6 +124,10 @@ export const scriptRunPreviewSchema = /*#__PURE__*/ z.object({
   prompt: z.array(scriptRunPartSchema),
   suffix: z.string(),
   env: z.array(scriptRunEnvVarSchema),
+  // Environment variables the run does not get: invalid name, KIRA_ prefix, secret of a smart run.
+  envSkipped: z.array(z.string()).optional(),
+  // The bound environment holds a secret.
+  envSecret: z.boolean().optional(),
   command: z.string(),
   model: z.string(),
   maxBudgetUsd: z.number(),

@@ -18,14 +18,6 @@ export type RepoSummary = z.infer<typeof repoSummarySchema>;
 export const fileStatusCodeSchema = /*#__PURE__*/ z.enum(['M', 'A', 'D', '?']);
 export type FileStatusCode = z.infer<typeof fileStatusCodeSchema>;
 
-export const fileListingSchema = /*#__PURE__*/ z.object({
-  paths: z.array(z.string()),
-  status: /*#__PURE__*/ z.record(z.string(), fileStatusCodeSchema),
-  // Cap on one IPC payload (200,000 paths): true means the tree shows a prefix of the repository.
-  truncated: z.boolean(),
-});
-export type FileListing = z.infer<typeof fileListingSchema>;
-
 export const fileStatSchema = /*#__PURE__*/ z.object({ size: z.number(), hash: z.string() });
 export type FileStat = z.infer<typeof fileStatSchema>;
 
@@ -36,15 +28,19 @@ export const fileContentSchema = /*#__PURE__*/ z.object({
   limitBytes: z.number(),
   language: z.string(),
   stat: fileStatSchema.optional(),
+  // Found text that is not valid UTF-8: viewable, never editable.
+  notUtf8: z.boolean().optional(),
+  // A `.git` pointer file of a linked worktree, or a file under one: viewable, never editable.
+  readOnly: z.boolean().optional(),
 });
 export type FileContent = z.infer<typeof fileContentSchema>;
 
 export type FileRead = FileContent | { kind: 'unchanged'; stat?: FileStat };
 
 // ReadFileForEdit: FileContent's classification plus the content hash a save must present;
-// `notUtf8` for bytes JSON cannot carry.
+// `notUtf8` for bytes JSON cannot carry, `readOnly` for a `.git` pointer file.
 export const editContentSchema = /*#__PURE__*/ z.object({
-  kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing', 'notUtf8']),
+  kind: /*#__PURE__*/ z.enum(['found', 'binary', 'tooLarge', 'missing', 'notUtf8', 'readOnly']),
   text: z.string(),
   hash: z.string(),
   language: z.string(),

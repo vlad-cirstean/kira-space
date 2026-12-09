@@ -66,6 +66,9 @@ func (c scriptControl) Exposed() ([]dbmcp.ExposedScript, error) {
 func approvalValues(env []scriptruns.EnvVar, params bool) []dbmcp.ApprovalValue {
 	out := make([]dbmcp.ApprovalValue, 0, len(env))
 	for _, e := range env {
+		if params && e.FromEnvironment() {
+			continue
+		}
 		name := e.Name
 		if params {
 			name = e.FromVar
@@ -86,7 +89,7 @@ func (c scriptControl) Plan(scriptID string, params map[string][]string) (dbmcp.
 	}
 	return dbmcp.ScriptPlan{
 		Hash: pv.Hash, Command: pv.Command, Cwd: pv.Dir.Path, Blocker: pv.Blocker, Missing: pv.Missing,
-		Params: approvalValues(pv.Env, true), Env: approvalValues(pv.Env, false),
+		Params: approvalValues(pv.Env, true), Env: approvalValues(pv.Env, false), EnvSecret: pv.EnvSecret,
 	}, nil
 }
 

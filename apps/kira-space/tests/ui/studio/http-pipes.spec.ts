@@ -1,7 +1,12 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
+import {
+  bindActiveEnvironment,
+  httpResponse,
+  openHttpModeAndNewRequest,
+  PROD_ENV,
+} from './support/apiMode';
 import { editorText } from './support/editorText';
 
 // Go tests prove what Go masks; this file proves the UI adds no leak.
@@ -9,7 +14,7 @@ import { editorText } from './support/editorText';
 test('a piped secret is never resolved client-side — the literal reference reaches httpSend, and the mocked Go response comes back masked', async ({
   relaunch,
 }) => {
-  const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, description: '' };
+  const ENV = PROD_ENV;
   const TOKEN_VAR = {
     id: 'var-token',
     scope: 'environment',
@@ -45,6 +50,7 @@ test('a piped secret is never resolved client-side — the literal reference rea
   const { window: page, control } = await relaunch({ control: CONTROL });
 
   await openHttpModeAndNewRequest(page);
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/v1');
   await page.click('[data-testid="http-request-pane-headers"]');
   const firstHeaderRow = page.locator('[data-testid="http-header-row"]').first();
@@ -99,7 +105,7 @@ test('the Raw pane and the persisted history entry both show the masked referenc
     storedBytes: 0,
   };
 
-  const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, description: '' };
+  const ENV = PROD_ENV;
   const TOKEN_VAR = {
     id: 'var-token',
     scope: 'environment',
@@ -124,6 +130,7 @@ test('the Raw pane and the persisted history entry both show the masked referenc
   const { window: page } = await relaunch({ control: CONTROL });
 
   await openHttpModeAndNewRequest(page);
+  await bindActiveEnvironment(page);
   await page.fill(
     '[data-testid="http-url"]',
     'https://api.example.com/v1?token={{token | base64}}',
@@ -160,6 +167,7 @@ test('a request using both {{secret}} and {{secret | base64}} masks both forms, 
   const { window: page } = await relaunch({ control: CONTROL });
 
   await openHttpModeAndNewRequest(page);
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/v1');
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');

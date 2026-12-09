@@ -104,7 +104,7 @@ func answerItem(t *testing.T, app *flowharness.App, it approvals.Item, approve b
 
 func dbAudit(t *testing.T, app *flowharness.App, taskID string) adewire.DbAuditResult {
 	t.Helper()
-	res, err := app.W.AdeTask.DbAudit(ctx, adewire.TaskArgs{TaskID: taskID})
+	res, err := app.W.AdeTask.DbAudit(ctx, adewire.DbAuditArgs{TaskID: taskID})
 	if err != nil {
 		t.Fatalf("DbAudit: %v", err)
 	}
@@ -259,6 +259,16 @@ func TestDbAuditTrail(t *testing.T) {
 		}
 	}
 	app.Contract(t, dbAuditScenario, "AdeTaskService.DbAudit#list", got, dbAuditMask)
+
+	// A limit returns the newest calls and the task's whole count.
+	if got.Total != 7 {
+		t.Fatalf("total = %d, want 7", got.Total)
+	}
+	page, err := app.W.AdeTask.DbAudit(ctx, adewire.DbAuditArgs{TaskID: task.ID, Limit: 3})
+	if err != nil || len(page.Entries) != 3 || page.Total != 7 || page.Entries[0].ID != got.Entries[0].ID {
+		t.Fatalf("limit 3 = %d entries, total %d, %v; want the newest 3 of 7", len(page.Entries), page.Total, err)
+	}
+	app.Contract(t, dbAuditScenario, "AdeTaskService.DbAudit#page", page, dbAuditMask)
 
 	// 8. The external server (global token) is never audited.
 	if _, err := app.W.DbMcp.SetEnabled(bridge.DbMcpSetEnabledArgs{Enabled: true}); err != nil {

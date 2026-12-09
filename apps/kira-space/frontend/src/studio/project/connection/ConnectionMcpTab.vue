@@ -307,7 +307,7 @@ const idBase = useId();
       {{ t('studio.project.connectionDialog.mcp.enforceModes.body') }}
     </FieldDescription>
     <FieldDescription class="w-full" data-testid="connection-mcp-access">
-      <strong>{{ t('studio.project.connectionDialog.mcp.access.label') }}</strong>
+      <strong>{{ t('common.mcp.access.label') }}</strong>
       <span data-testid="connection-mcp-access-summary"> {{ accessSummary }}.</span>
       <span data-testid="connection-mcp-access-enforcement">
         {{ t(ENFORCEMENT_KEYS[enforcement] as MessageKey) }}</span

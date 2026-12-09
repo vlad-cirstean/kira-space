@@ -342,9 +342,13 @@ test('collections — no environments category in the panel; the header action o
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
   await expect(page.locator('[data-testid="matrix-col-env-prod"]')).toBeVisible();
   await expect(page.locator('[data-testid="matrix-col-env-staging"]')).toBeVisible();
-  await expect(page.locator('[data-testid="tab"][data-tab-kind="environments"]')).toHaveCount(1);
+  await expect(
+    page.locator('[data-testid="tab"][data-tab-kind="environments-editor"]'),
+  ).toHaveCount(1);
   await page.click('[data-testid="api-environments"]');
-  await expect(page.locator('[data-testid="tab"][data-tab-kind="environments"]')).toHaveCount(1);
+  await expect(
+    page.locator('[data-testid="tab"][data-tab-kind="environments-editor"]'),
+  ).toHaveCount(1);
 });
 
 test('collections — Postman import builds the contract tree and export asks for a save path', async ({
@@ -469,7 +473,7 @@ test('collections — after a restart the tree and the active environment come b
   }>('api-restart', 'CollectionsService.List');
   const envs = contract<{ id: string; name: string; isActive: boolean }[]>(
     'api-restart',
-    'VariablesService.ListEnvironments',
+    'EnvironmentsService.List',
   );
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: tree },

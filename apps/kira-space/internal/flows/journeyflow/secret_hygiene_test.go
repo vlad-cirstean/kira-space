@@ -9,6 +9,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -50,8 +51,9 @@ func TestSecretsNeverReachDisk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	app.BindCollection(t, col.ID, environments.BindingActive)
 	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "token", Value: apiTok, Secret: true})
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: env.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
 	args := bridge.HttpSendArgs{}

@@ -4,7 +4,7 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { errorText } from '@workbench/bridge/codedError';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
-import { useAdeBoardUiStore } from './adeBoardUi';
+import { useAdeTaskFailuresStore } from './adeTaskFailures';
 
 export type AdeOpKind =
   // Client ops wrapping an awaited bridge call.
@@ -104,7 +104,7 @@ export type AdeOpInput = Omit<AdeOp, 'source'>;
 // In-flight ADE ops: client bridge calls run in the background once confirmed, plus backend ops
 // mirrored from the op log.
 export const useAdeOpsStore = defineStore('adeOps', () => {
-  const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const ops = reactive(new Map<string, AdeOp>());
 
   function forTask(taskId: string): AdeOp[] {
@@ -125,7 +125,7 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
 
   function fail(op: AdeOp, err: unknown): string {
     const message = errorText(err);
-    if (op.taskId) ui.actionError[op.taskId] = message;
+    if (op.taskId) failures.actionError[op.taskId] = message;
     return message;
   }
 
@@ -135,7 +135,7 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
     if (ops.has(input.id)) return false;
     const op: AdeOp = { ...input, source: 'client' };
     ops.set(op.id, op);
-    if (op.taskId) delete ui.actionError[op.taskId];
+    if (op.taskId) delete failures.actionError[op.taskId];
     try {
       await fn();
     } catch (err) {

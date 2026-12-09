@@ -293,39 +293,38 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     menuExtras: incognitoMenuExtras,
     parseState: parseStateWith(grpcRequestTabStateSchema),
   },
-  // Variables tab (kind `environments`): no state, one fixed `path`, so openTab's `reuse: true`
-  // yields one.
-  environments: {
-    mode: STUDIO_TAB_KIND_MODE.environments,
+  // Environments editor: no state, one fixed `path`, so openTab's `reuse: true` yields one per
+  // workspace.
+  'environments-editor': {
+    mode: STUDIO_TAB_KIND_MODE['environments-editor'],
     title: () => t('common.module.variables.label'),
     icon: () => ICON.variables,
     railColor: () => undefined,
     defaultState: (): EnvironmentsTabState => ({}),
     // Nothing to vary: a duplicate is the same tab.
     duplicateState: (): EnvironmentsTabState => ({}),
-    // Environment list lives in api/state/variables.ts; this tab owns none, so closing frees
-    // nothing.
+    // The environment list lives in the environments store; this tab owns none.
     dropResources: noDrop,
     menuExtras: () => [],
     parseState: parseStateWith(environmentsTabStateSchema),
   },
 };
 
-// Restore only: a saved `variable-set` row comes back as the Variables tab. Drop at v0.4.0 (minor
-// bump rule).
+// Restore only: a saved `variable-set` or `environments` row comes back as the environments editor.
+// Drop at v0.4.0 (minor bump rule).
 export function restoreLegacyVariableTabs<T extends { kind: string; path: string; state: unknown }>(
   rows: readonly T[],
 ): T[] {
   const out: T[] = [];
-  let seen = rows.some((r) => r.kind === 'environments');
+  let seen = rows.some((r) => r.kind === 'environments-editor');
   for (const row of rows) {
-    if (row.kind !== 'variable-set') {
+    if (row.kind !== 'variable-set' && row.kind !== 'environments') {
       out.push(row);
       continue;
     }
     if (seen) continue;
     seen = true;
-    out.push({ ...row, kind: 'environments', path: 'environments', state: {} } as T);
+    out.push({ ...row, kind: 'environments-editor', path: 'environments', state: {} } as T);
   }
   return out;
 }

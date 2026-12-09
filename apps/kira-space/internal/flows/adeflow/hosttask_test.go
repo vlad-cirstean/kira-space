@@ -333,3 +333,31 @@ func TestHostTaskNeverRunsLocally(t *testing.T) {
 		}
 	})
 }
+
+// A branch only the remote has is seeded into the host with its commits, not from main.
+func TestHostTaskRemoteOnlyBranch(t *testing.T) {
+	f := newHostFixture(t, []fakeagent.Action{{Name: "done"}}, "")
+	clone := filepath.Join(f.app.Work, "api")
+	git := func(args ...string) string { return gitOut(t, clone, args...) }
+	git("switch", "-q", "-c", "feat/remote-only")
+	if err := os.WriteFile(filepath.Join(clone, "remote.txt"), []byte("remote\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git("add", "remote.txt")
+	git("commit", "-q", "-m", "remote work")
+	want := git("rev-parse", "HEAD")
+	git("push", "-q", "origin", "feat/remote-only")
+	git("switch", "-q", "-")
+	git("branch", "-q", "-D", "feat/remote-only")
+
+	if _, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branch(t).ID, Name: "feat/remote-only", Existing: true}); err != nil {
+		t.Fatalf("SetTaskBranch: %v", err)
+	}
+	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.taskID}); err != nil {
+		t.Fatalf("StartRun: %v", err)
+	}
+	waitRun(t, f.app, f.taskID, "one", "running", "done")
+	if got := gitOut(t, f.worktree("feat/remote-only"), "rev-parse", "HEAD"); got != want {
+		t.Fatalf("host branch at %s, want the remote branch tip %s", got, want)
+	}
+}

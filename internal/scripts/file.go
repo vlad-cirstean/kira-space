@@ -50,19 +50,21 @@ func (l StringList) MarshalJSON() ([]byte, error) {
 
 // File is a run file, the config of one run, snake_case in YAML; Id is the file stem.
 type File struct {
-	Name       string         `json:"name"`
-	Kind       string         `json:"kind,omitempty"`
-	Command    string         `json:"command,omitempty"`
-	Prompt     string         `json:"prompt,omitempty"`
-	Collection string         `json:"collection,omitempty"`
-	Color      string         `json:"color,omitempty"`
-	Dir        string         `json:"dir,omitempty"`
-	Path       string         `json:"path,omitempty"`
-	UseAdeDir  bool           `json:"use_ade_dir,omitempty"`
-	Params     []FileParam    `json:"params,omitempty"`
-	Smart      *FileSmart     `json:"smart,omitempty"`
-	Schedule   *FileSchedule  `json:"schedule,omitempty"`
-	MCP        *FileMCPAccess `json:"mcp,omitempty"`
+	Name       string `json:"name"`
+	Kind       string `json:"kind,omitempty"`
+	Command    string `json:"command,omitempty"`
+	Prompt     string `json:"prompt,omitempty"`
+	Collection string `json:"collection,omitempty"`
+	Color      string `json:"color,omitempty"`
+	Dir        string `json:"dir,omitempty"`
+	Path       string `json:"path,omitempty"`
+	UseAdeDir  bool   `json:"use_ade_dir,omitempty"`
+	// Environment binds to the global environments: off (absent), active or an id.
+	Environment string         `json:"environment,omitempty"`
+	Params      []FileParam    `json:"params,omitempty"`
+	Smart       *FileSmart     `json:"smart,omitempty"`
+	Schedule    *FileSchedule  `json:"schedule,omitempty"`
+	MCP         *FileMCPAccess `json:"mcp,omitempty"`
 }
 
 type FileMCPAccess struct {
@@ -113,7 +115,7 @@ type FileSchedule struct {
 func (f File) Fields() CustomScriptFields {
 	out := CustomScriptFields{
 		Name: f.Name, Command: f.Command, Collection: f.Collection, Color: palette.Normalize(f.Color),
-		DirMode: f.Dir, WorkingDir: f.Path, Kind: f.Kind, UseAdeDir: f.UseAdeDir,
+		DirMode: f.Dir, WorkingDir: f.Path, Kind: f.Kind, UseAdeDir: f.UseAdeDir, Environment: f.Environment,
 	}
 	if f.Kind == KindSmart {
 		out.Command = f.Prompt
@@ -152,6 +154,9 @@ func (f File) Fields() CustomScriptFields {
 // FileOf converts validated fields to a file; a normal field at its default is left out.
 func FileOf(f CustomScriptFields) File {
 	out := File{Name: f.Name, Kind: f.Kind, Collection: f.Collection, Dir: f.DirMode, Path: f.WorkingDir, UseAdeDir: f.UseAdeDir}
+	if f.Environment != EnvOff {
+		out.Environment = f.Environment
+	}
 	if f.Color != "" && f.Color != "none" {
 		out.Color = f.Color
 	}

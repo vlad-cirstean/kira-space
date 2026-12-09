@@ -286,3 +286,50 @@ func TestLinkCategories(t *testing.T) {
 		t.Errorf("found row = %+v, want source notes", a)
 	}
 }
+
+// A taken URL is refused or known whatever its case or fragment; no row is overwritten or dropped.
+func TestLinkTakenURLNormalised(t *testing.T) {
+	app, task, add := linkTask(t, "Taken")
+	rows := func() []adewire.Artifact {
+		t.Helper()
+		var out []adewire.Artifact
+		for _, a := range artifactsOf(t, app, task.ID).Artifacts {
+			if a.ID != "" {
+				out = append(out, a)
+			}
+		}
+		return out
+	}
+	host := "https://forge.test/acme/api/-/merge_requests/8"
+	if res := add(host); res.Filed != "host" {
+		t.Fatalf("host slot = %+v", res)
+	}
+	add("https://wiki.example/a")
+	b := add("https://wiki.example/b").Artifact
+	design := add("Design v2 https://wiki.example/doc").Artifact
+	if b == nil || design == nil {
+		t.Fatal("stored rows missing")
+	}
+	n := len(rows())
+
+	// Edit onto a URL another row holds, differing by case and fragment.
+	if _, err := app.W.AdeTask.EditLink(ctx, adewire.EditLinkArgs{TaskID: task.ID, Slot: "stored", ID: b.ID, Text: "https://WIKI.example/a#frag"}); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("edit onto taken url = %v, want E_BAD_REQUEST", err)
+	}
+	// Re-adding a stored URL keeps the row as it was.
+	if res := add("https://Wiki.example/doc#top"); res.Filed != "known" || len(rows()) != n {
+		t.Fatalf("re-add = %+v, rows %d -> %d, want known and no write", res, n, len(rows()))
+	}
+	for _, a := range rows() {
+		if a.ID == design.ID && a.Title != "Design v2" {
+			t.Fatalf("title = %q, want Design v2 kept", a.Title)
+		}
+	}
+	// Refiling the host slot onto a stored URL is refused and the slot stays.
+	if _, err := app.W.AdeTask.EditLink(ctx, adewire.EditLinkArgs{TaskID: task.ID, Slot: "host", Text: "https://wiki.example/a#x"}); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("host refile onto stored url = %v, want E_BAD_REQUEST", err)
+	}
+	if got := taskOf(t, board(t, app), task.ID).HostURL; got != host {
+		t.Fatalf("host slot = %q, want %q kept", got, host)
+	}
+}

@@ -205,7 +205,14 @@ test('the variables filter sits at --kira-control-h, and New environment never c
   relaunch,
 }) => {
   const ENVIRONMENTS = [
-    { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true, color: 'green' },
+    {
+      id: 'env-1',
+      name: 'Prod',
+      file: 'prod.environment.yaml',
+      sortOrder: 0,
+      isActive: true,
+      color: 'green',
+    },
   ];
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },

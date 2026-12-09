@@ -1,0 +1,178 @@
+{
+  "CollectionsService.List": {
+    "collections": [
+      {
+        "createdAt": "<time>",
+        "environment": "active",
+        "file": "orders.collection.yaml",
+        "id": "<id:3>",
+        "name": "Orders",
+        "sortOrder": 0,
+        "updatedAt": "<time>"
+      },
+      {
+        "createdAt": "<time>",
+        "environment": "off",
+        "file": "misc.collection.yaml",
+        "id": "<id:4>",
+        "name": "Misc",
+        "sortOrder": 1,
+        "updatedAt": "<time>"
+      },
+      {
+        "createdAt": "<time>",
+        "environment": "staging",
+        "file": "pinned.collection.yaml",
+        "id": "<id:5>",
+        "name": "Pinned",
+        "sortOrder": 2,
+        "updatedAt": "<time>"
+      }
+    ],
+    "items": []
+  },
+  "EnvironmentsService.Effective#none": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "collection",
+      "value": "<http>/default"
+    }
+  ],
+  "EnvironmentsService.Effective#none-plain": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "collection",
+      "value": "<http>/default"
+    }
+  ],
+  "EnvironmentsService.Effective#off": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "collection",
+      "value": "<http>/default"
+    }
+  ],
+  "EnvironmentsService.Effective#off-token": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "collection",
+      "value": "<http>/default"
+    }
+  ],
+  "EnvironmentsService.Effective#pinned": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "environment",
+      "value": "<http>/staging"
+    },
+    {
+      "description": "",
+      "isSecret": true,
+      "name": "token",
+      "secretSet": true,
+      "source": "environment",
+      "value": ""
+    }
+  ],
+  "EnvironmentsService.Effective#rebound": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "environment",
+      "value": "<http>/staging"
+    },
+    {
+      "description": "",
+      "isSecret": true,
+      "name": "token",
+      "secretSet": true,
+      "source": "environment",
+      "value": ""
+    }
+  ],
+  "EnvironmentsService.Effective#scratch": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "environment",
+      "value": "<http>/prod"
+    }
+  ],
+  "EnvironmentsService.Effective#staging": [
+    {
+      "description": "",
+      "isSecret": false,
+      "name": "base_url",
+      "secretSet": false,
+      "source": "environment",
+      "value": "<http>/staging"
+    },
+    {
+      "description": "",
+      "isSecret": true,
+      "name": "token",
+      "secretSet": true,
+      "source": "environment",
+      "value": ""
+    }
+  ],
+  "EnvironmentsService.List#none-active": [
+    {
+      "color": "none",
+      "description": "",
+      "file": "staging.environment.yaml",
+      "id": "<id:1>",
+      "isActive": false,
+      "name": "Staging",
+      "sortOrder": 0
+    },
+    {
+      "color": "none",
+      "description": "",
+      "file": "prod.environment.yaml",
+      "id": "<id:2>",
+      "isActive": false,
+      "name": "Prod",
+      "sortOrder": 1
+    }
+  ],
+  "EnvironmentsService.List#staging-active": [
+    {
+      "color": "none",
+      "description": "",
+      "file": "staging.environment.yaml",
+      "id": "<id:1>",
+      "isActive": true,
+      "name": "Staging",
+      "sortOrder": 0
+    },
+    {
+      "color": "none",
+      "description": "",
+      "file": "prod.environment.yaml",
+      "id": "<id:2>",
+      "isActive": false,
+      "name": "Prod",
+      "sortOrder": 1
+    }
+  ]
+}

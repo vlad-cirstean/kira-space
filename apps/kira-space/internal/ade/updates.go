@@ -183,33 +183,13 @@ func (w *updateWatcher) pass(ctx context.Context, fresh bool) error {
 		wanted[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "branch:" + br.ID}] = true
 	}
 	observed := make([]observation, 0, 2*len(created))
-	observed = append(observed, w.branchObservations(ctx, created, prev)...)
+	observed = append(observed, w.branchObservations(ctx, fresh, created, prev)...)
 	observed = append(observed, w.crObservations(ctx, created, prev)...)
 
 	now := b.deps.Now().UnixMilli()
-	var upserts []model.AdeTrackedItem
-	for _, o := range observed {
-		k := model.AdeTrackedKey{TaskID: o.taskID, ItemKey: o.key}
-		old, had := prev[k]
-		switch {
-		case !had:
-			upserts = append(upserts, model.AdeTrackedItem{
-				TaskID: o.taskID, ItemKey: o.key, Kind: o.kind, SeenJSON: o.snap, CurrentJSON: o.snap, SeenAt: now, ObservedAt: now,
-			})
-		case old.CurrentJSON != o.snap:
-			it := old
-			it.CurrentJSON, it.ObservedAt = o.snap, now
-			ch := updates.Diff(o.kind, old.SeenJSON, o.snap)
-			switch {
-			case ch.Reset:
-				it.SeenJSON, it.SeenAt, it.ChangedAt = o.snap, now, 0
-			case len(ch.Concepts) == 0:
-				it.ChangedAt = 0
-			default:
-				it.ChangedAt = now
-			}
-			upserts = append(upserts, it)
-		}
+	obs := make([]model.AdeTrackedObservation, len(observed))
+	for i, o := range observed {
+		obs[i] = model.AdeTrackedObservation{TaskID: o.taskID, ItemKey: o.key, Kind: o.kind, Snap: o.snap}
 	}
 	var deletes []model.AdeTrackedKey
 	for k := range prev {
@@ -217,13 +197,41 @@ func (w *updateWatcher) pass(ctx context.Context, fresh bool) error {
 			deletes = append(deletes, k)
 		}
 	}
-	if err := store.Apply(upserts, deletes); err != nil {
+	changed, err := store.Observe(obs, deletes, func(old model.AdeTrackedItem, had bool, o model.AdeTrackedObservation) (model.AdeTrackedItem, bool) {
+		return mergeObservation(old, had, o, now)
+	})
+	if err != nil {
 		return err
 	}
-	if len(upserts) > 0 || len(deletes) > 0 {
+	if changed {
 		b.notifyUpdates()
 	}
 	return nil
+}
+
+// mergeObservation decides the row an observation writes against the stored one; seen columns come
+// from the stored row, so a mark-seen made during the pass survives.
+func mergeObservation(old model.AdeTrackedItem, had bool, o model.AdeTrackedObservation, now int64) (model.AdeTrackedItem, bool) {
+	if !had {
+		return model.AdeTrackedItem{
+			TaskID: o.TaskID, ItemKey: o.ItemKey, Kind: o.Kind, SeenJSON: o.Snap, CurrentJSON: o.Snap, SeenAt: now, ObservedAt: now,
+		}, true
+	}
+	if old.CurrentJSON == o.Snap {
+		return old, false
+	}
+	it := old
+	it.CurrentJSON, it.ObservedAt = o.Snap, now
+	ch := updates.Diff(o.Kind, old.SeenJSON, o.Snap)
+	switch {
+	case ch.Reset:
+		it.SeenJSON, it.SeenAt, it.ChangedAt = o.Snap, now, 0
+	case len(ch.Concepts) == 0:
+		it.ChangedAt = 0
+	default:
+		it.ChangedAt = now
+	}
+	return it, true
 }
 
 func (b *TaskBoard) notifyUpdates() {
@@ -233,14 +241,18 @@ func (b *TaskBoard) notifyUpdates() {
 }
 
 // branchObservations reads branch facts; a running conflict check keeps the previous value.
-func (w *updateWatcher) branchObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []observation {
+func (w *updateWatcher) branchObservations(ctx context.Context, fresh bool, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []observation {
 	if len(created) == 0 {
 		return nil
 	}
-	board, err := w.b.Board(ctx)
-	if err != nil {
-		slog.Warn("ade updates: board", "scope", "ade", "err", err)
-		return nil
+	// A pass reads the kept snapshot while nothing invalidated it; a refresh rebuilds.
+	board, current, ok := w.b.boardLatest()
+	if fresh || !ok || !current {
+		var err error
+		if board, err = w.b.Board(ctx); err != nil {
+			slog.Warn("ade updates: board", "scope", "ade", "err", err)
+			return nil
+		}
 	}
 	byID := make(map[string]adewire.Branch, len(board.Branches))
 	for _, br := range board.Branches {
@@ -366,7 +378,7 @@ func (b *TaskBoard) TrackedUpdates(_ context.Context) (adewire.TrackedUpdatesRes
 		}
 		u := adewire.TrackedUpdate{
 			TaskID: row.TaskID, ItemKey: row.ItemKey, Kind: row.Kind, Concepts: ch.Concepts,
-			Counts: map[string]int{}, ChangedAt: row.ChangedAt,
+			Counts: map[string]int{}, ChangedAt: row.ChangedAt, ObservedAt: row.ObservedAt,
 		}
 		maps.Copy(u.Counts, ch.Counts)
 		switch row.Kind {
@@ -393,7 +405,7 @@ func (b *TaskBoard) MarkTrackedSeen(_ context.Context, args adewire.MarkTrackedS
 	if b.deps.TrackedItems == nil {
 		return errors.New("ade: tracked items store is not configured")
 	}
-	changed, err := b.deps.TrackedItems.MarkSeen(args.TaskID, args.ItemKeys, b.deps.Now().UnixMilli())
+	changed, err := b.deps.TrackedItems.MarkSeen(args.TaskID, args.ItemKeys, args.ObservedAt, b.deps.Now().UnixMilli())
 	if err != nil {
 		return fmt.Errorf("ade: mark tracked items seen: %w", err)
 	}

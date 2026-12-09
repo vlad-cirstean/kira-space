@@ -16,6 +16,7 @@ import (
 const (
 	linkErrOneLink = "oneLink"
 	linkErrNotLink = "notLink"
+	linkErrNotJira = "notJira"
 	// linkErrAlreadyUsed refuses EditLink when another row holds the URL.
 	linkErrAlreadyUsed = "alreadyLinked"
 )

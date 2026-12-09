@@ -19,12 +19,29 @@
     "line": 1,
     "path": "b.txt"
   },
+  "args:AdeTaskService.TaskFileOpenInEditor#root": {
+    "branchId": "<id:1>",
+    "path": ""
+  },
   "args:AdeTaskService.TaskFileRead": {
     "branchId": "<id:1>",
     "path": "README.md"
   },
+  "args:AdeTaskService.TaskFileReveal#root": {
+    "branchId": "<id:1>",
+    "path": ""
+  },
   "args:AdeTaskService.TaskFiles": {
-    "branchId": "<id:1>"
+    "branchId": "<id:1>",
+    "dir": ""
+  },
+  "args:AdeTaskService.TaskFiles#src": {
+    "branchId": "<id:1>",
+    "dir": "src"
+  },
+  "args:AdeTaskService.TaskFilesFind": {
+    "branchId": "<id:1>",
+    "query": "ENV"
   },
   "args:AdeTaskService.TaskFilesSearch": {
     "branchId": "<id:1>",
@@ -34,38 +51,144 @@
     "wholeWord": false,
     "windowKey": "w1"
   },
+  "args:AdeTaskService.TaskFilesStatus": {
+    "branchId": "<id:1>"
+  },
   "editorMissing": {
     "code": "E_NOT_FOUND",
     "message": "VS Code was not found. Install it, or add its “code” command to your PATH."
+  },
+  "find": {
+    "paths": [
+      {
+        "dir": false,
+        "path": ".env"
+      },
+      {
+        "dir": false,
+        "path": ".env.example"
+      },
+      {
+        "dir": false,
+        "path": ".env.local"
+      },
+      {
+        "dir": false,
+        "path": "node_modules/pkg/.env"
+      },
+      {
+        "dir": false,
+        "path": "svc/.env"
+      }
+    ],
+    "truncated": false
   },
   "launchers": {
     "editor": true,
     "reveal": "fileManager"
   },
   "list": {
-    "main": false,
-    "paths": [
-      "README.md",
-      "base.txt",
-      "escape",
-      "src/a.go"
+    "entries": [
+      {
+        "dir": false,
+        "name": ".git"
+      },
+      {
+        "dir": false,
+        "name": "README.md"
+      },
+      {
+        "dir": false,
+        "name": "base.txt"
+      },
+      {
+        "dir": false,
+        "name": "escape"
+      },
+      {
+        "dir": true,
+        "name": "src"
+      }
     ],
+    "main": false,
     "root": "<worktree>",
-    "status": {
-      "README.md": "?",
-      "escape": "?",
-      "src/": "?"
-    },
+    "truncated": false
+  },
+  "list#env": {
+    "entries": [
+      {
+        "dir": false,
+        "name": ".env"
+      },
+      {
+        "dir": false,
+        "name": ".env.example"
+      },
+      {
+        "dir": false,
+        "name": ".env.local"
+      },
+      {
+        "dir": false,
+        "name": ".git"
+      },
+      {
+        "dir": false,
+        "name": ".gitignore"
+      },
+      {
+        "dir": false,
+        "name": "base.txt"
+      },
+      {
+        "dir": false,
+        "name": "debug.log"
+      },
+      {
+        "dir": true,
+        "name": "node_modules"
+      },
+      {
+        "dir": false,
+        "name": "self"
+      },
+      {
+        "dir": true,
+        "name": "svc"
+      }
+    ],
+    "main": false,
+    "root": "<worktree>",
     "truncated": false
   },
   "list#main": {
-    "main": true,
-    "paths": [
-      "base.txt",
-      "src/main.go"
+    "entries": [
+      {
+        "dir": true,
+        "name": ".git"
+      },
+      {
+        "dir": false,
+        "name": "base.txt"
+      },
+      {
+        "dir": true,
+        "name": "src"
+      }
     ],
+    "main": true,
     "root": "<main>",
-    "status": {},
+    "truncated": false
+  },
+  "list#src": {
+    "entries": [
+      {
+        "dir": false,
+        "name": "a.go"
+      }
+    ],
+    "main": false,
+    "root": "<worktree>",
     "truncated": false
   },
   "noMainWorktree": {
@@ -83,6 +206,15 @@
     },
     "text": "# Readme\nthe needle is here\n"
   },
+  "read#gitFile": {
+    "bytes": 0,
+    "kind": "found",
+    "language": "plaintext",
+    "limitBytes": 8388608,
+    "readOnly": true,
+    "stat": {},
+    "text": "<masked>"
+  },
   "refusal": {
     "code": "E_BAD_REQUEST",
     "message": "This path is outside the task worktree."
@@ -94,6 +226,13 @@
     "src/a.go": [
       3
     ]
+  },
+  "status": {
+    "status": {
+      "README.md": "?",
+      "escape": "?",
+      "src": "?"
+    }
   },
   "window": {
     "taskId": "<id:1>"

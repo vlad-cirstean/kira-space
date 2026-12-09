@@ -89,6 +89,7 @@ func (s *Store) AddComment(ctx context.Context, repoID, branch string, c Comment
 		return Comment{}, fmt.Errorf("gitreview: commit AddComment: %w", err)
 	}
 	c.ID = id
+	s.changed(repoID, branch)
 	return c, nil
 }
 
@@ -184,12 +185,50 @@ func (s *Store) ReplyComment(ctx context.Context, repoID, branch string, id, rep
 		[]any{reply, at.UnixMilli(), state}, id)
 }
 
-func (s *Store) MarkSent(ctx context.Context, repoID, branch string, ids []string, at time.Time) error {
-	if len(ids) == 0 {
+// AgentReply stores an agent's reply; the state changes only while the comment is still as sent. An
+// edit clears sent_at, so a reply to the old text never resolves the new one.
+func (s *Store) AgentReply(ctx context.Context, repoID, branch string, id, reply string, resolved bool, at time.Time) (bool, error) {
+	state := CommentStateOpen
+	if resolved {
+		state = CommentStateAddressed
+	}
+	return s.updateComment(ctx, repoID, branch,
+		`reply = ?, replied_at = ?, state = CASE WHEN sent_at IS NULL THEN state ELSE ? END`,
+		[]any{reply, at.UnixMilli(), state}, id)
+}
+
+// SentComment names a comment and the body that went out; MarkSent stamps it only while the body
+// still matches.
+type SentComment struct {
+	ID   string
+	Body string
+}
+
+func (s *Store) MarkSent(ctx context.Context, repoID, branch string, sent []SentComment, at time.Time) error {
+	if len(sent) == 0 {
 		return nil
 	}
-	_, err := s.updateComments(ctx, repoID, branch, `sent_at = ?`, []any{at.UnixMilli()}, ids)
-	return err
+	db, err := s.conn()
+	if err != nil {
+		return err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("gitreview: begin MarkSent: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	for _, c := range sent {
+		if _, err := tx.ExecContext(ctx, `UPDATE review_comment SET sent_at = ? WHERE id = ? AND body = ? AND session_id = (
+			SELECT id FROM review_session WHERE repo_id = ? AND branch = ?
+		)`, at.UnixMilli(), c.ID, c.Body, repoID, branch); err != nil {
+			return fmt.Errorf("gitreview: mark sent: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("gitreview: commit MarkSent: %w", err)
+	}
+	s.changed(repoID, branch)
+	return nil
 }
 
 func (s *Store) updateComment(ctx context.Context, repoID, branch, set string, args []any, id string) (bool, error) {
@@ -217,6 +256,9 @@ func (s *Store) updateComments(ctx context.Context, repoID, branch, set string, 
 	if err != nil {
 		return false, fmt.Errorf("gitreview: read RowsAffected: %w", err)
 	}
+	if n > 0 {
+		s.changed(repoID, branch)
+	}
 	return n > 0, nil
 }
 
@@ -238,6 +280,9 @@ func (s *Store) RemoveComment(ctx context.Context, repoID, branch string, id str
 	n, err := res.RowsAffected()
 	if err != nil {
 		return false, fmt.Errorf("gitreview: read RowsAffected: %w", err)
+	}
+	if n > 0 {
+		s.changed(repoID, branch)
 	}
 	return n > 0, nil
 }
@@ -268,6 +313,9 @@ func (s *Store) RemoveComments(ctx context.Context, repoID, branch string, ids [
 	if err != nil {
 		return 0, fmt.Errorf("gitreview: read RowsAffected: %w", err)
 	}
+	if n > 0 {
+		s.changed(repoID, branch)
+	}
 	return int(n), nil
 }
 
@@ -289,6 +337,9 @@ func (s *Store) ClearComments(ctx context.Context, repoID, branch string) (int, 
 	n, err := res.RowsAffected()
 	if err != nil {
 		return 0, fmt.Errorf("gitreview: read RowsAffected: %w", err)
+	}
+	if n > 0 {
+		s.changed(repoID, branch)
 	}
 	return int(n), nil
 }

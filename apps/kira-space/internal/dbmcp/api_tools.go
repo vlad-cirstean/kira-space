@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentapi"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
@@ -169,7 +169,7 @@ func apiHeaders(p *agentapi.Planned) []apiHeaderPayload {
 	out := make([]apiHeaderPayload, len(p.Headers))
 	for i, h := range p.Headers {
 		masked := false
-		for _, n := range apivars.Names(h.Value) {
+		for _, n := range environments.Names(h.Value) {
 			masked = masked || secret[n]
 		}
 		out[i] = apiHeaderPayload{Name: h.Name, Value: h.Value, Masked: masked}

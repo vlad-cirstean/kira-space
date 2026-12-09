@@ -10,7 +10,7 @@ import {
   TRANSFORM_NAMES,
   type TransformName,
 } from '@kira/api-core';
-import type { ApiVariable } from '@shared/domain/variables';
+import type { EffectiveVariable } from '@shared/domain/environments';
 import { t } from '@theme/i18n';
 import { compareNatural } from '@workbench/behaviour/match';
 import { type Completion, templateToken } from '@workbench/editor/fieldCompletion';
@@ -18,7 +18,7 @@ import type { RangeHighlight } from '@workbench/editor/ranges';
 import { prettyJson } from '../../beautify';
 import type { EditorCompletionSource } from '../../editor/completion';
 import type { ConsoleHoverInfo } from '../../editor/hoverInfo';
-import { mergeVariableRows } from './variables';
+import { splitEffective } from './effectiveForSend';
 
 // Variable lookups for the editor seams: `rangeHighlights`, `hoverAt`, `candidates`. In api/state/
 // because http and gRPC views share it and biome.json bans their cross-imports.
@@ -50,14 +50,6 @@ function badTransformMessage(fullName: string): string {
     name: bad ?? '',
     transforms: TRANSFORM_NAMES.join(', '),
   });
-}
-
-/**
- * Scope of a resolved name: reads environment rows directly; an `origin` map in `mergeVariableRows`
- * (shared with `send()`) is the wrong dependency direction.
- */
-function scopeOf(name: string, environmentRows: ApiVariable[]): 'collection' | 'environment' {
-  return environmentRows.some((v) => v.name === name) ? 'environment' : 'collection';
 }
 
 export interface VariableSupport {
@@ -92,11 +84,9 @@ function isAfterPipe(text: string, from: number): boolean {
   return before.indexOf('|', open) !== -1;
 }
 
-export function variableSupport(
-  collectionRows: ApiVariable[],
-  environmentRows: ApiVariable[],
-): VariableSupport {
-  const { values, secretNames } = mergeVariableRows(collectionRows, environmentRows);
+export function variableSupport(rows: readonly EffectiveVariable[]): VariableSupport {
+  const { values, secretNames } = splitEffective(rows);
+  const sourceOf = new Map(rows.map((r) => [r.name, r.source]));
 
   function rangeHighlights(doc: string): readonly RangeHighlight[] {
     return splitTemplateSpans(doc)
@@ -131,7 +121,7 @@ export function variableSupport(
         return {
           value: truncated,
           lines: [
-            scopeOf(span.name, environmentRows) === 'environment'
+            sourceOf.get(span.name) === 'environment'
               ? t('studio.api.hover.environmentVariable.label')
               : t('studio.api.hover.collectionVariable.label'),
             ...chainLine,

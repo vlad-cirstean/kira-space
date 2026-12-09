@@ -18,6 +18,7 @@ interface Update {
   concepts: string[];
   counts: Record<string, number>;
   changedAt: number;
+  observedAt: number;
 }
 const fx = contract<{ updates: Update[] }>(
   'ade-tracked-updates',
@@ -26,7 +27,13 @@ const fx = contract<{ updates: Update[] }>(
 const crFx = fx.updates.find((u) => u.kind === 'changeRequest');
 if (!crFx) throw new Error('contract lacks a change request update');
 
-const cr: Update = { ...crFx, taskId: 'T_bill', itemKey: 'cr:b_bill', branchId: 'b_bill' };
+const cr: Update = {
+  ...crFx,
+  taskId: 'T_bill',
+  itemKey: 'cr:b_bill',
+  branchId: 'b_bill',
+  observedAt: 1700,
+};
 const branch: Update = {
   taskId: 'T_auth',
   itemKey: 'branch:b_auth',
@@ -36,6 +43,7 @@ const branch: Update = {
   concepts: ['remoteCommits'],
   counts: {},
   changedAt: 0,
+  observedAt: 1600,
 };
 
 test('contract: a dot marks the task and the branch, and the strip lists each change', async ({
@@ -76,6 +84,7 @@ test('Mark seen sends the item key and clears its line', async ({ relaunch }) =>
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({
     taskId: 'T_bill',
     itemKeys: ['cr:b_bill'],
+    observedAt: 1700,
   });
   await expect(page.locator(t('ade-task-update-cr:b_bill'))).toHaveCount(0);
 });
@@ -98,6 +107,7 @@ test('the card dot opens the list; Mark seen sends the key and removes the dot',
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({
     taskId: 'T_bill',
     itemKeys: ['cr:b_bill'],
+    observedAt: 1700,
   });
   await expect(dot).toHaveCount(0);
 });
@@ -113,6 +123,7 @@ test('Mark all seen sends an empty key list', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({
     taskId: 'T_bill',
     itemKeys: [],
+    observedAt: 1700,
   });
   await expect(page.locator(t('ade-task-updates'))).toHaveCount(0);
 });

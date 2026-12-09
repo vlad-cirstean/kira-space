@@ -74,10 +74,14 @@ func scanRow(row rowScanner) (CustomScript, error) {
 		}
 		s.Schedule.TaskID, s.Schedule.BranchID = taskID, branchID
 	}
+	s.Environment = EnvOff
 	if configJSON != "" {
 		f, err := DecodeJSON(configJSON)
 		if err != nil {
 			return CustomScript{}, fmt.Errorf("scripts: decode config of %s: %w", s.ID, err)
+		}
+		if f.Environment != "" {
+			s.Environment = f.Environment
 		}
 		if s.MCP = f.Fields().MCP; s.MCP != nil {
 			if s.MCP.Run == "" {

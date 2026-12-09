@@ -9,17 +9,21 @@ import (
 	"io/fs"
 	"log/slog"
 
+	"github.com/jellydator/ttlcache/v3"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // Review of a branch's uncommitted worktree; the path comes from the branch row, never the caller.
 
 type workingReview struct {
 	entry    *gitsession.RepoEntry
+	files    *fileservice.Service // the worktree, opened once
 	worktree string
 	head     string // worktree HEAD, "" when unborn
 	branch   string // review session branch spelling
@@ -30,6 +34,11 @@ func (b *TaskBoard) workingReview(ctx context.Context, branchID string) (*workin
 	if err != nil {
 		return nil, err
 	}
+	return b.workingReviewOf(ctx, entry, sb, worktree)
+}
+
+// workingReviewOf is workingReview for a worktree reviewWorktree already resolved.
+func (b *TaskBoard) workingReviewOf(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch, worktree string) (*workingReview, error) {
 	if worktree == "" {
 		return nil, invalid("the branch has no worktree")
 	}
@@ -41,7 +50,11 @@ func (b *TaskBoard) workingReview(ctx context.Context, branchID string) (*workin
 	if err != nil {
 		return nil, err
 	}
-	return &workingReview{entry: entry, worktree: worktree, head: head, branch: branch}, nil
+	files, err := codeworkspace.Files(worktree)
+	if err != nil {
+		return nil, err
+	}
+	return &workingReview{entry: entry, files: files, worktree: worktree, head: head, branch: branch}, nil
 }
 
 func workingSide(s codeworkspace.DiffSide) gitsession.WorkingContent {
@@ -67,12 +80,9 @@ func wireHash(c gitsession.WorkingContent) string {
 	return c.Hash
 }
 
+// read is both sides of a file, for its diff.
 func (w *workingReview) read(ctx context.Context, path string) (head, cur gitsession.WorkingContent, err error) {
-	files, err := codeworkspace.Files(w.worktree)
-	if err != nil {
-		return head, cur, err
-	}
-	if _, err := files.Path(path); err != nil {
+	if _, err := w.files.Path(path); err != nil {
 		return head, cur, invalid("bad path: %v", err)
 	}
 	cf := w.entry.CatFile()
@@ -86,9 +96,47 @@ func (w *workingReview) read(ctx context.Context, path string) (head, cur gitses
 	return workingSide(d.Head), workingSide(d.Worktree), nil
 }
 
-func (w *workingReview) current(ctx context.Context, path string) (gitsession.WorkingContent, error) {
-	_, cur, err := w.read(ctx, path)
-	return cur, err
+// current is the worktree side alone: review state compares and anchors against it, never HEAD.
+func (w *workingReview) current(_ context.Context, path string) (gitsession.WorkingContent, error) {
+	if _, err := w.files.Path(path); err != nil {
+		return gitsession.WorkingContent{}, invalid("bad path: %v", err)
+	}
+	side, err := codeworkspace.ReadWorktreeSide(w.files, path)
+	if err != nil {
+		return gitsession.WorkingContent{}, err
+	}
+	return workingSide(side), nil
+}
+
+type workingStatKey struct {
+	root, path string
+	size       int64
+	mtime      int64
+	mode       fs.FileMode
+}
+
+// hashOf is the wire hash of the worktree side. A regular file whose stat matches an earlier read
+// answers from the per-repo memo without reading content.
+func (w *workingReview) hashOf(ctx context.Context, memo *ttlcache.Cache[workingStatKey, string], path string) (string, error) {
+	info, err := w.files.Stat(path)
+	if err != nil || info.Dir || !info.Mode.IsRegular() {
+		c, cerr := w.current(ctx, path)
+		if cerr != nil {
+			return "", cerr
+		}
+		return wireHash(c), nil
+	}
+	key := workingStatKey{root: w.worktree, path: path, size: info.Size, mtime: info.ModTime.UnixNano(), mode: info.Mode}
+	if it := memo.Get(key); it != nil {
+		return it.Value(), nil
+	}
+	c, err := w.current(ctx, path)
+	if err != nil {
+		return "", err
+	}
+	h := wireHash(c)
+	memo.Set(key, h, ttlcache.DefaultTTL)
+	return h, nil
 }
 
 func (w *workingReview) promote(ctx context.Context) ([]string, error) {
@@ -243,4 +291,9 @@ func (b *TaskBoard) ReviewWorkingStamp(ctx context.Context, branchID string, pat
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func (b *TaskBoard) workingHashes(codeRepoID string) *ttlcache.Cache[workingStatKey, string] {
+	caches, _ := b.cachesFor(codeRepoID)
+	return caches.hashes
 }

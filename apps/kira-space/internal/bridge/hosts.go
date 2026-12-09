@@ -3,6 +3,7 @@ package bridge
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
@@ -43,6 +44,14 @@ type HostsService struct {
 	Runtime HostRuntime
 	OpLog   HostOpLog
 	Emit    appcore.Emitter
+	// StopWork ends the work running in a host before its container stops, so each task shows a
+	// stop by the user and not a lost runner. Nil skips it.
+	StopWork func(ctx context.Context, hostID string) error
+	// Remote reports whether the Docker daemon behind the hosts is remote (tcp or ssh endpoint) and
+	// not a local socket or pipe. Nil reads as local.
+	Remote func() bool
+	// Removed drops the desktop's own state for a host that was removed (mirrors, task caches).
+	Removed func(hostID string) error
 }
 
 // HostView is one host with its live state; ChannelHostsChanged carries the whole list.
@@ -56,6 +65,8 @@ type HostView struct {
 	Reason          string          `json:"reason"`
 	RunnerVersion   string          `json:"runnerVersion"`
 	RecreatePending bool            `json:"recreatePending"`
+	// Remote: the Docker daemon is reached over tcp or ssh. Derived at read time.
+	Remote bool `json:"remote"`
 }
 
 // HostOpView is one routed git op of a host. Replayed ops waited in the host's queue while the
@@ -93,8 +104,12 @@ type HostIDArgs struct {
 	ID string `json:"id"`
 }
 
-func (s *HostsService) view(h hosts.Host) HostView {
-	v := HostView{ID: h.ID, Name: h.Name, Kind: h.Kind, Image: h.Image, SeedDepth: h.SeedDepth, State: string(hosts.StateAbsent)}
+func (s *HostsService) remote() bool { return s.Remote != nil && s.Remote() }
+
+func (s *HostsService) view(h hosts.Host) HostView { return s.viewIn(h, s.remote()) }
+
+func (s *HostsService) viewIn(h hosts.Host, remote bool) HostView {
+	v := HostView{Remote: remote, ID: h.ID, Name: h.Name, Kind: h.Kind, Image: h.Image, SeedDepth: h.SeedDepth, State: string(hosts.StateAbsent)}
 	if s.Runtime != nil {
 		info := s.Runtime.Info(h.ID)
 		v.State, v.Reason, v.RunnerVersion, v.RecreatePending = string(info.State), info.Reason, info.RunnerVersion, info.RecreatePending
@@ -108,8 +123,9 @@ func (s *HostsService) views() ([]HostView, error) {
 		return nil, ipcerr.InternalErr(err)
 	}
 	out := make([]HostView, 0, len(list))
+	remote := s.remote()
 	for _, h := range list {
-		out = append(out, s.view(h))
+		out = append(out, s.viewIn(h, remote))
 	}
 	return out, nil
 }
@@ -199,6 +215,11 @@ func (s *HostsService) Remove(ctx context.Context, args HostIDArgs) error {
 	if err := s.Records.Delete(args.ID); err != nil {
 		return hostsErr(err)
 	}
+	if s.Removed != nil {
+		if err := s.Removed(args.ID); err != nil {
+			slog.Warn("hosts: drop state of removed host", "scope", "hosts", "host", args.ID, "err", err)
+		}
+	}
 	PublishHosts(s)
 	return nil
 }
@@ -230,8 +251,16 @@ func (s *HostsService) Start(ctx context.Context, args HostIDArgs) (HostView, er
 	return s.run(ctx, args.ID, HostRuntime.Start)
 }
 
-// Stop stops the container; agents in it end with it.
+// Stop stops the container; agents in it end with it, each as a stop by the user. A host whose
+// runner cannot be reached still stops: its runs then settle as lost.
 func (s *HostsService) Stop(ctx context.Context, args HostIDArgs) (HostView, error) {
+	if s.StopWork != nil && s.Runtime != nil {
+		if _, err := s.Records.Get(args.ID); err == nil {
+			if err := s.StopWork(ctx, args.ID); err != nil {
+				slog.Warn("hosts: end work before stop", "scope", "hosts", "host", args.ID, "err", err)
+			}
+		}
+	}
 	return s.run(ctx, args.ID, HostRuntime.Stop)
 }
 

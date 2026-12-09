@@ -27,12 +27,12 @@ export const WINDOW_DAYS = 7;
 const bandKey = (e: TimelineEntry): number =>
   e.day === LATER || e.day >= WINDOW_DAYS ? LATER : e.day;
 
-type TimelineBoard = Pick<Board, 'tasks' | 'branches' | 'plan' | 'pairs' | 'history'>;
+type TimelineBoard = Pick<Board, 'tasks' | 'branches' | 'plan' | 'pairs'>;
 
 export interface TimelineInput {
   board: TimelineBoard;
-  /** Archived tasks; defaults to `board.history`. The app passes the history selector's value. */
-  history?: Board['history'];
+  /** Archived tasks, from the history query. */
+  history: readonly HistoryEntry[];
   settings: Settings['ade'];
   /** Local `YYYY-MM-DD`. */
   today: string;
@@ -324,7 +324,7 @@ export function buildTimeline(input: TimelineInput): TimelineView {
   );
 
   const dayKeys = collectDayKeys(input, seq, shown, hiddenCount, lastShownDay);
-  const history = historyItems(input.history ?? board.history, today, input.localDayOf);
+  const history = historyItems(input.history, today, input.localDayOf);
   const ctx: BandCtx = {
     cal,
     cap: settings.workdayHours,

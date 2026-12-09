@@ -3,7 +3,7 @@ import '@workbench/testing/unit/window';
 
 import { afterAll, describe, expect, test } from 'bun:test';
 import type { CollectionItemSummary, CollectionSummary } from '@shared/domain/collections';
-import { queryClient } from '@workbench/state/queryClient';
+import { queryClient, refreshQuery } from '@workbench/state/queryClient';
 import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 import { setActivePinia } from 'pinia';
 import { pinia } from '../../../frontend/src/state/pinia';
@@ -12,7 +12,6 @@ import {
   apiSavedRequestKey,
   loadSavedRequest,
   reconcileTree,
-  refreshApiQuery,
 } from '../../../frontend/src/studio/api/state/apiQueries';
 
 setActivePinia(pinia);
@@ -41,7 +40,15 @@ function savedRequestCache(itemId: string): unknown {
 }
 
 function collection(id: string, name: string): CollectionSummary {
-  return { id, name, file: `${id}.yaml`, sortOrder: 0, createdAt: '', updatedAt: '' };
+  return {
+    id,
+    name,
+    file: `${id}.yaml`,
+    environment: 'active',
+    sortOrder: 0,
+    createdAt: '',
+    updatedAt: '',
+  };
 }
 
 function folder(
@@ -124,7 +131,7 @@ describe('a tree refresh purges the whole removed subtree from the request cache
         items: collectionsStore.items.filter((item) => item.id === 'req-3'),
       });
 
-    await refreshApiQuery(apiCollectionsTreeKey);
+    await refreshQuery(apiCollectionsTreeKey);
     reconcileTree();
 
     expect(savedRequestCache('req-1')).toBeNull();
@@ -152,7 +159,7 @@ describe('a tree refresh purges the whole removed subtree from the request cache
         items: [],
       });
 
-    await refreshApiQuery(apiCollectionsTreeKey);
+    await refreshQuery(apiCollectionsTreeKey);
     reconcileTree();
 
     expect(savedRequestCache('req-4')).toBeNull();

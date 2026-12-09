@@ -20,7 +20,7 @@ const (
 	staleQuiet    = 900 * time.Millisecond
 )
 
-var staleMask = flowharness.Mask("id", "closedAt", "createdAt", "linkedAt")
+var staleMask = flowharness.Mask("id", "closedAt", "createdAt", "linkedAt", "token")
 
 // named reports an event that names the session.
 func named(id string) func(flowharness.Event) bool {

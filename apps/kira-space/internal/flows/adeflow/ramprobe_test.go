@@ -305,7 +305,7 @@ func TestRAMProbeAgents(t *testing.T) {
 		}
 	}
 	b := board(t, app)
-	t.Logf("board: %d tasks, %d history", len(b.Tasks), len(b.History))
+	t.Logf("board: %d tasks, %d history", len(b.Tasks), len(history(t, app)))
 	probe.checkpoint("board200", nil)
 
 	sessions := make([]adewire.Launch, ramRunning)

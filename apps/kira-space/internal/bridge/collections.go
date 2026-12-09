@@ -9,6 +9,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/postman"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -25,9 +26,16 @@ import (
 type CollectionsService struct {
 	Deps  appcore.Deps
 	Files *apifiles.Store
+	// Env takes imported Postman environments.
+	Env *environments.Store
 }
 
-type CollectionSummary = model.Collection
+// CollectionSummary is a collection row with the environment its requests read: off, active or an
+// environment id.
+type CollectionSummary struct {
+	model.Collection
+	Environment string `json:"environment"`
+}
 
 // ItemSummary is model.CollectionItem under the name the renderer's mirror uses.
 type ItemSummary = model.CollectionItem
@@ -42,7 +50,19 @@ func (s *CollectionsService) List() (CollectionsTree, error) {
 	if err != nil {
 		return CollectionsTree{}, ipcerr.InternalErr(err)
 	}
-	return CollectionsTree{Collections: collections, Items: items}, nil
+	bindings, err := s.Files.Bindings()
+	if err != nil {
+		return CollectionsTree{}, ipcerr.InternalErr(err)
+	}
+	out := make([]CollectionSummary, len(collections))
+	for i, c := range collections {
+		b, ok := bindings[c.ID]
+		if !ok {
+			b = environments.BindingOff
+		}
+		out[i] = CollectionSummary{Collection: c, Environment: string(b)}
+	}
+	return CollectionsTree{Collections: out, Items: items}, nil
 }
 
 type CollectionsItemArgs struct {
@@ -175,7 +195,15 @@ func (s *CollectionsService) CreateCollection(args CollectionsCreateCollectionAr
 	if err != nil {
 		return CollectionSummary{}, ipcerr.InternalErr(err)
 	}
-	return c, nil
+	b, err := s.Files.Bindings()
+	if err != nil {
+		return CollectionSummary{}, ipcerr.InternalErr(err)
+	}
+	env, ok := b[id]
+	if !ok {
+		env = environments.BindingOff
+	}
+	return CollectionSummary{Collection: c, Environment: string(env)}, nil
 }
 
 type CollectionsCreateItemArgs struct {
@@ -275,6 +303,24 @@ func (s *CollectionsService) Rename(args CollectionsTargetArgs) error {
 	return apiFilesErr(err)
 }
 
+type CollectionsSetEnvironmentArgs struct {
+	CollectionID string `json:"collectionId"`
+	// Binding is off, active or an environment id.
+	Binding string `json:"binding"`
+}
+
+// SetEnvironment binds the collection's requests to an environment: off, active or one id.
+func (s *CollectionsService) SetEnvironment(args CollectionsSetEnvironmentArgs) error {
+	if args.CollectionID == "" {
+		return ipcerr.Required("collectionId")
+	}
+	binding, err := environments.ParseBinding(args.Binding)
+	if err != nil {
+		return ipcerr.Contract("%s", err.Error())
+	}
+	return apiFilesErr(s.Files.SetCollectionEnvironment(args.CollectionID, binding))
+}
+
 type CollectionsDeleteManyArgs struct {
 	CollectionIDs []string `json:"collectionIds"`
 	ItemIDs       []string `json:"itemIds"`
@@ -336,18 +382,18 @@ func apiFilesErr(err error) error {
 			map[string]string{"line": strconv.Itoa(broken.Line)})
 	case errors.As(err, &invalid):
 		return ipcerr.BadRequest(invalid.Problem.Message)
-	case errors.Is(err, apifiles.ErrNotFound), errors.Is(err, apifiles.ErrItemGone), errors.Is(err, apifiles.ErrVariableGone):
+	case errors.Is(err, apifiles.ErrNotFound), errors.Is(err, apifiles.ErrItemGone), errors.Is(err, environments.ErrNotFound), errors.Is(err, environments.ErrVariableGone):
 		return ipcerr.T(ipcerr.CodeNotFound, "backend.studio.apiFiles.notFound.body", nil)
 	case errors.Is(err, apifiles.ErrInvalidMove):
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.collection.invalidMove.body", nil)
-	case errors.Is(err, apifiles.ErrInvalidOrder):
+	case errors.Is(err, apifiles.ErrInvalidOrder), errors.Is(err, environments.ErrInvalidOrder):
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.collection.invalidOrder.body", nil)
 	case errors.Is(err, apifiles.ErrNotFolder), errors.Is(err, apifiles.ErrProtocol), errors.Is(err, configfs.ErrInvalid),
-		errors.Is(err, apifiles.ErrVariableKind), errors.Is(err, apifiles.ErrUnconfirmed), errors.Is(err, apifiles.ErrEditInvalid):
+		errors.Is(err, environments.ErrVariableKind), errors.Is(err, environments.ErrUnconfirmed), errors.Is(err, environments.ErrEditInvalid):
 		return ipcerr.BadRequest(err.Error())
 	case errors.Is(err, configfs.ErrConflict):
 		return ipcerr.T(ipcerr.CodeConflict, "backend.studio.apiFiles.changed.body", nil)
-	case errors.Is(err, apifiles.ErrSecretStoreOff):
+	case errors.Is(err, environments.ErrSecretStoreOff):
 		return ipcerr.T(ipcerr.CodeSecretStore, "backend.studio.apiFiles.noStore.body", nil)
 	}
 	return ipcerr.Wrap(err)
@@ -471,11 +517,11 @@ func (s *CollectionsService) Import(args CollectionsImportArgs) (ImportResult, e
 	if treeChanged {
 		changes = append(changes, treeChange())
 	}
-	if envsChanged {
-		changes = append(changes, environmentsChange())
-	}
 	if len(changes) > 0 {
 		emitApiData(s.Deps.Events, changes...)
+	}
+	if envsChanged {
+		emitEnvironments(s.Deps.Events, environmentsChange())
 	}
 	return result, nil
 }
@@ -518,12 +564,12 @@ func (s *CollectionsService) importFile(path string) (importedFile, error) {
 }
 
 func (s *CollectionsService) importEnvironment(env *postman.Environment) (*EnvironmentImportReport, error) {
-	stem, err := s.Files.ImportEnvironment(env)
+	stem, err := s.Env.ImportPostman(env)
 	if err != nil {
 		return nil, apiFilesErr(err)
 	}
 	var id string
-	c := kiraschema.APIEnvironments
+	c := kiraschema.Environments
 	sel := sqlb.SQLite.Select(c.ID).From(c.Table)
 	sel.Where(sel.Equal(c.Stem, stem))
 	if err := sqlb.QueryRow(s.Deps.DB, sel).Scan(&id); err != nil {
@@ -533,7 +579,7 @@ func (s *CollectionsService) importEnvironment(env *postman.Environment) (*Envir
 		EnvironmentID: id, Name: env.Name, Variables: len(env.Variables),
 		SecretsUnset: []string{}, Warnings: []ImportWarning{},
 	}
-	if unset, err := s.Files.UnsetSecrets(stem + apifiles.EnvironmentExt); err == nil {
+	if unset, err := s.Env.UnsetSecrets(stem + environments.FileExt); err == nil {
 		report.SecretsUnset = unset
 	}
 	for _, w := range []struct {

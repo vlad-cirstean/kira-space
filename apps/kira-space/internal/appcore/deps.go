@@ -5,9 +5,9 @@ import (
 	"database/sql"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/maskrules"
@@ -40,8 +40,9 @@ type Deps struct {
 	ConnectionFiles *connfiles.Loader
 	Tree            *tree.Service
 	Router          *adapterhost.Router
-	// ApiVars is the gated reveal and stage 2 of {{name}} substitution, gRPC targets included.
-	ApiVars *apivars.Service
+	// Environments is the one precedence of environment over collection variables, the gated reveal
+	// and stage 2 of {{name}} substitution, gRPC targets included.
+	Environments *environments.Service
 	// MaskRules is the Privacy-tab surface and the DB MCP server's masking seam.
 	MaskRules *maskrules.Service
 	// MaskReview is the MCP gate's withheld columns and the Privacy tab list.

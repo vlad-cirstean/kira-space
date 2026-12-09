@@ -391,8 +391,8 @@ const studioControl = {
     ordinal: number,
     state: ProofViewState,
   ): Promise<void> => unwrap(ProofService.SetViewState({ sessionId, rev, ordinal, state })),
-  proofAcceptEdit: (sessionId: string): Promise<void> =>
-    unwrap(ProofService.AcceptEdit({ sessionId })),
+  proofAcceptEdit: (sessionId: string, token: string): Promise<void> =>
+    unwrap(ProofService.AcceptEdit({ sessionId, token })),
   proofRejectEdit: (sessionId: string): Promise<void> =>
     unwrap(ProofService.RejectEdit({ sessionId })),
   proofDelete: (sessionId: string): Promise<void> => unwrap(ProofService.Delete({ sessionId })),

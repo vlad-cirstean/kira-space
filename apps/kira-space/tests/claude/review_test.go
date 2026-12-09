@@ -16,8 +16,11 @@ import (
 )
 
 const reviewStepsYAML = "  - id: implement\n    name: implement\n    kind: agent\n    runs_on: each repo\n    timeout: 3m\n" +
-	"    allowed_tools: [\"Bash(sh:*)\", \"Bash(git:*)\", \"Edit\"]\n" +
-	"    prompt: \"Run exactly one Bash command: sh -c \\\"printf 'one\\\\ntwo\\\\nthree\\\\n' > notes.txt && git add notes.txt && git commit -q -m add-notes\\\" . Then call state with action step.finish and args status done.\"\n" +
+	"    allowed_tools: [\"Write\", \"Edit\"]\n" +
+	"    prompt: |\n" +
+	"      With the Write tool create notes.txt in the worktree with three lines: one, two, three.\n" +
+	"      Then run through the exec tool: git add notes.txt and then git commit -m add-notes.\n" +
+	"      Then call state with action step.finish and args status done.\n" +
 	"  - id: review\n    name: review\n    kind: review\n    runs_on: each repo\n    timeout: 5m\n" +
 	"    review:\n      send_to: implementer\n" +
 	"    results:\n      - id: approved\n        ok: true\n"
@@ -54,7 +57,22 @@ func startReview(t *testing.T) *reviewRig {
 	r := &reviewRig{adeFixture: f, task: task, br: br}
 	testx.WaitUntil(t, testTimeout, func() bool {
 		st := r.step(t)
-		return st.Run != nil && st.Run.Review != nil && st.Run.Review.Phase == "waiting"
+		if st.Run != nil && st.Run.Review != nil && st.Run.Review.Phase == "waiting" {
+			return true
+		}
+		if bd, err := f.W.AdeTask.Board(ctx); err == nil {
+			for _, tk := range bd.Tasks {
+				if tk.ID != task.ID {
+					continue
+				}
+				for _, run := range tk.Runs {
+					if run.StepID == "implement" && (run.State == "stuck" || run.State == "failed") {
+						t.Fatalf("implement run %s %s: %s; log:\n%s", run.ID, run.State, run.Note, tail(f.runLog(t, run.ID), 2500))
+					}
+				}
+			}
+		}
+		return false
 	})
 	b, _ = f.W.AdeTask.Board(ctx)
 	for _, x := range b.Branches {

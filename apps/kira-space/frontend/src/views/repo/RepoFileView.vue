@@ -2,10 +2,8 @@
 import type { FileStat } from '@shared/domain/repo';
 import EmptyState from '@theme/components/EmptyState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
-import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { t } from '@theme/i18n';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
-import SaveConflictAlert from '@workbench/config/SaveConflictAlert.vue';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { gitRepoIdFor } from '../../repo/git/hostHandlers';
 import { useFileEditStore } from '../../state/fileEdit';
@@ -13,7 +11,9 @@ import type { RepoFileTabRecord } from '../../state/tabDomain';
 import { useTabsStore } from '../../state/tabs';
 import { noRepositoryMessage, repoIdOfTab } from '../../state/workspace';
 import { knownRead, registerEditor, rememberRead, unmountEditor } from './editors';
+import FileEditStrips from './FileEditStrips.vue';
 import { FULL_COMMIT_ID, loadFileContent } from './fileContent';
+import { repoFileIo } from './fileEditIo';
 import { loadMonaco, peekModel, repoFileUri, repoRevisionFileUri } from './monaco';
 import RepoFileEditBar from './RepoFileEditBar.vue';
 import { applyMountReveal, consumeReveal } from './reveal';
@@ -59,9 +59,12 @@ function teardownEditor(): void {
 
 const edit = useFileEdit({
   tabId: props.tab.id,
-  path: props.tab.path,
   root,
-  repoId: () => repoIdOfTab(props.tab),
+  io: () => {
+    const repoId = repoIdOfTab(props.tab);
+    return repoId ? repoFileIo(repoId, props.tab.path) : null;
+  },
+  mode: 'toggle',
   showSource: () => {
     if (viewer.isMarkdown.value && viewer.view.value === 'reading') viewer.onViewChange('source');
   },
@@ -203,23 +206,16 @@ onUnmounted(teardownEditor);
         @done="edit.done()"
       />
     </ViewToolbar>
-    <SaveConflictAlert
-      v-if="edit.conflict.value"
-      variant="warn"
-      strip
-      :error="
-        edit.conflict.value === 'gone'
-          ? t('space.repo.file.deletedOnDisk.body')
-          : t('space.repo.file.changedOnDisk.body')
-      "
-      conflict
+    <FileEditStrips
+      :dirty="edit.dirty.value"
+      :saving="edit.saving.value"
+      :conflict="edit.conflict.value"
+      :error="edit.errorMessage.value"
+      :banner="false"
       testid-prefix="repo-file"
       @reload="edit.reload()"
       @overwrite="edit.overwrite()"
     />
-    <Alert v-if="edit.errorMessage.value" variant="error" strip data-testid="repo-file-edit-error">
-      <AlertDescription>{{ edit.errorMessage.value }}</AlertDescription>
-    </Alert>
     <!-- `v-show`, never `v-if`: the markdown toggle must hide the editor widget, not dispose -->
     <!-- it, so scroll, selection and find state survive. -->
     <div

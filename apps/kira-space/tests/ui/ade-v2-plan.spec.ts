@@ -4,6 +4,7 @@ import { expect, test } from './fixtures';
 import {
   adeBoard,
   adeFixture,
+  adeHistory,
   BAND_RGB,
   bandOf,
   bandOfTask,
@@ -14,7 +15,12 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 interface BoardFx {
-  plan: { order: string[]; day: Record<string, string>; unpushed: Record<string, boolean> };
+  plan: {
+    orderRev: string;
+    order: string[];
+    day: Record<string, string>;
+    unpushed: Record<string, boolean>;
+  };
   branches: { id: string; conflictCheck: string; conflictCheckReason: string }[];
   repos: { codeRepoId: string }[];
 }
@@ -52,14 +58,12 @@ test('loads the archived history into the day bands', async ({ relaunch }) => {
 });
 
 test('a task archived today stays hidden until History opens, name first', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    const h = (b.history as { taskId: string; archivedAt: number }[]).find(
-      (e) => e.taskId === 'H_1',
-    );
-    if (h) h.archivedAt = FIXED_NOW - 36e5;
+  const history = adeHistory((h) => {
+    const entry = h.history.find((e) => e.taskId === 'H_1');
+    if (entry) entry.archivedAt = FIXED_NOW - 36e5;
   });
   const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
+    { channel: IPC.adeTaskHistory, response: history },
   ]);
   const rows = page.locator('[data-testid="ade-history-row"]');
   const load = page.locator('[data-testid="ade-load-history"]');
@@ -293,6 +297,7 @@ test('dragging a card to another day writes the plan once, with no dialog', asyn
   const calls = () => control.log().filter((e) => e.channel === IPC.adeTaskSetPlan);
   await expect.poll(() => calls().length).toBe(1);
   expect(calls()[0]?.args).toEqual({
+    orderRev: board.plan.orderRev,
     order: [...board.plan.order.filter((id) => id !== 'T_deps'), 'T_deps'],
     days: { T_deps: '2026-09-28' },
   });
@@ -348,7 +353,7 @@ test('dragging between two cards shows the slot between them and writes the orde
   await expect.poll(() => calls().length).toBe(1);
   const order = board.plan.order.filter((id) => id !== dragged);
   order.splice(order.indexOf(lower), 0, dragged);
-  expect(calls()[0]?.args).toMatchObject({ order });
+  expect(calls()[0]?.args).toMatchObject({ orderRev: board.plan.orderRev, order });
 });
 
 test('dragging a review card to another day pins it', async ({ relaunch }) => {
@@ -361,6 +366,7 @@ test('dragging a review card to another day pins it', async ({ relaunch }) => {
   const calls = () => control.log().filter((e) => e.channel === IPC.adeTaskSetPlan);
   await expect.poll(() => calls().length).toBe(1);
   expect(calls()[0]?.args).toEqual({
+    orderRev: board.plan.orderRev,
     order: [...board.plan.order.filter((id) => id !== 'R_sara'), 'R_sara'],
     days: { R_sara: '2026-09-28' },
   });
@@ -865,7 +871,28 @@ test("dropping on an empty day's heading moves the task there", async ({ relaunc
   const calls = () => control.log().filter((e) => e.channel === IPC.adeTaskSetPlan);
   await expect.poll(() => calls().length).toBe(1);
   expect(calls()[0]?.args).toEqual({
+    orderRev: board.plan.orderRev,
     order: [...board.plan.order.filter((id) => id !== 'T_deps'), 'T_deps'],
     days: { T_deps: '2026-09-26' },
   });
+});
+
+// Backend half: adeflow TestSetPlanStale. A stale order is refused; the UI shows the conflict text.
+test('a refused stale plan write shows the conflict text and keeps the plan', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskSetPlan,
+      error: {
+        code: 'conflict',
+        message: 'The plan changed in another window. Refresh it and move the task again.',
+      },
+    },
+  ]);
+  await page.setViewportSize({ width: 1440, height: 2400 });
+  await dragCardToBand(page, 'T_deps', 6);
+  await expect(page.locator('[data-testid="ade-plan-error"]')).toContainText('plan changed');
+  const sent = control.log().filter((e) => e.channel === IPC.adeTaskSetPlan);
+  expect(sent[0]?.args).toMatchObject({ orderRev: 'rev-1' });
 });

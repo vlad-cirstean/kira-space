@@ -25,10 +25,20 @@ type Store struct {
 	closeErr  error
 
 	locks *keyedMutex
+
+	// OnComments, when set before first use, runs after a comment write that changed rows, so every
+	// window showing (repoID, branch) can refetch.
+	OnComments func(repoID, branch string)
+}
+
+func (s *Store) changed(repoID, branch string) {
+	if s.OnComments != nil {
+		s.OnComments(repoID, branch)
+	}
 }
 
 // SetPinned pins or unpins (repoID, branch): a pinned session survives the idle sweep and Purge;
-// pinning creates the session row.
+// pinning creates the session row, unpinning never does.
 func (s *Store) SetPinned(ctx context.Context, repoID, branch string, pinned bool) error {
 	db, err := s.conn()
 	if err != nil {
@@ -39,12 +49,12 @@ func (s *Store) SetPinned(ctx context.Context, repoID, branch string, pinned boo
 		return fmt.Errorf("gitreview: begin SetPinned: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := upsertSession(ctx, tx, repoID, branch, time.Now().UnixMilli()); err != nil {
-		return err
-	}
 	v := 0
 	if pinned {
 		v = 1
+		if _, err := upsertSession(ctx, tx, repoID, branch, time.Now().UnixMilli()); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE review_session SET pinned = ? WHERE repo_id = ? AND branch = ?`, v, repoID, branch,
@@ -460,4 +470,26 @@ func (k *keyedMutex) lock(key string) func() {
 			k.mu.Unlock()
 		})
 	}
+}
+
+// AdoptSession renames the session of branch spelling from to to when only from has one, so a
+// branch that gains or loses a local ref keeps its comments, marks and pin. Both there: unchanged.
+func (s *Store) AdoptSession(ctx context.Context, repoID, from, to string) error {
+	if from == to {
+		return nil
+	}
+	db, err := s.conn()
+	if err != nil {
+		return err
+	}
+	if _, ok, err := sessionID(ctx, db, repoID, from); err != nil || !ok {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, `UPDATE review_session SET branch = ? WHERE repo_id = ? AND branch = ?
+		AND NOT EXISTS (SELECT 1 FROM review_session WHERE repo_id = ? AND branch = ?)`,
+		to, repoID, from, repoID, to); err != nil {
+		return fmt.Errorf("gitreview: adopt review_session: %w", err)
+	}
+	s.changed(repoID, to)
+	return nil
 }

@@ -75,10 +75,23 @@ export function registerQuitScenarios(env: Env): void {
       scripts: 0,
       other: 0,
       keepable: 1,
+      unsaved: 0,
     });
     await expect(dialog.locator(testid('confirm-dialog-message'))).toHaveText(
       '2 agents are running. Some of it can’t keep running and will stop.',
     );
+  });
+
+  test('contract: unsaved files alone ask to discard and quit', async ({ relaunch }) => {
+    const status = contract<QuitStatus>('unsaved-close', 'LifecycleService.QuitStatus#asking');
+    const { control, dialog } = await open(relaunch, status);
+    await expect(dialog.locator(testid('confirm-dialog-message'))).toHaveText(
+      '3 files have unsaved changes. Quitting discards them.',
+    );
+    await expect(dialog.locator(testid('confirm-dialog-confirm'))).toHaveText('Discard and quit');
+    await expect(dialog.locator(testid('confirm-dialog-secondary'))).toHaveCount(0);
+    await dialog.locator(testid('confirm-dialog-confirm')).click();
+    await expect.poll(() => confirms(control).map((e) => e.args)).toEqual([{ work: 'stop' }]);
   });
 
   test('copy: the dialog text comes from the catalog', async ({ relaunch }) => {

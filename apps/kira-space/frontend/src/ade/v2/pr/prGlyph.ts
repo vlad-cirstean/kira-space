@@ -85,13 +85,7 @@ function checkKey(raw: string | undefined): CheckKey | null {
   return key in CHECK_GLYPH ? (key as CheckKey) : null;
 }
 
-type ReviewKey =
-  | 'approved'
-  | 'changesRequested'
-  | 'reviewRequired'
-  | 'rejected'
-  | 'commented'
-  | 'pending';
+type ReviewKey = 'approved' | 'changesRequested' | 'reviewRequired';
 
 const REVIEW_GLYPH: Record<ReviewKey, { icon: string; tone: StatusTone; label: MessageKey }> = {
   approved: {
@@ -108,21 +102,6 @@ const REVIEW_GLYPH: Record<ReviewKey, { icon: string; tone: StatusTone; label: M
     icon: 'eye',
     tone: 'neutral',
     label: 'space.common.changeRequest.review.required.status',
-  },
-  rejected: {
-    icon: ICON.error,
-    tone: 'error',
-    label: 'space.common.changeRequest.review.rejected.status',
-  },
-  commented: {
-    icon: 'comment',
-    tone: 'neutral',
-    label: 'space.common.changeRequest.review.commented.status',
-  },
-  pending: {
-    icon: 'clock',
-    tone: 'neutral',
-    label: 'space.common.changeRequest.review.pending.status',
   },
 };
 

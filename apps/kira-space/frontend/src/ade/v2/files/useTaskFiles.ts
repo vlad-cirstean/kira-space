@@ -1,26 +1,59 @@
 import type { FileRead } from '@shared/domain/repo';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, type MaybeRefOrGetter, toValue } from 'vue';
 import { control } from '../../../bridge/control';
-import type { TaskFileListing } from '../wire';
+import type { TaskFileDir, TaskFileStatus, TaskFoundPaths } from '../wire';
 import { useAdeFilesUiStore } from './state/filesUi';
 
 const launchersKey = ['adetask', 'files', 'launchers'] as const;
 const filesKey = (branchId: string) => ['adetask', 'files', branchId] as const;
+/** A save invalidates the status query so git badges follow. */
+export const taskFilesStatusKey = (branchId: string) => [...filesKey(branchId), 'status'] as const;
 
-/** Refetches on mount, window focus and Refresh. */
-export function useTaskFilesListing(branchId: MaybeRefOrGetter<string>) {
-  return useQuery<TaskFileListing>(() => {
+/** One folder read from disk ('' is the root); refetches on mount and window focus. */
+export const taskDirOptions = (branchId: string, dir: string) => ({
+  queryKey: [...filesKey(branchId), 'dir', dir],
+  queryFn: () => control.adeTaskFiles({ branchId, dir }),
+  enabled: branchId !== '',
+  staleTime: 0,
+  refetchOnWindowFocus: true,
+});
+
+export function useTaskDir(branchId: MaybeRefOrGetter<string>, dir: MaybeRefOrGetter<string>) {
+  return useQuery<TaskFileDir>(() => taskDirOptions(toValue(branchId), toValue(dir)));
+}
+
+/** Git status badges by path: the one listing input that asks git. Failure leaves rows unbadged. */
+export function useTaskFilesStatus(branchId: MaybeRefOrGetter<string>) {
+  return useQuery<TaskFileStatus>(() => {
     const id = toValue(branchId);
     return {
-      queryKey: [...filesKey(id), 'list'],
-      queryFn: () => control.adeTaskFiles({ branchId: id }),
+      queryKey: taskFilesStatusKey(id),
+      queryFn: () => control.adeTaskFilesStatus({ branchId: id }),
       enabled: id !== '',
       staleTime: 0,
       refetchOnWindowFocus: true,
+    };
+  });
+}
+
+/** Names holding `query` anywhere in the worktree; a newer query supersedes the older. */
+export function useTaskFilesFind(
+  branchId: MaybeRefOrGetter<string>,
+  query: MaybeRefOrGetter<string>,
+) {
+  return useQuery<TaskFoundPaths>(() => {
+    const id = toValue(branchId);
+    const q = toValue(query);
+    return {
+      queryKey: [...filesKey(id), 'find', q],
+      queryFn: () => control.adeTaskFilesFind(id, q),
+      enabled: id !== '' && q !== '',
+      staleTime: 0,
+      placeholderData: keepPreviousData,
     };
   });
 }
@@ -62,6 +95,18 @@ const REVEAL_LABEL = {
   fileManager: 'space.ade.files.reveal.fileManager.label',
 } as const;
 
+/** The Reveal label key of a launcher kind that offers one. */
+export const revealLabelKey = (kind: keyof typeof REVEAL_LABEL) => REVEAL_LABEL[kind];
+
+/** What this build opens a worktree with. Fixed for the process lifetime: the query client
+ *  default keeps it fresh. */
+export function useTaskFileLaunchers() {
+  return useQuery({
+    queryKey: [...launchersKey],
+    queryFn: () => control.adeTaskFilesLaunchers(),
+  });
+}
+
 /** A rel path of '' is the worktree root. */
 export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
   const filesUi = useAdeFilesUiStore();
@@ -92,7 +137,7 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
 
   function revealLabel(): string {
     const kind = revealer.value;
-    return kind === 'none' ? '' : t(REVEAL_LABEL[kind]);
+    return kind === 'none' ? '' : t(revealLabelKey(kind));
   }
   const targetOf = (path: string) =>
     t(path === '' ? 'common.worktree.label' : 'space.ade.files.target.file.label');
@@ -105,6 +150,7 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
       second: targetOf(path),
     });
   }
+  /** Context-menu entries for the row at `path`; empty when this build offers neither action. */
   function menuItems(path: string): MenuItem[] {
     const items: MenuItem[] = [];
     if (canReveal.value) {
@@ -131,6 +177,7 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
   return {
     canReveal,
     canOpenEditor,
+    revealLabel,
     reveal: (path: string) => reveal.mutate(path),
     openInEditor: (path: string) => openInEditor.mutate(path),
     revealTooltip,

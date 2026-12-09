@@ -9,7 +9,9 @@ import (
 	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
@@ -166,6 +168,10 @@ func (w *wireBatch) wireRun(r model.AdeRun) adewire.Run {
 // enterReview starts a review step run: no process; the branch's review session is pinned until the
 // task is archived.
 func (b *TaskBoard) enterReview(ctx context.Context, tc *taskCtx, def stepDef, run model.AdeRun, sb model.AdeTaskBranch) (model.AdeRun, error) {
+	// A host task has no review panes to send or finish from: the step would wait forever.
+	if err := b.refuseOnHost(tc.task.ID, "Review steps"); err != nil {
+		return run, err
+	}
 	store, err := b.reviewStore()
 	if err != nil {
 		return run, err
@@ -383,7 +389,8 @@ func (b *TaskBoard) roundCommits(tc *taskCtx, sb model.AdeTaskBranch, spec model
 	if err != nil {
 		return nil
 	}
-	n, err := entry.CountRange(b.ctx, spec.HeadBefore, spec.HeadAfter)
+	caches, _ := b.cachesFor(sb.CodeRepoID)
+	n, err := countRangeCached(b.ctx, entry, caches, spec.HeadBefore, spec.HeadAfter)
 	if err != nil {
 		slog.Warn("ade: review round commits", "scope", "ade", "task", tc.task.ID, "err", err)
 		return nil
@@ -391,31 +398,82 @@ func (b *TaskBoard) roundCommits(tc *taskCtx, sb model.AdeTaskBranch, spec model
 	return &n
 }
 
-func commentVars(comments []gitreview.Comment) []llmprompts.ReviewCommentVar {
+// commentAnchor is a comment's range in the worktree's current content; stale when the anchor could
+// not follow the code (rebase, deleted lines), so the range is the one it was written at.
+type commentAnchor struct {
+	rng   gitreview.LineRange
+	stale bool
+}
+
+// commentAnchors projects every comment of the review session onto the worktree tip, as the review
+// window shows them. A failure yields no entry: commentVars then falls back to the stored range.
+func (b *TaskBoard) commentAnchors(ctx context.Context, entry *gitsession.RepoEntry, tgt adewire.ReviewWindowTarget, head string) map[string]commentAnchor {
+	out := map[string]commentAnchor{}
+	add := func(es []gitsession.CommentEntry) {
+		for _, e := range es {
+			stale := e.Anchor == gitreview.AnchorStale || e.Anchor == gitreview.AnchorRemoved
+			out[e.ID] = commentAnchor{rng: e.Range, stale: stale}
+		}
+	}
+	listed, err := entry.ListComments(ctx, tgt.Branch, head)
+	if err != nil {
+		slog.Warn("ade: anchor review comments", "scope", "ade", "branch", tgt.BranchID, "err", err)
+		return out
+	}
+	for _, e := range listed.Comments {
+		if e.Origin != gitreview.OriginWorking {
+			add([]gitsession.CommentEntry{e})
+		}
+	}
+	if tgt.Worktree == "" {
+		return out
+	}
+	files, err := codeworkspace.Files(tgt.Worktree)
+	if err != nil {
+		slog.Warn("ade: open worktree for review comments", "scope", "ade", "branch", tgt.BranchID, "err", err)
+		return out
+	}
+	w := &workingReview{entry: entry, files: files, worktree: tgt.Worktree, head: head, branch: tgt.Branch}
+	working, err := entry.ListWorkingComments(ctx, tgt.Branch, func(path string) (gitsession.WorkingContent, error) {
+		return w.current(ctx, path)
+	})
+	if err != nil {
+		slog.Warn("ade: anchor uncommitted review comments", "scope", "ade", "branch", tgt.BranchID, "err", err)
+		return out
+	}
+	add(working)
+	return out
+}
+
+func commentVars(comments []gitreview.Comment, anchors map[string]commentAnchor) []llmprompts.ReviewCommentVar {
 	out := make([]llmprompts.ReviewCommentVar, len(comments))
 	for i, c := range comments {
-		lines := fmt.Sprint(c.Range.Start)
-		if c.Range.End > c.Range.Start {
-			lines = fmt.Sprintf("%d-%d", c.Range.Start, c.Range.End)
+		rng, stale := c.Range, false
+		if a, ok := anchors[c.ID]; ok {
+			rng, stale = a.rng, a.stale
+		}
+		lines := fmt.Sprint(rng.Start)
+		if rng.End > rng.Start {
+			lines = fmt.Sprintf("%d-%d", rng.Start, rng.End)
 		}
 		out[i] = llmprompts.ReviewCommentVar{ID: c.ID, Kind: c.Kind, Path: c.Path, Lines: lines, Body: c.Body,
-			Uncommitted: c.Origin == gitreview.OriginWorking}
+			Uncommitted: c.Origin == gitreview.OriginWorking, Stale: stale}
 	}
 	return out
 }
 
 // roundMessage is the first message of a dedicated review round, with the change request link.
-func (b *TaskBoard) roundMessage(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment, changeRequestURL string) string {
-	v := b.roundVars(rc, tgt, round, comments)
+func (b *TaskBoard) roundMessage(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment, anchors map[string]commentAnchor, changeRequestURL string) string {
+	v := b.roundVars(rc, tgt, round, comments, anchors)
 	v.ChangeRequestURL = changeRequestURL
 	return llmprompts.AdeReviewRoundMessage.Text(b.prompts(), v)
 }
 
-func (b *TaskBoard) roundVars(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment) llmprompts.ReviewRoundVars {
+func (b *TaskBoard) roundVars(rc *reviewCtx, tgt adewire.ReviewWindowTarget, round int, comments []gitreview.Comment, anchors map[string]commentAnchor) llmprompts.ReviewRoundVars {
 	return llmprompts.ReviewRoundVars{
 		Title: taskTitle(rc.tc.task, rc.tc.branches), JiraKey: rc.tc.task.JiraKey, JiraURL: rc.tc.task.JiraURL,
 		Repo: rc.tc.nick[rc.sb.CodeRepoID], Branch: rc.sb.Name, Base: tgt.Base, Worktree: tgt.Worktree,
-		Round: round, Comments: commentVars(comments),
+		Round: round, Comments: commentVars(comments, anchors),
 	}
 }
 
@@ -429,6 +487,7 @@ type reviewSendGather struct {
 	tgt              adewire.ReviewWindowTarget
 	changeRequestURL string // only for a new dedicated session's first message
 	headBefore       string
+	anchors          map[string]commentAnchor
 }
 
 // sendReview gathers outside the task lock (git and host calls are slow), then locks, checks
@@ -469,6 +528,7 @@ func (b *TaskBoard) gatherReviewSend(ctx context.Context, args adewire.SendRevie
 		if _, tip, err := entry.WorktreeHead(ctx, tgt.Worktree); err == nil {
 			g.headBefore = tip
 		}
+		g.anchors = b.commentAnchors(ctx, entry, tgt, g.headBefore)
 	}
 	return g, nil
 }
@@ -559,24 +619,36 @@ func (b *TaskBoard) applyReviewSend(ctx context.Context, args adewire.SendReview
 		targetID = target.run.ID
 		spec.AllowedTools = target.allowed
 		launch.ResumeID = agentSessionID
-		launch.Prompt = llmprompts.AdeReviewFollowupMessage.Text(b.prompts(), b.roundVars(rc, tgt, round, open))
+		launch.Prompt = llmprompts.AdeReviewFollowupMessage.Text(b.prompts(), b.roundVars(rc, tgt, round, open, g.anchors))
 	case rc.rev.DedicatedClaudeID != "":
 		launch.ResumeID = rc.rev.DedicatedClaudeID
-		launch.Prompt = llmprompts.AdeReviewFollowupMessage.Text(b.prompts(), b.roundVars(rc, tgt, round, open))
+		launch.Prompt = llmprompts.AdeReviewFollowupMessage.Text(b.prompts(), b.roundVars(rc, tgt, round, open, g.anchors))
 	default:
-		launch.Prompt = b.roundMessage(rc, tgt, round, open, g.changeRequestURL)
+		launch.Prompt = b.roundMessage(rc, tgt, round, open, g.anchors, g.changeRequestURL)
 	}
 	spec.HeadBefore = g.headBefore
+	// Everything that can refuse the round runs before the first write: a failure after the bump
+	// would count a round that never existed.
+	pending, err := b.prepareRound(rc.tc, spec, launch)
+	if err != nil {
+		return err
+	}
 	if err := b.deps.Tasks.UpsertReview(model.AdeReview{RunID: rc.run.ID, Route: route, TargetRunID: targetID}); err != nil {
 		return err
 	}
 	if _, err := b.deps.Tasks.BumpReviewRound(rc.run.ID); err != nil {
 		return err
 	}
-	if err := store.MarkSent(ctx, tgt.GitRepoID, tgt.Branch, spec.CommentIDs, b.deps.Now()); err != nil {
+	// Stamped before the agent starts: its reply resolves only a comment still as sent. A comment
+	// edited since the read keeps its body check and stays unsent.
+	sent := make([]gitreview.SentComment, len(open))
+	for i, c := range open {
+		sent[i] = gitreview.SentComment{ID: c.ID, Body: c.Body}
+	}
+	if err := store.MarkSent(ctx, tgt.GitRepoID, tgt.Branch, sent, b.deps.Now()); err != nil {
 		return err
 	}
-	_, err = b.queueRound(ctx, rc.tc, rc.sb, tgt.Worktree, spec, launch)
+	_, err = b.commitRound(ctx, rc.tc, pending, rc.sb, tgt.Worktree)
 	b.emitReview(rc.tc.task.ID, rc.sb.ID)
 	return err
 }
@@ -594,6 +666,16 @@ func (b *TaskBoard) agentBusy(agentSessionID string) (bool, error) {
 // queueRound inserts a round run and launches it, or leaves it pending behind a gate; task mutex
 // held.
 func (b *TaskBoard) queueRound(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch, path string, spec model.AdeReviewSpec, launch model.AdeRunLaunch) (model.AdeRun, error) {
+	run, err := b.prepareRound(tc, spec, launch)
+	if err != nil {
+		return model.AdeRun{}, err
+	}
+	return b.commitRound(ctx, tc, run, sb, path)
+}
+
+// prepareRound builds the next round run of spec's review run without storing it; every check that
+// can refuse the round lives here.
+func (b *TaskBoard) prepareRound(tc *taskCtx, spec model.AdeReviewSpec, launch model.AdeRunLaunch) (model.AdeRun, error) {
 	if err := b.checkNotArchiving(tc.task.ID); err != nil {
 		return model.AdeRun{}, err
 	}
@@ -613,10 +695,13 @@ func (b *TaskBoard) queueRound(ctx context.Context, tc *taskCtx, sb model.AdeTas
 	if err != nil {
 		return model.AdeRun{}, err
 	}
-	run := model.AdeRun{
+	return model.AdeRun{
 		ID: ids.NewID(), TaskID: tc.task.ID, StepID: rv.StepID, BranchID: rv.BranchID, Attempt: attempt,
 		State: model.AdeRunPending, Purpose: model.AdeRunPurposeReview, SpecJSON: string(raw), Launch: launch,
-	}
+	}, nil
+}
+
+func (b *TaskBoard) commitRound(ctx context.Context, tc *taskCtx, run model.AdeRun, sb model.AdeTaskBranch, path string) (model.AdeRun, error) {
 	if err := b.deps.Tasks.InsertRun(run); err != nil {
 		return model.AdeRun{}, err
 	}
@@ -738,6 +823,14 @@ func (b *TaskBoard) startRound(ctx context.Context, tc *taskCtx, run model.AdeRu
 }
 
 func (b *TaskBoard) completeReviewRound(run model.AdeRun, sessionID string, out outcome) {
+	if updated, spec, lost := b.recordReviewRound(run, sessionID, out); lost {
+		// Outside the task lock: the fallback reads git and the host.
+		b.queueFallback(updated, spec)
+	}
+}
+
+// recordReviewRound stores a finished round under the task lock; lost reports a fallback is due.
+func (b *TaskBoard) recordReviewRound(run model.AdeRun, sessionID string, out outcome) (model.AdeRun, model.AdeReviewSpec, bool) {
 	mu := b.taskMu(run.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -747,7 +840,7 @@ func (b *TaskBoard) completeReviewRound(run model.AdeRun, sessionID string, out 
 	spec, err := roundSpec(run)
 	if err != nil {
 		slog.Warn("ade: review round", "scope", "ade", "run", run.ID, "err", err)
-		return
+		return run, spec, false
 	}
 	patch := model.AdeRunPatch{
 		State: &out.state, Note: &out.note, Summary: &out.summary, ExitCode: out.exit, FinishedAt: &now, Outcome: storedOutcome(out.out),
@@ -764,12 +857,10 @@ func (b *TaskBoard) completeReviewRound(run model.AdeRun, sessionID string, out 
 	updated, err := b.deps.Tasks.UpdateRun(run.ID, patch)
 	if err != nil {
 		slog.Warn("ade: record review round", "scope", "ade", "run", run.ID, "err", err)
-		return
+		return run, spec, false
 	}
 	b.emitRuns(updated)
-	if out.lost && !spec.Fallback {
-		b.queueFallback(updated, spec)
-	}
+	return updated, spec, out.lost && !spec.Fallback
 }
 
 func (b *TaskBoard) worktreeTip(sb model.AdeTaskBranch) string {
@@ -789,8 +880,34 @@ func (b *TaskBoard) worktreeTip(sb model.AdeTaskBranch) string {
 }
 
 // queueFallback sends the same comments to a fresh review agent after the target conversation was
-// lost; once per send.
+// lost; once per send. Target and change request resolve first, outside the task lock (git and the
+// host are slow); the lock then rechecks the step and applies.
 func (b *TaskBoard) queueFallback(lost model.AdeRun, spec model.AdeReviewSpec) {
+	tc, err := b.loadTaskCtx(lost.TaskID)
+	if err != nil || tc.wf == nil {
+		return
+	}
+	sb, ok := tc.branch(lost.BranchID)
+	if !ok {
+		return
+	}
+	tgt, err := b.reviewTarget(b.ctx, tc, sb)
+	if err != nil {
+		slog.Warn("ade: review fallback target", "scope", "ade", "run", spec.ReviewRunID, "err", err)
+		return
+	}
+	g := &reviewSendGather{tgt: tgt, changeRequestURL: b.changeRequestURL(b.ctx, sb, tc.task.HostURL)}
+	if entry, err := b.openRepo(b.ctx, sb.CodeRepoID); err == nil {
+		_, tip, _ := entry.WorktreeHead(b.ctx, tgt.Worktree)
+		g.anchors = b.commentAnchors(b.ctx, entry, tgt, tip)
+	}
+	b.applyFallback(lost, spec, g)
+}
+
+func (b *TaskBoard) applyFallback(lost model.AdeRun, spec model.AdeReviewSpec, g *reviewSendGather) {
+	mu := b.taskMu(lost.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
 	tc, err := b.loadTaskCtx(lost.TaskID)
 	if err != nil || tc.wf == nil || !tc.inPass(lost) {
 		return
@@ -825,22 +942,23 @@ func (b *TaskBoard) queueFallback(lost model.AdeRun, spec model.AdeReviewSpec) {
 		slog.Warn("ade: review fallback comments", "scope", "ade", "run", rv.ID, "err", err)
 		return
 	}
+	// Only comments still open: the user may have settled some while the lost round ran.
 	var comments []gitreview.Comment
 	for _, c := range all {
-		if slices.Contains(spec.CommentIDs, c.ID) {
+		if slices.Contains(spec.CommentIDs, c.ID) && c.State == gitreview.CommentStateOpen {
 			comments = append(comments, c)
 		}
 	}
-	tgt, err := b.reviewTarget(b.ctx, tc, sb)
-	if err != nil {
-		slog.Warn("ade: review fallback target", "scope", "ade", "run", rv.ID, "err", err)
+	if len(comments) == 0 {
+		slog.Info("ade: review fallback skipped, no open comments remain", "scope", "ade", "run", rv.ID)
+		b.emitReview(tc.task.ID, sb.ID)
 		return
 	}
 	next := spec
 	next.Route, next.Fallback, next.HeadAfter, next.AllowedTools = adewire.ReviewSendNew, true, "", nil
 	launch := model.AdeRunLaunch{Note: i18n.T("backend.space.ade.reviewStep.fallback.body", nil)}
-	launch.Prompt = b.roundMessage(&reviewCtx{tc: tc, sb: sb}, tgt, spec.Round, comments, b.changeRequestURL(b.ctx, sb, tc.task.HostURL))
-	if _, err := b.queueRound(b.ctx, tc, sb, tgt.Worktree, next, launch); err != nil && !errors.Is(err, errBoardClosed) {
+	launch.Prompt = b.roundMessage(&reviewCtx{tc: tc, sb: sb}, g.tgt, spec.Round, comments, g.anchors, g.changeRequestURL)
+	if _, err := b.queueRound(b.ctx, tc, sb, g.tgt.Worktree, next, launch); err != nil && !errors.Is(err, errBoardClosed) {
 		slog.Warn("ade: review fallback round", "scope", "ade", "run", rv.ID, "err", err)
 	}
 	b.emitReview(tc.task.ID, sb.ID)
@@ -897,7 +1015,12 @@ func (b *TaskBoard) resumeReviewRound(ctx context.Context, run model.AdeRun) err
 	}
 	line := llmprompts.RunResumeLine.Text(b.prompts(), llmprompts.ResumeVars{App: appName})
 	if len(open) > 0 {
-		line += "\n\n" + llmprompts.AdeReviewFollowupMessage.Text(b.prompts(), b.roundVars(&reviewCtx{tc: tc, sb: sb}, tgt, spec.Round, open))
+		var anchors map[string]commentAnchor
+		if entry, err := b.openRepo(ctx, sb.CodeRepoID); err == nil {
+			_, tip, _ := entry.WorktreeHead(ctx, tgt.Worktree)
+			anchors = b.commentAnchors(ctx, entry, tgt, tip)
+		}
+		line += "\n\n" + llmprompts.AdeReviewFollowupMessage.Text(b.prompts(), b.roundVars(&reviewCtx{tc: tc, sb: sb}, tgt, spec.Round, open, anchors))
 	}
 	launch := model.AdeRunLaunch{ResumeID: run.Launch.ResumeID, Prompt: line, Note: noteResumed}
 	next := spec
@@ -932,15 +1055,46 @@ func (b *TaskBoard) Reply(runID string, id string, reply string, resolved bool) 
 	if err != nil {
 		return err
 	}
-	ok, err := store.ReplyComment(b.ctx, spec.GitRepoID, spec.Branch, id, reply, resolved, b.deps.Now())
+	ok, err := store.AgentReply(b.ctx, spec.GitRepoID, spec.Branch, id, reply, resolved, b.deps.Now())
 	if err != nil {
 		return err
+	}
+	if !ok {
+		// The branch may have gained or lost a local ref since the send: the session follows the
+		// current spelling.
+		if key := b.currentReviewBranch(run); key != "" && key != spec.Branch {
+			ok, err = store.AgentReply(b.ctx, spec.GitRepoID, key, id, reply, resolved, b.deps.Now())
+			if err != nil {
+				return err
+			}
+		}
 	}
 	if !ok {
 		return fmt.Errorf("comment %s no longer exists", id)
 	}
 	b.emitReview(run.TaskID, run.BranchID)
 	return nil
+}
+
+// currentReviewBranch is the review session key of the run's branch now; "" when it cannot resolve.
+func (b *TaskBoard) currentReviewBranch(run model.AdeRun) string {
+	tc, err := b.loadTaskCtx(run.TaskID)
+	if err != nil {
+		return ""
+	}
+	sb, ok := tc.branch(run.BranchID)
+	if !ok {
+		return ""
+	}
+	entry, err := b.openRepo(b.ctx, sb.CodeRepoID)
+	if err != nil {
+		return ""
+	}
+	branch, _, err := b.reviewSpellings(b.ctx, entry, sb)
+	if err != nil {
+		return ""
+	}
+	return branch
 }
 
 // FinishReview ends a waiting review run on the user's result; the step then routes on it.

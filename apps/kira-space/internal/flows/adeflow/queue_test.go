@@ -6,6 +6,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -103,14 +104,41 @@ func TestQueueMergeTree(t *testing.T) {
 	// SetPlan reorders the tasks and sets a day.
 	order := []string{tasks["feat-c"].ID, tasks["feat-a"].ID, tasks["feat-b"].ID}
 	day := "2026-10-12"
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: order, Days: map[string]*string{tasks["feat-a"].ID: &day}}); err != nil {
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: order, Days: map[string]*string{tasks["feat-a"].ID: &day}}); err != nil {
 		t.Fatal(err)
 	}
 	plan := board(t, app).Plan
 	if !slices.Equal(plan.Order, order) || plan.Day[tasks["feat-a"].ID] != day {
 		t.Fatalf("plan = %+v, want order %v and feat-a on %s", plan, order, day)
 	}
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: []string{"nope"}}); err == nil {
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: board(t, app).Plan.Rev, Order: []string{"nope"}}); err == nil {
 		t.Fatal("SetPlan accepted an unknown task")
+	}
+}
+
+// TestSetPlanStale: window B reorders, then window A's write on the old rev is refused whole.
+func TestSetPlanStale(t *testing.T) {
+	app := flowharness.New(t)
+	var ids []string
+	for _, title := range []string{"one", "two", "three"} {
+		tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, tk.ID)
+	}
+	seen := board(t, app).Plan // window A's snapshot
+	byB := []string{ids[2], ids[1], ids[0]}
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: seen.Rev, Order: byB}); err != nil {
+		t.Fatal(err)
+	}
+	day := "2030-06-01"
+	err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: seen.Rev, Order: seen.Order, Days: map[string]*string{ids[0]: &day}})
+	if errCode(err) != string(ipcerr.CodeConflict) {
+		t.Fatalf("stale SetPlan err = %v, want a conflict", err)
+	}
+	plan := board(t, app).Plan
+	if !slices.Equal(plan.Order, byB) || plan.Day[ids[0]] != "" {
+		t.Fatalf("plan = order %v day %q, want B's order and no day", plan.Order, plan.Day[ids[0]])
 	}
 }

@@ -31,6 +31,7 @@ export const CHANNEL = {
   apiEnvironments: 'kira:menu:apiEnvironments',
   appFlushBeforeClose: 'kira:app:flushBeforeClose',
   windowFlushBeforeClose: 'kira:window:flushBeforeClose',
+  windowCloseHeld: 'kira:window:closeHeld',
   connectionState: 'kira:connection:state',
   connectionMetadataInvalidated: 'kira:connection:metadataInvalidated',
   connectionsChanged: 'kira:connections:changed',
@@ -90,6 +91,8 @@ export const CHANNEL = {
   // Every Docker host with its state, whole list (Emit, Kira Space only).
   hostsChanged: 'kira:hosts:changed',
   apiDataChanged: 'kira:api:dataChanged',
+  // Environment files, their variables and the config panel changed; payload as apiDataChanged.
+  environmentsChanged: 'kira:environments:changed',
   // ADE v2 channels (`apps/kira-space/internal/bridge/adewire/channels.go`, verbatim).
   // Payload types live in apps/kira-space/frontend/src/ade/v2/wire.ts.
   adeTaskBoard: 'kira:adetask:board',

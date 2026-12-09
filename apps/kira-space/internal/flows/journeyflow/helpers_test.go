@@ -75,6 +75,16 @@ func saveWorkflow(t *testing.T, app *flowharness.App, yaml string) {
 	}
 }
 
+// archivedHistory is the archived tasks, read apart from the board.
+func archivedHistory(t *testing.T, app *flowharness.App) []adewire.HistoryEntry {
+	t.Helper()
+	r, err := app.W.AdeTask.History(ctx)
+	if err != nil {
+		t.Fatalf("History: %v", err)
+	}
+	return r.History
+}
+
 func board(t *testing.T, app *flowharness.App) adewire.Board {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)

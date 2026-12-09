@@ -1,0 +1,100 @@
+<script setup lang="ts">
+import type { ApiCollectionFileModel, ApiEnvironmentFileModel } from '@shared/domain/apiConfig';
+import { t } from '@theme/i18n';
+import ConfigFileDialog from '@workbench/config/ConfigFileDialog.vue';
+import { configName } from '@workbench/config/configName';
+import { useConfigFormDraft } from '@workbench/config/useConfigFormDraft';
+import { computed, ref, watch } from 'vue';
+import AgentAccessForm from './AgentAccessForm.vue';
+import EnvironmentFields from './EnvironmentFields.vue';
+import { useEnvironmentFileEditorStore } from './fileEditor';
+import { useFile, useFileForm, useSaveFile } from './queries';
+import UnusedSecrets from './UnusedSecrets.vue';
+import { FILE_FIELDS, VARIABLES_SECTION_POINTERS, type VariablesSection } from './variablesForm';
+
+// Environment file form and any file YAML, over one draft. Save sends the source text hash; a file
+// changed elsewhere gets Reload and Overwrite.
+type FileModel = ApiEnvironmentFileModel | ApiCollectionFileModel;
+
+const dialogStore = useEnvironmentFileEditorStore();
+const query = useFile(() => dialogStore.file);
+const save = useSaveFile();
+const applyForm = useFileForm(() => dialogStore.file ?? '');
+
+const detail = computed(() => query.data.value);
+const isEnvironment = computed(() => detail.value?.kind === 'environment');
+const draft = useConfigFormDraft<FileModel>({
+  file: () => (detail.value ? { text: detail.value.text, hash: detail.value.hash } : undefined),
+  form: applyForm,
+  save: (text, baseHash) => save.mutateAsync({ file: detail.value?.file ?? '', text, baseHash }),
+  refetch: async () => {
+    const fresh = (await query.refetch()).data;
+    return fresh ? { text: fresh.text, hash: fresh.hash } : undefined;
+  },
+  fields: FILE_FIELDS,
+});
+
+const section = ref<VariablesSection>('yaml');
+watch(
+  () => [dialogStore.file, detail.value?.kind] as const,
+  () => {
+    section.value = isEnvironment.value ? dialogStore.tab : 'yaml';
+  },
+  { immediate: true },
+);
+
+const sections = computed<VariablesSection[]>(() =>
+  isEnvironment.value ? ['environment', 'agent', 'yaml'] : ['yaml'],
+);
+const LABEL = {
+  environment: () => t('common.field.environment.label'),
+  agent: () => t('common.mcp.access.label'),
+  yaml: () => t('common.yaml.label'),
+} as const satisfies Record<VariablesSection, () => string>;
+const items = computed(() =>
+  sections.value.map((id) => ({ value: id, label: LABEL[id](), testid: `api-tab-${id}` })),
+);
+
+const model = computed(() => draft.model.value);
+
+function close(): void {
+  dialogStore.close();
+}
+</script>
+
+<template>
+  <ConfigFileDialog
+    v-model:section="section"
+    :draft="draft"
+    :query="query"
+    :title="
+      t('workbench.environments.fileEditor.title', {
+        name: model?.name ?? configName(detail?.file ?? ''),
+      })
+    "
+    testid-prefix="api-variables"
+    :sections="items"
+    :tabs-aria="t('workbench.environments.fileEditor.tabs.aria')"
+    :yaml-aria="t('workbench.environments.fileEditor.file.aria')"
+    :pointers="VARIABLES_SECTION_POINTERS"
+    :last-good="detail?.lastGood"
+    :last-good-hint="t('workbench.environments.config.lastGood.hint')"
+    :problem="detail?.problem"
+    :editable="detail?.editable ?? true"
+    @close="close"
+  >
+    <template #form="{ section: current }">
+      <EnvironmentFields
+        v-if="current === 'environment' && isEnvironment"
+        v-model="draft.model.value as ApiEnvironmentFileModel"
+        :error-for="draft.errorFor"
+      />
+      <AgentAccessForm
+        v-else-if="current === 'agent' && isEnvironment"
+        v-model="draft.model.value as ApiEnvironmentFileModel"
+        :error-for="draft.errorFor"
+      />
+    </template>
+    <template #yaml-after><UnusedSecrets /></template>
+  </ConfigFileDialog>
+</template>

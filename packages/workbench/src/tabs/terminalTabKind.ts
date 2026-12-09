@@ -51,11 +51,12 @@ export function terminalTabKind<
         launchToken: '',
         taskId: '',
         branchId: '',
+        prepared: '',
       }) as TerminalState,
     // Duplicate copies cwd, command, label and color for a second session with the same launch; the
-    // single-use launch token is not copied.
+    // single-use launch token and a prepared script are not copied.
     duplicateState: (tab) =>
-      ({ ...(tab as TerminalRecord).state, launchToken: '' }) as TerminalState,
+      ({ ...(tab as TerminalRecord).state, launchToken: '', prepared: '' }) as TerminalState,
     // The one place a PTY dies on close; called blind for every kind, so a non-terminal id is a
     // registry miss.
     dropResources,

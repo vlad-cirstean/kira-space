@@ -59,7 +59,7 @@ reviewTest('a review window boots three panes for its branch', async ({ relaunch
   await expect(bar.locator(t('ade-review-title'))).toBeVisible();
   await expect(bar.locator(t('ade-review-branch'))).toBeVisible();
   expect((await bar.boundingBox())?.height).toBe(34);
-  await expect(bar).toHaveCSS('padding-left', '82px');
+  await expect(bar).toHaveCSS('padding-left', '84px');
   const band = page.locator(t('ade-task-band'));
   expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
   await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');

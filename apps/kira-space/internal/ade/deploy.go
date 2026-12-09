@@ -216,11 +216,11 @@ func (b *TaskBoard) deploymentRow(ctx context.Context, sc *boardCtx, sb model.Ad
 	mark, hasMark := sc.markFor(sb.ID, "env", env)
 
 	if hasMark && mark.MergedTip != tip {
-		descends, err := sc.entry.IsAncestor(ctx, mark.MergedTip, tip)
+		descends, err := isAncestorCached(ctx, sc.entry, sc.caches, mark.MergedTip, tip)
 		if err != nil {
 			return d, err
 		}
-		inEnv, err := sc.entry.IsAncestor(ctx, tip, full)
+		inEnv, err := isAncestorCached(ctx, sc.entry, sc.caches, tip, full)
 		if err != nil {
 			return d, err
 		}
@@ -256,7 +256,7 @@ func (b *TaskBoard) deploymentRow(ctx context.Context, sc *boardCtx, sb model.Ad
 		d.Status, d.Note = "stale", missingNote(env, short, c.missing)
 	case hasMark:
 		d.Status = "stale"
-		since, err := sc.entry.CountRange(ctx, mark.MergedTip, tip)
+		since, err := countRangeCached(ctx, sc.entry, sc.caches, mark.MergedTip, tip)
 		if err != nil {
 			return d, err
 		}
@@ -283,7 +283,7 @@ func (b *TaskBoard) movedBack(ctx context.Context, sc *boardCtx, baseTip, tip, c
 	if err != nil || pc.state != containAll {
 		return false, err
 	}
-	return sc.entry.IsAncestor(ctx, current, prev)
+	return isAncestorCached(ctx, sc.entry, sc.caches, current, prev)
 }
 
 func missingNote(env, short string, n int) string {

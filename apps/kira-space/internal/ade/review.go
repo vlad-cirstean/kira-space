@@ -67,12 +67,34 @@ func (b *TaskBoard) reviewRefs(ctx context.Context, entry *gitsession.RepoEntry,
 	return reviewRefs{}, invalid("the repo has no main branch to review against")
 }
 
+// reviewSpellings is the review session's branch key and the base. The key follows the ref
+// spelling (local short name, else remote-qualified), so a session under the other spelling moves
+// to the current one first.
 func (b *TaskBoard) reviewSpellings(ctx context.Context, entry *gitsession.RepoEntry, sb model.AdeTaskBranch) (branch, base string, err error) {
 	refs, err := b.reviewRefs(ctx, entry, sb)
 	if err != nil {
 		return "", "", err
 	}
-	return refSpelling(refs.branch), refs.baseSpelling, nil
+	branch = refSpelling(refs.branch)
+	b.adoptReviewSession(ctx, entry.Summary.RepoID, sb.Name, refs.remote, branch)
+	return branch, refs.baseSpelling, nil
+}
+
+func (b *TaskBoard) adoptReviewSession(ctx context.Context, repoID, short, remote, current string) {
+	if b.deps.Registry == nil || b.deps.Registry.Review == nil {
+		return
+	}
+	for _, other := range []string{short, remote + "/" + short} {
+		if remote == "" && other != short {
+			continue
+		}
+		if other == current {
+			continue
+		}
+		if err := b.deps.Registry.Review.AdoptSession(ctx, repoID, other, current); err != nil {
+			slog.Warn("ade: adopt review session", "scope", "ade", "branch", current, "err", err)
+		}
+	}
 }
 
 func (b *TaskBoard) reviewTarget(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (adewire.ReviewWindowTarget, error) {
@@ -249,7 +271,7 @@ func (b *TaskBoard) reviewWorktree(ctx context.Context, branchID string) (*gitse
 // ReviewWorking lists a worktree's uncommitted changes with review status, after promoting review
 // state onto later commits; the path comes from the branch row.
 func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire.ReviewWorking, error) {
-	entry, _, worktree, err := b.reviewWorktree(ctx, branchID)
+	entry, sb, worktree, err := b.reviewWorktree(ctx, branchID)
 	if err != nil {
 		return adewire.ReviewWorking{}, err
 	}
@@ -258,7 +280,7 @@ func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire
 			Files: []porcelain.FileChange{}, Reviews: map[string]gitsession.ReviewFileStatus{}, Promoted: []string{}, ContentHashes: map[string]string{},
 		}, nil
 	}
-	w, err := b.workingReview(ctx, branchID)
+	w, err := b.workingReviewOf(ctx, entry, sb, worktree)
 	if err != nil {
 		return adewire.ReviewWorking{}, err
 	}
@@ -292,13 +314,18 @@ func (b *TaskBoard) ReviewWorking(ctx context.Context, branchID string) (adewire
 	if err != nil {
 		return adewire.ReviewWorking{}, err
 	}
+	memo := b.workingHashes(sb.CodeRepoID)
 	hashes := make(map[string]string, len(paths))
 	for _, path := range paths {
-		c, err := current(path)
+		if c, ok := read[path]; ok {
+			hashes[path] = wireHash(c)
+			continue
+		}
+		h, err := w.hashOf(ctx, memo, path)
 		if err != nil {
 			return adewire.ReviewWorking{}, err
 		}
-		hashes[path] = wireHash(c)
+		hashes[path] = h
 	}
 	return adewire.ReviewWorking{
 		Worktree: worktree, Head: head, Files: files, Reviews: reviews, Promoted: promoted, ContentHashes: hashes,

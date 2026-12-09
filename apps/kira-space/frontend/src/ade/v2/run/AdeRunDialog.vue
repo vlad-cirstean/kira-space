@@ -31,6 +31,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { timedCall } from '../state/refusalTiming';
 import { useRepoGate } from '../state/useRepoGate';
 import { RUN_PREVIEW_IDS, runPreviewVars } from './runPreview';
@@ -38,6 +39,7 @@ import { RUN_PREVIEW_IDS, runPreviewVars } from './runPreview';
 // Agent step Run dialog: per-branch names for branches not created yet, the editable message and
 // the read-only finish suffix.
 const ui = useAdeBoardUiStore();
+const failures = useAdeTaskFailuresStore();
 const { model } = usePlanModel();
 const { start } = useTaskWrites();
 const ops = useAdeOpsStore();
@@ -121,18 +123,21 @@ const dirty = computed(
   () => edited.value || Object.values(names.value).some((n) => n.trim() !== ''),
 );
 
-// Inputs of a refused start live in `ui.runDrafts`: reopened at once on a prompt refusal, else on
-// the task's next open.
+// Inputs of a refused start live in `failures.runDrafts`: reopened at once on a prompt refusal,
+// else on the task's next open.
 let alive = true;
 onBeforeUnmount(() => {
   alive = false;
 });
 
+// The step the dialog opened on: the message is written for it, so a task that moved on refuses.
+let openedStepId = '';
 watch(open, (o) => {
   if (!o) return;
+  openedStepId = step.value?.id ?? '';
   const id = ui.runTaskId ?? '';
-  const kept = ui.runDrafts[id];
-  delete ui.runDrafts[id];
+  const kept = failures.runDrafts[id];
+  delete failures.runDrafts[id];
   opening.value = initial.value;
   message.value = kept?.message ?? initial.value;
   names.value = kept?.names ?? {};
@@ -152,19 +157,22 @@ async function send(): Promise<void> {
   for (const r of named.value) branchNames[r.id] = (names.value[r.id] ?? '').trim();
   const taskId = c.task.id;
   const body = edited.value && !smartStep.value ? message.value : '';
+  const fromStep = openedStepId;
   const typed = { message: message.value, names: { ...names.value } };
   close();
   const id = `startRun:${taskId}`;
-  const timed = timedCall(() => start.mutateAsync({ taskId, branchNames, message: body }));
+  const timed = timedCall(() =>
+    start.mutateAsync({ taskId, branchNames, message: body, fromStepId: fromStep || undefined }),
+  );
   const ok = await opAfterRepo(taskId, timed.call, (fn) =>
     ops.run({ id, kind: 'startRun', taskId }, fn),
   );
   if (ok) {
-    delete ui.runDrafts[taskId];
+    delete failures.runDrafts[taskId];
     return;
   }
   if (ops.isRunning(id)) return;
-  ui.runDrafts[taskId] = typed;
+  failures.runDrafts[taskId] = typed;
   const free = ui.runTaskId === null && !stage.isOpen && dialogs.spec === null;
   if (!timed.prompt() || !free || !alive) return;
   ui.select(taskId);

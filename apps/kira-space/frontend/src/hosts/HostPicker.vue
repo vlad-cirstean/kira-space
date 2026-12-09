@@ -3,10 +3,10 @@ import { Field, FieldDescription, FieldLabel } from '@theme/components/ui/field'
 import { NativeSelect } from '@theme/components/ui/native-select';
 import { t } from '@theme/i18n';
 import { computed, useId } from 'vue';
-import { HOST_STATE_LABEL, hostLaunchable } from './hostState';
+import { HOST_STATE_LABEL, hostLabel, hostLaunchable } from './hostState';
 import { useHostsQuery } from './queries';
 
-// Where a new task runs: this computer or a Docker host. Hidden until a host exists. A host that
+// Where a new task runs: Local or a Docker host. Hidden until a host exists. A host that
 // cannot take the task stays listed, disabled, with its state; `blocked` pins the choice to Local.
 const props = defineProps<{ blocked?: string }>();
 const host = defineModel<string>({ default: '' });
@@ -36,7 +36,7 @@ const hint = computed(() => {
       :disabled="!!blocked"
       data-testid="host-picker"
     >
-      <option value="">{{ t('space.hosts.location.local.label') }}</option>
+      <option value="">{{ t('common.local.label') }}</option>
       <option
         v-for="h in list"
         :key="h.id"
@@ -46,9 +46,9 @@ const hint = computed(() => {
       >
         {{
           hostLaunchable(h.state)
-            ? h.name
+            ? hostLabel(h)
             : t('common.withDetail.label', {
-                first: h.name,
+                first: hostLabel(h),
                 second: t(HOST_STATE_LABEL[h.state]),
               })
         }}

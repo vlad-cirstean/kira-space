@@ -67,6 +67,7 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 			if err != nil {
 				cancel()
 				_ = h.cfg.Store.Delete(r.id)
+				h.unship(r.id)
 				return procgroup.Exit{}, fmt.Errorf("agent runner: host %s: %w", rm.ID, err)
 			}
 			spec.Argv[last] = shipped
@@ -76,6 +77,7 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 	cancel()
 	if err != nil {
 		_ = h.cfg.Store.Delete(r.id)
+		h.unship(r.id)
 		return procgroup.Exit{}, fmt.Errorf("agent runner: start: %w", err)
 	}
 	if o.OnStart != nil {
@@ -199,6 +201,7 @@ func (r *Run) release(ss *client.Session) {
 	if err := r.h.cfg.Store.Delete(r.id); err != nil {
 		r.h.cfg.Log.Warn("agent runner: delete run row", "scope", "ade", "run", r.id, "err", err)
 	}
+	r.h.unship(r.id)
 }
 
 // lineFeed is the client Handler of a pipe session: line records become whole lines on the
@@ -326,4 +329,5 @@ func (h *Host) DropRun(ctx context.Context, runID string) {
 	if err := h.cfg.Store.Delete(runID); err != nil {
 		h.cfg.Log.Warn("agent runner: drop run row", "scope", "ade", "run", runID, "err", err)
 	}
+	h.unship(runID)
 }

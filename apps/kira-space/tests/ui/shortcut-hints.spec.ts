@@ -26,7 +26,7 @@ const CHIPS: Record<string, readonly [string, string]> = {
   'app.new': ['⌘N', 'Ctrl+N'],
   'app.newAlternate': ['⌥⌘N', 'Ctrl+Alt+N'],
   'app.import': ['⌘O', 'Ctrl+O'],
-  'api.environments': ['⌥⌘E', 'Ctrl+Alt+E'],
+  'app.environments': ['⌥⌘E', 'Ctrl+Alt+E'],
   'api.copyAsCurl': ['⇧⌘C', 'Ctrl+Shift+C'],
   'api.editRaw': ['⇧⌘E', 'Ctrl+Shift+E'],
   'view.toggleProjectPanel': ['⌘B', 'Ctrl+B'],
@@ -197,7 +197,7 @@ for (const platform of PLATFORMS) {
           ...launch,
         });
         await hint(page, page.locator('[data-testid="new-request"]'), 'app.new');
-        await hint(page, page.locator('[data-testid="api-environments"]'), 'api.environments');
+        await hint(page, page.locator('[data-testid="api-environments"]'), 'app.environments');
         await hint(page, page.locator('[data-testid="new-request-start"]'), 'app.new');
         await hint(
           page,
@@ -213,7 +213,7 @@ for (const platform of PLATFORMS) {
 
         await page.locator('[data-testid="tree-background"]').click({ button: 'right' });
         await menuHint(page, 'import-collection', 'app.import');
-        await menuHint(page, 'environments', 'api.environments');
+        await menuHint(page, 'environments', 'app.environments');
       },
     );
 

@@ -12,7 +12,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
@@ -25,7 +25,7 @@ import (
 func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiKey}}"
-	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
+	usedSecrets := []environments.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
 
 	resp := httpclient.Response{
 		Status: 200, StatusText: "OK", Proto: "HTTP/1.1",
@@ -93,7 +93,7 @@ func TestMaskSecrets_RedirectURLsAndFinalURLBeforePersisting(t *testing.T) {
 func TestMaskSecrets_MasksResponseHeadAndHeaders(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiKey}}"
-	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
+	usedSecrets := []environments.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
 
 	resp := httpclient.Response{
 		Status: 200, StatusText: "OK", Proto: "HTTP/1.1",
@@ -126,7 +126,7 @@ func TestMaskSecrets_MasksResponseHeadAndHeaders(t *testing.T) {
 // mapHttpError and RunOp.Error() read it verbatim.
 func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
-	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
+	usedSecrets := []environments.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
 
 	cases := []struct {
 		name string
@@ -172,7 +172,7 @@ func TestMaskSendErr_MasksMessageForTransportAndBadURLErrors(t *testing.T) {
 // RunOp refactor is caught.
 func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
-	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
+	usedSecrets := []environments.UsedSecret{{Name: "apiKey", Rendered: secret, Placeholder: "{{apiKey}}"}}
 
 	t.Setenv("KIRA_SPACE_HOME", t.TempDir())
 	db, err := storage.Open()
@@ -241,13 +241,13 @@ func TestHttpSendFailure_OpLogErrorNeverContainsSecret(t *testing.T) {
 	}
 }
 
-// apivars.Replacer once missed url.QueryEscape'd secrets in a urlencoded body; drives a real
+// environments.Replacer once missed url.QueryEscape'd secrets in a urlencoded body; drives a real
 // httpclient.Send against an httptest server.
 func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 	// Holds a space, '+' and '@', which url.QueryEscape rewrites.
 	const secretName = "apiKey"
 	const secretValue = "p@ss word+token"
-	usedSecrets := []apivars.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
+	usedSecrets := []environments.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -296,7 +296,7 @@ func TestMaskSecrets_MasksURLEncodedBodyDespiteQueryEscape(t *testing.T) {
 func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 	const secretName = "apiKey"
 	const secretValue = "p@ss word+token"
-	usedSecrets := []apivars.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
+	usedSecrets := []environments.UsedSecret{{Name: secretName, Rendered: secretValue, Placeholder: "{{" + secretName + "}}"}}
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -346,7 +346,7 @@ func TestMaskSecrets_MasksPathEscapedSecret(t *testing.T) {
 func TestMaskSecrets_MasksPipedSecretsBase64Form(t *testing.T) {
 	const plaintext = "sk_live_super_secret_token"
 	rendered := base64.StdEncoding.EncodeToString([]byte(plaintext))
-	usedSecrets := []apivars.UsedSecret{{Name: "apiKey", Rendered: rendered, Placeholder: "{{apiKey | base64}}"}}
+	usedSecrets := []environments.UsedSecret{{Name: "apiKey", Rendered: rendered, Placeholder: "{{apiKey | base64}}"}}
 
 	resp := httpclient.Response{
 		Status: 200, StatusText: "OK", Proto: "HTTP/1.1",
@@ -378,7 +378,7 @@ func TestMaskSecrets_MasksPipedSecretsBase64Form(t *testing.T) {
 func TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret(t *testing.T) {
 	const plaintext = "sk_live_super_secret_token"
 	b64 := base64.StdEncoding.EncodeToString([]byte(plaintext))
-	usedSecrets := []apivars.UsedSecret{
+	usedSecrets := []environments.UsedSecret{
 		{Name: "token", Rendered: plaintext, Placeholder: "{{token}}"},
 		{Name: "token", Rendered: b64, Placeholder: "{{token | base64}}"},
 	}
@@ -412,7 +412,7 @@ func TestMaskSecrets_MasksBothPlainAndPipedFormsOfOneSecret(t *testing.T) {
 // Entries sort by len(Rendered) descending: strings.Replacer takes the earliest pattern, so a
 // shorter prefix first leaks the longer form's tail.
 func TestSecretReplacer_LongerRenderedFormIsNotShadowedByAShorterOne(t *testing.T) {
-	usedSecrets := []apivars.UsedSecret{
+	usedSecrets := []environments.UsedSecret{
 		{Name: "short", Rendered: "AB", Placeholder: "{{short}}"},
 		{Name: "long", Rendered: "ABCDEF", Placeholder: "{{long}}"},
 	}

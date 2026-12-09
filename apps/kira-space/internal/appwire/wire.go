@@ -190,7 +190,7 @@ func (w *Wired) quitStatus() shell.QuitStatus {
 	if err != nil {
 		slog.Warn("quit: live work", "scope", "lifecycle", "err", err)
 	}
-	return shell.QuitStatus{Agents: sum.Agents, Runs: sum.Runs, Scripts: sum.Scripts, Other: sum.Other, Keepable: sum.Keepable}
+	return shell.QuitStatus{Agents: sum.Agents, Runs: sum.Runs, Scripts: sum.Scripts, Other: sum.Other, Keepable: sum.Keepable, Unsaved: w.CloseFlush.Unsaved()}
 }
 
 // wireAdeTask builds the v2 task board engine with cached git discovery for merge-tree checks.
@@ -206,6 +206,11 @@ func wireAdeTask(
 		slog.Warn("ade: user home", "scope", "ade", "err", err)
 	}
 	gitPath := adeGitPathSetting(repositories)
+	if git.registry.Review != nil {
+		git.registry.Review.OnComments = func(repoID, branch string) {
+			bridge.AdeTaskReviewChanged(events, adewire.ReviewEvent{GitRepoID: repoID, Branch: branch})
+		}
+	}
 	board := ade.NewTaskBoard(ade.TaskBoardDeps{
 		Agent:  agents,
 		Proofs: proofs, DbMcp: dbMcp, DbAudit: repositories.DbAudit,
@@ -260,7 +265,7 @@ func wireAdeTask(
 			bridge.AdeTaskSessionsChanged(events)
 			bridge.KeepAwakeRecompute(keepAwake)
 		},
-		CustomScripts: runs.Scripts, ScriptsHome: runs.Home,
+		CustomScripts: runs.Scripts, ScriptsHome: runs.Home, Environment: runs.Environment,
 		ScriptRuns:   runs.Runs,
 		RepoServices: func(id string) []model.ScriptRef { return repoFiles.Repo(id).Services },
 		AgentDir:     adeRunsDir(config.KiraSpaceHome()),

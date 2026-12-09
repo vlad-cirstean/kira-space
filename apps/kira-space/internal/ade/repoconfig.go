@@ -71,7 +71,7 @@ func (b *TaskBoard) notifyRepos() {
 }
 
 func (b *TaskBoard) repoConfig(codeRepoID string) (model.AdeRepoConfig, error) {
-	configs, err := b.deps.RepoConfig.List()
+	configs, err := b.repoConfigs()
 	if err != nil {
 		return model.AdeRepoConfig{}, err
 	}
@@ -181,14 +181,17 @@ func (b *TaskBoard) AddFolder(ctx context.Context, path string, watch bool) (ade
 	if err := b.deps.RepoConfig.AddFolder(path, watch); err != nil {
 		return adewire.FolderImportResult{}, err
 	}
-	imported, err := b.importFolder(ctx, path)
-	if err != nil {
-		return adewire.FolderImportResult{}, err
-	}
+	// The folder row is stored, so a failed import still starts the watch (its scan imports later)
+	// and tells windows about repos a partial import added.
+	imported, importErr := b.importFolder(ctx, path)
 	if watch {
 		b.startFolderWatch(path)
 	} else {
 		b.stopFolderWatch(path)
+	}
+	if importErr != nil {
+		b.notifyRepos()
+		return adewire.FolderImportResult{}, importErr
 	}
 	folder, _, err := b.folderByPath(path)
 	if err != nil {

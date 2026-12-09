@@ -149,12 +149,19 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     seeded.value = [];
   }
 
+  /** The same task's move is still running: a second submit would drop its typed notes. */
+  const moving = computed(
+    () =>
+      taskId.value !== null &&
+      ops.isRunning(`${mode.value === 'pass' ? 'nextPass' : 'setStep'}:${taskId.value}`),
+  );
+
   /** Closes at once and runs the move detached; a refusal reopens the dialog with the typed
    * notes, else keeps them for the next open. */
   function submit(): boolean {
     const c = card.value;
     const m = moves.value;
-    if (!c || !m || !toStepId.value) return false;
+    if (!c || !m || !toStepId.value || moving.value) return false;
     const id = c.task.id;
     const sendNotes = notes.value !== prefill.value ? { notes: notes.value } : {};
     const closing =
@@ -221,6 +228,7 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     notes,
     error,
     dirty,
+    moving,
     card,
     moves,
     fromStepId,

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"path"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostgit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hoststore"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -47,6 +49,9 @@ type Config struct {
 	// Creds runs fn with the environment git needs to log in to origin; see hostgit.Ops.
 	Creds   func(ctx context.Context, fn func(env []string) error) error
 	OpStore hostgit.OpStore
+	// OwnsBranch reports whether a task placed on hostID has branch in repoID: the only branches
+	// the host may push through the desktop.
+	OwnsBranch func(hostID, repoID, branch string) (bool, error)
 	// MCP answers MCPDial streams of a host's agents (agentrunner.Host.ServePeer).
 	MCP func(ctx context.Context, first proto.Message, st pack.HalfCloser)
 	// ShipRoots are the folders whose files a launch command may name and the host gets a copy of:
@@ -119,7 +124,8 @@ func (p *Place) opsOf(hostID string) *hostgit.Ops {
 	return &hostgit.Ops{
 		HostID: hostID, RunnerVer: func() string { return p.cfg.Manager.Info(hostID).RunnerVersion }, Mirrors: p.mirrors(hostID), Bridge: p.bridge, Link: p, Kira: p.cfg.Kira,
 		Sources: p.cfg.Sources, Creds: p.cfg.Creds, Store: p.cfg.OpStore,
-		OnError: func(err error) { p.cfg.Log.Warn("host git op record", "scope", "ade", "host", hostID, "err", err) },
+		OwnsBranch: func(repoID, branch string) (bool, error) { return p.cfg.OwnsBranch(hostID, repoID, branch) },
+		OnError:    func(err error) { p.cfg.Log.Warn("host git op record", "scope", "ade", "host", hostID, "err", err) },
 	}
 }
 
@@ -188,6 +194,20 @@ func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.St
 	if err != nil {
 		return nil, err
 	}
+	return p.storeOf(cl, hostID, taskID)
+}
+
+// StoreIfStarted is Store for a caller that must not start a stopped host: it answers
+// hosts.ErrNotStarted instead.
+func (p *Place) StoreIfStarted(hostID, taskID string) (*hoststore.Store, error) {
+	cl, err := p.cfg.Manager.ClientIfStarted(hostID)
+	if err != nil {
+		return nil, err
+	}
+	return p.storeOf(cl, hostID, taskID)
+}
+
+func (p *Place) storeOf(cl *client.Client, hostID, taskID string) (*hoststore.Store, error) {
 	key := hostID + "\x00" + taskID
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -206,6 +226,22 @@ func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.St
 	}
 	p.stores[key] = hostStore{client: cl, store: st}
 	return st, nil
+}
+
+// Forget drops what the desktop keeps for a removed host: its cached task stores, mirrors and task
+// folder copies under <Home>/hosts/<id>. Host ids are fresh per add, so nothing reuses them.
+func (p *Place) Forget(hostID string) error {
+	if hostID == "" || hostID != filepath.Base(hostID) || hostID == "." || hostID == ".." {
+		return fmt.Errorf("hostplace: bad host id %q", hostID)
+	}
+	p.mu.Lock()
+	for key := range p.stores {
+		if strings.HasPrefix(key, hostID+"\x00") {
+			delete(p.stores, key)
+		}
+	}
+	p.mu.Unlock()
+	return fileservice.Host().RemoveAll(filepath.Join(p.cfg.Home, "hosts", hostID))
 }
 
 type hostStore struct {
@@ -238,6 +274,9 @@ func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote,
 		Ship: func(ctx context.Context, terminalID, command string) (string, error) {
 			return ship(ctx, cl, p.cfg.WorkRoot, p.cfg.ShipRoots, terminalID, command)
 		},
+		Unship: func(ctx context.Context, terminalID string) error {
+			return unship(ctx, cl, p.cfg.WorkRoot, terminalID)
+		},
 		Older: func(ver string) (*client.Client, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), olderTimeout)
 			defer cancel()
@@ -260,16 +299,12 @@ func (f files) client(ctx context.Context, hostID string) (*client.Client, error
 	return f.p.cfg.Manager.Client(ctx, hostID)
 }
 
-func (f files) Write(ctx context.Context, hostID, hostPath string, r io.Reader) error {
-	data, err := io.ReadAll(r)
-	if err != nil {
-		return err
-	}
+func (f files) Write(ctx context.Context, hostID, hostPath string, r io.Reader, size int64) error {
 	cl, err := f.client(ctx, hostID)
 	if err != nil {
 		return err
 	}
-	_, err = cl.Files(path.Dir(hostPath)).Write(ctx, path.Base(hostPath), data, nil)
+	_, err = cl.Files(path.Dir(hostPath)).WriteStream(ctx, path.Base(hostPath), r, size)
 	return err
 }
 

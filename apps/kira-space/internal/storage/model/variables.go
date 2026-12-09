@@ -2,7 +2,7 @@ package model
 
 import "fmt"
 
-// VariableScope names a row's owner; computed on scan from the non-null foreign key, never stored.
+// VariableScope names a row's owner: the table the row was read from, never stored.
 type VariableScope string
 
 const (
@@ -19,7 +19,7 @@ type Environment struct {
 	IsActive    bool   `json:"isActive"`
 	Description string `json:"description"`
 	Color       string `json:"color"`
-	// File is the environment file's name in the api folder; "" before projection.
+	// File is the environment file's name in the environments folder; "" before projection.
 	File string `json:"file"`
 }
 
@@ -36,10 +36,12 @@ type Variable struct {
 	Description string        `json:"description"`
 	// SecretSet is true when a secret row has a sealed value; never the value.
 	SecretSet bool `json:"secretSet"`
+	// SecretRef is the secret name a secret row points at; server side only, never on the wire.
+	SecretRef string `json:"-"`
 }
 
-// VariableHistoryEntry is one api_variable_history list row, no secret column;
-// apivars.Service.RevealHistory alone reveals.
+// VariableHistoryEntry is one variable history list row, no secret column;
+// environments.Service.RevealHistory alone reveals.
 type VariableHistoryEntry struct {
 	ID         string `json:"id"`
 	VariableID string `json:"variableId"`

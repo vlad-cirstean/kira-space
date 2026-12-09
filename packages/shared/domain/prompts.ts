@@ -12,6 +12,7 @@ export const promptKindSchema = /*#__PURE__*/ z.enum([
   'handover',
   'masking',
   'approval',
+  'prepared',
 ]);
 export type PromptKind = z.infer<typeof promptKindSchema>;
 
@@ -39,6 +40,8 @@ export interface RunningWork {
 // The work a quit would stop (internal/shell.QuitStatus).
 export interface QuitStatus extends RunningWork {
   asking: boolean;
+  /** Files with unsaved edits across windows; a quit discards them. */
+  unsaved: number;
 }
 
 // The work on one host: "local" is this computer.

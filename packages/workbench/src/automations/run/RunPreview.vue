@@ -11,6 +11,8 @@ import { formatCurrency } from '@workbench/behaviour/format';
 import { computed } from 'vue';
 
 const props = defineProps<{ preview: ScriptRunPreview }>();
+// A row from the bound environment names it as `env:<name>` where a param row names the param.
+const ENV_FROM_PREFIX = 'env:';
 
 const MODE_LABEL = {
   kira: 'automations.dir.kira.label',
@@ -83,9 +85,20 @@ function envParts(e: ScriptRunPreview['env'][number]): TextPart[] {
       preview.command
     }}</div>
     <div v-if="preview.env.length > 0" class="flex flex-col font-data" data-testid="run-env">
-      <div v-for="e in preview.env" :key="e.name" data-testid="run-env-row"
+      <div
+        v-for="e in preview.env"
+        :key="e.name"
+        data-testid="run-env-row"
+        :data-from="e.fromVar.startsWith(ENV_FROM_PREFIX) ? 'environment' : 'param'"
         ><VarText :parts="envParts(e)" /></div
       >
+    </div>
+    <div
+      v-if="(preview.envSkipped ?? []).length > 0"
+      class="text-kira-sm text-muted-foreground"
+      data-testid="run-env-skipped"
+    >
+      {{ t('automations.run.envSkipped.label', { names: (preview.envSkipped ?? []).join(', ') }) }}
     </div>
     <FieldError v-if="preview.secretIssue" data-testid="run-secret-issue">{{
       preview.secretIssue

@@ -6,6 +6,7 @@ import {
   composeDialog,
   type DialogCtx,
   mergeSpec,
+  mergeVars,
   rebaseSpec,
   sessionSpec,
   startSpec,
@@ -14,7 +15,6 @@ import {
 import { createTurnWatcher } from '../../frontend/src/ade/v2/dialog/turnWatch';
 import type { Board, ReposResult, Session, SessionsResult } from '../../frontend/src/ade/v2/wire';
 import { loadFixture } from './support/adeV2Fixtures';
-import { runMockupV2 } from './support/mockupV2Oracle';
 
 beforeAll(useClaudeAgentText);
 
@@ -52,7 +52,14 @@ const HANDOVER_LINE =
   'When this stage is done, write your handover to its draft file in the task folder. Then call state with action step.finish and args status "done".';
 
 const ctx = ctxWith(loadFixture<SessionsResult>('sessions').sessions);
-const STATE = { msg: null, push: false, override: false, autostash: false, preview: null };
+const STATE = {
+  msg: null,
+  push: false,
+  override: false,
+  autostash: false,
+  preview: null,
+  mergePrompt: '',
+};
 
 function rbSpec(c: DialogCtx, branchId: string) {
   return rebaseSpec(c, {
@@ -67,47 +74,28 @@ function rbSpec(c: DialogCtx, branchId: string) {
   });
 }
 
-function mockupMessage(dialog: Record<string, unknown>, push = false): string {
-  return runMockupV2({ dialog, dialogPush: push }).dialog.message as string;
-}
-
-describe('merge template equals the mockup', () => {
-  test('merge of a stale branch, push off and on', () => {
+describe('merge prompt', () => {
+  test('vars name the branch, target, remote and repo; the text renders in Go', () => {
     const spec = mergeSpec(ctx, 'b_auth', 'develop');
     expect(spec.title).toBe('Re-merge into develop');
     for (const push of [false, true]) {
-      const want = mockupMessage(
-        {
-          kind: 'merge',
-          branch: 'b_auth',
-          target: 'develop',
-          targets: [{ branch: 'b_auth', choice: 'new' }],
-          title: 'Re-merge into develop',
-        },
+      expect(mergeVars(ctx, spec, push)).toEqual({
+        branch: graph.byBranch.get('b_auth')?.name,
         push,
-      );
-      expect(templateFor(ctx, spec, { ...STATE, push })).toBe(want);
+        remote: 'origin',
+        repo: NICK.get(graph.byBranch.get('b_auth')?.codeRepoId ?? ''),
+        target: 'develop',
+      });
     }
-  });
-});
-
-describe('merge path', () => {
-  test('uses the repo name with slashes as dashes, not the nickname', () => {
-    const c = ctxWith([], (id) => (id === 'repo-web-app' ? 'acme/web-app' : id));
-    const text = templateFor(c, mergeSpec(c, 'b_auth', 'develop'), STATE);
-    expect(text).toContain('~/kira-space-wts/acme-web-app/_develop');
-    expect(text).toContain(
-      'git worktree add ~/kira-space-wts/acme-web-app/_develop origin/develop -B develop',
-    );
+    expect(mergeVars(ctx, rbSpec(ctx, 'b_auth'), false)).toBeNull();
   });
 
-  test('the push switch prints the push line and the label names the target', () => {
+  test('the message is the server prompt and the label names the target', () => {
     const spec = mergeSpec(ctx, 'b_auth', 'develop');
-    const off = composeDialog(ctx, spec, STATE);
-    const on = composeDialog(ctx, spec, { ...STATE, push: true });
-    expect(off.pushLabel).toBe('Also push develop');
-    expect(off.message).toContain('Do not push.');
-    expect(on.message).toContain('Then push: git push origin develop');
+    const state = { ...STATE, mergePrompt: 'Merge it.' };
+    expect(templateFor(ctx, spec, state)).toBe('Merge it.');
+    expect(composeDialog(ctx, spec, state).pushLabel).toBe('Also push develop');
+    expect(composeDialog(ctx, spec, STATE).sendDisabled).toBe(true);
   });
 });
 
@@ -127,7 +115,6 @@ describe('busy and headless blocks', () => {
     resumes: '',
     purpose: '',
     cwd: '',
-    cwdMissing: false,
     sandbox: null,
     startedAt: 0,
     lastActiveAt: 0,
@@ -186,7 +173,6 @@ describe('targets', () => {
     resumes: '',
     purpose: '',
     cwd: '',
-    cwdMissing: false,
     sandbox: null,
     startedAt: 0,
     lastActiveAt: 0,

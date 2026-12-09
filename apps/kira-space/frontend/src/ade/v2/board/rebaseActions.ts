@@ -41,10 +41,12 @@ export function baseOf(b: Branch, graph: BranchGraph, mainName: string): string 
 /** The branch plus every created branch of mine stacked on it, depth first. */
 export function stackIds(graph: BranchGraph, rootId: string): string[] {
   const out = [rootId];
+  const seen = new Set([rootId]); // a base/queue cycle must not recurse forever
   const down = (id: string): void => {
     for (const c of graph.kids.get(id) ?? []) {
       const kid = graph.byBranch.get(c);
-      if (kid && kid.kind === 'mine' && kid.name !== '') {
+      if (kid && kid.kind === 'mine' && kid.name !== '' && !seen.has(c)) {
+        seen.add(c);
         out.push(c);
         down(c);
       }

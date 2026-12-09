@@ -1,6 +1,8 @@
 package adeflow_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +32,18 @@ func TestHostsService(t *testing.T) {
 	}
 	list, _ := svc.List()
 	app.Contract(t, "hosts", "HostsService.List#absent", list)
+	if list[0].Remote {
+		t.Fatalf("host over a local daemon = %+v, want remote false", list[0])
+	}
+
+	// A tcp or ssh endpoint makes every host remote; Local never lists.
+	svc.Remote = func() bool { return true }
+	remote, _ := svc.List()
+	if len(remote) != 1 || !remote[0].Remote {
+		t.Fatalf("host over a remote daemon = %+v, want remote true", remote)
+	}
+	app.Contract(t, "hosts", "HostsService.List#remote", remote)
+	svc.Remote = nil
 
 	if _, err := svc.Add(bridge.HostFieldsArgs{Name: "build box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}}); err == nil ||
 		!strings.Contains(err.Error(), "A host with this name already exists.") {
@@ -84,9 +98,17 @@ func TestHostsService(t *testing.T) {
 	list, _ = svc.List()
 	app.Contract(t, "hosts", "HostsService.List#stopped", list)
 
+	// The desktop's mirrors and task caches of the host go with it.
+	kept := filepath.Join(app.SpaceHome, "hosts", added.ID, "mirrors", "repo.git")
+	if err := os.MkdirAll(kept, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	mark = app.Events.Mark()
 	if err := svc.Remove(ctx, bridge.HostIDArgs{ID: added.ID}); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(app.SpaceHome, "hosts", added.ID)); !os.IsNotExist(err) {
+		t.Fatalf("host folder after Remove: %v, want it gone", err)
 	}
 	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e flowharness.Event) bool {
 		var got []bridge.HostView
@@ -135,5 +157,30 @@ func TestHostsRemoveRefusals(t *testing.T) {
 	}
 	if list, _ := svc.List(); len(list) != 1 {
 		t.Fatalf("hosts after the refusal = %+v, want the host kept", list)
+	}
+}
+
+// A host whose start failed after the container came up sits in error with the container running;
+// Stop works from there and leaves it stopped. UI half: tests/ui hosts.spec.ts (scenario hosts).
+func TestHostsStopFromError(t *testing.T) {
+	app := flowharness.New(t, flowharness.WithHosts(), flowharness.WithTrackerGrace(time.Second))
+	svc := app.W.HostsSvc
+	added, err := svc.Add(bridge.HostFieldsArgs{Name: "broken box", Image: hosts.ImageSpec{Kind: hosts.ImageKiraDev}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.FailHostStart("The image has no git.")
+	if _, err := svc.Start(ctx, bridge.HostIDArgs{ID: added.ID}); err == nil {
+		t.Fatal("Start of a host that fails its check succeeded")
+	}
+	list, _ := svc.List()
+	if len(list) != 1 || list[0].State != "error" || !app.HostContainerRunning() {
+		t.Fatalf("host after the failed start = %+v, container running %v, want error with it running", list, app.HostContainerRunning())
+	}
+	app.Contract(t, "hosts", "HostsService.List#error", list)
+
+	stopped, err := svc.Stop(ctx, bridge.HostIDArgs{ID: added.ID})
+	if err != nil || stopped.State != "stopped" || app.HostContainerRunning() {
+		t.Fatalf("Stop from error = %+v, %v, container running %v, want stopped", stopped, err, app.HostContainerRunning())
 	}
 }

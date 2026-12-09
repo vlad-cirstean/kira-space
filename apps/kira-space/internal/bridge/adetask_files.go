@@ -8,6 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/editorlaunch"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -28,6 +29,14 @@ type AdeTaskFileArgs struct {
 	// IfStat is optional: TaskFileRead answers kind "unchanged", with no content, when the file
 	// still matches.
 	IfStat *codeworkspace.FileStat `json:"ifStat,omitempty"`
+}
+
+// AdeTaskFileWriteArgs saves Text over Path when the file's hash equals BaseHash.
+type AdeTaskFileWriteArgs struct {
+	BranchID string `json:"branchId"`
+	Path     string `json:"path"`
+	Text     string `json:"text"`
+	BaseHash string `json:"baseHash"`
 }
 
 type AdeTaskFileBlameArgs struct {
@@ -54,26 +63,73 @@ type AdeTaskLaunchers struct {
 	Editor bool   `json:"editor"`
 }
 
-// AdeTaskFileListing is the file listing with its root; Main is true when the row has no worktree
-// and the repo's main shows.
-type AdeTaskFileListing struct {
-	Paths     []string          `json:"paths"`
-	Status    map[string]string `json:"status"`
-	Truncated bool              `json:"truncated"`
-	Root      string            `json:"root"`
-	Main      bool              `json:"main"`
+// AdeTaskFilesDirArgs names one folder; Dir "" is the worktree root.
+type AdeTaskFilesDirArgs struct {
+	BranchID string `json:"branchId"`
+	Dir      string `json:"dir"`
 }
 
-func (s *AdeTaskService) TaskFiles(ctx context.Context, args adewire.BranchArgs) (AdeTaskFileListing, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
-		return AdeTaskFileListing{}, err
+// AdeTaskFilesFindArgs asks for the worktree paths whose name holds Query.
+type AdeTaskFilesFindArgs struct {
+	BranchID string `json:"branchId"`
+	Query    string `json:"query"`
+}
+
+// AdeTaskFileDir is one listed folder with the worktree root; Main is true when the row has no
+// worktree and the repo's main shows.
+type AdeTaskFileDir struct {
+	Entries   []codeworkspace.FileEntry `json:"entries"`
+	Truncated bool                      `json:"truncated"`
+	Root      string                    `json:"root"`
+	Main      bool                      `json:"main"`
+}
+
+// AdeTaskFileStatus is the git status glyph by worktree path.
+type AdeTaskFileStatus struct {
+	Status map[string]string `json:"status"`
+}
+
+// taskFilesCall validates the branch id, runs call as the user and maps its error.
+func taskFilesCall[T any](ctx context.Context, branchID string, call func(context.Context) (T, error)) (T, error) {
+	var zero T
+	if err := validateAdeItemID(branchID, "branchId"); err != nil {
+		return zero, err
 	}
-	l, err := s.Engine.TaskFiles(ctx, args.BranchID)
+	v, err := call(adeUserCtx(ctx))
 	if err != nil {
-		return AdeTaskFileListing{}, adeTaskError(err)
+		return zero, adeTaskError(err)
 	}
-	return AdeTaskFileListing{Paths: l.Paths, Status: l.Status, Truncated: l.Truncated, Root: l.Root, Main: l.Main}, nil
+	return v, nil
+}
+
+// TaskFiles lists one folder from disk, never through git.
+func (s *AdeTaskService) TaskFiles(ctx context.Context, args AdeTaskFilesDirArgs) (AdeTaskFileDir, error) {
+	return taskFilesCall(ctx, args.BranchID, func(ctx context.Context) (AdeTaskFileDir, error) {
+		l, err := s.Engine.TaskFiles(ctx, args.BranchID, args.Dir)
+		return AdeTaskFileDir{Entries: l.Entries, Truncated: l.Truncated, Root: l.Root, Main: l.Main}, err
+	})
+}
+
+// TaskFilesStatus answers the git status badges: the one files call that runs git.
+func (s *AdeTaskService) TaskFilesStatus(ctx context.Context, args adewire.BranchArgs) (AdeTaskFileStatus, error) {
+	return taskFilesCall(ctx, args.BranchID, func(ctx context.Context) (AdeTaskFileStatus, error) {
+		st, err := s.Engine.TaskFilesStatus(ctx, args.BranchID)
+		return AdeTaskFileStatus{Status: st}, err
+	})
+}
+
+// TaskFilesFind walks the worktree for names holding the query; a newer find answers E_CANCELLED.
+func (s *AdeTaskService) TaskFilesFind(ctx context.Context, args AdeTaskFilesFindArgs) (filesearch.FoundPaths, error) {
+	if args.Query == "" {
+		return filesearch.FoundPaths{}, ipcerr.Required("query")
+	}
+	return taskFilesCall(ctx, args.BranchID, func(ctx context.Context) (filesearch.FoundPaths, error) {
+		found, err := s.Engine.TaskFilesFind(ctx, args.BranchID, args.Query)
+		if errors.Is(err, context.Canceled) {
+			err = ipcerr.New(string(ipcerr.CodeCancelled), context.Canceled.Error())
+		}
+		return found, err
+	})
 }
 
 func (s *AdeTaskService) TaskFileRead(ctx context.Context, args AdeTaskFileArgs) (codeworkspace.FileContent, error) {
@@ -86,6 +142,26 @@ func (s *AdeTaskService) TaskFileRead(ctx context.Context, args AdeTaskFileArgs)
 	}
 	c, err := s.Engine.TaskFileRead(ctx, args.BranchID, args.Path, args.IfStat)
 	return c, adeTaskError(err)
+}
+
+// TaskFileWrite saves an edited worktree file atomically if the base hash holds; a changed or
+// deleted file is E_CONFLICT, untouched.
+func (s *AdeTaskService) TaskFileWrite(ctx context.Context, args AdeTaskFileWriteArgs) (CodeWorkspaceWriteResult, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return CodeWorkspaceWriteResult{}, err
+	}
+	if args.Path == "" {
+		return CodeWorkspaceWriteResult{}, ipcerr.Required("path")
+	}
+	hash, err := s.Engine.TaskFileWrite(ctx, args.BranchID, args.Path, args.Text, args.BaseHash)
+	if isEditWriteErr(err) {
+		return CodeWorkspaceWriteResult{}, editWriteError(err)
+	}
+	if err != nil {
+		return CodeWorkspaceWriteResult{}, adeTaskError(err)
+	}
+	return CodeWorkspaceWriteResult{Hash: hash}, nil
 }
 
 func (s *AdeTaskService) TaskFileBlame(ctx context.Context, args AdeTaskFileBlameArgs) (porcelain.BlameLine, error) {
@@ -114,10 +190,10 @@ func (s *AdeTaskService) TaskFilesSearch(ctx context.Context, args AdeTaskFilesS
 	if args.Query == "" {
 		return CodeWorkspaceSearchHandle{}, ipcerr.Required("query")
 	}
-	req := codeworkspace.SearchRequest{
+	req := filesearch.Request{
 		Query: args.Query, Regex: args.Regex, CaseSensitive: args.CaseSensitive, WholeWord: args.WholeWord,
 	}
-	if err := codeworkspace.ValidatePattern(req); err != nil {
+	if err := filesearch.ValidatePattern(req); err != nil {
 		return CodeWorkspaceSearchHandle{}, ipcerr.BadRequest(err.Error())
 	}
 	sess, err := s.Engine.TaskFilesSession(ctx, args.BranchID)

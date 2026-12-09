@@ -1,594 +1,84 @@
 package apifiles
 
 import (
-	"errors"
 	"fmt"
-	"strings"
 
-	"go.yaml.in/yaml/v3"
-
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-const (
-	OpSet      = "set"
-	OpUnset    = "unset"
-	OpRename   = "rename"
-	OpLock     = "lock"
-	OpUnlock   = "unlock"
-	OpDescribe = "describe"
-	OpShare    = "share"
-	OpMove     = "move"
-)
+// variableFiles is the variable edit engine's view of the collection files.
+type variableFiles struct{ s *Store }
 
-var (
-	ErrVariableGone = errors.New("apifiles: the variable is not in the file")
-	ErrVariableKind = errors.New("apifiles: the variable holds the other kind of value")
-	ErrUnconfirmed  = errors.New("apifiles: unlocking a secret needs the user's confirmation")
-	ErrEditInvalid  = errors.New("apifiles: invalid variable edit")
-)
-
-// VariableEdit is one change to one variable; pointer fields tell "not sent" from empty.
-type VariableEdit struct {
-	Scope   string `json:"scope"`
-	OwnerID string `json:"ownerId"`
-	Op      string `json:"op"`
-	Name    string `json:"name"`
-	NewName string `json:"newName,omitempty"`
-	// Value is a plain variable's value (set).
-	Value *string `json:"value,omitempty"`
-	// SecretValue is sealed, never written to the file.
-	SecretValue *string `json:"secretValue,omitempty"`
-	// Description is the new description; empty removes it.
-	Description *string `json:"description,omitempty"`
-	// Agent and AgentHosts are the share state.
-	Agent      *bool    `json:"agent,omitempty"`
-	AgentHosts []string `json:"agentHosts,omitempty"`
-	// Before names the variable a move precedes; empty moves last.
-	Before string `json:"before,omitempty"`
-	// Confirmed is the user's go-ahead after the reveal gate (unlock).
-	Confirmed bool `json:"confirmed,omitempty"`
+// PlanVariableEdits validates edits to collection files; nothing is written. Every edit's scope is
+// environments.KindCollection; nil for no edits.
+func (s *Store) PlanVariableEdits(edits []environments.VariableEdit) (*environments.VariablePlan, error) {
+	return environments.PlanEdits(variableFiles{s}, edits)
 }
 
-// editRun is one EditVariables call's state.
-type editRun struct {
-	s *Store
-	// taken holds every secret name in use or queued, for freeName.
-	taken map[string]bool
-	// puts are the secret values to seal, in order.
-	puts []secretPut
-	// release lists secrets a removed or unlocked variable named; each is deleted once
-	// unreferenced.
-	release []string
-	owners  map[OwnerKey]bool
-}
+func (variableFiles) Kind() string { return environments.KindCollection }
+func (variableFiles) Ext() string  { return CollectionExt }
 
-type secretPut struct{ name, value string }
-
-// EditVariables applies edits as YAML node edits per file in order, keeping comments; a broken file
-// gives BrokenError and writes nothing.
-func (s *Store) EditVariables(edits []VariableEdit) error {
-	if len(edits) == 0 {
-		return nil
-	}
-	type target struct {
-		kind, file string
-		key        OwnerKey
-		edits      []VariableEdit
-	}
-	var order []OwnerKey
-	byOwner := map[OwnerKey]*target{}
-	for _, e := range edits {
-		key := OwnerKey{Scope: e.Scope, ID: e.OwnerID}
-		t, ok := byOwner[key]
-		if !ok {
-			var (
-				file string
-				kind string
-				err  error
-			)
-			switch e.Scope {
-			case OwnerCollection:
-				kind = kindCollection
-				file, err = s.collectionFile(e.OwnerID)
-			case OwnerEnvironment:
-				kind = kindEnvironment
-				file, err = s.environmentFile(e.OwnerID)
-			default:
-				err = fmt.Errorf("%w: scope %q", ErrEditInvalid, e.Scope)
-			}
-			if err != nil {
-				return err
-			}
-			t = &target{kind: kind, file: file, key: key}
-			byOwner[key] = t
-			order = append(order, key)
-		}
-		t.edits = append(t.edits, e)
-	}
-
+func (v variableFiles) Locked(fn func() error) error {
+	s := v.s
 	s.mu.Lock()
 	s.pend = &Changes{}
-	err := s.editVariablesLocked(len(order), func(i int, run *editRun) (string, string, []byte, error) {
-		t := byOwner[order[i]]
-		out, err := run.applyFile(t.kind, t.file, t.key, t.edits)
-		return t.kind, t.file, out, err
-	})
+	err := fn()
 	ch := *s.pend
 	s.mu.Unlock()
 	s.emit(ch)
 	return err
 }
 
-func (s *Store) editVariablesLocked(n int, next func(i int, run *editRun) (kind, file string, out []byte, err error)) error {
-	run := &editRun{s: s, taken: map[string]bool{}, owners: map[OwnerKey]bool{}}
-	names, referenced, err := s.secretNames()
-	if err != nil {
-		return err
-	}
-	for _, name := range names {
-		run.taken[name] = true
-	}
-	for name := range referenced {
-		run.taken[name] = true
-	}
-	existing := map[string]bool{}
-	for _, name := range names {
-		existing[name] = true
-	}
+func (v variableFiles) FileOf(ownerID string) (string, error) { return v.s.collectionFile(ownerID) }
 
-	var writes []pendingWrite
-	for i := 0; i < n; i++ {
-		kind, file, out, err := next(i, run)
-		if err != nil {
-			return err
-		}
-		src, hash, err := s.readLocked(kind, file)
-		if err != nil {
-			return err
-		}
-		writes = append(writes, pendingWrite{kind: kind, file: file, hash: hash, before: string(src), out: out})
-	}
-
-	if len(run.puts) > 0 && !s.o.Secrets.Status().Available {
-		return ErrSecretStoreOff
-	}
-	// A failed call restores written files and old secret values, and deletes a new secret unless a
-	// file still names it.
-	j := &secretJournal{s: s, existing: existing, olds: map[string]string{}}
-	if err := j.seal(run.puts); err != nil {
-		return err
-	}
-	var saved []pendingWrite
-	var hashes []string
-	for _, w := range writes {
-		d, err := s.saveLocked(w.kind, w.file, w.hash, string(w.out))
-		if err != nil {
-			j.undo(saved, hashes)
-			return err
-		}
-		saved = append(saved, w)
-		hashes = append(hashes, d.Hash)
-	}
-	for key := range run.owners {
-		s.pend.variables(key.Scope, key.ID)
-	}
-	s.pend.Config = true
-	return run.releaseUnused()
-}
-
-type pendingWrite struct {
-	kind, file string
-	hash       string
-	before     string
-	out        []byte
-}
-
-type secretJournal struct {
-	s        *Store
-	existing map[string]bool
-	olds     map[string]string
-	sealed   []string
-}
-
-func (j *secretJournal) seal(puts []secretPut) error {
-	for _, p := range puts {
-		if j.existing[p.name] {
-			if _, kept := j.olds[p.name]; !kept {
-				old, err := j.s.o.Secrets.Reveal(p.name)
-				if err != nil && !errors.Is(err, configfs.ErrSecretMissing) {
-					j.undo(nil, nil)
-					return fmt.Errorf("apifiles: read secret: %w", err)
-				}
-				if err == nil {
-					j.olds[p.name] = old
-				}
-			}
-		}
-		if err := j.s.o.Secrets.Put(p.name, p.value); err != nil {
-			j.undo(nil, nil)
-			return fmt.Errorf("apifiles: seal secret: %w", err)
-		}
-		j.sealed = append(j.sealed, p.name)
-	}
-	return nil
-}
-
-func (j *secretJournal) undo(saved []pendingWrite, hashes []string) {
-	s := j.s
-	for i, w := range saved {
-		_, _ = s.saveLocked(w.kind, w.file, hashes[i], w.before)
-	}
-	_, referenced, err := s.secretNames()
-	if err != nil {
-		// References unknown: keep every new secret.
-		referenced = map[string]bool{}
-		for _, name := range j.sealed {
-			referenced[name] = true
-		}
-	}
-	for _, name := range j.sealed {
-		switch old, had := j.olds[name]; {
-		case had:
-			_ = s.o.Secrets.Put(name, old)
-		case !j.existing[name] && !referenced[name]:
-			_ = s.o.Secrets.Delete(name)
-		}
-	}
-}
-
-func (s *Store) readLocked(kind, file string) ([]byte, string, error) {
-	if kind == kindCollection {
-		return s.collections.Read(file)
-	}
-	return s.environments.Read(file)
-}
-
-func (r *editRun) releaseUnused() error {
-	if len(r.release) == 0 {
-		return nil
-	}
-	_, referenced, err := r.s.secretNames()
-	if err != nil {
-		return err
-	}
-	for _, name := range r.release {
-		if !referenced[name] {
-			if err := r.s.o.Secrets.Delete(name); err != nil {
-				return fmt.Errorf("apifiles: release secret: %w", err)
-			}
-		}
-	}
-	return nil
-}
-
-// applyFile applies one file's edits and validates the result.
-func (r *editRun) applyFile(kind, file string, key OwnerKey, edits []VariableEdit) ([]byte, error) {
-	s := r.s
-	if kind == kindCollection {
-		e, ok := s.collections.Get(file)
-		switch {
-		case !ok:
-			return nil, fmt.Errorf("%w: %s", ErrNotFound, file)
-		case e.Problem != nil:
-			s.noteProblems1(file, collectionSig(e))
-			return nil, &BrokenError{File: file, Line: e.Problem.Line}
-		}
-		if err := s.skippedBroken(file); err != nil {
-			return nil, err
-		}
-	} else {
-		e, ok := s.environments.Get(file)
-		switch {
-		case !ok:
-			return nil, fmt.Errorf("%w: %s", ErrNotFound, file)
-		case e.Problem != nil:
-			s.noteProblems1(file, problemSig(e.Problem))
-			return nil, &BrokenError{File: file, Line: e.Problem.Line}
-		}
-	}
-	src, _, err := s.readLocked(kind, file)
-	if err != nil {
-		return nil, err
-	}
-	doc, root, err := configfs.ParseMapping(src)
-	if err != nil {
-		return nil, err
-	}
-	ext := EnvironmentExt
-	if kind == kindCollection {
-		ext = CollectionExt
-	}
-	stem, _ := StemOf(file, ext)
-	for _, e := range edits {
-		if err := r.applyOne(root, stem, kind, e); err != nil {
-			return nil, err
-		}
-		r.owners[key] = true
-	}
-	out, err := configfs.EncodeYAML(doc)
-	if err != nil {
-		return nil, err
-	}
-	var p *configfs.Problem
-	if kind == kindCollection {
-		_, p = s.dec.collection(file, out)
-	} else {
-		_, p = s.dec.environment(file, out)
-	}
-	if p != nil {
-		return nil, &InvalidError{Problem: p}
-	}
-	return out, nil
-}
-
-func variablesSeq(root *yaml.Node, create bool) *yaml.Node {
-	if i := configfs.MapIndex(root, "variables"); i >= 0 {
-		n := root.Content[i]
-		if n.Kind == yaml.SequenceNode {
-			n.Style &^= yaml.FlowStyle
-			return n
-		}
-		if !create {
-			return nil
-		}
-		seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
-		root.Content[i] = seq
-		return seq
-	}
-	if !create {
-		return nil
-	}
-	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
-	root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "variables"}, seq)
-	return seq
-}
-
-func findVariable(seq *yaml.Node, name string) (*yaml.Node, int) {
-	if seq == nil {
-		return nil, -1
-	}
-	for i, n := range seq.Content {
-		if n.Kind != yaml.MappingNode {
-			continue
-		}
-		if at := configfs.MapIndex(n, "name"); at >= 0 && n.Content[at].Value == name {
-			return n, i
-		}
-	}
-	return nil, -1
-}
-
-func setValue(m *yaml.Node, key string, v any) error {
-	node, err := configfs.ValueNode(v)
-	if err != nil {
-		return err
-	}
-	configfs.SetKey(m, key, node)
-	return nil
-}
-
-func scalarOf(m *yaml.Node, key string) string {
-	if i := configfs.MapIndex(m, key); i >= 0 {
-		return m.Content[i].Value
-	}
-	return ""
-}
-
-func (r *editRun) newSecretName(stem, variable string) string {
-	name := freeName(SecretName(stem, variable), func(c string) bool { return r.taken[c] })
-	r.taken[name] = true
-	return name
-}
-
-func (r *editRun) put(name, value string) {
-	r.puts = append(r.puts, secretPut{name: name, value: value})
-}
-
-func invalidEdit(format string, args ...any) error {
-	return fmt.Errorf("%w: %s", ErrEditInvalid, fmt.Sprintf(format, args...))
-}
-
-func (r *editRun) applyOne(root *yaml.Node, stem, kind string, e VariableEdit) error {
-	if e.Name == "" {
-		return invalidEdit("name is required")
-	}
-	create := e.Op == OpSet
-	seq := variablesSeq(root, create)
-	v, at := findVariable(seq, e.Name)
-	if v == nil && e.Op != OpSet {
-		return fmt.Errorf("%w: %s", ErrVariableGone, e.Name)
-	}
-	switch e.Op {
-	case OpSet:
-		return r.opSet(seq, v, stem, e)
-	case OpUnset:
-		if ref := SecretNameOf(scalarOf(v, "secret")); ref != "" {
-			r.release = append(r.release, ref)
-		}
-		seq.Content = append(seq.Content[:at], seq.Content[at+1:]...)
-	case OpRename:
-		if e.NewName == "" {
-			return invalidEdit("newName is required")
-		}
-		setScalar(v, "name", e.NewName)
-	case OpLock:
-		return r.opLock(v, stem, e)
-	case OpUnlock:
-		return r.opUnlock(v, e)
-	case OpDescribe:
-		return opDescribe(v, e)
-	case OpShare:
-		return opShare(v, kind, e)
-	case OpMove:
-		seq.Content = append(seq.Content[:at], seq.Content[at+1:]...)
-		to := len(seq.Content)
-		if e.Before != "" {
-			if _, i := findVariable(seq, e.Before); i >= 0 {
-				to = i
-			}
-		}
-		seq.Content = append(seq.Content[:to], append([]*yaml.Node{v}, seq.Content[to:]...)...)
-	default:
-		return invalidEdit("op %q", e.Op)
-	}
-	return nil
-}
-
-func (r *editRun) opLock(v *yaml.Node, stem string, e VariableEdit) error {
-	if scalarOf(v, "secret") != "" {
-		return nil
-	}
-	val := scalarOf(v, "value")
-	name := r.newSecretName(stem, e.Name)
-	if val != "" {
-		r.put(name, val)
-	}
-	configfs.RemoveKey(v, "value")
-	// A shared secret needs hosts the lock cannot invent; the user shares it again.
-	configfs.RemoveKey(v, "agent")
-	configfs.RemoveKey(v, "agentHosts")
-	return setValue(v, "secret", "${secret:"+name+"}")
-}
-
-func (r *editRun) opUnlock(v *yaml.Node, e VariableEdit) error {
-	if !e.Confirmed {
-		return ErrUnconfirmed
-	}
-	ref := SecretNameOf(scalarOf(v, "secret"))
-	if scalarOf(v, "secret") == "" {
-		return nil
-	}
-	val := ""
-	if ref != "" {
-		got, err := r.s.o.Secrets.Reveal(ref)
-		if err != nil && !errors.Is(err, configfs.ErrSecretMissing) {
-			return err
-		}
-		val = got
-		r.release = append(r.release, ref)
-	}
-	configfs.RemoveKey(v, "secret")
-	// A plain shared value reaches every host; the user shares it again.
-	configfs.RemoveKey(v, "agent")
-	configfs.RemoveKey(v, "agentHosts")
-	if val != "" {
-		return setValue(v, "value", val)
-	}
-	return nil
-}
-
-func opDescribe(v *yaml.Node, e VariableEdit) error {
-	if e.Description == nil {
-		return invalidEdit("description is required")
-	}
-	if *e.Description == "" {
-		configfs.RemoveKey(v, "description")
-		return nil
-	}
-	return setValue(v, "description", *e.Description)
-}
-
-func opShare(v *yaml.Node, kind string, e VariableEdit) error {
-	if kind != kindEnvironment {
-		return invalidEdit("only an environment variable can be shared with agents")
-	}
-	if e.Agent == nil {
-		return invalidEdit("agent is required")
-	}
-	if !*e.Agent {
-		configfs.RemoveKey(v, "agent")
-		configfs.RemoveKey(v, "agentHosts")
-		return nil
-	}
-	if err := setValue(v, "agent", true); err != nil {
-		return err
-	}
-	if len(e.AgentHosts) > 0 {
-		return setValue(v, "agentHosts", e.AgentHosts)
-	}
-	if scalarOf(v, "secret") == "" {
-		configfs.RemoveKey(v, "agentHosts")
-	}
-	return nil
-}
-
-func (r *editRun) opSetExisting(v *yaml.Node, e VariableEdit) error {
-	ref := scalarOf(v, "secret")
+func (v variableFiles) Check(file string) error {
+	s := v.s
+	e, ok := s.collections.Get(file)
 	switch {
-	case ref != "":
-		if e.Value != nil {
-			return fmt.Errorf("%w: %s is a secret", ErrVariableKind, e.Name)
-		}
-		name := SecretNameOf(ref)
-		if name == "" {
-			return fmt.Errorf("%w: %s has no secret name", ErrVariableKind, e.Name)
-		}
-		r.put(name, *e.SecretValue)
-	default:
-		if e.SecretValue != nil {
-			return fmt.Errorf("%w: %s is not a secret", ErrVariableKind, e.Name)
-		}
-		if *e.Value == "" {
-			configfs.RemoveKey(v, "value")
-			return nil
-		}
-		return setValue(v, "value", *e.Value)
+	case !ok:
+		return fmt.Errorf("%w: %s", ErrNotFound, file)
+	case e.Problem != nil:
+		s.noteProblems1(file, collectionSig(e))
+		return &BrokenError{File: file, Line: e.Problem.Line}
 	}
-	return nil
+	return s.skippedBroken(file)
 }
 
-func (r *editRun) opSet(seq, v *yaml.Node, stem string, e VariableEdit) error {
-	if e.Value != nil && e.SecretValue != nil {
-		return invalidEdit("a variable has a value or a secret value, not both")
-	}
-	if e.SecretValue != nil && (*e.SecretValue == "" || strings.ContainsRune(*e.SecretValue, 0)) {
-		return invalidEdit("a secret value is not empty and holds no NUL")
-	}
-	if e.Value == nil && e.SecretValue == nil {
-		empty := ""
-		e.Value = &empty
-	}
-	if v != nil {
-		return r.opSetExisting(v, e)
-	}
-	nv := Variable{Name: e.Name}
-	if e.SecretValue != nil {
-		name := r.newSecretName(stem, e.Name)
-		r.put(name, *e.SecretValue)
-		nv.Secret = "${secret:" + name + "}"
-	} else {
-		nv.Value = *e.Value
-	}
-	node, err := configfs.ValueNode(nv)
+func (v variableFiles) Read(file string) ([]byte, string, error) { return v.s.collections.Read(file) }
+
+func (v variableFiles) Decode(file string, out []byte) *configfs.Problem {
+	_, p := v.s.dec.collection(file, out)
+	return p
+}
+
+func (v variableFiles) Save(file, baseHash, text string) (string, error) {
+	d, err := v.s.saveLocked(kindCollection, file, baseHash, text)
 	if err != nil {
-		return err
+		return "", err
 	}
-	seq.Style = 0
-	seq.Content = append(seq.Content, node)
-	return nil
+	return d.Hash, nil
 }
 
+func (v variableFiles) Secrets() *environments.Secrets { return v.s.o.Secrets }
+
+func (v variableFiles) SecretNames() ([]string, map[string]bool, error) { return v.s.secretNames() }
+
+func (v variableFiles) Changed(key environments.OwnerKey) {
+	v.s.pend.variables(key.ID)
+	v.s.pend.Config = true
+}
+
+// UnsetSecrets names the secret variables of a file whose value is not saved.
 func (s *Store) UnsetSecrets(file string) ([]string, error) {
-	kind, err := kindOf(file)
-	if err != nil {
+	if _, err := kindOf(file); err != nil {
 		return nil, err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	var vars []Variable
-	if kind == kindCollection {
-		e, ok := s.collections.Get(file)
-		if !ok || e.Value == nil {
-			return nil, fmt.Errorf("%w: %s", ErrNotFound, file)
-		}
-		vars = e.Value.Variables
-	} else {
-		e, ok := s.environments.Get(file)
-		if !ok || e.Value == nil {
-			return nil, fmt.Errorf("%w: %s", ErrNotFound, file)
-		}
-		vars = e.Value.Variables
+	e, ok := s.collections.Get(file)
+	if !ok || e.Value == nil {
+		return nil, fmt.Errorf("%w: %s", ErrNotFound, file)
 	}
 	saved, err := s.o.Secrets.Names()
 	if err != nil {
@@ -599,8 +89,8 @@ func (s *Store) UnsetSecrets(file string) ([]string, error) {
 		set[n] = true
 	}
 	out := []string{}
-	for _, v := range vars {
-		if v.Secret != "" && !set[SecretNameOf(v.Secret)] {
+	for _, v := range e.Value.Variables {
+		if v.Secret != "" && !set[environments.SecretNameOf(v.Secret)] {
 			out = append(out, v.Name)
 		}
 	}

@@ -4,6 +4,7 @@ import { appendChunks, mergeRuns } from './pushMerge';
 import {
   boardKey,
   changeRequestsKey,
+  historyKey,
   logKey,
   panelForwardPrefix,
   runSandboxKey,
@@ -26,21 +27,24 @@ export interface AdeSignalSource {
 }
 
 /** Shared cache upkeep for the read queries: a board push re-reads board and PR facts
- * (single-flight; PR facts only when refs changed); sessions/workflows pushes re-read lists; runs
- * merge into the board; logs append. */
+ * (single-flight; PR facts only when refs changed); a sessions push re-reads the list
+ * single-flight, a workflows push its list; runs merge into the board; logs append. */
 export function installAdeReadSignals(queryClient: QueryClient, source: AdeSignalSource): void {
   const boardGate = createRefetchGate(queryClient, boardKey);
   const changeRequestsGate = createRefetchGate(queryClient, changeRequestsKey);
+  const sessionsGate = createRefetchGate(queryClient, sessionsKey);
+  const historyGate = createRefetchGate(queryClient, historyKey);
   source.onBoard((change) => {
     boardGate.signal();
     if (change.refs) changeRequestsGate.signal();
+    if (change.history) historyGate.signal();
     invalidateTaskFamily(queryClient, panelForwardPrefix, change);
   });
   source.onWorkflows(() => {
     void queryClient.invalidateQueries({ queryKey: workflowsKey, exact: true });
   });
   source.onSessions(() => {
-    void queryClient.invalidateQueries({ queryKey: sessionsKey, exact: true });
+    sessionsGate.signal();
     void queryClient.invalidateQueries({ queryKey: panelForwardPrefix });
     void queryClient.invalidateQueries({ queryKey: [...runSandboxKey, 'session'] });
   });

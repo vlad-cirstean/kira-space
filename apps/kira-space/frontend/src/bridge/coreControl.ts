@@ -5,6 +5,7 @@ import * as KeepAwakeService from '@bindings/keepawakeservice.js';
 import * as LayoutService from '@bindings/layoutservice.js';
 import * as LifecycleService from '@bindings/lifecycleservice.js';
 import * as LlmPromptsService from '@bindings/llmpromptsservice.js';
+import * as PreparedService from '@bindings/preparedservice.js';
 import * as PromptsService from '@bindings/promptsservice.js';
 import * as SettingsService from '@bindings/settingsservice.js';
 import * as TabsService from '@bindings/tabsservice.js';
@@ -36,6 +37,7 @@ import {
   llmPromptPreviewSchema,
 } from '@shared/domain/llmPrompts';
 import type { AppMode } from '@shared/domain/mode';
+import { type PreparedItem, preparedItemSchema } from '@shared/domain/prepared';
 import type { QuitStatus, RoutedPrompt, WorkSummary } from '@shared/domain/prompts';
 import type { TerminalLaunchKind } from '@shared/domain/tabs';
 import { type AppMetricsSample, CHANNEL, type TerminalEvent } from '@shared/protocol/events';
@@ -121,6 +123,12 @@ export const coreControl = {
   windowFlushed: (): void => {
     void LifecycleService.WindowFlushed({ windowKey });
   },
+  // Files with unsaved edits in this page: above 0 the shell holds a close and signals it back.
+  lifecycleSetUnsaved: (count: number): Promise<void> =>
+    unwrap(LifecycleService.SetUnsaved({ windowKey, count })),
+  lifecycleCloseDiscarding: (): Promise<void> =>
+    unwrap(LifecycleService.CloseDiscarding({ windowKey })),
+  onWindowCloseHeld: (cb: () => void): (() => void) => on(CHANNEL.windowCloseHeld, cb),
 
   filesChooseFolder: (title?: string): Promise<FolderChoice> =>
     unwrap(FilesService.ChooseFolder({ title: title ?? '' })).then((r) => trust<FolderChoice>(r)),
@@ -257,6 +265,10 @@ export const coreControl = {
     on(CHANNEL.promptsChanged, (p) => cb(trust<RoutedPrompt[]>(p ?? []))),
   onPromptsReveal: (cb: (event: { id: string }) => void): (() => void) =>
     on(CHANNEL.promptsReveal, (e) => cb(trust<{ id: string }>(e))),
+
+  /** The text behind a prepared prompt (its `ref`), once: a second take is not found. */
+  preparedTake: (id: string): Promise<PreparedItem> =>
+    unwrap(PreparedService.Take({ id })).then((r) => preparedItemSchema.parse(r)),
 
   approvalsList: (): Promise<ApprovalItem[]> =>
     unwrap(ApprovalsService.List()).then((r) => approvalItemSchema.array().parse(r ?? [])),

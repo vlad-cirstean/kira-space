@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -62,13 +62,13 @@ func TestE2EExecSecret(t *testing.T) {
 			t.Fatal("revealing a value that is not staged succeeded, want a refusal")
 		}
 		first, err := reveal(t, h.req.RequestID, "session_token", false)
-		if err != nil || first.Outcome != apivars.OutcomeConfirmationRequired || first.Value != nil {
+		if err != nil || first.Outcome != environments.OutcomeConfirmationRequired || first.Value != nil {
 			t.Fatalf("unconfirmed reveal = %+v (%v), want confirmation required and no value", first, err)
 		}
 		f.app.Contract(t, execSecret, "args:KeptVarsService.RevealStaged#review", bridge.KeptRevealStagedArgs{RequestID: "<request>", Name: "session_token"})
 		f.app.Contract(t, execSecret, "KeptVarsService.RevealStaged#confirmation", first)
 		shown, err := reveal(t, h.req.RequestID, "session_token", true)
-		if err != nil || shown.Outcome != apivars.OutcomeRevealed || shown.Value == nil || *shown.Value != sessionToken {
+		if err != nil || shown.Outcome != environments.OutcomeRevealed || shown.Value == nil || *shown.Value != sessionToken {
 			t.Fatalf("confirmed reveal = %+v (%v), want the token", shown, err)
 		}
 		f.app.Contract(t, execSecret, "KeptVarsService.RevealStaged#review", shown)

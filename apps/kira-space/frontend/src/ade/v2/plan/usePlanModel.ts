@@ -156,13 +156,64 @@ interface Ctx {
   prTitle: (branchId: string) => string;
   repoLabel: (codeRepoId: string) => string;
   nowMs: number;
+  /** Built once per rebuild: each card looks up by id instead of scanning every list. */
+  index: CtxIndex;
+}
+
+interface CtxIndex {
+  subtasksOf: ReadonlyMap<string, Task[]>;
+  archivedSubtasks: ReadonlyMap<string, string[]>;
+  /** First asking item per branch and per task. */
+  askByBranch: ReadonlyMap<string, NeedsYou['items'][number]>;
+  askByTask: ReadonlyMap<string, NeedsYou['items'][number]>;
+  sessionsByTask: ReadonlyMap<string, Session[]>;
+  branchesWithSession: ReadonlySet<string>;
+}
+
+function pushTo<K, V>(m: Map<K, V[]>, key: K, v: V): void {
+  const list = m.get(key);
+  if (list) list.push(v);
+  else m.set(key, [v]);
+}
+
+function buildIndex(
+  board: Board,
+  history: readonly HistoryEntry[],
+  needs: NeedsYou,
+  sessions: readonly Session[],
+): CtxIndex {
+  const subtasksOf = new Map<string, Task[]>();
+  for (const x of board.tasks) if (x.parentId) pushTo(subtasksOf, x.parentId, x);
+  const archivedSubtasks = new Map<string, string[]>();
+  for (const h of history) if (h.parentId) pushTo(archivedSubtasks, h.parentId, h.taskId);
+  const askByBranch = new Map<string, NeedsYou['items'][number]>();
+  const askByTask = new Map<string, NeedsYou['items'][number]>();
+  for (const n of needs.items) {
+    if (!ASKS.has(n.kind)) continue;
+    if (n.branchId && !askByBranch.has(n.branchId)) askByBranch.set(n.branchId, n);
+    if (n.taskId && !askByTask.has(n.taskId)) askByTask.set(n.taskId, n);
+  }
+  const sessionsByTask = new Map<string, Session[]>();
+  const branchesWithSession = new Set<string>();
+  for (const x of sessions) {
+    pushTo(sessionsByTask, x.taskId, x);
+    if (x.branchId) branchesWithSession.add(x.branchId);
+  }
+  return {
+    subtasksOf,
+    archivedSubtasks,
+    askByBranch,
+    askByTask,
+    sessionsByTask,
+    branchesWithSession,
+  };
 }
 
 function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowModel {
   const graph = c.view.graph;
   const br = graph.byBranch.get(bid) as Branch;
   const draft = isDraft(br);
-  const attn = c.needs.items.find((n) => ASKS.has(n.kind) && n.branchId === bid);
+  const attn = c.index.askByBranch.get(bid);
   const main = c.mainName.get(br.codeRepoId) ?? '';
   const taskProgress = c.progress.get(task.id);
   const prog = taskProgress ? branchProgress(taskProgress, bid) : null;
@@ -184,7 +235,7 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
       plan: c.board.plan,
       after: c.view.after,
       nowMs: c.nowMs,
-      hadSession: c.sessions.some((x) => x.branchId === bid),
+      hadSession: c.index.branchesWithSession.has(bid),
       mainName: main,
       runs: task.runs,
     }),
@@ -238,18 +289,16 @@ function parentOf(c: Ctx, task: Task): ParentModel | null {
 }
 
 function childrenOf(c: Ctx, id: string): ChildModel[] {
-  return c.board.tasks
-    .filter((x) => x.parentId === id)
-    .map((x) => {
-      const progress = c.progress.get(x.id) as TaskProgress;
-      return {
-        id: x.id,
-        title: titleOfTask(c, x),
-        status: statusOf(x, c.board.statuses),
-        step: progress.hasWorkflow ? progress.label : '',
-        finished: progress.finished,
-      };
-    });
+  return (c.index.subtasksOf.get(id) ?? []).map((x) => {
+    const progress = c.progress.get(x.id) as TaskProgress;
+    return {
+      id: x.id,
+      title: titleOfTask(c, x),
+      status: statusOf(x, c.board.statuses),
+      step: progress.hasWorkflow ? progress.label : '',
+      finished: progress.finished,
+    };
+  });
 }
 
 function buildCard(c: Ctx, id: string): CardModel | null {
@@ -259,7 +308,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   if (!entry || !task) return null;
   const progress = c.progress.get(id) as TaskProgress;
   const branches = task.branchIds.flatMap((bid) => graph.byBranch.get(bid) ?? []);
-  const sessions = c.sessions.filter((x) => x.taskId === id);
+  const sessions = c.index.sessionsByTask.get(id) ?? [];
   const status = statusOf(task, c.board.statuses);
   const blocked = isBlocked(task, progress, branches);
   const cell = taskCell({ task, progress, status, blocked, branches, sessions });
@@ -267,7 +316,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const hidden = !isWorkKind(task.kind);
   const first = branches[0];
   const mine = branches.filter((br) => br.kind === 'mine');
-  const needsOf = c.needs.items.find((n) => ASKS.has(n.kind) && n.taskId === id);
+  const needsOf = c.index.askByTask.get(id);
   const title = taskTitle(task, first, first ? c.prTitle(first.id) : '');
   const key = task.jira?.key ?? '';
   return {
@@ -295,7 +344,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     orchestrator: task.kind === 'orchestrator',
     parent: parentOf(c, task),
     children: childrenOf(c, id),
-    archivedChildren: c.history.filter((h) => h.parentId === id).map((h) => h.taskId),
+    archivedChildren: c.index.archivedSubtasks.get(id) ?? [],
     shelf: shelfOf(c.board, id),
     allMerged: mine.length > 0 && mine.every((br) => br.mergedIntoMain),
   };
@@ -469,6 +518,7 @@ function buildPlanModel() {
       prTitle: (id) => changeRequests.data.value?.branches[id]?.title ?? '',
       repoLabel,
       nowMs: now.value.getTime(),
+      index: buildIndex(b, history.value, needsYou, sessions.value),
     };
     const cards = reuseModels(shownBefore, view.shownTaskIds, (id) => buildCard(ctx, id));
     shownBefore = cards;

@@ -20,6 +20,7 @@ import AdeReviewHeader from './AdeReviewHeader.vue';
 import AdeReviewRemoved from './AdeReviewRemoved.vue';
 import AdeWorkflowReviewPanel from './AdeWorkflowReviewPanel.vue';
 import { useReviewContext } from './useReviewContext';
+import { useReviewTargetRefresh } from './useReviewTargetRefresh';
 import { useReviewWorkingSync } from './useReviewWorking';
 
 // Three panes for one branch: files to review, this window's diff tabs, the questions panel.
@@ -32,11 +33,15 @@ const appHost = useWorkbenchHost();
 const tabHost = { ...appHost, railColorFor: () => hue.value ?? undefined };
 
 useReviewWorkingSync(() => store.target);
+useReviewTargetRefresh();
 const files = useTemplateRef('files');
 
 // The Workflow review tab shows while the branch has a review step run, opens first while it waits;
 // the user's own pick wins after.
-const reviewStep = useReviewStep(() => store.target?.branchId ?? '');
+const reviewStep = useReviewStep(
+  () => store.target?.taskId ?? '',
+  () => store.target?.branchId ?? '',
+);
 const hasWorkflowReview = computed(() => reviewStep.data.value?.run != null);
 const rightTab = computed<'workflow' | 'ask'>({
   get: () => {

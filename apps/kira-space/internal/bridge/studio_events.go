@@ -34,6 +34,9 @@ const (
 	// ChannelApiDataChanged carries the scopes an API-client mutation touched, so windows
 	// invalidate those query keys.
 	ChannelApiDataChanged = "kira:api:dataChanged"
+	// ChannelEnvironmentsChanged carries what an environment mutation touched, in
+	// ChannelApiDataChanged's payload shape.
+	ChannelEnvironmentsChanged = "kira:environments:changed"
 	// ChannelSavedQueriesChanged fires after every saved query write.
 	ChannelSavedQueriesChanged = "kira:savedQueries:changed"
 	// ChannelFilterHistoryChanged fires after QueriesService.HistoryRecord.

@@ -1,15 +1,19 @@
 import type { AppMode } from '@shared/domain/mode';
 import type { MappedModule, MODULE_SHORTCUTS, ModuleAction } from '@shared/domain/moduleShortcuts';
 import { useNewScriptRequestStore } from '@workbench/automations/newScriptRequest';
+import { useEnvironmentsStore } from '@workbench/environments/store';
 import { useAdeAddUiStore } from '../ade/v2/state/adeAddUi';
 import { useLayoutStore } from '../state/layout';
 import { useModeStore } from '../state/mode';
 import { openActiveRepoTerminal } from '../state/repoTabs';
 import { useCollectionsStore } from '../studio/api/state/collections';
-import { useVariablesStore } from '../studio/api/state/variables';
 import { openApiRequestTab, openGrpcRequestTab } from '../studio/api/tabs';
 import { useConnectionDialogStore } from '../studio/state/connectionDialogs';
 import { useDatagripImportStore } from '../studio/state/datagripImport';
+
+function openEnvironments(): void {
+  useEnvironmentsStore().openEditor();
+}
 
 function newScript(kind: 'script' | 'smart'): void {
   const layout = useLayoutStore();
@@ -25,24 +29,28 @@ const MODULE_ACTIONS: {
   studio: {
     'app.new': () => useConnectionDialogStore().openNew(),
     'app.import': () => void useDatagripImportStore().pickAndScanDataGripProject(),
+    'app.environments': openEnvironments,
   },
   api: {
     'app.new': () => void openApiRequestTab(),
     'app.newAlternate': () => void openGrpcRequestTab(),
     'app.import': () => void useCollectionsStore().importPostman(),
-    'api.environments': () => useVariablesStore().openEnvironments(),
+    'app.environments': openEnvironments,
   },
   automations: {
     'app.new': () => newScript('script'),
     'app.newAlternate': () => newScript('smart'),
+    'app.environments': openEnvironments,
   },
   ade: {
     'app.new': () => {
       useAdeAddUiStore().addOpen = true;
     },
+    'app.environments': openEnvironments,
   },
   git: {
     'app.new': openActiveRepoTerminal,
+    'app.environments': openEnvironments,
   },
 };
 

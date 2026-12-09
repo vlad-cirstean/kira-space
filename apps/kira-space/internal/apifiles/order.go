@@ -19,12 +19,6 @@ func (s *Store) ReorderCollections(ids []string) error {
 	return s.reorderTable(sqlb.SortSet{Table: c.Table, Key: c.ID, Order: c.SortOrder}, []string{c.SortOrder, c.Name, c.Stem}, ids, func(ch *Changes) { ch.Tree = true })
 }
 
-// ReorderEnvironments is ReorderCollections for environments.
-func (s *Store) ReorderEnvironments(ids []string) error {
-	c := kiraschema.APIEnvironments
-	return s.reorderTable(sqlb.SortSet{Table: c.Table, Key: c.ID, Order: c.SortOrder}, []string{c.SortOrder, c.Name, c.Stem}, ids, func(ch *Changes) { ch.Environments = true })
-}
-
 func (s *Store) reorderTable(set sqlb.SortSet, orderBy []string, ids []string, mark func(*Changes)) error {
 	if len(ids) == 0 {
 		return fmt.Errorf("%w: no ids", ErrInvalidOrder)

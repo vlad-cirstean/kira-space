@@ -91,6 +91,7 @@ func ruleOwners() []ruleOwner {
 		{"A select or multiselect param has options, a default only among them, and a select has at most one default. Only a text param can be secret.",
 			keyIn("paramChoiceSecret", "paramOptionsCount", "paramOptionInvalid", "paramOptionDuplicate", "paramSelectDefault", "paramDefaultNotOption")},
 		{"A secret param never appears in the prompt.", keyIn("paramSecretInPrompt")},
+		{"environment is off, active or the id of an environment (its file name without .environment.yaml).", keyIn("environmentInvalid")},
 		{"dir fixed needs an absolute path. dir kira has no path.", keyIn("dirKiraPath", "dirFixedPath", "dirInvalid")},
 		{"A smart run keeps its budget between 0.05 and 25 USD unless no_cost_cap is on, its timeout between 1m and 2h, and bash_patterns only with the Bash tool. MCP servers are unique and each lists tools or sets all_tools.",
 			keyPrefix("smart")},

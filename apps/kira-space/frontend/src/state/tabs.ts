@@ -1,3 +1,4 @@
+import type { TerminalTabState } from '@shared/domain/tabs';
 import { newUuid } from '@shared/ids';
 import { createTabsStore } from '@workbench/state/createTabsStore';
 import { useTabSelectionStore } from '@workbench/state/tabSelection';
@@ -118,6 +119,10 @@ export const useTabsStore = createTabsStore({
       actions.patchTabState(id, 'local-file', patch, { skipUnchanged: true });
     }
 
+    function patchTerminalTabState(id: string, patch: Partial<TerminalTabState>): void {
+      actions.patchTabState(id, 'terminal', patch, { skipUnchanged: true });
+    }
+
     // git-ui re-serializes its whole PersistedViewState on nearly every interaction, so a
     // reference-unchanged value skips the save.
     function patchRepoGraphTabState(id: string, patch: Partial<RepoGraphTabState>): void {
@@ -152,6 +157,7 @@ export const useTabsStore = createTabsStore({
       patchRepoFileTabState,
       patchLocalFileTabState,
       patchRepoGraphTabState,
+      patchTerminalTabState,
       activateNextTab,
       activatePrevTab,
       closeActiveTab,

@@ -139,6 +139,17 @@ export function adeBoard(edit: (board: AdeBoardFx) => void): AdeBoardFx {
   return board;
 }
 
+/** The archived-history read the Plan opens with; `edit` changes its entries. */
+export function adeHistory(edit: (history: AdeHistoryFx) => void): AdeHistoryFx {
+  const history = adeFixture<AdeHistoryFx>('history');
+  edit(history);
+  return history;
+}
+
+export interface AdeHistoryFx {
+  history: ({ taskId: string; archivedAt: number } & Record<string, unknown>)[];
+}
+
 export const adeBoardSnapshot = (edit: (board: AdeBoardFx) => void): ControlSnapshot => ({
   channel: IPC.adeTaskBoard,
   response: adeBoard(edit),
@@ -180,11 +191,15 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.windowsEnsure, response: { mode: 'ade' } },
     { channel: IPC.codeWorkspaceListRepos, response: REPO_RECORDS },
     { channel: IPC.adeTaskBoard, response: adeFixture('board') },
+    { channel: IPC.adeTaskHistory, response: adeFixture('history') },
     { channel: IPC.adeTaskChangeRequests, response: adeFixture('change-requests') },
     { channel: IPC.gitHostProviders, response: adeFixture('host-providers') },
     { channel: IPC.adeTaskWorkflows, response: adeFixture('workflows') },
     { channel: IPC.adeTaskRepos, response: adeFixture('repos') },
     { channel: IPC.adeTaskSetPlan },
+    { channel: IPC.adeTaskFilesLaunchers, response: contract('ade-task-files', 'launchers') },
+    { channel: IPC.adeTaskFileReveal },
+    { channel: IPC.adeTaskFileOpenInEditor },
     { channel: IPC.adeTaskShelveTask },
     { channel: IPC.adeTaskCaptureTask, response: adeFixture('task') },
     { channel: IPC.adeTaskUpdateTask, response: adeFixture('task') },
@@ -231,7 +246,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskSetTaskStep, response: adeFixture('task') },
     { channel: IPC.adeTaskHandovers, response: { handovers: [] } },
     { channel: IPC.adeTaskProofs, response: { proofs: [] } },
-    { channel: IPC.adeTaskDbAudit, response: { entries: [] } },
+    { channel: IPC.adeTaskDbAudit, response: { entries: [], total: 0 } },
     { channel: IPC.adeTaskUpdateHandover },
     { channel: IPC.adeTaskDismissHandover },
     { channel: IPC.adeTaskPanelForward, response: NO_PANEL_FORWARD },
@@ -274,6 +289,8 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
     { channel: IPC.adeTaskRestoreTask, response: adeFixture('task') },
     { channel: IPC.adeTaskRecordMerge },
+    { channel: IPC.adeTaskBeginMerge },
+    { channel: IPC.adeTaskEndMerge },
     { channel: IPC.adeTaskSetQueuedAfter },
     { channel: IPC.adeTaskRebasePreview, response: REBASE_PREVIEW },
     { channel: IPC.adeTaskRebase, response: { runId: 'run-rebase', noOp: false } },
@@ -286,8 +303,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskRepoBranches, response: REPO_BRANCHES },
     { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
   ];
-  const overridden = new Set(extra.map((s) => s.channel));
-  return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
+  return withOverrides(defaults, extra);
 }
 
 export async function openPlan(
@@ -456,6 +472,15 @@ function script(id: string, name: string, kind: 'script' | 'smart', command: str
   };
 }
 
+/** A channel in `extra` replaces every default snapshot of that channel. */
+function withOverrides(
+  defaults: readonly ControlSnapshot[],
+  extra: readonly ControlSnapshot[],
+): ControlSnapshot[] {
+  const overridden = new Set(extra.map((s) => s.channel));
+  return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
+}
+
 export function alertsInPlan(b: AdeBoardFx): void {
   const alerts = b.tasks.find((x) => x.id === 'T_alerts');
   if (!alerts) throw new Error('fixture tasks missing');
@@ -514,7 +539,18 @@ interface FileSearchFx {
 
 export function taskFilesControl(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const defaults: ControlSnapshot[] = [
-    { channel: IPC.adeTaskFiles, response: contract('ade-task-files', 'list') },
+    {
+      channel: IPC.adeTaskFiles,
+      args: { branchId: FILES_BRANCH, dir: '' },
+      response: contract('ade-task-files', 'list'),
+    },
+    {
+      channel: IPC.adeTaskFiles,
+      args: { branchId: FILES_BRANCH, dir: 'src' },
+      response: contract('ade-task-files', 'list#src'),
+    },
+    { channel: IPC.adeTaskFilesStatus, response: contract('ade-task-files', 'status') },
+    { channel: IPC.adeTaskFilesFind, response: contract('ade-task-files', 'find') },
     {
       channel: IPC.adeTaskFileRead,
       args: { branchId: FILES_BRANCH, path: 'README.md' },
@@ -525,8 +561,49 @@ export function taskFilesControl(extra: readonly ControlSnapshot[] = []): Contro
     { channel: IPC.adeTaskFileOpenInEditor },
     { channel: IPC.adeTaskFilesLaunchers, response: contract('ade-task-files', 'launchers') },
   ];
-  const overridden = new Set(extra.map((s) => s.channel));
-  return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
+  return withOverrides(defaults, extra);
+}
+
+/** Per-folder listing snapshots of one branch; a name ending in "/" is a folder. */
+export function taskDirSnaps(
+  branchId: string,
+  dirs: Record<string, string[]>,
+  root = '/tmp/wt',
+): ControlSnapshot[] {
+  return Object.entries(dirs).map(([dir, names]) => ({
+    channel: IPC.adeTaskFiles,
+    args: { branchId, dir },
+    response: {
+      entries: names.map((n) => ({ name: n.replace(/\/$/, ''), dir: n.endsWith('/') })),
+      truncated: false,
+      root,
+      main: false,
+    },
+  }));
+}
+
+/** Per-folder snapshots for a flat list of file paths: every ancestor folder is listed. */
+export function taskDirSnapsOfPaths(
+  branchId: string,
+  paths: readonly string[],
+  root = '/tmp/wt',
+): ControlSnapshot[] {
+  const dirs: Record<string, Set<string>> = { '': new Set() };
+  for (const p of paths) {
+    const parts = p.split('/');
+    let dir = '';
+    for (let i = 0; i < parts.length; i++) {
+      const last = i === parts.length - 1;
+      dirs[dir] ??= new Set();
+      dirs[dir].add(last ? parts[i] : `${parts[i]}/`);
+      dir = dir ? `${dir}/${parts[i]}` : parts[i];
+    }
+  }
+  return taskDirSnaps(
+    branchId,
+    Object.fromEntries(Object.entries(dirs).map(([d, names]) => [d, [...names]])),
+    root,
+  );
 }
 
 export function taskSearchEvent(searchId = 'search-1') {

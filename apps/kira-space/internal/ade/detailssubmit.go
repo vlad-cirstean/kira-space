@@ -192,7 +192,7 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 		return taskfiles.Result{}, err
 	}
 	df.mu.Lock()
-	last := df.lastSync[s.key]
+	last := df.lastSync[s.key].at
 	df.mu.Unlock()
 	call := b.taskCallOf(tc)
 	ctx = withDetailsSession(withTaskCall(ctx, call), s)
@@ -218,7 +218,7 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	}
 	if mode == explicitPass {
 		df.mu.Lock()
-		df.lastSync[s.key] = b.deps.Now()
+		df.lastSync[s.key] = syncMark{task: taskID, at: b.deps.Now()}
 		df.mu.Unlock()
 	}
 	b.notifyBoardNow(taskChanged(taskID))
@@ -385,12 +385,12 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 	return submitReply(res), nil
 }
 
-func (b *TaskBoard) markSynced(key string) {
+func (b *TaskBoard) markSynced(taskID, key string) {
 	if b.files == nil || key == "" {
 		return
 	}
 	b.files.mu.Lock()
-	b.files.lastSync[key] = b.deps.Now()
+	b.files.lastSync[key] = syncMark{task: taskID, at: b.deps.Now()}
 	b.files.mu.Unlock()
 }
 
@@ -522,9 +522,18 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 		if paths, err = df.svc.Changed(ctx, taskID); err != nil {
 			return err
 		}
+		// "All" leaves files an open approval or agent error holds; naming a path overrides.
+		paths = slices.DeleteFunc(paths, func(p string) bool {
+			df.mu.Lock()
+			defer df.mu.Unlock()
+			_, held := df.pending[taskID][p]
+			_, errored := df.fileErrs[taskID][p]
+			return held || errored
+		})
 	}
 	ctx = withDetailsSession(b.ctxWithTask(ctx, taskID), detailsSession{role: taskfiles.RoleUser})
 	var errs []error
+	errsCleared := false
 	for _, p := range paths {
 		c := taskfiles.Classify(p)
 		if c.Kind == taskfiles.KindIgnored {
@@ -542,7 +551,14 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 		}
 		df.mu.Lock()
 		delete(df.pending[taskID], p)
+		if _, ok := df.fileErrs[taskID][p]; ok {
+			delete(df.fileErrs[taskID], p)
+			errsCleared = true
+		}
 		df.mu.Unlock()
+	}
+	if errsCleared {
+		b.markStateDirty(taskID, true)
 	}
 	df.putItem(b, taskID)
 	b.mirrorTask(taskID, userMirror)
@@ -569,7 +585,7 @@ func (b *TaskBoard) TaskFolder(taskID string) (string, error) {
 
 // folderHas reports whether rel exists in the task's folder; a link counts, since submit names it.
 func (df *detailsFiles) folderHas(ctx context.Context, taskID, rel string) bool {
-	st, err := df.open(taskID)
+	st, err := df.openCtx(ctx, taskID)
 	if err != nil {
 		return false
 	}

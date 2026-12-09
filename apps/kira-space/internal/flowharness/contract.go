@@ -37,7 +37,9 @@ func (a *App) contract(t testing.TB, scenario, key string, got any, opts ...Cont
 	repl = append(repl,
 		Replace(a.Work, "<work>"), Replace(a.BinDir, "<bin>"), Replace(a.FakeDir, "<fake>"),
 		Replace(a.SpaceHome, "<space>"),
-		Replace(a.Home, "<home>"), Replace(a.Root, "<tmp>"))
+		Replace(a.Home, "<home>"), Replace(a.Root, "<tmp>"),
+		// Plan order revs hash random task ids.
+		Mask("orderRev"))
 	repl = append(repl, opts...)
 	flowtest.Contract(t, contractDir(), scenario, key, got, repl...)
 }

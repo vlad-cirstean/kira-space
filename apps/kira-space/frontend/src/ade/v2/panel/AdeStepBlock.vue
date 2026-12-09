@@ -20,10 +20,10 @@ import { nextStepId, type StepBlock } from '../board/stepBlocks';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskWrites } from '../plan/useTaskWrites';
 import { useReviewCode } from '../review/useReviewCode';
-import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { runsTarget } from '../state/opTarget';
 import { THEME_TONE } from '../tones';
 import AdeRow from './AdeRow.vue';
@@ -37,7 +37,7 @@ import { ADE_ROW_GLYPH, ADE_ROW_STATUS, rowMeta } from './adeRow';
 // One step of the Workflow block: header (chip, action slot, name, mode), step row, per-repo run
 // lines.
 const props = defineProps<{ block: StepBlock; card: CardModel }>();
-const ui = useAdeBoardUiStore();
+const failures = useAdeTaskFailuresStore();
 const takeOver = useAdeTakeOverStore();
 const { approve, retry, resume } = useTaskWrites();
 const ops = useAdeOpsStore();
@@ -60,7 +60,7 @@ const skipped = computed(() => props.block.state === 'skipped');
 
 function moveTo(stepId: string): void {
   const taskId = props.card.task.id;
-  delete ui.actionError[taskId];
+  delete failures.actionError[taskId];
   stage.open({ taskId, toStepId: stepId });
 }
 function onMenu(ev: MouseEvent): void {

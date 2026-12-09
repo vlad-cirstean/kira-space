@@ -146,7 +146,7 @@ func (b *TaskBoard) archiveTips(ctx context.Context, lb linkedBranch) (tip, main
 	return tip, mainTip, hasMain, nil
 }
 
-func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardTokens map[string]string) error {
+func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardTokens map[string]string) (retErr error) {
 	// Block new launches first, then wait out launches already past their check: one lock/unlock
 	// drains them.
 	defer b.beginArchive(taskID)()
@@ -183,7 +183,12 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 
 	mu := b.taskMu(taskID)
 	mu.Lock()
-	defer mu.Unlock()
+	defer func() {
+		mu.Unlock()
+		if retErr == nil {
+			b.releaseTask(taskID)
+		}
+	}()
 	if err := b.closeTaskTerminals(taskID); err != nil {
 		return err
 	}
@@ -214,6 +219,10 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	}
 	b.closeHandoverPrompt(taskID)
 	b.removeTaskDir(taskID)
+	if b.files != nil {
+		b.files.forgetTask(taskID)
+	}
+	b.goTracked(b.dropArchivedFolders)
 	b.sweepBlobs()
 	b.snapshotReviewComments(ctx, tc.branches)
 	b.notifyBoard()

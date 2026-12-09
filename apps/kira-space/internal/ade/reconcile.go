@@ -34,6 +34,8 @@ type gitHint struct {
 	dir     string
 	nick    string
 	stopped bool
+	// merge marks a worktree add made under a merge grant: it is not a task branch.
+	merge bool
 }
 
 type reconSched struct {
@@ -102,7 +104,7 @@ func (b *TaskBoard) reconcileTask(ctx context.Context, taskID string) {
 }
 
 func (b *TaskBoard) reconcileAfterGit(ctx context.Context, p *gitPlanned, stopped bool) []string {
-	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped})
+	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped, merge: p.grant != nil})
 }
 
 // reconcileRepo adopts the worktree a hinted `worktree add` made, then moves rows whose folder git
@@ -112,7 +114,7 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gi
 	if err != nil {
 		return nil
 	}
-	if h != nil && h.cmd.Op == execcmd.GitWorktreeAdd {
+	if h != nil && h.cmd.Op == execcmd.GitWorktreeAdd && !h.merge {
 		if inv, err := b.lockedInventory(ctx, entry, rec.ID); err == nil {
 			notes = append(notes, b.adoptWorktree(ctx, rec, h, entry, inv)...)
 		}
@@ -121,11 +123,16 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gi
 	if err != nil {
 		return notes
 	}
+	// One inventory and one live-row read serve the whole pass; both reload after a row moved.
+	snap := &reconSnap{b: b, entry: entry, repoID: rec.ID, live: live}
 	for _, row := range live {
 		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine || !ids.Is(ids.Worktree, row.WorktreeDir) {
 			continue
 		}
-		note := b.reconcileRow(ctx, rec, row, h)
+		note := b.reconcileRow(ctx, rec, row, h, snap)
+		if note != "" {
+			snap.moved()
+		}
 		if note != "" && h != nil && row.TaskID == h.taskID {
 			notes = append(notes, note)
 		}
@@ -156,7 +163,41 @@ func (b *TaskBoard) lockedInventory(ctx context.Context, entry *gitsession.RepoE
 	return entry.BranchInventory(ctx)
 }
 
-func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint) string {
+// reconSnap is the repo state one reconcile pass reads; a row that changed anything calls moved.
+type reconSnap struct {
+	b      *TaskBoard
+	entry  *gitsession.RepoEntry
+	repoID string
+	live   []model.AdeTaskBranch
+	inv    []porcelain.InventoryRef
+	hasInv bool
+}
+
+func (s *reconSnap) inventory(ctx context.Context) ([]porcelain.InventoryRef, error) {
+	if !s.hasInv {
+		inv, err := s.b.lockedInventory(ctx, s.entry, s.repoID)
+		if err != nil {
+			return nil, err
+		}
+		s.inv, s.hasInv = inv, true
+	}
+	return s.inv, nil
+}
+
+func (s *reconSnap) liveRows() ([]model.AdeTaskBranch, error) {
+	if s.live == nil {
+		live, err := s.b.deps.Tasks.BranchesLive()
+		if err != nil {
+			return nil, err
+		}
+		s.live = live
+	}
+	return s.live, nil
+}
+
+func (s *reconSnap) moved() { s.inv, s.hasInv, s.live = nil, false, nil }
+
+func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint, snap *reconSnap) string {
 	mu := b.taskMu(row.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -172,7 +213,7 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	if err != nil {
 		return ""
 	}
-	inv, err := b.lockedInventory(ctx, entry, rec.ID)
+	inv, err := snap.inventory(ctx)
 	if err != nil {
 		return ""
 	}
@@ -184,7 +225,7 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	if head == "" || head == row.Name {
 		return ""
 	}
-	live, err := b.deps.Tasks.BranchesLive()
+	live, err := snap.liveRows()
 	if err != nil {
 		return ""
 	}

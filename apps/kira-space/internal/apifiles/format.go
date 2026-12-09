@@ -1,16 +1,19 @@
-// Package apifiles keeps the Api module's collections and environments as config files in
-// <home>/config/api; files are the source of truth, the api_* tables a projection only this package
-// writes, and secret values stay out.
+// Package apifiles keeps the Api module's collections as config files in <home>/config/api; files
+// are the source of truth, the api_* tables a projection only this package writes, and secret
+// values stay out. Environments live in package environments.
 package apifiles
 
 import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 type CollectionFile struct {
-	Name      string     `json:"name"`
-	Variables []Variable `json:"variables,omitempty"`
-	Items     []Item     `json:"items"`
+	Name string `json:"name"`
+	// Environment is the collection's binding: "" or off, active, or an environment id.
+	Environment string     `json:"environment,omitempty"`
+	Variables   []Variable `json:"variables,omitempty"`
+	Items       []Item     `json:"items"`
 	// Skipped lists items the load left out; empty for a fully valid file.
 	Skipped []SkippedItem `json:"skipped,omitempty"`
 }
@@ -26,33 +29,8 @@ type SkippedItem struct {
 	Message   string   `json:"message"`
 }
 
-type EnvironmentFile struct {
-	Name        string     `json:"name"`
-	Description string     `json:"description,omitempty"`
-	Color       string     `json:"color,omitempty"`
-	Variables   []Variable `json:"variables,omitempty"`
-	// AgentAutoApproveReads skips approval for body-less GET, HEAD and OPTIONS agent requests.
-	AgentAutoApproveReads bool `json:"agentAutoApproveReads,omitempty"`
-	// AgentReview overrides the app setting holding agent responses for review.
-	AgentReview *AgentReview `json:"agentReview,omitempty"`
-}
-
-// AgentReview is the review per request class: inherit, review or send; unset is inherit.
-type AgentReview struct {
-	Read  string `json:"read,omitempty"`
-	Write string `json:"write,omitempty"`
-}
-
-// Variable holds a plain Value or a Secret reference (`${secret:name}`), never both.
-type Variable struct {
-	Name        string `json:"name"`
-	Value       string `json:"value,omitempty"`
-	Secret      string `json:"secret,omitempty"`
-	Description string `json:"description,omitempty"`
-	// Agent makes the variable agent-usable; AgentHosts bounds where a secret may be sent.
-	Agent      bool     `json:"agent,omitempty"`
-	AgentHosts []string `json:"agentHosts,omitempty"`
-}
+// Variable is the variable form both file kinds share.
+type Variable = environments.Variable
 
 // Item is a folder, HTTP request or gRPC request.
 type Item struct {
@@ -141,13 +119,6 @@ func enabledPtr(on bool) *bool {
 
 func isEnabled(p *bool) bool { return p == nil || *p }
 
-func orDefault(v, def string) string {
-	if v == "" {
-		return def
-	}
-	return v
-}
-
 // Saved converts the file form to the stored request; slices and maps are never nil, so JSON holds
 // [] and {}.
 func (h HTTP) Saved() model.SavedRequest {
@@ -163,14 +134,14 @@ func (h HTTP) Saved() model.SavedRequest {
 		r.ParamDescriptions[k] = v
 	}
 	if b := h.Body; b != nil {
-		r.BodyMode = orDefault(b.Mode, bodyModeNone)
-		r.Body, r.Code, r.CodeLanguage = b.Raw, b.Code, orDefault(b.Language, langJSON)
+		r.BodyMode = environments.OrDefault(b.Mode, bodyModeNone)
+		r.Body, r.Code, r.CodeLanguage = b.Raw, b.Code, environments.OrDefault(b.Language, langJSON)
 		for _, row := range b.URLEncoded {
 			r.URLEncoded = append(r.URLEncoded, model.SavedField{Name: row.Name, Value: row.Value, Enabled: isEnabled(row.Enabled), Description: row.Description})
 		}
 		for _, f := range b.FormData {
 			r.FormData = append(r.FormData, model.SavedFormField{
-				Name: f.Name, Kind: orDefault(f.Kind, formKindText), Value: f.Value, Path: f.Path, FileName: f.FileName,
+				Name: f.Name, Kind: environments.OrDefault(f.Kind, formKindText), Value: f.Value, Path: f.Path, FileName: f.FileName,
 				FileSize: f.FileSize, ContentType: f.ContentType, Enabled: isEnabled(f.Enabled), Description: f.Description,
 			})
 		}
@@ -182,7 +153,7 @@ func (h HTTP) Saved() model.SavedRequest {
 }
 
 func HTTPOf(r model.SavedRequest) HTTP {
-	h := HTTP{Method: orDefault(r.Method, defaultMethod), URL: r.URL}
+	h := HTTP{Method: environments.OrDefault(r.Method, defaultMethod), URL: r.URL}
 	for _, row := range r.Headers {
 		h.Headers = append(h.Headers, Row{Name: row.Name, Value: row.Value, Enabled: enabledPtr(row.Enabled), Description: row.Description})
 	}
@@ -223,8 +194,8 @@ func HTTPOf(r model.SavedRequest) HTTP {
 
 func (g GRPC) Saved() model.SavedGrpcRequest {
 	r := model.SavedGrpcRequest{
-		Target: g.Target, TLSMode: orDefault(g.TLS, tlsOn), CAFile: g.CAFile, ServerName: g.ServerName,
-		DescriptorMode: orDefault(g.Descriptor, descReflect), ProtoPath: g.ProtoPath, ImportPaths: []string{},
+		Target: g.Target, TLSMode: environments.OrDefault(g.TLS, tlsOn), CAFile: g.CAFile, ServerName: g.ServerName,
+		DescriptorMode: environments.OrDefault(g.Descriptor, descReflect), ProtoPath: g.ProtoPath, ImportPaths: []string{},
 		Service: g.Service, Method: g.Method, Message: g.Message, Metadata: []model.SavedGrpcMetaRow{},
 	}
 	r.ImportPaths = append(r.ImportPaths, g.ImportPaths...)

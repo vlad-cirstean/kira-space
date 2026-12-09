@@ -3,6 +3,7 @@ package proof
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/approvals"
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -66,7 +68,16 @@ type reviewOwner struct{ s *Service }
 
 func (o reviewOwner) Answer(ref string, a approvals.Answer) error {
 	if a.Approve {
-		return o.s.AcceptEdit(ref)
+		// The dialog names the edit it showed; an approve without it cannot be tied to one.
+		var opt struct {
+			Token string `json:"token"`
+		}
+		if len(a.Options) > 0 {
+			if err := json.Unmarshal(a.Options, &opt); err != nil {
+				return ipcerr.Contract("proof review options are malformed")
+			}
+		}
+		return o.s.AcceptEdit(ref, opt.Token)
 	}
 	return o.s.RejectEdit(ref)
 }
@@ -100,13 +111,15 @@ type reviewStep struct {
 }
 
 type reviewPayload struct {
-	SessionID string       `json:"sessionId"`
-	TaskID    string       `json:"taskId"`
-	Slug      string       `json:"slug"`
-	Name      string       `json:"name"`
-	Revision  int          `json:"revision"`
-	Reason    string       `json:"reason"`
-	Steps     []reviewStep `json:"steps"`
+	SessionID string `json:"sessionId"`
+	TaskID    string `json:"taskId"`
+	Slug      string `json:"slug"`
+	Name      string `json:"name"`
+	Revision  int    `json:"revision"`
+	// Token names the edit shown; the approving answer must carry it back.
+	Token  string       `json:"token"`
+	Reason string       `json:"reason"`
+	Steps  []reviewStep `json:"steps"`
 }
 
 func (s *Service) putReview(id, name string) {
@@ -116,7 +129,7 @@ func (s *Service) putReview(id, name string) {
 	pl := reviewPayload{SessionID: id, Name: name, Steps: []reviewStep{}}
 	if d, err := s.Session(id); err == nil && d.Pending != nil {
 		pl.TaskID, pl.Slug = d.TaskID, d.Slug
-		pl.Revision, pl.Reason = d.Pending.Rev, d.Pending.Reason
+		pl.Revision, pl.Reason, pl.Token = d.Pending.Rev, d.Pending.Reason, d.Pending.Token
 		for _, st := range d.Pending.Steps {
 			pl.Steps = append(pl.Steps, reviewStep{Ordinal: st.Ordinal, Description: st.Description, Diff: st.Diff})
 		}
@@ -169,6 +182,8 @@ type Revision struct {
 	Reason    string     `json:"reason"`
 	CreatedAt int64      `json:"createdAt"`
 	Steps     []StepMeta `json:"steps"`
+	// Token fingerprints a pending edit's content; AcceptEdit refuses an answer for another.
+	Token string `json:"token,omitempty"`
 }
 
 // Detail is a session with its current revision, plus the pending edit and the steps it drops.
@@ -185,6 +200,10 @@ type Detail struct {
 	Removed  []StepMeta `json:"removed"`
 	// Version changes on every content write, so a window can detect a stale copy.
 	Version string `json:"version"`
+}
+
+func staleEdit() error {
+	return ipcerr.T(ipcerr.CodeConflict, "backend.studio.proof.changed.body", nil)
 }
 
 func notFound() error {
@@ -246,6 +265,9 @@ func (s *Service) Session(id string) (Detail, error) {
 	}
 	pend, err := s.revision(id, *row.PendingRev)
 	if err != nil {
+		return Detail{}, err
+	}
+	if pend.Token, err = s.d.Repo.PendingToken(id); err != nil {
 		return Detail{}, err
 	}
 	d.Pending = &pend
@@ -359,9 +381,17 @@ func (s *Service) SetViewState(id string, rev, ordinal int, state ViewState) err
 	return s.d.Repo.SetViewState(id, rev, ordinal, string(raw), s.d.Now())
 }
 
-// AcceptEdit makes the agent's pending revision current.
-func (s *Service) AcceptEdit(id string) error {
-	if err := s.d.Repo.AcceptEdit(id, s.d.Now()); err != nil {
+// AcceptEdit makes the agent's pending revision current, but only the edit token names: an agent
+// that resubmitted after the user opened the review leaves the answer stale (E_CONFLICT).
+func (s *Service) AcceptEdit(id, token string) error {
+	if token == "" {
+		return staleEdit()
+	}
+	if err := s.d.Repo.AcceptEdit(id, token, s.d.Now()); err != nil {
+		var pe *repos.ProofError
+		if errors.As(err, &pe) && pe.Code == repos.ProofStale {
+			return staleEdit()
+		}
 		return err
 	}
 	if s.d.OnEditResolved != nil {

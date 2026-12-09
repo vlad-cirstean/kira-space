@@ -1,116 +1,16 @@
 package bridge
 
 import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/palette"
 )
 
-// VariablesService serves environments and variables from the api config files' rows and switches
-// the active environment.
+// VariablesService serves the variable rows of collections and environments, their history and the
+// gated reveal.
 type VariablesService struct {
-	Deps  appcore.Deps
-	Files *apifiles.Store
-}
-
-func (s *VariablesService) ListEnvironments() ([]model.Environment, error) {
-	return ipcerr.InternalResult(s.Deps.Repos.Variables.ListEnvironments())
-}
-
-type VariablesCreateEnvironmentArgs struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Color       string `json:"color"`
-}
-
-// CreateEnvironment writes a new environment file; a color of "none" writes none.
-func (s *VariablesService) CreateEnvironment(args VariablesCreateEnvironmentArgs) (model.Environment, error) {
-	if args.Name == "" {
-		return model.Environment{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.studio.validation.nameRequired.body", nil)
-	}
-	if !palette.Valid(args.Color) {
-		return model.Environment{}, ipcerr.Contract("invalid color")
-	}
-	color := args.Color
-	if color == "none" {
-		color = ""
-	}
-	id, err := s.Files.CreateEnvironment(apifiles.EnvironmentFile{Name: args.Name, Description: args.Description, Color: color})
-	if err != nil {
-		return model.Environment{}, apiFilesErr(err)
-	}
-	envs, err := s.Deps.Repos.Variables.ListEnvironments()
-	if err != nil {
-		return model.Environment{}, ipcerr.InternalErr(err)
-	}
-	for _, e := range envs {
-		if e.ID == id {
-			return e, nil
-		}
-	}
-	return model.Environment{}, ipcerr.NotFoundNamed(args.Name)
-}
-
-type VariablesEnvironmentIDArgs struct {
-	ID string `json:"id"`
-}
-
-// DeleteEnvironment removes the environment's file.
-func (s *VariablesService) DeleteEnvironment(args VariablesEnvironmentIDArgs) error {
-	if args.ID == "" {
-		return ipcerr.Required("id")
-	}
-	return apiFilesErr(s.Files.DeleteEnvironment(args.ID))
-}
-
-type VariablesReorderEnvironmentsArgs struct {
-	IDs []string `json:"ids"`
-}
-
-// ReorderEnvironments puts listed environments first, in that order; omitted ids keep their order
-// after.
-func (s *VariablesService) ReorderEnvironments(args VariablesReorderEnvironmentsArgs) error {
-	if len(args.IDs) == 0 {
-		return ipcerr.Required("ids")
-	}
-	if err := s.Files.ReorderEnvironments(args.IDs); err != nil {
-		return apiFilesErr(err)
-	}
-	return nil
-}
-
-// DuplicateEnvironment copies the environment file under a free name.
-func (s *VariablesService) DuplicateEnvironment(args VariablesEnvironmentIDArgs) (model.Environment, error) {
-	if args.ID == "" {
-		return model.Environment{}, ipcerr.Required("id")
-	}
-	id, err := s.Files.DuplicateEnvironment(args.ID)
-	if err != nil {
-		return model.Environment{}, apiFilesErr(err)
-	}
-	envs, err := s.Deps.Repos.Variables.ListEnvironments()
-	if err != nil {
-		return model.Environment{}, ipcerr.InternalErr(err)
-	}
-	for _, e := range envs {
-		if e.ID == id {
-			return e, nil
-		}
-	}
-	return model.Environment{}, ipcerr.NotFound("environment " + id + " does not exist")
-}
-
-// SetActiveEnvironment's id may be "" to select "No environment", the first half of the repo's
-// transaction alone.
-func (s *VariablesService) SetActiveEnvironment(args VariablesEnvironmentIDArgs) error {
-	if err := s.Deps.Repos.Variables.SetActiveEnvironment(args.ID); err != nil {
-		return ipcerr.InternalErr(err)
-	}
-	emitApiData(s.Deps.Events, environmentsChange())
-	return nil
+	Deps appcore.Deps
 }
 
 // VariablesScopeArgs names one scope's owner: 'collection' or 'environment' plus that table's id.
@@ -133,16 +33,28 @@ func (s *VariablesService) List(args VariablesScopeArgs) ([]model.Variable, erro
 	if args.OwnerID == "" {
 		return nil, ipcerr.Required("ownerId")
 	}
-	return ipcerr.InternalResult(s.Deps.Repos.Variables.List(args.Scope, args.OwnerID))
+	if args.Scope == model.VariableScopeEnvironment {
+		return ipcerr.InternalResult(s.Deps.Repos.Environments.Variables(args.OwnerID))
+	}
+	return ipcerr.InternalResult(s.Deps.Repos.Variables.List(args.OwnerID))
 }
 
 type VariablesHistoryArgs struct {
 	VariableID string `json:"variableId"`
 }
 
+// History answers a variable's prior values; ids are unique across both tables, so the owner kind
+// is not asked for.
 func (s *VariablesService) History(args VariablesHistoryArgs) ([]model.VariableHistoryEntry, error) {
 	if args.VariableID == "" {
 		return nil, ipcerr.Required("variableId")
+	}
+	envHistory, err := s.Deps.Repos.Environments.History(args.VariableID)
+	if err != nil {
+		return nil, ipcerr.InternalErr(err)
+	}
+	if len(envHistory) > 0 {
+		return envHistory, nil
 	}
 	return ipcerr.InternalResult(s.Deps.Repos.Variables.History(args.VariableID))
 }
@@ -154,13 +66,13 @@ type VariablesRevealArgs struct {
 	Confirmed bool `json:"confirmed"`
 }
 
-// Reveal never errors; see apivars.Service.Reveal.
-func (s *VariablesService) Reveal(args VariablesRevealArgs) apivars.RevealResult {
+// Reveal never errors; see environments.Service.Reveal.
+func (s *VariablesService) Reveal(args VariablesRevealArgs) environments.RevealResult {
 	if args.VariableID == "" {
 		msg := "variableId is required"
-		return apivars.RevealResult{Outcome: apivars.OutcomeError, Error: &msg}
+		return environments.RevealResult{Outcome: environments.OutcomeError, Error: &msg}
 	}
-	return s.Deps.ApiVars.Reveal(args.VariableID, args.Confirmed)
+	return s.Deps.Environments.Reveal(args.VariableID, args.Confirmed)
 }
 
 type VariablesRevealHistoryArgs struct {
@@ -168,10 +80,10 @@ type VariablesRevealHistoryArgs struct {
 	Confirmed bool   `json:"confirmed"`
 }
 
-func (s *VariablesService) RevealHistory(args VariablesRevealHistoryArgs) apivars.RevealResult {
+func (s *VariablesService) RevealHistory(args VariablesRevealHistoryArgs) environments.RevealResult {
 	if args.HistoryID == "" {
 		msg := "historyId is required"
-		return apivars.RevealResult{Outcome: apivars.OutcomeError, Error: &msg}
+		return environments.RevealResult{Outcome: environments.OutcomeError, Error: &msg}
 	}
-	return s.Deps.ApiVars.RevealHistory(args.HistoryID, args.Confirmed)
+	return s.Deps.Environments.RevealHistory(args.HistoryID, args.Confirmed)
 }

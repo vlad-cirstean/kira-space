@@ -15,7 +15,7 @@ func TestBuildTemplateGlobalChordItems(t *testing.T) {
 		bridge.ChannelNew:             "app.new",
 		bridge.ChannelNewAlternate:    "app.newAlternate",
 		bridge.ChannelImport:          "app.import",
-		bridge.ChannelApiEnvironments: "api.environments",
+		bridge.ChannelApiEnvironments: "app.environments",
 		bridge.ChannelCheckForUpdates: "app.checkForUpdates",
 	}
 	noChord := []string{bridge.ChannelNewConnection, bridge.ChannelNewRequest}

@@ -121,7 +121,7 @@ func TestApiConfigFiles(t *testing.T) {
 	if err := fileservice.Host().WriteFile(file, []byte(bad), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	var view apifiles.View
+	var view bridge.ApiConfigView
 	eventually(t, "the problem", func() bool {
 		v, err := cfg.View()
 		if err != nil {
@@ -215,7 +215,7 @@ func TestApiConfigFiles(t *testing.T) {
 	}
 }
 
-func problemOf(v apifiles.View, file string) *configfs.ViewProblem {
+func problemOf(v bridge.ApiConfigView, file string) *configfs.ViewProblem {
 	for _, f := range v.Files {
 		if f.File == file {
 			return f.Problem
@@ -227,12 +227,16 @@ func problemOf(v apifiles.View, file string) *configfs.ViewProblem {
 // AGENTS.md documents every top-level option of both file kinds.
 func TestApiAgentsDocCoversSchemas(t *testing.T) {
 	app := flowharness.New(t)
-	doc, err := fileservice.Host().ReadFile(filepath.Join(app.W.ApiFiles.Dir(), "AGENTS.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"collection", "environment"} {
-		raw, err := os.ReadFile(filepath.Join("..", "..", "apifiles", "schema", name+".schema.json"))
+	for _, c := range []struct{ name, dir, pkg string }{
+		{"collection", app.W.ApiFiles.Dir(), "apifiles"},
+		{"environment", app.W.EnvFiles.Dir(), "environments"},
+	} {
+		name := c.name
+		doc, err := fileservice.Host().ReadFile(filepath.Join(c.dir, "AGENTS.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := os.ReadFile(filepath.Join("..", "..", c.pkg, "schema", name+".schema.json"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -250,7 +254,7 @@ func TestApiAgentsDocCoversSchemas(t *testing.T) {
 	}
 }
 
-func skippedOf(v apifiles.View, file string) []apifiles.SkippedView {
+func skippedOf(v bridge.ApiConfigView, file string) []apifiles.SkippedView {
 	for _, f := range v.Files {
 		if f.File == file {
 			return f.Skipped
@@ -295,7 +299,7 @@ func TestHandEditedCollectionWithBadEntry(t *testing.T) {
 		sort.Strings(out)
 		return strings.Join(out, ",")
 	}
-	view := func() apifiles.View {
+	view := func() bridge.ApiConfigView {
 		t.Helper()
 		v, err := app.W.ApiConfig.View()
 		if err != nil {

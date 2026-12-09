@@ -5,6 +5,7 @@ import {
   FILES_BRANCH,
   openFilesWindow,
   openTaskFile,
+  taskDirSnaps,
   taskFilesControl,
   taskSearchEvent,
 } from './support/adeV2';
@@ -18,26 +19,51 @@ const rowPaths = (page: Page) =>
   page
     .locator(t('ade-files-row'))
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-path')));
+async function expectOpenedInEditor(control: Parameters<typeof calls>[0], path: string) {
+  await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
+    branchId: FILES_BRANCH,
+    path,
+  });
+}
 const editorText = (page: Page) => page.locator(`${t('ade-files-viewer')} .view-lines`);
 
-interface Listing {
-  paths: string[];
+interface DirListing {
+  entries: { name: string; dir: boolean }[];
+  root: string;
+  main: boolean;
+}
+interface Found {
+  paths: { path: string; dir: boolean }[];
 }
 
 test('contract: the tree lists the worktree files, every folder collapsed', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
-  const listing = contract<Listing>('ade-task-files', 'list');
+  const listing = contract<DirListing>('ade-task-files', 'list');
   await expect(page.locator(t('ade-files-row')).first()).toBeVisible();
-  const roots = [...new Set(listing.paths.map((p) => p.split('/')[0]))].sort();
+  const roots = listing.entries.map((e) => e.name).sort();
   await expect.poll(async () => [...(await rowPaths(page))].sort()).toEqual(roots);
+  // The linked worktree's .git is a file entry, listed like any other.
+  await expect(page.locator('[data-testid="ade-files-row"][data-path=".git"]')).toBeVisible();
+  // Git status badges come from the separate status call.
+  await expect(
+    page.locator('[data-testid="ade-files-row"][data-path="README.md"]'),
+  ).toHaveAttribute('data-status', '?');
+  expect(calls(control, IPC.adeTaskFilesStatus)[0]?.args).toEqual({ branchId: FILES_BRANCH });
   const src = page.locator('[data-testid="ade-files-row"][data-path="src"]');
   await expect(src).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('[data-testid="ade-files-row"][data-path^="src/"]')).toHaveCount(0);
-  expect(calls(control, IPC.adeTaskFiles)[0]?.args).toEqual({ branchId: FILES_BRANCH });
+  expect(calls(control, IPC.adeTaskFiles).map((c) => c.args)).toEqual([
+    { branchId: FILES_BRANCH, dir: '' },
+  ]);
   await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
+  // A folder is listed when it opens, never before.
   await src.click();
+  await expect
+    .poll(() => calls(control, IPC.adeTaskFiles).map((c) => c.args))
+    .toContainEqual({ branchId: FILES_BRANCH, dir: 'src' });
   const a = page.locator('[data-testid="ade-files-row"][data-path="src/a.go"]');
   await expect(a).toBeVisible();
   await page.locator(t('ade-files-refresh')).click();
@@ -45,11 +71,32 @@ test('contract: the tree lists the worktree files, every folder collapsed', asyn
   await expect(a).toBeVisible();
 });
 
-test('the name filter narrows the tree', async ({ relaunch }) => {
-  const { window: page } = await openFilesWindow(relaunch, taskFilesControl());
+// Backend half: adeflow TestTaskFilesEnv (find lists every name on disk, .git and node_modules
+// included).
+test('contract: the name filter finds names anywhere on disk, under their folders', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
   await expect(page.locator(t('ade-files-row')).first()).toBeVisible();
-  await page.locator(t('ade-files-filter')).fill('REA');
-  await expect.poll(() => rowPaths(page)).toEqual(['README.md']);
+  await page.locator(t('ade-files-filter')).fill('ENV');
+  const found = contract<Found>('ade-task-files', 'find');
+  const withParents = new Set<string>();
+  for (const { path } of found.paths) {
+    const parts = path.split('/');
+    for (let i = 1; i <= parts.length; i++) withParents.add(parts.slice(0, i).join('/'));
+  }
+  await expect
+    .poll(async () => [...(await rowPaths(page))].sort())
+    .toEqual([...withParents].sort());
+  await expect(
+    page.locator('[data-testid="ade-files-row"][data-path="node_modules/pkg/.env"]'),
+  ).toBeVisible();
+  expect(calls(control, IPC.adeTaskFilesFind)[0]?.args).toEqual({
+    branchId: FILES_BRANCH,
+    query: 'ENV',
+  });
+  await page.locator(t('ade-files-filter')).fill('');
+  await expect.poll(() => rowPaths(page)).toContain('README.md');
 });
 
 test('contract: a file opens in the read-only viewer', async ({ relaunch }) => {
@@ -188,9 +235,7 @@ test('search results stream out of order and merge by path', async ({ relaunch }
 test('file rows carry per-language icons, directories keep their codicon', async ({ relaunch }) => {
   const { window: page } = await openFilesWindow(
     relaunch,
-    taskFilesControl([
-      { channel: IPC.adeTaskFiles, response: { paths: ['main.go', 'app.ts', 'src/util.ts'] } },
-    ]),
+    taskFilesControl(taskDirSnaps(FILES_BRANCH, { '': ['src/', 'app.ts', 'main.go'] })),
   );
   const row = (path: string) => page.locator(`${t('ade-files-row')}[data-path="${path}"]`);
   const goIcon = row('main.go').locator('.node-icon');
@@ -205,7 +250,7 @@ test('file rows carry per-language icons, directories keep their codicon', async
   expect(tsStyle).toContain('mask-image');
   expect(goStyle).not.toBe(tsStyle);
 
-  // The directory synthesized from 'src/util.ts' keeps a codicon glyph, not a mask icon.
+  // The src folder keeps a codicon glyph, not a mask icon.
   const dir = row('src');
   await expect(dir.locator('.codicon-folder, .codicon-folder-opened')).toHaveCount(1);
   await expect(dir.locator('.node-icon[style*="mask-image"]')).toHaveCount(0);
@@ -232,12 +277,25 @@ test('contract: a refused read shows the message in the viewer', async ({ relaun
   await expect(page.locator(t('ade-files-viewer-error'))).toContainText(refusal.message);
 });
 
-test('Reveal acts on the open file, else the worktree root; the label follows the launcher', async ({
+const menuItem = (id: string) => t(`menu-item-${id}`);
+async function rowMenu(page: Page, path: string, id: string): Promise<void> {
+  await page.locator(`${t('ade-files-row')}[data-path="${path}"]`).click({ button: 'right' });
+  await page.locator(menuItem(id)).click();
+}
+
+test('the header buttons reveal and open the open file, else the root; same look, with labels', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
   const reveal = page.locator(t('ade-files-reveal'));
-  await expect(reveal).toHaveAttribute('aria-label', /Reveal in file manager/);
+  const editor = page.locator(t('ade-files-open-editor'));
+  await expect(reveal).toHaveText('Reveal in file manager');
+  await expect(editor).toHaveText('Open in VS Code');
+  await expect(reveal.locator('.codicon-folder-opened')).toBeVisible();
+  await expect(editor.locator('.codicon-code')).toBeVisible();
+  const cls = async (l: typeof reveal) => (await l.getAttribute('class')) ?? '';
+  expect(await cls(reveal)).toBe(await cls(editor));
+  expect(await cls(reveal)).toContain('h-control');
   await reveal.click();
   await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({
@@ -245,24 +303,23 @@ test('Reveal acts on the open file, else the worktree root; the label follows th
     path: '',
   });
   await openTaskFile(page, 'README.md');
-  await reveal.click();
-  await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(2);
-  expect(calls(control, IPC.adeTaskFileReveal)[1]?.args).toEqual({
-    branchId: FILES_BRANCH,
-    path: 'README.md',
-  });
+  await editor.click();
+  await expectOpenedInEditor(control, 'README.md');
+  await expect(page.locator(t('ade-files-launch-error'))).toHaveCount(0);
 });
 
-test('Open in VS Code sends the open file', async ({ relaunch }) => {
+test('the row menu reveals and opens the row file', async ({ relaunch }) => {
   const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
-  await openTaskFile(page, 'README.md');
-  await page.locator(t('ade-files-open-editor')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
+  await page.locator(`${t('ade-files-row')}[data-path="README.md"]`).click({ button: 'right' });
+  await expect(page.locator(menuItem('reveal'))).toContainText('Reveal in file manager');
+  await page.locator(menuItem('reveal')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({
     branchId: FILES_BRANCH,
     path: 'README.md',
   });
-  await expect(page.locator(t('ade-files-launch-error'))).toHaveCount(0);
+  await rowMenu(page, 'README.md', 'open-in-editor');
+  await expectOpenedInEditor(control, 'README.md');
 });
 
 test('contract: a missing editor shows its message', async ({ relaunch }) => {
@@ -271,11 +328,13 @@ test('contract: a missing editor shows its message', async ({ relaunch }) => {
     relaunch,
     taskFilesControl([{ channel: IPC.adeTaskFileOpenInEditor, error: missing }]),
   );
-  await page.locator(t('ade-files-open-editor')).click();
+  await rowMenu(page, 'README.md', 'open-in-editor');
   await expect(page.locator(t('ade-files-launch-error'))).toContainText(missing.message);
 });
 
-test('a build with no launchers shows neither action', async ({ relaunch }) => {
+test('a build with no launchers shows neither header button nor row menu item', async ({
+  relaunch,
+}) => {
   const { window: page } = await openFilesWindow(
     relaunch,
     taskFilesControl([
@@ -285,6 +344,39 @@ test('a build with no launchers shows neither action', async ({ relaunch }) => {
   await expect(page.locator(t('ade-files-refresh'))).toBeVisible();
   await expect(page.locator(t('ade-files-reveal'))).toHaveCount(0);
   await expect(page.locator(t('ade-files-open-editor'))).toHaveCount(0);
+  await page.locator(`${t('ade-files-row')}[data-path="README.md"]`).click({ button: 'right' });
+  await expect(page.locator(menuItem('reveal'))).toHaveCount(0);
+  await expect(page.locator(menuItem('open-in-editor'))).toHaveCount(0);
+});
+
+test('contract: ignored and git entries list in the tree', async ({ relaunch }) => {
+  const listing = contract<DirListing>('ade-task-files', 'list#env');
+  const names = listing.entries.map((e) => e.name);
+  expect(names).toEqual(expect.arrayContaining(['.env', '.git', 'node_modules', 'debug.log']));
+  const { window: page } = await openFilesWindow(
+    relaunch,
+    taskFilesControl([{ channel: IPC.adeTaskFiles, response: listing }]),
+  );
+  for (const name of ['.env', '.git', 'node_modules', 'debug.log', 'svc']) {
+    await expect(page.locator(`${t('ade-files-row')}[data-path="${name}"]`)).toBeVisible();
+  }
+});
+
+// Backend half: adeflow TestTaskFiles ("read#gitFile") and TestTaskFileEdit (the write refusal).
+test('contract: a .git pointer file opens read only', async ({ relaunch }) => {
+  const { window: page } = await openFilesWindow(
+    relaunch,
+    taskFilesControl([
+      {
+        channel: IPC.adeTaskFileRead,
+        args: { branchId: FILES_BRANCH, path: '.git' },
+        response: contract('ade-task-files', 'read#gitFile'),
+      },
+    ]),
+  );
+  await openTaskFile(page, '.git');
+  await expect(page.locator(t('ade-files-read-only'))).toBeVisible();
+  await expect(page.locator(t('ade-files-read-only'))).toContainText('Read-only');
 });
 
 test('contract: a task without a worktree shows the main worktree, collapsed', async ({
@@ -297,7 +389,7 @@ test('contract: a task without a worktree shows the main worktree, collapsed', a
     ]),
     'T_alerts',
   );
-  const main = contract<Listing & { root: string; main: boolean }>('ade-task-files', 'list#main');
+  const main = contract<DirListing>('ade-task-files', 'list#main');
   expect(main.main).toBe(true);
   await expect(page.locator(t('ade-files-main'))).toBeVisible();
   await expect(page.locator(t('ade-files-branch')).locator('option').first()).toContainText(
@@ -305,10 +397,8 @@ test('contract: a task without a worktree shows the main worktree, collapsed', a
   );
   await expect
     .poll(() => calls(control, IPC.adeTaskFiles)[0]?.args)
-    .toEqual({
-      branchId: 'd_alerts_api',
-    });
-  const roots = [...new Set(main.paths.map((p) => p.split('/')[0]))].sort();
+    .toEqual({ branchId: 'd_alerts_api', dir: '' });
+  const roots = main.entries.map((e) => e.name).sort();
   await expect.poll(async () => [...(await rowPaths(page))].sort()).toEqual(roots);
   await expect(page.locator('[data-testid="ade-files-row"][data-path^="src/"]')).toHaveCount(0);
 });
@@ -326,7 +416,11 @@ test('contract: a missing main worktree shows the refusal', async ({ relaunch })
 test('a task with several worktrees picks the branch, and leaving one closes its session', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl(), 'T_bill');
+  const { window: page, control } = await openFilesWindow(
+    relaunch,
+    taskFilesControl([{ channel: IPC.adeTaskFiles, response: contract('ade-task-files', 'list') }]),
+    'T_bill',
+  );
   const branch = page.locator(t('ade-files-branch'));
   await expect(branch.locator('option')).toHaveCount(3);
   await expect.poll(() => calls(control, IPC.adeTaskFiles)).toHaveLength(1);
@@ -338,7 +432,7 @@ test('a task with several worktrees picks the branch, and leaving one closes its
   ).find((v) => v !== first.branchId) as string;
   await branch.selectOption(other);
   await expect.poll(() => calls(control, IPC.adeTaskFiles)).toHaveLength(2);
-  expect(calls(control, IPC.adeTaskFiles)[1]?.args).toEqual({ branchId: other });
+  expect(calls(control, IPC.adeTaskFiles)[1]?.args).toEqual({ branchId: other, dir: '' });
   await expect.poll(() => calls(control, IPC.adeTaskFilesClose)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskFilesClose)[0]?.args).toEqual(first);
+  expect(calls(control, IPC.adeTaskFilesClose)[0]?.args).toEqual({ branchId: first.branchId });
 });

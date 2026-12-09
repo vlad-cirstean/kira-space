@@ -31,6 +31,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -47,6 +48,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileweb"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/openedfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/prepared"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/sessionrestore"
@@ -260,6 +262,8 @@ type Wired struct {
 	PromptsSvc      *bridge.PromptsService
 	ApprovalsSvc    *bridge.ApprovalsService
 	Approvals       *approvals.Queue
+	Prepared        *prepared.Store
+	PreparedSvc     *bridge.PreparedService
 	LlmPromptsSvc   *bridge.LlmPromptsService
 	Update          *bridge.UpdateService
 	CodeWorkspace   *bridge.CodeWorkspaceService
@@ -306,7 +310,10 @@ type Wired struct {
 	Collections     *bridge.CollectionsService
 	Variables       *bridge.VariablesService
 	ApiConfig       *bridge.ApiConfigService
+	VariablesEdit   *bridge.VariablesEditService
+	Environments    *bridge.EnvironmentsService
 	ApiFiles        *apifiles.Store
+	EnvFiles        *environments.Store
 	ResponseHistory *bridge.ResponseHistoryService
 	GrpcHistory     *bridge.GrpcHistoryService
 	DataGrip        *bridge.DataGripService
@@ -412,6 +419,8 @@ func Build(opts Options) (*Wired, error) {
 	credentialRelay.Prompts = w.Prompts
 	w.PromptsSvc = &bridge.PromptsService{Bound: &prompts.Bound{R: w.Prompts}}
 	w.Approvals = approvals.New(w.Prompts)
+	w.Prepared = prepared.New(w.Prompts)
+	w.PreparedSvc = &bridge.PreparedService{Store: w.Prepared}
 	w.ApprovalsSvc = &bridge.ApprovalsService{Service: &approvals.Service{Q: w.Approvals}}
 	w.detachApprovals = events.AttachApprovals(w.Approvals)
 	w.LlmPromptsSvc = &bridge.LlmPromptsService{Bound: &llmprompts.Bound{
@@ -512,8 +521,9 @@ func Build(opts Options) (*Wired, error) {
 		EmitLog:      func(p scriptruns.LogPush) { emitter.Emit(bridge.ChannelScriptRunLog, p) },
 		SmartTimeout: opts.SmartTimeout, ScheduleTimeout: opts.ScheduleTimeout, Prompts: w.Prompts, LlmPrompts: promptStore,
 		Agent: w.Agents, ContextFile: w.AgentContext.ContextFile, AgentConfig: w.agentConfig(),
-		Hermetic: hermetic,
-		Servers:  agentcfg.ServerSource{Store: w.AgentSettings, Hermetic: hermetic},
+		Hermetic:    hermetic,
+		Servers:     agentcfg.ServerSource{Store: w.AgentSettings, Hermetic: hermetic},
+		Environment: deps.Environments.RunEnv,
 	}
 	if opts.Clock != nil {
 		runs.Now = opts.Clock.Now
@@ -645,8 +655,8 @@ func Build(opts Options) (*Wired, error) {
 	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: w.Router}
 	w.wireWork(terminalRegistry, runs)
 	w.wireHostsSvc(repositories)
-	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() }})
-	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: w.quitStatus, Work: w.Work}
+	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() + w.CloseFlush.Unsaved() }})
+	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: w.quitStatus, Work: w.Work, Unsaved: w.CloseFlush}
 	w.Update = &bridge.UpdateService{Checker: updateChecker, Installer: updateInstaller, Quit: w.Quitter.RequestQuit}
 	return w, nil
 }
@@ -657,6 +667,13 @@ func (w *Wired) BindShell(h ShellHooks) {
 	if closeWindow == nil {
 		closeWindow = w.Windows.Close
 	}
+	// A programmatic close is explicit: it never waits on a window's unsaved-files prompt.
+	shellClose := closeWindow
+	closeWindow = func(key string) bool {
+		w.CloseFlush.Release(key)
+		return shellClose(key)
+	}
+	w.Lifecycle.CloseWindow = closeWindow
 	if focusWindow == nil {
 		focusWindow = w.Windows.Focus
 	}
@@ -734,13 +751,13 @@ func (w *Wired) Bound() []application.Service {
 		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle), application.NewService(w.WorkSvc), application.NewService(w.HostsSvc),
 		application.NewService(w.KeepAwake), application.NewService(w.Mobile), application.NewService(w.WindowsSvc), application.NewService(w.Update),
 		application.NewService(w.AgentNotifySvc), application.NewService(w.AgentUsageSvc),
-		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),
+		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.PreparedSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),
 		application.NewService(w.FileHandlersSvc), application.NewService(w.Capture), application.NewService(w.AgentContextSvc), application.NewService(w.AgentSettingsSvc), application.NewService(w.AgentPortSvc), application.NewService(w.RepoConfigSvc), application.NewService(w.GitSvc),
 		application.NewService(w.App), application.NewService(w.Connections),
 		application.NewService(w.MaskRules), application.NewService(w.Tree), application.NewService(w.Console),
 		application.NewService(w.Filters), application.NewService(w.Queries), application.NewService(w.Schema),
 		application.NewService(w.Http), application.NewService(w.Grpc),
-		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig),
+		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig), application.NewService(w.VariablesEdit), application.NewService(w.Environments),
 		application.NewService(w.ConnectionConfig), application.NewService(w.ResponseHistory), application.NewService(w.GrpcHistory),
 		application.NewService(w.DataGrip), application.NewService(w.DbMcp), application.NewService(w.Docker),
 		application.NewService(w.Proof), application.NewService(w.KeptVars),
@@ -789,6 +806,9 @@ func (w *Wired) teardown(db io.Closer) {
 		w.Work.StopRunners(ctx)
 		cancel()
 	}
+	// Before any runner link closes: a run that sees its link close under a live board settles as
+	// lost, so the quit must reach the board first.
+	w.AdeBoard.BeginQuit()
 	if w.HostsMgr != nil {
 		w.HostsMgr.Close()
 	}

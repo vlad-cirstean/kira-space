@@ -52,7 +52,6 @@ test('an empty plan shows the empty panel', async ({ relaunch }) => {
     b.tasks = [];
     b.branches = [];
     b.pairs = [];
-    b.history = [];
     b.plan = { day: {}, order: [], queuedAfter: {}, unpushed: {}, backlog: [] };
   });
   const { window: page } = await openPlan(relaunch, [

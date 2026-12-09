@@ -76,10 +76,10 @@ func TestRestartChecklist(t *testing.T) {
 
 	// API: the active environment.
 	env := app.SeedEnvironment(t, "staging", flowharness.APIVar{Name: "host", Value: "stg.example"})
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: env.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,12 @@ func TestRestartChecklist(t *testing.T) {
 		taskIDs = append(taskIDs, task.ID)
 	}
 	wantOrder := []string{taskIDs[2], taskIDs[0], taskIDs[1]}
-	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Order: wantOrder}); err != nil {
+	cur, err := app.W.AdeTask.Board(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	planRev := cur.Plan.Rev
+	if err := app.W.AdeTask.SetPlan(ctx, adewire.SetPlanArgs{Rev: planRev, Order: wantOrder}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -131,7 +136,7 @@ func TestRestartChecklist(t *testing.T) {
 	if got, err := app.W.Queries.ListConsole(bridge.QueriesListArgs{ConnectionID: conn.ID, Path: "main"}); err != nil || !reflect.DeepEqual(got, queries) {
 		t.Errorf("saved console queries after restart = %+v, %v, want %+v", got, err, queries)
 	}
-	if got, err := app.W.Variables.ListEnvironments(); err != nil || !reflect.DeepEqual(got, envs) {
+	if got, err := app.W.Environments.List(); err != nil || !reflect.DeepEqual(got, envs) {
 		t.Errorf("environments after restart = %+v, %v, want %+v", got, err, envs)
 	}
 	// Connections reopen disconnected: a relaunch never auto-connects or reruns a console.

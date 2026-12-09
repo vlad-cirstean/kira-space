@@ -23,7 +23,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentcfg"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
-	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
@@ -72,6 +71,14 @@ func (b *TaskBoard) taskMu(id string) *sync.Mutex {
 		b.taskMus[id] = m
 	}
 	return m
+}
+
+// releaseTask drops the lock entry of a task that left the board; a late waiter on the old lock
+// fails on the archived task before it writes.
+func (b *TaskBoard) releaseTask(id string) {
+	b.runMu.Lock()
+	delete(b.taskMus, id)
+	b.runMu.Unlock()
 }
 
 // taskCtx is a task with its workflow and live branches; wf is nil without a workflow file.
@@ -778,7 +785,8 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 		go func() {
 			defer b.wg.Done()
 			defer endRun()
-			b.superviseScript(runCtx, updated, def, *rec, sb, path, substitute(def.Prompt, vars, true), timeout)
+			command, varEnv := scriptEnvRewrite(def.Prompt, vars)
+			b.superviseScript(runCtx, updated, def, *rec, sb, path, command, varEnv, timeout)
 		}()
 	}
 	return updated, nil
@@ -977,7 +985,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	// Spawn tools only on an orchestrator's own step runs, not rebase, review or smart steps.
 	orchestrator := space && l.smart == nil && b.isOrchestrator(run.TaskID)
 	if space {
-		b.markSynced(cmpNonEmpty(l.sessionID, run.ID))
+		b.markSynced(run.TaskID, cmpNonEmpty(l.sessionID, run.ID))
 	}
 	rr, err := b.runnerRunFor(ctx, run, l, space, sbx)
 	if err != nil {
@@ -1069,12 +1077,19 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	b.settleAgent(ctx, run, l, runEnd{exit: exit, err: runErr, res: res, sink: sink, sbx: sbx, complete: complete, headless: headless}, release)
 }
 
+// errHostStopped is the end of a run whose host stopped under it.
+var errHostStopped = errors.New("the host stopped while the run was in progress")
+
 // settleAgent ends a supervised run: flush its log, release its grants and record the outcome. A
 // run whose child outlives the app (ErrDetached) keeps its grants and its row running.
 func (b *TaskBoard) settleAgent(ctx context.Context, run model.AdeRun, l agentLaunch, e runEnd, release func()) {
 	e.sink.flush()
 	if errors.Is(e.err, harness.ErrDetached) {
-		return
+		if b.ctx.Err() != nil {
+			return
+		}
+		// The runner link closed under a live app: its host was stopped, so the child is gone.
+		e.err = errHostStopped
 	}
 	release()
 	if b.ctx.Err() != nil {
@@ -1307,7 +1322,7 @@ func reportOf(f agentmcp.Finish) *model.AgentReport {
 	return &model.AgentReport{ConflictedFiles: f.ConflictedFiles, LastGitError: f.LastGitError, Tried: f.Tried}
 }
 
-func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def stepDef, rec model.CodeRepo, sb model.AdeTaskBranch, path, command string, timeout time.Duration) {
+func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def stepDef, rec model.CodeRepo, sb model.AdeTaskBranch, path, command string, varEnv []string, timeout time.Duration) {
 	sink := b.newLogSink(repos.AdeLogRun, run.ID, run.TaskID)
 	sbx, err := b.prepareScriptSandbox(ctx, run, def, sb.Name, path)
 	if err != nil {
@@ -1319,6 +1334,7 @@ func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def s
 	defer b.endSandbox(run.ID, sbx)
 	shell, login := loginshell.ResolveShell(os.Getenv, loginshell.IsExecutableFile)
 	env := gitprepare.BuildEnv(os.Environ(), gitprepare.Vars{WorktreePath: path, WorktreeBranch: sb.Name, RepoRoot: rec.Root})
+	env = append(env, varEnv...)
 	spec := gitprepare.Spec{
 		Shell: shell, LoginShell: login, Script: command, Dir: path, Timeout: timeout, Env: env,
 		OnBatch: func(lines []gitprepare.Line) {
@@ -1392,6 +1408,13 @@ func (b *TaskBoard) completeRun(run model.AdeRun, sessionID string, out outcome)
 	b.recordOutcomeLocked(run, sessionID, out)
 }
 
+// A transient store error must not leave a run running with no process: StopRun and the retry
+// guard both refuse that state.
+const (
+	outcomeWrites   = 3
+	outcomeWriteGap = 100 * time.Millisecond
+)
+
 // recordOutcomeLocked stores and acts on an outcome: a finished step routes, a user stop does not
 // advance.
 func (b *TaskBoard) recordOutcomeLocked(run model.AdeRun, sessionID string, out outcome) {
@@ -1409,7 +1432,16 @@ func (b *TaskBoard) recordOutcomeLocked(run model.AdeRun, sessionID string, out 
 	if out.resumeID != "" {
 		patch.Launch = &model.AdeRunLaunch{ResumeID: out.resumeID}
 	}
-	updated, err := b.deps.Tasks.UpdateRun(run.ID, patch)
+	var updated model.AdeRun
+	var err error
+	for try := 0; try < outcomeWrites; try++ {
+		if try > 0 {
+			time.Sleep(outcomeWriteGap)
+		}
+		if updated, err = b.deps.Tasks.UpdateRun(run.ID, patch); err == nil {
+			break
+		}
+	}
 	if err != nil {
 		slog.Warn("ade: record run outcome", "scope", "ade", "run", run.ID, "err", err)
 		return
@@ -1561,6 +1593,10 @@ func (b *TaskBoard) retryRun(ctx context.Context, runID string) error {
 	mu := b.taskMu(run.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
+	// A finish recorded while this call waited on the lock changes the state guards below.
+	if run, err = b.deps.Tasks.GetRun(runID); err != nil {
+		return err
+	}
 	if run.Purpose == model.AdeRunPurposeRebase {
 		return invalid("retry from the Rebase button: it shows the prompt first")
 	}
@@ -2009,10 +2045,6 @@ func toWireSession(s model.AdeSession) adewire.Session {
 		if s.State == model.AdeSessionStateRunning {
 			w.Activity = "working"
 		}
-	}
-	if s.State == model.AdeSessionStateStopped {
-		_, err := fileservice.Host().Stat(s.Cwd)
-		w.CwdMissing = err != nil
 	}
 	return w
 }

@@ -1,12 +1,7 @@
-// Collections and variables caches; `initApiDataSync` turns `kira:api:dataChanged` into
-// invalidation. Observers lag a macrotask: after an `await`, read `queryClient.getQueryData(key)`.
+// Collections and saved-request caches; `initApiDataSync` turns `kira:api:dataChanged` and
+// `kira:environments:changed` into invalidation. Observers lag a macrotask: after an `await`, read
+// `queryClient.getQueryData(key)`.
 
-import type {
-  ApiAgentEnvironment,
-  ApiConfigView,
-  ApiUnlockResult,
-  ApiVariableEdit,
-} from '@shared/domain/apiConfig';
 import type {
   CollectionItemSummary,
   CollectionSummary,
@@ -14,14 +9,17 @@ import type {
   HttpSavedRequest,
 } from '@shared/domain/collections';
 import { grpcSavedRequestSchema, httpSavedRequestSchema } from '@shared/domain/collections';
-import type { ApiEnvironment, ApiVariable, VariableScope } from '@shared/domain/variables';
 import type { ApiDataChange } from '@shared/protocol/events';
-import type { QueryKey } from '@tanstack/vue-query';
-import { useQueries, useQuery } from '@tanstack/vue-query';
+import { useQuery } from '@tanstack/vue-query';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
-import { KEEP_WHILE_OPEN, queryClient } from '@workbench/state/queryClient';
+import {
+  applyDataChange,
+  reconcileCollectionVariables,
+  refreshEffective,
+} from '@workbench/environments/queries';
+import { KEEP_WHILE_OPEN, queryClient, refreshQuery } from '@workbench/state/queryClient';
 import type { MaybeRefOrGetter } from 'vue';
-import { computed, toValue } from 'vue';
+import { toValue } from 'vue';
 import { control } from '../../bridge/control';
 
 // ---- keys ----
@@ -33,13 +31,6 @@ export function apiSavedRequestKey(itemId: string) {
 export function apiSavedGrpcRequestKey(itemId: string) {
   return ['apiSavedGrpcRequest', itemId] as const;
 }
-export const apiEnvironmentsKey = ['apiEnvironments'] as const;
-export const apiConfigKey = ['apiConfig'] as const;
-const apiAgentAccessKey = ['apiAgentAccess'] as const;
-export function apiVariablesKey(scope: VariableScope, ownerId: string) {
-  return ['apiVariables', scope, ownerId] as const;
-}
-
 // ---- query options ----
 
 export interface ApiCollectionsTree {
@@ -94,56 +85,11 @@ function apiSavedGrpcRequestQueryOptions(itemId: string) {
   };
 }
 
-export function apiEnvironmentsQueryOptions() {
-  return {
-    queryKey: apiEnvironmentsKey,
-    gcTime: KEEP_WHILE_OPEN,
-    queryFn: (): Promise<ApiEnvironment[]> => control.variablesListEnvironments(),
-  };
-}
-
-export function apiConfigQueryOptions() {
-  return {
-    queryKey: apiConfigKey,
-    gcTime: KEEP_WHILE_OPEN,
-    queryFn: (): Promise<ApiConfigView> => control.apiConfigView(),
-  };
-}
-
-export function apiAgentAccessQueryOptions() {
-  return {
-    queryKey: apiAgentAccessKey,
-    gcTime: KEEP_WHILE_OPEN,
-    queryFn: (): Promise<ApiAgentEnvironment[]> => control.apiConfigAgentAccess(),
-  };
-}
-
-function apiVariablesQueryOptions(scope: VariableScope, ownerId: string) {
-  return {
-    queryKey: apiVariablesKey(scope, ownerId),
-    gcTime: KEEP_WHILE_OPEN,
-    queryFn: (): Promise<ApiVariable[]> => control.variablesList(scope, ownerId),
-  };
-}
-
 // Imperative loaders: cache-first, refetch when invalidated; query() replaces deprecated
 // fetchQuery/ensureQueryData.
 
 export function loadCollectionsTree(): Promise<ApiCollectionsTree> {
   return queryClient.query(apiCollectionsTreeQueryOptions());
-}
-
-export function loadEnvironments(): Promise<ApiEnvironment[]> {
-  return queryClient.query(apiEnvironmentsQueryOptions());
-}
-
-/**
- * Returns `[]` for `ownerId === ''` without a fetch, as ensureVariablesLoaded does (scratch tab's
- * collection, or no active environment).
- */
-export function loadVariableRows(scope: VariableScope, ownerId: string): Promise<ApiVariable[]> {
-  if (ownerId === '') return Promise.resolve([]);
-  return queryClient.query(apiVariablesQueryOptions(scope, ownerId));
 }
 
 export function loadSavedRequest(itemId: string): Promise<HttpSavedRequest | null> {
@@ -152,21 +98,6 @@ export function loadSavedRequest(itemId: string): Promise<HttpSavedRequest | nul
 
 export function loadSavedGrpcRequest(itemId: string): Promise<GrpcSavedRequest | null> {
   return queryClient.query(apiSavedGrpcRequestQueryOptions(itemId));
-}
-
-// Every invalidation goes through here; the second invalidate covers a fetch already in flight,
-// which invalidateQueries skips when inactive.
-export async function refreshApiQuery(queryKey: QueryKey): Promise<void> {
-  const inFlight = queryClient.getQueryCache().find({ queryKey, exact: true })?.promise;
-  await queryClient.invalidateQueries({ queryKey, exact: true });
-  if (inFlight) {
-    // Only settling matters; the fetch's own caller reports a failure.
-    await inFlight.then(
-      () => undefined,
-      () => undefined,
-    );
-    await queryClient.invalidateQueries({ queryKey, exact: true });
-  }
 }
 
 // ---- reconcilers: cross-window cache eviction ----
@@ -198,29 +129,9 @@ export function reconcileTree(): void {
       }
     }
   }
-  for (const query of queryClient
-    .getQueryCache()
-    .findAll({ queryKey: ['apiVariables', 'collection'] })) {
-    const collectionId = query.queryKey[2] as string;
-    if (!collectionIds.has(collectionId)) {
-      queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
-    }
-  }
-}
-
-/** After the environments list refreshes: evict variables queries of gone environments. */
-export function reconcileEnvironments(): void {
-  const list = queryClient.getQueryData<ApiEnvironment[]>(apiEnvironmentsKey);
-  if (!list) return;
-  const ids = new Set(list.map((e) => e.id));
-  for (const query of queryClient
-    .getQueryCache()
-    .findAll({ queryKey: ['apiVariables', 'environment'] })) {
-    const environmentId = query.queryKey[2] as string;
-    if (!ids.has(environmentId)) {
-      queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
-    }
-  }
+  reconcileCollectionVariables(collectionIds);
+  // A collection's binding sits in the tree, so what a send reads may have changed.
+  fireAndForget(refreshEffective(), 'refreshEffective');
 }
 
 // ---- the listener ----
@@ -228,33 +139,29 @@ export function reconcileEnvironments(): void {
 async function handleApiDataChange(change: ApiDataChange): Promise<void> {
   switch (change.kind) {
     case 'tree':
-      await refreshApiQuery(apiCollectionsTreeKey);
+      await refreshQuery(apiCollectionsTreeKey);
       reconcileTree();
       return;
     case 'savedRequest':
       // Only one of the two exists for an itemId; the other refresh is a no-op.
       await Promise.all([
-        refreshApiQuery(apiSavedRequestKey(change.itemId)),
-        refreshApiQuery(apiSavedGrpcRequestKey(change.itemId)),
+        refreshQuery(apiSavedRequestKey(change.itemId)),
+        refreshQuery(apiSavedGrpcRequestKey(change.itemId)),
       ]);
       return;
     case 'variables':
-      await refreshApiQuery(apiVariablesKey(change.scope, change.ownerId));
+      await applyDataChange(change);
       // A reflection schema is keyed by the unresolved target, so a variable edit can change its
       // host.
       await queryClient.invalidateQueries({ queryKey: ['grpcSchema', 'reflection'] });
       return;
-    case 'environments':
-      await Promise.all([refreshApiQuery(apiEnvironmentsKey), refreshApiQuery(apiAgentAccessKey)]);
-      reconcileEnvironments();
-      return;
-    case 'config':
-      await Promise.all([refreshApiQuery(apiConfigKey), refreshApiQuery(apiAgentAccessKey)]);
-      return;
+    default:
+      await applyDataChange(change);
   }
 }
 
 let unsubscribeApiDataChanged: (() => void) | null = null;
+let unsubscribeEnvironmentsChanged: (() => void) | null = null;
 
 /**
  * Called once in main.ts's bootstrap(), before its Promise.all: needs no data and must be live
@@ -262,23 +169,17 @@ let unsubscribeApiDataChanged: (() => void) | null = null;
  */
 export function initApiDataSync(): void {
   unsubscribeApiDataChanged?.();
+  unsubscribeEnvironmentsChanged?.();
+  // A broadcast has no user action to show an error: log only.
   unsubscribeApiDataChanged = control.onApiDataChanged((event) => {
-    // A broadcast has no user action to show an error: log only.
     fireAndForget(Promise.all(event.changes.map(handleApiDataChange)), 'apiDataChanged');
+  });
+  unsubscribeEnvironmentsChanged = control.onEnvironmentsChanged((event) => {
+    fireAndForget(Promise.all(event.changes.map(handleApiDataChange)), 'environmentsChanged');
   });
 }
 
 // ---- composables (components only, dynamic keys) ----
-
-export function useVariableRows(scope: VariableScope, ownerId: MaybeRefOrGetter<string>) {
-  return useQuery(
-    () => ({
-      ...apiVariablesQueryOptions(scope, toValue(ownerId)),
-      enabled: toValue(ownerId) !== '',
-    }),
-    queryClient,
-  );
-}
 
 export function useSavedRequest(itemId: MaybeRefOrGetter<string | null>) {
   return useQuery(
@@ -299,68 +200,4 @@ export function useSavedGrpcRequest(itemId: MaybeRefOrGetter<string | null>) {
     }),
     queryClient,
   );
-}
-
-/**
- * The Variables tab's data: the collection default's rows and each environment's, one query per
- * owner so an edit refetches one file.
- */
-export function useVariableMatrix(
-  collectionId: MaybeRefOrGetter<string>,
-  environmentIds: MaybeRefOrGetter<readonly string[]>,
-) {
-  const results = useQueries(
-    {
-      queries: computed(() => [
-        {
-          ...apiVariablesQueryOptions('collection', toValue(collectionId)),
-          enabled: toValue(collectionId) !== '',
-        },
-        ...toValue(environmentIds).map((id) => apiVariablesQueryOptions('environment', id)),
-      ]),
-    },
-    queryClient,
-  );
-  const collection = computed<ApiVariable[]>(
-    () => (results.value[0]?.data as ApiVariable[] | undefined) ?? [],
-  );
-  const environments = computed<Record<string, ApiVariable[]>>(() =>
-    Object.fromEntries(
-      toValue(environmentIds).map((id, i) => [
-        id,
-        (results.value[i + 1]?.data as ApiVariable[] | undefined) ?? [],
-      ]),
-    ),
-  );
-  return { collection, environments };
-}
-
-/** Refreshes what a variable edit touched: the view and its named files. */
-async function applyEditedView(view: ApiConfigView, edits: ApiVariableEdit[]): Promise<void> {
-  queryClient.setQueryData(apiConfigKey, view);
-  const owners = new Map(edits.map((e) => [`${e.scope}:${e.ownerId}`, e]));
-  await Promise.all([
-    ...[...owners.values()].map((e) =>
-      refreshApiQuery(apiVariablesKey(e.scope as VariableScope, e.ownerId)),
-    ),
-    refreshApiQuery(apiAgentAccessKey),
-  ]);
-}
-
-/**
- * One call for any number of edits. Plain calls, not a mutation: secret values must not sit in a
- * mutation cache.
- */
-export async function editVariables(edits: ApiVariableEdit[]): Promise<void> {
-  await applyEditedView(await control.apiConfigEditVariables(edits), edits);
-}
-
-/** Unlock goes through the reveal gate; the outcome says whether it ran. */
-export async function unlockVariables(
-  edits: ApiVariableEdit[],
-  confirmed: boolean,
-): Promise<ApiUnlockResult['outcome']> {
-  const result = await control.apiConfigUnlockVariables(edits, confirmed);
-  if (result.outcome === 'done' && result.view) await applyEditedView(result.view, edits);
-  return result.outcome;
 }

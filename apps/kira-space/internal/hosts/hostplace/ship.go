@@ -2,7 +2,10 @@ package hostplace
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -12,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
 
 // wrapChars are the quote marks a shell word may be wrapped in.
@@ -51,7 +55,7 @@ func ship(ctx context.Context, cl *client.Client, work string, roots []string, t
 			werr = fmt.Errorf("read %s: %w", filepath.Base(t), err)
 			return s
 		}
-		name := filepath.Base(t)
+		name := shippedName(t)
 		if _, err := files.Write(ctx, name, b, nil); err != nil {
 			werr = fmt.Errorf("ship %s: %w", name, err)
 			return s
@@ -69,6 +73,24 @@ func ship(ctx context.Context, cl *client.Client, work string, roots []string, t
 		return "", fmt.Errorf("ship settings: %w", err)
 	}
 	return shipPaths(ctx, cl, work, roots, terminalID, command[:m[2]]+loginshell.Quote(path.Join(dir, "settings.json"))+command[m[3]:])
+}
+
+// shippedName is the file name a local file takes in the host: its base name behind a short hash of
+// the full path, so two files of one base name in different folders never overwrite each other.
+func shippedName(local string) string {
+	sum := sha256.Sum256([]byte(local))
+	return hex.EncodeToString(sum[:4]) + "-" + filepath.Base(local)
+}
+
+// unship removes what ship copied for terminalID: a session that ended leaves no tokens in the
+// host. A launch that shipped nothing has no folder.
+func unship(ctx context.Context, cl *client.Client, work, terminalID string) error {
+	err := cl.Files(path.Join(work, ".kira")).Remove(ctx, terminalID)
+	var pe *proto.Error
+	if errors.As(err, &pe) && pe.Code == proto.CodeNotExist {
+		return nil
+	}
+	return err
 }
 
 // cmdPath finds a quoted or bare absolute path in a launch command.
@@ -92,7 +114,7 @@ func shipPaths(ctx context.Context, cl *client.Client, work string, roots []stri
 			werr = fmt.Errorf("read %s: %w", filepath.Base(p), err)
 			return m
 		}
-		name := filepath.Base(p)
+		name := shippedName(p)
 		if _, err := files.Write(ctx, name, b, nil); err != nil {
 			werr = fmt.Errorf("ship %s: %w", name, err)
 			return m

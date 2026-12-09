@@ -64,8 +64,8 @@ func failure(t *testing.T, err error) map[string]any {
 func TestList(t *testing.T) {
 	app := flowharness.New(t)
 	l := list(t, app)
-	if len(l.Prompts) != 123 {
-		t.Fatalf("listed %d prompts, want 123", len(l.Prompts))
+	if len(l.Prompts) != 129 {
+		t.Fatalf("listed %d prompts, want 129", len(l.Prompts))
 	}
 	for _, p := range l.Prompts {
 		if p.Overridden || p.Text != p.DefaultText || p.Hash != llmprompts.Hash(p.Text) {

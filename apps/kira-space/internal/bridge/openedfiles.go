@@ -53,6 +53,13 @@ type OpenedFilesReadArgs struct {
 	Path string `json:"path"`
 }
 
+// OpenedFilesWriteArgs saves Text over Path when the file's hash equals BaseHash.
+type OpenedFilesWriteArgs struct {
+	Path     string `json:"path"`
+	Text     string `json:"text"`
+	BaseHash string `json:"baseHash"`
+}
+
 type OpenedFilesWindowArgs struct {
 	WindowKey string `json:"windowKey"`
 }
@@ -85,6 +92,26 @@ func (s *OpenedFilesService) Read(args OpenedFilesReadArgs) (codeworkspace.FileC
 		return codeworkspace.FileContent{}, ipcerr.Contract("%s", err.Error())
 	}
 	return content, nil
+}
+
+// Write saves an edited loose file the files window opened; a changed or deleted file is
+// E_CONFLICT, untouched, and a path never delivered to the window is E_FORBIDDEN.
+func (s *OpenedFilesService) Write(args OpenedFilesWriteArgs) (CodeWorkspaceWriteResult, error) {
+	if args.Path == "" {
+		return CodeWorkspaceWriteResult{}, ipcerr.Required("path")
+	}
+	hash, err := s.Files.Write(args.Path, args.Text, args.BaseHash)
+	switch {
+	case err == nil:
+		return CodeWorkspaceWriteResult{Hash: hash}, nil
+	case errors.Is(err, openedfiles.ErrNotOpened):
+		return CodeWorkspaceWriteResult{}, ipcerr.T(ipcerr.CodeForbidden, "backend.space.openedFiles.notOpened.body", nil)
+	case isEditWriteErr(err):
+		return CodeWorkspaceWriteResult{}, editWriteError(err)
+	case errors.Is(err, openedfiles.ErrBadPath):
+		return CodeWorkspaceWriteResult{}, ipcerr.Contract("%s", err.Error())
+	}
+	return CodeWorkspaceWriteResult{}, ipcerr.Internal(err.Error())
 }
 
 // TerminalResolve maps each path to an existing regular file, else "", against the live cwd then

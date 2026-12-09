@@ -1,44 +1,16 @@
 package apifiles
 
 import (
-	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/postman"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
-
-// ErrSecretStoreOff marks a secret value that cannot be sealed because the secret store is
-// unavailable.
-var ErrSecretStoreOff = errors.New("apifiles: the secret store is not available")
-
-// importVariables converts imported variables to file variables, a repeated name keeping the first.
-func importVariables(stem string, vars []postman.Variable, put func(name, value string)) []Variable {
-	var out []Variable
-	seen := map[string]bool{}
-	secretNames := map[string]bool{}
-	for _, v := range vars {
-		if v.Name == "" || seen[v.Name] {
-			continue
-		}
-		seen[v.Name] = true
-		if !v.Secret {
-			out = append(out, Variable{Name: v.Name, Value: v.Value, Description: v.Description})
-			continue
-		}
-		name := freeName(SecretName(stem, v.Name), func(c string) bool { return secretNames[c] })
-		secretNames[name] = true
-		if put != nil && v.Value != "" {
-			put(name, v.Value)
-		}
-		out = append(out, Variable{Name: v.Name, Secret: "${secret:" + name + "}", Description: v.Description})
-	}
-	return out
-}
 
 type treeNode struct {
 	item Item
@@ -51,7 +23,7 @@ func itemsOf(tree *postman.Tree, stem string, s *Store) []Item {
 	taken := map[string]bool{}
 	var roots []int
 	for i, src := range tree.Items {
-		key := freeName(Slug(src.Name, "item"), func(c string) bool { return taken[c] })
+		key := environments.FreeName(environments.Slug(src.Name, "item"), func(c string) bool { return taken[c] })
 		taken[key] = true
 		it := Item{ID: key, Name: src.Name}
 		if src.Kind == postman.KindFolder {
@@ -111,8 +83,13 @@ func (s *Store) ImportCollection(tree *postman.Tree) (string, error) {
 }
 
 func (s *Store) importCollectionLocked(tree *postman.Tree) (string, error) {
-	stem := s.freeStem(CollectionExt, Slug(tree.Name, "collection"))
-	file := CollectionFile{Name: s.freeCollectionName(tree.Name), Variables: importVariables(stem, tree.Variables, nil), Items: itemsOf(tree, stem, s)}
+	stem := s.freeStem(CollectionExt, environments.Slug(tree.Name, "collection"))
+	saved, referenced, err := s.secretNames()
+	if err != nil {
+		return "", err
+	}
+	vars := environments.ImportVariables(stem, tree.Variables, environments.TakenSecrets(saved, referenced), nil)
+	file := CollectionFile{Name: s.freeCollectionName(tree.Name), Environment: string(environments.BindingActive), Variables: vars, Items: itemsOf(tree, stem, s)}
 	if js, err := encodeJSON(tree.Origin); err == nil {
 		s.setOrigin(stem, "", js)
 	}
@@ -153,53 +130,5 @@ func (s *Store) freeCollectionName(name string) string {
 }
 
 func (s *Store) freeStem(ext, base string) string {
-	return freeName(base, func(c string) bool { return fileExists(s.o.Dir, c+ext) })
-}
-
-// ImportEnvironment writes a Postman environment as a file, sealing secrets first so a failing
-// store leaves nothing.
-func (s *Store) ImportEnvironment(env *postman.Environment) (string, error) {
-	s.mu.Lock()
-	s.pend = &Changes{}
-	stem, err := s.importEnvironmentLocked(env)
-	ch := *s.pend
-	s.mu.Unlock()
-	s.emit(ch)
-	return stem, err
-}
-
-func (s *Store) importEnvironmentLocked(env *postman.Environment) (string, error) {
-	stem := s.freeStem(EnvironmentExt, Slug(env.Name, "environment"))
-	puts := map[string]string{}
-	vars := importVariables(stem, env.Variables, func(name, value string) { puts[name] = value })
-	if len(puts) > 0 && !s.o.Secrets.Status().Available {
-		return "", ErrSecretStoreOff
-	}
-	var written []string
-	cleanup := func() {
-		for _, n := range written {
-			_ = s.o.Secrets.Delete(n)
-		}
-	}
-	for name, value := range puts {
-		if err := s.o.Secrets.Put(name, value); err != nil {
-			cleanup()
-			return "", fmt.Errorf("apifiles: seal secret: %w", err)
-		}
-		written = append(written, name)
-	}
-	text, err := configfs.RenderYAML(EnvironmentFile{Name: env.Name, Variables: vars}, "")
-	if err == nil {
-		name := stem + EnvironmentExt
-		if _, p := s.dec.environment(name, text); p != nil {
-			err = &InvalidError{Problem: p}
-		} else {
-			_, err = s.environments.Save(name, "", text)
-		}
-	}
-	if err != nil {
-		cleanup()
-		return "", err
-	}
-	return stem, nil
+	return environments.FreeName(base, func(c string) bool { return fileExists(s.o.Dir, c+ext) })
 }

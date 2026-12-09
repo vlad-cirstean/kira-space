@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/huandu/go-sqlbuilder"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
@@ -25,22 +26,23 @@ type Options struct {
 	Dialect sqlb.Dialect
 	// Dir is the api folder, <home>/config/api.
 	Dir     string
-	Secrets *Secrets
+	Secrets *environments.Secrets
 	// OnChange receives what a load or write made stale, outside the store's lock.
 	OnChange func(Changes)
 }
 
 // Store keeps the api_* tables in step with the files, one way.
 type Store struct {
-	o            Options
-	dec          decoders
-	collections  *configfs.Folder[CollectionFile]
-	environments *configfs.Folder[EnvironmentFile]
+	o           Options
+	dec         decoders
+	collections *configfs.Folder[CollectionFile]
 
 	mu       sync.Mutex // serializes loads and writes, and guards the fields below
 	pend     *Changes
 	problems map[string]string
 	origins  map[string]string
+	// bindings is each collection stem's binding as last projected, to flag a change the rows lack.
+	bindings map[string]string
 	stop     func()
 }
 
@@ -50,14 +52,10 @@ func New(o Options) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{o: o, dec: dec, pend: &Changes{}, problems: map[string]string{}, origins: map[string]string{}}
+	s := &Store{o: o, dec: dec, pend: &Changes{}, problems: map[string]string{}, origins: map[string]string{}, bindings: map[string]string{}}
 	s.collections = &configfs.Folder[CollectionFile]{
 		Dir: o.Dir, Ext: CollectionExt, Name: collectionNameRe, Decode: dec.collectionLoad,
 		Projection: &projection{s: s, folder: folderCollections, ext: CollectionExt, record: s.recordCollection, forget: s.forgetCollection},
-	}
-	s.environments = &configfs.Folder[EnvironmentFile]{
-		Dir: o.Dir, Ext: EnvironmentExt, Name: environmentNameRe, Decode: dec.environment,
-		Projection: &projection{s: s, folder: folderEnvironments, ext: EnvironmentExt, record: s.recordEnvironment, forget: s.forgetEnvironment},
 	}
 	return s, nil
 }
@@ -72,16 +70,14 @@ const Folder = "api"
 // fatal.
 func (s *Store) Start() {
 	s.Sync()
-	model, err := DocModel()
-	if err == nil {
-		err = s.collections.WriteDocs(model)
-	}
-	if err != nil {
-		slog.Warn("api: write AGENTS.md", "scope", "startup", "err", err)
-	}
-	stop, err := configfs.WatchDir(s.o.Dir, ".yaml", s.Sync)
-	if err != nil {
-		slog.Warn("api: watch folder", "scope", "startup", "err", err)
+	stop := environments.StartFolder("api", s.o.Dir, func() error {
+		model, err := DocModel()
+		if err != nil {
+			return err
+		}
+		return s.collections.WriteDocs(model)
+	}, s.Sync)
+	if stop == nil {
 		return
 	}
 	s.mu.Lock()
@@ -115,22 +111,20 @@ func (s *Store) emit(ch Changes) {
 	}
 }
 
-func (s *Store) syncLocked() ([]configfs.Entry[CollectionFile], []configfs.Entry[EnvironmentFile]) {
+func (s *Store) syncLocked() []configfs.Entry[CollectionFile] {
 	ce := s.collections.List()
-	ee := s.environments.List()
-	s.noteProblems(ce, ee)
-	if err := s.pruneOrphans(ce, ee); err != nil {
+	s.noteProblems(ce)
+	if err := s.pruneOrphans(ce); err != nil {
 		slog.Warn("api: prune rows without a file", "scope", "config", "err", err)
 	}
-	return ce, ee
+	return ce
 }
 
 // pruneOrphans drops projected rows whose file is gone.
-func (s *Store) pruneOrphans(ce []configfs.Entry[CollectionFile], ee []configfs.Entry[EnvironmentFile]) error {
+func (s *Store) pruneOrphans(ce []configfs.Entry[CollectionFile]) error {
 	return s.tx(func(tx *sql.Tx, ch *Changes) error {
 		for _, t := range []pruneTarget{
 			s.collectionPrune(ce, ch),
-			s.environmentPrune(ee, ch),
 		} {
 			if err := pruneTable(tx, s.o.Dialect, ch, t); err != nil {
 				return err
@@ -152,20 +146,14 @@ type pruneTarget struct {
 func (s *Store) collectionPrune(ce []configfs.Entry[CollectionFile], ch *Changes) pruneTarget {
 	c := kiraschema.APICollections
 	return pruneTarget{table: c.Table, id: c.ID, stem: c.Stem, order: c.SortOrder, orderBy: []string{c.SortOrder, c.Name, c.Stem},
-		ext: CollectionExt, files: collectionFiles(ce), scope: OwnerCollection, changed: &ch.Tree}
-}
-
-func (s *Store) environmentPrune(ee []configfs.Entry[EnvironmentFile], ch *Changes) pruneTarget {
-	c := kiraschema.APIEnvironments
-	return pruneTarget{table: c.Table, id: c.ID, stem: c.Stem, order: c.SortOrder, orderBy: []string{c.SortOrder, c.Name, c.Stem},
-		ext: EnvironmentExt, files: environmentFiles(ee), scope: OwnerEnvironment, changed: &ch.Environments}
+		ext: CollectionExt, files: collectionFiles(ce), scope: environments.KindCollection, changed: &ch.Tree}
 }
 
 // pruneTable deletes rows whose stem has no file, then reindexes.
 func pruneTable(tx *sql.Tx, d sqlb.Dialect, ch *Changes, t pruneTarget) error {
 	present := map[string]bool{}
 	for _, f := range t.files {
-		if stem, ok := StemOf(f, t.ext); ok {
+		if stem, ok := environments.StemOf(f, t.ext); ok {
 			present[stem] = true
 		}
 	}
@@ -180,7 +168,7 @@ func pruneTable(tx *sql.Tx, d sqlb.Dialect, ch *Changes, t pruneTarget) error {
 			return err
 		}
 		*t.changed = true
-		ch.variables(t.scope, id)
+		ch.variables(id)
 	}
 	if len(gone) > 0 {
 		return reindex(tx, d, t.table, t.id, t.order, t.orderBy...)
@@ -217,14 +205,6 @@ func collectionFiles(es []configfs.Entry[CollectionFile]) []string {
 	return out
 }
 
-func environmentFiles(es []configfs.Entry[EnvironmentFile]) []string {
-	out := make([]string, len(es))
-	for i, e := range es {
-		out[i] = e.File
-	}
-	return out
-}
-
 // problemSig is a problem's identity for change detection.
 func problemSig(p *configfs.Problem) string {
 	if p == nil {
@@ -247,15 +227,10 @@ func collectionSig(e configfs.Entry[CollectionFile]) string {
 
 // noteProblems records file problems and skipped items, flagging a Config change when the set
 // differs.
-func (s *Store) noteProblems(ce []configfs.Entry[CollectionFile], ee []configfs.Entry[EnvironmentFile]) {
+func (s *Store) noteProblems(ce []configfs.Entry[CollectionFile]) {
 	next := map[string]string{}
 	for _, e := range ce {
 		if sig := collectionSig(e); sig != "" {
-			next[e.File] = sig
-		}
-	}
-	for _, e := range ee {
-		if sig := problemSig(e.Problem); sig != "" {
 			next[e.File] = sig
 		}
 	}
@@ -318,7 +293,7 @@ type View struct {
 func (s *Store) View() (View, error) {
 	s.mu.Lock()
 	s.pend = &Changes{}
-	ce, ee := s.syncLocked()
+	ce := s.syncLocked()
 	ch := *s.pend
 	s.mu.Unlock()
 	s.emit(ch)
@@ -333,14 +308,6 @@ func (s *Store) View() (View, error) {
 					fv.Skipped = append(fv.Skipped, SkippedView{Line: sk.Line, Index: sk.Index, ID: sk.ID, Name: sk.Name, Message: sk.Message})
 				}
 			}
-		}
-		fv.Problem = configfs.ProblemView(e.Problem)
-		v.Files = append(v.Files, fv)
-	}
-	for _, e := range ee {
-		fv := FileView{File: e.File, Kind: "environment", Path: e.Path, LastGood: e.Problem != nil && e.Value != nil, Skipped: []SkippedView{}}
-		if e.Value != nil {
-			fv.Name = e.Value.Name
 		}
 		fv.Problem = configfs.ProblemView(e.Problem)
 		v.Files = append(v.Files, fv)
@@ -373,27 +340,8 @@ func (s *Store) View() (View, error) {
 }
 
 func (s *Store) secretNames() (saved []string, referenced map[string]bool, err error) {
-	saved, err = s.o.Secrets.Names()
-	if err != nil {
-		return nil, nil, fmt.Errorf("apifiles: list saved secrets: %w", err)
-	}
 	c := kiraschema.APIVariables
-	sel := s.o.Dialect.Select(c.SecretRef).Distinct().From(c.Table)
-	sel.Where(sel.Equal(c.IsSecret, 1), sel.IsNotNull(c.SecretRef))
-	rows, err := sqlb.Query(s.o.DB, sel)
-	if err != nil {
-		return nil, nil, fmt.Errorf("apifiles: list referenced secrets: %w", err)
-	}
-	defer rows.Close()
-	referenced = map[string]bool{}
-	for rows.Next() {
-		var n string
-		if err := rows.Scan(&n); err != nil {
-			return nil, nil, err
-		}
-		referenced[n] = true
-	}
-	return saved, referenced, rows.Err()
+	return environments.SecretCatalog(s.o.DB, s.o.Dialect, s.o.Secrets, "apifiles", c.Table, c.IsSecret, c.SecretRef)
 }
 
 // ---- origins of imported items ----
@@ -423,8 +371,7 @@ type (
 )
 
 var (
-	collectionNameRe  = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}\.collection\.yaml$`)
-	environmentNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}\.environment\.yaml$`)
+	collectionNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}\.collection\.yaml$`)
 )
 
 func fileExists(dir, name string) bool {
@@ -449,18 +396,15 @@ func (s *Store) locate(itemID string) (file, key, collectionID string, err error
 }
 
 func (s *Store) collectionFile(collectionID string) (string, error) {
-	var stem sql.NullString
 	c := kiraschema.APICollections
-	sel := s.o.Dialect.Select(c.Stem).From(c.Table)
-	sel.Where(sel.Equal(c.ID, collectionID))
-	err := sqlb.QueryRow(s.o.DB, sel).Scan(&stem)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !stem.Valid {
-		return "", fmt.Errorf("%w: collection %s", ErrNotFound, collectionID)
-	}
+	stem, ok, err := environments.RowStem(s.o.DB, s.o.Dialect, c.Table, c.ID, c.Stem, collectionID)
 	if err != nil {
 		return "", fmt.Errorf("apifiles: locate collection %s: %w", collectionID, err)
 	}
-	return stem.String + CollectionExt, nil
+	if !ok {
+		return "", fmt.Errorf("%w: collection %s", ErrNotFound, collectionID)
+	}
+	return stem + CollectionExt, nil
 }
 
 // editCollection applies fn to the file text and saves, retrying once if it changed; problem files
@@ -542,7 +486,7 @@ func (s *Store) DeleteSecret(name string) error { return s.o.Secrets.Delete(name
 
 // CreateCollection writes a new empty collection file named after name; returns the row id.
 func (s *Store) CreateCollection(name string) (string, error) {
-	stem, err := createFile(s, s.collections, CollectionExt, Slug(name, "collection"), func(string) ([]byte, error) {
+	stem, err := createFile(s, s.collections, CollectionExt, environments.Slug(name, "collection"), func(string) ([]byte, error) {
 		return configfs.RenderYAML(CollectionFile{Name: name, Items: []Item{}}, "")
 	})
 	if err != nil {
@@ -551,25 +495,8 @@ func (s *Store) CreateCollection(name string) (string, error) {
 	return s.collectionIDByStem(stem)
 }
 
-func (s *Store) CreateEnvironment(f EnvironmentFile) (string, error) {
-	stem, err := createFile(s, s.environments, EnvironmentExt, Slug(f.Name, "environment"), func(string) ([]byte, error) {
-		return configfs.RenderYAML(f, "")
-	})
-	if err != nil {
-		return "", err
-	}
-	return s.environmentIDByStem(stem)
-}
-
 func (s *Store) collectionIDByStem(stem string) (string, error) {
 	c := kiraschema.APICollections
-	sel := s.o.Dialect.Select(c.ID).From(c.Table)
-	sel.Where(sel.Equal(c.Stem, stem))
-	return s.rowID(sel)
-}
-
-func (s *Store) environmentIDByStem(stem string) (string, error) {
-	c := kiraschema.APIEnvironments
 	sel := s.o.Dialect.Select(c.ID).From(c.Table)
 	sel.Where(sel.Equal(c.Stem, stem))
 	return s.rowID(sel)
@@ -667,7 +594,7 @@ func (s *Store) CreateItem(collectionID, parentItemID string, n NewItem) (string
 			}
 		}
 		collect(f.Items)
-		item := Item{ID: freeName(Slug(n.Name, "item"), func(c string) bool { return taken[c] }), Name: n.Name, HTTP: n.HTTP, GRPC: n.GRPC}
+		item := Item{ID: environments.FreeName(environments.Slug(n.Name, "item"), func(c string) bool { return taken[c] }), Name: n.Name, HTTP: n.HTTP, GRPC: n.GRPC}
 		if n.Folder {
 			item.Items = &[]Item{}
 		}
@@ -687,4 +614,74 @@ func (s *Store) StemOfCollection(collectionID string) (string, error) {
 		return "", err
 	}
 	return strings.TrimSuffix(file, CollectionExt), nil
+}
+
+// Binding is the environment binding of a collection as its file last read; off when absent.
+func (s *Store) Binding(collectionID string) (environments.Binding, error) {
+	file, err := s.collectionFile(collectionID)
+	if err != nil {
+		return "", err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.collections.Get(file)
+	if !ok || e.Value == nil {
+		return environments.BindingOff, nil
+	}
+	return environments.ParseBinding(e.Value.Environment)
+}
+
+// Bindings maps every collection row id to its binding.
+func (s *Store) Bindings() (map[string]environments.Binding, error) {
+	c := kiraschema.APICollections
+	sel := s.o.Dialect.Select(c.ID, c.Stem).From(c.Table)
+	sel.Where(sel.IsNotNull(c.Stem))
+	rows, err := sqlb.Query(s.o.DB, sel)
+	if err != nil {
+		return nil, fmt.Errorf("apifiles: list collections: %w", err)
+	}
+	defer rows.Close()
+	stems := map[string]string{}
+	for rows.Next() {
+		var id, stem string
+		if err := rows.Scan(&id, &stem); err != nil {
+			return nil, err
+		}
+		stems[id] = stem
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make(map[string]environments.Binding, len(stems))
+	for id, stem := range stems {
+		out[id] = environments.BindingOff
+		if e, ok := s.collections.Get(stem + CollectionExt); ok && e.Value != nil {
+			if b, err := environments.ParseBinding(e.Value.Environment); err == nil {
+				out[id] = b
+			}
+		}
+	}
+	return out, nil
+}
+
+// SetBinding writes the collection's environment key; off removes it.
+func (s *Store) SetBinding(collectionID string, b environments.Binding) error {
+	file, err := s.collectionFile(collectionID)
+	if err != nil {
+		return err
+	}
+	return s.editCollection(file, func(src []byte) ([]byte, error) {
+		doc, root, err := configfs.ParseMapping(src)
+		if err != nil {
+			return nil, err
+		}
+		if i := configfs.MapIndex(root, "environment"); i >= 0 && b == environments.BindingOff {
+			root.Content = append(root.Content[:i], root.Content[i+2:]...)
+		} else if b != environments.BindingOff {
+			environments.SetScalar(root, "environment", string(b))
+		}
+		return configfs.EncodeYAML(doc)
+	})
 }

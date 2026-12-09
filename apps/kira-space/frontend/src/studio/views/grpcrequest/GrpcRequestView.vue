@@ -23,21 +23,21 @@ import AutocompleteField from '@workbench/components/AutocompleteField.vue';
 import ViewHead from '@workbench/components/ViewHead.vue';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { templateToken } from '@workbench/editor/fieldCompletion';
+import EnvironmentPicker from '@workbench/environments/EnvironmentPicker.vue';
 import { registerCommand } from '@workbench/shortcuts/commands';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import type { GrpcRequestTabRecord } from '../../../state/tabDomain';
-import EnvironmentSelect from '../../api/EnvironmentSelect.vue';
 import RequestVariablesPanel from '../../api/RequestVariablesPanel.vue';
-import { useSavedGrpcRequest, useVariableRows } from '../../api/state/apiQueries';
+import { useSavedGrpcRequest } from '../../api/state/apiQueries';
 import { useCollectionsStore } from '../../api/state/collections';
+import { splitEffective } from '../../api/state/effectiveForSend';
 import { useSaveRequestDialogStore } from '../../api/state/saveRequestDialog';
 import {
   variableCompletionSource,
   variableHoverSource,
   variableSupport,
 } from '../../api/state/variableCompletion';
-import { mergeVariableRows } from '../../api/state/variables';
 import { patchGrpcRequestTabState } from '../../api/tabs';
 import { beautifyJson } from '../../beautify';
 import MonacoHost from '../../editor/MonacoHost.vue';
@@ -72,9 +72,17 @@ const methodResolved = computed(() => {
   return !!findMethod(schema.value, props.tab.state.service, props.tab.state.method);
 });
 
-const { railColor, runState, incognito, toggleIncognito, envId } = useRequestChrome(
-  () => props.tab,
-);
+const {
+  railColor,
+  runState,
+  incognito,
+  toggleIncognito,
+  envId,
+  collectionId,
+  binding,
+  effective,
+  selectBinding,
+} = useRequestChrome(() => props.tab);
 
 const TLS_OPTIONS = computed(() => [
   { value: 'tls' as const, label: t('studio.common.tls.label'), testid: 'grpc-tls-tls' },
@@ -154,18 +162,10 @@ function onStop(): void {
   grpcRequestViewStore.stop(props.tab.id);
 }
 
-const collectionId = computed(() => collectionsStore.collectionIdFor(props.tab.state));
-const colRows = useVariableRows('collection', collectionId);
-const envRows = useVariableRows('environment', envId);
-const variables = computed(() =>
-  variableSupport(colRows.data.value ?? [], envRows.data.value ?? []),
-);
+const variables = computed(() => variableSupport(effective.value));
 
 const requestRefs = computed(() => {
-  const { values, secretNames } = mergeVariableRows(
-    colRows.data.value ?? [],
-    envRows.data.value ?? [],
-  );
+  const { values, secretNames } = splitEffective(effective.value);
   return resolveGrpcTabState(props.tab.state, values, secretNames).refs;
 });
 const unresolvedRefs = computed(() => unresolvedOf(requestRefs.value));
@@ -477,7 +477,14 @@ onUnmounted(() => {
           @close="overviewOpen = false"
         />
       </Popover>
-      <EnvironmentSelect :tab-id="tab.id" />
+      <EnvironmentPicker
+        mode="binding"
+        :tab-id="tab.id"
+        :collection-id="collectionId"
+        :binding="binding"
+        :incognito="incognito"
+        @select="selectBinding"
+      />
     </ViewToolbar>
 
     <div class="flex flex-1 min-h-0 flex-col">

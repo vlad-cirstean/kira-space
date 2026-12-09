@@ -9,6 +9,7 @@
       "name": "build box",
       "reason": "",
       "recreatePending": false,
+      "remote": false,
       "runnerVersion": "",
       "seedDepth": 50,
       "state": "absent"
@@ -24,9 +25,42 @@
       "name": "build box",
       "reason": "",
       "recreatePending": false,
+      "remote": false,
       "runnerVersion": "dev",
       "seedDepth": 50,
       "state": "connected"
+    }
+  ],
+  "HostsService.List#error": [
+    {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "broken box",
+      "reason": "The image has no git.",
+      "recreatePending": false,
+      "remote": false,
+      "runnerVersion": "",
+      "seedDepth": null,
+      "state": "error"
+    }
+  ],
+  "HostsService.List#remote": [
+    {
+      "id": "<id:1>",
+      "image": {
+        "kind": "kira-dev"
+      },
+      "kind": "docker",
+      "name": "build box",
+      "reason": "",
+      "recreatePending": false,
+      "remote": true,
+      "runnerVersion": "",
+      "seedDepth": 50,
+      "state": "absent"
     }
   ],
   "HostsService.List#stopped": [
@@ -39,6 +73,7 @@
       "name": "ci box",
       "reason": "",
       "recreatePending": false,
+      "remote": false,
       "runnerVersion": "",
       "seedDepth": null,
       "state": "stopped"

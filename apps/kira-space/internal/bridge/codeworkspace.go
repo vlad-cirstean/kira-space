@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"sort"
-	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -31,9 +31,6 @@ type CodeWorkspaceService struct {
 	Registry *codeworkspace.Registry
 	// OnReposChanged fires after a repo-list mutation so other windows re-read it.
 	OnReposChanged func()
-
-	// writeMu serializes WriteFile's hash-compare-and-replace across windows (one process).
-	writeMu sync.Mutex
 }
 
 func (s *CodeWorkspaceService) reposChanged() {
@@ -449,21 +446,9 @@ func (s *CodeWorkspaceService) WriteFile(ctx context.Context, args CodeWorkspace
 	if _, err := files.Path(args.Path); err != nil {
 		return CodeWorkspaceWriteResult{}, ipcerr.Contract("%s", err.Error())
 	}
-	s.writeMu.Lock()
 	hash, err := codeworkspace.WriteFile(files, args.Path, args.Text, args.BaseHash)
-	s.writeMu.Unlock()
-	switch {
-	case errors.Is(err, codeworkspace.ErrConflict):
-		return CodeWorkspaceWriteResult{}, ipcerr.T(ipcerr.CodeConflict, "backend.space.codeWorkspace.fileChanged.body", nil)
-	case errors.Is(err, codeworkspace.ErrTooLarge):
-		return CodeWorkspaceWriteResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.codeWorkspace.saveTooLarge.body", nil)
-	case errors.Is(err, codeworkspace.ErrNotRegular):
-		return CodeWorkspaceWriteResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.codeWorkspace.notRegularFile.body", nil)
-	case errors.Is(err, codeworkspace.ErrInvalidUTF8):
-		return CodeWorkspaceWriteResult{}, ipcerr.Contract("text is not valid UTF-8")
-	}
 	if err != nil {
-		return CodeWorkspaceWriteResult{}, ipcerr.Internal(err.Error())
+		return CodeWorkspaceWriteResult{}, editWriteError(err)
 	}
 	return CodeWorkspaceWriteResult{Hash: hash}, nil
 }
@@ -530,17 +515,17 @@ type CodeSearchEventErr struct {
 // CodeSearchEvent is ChannelCodeSearch's coalesced batch of file groups; seq is the first group's
 // index (gap detection), stats and error only on the terminal event.
 type CodeSearchEvent struct {
-	SearchID string                      `json:"searchId"`
-	Seq      int                         `json:"seq"`
-	Files    []codeworkspace.FileMatches `json:"files"`
-	Done     bool                        `json:"done"`
-	Stats    *codeworkspace.SearchStats  `json:"stats,omitempty"`
-	Error    *CodeSearchEventErr         `json:"error,omitempty"`
+	SearchID string                   `json:"searchId"`
+	Seq      int                      `json:"seq"`
+	Files    []filesearch.FileMatches `json:"files"`
+	Done     bool                     `json:"done"`
+	Stats    *filesearch.Stats        `json:"stats,omitempty"`
+	Error    *CodeSearchEventErr      `json:"error,omitempty"`
 }
 
 // searchCoalescerFinal is the extra payload only the terminal flush carries.
 type searchCoalescerFinal struct {
-	stats   *codeworkspace.SearchStats
+	stats   *filesearch.Stats
 	errInfo *CodeSearchEventErr
 }
 
@@ -551,25 +536,25 @@ type searchCoalescer struct {
 	windowKey string
 	searchID  string
 	nextSeq   int
-	gen       *appevent.Coalescer[codeworkspace.FileMatches, searchCoalescerFinal]
+	gen       *appevent.Coalescer[filesearch.FileMatches, searchCoalescerFinal]
 }
 
 func newSearchCoalescer(emit appcore.Emitter, windowKey, searchID string) *searchCoalescer {
 	c := &searchCoalescer{emit: emit, windowKey: windowKey, searchID: searchID}
-	sizeOf := func(fm codeworkspace.FileMatches) int { return len(fm.Matches) }
+	sizeOf := func(fm filesearch.FileMatches) int { return len(fm.Matches) }
 	c.gen = appevent.NewCoalescer(searchCoalesceInterval, searchCoalesceMaxMatches, sizeOf, c.flush)
 	return c
 }
 
 // push is Search's onFile callback, possibly concurrent; the Coalescer's mutex covers it.
-func (c *searchCoalescer) push(fm codeworkspace.FileMatches) { c.gen.Push(fm) }
+func (c *searchCoalescer) push(fm filesearch.FileMatches) { c.gen.Push(fm) }
 
-func (c *searchCoalescer) finish(stats *codeworkspace.SearchStats, errInfo *CodeSearchEventErr) {
+func (c *searchCoalescer) finish(stats *filesearch.Stats, errInfo *CodeSearchEventErr) {
 	c.gen.Finish(searchCoalescerFinal{stats: stats, errInfo: errInfo})
 }
 
 // flush runs under the Coalescer's lock, the sole mutator of nextSeq, so it needs no lock.
-func (c *searchCoalescer) flush(files []codeworkspace.FileMatches, done bool, final searchCoalescerFinal) {
+func (c *searchCoalescer) flush(files []filesearch.FileMatches, done bool, final searchCoalescerFinal) {
 	seq := c.nextSeq
 	c.nextSeq += len(files)
 	c.emit.EmitTo(c.windowKey, ChannelCodeSearch, CodeSearchEvent{
@@ -583,7 +568,7 @@ type CodeWorkspaceSearchHandle struct {
 
 // runSearch runs Search then the terminal flush on a goroutine; the pattern is pre-validated, so a
 // bad regex is E_BAD_REQUEST on start.
-func runSearch(emit appcore.Emitter, sess *codeworkspace.Session, windowKey string, req codeworkspace.SearchRequest) CodeWorkspaceSearchHandle {
+func runSearch(emit appcore.Emitter, sess *codeworkspace.Session, windowKey string, req filesearch.Request) CodeWorkspaceSearchHandle {
 	searchID := ids.NewID()
 	coalescer := newSearchCoalescer(emit, windowKey, searchID)
 	// sess.BeginSearch(), not the call's ctx: the search outlives the bound call; only CancelSearch
@@ -591,7 +576,11 @@ func runSearch(emit appcore.Emitter, sess *codeworkspace.Session, windowKey stri
 	searchCtx := sess.BeginSearch()
 
 	go func() {
-		stats, err := codeworkspace.Search(searchCtx, sess, req, coalescer.push)
+		files, err := sess.Files()
+		var stats filesearch.Stats
+		if err == nil {
+			stats, err = filesearch.Search(searchCtx, files, req, coalescer.push)
+		}
 		// A cancel is context.Canceled, a requested stop; showing it as an error hid the
 		// partial-results summary.
 		if err != nil && !errors.Is(err, context.Canceled) {

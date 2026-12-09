@@ -89,10 +89,22 @@ type walker struct {
 	files int
 }
 
-func (w *walker) dir(dir, relDir string, depth int) error {
+// entries reads one folder; an unreadable subfolder lists empty under SkipUnreadable.
+func (w *walker) entries(dir, relDir string) ([]fs.DirEntry, error) {
 	ents, err := readDir(w.t.fsys, dir)
 	if err != nil {
-		return w.t.fail("walk", err)
+		if w.o.SkipUnreadable && relDir != "" && errors.Is(err, fs.ErrPermission) {
+			return nil, nil
+		}
+		return nil, w.t.fail("walk", err)
+	}
+	return ents, nil
+}
+
+func (w *walker) dir(dir, relDir string, depth int) error {
+	ents, err := w.entries(dir, relDir)
+	if err != nil {
+		return err
 	}
 	for _, e := range ents {
 		rel := e.Name()

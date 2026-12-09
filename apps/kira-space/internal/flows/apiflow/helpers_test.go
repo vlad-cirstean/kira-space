@@ -53,7 +53,7 @@ func newCollection(t *testing.T, app *flowharness.App, name string) model.Collec
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c
+	return c.Collection
 }
 
 func savedGet() model.SavedRequest {
@@ -117,14 +117,17 @@ func dbBytes(t *testing.T, app *flowharness.App) []byte {
 
 func contains(haystack []byte, needle string) bool { return bytes.Contains(haystack, []byte(needle)) }
 
-// apiChanges decodes every kira:api:dataChanged event after mark into its change lists.
+// apiChanges decodes every kira:api:dataChanged and kira:environments:changed event after mark into
+// its change lists.
 func apiChanges(t *testing.T, app *flowharness.App, mark int) [][]bridge.ApiDataChange {
 	t.Helper()
 	var out [][]bridge.ApiDataChange
-	for _, ev := range app.Events.Since(mark, bridge.ChannelApiDataChanged) {
-		var d bridge.ApiDataChanged
-		ev.Decode(t, &d)
-		out = append(out, d.Changes)
+	for _, ch := range []string{bridge.ChannelApiDataChanged, bridge.ChannelEnvironmentsChanged} {
+		for _, ev := range app.Events.Since(mark, ch) {
+			var d bridge.ApiDataChanged
+			ev.Decode(t, &d)
+			out = append(out, d.Changes)
+		}
 	}
 	return out
 }

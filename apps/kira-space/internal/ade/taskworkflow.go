@@ -37,7 +37,13 @@ func (b *TaskBoard) SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkf
 		if !ok {
 			return adewire.Task{}, invalid("workflow %q not found", args.WorkflowID)
 		}
+		if err := checkWorkflowHost(task.HostID, wf); err != nil {
+			return adewire.Task{}, err
+		}
 		entry = firstStepID(wf)
+	}
+	if err := b.checkNotArchiving(args.TaskID); err != nil {
+		return adewire.Task{}, err
 	}
 	running, err := b.deps.Tasks.HasRunning(args.TaskID)
 	if err != nil {
@@ -45,6 +51,14 @@ func (b *TaskBoard) SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkf
 	}
 	if running {
 		return adewire.Task{}, invalid("stop its running agents first")
+	}
+	// The reset deletes runs: a session still bound to one would lose its outcome.
+	bound, err := b.taskTUIBound(args.TaskID)
+	if err != nil {
+		return adewire.Task{}, err
+	}
+	if bound {
+		return adewire.Task{}, invalid("close its open sessions first")
 	}
 	// Counts are read now, under the task lock: a run finished since the confirmation is not
 	// covered.

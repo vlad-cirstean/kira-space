@@ -33,7 +33,7 @@ export const SHORTCUTS = {
   'app.newAlternate': { scope: 'global', chord: { key: 'N', cmdOrCtrl: true, alt: true } },
   'app.import': { scope: 'global', chord: { key: 'O', cmdOrCtrl: true } },
   'app.checkForUpdates': { scope: 'global', chord: { key: 'U', cmdOrCtrl: true, shift: true } },
-  'api.environments': { scope: 'global', chord: { key: 'E', cmdOrCtrl: true, alt: true } },
+  'app.environments': { scope: 'global', chord: { key: 'E', cmdOrCtrl: true, alt: true } },
   'view.toggleProjectPanel': { scope: 'global', chord: { key: 'B', cmdOrCtrl: true } },
   'view.toggleOperationsPanel': { scope: 'global', chord: { key: 'J', cmdOrCtrl: true } },
   'view.commandPalette': { scope: 'global', chord: { key: 'P', cmdOrCtrl: true, shift: true } },

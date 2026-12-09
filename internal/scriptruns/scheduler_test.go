@@ -1,6 +1,7 @@
 package scriptruns
 
 import (
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -88,8 +89,21 @@ func TestNextFiresDST(t *testing.T) {
 }
 
 type recorder struct {
-	mu    sync.Mutex
-	fires []string
+	mu     sync.Mutex
+	fires  []string
+	misses []string
+}
+
+func (r *recorder) miss(id string, due time.Time, reason string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.misses = append(r.misses, id+"@"+due.UTC().Format("15:04")+": "+reason)
+}
+
+func (r *recorder) missed() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.misses...)
 }
 
 func (r *recorder) fire(id string, due time.Time) {
@@ -140,7 +154,7 @@ func sched(id, cron string, enabled bool) scripts.CustomScript {
 
 func newScheduler(clock *fakeclock.Clock, st *store, rec *recorder) *Scheduler {
 	return &Scheduler{
-		Clock: clock, fire: rec.fire, list: st.get,
+		Clock: clock, fire: rec.fire, miss: rec.miss, list: st.get,
 		retire: func(id, reason string) {
 			st.mu.Lock()
 			defer st.mu.Unlock()
@@ -183,6 +197,9 @@ func TestSchedulerMissesLateFireAndRearmsOnReload(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	if got := rec.snapshot(); len(got) != 0 {
 		t.Fatalf("a late fire ran: %v", got)
+	}
+	if got := rec.missed(); len(got) != 1 || !strings.HasPrefix(got[0], "a@08:15: missed") {
+		t.Fatalf("misses = %v, want the 08:15 fire recorded once", got)
 	}
 	clock.Advance(14 * time.Minute) // 08:30 on time
 	rec.waitFor(t, 1)
@@ -302,7 +319,7 @@ func TestSchedulerSurvivesStalledTimer(t *testing.T) {
 	clock := &stallClock{now: time.Date(2026, 6, 1, 8, 0, 0, 0, time.UTC)}
 	st, rec := &store{}, &recorder{}
 	st.set(sched("a", "0 * * * *", true))
-	s := &Scheduler{Clock: clock, fire: rec.fire, list: st.get, retire: func(string, string) {}}
+	s := &Scheduler{Clock: clock, fire: rec.fire, miss: rec.miss, list: st.get, retire: func(string, string) {}}
 	s.Start()
 	defer s.Close()
 
@@ -316,9 +333,45 @@ func TestSchedulerSurvivesStalledTimer(t *testing.T) {
 	if got := rec.snapshot(); len(got) != 0 {
 		t.Fatalf("a missed fire ran: %v", got)
 	}
+	if got := rec.missed(); len(got) != 1 || !strings.HasPrefix(got[0], "a@09:00: missed") {
+		t.Fatalf("misses = %v, want the 09:00 fire recorded once", got)
+	}
 	// The 10:00 fire falls while awake and must run on time.
 	clock.wake(time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC))
 	if got := rec.waitFor(t, 1); got[0] != "a@10:00" {
 		t.Fatalf("fires = %v, want a@10:00", got)
+	}
+}
+
+// A fire that is slow to start never holds back another script's fire, and a script whose last
+// fire is still starting records its next due instant as missed instead of starting twice.
+func TestSchedulerSlowFireDoesNotBlockOthers(t *testing.T) {
+	clock := fakeclock.New(time.Date(2026, 6, 1, 8, 0, 0, 0, time.UTC))
+	st, rec := &store{}, &recorder{}
+	st.set(sched("slow", "* * * * *", true), sched("fast", "* * * * *", true))
+	release := make(chan struct{})
+	s := newScheduler(clock, st, rec)
+	s.fire = func(id string, due time.Time) {
+		if id == "slow" {
+			<-release
+		}
+		rec.fire(id, due)
+	}
+	s.Start()
+	defer s.Close()
+	defer close(release)
+	clock.BlockUntil(1, time.Second)
+	clock.Advance(time.Minute)
+	if got := rec.waitFor(t, 1); got[0] != "fast@08:01" {
+		t.Fatalf("fires = %v, want fast fired while slow is still starting", got)
+	}
+	clock.BlockUntil(1, time.Second)
+	clock.Advance(time.Minute)
+	clock.BlockUntil(1, time.Second)
+	for i := 0; i < 200 && len(rec.missed()) == 0; i++ {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := rec.missed(); len(got) != 1 || !strings.HasPrefix(got[0], "slow@08:02: missed") {
+		t.Fatalf("misses = %v, want slow's 08:02 fire recorded", got)
 	}
 }

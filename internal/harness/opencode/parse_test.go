@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -49,7 +50,7 @@ func TestParseSessionList(t *testing.T) {
 	}
 	for _, c := range cases {
 		qc := q
-		qc.Exclude = c.skip
+		qc.Taken = func(id string) bool { return slices.Contains(c.skip, id) }
 		got, ok := parseSessionList(c.out, qc)
 		if got != c.want || ok != c.wantOK {
 			t.Errorf("%s: got %q, %v want %q, %v", c.name, got, ok, c.want, c.wantOK)

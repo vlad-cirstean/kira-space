@@ -12,12 +12,12 @@ import { useTaskUpdates } from './useTaskUpdates';
 
 const props = withDefaults(defineProps<{ taskId: string; framed?: boolean }>(), { framed: true });
 
-const { byTask, describe } = useTaskUpdates();
+const { byTask, describe, markArgs } = useTaskUpdates();
 const markSeen = useMarkTrackedSeen();
 const updates = computed(() => byTask.value.get(props.taskId) ?? []);
 
 function seen(itemKeys: string[]): void {
-  markSeen.mutate({ taskId: props.taskId, itemKeys });
+  markSeen.mutate(markArgs(props.taskId, itemKeys));
 }
 </script>
 

@@ -75,6 +75,8 @@ type CustomScript struct {
 	// Space shows it.
 	UseAdeDir bool      `json:"useAdeDir"`
 	Schedule  *Schedule `json:"schedule"`
+	// Environment binds the run to the global environments: EnvOff, EnvActive or an environment id.
+	Environment string `json:"environment"`
 	// MCP is nil for a script without the mcp block (hidden from agents).
 	MCP          *MCPAccess `json:"mcp"`
 	SavedSecrets []string   `json:"savedSecrets"`
@@ -120,6 +122,8 @@ type CustomScriptFields struct {
 	Smart *Smart `json:"smart"`
 	// UseAdeDir: see CustomScript.
 	UseAdeDir bool `json:"useAdeDir"`
+	// Environment: see CustomScript; "" is EnvOff.
+	Environment string `json:"environment,omitempty"`
 	// Schedule: see CustomScript.
 	Schedule *Schedule `json:"schedule"`
 	// MCP: see CustomScript.
@@ -179,6 +183,20 @@ func (f *CustomScriptFields) Validate(models harness.Catalog) error {
 			return err
 		}
 	}
+	if err := f.validPlace(); err != nil {
+		return err
+	}
+	if f.Color == "" {
+		f.Color = "none"
+	}
+	if !palette.Valid(f.Color) {
+		return invalid("/color", "backend.core.runs.colorInvalid.body")
+	}
+	return nil
+}
+
+// validPlace checks where a run executes (folder) and which environment it reads.
+func (f *CustomScriptFields) validPlace() error {
 	if f.DirMode == "" {
 		f.DirMode = DirModeKira
 	}
@@ -194,11 +212,11 @@ func (f *CustomScriptFields) Validate(models harness.Catalog) error {
 	default:
 		return invalid("/dir", "backend.core.runs.dirInvalid.body")
 	}
-	if f.Color == "" {
-		f.Color = "none"
+	if f.Environment == "" {
+		f.Environment = EnvOff
 	}
-	if !palette.Valid(f.Color) {
-		return invalid("/color", "backend.core.runs.colorInvalid.body")
+	if !BindingRE.MatchString(f.Environment) {
+		return invalid("/environment", "backend.core.runs.environmentInvalid.body")
 	}
 	return nil
 }

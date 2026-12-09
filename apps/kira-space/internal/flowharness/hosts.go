@@ -37,10 +37,29 @@ func (a *App) CutHostLink() { a.hostStandIn.cutLink(true) }
 // HealHostLink lets the client dial the stand-in host again.
 func (a *App) HealHostLink() { a.hostStandIn.cutLink(false) }
 
+// FailHostStart makes every start of the stand-in host fail with msg after its container runs, as
+// an image that fails the host check does: the host lands in error with the container left
+// running. "" makes starts work again.
+func (a *App) FailHostStart(msg string) {
+	s := a.hostStandIn
+	s.mu.Lock()
+	s.startErr = msg
+	s.mu.Unlock()
+}
+
+// HostContainerRunning reports whether the stand-in container runs.
+func (a *App) HostContainerRunning() bool {
+	s := a.hostStandIn
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.st.Running
+}
+
 // standIn is a hosts.Backend whose container is a runner on this machine, reached over stdio like
 // `docker exec -i <container> kira-runner --stdio`.
 type standIn struct {
 	runner, state, work string
+	startErr            string
 
 	mu   sync.Mutex
 	st   hosts.ContainerStatus
@@ -115,6 +134,9 @@ func (s *standIn) Start(_ context.Context, _ hosts.Host, image string) (transpor
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.st = hosts.ContainerStatus{Exists: true, Running: true, Image: image}
+	if s.startErr != "" {
+		return nil, errors.New(s.startErr)
+	}
 	return cuttable{inner: transport.ProcStdio{Argv: []string{s.runner, "--stdio", "--state", s.state}, Tag: "docker:flow"}, s: s}, nil
 }
 

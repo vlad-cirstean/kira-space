@@ -1,0 +1,20 @@
+{
+  "PreparedService.Take#curl": {
+    "connectionId": "",
+    "kind": "curl",
+    "path": "",
+    "text": "curl -X POST 'https://api.example.com/v1/items?limit=2' \\\n  -H 'Content-Type: application/json' \\\n  -H 'X-Trace: abc' \\\n  -d '{\"name\":\"widget\",\"qty\":3}'"
+  },
+  "PreparedService.Take#script": {
+    "connectionId": "",
+    "kind": "script",
+    "path": "",
+    "text": "set -e\nfor f in *.log; do\n  echo \"$f\" | tee -a out.txt # {{secret.token}} stays text\ndone\n"
+  },
+  "PreparedService.Take#sql": {
+    "connectionId": "<id:1>",
+    "kind": "sql",
+    "path": "",
+    "text": "select id, body\nfrom notes\nwhere body like 'o%'\norder by id; -- verbatim ünï"
+  }
+}

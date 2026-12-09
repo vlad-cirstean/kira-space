@@ -624,31 +624,6 @@ var APICollections = struct {
 	OriginJSON:        "origin_json",
 }
 
-// APIEnvironments names table api_environments.
-var APIEnvironments = struct {
-	Table       string
-	ID          string
-	Name        string
-	SortOrder   string
-	IsActive    string
-	Color       string
-	Stem        string
-	CreatedAt   string
-	UpdatedAt   string
-	Description string
-}{
-	Table:       "api_environments",
-	ID:          "id",
-	Name:        "name",
-	SortOrder:   "sort_order",
-	IsActive:    "is_active",
-	Color:       "color",
-	Stem:        "stem",
-	CreatedAt:   "created_at",
-	UpdatedAt:   "updated_at",
-	Description: "description",
-}
-
 // APIGrpcHistory names table api_grpc_history.
 var APIGrpcHistory = struct {
 	Table         string
@@ -781,33 +756,29 @@ var APIVariableHistory = struct {
 
 // APIVariables names table api_variables.
 var APIVariables = struct {
-	Table         string
-	ID            string
-	CollectionID  string
-	EnvironmentID string
-	Name          string
-	SortOrder     string
-	IsSecret      string
-	Value         string
-	Description   string
-	SecretRef     string
-	CreatedAt     string
-	UpdatedAt     string
-	SecretValue   string
+	Table        string
+	ID           string
+	CollectionID string
+	Name         string
+	SortOrder    string
+	IsSecret     string
+	Value        string
+	Description  string
+	SecretRef    string
+	CreatedAt    string
+	UpdatedAt    string
 }{
-	Table:         "api_variables",
-	ID:            "id",
-	CollectionID:  "collection_id",
-	EnvironmentID: "environment_id",
-	Name:          "name",
-	SortOrder:     "sort_order",
-	IsSecret:      "is_secret",
-	Value:         "value",
-	Description:   "description",
-	SecretRef:     "secret_ref",
-	CreatedAt:     "created_at",
-	UpdatedAt:     "updated_at",
-	SecretValue:   "secret_value",
+	Table:        "api_variables",
+	ID:           "id",
+	CollectionID: "collection_id",
+	Name:         "name",
+	SortOrder:    "sort_order",
+	IsSecret:     "is_secret",
+	Value:        "value",
+	Description:  "description",
+	SecretRef:    "secret_ref",
+	CreatedAt:    "created_at",
+	UpdatedAt:    "updated_at",
 }
 
 // CodeRepos names table code_repos.
@@ -1078,6 +1049,77 @@ var DockerRestoreEngines = struct {
 	Context:    "context",
 	Host:       "host",
 	BootID:     "boot_id",
+}
+
+// EnvironmentVariableHistory names table environment_variable_history.
+var EnvironmentVariableHistory = struct {
+	Table       string
+	ID          string
+	VariableID  string
+	IsSecret    string
+	RecordedAt  string
+	Value       string
+	SecretValue string
+}{
+	Table:       "environment_variable_history",
+	ID:          "id",
+	VariableID:  "variable_id",
+	IsSecret:    "is_secret",
+	RecordedAt:  "recorded_at",
+	Value:       "value",
+	SecretValue: "secret_value",
+}
+
+// EnvironmentVariables names table environment_variables.
+var EnvironmentVariables = struct {
+	Table         string
+	ID            string
+	EnvironmentID string
+	Name          string
+	SortOrder     string
+	IsSecret      string
+	Value         string
+	Description   string
+	SecretRef     string
+	CreatedAt     string
+	UpdatedAt     string
+}{
+	Table:         "environment_variables",
+	ID:            "id",
+	EnvironmentID: "environment_id",
+	Name:          "name",
+	SortOrder:     "sort_order",
+	IsSecret:      "is_secret",
+	Value:         "value",
+	Description:   "description",
+	SecretRef:     "secret_ref",
+	CreatedAt:     "created_at",
+	UpdatedAt:     "updated_at",
+}
+
+// Environments names table environments.
+var Environments = struct {
+	Table       string
+	ID          string
+	Name        string
+	Description string
+	Color       string
+	Stem        string
+	SortOrder   string
+	IsActive    string
+	CreatedAt   string
+	UpdatedAt   string
+}{
+	Table:       "environments",
+	ID:          "id",
+	Name:        "name",
+	Description: "description",
+	Color:       "color",
+	Stem:        "stem",
+	SortOrder:   "sort_order",
+	IsActive:    "is_active",
+	CreatedAt:   "created_at",
+	UpdatedAt:   "updated_at",
 }
 
 // FileHandlerPrevious names table file_handler_previous.

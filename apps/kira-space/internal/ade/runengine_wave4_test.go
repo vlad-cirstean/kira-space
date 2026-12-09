@@ -553,12 +553,16 @@ func TestRunEngine_archive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	hist, err := e.board.History()
+	if err != nil {
+		t.Fatal(err)
+	}
 	found := false
-	for _, h := range board.History {
+	for _, h := range hist.History {
 		found = found || h.TaskID == id
 	}
 	if !found || len(board.Tasks) != 0 {
-		t.Fatalf("history = %+v, live tasks = %d", board.History, len(board.Tasks))
+		t.Fatalf("history = %+v, live tasks = %d", hist.History, len(board.Tasks))
 	}
 	if _, err := e.board.ArchiveRisk(ctx, id); err == nil {
 		t.Fatal("ArchiveRisk accepted an archived task")

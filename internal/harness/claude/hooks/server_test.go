@@ -98,7 +98,7 @@ func TestValidRequestDeliversEvent(t *testing.T) {
 	client := clientFor(s)
 
 	body := `{"hook_event_name":"PreToolUse","session_id":"sess-1","cwd":"/repo","tool_name":"Bash","tool_use_id":"tu-1","tool_input":{"command":"rm -rf /"}}`
-	resp := postHook(t, client, s.ln.Token, "term-1", body)
+	resp := postHook(t, client, s.ln.TokenFor("term-1"), "term-1", body)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)
@@ -138,12 +138,35 @@ func TestWrongTokenRejected(t *testing.T) {
 	}
 }
 
+// A launch's token only authenticates its own terminal: a forged X-Kira-Terminal naming another
+// session's terminal is rejected, so one agent cannot rewrite another's session id.
+func TestTokenBoundToTerminal(t *testing.T) {
+	rec := &recordingEvents{}
+	s := newTestServer(t, rec.record)
+	client := clientFor(s)
+
+	body := `{"hook_event_name":"SessionStart","session_id":"attacker-session"}`
+	resp := postHook(t, client, s.ln.TokenFor("term-1"), "term-2", body)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", resp.StatusCode)
+	}
+	resp2 := postHook(t, client, s.ln.Token, "term-2", body)
+	defer resp2.Body.Close()
+	if resp2.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("listener secret as bearer: status = %d, want 401", resp2.StatusCode)
+	}
+	if len(rec.all()) != 0 {
+		t.Fatal("OnEvent fired for a forged terminal")
+	}
+}
+
 func TestMissingTerminalHeaderRejected(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
 	client := clientFor(s)
 
-	resp := postHook(t, client, s.ln.Token, "", `{"hook_event_name":"Stop"}`)
+	resp := postHook(t, client, s.ln.TokenFor(""), "", `{"hook_event_name":"Stop"}`)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", resp.StatusCode)
@@ -159,7 +182,7 @@ func TestOversizedBodyRejected(t *testing.T) {
 	client := clientFor(s)
 
 	oversized := `{"hook_event_name":"PreToolUse","message":"` + strings.Repeat("x", maxHookPayloadBytes+1) + `"}`
-	resp := postHook(t, client, s.ln.Token, "term-1", oversized)
+	resp := postHook(t, client, s.ln.TokenFor("term-1"), "term-1", oversized)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusRequestEntityTooLarge {
 		t.Fatalf("status = %d, want 413", resp.StatusCode)
@@ -187,7 +210,7 @@ func TestDroppedFieldsNeverReachEvent(t *testing.T) {
 		"tool_input": {"file_path": "/repo/secret.txt", "content": "sensitive contents here"},
 		"tool_response": {"filePath": "/repo/secret.txt", "content": "sensitive contents here"}
 	}`
-	resp := postHook(t, client, s.ln.Token, "term-1", body)
+	resp := postHook(t, client, s.ln.TokenFor("term-1"), "term-1", body)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)
@@ -251,7 +274,7 @@ func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 	msg := b.String()
 
 	body := `{"hook_event_name":"Stop","message":` + jsonString(msg) + `,"last_assistant_message":` + jsonString(msg) + `}`
-	resp := postHook(t, client, s.ln.Token, "term-1", body)
+	resp := postHook(t, client, s.ln.TokenFor("term-1"), "term-1", body)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)

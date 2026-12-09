@@ -41,6 +41,7 @@ func (ev *Events) Broadcast(channel string) {
 const (
 	ChannelFlushBeforeClose       = "kira:app:flushBeforeClose"
 	ChannelWindowFlushBeforeClose = "kira:window:flushBeforeClose"
+	ChannelWindowCloseHeld        = "kira:window:closeHeld"
 	ChannelSettingsChanged        = "kira:settings:changed"
 	ChannelLayoutChanged          = "kira:layout:changed"
 	ChannelTerminal               = "kira:terminal:data"

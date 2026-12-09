@@ -10,6 +10,7 @@ import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { runsTarget } from '../state/opTarget';
 import { useRepoGate } from '../state/useRepoGate';
 import { useServicesGate } from '../state/useServicesGate';
@@ -17,6 +18,7 @@ import { useServicesGate } from '../state/useServicesGate';
 /** The Needs you row button and the `!` circle share it. */
 export function useNeedsAction() {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const tabs = useAdePanelTabsStore();
   const dialogs = useAdeDialogsStore();
   const takeOver = useAdeTakeOverStore();
@@ -42,7 +44,7 @@ export function useNeedsAction() {
   }
 
   async function run(n: NeedsItem): Promise<void> {
-    delete ui.actionError[n.taskId];
+    delete failures.actionError[n.taskId];
     try {
       if (n.kind === 'rebase') {
         ui.view = 'plan';
@@ -76,7 +78,7 @@ export function useNeedsAction() {
         ui.focusSetup = true;
       } else dialogs.merge(n.branchId, n.target);
     } catch (err) {
-      ui.actionError[n.taskId] = errorText(err);
+      failures.actionError[n.taskId] = errorText(err);
       ui.select(n.taskId);
     }
   }

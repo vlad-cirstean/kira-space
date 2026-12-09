@@ -488,10 +488,13 @@ type FinishReviewArgs struct {
 	Note   string `json:"note"`
 }
 
-// ReviewEvent is the payload of ChannelReview.
+// ReviewEvent is the payload of ChannelReview. A comment write names its review session in
+// GitRepoID and Branch instead, with TaskID and BranchID empty.
 type ReviewEvent struct {
-	TaskID   string `json:"taskId"`
-	BranchID string `json:"branchId"`
+	TaskID    string `json:"taskId"`
+	BranchID  string `json:"branchId"`
+	GitRepoID string `json:"gitRepoId,omitempty"`
+	Branch    string `json:"branch,omitempty"`
 }
 
 type Task struct {
@@ -668,8 +671,17 @@ type DbAuditEntry struct {
 	Approvals          []DbAuditApproval `json:"approvals"`
 }
 
+// DbAuditArgs asks for a task's newest Limit calls; 0 means the default page.
+type DbAuditArgs struct {
+	TaskID string `json:"taskId"`
+	Limit  int    `json:"limit"`
+}
+
+// DbAuditResult lists the newest calls; Total counts every call the task holds, so a list shorter
+// than Total has older calls to load.
 type DbAuditResult struct {
 	Entries []DbAuditEntry `json:"entries"`
+	Total   int            `json:"total"`
 }
 
 // DbAuditEvent is the payload of ChannelDbAudit: the task whose trail changed.
@@ -681,6 +693,9 @@ type UpdateHandoverArgs struct {
 	ID string `json:"id"`
 	// Body '' deletes the row.
 	Body string `json:"body"`
+	// UpdatedAt is the row's updatedAt when the edit began; a newer row refuses the write. 0 skips
+	// the check.
+	UpdatedAt int64 `json:"updatedAt"`
 }
 
 // StepDoneArgs ends the current manual step; non-empty Notes replace the stage's draft handover,
@@ -714,6 +729,8 @@ type Plan struct {
 	Unpushed    map[string]bool   `json:"unpushed"`
 	// Backlog holds the Backlog shelf's task ids in order.
 	Backlog []string `json:"backlog"`
+	// Rev names the plan order; SetPlan refuses a write built on another rev.
+	Rev string `json:"orderRev"`
 }
 
 type HistoryEntry struct {
@@ -762,7 +779,6 @@ type Board struct {
 	Branches         []Branch        `json:"branches"`
 	Plan             Plan            `json:"plan"`
 	Pairs            []Pair          `json:"pairs"`
-	History          []HistoryEntry  `json:"history"`
 	Repos            []RepoState     `json:"repos"`
 	WorktreeBasePath string          `json:"worktreeBasePath"`
 	AutofetchMinutes int             `json:"autofetchMinutes"`
@@ -901,7 +917,6 @@ type Session struct {
 	Resumes        string `json:"resumes"`
 	Purpose        string `json:"purpose"` // '' | 'review'
 	Cwd            string `json:"cwd"`
-	CwdMissing     bool   `json:"cwdMissing"`
 	StartedAt      int64  `json:"startedAt"`
 	LastActiveAt   int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
@@ -927,6 +942,13 @@ type Launch struct {
 type BoardChangedEvent struct {
 	Refs    bool     `json:"refs"`    // git refs, branch facts or change requests may have changed
 	TaskIDs []string `json:"taskIds"` // changed tasks; null means unknown, treat as all
+	History bool     `json:"history"` // archived tasks may have changed: refetch History
+}
+
+// HistoryResult is the archived tasks, newest first; read apart from the board so a board push
+// does not carry them.
+type HistoryResult struct {
+	History []HistoryEntry `json:"history"`
 }
 
 type RunsChangedEvent struct {
@@ -947,9 +969,11 @@ type OpenSessionEvent struct {
 
 type CreateTaskArgs struct {
 	// Kind is 'task' (also '') or 'orchestrator'.
-	Kind        string   `json:"kind,omitempty"`
-	Title       string   `json:"title"`
-	Jira        *Jira    `json:"jira"`
+	Kind  string `json:"kind,omitempty"`
+	Title string `json:"title"`
+	Jira  *Jira  `json:"jira"`
+	// JiraText is a pasted key or issue link, parsed by ParseJiraRef when Jira is nil.
+	JiraText    string   `json:"jiraText,omitempty"`
 	HostURL     string   `json:"hostUrl"`
 	Notes       string   `json:"notes"` // first note; '' adds none
 	CodeRepoIDs []string `json:"codeRepoIds"`
@@ -1051,6 +1075,7 @@ type HostLinkTarget struct {
 }
 
 type SetPlanArgs struct {
+	Rev   string             `json:"orderRev"` // Plan.Rev the order was built from
 	Order []string           `json:"order"`
 	Days  map[string]*string `json:"days"`
 }
@@ -1141,6 +1166,14 @@ type PathArgs struct {
 type RecordMergeArgs struct {
 	BranchID string `json:"branchId"`
 	Target   string `json:"target"`
+}
+
+// BeginMergeArgs grants the branch's task the exec git steps of merging it into Target; Push adds
+// the push of Target.
+type BeginMergeArgs struct {
+	BranchID string `json:"branchId"`
+	Target   string `json:"target"`
+	Push     bool   `json:"push"`
 }
 
 // StartRunArgs.BranchNames: branchId -> name; "" = derived from the task title.
@@ -1627,6 +1660,8 @@ type TrackedUpdate struct {
 	Concepts  []string       `json:"concepts"`
 	Counts    map[string]int `json:"counts"` // commentAdded -> new comments
 	ChangedAt int64          `json:"changedAt"`
+	// ObservedAt is when the snapshot shown was taken; MarkTrackedSeen sends it back.
+	ObservedAt int64 `json:"observedAt"`
 }
 
 type TrackedUpdatesResult struct {
@@ -1636,4 +1671,6 @@ type TrackedUpdatesResult struct {
 type MarkTrackedSeenArgs struct {
 	TaskID   string   `json:"taskId"`
 	ItemKeys []string `json:"itemKeys"` // empty = every item of the task
+	// ObservedAt is the newest TrackedUpdate.ObservedAt shown; later changes stay unseen.
+	ObservedAt int64 `json:"observedAt"`
 }

@@ -83,7 +83,6 @@
         "worktree": "<home>/kira-space-wts/web/<wt>"
       }
     ],
-    "history": [],
     "pairs": [],
     "plan": {
       "backlog": [],
@@ -91,6 +90,7 @@
       "order": [
         "<id:3>"
       ],
+      "orderRev": "<masked>",
       "queuedAfter": {},
       "unpushed": {}
     },

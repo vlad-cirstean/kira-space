@@ -113,10 +113,10 @@ func TestVariablePrecedence(t *testing.T) {
 		t.Errorf("with no environment = %q, want the collection value", got)
 	}
 
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: prod.ID}); err != nil {
 		t.Fatal(err)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestVariablePrecedence(t *testing.T) {
 	})
 
 	t.Run("a changed secret is used by the next send", func(t *testing.T) {
-		if _, err := app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Name: "dev.who", Value: "from-dev-2"}); err != nil {
+		if _, err := app.W.ApiConfig.SetSecret(bridge.ApiSecretArgs{Owner: "environments", Name: "dev.who", Value: "from-dev-2"}); err != nil {
 			t.Fatal(err)
 		}
 		if got := sendWho(dev.ID); got != "who=from-dev-2" {
@@ -156,7 +156,7 @@ func TestVariablePrecedence(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := app.DB().Exec(`INSERT INTO api_variable_history (id, variable_id, value, is_secret, secret_value, recorded_at)
+		if _, err := app.DB().Exec(`INSERT INTO environment_variable_history (id, variable_id, value, is_secret, secret_value, recorded_at)
 			VALUES ('legacy-h1', ?, '', 1, ?, 1767225600000)`, vars[0].ID, sealed); err != nil {
 			t.Fatal(err)
 		}
@@ -536,7 +536,7 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	if diff := cmp.Diff(map[string]string{"base": "https://example.test", "blank": "", "cfg": `{"k":[1]}`, "unnamed_1": "k"}, gotCol); diff != "" {
 		t.Errorf("collection variables (-want +got):\n%s", diff)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil || len(envs) != 2 {
 		t.Fatalf("environments = %+v (%v), want Staging and Wrapped", envs, err)
 	}

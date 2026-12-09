@@ -78,8 +78,23 @@ test('the Run dialog shows the default message and the read-only suffix', async 
     taskId: 'T_alerts',
     branchNames: { d_alerts_api: '', d_alerts_web: 'feat/alerts-web' },
     message: '',
+    fromStepId: 'plan',
   });
   await expect(dialog).toBeHidden();
+});
+
+test('a task whose entry step left the workflow shows Step removed', async ({ relaunch }) => {
+  const { window: page } = await openPlan(
+    relaunch,
+    boardWith((b) => {
+      alertsInPlan(b);
+      const alerts = b.tasks.find((x) => x.id === 'T_alerts');
+      if (alerts) alerts.entryStepId = 'deleted-step';
+    }),
+  );
+  await expect(page.locator(`${task('T_alerts')} ${t('ade-step-label')}`)).toHaveText(
+    'Step removed',
+  );
 });
 
 test('the Run dialog shows a skeleton until the message preview lands', async ({ relaunch }) => {
@@ -111,6 +126,7 @@ test('an agent step leaves the branch name to the agent', async ({ relaunch }) =
     taskId: 'T_alerts',
     branchNames: { d_alerts_api: '', d_alerts_web: '' },
     message: '',
+    fromStepId: 'plan',
   });
 });
 

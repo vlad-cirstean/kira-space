@@ -15,6 +15,7 @@ import type { BranchRowModel } from '../plan/usePlanModel';
 import { useRemoveTaskBranch, useRemoveTaskRepo } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdeTaskBranchForm from './AdeTaskBranchForm.vue';
 
 const props = defineProps<{
@@ -24,6 +25,8 @@ const props = defineProps<{
 }>();
 
 const ui = useAdeBoardUiStore();
+
+const failures = useAdeTaskFailuresStore();
 const ops = useAdeOpsStore();
 const removeBranch = useRemoveTaskBranch();
 const removeRepo = useRemoveTaskRepo();
@@ -99,7 +102,7 @@ function remove(what: 'branch' | 'repo'): void {
   const taskId = props.row.branch.taskId;
   // The server refuses a set that changed since.
   const discardToken = dirty.value > 0 ? props.row.branch.dirtyToken : '';
-  delete ui.actionError[taskId];
+  delete failures.actionError[taskId];
   const mutation = what === 'branch' ? removeBranch : removeRepo;
   ops.run(
     {

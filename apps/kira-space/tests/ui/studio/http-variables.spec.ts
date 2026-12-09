@@ -3,7 +3,13 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { httpResponse, openHttpMode, savedHttpRequest } from './support/apiMode';
+import {
+  bindActiveEnvironment,
+  httpResponse,
+  openHttpMode,
+  PROD_ENV,
+  savedHttpRequest,
+} from './support/apiMode';
 import {
   collectionRow,
   matrixCell,
@@ -22,6 +28,7 @@ const TREE = {
       id: 'col-1',
       name: 'Orders API',
       file: 'orders-api.yaml',
+      environment: 'active',
       sortOrder: 0,
       createdAt: NOW,
       updatedAt: NOW,
@@ -162,7 +169,7 @@ test('a secret is masked, and revealing it is gated', async ({ relaunch }) => {
 });
 
 test('substitution reaches the wire, and a secret does not', async ({ relaunch }) => {
-  const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
+  const ENV = PROD_ENV;
   const HOST_VAR = {
     id: 'var-host',
     scope: 'environment',
@@ -199,6 +206,7 @@ test('substitution reaches the wire, and a secret does not', async ({ relaunch }
 
   await openHttpMode(page);
   await page.click('[data-testid="new-request"]');
+  await bindActiveEnvironment(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
 
   await page.fill('[data-testid="http-url"]', 'https://{{host}}/v1/x?k={{missing}}');
@@ -253,6 +261,7 @@ test('an unresolved variable in URL, header and body blocks the send and lists t
 
   await openHttpMode(page);
   await page.click('[data-testid="new-request"]');
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', sent.url);
   await page.click('[data-testid="http-request-pane-headers"]');
   const row = page.locator('[data-testid="http-header-row"]').first();
@@ -270,7 +279,7 @@ test('an unresolved variable in URL, header and body blocks the send and lists t
 });
 
 test('precedence is environment-over-collection', async ({ relaunch }) => {
-  const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
+  const ENV = PROD_ENV;
   const ENV_REGION = {
     id: 'var-env-region',
     scope: 'environment',
@@ -295,10 +304,33 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
 
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.collectionsList, response: TREE },
+    // The list is re-fetched after the collection is bound off.
+    {
+      channel: IPC.collectionsList,
+      response: { ...TREE, collections: [{ ...TREE.collections[0], environment: 'off' }] },
+    },
+    // Go answers per binding: the environment's value, then the collection's once bound off.
+    ...['us-environment', 'us-collection'].map((value) => ({
+      channel: IPC.environmentsEffective,
+      args: { collectionId: 'col-1', environmentId: 'env-1' },
+      response: [
+        {
+          name: 'region',
+          value,
+          isSecret: false,
+          secretSet: false,
+          description: '',
+          source: value === 'us-environment' ? 'environment' : 'collection',
+        },
+      ],
+    })),
+    {
+      channel: IPC.collectionsSetEnvironment,
+      args: { collectionId: 'col-1', binding: 'off' },
+      response: null,
+    },
     { channel: IPC.collectionsGetRequest, response: HEALTH_REQUEST },
     { channel: IPC.variablesListEnvironments, response: [ENV] },
-    { channel: IPC.variablesListEnvironments, response: [{ ...ENV, isActive: false }] },
-    { channel: IPC.variablesSetActiveEnvironment, args: { id: '' } },
     {
       channel: IPC.variablesList,
       args: { scope: 'environment', ownerId: 'env-1' },
@@ -323,10 +355,10 @@ test('precedence is environment-over-collection', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
 
   await page.click('[data-testid="api-environment-select"]');
-  await page.click('[data-testid="api-environment-option-none"]');
+  await page.click('[data-testid="api-environment-option-off"]');
   await expect(page.locator('[data-testid="api-environment-select"]')).toHaveAttribute(
     'data-value',
-    '',
+    'off',
   );
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
@@ -400,7 +432,7 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
   const origins = { http: 'http://flow.test' };
   const envs = contract<{ id: string; isActive: boolean }[]>(
     'api-boot',
-    'VariablesService.ListEnvironments',
+    'EnvironmentsService.List',
   );
   const vars = contract('api-boot', 'VariablesService.List', { origins });
   const sent = contract<{ url: string; environmentId: string }>(
@@ -424,6 +456,7 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
 
   await openHttpMode(page);
   await page.click('[data-testid="new-request"]');
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', '{{base}}/echo?from=ui');
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-status"]')).toContainText('200');
@@ -442,6 +475,7 @@ type Header = { name: string; value: string };
 async function sendWithHeader(page: Page, url: string, header: Header): Promise<void> {
   await openHttpMode(page);
   await page.click('[data-testid="new-request"]');
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', url);
   await page.click('[data-testid="http-request-pane-headers"]');
   const row = page.locator('[data-testid="http-header-row"]').first();
@@ -452,7 +486,7 @@ async function sendWithHeader(page: Page, url: string, header: Header): Promise<
 
 /** Control for the api-http contracts' environment, which defines the secret `token`. */
 function apiHttpEnvControl(): ControlSnapshot[] {
-  const envs = contract<{ id: string }[]>('api-http', 'VariablesService.ListEnvironments');
+  const envs = contract<{ id: string }[]>('api-http', 'EnvironmentsService.List');
   return [
     { channel: IPC.variablesListEnvironments, response: envs },
     {

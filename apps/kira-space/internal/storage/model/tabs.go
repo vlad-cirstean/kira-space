@@ -28,11 +28,12 @@ var dbTabKinds = map[string]bool{
 	"keyvalue": true, "stream": true, "browse": true,
 	"http-request": true,
 	"grpc-request": true,
-	// Legacy variable-set rows restore as Variables; drop with tabKinds.ts's mapping at v0.4.0.
+	// Legacy rows ("variable-set", "environments") restore as the environments editor; drop with
+	// tabKinds.ts's mapping at v0.4.0.
 	"variable-set": true,
-	// Variables tab (kind name kept from the environment list); omitting this line drops its rows
-	// on restore.
 	"environments": true,
+	// The environments editor; omitting this line drops its rows on restore.
+	"environments-editor": true,
 }
 
 // spaceTabKinds is the repository workbench kinds plus the shared workbench kinds (terminal,

@@ -77,15 +77,6 @@
         "worktree": ""
       }
     ],
-    "history": [
-      {
-        "archivedAt": 0,
-        "codeRepoIds": [],
-        "mergedAt": null,
-        "taskId": "<id:6>",
-        "title": "Legacy renamed"
-      }
-    ],
     "pairs": [],
     "plan": {
       "backlog": [],
@@ -93,8 +84,9 @@
       "order": [
         "<id:3>",
         "<id:5>",
-        "<id:7>"
+        "<id:6>"
       ],
+      "orderRev": "<masked>",
       "queuedAfter": {},
       "unpushed": {}
     },
@@ -152,8 +144,8 @@
           "finished": false,
           "fromStepId": "one",
           "fromStepName": "one",
-          "id": "<id:8>",
-          "sessionId": "<id:9>",
+          "id": "<id:7>",
+          "sessionId": "<id:8>",
           "source": "run",
           "state": "handed",
           "taskId": "<id:3>",
@@ -174,7 +166,7 @@
             "branchId": "<id:2>",
             "exitCode": 0,
             "finishedAt": 0,
-            "id": "<id:10>",
+            "id": "<id:9>",
             "loops": 0,
             "note": "",
             "outcome": {
@@ -197,7 +189,7 @@
               "enforced": false,
               "last": ""
             },
-            "sessionId": "<id:9>",
+            "sessionId": "<id:8>",
             "startedAt": 0,
             "state": "done",
             "stepId": "one",
@@ -300,7 +292,7 @@
         "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
-        "id": "<id:7>",
+        "id": "<id:6>",
         "jira": null,
         "kind": "task",
         "notes": "",

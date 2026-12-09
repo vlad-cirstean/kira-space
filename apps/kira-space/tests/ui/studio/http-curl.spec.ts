@@ -3,7 +3,7 @@ import { expect, studioTest as test } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { modeTab, openHttpRequestView } from './support/apiMode';
+import { bindActiveEnvironment, modeTab, openHttpRequestView, PROD_ENV } from './support/apiMode';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { editorText } from './support/editorText';
 
@@ -150,7 +150,7 @@ test('a parse error disables Import and shows the message', async ({ relaunch })
 });
 
 test('copy as curl with no secrets never reveals or sends anything', async ({ relaunch }) => {
-  const ENV = { id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true };
+  const ENV = PROD_ENV;
   const HOST_VAR = {
     id: 'var-host',
     scope: 'environment',
@@ -172,6 +172,7 @@ test('copy as curl with no secrets never reveals or sends anything', async ({ re
   const { window: page, control } = await relaunch({ control: CONTROL });
 
   await openHttpRequestView(page);
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', 'https://{{host}}/v1/x');
   await page.locator('[data-testid="http-url"]').press('Meta+Shift+C');
   await expect(page.locator('[data-testid="copy-as-curl-dialog"]')).toBeVisible();
@@ -194,7 +195,9 @@ function secretCurlControl(revealResponse: object): ControlSnapshot[] {
     { channel: IPC.collectionsList, response: { collections: [], items: [] } },
     {
       channel: IPC.variablesListEnvironments,
-      response: [{ id: 'env-1', name: 'Prod', sortOrder: 0, isActive: true }],
+      response: [
+        { id: 'env-1', name: 'Prod', file: 'prod.environment.yaml', sortOrder: 0, isActive: true },
+      ],
     },
     {
       channel: IPC.variablesList,
@@ -226,6 +229,7 @@ test('copy as curl with a secret: masked by default, revealed by one gated actio
   const { window: page, control } = await relaunch({ control: CONTROL });
 
   await openHttpRequestView(page);
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/x');
   await page.click('[data-testid="http-request-pane-headers"]');
   const firstHeaderRow = page.locator('[data-testid="http-header-row"]').first();
@@ -268,6 +272,7 @@ test('copy as curl with a secret: a cancelled reveal leaves the reference litera
   const { window: page } = await relaunch({ control: CONTROL });
 
   await openHttpRequestView(page);
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/x');
   await page.click('[data-testid="http-request-pane-headers"]');
   const firstHeaderRow = page.locator('[data-testid="http-header-row"]').first();
@@ -289,6 +294,7 @@ test('a dynamic value is frozen across the reveal, and stays distinct per occurr
   const { window: page } = await relaunch({ control: CONTROL });
 
   await openHttpRequestView(page);
+  await bindActiveEnvironment(page);
   await page.fill(
     '[data-testid="http-url"]',
     'https://api.example.com/orders/{{$guid}}?trace={{$guid}}',
@@ -319,6 +325,7 @@ test('switching environment after a copy leaves the copied command alone', async
   const env = (id: string, name: string, isActive: boolean) => ({
     id,
     name,
+    file: `${name.toLowerCase()}.environment.yaml`,
     sortOrder: id === 'env-1' ? 0 : 1,
     isActive,
     description: '',
@@ -359,6 +366,7 @@ test('switching environment after a copy leaves the copied command alone', async
   const { window: page } = await relaunch({ control: CONTROL });
   await installClipboardSpy(page);
   await openHttpRequestView(page);
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', 'https://{{host}}/v1/x');
 
   await page.click('[data-testid="http-copy-as-curl"]');
@@ -370,7 +378,7 @@ test('switching environment after a copy leaves the copied command alone', async
   await page.click('[data-testid="copy-as-curl-dialog-close"]');
 
   await page.click('[data-testid="api-environment-select"]');
-  await page.click('[data-testid="api-environment-option"][data-value="env-2"]');
+  await page.click('[data-testid="api-environment-option"][data-value="staging"]');
   await page.click('[data-testid="http-copy-as-curl"]');
   await expect(command).toHaveValue(/staging\.example\.com/);
   expect(await lastClipboardWrite(page)).toBe(copied);

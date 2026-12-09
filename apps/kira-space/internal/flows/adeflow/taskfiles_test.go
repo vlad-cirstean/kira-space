@@ -13,7 +13,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -38,29 +38,59 @@ func TestTaskFiles(t *testing.T) {
 	branch := adewire.BranchArgs{BranchID: br.ID}
 	mask := flowharness.Replace(wt, "<worktree>")
 
-	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFiles", branch)
-	list, err := app.W.AdeTask.TaskFiles(ctx, branch)
-	if err != nil {
-		t.Fatal(err)
+	rootArgs := bridge.AdeTaskFilesDirArgs{BranchID: br.ID}
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFiles", rootArgs)
+	list := taskDir(t, app, rootArgs)
+	if got, want := entryNames(list), diskNames(t, wt); !slices.Equal(got, want) {
+		t.Fatalf("root = %v, want the disk's %v", got, want)
 	}
-	sort.Strings(list.Paths)
-	wantPaths := strings.Split(gitOut(t, wt, "ls-files", "--cached", "--others", "--exclude-standard"), "\n")
-	sort.Strings(wantPaths)
-	if !slices.Equal(list.Paths, wantPaths) {
-		t.Fatalf("paths = %v, want git's %v", list.Paths, wantPaths)
+	byName := map[string]bool{}
+	for _, e := range list.Entries {
+		byName[e.Name] = e.Dir
 	}
-	if list.Status["README.md"] == "" || list.Status["base.txt"] != "" {
-		t.Fatalf("status overlay = %v, want README.md marked and base.txt clean", list.Status)
-	}
-	for _, want := range []string{"README.md", "src/a.go"} {
-		if !slices.Contains(list.Paths, want) {
-			t.Fatalf("listing %v lacks %s", list.Paths, want)
-		}
+	if !byName["src"] || byName["escape"] || byName["README.md"] {
+		t.Fatalf("entry kinds = %v, want src a folder, the escape symlink and README.md files", byName)
 	}
 	if list.Root != wt || list.Main {
 		t.Fatalf("root = %q main = %v, want %q and false", list.Root, list.Main, wt)
 	}
 	app.Contract(t, taskFilesScenario, "list", list, mask)
+
+	srcArgs := bridge.AdeTaskFilesDirArgs{BranchID: br.ID, Dir: "src"}
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFiles#src", srcArgs)
+	src := taskDir(t, app, srcArgs)
+	if got := entryNames(src); !slices.Equal(got, []string{"a.go"}) {
+		t.Fatalf("src = %v, want a.go", got)
+	}
+	app.Contract(t, taskFilesScenario, "list#src", src, mask)
+	for _, bad := range []string{"escape", "../x"} {
+		_, err := app.W.AdeTask.TaskFiles(ctx, bridge.AdeTaskFilesDirArgs{BranchID: br.ID, Dir: bad})
+		if errCode(err) != "E_BAD_REQUEST" {
+			t.Fatalf("list %q = %v, want E_BAD_REQUEST", bad, err)
+		}
+	}
+
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFilesStatus", branch)
+	status, err := app.W.AdeTask.TaskFilesStatus(ctx, branch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.Status["README.md"] == "" || status.Status["base.txt"] != "" {
+		t.Fatalf("status = %v, want README.md marked and base.txt clean", status.Status)
+	}
+	app.Contract(t, taskFilesScenario, "status", status)
+
+	// A linked worktree's .git is a one-line pointer file; it lists and reads like any file.
+	if byName[".git"] {
+		t.Fatalf(".git listed as a folder, want the linked worktree's pointer file")
+	}
+	// It reads, flagged read only: the viewer shows it, nothing edits it.
+	// bytes masked: pointer length depends on the random temp root name.
+	ptr, err := app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: ".git"})
+	if err != nil || ptr.Kind != "found" || !strings.HasPrefix(ptr.Text, "gitdir:") || !ptr.ReadOnly {
+		t.Fatalf("read .git = %+v, %v, want the read-only gitdir pointer", ptr, err)
+	}
+	app.Contract(t, taskFilesScenario, "read#gitFile", ptr, flowharness.Mask("text", "stat", "bytes"))
 
 	readArgs := bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "README.md"}
 	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileRead", readArgs)
@@ -98,6 +128,7 @@ func TestTaskFiles(t *testing.T) {
 	_, err = app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "../x"})
 	app.Contract(t, taskFilesScenario, "refusal", map[string]string{"code": errCode(err), "message": errMessage(err)})
 
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileReveal#root", bridge.AdeTaskFileArgs{BranchID: br.ID})
 	if err := app.W.AdeTask.TaskFileReveal(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -118,6 +149,7 @@ func TestTaskFiles(t *testing.T) {
 		t.Fatalf("reveal under a deleted directory = %v, want E_NOT_FOUND", err)
 	}
 
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFileOpenInEditor#root", bridge.AdeTaskFileArgs{BranchID: br.ID})
 	if err := app.W.AdeTask.TaskFileOpenInEditor(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: "src/a.go"}); err != nil {
 		t.Fatal(err)
 	}
@@ -146,6 +178,108 @@ func TestTaskFiles(t *testing.T) {
 	if app.W.AdeBoard.TaskFilesPeek(br.ID) != nil {
 		t.Fatal("file session survived the archive")
 	}
+}
+
+// The window reads disk: ignored files, folders and `.git` list, a symlink is one file; search
+// covers all of it.
+func TestTaskFilesEnv(t *testing.T) {
+	f, br := doneFixture(t, "feat/api-env")
+	app, wt := f.app, br.Worktree
+	files := map[string]string{
+		".gitignore":            ".env*\n!.env.example\nnode_modules/\n*.log\n",
+		".env":                  "TOKEN=needle\n",
+		".env.local":            "A=1\n",
+		".env.example":          "A=\n",
+		"svc/.env":              "B=2\n",
+		"svc/main.go":           "package svc\n",
+		"node_modules/pkg/.env": "needle\n",
+		"debug.log":             "needle\n",
+	}
+	for name, text := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(wt, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeIn(t, wt, name, text)
+	}
+	if err := os.Symlink(".", filepath.Join(wt, "self")); err != nil {
+		t.Fatal(err)
+	}
+	rootArgs := bridge.AdeTaskFilesDirArgs{BranchID: br.ID}
+	list := taskDir(t, app, rootArgs)
+	if got, want := entryNames(list), diskNames(t, wt); !slices.Equal(got, want) {
+		t.Fatalf("root = %v, want the disk's %v", got, want)
+	}
+	for _, want := range []string{".env", ".env.local", ".env.example", ".gitignore", ".git", "debug.log", "node_modules", "svc", "self"} {
+		if !slices.Contains(entryNames(list), want) {
+			t.Fatalf("root %v lacks %s", entryNames(list), want)
+		}
+	}
+	app.Contract(t, taskFilesScenario, "list#env", list, flowharness.Replace(wt, "<worktree>"))
+
+	findArgs := bridge.AdeTaskFilesFindArgs{BranchID: br.ID, Query: "ENV"}
+	app.Contract(t, taskFilesScenario, "args:AdeTaskService.TaskFilesFind", findArgs)
+	found, err := app.W.AdeTask.TaskFilesFind(ctx, findArgs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var paths []string
+	for _, p := range found.Paths {
+		paths = append(paths, p.Path)
+	}
+	sort.Strings(paths)
+	want := []string{".env", ".env.example", ".env.local", "node_modules/pkg/.env", "svc/.env"}
+	if !slices.Equal(paths, want) {
+		t.Fatalf("find ENV = %v, want %v", paths, want)
+	}
+	gitFound, err := app.W.AdeTask.TaskFilesFind(ctx, bridge.AdeTaskFilesFindArgs{BranchID: br.ID, Query: ".git"})
+	if err != nil || len(gitFound.Paths) != 2 || gitFound.Paths[0].Path != ".git" || gitFound.Paths[1].Path != ".gitignore" {
+		t.Fatalf("find .git = %+v, %v, want .git and .gitignore", gitFound, err)
+	}
+	app.Contract(t, taskFilesScenario, "find", found)
+
+	read, err := app.W.AdeTask.TaskFileRead(ctx, bridge.AdeTaskFileArgs{BranchID: br.ID, Path: ".env"})
+	if err != nil || read.Kind != "found" || read.Text != "TOKEN=needle\n" {
+		t.Fatalf("read .env = %+v, %v", read, err)
+	}
+	if h, err := app.W.AdeTask.TaskFilesSearch(ctx, bridge.AdeTaskFilesSearchArgs{BranchID: br.ID, WindowKey: "wenv", Query: "needle"}); err != nil || h.SearchID == "" {
+		t.Fatalf("search = %+v, %v", h, err)
+	}
+	waitSearchDone(t, app, "wenv")
+	hits, _, _ := taskSearchHits(app, "wenv")
+	if len(hits) != 3 || !slices.Equal(hits[".env"], []int{1}) || !slices.Equal(hits["node_modules/pkg/.env"], []int{1}) || !slices.Equal(hits["debug.log"], []int{1}) {
+		t.Fatalf("search hits = %v, want .env, node_modules/pkg/.env and debug.log at line 1", hits)
+	}
+}
+
+func taskDir(t *testing.T, app *flowharness.App, args bridge.AdeTaskFilesDirArgs) bridge.AdeTaskFileDir {
+	t.Helper()
+	l, err := app.W.AdeTask.TaskFiles(ctx, args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+func entryNames(l bridge.AdeTaskFileDir) []string {
+	names := make([]string, 0, len(l.Entries))
+	for _, e := range l.Entries {
+		names = append(names, e.Name)
+	}
+	return names
+}
+
+// diskNames is the oracle: the folder's names on disk.
+func diskNames(t *testing.T, dir string) []string {
+	t.Helper()
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range ents {
+		names = append(names, e.Name())
+	}
+	return names
 }
 
 // Blame of a worktree line: committed lines match git, an edited line answers the zero sha.
@@ -223,17 +357,9 @@ func TestTaskFilesMainWorktree(t *testing.T) {
 		t.Fatal(err)
 	}
 	commitIn(t, dir, filepath.Join("src", "main.go"))
-	branch := adewire.BranchArgs{BranchID: br.ID}
-	list, err := app.W.AdeTask.TaskFiles(ctx, branch)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := strings.Split(gitOut(t, dir, "ls-files", "--cached", "--others", "--exclude-standard"), "\n")
-	got := slices.Clone(list.Paths)
-	sort.Strings(got)
-	sort.Strings(want)
-	if !slices.Equal(got, want) || !slices.Contains(got, "src/main.go") {
-		t.Fatalf("paths = %v, want git's %v", got, want)
+	list := taskDir(t, app, bridge.AdeTaskFilesDirArgs{BranchID: br.ID})
+	if got, want := entryNames(list), diskNames(t, dir); !slices.Equal(got, want) || !slices.Contains(got, "src") {
+		t.Fatalf("root = %v, want the disk's %v", got, want)
 	}
 	if list.Root != dir || !list.Main {
 		t.Fatalf("root = %q main = %v, want %q and true", list.Root, list.Main, dir)
@@ -253,7 +379,7 @@ func TestTaskFilesMainWorktree(t *testing.T) {
 	if err := os.RemoveAll(dir); err != nil {
 		t.Fatal(err)
 	}
-	_, err = app.W.AdeTask.TaskFiles(ctx, branch)
+	_, err := app.W.AdeTask.TaskFiles(ctx, bridge.AdeTaskFilesDirArgs{BranchID: br.ID})
 	if errCode(err) != "E_NOT_FOUND" {
 		t.Fatalf("missing main = %v, want E_NOT_FOUND", err)
 	}
@@ -333,7 +459,7 @@ func TestTaskFilesSearch(t *testing.T) {
 		if _, _, after := taskSearchHits(app, window); after != total {
 			t.Fatalf("events kept coming after done: %d -> %d", total, after)
 		}
-		if total >= codeworkspace.MaxSearchMatches {
+		if total >= filesearch.MaxMatches {
 			t.Fatalf("search ran to its cap (%d matches) instead of stopping", total)
 		}
 	}
@@ -354,4 +480,70 @@ func TestTaskFilesSearch(t *testing.T) {
 		t.Fatal(err)
 	}
 	quiet("w2")
+}
+
+// Search reads everything on disk (node_modules, .git), skips only binary content, and a cancel
+// ends the walk of a big tree early.
+func TestTaskFilesSearchScope(t *testing.T) {
+	f, br := doneFixture(t, "feat/api-search-scope")
+	app, wt := f.app, br.Worktree
+	for name, text := range map[string]string{
+		"src/a.txt":              "needle\n",
+		"node_modules/pkg/i.txt": "needle\n",
+		"dist/out.txt":           "needle\n",
+		"blob.bin":               "\x00\x01needle\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(wt, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeIn(t, wt, name, text)
+	}
+	search := func(window, query string) map[string][]int {
+		t.Helper()
+		args := bridge.AdeTaskFilesSearchArgs{BranchID: br.ID, WindowKey: window, Query: query}
+		if _, err := app.W.AdeTask.TaskFilesSearch(ctx, args); err != nil {
+			t.Fatal(err)
+		}
+		waitSearchDone(t, app, window)
+		hits, _, _ := taskSearchHits(app, window)
+		return hits
+	}
+	paths := func(h map[string][]int) []string {
+		out := make([]string, 0, len(h))
+		for p := range h {
+			out = append(out, p)
+		}
+		sort.Strings(out)
+		return out
+	}
+	want := []string{"dist/out.txt", "node_modules/pkg/i.txt", "src/a.txt"}
+	if got := paths(search("scope1", "needle")); !slices.Equal(got, want) {
+		t.Fatalf("hits = %v, want %v (no blob.bin)", got, want)
+	}
+	// .git is searched too: the linked worktree's pointer file.
+	if got := paths(search("scope2", "gitdir")); !slices.Equal(got, []string{".git"}) {
+		t.Fatalf("hit %v, want .git", got)
+	}
+
+	for i := range 20000 {
+		dir := filepath.Join(wt, "bulk", "d"+strconv.Itoa(i%100))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeIn(t, dir, "f"+strconv.Itoa(i)+".txt", "nothing here\n")
+	}
+	if _, err := app.W.AdeTask.TaskFilesSearch(ctx, bridge.AdeTaskFilesSearchArgs{BranchID: br.ID, WindowKey: "scope3", Query: "absent-term"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.W.AdeTask.TaskFilesCancelSearch(adewire.BranchArgs{BranchID: br.ID}); err != nil {
+		t.Fatal(err)
+	}
+	waitSearchDone(t, app, "scope3")
+	for _, ev := range app.Events.Since(0, bridge.ChannelCodeSearch) {
+		if p := ev.Data.(bridge.CodeSearchEvent); ev.Window == "scope3" && p.Done {
+			if p.Stats == nil || p.Stats.FilesScanned >= 20000 {
+				t.Fatalf("cancelled search stats = %+v, want an early stop", p.Stats)
+			}
+		}
+	}
 }

@@ -7,6 +7,7 @@ import (
 	"io"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -17,9 +18,10 @@ import (
 )
 
 // Files writes and removes a file in a host. The bundle fallback needs it; the host task Store's
-// file ops satisfy it.
+// file ops satisfy it. Write streams r, which holds exactly size bytes, so a large bundle is never
+// held in memory.
 type Files interface {
-	Write(ctx context.Context, hostID, hostPath string, r io.Reader) error
+	Write(ctx context.Context, hostID, hostPath string, r io.Reader, size int64) error
 	Remove(ctx context.Context, hostID, hostPath string) error
 }
 
@@ -81,6 +83,14 @@ func (s *Seeder) Seed(ctx context.Context, sp SeedSpec) (SeedResult, error) {
 	x := Exec{Link: s.Link, HostID: sp.HostID}
 	res.Repo, res.Worktree = RepoPath(sp.WorkRoot, sp.RepoID), WorktreePath(sp.WorkRoot, sp.RepoID, sp.Branch)
 
+	if sp.Base == sp.Branch {
+		// The branch is the base: refetching would reset the host's own commits on it, and git
+		// refuses to update a checked-out branch.
+		if listed, _ := s.listed(ctx, x, res); listed {
+			s.say("worktree: %s exists", res.Worktree)
+			return res, nil
+		}
+	}
 	s.say("mirror: fetch %s from %s", sp.Base, sp.Source)
 	if err := s.Mirrors.Update(ctx, sp.RepoID, sp.Source, sp.Base); err != nil {
 		return res, fmt.Errorf("mirror update: %w", err)
@@ -166,7 +176,9 @@ func firstLine(err error) string {
 	return l
 }
 
-// bundle carries the base branch's history in one file written through the host's file ops.
+// bundle carries the base branch's history in one file streamed through the host's file ops. A
+// bundle holds the whole history whatever Depth says (git cannot bundle a shallow slice), so Depth
+// only trims what the host keeps after its fetch.
 func (s *Seeder) bundle(ctx context.Context, x Exec, sp SeedSpec, repo, refspec string) error {
 	mirror, err := s.Mirrors.Path(sp.RepoID)
 	if err != nil {
@@ -181,14 +193,14 @@ func (s *Seeder) bundle(ctx context.Context, x Exec, sp SeedSpec, repo, refspec 
 	if _, err := s.Mirrors.Git.Run(ctx, mirror, nil, "bundle", "create", "-q", file, "refs/heads/"+sp.Base); err != nil {
 		return fmt.Errorf("bundle create: %w", err)
 	}
-	f, _, err := fileservice.Host().Open(file)
+	f, info, err := fileservice.Host().Open(file)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	hostFile := path.Join(sp.WorkRoot, "tmp", sp.RepoID+".bundle")
 	s.say("host: write bundle %s", hostFile)
-	if err := s.Files.Write(ctx, sp.HostID, hostFile, f); err != nil {
+	if err := s.Files.Write(ctx, sp.HostID, hostFile, f, info.Size); err != nil {
 		return fmt.Errorf("bundle write: %w", err)
 	}
 	defer func() { _ = s.Files.Remove(ctx, sp.HostID, hostFile) }()
@@ -202,17 +214,24 @@ func (s *Seeder) bundle(ctx context.Context, x Exec, sp SeedSpec, repo, refspec 
 	return nil
 }
 
-// worktree creates <WorkRoot>/wt/<repo>/<branch> unless git already lists it.
-func (s *Seeder) worktree(ctx context.Context, x Exec, sp SeedSpec, res SeedResult) error {
+// listed says git lists the task worktree; a host repo not made yet lists none.
+func (s *Seeder) listed(ctx context.Context, x Exec, res SeedResult) (bool, error) {
 	list, err := x.Run(ctx, res.Repo, "worktree", "list", "--porcelain")
 	if err != nil {
-		return fmt.Errorf("worktree list: %w", err)
+		return false, fmt.Errorf("worktree list: %w", err)
 	}
-	for _, l := range strings.Split(list, "\n") {
-		if l == "worktree "+res.Worktree {
-			s.say("worktree: %s exists", res.Worktree)
-			return nil
-		}
+	return slices.Contains(strings.Split(list, "\n"), "worktree "+res.Worktree), nil
+}
+
+// worktree creates <WorkRoot>/wt/<repo>/<branch> unless git already lists it.
+func (s *Seeder) worktree(ctx context.Context, x Exec, sp SeedSpec, res SeedResult) error {
+	listed, err := s.listed(ctx, x, res)
+	if err != nil {
+		return err
+	}
+	if listed {
+		s.say("worktree: %s exists", res.Worktree)
+		return nil
 	}
 	args := []string{"worktree", "add", "-q"}
 	_, existsErr := x.Run(ctx, res.Repo, "rev-parse", "--verify", "-q", "refs/heads/"+sp.Branch)

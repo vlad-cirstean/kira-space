@@ -2,6 +2,7 @@ package ade
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -149,6 +150,9 @@ func (a *adoptedRuns) ids() (runs, sessions []string) {
 }
 
 func (a *adoptedRuns) setRelease(sessionID string, release func()) {
+	if release == nil {
+		return // the session has no stored grants: keep the no-op
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for _, r := range a.byID {
@@ -175,13 +179,18 @@ func (b *TaskBoard) ReattachRuns(ctx context.Context) {
 	if host == nil {
 		return
 	}
+	// A host that cannot be asked leaves the others' runs adopted.
 	held, err := host.HeldRuns(ctx)
 	if err != nil {
 		slog.Warn("ade: held runs", "scope", "ade", "err", err)
-		return
 	}
 	for _, id := range held {
 		run, err := b.deps.Tasks.GetRun(id)
+		if errors.Is(err, repos.ErrRunNotFound) {
+			// No run row: a host setup session or a run deleted since. Nothing follows it.
+			host.DropRun(ctx, id)
+			continue
+		}
 		if err != nil {
 			slog.Warn("ade: reattach run", "scope", "ade", "run", id, "err", err)
 			continue

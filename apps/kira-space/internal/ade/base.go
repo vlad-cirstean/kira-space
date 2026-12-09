@@ -175,7 +175,10 @@ func (b *TaskBoard) SetBranchBase(ctx context.Context, args adewire.SetBranchBas
 	if err != nil {
 		return err
 	}
-	if err := b.deps.Tasks.SetBranchBase(live.ID, t.base, t.baseBranchID, ""); err != nil {
+	parents := []parentRef{{id: t.baseBranchID}, {repoID: live.CodeRepoID, name: t.base}}
+	if err := b.writeLinks(live.ID, parents, func() error {
+		return b.deps.Tasks.SetBranchBase(live.ID, t.base, t.baseBranchID, "")
+	}); err != nil {
 		return err
 	}
 	b.notifyBoard()

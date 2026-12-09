@@ -19,7 +19,7 @@ import (
 
 const filesScenario = "proof-files"
 
-var filesMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt", "version")
+var filesMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "createdAt", "updatedAt", "closedAt", "linkedAt", "version", "token")
 
 func (f *fixture) put(t *testing.T, rel string, data []byte) {
 	t.Helper()
@@ -210,8 +210,8 @@ func TestProofFiles(t *testing.T) {
 
 	f.put(t, "proofs/checkout-fix/proof.md", []byte(edited))
 	f.submitAs(t, "session-2")
-	if res, err := f.app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{"proof.review:" + id}, Approve: true}); err != nil || res[0].Error != "" {
-		t.Fatalf("approve = %+v, %v", res, err)
+	if res := answerApprove(t, f.app, reviewItems(t, f.app)[0]); res.Error != "" {
+		t.Fatalf("approve = %+v", res)
 	}
 	det := session(t, f.app, id)
 	vs, err := f.app.W.Proof.ViewState(bridge.ProofRevArgs{SessionID: id, Rev: det.Current.Rev})

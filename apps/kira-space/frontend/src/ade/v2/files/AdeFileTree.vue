@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useQueries } from '@tanstack/vue-query';
 import { t } from '@theme/i18n';
 import { useDebounceFn, useEventListener } from '@vueuse/core';
 import { useListNavigation } from '@workbench/behaviour/listNavigation';
@@ -9,16 +10,21 @@ import { useRowHeight } from '@workbench/lib/rowHeight';
 import { useContextMenuStore } from '@workbench/state/contextMenu';
 import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import AdeFileTreeRow from './AdeFileTreeRow.vue';
-import { buildTree, type FileTreeRowVm, flatten } from './fileTreeModel';
+import { dirRows, type FileTreeRowVm, foundRows } from './fileTreeModel';
 import { menuForFilePath } from './menu';
 import { useAdeFilesUiStore } from './state/filesUi';
-import { useTaskFileLaunch, useTaskFilesListing } from './useTaskFiles';
+import {
+  taskDirOptions,
+  useTaskFileLaunch,
+  useTaskFilesFind,
+  useTaskFilesStatus,
+} from './useTaskFiles';
 
 const contextMenuStore = useContextMenuStore();
 const filesUi = useAdeFilesUiStore();
 
 const props = defineProps<{ branchId: string; worktree: string; filter: string }>();
-const emit = defineEmits<{ open: [path: string] }>();
+const emit = defineEmits<{ open: [path: string]; truncated: [value: boolean] }>();
 
 const { single: rowHeight } = useRowHeight();
 const selected = computed({
@@ -28,11 +34,10 @@ const selected = computed({
   },
 });
 
-const listing = useTaskFilesListing(() => props.branchId);
 const launch = useTaskFileLaunch(() => props.branchId);
-const tree = computed(() => buildTree(listing.data.value?.paths ?? []));
-// Only the filter fold (a full tree walk, 538ms per keystroke at the 200k cap) waits for typing to
-// settle.
+const statusQuery = useTaskFilesStatus(() => props.branchId);
+
+// Only the name find waits for typing to settle: it walks the worktree.
 const debouncedFilter = ref(props.filter);
 const applyFilterDebounced = useDebounceFn((value: string) => {
   debouncedFilter.value = value;
@@ -53,16 +58,34 @@ watch(
 );
 onUnmounted(() => applyFilterDebounced.cancel());
 
+const query = computed(() => debouncedFilter.value.trim());
+const found = useTaskFilesFind(
+  () => props.branchId,
+  () => query.value,
+);
+
+// One readdir per opened folder, loaded when it opens.
+const dirPaths = computed(() => ['', ...(filesUi.expandedOf(props.branchId) ?? [])]);
+const dirs = useQueries({
+  queries: () => dirPaths.value.map((dir) => taskDirOptions(props.branchId, dir)),
+});
+const listings = computed(() =>
+  Object.fromEntries(dirPaths.value.map((dir, i) => [dir, dirs.value[i]?.data?.entries])),
+);
+watch(
+  () => dirs.value.some((d) => d.data?.truncated),
+  (value) => emit('truncated', value),
+  { immediate: true },
+);
+
 const rows = computed(() => {
   const out: FileTreeRowVm[] = [];
-  flatten(
-    tree.value,
-    0,
-    filesUi.expandedOf(props.branchId) ?? new Set<string>(),
-    listing.data.value?.status ?? {},
-    debouncedFilter.value.trim().toLowerCase(),
-    out,
-  );
+  const status = statusQuery.data.value ?? {};
+  if (query.value === '') {
+    dirRows(listings.value, filesUi.expandedOf(props.branchId) ?? new Set<string>(), status, out);
+  } else {
+    foundRows(found.data.value?.paths ?? [], status, query.value, out);
+  }
   return out;
 });
 

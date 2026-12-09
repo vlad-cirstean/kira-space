@@ -2,8 +2,8 @@ import type { RevealResult } from '@shared/domain/variables';
 import { t } from '@theme/i18n';
 import { useTimeoutFn } from '@vueuse/core';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
+import { runReveal } from '@workbench/environments/reveal';
 import { computed, onScopeDispose, ref } from 'vue';
-import { runReveal } from '../api/reveal';
 
 const REVEAL_MS = 60_000;
 

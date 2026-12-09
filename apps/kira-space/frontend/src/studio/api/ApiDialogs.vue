@@ -1,19 +1,19 @@
 <script setup lang="ts">
-// Module front door: one component holding the seven dialogs, so App.vue sees one component. Each
+// Module front door: one component holding the dialogs, so App.vue sees one component. Each
 // guards itself on its own store `open` flag.
-import ApiVariablesDialog from './ApiVariablesDialog.vue';
+import EnvironmentFileEditor from '@workbench/environments/EnvironmentFileEditor.vue';
+import { useEnvironmentFileEditorStore } from '@workbench/environments/fileEditor';
 import CopyAsCurlDialog from './CopyAsCurlDialog.vue';
 import DynamicValuesDialog from './DynamicValuesDialog.vue';
 import EditRawRequestDialog from './EditRawRequestDialog.vue';
 import ImportCurlDialog from './ImportCurlDialog.vue';
 import SaveRequestDialog from './SaveRequestDialog.vue';
-import { useApiVariablesDialogStore } from './state/apiVariablesDialog';
 import { useCopyAsCurlStore, useImportCurlStore } from './state/curl';
 import { useDynamicValuesStore } from './state/dynamicValues';
 import { useEditRawStore } from './state/raw';
 import { useSaveRequestDialogStore } from './state/saveRequestDialog';
 
-const apiVariablesDialogStore = useApiVariablesDialogStore();
+const fileEditorStore = useEnvironmentFileEditorStore();
 const dynamicValuesStore = useDynamicValuesStore();
 const editRawStore = useEditRawStore();
 const saveRequestDialogStore = useSaveRequestDialogStore();
@@ -23,7 +23,7 @@ const copyAsCurlStore = useCopyAsCurlStore();
 
 <template>
   <SaveRequestDialog v-if="saveRequestDialogStore.open" />
-  <ApiVariablesDialog v-if="apiVariablesDialogStore.file !== null" />
+  <EnvironmentFileEditor v-if="fileEditorStore.file !== null" />
   <DynamicValuesDialog v-if="dynamicValuesStore.open" />
   <ImportCurlDialog v-if="importCurlStore.open" />
   <CopyAsCurlDialog v-if="copyAsCurlStore.open" />

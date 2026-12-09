@@ -102,6 +102,8 @@ export const customScriptSchema = /*#__PURE__*/ z.object({
   // The panel group; '' is ungrouped.
   collection: z.string(),
   useAdeDir: z.boolean(),
+  // Binding to the global environments: 'off', 'active' or an environment id; absent reads as off.
+  environment: z.string().optional(),
   sortOrder: z.number(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -191,6 +193,7 @@ export const runFileSchema = /*#__PURE__*/ z.object({
   dir: z.string().optional(),
   path: z.string().optional(),
   use_ade_dir: z.boolean().optional(),
+  environment: z.string().optional(),
   params: z
     .array(
       z.object({

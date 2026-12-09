@@ -1,12 +1,12 @@
 {
-  "base": "6b81f21b7714c0d92f736558d57fe20996d81f61",
+  "base": "705bb5dd7494f1cb8244e7c4301f35c3338902da",
   "metrics": {
     "family.abort": 77,
     "family.cache": 121,
     "family.case": 1,
     "family.clipboard": 23,
     "family.debounce": 66,
-    "family.dialog": 83,
+    "family.dialog": 82,
     "family.diff": 100,
     "family.error-map": 31,
     "family.event-bus": 28,
@@ -32,9 +32,9 @@
     "family.truncate": 62,
     "family.url": 56,
     "family.virtualization": 9,
-    "go.prod": 777,
+    "go.prod": 723,
     "go.test": 336,
-    "ts.prod": 3722,
-    "ts.test": 15992
+    "ts.prod": 3553,
+    "ts.test": 15805
   }
 }

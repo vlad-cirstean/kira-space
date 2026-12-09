@@ -6,6 +6,7 @@ import { type ReviewChoice, reviewChoice, reviewChoices } from '../board/reviewC
 import { type BranchRowModel, type CardModel, usePlanModel } from '../plan/usePlanModel';
 import { useTaskWrites } from '../plan/useTaskWrites';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 
 interface OpenOpts {
   onError?(message: string): void;
@@ -18,6 +19,7 @@ function refocus(el: HTMLElement | null): void {
 /** Go focuses an already open window; focus returns to the invoker. */
 export function useReviewCode() {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const contextMenu = useContextMenuStore();
   const { view } = usePlanModel();
   const { openReview: mutation, reviewPending } = useTaskWrites();
@@ -28,7 +30,7 @@ export function useReviewCode() {
     returnTo: HTMLElement | null,
     opts?: OpenOpts,
   ): void {
-    delete ui.actionError[taskId];
+    delete failures.actionError[taskId];
     mutation.mutate(
       { branchId },
       {
@@ -36,7 +38,7 @@ export function useReviewCode() {
           const message = errorText(err);
           if (opts?.onError) return opts.onError(message);
           if (ui.selectedTaskId !== taskId) ui.select(taskId);
-          ui.actionError[taskId] = message;
+          failures.actionError[taskId] = message;
         },
         onSettled: () => refocus(returnTo),
       },

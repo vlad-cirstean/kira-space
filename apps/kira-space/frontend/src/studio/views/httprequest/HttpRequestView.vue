@@ -31,21 +31,21 @@ import AutocompleteField from '@workbench/components/AutocompleteField.vue';
 import ViewHead from '@workbench/components/ViewHead.vue';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
 import { templateToken } from '@workbench/editor/fieldCompletion';
+import EnvironmentPicker from '@workbench/environments/EnvironmentPicker.vue';
 import { registerCommand } from '@workbench/shortcuts/commands';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import type { HttpRequestTabRecord } from '../../../state/tabDomain';
-import EnvironmentSelect from '../../api/EnvironmentSelect.vue';
 import MethodSelect from '../../api/MethodSelect.vue';
 import RequestVariablesPanel from '../../api/RequestVariablesPanel.vue';
-import { useSavedRequest, useVariableRows } from '../../api/state/apiQueries';
+import { useSavedRequest } from '../../api/state/apiQueries';
 import { useCollectionsStore } from '../../api/state/collections';
 import { applyCurlToTab, useCopyAsCurlStore } from '../../api/state/curl';
+import { splitEffective } from '../../api/state/effectiveForSend';
 import { useEditRawStore } from '../../api/state/raw';
 import { useSaveRequestDialogStore } from '../../api/state/saveRequestDialog';
 import { variableSupport } from '../../api/state/variableCompletion';
-import { mergeVariableRows } from '../../api/state/variables';
 import { patchHttpRequestTabState } from '../../api/tabs';
 import ResponseFindBar from '../shared/ResponseFindBar.vue';
 import { unresolvedOf, unresolvedTooltipOf } from '../shared/request/unresolved';
@@ -75,9 +75,17 @@ const running = computed(() => rt.value?.status === 'running');
 
 const title = computed(() => httpRequestTitle(props.tab.state));
 
-const { railColor, runState, incognito, toggleIncognito, envId } = useRequestChrome(
-  () => props.tab,
-);
+const {
+  railColor,
+  runState,
+  incognito,
+  toggleIncognito,
+  envId,
+  collectionId,
+  binding,
+  effective,
+  selectBinding,
+} = useRequestChrome(() => props.tab);
 
 const methodToken = computed(() => httpMethodToken(props.tab.state.method));
 
@@ -162,18 +170,10 @@ function onEditRaw(): void {
   );
 }
 
-const collectionId = computed(() => collectionsStore.collectionIdFor(props.tab.state));
-const colRows = useVariableRows('collection', collectionId);
-const envRows = useVariableRows('environment', envId);
-const variables = computed(() =>
-  variableSupport(colRows.data.value ?? [], envRows.data.value ?? []),
-);
+const variables = computed(() => variableSupport(effective.value));
 
 const resolvedTab = computed(() => {
-  const { values, secretNames } = mergeVariableRows(
-    colRows.data.value ?? [],
-    envRows.data.value ?? [],
-  );
+  const { values, secretNames } = splitEffective(effective.value);
   return resolveTabState(props.tab.state, values, secretNames);
 });
 const unresolvedRefs = computed(() => unresolvedOf(resolvedTab.value.refs));
@@ -493,7 +493,14 @@ onUnmounted(() => {
           @close="overviewOpen = false"
         />
       </Popover>
-      <EnvironmentSelect :tab-id="tab.id" />
+      <EnvironmentPicker
+        mode="binding"
+        :tab-id="tab.id"
+        :collection-id="collectionId"
+        :binding="binding"
+        :incognito="incognito"
+        @select="selectBinding"
+      />
     </ViewToolbar>
 
     <ResponseFindBar

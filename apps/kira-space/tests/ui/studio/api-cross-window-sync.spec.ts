@@ -2,7 +2,12 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
-import { modeTab, openHttpModeAndNewRequest, savedHttpRequest } from './support/apiMode';
+import {
+  bindActiveEnvironment,
+  modeTab,
+  openHttpModeAndNewRequest,
+  savedHttpRequest,
+} from './support/apiMode';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -12,6 +17,7 @@ test('an environments change adds an environment, and the selector lists it with
   const ENV_STAGING = {
     id: 'env-1',
     name: 'Staging',
+    file: 'staging.environment.yaml',
     sortOrder: 0,
     isActive: false,
     description: '',
@@ -20,6 +26,7 @@ test('an environments change adds an environment, and the selector lists it with
   const ENV_PRODUCTION = {
     id: 'env-2',
     name: 'Production',
+    file: 'production.environment.yaml',
     sortOrder: 1,
     isActive: false,
     description: '',
@@ -55,6 +62,7 @@ test('a variables change for the active environment resolves the URL chip and Co
   const ENV = {
     id: 'env-1',
     name: 'Prod',
+    file: 'prod.environment.yaml',
     sortOrder: 0,
     isActive: true,
     description: '',
@@ -83,10 +91,31 @@ test('a variables change for the active environment resolves the URL chip and Co
       args: { scope: 'environment', ownerId: 'env-1' },
       response: [HOST_VAR],
     },
+    // Go answers what a send reads: nothing, then the host once the variable lands.
+    {
+      channel: IPC.environmentsEffective,
+      args: { collectionId: '', environmentId: 'env-1' },
+      response: [],
+    },
+    {
+      channel: IPC.environmentsEffective,
+      args: { collectionId: '', environmentId: 'env-1' },
+      response: [
+        {
+          name: 'host',
+          value: 'api.example.com',
+          isSecret: false,
+          secretSet: false,
+          description: '',
+          source: 'environment',
+        },
+      ],
+    },
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
   await openHttpModeAndNewRequest(page);
+  await bindActiveEnvironment(page);
   await page.fill('[data-testid="http-url"]', 'https://{{host}}/v1/x');
 
   const chip = page.locator('[data-testid="http-unresolved-chip"]');

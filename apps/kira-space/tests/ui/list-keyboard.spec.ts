@@ -33,7 +33,13 @@ import {
 } from './studio/support/postgresFixture';
 import { openRedisBrowse, REDIS_DB0 } from './studio/support/redisFixture';
 import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
-import { gotoAdeRepos, openFilesWindow, taskFilesControl } from './support/adeV2';
+import {
+  FILES_BRANCH,
+  gotoAdeRepos,
+  openFilesWindow,
+  taskDirSnapsOfPaths,
+  taskFilesControl,
+} from './support/adeV2';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -133,14 +139,14 @@ const REPO_2 = {
   repoId: '/tmp/other-repo',
   sortOrder: 2,
 };
-const FILES = { paths: ['a.ts', 'dir/b.ts', 'dir/c.ts'], status: {}, truncated: false };
+const FILE_PATHS = ['a.ts', 'dir/b.ts', 'dir/c.ts'];
 
 const REPO_CONTROL: ControlSnapshot[] = [
   { channel: IPC.codeWorkspaceListRepos, response: [REPO, REPO_2] },
 ];
 
 const TASK_FILES = taskFilesControl([
-  { channel: IPC.adeTaskFiles, response: FILES },
+  ...taskDirSnapsOfPaths(FILES_BRANCH, FILE_PATHS),
   {
     channel: IPC.adeTaskFileRead,
     response: {

@@ -201,8 +201,8 @@ func TestADETaskEveryFailure(t *testing.T) {
 		}
 	}
 	b := board(t, app)
-	if len(b.History) != 1 || b.History[0].TaskID != task.ID {
-		t.Fatalf("history = %+v, want the archived task", b.History)
+	if hist := archivedHistory(t, app); len(hist) != 1 || hist[0].TaskID != task.ID {
+		t.Fatalf("history = %+v, want the archived task", hist)
 	}
 	for _, tk := range b.Tasks {
 		for _, r := range tk.Runs {

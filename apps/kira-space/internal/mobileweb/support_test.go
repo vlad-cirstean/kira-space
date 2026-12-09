@@ -103,6 +103,9 @@ func (f *fakeReader) Board(context.Context) (adewire.Board, error) {
 	}
 	return f.board, nil
 }
+func (f *fakeReader) History(context.Context) (adewire.HistoryResult, error) {
+	return adewire.HistoryResult{}, nil
+}
 func (f *fakeReader) ChangeRequests(context.Context) (adewire.ChangeRequestsResult, error) {
 	return adewire.ChangeRequestsResult{}, nil
 }

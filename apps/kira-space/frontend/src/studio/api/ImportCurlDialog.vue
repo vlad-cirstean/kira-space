@@ -22,7 +22,8 @@ const importCurlStore = useImportCurlStore();
 
 // Plain <textarea>, not an editor: no grammar to highlight. Warnings show before Import, so "-k was
 // ignored" is fixable while the paste is in view.
-const text = ref('');
+const text = ref(importCurlStore.seed);
+importCurlStore.seed = '';
 
 // Preview reads a debounced copy (TIMING.preview): re-lexing a big curl body per keystroke is
 // wasteful. No external-open reset, so refDebounced fits.

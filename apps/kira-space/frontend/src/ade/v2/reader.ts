@@ -4,6 +4,7 @@ import type {
   ArchivedTask,
   Board,
   ChangeRequestsResult,
+  HistoryResult,
   HostProviders,
   LogPage,
   ReadLogArgs,
@@ -19,6 +20,7 @@ type RepoName = Pick<Repo, 'codeRepoId' | 'name' | 'nickname'>;
 /** Wails bindings on desktop, HTTP on the phone; writes stay on desktop `control`. */
 export interface AdeReader {
   board(): Promise<Board>;
+  history(): Promise<HistoryResult>;
   changeRequests(): Promise<ChangeRequestsResult>;
   sessions(): Promise<SessionsResult>;
   workflows(): Promise<WorkflowsResult>;

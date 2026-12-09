@@ -297,18 +297,6 @@ CREATE TABLE "api_collections" (
   origin_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(origin_json))
 ) STRICT;
 
-CREATE TABLE "api_environments" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  name TEXT NOT NULL,
-  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
-  is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
-  color TEXT NOT NULL DEFAULT 'none',
-  stem TEXT,
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
-  description TEXT NOT NULL DEFAULT ''
-) STRICT;
-
 CREATE TABLE api_grpc_history (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   item_id TEXT REFERENCES api_items (id) ON DELETE CASCADE,
@@ -374,8 +362,7 @@ CREATE TABLE "api_variable_history" (
 
 CREATE TABLE "api_variables" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  collection_id TEXT REFERENCES api_collections (id) ON DELETE CASCADE,
-  environment_id TEXT REFERENCES api_environments (id) ON DELETE CASCADE,
+  collection_id TEXT NOT NULL REFERENCES api_collections (id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
   is_secret INTEGER NOT NULL DEFAULT 0 CHECK (is_secret IN (0, 1)),
@@ -384,9 +371,7 @@ CREATE TABLE "api_variables" (
   secret_ref TEXT,
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
   updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
-  secret_value TEXT,
-  CHECK ((collection_id IS NULL) <> (environment_id IS NULL)),
-  CHECK ((is_secret = 0 AND secret_value IS NULL) OR (is_secret = 1 AND value = ''))
+  CHECK ((is_secret = 0 AND secret_ref IS NULL) OR (is_secret = 1 AND value = ''))
 ) STRICT;
 
 CREATE TABLE "code_repos" (
@@ -519,6 +504,41 @@ CREATE TABLE "docker_restore_engines" (
   context TEXT NOT NULL,
   host TEXT NOT NULL,
   boot_id TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE environment_variable_history (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  variable_id TEXT NOT NULL REFERENCES environment_variables (id) ON DELETE CASCADE,
+  is_secret INTEGER NOT NULL DEFAULT 0 CHECK (is_secret IN (0, 1)),
+  recorded_at INTEGER NOT NULL CHECK (recorded_at >= 0),
+  value TEXT NOT NULL DEFAULT '',
+  secret_value TEXT
+) STRICT;
+
+CREATE TABLE environment_variables (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  environment_id TEXT NOT NULL REFERENCES environments (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
+  is_secret INTEGER NOT NULL DEFAULT 0 CHECK (is_secret IN (0, 1)),
+  value TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  secret_ref TEXT,
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
+  CHECK ((is_secret = 0 AND secret_ref IS NULL) OR (is_secret = 1 AND value = ''))
+) STRICT;
+
+CREATE TABLE environments (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT 'none',
+  stem TEXT,
+  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
+  is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0)
 ) STRICT;
 
 CREATE TABLE "file_handler_previous" (
@@ -904,10 +924,6 @@ CREATE INDEX ade_tasks_parent ON ade_tasks (parent_id) WHERE parent_id IS NOT NU
 
 CREATE UNIQUE INDEX api_collections_stem ON api_collections (stem) WHERE stem IS NOT NULL;
 
-CREATE UNIQUE INDEX api_environments_active ON api_environments (is_active) WHERE is_active = 1;
-
-CREATE UNIQUE INDEX api_environments_stem ON api_environments (stem) WHERE stem IS NOT NULL;
-
 CREATE INDEX api_grpc_history_age ON api_grpc_history (called_at);
 
 CREATE INDEX api_grpc_history_bytes ON api_grpc_history (stored_bytes);
@@ -938,8 +954,6 @@ CREATE INDEX api_variable_history_var ON api_variable_history (variable_id, reco
 
 CREATE INDEX api_variables_collection ON api_variables (collection_id, sort_order);
 
-CREATE INDEX api_variables_environment ON api_variables (environment_id, sort_order);
-
 CREATE UNIQUE INDEX code_repos_repo ON code_repos (repo_id);
 
 CREATE INDEX connection_filter_history_target ON connection_filter_history (connection_id, path, used_at);
@@ -951,6 +965,14 @@ CREATE UNIQUE INDEX connection_metadata_cache_path ON connection_metadata_cache 
 CREATE INDEX connection_saved_queries_path ON connection_saved_queries (connection_id, path, kind, pinned DESC, used_at DESC, name);
 
 CREATE UNIQUE INDEX connections_stem ON connections (stem) WHERE stem IS NOT NULL;
+
+CREATE INDEX environment_variable_history_var ON environment_variable_history (variable_id, recorded_at);
+
+CREATE INDEX environment_variables_environment ON environment_variables (environment_id, sort_order);
+
+CREATE UNIQUE INDEX environments_active ON environments (is_active) WHERE is_active = 1;
+
+CREATE UNIQUE INDEX environments_stem ON environments (stem) WHERE stem IS NOT NULL;
 
 CREATE INDEX git_host_change_requests_head ON git_host_change_requests (repo_key, head_owner, head_ref, updated_at);
 

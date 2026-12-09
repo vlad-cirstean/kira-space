@@ -65,7 +65,7 @@
   --kira-titlebar-h: 34px;
   --kira-tabbar-h: var(--kira-bar-h);
   --kira-statusbar-h: 22px;
-  --kira-titlebar-inset-left: 82px;
+  --kira-titlebar-inset-left: 84px;
   --kira-shadow: 0 4px 16px rgb(0 0 0 / 0.24);
 
   /* Appearance tokens: defaults here, overwritten at runtime from `settings`; --kira-font-family

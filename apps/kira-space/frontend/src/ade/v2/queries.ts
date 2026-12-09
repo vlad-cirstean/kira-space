@@ -10,6 +10,7 @@ import { withShelved } from './board/shelf';
 import {
   archivedTaskKey,
   boardKey,
+  historyKey,
   panelForwardPrefix,
   runSandboxKey,
   sessionsKey,
@@ -20,6 +21,7 @@ import type {
   AddNoteArgs,
   AddTaskRepoArgs,
   ArchiveTaskArgs,
+  BeginMergeArgs,
   Board,
   BranchArgs,
   CaptureTaskArgs,
@@ -519,6 +521,14 @@ export function useRecordMerge() {
   return useMutation({ mutationFn: (args: RecordMergeArgs) => control.adeTaskRecordMerge(args) });
 }
 
+export function useBeginMerge() {
+  return useMutation({ mutationFn: (args: BeginMergeArgs) => control.adeTaskBeginMerge(args) });
+}
+
+export function useEndMerge() {
+  return useMutation({ mutationFn: (args: BranchArgs) => control.adeTaskEndMerge(args) });
+}
+
 export function useArchiveRisk() {
   return useMutation({ mutationFn: (args: TaskArgs) => control.adeTaskArchiveRisk(args) });
 }
@@ -536,6 +546,7 @@ export function useRestoreTask() {
       queryClient.removeQueries({ queryKey: archivedTaskKey(args.taskId), exact: true });
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: boardKey, exact: true }),
+        queryClient.invalidateQueries({ queryKey: historyKey, exact: true }),
         queryClient.invalidateQueries({ queryKey: sessionsKey, exact: true }),
       ]);
     },
@@ -587,11 +598,15 @@ export function useTaskProofs(taskId: MaybeRefOrGetter<string>) {
 
 /** Database calls and approvals of a task's agent sessions, newest first; a dbAudit push
  * refetches. */
-export function useTaskDbAudit(taskId: MaybeRefOrGetter<string>) {
-  return useQuery({
-    queryKey: [...dbAuditPrefix, taskId] as const,
-    queryFn: () => control.adeTaskDbAudit({ taskId: toValue(taskId) }),
-  });
+export function useTaskDbAudit(
+  taskId: MaybeRefOrGetter<string>,
+  limit: MaybeRefOrGetter<number> = 0,
+) {
+  return useQuery(() => ({
+    queryKey: [...dbAuditPrefix, toValue(taskId), toValue(limit)] as const,
+    queryFn: () => control.adeTaskDbAudit({ taskId: toValue(taskId), limit: toValue(limit) }),
+    placeholderData: keepPreviousData,
+  }));
 }
 
 /** Deletes a proof: its folder and rows go; the chain refetches. */
@@ -656,6 +671,8 @@ export function useUpdateHandover() {
   return useMutation({
     mutationFn: (args: UpdateHandoverArgs) => control.adeTaskUpdateHandover(args),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: handoversPrefix }),
+    // A refused write (the row changed) reloads the row before the next save.
+    onError: () => queryClient.invalidateQueries({ queryKey: handoversPrefix }),
   });
 }
 
@@ -663,10 +680,14 @@ export function useDismissHandover() {
   return useMutation({ mutationFn: (args: TaskArgs) => control.adeTaskDismissHandover(args) });
 }
 
-/** A branch's review step; the review, board and runs pushes refetch it. */
-export function useReviewStep(branchId: MaybeRefOrGetter<string>) {
+/** A branch's review step, keyed by its task so a push names only its own; review, board and runs
+ * pushes refetch it. */
+export function useReviewStep(
+  taskId: MaybeRefOrGetter<string>,
+  branchId: MaybeRefOrGetter<string>,
+) {
   return useQuery({
-    queryKey: [...reviewStepPrefix, branchId] as const,
+    queryKey: [...reviewStepPrefix, taskId, branchId] as const,
     queryFn: () => control.adeTaskReviewStep({ branchId: toValue(branchId) }),
   });
 }

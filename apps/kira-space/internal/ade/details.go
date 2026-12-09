@@ -45,7 +45,7 @@ type detailsFiles struct {
 
 	mu       sync.Mutex
 	pending  map[string]map[string]detailsPending // task id -> path -> open item
-	lastSync map[string]time.Time                 // session key -> launch or last accepted submit
+	lastSync map[string]syncMark                  // session key -> launch or last accepted submit
 	// fileErrs holds open problems of agent writes, by task and path.
 	fileErrs map[string]map[string]fileError
 
@@ -55,6 +55,34 @@ type detailsFiles struct {
 	diskGen map[string]uint64
 
 	hostMemo sync.Map // task id -> host id
+}
+
+// syncMark is a session's last sync time; task lets a task leaving the board drop it.
+type syncMark struct {
+	task string
+	at   time.Time
+}
+
+// forgetTask drops the per-task state of a task leaving the board: open edit approval, file
+// errors, disk answer, host memo and session sync marks.
+func (df *detailsFiles) forgetTask(taskID string) {
+	df.mu.Lock()
+	delete(df.pending, taskID)
+	delete(df.fileErrs, taskID)
+	for k, m := range df.lastSync {
+		if m.task == taskID {
+			delete(df.lastSync, k)
+		}
+	}
+	df.mu.Unlock()
+	df.diskMu.Lock()
+	delete(df.disk, taskID)
+	delete(df.diskGen, taskID)
+	df.diskMu.Unlock()
+	df.hostMemo.Delete(taskID)
+	if df.b.deps.Approvals != nil {
+		df.b.deps.Approvals.Remove(detailsItemID(taskID))
+	}
 }
 
 // fileError is the last invalid or rejected agent write of one path.
@@ -76,7 +104,7 @@ func (b *TaskBoard) initDetails() {
 	}
 	df := &detailsFiles{
 		b: b, idx: taskfiles.RepoIndex(d.TaskFiles), cache: repos.DetailsCache{Dialect: d.Tasks.Dialect}, root: d.FilesDir,
-		pending: map[string]map[string]detailsPending{}, lastSync: map[string]time.Time{}, fileErrs: map[string]map[string]fileError{},
+		pending: map[string]map[string]detailsPending{}, lastSync: map[string]syncMark{}, fileErrs: map[string]map[string]fileError{},
 		disk: map[string][]adewire.DiskChange{}, diskGen: map[string]uint64{},
 	}
 	h := &detailsHandlers{b: b, df: df}
@@ -132,6 +160,11 @@ func sweepBlobs(blobs *store.Blobs, files *repos.TaskFilesRepo, cutoff time.Time
 
 // open is the Store of a task's folder: a folder here, or the host's for a host task.
 func (df *detailsFiles) open(taskID string) (store.Store, error) {
+	return df.openCtx(df.b.ctx, taskID)
+}
+
+// openCtx is open under ctx, which may forbid starting the task's host (withoutHostStart).
+func (df *detailsFiles) openCtx(ctx context.Context, taskID string) (store.Store, error) {
 	host, err := df.hostOf(taskID)
 	if err != nil {
 		return nil, err
@@ -139,7 +172,7 @@ func (df *detailsFiles) open(taskID string) (store.Store, error) {
 	if host == "" {
 		return store.NewLocal(filepath.Join(df.root, pathSegment(taskID)))
 	}
-	return df.b.hostStore(host, taskID)
+	return df.b.hostStore(ctx, host, taskID)
 }
 
 // hostOf is a task's host, "" for Local or a task no longer there. A task's host never changes,

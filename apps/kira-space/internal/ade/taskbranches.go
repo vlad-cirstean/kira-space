@@ -244,6 +244,10 @@ func (b *TaskBoard) setTaskBranch(ctx context.Context, args adewire.SetTaskBranc
 			return adewire.Branch{}, err
 		}
 		next.Base, next.BaseBranchID, next.QueuedAfter = old.Base, old.BaseBranchID, old.QueuedAfter
+		// A missing start point must refuse now: after the detach the old branch is gone.
+		if err := b.checkStartPoint(ctx, tc.task.ID, old.CodeRepoID, next); err != nil {
+			return adewire.Branch{}, err
+		}
 	}
 	if _, err := b.detachRow(ctx, old, &next, args.DiscardToken); err != nil {
 		return adewire.Branch{}, err
@@ -254,9 +258,31 @@ func (b *TaskBoard) setTaskBranch(ctx context.Context, args adewire.SetTaskBranc
 			b.prepareAttached(ctx, next)
 		}
 	} else if err := b.createNamed(ctx, tc, *rec, &next, args.Name); err != nil {
+		b.undoDetach(ctx, *rec, old, next.ID)
 		return adewire.Branch{}, err
 	}
 	return b.wireRow(ctx, next.ID)
+}
+
+// undoDetach puts the detached row and its worktree back after the new branch failed, so the task
+// keeps its old branch; best effort, what cannot be restored is logged.
+func (b *TaskBoard) undoDetach(ctx context.Context, rec model.CodeRepo, old model.AdeTaskBranch, replacementID string) {
+	if err := b.deps.Tasks.UndoDetach(old, replacementID); err != nil {
+		slog.Warn("ade: restore detached branch row", "scope", "ade", "branch", old.ID, "err", err)
+		b.notifyBoard()
+		return
+	}
+	if old.Name != "" {
+		res, err := b.ensureWorktree(ctx, rec, old, newBranchName{})
+		if err != nil {
+			slog.Warn("ade: restore detached worktree", "scope", "ade", "branch", old.ID, "err", err)
+		} else if res.Fresh {
+			if err := b.startSetup(rec, old, res.Name, res.Path, b.onSetupReady); err != nil {
+				slog.Warn("ade: restart setup of restored branch", "scope", "ade", "branch", old.ID, "err", err)
+			}
+		}
+	}
+	b.notifyBoard()
 }
 
 func (b *TaskBoard) createNamed(ctx context.Context, tc *taskCtx, rec model.CodeRepo, row *model.AdeTaskBranch, name string) error {
@@ -267,12 +293,30 @@ func (b *TaskBoard) createNamed(ctx context.Context, tc *taskCtx, rec model.Code
 	}
 	row.Name = res.Name
 	if res.Fresh {
+		// The branch exists now: a setup that cannot start is no failed change.
 		if err := b.startSetup(rec, *row, res.Name, res.Path, b.onSetupReady); err != nil {
-			return err
+			slog.Warn("ade: start setup of new branch", "scope", "ade", "branch", row.ID, "err", err)
 		}
 	}
 	b.notifyBoard()
 	return nil
+}
+
+// checkStartPoint refuses a new branch whose start point does not resolve; host tasks seed
+// their own.
+func (b *TaskBoard) checkStartPoint(ctx context.Context, taskID, repoID string, sb model.AdeTaskBranch) error {
+	if host, err := b.hostOfTask(taskID); err != nil || host != "" {
+		return err
+	}
+	rmu := b.repoMutex(repoID)
+	rmu.Lock()
+	defer rmu.Unlock()
+	entry, err := b.openRepo(ctx, repoID)
+	if err != nil {
+		return err
+	}
+	_, err = b.startPoint(ctx, entry, sb)
+	return err
 }
 
 func (b *TaskBoard) wireRow(ctx context.Context, branchID string) (adewire.Branch, error) {

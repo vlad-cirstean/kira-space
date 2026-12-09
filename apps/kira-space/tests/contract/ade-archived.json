@@ -132,6 +132,20 @@
       "workflowOutdated": false
     }
   },
+  "AdeTaskService.History": {
+    "history": [
+      {
+        "archivedAt": 0,
+        "codeRepoIds": [
+          "<id:3>"
+        ],
+        "jiraKey": "KIRA-12",
+        "mergedAt": null,
+        "taskId": "<id:1>",
+        "title": "Fix login"
+      }
+    ]
+  },
   "AdeTaskService.TakeOver#archived-resume": {
     "command": "<masked>",
     "cwd": "<masked>",

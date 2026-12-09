@@ -188,14 +188,15 @@ func TestFirstRunJourney(t *testing.T) {
 		return b, lay, set, ens.Mode, ids, repos
 	}
 	b1, lay1, set1, mode1, tabs1, repos1 := snap()
-	if len(b1.Tasks) != 1 || b1.Tasks[0].ID != keep.ID || len(b1.History) != 1 || b1.History[0].TaskID != task.ID {
-		t.Fatalf("board before restart: tasks %d, history %+v", len(b1.Tasks), b1.History)
+	h1 := archivedHistory(t, app)
+	if len(b1.Tasks) != 1 || b1.Tasks[0].ID != keep.ID || len(h1) != 1 || h1[0].TaskID != task.ID {
+		t.Fatalf("board before restart: tasks %d, history %+v", len(b1.Tasks), h1)
 	}
 
 	gs.Close()
 	app.Restart()
 	b2, lay2, set2, mode2, tabs2, repos2 := snap()
-	if !reflect.DeepEqual(b1.Tasks, b2.Tasks) || !reflect.DeepEqual(b1.History, b2.History) || !reflect.DeepEqual(b1.Branches, b2.Branches) {
+	if !reflect.DeepEqual(b1.Tasks, b2.Tasks) || !reflect.DeepEqual(h1, archivedHistory(t, app)) || !reflect.DeepEqual(b1.Branches, b2.Branches) {
 		t.Fatalf("board changed across restart\n before: %+v\n after:  %+v", b1, b2)
 	}
 	if !reflect.DeepEqual(lay1, lay2) || lay2.Modes["ade"].Project.Width != 321 {

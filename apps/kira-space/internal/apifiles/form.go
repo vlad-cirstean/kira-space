@@ -7,28 +7,21 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 )
 
-// FileDetail is one collection or environment file as the variables dialog edits it: raw text and
-// base hash.
+// FileDetail is one collection file as the variables dialog edits it: raw text and base hash.
 type FileDetail struct {
 	configfs.FileView
 	Kind string `json:"kind"`
 }
 
-const (
-	kindCollection  = "collection"
-	kindEnvironment = "environment"
-)
-
-// kindOf picks the file kind by suffix; anything else is not an api file.
+// kindOf checks the file is a collection file; anything else is not.
 func kindOf(file string) (string, error) {
-	switch {
-	case strings.HasSuffix(file, CollectionExt):
+	if strings.HasSuffix(file, CollectionExt) {
 		return kindCollection, nil
-	case strings.HasSuffix(file, EnvironmentExt):
-		return kindEnvironment, nil
 	}
 	return "", fmt.Errorf("%w: file name %q", configfs.ErrInvalid, file)
 }
+
+const kindCollection = "collection"
 
 // FileText answers one file's text and state.
 func (s *Store) FileText(file string) (FileDetail, error) {
@@ -42,11 +35,7 @@ func (s *Store) FileText(file string) (FileDetail, error) {
 }
 
 func (s *Store) detailLocked(kind, file string) (FileDetail, error) {
-	folder := s.environments.View
-	if kind == kindCollection {
-		folder = s.collections.View
-	}
-	fv, ok := folder(file)
+	fv, ok := s.collections.View(file)
 	if !ok {
 		return FileDetail{}, fmt.Errorf("%w: %s", ErrNotFound, file)
 	}
@@ -70,39 +59,22 @@ func (s *Store) SaveFile(file, baseHash, text string) (FileDetail, error) {
 }
 
 func (s *Store) saveLocked(kind, file, baseHash, text string) (FileDetail, error) {
-	var sig string
-	if kind == kindCollection {
-		if _, ok := s.collections.Get(file); !ok {
-			return FileDetail{}, fmt.Errorf("%w: %s", ErrNotFound, file)
-		}
-		e, err := s.collections.Save(file, baseHash, []byte(text))
-		if err != nil {
-			return FileDetail{}, err
-		}
-		sig = collectionSig(e)
-	} else {
-		if _, ok := s.environments.Get(file); !ok {
-			return FileDetail{}, fmt.Errorf("%w: %s", ErrNotFound, file)
-		}
-		e, err := s.environments.Save(file, baseHash, []byte(text))
-		if err != nil {
-			return FileDetail{}, err
-		}
-		sig = problemSig(e.Problem)
+	if _, ok := s.collections.Get(file); !ok {
+		return FileDetail{}, fmt.Errorf("%w: %s", ErrNotFound, file)
 	}
-	s.noteProblems1(file, sig)
+	e, err := s.collections.Save(file, baseHash, []byte(text))
+	if err != nil {
+		return FileDetail{}, err
+	}
+	s.noteProblems1(file, collectionSig(e))
 	return s.detailLocked(kind, file)
 }
 
-// Form applies the form's edits to the draft text as YAML node edits and decodes it per file kind;
-// nothing is written.
+// Form applies the form's edits to the draft text as YAML node edits and decodes it; nothing is
+// written.
 func (s *Store) Form(file, text string, edits []configfs.Edit) (configfs.FormResult, error) {
-	kind, err := kindOf(file)
-	if err != nil {
+	if _, err := kindOf(file); err != nil {
 		return configfs.FormResult{}, err
 	}
-	if kind == kindCollection {
-		return configfs.Form(s.dec.collection, file, []byte(text), edits), nil
-	}
-	return configfs.Form(s.dec.environment, file, []byte(text), edits), nil
+	return configfs.Form(s.dec.collection, file, []byte(text), edits), nil
 }

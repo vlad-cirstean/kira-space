@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 )
 
@@ -62,7 +63,7 @@ func TestTaskFilesWindow(t *testing.T) {
 	}
 
 	// A native close releases the file sessions and forgets the key.
-	if _, err := svc.TaskFiles(ctx, adewire.BranchArgs{BranchID: br.ID}); err != nil {
+	if _, err := svc.TaskFiles(ctx, bridge.AdeTaskFilesDirArgs{BranchID: br.ID}); err != nil {
 		t.Fatal(err)
 	}
 	if app.W.AdeBoard.TaskFilesPeek(br.ID) == nil {

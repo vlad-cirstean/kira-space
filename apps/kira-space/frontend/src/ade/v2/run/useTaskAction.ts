@@ -8,6 +8,7 @@ import { useAdeDialogsStore } from '../state/adeDialogs';
 import { type AdeOpKind, useAdeOpsStore } from '../state/adeOps';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { runsTarget } from '../state/opTarget';
 import { useRepoGate } from '../state/useRepoGate';
 import { useServicesGate } from '../state/useServicesGate';
@@ -16,6 +17,7 @@ const BUSY_KINDS: ReadonlySet<AdeOpKind> = new Set(['startRun', 'approve', 'retr
 
 export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const dialogs = useAdeDialogsStore();
   const takeOver = useAdeTakeOverStore();
   const ops = useAdeOpsStore();
@@ -55,7 +57,7 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
       if (step.kind === 'agent') ui.runTaskId = taskId;
       else
         await runOp('startRun', taskId, c, () =>
-          writes.start.mutateAsync({ taskId, branchNames: {}, message: '' }),
+          writes.start.mutateAsync({ taskId, branchNames: {}, message: '', fromStepId: step.id }),
         );
     } else if (a.kind === 'approve') {
       if (!(await ensureRepo(taskId, step.needsRepo)) || !(await ensureServices(taskId))) return;
@@ -88,7 +90,7 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
     if (!a || busy.value) return;
     const step = c.progress.step;
     const taskId = c.task.id;
-    delete ui.actionError[taskId];
+    delete failures.actionError[taskId];
     if (a.kind === 'archive') return dialogs.archive(taskId);
     if (a.kind === 'nextPass') return stage.openPass(taskId);
     if (a.kind === 'takeOver' || a.kind === 'resume') return takeOver.request(a.sessionId ?? '');
@@ -99,7 +101,7 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
         await runStep(c, a, step);
       }
     } catch (err) {
-      ui.actionError[taskId] = errorText(err);
+      failures.actionError[taskId] = errorText(err);
       ui.select(taskId);
     }
   }
@@ -107,12 +109,12 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
   async function startNew(): Promise<void> {
     const c = toValue(card);
     const taskId = c.task.id;
-    delete ui.actionError[taskId];
+    delete failures.actionError[taskId];
     try {
       if (await ensureRepo(taskId, c.progress.step?.needsRepo ?? false))
         await dialogs.session(taskId);
     } catch (err) {
-      ui.actionError[taskId] = errorText(err);
+      failures.actionError[taskId] = errorText(err);
       ui.select(taskId);
     }
   }

@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
@@ -57,7 +58,8 @@ type stateRepo struct {
 	Worktree string                     `yaml:"worktree,omitempty"`
 	Setup    *stateSetup                `yaml:"setup,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
-	// NextWorktree is a fresh folder for git worktree add when the repo has none yet.
+	// NextWorktree is a fresh folder for git worktree add when the repo has none yet, or while the
+	// task holds a merge grant.
 	NextWorktree string `yaml:"nextWorktree,omitempty"`
 }
 
@@ -325,9 +327,14 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 	if err != nil {
 		return err
 	}
+	// A stopped host stays stopped: the write fails and the next change retries it.
+	ctx := withoutHostStart(b.ctx)
 	if !w.loaded {
-		w.loaded = true
-		w.rev = df.diskRev(b.ctx, taskID)
+		rev, err := df.diskRev(ctx, taskID)
+		if err != nil {
+			return err // not loaded: the next change retries, so a stopped host cannot reset the count
+		}
+		w.loaded, w.rev = true, rev
 	}
 	if bytes.Equal(body, w.last) {
 		return nil
@@ -339,7 +346,7 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 		return err
 	}
 	data := append([]byte(taskfiles.Header(taskfiles.KindState)), full...)
-	if err := df.writeKira(b.ctx, taskID, taskfiles.StateFile, taskfiles.KindState, data); err != nil {
+	if err := df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, data); err != nil {
 		w.rev--
 		return err
 	}
@@ -369,7 +376,10 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 		rev = w.rev
 	}
 	if rev == 0 {
-		rev = b.files.diskRev(b.ctx, taskID)
+		var err error
+		if rev, err = b.files.diskRev(b.ctx, taskID); err != nil {
+			slog.Warn("ade: read state.yaml rev", "scope", "ade", "task", taskID, "err", err)
+		}
 	}
 	b.files.mu.Lock()
 	delete(b.files.fileErrs, taskID)
@@ -390,26 +400,31 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	s.mu.Unlock()
 }
 
-func (df *detailsFiles) diskRev(ctx context.Context, taskID string) int {
-	st, err := df.open(taskID)
+// diskRev is the rev of the file on disk, 0 when there is none; a restart continues the count. An
+// error means the file could not be reached (a stopped host), not that it is absent.
+func (df *detailsFiles) diskRev(ctx context.Context, taskID string) (int, error) {
+	st, err := df.openCtx(ctx, taskID)
 	if err != nil {
-		return 0
+		return 0, err
 	}
 	raw, _, err := st.Read(ctx, taskfiles.StateFile, taskfiles.MaxKiraFileBytes)
+	if errors.Is(err, store.ErrNotExist) || errors.Is(err, store.ErrTooLarge) {
+		return 0, nil // no usable file: count from 0
+	}
 	if err != nil {
-		return 0
+		return 0, err
 	}
 	m := revLine.FindSubmatch(raw)
 	if m == nil {
-		return 0
+		return 0, nil
 	}
 	n, _ := strconv.Atoi(string(m[1]))
-	return n
+	return n, nil
 }
 
 func (df *detailsFiles) writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error {
 	df.setKira(taskID, rel, data)
-	st, err := df.open(taskID)
+	st, err := df.openCtx(ctx, taskID)
 	if err != nil {
 		return err
 	}
@@ -488,7 +503,8 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 			sr.Base = tc.branches[i].Base
 		}
 		sr.Setup = setupOfInfo(r.Setup)
-		if r.Worktree == "" && i < len(tc.branches) {
+		_, merging := b.mergeGrantOf(tc.task.ID)
+		if (r.Worktree == "" || merging) && i < len(tc.branches) { // a merge adds a worktree of the target
 			if rec, err := b.deps.CodeRepos.Get(tc.branches[i].CodeRepoID); err == nil && rec != nil {
 				sr.NextWorktree = b.NextWorktreePath(rec.Name)
 			}

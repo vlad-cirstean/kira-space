@@ -15,6 +15,7 @@ type Host = { id: string; name: string; state: string } & Record<string, unknown
 type Op = Record<string, unknown>;
 const offline = contract<Host[]>('host-offline', 'HostsService.List#offline');
 const blocked = contract<Op[]>('host-offline', 'HostsService.Ops#blocked');
+const remoteHosts = contract<Host[]>('hosts', 'HostsService.List#remote');
 const id = offline[0]?.id ?? '';
 const named = offline[0]?.name ?? '';
 const listIn = (state: string): Host[] => offline.map((h) => ({ ...h, state }));
@@ -61,6 +62,44 @@ test('contract: the picker lists Local and each host, and a down host is disable
   await expect(option).toContainText('Host offline');
 });
 
+test('contract: the picker labels Local, a local-daemon host and a remote one', async ({
+  relaunch,
+}) => {
+  const dockerLocal = { ...offline[0], id: 'h-local', name: 'local box', state: 'connected' };
+  const dockerRemote = { ...remoteHosts[0], id: 'h-remote', name: 'far box' };
+  const { window: page } = await openPlan(
+    relaunch,
+    hostsControl([dockerLocal as Host, dockerRemote as Host]),
+  );
+  await page.locator(t('ade-add')).click();
+  await expect(page.locator(t('host-picker')).locator('option').first()).toHaveText('Local');
+  await expect(page.locator(t('host-picker-local box'))).toHaveText('local box');
+  await expect(page.locator(t('host-picker-far box'))).toHaveText('far box · remote');
+});
+
+test('contract: the task badge labels Local, a local-daemon host and a remote one', async ({
+  relaunch,
+}) => {
+  const badge = (page: Page) => page.locator(t('host-badge'));
+  const local = adeBoardSnapshot((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_bill');
+    if (task) task.hostId = '';
+  });
+  const { window: first } = await openPlan(relaunch, [local, ...hostsControl(listIn('connected'))]);
+  await selectTask(first, 'T_bill');
+  await expect(badge(first)).toHaveText('Local');
+
+  const { window: second } = await openPlan(relaunch, [
+    hosted,
+    ...hostsControl(listIn('connected')),
+  ]);
+  await expect(badge(second).first()).toHaveText(named);
+
+  const remote = remoteHosts.map((h) => ({ ...h, id }));
+  const { window: third } = await openPlan(relaunch, [hosted, ...hostsControl(remote)]);
+  await expect(badge(third).first()).toHaveText(`${remote[0]?.name} · remote`);
+});
+
 test('contract: a host picked in the picker is sent with the new task', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     ...hostsControl(listIn('stopped')),
@@ -86,7 +125,7 @@ test('the picker is hidden without hosts and locked to Local for an orchestrator
   await second.locator(t('ade-add')).click();
   await second.locator(t('ade-nw-kind-orchestrator')).click();
   await expect(second.locator(t('host-picker'))).toBeDisabled();
-  await expect(second.locator(t('host-picker-hint'))).toContainText('run on this computer');
+  await expect(second.locator(t('host-picker-hint'))).toContainText('Orchestrator runs locally.');
 });
 
 test('contract: an offline host shows a banner over the agent and turns its terminal read-only', async ({
@@ -124,7 +163,9 @@ test('contract: git and file panes of a host task are read-only; a blocked op sh
   await selectTask(page, 'T_bill');
   await page.locator(`[data-testid="ade-task-branch"][data-branch-id="b_billdash"]`).click();
   await expect(page.locator(t('ade-branch-details'))).toBeVisible();
-  await expect(page.locator(t('host-pane-notice'))).toContainText(`Host ${named} is offline`);
+  await expect(page.locator(t('host-pane-notice'))).toContainText(
+    `${named} is offline. Read-only.`,
+  );
   const op = page.locator(t('host-op'));
   await expect(op).toHaveAttribute('data-state', 'blocked');
   await expect(op).toContainText('push');
@@ -132,5 +173,5 @@ test('contract: git and file panes of a host task are read-only; a blocked op sh
   await expect(page.locator(t('host-op-reason'))).toContainText('non-fast-forward');
 
   await emitWailsEvent(page, IPC.hostsChanged, listIn('connected'));
-  await expect(page.locator(t('host-pane-notice'))).toContainText(`live in host ${named}`);
+  await expect(page.locator(t('host-pane-notice'))).toContainText(`live in ${named}`);
 });

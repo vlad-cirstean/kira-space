@@ -88,9 +88,10 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 }
 
 // resumeSandboxPlan is manualSandboxPlan for a Take over: folders are resolved afresh and the
-// session keeps its cwd.
+// session keeps its cwd. A headless agent step's run resumes under the step's own sandbox, so Take
+// over never widens its policy.
 func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
-	if rec.Mode != model.AdeSessionModeTUI || rec.StepID == "" || tc.wf == nil {
+	if rec.StepID == "" || tc.wf == nil {
 		return nil, nil
 	}
 	var step *adewire.WorkflowStep
@@ -99,7 +100,16 @@ func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *mod
 			step = &tc.wf.Steps[i]
 		}
 	}
-	if step == nil || step.Kind != adewire.KindManual || !step.Session || step.ID == reviewStepID {
+	if step == nil || step.ID == reviewStepID {
+		return nil, nil
+	}
+	if rec.Mode == model.AdeSessionModeHeadless {
+		if step.Kind != adewire.KindAgent {
+			return nil, nil
+		}
+		return b.headlessResumePlan(tc, rec, step.Sandbox, cwd)
+	}
+	if rec.Mode != model.AdeSessionModeTUI || step.Kind != adewire.KindManual || !step.Session {
 		return nil, nil
 	}
 	if agentsandbox.Access(step.Sandbox.Normalized().Access) == agentsandbox.AccessOff {
@@ -120,6 +130,19 @@ func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *mod
 		return nil, err
 	}
 	return b.manualSandboxPlan(step.Sandbox, tc, lines, cwd, folder)
+}
+
+// headlessResumePlan confines a taken-over headless run to its recorded cwd, the folder the run
+// wrote.
+func (b *TaskBoard) headlessResumePlan(tc *taskCtx, rec *model.AdeSession, sd adewire.StepSandbox, cwd string) (*tuiSandboxPlan, error) {
+	if rec.BranchID == "" || rec.BranchID == taskTarget {
+		return b.manualSandboxPlan(sd, tc, nil, cwd, cwd)
+	}
+	sb, ok := tc.branch(rec.BranchID)
+	if !ok {
+		return nil, invalid("the session's branch is no longer on the task")
+	}
+	return b.manualSandboxPlan(sd, tc, []repoLine{{Worktree: cwd, Branch: sb.Name, BranchID: sb.ID}}, cwd, "")
 }
 
 // prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or when access is

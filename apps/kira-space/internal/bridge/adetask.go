@@ -102,6 +102,7 @@ var adeTaskCatalog = []struct {
 	key  string
 }{
 	{ade.ErrStale, ipcerr.CodeConflict, "backend.space.ade.taskMoved.body"},
+	{ade.ErrPlanChanged, ipcerr.CodeConflict, "backend.space.ade.planChanged.body"},
 	{gitsession.ErrRangedMarkOnNonText, ipcerr.CodeBadRequest, "backend.space.gitrpc.rangedMarkNeedsText.body"},
 	{gitsession.ErrCommentNotText, ipcerr.CodeBadRequest, "backend.space.gitrpc.commentNeedsText.body"},
 	{gitsession.ErrCommentRangeOutOfFile, ipcerr.CodeBadRequest, "backend.space.gitrpc.commentRangePastEnd.body"},
@@ -119,6 +120,7 @@ var adeTaskCatalog = []struct {
 	{repos.ErrRunNotFound, ipcerr.CodeNotFound, "backend.space.ade.runNotFound.body"},
 	{ade.ErrSessionNotFound, ipcerr.CodeNotFound, "backend.space.ade.sessionNotFound.body"},
 	{repos.ErrOrchestratorKind, ipcerr.CodeBadRequest, "backend.space.ade.orchestratorKind.body"},
+	{ade.ErrHandoverChanged, ipcerr.CodeConflict, "backend.space.ade.handoverChanged.body"},
 	{ade.ErrHandoverReadOnly, ipcerr.CodeBadRequest, "backend.space.ade.handoverReadOnly.body"},
 	{ade.ErrNoMainWorktree, ipcerr.CodeNotFound, "backend.space.ade.files.noMainWorktree.body"},
 	{ade.ErrBadPath, ipcerr.CodeBadRequest, "backend.space.ade.files.badPath.body"},
@@ -207,6 +209,9 @@ func validateCreateTask(a adewire.CreateTaskArgs) error {
 	}
 	if err := validateAdeTaskJira(a.Jira); err != nil {
 		return err
+	}
+	if len(a.JiraText) > adeMaxURLBytes {
+		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.ade.urlTooLong.body", nil)
 	}
 	if err := validateAdeURL(a.HostURL, "hostUrl"); err != nil {
 		return err
@@ -334,6 +339,9 @@ func validateSetPlan(a adewire.SetPlanArgs) error {
 	if len(a.Order) > adeTaskMaxPlanKeys || len(a.Days) > adeTaskMaxPlanKeys {
 		return adeTaskInvalid("plan is too large")
 	}
+	if a.Rev == "" {
+		return adeTaskInvalid("rev is required")
+	}
 	for _, id := range a.Order {
 		if err := validateAdeTaskID(id, "order"); err != nil {
 			return err
@@ -356,6 +364,12 @@ func (s *AdeTaskService) Board(ctx context.Context) (adewire.Board, error) {
 	ctx = adeUserCtx(ctx)
 	b, err := s.Engine.Board(ctx)
 	return b, adeTaskError(err)
+}
+
+// History reads the archived tasks apart from the board.
+func (s *AdeTaskService) History(_ context.Context) (adewire.HistoryResult, error) {
+	r, err := s.Engine.History()
+	return r, adeTaskError(err)
 }
 
 func (s *AdeTaskService) ChangeRequests(ctx context.Context) (adewire.ChangeRequestsResult, error) {
@@ -820,6 +834,24 @@ func (s *AdeTaskService) RecordMerge(ctx context.Context, args adewire.RecordMer
 	return adeTaskError(s.Engine.RecordMerge(ctx, args.BranchID, args.Target))
 }
 
+func (s *AdeTaskService) BeginMerge(ctx context.Context, args adewire.BeginMergeArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return err
+	}
+	if err := validateAdeBranchName(args.Target, "target"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.BeginMerge(ctx, args.BranchID, args.Target, args.Push))
+}
+
+func (s *AdeTaskService) EndMerge(ctx context.Context, args adewire.BranchArgs) error {
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.EndMerge(args.BranchID))
+}
+
 func (s *AdeTaskService) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -981,14 +1013,14 @@ func (s *AdeTaskService) TaskProofs(ctx context.Context, args adewire.TaskArgs) 
 	return adewire.TaskProofsResult{Proofs: rows}, adeTaskError(err)
 }
 
-// DbAudit lists a task's Kira Studio calls and approvals, newest first, archived tasks too.
-func (s *AdeTaskService) DbAudit(ctx context.Context, args adewire.TaskArgs) (adewire.DbAuditResult, error) {
+// DbAudit lists a task's newest Kira Studio calls and approvals, newest first, archived tasks too.
+func (s *AdeTaskService) DbAudit(ctx context.Context, args adewire.DbAuditArgs) (adewire.DbAuditResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
 		return adewire.DbAuditResult{}, err
 	}
-	rows, err := s.Engine.DbAudit(ctx, args.TaskID)
-	return adewire.DbAuditResult{Entries: rows}, adeTaskError(err)
+	rows, total, err := s.Engine.DbAudit(ctx, args.TaskID, args.Limit)
+	return adewire.DbAuditResult{Entries: rows, Total: total}, adeTaskError(err)
 }
 
 // UpdateHandover replaces a handover body (note up to 1 MiB, others 16 KiB); empty deletes it.
@@ -1000,7 +1032,7 @@ func (s *AdeTaskService) UpdateHandover(ctx context.Context, args adewire.Update
 	if err := validateAdeNotes(args.Body); err != nil {
 		return err
 	}
-	return adeTaskError(s.Engine.UpdateHandover(ctx, args.ID, args.Body))
+	return adeTaskError(s.Engine.UpdateHandover(ctx, args.ID, args.Body, args.UpdatedAt))
 }
 
 // DismissHandover hides the "move to next stage" prompt; the draft stays.

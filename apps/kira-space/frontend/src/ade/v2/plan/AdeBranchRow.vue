@@ -35,6 +35,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { TONE_TEXT_CLASS } from '../tones';
 import AdeAttachTip from './AdeAttachTip.vue';
 import AdeAttention from './AdeAttention.vue';
@@ -66,6 +67,7 @@ const props = withDefaults(
 const panel = computed(() => props.layout === 'panel');
 const emit = defineEmits<{ forcePush: []; taskMenu: [ev: MouseEvent | HTMLElement] }>();
 const ui = useAdeBoardUiStore();
+const failures = useAdeTaskFailuresStore();
 const dialogs = useAdeDialogsStore();
 const contextMenu = useContextMenuStore();
 const tabs = useAdePanelTabsStore();
@@ -128,7 +130,7 @@ const tagText = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()))
 const split = computed(() => rowActionSplit(props.row.tag.actions));
 
 function failAction(taskId: string, err: unknown): void {
-  ui.actionError[taskId] = errorText(err);
+  failures.actionError[taskId] = errorText(err);
   ui.select(taskId);
 }
 
@@ -145,7 +147,7 @@ function act(a: BranchAction): void {
     tabs.setBranchTab(row.id, 'details');
     ui.focusRebaseLog = true;
   } else if (a.kind === 'takeOver') {
-    delete ui.actionError[row.branch.taskId];
+    delete failures.actionError[row.branch.taskId];
     takeOver.request(a.sessionId ?? '').catch((err: unknown) => failAction(row.branch.taskId, err));
   } else if (a.kind === 'start') {
     dialogs.start(row.id).catch((err: unknown) => failAction(row.branch.taskId, err));

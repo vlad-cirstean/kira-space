@@ -283,6 +283,25 @@ test('a refused move reopens the stage dialog with the typed notes', async ({ re
   await expect(notes).toHaveText('Redo the PR text.');
 });
 
+test('a second Move while the first still runs is disabled and sends nothing', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    ...snapshots(withDraft),
+    { channel: IPC.adeTaskSetTaskStep, hold: true, response: null },
+  ]);
+  await openTask(page, 'T_auth');
+  await page.locator(t('ade-step-back')).click();
+  await stageNotes(page).fill('First notes.');
+  await page.locator(t('ade-stage-move')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskSetTaskStep)).toHaveLength(1);
+  await page.locator(t('ade-step-back')).click();
+  await stageNotes(page).fill('Second notes.');
+  await expect(page.locator(t('ade-stage-move'))).toBeDisabled();
+  expect(calls(control, IPC.adeTaskSetTaskStep)).toHaveLength(1);
+  control.release(IPC.adeTaskSetTaskStep);
+});
+
 test('Task tab shows no handover; Notes lists the draft and moves; an edit sends UpdateHandover', async ({
   relaunch,
 }) => {
@@ -305,6 +324,7 @@ test('Task tab shows no handover; Notes lists the draft and moves; an edit sends
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toEqual({
     id: 'h_0',
     body: 'Corrected note.',
+    updatedAt: expect.any(Number),
   });
 });
 

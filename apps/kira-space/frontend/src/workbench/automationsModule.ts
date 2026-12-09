@@ -51,6 +51,7 @@ export function createAutomationsModule(): AutomationsModuleContext {
     tabs: {
       list: () => tabsStore.tabsForWorkspace('automations'),
       activate: (id) => tabsStore.activateTab(id),
+      patchTerminal: (id, patch) => tabsStore.patchTerminalTabState(id, patch),
     },
     host: {
       rendererDeps: {

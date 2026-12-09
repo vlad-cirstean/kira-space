@@ -2,22 +2,18 @@ package repos
 
 import (
 	"database/sql"
-	"errors"
-	"fmt"
-	"log/slog"
 
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
-	"github.com/kirathecat/kira-studio/internal/kiratime"
-	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
-	"github.com/kirathecat/kira-studio/internal/sqlitex"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
-// The rows project the api config files, written only by apifiles.Store; the repo writes just the
-// active environment.
+// apiSecretOwner repeats apifiles.SecretOwner, since apifiles imports this package's model.
+const apiSecretOwner = "api"
+
+// VariablesRepo reads the collection variables the api config files project; apifiles.Store writes
+// them.
 type VariablesRepo struct {
 	db      *sql.DB
 	cipher  Cipher
@@ -29,245 +25,34 @@ func NewVariables(db *sql.DB, cipher Cipher) *VariablesRepo {
 	return &VariablesRepo{db: db, cipher: cipher}
 }
 
-func coerceEnvironmentColor(id, color string) string {
-	if palette.Valid(color) {
-		return color
+func (r *VariablesRepo) table() varTable {
+	c, h := kiraschema.APIVariables, kiraschema.APIVariableHistory
+	return varTable{
+		scope: model.VariableScopeCollection, table: c.Table, owner: c.CollectionID, id: c.ID, name: c.Name, sortOrder: c.SortOrder,
+		isSecret: c.IsSecret, value: c.Value, desc: c.Description, secretRef: c.SecretRef, secretOwner: apiSecretOwner,
+		histTable: h.Table, histID: h.ID, histVariable: h.VariableID, histValue: h.Value, histSecret: h.IsSecret, histAt: h.RecordedAt,
+		histSealed: h.SecretValue,
 	}
-	slog.Warn("repos/variables: environment has unrecognised colour, coercing to none", "scope", "storage/variables", "id", id, "color", color)
-	return "none"
 }
 
-func (r *VariablesRepo) ListEnvironments() ([]model.Environment, error) {
-	c := kiraschema.APIEnvironments
-	sb := r.Dialect.Select(c.ID, c.Name, c.SortOrder, c.IsActive, c.Description, c.Color,
-		"COALESCE("+c.Stem+" || '.environment.yaml', '')").From(c.Table).OrderBy(c.SortOrder, c.Name)
-	rows, err := sqlb.Query(r.db, sb)
-	if err != nil {
-		return nil, fmt.Errorf("repos/variables: list environments: %w", err)
-	}
-	defer rows.Close()
-
-	out := []model.Environment{}
-	for rows.Next() {
-		var (
-			e        model.Environment
-			isActive int
-		)
-		if err := rows.Scan(&e.ID, &e.Name, &e.SortOrder, &isActive, &e.Description, &e.Color, &e.File); err != nil {
-			return nil, fmt.Errorf("repos/variables: scan environment: %w", err)
-		}
-		e.IsActive = isActive != 0
-		e.Color = coerceEnvironmentColor(e.ID, e.Color)
-		out = append(out, e)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("repos/variables: environment rows: %w", err)
-	}
-	return out, nil
+// List returns one collection's variables, ordered dense by sort_order.
+func (r *VariablesRepo) List(collectionID string) ([]model.Variable, error) {
+	return r.table().list(r.db, r.Dialect, collectionID)
 }
-
-// SetActiveEnvironment keeps at most one active row in one transaction; id "" selects "No
-// environment".
-func (r *VariablesRepo) SetActiveEnvironment(id string) error {
-	tx, err := r.db.Begin()
-	if err != nil {
-		return fmt.Errorf("repos/variables: begin: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	c := kiraschema.APIEnvironments
-	clear := r.Dialect.Update(c.Table)
-	clear.Set(clear.Assign(c.IsActive, false))
-	if _, err := sqlb.Exec(tx, clear); err != nil {
-		return fmt.Errorf("repos/variables: clear active environment: %w", err)
-	}
-	if id != "" {
-		set := r.Dialect.Update(c.Table)
-		set.Set(set.Assign(c.IsActive, true), set.Assign(c.UpdatedAt, kiratime.NowMs())).Where(set.Equal(c.ID, id))
-		res, err := sqlb.Exec(tx, set)
-		if err != nil {
-			return fmt.Errorf("repos/variables: set active environment %s: %w", id, err)
-		}
-		if err := sqlitex.RequireOneRow(res, "environment "+id); err != nil {
-			return err
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("repos/variables: commit: %w", err)
-	}
-	return nil
-}
-
-// apiSecretOwner repeats apifiles.SecretOwner, since apifiles imports this package's model.
-const apiSecretOwner = "api"
-
-func scopeColumn(scope model.VariableScope) (string, error) {
-	switch scope {
-	case model.VariableScopeCollection:
-		return kiraschema.APIVariables.CollectionID, nil
-	case model.VariableScopeEnvironment:
-		return kiraschema.APIVariables.EnvironmentID, nil
-	}
-	return "", fmt.Errorf("repos/variables: unrecognised scope %q", scope)
-}
-
-// List returns one scope's variables, ordered dense by sort_order.
-func (r *VariablesRepo) List(scope model.VariableScope, ownerID string) ([]model.Variable, error) {
-	column, err := scopeColumn(scope)
-	if err != nil {
-		return nil, err
-	}
-	if ownerID == "" {
-		return nil, fmt.Errorf("repos/variables: ownerId is required")
-	}
-	c := kiraschema.APIVariables
-	sv := kiraschema.SecretValues
-	secretSet := "EXISTS (SELECT 1 FROM " + sv.Table + " WHERE " + sv.Scope + " = '" + string(secrets.ScopeVariable) + "' AND " +
-		sv.Owner + " = '" + apiSecretOwner + "' AND " + sv.Name + " = " + c.Table + "." + c.SecretRef + ")"
-	sb := r.Dialect.Select(c.ID, c.Name, c.Value, c.IsSecret, c.SortOrder, c.Description, secretSet).From(c.Table)
-	sb.Where(sb.Equal(column, ownerID)).OrderBy(c.SortOrder, c.Name)
-	rows, err := sqlb.Query(r.db, sb)
-	if err != nil {
-		return nil, fmt.Errorf("repos/variables: query %s: %w", scope, err)
-	}
-	defer rows.Close()
-
-	out := []model.Variable{}
-	for rows.Next() {
-		v := model.Variable{Scope: scope, OwnerID: ownerID}
-		var isSecret, secretSet int
-		if err := rows.Scan(&v.ID, &v.Name, &v.Value, &isSecret, &v.SortOrder, &v.Description, &secretSet); err != nil {
-			return nil, fmt.Errorf("repos/variables: scan variable: %w", err)
-		}
-		v.IsSecret = isSecret != 0
-		v.SecretSet = v.IsSecret && secretSet != 0
-		out = append(out, v)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("repos/variables: variable rows: %w", err)
-	}
-	return out, nil
-}
-
-// Upsert creates (id "") or updates one variable; nil value keeps the stored value.
 
 // History returns a variable's prior values, newest first, never a secret's plaintext or
 // ciphertext.
 func (r *VariablesRepo) History(variableID string) ([]model.VariableHistoryEntry, error) {
-	c := kiraschema.APIVariableHistory
-	sb := r.Dialect.Select(c.ID, c.VariableID, c.Value, c.IsSecret, c.RecordedAt).From(c.Table)
-	sb.Where(sb.Equal(c.VariableID, variableID)).OrderBy(c.RecordedAt+" DESC", sqlb.RowID+" DESC")
-	rows, err := sqlb.Query(r.db, sb)
-	if err != nil {
-		return nil, fmt.Errorf("repos/variables: query history: %w", err)
-	}
-	defer rows.Close()
-
-	out := []model.VariableHistoryEntry{}
-	for rows.Next() {
-		var (
-			e        model.VariableHistoryEntry
-			isSecret int
-		)
-		if err := rows.Scan(&e.ID, &e.VariableID, &e.Value, &isSecret, msISO(&e.RecordedAt)); err != nil {
-			return nil, fmt.Errorf("repos/variables: scan history entry: %w", err)
-		}
-		e.IsSecret = isSecret != 0
-		out = append(out, e)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("repos/variables: history rows: %w", err)
-	}
-	return out, nil
+	return r.table().history(r.db, r.Dialect, variableID)
 }
 
-// Reveal accessors: called only after apivars.Service authorized; neither gates itself.
-
-// SecretRefOf names the secret a variable row points at; a non-secret row is an error.
+// SecretRefOf names the secret a variable row points at; called only after the reveal service
+// authorized.
 func (r *VariablesRepo) SecretRefOf(variableID string) (string, error) {
-	var isSecret int
-	var ref sql.NullString
-	c := kiraschema.APIVariables
-	sb := r.Dialect.Select(c.IsSecret, c.SecretRef).From(c.Table)
-	sb.Where(sb.Equal(c.ID, variableID))
-	err := sqlb.QueryRow(r.db, sb).Scan(&isSecret, &ref)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", fmt.Errorf("repos/variables: no variable %s", variableID)
-	}
-	if err != nil {
-		return "", fmt.Errorf("repos/variables: read variable %s: %w", variableID, err)
-	}
-	if isSecret == 0 || !ref.Valid || ref.String == "" {
-		return "", fmt.Errorf("repos/variables: variable %s is not a secret", variableID)
-	}
-	return ref.String, nil
+	return r.table().secretRefOf(r.db, r.Dialect, variableID)
 }
 
-// RevealHistoryValue decrypts one history entry's sealed value; apivars.Service gates the call.
+// RevealHistoryValue decrypts one history entry's sealed value; the reveal service gates the call.
 func (r *VariablesRepo) RevealHistoryValue(historyID string) (string, error) {
-	var isSecret int
-	var sealed sql.NullString
-	c := kiraschema.APIVariableHistory
-	sb := r.Dialect.Select(c.IsSecret, c.SecretValue).From(c.Table)
-	sb.Where(sb.Equal(c.ID, historyID))
-	err := sqlb.QueryRow(r.db, sb).Scan(&isSecret, &sealed)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", fmt.Errorf("repos/variables: no history entry %s", historyID)
-	}
-	if err != nil {
-		return "", fmt.Errorf("repos/variables: read history entry %s: %w", historyID, err)
-	}
-	if isSecret == 0 || !sealed.Valid {
-		return "", fmt.Errorf("repos/variables: history entry %s is not a secret", historyID)
-	}
-	plain, err := r.cipher.Decrypt(secrets.ScopeVariableHistory, sealed.String)
-	if err != nil {
-		return "", fmt.Errorf("repos/variables: decrypt history entry %s: %w", historyID, err)
-	}
-	return plain, nil
-}
-
-// SecretRefsFor maps reachable secret variable names to refs: environment beats collection, first
-// row by sort order wins.
-func (r *VariablesRepo) SecretRefsFor(collectionID, environmentID string) (map[string]string, error) {
-	out := map[string]string{}
-	for _, owner := range []struct{ column, id string }{{kiraschema.APIVariables.CollectionID, collectionID}, {kiraschema.APIVariables.EnvironmentID, environmentID}} {
-		if owner.id == "" {
-			continue
-		}
-		if err := r.mergeSecretRefs(out, owner.column, owner.id); err != nil {
-			return nil, err
-		}
-	}
-	return out, nil
-}
-
-func (r *VariablesRepo) mergeSecretRefs(out map[string]string, column, ownerID string) error {
-	c := kiraschema.APIVariables
-	sb := r.Dialect.Select(c.Name, c.IsSecret, c.SecretRef).From(c.Table)
-	sb.Where(sb.Equal(column, ownerID)).OrderBy(c.SortOrder)
-	rows, err := sqlb.Query(r.db, sb)
-	if err != nil {
-		return fmt.Errorf("repos/variables: query secrets: %w", err)
-	}
-	defer rows.Close()
-	seen := map[string]bool{}
-	for rows.Next() {
-		var name string
-		var isSecret int
-		var ref sql.NullString
-		if err := rows.Scan(&name, &isSecret, &ref); err != nil {
-			return fmt.Errorf("repos/variables: scan secret: %w", err)
-		}
-		if seen[name] {
-			continue
-		}
-		seen[name] = true
-		if isSecret == 0 || !ref.Valid || ref.String == "" {
-			delete(out, name)
-			continue
-		}
-		out[name] = ref.String
-	}
-	return rows.Err()
+	return r.table().revealHistory(r.db, r.Dialect, r.cipher, historyID)
 }

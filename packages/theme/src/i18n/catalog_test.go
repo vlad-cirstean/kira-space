@@ -30,7 +30,7 @@ var wrappers = map[string]bool{
 	"internal/agentcfg/rules.go":                     true,
 	"internal/scripts/scripts.go":                    true,
 	"apps/kira-space/internal/repocfg/rules.go":      true,
-	"apps/kira-space/internal/apifiles/rules.go":     true,
+	"apps/kira-space/internal/environments/rules.go": true,
 	"apps/kira-space/internal/connfiles/validate.go": true,
 	"apps/kira-space/internal/ade/links.go":          true,
 	"internal/agentsandbox/enforcer.go":              true,

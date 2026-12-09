@@ -27,8 +27,11 @@ type QuitStatus struct {
 	Scripts  int  `json:"scripts"`
 	Other    int  `json:"other"`
 	Keepable int  `json:"keepable"`
+	// Unsaved counts files with unsaved edits across windows; a quit discards them.
+	Unsaved int `json:"unsaved"`
 }
 
+// Total counts live work only; Unsaved is separate.
 func (s QuitStatus) Total() int { return s.Agents + s.Runs + s.Scripts + s.Other }
 
 // Quitter's handshake uses a per-window pending set: one Once-closed channel would let A's ack
@@ -74,6 +77,9 @@ func (q *Quitter) gateOf() QuitGate {
 	}
 	return nil
 }
+
+// Quitting reports whether a quit is under way, so window closes stop asking.
+func (q *Quitter) Quitting() bool { return q.started.Load() }
 
 func (q *Quitter) Asking() bool { return q.asking.Load() }
 

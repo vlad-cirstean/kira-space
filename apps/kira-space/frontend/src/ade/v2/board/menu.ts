@@ -2,8 +2,9 @@ import type { ShortcutId } from '@shared/domain/shortcuts';
 import { t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
 import type { Settings, SettingsPatch } from '../../../state/settingsDomain';
+import { revealLabelKey } from '../files/useTaskFiles';
 import type { CardModel } from '../plan/usePlanModel';
-import type { Plan, Run, Session, TaskStatusDef } from '../wire';
+import type { Plan, Run, Session, TaskFilesLaunchers, TaskStatusDef } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { type Calendar, isWeekend, LATER, nextWork, offsetToIso } from './calendar';
 import type { ChangeBaseChoice } from './changeBase';
@@ -31,6 +32,8 @@ export type TaskMenuCmd =
   | { kind: 'link'; url: string }
   | { kind: 'copy'; text: string }
   | { kind: 'review'; branchId: string }
+  | { kind: 'reveal'; branchId: string }
+  | { kind: 'openInEditor'; branchId: string }
   | { kind: 'changeBase'; act: RebaseAct }
   | { kind: 'rename' }
   | { kind: 'estimate' }
@@ -82,6 +85,7 @@ export interface TaskMenuInput {
   cal: Calendar;
   archivePending: boolean;
   choices: readonly ReviewChoice[];
+  launchers: TaskFilesLaunchers | null;
   baseChoices: readonly ChangeBaseChoice[];
   automations: readonly TaskMenuItem[];
   hostLabel: string;
@@ -201,31 +205,83 @@ function statusEntry(c: CardModel, statuses: readonly TaskStatusDef[]): TaskMenu
   };
 }
 
-function reviewEntry(choices: readonly ReviewChoice[]): TaskMenuEntry[] {
-  const item = (c: ReviewChoice, id: string, label: string): TaskMenuItem => ({
-    id,
-    label,
-    cmd: { kind: 'review', branchId: c.branchId },
+interface BranchTarget {
+  branchId: string;
+  label: string;
+  disabled?: boolean;
+  tip?: string | readonly TextPart[];
+}
+
+/** One item for a single target, else a submenu with one item per target; nothing for none. */
+function branchEntry(
+  id: string,
+  label: string,
+  targets: readonly BranchTarget[],
+  cmd: (branchId: string) => TaskMenuCmd,
+  extra: { icon?: string; shortcut?: ShortcutId } = {},
+): TaskMenuEntry[] {
+  const item = (c: BranchTarget, itemId: string, itemLabel: string): TaskMenuItem => ({
+    id: itemId,
+    label: itemLabel,
+    icon: extra.icon,
+    cmd: cmd(c.branchId),
     disabled: c.disabled,
     hint: c.tip,
   });
-  if (choices.length === 0) return [];
-  if (choices.length === 1) {
-    return [
-      {
-        type: 'item',
-        ...item(choices[0], 'ade-task-review', t('space.ade.board.taskMenu.reviewCode.label')),
-        shortcut: 'ade.reviewCode',
-      },
-    ];
+  if (targets.length === 0) return [];
+  if (targets.length === 1) {
+    return [{ type: 'item', ...item(targets[0], id, label), shortcut: extra.shortcut }];
   }
   return [
     {
       type: 'submenu',
-      id: 'ade-task-review',
-      label: t('space.ade.board.taskMenu.reviewCode.label'),
-      items: choices.map((c) => item(c, `ade-task-review-${c.branchId}`, c.label)),
+      id,
+      label,
+      items: targets.map((c) => item(c, `${id}-${c.branchId}`, c.label)),
     },
+  ];
+}
+
+function reviewEntry(choices: readonly ReviewChoice[]): TaskMenuEntry[] {
+  return branchEntry(
+    'ade-task-review',
+    t('space.ade.board.taskMenu.reviewCode.label'),
+    choices,
+    (branchId) => ({ kind: 'review', branchId }),
+    { shortcut: 'ade.reviewCode' },
+  );
+}
+
+/** Reveal and Open in VS Code per branch worktree; a branch with none targets the repo main. */
+function launchEntries(i: TaskMenuInput): TaskMenuEntry[] {
+  const l = i.launchers;
+  if (!l) return [];
+  const targets = i.card.rows.map((r) => ({
+    branchId: r.id,
+    label:
+      r.branch.worktree === ''
+        ? t('space.ade.files.target.main.label', { repo: r.repo })
+        : t('common.dotPair.label', { first: r.repo, second: r.name }),
+  }));
+  return [
+    ...(l.reveal === 'none'
+      ? []
+      : branchEntry(
+          'ade-task-reveal',
+          t(revealLabelKey(l.reveal)),
+          targets,
+          (branchId) => ({ kind: 'reveal', branchId }),
+          { icon: 'folder-opened' },
+        )),
+    ...(l.editor
+      ? branchEntry(
+          'ade-task-open-editor',
+          t('space.ade.files.openInEditor.label'),
+          targets,
+          (branchId) => ({ kind: 'openInEditor', branchId }),
+          { icon: 'code' },
+        )
+      : []),
   ];
 }
 
@@ -294,7 +350,11 @@ function planEntry(i: TaskMenuInput): TaskMenuEntry {
 export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
   const c = i.card;
   const review = c.review;
-  const out: TaskMenuEntry[] = [{ type: 'label', label: c.title }, ...reviewEntry(i.choices)];
+  const out: TaskMenuEntry[] = [
+    { type: 'label', label: c.title },
+    ...reviewEntry(i.choices),
+    ...launchEntries(i),
+  ];
   const live = c.task.runs.some((r) => r.state === 'running');
   const running = i.sessions.filter((s) => s.state === 'running' && s.mode === 'tui');
 

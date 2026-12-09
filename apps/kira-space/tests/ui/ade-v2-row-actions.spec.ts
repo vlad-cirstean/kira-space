@@ -183,7 +183,13 @@ test('the PR glyph opens the change request and marks its pending update seen', 
     'AdeTaskService.TrackedUpdates#changed',
   ).updates.find((u) => u.kind === 'changeRequest');
   if (!crFx) throw new Error('contract lacks a change request update');
-  const update = { ...crFx, taskId: 'T_cart', itemKey: 'cr:b_cart', branchId: 'b_cart' };
+  const update = {
+    ...crFx,
+    taskId: 'T_cart',
+    itemKey: 'cr:b_cart',
+    branchId: 'b_cart',
+    observedAt: 1700,
+  };
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskTrackedUpdates, response: { updates: [update] } },
     { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
@@ -203,5 +209,6 @@ test('the PR glyph opens the change request and marks its pending update seen', 
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({
     taskId: 'T_cart',
     itemKeys: ['cr:b_cart'],
+    observedAt: 1700,
   });
 });

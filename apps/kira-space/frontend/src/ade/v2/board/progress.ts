@@ -330,11 +330,21 @@ function buildSteps(i: ProgressInput, workflow: Workflow): StepProgress[] {
   });
 }
 
+/** -1 when the entry step is gone from the workflow, as the backend reads it. */
 function entryIndex(task: Task, steps: readonly { id: string }[]): number {
-  return Math.max(
-    steps.findIndex((s) => s.id === task.entryStepId),
-    0,
-  );
+  return steps.findIndex((s) => s.id === task.entryStepId);
+}
+
+function progressLabel(
+  finished: boolean,
+  removed: boolean,
+  step: StepProgress | null,
+  doneSteps: number,
+  autoCount: number,
+): string {
+  if (removed) return t('space.ade.progress.stepRemoved.label');
+  if (finished || !step) return t('common.done.status');
+  return step.name + (step.kind === 'manual' ? '' : ` ${doneSteps}/${autoCount}`);
 }
 
 export function buildTaskProgress(i: ProgressInput): TaskProgress {
@@ -362,11 +372,16 @@ export function buildTaskProgress(i: ProgressInput): TaskProgress {
     };
   }
   const steps = workflow ? buildSteps(i, workflow) : [];
-  const { path } = walkPath(
-    steps.map((s) => s.id),
-    steps,
-    entryIndex(task, steps),
-  );
+  const entry = entryIndex(task, steps);
+  // A step deleted from a live workflow leaves the task with no current step.
+  const removed = !finished && workflow !== null && entry < 0;
+  const { path } = removed
+    ? { path: [] as number[] }
+    : walkPath(
+        steps.map((s) => s.id),
+        steps,
+        entry,
+      );
   const idx = finished ? steps.length : (path[path.length - 1] ?? -1);
   const step = !finished && idx >= 0 ? (steps[idx] ?? null) : null;
   const auto = steps.filter((s) => s.kind !== 'manual' && !s.skip);
@@ -380,10 +395,7 @@ export function buildTaskProgress(i: ProgressInput): TaskProgress {
     else if (k === idx) state = s.state === 'done' ? 'done' : bad ? 'blocked' : 'current';
     return { id: s.id, name: s.name, kind: s.kind, state };
   });
-  const label =
-    finished || !step
-      ? t('common.done.status')
-      : step.name + (step.kind === 'manual' ? '' : ` ${doneSteps}/${auto.length}`);
+  const label = progressLabel(finished, removed, step, doneSteps, auto.length);
   const nick = (id: string): string =>
     id === TASK_TARGET
       ? t('space.ade.stepBlock.taskFolder.label')
@@ -393,7 +405,7 @@ export function buildTaskProgress(i: ProgressInput): TaskProgress {
     finished,
     step,
     stepIndex: workflow && !finished ? idx : -1,
-    entryIndex: workflow && !finished ? entryIndex(task, steps) : -1,
+    entryIndex: workflow && !finished ? entry : -1,
     steps,
     doneSteps,
     totalSteps: auto.length,
@@ -402,7 +414,7 @@ export function buildTaskProgress(i: ProgressInput): TaskProgress {
     label,
     showBar: !finished && step !== null && step.kind !== 'manual',
     percent: Math.round(frac * 100),
-    tone: finished ? 'green' : bad ? 'red' : 'amber',
+    tone: finished ? 'green' : bad || removed ? 'red' : 'amber',
     tipRows: steps.map((s, k) => {
       const current = !finished && k === idx;
       let value: string;

@@ -2,7 +2,6 @@ package ade
 
 import (
 	"context"
-	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -31,14 +30,16 @@ var linkRefusals = map[string]string{
 	linkErrNotLink:     "backend.space.ade.linkNotLink.body",
 	linkErrOneLink:     "backend.space.ade.linkOneLink.body",
 	linkErrAlreadyUsed: "backend.space.ade.linkAlreadyLinked.body",
+	linkErrNotJira:     "backend.space.ade.jiraNotIssue.body",
 }
 
 func linkRefusal(code string) error {
 	return invalid("%s", i18n.T(linkRefusals[code], nil))
 }
 
+// sameLinkURL compares in the form the store dedupes on, so case and fragment differences match.
 func sameLinkURL(a, b string) bool {
-	return strings.TrimRight(a, "/") == strings.TrimRight(b, "/")
+	return agentmcp.NormalizeArtifactURL(a) == agentmcp.NormalizeArtifactURL(b)
 }
 
 func (b *TaskBoard) autoLinkTitle(c linkClass) string {
@@ -103,15 +104,14 @@ func (b *TaskBoard) fileLinkLocked(ctx context.Context, tc *taskCtx, c linkClass
 			return b.setSlotLocked(t.ID, linkFiledHost, c)
 		}
 	}
-	if c.Origin == linkOriginJira && c.Ref != "" {
-		others, err := b.deps.Tasks.Artifacts(t.ID)
-		if err != nil {
-			return adewire.LinkResult{}, err
-		}
-		for _, o := range others {
-			if o.Kind == c.Kind && o.Ref == c.Ref {
-				return adewire.LinkResult{Filed: linkFiledKnown, Kind: c.Kind}, nil
-			}
+	others, err := b.deps.Tasks.Artifacts(t.ID)
+	if err != nil {
+		return adewire.LinkResult{}, err
+	}
+	for _, o := range others {
+		jiraTwin := c.Origin == linkOriginJira && c.Ref != "" && o.Kind == c.Kind && o.Ref == c.Ref
+		if jiraTwin || c.URL != "" && o.URL != "" && sameLinkURL(o.URL, c.URL) {
+			return adewire.LinkResult{Filed: linkFiledKnown, Kind: c.Kind}, nil
 		}
 	}
 	title := c.Title
@@ -210,6 +210,9 @@ func (b *TaskBoard) EditLink(ctx context.Context, args adewire.EditLinkArgs) (ad
 	res, err := b.fileLinkLocked(ctx, tc, c)
 	if err != nil {
 		return adewire.LinkResult{}, err
+	}
+	if res.Filed == linkFiledKnown {
+		return adewire.LinkResult{}, linkRefusal(linkErrAlreadyUsed)
 	}
 	if err := b.clearSlotLocked(tc.task.ID, args.Slot); err != nil {
 		return adewire.LinkResult{}, err

@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -28,6 +29,7 @@ const (
 	siteOwn   gitSite = iota // a folder of one of this task's rows
 	siteMain                 // the repo's main checkout
 	siteOther                // a worktree of another task
+	siteMerge                // the worktree of the integration branch a merge grant names
 )
 
 type gitPlanned struct {
@@ -39,6 +41,8 @@ type gitPlanned struct {
 	nick string
 	row  *model.AdeTaskBranch // siteOwn
 	call agentmcp.SpaceCall
+	// grant is the task's merge grant when this command rides on it.
+	grant *mergeGrant
 }
 
 // GitExec is the board's git for exec; TaskBoard.RunGit is the sandbox's spawn, so this seam is an
@@ -66,8 +70,9 @@ func (g gitExec) ProtectedFiles(o dbmcp.ApprovalOrigin) []string {
 	return taskFolderDenyFiles(filepath.Join(g.b.deps.FilesDir, pathSegment(o.TaskID)))
 }
 
-// RunGit implements dbmcp.GitExec; it plans again under the repo lock, as the first plan may be
-// minutes old.
+// RunGit implements dbmcp.GitExec. A read runs without the repo lock. Any other command plans
+// again under it, as the first plan may be minutes old; a network command then runs after the lock
+// drops, so a slow remote stalls no other task of the repo.
 func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (dbmcp.GitOutcome, error) {
 	b := g.b
 	ctx = gitOrigin(ctx, o)
@@ -75,15 +80,24 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
-	mu := b.repoMutex(first.rec.ID)
-	mu.Lock()
-	p, err := b.planGit(ctx, o, argv)
-	if err != nil {
-		mu.Unlock()
-		return dbmcp.GitOutcome{}, err
+	p := first
+	var mu *sync.Mutex
+	if first.cmd.Op != execcmd.GitRead {
+		mu = b.repoMutex(first.rec.ID)
+		mu.Lock()
+		if p, err = b.planGit(ctx, o, argv); err != nil {
+			mu.Unlock()
+			return dbmcp.GitOutcome{}, err
+		}
+		if onNetwork(p.cmd.Op) {
+			mu.Unlock()
+			mu = nil
+		}
 	}
 	out, err := b.runPlanned(ctx, p)
-	mu.Unlock()
+	if mu != nil {
+		mu.Unlock()
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			b.reconcileAfterGit(context.WithoutCancel(ctx), p, true)
@@ -95,6 +109,15 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	}
 	b.markStateDirty(p.tc.task.ID, true) // an exec call is agent activity; its effect shows in state.yaml
 	return out, nil
+}
+
+// onNetwork reports a command that waits on a remote.
+func onNetwork(op string) bool {
+	switch op {
+	case execcmd.GitFetch, execcmd.GitPull, execcmd.GitPush, execcmd.GitPushDelete:
+		return true
+	}
+	return false
 }
 
 func gitOrigin(ctx context.Context, o dbmcp.ApprovalOrigin) context.Context {
@@ -229,18 +252,8 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 			}
 		}
 	}
-	live, err := b.deps.Tasks.BranchesLive()
-	if err != nil {
+	if found, err := b.gitSiteForeign(ctx, p, byID); found || err != nil {
 		return err
-	}
-	for _, br := range live {
-		if br.TaskID == p.tc.task.ID {
-			continue
-		}
-		if rec, ok := byID[br.CodeRepoID]; ok && within(p.dir, b.ownWorktreePath(rec.Name, br)) {
-			p.site, p.rec, p.nick = siteOther, rec, repoNick(p.tc, rec)
-			return nil
-		}
 	}
 	for _, rec := range recs {
 		if !within(p.dir, rec.Root) {
@@ -253,6 +266,38 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 		return nil
 	}
 	return fmt.Errorf("folder %s is not a registered repo or a task worktree. Run git in a repos[].path or repos[].nextWorktree folder of state.yaml", p.dir)
+}
+
+// gitSiteForeign sets the site when the folder is another task's worktree or this task's merge
+// folder.
+func (b *TaskBoard) gitSiteForeign(ctx context.Context, p *gitPlanned, byID map[string]model.CodeRepo) (bool, error) {
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return false, err
+	}
+	for _, br := range live {
+		if br.TaskID == p.tc.task.ID {
+			continue
+		}
+		if rec, ok := byID[br.CodeRepoID]; ok && within(p.dir, b.ownWorktreePath(rec.Name, br)) {
+			p.site, p.rec, p.nick = siteOther, rec, repoNick(p.tc, rec)
+			return true, nil
+		}
+	}
+	g, ok := b.mergeGrantOf(p.tc.task.ID)
+	if !ok {
+		return false, nil
+	}
+	rec, ok := byID[g.repoID]
+	if !ok {
+		return false, nil
+	}
+	folder, err := b.mergeFolder(ctx, g, rec.Root)
+	if err != nil || folder == "" || !within(p.dir, folder) {
+		return false, err
+	}
+	p.site, p.rec, p.nick, p.grant = siteMerge, rec, repoNick(p.tc, rec), &g
+	return true, nil
 }
 
 func repoNick(tc *taskCtx, rec model.CodeRepo) string {
@@ -268,6 +313,8 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 		return nil
 	}
 	switch p.site {
+	case siteMerge:
+		return b.gateMergeSite(ctx, p, *p.grant)
 	case siteOther:
 		return fmt.Errorf("%s is a worktree of another task; it is read-only here", p.dir)
 	case siteMain:
@@ -308,7 +355,7 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 				return err
 			}
 		}
-		return b.gateDelete(p, live)
+		return b.gateDelete(ctx, p, live)
 	case execcmd.GitWorktreeAdd:
 		return b.gateWorktreeAdd(ctx, p, live)
 	case execcmd.GitWorktreeRm:
@@ -451,9 +498,9 @@ func countNamed(live []model.AdeTaskBranch, codeRepoID, name string) int {
 	return n
 }
 
-func (b *TaskBoard) gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error {
+func (b *TaskBoard) gateDelete(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
 	for _, name := range p.cmd.Names {
-		if text, err := b.reservedBranchText(context.Background(), p.rec.ID, name); err != nil {
+		if text, err := b.reservedBranchText(ctx, p.rec.ID, name); err != nil {
 			return err
 		} else if text != "" {
 			return fmt.Errorf("%q belongs to the repo; it is never deleted", name)
@@ -464,14 +511,69 @@ func (b *TaskBoard) gateDelete(p *gitPlanned, live []model.AdeTaskBranch) error 
 			}
 		}
 	}
+	if p.cmd.Op == execcmd.GitBranchDelete {
+		return b.gateLocalDelete(ctx, p, live)
+	}
 	if p.cmd.Op == execcmd.GitPushDelete && p.cmd.Branch != "" {
-		if text, err := b.reservedBranchText(context.Background(), p.rec.ID, p.cmd.Branch); err != nil {
+		if text, err := b.reservedBranchText(ctx, p.rec.ID, p.cmd.Branch); err != nil {
 			return err
 		} else if text != "" {
 			return fmt.Errorf("%q belongs to the repo; it is never deleted", p.cmd.Branch)
 		}
-		if r, ok := liveRowNamed(live, p.rec.ID, p.cmd.Branch); ok && r.TaskID != p.tc.task.ID {
+		r, ok := liveRowNamed(live, p.rec.ID, p.cmd.Branch)
+		switch {
+		case ok && r.TaskID != p.tc.task.ID:
 			return fmt.Errorf("branch %s is on task %q; it is not yours to delete", p.cmd.Branch, b.taskTitleOf(r.TaskID))
+		case ok && r.Kind == model.AdeBranchKindMine:
+			return nil
+		}
+		return b.gateRemoteDelete(ctx, p, live)
+	}
+	return nil
+}
+
+// gateRemoteDelete lets a remote branch go only when it is the upstream of one of this task's own
+// branches: a renamed branch keeps its old remote name as upstream.
+func (b *TaskBoard) gateRemoteDelete(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
+	entry, err := b.openRepo(ctx, p.rec.ID)
+	if err != nil {
+		return err
+	}
+	inv, err := entry.BranchInventory(ctx)
+	if err != nil {
+		return err
+	}
+	for _, ref := range inv {
+		if ref.Remote != "" || ref.Upstream == "" {
+			continue
+		}
+		if r, ok := liveRowNamed(live, p.rec.ID, ref.Short); ok && r.TaskID == p.tc.task.ID && r.Kind == model.AdeBranchKindMine &&
+			strings.HasSuffix(ref.Upstream, "/"+p.cmd.Remote+"/"+p.cmd.Branch) {
+			return nil
+		}
+	}
+	return fmt.Errorf("branch %s is not a branch of this task; only a task's own branch is deleted on the remote", p.cmd.Branch)
+}
+
+// gateLocalDelete refuses a local branch that tracks a remote branch unless it is this task's
+// own: such a branch is likely someone's pushed work.
+func (b *TaskBoard) gateLocalDelete(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
+	entry, err := b.openRepo(ctx, p.rec.ID)
+	if err != nil {
+		return err
+	}
+	inv, err := entry.BranchInventory(ctx)
+	if err != nil {
+		return err
+	}
+	for _, name := range p.cmd.Names {
+		if r, ok := liveRowNamed(live, p.rec.ID, name); ok && r.TaskID == p.tc.task.ID && r.Kind == model.AdeBranchKindMine {
+			continue
+		}
+		for _, ref := range inv {
+			if ref.Remote == "" && ref.Short == name && ref.Upstream != "" {
+				return fmt.Errorf("branch %s tracks %s; only a task's own branch with an upstream is deleted", name, strings.TrimPrefix(ref.Upstream, "refs/remotes/"))
+			}
 		}
 	}
 	return nil
@@ -524,6 +626,11 @@ func (b *TaskBoard) gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []m
 		} else if text != "" {
 			return errors.New(text)
 		}
+		return nil
+	}
+	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && g.repoID == p.rec.ID && c.Branch == g.target {
+		// The merge's own worktree: adopted as nobody's branch row.
+		p.grant = &g
 		return nil
 	}
 	if text, err := b.reservedBranchText(ctx, p.rec.ID, c.Branch); err != nil {
@@ -582,6 +689,9 @@ func (b *TaskBoard) gateRemote(ctx context.Context, p *gitPlanned, live []model.
 		return err
 	}
 	if p.cmd.Op != execcmd.GitPush || p.cmd.Branch == "" {
+		return nil
+	}
+	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && g.repoID == p.rec.ID && g.pushesTarget(p.cmd) {
 		return nil
 	}
 	src := p.cmd.Branch

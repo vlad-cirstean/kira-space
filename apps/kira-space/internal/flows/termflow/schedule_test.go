@@ -42,6 +42,15 @@ func rearmed(t *testing.T, clock *fakeclock.Clock) {
 	}
 }
 
+// pending counts the timers armed and not yet fired, stale ones of a closed scheduler included.
+func pending(clock *fakeclock.Clock) int {
+	n := 0
+	for clock.BlockUntil(n+1, time.Nanosecond) {
+		n++
+	}
+	return n
+}
+
 func recurring(t *testing.T, app *flowharness.App, cron string, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
 	t.Helper()
 	f := scripts.CustomScriptFields{
@@ -373,18 +382,25 @@ func TestScheduleRestart(t *testing.T) {
 	waiting := waitSched(t, app, rec.ID, 0, "waiting")
 	rearmed(t, clock)
 
+	// The closed scheduler's timer stays pending: wait for the new one's before moving the clock.
+	armed := pending(clock)
 	app.Restart()
 	if r := waitSmart(t, app, waiting.ID, "skipped"); reasonOf(r) != "Kira Space closed before you answered" {
 		t.Fatalf("reason = %q", reasonOf(r))
 	}
-	// 10:00 passed while closed: missed, no catch-up row, and the next fire still comes.
-	advance(t, clock, 2*time.Hour+30*time.Minute)
-	rearmed(t, clock)
-	if n := len(scheduledRuns(t, app, rec.ID)); n != 1 {
-		t.Fatalf("scheduled runs after the jump = %d, want the one skipped row", n)
+	if !clock.BlockUntil(armed+1, wait) {
+		t.Fatal("the new scheduler never armed a timer")
 	}
+	// 10:00 passed during a long sleep: missed, one skipped row and no catch-up run, and the next
+	// fire still comes.
+	advance(t, clock, 2*time.Hour+30*time.Minute)
+	testx.WaitUntil(t, wait, func() bool { return len(scheduledRuns(t, app, rec.ID)) == 2 })
+	if missed := scheduledRuns(t, app, rec.ID)[0]; missed.State != "skipped" || !strings.Contains(reasonOf(missed), "missed") {
+		t.Fatalf("newest scheduled run = %s %q; want a missed skipped row", missed.State, reasonOf(missed))
+	}
+	rearmed(t, clock)
 	advance(t, clock, 30*time.Minute)
-	waitSched(t, app, rec.ID, 1, "waiting")
+	waitSched(t, app, rec.ID, 2, "waiting")
 	got, err := app.W.CustomScripts.List()
 	if err != nil || len(got.Scripts) != 1 || got.Scripts[0].Schedule == nil || !got.Scripts[0].Schedule.Enabled {
 		t.Fatalf("scripts = %+v, %v", got, err)
@@ -449,6 +465,53 @@ func TestRunScheduleNow(t *testing.T) {
 	if n := len(scheduledRuns(t, app, rec.ID)); n != 1 {
 		t.Fatalf("scheduled runs = %d, want 1 (no skipped row beside a person)", n)
 	}
+	if err := app.W.ScriptRuns.Stop(scriptruns.IDArgs{ID: run.ID}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Two starts of one script at the same instant (a double click on Run now, the cron beside it)
+// yield one run: the loser is refused as still running and leaves no row.
+func TestRunScheduleNowConcurrent(t *testing.T) {
+	app := flowharness.New(t)
+	rec := recurring(t, app, "0 9 * * *", func(f *scripts.CustomScriptFields) {
+		f.Command = "sleep 30"
+		f.Schedule.Enabled = false
+	})
+	pv, err := app.W.ScriptRuns.SchedulePreview(scriptruns.ScheduleArgs{ScriptID: rec.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := scriptruns.ScheduleStartArgs{ScheduleArgs: scriptruns.ScheduleArgs{ScriptID: rec.ID}, Hash: pv.Hash}
+	const callers = 6
+	errs := make(chan error, callers)
+	gate := make(chan struct{})
+	for range callers {
+		go func() {
+			<-gate
+			_, err := app.W.ScriptRuns.RunScheduleNow(args)
+			errs <- err
+		}()
+	}
+	close(gate)
+	started, refused := 0, 0
+	for range callers {
+		switch err := <-errs; {
+		case err == nil:
+			started++
+		case errCode(err) == "E_CONFLICT" && strings.Contains(err.Error(), "still running"):
+			refused++
+		default:
+			t.Fatalf("Run now = %v", err)
+		}
+	}
+	if started != 1 || refused != callers-1 {
+		t.Fatalf("started %d, refused %d; want one run and %d refusals", started, refused, callers-1)
+	}
+	if n := len(scheduledRuns(t, app, rec.ID)); n != 1 {
+		t.Fatalf("scheduled runs = %d, want 1", n)
+	}
+	run := waitSched(t, app, rec.ID, 0, "running")
 	if err := app.W.ScriptRuns.Stop(scriptruns.IDArgs{ID: run.ID}); err != nil {
 		t.Fatal(err)
 	}

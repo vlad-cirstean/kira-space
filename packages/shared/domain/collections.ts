@@ -63,6 +63,8 @@ export interface CollectionSummary {
   name: string;
   /** The collection's config file name in the api folder. */
   file: string;
+  /** Which environment its requests read: 'off', 'active' or an environment file stem. */
+  environment: string;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;

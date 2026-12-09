@@ -63,7 +63,7 @@ function snapshots(list: Entry[] = entries()): ControlSnapshot[] {
   });
   return [
     { channel: IPC.adeTaskBoard, response: board },
-    { channel: IPC.adeTaskDbAudit, response: { entries: list } },
+    { channel: IPC.adeTaskDbAudit, response: { entries: list, total: list.length } },
   ];
 }
 
@@ -182,4 +182,40 @@ test('an audit row opens the Sessions tab on its session', async ({ relaunch }) 
   await rows(page).first().locator(t('ade-origin-session')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-sp22'))).toHaveAttribute('data-selected', 'true');
+});
+
+test('a trail longer than one page offers the older calls', async ({ relaunch }) => {
+  const all = entries();
+  const page = contract<{ entries: Entry[]; total: number }>(
+    'ade-db-audit',
+    'AdeTaskService.DbAudit#page',
+  );
+  expect(page.total).toBe(all.length);
+  const newest = all.slice(0, page.entries.length);
+  const board = snapshots(newest).find((x) => x.channel === IPC.adeTaskBoard);
+  if (!board) throw new Error('no board snapshot');
+  const { window: pg, control } = await openPlan(relaunch, [
+    board,
+    {
+      channel: IPC.adeTaskDbAudit,
+      args: { taskId: 'T_alerts', limit: 0 },
+      response: { entries: newest, total: page.total },
+    },
+    {
+      channel: IPC.adeTaskDbAudit,
+      args: { taskId: 'T_alerts', limit: newest.length + 200 },
+      response: { entries: all, total: all.length },
+    },
+  ]);
+  await openDetails(pg);
+  await expect(rows(pg)).toHaveCount(newest.length);
+  const older = pg.locator(t('ade-dbaudit-older'));
+  await expect(older).toContainText(`${newest.length} of ${all.length}`);
+  await older.click();
+  await expect(rows(pg)).toHaveCount(all.length);
+  await expect(older).toHaveCount(0);
+  expect(calls(control, IPC.adeTaskDbAudit).map((c) => c.args)).toContainEqual({
+    taskId: 'T_alerts',
+    limit: newest.length + 200,
+  });
 });

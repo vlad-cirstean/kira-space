@@ -9,6 +9,7 @@ import RunningOpsStatusItem from '@workbench/components/RunningOpsStatusItem.vue
 import StatusBarBase from '@workbench/components/StatusBar.vue';
 import StatusBarItem from '@workbench/components/StatusBarItem.vue';
 import UpdateAvailableItem from '@workbench/components/UpdateAvailableItem.vue';
+import EnvironmentStatusItem from '@workbench/environments/EnvironmentStatusItem.vue';
 import { type RunningOpItem, useRunningAutomationItems } from '@workbench/state/runningOps';
 import { computed } from 'vue';
 import AdeAgentsStatusItem from '../ade/v2/status/AdeAgentsStatusItem.vue';
@@ -109,6 +110,7 @@ function onRevealBlameCommit(): void {
           />
         </template>
       </StatusBarItem>
+      <EnvironmentStatusItem />
       <!-- Agent usage limits, ADE module only, for a provider that reports them. -->
       <AgentUsageItem
         v-if="modeStore.active === 'ade' && settingsStore.agent.usageEnabled && agentInfo.usage"

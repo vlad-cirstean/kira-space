@@ -47,9 +47,10 @@ func (b *TaskBoard) Recover(keep ...string) error {
 	b.fillRestoreOffer(runs)
 	if b.deps.AgentDir != "" {
 		stale, _ := fileservice.Host().Glob(filepath.Join(b.deps.AgentDir, "*.mcp.json"))
+		kept := b.keptTaskConfigs(keep)
 		for _, f := range stale {
-			if followed(filepath.Base(f), adoptedRuns) {
-				continue // an adopted run's agent may still read its config
+			if followed(filepath.Base(f), adoptedRuns) || slices.ContainsFunc(kept, func(p string) bool { return strings.HasPrefix(filepath.Base(f), p) }) {
+				continue // a surviving agent may still read its config
 			}
 			if err := fileservice.Host().Remove(f); err != nil && !os.IsNotExist(err) {
 				slog.Warn("ade: recover: remove mcp config", "scope", "ade", "file", f, "err", err)
@@ -67,6 +68,20 @@ func (b *TaskBoard) Recover(keep ...string) error {
 	b.notifyBoard()
 	b.startAdopted()
 	return nil
+}
+
+// keptTaskConfigs are the file name prefixes of the task-scoped MCP configs of kept sessions: a
+// reattached TUI session reloads its config on a /mcp reconnect.
+func (b *TaskBoard) keptTaskConfigs(sessionIDs []string) []string {
+	var prefixes []string
+	for _, id := range sessionIDs {
+		rec, err := b.deps.Sessions.Get(id)
+		if err != nil || rec == nil || rec.TaskID == "" || rec.Mode != model.AdeSessionModeTUI {
+			continue
+		}
+		prefixes = append(prefixes, "task-"+rec.TaskID+"-")
+	}
+	return prefixes
 }
 
 // followed says a run-scoped file (named "<run id>-...") belongs to one of the runs.

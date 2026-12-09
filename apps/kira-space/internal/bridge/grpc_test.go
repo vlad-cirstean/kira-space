@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -22,7 +22,7 @@ import (
 func TestMaskGrpcError_MasksMessageAndPartial(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
-	used := []apivars.UsedSecret{{Name: "apiToken", Rendered: secret, Placeholder: "{{apiToken}}"}}
+	used := []environments.UsedSecret{{Name: "apiToken", Rendered: secret, Placeholder: "{{apiToken}}"}}
 
 	err := grpcclient.Transport("dial tcp: bearer " + secret + " rejected")
 	err.Partial = &grpcclient.CallResult{
@@ -61,7 +61,7 @@ func TestMaskGrpcError_NoOpWithNothingUsed(t *testing.T) {
 func TestMaskGrpcResult_MasksStatusMessageAndMetadata(t *testing.T) {
 	const secret = "sk_live_super_secret_token"
 	const masked = "{{apiToken}}"
-	used := []apivars.UsedSecret{{Name: "apiToken", Rendered: secret, Placeholder: "{{apiToken}}"}}
+	used := []environments.UsedSecret{{Name: "apiToken", Rendered: secret, Placeholder: "{{apiToken}}"}}
 
 	result := grpcclient.CallResult{
 		StatusMessage: "accepted token " + secret,
@@ -134,10 +134,11 @@ func newGrpcServiceForTest(t *testing.T) (svc *GrpcService, db *storage.DB, seed
 	cipher := secrets.New()
 	variablesRepo := repos.NewVariables(db.DB, cipher)
 	repositories.Variables = variablesRepo
+	repositories.Environments = repos.NewEnvironments(db.DB, cipher)
 	fx := apifilestest.New(t, db.DB, cipher)
-	apiVars := apivars.New(variablesRepo, nil, fx.Secrets)
+	apiVars := environments.NewService(repositories.Environments, variablesRepo, nil, fx.EnvSecrets, fx.Secrets)
 
-	svc = &GrpcService{Deps: appcore.Deps{DB: db.DB, Repos: repositories, ApiVars: apiVars}}
+	svc = &GrpcService{Deps: appcore.Deps{DB: db.DB, Repos: repositories, Environments: apiVars}}
 	seedProbes = func(secretVars map[string]string) string {
 		t.Helper()
 		var vars []apifilestest.Var
@@ -242,7 +243,7 @@ func TestResolveGrpcCallSource_ResolvesTargetAndMetadataInProtoDescriptorMode(t 
 	}
 }
 
-func usedRendered(used []apivars.UsedSecret, name string) string {
+func usedRendered(used []environments.UsedSecret, name string) string {
 	for _, u := range used {
 		if u.Name == name {
 			return u.Rendered
@@ -305,7 +306,7 @@ func TestRunServerStream_MasksDialTargetSecretBeforeEmittingErrorEvent(t *testin
 	emitter := &fakeEmitter{}
 	svc := &GrpcService{Deps: appcore.Deps{Events: emitter}}
 
-	used := []apivars.UsedSecret{{Name: "host", Rendered: secretHost, Placeholder: "{{host}}"}}
+	used := []environments.UsedSecret{{Name: "host", Rendered: secretHost, Placeholder: "{{host}}"}}
 	req := grpcclient.CallRequest{
 		// Port 1: nothing listens, so the dial fails fast with "connection refused".
 		Target:      secretHost + ":1",

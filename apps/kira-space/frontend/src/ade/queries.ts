@@ -69,13 +69,15 @@ export function installAdeSignals(
   control.onAgentSettingsChanged(() => {
     void queryClient.invalidateQueries({ queryKey: agentSettingsKey });
   });
-  // Review steps are keyed by branch, so a board push cannot narrow them to its task ids.
-  const refreshReviewStep = (): void => {
-    void queryClient.invalidateQueries({ queryKey: reviewStepPrefix });
-  };
-  control.onAdeTaskReview(refreshReviewStep);
-  control.onAdeTaskBoard(refreshReviewStep);
+  // Review steps are keyed by task: a push refetches only the tasks it names. A comment write
+  // names no task and changes nothing a step shows.
+  control.onAdeTaskReview((event) => {
+    if (event.taskId) {
+      void queryClient.invalidateQueries({ queryKey: [...reviewStepPrefix, event.taskId] });
+    }
+  });
   control.onAdeTaskBoard((change) => {
+    invalidateTaskFamily(queryClient, reviewStepPrefix, change);
     invalidateTaskFamily(queryClient, handoversPrefix, change);
     invalidateTaskFamily(queryClient, artifactsPrefix, change);
     invalidateTaskFamily(queryClient, diskPrefix, change);
@@ -86,13 +88,22 @@ export function installAdeSignals(
     void queryClient.invalidateQueries({ queryKey: proofsPrefix });
   });
   // A burst of Studio calls refetches the trail once.
+  const dbAuditTasks = new Set<string>();
   const refreshDbAudit = useDebounceFn(() => {
-    void queryClient.invalidateQueries({ queryKey: dbAuditPrefix });
+    for (const taskId of dbAuditTasks) {
+      void queryClient.invalidateQueries({ queryKey: [...dbAuditPrefix, taskId] });
+    }
+    dbAuditTasks.clear();
   }, TIMING.search);
-  control.onAdeTaskDbAudit(() => {
+  control.onAdeTaskDbAudit((event) => {
+    dbAuditTasks.add(event.taskId);
     void refreshDbAudit();
   });
-  control.onAdeTaskRuns(refreshReviewStep);
+  control.onAdeTaskRuns((event) => {
+    for (const taskId of new Set(event.runs.map((r) => r.taskId))) {
+      void queryClient.invalidateQueries({ queryKey: [...reviewStepPrefix, taskId] });
+    }
+  });
   control.onAdeTaskUpdates(() => {
     void queryClient.invalidateQueries({ queryKey: trackedUpdatesKey, exact: true });
   });

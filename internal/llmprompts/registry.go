@@ -83,6 +83,15 @@ type RebaseVars struct {
 	Stack     []RebaseStackVar `json:"stack" prompt:"required"`
 }
 
+// MergeVars fills the merge prompt: Branch merges into Target; Push asks for the push.
+type MergeVars struct {
+	Repo   string `json:"repo"`
+	Branch string `json:"branch" prompt:"required"`
+	Target string `json:"target" prompt:"required"`
+	Remote string `json:"remote" prompt:"required"`
+	Push   bool   `json:"push"`
+}
+
 // RepoLineVars is one repository of a launch message; ReadOnlyRoot makes it read-only.
 type RepoLineVars struct {
 	Repo         string `json:"repo"`
@@ -213,6 +222,9 @@ type ReviewCommentVar struct {
 	Body  string `json:"body"`
 	// Uncommitted marks a comment written against worktree content no commit holds yet.
 	Uncommitted bool `json:"uncommitted"`
+	// Stale marks lines no longer found in the code (rebased away or deleted): Lines are where the
+	// comment was written.
+	Stale bool `json:"stale"`
 }
 
 type ReviewRoundVars struct {
@@ -461,6 +473,20 @@ var AdeRebasePrompt = define(Entry{
 	},
 })
 
+var AdeMergePrompt = define(Entry{
+	ID: "ade.merge.prompt", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeMergePrompt.title",
+	PurposeKey: "llmPrompts.entry.adeMergePrompt.description",
+	UsedByKey:  "llmPrompts.entry.adeMergePrompt.usedBy.body",
+	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Run git only through the exec tool, never in Bash.
+1. git fetch {{.Remote}}
+2. Use the worktree of {{.Target}} from git worktree list. If none: git worktree add PATH {{.Target}}, PATH = repos[].nextWorktree in state.yaml.
+3. In it: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
+Resolve conflicts by editing files, then git add and git commit.
+{{if .Push}}Then push: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
+If anything is unclear, ask me before changing anything.`,
+}, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true})
+
 var AdeStepPrompt = define(Entry{
 	ID: "ade.step.prompt", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeStepPrompt.title",
@@ -573,7 +599,7 @@ var AdeReviewComments = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeReviewComments.title",
 	PurposeKey: "llmPrompts.entry.adeReviewComments.description",
 	UsedByKey:  "llmPrompts.entry.adeReviewComments.usedBy.body",
-	Default: `{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}
+	Default: `{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
 {{end}}Per comment, call state review.reply once.
 change: make the change, commit it, reply what changed, resolved true.
@@ -611,7 +637,7 @@ var AdeReviewForwardMessage = define(Entry{
 	PurposeKey: "llmPrompts.entry.adeReviewForwardMessage.description",
 	UsedByKey:  "llmPrompts.entry.adeReviewForwardMessage.usedBy.body",
 	Default: `My review comments on {{.Repo}} {{.Branch}} (base {{.Base}}):
-{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}
+{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
 {{end}}Answer each question. Make the change a change comment asks for.`,
 }, reviewRoundExample)
@@ -855,4 +881,16 @@ var (
 	_ = arg(DbmcpToolExec.id, "confirm", studioApp, NextCall, `Ask the user to approve anyway; say why.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "review", studioApp, NextCall, `true: the user sees the output first. Not for git or outsideSubset.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `Only when no grammar form can do the job (verb or flag missing). The user sees the raw command, no breakdown, and always approves. Say in intent why the grammar falls short.`, NoVars{})
+)
+
+var DbmcpToolPrepare = define(Entry{
+	ID: "dbmcp.tool.prepare", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "prepare",
+	Default: "Hand the user SQL, a curl or a script to run themselves: it opens unrun in a new tab of its module. For when the user wants to run, edit or read it. Returns only prepared, never results.",
+}, NoVars{})
+
+var (
+	_ = arg(DbmcpToolPrepare.id, "kind", studioApp, NextCall, `sql, curl or script.`, NoVars{})
+	_ = arg(DbmcpToolPrepare.id, "text", studioApp, NextCall, `Verbatim, at most {{.Max}} KiB. curl: one curl command, no pipes or &&. script: shell text.`, LimitVars{Max: 256})
+	_ = arg(DbmcpToolPrepare.id, "connectionId", studioApp, NextCall, `sql only. From list.`, NoVars{})
+	_ = arg(DbmcpToolPrepare.id, "path", studioApp, NextCall, `sql only. Database path from describe; "" for the console default.`, NoVars{})
 )

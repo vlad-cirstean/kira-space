@@ -17,3 +17,8 @@ type AdeTrackedKey struct {
 	TaskID  string
 	ItemKey string
 }
+
+// AdeTrackedObservation is one item's snapshot read by an update pass.
+type AdeTrackedObservation struct {
+	TaskID, ItemKey, Kind, Snap string
+}

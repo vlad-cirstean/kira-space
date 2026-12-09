@@ -3,17 +3,22 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { expect, reviewTest, test } from './fixtures';
 import {
   ALL_ADDRESSED,
+  ANSWERED,
   IMPL_ID,
   openWindow,
   ROUND_ID,
   RUN_ID,
   reviewStep,
+  SHA,
   t,
+  target,
 } from './support/adeReviewStep';
 import { type AdeBoardFx, adeBoard, openPlan } from './support/adeV2';
+import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { emitWailsEvent } from './support/mockRuntime';
 import { pressArrow } from './support/radioKeys';
 import type { ControlSnapshot } from './support/types';
 
@@ -234,4 +239,43 @@ reviewTest('a refused Send shows inline and as an error toast', async ({ relaunc
   await page.locator(t('ade-review-send-agent')).click();
   await expect(page.locator(t('ade-review-error'))).toHaveText('round already live');
   await expect(page.locator('[data-sonner-toast]')).toContainText('round already live');
+});
+
+reviewTest('contract: a pushed review event refetches the comments', async ({ relaunch }) => {
+  const [first, second, third] = ANSWERED;
+  if (!first || !second || !third) throw new Error('fixture comments missing');
+  const open = (c: typeof first) => ({ ...c, state: 'open', reply: '', sentAt: null });
+  const { page } = await openWindow(relaunch, 'working', undefined, [], {
+    __sequence: [
+      { at: SHA, comments: [open(first), open(second), third] },
+      { at: SHA, comments: ANSWERED },
+    ],
+  });
+  const rows = page.locator(t('ade-review-comment'));
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText('Open');
+  const ev = contract<Record<string, string>>('ade-review-step', 'event:kira:adetask:review');
+  await emitWailsEvent(page, IPC.adeTaskReviewChanged, {
+    ...ev,
+    taskId: 'T_bill',
+    gitRepoId: target.gitRepoId,
+    branch: target.branch,
+  });
+  await expect(rows.nth(0)).toContainText('Addressed');
+  await expect(rows.nth(0).locator(t('ade-review-comment-reply'))).toHaveText(
+    'Renamed to chargeFor.',
+  );
+});
+
+test('contract: a workflow with a review step is refused on a host task', async ({ relaunch }) => {
+  const refused = JSON.parse(
+    contract<string>('ade-review-step', 'error:AdeTaskService.SetTaskWorkflow#review-on-host'),
+  ) as { code: string; message: string };
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskSetTaskWorkflow, error: refused },
+  ]);
+  await openTask(page);
+  await page.locator(t('ade-workflow-select')).selectOption('bugfix');
+  await expect.poll(() => calls(control, IPC.adeTaskSetTaskWorkflow)).toHaveLength(1);
+  await expect(page.locator(t('ade-workflow-error'))).toContainText(refused.message);
 });

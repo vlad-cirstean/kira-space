@@ -8,7 +8,7 @@ import { t } from '@theme/i18n';
 import { queryClient } from '@workbench/state/queryClient';
 import { defineStore } from 'pinia';
 import { markRaw } from 'vue';
-import { variablesForSend } from '../../api/state/variables';
+import { effectiveForSend } from '../../api/state/effectiveForSend';
 import { findGrpcRequestTab } from '../../api/tabs';
 import { control } from '../../bridge/control';
 import { useTabIncognitoStore } from '../../state/tabIncognito';
@@ -174,7 +174,7 @@ export const useGrpcRequestViewStore = defineStore('grpcRequestView', () => {
     rt.streaming = streaming;
 
     try {
-      const { collectionId, environmentId, values, secretNames } = await variablesForSend(
+      const { collectionId, environmentId, values, secretNames } = await effectiveForSend(
         tabId,
         tab.state.itemId,
       );

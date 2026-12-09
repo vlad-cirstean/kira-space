@@ -1,0 +1,25 @@
+{
+  "OpenedFilesService.Read": {
+    "bytes": 9,
+    "kind": "found",
+    "language": "json",
+    "limitBytes": 8388608,
+    "stat": {
+      "hash": "fbf7612302afd65c06009618d5144fcb3957387bd75bd9b9d232a27293d9c072",
+      "size": 9
+    },
+    "text": "{\"k\": 1}\n"
+  },
+  "OpenedFilesService.Write": {
+    "hash": "dafab40f7b4d7fa327626e1b23db3bc82ec124be5ac6565462fe5eaf8dac9f16"
+  },
+  "OpenedFilesService.Write#conflict": {
+    "code": "E_CONFLICT",
+    "message": "The file changed on disk. Refresh it or overwrite it."
+  },
+  "args:OpenedFilesService.Write": {
+    "baseHash": "fbf7612302afd65c06009618d5144fcb3957387bd75bd9b9d232a27293d9c072",
+    "path": "<work>/notes/b.json",
+    "text": "{\"k\": 2}\n"
+  }
+}

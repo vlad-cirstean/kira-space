@@ -201,3 +201,28 @@ func TestRepoScriptDeployedShaRun(t *testing.T) {
 	}
 	app.Contract(t, "ade-repo-script", "AdeTaskService.Branch#deployments", []adewire.Deployment{got["staging"], got["qa"]}, flowharness.Mask("checkedAt", "deployedSha"))
 }
+
+// A referenced script keeps its own environment binding: the prepare hook gets the variables, the
+// secret among them reaches the script and is masked in the setup log.
+func TestRepoScriptPrepareRunEnvironment(t *testing.T) {
+	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("first", ""))
+	f.app.SeedEnvironment(t, "Staging",
+		flowharness.APIVar{Name: "region", Value: "eu"},
+		flowharness.APIVar{Name: "api_key", Value: "p862-env-secret", Secret: true})
+	normalScript(t, f.app, scripts.CustomScriptFields{
+		Name: "Env hook", Environment: "staging", UseAdeDir: true,
+		Command: "echo \"region=$region\"\necho \"key=$api_key\"\n[ \"$api_key\" = p862-env-secret ] && echo reached",
+	}, nil)
+	setPrepareRun(t, f.app, f.repoID, runRef("Env hook", nil))
+	f.start(t, "feat/api-work")
+	br := waitSetup(t, f, "ready")
+	out := logText(t, f.app, "setup", br.ID)
+	for _, want := range []string{"region=eu", "key=" + scripts.SecretMask, "reached"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("setup log lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "p862-env-secret") {
+		t.Fatalf("setup log holds the environment secret:\n%s", out)
+	}
+}

@@ -326,6 +326,18 @@ func (m *Manager) linkState(id string, e *entry, s client.State, err error) {
 	})
 }
 
+// ClientIfStarted is Client for a caller that must never start the host: a stopped, absent or
+// failed host answers ErrNotStarted.
+func (m *Manager) ClientIfStarted(id string) (*client.Client, error) {
+	e := m.entry(id)
+	e.run.Lock()
+	defer e.run.Unlock()
+	if s := m.Info(id).State; e.client == nil || s == StateStopped || s == StateError {
+		return nil, ErrNotStarted
+	}
+	return e.client, nil
+}
+
 // Client returns the runner client of h, starting the host first when it is not connected: the
 // first task launch starts the container.
 func (m *Manager) Client(ctx context.Context, id string) (*client.Client, error) {
@@ -401,6 +413,16 @@ func (m *Manager) live(ctx context.Context, id string, h Host, e *entry) (bool, 
 		return false, fmt.Errorf("host %s: %w: %w", id, ErrRunnerSilent, err)
 	}
 	return len(busy) > 0, nil
+}
+
+// Running reports whether host id's container runs now. It never starts the host.
+func (m *Manager) Running(ctx context.Context, id string) bool {
+	h, err := m.Hosts.Get(id)
+	if err != nil {
+		return false
+	}
+	st, err := m.Backend.Status(ctx, h)
+	return err == nil && st.Running
 }
 
 // LiveVersions lists the runner versions of host id's container that hold a live session, every

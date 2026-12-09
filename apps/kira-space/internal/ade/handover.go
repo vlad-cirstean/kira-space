@@ -62,6 +62,9 @@ func (b *TaskBoard) closeHandoverPrompt(taskID string) {
 	}
 }
 
+// ErrHandoverChanged refuses an edit begun on an older copy of the row.
+var ErrHandoverChanged = errors.New("ade: handover changed since the edit began")
+
 // ErrHandoverReadOnly refuses an edit of a row that copies another task's text.
 var ErrHandoverReadOnly = errors.New("ade: handover is a copy of a child task's text")
 
@@ -288,7 +291,7 @@ func joinNotes(rows []model.AdeHandover) string {
 
 // UpdateHandover replaces a row's body; an empty body deletes the row, and a draft's deletion
 // closes its prompt.
-func (b *TaskBoard) UpdateHandover(_ context.Context, id, body string) error {
+func (b *TaskBoard) UpdateHandover(_ context.Context, id, body string, seenAt int64) error {
 	row, err := b.deps.Tasks.GetHandover(id)
 	if err != nil {
 		return err
@@ -307,6 +310,21 @@ func (b *TaskBoard) UpdateHandover(_ context.Context, id, body string) error {
 	mu := b.taskMu(row.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
+	// Re-read under the lock: the baseline is checked against the row as it stands now.
+	if row, err = b.deps.Tasks.GetHandover(id); err != nil {
+		return err
+	}
+	if row == nil {
+		return invalid("handover %s not found", id)
+	}
+	if t, err := b.deps.Tasks.GetTask(row.TaskID); err != nil {
+		return err
+	} else if t.ArchivedAt != nil {
+		return invalid("task is archived: its handovers are read-only")
+	}
+	if seenAt != 0 && row.UpdatedAt != seenAt {
+		return ErrHandoverChanged
+	}
 	if strings.TrimSpace(body) == "" {
 		if err := b.deps.Tasks.DeleteHandover(id); err != nil {
 			return err

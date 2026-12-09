@@ -135,9 +135,29 @@ test('contract: a hand edit on disk shows the banner; Accept sends the contract 
   );
 });
 
-test('contract: Discard all sends the contract args with no paths', async ({ relaunch }) => {
+test('contract: Discard all sends the contract args with the listed paths', async ({
+  relaunch,
+}) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: diskChanges() },
+  ]);
+  await openDetails(page, TASK);
+  await page.locator(t('ade-details-disk-review')).click();
+  await page.locator(t('ade-details-disk-discard-all')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskDetailsDiscardDisk)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskDetailsDiscardDisk)[0]?.args).toEqual(
+    resolveArgs('DetailsDiscardDisk'),
+  );
+});
+
+test('Discard all and Accept all name only the files the dialog lets through', async ({
+  relaunch,
+}) => {
+  const [change] = diskChanges();
+  if (!change) throw new Error('contract has no disk change');
+  const held: DiskFx = { ...change, path: 'notes/held.md', pending: true };
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskDetailsDiskChanges, response: [held, change] },
   ]);
   await openDetails(page, TASK);
   await page.locator(t('ade-details-disk-review')).click();

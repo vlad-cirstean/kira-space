@@ -1,0 +1,515 @@
+{
+  "CustomScriptsService.File#off": {
+    "editable": true,
+    "file": "env-off.yaml",
+    "hash": "<masked>",
+    "id": "env-off",
+    "lastGood": false,
+    "path": "<space>/config/runs/env-off.yaml",
+    "problem": null,
+    "text": "# Kira run. Options: AGENTS.md in this folder.\nname: env-off\nkind: script\ncommand: \"true\"\ndir: kira\n"
+  },
+  "CustomScriptsService.Form#bind": {
+    "problem": null,
+    "text": "# Kira run. Options: AGENTS.md in this folder.\nname: env-off\nkind: script\ncommand: \"true\"\ndir: kira\nenvironment: staging\n",
+    "value": {
+      "command": "true",
+      "dir": "kira",
+      "environment": "staging",
+      "kind": "script",
+      "name": "env-off"
+    }
+  },
+  "CustomScriptsService.Form#read": {
+    "problem": null,
+    "text": "# Kira run. Options: AGENTS.md in this folder.\nname: env-off\nkind: script\ncommand: \"true\"\ndir: kira\n",
+    "value": {
+      "command": "true",
+      "dir": "kira",
+      "kind": "script",
+      "name": "env-off"
+    }
+  },
+  "CustomScriptsService.List": {
+    "collections": [],
+    "dir": "<space>/config/runs",
+    "problems": [],
+    "scripts": [
+      {
+        "collection": "",
+        "color": "none",
+        "command": "printf \"%s|%s\" \"$base_url\" \"$token\"",
+        "createdAt": "<masked>",
+        "dirMode": "kira",
+        "environment": "staging",
+        "id": "env-probe",
+        "kind": "script",
+        "mcp": {
+          "description": "Prints its environment.",
+          "enabled": true,
+          "mode": "short",
+          "run": "allow",
+          "timeout": ""
+        },
+        "name": "env-probe",
+        "params": [
+          {
+            "default": [
+              "hi"
+            ],
+            "name": "note",
+            "options": [],
+            "required": false,
+            "secret": false,
+            "type": "text"
+          }
+        ],
+        "savedSecrets": [],
+        "schedule": null,
+        "smart": null,
+        "sortOrder": 0,
+        "updatedAt": "<masked>",
+        "useAdeDir": false,
+        "workingDir": ""
+      },
+      {
+        "collection": "",
+        "color": "none",
+        "command": "printf \"%s|%s\" \"$base_url\" \"$token\" > <tmp>/reached",
+        "createdAt": "<masked>",
+        "dirMode": "kira",
+        "environment": "staging",
+        "id": "env-terminal",
+        "kind": "script",
+        "mcp": null,
+        "name": "env-terminal",
+        "params": [],
+        "savedSecrets": [],
+        "schedule": null,
+        "smart": null,
+        "sortOrder": 1,
+        "updatedAt": "<masked>",
+        "useAdeDir": false,
+        "workingDir": ""
+      },
+      {
+        "collection": "",
+        "color": "none",
+        "command": "Report the build",
+        "createdAt": "<masked>",
+        "dirMode": "kira",
+        "environment": "staging",
+        "id": "env-smart",
+        "kind": "smart",
+        "mcp": null,
+        "name": "env-smart",
+        "params": [],
+        "savedSecrets": [],
+        "schedule": null,
+        "smart": {
+          "bashPatterns": [],
+          "maxBudgetUsd": 1,
+          "mcp": [],
+          "model": "sonnet",
+          "noCostCap": false,
+          "timeout": "15m",
+          "tools": [
+            "Read",
+            "Grep",
+            "Glob"
+          ]
+        },
+        "sortOrder": 2,
+        "updatedAt": "<masked>",
+        "useAdeDir": false,
+        "workingDir": ""
+      },
+      {
+        "collection": "",
+        "color": "none",
+        "command": "true",
+        "createdAt": "<masked>",
+        "dirMode": "kira",
+        "environment": "active",
+        "id": "env-active",
+        "kind": "script",
+        "mcp": null,
+        "name": "env-active",
+        "params": [],
+        "savedSecrets": [],
+        "schedule": null,
+        "smart": null,
+        "sortOrder": 3,
+        "updatedAt": "<masked>",
+        "useAdeDir": false,
+        "workingDir": ""
+      },
+      {
+        "collection": "",
+        "color": "none",
+        "command": "true",
+        "createdAt": "<masked>",
+        "dirMode": "kira",
+        "environment": "off",
+        "id": "env-off",
+        "kind": "script",
+        "mcp": null,
+        "name": "env-off",
+        "params": [],
+        "savedSecrets": [],
+        "schedule": null,
+        "smart": null,
+        "sortOrder": 4,
+        "updatedAt": "<masked>",
+        "useAdeDir": false,
+        "workingDir": ""
+      },
+      {
+        "collection": "",
+        "color": "none",
+        "command": "true",
+        "createdAt": "<masked>",
+        "dirMode": "kira",
+        "environment": "ghost",
+        "id": "env-ghost",
+        "kind": "script",
+        "mcp": null,
+        "name": "env-ghost",
+        "params": [
+          {
+            "default": [
+              "hi"
+            ],
+            "name": "note",
+            "options": [],
+            "required": false,
+            "secret": false,
+            "type": "text"
+          }
+        ],
+        "savedSecrets": [],
+        "schedule": null,
+        "smart": null,
+        "sortOrder": 5,
+        "updatedAt": "<masked>",
+        "useAdeDir": false,
+        "workingDir": ""
+      }
+    ],
+    "secretStorage": {
+      "available": true,
+      "backend": "basic_text",
+      "insecureFallback": true,
+      "reason": null
+    }
+  },
+  "EnvironmentsService.List": [
+    {
+      "color": "none",
+      "description": "",
+      "file": "staging.environment.yaml",
+      "id": "<id:1>",
+      "isActive": true,
+      "name": "Staging",
+      "sortOrder": 0
+    },
+    {
+      "color": "none",
+      "description": "",
+      "file": "prod.environment.yaml",
+      "id": "<id:2>",
+      "isActive": false,
+      "name": "Prod",
+      "sortOrder": 1
+    }
+  ],
+  "ScriptRunsService.Preview#active-none": {
+    "ade": null,
+    "allowedTools": [],
+    "blocker": "",
+    "body": "",
+    "command": "true",
+    "dir": {
+      "base": "<space>",
+      "blocker": "",
+      "branch": "",
+      "mode": "kira",
+      "path": "<space>/automations/env-active",
+      "pending": false
+    },
+    "env": [],
+    "envSecret": false,
+    "envSkipped": [],
+    "hash": "<masked>",
+    "kind": "script",
+    "maxBudgetUsd": 0,
+    "mcpServers": [],
+    "missing": [],
+    "model": "",
+    "needs": {
+      "branches": [],
+      "tasks": []
+    },
+    "prompt": [],
+    "secretIssue": "",
+    "suffix": "",
+    "timeout": "",
+    "tools": []
+  },
+  "ScriptRunsService.Preview#active-staging": {
+    "ade": null,
+    "allowedTools": [],
+    "blocker": "",
+    "body": "",
+    "command": "true",
+    "dir": {
+      "base": "<space>",
+      "blocker": "",
+      "branch": "",
+      "mode": "kira",
+      "path": "<space>/automations/env-active",
+      "pending": false
+    },
+    "env": [
+      {
+        "fromVar": "env:Staging",
+        "name": "base_url",
+        "saved": false,
+        "secret": false,
+        "value": "<http>/staging"
+      },
+      {
+        "fromVar": "env:Staging",
+        "name": "token",
+        "saved": false,
+        "secret": true,
+        "value": ""
+      }
+    ],
+    "envSecret": true,
+    "envSkipped": [
+      "bad-name",
+      "KIRA_TASK"
+    ],
+    "hash": "<masked>",
+    "kind": "script",
+    "maxBudgetUsd": 0,
+    "mcpServers": [],
+    "missing": [],
+    "model": "",
+    "needs": {
+      "branches": [],
+      "tasks": []
+    },
+    "prompt": [],
+    "secretIssue": "",
+    "suffix": "",
+    "timeout": "",
+    "tools": []
+  },
+  "ScriptRunsService.Preview#off": {
+    "ade": null,
+    "allowedTools": [],
+    "blocker": "",
+    "body": "",
+    "command": "true",
+    "dir": {
+      "base": "<space>",
+      "blocker": "",
+      "branch": "",
+      "mode": "kira",
+      "path": "<space>/automations/env-off",
+      "pending": false
+    },
+    "env": [],
+    "envSecret": false,
+    "envSkipped": [],
+    "hash": "<masked>",
+    "kind": "script",
+    "maxBudgetUsd": 0,
+    "mcpServers": [],
+    "missing": [],
+    "model": "",
+    "needs": {
+      "branches": [],
+      "tasks": []
+    },
+    "prompt": [],
+    "secretIssue": "",
+    "suffix": "",
+    "timeout": "",
+    "tools": []
+  },
+  "ScriptRunsService.Preview#shell": {
+    "ade": null,
+    "allowedTools": [],
+    "blocker": "",
+    "body": "",
+    "command": "printf \"%s|%s\" \"$base_url\" \"$token\"",
+    "dir": {
+      "base": "<space>",
+      "blocker": "",
+      "branch": "",
+      "mode": "kira",
+      "path": "<space>/automations/env-probe",
+      "pending": false
+    },
+    "env": [
+      {
+        "fromVar": "env:Staging",
+        "name": "base_url",
+        "saved": false,
+        "secret": false,
+        "value": "<http>/staging"
+      },
+      {
+        "fromVar": "env:Staging",
+        "name": "token",
+        "saved": false,
+        "secret": true,
+        "value": ""
+      },
+      {
+        "fromVar": "note",
+        "name": "KIRA_PARAM_NOTE",
+        "saved": false,
+        "secret": false,
+        "value": "hi"
+      }
+    ],
+    "envSecret": true,
+    "envSkipped": [
+      "bad-name",
+      "KIRA_TASK"
+    ],
+    "hash": "<masked>",
+    "kind": "script",
+    "maxBudgetUsd": 0,
+    "mcpServers": [],
+    "missing": [],
+    "model": "",
+    "needs": {
+      "branches": [],
+      "tasks": []
+    },
+    "prompt": [],
+    "secretIssue": "",
+    "suffix": "",
+    "timeout": "",
+    "tools": []
+  },
+  "ScriptRunsService.Preview#smart": {
+    "ade": null,
+    "allowedTools": [
+      "Read",
+      "Grep",
+      "Glob",
+      "mcp__kira-space__finish_step"
+    ],
+    "blocker": "",
+    "body": "Report the build",
+    "command": "",
+    "dir": {
+      "base": "<space>",
+      "blocker": "",
+      "branch": "",
+      "mode": "kira",
+      "path": "<space>/automations/env-smart",
+      "pending": false
+    },
+    "env": [
+      {
+        "fromVar": "env:Staging",
+        "name": "base_url",
+        "saved": false,
+        "secret": false,
+        "value": "<http>/staging"
+      }
+    ],
+    "envSecret": true,
+    "envSkipped": [
+      "token",
+      "bad-name",
+      "KIRA_TASK"
+    ],
+    "hash": "<masked>",
+    "kind": "smart",
+    "maxBudgetUsd": 1,
+    "mcpServers": [],
+    "missing": [],
+    "model": "sonnet",
+    "needs": {
+      "branches": [],
+      "tasks": []
+    },
+    "prompt": [
+      {
+        "text": "Report the build",
+        "value": "",
+        "var": ""
+      }
+    ],
+    "secretIssue": "",
+    "suffix": "When finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "timeout": "15m",
+    "tools": [
+      "Read",
+      "Grep",
+      "Glob"
+    ]
+  },
+  "ScriptRunsService.Preview#unknown": {
+    "ade": null,
+    "allowedTools": [],
+    "blocker": "environment ghost no longer exists.",
+    "body": "",
+    "command": "true",
+    "dir": {
+      "base": "<space>",
+      "blocker": "",
+      "branch": "",
+      "mode": "kira",
+      "path": "<space>/automations/env-ghost",
+      "pending": false
+    },
+    "env": [
+      {
+        "fromVar": "note",
+        "name": "KIRA_PARAM_NOTE",
+        "saved": false,
+        "secret": false,
+        "value": "hi"
+      }
+    ],
+    "envSecret": false,
+    "envSkipped": [],
+    "hash": "<masked>",
+    "kind": "script",
+    "maxBudgetUsd": 0,
+    "mcpServers": [],
+    "missing": [],
+    "model": "",
+    "needs": {
+      "branches": [],
+      "tasks": []
+    },
+    "prompt": [],
+    "secretIssue": "",
+    "suffix": "",
+    "timeout": "",
+    "tools": []
+  },
+  "args:CustomScriptsService.Form#bind": {
+    "edits": [
+      {
+        "path": [
+          "environment"
+        ],
+        "unset": false,
+        "value": "staging"
+      }
+    ],
+    "file": "env-off.yaml",
+    "text": "# Kira run. Options: AGENTS.md in this folder.\nname: env-off\nkind: script\ncommand: \"true\"\ndir: kira\n"
+  }
+}

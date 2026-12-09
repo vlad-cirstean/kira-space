@@ -128,10 +128,13 @@ func TestTaskPanelOrigins(t *testing.T) {
 	hs = handovers(t, app, task.ID)
 	app.Contract(t, tpScenario, "AdeTaskService.Handovers", adewire.HandoversResult{Handovers: hs}, tpMask)
 
-	// A user add of a reported URL keeps the agent origin; another URL has none.
+	// A user add of a reported URL is known, leaving the agent row; another URL has no session.
 	keptRes, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: "Runbook " + tpRunbook})
-	if kept := keptRes.Artifact; err != nil || kept == nil || kept.SessionID != first.SessionID {
-		t.Fatalf("re-add = %+v, %v, want sessionId %q kept", keptRes, err, first.SessionID)
+	if err != nil || keptRes.Filed != "known" {
+		t.Fatalf("re-add = %+v, %v, want known", keptRes, err)
+	}
+	if kept, _ := findArtifact(artifactsOf(t, app, task.ID), "link", "Runbook"); kept.SessionID != first.SessionID || kept.Source != "agent" {
+		t.Fatalf("row after re-add = %+v, want sessionId %q and agent source kept", kept, first.SessionID)
 	}
 	otherRes, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: "Other " + tpOther})
 	other := otherRes.Artifact

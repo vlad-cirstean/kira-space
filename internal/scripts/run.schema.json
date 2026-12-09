@@ -36,6 +36,12 @@
       "default": false,
       "description": "Run in the task's branch worktree when started from an ADE task."
     },
+    "environment": {
+      "type": "string",
+      "pattern": "^(off|active|[a-z0-9][a-z0-9-]{0,63})$",
+      "default": "off",
+      "description": "Global environment whose variables the run reads. off reads none, active reads the active one, an id pins one. A normal script gets them as environment variables, secrets included; a smart run gets plain values only."
+    },
     "params": {
       "type": "array",
       "maxItems": 20,

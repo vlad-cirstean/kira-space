@@ -14,6 +14,8 @@
       "pending": false
     },
     "env": [],
+    "envSecret": false,
+    "envSkipped": [],
     "hash": "<masked>",
     "kind": "script",
     "maxBudgetUsd": 0,

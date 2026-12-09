@@ -27,6 +27,7 @@ headless.tool.create_task.arg.repos.repo	54
 headless.tool.create_task.arg.repos.base	85
 headless.tool.create_task.arg.brief	99
 ade.rebase.prompt	338
+ade.merge.prompt	486
 ade.step.prompt	931
 ade.manual.message	816
 ade.manual.sandboxNote	266
@@ -105,6 +106,11 @@ dbmcp.tool.exec.arg.outsideSubset	173
 dbmcp.tool.exec.arg.inputs	176
 dbmcp.tool.exec.arg.confirm	40
 dbmcp.tool.exec.arg.review	67
+dbmcp.tool.prepare	186
+dbmcp.tool.prepare.arg.kind	20
+dbmcp.tool.prepare.arg.text	86
+dbmcp.tool.prepare.arg.connectionId	20
+dbmcp.tool.prepare.arg.path	66
 ade.review.comments	389
 ade.review.round.message	686
 ade.review.followup.message	466

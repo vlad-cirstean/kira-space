@@ -17,6 +17,7 @@ import {
 import { taskPatch } from '../board/panelFacts';
 import { reviewChoices } from '../board/reviewCode';
 import { shelfIds } from '../board/shelf';
+import { useTaskFileLaunchers } from '../files/useTaskFiles';
 import { useHostLabels } from '../hostLabels';
 import { useSwitchWorkflow } from '../panel/useSwitchWorkflow';
 import { useAddTaskRepo } from '../queries';
@@ -27,6 +28,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { type CardModel, usePlanModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
 
@@ -38,6 +40,7 @@ function focusable(el: Element): HTMLElement | null {
 
 export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const dialogs = useAdeDialogsStore();
   const ops = useAdeOpsStore();
   const contextMenu = useContextMenuStore();
@@ -51,6 +54,7 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const automation = useRunAutomation();
   const hostLabels = useHostLabels();
   const addRepo = useAddTaskRepo();
+  const launchers = useTaskFileLaunchers();
   const switchWorkflow = useSwitchWorkflow();
   const addRepos = useProjectOptions(() =>
     toValue(card)
@@ -61,13 +65,13 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
 
   function fail(taskId: string, err: unknown): void {
     ui.select(taskId);
-    ui.actionError[taskId] = errorText(err);
+    failures.actionError[taskId] = errorText(err);
   }
 
   async function run(cmd: TaskMenuCmd): Promise<void> {
     const c = toValue(card);
     const taskId = c.task.id;
-    delete ui.actionError[taskId];
+    delete failures.actionError[taskId];
     try {
       switch (cmd.kind) {
         case 'action':
@@ -140,6 +144,10 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
           return;
         case 'review':
           return reviewCode.open(taskId, cmd.branchId, anchor);
+        case 'reveal':
+          return await control.adeTaskFileReveal(cmd.branchId, '');
+        case 'openInEditor':
+          return await control.adeTaskFileOpenInEditor(cmd.branchId, '');
         case 'rename':
           ui.rowEdit = { taskId, field: 'title' };
           return;
@@ -218,6 +226,7 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
         hostLabels.infoOf(c.task.hostLink?.provider ?? '')?.label ?? hostLabels.labels.value,
       addRepos: addRepos.options.value.map((o) => ({ id: o.value, label: o.label })),
       workflows: switchWorkflow.options.value,
+      launchers: launchers.data.value ?? null,
       choices: reviewChoices(c, m.view.graph),
       baseChoices: changeBaseChoices(c, {
         graph: m.view.graph,

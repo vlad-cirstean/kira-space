@@ -18,6 +18,9 @@ type Fleet struct {
 	Local *Host
 	// Remote describes the runner of Docker host hostID, starting that host when it is down.
 	Remote func(ctx context.Context, hostID string) (*Remote, error)
+	// Running reports whether Docker host hostID's container runs now, without starting it. Nil
+	// means every host is asked.
+	Running func(ctx context.Context, hostID string) bool
 
 	mu      sync.Mutex
 	remotes map[string]*Host
@@ -103,11 +106,71 @@ func (f *Fleet) known() []*Host {
 	return out
 }
 
+// hostOf is the host that serves id: the one it was placed on, else the one whose session row it
+// owns (a run or terminal an earlier life started), else the local host.
 func (f *Fleet) hostOf(id string) (*Host, error) {
-	if hid := f.placed(id); hid != "" {
+	hid := f.placed(id)
+	if hid == "" {
+		hid = f.rowHost(id)
+	}
+	if hid != "" {
 		return f.For(context.Background(), hid)
 	}
 	return f.Local, nil
+}
+
+// rowHost is the Docker host that owns session id's row; "" for a local or unknown session.
+func (f *Fleet) rowHost(id string) string {
+	if f.Local.cfg.Store == nil {
+		return ""
+	}
+	hid, ok, err := f.Local.cfg.Store.HostOf(id)
+	if err != nil || !ok || hid == LocalHostID {
+		return ""
+	}
+	return hid
+}
+
+// HostOfSession is the host that owns session id's row, LocalHostID for a local or unknown one.
+func (f *Fleet) HostOfSession(id string) string {
+	if hid := f.rowHost(id); hid != "" {
+		return hid
+	}
+	return LocalHostID
+}
+
+// Rejoin builds the Host of every running Docker host that owns session rows, so the sessions an
+// earlier life left there are seen by Reattach, HeldRuns and Links. A stopped host stays stopped.
+// Errors are per host; the others are still joined.
+func (f *Fleet) Rejoin(ctx context.Context) error {
+	if f.Local.cfg.Store == nil || f.Remote == nil {
+		return nil
+	}
+	ids, err := f.Local.cfg.Store.HostIDs()
+	if err != nil {
+		return err
+	}
+	var (
+		wg   sync.WaitGroup
+		mu   sync.Mutex
+		errs []error
+	)
+	for _, id := range ids {
+		if id == LocalHostID || (f.Running != nil && !f.Running(ctx, id)) {
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := f.For(ctx, id); err != nil {
+				mu.Lock()
+				errs = append(errs, fmt.Errorf("host %s: %w", id, err))
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	return errors.Join(errs...)
 }
 
 // Compose routes a launch to its host's Compose.

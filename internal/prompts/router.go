@@ -146,6 +146,8 @@ func countTitle(k Kind, n int) string {
 		return i18n.T("backend.prompt.count.update.title", map[string]string{"count": count})
 	case KindMasking:
 		return i18n.T("backend.prompt.count.masking.title", map[string]string{"count": count})
+	case KindPrepared:
+		return i18n.T("backend.prompt.count.prepared.title", map[string]string{"count": count})
 	}
 	return ""
 }

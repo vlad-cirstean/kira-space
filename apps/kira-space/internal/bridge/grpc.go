@@ -10,8 +10,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/grpcclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/appevent"
@@ -46,7 +46,7 @@ func validDescriptorMode(mode string) bool {
 
 // resolveGrpcSource is Describe's stage 2: target and metadata substitute; protoPath, importPaths
 // and caFile never do. used accumulates for one masking replacer.
-func (s *GrpcService) resolveGrpcSource(args GrpcDescribeArgs, used *[]apivars.UsedSecret) (grpcclient.Source, error) {
+func (s *GrpcService) resolveGrpcSource(args GrpcDescribeArgs, used *[]environments.UsedSecret) (grpcclient.Source, error) {
 	src := grpcclient.Source{
 		Mode: grpcclient.SourceMode(args.DescriptorMode), Target: args.Target, TLS: args.TLS,
 		Metadata: args.Metadata, ProtoPath: args.ProtoPath, ImportPaths: args.ImportPaths,
@@ -57,7 +57,7 @@ func (s *GrpcService) resolveGrpcSource(args GrpcDescribeArgs, used *[]apivars.U
 	if !grpcHasAnyReference(args.Target, args.Metadata, "") {
 		return src, nil
 	}
-	resolver, err := s.Deps.ApiVars.NewResolver(args.CollectionID, args.EnvironmentID)
+	resolver, err := s.Deps.Environments.NewResolver(args.CollectionID, args.EnvironmentID)
 	if err != nil {
 		return grpcclient.Source{}, err
 	}
@@ -74,18 +74,18 @@ func (s *GrpcService) resolveGrpcSource(args GrpcDescribeArgs, used *[]apivars.U
 }
 
 func grpcHasAnyReference(target string, metadata []grpcclient.MetaPair, message string) bool {
-	if len(apivars.Names(target)) > 0 {
+	if len(environments.Names(target)) > 0 {
 		return true
 	}
 	for _, m := range metadata {
-		if len(apivars.Names(m.Name)) > 0 || len(apivars.Names(m.Value)) > 0 {
+		if len(environments.Names(m.Name)) > 0 || len(environments.Names(m.Value)) > 0 {
 			return true
 		}
 	}
-	return len(apivars.Names(message)) > 0
+	return len(environments.Names(message)) > 0
 }
 
-func resolveMetaPairs(resolver *apivars.Resolver, pairs []grpcclient.MetaPair) []grpcclient.MetaPair {
+func resolveMetaPairs(resolver *environments.Resolver, pairs []grpcclient.MetaPair) []grpcclient.MetaPair {
 	out := make([]grpcclient.MetaPair, len(pairs))
 	for i, m := range pairs {
 		out[i] = grpcclient.MetaPair{Name: resolver.Text(m.Name), Value: resolver.Text(m.Value)}
@@ -95,16 +95,16 @@ func resolveMetaPairs(resolver *apivars.Resolver, pairs []grpcclient.MetaPair) [
 
 // resolveGrpcCallSource is Call's stage 2: target and metadata always resolve, whatever the
 // descriptor mode, with the same Resolver as the request message.
-func (s *GrpcService) resolveGrpcCallSource(args GrpcCallArgs) (grpcclient.Source, string, []apivars.UsedSecret, error) {
+func (s *GrpcService) resolveGrpcCallSource(args GrpcCallArgs) (grpcclient.Source, string, []environments.UsedSecret, error) {
 	src := grpcclient.Source{
 		Mode: grpcclient.SourceMode(args.DescriptorMode), Target: args.Target, TLS: args.TLS,
 		Metadata: args.Metadata, ProtoPath: args.ProtoPath, ImportPaths: args.ImportPaths,
 	}
-	var used []apivars.UsedSecret
+	var used []environments.UsedSecret
 	if !grpcHasAnyReference(args.Target, args.Metadata, args.MessageJSON) {
 		return src, args.MessageJSON, used, nil
 	}
-	resolver, err := s.Deps.ApiVars.NewResolver(args.CollectionID, args.EnvironmentID)
+	resolver, err := s.Deps.Environments.NewResolver(args.CollectionID, args.EnvironmentID)
 	if err != nil {
 		return grpcclient.Source{}, "", nil, err
 	}
@@ -117,7 +117,7 @@ func (s *GrpcService) resolveGrpcCallSource(args GrpcCallArgs) (grpcclient.Sourc
 	if err := resolver.Err(); err != nil {
 		return grpcclient.Source{}, "", nil, err
 	}
-	used = make([]apivars.UsedSecret, 0, len(resolver.Used()))
+	used = make([]environments.UsedSecret, 0, len(resolver.Used()))
 	used = append(used, resolver.Used()...)
 	return src, resolvedMessage, used, nil
 }
@@ -135,7 +135,7 @@ func (s *GrpcService) Describe(ctx context.Context, args GrpcDescribeArgs) (grpc
 		return grpcclient.Schema{}, ipcerr.Required("protoPath")
 	}
 
-	var used []apivars.UsedSecret
+	var used []environments.UsedSecret
 	src, err := s.resolveGrpcSource(args, &used)
 	if err != nil {
 		return grpcclient.Schema{}, mapGrpcError(err)
@@ -384,7 +384,7 @@ var serverStreamFn = grpcclient.ServerStream
 
 // runServerStream holds one op for the stream's life and returns the terminal CallResult; history
 // records before finish so a woken renderer finds the row.
-func (s *GrpcService) runServerStream(ctx context.Context, args GrpcCallArgs, req grpcclient.CallRequest, used []apivars.UsedSecret) (grpcclient.CallResult, error) {
+func (s *GrpcService) runServerStream(ctx context.Context, args GrpcCallArgs, req grpcclient.CallRequest, used []environments.UsedSecret) (grpcclient.CallResult, error) {
 	coalescer := newGrpcCoalescer(s.Deps.Events, args.WindowKey, args.OpID)
 
 	result, err := serverStreamFn(ctx, req, coalescer.push)
@@ -415,12 +415,12 @@ func (s *GrpcService) runServerStream(ctx context.Context, args GrpcCallArgs, re
 
 // maskGrpcError masks a *grpcclient.Error's Message (and a partial result's StatusMessage, Header,
 // Trailer) back to {{name}} before mapGrpcError.
-func maskGrpcError(err error, used []apivars.UsedSecret) {
+func maskGrpcError(err error, used []environments.UsedSecret) {
 	var gerr *grpcclient.Error
 	if !errors.As(err, &gerr) {
 		return
 	}
-	replacer := apivars.Replacer(used)
+	replacer := environments.Replacer(used)
 	if replacer == nil {
 		return
 	}
@@ -438,8 +438,8 @@ func maskGrpcError(err error, used []apivars.UsedSecret) {
 
 // maskGrpcResult is maskGrpcError for success: server-supplied fields can echo a substituted
 // secret.
-func maskGrpcResult(result *grpcclient.CallResult, used []apivars.UsedSecret) {
-	replacer := apivars.Replacer(used)
+func maskGrpcResult(result *grpcclient.CallResult, used []environments.UsedSecret) {
+	replacer := environments.Replacer(used)
 	if replacer == nil {
 		return
 	}

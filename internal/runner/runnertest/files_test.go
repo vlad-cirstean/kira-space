@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -47,6 +48,38 @@ func wantCode(t *testing.T, err error, code string) {
 		t.Fatalf("got %v, want runner error %s", err, code)
 	}
 }
+
+// A streamed upload goes past the default read cap (a repository bundle), and a short or small one
+// still round-trips; the same size sent as plain chunks keeps the cap.
+func TestFilesWriteStreamPastCap(t *testing.T) {
+	f, root, _ := filesFixture(t)
+	ctx := t.Context()
+	small := payload(NewRand(2), proto.FileChunk+5)
+	if _, err := f.WriteStream(ctx, "small.bin", bytes.NewReader(small), int64(len(small))); err != nil {
+		t.Fatal(err)
+	}
+	if disk, err := os.ReadFile(filepath.Join(root, "small.bin")); err != nil || !bytes.Equal(disk, small) {
+		t.Fatalf("small stream: %v", err)
+	}
+	const big = 65 << 20 // past fileservice.DefaultMaxRead
+	zero := io.LimitReader(zeroReader{}, big)
+	if _, err := f.WriteStream(ctx, "big.bin", zero, big); err != nil {
+		t.Fatalf("a streamed upload past the default cap: %v", err)
+	}
+	if st, err := os.Stat(filepath.Join(root, "big.bin")); err != nil || st.Size() != big {
+		t.Fatalf("big file on disk: %v, %v", st, err)
+	}
+	if _, err := f.WriteStream(ctx, "short.bin", io.LimitReader(zeroReader{}, big-1), big); err == nil {
+		t.Fatal("a stream shorter than its size committed a file")
+	}
+	if _, err := os.Stat(filepath.Join(root, "short.bin")); err == nil {
+		t.Fatal("a short upload left a file")
+	}
+}
+
+type zeroReader struct{}
+
+func (zeroReader) Read(b []byte) (int, error) { clear(b); return len(b), nil }
 
 // Chunk boundaries are the hard part: sizes around one chunk, and several, must round-trip exactly,
 // and a conditional write must see the version the runner computed.

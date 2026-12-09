@@ -228,7 +228,9 @@
     "taskId": "<masked>"
   },
   "args:AdeTaskService.DetailsDiscardDisk": {
-    "paths": [],
+    "paths": [
+      "notes/<time>-<id:1>.md"
+    ],
     "taskId": "<masked>"
   },
   "args:ApprovalsService.Answer#approve": {

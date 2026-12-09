@@ -102,6 +102,8 @@ export const proofRevisionSchema = /*#__PURE__*/ z.object({
   reason: z.string(),
   createdAt: z.number(),
   steps: z.array(proofStepMetaSchema),
+  // Fingerprint of a pending edit's content; accept sends it back so a changed edit is refused.
+  token: z.string().default(''),
 });
 export type ProofRevision = z.infer<typeof proofRevisionSchema>;
 
@@ -175,6 +177,7 @@ export const proofReviewPayloadSchema = /*#__PURE__*/ z.object({
   slug: z.string(),
   name: z.string(),
   revision: z.number(),
+  token: z.string().default(''),
   reason: z.string(),
   steps: z.array(z.object({ ordinal: z.number(), description: z.string(), diff: z.string() })),
 });

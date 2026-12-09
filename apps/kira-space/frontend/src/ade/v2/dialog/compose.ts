@@ -59,6 +59,8 @@ export interface DialogState {
   autostash: boolean;
   /** `null` while loading or for a draft. */
   preview: RebasePreview | null;
+  /** The merge prompt rendered in Go; `''` while loading. */
+  mergePrompt: string;
 }
 
 export interface DialogCtx {
@@ -239,25 +241,21 @@ export function archiveSpec(ctx: DialogCtx, risk: ArchiveRisk): DialogSpec {
   };
 }
 
-const ASK = 'If anything is unclear, ask me before changing anything.';
-
-function mergeWorktree(ctx: DialogCtx, b: Branch, target: string): string {
-  return `${baseDir(ctx)}/${repoSegment(ctx.repo(b.codeRepoId).name)}/_${target}`;
-}
-
-function mergeMessage(ctx: DialogCtx, spec: DialogSpec, push: boolean): string {
-  const b = branchOf(ctx, spec.branchId ?? '') as Branch;
-  const target = spec.target ?? '';
-  const remote = ctx.repoState(b.codeRepoId).remote || 'origin';
-  const twt = mergeWorktree(ctx, b, target);
-  return [
-    `Merge ${b.name} into ${target} (repo ${ctx.repo(b.codeRepoId).nick}).`,
-    `1. git fetch ${remote}`,
-    `2. Use the ${target} worktree at ${twt} (create it if missing: git worktree add ${twt} ${remote}/${target} -B ${target})`,
-    `3. In ${twt}: git merge ${b.name}`,
-    `Resolve any conflicts. ${push ? `Then push: git push ${remote} ${target}` : 'Do not push.'}`,
-    ASK,
-  ].join('\n');
+/** Vars of `ade.merge.prompt`; the text renders in Go. */
+export function mergeVars(
+  ctx: DialogCtx,
+  spec: DialogSpec,
+  push: boolean,
+): Record<string, unknown> | null {
+  const b = spec.kind === 'merge' ? branchOf(ctx, spec.branchId ?? '') : undefined;
+  if (!b) return null;
+  return {
+    branch: b.name,
+    push,
+    remote: ctx.repoState(b.codeRepoId).remote || 'origin',
+    repo: ctx.repo(b.codeRepoId).nick,
+    target: spec.target ?? '',
+  };
 }
 
 function archiveMessage(ctx: DialogCtx, spec: DialogSpec): string {
@@ -352,7 +350,7 @@ export function templateFor(ctx: DialogCtx, spec: DialogSpec, state: DialogState
     case 'changeBase':
       return state.preview?.prompt ?? '';
     case 'merge':
-      return mergeMessage(ctx, spec, state.push);
+      return state.mergePrompt;
     case 'archive':
       return archiveMessage(ctx, spec);
     case 'session':

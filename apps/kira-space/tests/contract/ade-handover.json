@@ -43,7 +43,6 @@
         "worktree": "<home>/kira-space-wts/api/<wt>"
       }
     ],
-    "history": [],
     "pairs": [],
     "plan": {
       "backlog": [],
@@ -51,6 +50,7 @@
       "order": [
         "<id:2>"
       ],
+      "orderRev": "<masked>",
       "queuedAfter": {},
       "unpushed": {}
     },
