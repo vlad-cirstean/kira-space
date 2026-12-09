@@ -367,6 +367,8 @@ Backend: `livework` skips unreachable links and `StopAll` refuses an offline non
 
 Deviations: a note written while offline succeeds (DB-first; the host folder catches up on the next mirror), so no read-only wrapper. Not run here: macOS, Docker real-container, 4h soak, real-Mac checks of P842. Parts 1 to 17 are Done.
 
+Late fixes: `91da13003` a restarted daemon's stale-group kill now reaches forked members when the leader pid is gone (Pdeathsig kills only the direct child; flaky `TestStopAll/tags`); `6d7631e18` journal appends take their lock first come first served (a hook queued behind a writer stuck on a full disk landed after the exit record, shim got 410).
+
 ### P844 Result
 
 Done. Cause: a normal script's PTY started only from the terminal view's mount (useTerminalMount isFirstOpen), so a restored or ADE-started script waited until its Automations tab showed. Fix: the Automations seam's openTerminalTab starts the session in the terminals store (`startLaunchSession`) when the tab has a launch; restore dialogs show a failed start as a row error; RunScriptDialog, runScript and Continue in terminal await it. Dropped RestoreLaunchTTL and its flow test. Tests: termflow TestRunsRestore (backend half, unchanged), UI automations-restore and session-restore updated (start without a tab click, one open per token, failed start row error). Commits: c50111772, 0805da1d8, 0fe00e8dd.
@@ -424,6 +426,7 @@ Quit with live work asks: Stop all (ends every agent, run and script, runner-hel
 - Checks: build, vet (linux server, darwin purego), `lint:go`, `lint:dup`, `lint:dead:go`, `lint:cycles`, `lint:skips`, `lint:deps`, `lint` (catalog, copy), typecheck web and tests, biome, knip, Playwright specs above: green.
 - Deviations: `runningWork.body` is two keys (`single`, `multiple`), because check-copy U71 rejects a `count` param that is no placeholder. `agents.label` and the none text moved to `common.runningWork.*` (C3 and U182 forbid cross-module reuse and duplicates); their old keys in `space.statusBar` and `git.toolbar` are gone. `joinList` uses a module-level `Intl.ListFormat` (dup family `format`). The palette now always lists Stop all, so the two `consistency.spec.ts` palette tests changed.
 - Not run here: a real quit on macOS and Windows, a Docker host.
+- Chapter review: rounds R6 (15 findings) and R7 (5 findings) over the chapter diff, all fixed in follow-up commits; no finding survives.
 
 ## P842 owner decisions
 
