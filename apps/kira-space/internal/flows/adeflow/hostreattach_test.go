@@ -140,3 +140,18 @@ func TestHostAgentSurvivesRestart(t *testing.T) {
 	}
 	waitSession(t, app, launch.SessionID, "stopped")
 }
+
+// A host run that ended leaves nothing shipped in the host: the hook tokens go with the run.
+func TestHostRunUnshipsWhenDone(t *testing.T) {
+	f := newHostFixture(t, []fakeagent.Action{{Name: "done"}}, "")
+	f.start(t, "feat/host-unship")
+	waitRun(t, f.app, f.taskID, "one", "done")
+	testx.WaitUntil(t, waitFor, func() bool { return runnerRows(t, f.app) == 0 })
+	entries, err := os.ReadDir(filepath.Join(f.app.HostWork(), ".kira"))
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("host .kira after the run = %v, want nothing shipped left", entries)
+	}
+}

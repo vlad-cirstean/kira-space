@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"path"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostgit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hoststore"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -212,6 +214,22 @@ func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.St
 	return st, nil
 }
 
+// Forget drops what the desktop keeps for a removed host: its cached task stores, mirrors and task
+// folder copies under <Home>/hosts/<id>. Host ids are fresh per add, so nothing reuses them.
+func (p *Place) Forget(hostID string) error {
+	if hostID == "" || hostID != filepath.Base(hostID) || hostID == "." || hostID == ".." {
+		return fmt.Errorf("hostplace: bad host id %q", hostID)
+	}
+	p.mu.Lock()
+	for key := range p.stores {
+		if strings.HasPrefix(key, hostID+"\x00") {
+			delete(p.stores, key)
+		}
+	}
+	p.mu.Unlock()
+	return fileservice.Host().RemoveAll(filepath.Join(p.cfg.Home, "hosts", hostID))
+}
+
 type hostStore struct {
 	client *client.Client
 	store  *hoststore.Store
@@ -241,6 +259,9 @@ func (p *Place) Remote(ctx context.Context, hostID string) (*agentrunner.Remote,
 		ID: hostID, Name: name, Client: cl, Shell: p.cfg.Shell,
 		Ship: func(ctx context.Context, terminalID, command string) (string, error) {
 			return ship(ctx, cl, p.cfg.WorkRoot, p.cfg.ShipRoots, terminalID, command)
+		},
+		Unship: func(ctx context.Context, terminalID string) error {
+			return unship(ctx, cl, p.cfg.WorkRoot, terminalID)
 		},
 		Older: func(ver string) (*client.Client, error) {
 			ctx, cancel := context.WithTimeout(context.Background(), olderTimeout)

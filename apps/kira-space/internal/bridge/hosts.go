@@ -47,6 +47,8 @@ type HostsService struct {
 	// StopWork ends the work running in a host before its container stops, so each task shows a
 	// stop by the user and not a lost runner. Nil skips it.
 	StopWork func(ctx context.Context, hostID string) error
+	// Removed drops the desktop's own state for a host that was removed (mirrors, task caches).
+	Removed func(hostID string) error
 }
 
 // HostView is one host with its live state; ChannelHostsChanged carries the whole list.
@@ -202,6 +204,11 @@ func (s *HostsService) Remove(ctx context.Context, args HostIDArgs) error {
 	}
 	if err := s.Records.Delete(args.ID); err != nil {
 		return hostsErr(err)
+	}
+	if s.Removed != nil {
+		if err := s.Removed(args.ID); err != nil {
+			slog.Warn("hosts: drop state of removed host", "scope", "hosts", "host", args.ID, "err", err)
+		}
 	}
 	PublishHosts(s)
 	return nil

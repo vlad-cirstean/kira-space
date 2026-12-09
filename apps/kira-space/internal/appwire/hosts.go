@@ -92,6 +92,9 @@ func (w *Wired) wireHostsSvc(repositories *repos.Repos) {
 		records = &hostspkg.Store{DB: repositories.HostGitOps.DB, Dialect: repositories.HostGitOps.Dialect}
 	}
 	svc := &bridge.HostsService{Records: records, OpLog: repositories.HostGitOps, Emit: w.Emitter}
+	if w.HostPlace != nil {
+		svc.Removed = w.HostPlace.Forget
+	}
 	svc.StopWork = func(ctx context.Context, hostID string) error {
 		if w.Work == nil {
 			return nil

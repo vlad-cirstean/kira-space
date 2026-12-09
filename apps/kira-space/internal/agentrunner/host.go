@@ -69,11 +69,27 @@ type Remote struct {
 	// Ship copies the files a launch command names (hook settings and shim) into the host and
 	// returns the command with host paths. The command is a shell line this process composed.
 	Ship func(ctx context.Context, terminalID, command string) (string, error)
+	// Unship removes the files Ship copied for terminalID; nil when Ship copies nothing.
+	Unship func(ctx context.Context, terminalID string) error
 	// Older is the link to the daemon of an earlier runner version in the host; ErrGone when that
 	// daemon holds no session. A host keeps one daemon per runner version side by side.
 	Older func(ver string) (*client.Client, error)
 	// LiveVersions lists the runner versions in the host that hold a live session.
 	LiveVersions func(ctx context.Context) ([]string, error)
+}
+
+// unship removes the files a launch shipped into a Docker host once its session is over, so the
+// hook tokens do not outlive it. A local runner shipped nothing.
+func (h *Host) unship(id string) {
+	rm := h.remote()
+	if rm == nil || rm.Unship == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
+	defer cancel()
+	if err := rm.Unship(ctx, id); err != nil {
+		h.cfg.Log.Warn("agent runner: remove shipped files", "scope", "ade", "host", rm.ID, "session", id, "err", err)
+	}
 }
 
 // RemoteShell is the shell a host session starts when Remote.Shell is empty.
@@ -591,6 +607,7 @@ func (b *backend) Pump(onData func([]byte)) (int, error) {
 	var pe *proto.Error
 	if errors.As(err, &pe) {
 		_ = b.h.cfg.Store.Delete(b.id) // the runner no longer has it
+		b.h.unship(b.id)
 	}
 	if err == nil {
 		err = errors.New("agent runner: session ended without an exit")
@@ -608,6 +625,7 @@ func (b *backend) release() {
 	if err := b.h.cfg.Store.Delete(b.id); err != nil {
 		b.h.cfg.Log.Warn("agent runner: delete row", "scope", "ade", "session", b.id, "err", err)
 	}
+	b.h.unship(b.id)
 }
 
 // Stop hangs the agent up, kills it after the grace period, and detaches as the last resort (a
