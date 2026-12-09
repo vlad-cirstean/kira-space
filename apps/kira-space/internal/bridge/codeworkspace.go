@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"sort"
-	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
@@ -31,9 +30,6 @@ type CodeWorkspaceService struct {
 	Registry *codeworkspace.Registry
 	// OnReposChanged fires after a repo-list mutation so other windows re-read it.
 	OnReposChanged func()
-
-	// writeMu serializes WriteFile's hash-compare-and-replace across windows (one process).
-	writeMu sync.Mutex
 }
 
 func (s *CodeWorkspaceService) reposChanged() {
@@ -449,21 +445,9 @@ func (s *CodeWorkspaceService) WriteFile(ctx context.Context, args CodeWorkspace
 	if _, err := files.Path(args.Path); err != nil {
 		return CodeWorkspaceWriteResult{}, ipcerr.Contract("%s", err.Error())
 	}
-	s.writeMu.Lock()
 	hash, err := codeworkspace.WriteFile(files, args.Path, args.Text, args.BaseHash)
-	s.writeMu.Unlock()
-	switch {
-	case errors.Is(err, codeworkspace.ErrConflict):
-		return CodeWorkspaceWriteResult{}, ipcerr.T(ipcerr.CodeConflict, "backend.space.codeWorkspace.fileChanged.body", nil)
-	case errors.Is(err, codeworkspace.ErrTooLarge):
-		return CodeWorkspaceWriteResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.codeWorkspace.saveTooLarge.body", nil)
-	case errors.Is(err, codeworkspace.ErrNotRegular):
-		return CodeWorkspaceWriteResult{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.codeWorkspace.notRegularFile.body", nil)
-	case errors.Is(err, codeworkspace.ErrInvalidUTF8):
-		return CodeWorkspaceWriteResult{}, ipcerr.Contract("text is not valid UTF-8")
-	}
 	if err != nil {
-		return CodeWorkspaceWriteResult{}, ipcerr.Internal(err.Error())
+		return CodeWorkspaceWriteResult{}, editWriteError(err)
 	}
 	return CodeWorkspaceWriteResult{Hash: hash}, nil
 }

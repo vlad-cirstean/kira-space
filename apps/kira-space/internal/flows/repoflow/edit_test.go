@@ -174,6 +174,21 @@ func TestEditFile(t *testing.T) {
 		}
 	})
 
+	t.Run("NUL text and .git paths are refused", func(t *testing.T) {
+		got, _ := readEdit("README.md")
+		if _, err := write("README.md", "a\x00b", got.Hash); errCode(err) != "E_BAD_REQUEST" {
+			t.Errorf("NUL save = %v, want E_BAD_REQUEST", err)
+		}
+		for _, p := range []string{".git/config", "sub/.GIT/hooks/pre-commit"} {
+			if _, err := write(p, "x", ""); errCode(err) != "E_BAD_REQUEST" {
+				t.Errorf("write %q = %v, want E_BAD_REQUEST", p, err)
+			}
+		}
+		if string(disk("README.md")) == "a\x00b" {
+			t.Error("NUL text reached disk")
+		}
+	})
+
 	t.Run("symlink inside root writes the target", func(t *testing.T) {
 		got, err := readEdit("inside")
 		if err != nil || got.Kind != "found" {

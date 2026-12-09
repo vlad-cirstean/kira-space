@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -108,6 +109,8 @@ type FileContent struct {
 	LimitBytes int       `json:"limitBytes"`
 	Language   string    `json:"language"`
 	Stat       *FileStat `json:"stat,omitempty"`
+	// NotUTF8 marks found text that is not valid UTF-8: viewable, never editable.
+	NotUTF8 bool `json:"notUtf8,omitempty"`
 }
 
 // FileStat is the identity a caller keeps to skip resending an unchanged file: size plus SHA-256;
@@ -177,6 +180,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 	limit.Kind = "found"
 	limit.Bytes = len(data)
 	limit.Text = string(data)
+	limit.NotUTF8 = !utf8.Valid(data)
 	return limit, nil
 }
 

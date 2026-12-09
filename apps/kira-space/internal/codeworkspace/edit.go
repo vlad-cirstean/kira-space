@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path/filepath"
+	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
@@ -20,7 +23,25 @@ var (
 	ErrNotRegular = errors.New("codeworkspace: target is not a regular file")
 	// ErrInvalidUTF8 means the text is not valid UTF-8.
 	ErrInvalidUTF8 = errors.New("codeworkspace: text is not valid UTF-8")
+	// ErrBinary means the text holds a NUL byte near its start, so the file would read as binary.
+	ErrBinary = errors.New("codeworkspace: text holds a NUL byte")
+	// ErrGitDir means the path has a .git segment: hooks and config there are code execution.
+	ErrGitDir = errors.New("codeworkspace: path is inside .git")
 )
+
+// saveMu serializes every save in the process, so a repo-file tab and a Files window writing
+// one file cannot interleave hash compare and replace.
+var saveMu sync.Mutex
+
+// gitSegment reports whether any path segment of name is .git, case-insensitive.
+func gitSegment(name string) bool {
+	for _, seg := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == filepath.Separator }) {
+		if strings.EqualFold(seg, ".git") {
+			return true
+		}
+	}
+	return false
+}
 
 // EditContent is the edit session's read: FileContent plus the on-disk hash guarding the save, and
 // `notUtf8` for byte-inexact JSON.
@@ -71,13 +92,22 @@ func currentHash(svc *fileservice.Service, name string) (string, error) {
 }
 
 // WriteFile replaces name with text when its hash equals baseHash ("" means absent), returning the
-// new hash; callers serialize against external writers.
+// new hash. Saves serialize on saveMu; the gap between compare and replace stays open to external
+// writers.
 func WriteFile(svc *fileservice.Service, name, text, baseHash string) (string, error) {
+	saveMu.Lock()
+	defer saveMu.Unlock()
 	if len(text) > MaxReadBytes {
 		return "", ErrTooLarge
 	}
 	if !utf8.ValidString(text) {
 		return "", ErrInvalidUTF8
+	}
+	if strings.IndexByte(text[:min(len(text), binarySniffBytes)], 0) >= 0 {
+		return "", ErrBinary
+	}
+	if gitSegment(name) {
+		return "", ErrGitDir
 	}
 	info, err := svc.Stat(name)
 	switch {

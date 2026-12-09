@@ -1961,6 +1961,9 @@
         "fileChanged": {
           "body": "The file changed on disk. Refresh it or overwrite it."
         },
+        "gitDir": {
+          "body": "The Git folder can’t be edited here."
+        },
         "notRegularFile": {
           "body": "That path isn’t a regular file."
         },
@@ -1970,8 +1973,14 @@
         "repoNotFound": {
           "body": "That repository isn’t in the workspace."
         },
+        "saveBinary": {
+          "body": "The text holds a null byte, so the file would read as binary. It wasn’t saved."
+        },
         "saveTooLarge": {
           "body": "The file is too large to save."
+        },
+        "unsafeFile": {
+          "body": "That file is a symlink, a hard link or a special file, so it wasn’t saved."
         },
         "workspaceClosed": {
           "body": "The workspace was closed. Reopen it and retry."
