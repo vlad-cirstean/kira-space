@@ -157,6 +157,9 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 		if !ok {
 			return newTask{}, invalid("workflow %q not found", args.WorkflowID)
 		}
+		if err := checkWorkflowHost(args.HostID, wf); err != nil {
+			return newTask{}, err
+		}
 		task.WorkflowID, task.EntryStepID = wf.ID, firstStepID(wf)
 		for _, st := range wf.Steps {
 			if st.ID == task.EntryStepID {

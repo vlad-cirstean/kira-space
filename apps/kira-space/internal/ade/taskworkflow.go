@@ -37,6 +37,9 @@ func (b *TaskBoard) SetTaskWorkflow(_ context.Context, args adewire.SetTaskWorkf
 		if !ok {
 			return adewire.Task{}, invalid("workflow %q not found", args.WorkflowID)
 		}
+		if err := checkWorkflowHost(task.HostID, wf); err != nil {
+			return adewire.Task{}, err
+		}
 		entry = firstStepID(wf)
 	}
 	if err := b.checkNotArchiving(args.TaskID); err != nil {

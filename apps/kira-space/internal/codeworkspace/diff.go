@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // DiffSide is one side of a HEAD-vs-worktree diff, classified like FileContent.
@@ -52,6 +53,19 @@ func ReadDiffGated(ctx context.Context, s *Session, relPath string, gate DiffGat
 // passes its own tip, as "HEAD" is the main checkout's.
 func ReadDiffAt(ctx context.Context, cf *catfile.Session, root, headRev, relPath string) (DiffContent, error) {
 	return readDiffAt(ctx, cf, root, headRev, relPath, DiffGate{})
+}
+
+// ReadWorktreeSide reads relPath from the worktree alone, classified as a diff's worktree side; the
+// HEAD side is never touched.
+func ReadWorktreeSide(files *fileservice.Service, relPath string) (DiffSide, error) {
+	if _, err := files.Path(relPath); err != nil {
+		return DiffSide{}, fmt.Errorf("codeworkspace: read worktree side: %w", err)
+	}
+	w, err := ReadFileIf(files, relPath, nil)
+	if err != nil {
+		return DiffSide{}, fmt.Errorf("codeworkspace: read worktree side: %w", err)
+	}
+	return DiffSide{Kind: w.Kind, Text: w.Text, Bytes: w.Bytes, LimitBytes: w.LimitBytes, Stat: w.Stat}, nil
 }
 
 func readDiffAt(ctx context.Context, cf *catfile.Session, root, headRev, relPath string, gate DiffGate) (DiffContent, error) {

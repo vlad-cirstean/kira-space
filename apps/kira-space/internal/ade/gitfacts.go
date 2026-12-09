@@ -25,6 +25,7 @@ const (
 	branchFactsCacheCap = 512
 	mergeTreeCacheCap   = 512
 	patchIDCacheCap     = 32
+	workingHashCap      = 8192
 )
 
 type DirtyEntry struct{ Code, Path string }
@@ -53,6 +54,7 @@ type repoCaches struct {
 	ancestor *ttlcache.Cache[tipPair, bool]               // (older, newer) -> older is an ancestor of newer
 	since    *ttlcache.Cache[tipPair, int]                // (older, newer) -> commits in older..newer
 	counts   *ttlcache.Cache[tipPair, [2]int]             // (left, right) -> ahead, behind of left...right
+	hashes   *ttlcache.Cache[workingStatKey, string]      // worktree file stat -> its review content hash
 
 	ancestryMu  sync.Mutex
 	ancestrySig string
@@ -70,7 +72,8 @@ func newRepoCaches() *repoCaches {
 	a := ttlcache.New[tipPair, bool](ttlcache.WithCapacity[tipPair, bool](branchFactsCacheCap))
 	n := ttlcache.New[tipPair, int](ttlcache.WithCapacity[tipPair, int](branchFactsCacheCap))
 	k := ttlcache.New[tipPair, [2]int](ttlcache.WithCapacity[tipPair, [2]int](branchFactsCacheCap))
-	return &repoCaches{branch: b, pairs: m, contain: c, patchIDs: p, commits: r, ancestor: a, since: n, counts: k}
+	h := ttlcache.New[workingStatKey, string](ttlcache.WithCapacity[workingStatKey, string](workingHashCap))
+	return &repoCaches{branch: b, pairs: m, contain: c, patchIDs: p, commits: r, ancestor: a, since: n, counts: k, hashes: h}
 }
 
 // resolveQueuedRef resolves a queued branch name: refs/heads/<b>, else the default remote's (review

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -95,6 +96,20 @@ func (b *TaskBoard) refuseOnHost(taskID, feature string) error {
 
 func notOnHost(feature string) error {
 	return invalid("%s", i18n.T("backend.space.hosts.notOnHost.body", map[string]string{"feature": feature}))
+}
+
+// checkWorkflowHost refuses a workflow with a review step on a host task: the review panes that
+// send and finish a round are not available there, so the step would wait forever.
+func checkWorkflowHost(hostID string, wf adewire.Workflow) error {
+	if hostID == "" {
+		return nil
+	}
+	for _, st := range wf.Steps {
+		if st.Kind == adewire.KindReview {
+			return notOnHost("Review steps")
+		}
+	}
+	return nil
 }
 
 // checkNewTaskHost validates the host of a task being created: it exists, and the kind runs there.

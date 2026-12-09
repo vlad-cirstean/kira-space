@@ -213,6 +213,9 @@ type ReviewCommentVar struct {
 	Body  string `json:"body"`
 	// Uncommitted marks a comment written against worktree content no commit holds yet.
 	Uncommitted bool `json:"uncommitted"`
+	// Stale marks lines no longer found in the code (rebased away or deleted): Lines are where the
+	// comment was written.
+	Stale bool `json:"stale"`
 }
 
 type ReviewRoundVars struct {
@@ -573,7 +576,7 @@ var AdeReviewComments = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeReviewComments.title",
 	PurposeKey: "llmPrompts.entry.adeReviewComments.description",
 	UsedByKey:  "llmPrompts.entry.adeReviewComments.usedBy.body",
-	Default: `{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}
+	Default: `{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
 {{end}}Per comment, call state review.reply once.
 change: make the change, commit it, reply what changed, resolved true.
@@ -611,7 +614,7 @@ var AdeReviewForwardMessage = define(Entry{
 	PurposeKey: "llmPrompts.entry.adeReviewForwardMessage.description",
 	UsedByKey:  "llmPrompts.entry.adeReviewForwardMessage.usedBy.body",
 	Default: `My review comments on {{.Repo}} {{.Branch}} (base {{.Base}}):
-{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}
+{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
 {{end}}Answer each question. Make the change a change comment asks for.`,
 }, reviewRoundExample)
