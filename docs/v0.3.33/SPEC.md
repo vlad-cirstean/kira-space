@@ -25,7 +25,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P851: ADE review: task creation and workflow engine | Slice: Create task, branch, worktree and folder; workflows, steps, run engine, runs, task workflow. Frontend: `ade/v2/{request,run,stage}` entry points. Review then fix, findings in `plans/P851-findings.md`. | Done |
 | P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Todo |
 | P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Done |
-| P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Todo |
+| P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Done |
 | P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Todo |
 | P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Todo |
 | P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
@@ -91,3 +91,28 @@ there). All fixed.
   `internal/localsock`; `harnessflow`; 68 Playwright specs across sandbox, session, stage and port; real
   `claude` rows for hooks, config isolation and ADE runs and sessions, all passed with no skips. Not run: full
   UI suite, `lint:go`, `lint:dup`.
+
+### P854 Result
+
+Review: base `5c4d42a80`, 15 findings (2 important, 8 moderate, 5 nit). All fixed.
+
+- P854-01 (+06, 07, 08): host agents and headless runs reattach after an app restart (`Fleet.Rejoin`,
+  `hostOf` falls back to the owning session row, partial `HeldRuns` tolerated, rowless runs dropped, nil
+  release no longer panics). Stop all and Keep running see host runs. A host unreachable at boot is skipped; its
+  runs go stuck via Recover.
+- P854-02: stopping a host from Settings ends its work first (`HostsService.StopWork`); `settleAgent` treats
+  `ErrDetached` as lost unless the board is quitting (`AdeBoard.BeginQuit()` before `HostsMgr.Close()`).
+- P854-03: bundle seed streams past the upload cap (`WriteStream`, `MaxUpload` 8 GiB). Finding nuance: `--depth`
+  was already passed; the faults were buffering and the 64 MiB cap.
+- P854-04, -05: `ServePack` allows upload-pack only; routed pushes need an owned task branch and refuse the
+  default branch.
+- P854-09, -10, -11: removed host drops its stores, shipped files (`Remote.Unship`) and `<Home>/hosts/<id>`.
+- P854-12: deviation from the fix direction: the container is not stopped on a failed Check (the real
+  `TestCompleteAlpine` execs into it); Stop is allowed in `error` instead.
+- P854-13, -14, -15: task cache index saved in batches; Hosts pane errors reset per action and name the host;
+  `stopcli.Home` finds `/kira/work/runner`.
+- Checks: `go test` for hosts, bridge, appwire, storage/repos, adeflow `Host*` and the runner subsets;
+  `go test -race` on every `internal/runner/...` package; vet; typecheck:web and :tests; `hosts.spec.ts`
+  12/12; real `claude` ADE row passed. Not run: Docker tests, full non-UI suite.
+- Carried to the chapter lint pass, from P851 commits: `ineffassign` at `ade/hosttask.go:170`, `lint:dup`
+  `family.spawn` 58 over 57 and `family.sql-ident` 10 over 9 from `ade/vars.go:40`.
