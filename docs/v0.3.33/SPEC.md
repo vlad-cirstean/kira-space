@@ -29,7 +29,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Done |
 | P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Todo |
 | P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
-| P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Todo |
+| P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Done |
 | P859: SlickGrid scroll smoothness, both axes | Owner 2026-12-09: the v0.3.32 P848 fix helped a lot, but scroll is still choppy, especially horizontal, on both axes. Find the remaining per-frame cost (layout, paint, row and cell rendering, scroll handlers, column virtualisation, `will-change` and layers) with a real CDP trace, then fix. Plan from measured evidence. Owner judges feel on a real Mac. Runs after the ADE review waves (stream slot), own Opus plan. | Todo |
 
 ### P850 Result
@@ -149,3 +149,23 @@ Review: 7 findings, all fixed.
 - Checks: Go tests for agentmcp (`-race`), ade, repos, dbmcp, bridge, scriptruns, adeflow, proofflow, termflow;
   Playwright `ade-v2-db-audit`, `approvals-proof-stale`; typecheck; `lint:rules`; real `claude` rows (DB and
   ADE runs) all passed. `lint:go`/`lint:dup` hits at the time were P851/P853 code, fixed in the chapter.
+
+### P858 Result
+
+Review: 9 findings (3 moderate, 6 nit), all fixed.
+
+- P858-01, -04, -05: link duplicates compare in the store's normalized form (`NormalizeArtifactURL`);
+  editing a slot to an already shown link is refused; re-adding a stored URL returns `known` and leaves the row
+  (no title or history refresh).
+- P858-02, -08: tracked update pass uses `Observe`, reading each row inside the write transaction, so a
+  mid-pass mark-seen survives; mark-seen carries `observedAt` and acknowledges only what the user saw
+  (`observedAt` required, 0 marks nothing).
+- P858-03: Jira text for a new task parses in the backend (`jiraText`, `ParseJiraRef`); `jira.ts` deleted;
+  non-ticket URLs refused with `backend.space.ade.jiraNotIssue.body`. Wails bindings are gitignored; wire types
+  hand-updated.
+- P858-06: found links read at most the row cap of handovers.
+- P858-07: timer-driven update passes reuse the board snapshot; a pass after a board push still rebuilds.
+- P858-09: failed folder import keeps the stored folder watched.
+- Renamed `AdePortDialogShell.vue` to `AdePortFrame.vue`: the `lint:dup` dialog family counts by file name.
+- Checks: Go tests for ade, bridge, storage, agentmcp, adeflow, configsyncflow; 108 Playwright `ui` specs
+  (3 load flakes, pass on lone rerun); `lint:go`, `lint:dup`, typechecks clean. Not run: visual suites.
