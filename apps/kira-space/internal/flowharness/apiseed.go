@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles/apifilestest"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
@@ -50,6 +51,24 @@ func (a *App) RemoveEnvironmentFile(t testing.TB, file string) {
 func (a *App) SeedCollection(t testing.TB, name string, vars ...APIVar) model.Collection {
 	t.Helper()
 	file := a.seeder().Collection(t, name, vars...)
+	tree, err := a.W.Collections.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range tree.Collections {
+		if c.File == file {
+			return c.Collection
+		}
+	}
+	t.Fatalf("collection file %s did not load", file)
+	return model.Collection{}
+}
+
+// SeedCollectionBound writes a collection file reading binding (off, active or an environment
+// stem) and returns its row.
+func (a *App) SeedCollectionBound(t testing.TB, name string, binding environments.Binding, vars ...APIVar) model.Collection {
+	t.Helper()
+	file := a.seeder().CollectionBound(t, name, binding, vars...)
 	tree, err := a.W.Collections.List()
 	if err != nil {
 		t.Fatal(err)

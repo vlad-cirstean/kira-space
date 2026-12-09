@@ -113,7 +113,8 @@ func (s *EnvironmentsService) AgentAccess() ([]agentapi.EnvView, error) {
 	return envs, nil
 }
 
-// EnvironmentsEffectiveArgs names what a request reads; either id may be "".
+// EnvironmentsEffectiveArgs names what a request reads; either id may be "". EnvironmentID is the
+// environment active for the caller; the collection's binding decides whether it applies.
 type EnvironmentsEffectiveArgs struct {
 	EnvironmentID string `json:"environmentId"`
 	CollectionID  string `json:"collectionId"`
@@ -122,5 +123,5 @@ type EnvironmentsEffectiveArgs struct {
 // Effective answers the variables a request in the collection reads under the environment, by
 // precedence; a secret carries no value.
 func (s *EnvironmentsService) Effective(args EnvironmentsEffectiveArgs) ([]environments.EffectiveVariable, error) {
-	return ipcerr.InternalResult(s.Deps.Environments.Effective(args.CollectionID, args.EnvironmentID))
+	return ipcerr.InternalResult(s.Deps.Environments.EffectiveFor(args.CollectionID, args.EnvironmentID))
 }

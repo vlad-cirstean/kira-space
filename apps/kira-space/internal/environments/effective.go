@@ -101,3 +101,13 @@ func secretRefs(vars []EffectiveVariable) map[string]secretRef {
 	}
 	return out
 }
+
+// EffectiveFor answers what a send in collectionID reads when active is the environment active for
+// the caller: the collection's binding accepts, ignores or replaces it.
+func (s *Service) EffectiveFor(collectionID, active string) ([]EffectiveVariable, error) {
+	envID, err := s.environmentFor(collectionID, active)
+	if err != nil {
+		return nil, err
+	}
+	return s.Effective(collectionID, envID)
+}

@@ -605,3 +605,43 @@ func TestAgentSettingsReferencesStayText(t *testing.T) {
 		t.Fatal("applied file holds a secret value")
 	}
 }
+
+// Environments sync as their own module; an environment file still shared under api/ is shown
+// blocked and never written, since environments left the api folder.
+func TestEnvironmentsModuleAndMovedFile(t *testing.T) {
+	app := flowharness.New(t)
+	repo := app.NewRepo("shared-env")
+	repo.Commit("init", map[string]string{
+		"kira-config.yaml":                   "version: 1\nmodules: [api, environments]\n",
+		"environments/prod.environment.yaml": "name: Prod\nvariables:\n  - name: token\n    secret: ${secret:prod.token}\n",
+		"api/old.environment.yaml":           "name: Old\n",
+	})
+	svc := app.W.ConfigSyncSvc
+	if _, err := svc.SetRepo(bridge.ConfigSyncSetRepoArgs{URL: "file://" + repo.Dir, Branch: "main", WindowKey: "w1"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range []string{"api", "environments"} {
+		if _, err := svc.SetMode(bridge.ConfigSyncModeArgs{Module: m, Mode: "shared"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pv, err := svc.Preview()
+	if err != nil {
+		t.Fatalf("Preview: %v", err)
+	}
+	if r := row(t, pv, "environments/prod.environment.yaml"); r.Kind == configsync.KindBlocked {
+		t.Errorf("environments row blocked: %+v", r)
+	}
+	if r := row(t, pv, "api/old.environment.yaml"); r.Kind != configsync.KindBlocked || r.Problem == "" {
+		t.Errorf("api environment row = %+v, want blocked with a problem", r)
+	}
+	if _, err := svc.Apply(bridge.ConfigSyncApplyArgs{Token: pv.Token}); err != nil {
+		t.Fatalf("Apply: %v", err)
+	}
+	if got := read(t, filepath.Join(app.ConfigDir("environments"), "prod.environment.yaml")); !strings.Contains(got, "${secret:prod.token}") {
+		t.Errorf("applied environment = %q, want the shared text", got)
+	}
+	if _, err := os.Stat(filepath.Join(app.ConfigDir("api"), "old.environment.yaml")); err == nil {
+		t.Error("a blocked api environment file was written")
+	}
+}

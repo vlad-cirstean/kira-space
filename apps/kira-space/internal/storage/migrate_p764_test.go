@@ -64,7 +64,7 @@ func TestMigration0114LegacyColours(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got string
-	if err := db.QueryRow(`SELECT group_concat(id || ':' || color, ',') FROM (SELECT * FROM api_environments ORDER BY id)`).Scan(&got); err != nil {
+	if err := db.QueryRow(`SELECT group_concat(id || ':' || color, ',') FROM (SELECT * FROM environments ORDER BY id)`).Scan(&got); err != nil {
 		t.Fatal(err)
 	}
 	if want := "e1:lime,e2:red"; got != want {
