@@ -238,13 +238,37 @@ async function rowMenu(page: Page, path: string, id: string): Promise<void> {
   await page.locator(menuItem(id)).click();
 }
 
-test('the row menu reveals and opens the row file; the header has no launch buttons', async ({
+test('the header buttons reveal and open the open file, else the root; same look, with labels', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
-  await expect(page.locator(t('ade-files-refresh'))).toBeVisible();
-  await expect(page.locator(t('ade-files-reveal'))).toHaveCount(0);
-  await expect(page.locator(t('ade-files-open-editor'))).toHaveCount(0);
+  const reveal = page.locator(t('ade-files-reveal'));
+  const editor = page.locator(t('ade-files-open-editor'));
+  await expect(reveal).toHaveText('Reveal in file manager');
+  await expect(editor).toHaveText('Open in VS Code');
+  await expect(reveal.locator('.codicon-folder-opened')).toBeVisible();
+  await expect(editor.locator('.codicon-code')).toBeVisible();
+  const cls = async (l: typeof reveal) => (await l.getAttribute('class')) ?? '';
+  expect(await cls(reveal)).toBe(await cls(editor));
+  expect(await cls(reveal)).toContain('h-control');
+  await reveal.click();
+  await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({
+    branchId: FILES_BRANCH,
+    path: '',
+  });
+  await openTaskFile(page, 'README.md');
+  await editor.click();
+  await expect.poll(() => calls(control, IPC.adeTaskFileOpenInEditor)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskFileOpenInEditor)[0]?.args).toEqual({
+    branchId: FILES_BRANCH,
+    path: 'README.md',
+  });
+  await expect(page.locator(t('ade-files-launch-error'))).toHaveCount(0);
+});
+
+test('the row menu reveals and opens the row file', async ({ relaunch }) => {
+  const { window: page, control } = await openFilesWindow(relaunch, taskFilesControl());
   await page.locator(`${t('ade-files-row')}[data-path="README.md"]`).click({ button: 'right' });
   await expect(page.locator(menuItem('reveal'))).toContainText('Reveal in file manager');
   await page.locator(menuItem('reveal')).click();
@@ -259,7 +283,6 @@ test('the row menu reveals and opens the row file; the header has no launch butt
     branchId: FILES_BRANCH,
     path: 'README.md',
   });
-  await expect(page.locator(t('ade-files-launch-error'))).toHaveCount(0);
 });
 
 test('contract: a missing editor shows its message', async ({ relaunch }) => {
@@ -272,13 +295,18 @@ test('contract: a missing editor shows its message', async ({ relaunch }) => {
   await expect(page.locator(t('ade-files-launch-error'))).toContainText(missing.message);
 });
 
-test('a build with no launchers shows no row menu launch items', async ({ relaunch }) => {
+test('a build with no launchers shows neither header button nor row menu item', async ({
+  relaunch,
+}) => {
   const { window: page } = await openFilesWindow(
     relaunch,
     taskFilesControl([
       { channel: IPC.adeTaskFilesLaunchers, response: { reveal: 'none', editor: false } },
     ]),
   );
+  await expect(page.locator(t('ade-files-refresh'))).toBeVisible();
+  await expect(page.locator(t('ade-files-reveal'))).toHaveCount(0);
+  await expect(page.locator(t('ade-files-open-editor'))).toHaveCount(0);
   await page.locator(`${t('ade-files-row')}[data-path="README.md"]`).click({ button: 'right' });
   await expect(page.locator(menuItem('reveal'))).toHaveCount(0);
   await expect(page.locator(menuItem('open-in-editor'))).toHaveCount(0);

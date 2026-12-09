@@ -31,6 +31,11 @@ test('contract: the header icon opens the task Files window once', async ({ rela
     .locator(`${t('ade-panel-review')}, ${t('ade-panel-files')}, ${t('ade-panel-more')}`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['ade-panel-review', 'ade-panel-files', 'ade-panel-more']);
+  // The labelled toolbar buttons share one component, variant and size.
+  const review = page.locator(t('ade-panel-review'));
+  expect(await review.getAttribute('class')).toBe(await icon.getAttribute('class'));
+  expect(await icon.getAttribute('class')).toContain('h-control');
+  await expect(review).toHaveText('Review code');
   await icon.click();
   await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args;
