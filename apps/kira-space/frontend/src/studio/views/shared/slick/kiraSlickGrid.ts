@@ -117,8 +117,8 @@ function ensureColumnRules(columnCount: number): void {
  * gutter (`alwaysRenderColumn`) is `absolute`, pinned by an inline `translateX` per mounted gutter
  * cell (`pinGutter`, `placeGutterCells`): an inherited container var restyled the whole grid per
  * scroll event. It is per-row `position: sticky` only while a sideways scroll runs. On a
- * `slickgrid` bump re-check: `rowsCache[*].cellNodesByColumnIdx[0]` (after
- * `ensureCellNodesInRowsCache`) is the gutter node, `getRenderedRange()` returning
+ * `slickgrid` bump re-check: `getCellNode(row, 0)` is the gutter node, `getRenderedRange()`
+ * returning
  * `{ top, bottom, leftPx, rightPx }`, `_headerScrollContainer`,
  * `_viewportScrollContainerY`, `Utils.height`/`Utils.offset`, `scrollToX`'s `translate3d`
  * (neutralized in CSS), `_handleScroll`'s 0.8 threshold, `alwaysRenderColumn` culling, and that no
@@ -409,9 +409,8 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
   private placeGutterCells(x: number | null): void {
     const value = x ? `translateX(${x}px)` : '';
     for (const key in this.rowsCache) {
-      // `cellNodesByColumnIdx` fills lazily: a freshly built row's gutter node is not in it yet.
-      this.ensureCellNodesInRowsCache(Number(key));
-      const cell = this.rowsCache[key]?.cellNodesByColumnIdx[0];
+      // Lazily indexes a freshly built row's cells; column 0 is the gutter.
+      const cell = this.getCellNode(Number(key), 0);
       if (cell && cell.style.transform !== value) cell.style.transform = value;
     }
     this.gutterX = x ?? undefined;
