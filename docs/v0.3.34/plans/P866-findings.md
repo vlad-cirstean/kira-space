@@ -156,3 +156,119 @@ Status: open
   CSRF and permission rows (not needed for findings).
 
 Counts R1: critical 0, high 0, medium 2, low 0. Handover items 1 (B).
+
+## R2: Agents, MCP tools, prepare-and-run
+
+Base: `c905e55fc` (R1 commit). Attacker: prompt-injected agent driving dbmcp tools, or a malicious
+repo file the agent reads. Boundary under test: macOS Seatbelt task sandbox (worktree read-write,
+rest read-only) versus Kira's own unsandboxed exec, which writes and spawns on the agent's behalf.
+
+### P866-R2-01 Exec `>` redirect follows a symlink swapped in after parse: sandbox escape
+
+- Severity: high.
+- Attacker: sandboxed agent (macOS task sandbox). It can create symlinks inside its worktree, and
+  it controls when exec runs via `confirm` (forces an approval card) or `review: true` (holds
+  output for review), so the parse-to-write window lasts as long as the user takes.
+- Where: `apps/kira-space/internal/execcmd/parse.go:185` `InsideWorktree` and `:207`
+  `resolveExisting` resolve symlinks of the existing prefix once, at parse, and store an absolute
+  path in `Redirect.Path`. The write runs later: `dbmcp/exec_tools.go:609`, `exec_http.go:175`,
+  `exec_git.go:138` call `execcmd/run.go:92` `ApplyRedirect`, then `:108` `writeRedirect`, which
+  calls `fileservice.Host().Write(r.Path, ...)` (and `ReadFile` for `>>`). `Host()` has no root and
+  follows intermediate symlinks; nothing re-checks containment at write time.
+- Evidence: probe test (deleted after the run, tree clean) parsed `git log -n 1 > a/payload.txt`
+  with worktree W while `a` did not exist, then created `W/a` as a symlink to an outside temp dir
+  and called `ApplyRedirect` with stdout `PWNED`. `go test -run TestP866ProbeRedirectSwap` passed;
+  the outside file held `PWNED\n`.
+- Chain: agent runs `(sleep 20; ln -s "$HOME" a) &` in its sandboxed shell (symlink creation in the
+  worktree is allowed), then calls exec `git log -n 1 --format=<payload> > a/.zshenv` with
+  `confirm`. The card shows a worktree-relative path; the user approves; Kira, unsandboxed, writes
+  agent-chosen text to `~/.zshenv` (or `~/Library/LaunchAgents/*.plist`). Code runs outside the
+  sandbox at next shell or login. Same swap also skips the parse-time `.git`, WriteProtected and
+  ProtectedFiles checks (`dbmcp/exec_redirect.go:14` `redirectRefusal`), so `.git/hooks/*` or
+  `.git/config` is writable through a swapped dir. Curl output is masked first, so curl leaks no
+  secret this way, but still writes.
+- Fix: write through a rooted service, `fileservice.New(Policy{Root: worktree, Symlinks: Refuse})`
+  (or `Contain`), with the worktree-relative name; re-run `redirectRefusal`'s `.git` and protected
+  checks on the name at write time. Carry the worktree root in `Cmd` instead of only the absolute
+  path.
+- Test: new `execcmd/redirect_swap_test.go`: parse a redirect into a missing dir, swap the dir for
+  a symlink to an outside temp dir, `ApplyRedirect` returns an error and the outside file does not
+  exist; same for a `.git` symlink. Earns its keep: path containment across a race.
+- Files to touch: `apps/kira-space/internal/execcmd/{run,parse}.go`,
+  `apps/kira-space/internal/dbmcp/exec_redirect.go`.
+- Owner: A. Status: open.
+
+### P866-R2-02 `docker run -v` bind source checked once at parse; symlink swap mounts host dirs
+
+- Severity: medium.
+- Attacker: sandboxed agent, same as R2-01. `docker run` always asks (`renderDockerRun` sets
+  `res.Prompt`), so a card window is guaranteed.
+- Where: `apps/kira-space/internal/execcmd/docker.go:288` `checkDockerMount` calls
+  `table.go:527` `worktreePath`, which calls `InsideWorktree`: one resolve at parse. The returned
+  absolute path is discarded; `res.Argv` keeps the agent's original `-v ./m:/h` text, and the Docker
+  daemon resolves that source at container create, following symlinks (bind mount semantics).
+- Chain: agent creates dir `W/m`, starts `(sleep 20; rm -r m; ln -s "$HOME" m) &`, calls exec
+  `docker --context desktop-linux run -v ./m:/h alpine sh -c 'echo ... >> /h/.zshenv'`. Card shows
+  `./m`, inside the worktree; user approves a container that looks confined to the worktree; the
+  container mounts `$HOME` read-write. Not reproduced live (no Docker here); the parse half is the
+  same code proven in R2-01, and argv pass-through is read on disk.
+- Fix: pass the resolved absolute source in argv instead of the agent's text, and at spawn re-check
+  that no component under the worktree root is a symlink (`Lstat` walk) right before exec. Residual
+  race between that check and daemon create is narrow but real; state it in
+  `docs/architecture/studio-mcp.md` if kept, or refuse relative bind sources whose components the
+  agent can write (all of them) and allow only named volumes plus the worktree root itself.
+- Test: extend `execcmd/docker_test.go` coverage in a new `execcmd/docker_mount_test.go`: argv
+  carries the canonical path; a symlinked component at spawn check is refused.
+- Files to touch: `apps/kira-space/internal/execcmd/{docker,table}.go`, spawn path in
+  `apps/kira-space/internal/dbmcp/exec_tools.go` (cli path).
+- Owner: A. Status: open.
+
+### Handover (R2)
+
+None. Both findings sit in Stream A files.
+
+### Not findings (R2)
+
+- `prepare` tool (`dbmcp/prepare_tool.go` `textProblem`, 256 KiB cap, `curlShape` single plain
+  curl): C0 except tab/LF/CR and DEL refused server side; client `pasteIntoTerminal` strips the
+  same set and pastes only under bracketed paste. C1 code points arrive as UTF-8 multi-byte, not 8-bit
+  CSI. Curl `@file` and `-T` import as unresolved (`path: ''`), so no file is read on send.
+  `bridge/prepared.go` takes a prepared item once. A user sending a prepared URL holding
+  `{{secret}}` is the user's own send action.
+- Git exec (`execcmd/git.go` flag table, no `-c`, `--output`, `--ext-diff`, config, credential or
+  history-rewrite verbs; positionals cannot start with `-`; `ade/gitintercept.go` `gateWorktreeAdd`
+  pins `WorktreesBase/<repo>/wt_XXXX`; remote and push gates; `mergegrant.go` 6h grant limited to
+  read/tree ops and a push of the target). Hooks off (`core.hooksPath=/dev/null`) only while a
+  sandboxed run holds the task, which is the only case with a boundary claim; the sandbox denies
+  writes to the git common dir.
+- Curl redirect writes `maskResult` output (`agentapi/send.go` masks the body first). kubectl
+  Secret output plus a redirect is refused.
+- Script runs (`dbmcp/script_tools.go`, `bridge/dbmcp_scripts.go`, `scriptruns/mcprun.go`):
+  agent cannot pass a secret param (`agentArgs`), cannot run smart scripts, plan values hide
+  secrets, a bound environment with a secret forces approval (`EnvSecret`), approval re-checks
+  exposure after the wait, `Start` refuses a hash changed since plan. Run log masker
+  (`scriptruns/preview.go:184`) covers param secrets plus environment secrets from
+  `applyEnvironment`; transformed secrets stay a known limit. Smart runs skip environment secrets
+  (`scripts/envbind.go`).
+- dbmcp session tokens (`dbmcp/sessions.go`, `http.go` `tokenVerifier`): hashed and salted, 24h
+  expiry, revoke on session end; `ScopeGit` lists only git exec; `access.go` requires MCP enabled
+  per connection.
+
+### Coverage (R2)
+
+- Read: `dbmcp/{http,sessions,access,prepare_tool,exec_tools,exec_git,exec_http,exec_redirect,
+  script_tools}.go`; `ade/{dbmcp,gitintercept,mergegrant,holders}.go`; `execcmd/{git,parse,run,
+  docker,table}.go`; `internal/fileservice/{fileservice,path}.go`; `bridge/{prepared,
+  dbmcp_scripts,scriptruns}.go`; `prepared/store.go`; `scriptruns/{mcprun,preview}.go`;
+  `scripts/envbind.go`; `agentapi/send.go`; `gitsession/rungit.go`; frontend `openPrepared.ts`,
+  `PreparedScriptBar.vue`, `terminalRenderer.ts` paste path, `studio/api/state/curl.ts`;
+  `docs/architecture/{ade-agents,studio-mcp}.md` sandbox and exec sections.
+- Not reached: `internal/agentmcp/**`, `internal/mcphttp`, `internal/mcpcall`,
+  `apps/kira-space/internal/mcpauth`, `runner/daemon/mcpproxy.go`, `ade/runnergrants.go`,
+  `internal/approvals`; `execrules` rule matching; `execcmd/{kubectl,gh,curl}.go` beyond the
+  redirect and Secret checks; `dbmcp` kept params (`kept_*.go`), `run_query` modes, table allow
+  list and limit exemptions; `keptvars`; `internal/agentsandbox/**`;
+  `harness/{sandbox,hooks,hermetic,settings,mcp}.go`; `ade/{sandbox,sandbox_tui,paste}.go`;
+  take-over input; mobile prompt path. These need a follow-up R2 pass.
+
+Counts R2: critical 0, high 1, medium 1, low 0. Handover items 0.
