@@ -42,7 +42,7 @@ Verification:
 - `bun run lint:claude`: 0 issues.
 - `bun run test:claude -count=1 -run 'TestAdeReviewStep|TestAdeReviewLost'`, run 1: PASS (73.6 s, 0.0466 USD).
 - Same, run 2: PASS (67.5 s, 0.0435 USD).
-| P860: Agent prepares SQL, API calls and scripts for the user to run | Owner 2026-12-09: the agent hands the user things to run and inspect themselves, instead of running them (the approval prompt flow, but the user executes and reads the results). Small addition beside the existing agent tools, not a new tool family: one prepare action per module that opens a new tab in its module. API: the agent passes a curl, the API module parses it into a request tab (existing curl parser). SQL: opens verbatim (ad litteram) in a new SQL tab on the named connection. Script: opens verbatim in a new script tab. The agent never executes and gets back only "prepared". Reuse the existing tab-opening, curl-parse and agent MCP plumbing; ships with the e2e split (backend flow test and UI spec asserting the tab opens with the same content). Own Opus plan decides names, connection and target resolution, where an agent without a window opens the tab, and refusals. | Todo |
+| P860: Agent prepares SQL, API calls and scripts for the user to run | Owner 2026-12-09: the agent hands the user things to run and inspect themselves, instead of running them (the approval prompt flow, but the user executes and reads the results). Small addition beside the existing agent tools, not a new tool family: one prepare action per module that opens a new tab in its module. API: the agent passes a curl, the API module parses it into a request tab (existing curl parser). SQL: opens verbatim (ad litteram) in a new SQL tab on the named connection. Script: opens verbatim in a new script tab. The agent never executes and gets back only "prepared". Reuse the existing tab-opening, curl-parse and agent MCP plumbing; ships with the e2e split (backend flow test and UI spec asserting the tab opens with the same content). Own Opus plan decides names, connection and target resolution, where an agent without a window opens the tab, and refusals. | Done |
 | P861: Edit files in both file viewers | Owner 2026-12-09: the viewer for external files and the viewer for a project file in a worktree become editable. Plain text edit only: no parsing, no new modules or language services, no autocomplete beyond what Monaco gives generically (generic tokenisation, if Monaco already ships it). No autosave. A banner with a Save button shows while the file is modified (design from shadcn-vue and Tailwind, find one that looks good; Discard stays out unless the plan finds it needed), plus Cmd/Ctrl+S via the existing shortcut system. Own Opus plan decides write path (go through `internal/fileservice`), conflict with disk changes while editing, binary and large-file refusals, unsaved-close prompt, and where the worktree viewer writes (task folder, host or runner tasks included or refused by name). Ships with the e2e split: backend flow test for the write and a UI spec for edit, banner, Save and Cmd+S asserting the same file content. | Todo |
 | P862 Part 1: Environments backend module, data move and migration | New `internal/environments` replaces `apivars` and the environment half of `apifiles`; migration `0128`, one-shot file move, `EnvironmentsService`, flow test and migration test. UI rewired, behavior unchanged. Plan: `plans/P862.md` Part 1. | Todo |
 | P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Todo |
@@ -239,3 +239,24 @@ sideways.
 - Checks: `ui` grid specs 82 passed (2 load flakes passed alone); `ui-heap` 2; `ui-timing` 11; typechecks, lint
   rules clean. `lint:dup` `family.cache` 122 vs 121 predates P859 (same on its base); handled at chapter end.
   Not run: `visual`.
+
+### P860 Result
+
+Plan: `plans/P860.md`. One new Studio MCP tool `prepare` (`kind` sql, curl or script; `text`; `connectionId` and
+`path` for sql only). Returns `prepared` and nothing else; the agent never executes.
+
+- Delivery: new prompt kind `prepared` through the existing prompt router; content held in memory by new
+  `internal/prepared` (16 items, 4 MiB pending, 256 KiB per text), taken once by the window through
+  `PreparedService.Take`. No window open: the item waits. No approval; the notification shows the title only.
+- Tabs: `PreparedTabsHost` waits while the user types, then switches module and opens the tab. SQL opens
+  verbatim in a console tab (never connects or runs); curl parses into an API request tab, or opens the Import
+  curl dialog prefilled when it fails to parse; script opens a plain shell terminal tab with `PreparedScriptBar`
+  (Copy, Insert, Dismiss; Insert uses bracketed paste and never sends Enter).
+- Refusals: empty, over 256 KiB, invalid UTF-8, NUL; unknown, unexposed or console-less connection; curl that is
+  not one plain `curl` command; `connectionId`/`path` on curl or script; full queue.
+- Tool-list token budget raised from the cap to the measured 5156 (new tool description).
+- Tests: flow test `dbmcpflow/e2e_prepare_test.go` with contract `dbmcp-prepare.json`; UI spec
+  `mcp-prepare.spec.ts` (4); real `claude` test `TestDbMcpPrepareThroughClaude` (`run_query` called 0 times).
+- Checks: Go tests for bridge, adewire, appwire, dbmcp, prompts, llmprompts, full dbmcpflow; 64 Playwright specs;
+  `lint:go`, `lint:dup`, `lint:dead`, `lint:dead:go`, typechecks clean; `test:claude:db` passed (one
+  `TestStudioMcpTasksThroughClaude` model flake passed on rerun). Not run: visual, wider non-UI suite.
