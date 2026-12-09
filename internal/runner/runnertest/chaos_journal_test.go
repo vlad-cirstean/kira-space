@@ -1,12 +1,15 @@
 package runnertest
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -127,13 +130,15 @@ func TestChaosFullDisk(t *testing.T) {
 	Each(t, func(t *testing.T, r *rand.Rand) {
 		state := t.TempDir()
 		ffs := NewFS(journal.OS, r)
+		received := &hookSeen{}
 		srv := InProcess(t, state, func(c *daemon.ServerConfig) {
 			c.Sessions.Journal.FS = ffs
 			c.Sessions.Journal.RetryInitial, c.Sessions.Journal.RetryMax = 2*time.Millisecond, 10*time.Millisecond
+			c.Log = slog.New(received)
 		})
 		c := NewClient(t, Unix(state), &MemStore{}, nil)
 		ffs.FillAfter(int64(60 + r.IntN(300))) // below the journal bytes the 30 lines write
-		led, s, h := openAndFill(t, c, srv, ffs)
+		led, s, h := openAndFill(t, c, srv, ffs, received)
 		verifyComplete(t, led, s, h, "s1", lineCount)
 		if _, full, _ := ffs.Counts(); full == 0 {
 			t.Fatal("the disk never filled")
@@ -143,7 +148,7 @@ func TestChaosFullDisk(t *testing.T) {
 
 // openAndFill runs the line session while the disk is full, checks the pause is visible and the
 // output stops, then frees the disk.
-func openAndFill(t *testing.T, c *client.Client, srv *daemon.Server, ffs *FS) (*Ledger, *client.Session, *Hooks) {
+func openAndFill(t *testing.T, c *client.Client, srv *daemon.Server, ffs *FS, received *hookSeen) (*Ledger, *client.Session, *Hooks) {
 	t.Helper()
 	ctx := t.Context()
 	if _, err := c.Start(ctx, PipeSpec("s1", lineScript(lineCount))); err != nil {
@@ -165,6 +170,8 @@ func openAndFill(t *testing.T, c *client.Client, srv *daemon.Server, ffs *FS) (*
 	h := NewHooks(srv.HooksSockPath(), srv.HookToken())
 	t.Cleanup(h.Close)
 	posted := postHooks(h, "s1", 1, true) // blocks inside the daemon until space returns
+	// Heal only once the daemon holds the hook: a hook that arrives after the child ended is 410.
+	WaitFor(t, 20*time.Second, "hook to reach the daemon", received.Seen)
 	ffs.Heal()
 	WaitFor(t, 30*time.Second, "session to end", func() bool {
 		select {
@@ -294,3 +301,17 @@ func replayAfterRestart(t *testing.T, state string) []string {
 	}
 	return led.Texts(journal.KindLine)
 }
+
+// hookSeen is a slog handler that notes the daemon's "hook received" record.
+type hookSeen struct{ n atomic.Int32 }
+
+func (h *hookSeen) Enabled(context.Context, slog.Level) bool { return true }
+func (h *hookSeen) Handle(_ context.Context, r slog.Record) error {
+	if r.Message == "hook received" {
+		h.n.Add(1)
+	}
+	return nil
+}
+func (h *hookSeen) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h *hookSeen) WithGroup(string) slog.Handler      { return h }
+func (h *hookSeen) Seen() bool                         { return h.n.Load() > 0 }

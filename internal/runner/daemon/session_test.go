@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -647,4 +648,47 @@ func TestChildGetsDaemonStateDir(t *testing.T) {
 	if err != nil || !strings.Contains(outputText(recs), "state="+dir+"\n") {
 		t.Fatalf("output %q err %v", outputText(recs), err)
 	}
+}
+
+// A hook that queued for the journal behind a writer stuck on a full disk lands before the exit
+// record that writer's later records lead to: the shim gets 200, never 410.
+func TestHookQueuedOnFullDiskLandsBeforeExit(t *testing.T) {
+	// One P: the woken hook waiter cannot run until the writer yields, so an unfair lock lets the
+	// writer take it again and again.
+	prev := runtime.GOMAXPROCS(1)
+	t.Cleanup(func() { runtime.GOMAXPROCS(prev) })
+	var full atomic.Bool
+	m := newManager(t, t.TempDir(), func(c *Config) {
+		c.Journal.FS = fullFS{FS: journal.OS, full: &full}
+		c.Journal.RetryInitial, c.Journal.RetryMax = 2*time.Millisecond, 10*time.Millisecond
+	})
+	s := spawn(t, m, sh("h", proto.ModePipe, `sleep 30`))
+	full.Store(true)
+	writer := make(chan struct{})
+	go func() { // a pump that writes on at once, then the exit record
+		defer close(writer)
+		for range 2000 {
+			if _, err := s.record(journal.KindOutput, []byte("line")); err != nil {
+				return
+			}
+		}
+		_, _ = s.record(journal.KindExit, []byte("{}"))
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for !s.Info().Paused && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	res := make(chan error, 1)
+	go func() { _, err := s.AppendHook("h", []byte(`{}`)); res <- err }()
+	time.Sleep(100 * time.Millisecond) // the hook queues behind the blocked append
+	full.Store(false)
+	select {
+	case err := <-res:
+		if err != nil {
+			t.Fatalf("queued hook: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("hook never answered")
+	}
+	<-writer
 }

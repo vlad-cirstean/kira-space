@@ -199,6 +199,7 @@ func (h *hookRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Register before the append: the record reaches the desktop as soon as it is durable, and
 	// its reply may beat the return of AppendHook.
 	var ch chan []byte
+	h.mgr.cfg.Log.Debug("hook received", "session", terminal, "decision", decision)
 	seq, err := h.appendHook(sess, terminal, body, decision, &ch)
 	if err != nil {
 		if seq != 0 { // the record was published before its sync failed: free the slot

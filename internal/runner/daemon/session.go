@@ -53,8 +53,11 @@ type Session struct {
 	ctx    context.Context // ends appends that wait on a full disk
 	cancel context.CancelFunc
 
-	wmu   sync.Mutex // orders appends: journal seq order equals tail order
-	ended bool       // the exit record is in; guarded by wmu, so nothing lands after it
+	// wmu orders appends: journal seq order equals tail order. A one-slot channel hands the lock
+	// to waiters first come first served, so a hook queued behind output on a full disk lands
+	// before the exit record the output's end leads to; sync.Mutex lets the output writer barge.
+	wmu   chan struct{}
+	ended bool // the exit record is in; held under wmu, so nothing lands after it
 
 	mu        sync.Mutex // guards everything below
 	tail      []journal.Record
@@ -86,7 +89,7 @@ func newSession(m *Manager, id, mode, digest, dir string, j *journal.Session, pa
 	last := j.LastSeq()
 	return &Session{
 		id: id, mode: mode, digest: digest, dir: dir, paused: paused, cfg: &m.cfg, log: m.cfg.Log.With("session", id), j: j,
-		ctx: ctx, cancel: cancel,
+		ctx: ctx, cancel: cancel, wmu: make(chan struct{}, 1),
 		last: last, durable: last, wake: make(chan struct{}),
 		inq:     make(chan inputOp, inputQueueLen),
 		syncReq: make(chan struct{}, 1), stopFlush: make(chan struct{}), flushDone: make(chan struct{}),
@@ -136,8 +139,8 @@ func (s *Session) record(kind journal.Kind, payload []byte) (uint64, error) {
 // recordWith is record, calling onSeq with the new seq before the record is published, so a
 // caller can register interest in the record before any reader can see it.
 func (s *Session) recordWith(kind journal.Kind, payload []byte, onSeq func(uint64)) (uint64, error) {
-	s.wmu.Lock()
-	defer s.wmu.Unlock()
+	s.wmu <- struct{}{}
+	defer func() { <-s.wmu }()
 	if s.ended { // a hook that queued behind the exit record
 		return 0, ErrExited
 	}
