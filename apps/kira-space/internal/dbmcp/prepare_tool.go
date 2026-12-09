@@ -46,7 +46,7 @@ func textProblem(text string) string {
 	}
 	for _, r := range text {
 		if r < 0x20 && r != '\t' && r != '\n' && r != '\r' || r == 0x7f {
-			return "text must not contain control characters other than tab and newline"
+			return "text must not contain control characters other than tab, newline and carriage return"
 		}
 	}
 	return ""
