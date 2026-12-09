@@ -10620,15 +10620,6 @@
           "changesRequested": {
             "status": "Changes requested"
           },
-          "commented": {
-            "status": "Commented"
-          },
-          "pending": {
-            "status": "Awaiting review"
-          },
-          "rejected": {
-            "status": "Rejected"
-          },
           "required": {
             "status": "Review required"
           }
