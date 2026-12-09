@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
         <Button
           variant="dialog-primary"
           size="kira-lg"
-          :disabled="live || !store.toStepId"
+          :disabled="live || !store.toStepId || store.moving"
           :shortcut="routed ? 'form.submit' : undefined"
           data-testid="ade-stage-move"
           @click="move"
