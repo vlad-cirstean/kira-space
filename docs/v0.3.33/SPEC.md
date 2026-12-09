@@ -17,7 +17,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 
 | # | Phase | Status |
 |---|-------|--------|
-| P850: `TestAdeReviewLost` fails on real claude | Root-cause and fix: `review_test.go:195` "condition not met within 3m0s" on v0.3.31 and v0.3.32. Fix the product bug, or the test if the test is wrong. Rerun `TestAdeReviewStep|TestAdeReviewLost` with `-count=1` after the fix. | Todo |
+| P850: `TestAdeReviewLost` fails on real claude | Root-cause and fix: `review_test.go:195` "condition not met within 3m0s" on v0.3.31 and v0.3.32. Fix the product bug, or the test if the test is wrong. Rerun `TestAdeReviewStep|TestAdeReviewLost` with `-count=1` after the fix. | Done |
 | P851: ADE review: task creation and workflow engine | Slice: Create task, branch, worktree and folder; workflows, steps, run engine, runs, task workflow. Frontend: `ade/v2/{request,run,stage}` entry points. Review then fix, findings in `plans/P851-findings.md`. | Todo |
 | P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Todo |
 | P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Todo |
@@ -27,3 +27,14 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
 | P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Todo |
 | P859: SlickGrid scroll smoothness, both axes | Owner 2026-12-09: the v0.3.32 P848 fix helped a lot, but scroll is still choppy, especially horizontal, on both axes. Find the remaining per-frame cost (layout, paint, row and cell rendering, scroll handlers, column virtualisation, `will-change` and layers) with a real CDP trace, then fix. Plan from measured evidence. Owner judges feel on a real Mac. Runs after the ADE review waves (stream slot), own Opus plan. | Todo |
+
+### P850 Result
+
+Cause: test bug, no product change. Implement brief ran git inside `sh -c` via Bash, against step prompt's git-through-exec rule. Haiku split the command, its bare `printf > notes.txt` needed approval, and `Write` was not in `allowed_tools`. Implement run ended `stuck`; `startReview` waited the full 3m. `TestAdeReviewStep` shared the cause.
+
+Fix (`apps/kira-space/tests/claude/review_test.go`, commit 3f6bb8a0a): implement step allows `Write`, `Edit`; prompt writes file via Write, runs git via exec. `startReview` fails fast with run state, note and log tail when implement run is `stuck` or `failed`.
+
+Verification:
+- `bun run lint:claude`: 0 issues.
+- `bun run test:claude -count=1 -run 'TestAdeReviewStep|TestAdeReviewLost'`, run 1: PASS (73.6 s, 0.0466 USD).
+- Same, run 2: PASS (67.5 s, 0.0435 USD).
