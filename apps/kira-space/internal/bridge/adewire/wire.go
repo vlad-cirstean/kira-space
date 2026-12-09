@@ -488,10 +488,13 @@ type FinishReviewArgs struct {
 	Note   string `json:"note"`
 }
 
-// ReviewEvent is the payload of ChannelReview.
+// ReviewEvent is the payload of ChannelReview. A comment write names its review session in
+// GitRepoID and Branch instead, with TaskID and BranchID empty.
 type ReviewEvent struct {
-	TaskID   string `json:"taskId"`
-	BranchID string `json:"branchId"`
+	TaskID    string `json:"taskId"`
+	BranchID  string `json:"branchId"`
+	GitRepoID string `json:"gitRepoId,omitempty"`
+	Branch    string `json:"branch,omitempty"`
 }
 
 type Task struct {

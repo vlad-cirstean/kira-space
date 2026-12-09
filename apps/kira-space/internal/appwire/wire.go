@@ -206,6 +206,11 @@ func wireAdeTask(
 		slog.Warn("ade: user home", "scope", "ade", "err", err)
 	}
 	gitPath := adeGitPathSetting(repositories)
+	if git.registry.Review != nil {
+		git.registry.Review.OnComments = func(repoID, branch string) {
+			bridge.AdeTaskReviewChanged(events, adewire.ReviewEvent{GitRepoID: repoID, Branch: branch})
+		}
+	}
 	board := ade.NewTaskBoard(ade.TaskBoardDeps{
 		Agent:  agents,
 		Proofs: proofs, DbMcp: dbMcp, DbAudit: repositories.DbAudit,

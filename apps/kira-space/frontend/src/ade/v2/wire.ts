@@ -426,6 +426,9 @@ export interface FinishReviewArgs {
 export interface ReviewEvent {
   taskId: string;
   branchId: string;
+  /** A comment write names its review session here; taskId and branchId are then empty. */
+  gitRepoId?: string;
+  branch?: string;
 }
 /** What the agent reported beyond status and summary. */
 interface AgentReport {
