@@ -67,29 +67,8 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 		}
 		c := text[i]
 		if state == bare {
-			switch {
-			case c == '#' && (i == 0 || strings.ContainsRune(" \t\n;&|()", rune(text[i-1]))):
-				end := strings.IndexByte(text[i:], '\n')
-				if end < 0 {
-					end = len(text) - i
-				}
-				out.WriteString(text[i : i+end])
-				i += end
-				continue
-			case c == '<' && strings.HasPrefix(text[i:], "<<") && !strings.HasPrefix(text[i:], "<<<"):
-				if h, n := parseHeredoc(text[i:]); n > 0 {
-					out.WriteString(text[i : i+n])
-					i += n
-					heredocs = append(heredocs, h)
-					continue
-				}
-			case c == '\n' && len(heredocs) > 0:
-				out.WriteByte(c)
-				i++
-				for _, h := range heredocs {
-					i = copyHeredocBody(&out, text, i, h)
-				}
-				heredocs = nil
+			if next, ok := bareSpecial(&out, text, i, &heredocs); ok {
+				i = next
 				continue
 			}
 		}
@@ -110,6 +89,35 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 		env[i] = p.env + "=" + p.get(v)
 	}
 	return out.String(), env
+}
+
+// bareSpecial handles a comment, a heredoc operator or the newline that starts pending heredoc
+// bodies at text[i] in bare quote state: it copies them to out and returns the next index.
+func bareSpecial(out *strings.Builder, text string, i int, heredocs *[]heredoc) (int, bool) {
+	switch c := text[i]; {
+	case c == '#' && (i == 0 || strings.ContainsRune(" \t\n;&|()", rune(text[i-1]))):
+		end := strings.IndexByte(text[i:], '\n')
+		if end < 0 {
+			end = len(text) - i
+		}
+		out.WriteString(text[i : i+end])
+		return i + end, true
+	case c == '<' && strings.HasPrefix(text[i:], "<<") && !strings.HasPrefix(text[i:], "<<<"):
+		if h, n := parseHeredoc(text[i:]); n > 0 {
+			out.WriteString(text[i : i+n])
+			*heredocs = append(*heredocs, h)
+			return i + n, true
+		}
+	case c == '\n' && len(*heredocs) > 0:
+		out.WriteByte(c)
+		i++
+		for _, h := range *heredocs {
+			i = copyHeredocBody(out, text, i, h)
+		}
+		*heredocs = nil
+		return i, true
+	}
+	return i, false
 }
 
 func placeholderAt(text string, i int) (scriptPlaceholder, bool) {
