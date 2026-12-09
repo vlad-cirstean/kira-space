@@ -20,7 +20,7 @@ func TestQueueCycle(t *testing.T) {
 		{"unrelated", []model.AdeTaskBranch{br("a", "fa", "", ""), br("b", "fb", "", "")}, "a", "b", false},
 		{"queue chain back to self", []model.AdeTaskBranch{br("a", "fa", "", ""), br("b", "fb", "", "a")}, "a", "b", true},
 		{"base chain back to self", []model.AdeTaskBranch{br("a", "fa", "fb", ""), br("b", "fb", "", "")}, "b", "a", true},
-		{"queue link wins over base", []model.AdeTaskBranch{br("a", "fa", "", ""), br("b", "fb", "fa", "c"), br("c", "fc", "", "")}, "a", "b", false},
+		{"base name and queue link both count", []model.AdeTaskBranch{br("a", "fa", "", ""), br("b", "fb", "fa", "c"), br("c", "fc", "", "")}, "a", "b", true},
 		{"base on another repo is not a parent", []model.AdeTaskBranch{br("a", "fa", "", ""), {ID: "b", CodeRepoID: "other", Name: "fb", Base: "fa"}}, "a", "b", false},
 	}
 	for _, tt := range tests {

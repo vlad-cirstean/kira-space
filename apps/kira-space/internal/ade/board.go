@@ -177,6 +177,7 @@ type TaskBoard struct {
 	filesWin  filesWindows
 
 	importMu sync.Mutex // serializes repo imports
+	queueMu  sync.Mutex // serializes queue-link and base writes with their cycle check
 	// afterImport is a test hook run after each scanned repo import.
 	afterImport func(codeRepoID string)
 	folderWMu   sync.Mutex

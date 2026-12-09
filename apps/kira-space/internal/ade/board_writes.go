@@ -616,6 +616,9 @@ func (b *TaskBoard) CaptureTask(_ context.Context, args adewire.CaptureTaskArgs)
 }
 
 func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfterArgs) error {
+	// Read, cycle check and write run as one step: two opposite links never both pass.
+	b.queueMu.Lock()
+	defer b.queueMu.Unlock()
 	live, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
 		return err
@@ -710,8 +713,8 @@ func (b *TaskBoard) Repos(_ context.Context) (adewire.ReposResult, error) {
 	return out, nil
 }
 
-// queueCycle reports whether walking parents from start reaches selfID; parent is base branch, else
-// queue link, else base name.
+// queueCycle reports whether any parent chain from start reaches selfID. Every parent edge counts
+// (base branch, queue link, base name), so the answer holds under any precedence between them.
 func queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.AdeTaskBranch) bool {
 	byName := make(map[[2]string]string, len(byID))
 	for _, br := range byID {
@@ -721,28 +724,32 @@ func queueCycle(byID map[string]model.AdeTaskBranch, selfID string, start model.
 		}
 		byName[key] = br.ID // an owner row beats adopted rows
 	}
-	cur := start
-	for range len(byID) + 1 {
-		parent := cur.BaseBranchID
-		if parent == "" {
-			parent = cur.QueuedAfter
+	seen := map[string]bool{}
+	stack := []model.AdeTaskBranch{start}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if seen[cur.ID] {
+			continue
 		}
-		if parent == "" && cur.Base != "" {
-			parent = byName[[2]string{cur.CodeRepoID, cur.Base}]
+		seen[cur.ID] = true
+		parents := []string{cur.BaseBranchID, cur.QueuedAfter}
+		if cur.Base != "" {
+			parents = append(parents, byName[[2]string{cur.CodeRepoID, cur.Base}])
 		}
-		if parent == "" || parent == cur.ID {
-			return false
+		for _, parent := range parents {
+			if parent == "" || parent == cur.ID {
+				continue
+			}
+			if parent == selfID {
+				return true
+			}
+			if next, ok := byID[parent]; ok {
+				stack = append(stack, next)
+			}
 		}
-		if parent == selfID {
-			return true
-		}
-		next, ok := byID[parent]
-		if !ok {
-			return false
-		}
-		cur = next
 	}
-	return true
+	return false
 }
 
 func (b *TaskBoard) hostRegistry() *githost.Registry {
