@@ -8263,9 +8263,6 @@
           }
         },
         "target": {
-          "file": {
-            "label": "Selected file"
-          },
           "main": {
             "label": "{repo} · main worktree"
           }

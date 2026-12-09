@@ -64,6 +64,18 @@ const REVEAL_LABEL = {
   fileManager: 'space.ade.files.reveal.fileManager.label',
 } as const;
 
+/** The Reveal label key of a launcher kind that offers one. */
+export const revealLabelKey = (kind: keyof typeof REVEAL_LABEL) => REVEAL_LABEL[kind];
+
+/** What this build opens a worktree with. Fixed for the process lifetime: the query client
+ *  default keeps it fresh. */
+export function useTaskFileLaunchers() {
+  return useQuery({
+    queryKey: [...launchersKey],
+    queryFn: () => control.adeTaskFilesLaunchers(),
+  });
+}
+
 /** A rel path of '' is the worktree root. */
 export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
   const filesUi = useAdeFilesUiStore();
@@ -94,18 +106,7 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
 
   function revealLabel(): string {
     const kind = revealer.value;
-    return kind === 'none' ? '' : t(REVEAL_LABEL[kind]);
-  }
-  const targetOf = (path: string) =>
-    t(path === '' ? 'common.worktree.label' : 'space.ade.files.target.file.label');
-  function revealTooltip(path: string): string {
-    return t('common.dashPair.label', { first: revealLabel(), second: targetOf(path) });
-  }
-  function editorTooltip(path: string): string {
-    return t('common.dashPair.label', {
-      first: t('space.ade.files.openInEditor.label'),
-      second: targetOf(path),
-    });
+    return kind === 'none' ? '' : t(revealLabelKey(kind));
   }
   function menuItems(path: string): MenuItem[] {
     const items: MenuItem[] = [];
@@ -131,12 +132,6 @@ export function useTaskFileLaunch(branchId: MaybeRefOrGetter<string>) {
   }
 
   return {
-    canReveal,
-    canOpenEditor,
-    reveal: (path: string) => reveal.mutate(path),
-    openInEditor: (path: string) => openInEditor.mutate(path),
-    revealTooltip,
-    editorTooltip,
     menuItems,
   };
 }

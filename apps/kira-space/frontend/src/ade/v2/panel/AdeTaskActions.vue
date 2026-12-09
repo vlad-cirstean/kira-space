@@ -31,7 +31,6 @@ const reviewDisabled = computed(
     choices.value.every((c) => c.disabled),
 );
 
-// A quiet icon, below the labelled Review button.
 const openFiles = useOpenFilesWindow();
 const hasRepo = computed(() => props.card.rows.length > 0);
 const filesDisabled = computed(() => openFiles.isPending.value);
@@ -69,16 +68,21 @@ function openFilesWindow(ev: MouseEvent): void {
       </Button>
     </TooltipDisabledTrigger>
   </TextTooltip>
-  <TooltipIconButton
-    v-if="hasRepo"
-    icon="files"
-    :label="t('space.ade.panel.files.tooltip')"
-    disabled-trigger
-    :disabled="filesDisabled"
-    class="shrink-0"
-    data-testid="ade-panel-files"
-    @click="openFilesWindow"
-  />
+  <TextTooltip v-if="hasRepo" :text="t('space.ade.panel.files.tooltip')">
+    <TooltipDisabledTrigger :disabled="filesDisabled">
+      <Button
+        variant="toolbar"
+        size="kira"
+        :disabled="filesDisabled"
+        class="shrink-0"
+        data-testid="ade-panel-files"
+        @click="openFilesWindow"
+      >
+        <CodiconIcon name="list-tree" :size="13" />
+        {{ t('common.module.files.label') }}
+      </Button>
+    </TooltipDisabledTrigger>
+  </TextTooltip>
   <TooltipIconButton
     icon="ellipsis"
     :label="t('common.moreActions.tooltip')"

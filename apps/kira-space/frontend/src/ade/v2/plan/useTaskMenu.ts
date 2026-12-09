@@ -17,6 +17,7 @@ import {
 import { taskPatch } from '../board/panelFacts';
 import { reviewChoices } from '../board/reviewCode';
 import { shelfIds } from '../board/shelf';
+import { useTaskFileLaunchers } from '../files/useTaskFiles';
 import { useHostLabels } from '../hostLabels';
 import { useSwitchWorkflow } from '../panel/useSwitchWorkflow';
 import { useAddTaskRepo } from '../queries';
@@ -53,6 +54,7 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const automation = useRunAutomation();
   const hostLabels = useHostLabels();
   const addRepo = useAddTaskRepo();
+  const launchers = useTaskFileLaunchers();
   const switchWorkflow = useSwitchWorkflow();
   const addRepos = useProjectOptions(() =>
     toValue(card)
@@ -142,6 +144,10 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
           return;
         case 'review':
           return reviewCode.open(taskId, cmd.branchId, anchor);
+        case 'reveal':
+          return await control.adeTaskFileReveal(cmd.branchId, '');
+        case 'openInEditor':
+          return await control.adeTaskFileOpenInEditor(cmd.branchId, '');
         case 'rename':
           ui.rowEdit = { taskId, field: 'title' };
           return;
@@ -220,6 +226,7 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
         hostLabels.infoOf(c.task.hostLink?.provider ?? '')?.label ?? hostLabels.labels.value,
       addRepos: addRepos.options.value.map((o) => ({ id: o.value, label: o.label })),
       workflows: switchWorkflow.options.value,
+      launchers: launchers.data.value ?? null,
       choices: reviewChoices(c, m.view.graph),
       baseChoices: changeBaseChoices(c, {
         graph: m.view.graph,
