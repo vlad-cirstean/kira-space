@@ -183,9 +183,9 @@ func (s *Server) Env(terminalID string) []string {
 	return []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
 		EnvHookSocket + "=" + s.ln.SockPath,
-		EnvHookToken + "=" + s.ln.Token,
+		EnvHookToken + "=" + s.ln.TokenFor(terminalID),
 		"KIRA_AGENT_STATUSLINE_SOCKET=" + s.ln.SockPath,
-		"KIRA_AGENT_STATUSLINE_TOKEN=" + s.ln.Token,
+		"KIRA_AGENT_STATUSLINE_TOKEN=" + s.ln.TokenFor(terminalID),
 		"KIRA_AGENT_CURL=" + s.curlPath,
 		MCPToolTimeoutEnv,
 	}

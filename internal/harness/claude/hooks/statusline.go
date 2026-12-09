@@ -2,7 +2,6 @@ package hooks
 
 import (
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -58,15 +57,17 @@ func (s *Server) handleStatusLine(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(bearerToken(r)), []byte(s.ln.Token)) != 1 {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
 	terminalID := r.Header.Get("X-Kira-Terminal")
 	if terminalID == "" {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
+	// The token is bound to the terminal id: one agent cannot post events for another's terminal.
+	if !s.ln.ValidFor(bearerToken(r), terminalID) {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+
 	var req statusLineRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxStatusLineBytes)).Decode(&req); err != nil {
 		var tooLarge *http.MaxBytesError

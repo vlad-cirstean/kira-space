@@ -4,7 +4,6 @@ package hooks
 
 import (
 	"context"
-	"crypto/subtle"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -95,7 +94,7 @@ func (s *Server) Compose(terminalID, _, command string, _ []string) (string, []s
 	return command, []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
 		"KIRA_AGENT_HOOK_SOCKET=" + s.ln.SockPath,
-		"KIRA_AGENT_HOOK_TOKEN=" + s.ln.Token,
+		"KIRA_AGENT_HOOK_TOKEN=" + s.ln.TokenFor(terminalID),
 		"OPENCODE_CONFIG_DIR=" + s.dir,
 	}
 }
@@ -122,13 +121,13 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if subtle.ConstantTimeCompare([]byte(token), []byte(s.ln.Token)) != 1 {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
 	terminalID := r.Header.Get("X-Kira-Terminal")
 	if terminalID == "" {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if !s.ln.ValidFor(token, terminalID) {
+		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	var req hookRequest

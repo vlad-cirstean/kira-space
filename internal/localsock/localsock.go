@@ -3,7 +3,10 @@
 package localsock
 
 import (
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"fmt"
 	"net"
@@ -40,6 +43,19 @@ type Listener struct {
 	mu     sync.Mutex // guards closed and wg.Add against Close's wg.Wait
 	closed bool
 	wg     sync.WaitGroup
+}
+
+// TokenFor is the per-launch bearer for id: an HMAC of id under Token. A launch's env carries only
+// this, so one agent's token authenticates its own id and no other.
+func (l *Listener) TokenFor(id string) string {
+	mac := hmac.New(sha256.New, []byte(l.Token))
+	mac.Write([]byte(id))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// ValidFor reports whether bearer is TokenFor(id), in constant time.
+func (l *Listener) ValidFor(bearer, id string) bool {
+	return subtle.ConstantTimeCompare([]byte(bearer), []byte(l.TokenFor(id))) == 1
 }
 
 // Listen creates opts.DirPrefix's own 0700 temp directory, a unix socket named "s" inside it (chmod

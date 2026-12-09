@@ -1,7 +1,6 @@
 package hooks
 
 import (
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -100,15 +99,16 @@ func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(bearerToken(r)), []byte(s.ln.Token)) != 1 {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
 	terminalID := r.Header.Get("X-Kira-Terminal")
 	if terminalID == "" {
 		// An unknown or empty X-Kira-Terminal is a 400, dropped — the listener never invents
 		// a terminal to attribute an orphaned hook to.
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	// The token is bound to the terminal id: one agent cannot post events for another's terminal.
+	if !s.ln.ValidFor(bearerToken(r), terminalID) {
+		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 
