@@ -9,7 +9,7 @@ import type { ControlSnapshot } from './types';
 // ade-review-step) on the fixture board.
 
 export const t = (id: string) => `[data-testid="${id}"]`;
-export const target = adeFixture<{ gitRepoId: string }>('review-target');
+export const target = adeFixture<{ gitRepoId: string; branch: string }>('review-target');
 export const IDS = { taskId: 'T_bill', stepId: 'impl', branchId: 'b_billdash' };
 export const RUN_ID = 'r_T_bill_impl_b_billdash';
 export const ROUND_ID = 'r_round_1';
@@ -69,7 +69,7 @@ export const ANSWERED = [
 ];
 export const ALL_ADDRESSED = ANSWERED.map((c) => ({ ...c, state: 'addressed' }));
 
-const GIT = (comments: Wire[]) => ({
+const GIT = (comments: Wire[], listed?: unknown) => ({
   repoId: target.gitRepoId,
   extraResults: {
     'review.resolveBase': {
@@ -81,7 +81,7 @@ const GIT = (comments: Wire[]) => ({
     },
     'review.files': { branchTip: SHA, mergeBase: 'b'.repeat(40), files: [] },
     'review.session.load': null,
-    'review.comment.list': { at: SHA, comments },
+    'review.comment.list': listed ?? { at: SHA, comments },
     'review.comment.setState': { changed: true },
     'repo.open': null,
   },
@@ -92,6 +92,7 @@ export async function openWindow(
   key: string,
   comments: Wire[] = ANSWERED,
   extra: readonly ControlSnapshot[] = [],
+  listed?: unknown,
 ): Promise<{ page: Page; control: Awaited<ReturnType<typeof relaunch>>['control'] }> {
   const { window: page, control } = await relaunch({
     storage: AGENT_PANEL_ON,
@@ -101,7 +102,7 @@ export async function openWindow(
       { channel: IPC.adeTaskReviewStep, response: reviewStep(key) },
       ...extra,
     ]),
-    gitStream: GIT(comments),
+    gitStream: GIT(comments, listed),
   });
   await page.locator(t('ade-review-workflow')).waitFor();
   return { page, control };
