@@ -27,15 +27,16 @@ export interface FileEditOptions {
    * is writable from the first read and the disk is followed through `diskRead`.
    */
   mode: 'toggle' | 'always';
-  /** Markdown files edit as Source: called on entering edit mode. */
-  showSource: () => void;
-  /** The buffer text on leaving edit mode, feeding the markdown Reading render. */
+  /** Toggle mode: markdown files edit as Source, called on entering edit mode. */
+  showSource?: () => void;
+  /** The buffer text after it left edit mode or followed the disk, feeding the markdown Reading. */
   onText: (text: string) => void;
   /**
-   * Blame line numbers stop matching once the text changes: dropped on enter, restored on leave.
+   * Blame line numbers stop matching once the text changes: dropped on the first edit, restored
+   * once the buffer is clean again. Omitted by views without blame.
    */
-  dropBlame: () => void;
-  restoreBlame: () => void;
+  dropBlame?: () => void;
+  restoreBlame?: () => void;
   /** The file is gone from disk and the user chose to drop the editor. */
   onGone: () => void;
   /** A save landed. */
@@ -95,14 +96,14 @@ export function useFileEdit(o: FileEditOptions) {
   function firstEdit(): void {
     // A preview tab is evicted by the next single-click open, taking the draft.
     tabsStore.promoteTab(o.tabId);
-    if (!blameDropped) o.dropBlame();
+    if (!blameDropped) o.dropBlame?.();
     blameDropped = true;
   }
 
   function settled(): void {
     if (o.mode !== 'always' || !blameDropped) return;
     blameDropped = false;
-    o.restoreBlame();
+    o.restoreBlame?.();
   }
 
   function failureText(c: EditContent): string {
@@ -137,6 +138,7 @@ export function useFileEdit(o: FileEditOptions) {
     if (m.getValue() !== text) m.setValue(text);
     syncing = false;
     store.markSaved(o.tabId, hash, m.getAlternativeVersionId());
+    o.onText(text);
     settled();
   }
 
@@ -201,8 +203,8 @@ export function useFileEdit(o: FileEditOptions) {
     if (m.getValue() !== fresh.text) m.setValue(fresh.text);
     // A preview tab is evicted by the next single-click open, taking the draft.
     tabsStore.promoteTab(o.tabId);
-    o.showSource();
-    o.dropBlame();
+    o.showSource?.();
+    o.dropBlame?.();
     store.begin(o.tabId, fresh.hash, m.getAlternativeVersionId());
     enterOptions();
     editor.focus();
@@ -215,7 +217,7 @@ export function useFileEdit(o: FileEditOptions) {
     store.end(o.tabId);
     const m = model();
     if (m) o.onText(m.getValue());
-    if (o.mode === 'toggle') o.restoreBlame();
+    if (o.mode === 'toggle') o.restoreBlame?.();
     else settled();
   }
 

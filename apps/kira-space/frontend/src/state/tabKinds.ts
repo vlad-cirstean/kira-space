@@ -88,6 +88,15 @@ function repoRailColor(tab: TabRecord): PaletteColor | undefined {
   return color === 'none' ? undefined : color;
 }
 
+// Unsaved edit buffer of a file tab: closing asks to discard first, and the tab shows a dot.
+const dirtyMarks = {
+  isDirty: (tabId: string) => useFileEditStore().isDirty(tabId),
+  badge: (tab: { id: string }) =>
+    useFileEditStore().isDirty(tab.id)
+      ? { icon: 'circle-filled', tooltip: t('common.state.unsavedChanges.status') }
+      : null,
+};
+
 const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, PaletteColor, MenuItem> = {
   'repo-graph': {
     mode: SPACE_TAB_KIND_MODE['repo-graph'],
@@ -105,7 +114,7 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     pinned: true,
     keepMounted: true,
   },
-  // One opened repository file, rendered read-only by Monaco, with the task Files tree's seti icon.
+  // One opened repository file, in Monaco, with the task Files tree's seti icon.
   'repo-file': {
     mode: SPACE_TAB_KIND_MODE['repo-file'],
     title: repoFileTitle,
@@ -118,12 +127,7 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     dropResources: (tabId) => dropRepoFileTab(tabId),
     menuExtras: () => [],
     parseState: parseStateWith(repoFileTabStateSchema),
-    // Unsaved edit buffer: closing asks to discard first.
-    isDirty: (tabId) => useFileEditStore().isDirty(tabId),
-    badge: (tab) =>
-      useFileEditStore().isDirty(tab.id)
-        ? { icon: 'circle-filled', tooltip: t('common.state.unsavedChanges.status') }
-        : null,
+    ...dirtyMarks,
   },
   // File outside every imported repository (`path` absolute): basename title, no rail colour.
   'local-file': {
@@ -136,6 +140,7 @@ const SPACE_TAB_KINDS: TabKindRegistry<SpaceTabKind, TabRecord, TabIcon, Palette
     dropResources: (tabId) => dropLocalFileTab(tabId),
     menuExtras: () => [],
     parseState: parseStateWith(localFileTabStateSchema),
+    ...dirtyMarks,
   },
   // HEAD-vs-worktree diff from "Open changes": read-only, like 'repo-file'.
   'repo-diff': {
