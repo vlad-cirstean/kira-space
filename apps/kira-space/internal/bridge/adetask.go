@@ -210,6 +210,9 @@ func validateCreateTask(a adewire.CreateTaskArgs) error {
 	if err := validateAdeTaskJira(a.Jira); err != nil {
 		return err
 	}
+	if len(a.JiraText) > adeMaxURLBytes {
+		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.ade.urlTooLong.body", nil)
+	}
 	if err := validateAdeURL(a.HostURL, "hostUrl"); err != nil {
 		return err
 	}

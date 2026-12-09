@@ -31,6 +31,7 @@ var linkRefusals = map[string]string{
 	linkErrNotLink:     "backend.space.ade.linkNotLink.body",
 	linkErrOneLink:     "backend.space.ade.linkOneLink.body",
 	linkErrAlreadyUsed: "backend.space.ade.linkAlreadyLinked.body",
+	linkErrNotJira:     "backend.space.ade.jiraNotIssue.body",
 }
 
 func linkRefusal(code string) error {

@@ -1744,6 +1744,9 @@
         "jiraKeyInvalid": {
           "body": "That Jira key isn’t valid."
         },
+        "jiraNotIssue": {
+          "body": "Not a Jira issue key or issue link."
+        },
         "linkAlreadyLinked": {
           "body": "This task already has that link."
         },

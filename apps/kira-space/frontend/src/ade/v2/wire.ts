@@ -1118,6 +1118,8 @@ export interface MobileOpenLaunchEvent {
 export interface CreateTaskArgs {
   title: string;
   jira: Jira | null;
+  /** A pasted Jira key or issue link; the backend parses it and refuses anything else. */
+  jiraText?: string;
   hostUrl: string;
   /** The first note; '' adds none. */
   notes: string;

@@ -43,7 +43,8 @@ test('New task lands today without repos and selects it', async ({ relaunch }) =
     .toHaveLength(1);
   expect(control.log().find((e) => e.channel === IPC.adeTaskCreateTask)?.args).toEqual({
     title: 'Export CSV',
-    jira: { key: 'PAY-77', url: '' },
+    jira: null,
+    jiraText: 'PAY-77',
     hostUrl: '',
     notes: '',
     codeRepoIds: [],
@@ -100,4 +101,21 @@ test('the branch list shows 50 candidates and Show more reveals the rest', async
   await expect(rows).toHaveCount(50);
   await page.locator('[data-testid="ade-branch-more"]').click();
   await expect(rows).toHaveCount(60);
+});
+
+test('a refused Jira text shows the backend error and keeps the popover open', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskCreateTask,
+      error: { code: 'E_BAD_REQUEST', message: 'Not a Jira issue key or issue link.' },
+    },
+  ]);
+  await page.locator('[data-testid="ade-add"]').click();
+  await page.locator('[data-testid="ade-nw-title"]').fill('Export CSV');
+  await page.locator('[data-testid="ade-nw-jira"]').fill('https://ci.example.com/job/BUILD-42');
+  await page.locator('[data-testid="ade-nw-add"]').click();
+  await expect(page.locator('[data-testid="ade-add-error"]')).toContainText('Not a Jira issue');
+  await expect(page.locator('[data-testid="ade-add-popover"]')).toBeVisible();
 });

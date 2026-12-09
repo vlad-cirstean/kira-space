@@ -27,7 +27,6 @@ import { useRepos } from '../../repo/state/reposQueries';
 import AdeLinkTarget from './AdeLinkTarget.vue';
 import { firstWork, offsetToIso } from './board/calendar';
 import { candidateOf, candidateOptions } from './branchOptions';
-import { parseJira } from './jira';
 import { AdeNotesEditor, prefetchNotesEditor } from './notes/asyncEditor';
 import { usePlanModel } from './plan/usePlanModel';
 import {
@@ -95,11 +94,11 @@ watch(open, (o) => {
 const cantAdd = computed(() => title.value.trim() === '' || createTask.isPending.value);
 
 async function addNew(): Promise<void> {
-  const j = parseJira(jira.value);
   await surface.run(async () => {
     const task = await createTask.mutateAsync({
       title: title.value.trim(),
-      jira: j.key ? j : null,
+      jira: null,
+      jiraText: jira.value.trim(),
       hostUrl: '',
       notes: notes.value,
       codeRepoIds: [],

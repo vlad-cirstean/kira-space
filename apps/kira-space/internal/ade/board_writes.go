@@ -127,6 +127,13 @@ type newTask struct {
 
 func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error) {
 	jiraKey, jiraURL := jiraFields(args.Jira)
+	if args.Jira == nil && strings.TrimSpace(args.JiraText) != "" {
+		ref, ok := ParseJiraRef(args.JiraText)
+		if !ok {
+			return newTask{}, linkRefusal(linkErrNotJira)
+		}
+		jiraKey, jiraURL = ref.Key, ref.URL
+	}
 	title := strings.TrimSpace(args.Title)
 	if title == "" && jiraKey == "" {
 		return newTask{}, invalid("a task needs a title or a Jira key")

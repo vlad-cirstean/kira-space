@@ -966,9 +966,11 @@ type OpenSessionEvent struct {
 
 type CreateTaskArgs struct {
 	// Kind is 'task' (also '') or 'orchestrator'.
-	Kind        string   `json:"kind,omitempty"`
-	Title       string   `json:"title"`
-	Jira        *Jira    `json:"jira"`
+	Kind  string `json:"kind,omitempty"`
+	Title string `json:"title"`
+	Jira  *Jira  `json:"jira"`
+	// JiraText is a pasted key or issue link, parsed by ParseJiraRef when Jira is nil.
+	JiraText    string   `json:"jiraText,omitempty"`
 	HostURL     string   `json:"hostUrl"`
 	Notes       string   `json:"notes"` // first note; '' adds none
 	CodeRepoIDs []string `json:"codeRepoIds"`
