@@ -66,3 +66,30 @@ func TestToolListWithinBudget(t *testing.T) {
 	}
 	t.Logf("tool list: %d tools, %d tokens", len(list.Tools), total)
 }
+
+// A git-scope session lists no tool at all while git exec is not wired, never the full set.
+func TestGitScopeFailsClosedWithoutGitExec(t *testing.T) {
+	s := &Server{cfg: Config{
+		Ops: budgetOps{}, Scripts: budgetScripts{}, Kept: budgetKept{},
+		Exec: &ExecConfig{Enabled: func() bool { return true }},
+	}}
+	ct, st := mcp.NewInMemoryTransports()
+	ctx := context.Background()
+	if _, err := s.serverFor(ScopeGit).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "git", Version: "0"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := cs.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Tools) != 0 {
+		t.Fatalf("git scope without git exec lists %d tools, want none", len(list.Tools))
+	}
+	if full := s.serverFor(ScopeFull); full == nil {
+		t.Fatal("full scope lost its server")
+	}
+}

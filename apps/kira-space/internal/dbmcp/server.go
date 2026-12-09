@@ -327,9 +327,13 @@ func (s *Server) server() *mcp.Server {
 }
 
 // serverFor is the tool set a request sees: the full one, or exec alone for a git-scope session.
+// A git-scope session never sees the full set: with git exec not wired it gets no tools.
 func (s *Server) serverFor(scope Scope) *mcp.Server {
-	if scope != ScopeGit || !s.gitExecOn() {
+	if scope != ScopeGit {
 		return s.server()
+	}
+	if !s.gitExecOn() {
+		return mcp.NewServer(&mcp.Implementation{Name: "kira-studio", Title: "Kira Studio", Version: serverVersion}, nil)
 	}
 	s.mcpMu.Lock()
 	defer s.mcpMu.Unlock()
