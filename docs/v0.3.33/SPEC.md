@@ -46,7 +46,7 @@ Verification:
 | P861: Edit files in both file viewers | Owner 2026-12-09: the viewer for external files and the viewer for a project file in a worktree become editable. Plain text edit only: no parsing, no new modules or language services, no autocomplete beyond what Monaco gives generically (generic tokenisation, if Monaco already ships it). No autosave. A banner with a Save button shows while the file is modified (design from shadcn-vue and Tailwind, find one that looks good; Discard stays out unless the plan finds it needed), plus Cmd/Ctrl+S via the existing shortcut system. Own Opus plan decides write path (go through `internal/fileservice`), conflict with disk changes while editing, binary and large-file refusals, unsaved-close prompt, and where the worktree viewer writes (task folder, host or runner tasks included or refused by name). Ships with the e2e split: backend flow test for the write and a UI spec for edit, banner, Save and Cmd+S asserting the same file content. | Done |
 | P862 Part 1: Environments backend module, data move and migration | New `internal/environments` replaces `apivars` and the environment half of `apifiles`; migration `0128`, one-shot file move, `EnvironmentsService`, flow test and migration test. UI rewired, behavior unchanged. Plan: `plans/P862.md` Part 1. | Done |
 | P862 Part 2: One environments store, picker and editor; API adoption | One Pinia store, one picker and editor; API collections and scratch tabs bind `off`, `active` or a pinned environment; UI spec asserts the resolved values. Plan: `plans/P862.md` Part 2. | Done |
-| P862 Part 3: Scripts and ADE script references adopt environments | Run files get an `environment` binding; shell scripts get env vars, smart scripts plain values only; MCP run of an environment-bound script with secrets asks approval; flow test and UI spec. Plan: `plans/P862.md` Part 3. | Todo |
+| P862 Part 3: Scripts and ADE script references adopt environments | Run files get an `environment` binding; shell scripts get env vars, smart scripts plain values only; MCP run of an environment-bound script with secrets asks approval; flow test and UI spec. Plan: `plans/P862.md` Part 3. | Done |
 
 ### P851 Result
 
@@ -328,3 +328,25 @@ Plan: `plans/P862.md`. One environments UI, API adopts it.
 - Deviations: `effectiveForSend.ts` replaces `collectionVariables.ts`; seam has no `onChanged` (pushes via
   `initApiDataSync`); `variables*Environment` control names kept; `RequestVariablesPanel` keeps per-owner rows;
   `ChannelApiEnvironments` kept; tab title keeps `common.module.variables.label`.
+
+### P862 Part 3 Result
+
+Plan: `plans/P862.md`. Scripts and ADE script references read environments.
+
+- Run files carry `environment` (`off`, `active` or pinned id); the script form has the Environment picker.
+  `environments.Service.RunEnv` feeds `scriptruns` and ADE script references through the `scripts.EnvSource` seam
+  (types `RunEnv`, `RunEnvVar`, `EnvSource` live in `internal/scripts`). Shell scripts get exportable variables
+  including secrets; smart scripts get plain values only. Environment variables come first so `KIRA_*` wins;
+  secrets go through the masker. ADE script refs inherit the script's own binding.
+- Preview lists environment rows and a skipped-variables line (`Preview.EnvSkipped`, `Preview.EnvSecret`, beyond
+  the plan). Dangling pin blocks the run: "environment ghost no longer exists".
+- MCP `run_script` of a script whose environment holds a secret always asks approval, even with `mcp.run: allow`.
+- Tokenless terminal launch (script with no params, no run dialog) plans the run itself when bound.
+- Known limit in `known-open-items.md`: a transformed secret (base64) is not masked.
+- Tests: `envflow.TestRunsEnvironment`, `dbmcpflow.TestDbMcpScriptEnvironmentApproval`,
+  `adeflow.TestRepoScriptPrepareRunEnvironment`; UI spec `automations-environment.spec.ts` (4) on the shared
+  contract; 12 existing script contracts regenerated (`environment: "off"`, `envSkipped: []`, `envSecret: false`).
+  `validPlace` split out of `CustomScriptFields.Validate` for the gocognit limit.
+- Checks: `lint:dup`, `lint:dead`, `lint:dead:go`, `lint:go`, `bun run lint`, build, vet, `test:unit` 2049, Go tests
+  for scripts, scriptruns, environments, ade, dbmcp, bridge, appwire, envflow, termflow, adeflow, dbmcpflow; 163 UI
+  specs. Not run: full Playwright, visual, ui-timing, e2e-real, tests/claude.
