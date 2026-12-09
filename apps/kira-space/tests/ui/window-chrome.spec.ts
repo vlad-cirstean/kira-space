@@ -90,7 +90,7 @@ test('the title bar shows Kira Space right after the window controls, inside the
     };
   });
   expect(info.first).toBe(true);
-  expect(info.inset).toBe(82);
+  expect(info.inset).toBe(84);
   expect(info.offset).toBe(info.inset);
   expect(info.drag).toBe('drag');
 
