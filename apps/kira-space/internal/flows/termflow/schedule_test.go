@@ -42,6 +42,15 @@ func rearmed(t *testing.T, clock *fakeclock.Clock) {
 	}
 }
 
+// pending counts the timers armed and not yet fired, stale ones of a closed scheduler included.
+func pending(clock *fakeclock.Clock) int {
+	n := 0
+	for clock.BlockUntil(n+1, time.Nanosecond) {
+		n++
+	}
+	return n
+}
+
 func recurring(t *testing.T, app *flowharness.App, cron string, mod func(*scripts.CustomScriptFields)) scripts.CustomScript {
 	t.Helper()
 	f := scripts.CustomScriptFields{
@@ -373,9 +382,14 @@ func TestScheduleRestart(t *testing.T) {
 	waiting := waitSched(t, app, rec.ID, 0, "waiting")
 	rearmed(t, clock)
 
+	// The closed scheduler's timer stays pending: wait for the new one's before moving the clock.
+	armed := pending(clock)
 	app.Restart()
 	if r := waitSmart(t, app, waiting.ID, "skipped"); reasonOf(r) != "Kira Space closed before you answered" {
 		t.Fatalf("reason = %q", reasonOf(r))
+	}
+	if !clock.BlockUntil(armed+1, wait) {
+		t.Fatal("the new scheduler never armed a timer")
 	}
 	// 10:00 passed during a long sleep: missed, one skipped row and no catch-up run, and the next
 	// fire still comes.
