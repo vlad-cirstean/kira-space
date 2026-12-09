@@ -23,7 +23,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 |---|-------|--------|
 | P850: `TestAdeReviewLost` fails on real claude | Root-cause and fix: `review_test.go:195` "condition not met within 3m0s" on v0.3.31 and v0.3.32. Fix the product bug, or the test if the test is wrong. Rerun `TestAdeReviewStep|TestAdeReviewLost` with `-count=1` after the fix. | Done |
 | P851: ADE review: task creation and workflow engine | Slice: Create task, branch, worktree and folder; workflows, steps, run engine, runs, task workflow. Frontend: `ade/v2/{request,run,stage}` entry points. Review then fix, findings in `plans/P851-findings.md`. | Done |
-| P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Todo |
+| P852: ADE review: board and task state | Slice: Board state, refresh, remote, writes, status, archive, details (edit, submit, migrate, drafts), plan, queue cycle, state file and writer, task files and watch. Frontend: `ade/v2/{board,plan,details,state,status,notes,later,needs,settings,shell,panel}`, `ade/state.ts`. Review then fix, findings in `plans/P852-findings.md`. | Done |
 | P853: ADE review: agent launch and sessions | Slice: Launches, sessions and stage sessions, tracker, holders, hooks, restore, recover, resume, idle watch, sandbox. Frontend: `ade/v2/{sessions,context,port}`. Review then fix, findings in `plans/P853-findings.md`. | Done |
 | P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Done |
 | P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Todo |
@@ -69,6 +69,21 @@ except as noted. Commits on the chapter branch (rebased from `stream/v0333-p851`
   `adeflow` passed except `TestHostOffline` once under load, which passed alone with `-count=2`; 32 Playwright
   specs (`ade-v2-run`, `ade-v2-repo-required`). Not run: full UI suite, `lint:go`, `lint:dup` (chapter-end run
   and CI cover them).
+
+### P852 Result
+
+Review: 18 findings, all fixed.
+
+- Queue cycle check is a DFS under `queueMu` with a visited set; archive releases the task's queue slot.
+- Task watch attributes a save to the agent only inside its tool window (`Tracker.ToolWindow`).
+- Handover update carries `seenAt` (`ErrHandoverChanged`); plan write carries the order rev it started from
+  (`repos.PlanRev`, `ErrPlanChanged`), with flow test and UI spec.
+- Archived history is its own read (`/api/ade/history`), refetched only on a flagged push.
+- Frontend: `adeTaskFailures` Pinia store, `usePlanModel` `CtxIndex`; idlewatch size/mtime check (P853 handoff).
+- P852-06 only partly addressed.
+- Checks: Go tests for ade, bridge, mobileweb, storage, flowharness, adeflow, journeyflow, mobileflow; typechecks;
+  143 unit tests; 85 `ui` plus 61 `mobile-ios` Playwright specs; `lint:go`, `lint:dup` clean. Not run:
+  `ade-mobile-approval`, visual, ui-timing, screenshots.
 
 ### P853 Result
 
