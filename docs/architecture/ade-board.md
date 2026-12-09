@@ -47,7 +47,7 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 - Hiding is bound to CodeWorkspaceService.SetRepoHidden and AdeTaskService.SetFolderHidden.
 - "Remove repository…" lives in the page's repo head (ViewToolbar) and always goes through confirmRemoveCodeRepo, which names the scan folder that would re-import the repo.
 - Session tabs (P193) are named "<step> · <repo>" (headless) or "<step> · <repo|spec>" (TUI), from the session's own stepId; review keeps "Review agent".
-- `sessions/useOpenSession.ts` is the one path that opens a session (terminal id from `useSessions`); needs actions and the status bar agents list call it.
+- `sessions/useOpenSession.ts` is the one path that opens a session (terminal id from `useSessions`); needs actions call it.
 - Session tabs show state and age in a tooltip. Right-click menu (`sessions/useSessionMenu.ts`) has Copy session ID and, for a running TUI, Restart: `AdeTaskService.RestartSession` stops the record (`Tracker.Stop`, no grace wait), closes the terminal, then runs Take over on it.
 - The task context menu (P198, board/taskMenu.ts, plan/useTaskMenu.ts) opens by right-click, Shift+F10 or the panel tab row's More actions button, and is built on existing calls.
 - The menu primitive is the workbench singleton ContextMenu.vue (shadcn-vue DropdownMenu), used by every right-click menu in both apps.

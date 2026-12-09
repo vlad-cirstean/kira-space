@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Shared bar chrome: left slot for update, blame, agent-usage; right for agents, ops, runs,
+// Shared bar chrome: left slot for update, blame, agent-usage; right for ops, runs,
 // app-metrics.
 </script>
 

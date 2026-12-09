@@ -11910,13 +11910,9 @@
     },
     "statusBar": {
       "agents": {
-        "list": {
-          "hint": "Click to list them."
-        },
         "rowMeta": {
           "label": "{where}, {activity}, {ago}"
-        },
-        "tooltip": "Running agents"
+        }
       }
     },
     "windowClose": {

@@ -12,7 +12,6 @@ import UpdateAvailableItem from '@workbench/components/UpdateAvailableItem.vue';
 import EnvironmentStatusItem from '@workbench/environments/EnvironmentStatusItem.vue';
 import { type RunningOpItem, useRunningAutomationItems } from '@workbench/state/runningOps';
 import { computed } from 'vue';
-import AdeAgentsStatusItem from '../ade/v2/status/AdeAgentsStatusItem.vue';
 import { useAppMetricsStore } from '../state/appMetrics';
 import { useAppUpdateStore } from '../state/appUpdate';
 import { useBlameStatusStore } from '../state/blameStatus';
@@ -117,7 +116,6 @@ function onRevealBlameCommit(): void {
       />
     </template>
     <template #right>
-      <AdeAgentsStatusItem />
       <RunningOpsStatusItem :items="items" @open="automations.showOperations()" />
       <RunsStatusItem />
       <AppMetricsItem :sample="appMetricsStore.sample" :app-name="appUpdateStore.appName" />
