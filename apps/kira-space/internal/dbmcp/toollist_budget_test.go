@@ -13,12 +13,13 @@ type (
 	budgetOps     struct{ OpsControl }
 	budgetScripts struct{ ScriptControl }
 	budgetKept    struct{ KeptStore }
+	budgetPrep    struct{ PreparedSink }
 )
 
 const (
 	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, at
 	// ceil(runes/3) tokens.
-	toolListTokenBudget = 4915
+	toolListTokenBudget = 5156
 	toolDescriptionMax  = 300
 )
 
@@ -45,7 +46,7 @@ func listTools(t *testing.T, s *Server) (*mcp.ClientSession, *mcp.ListToolsResul
 // TestToolListWithinBudget guards the full tool set (every feature on) against growth.
 func TestToolListWithinBudget(t *testing.T) {
 	s := &Server{cfg: Config{
-		Ops: budgetOps{}, Scripts: budgetScripts{}, Kept: budgetKept{},
+		Ops: budgetOps{}, Scripts: budgetScripts{}, Kept: budgetKept{}, Prepared: budgetPrep{},
 		Exec: &ExecConfig{Enabled: func() bool { return true }},
 	}}
 	cs, list := listTools(t, s)

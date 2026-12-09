@@ -882,3 +882,15 @@ var (
 	_ = arg(DbmcpToolExec.id, "review", studioApp, NextCall, `true: the user sees the output first. Not for git or outsideSubset.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "outsideSubset", studioApp, NextCall, `Only when no grammar form can do the job (verb or flag missing). The user sees the raw command, no breakdown, and always approves. Say in intent why the grammar falls short.`, NoVars{})
 )
+
+var DbmcpToolPrepare = define(Entry{
+	ID: "dbmcp.tool.prepare", Kind: KindTool, Apps: studioApp, Applies: NextCall, Name: "prepare",
+	Default: "Hand the user SQL, a curl or a script to run themselves: it opens unrun in a new tab of its module. For when the user wants to run, edit or read it. Returns only prepared, never results.",
+}, NoVars{})
+
+var (
+	_ = arg(DbmcpToolPrepare.id, "kind", studioApp, NextCall, `sql, curl or script.`, NoVars{})
+	_ = arg(DbmcpToolPrepare.id, "text", studioApp, NextCall, `Verbatim, at most {{.Max}} KiB. curl: one curl command, no pipes or &&. script: shell text.`, LimitVars{Max: 256})
+	_ = arg(DbmcpToolPrepare.id, "connectionId", studioApp, NextCall, `sql only. From list.`, NoVars{})
+	_ = arg(DbmcpToolPrepare.id, "path", studioApp, NextCall, `sql only. Database path from describe; "" for the console default.`, NoVars{})
+)

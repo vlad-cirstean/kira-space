@@ -150,6 +150,9 @@ type Config struct {
 	Kept KeptStore
 	// Exec backs the exec tool, nil unregisters it; it is listed only while Exec.Enabled says so.
 	Exec *ExecConfig
+	// Prepared takes the SQL, curl and script the prepare tool hands the user; nil leaves it
+	// unregistered.
+	Prepared PreparedSink
 	// Limits are extra run_query limits beside the built-ins; nil means none.
 	Limits []Limit
 	// Prompts resolves the editable instruction and tool texts; nil means the registry defaults.
@@ -394,6 +397,9 @@ func (s *Server) buildMCPServer() *mcp.Server {
 	}
 	if s.execEnabled() || s.gitExecOn() {
 		s.addExecTools(srv, src, ScopeFull)
+	}
+	if s.cfg.Prepared != nil {
+		s.addPrepareTool(srv, src)
 	}
 
 	if s.cfg.Audit != nil {

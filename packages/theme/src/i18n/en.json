@@ -1653,6 +1653,17 @@
       "open": {
         "body": "Open Kira {app} to answer."
       },
+      "prepared": {
+        "curl": {
+          "title": "API request prepared"
+        },
+        "script": {
+          "title": "Script prepared"
+        },
+        "sql": {
+          "title": "SQL prepared for {connection}"
+        }
+      },
       "proofEdit": {
         "title": "Validation proof changed · {name}"
       },
