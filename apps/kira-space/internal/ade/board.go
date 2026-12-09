@@ -580,11 +580,13 @@ func (b *TaskBoard) writeBoardMarks(w model.AdeBranchFactWrites, marks []model.A
 		return
 	}
 	b.goTracked(func() {
-		ok := true
-		if err := b.deps.Tasks.MarkBranchFacts(w); err != nil {
+		ok, changed := true, false
+		n, err := b.deps.Tasks.MarkBranchFacts(w)
+		if err != nil {
 			slog.Warn("ade board: mark branch facts", "scope", "ade", "err", err)
 			ok = false
 		}
+		changed = n > 0
 		for _, m := range marks {
 			if b.deps.Facts == nil {
 				break
@@ -592,9 +594,12 @@ func (b *TaskBoard) writeBoardMarks(w model.AdeBranchFactWrites, marks []model.A
 			if err := b.deps.Facts.UpsertMark(m); err != nil {
 				slog.Warn("ade board: save mark", "scope", "ade", "branch", m.BranchID, "err", err)
 				ok = false
+				continue
 			}
+			changed = true
 		}
-		if ok {
+		// Rows that already held these facts (a racing build wrote them) change nothing to show.
+		if ok && changed {
 			b.notifyBoard()
 		}
 	})
@@ -846,7 +851,7 @@ func (b *TaskBoard) ChangeRequests(ctx context.Context) (adewire.ChangeRequestsR
 	return out, nil
 }
 
-// resolveRepoHost looks up host and change requests; kind is the first non-ok kind.
+// resolveRepoHost looks up host and change requests; kind is the last failing branch's non-ok kind.
 func resolveRepoHost(ctx context.Context, entry *gitsession.RepoEntry, branches []model.AdeTaskBranch) (kind string, host *githost.Info, found map[string]adewire.ChangeRequest, urls map[string]string) {
 	kind = "ok"
 	if info, ok := entry.HostInfo(ctx); ok {
@@ -1042,7 +1047,7 @@ func (b *TaskBoard) refreshRepo(ctx context.Context, id string) (out adewire.Rep
 
 	facts := b.repoFacts(ctx, id, mine, nil)
 	out.MergedInto = newlyMerged(mine, facts, f.marksBefore)
-	if err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{HadCommits: facts.hadCommits, Recounted: facts.recounted, Merged: facts.merged, Unmerged: facts.unmerged}); err != nil {
+	if _, err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{HadCommits: facts.hadCommits, Recounted: facts.recounted, Merged: facts.merged, Unmerged: facts.unmerged}); err != nil {
 		return refreshFailure(id, err), nil
 	}
 	return out, func(tctx context.Context) { b.refreshTail(tctx, id, f.entry, mine, facts) }
@@ -1101,7 +1106,7 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 func (b *TaskBoard) refreshTail(ctx context.Context, id string, entry *gitsession.RepoEntry, mine []model.AdeTaskBranch, facts *repoResult) {
 	prMerged := b.checkPrMerges(ctx, entry, mine, facts)
 	if len(prMerged) > 0 {
-		if err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{Merged: prMerged}); err != nil {
+		if _, err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{Merged: prMerged}); err != nil {
 			slog.Warn("ade refresh: mark pr merged", "scope", "ade", "repo", id, "err", err)
 			root := entry.Summary.Root
 			b.deps.Ops.Record(ctx, oplog.Meta{Category: oplog.CategoryGit, Kind: opRefreshTail, RepoRoot: root, RepoName: filepath.Base(root)},

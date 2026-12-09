@@ -1135,51 +1135,67 @@ func (r *AdeTaskRepo) ClearBasePending(ids []string) error {
 
 // Unmerged clears a record only while merged_tip equals the stale tip it saw, so a concurrent
 // re-record survives.
-func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) error {
+func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) (changed int64, err error) {
 	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 {
-		return nil
+		return 0, nil
 	}
 	tx, err := r.DB.Begin()
 	if err != nil {
-		return fmt.Errorf("repos: begin mark ade branch facts: %w", err)
+		return 0, fmt.Errorf("repos: begin mark ade branch facts: %w", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
 	bc := kiraschema.AdeTaskBranches
 	for _, id := range w.HadCommits {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.HadCommits, 1)).Where(ub.Equal(bc.ID, id), ub.Equal(bc.HadCommits, 0))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: mark ade branch had commits %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: mark ade branch had commits %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	for id, had := range w.Recounted {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.HadCommits, boolInt(had)), ub.Assign(bc.RecountCommits, 0)).
 			Where(ub.Equal(bc.ID, id), ub.Equal(bc.RecountCommits, 1))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: mark ade branch recount %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: mark ade branch recount %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	for id, m := range w.Merged {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.MergedAt, m.At), ub.Assign(bc.MergedTip, m.Tip)).
 			Where(ub.Equal(bc.ID, id), ub.Or(ub.IsNull(bc.MergedAt), ub.NotEqual(bc.MergedTip, m.Tip)))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: mark ade branch merged %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: mark ade branch merged %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	for id, stale := range w.Unmerged {
 		ub := r.Dialect.Update(bc.Table)
 		ub.Set(ub.Assign(bc.MergedAt, nil), ub.Assign(bc.MergedTip, "")).
 			Where(ub.Equal(bc.ID, id), ub.IsNotNull(bc.MergedAt), ub.Equal(bc.MergedTip, stale))
-		if _, err := sqlb.Exec(tx, ub); err != nil {
-			return fmt.Errorf("repos: clear ade branch merged %s: %w", id, err)
+		res, err := sqlb.Exec(tx, ub)
+		if err != nil {
+			return 0, fmt.Errorf("repos: clear ade branch merged %s: %w", id, err)
 		}
+		changed += rowsOf(res)
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("repos: commit mark ade branch facts: %w", err)
+		return 0, fmt.Errorf("repos: commit mark ade branch facts: %w", err)
 	}
-	return nil
+	return changed, nil
+}
+
+func rowsOf(res sql.Result) int64 {
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 1 // unknown: count it as changed
+	}
+	return n
 }
 
 // RunsByLiveTask returns the runs of live (unarchived) tasks grouped by task id, oldest first.
