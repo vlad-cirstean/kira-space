@@ -192,7 +192,7 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 		return taskfiles.Result{}, err
 	}
 	df.mu.Lock()
-	last := df.lastSync[s.key]
+	last := df.lastSync[s.key].at
 	df.mu.Unlock()
 	call := b.taskCallOf(tc)
 	ctx = withDetailsSession(withTaskCall(ctx, call), s)
@@ -218,7 +218,7 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	}
 	if mode == explicitPass {
 		df.mu.Lock()
-		df.lastSync[s.key] = b.deps.Now()
+		df.lastSync[s.key] = syncMark{task: taskID, at: b.deps.Now()}
 		df.mu.Unlock()
 	}
 	b.notifyBoardNow(taskChanged(taskID))
@@ -385,12 +385,12 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 	return submitReply(res), nil
 }
 
-func (b *TaskBoard) markSynced(key string) {
+func (b *TaskBoard) markSynced(taskID, key string) {
 	if b.files == nil || key == "" {
 		return
 	}
 	b.files.mu.Lock()
-	b.files.lastSync[key] = b.deps.Now()
+	b.files.lastSync[key] = syncMark{task: taskID, at: b.deps.Now()}
 	b.files.mu.Unlock()
 }
 

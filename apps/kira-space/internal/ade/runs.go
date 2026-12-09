@@ -73,6 +73,14 @@ func (b *TaskBoard) taskMu(id string) *sync.Mutex {
 	return m
 }
 
+// releaseTask drops the lock entry of a task that left the board; a late waiter on the old lock
+// fails on the archived task before it writes.
+func (b *TaskBoard) releaseTask(id string) {
+	b.runMu.Lock()
+	delete(b.taskMus, id)
+	b.runMu.Unlock()
+}
+
 // taskCtx is a task with its workflow and live branches; wf is nil without a workflow file.
 type taskCtx struct {
 	task model.AdeTask
@@ -977,7 +985,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	// Spawn tools only on an orchestrator's own step runs, not rebase, review or smart steps.
 	orchestrator := space && l.smart == nil && b.isOrchestrator(run.TaskID)
 	if space {
-		b.markSynced(cmpNonEmpty(l.sessionID, run.ID))
+		b.markSynced(run.TaskID, cmpNonEmpty(l.sessionID, run.ID))
 	}
 	rr, err := b.runnerRunFor(ctx, run, l, space, sbx)
 	if err != nil {
