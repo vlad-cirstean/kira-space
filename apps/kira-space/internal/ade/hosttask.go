@@ -31,7 +31,8 @@ type HostPlace interface {
 	Worktree(repoID, branch string) string
 	// Runner is the runner of hostID, starting the host when it is down.
 	Runner(ctx context.Context, hostID string) (RunnerHost, error)
-	// TaskStore is the Store of the task folder in hostID, starting the host when it is down.
+	// TaskStore is the Store of the task folder in hostID, starting the host when it is down unless
+	// StartsHost(ctx) is false: then a host that is not started answers hosts.ErrNotStarted.
 	TaskStore(ctx context.Context, hostID, taskID string) (store.Follower, error)
 	// TaskRoot is the host path of the task folder.
 	TaskRoot(taskID string) string
@@ -68,12 +69,26 @@ func (b *TaskBoard) hostOpsNote(taskID string) (string, error) {
 	return llmprompts.HostOps.Text(b.prompts(), llmprompts.HostOpsVars{Host: name, Work: b.deps.Hosts.Work()}), nil
 }
 
-// hostStore is the Store of a host task's folder. Opening it may start the host, so it is bounded.
-func (b *TaskBoard) hostStore(hostID, taskID string) (store.Follower, error) {
+type noHostStartKey struct{}
+
+// withoutHostStart marks ctx so opening a host task's folder never starts a stopped host: a
+// background writer must not undo a stop the user made.
+func withoutHostStart(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noHostStartKey{}, true)
+}
+
+// StartsHost reports whether opening a host task's folder under ctx may start its host.
+func StartsHost(ctx context.Context) bool {
+	return ctx.Value(noHostStartKey{}) == nil
+}
+
+// hostStore is the Store of a host task's folder. Opening it may start the host (unless ctx came
+// through withoutHostStart), so it is bounded.
+func (b *TaskBoard) hostStore(ctx context.Context, hostID, taskID string) (store.Follower, error) {
 	if b.deps.Hosts == nil {
 		return nil, invalid("Docker hosts are not available")
 	}
-	ctx, cancel := context.WithTimeout(b.ctx, hostStoreWait)
+	ctx, cancel := context.WithTimeout(ctx, hostStoreWait)
 	defer cancel()
 	st, err := b.deps.Hosts.TaskStore(ctx, hostID, taskID)
 	if err != nil {

@@ -585,7 +585,7 @@ func (b *TaskBoard) TaskFolder(taskID string) (string, error) {
 
 // folderHas reports whether rel exists in the task's folder; a link counts, since submit names it.
 func (df *detailsFiles) folderHas(ctx context.Context, taskID, rel string) bool {
-	st, err := df.open(taskID)
+	st, err := df.openCtx(ctx, taskID)
 	if err != nil {
 		return false
 	}

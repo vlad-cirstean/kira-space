@@ -160,6 +160,11 @@ func sweepBlobs(blobs *store.Blobs, files *repos.TaskFilesRepo, cutoff time.Time
 
 // open is the Store of a task's folder: a folder here, or the host's for a host task.
 func (df *detailsFiles) open(taskID string) (store.Store, error) {
+	return df.openCtx(df.b.ctx, taskID)
+}
+
+// openCtx is open under ctx, which may forbid starting the task's host (withoutHostStart).
+func (df *detailsFiles) openCtx(ctx context.Context, taskID string) (store.Store, error) {
 	host, err := df.hostOf(taskID)
 	if err != nil {
 		return nil, err
@@ -167,7 +172,7 @@ func (df *detailsFiles) open(taskID string) (store.Store, error) {
 	if host == "" {
 		return store.NewLocal(filepath.Join(df.root, pathSegment(taskID)))
 	}
-	return df.b.hostStore(host, taskID)
+	return df.b.hostStore(ctx, host, taskID)
 }
 
 // hostOf is a task's host, "" for Local or a task no longer there. A task's host never changes,

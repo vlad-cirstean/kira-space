@@ -194,6 +194,20 @@ func (p *Place) Store(ctx context.Context, hostID, taskID string) (*hoststore.St
 	if err != nil {
 		return nil, err
 	}
+	return p.storeOf(cl, hostID, taskID)
+}
+
+// StoreIfStarted is Store for a caller that must not start a stopped host: it answers
+// hosts.ErrNotStarted instead.
+func (p *Place) StoreIfStarted(hostID, taskID string) (*hoststore.Store, error) {
+	cl, err := p.cfg.Manager.ClientIfStarted(hostID)
+	if err != nil {
+		return nil, err
+	}
+	return p.storeOf(cl, hostID, taskID)
+}
+
+func (p *Place) storeOf(cl *client.Client, hostID, taskID string) (*hoststore.Store, error) {
 	key := hostID + "\x00" + taskID
 	p.mu.Lock()
 	defer p.mu.Unlock()

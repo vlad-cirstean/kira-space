@@ -136,6 +136,13 @@ func (a adeHostPlace) Worktree(repoID, branch string) string {
 }
 
 func (a adeHostPlace) TaskStore(ctx context.Context, hostID, taskID string) (store.Follower, error) {
+	if !ade.StartsHost(ctx) {
+		st, err := a.place.StoreIfStarted(hostID, taskID)
+		if err != nil {
+			return nil, err
+		}
+		return st, nil
+	}
 	st, err := a.place.Store(ctx, hostID, taskID)
 	if err != nil {
 		return nil, err

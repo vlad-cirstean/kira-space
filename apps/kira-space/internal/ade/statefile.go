@@ -326,9 +326,11 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 	if err != nil {
 		return err
 	}
+	// A stopped host stays stopped: the write fails and the next change retries it.
+	ctx := withoutHostStart(b.ctx)
 	if !w.loaded {
 		w.loaded = true
-		w.rev = df.diskRev(b.ctx, taskID)
+		w.rev = df.diskRev(ctx, taskID)
 	}
 	if bytes.Equal(body, w.last) {
 		return nil
@@ -340,7 +342,7 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 		return err
 	}
 	data := append([]byte(taskfiles.Header(taskfiles.KindState)), full...)
-	if err := df.writeKira(b.ctx, taskID, taskfiles.StateFile, taskfiles.KindState, data); err != nil {
+	if err := df.writeKira(ctx, taskID, taskfiles.StateFile, taskfiles.KindState, data); err != nil {
 		w.rev--
 		return err
 	}
@@ -392,7 +394,7 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 }
 
 func (df *detailsFiles) diskRev(ctx context.Context, taskID string) int {
-	st, err := df.open(taskID)
+	st, err := df.openCtx(ctx, taskID)
 	if err != nil {
 		return 0
 	}
@@ -410,7 +412,7 @@ func (df *detailsFiles) diskRev(ctx context.Context, taskID string) int {
 
 func (df *detailsFiles) writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error {
 	df.setKira(taskID, rel, data)
-	st, err := df.open(taskID)
+	st, err := df.openCtx(ctx, taskID)
 	if err != nil {
 		return err
 	}
