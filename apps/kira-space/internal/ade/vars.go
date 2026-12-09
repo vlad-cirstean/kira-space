@@ -24,10 +24,12 @@ func substitute(text string, v runVars) string {
 }
 
 // scriptPlaceholders maps each script placeholder to the env var carrying its value.
-var scriptPlaceholders = []struct {
+type scriptPlaceholder struct {
 	token, env string
 	get        func(runVars) string
-}{
+}
+
+var scriptPlaceholders = []scriptPlaceholder{
 	{"{task}", "KIRA_VAR_TASK", func(v runVars) string { return v.Task }},
 	{"{jira}", "KIRA_VAR_JIRA", func(v runVars) string { return v.Jira }},
 	{"{repo}", "KIRA_VAR_REPO", func(v runVars) string { return v.Repo }},
@@ -37,7 +39,10 @@ var scriptPlaceholders = []struct {
 
 // scriptEnvRewrite rewrites each placeholder of a script to a reference to an env var holding the
 // value, so the shell never parses it as code. Quote context is tracked only to pick the form:
-// a wrong guess changes word splitting, never what executes.
+// a wrong guess changes word splitting, never what executes. A comment is copied through with no
+// quote tracking (an apostrophe in it must not flip state). A heredoc body is rewritten to bare
+// references when its delimiter is unquoted; a quoted-delimiter body is literal to the shell, so
+// its placeholders stay literal text.
 func scriptEnvRewrite(text string, v runVars) (string, []string) {
 	var out strings.Builder
 	const (
@@ -46,12 +51,9 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 		double
 	)
 	state := bare
+	var heredocs []heredoc
 	for i := 0; i < len(text); {
-		matched := false
-		for _, p := range scriptPlaceholders {
-			if !strings.HasPrefix(text[i:], p.token) {
-				continue
-			}
+		if p, ok := placeholderAt(text, i); ok {
 			ref := "${" + p.env + "}"
 			switch state {
 			case bare:
@@ -61,13 +63,36 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 			}
 			out.WriteString(ref)
 			i += len(p.token)
-			matched = true
-			break
-		}
-		if matched {
 			continue
 		}
 		c := text[i]
+		if state == bare {
+			switch {
+			case c == '#' && (i == 0 || strings.ContainsRune(" \t\n;&|()", rune(text[i-1]))):
+				end := strings.IndexByte(text[i:], '\n')
+				if end < 0 {
+					end = len(text) - i
+				}
+				out.WriteString(text[i : i+end])
+				i += end
+				continue
+			case c == '<' && strings.HasPrefix(text[i:], "<<") && !strings.HasPrefix(text[i:], "<<<"):
+				if h, n := parseHeredoc(text[i:]); n > 0 {
+					out.WriteString(text[i : i+n])
+					i += n
+					heredocs = append(heredocs, h)
+					continue
+				}
+			case c == '\n' && len(heredocs) > 0:
+				out.WriteByte(c)
+				i++
+				for _, h := range heredocs {
+					i = copyHeredocBody(&out, text, i, h)
+				}
+				heredocs = nil
+				continue
+			}
+		}
 		out.WriteByte(c)
 		i++
 		switch {
@@ -85,6 +110,85 @@ func scriptEnvRewrite(text string, v runVars) (string, []string) {
 		env[i] = p.env + "=" + p.get(v)
 	}
 	return out.String(), env
+}
+
+func placeholderAt(text string, i int) (scriptPlaceholder, bool) {
+	for _, p := range scriptPlaceholders {
+		if strings.HasPrefix(text[i:], p.token) {
+			return p, true
+		}
+	}
+	return scriptPlaceholders[0], false
+}
+
+// heredoc is one pending here-document: its terminator word, whether leading tabs of the
+// terminator line are ignored (<<-), and whether the delimiter was quoted (body literal).
+type heredoc struct {
+	delim  string
+	dash   bool
+	quoted bool
+}
+
+// parseHeredoc reads the operator at the start of s (<<, optional -, optional blanks, then a word
+// that may be quoted) and returns it with the byte length consumed; 0 when s is not one.
+func parseHeredoc(s string) (heredoc, int) {
+	n := 2
+	h := heredoc{}
+	if n < len(s) && s[n] == '-' {
+		h.dash = true
+		n++
+	}
+	for n < len(s) && (s[n] == ' ' || s[n] == '\t') {
+		n++
+	}
+	start := n
+	for n < len(s) && !strings.ContainsRune(" \t\n;&|()<>", rune(s[n])) {
+		n++
+	}
+	word := s[start:n]
+	if word == "" {
+		return h, 0
+	}
+	if strings.ContainsAny(word, `'"\\`) {
+		h.quoted = true
+		word = strings.NewReplacer("'", "", `"`, "", `\`, "").Replace(word)
+	}
+	h.delim = word
+	return h, n
+}
+
+// copyHeredocBody copies the body that starts at i through its terminator line into out and
+// returns the index after it. An unquoted body gets bare env references; a body with no
+// terminator runs to the end of the text.
+func copyHeredocBody(out *strings.Builder, text string, i int, h heredoc) int {
+	for i < len(text) {
+		end := strings.IndexByte(text[i:], '\n')
+		line := text[i:]
+		next := len(text)
+		if end >= 0 {
+			line = text[i : i+end+1]
+			next = i + end + 1
+		}
+		cmp := strings.TrimSuffix(line, "\n")
+		if h.dash {
+			cmp = strings.TrimLeft(cmp, "\t")
+		}
+		if cmp == h.delim {
+			out.WriteString(line)
+			return next
+		}
+		for j := 0; j < len(line); {
+			if p, ok := placeholderAt(line, j); ok && !h.quoted {
+				out.WriteString("${" + p.env + "}")
+				j += len(p.token)
+				continue
+			}
+			out.WriteByte(line[j])
+			j++
+		}
+		i = next
+	}
+	return i
 }
 
 type promptInput struct {

@@ -13,10 +13,11 @@ func TestScriptCommandValuesStayData(t *testing.T) {
 	marker := filepath.Join(dir, "pwned")
 	evil := "x $(touch " + marker + ") `touch " + marker + "` ' \" ; touch " + marker
 	for name, script := range map[string]string{
-		"bare":   `printf %s {task}`,
-		"double": `printf %s "{task}"`,
-		"single": `printf %s '{task}'`,
-		"mixed":  `printf %s "a '{task}' b" ; printf %s 'c "{task}" d'`,
+		"bare":    `printf %s {task}`,
+		"double":  `printf %s "{task}"`,
+		"single":  `printf %s '{task}'`,
+		"mixed":   `printf %s "a '{task}' b" ; printf %s 'c "{task}" d'`,
+		"comment": "# don't touch\nprintf %s {task}",
 	} {
 		cmd, env := scriptEnvRewrite(script, runVars{Task: evil})
 		c := exec.Command("sh", "-c", cmd)
@@ -38,5 +39,28 @@ func TestScriptCommandValuesStayData(t *testing.T) {
 	out, _ := c.Output()
 	if string(out) != evil {
 		t.Fatalf("got %q", out)
+	}
+}
+
+// An apostrophe in a comment must not flip quote state, and a heredoc body gets the value.
+func TestScriptCommentAndHeredocPlaceholders(t *testing.T) {
+	for name, tc := range map[string]struct{ script, want string }{
+		"comment":      {"# don't touch\necho {task}", "hello\n"},
+		"trailing":     {"echo {task} # it's {task}\necho {task}", "hello\nhello\n"},
+		"hash in word": {"echo a#b '{task}'", "a#b hello\n"},
+		"heredoc":      {"cat <<EOF\nit's {task}\nEOF\necho {task}", "it's hello\nhello\n"},
+		"quoted":       {"cat <<'EOF'\nit's {task}\nEOF\necho {task}", "it's {task}\nhello\n"},
+		"dash":         {"cat <<-EOF\n\t{task}\n\tEOF\necho {task}", "hello\nhello\n"},
+	} {
+		cmd, env := scriptEnvRewrite(tc.script, runVars{Task: "hello"})
+		c := exec.Command("sh", "-c", cmd)
+		c.Env = append(os.Environ(), env...)
+		out, err := c.Output()
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if string(out) != tc.want {
+			t.Fatalf("%s: got %q want %q", name, out, tc.want)
+		}
 	}
 }
