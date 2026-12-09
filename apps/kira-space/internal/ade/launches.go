@@ -579,14 +579,14 @@ func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 		slog.Warn("ade: taken-over finish", "scope", "ade", "run", runID, "err", err)
 		return
 	}
+	if run.Purpose == model.AdeRunPurposeRebase {
+		b.applyRebaseFinish(run, f) // verifies in git before it takes the task mutex
+		return
+	}
 	mu := b.taskMu(run.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
 	if run, err = b.deps.Tasks.GetRun(runID); err != nil || (run.State != model.AdeRunStuck && run.State != model.AdeRunFailed) {
-		return
-	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		b.applyRebaseFinish(run, f)
 		return
 	}
 	tc, err := b.loadTaskCtx(run.TaskID)

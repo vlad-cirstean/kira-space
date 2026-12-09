@@ -643,6 +643,34 @@ func (b *TaskBoard) CaptureTask(_ context.Context, args adewire.CaptureTaskArgs)
 	return b.wireTask(task)
 }
 
+// parentRef names a row a branch would sit on: by id, else by branch name in its repo.
+type parentRef struct{ id, repoID, name string }
+
+// writeLinks runs write under queueMu once the live rows read now show no cycle through the given
+// parent edges of selfID: a plan's earlier check can predate another window's base or queue write,
+// and only one such write passes check and store at a time. Callers hold their task mutex.
+func (b *TaskBoard) writeLinks(selfID string, parents []parentRef, write func() error) error {
+	b.queueMu.Lock()
+	defer b.queueMu.Unlock()
+	live, err := b.deps.Tasks.BranchesLive()
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]model.AdeTaskBranch, len(live))
+	for _, br := range live {
+		byID[br.ID] = br
+	}
+	for _, br := range live {
+		for _, p := range parents {
+			named := p.name != "" && br.CodeRepoID == p.repoID && br.Name == p.name
+			if (br.ID == p.id && p.id != "" || named) && br.ID != selfID && queueCycle(byID, selfID, br) {
+				return invalid("that base or queue link would form a cycle (%s is stacked on this branch)", cmpNonEmpty(br.Name, "an unnamed branch"))
+			}
+		}
+	}
+	return write()
+}
+
 func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfterArgs) error {
 	// Read, cycle check and write run as one step: two opposite links never both pass.
 	b.queueMu.Lock()

@@ -178,6 +178,8 @@ type TaskBoard struct {
 
 	importMu sync.Mutex // serializes repo imports
 	queueMu  sync.Mutex // serializes queue-link and base writes with their cycle check
+	// rebaseStarts holds each repo's start mutex: one rebase starts per repo at a time.
+	rebaseStarts sync.Map
 	// mergeGrants holds each task's mergeGrant, keyed by task id.
 	mergeGrants sync.Map
 	// afterImport is a test hook run after each scanned repo import.
@@ -401,6 +403,11 @@ func (b *TaskBoard) repoMutex(codeRepoID string) *sync.Mutex {
 		b.repoMus[codeRepoID] = m
 	}
 	return m
+}
+
+func (b *TaskBoard) rebaseStartMu(codeRepoID string) *sync.Mutex {
+	m, _ := b.rebaseStarts.LoadOrStore(codeRepoID, &sync.Mutex{})
+	return m.(*sync.Mutex)
 }
 
 func (b *TaskBoard) cachesFor(codeRepoID string) (*repoCaches, *rebaseCache) {

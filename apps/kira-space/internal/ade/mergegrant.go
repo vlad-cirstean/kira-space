@@ -100,4 +100,3 @@ func (b *TaskBoard) gateMergeSite(ctx context.Context, p *gitPlanned, g mergeGra
 	}
 	return errors.New("the merge worktree of " + g.target + " takes merge, add, commit, fetch and push of " + g.target + " only")
 }
-
