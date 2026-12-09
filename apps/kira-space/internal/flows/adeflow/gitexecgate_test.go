@@ -202,6 +202,23 @@ func TestGitExecGate(t *testing.T) {
 		}
 	})
 
+	t.Run("a branch no task owns is not deleted, on the remote or locally when it tracks one", func(t *testing.T) {
+		f.repo.Branch("feat/colleague", "main")
+		f.repo.Git("push", "-q", "-u", "origin", "feat/colleague")
+		for _, c := range []struct{ cmd, want string }{
+			{"push origin --delete feat/colleague", "not a branch of this task"},
+			{"branch -D feat/colleague", "tracks origin/feat/colleague"},
+		} {
+			text, bad := f.git(t, "git -C "+f.repo.Dir+" "+c.cmd)
+			if !bad || !strings.Contains(text, c.want) || !strings.Contains(text, "Nothing ran") {
+				t.Fatalf("%s = %q (error %v), want the gate refusal %q", c.cmd, text, bad, c.want)
+			}
+		}
+		if got := f.bare.Git("branch", "--list", "feat/colleague"); !strings.Contains(got, "feat/colleague") {
+			t.Fatalf("remote branches = %q, want feat/colleague kept", got)
+		}
+	})
+
 	t.Run("reserved branches are never deleted from the remote", func(t *testing.T) {
 		setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
 		for _, c := range []string{"push origin --delete main", "push origin --delete develop", "push origin --delete refs/heads/main", "push origin --delete heads/develop"} {

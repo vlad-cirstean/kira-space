@@ -1083,21 +1083,10 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 		defer release()
 		ctx = slotCtx
 	}
-	mu := b.repoMutex(id)
-	mu.Lock()
-	defer mu.Unlock()
-	remote, hasRemote := entry.DefaultRemote(ctx)
-	before, err := entry.BranchInventory(ctx)
+	// The before-fetch reads hold the repo lock; the fetch itself runs after it drops.
+	remote, hasRemote, beforeTips, marksBefore, err := b.refreshBefore(ctx, id, entry)
 	if err != nil {
 		return fail(err)
-	}
-	marksBefore, err := b.marksOfRepo(id)
-	if err != nil {
-		return fail(err)
-	}
-	beforeTips := make(map[string]string, len(before))
-	for _, r := range before {
-		beforeTips[r.Ref] = r.Tip
 	}
 	if hasRemote {
 		res, err := b.runRemote(ctx, id, entry, gitsession.RemoteOpParams{Kind: "fetch", Remote: remote, Prune: true})
@@ -1110,6 +1099,26 @@ func (b *TaskBoard) refreshFetch(ctx context.Context, id string, out *adewire.Re
 		}
 	}
 	return &refreshFetched{entry: entry, remote: remote, hasRemote: hasRemote, beforeTips: beforeTips, marksBefore: marksBefore}, nil
+}
+
+// refreshBefore reads the repo's branch tips and marks under the repo lock.
+func (b *TaskBoard) refreshBefore(ctx context.Context, id string, entry *gitsession.RepoEntry) (remote string, hasRemote bool, tips map[string]string, marks map[string]model.AdeBranchMark, err error) {
+	mu := b.repoMutex(id)
+	mu.Lock()
+	defer mu.Unlock()
+	remote, hasRemote = entry.DefaultRemote(ctx)
+	before, err := entry.BranchInventory(ctx)
+	if err != nil {
+		return "", false, nil, nil, err
+	}
+	if marks, err = b.marksOfRepo(id); err != nil {
+		return "", false, nil, nil, err
+	}
+	tips = make(map[string]string, len(before))
+	for _, r := range before {
+		tips[r.Ref] = r.Tip
+	}
+	return remote, hasRemote, tips, marks, nil
 }
 
 // refreshTail marks PR-merged branches and queues the conflict checks of the branches left.
@@ -1221,40 +1230,83 @@ func (b *TaskBoard) forcePush(ctx context.Context, branchID string) (adewire.For
 		return adewire.ForcePushResult{}, err
 	}
 	out := adewire.ForcePushResult{BranchID: branchID}
+	refuse := func(err error) (adewire.ForcePushResult, error) {
+		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
+		return out, nil
+	}
 	if br.Name == "" {
 		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: i18n.T("backend.space.ade.branchNotCreated.body", nil)}
 		return out, nil
 	}
+	if err := b.forcePushable(br); err != nil {
+		return refuse(err)
+	}
 	// Slot before repoMutex: a queued push waits without the repo lock.
 	ctx, release, err := b.holdRemoteSlot(ctx, br.CodeRepoID)
 	if err != nil {
-		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
-		return out, nil
+		return refuse(err)
 	}
 	defer release()
+	entry, params, err := b.forcePushPlan(ctx, br)
+	if err != nil {
+		return refuse(err)
+	}
+	res, err := b.runRemote(ctx, br.CodeRepoID, entry, params)
+	if err != nil {
+		return refuse(err)
+	}
+	out.Error = remoteOpError(res.Error)
+	b.notifyBoard()
+	return out, nil
+}
+
+// forcePushable refuses a branch that is not a live branch of the user's own task, or that a
+// rebase or step run holds.
+func (b *TaskBoard) forcePushable(br model.AdeTaskBranch) error {
+	if err := b.refuseOnHost(br.TaskID, "ForcePush"); err != nil {
+		return err
+	}
+	if err := b.checkNotArchiving(br.TaskID); err != nil {
+		return err
+	}
+	live, err := b.deps.Tasks.BranchesLiveOfTask(br.TaskID)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(live, func(r model.AdeTaskBranch) bool { return r.ID == br.ID }) {
+		return invalid("%s is not on a live task", br.Name)
+	}
+	if br.Kind != model.AdeBranchKindMine {
+		return invalid("only your own branch can be force-pushed")
+	}
+	if r, err := b.deps.Tasks.RunningRebaseOn(br.ID); err != nil {
+		return err
+	} else if r != nil {
+		return invalid("a rebase is running on %s", br.Name)
+	}
+	if busy, err := b.deps.Tasks.HasActiveStepRunOn(br.ID); err != nil {
+		return err
+	} else if busy {
+		return invalid("a run is working on %s", br.Name)
+	}
+	return nil
+}
+
+// forcePushPlan preflights the push under the repo lock; the push runs after it drops.
+func (b *TaskBoard) forcePushPlan(ctx context.Context, br model.AdeTaskBranch) (*gitsession.RepoEntry, gitsession.RemoteOpParams, error) {
 	mu := b.repoMutex(br.CodeRepoID)
 	mu.Lock()
 	defer mu.Unlock()
 	entry, err := b.openRepo(ctx, br.CodeRepoID)
 	if err != nil {
-		return adewire.ForcePushResult{}, err
+		return nil, gitsession.RemoteOpParams{}, err
 	}
 	remote := forcePushRemote(ctx, entry, br.Name)
 	pf, err := entry.PushPreflight(ctx, remote, br.Name)
 	if err != nil {
-		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
-		return out, nil
+		return nil, gitsession.RemoteOpParams{}, err
 	}
-	res, err := b.runRemote(ctx, br.CodeRepoID, entry, gitsession.RemoteOpParams{
-		Kind: "forcePush", Remote: remote, Branch: br.Name, ExpectedRemoteTip: pf.RemoteTip,
-	})
-	if err != nil {
-		out.Error = &adewire.RemoteOpError{Kind: "Unknown", Message: err.Error()}
-		return out, nil
-	}
-	out.Error = remoteOpError(res.Error)
-	b.notifyBoard()
-	return out, nil
+	return entry, gitsession.RemoteOpParams{Kind: "forcePush", Remote: remote, Branch: br.Name, ExpectedRemoteTip: pf.RemoteTip}, nil
 }
 
 // lastFetchAt reads the worktree's own FETCH_HEAD; git writes it per linked worktree.
