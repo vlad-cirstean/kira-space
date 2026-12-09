@@ -101,6 +101,50 @@ leaves Docker containers running) are not re-raised. P851 to P853 findings are n
 - Fix direction: return per-host results and adopt what is reachable; drop (or stop) sessions whose
   run id has no row, or give setup runs a separate tag that adoption skips and cleans.
 
+## P854-11 Host remove leaves its mirrors and task caches on disk
+
+- Severity: moderate. Dimension: resources.
+- Where: `apps/kira-space/internal/hosts/hostplace/place.go:115`, `place.go:199`,
+  `apps/kira-space/internal/hosts/manager.go:509-531`, `apps/kira-space/internal/bridge/hosts.go:185-204`.
+- What: a host keeps desktop state under `<KiraSpaceHome>/hosts/<id>/`: `mirrors/` (a full mirror
+  per repo) and `taskcache/<task>/`. `HostsService.Remove` deletes the container, volumes and record;
+  nothing deletes that dir. Host ids are fresh per add, so nothing ever reuses it.
+- Scenario: user adds a host, runs tasks on two large repos, removes the host. The mirrors (GBs)
+  stay in KiraSpaceHome for good; repeating add and remove piles them up.
+- Fix direction: on a successful remove, delete `<Home>/hosts/<id>/` and drop that host's `stores`
+  entries (see P854-09).
+
+## P854-12 Host left running in state error has no Stop
+
+- Severity: moderate. Dimension: correctness, resources.
+- Where: `apps/kira-space/internal/hosts/dockerhost/backend.go:65-69`, `apps/kira-space/internal/hosts/manager.go:273-287`,
+  `apps/kira-space/frontend/src/workbench/settings/HostsPane.vue:58`.
+- What: `Backend.Start` runs `Ensure` (container started) then `Check`; a `CheckError` or a runner
+  refusal (`StateFailed`) goes through `m.fail` to `StateError` with the container still running.
+  `STOPPABLE` is `connected`, `reconnecting`, `offline`; `error` is missing, so the pane offers Start
+  (fails again) and Remove (deletes volumes and sign-in), never Stop.
+- Scenario: custom image lacks `curl`. Start fails with "image has no curl" and the container idles
+  until the user removes the host or runs `docker stop`. With a runner refusal the container can still
+  hold an older daemon's agents, which the user cannot stop from Kira.
+- Fix direction: add `error` to `STOPPABLE` (`Manager.Stop` handles any state), or stop the container
+  when `Check` fails.
+
+## P854-13 Host task cache rewrites its whole index per file
+
+- Severity: moderate. Dimension: performance.
+- Where: `apps/kira-space/internal/hosts/hoststore/offline.go:63-70`, `offline.go:77-85`,
+  `apps/kira-space/internal/hosts/hoststore/watch.go:109-130`, `watch.go:134-154`.
+- What: `putFile` and `putInfo` re-marshal and rewrite the full `index.json` on every call. `sync`
+  fetches every uncached small file one by one (a Stat plus a Read round trip each), and each fetch
+  rewrites the index. With up to `proto.MaxListEntries` (4000) entries a cold sync costs O(n²) bytes
+  written. `refresh` also re-reads any file the cache already holds, whatever its size (up to the
+  64 MiB read cap), on every change event.
+- Scenario: task folder with a few thousand small files; first open after a reconnect writes hundreds
+  of MB of index. An agent appending to a large cached file in the task folder makes every change
+  event re-transfer the whole file.
+- Fix direction: batch index saves per sync/refresh (save once at the end); apply the `SmallFile`
+  limit to cached files too, dropping bytes that grew past it.
+
 ## P854-08 Live-work links carry no host name
 
 - Severity: nit. Dimension: correctness (UI).
@@ -126,6 +170,26 @@ leaves Docker containers running) are not re-raised. P851 to P853 findings are n
 - Fix direction: remove the terminal's shipped dir when its session ends or the run is dropped; key
   shipped paths by full root, not basename.
 
+## P854-14 Hosts pane error alert is sticky and hides newer errors
+
+- Severity: nit. Dimension: correctness (UI).
+- Where: `apps/kira-space/frontend/src/workbench/settings/HostsPane.vue:46-55`.
+- What: `failure` chains mutation errors with `??` in fixed order and no mutation is ever `reset()`.
+  A failed Build keeps showing after later actions succeed, and it masks a newer Stop or Remove error.
+  The alert never names the host.
+- Fix direction: reset the other mutations when one starts (or show the latest error), and include
+  the host name.
+
+## P854-15 `kira-runner` default home misses the host container's runner
+
+- Severity: nit. Dimension: correctness.
+- Where: `internal/runner/stopcli/stopcli.go:51-64`, `apps/kira-space/internal/hosts/dockerhost/container.go:320`.
+- What: `Home` documents `$HOME/.kira/runner` as the host container default, but container daemons
+  live under `/kira/work/runner/<ver>`. `kira-runner list|stop` run in a host shell without `--home`
+  or `KIRA_RUNNER_STATE` finds no daemon there.
+- Fix direction: fall back to `/kira/work/runner` when it exists, or fix the comment; runner.md
+  already gives the `--home` form.
+
 ## Handoff
 
 None. `hostlink.go` (git host links) read clean; no item for P858.
@@ -147,5 +211,37 @@ None. `hostlink.go` (git host links) read clean; no item for P858.
   restart, headless output replay, upload cap/full disk.
 - Read clean: daemon peer uid and same-uid trust, idle exit, `hostgit/bridge.go` token check,
   `remoteop.go`, ADE `livework.go`.
-- Not reviewed in depth: dockerhost `container.go`/`backend.go`/`cli.go`, hoststore, `stopcli`,
-  daemon `mcpproxy.go`/`spawn.go`/`hooks.go`, `HostsPane.vue`, `hosts/queries.ts`.
+- Dockerhost: `container.go`, `backend.go`, `cli.go`, `images.go`. The container create flags are clean:
+  - no privileged mode, added capabilities or host bind mounts; only the two named volumes;
+  - user `1000:1000`, `Init`, and env limited to `HOME`/`USER`/`PATH`, so no credential reaches the
+    container;
+  - the CLI reads no credential;
+  - the build context is a 0600 temp dir, removed after the build.
+
+  Findings P854-12 and P854-15.
+- Hoststore: `store.go`, `offline.go`, `watch.go`. The offline copy is confined to its private root
+  and only cached paths that passed `ValidRel` are removed. Finding P854-13.
+- `stopcli/stopcli.go`: list and stop only reach running daemons, with timeouts. Finding P854-15.
+- Daemon `mcpproxy.go` is clean:
+  - both listeners are 127.0.0.1 only and the ports file is 0600;
+  - the per-run bearer token is enforced end to end by the desktop MCP server;
+  - with no desktop it answers 503 (fail closed);
+  - one stream per request, no keep-alive.
+- Daemon `paths.go` socket and file modes are clean:
+  - sockets are 0600 inside a 0700 state dir;
+  - the fallback dir is checked for owner and type;
+  - state files are written 0600.
+- Daemon `spawn.go` is clean on env and cwd:
+  - env comes from the spec, else the user env, else the daemon env, plus `StateEnv`;
+  - cwd is `spec.Dir`;
+  - on a full disk the journal append blocks, so the child blocks and no output is dropped.
+- Daemon `hooks.go` is clean on payload trust:
+  - constant-time bearer check and a 4 MiB request cap; oversized bodies are slimmed;
+  - decision hooks deny when no desktop answers or on timeout, and the timeout is capped at 1 h;
+  - the token is one per daemon, not per session; that is within the same-uid trust model already
+    recorded.
+- Frontend: `HostsPane.vue`, `hosts/queries.ts`.
+  - The shared hosts query cancels an in-flight fetch before it applies a push.
+  - Build-log and ops queries are keyed so they refetch on host state.
+  - Mutations rely on the server push, and every runtime op publishes, success or failure.
+  - Findings P854-12 and P854-14.
