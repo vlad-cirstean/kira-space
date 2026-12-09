@@ -113,10 +113,10 @@ func TestVariablePrecedence(t *testing.T) {
 		t.Errorf("with no environment = %q, want the collection value", got)
 	}
 
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: prod.ID}); err != nil {
 		t.Fatal(err)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -536,7 +536,7 @@ func TestPostmanImportCollectionAndEnvironment(t *testing.T) {
 	if diff := cmp.Diff(map[string]string{"base": "https://example.test", "blank": "", "cfg": `{"k":[1]}`, "unnamed_1": "k"}, gotCol); diff != "" {
 		t.Errorf("collection variables (-want +got):\n%s", diff)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil || len(envs) != 2 {
 		t.Fatalf("environments = %+v (%v), want Staging and Wrapped", envs, err)
 	}

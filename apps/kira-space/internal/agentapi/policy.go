@@ -4,7 +4,7 @@ import (
 	"sort"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 )
 
 // available is a variable the user opted in for agents.
@@ -26,7 +26,7 @@ func (a available) hostStrings() []string {
 
 // availableOf collects an environment's opted-in variables; a secret with an unparseable reference
 // is left out, a bad host entry dropped.
-func availableOf(ref apifiles.EnvironmentRef) map[string]available {
+func availableOf(ref environments.Ref) map[string]available {
 	out := map[string]available{}
 	for _, v := range ref.File.Variables {
 		if !v.Agent {
@@ -34,7 +34,7 @@ func availableOf(ref apifiles.EnvironmentRef) map[string]available {
 		}
 		a := available{name: v.Name}
 		if v.Secret != "" {
-			a.secret, a.secretName = true, apifiles.SecretNameOf(v.Secret)
+			a.secret, a.secretName = true, environments.SecretNameOf(v.Secret)
 			if a.secretName == "" {
 				continue
 			}
@@ -51,11 +51,11 @@ func availableOf(ref apifiles.EnvironmentRef) map[string]available {
 	return out
 }
 
-func envInfoOf(ref apifiles.EnvironmentRef) EnvInfo {
+func envInfoOf(ref environments.Ref) EnvInfo {
 	return EnvInfo{ID: ref.ID, Name: ref.Name, Color: ref.Color, AutoApproveReads: ref.File.AgentAutoApproveReads, Review: reviewOf(ref.File)}
 }
 
-func reviewOf(f apifiles.EnvironmentFile) ReviewSetting {
+func reviewOf(f environments.File) ReviewSetting {
 	if f.AgentReview == nil {
 		return ReviewSetting{}
 	}
@@ -64,7 +64,7 @@ func reviewOf(f apifiles.EnvironmentFile) ReviewSetting {
 
 // Environments lists the environments sharing at least one variable with agents; never a value.
 func (s *Service) Environments() ([]EnvView, error) {
-	list, err := s.Envs.EnvironmentList()
+	list, err := s.Envs.List()
 	if err != nil {
 		return nil, err
 	}

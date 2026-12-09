@@ -36,8 +36,17 @@ type Deps struct {
 // Service holds the precedence of environment over collection variables, the gated reveal and
 // stage 2 substitution; bridge wraps its methods.
 type Service struct {
-	deps Deps
+	deps     Deps
+	bindings BindingSource
 }
+
+// BindingSource reads a collection's binding; found is false for an id with no collection (a
+// scratch request), which reads the active environment.
+type BindingSource func(collectionID string) (b Binding, found bool, err error)
+
+// UseBindings wires where collection bindings come from; apifiles imports this package, so the
+// store is handed in after both exist.
+func (s *Service) UseBindings(src BindingSource) { s.bindings = src }
 
 // NewService takes the *localauth.Authorizer main.go also passes connections.Service, so the
 // 5-minute reveal grace is shared.

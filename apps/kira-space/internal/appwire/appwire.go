@@ -31,6 +31,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -309,7 +310,10 @@ type Wired struct {
 	Collections     *bridge.CollectionsService
 	Variables       *bridge.VariablesService
 	ApiConfig       *bridge.ApiConfigService
+	VariablesEdit   *bridge.VariablesEditService
+	Environments    *bridge.EnvironmentsService
 	ApiFiles        *apifiles.Store
+	EnvFiles        *environments.Store
 	ResponseHistory *bridge.ResponseHistoryService
 	GrpcHistory     *bridge.GrpcHistoryService
 	DataGrip        *bridge.DataGripService
@@ -752,7 +756,7 @@ func (w *Wired) Bound() []application.Service {
 		application.NewService(w.MaskRules), application.NewService(w.Tree), application.NewService(w.Console),
 		application.NewService(w.Filters), application.NewService(w.Queries), application.NewService(w.Schema),
 		application.NewService(w.Http), application.NewService(w.Grpc),
-		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig),
+		application.NewService(w.Collections), application.NewService(w.Variables), application.NewService(w.ApiConfig), application.NewService(w.VariablesEdit), application.NewService(w.Environments),
 		application.NewService(w.ConnectionConfig), application.NewService(w.ResponseHistory), application.NewService(w.GrpcHistory),
 		application.NewService(w.DataGrip), application.NewService(w.DbMcp), application.NewService(w.Docker),
 		application.NewService(w.Proof), application.NewService(w.KeptVars),

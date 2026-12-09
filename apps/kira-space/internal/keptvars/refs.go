@@ -17,7 +17,8 @@ const (
 	secretPrefix = KindSecret + "."
 )
 
-// IsKeptName reports whether a reference name (as apivars.Names returns) is a temporary variable.
+// IsKeptName reports whether a reference name (as environments.Names returns) is a temporary
+// variable.
 func IsKeptName(name string) bool {
 	return strings.HasPrefix(name, plainPrefix) || strings.HasPrefix(name, secretPrefix)
 }

@@ -53,7 +53,7 @@ func newCollection(t *testing.T, app *flowharness.App, name string) model.Collec
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c
+	return c.Collection
 }
 
 func savedGet() model.SavedRequest {

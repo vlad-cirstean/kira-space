@@ -8,8 +8,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -66,7 +66,7 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 			op.SetCommand(fmt.Sprintf("%s %s", args.Method, args.URL))
 
 			// Stage 2: secrets enter here and never feed anything logged.
-			url, headers, body, usedSecrets, resolveErr := s.Deps.ApiVars.ResolveRequest(
+			url, headers, body, usedSecrets, resolveErr := s.Deps.Environments.ResolveRequest(
 				args.URL, args.Headers, args.Body, args.CollectionID, args.EnvironmentID,
 			)
 			if resolveErr != nil {
@@ -76,7 +76,7 @@ func (s *HttpService) Send(ctx context.Context, args HttpSendArgs) (httpclient.R
 			// opts is built before usedSecrets is known, so it carries the replacer that masks a
 			// body before truncating.
 			sendOpts := opts
-			sendOpts.WireMask = apivars.Replacer(usedSecrets)
+			sendOpts.WireMask = environments.Replacer(usedSecrets)
 			resp, sendErr := httpclient.Send(runCtx, httpclient.Request{
 				Method:  args.Method,
 				URL:     url,
@@ -150,8 +150,8 @@ func (s *HttpService) ClearCookies() error {
 
 // maskSecrets masks the exchange, response headers, redirect and final URLs; no-op when no secret
 // was substituted.
-func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
-	replacer := apivars.Replacer(used)
+func maskSecrets(resp *httpclient.Response, used []environments.UsedSecret) {
+	replacer := environments.Replacer(used)
 	if replacer == nil {
 		return
 	}
@@ -161,7 +161,7 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 		resp.Wire.Request = replacer.Replace(resp.Wire.Request)
 		// A Location header is a URL too, a likely home for a secret query string.
 		resp.Wire.ResponseHead = replacer.Replace(resp.Wire.ResponseHead)
-		resp.Wire.MaskedSecrets = apivars.DistinctNames(used)
+		resp.Wire.MaskedSecrets = environments.DistinctNames(used)
 	}
 	for i := range resp.Headers {
 		resp.Headers[i].Value = replacer.Replace(resp.Headers[i].Value)
@@ -174,12 +174,12 @@ func maskSecrets(resp *httpclient.Response, used []apivars.UsedSecret) {
 
 // maskSendErr masks herr.Message: transport and URL parse errors embed the resolved URL, and RunOp
 // persists it.
-func maskSendErr(err error, used []apivars.UsedSecret) {
+func maskSendErr(err error, used []environments.UsedSecret) {
 	var herr *httpclient.Error
 	if !errors.As(err, &herr) {
 		return
 	}
-	replacer := apivars.Replacer(used)
+	replacer := environments.Replacer(used)
 	if replacer == nil {
 		return
 	}

@@ -139,7 +139,7 @@ func TestRestartKeepsApiState(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "tok", Value: "persist-secret-1", Secret: true})
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: env.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
 	before, err := app.W.Collections.List()
@@ -162,7 +162,7 @@ func TestRestartKeepsApiState(t *testing.T) {
 	// Contract api-restart, read by tests/ui/collections.spec.ts "after a restart the tree and the
 	// active environment come back".
 	app.Contract(t, "api-restart", "CollectionsService.List", after, flowharness.Replace(srv.URL, "<http>"))
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil || len(envs) != 1 || !envs[0].IsActive || envs[0].ID != env.ID {
 		t.Fatalf("environments after restart = %+v (%v), want dev still active", envs, err)
 	}

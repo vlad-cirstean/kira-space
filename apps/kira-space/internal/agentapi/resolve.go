@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apiaccess"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/internal/secrets"
@@ -92,7 +92,7 @@ func (s *Service) environmentOf(id string) (EnvInfo, map[string]available, error
 	if id == "" {
 		return EnvInfo{}, map[string]available{}, nil
 	}
-	ref, err := s.Envs.EnvironmentByID(id)
+	ref, err := s.Envs.ByID(id)
 	if err != nil {
 		return EnvInfo{}, nil, fmt.Errorf("no environment %q; call list for the ids", id)
 	}
@@ -208,10 +208,10 @@ func checkHeaders(list []NameValue) error {
 func checkNames(in Input, env EnvInfo, avail map[string]available) error {
 	var err error
 	in.texts(func(s *string) {
-		for _, n := range apivars.Names(*s) {
+		for _, n := range environments.Names(*s) {
 			switch {
 			case err != nil, keptvars.IsKeptName(n):
-			case apivars.IsDynamicReference(n):
+			case environments.IsDynamicReference(n):
 				err = errors.New("dynamic values are not supported here; send the literal value")
 			default:
 				if _, ok := avail[n]; !ok {
@@ -246,13 +246,13 @@ func resolvePlain(in Input, avail map[string]available) (Input, []string) {
 	seen := map[string]bool{}
 	var used []string
 	in.texts(func(s *string) {
-		for _, n := range apivars.Names(*s) {
+		for _, n := range environments.Names(*s) {
 			if !seen[n] {
 				seen[n] = true
 				used = append(used, n)
 			}
 		}
-		*s = apivars.Resolve(*s, values, secretNames).Text
+		*s = environments.Resolve(*s, values, secretNames).Text
 	})
 	return in, used
 }
@@ -362,7 +362,7 @@ func referencedCredentials(in Input, avail map[string]available) []credential {
 	seen := map[string]bool{}
 	var out []credential
 	in.texts(func(s *string) {
-		for _, n := range apivars.Names(*s) {
+		for _, n := range environments.Names(*s) {
 			a, ok := avail[n]
 			if !ok || !a.secret || seen[n] {
 				continue

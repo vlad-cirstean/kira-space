@@ -12,8 +12,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/internal/secrets"
@@ -67,12 +66,12 @@ func (s *Service) Send(ctx context.Context, in Input, approved *Planned) (Result
 }
 
 // buildRequest resolves the secrets into the request; only this function holds plaintext.
-func buildRequest(p Planned, opened *apifiles.Opened) (httpclient.Request, []apivars.UsedSecret, error) {
+func buildRequest(p Planned, opened *environments.Opened) (httpclient.Request, []environments.UsedSecret, error) {
 	refs := make(map[string]string, len(p.creds))
 	for _, c := range p.creds {
 		refs[c.name] = c.secretName
 	}
-	r := apivars.NewResolverFor(refs, opened.Source())
+	r := environments.NewResolverFor(refs, opened.Source())
 	kr := p.keptResolver()
 	var keptErr error
 	field := func(text string, mode insertMode, lit func(string) string) string {
@@ -201,9 +200,9 @@ func (s *Service) keptSecrets() []keptvars.Entry {
 
 // newMask builds the request's masker over Api secrets, secret kept entries and extra texts; one
 // replacer, longest first, so the wire capture masks too.
-func newMask(opened *apifiles.Opened, used []apivars.UsedSecret, kept []keptvars.Entry, extra []string) mask {
+func newMask(opened *environments.Opened, used []environments.UsedSecret, kept []keptvars.Entry, extra []string) mask {
 	values := append(append(opened.Values(), keptvars.SecretRaw(kept)...), extra...)
-	pairs := keptvars.SortPairs(apivars.ReplacerPairs(used), keptvars.SecretPairs(kept))
+	pairs := keptvars.SortPairs(environments.ReplacerPairs(used), keptvars.SecretPairs(kept))
 	m := mask{all: secrets.NewMasker(values...)}
 	if len(pairs) > 0 {
 		m.repl = strings.NewReplacer(pairs...)

@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apivars"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -158,7 +158,7 @@ type KeptRevealArgs struct {
 	Confirmed bool   `json:"confirmed"`
 }
 
-// KeptReveal carries a value only on outcome revealed (apivars.RevealResult's).
+// KeptReveal carries a value only on outcome revealed (environments.RevealResult's).
 type KeptReveal struct {
 	Value   *string `json:"value"`
 	Error   *string `json:"error"`
@@ -183,7 +183,7 @@ func (s *KeptVarsService) Reveal(args KeptRevealArgs) (KeptReveal, error) {
 		clear(e.Value)
 		return &text, nil
 	})
-	if err == nil && res.Outcome == apivars.OutcomeRevealed {
+	if err == nil && res.Outcome == environments.OutcomeRevealed {
 		slog.Info("secret revealed", "scope", "keptvars", "id", args.ID)
 	}
 	return res, err
@@ -194,17 +194,17 @@ func (s *KeptVarsService) reveal(confirmed bool, fetch func() (*string, error)) 
 	outcome, value, err := localauth.Gated(s.Auth.Authorize, keptRevealReason, confirmed, fetch)
 	switch outcome {
 	case localauth.GateCancelled:
-		return KeptReveal{Outcome: apivars.OutcomeCancelled}, nil
+		return KeptReveal{Outcome: environments.OutcomeCancelled}, nil
 	case localauth.GateConfirmationRequired:
-		return KeptReveal{Outcome: apivars.OutcomeConfirmationRequired}, nil
+		return KeptReveal{Outcome: environments.OutcomeConfirmationRequired}, nil
 	case localauth.GateAuthError:
 		slog.Warn("local authentication errored before reveal", "scope", "keptvars", "err", err)
 		msg := err.Error()
-		return KeptReveal{Outcome: apivars.OutcomeError, Error: &msg}, nil
+		return KeptReveal{Outcome: environments.OutcomeError, Error: &msg}, nil
 	case localauth.GateFetchError:
 		return KeptReveal{}, err
 	}
-	return KeptReveal{Outcome: apivars.OutcomeRevealed, Value: value}, nil
+	return KeptReveal{Outcome: environments.OutcomeRevealed, Value: value}, nil
 }
 
 // KeptRevealStagedArgs names a staged secret by request and name; Confirmed counts only where the

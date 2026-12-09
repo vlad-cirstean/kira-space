@@ -67,9 +67,9 @@ items:
 		for _, c := range tree.Collections {
 			switch c.File {
 			case "orders.collection.yaml":
-				orders = c
+				orders = c.Collection
 			case "billing.collection.yaml":
-				billing = c
+				billing = c.Collection
 			}
 		}
 		for _, it := range tree.Items {
@@ -242,12 +242,12 @@ items:
 	// Environments: duplicate, then delete the active one.
 	vs := app.W.Variables
 	prod := app.SeedEnvironment(t, "Production", flowharness.APIVar{Name: "base_url", Value: "https://prod.example.com"})
-	if err := vs.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: prod.ID}); err != nil {
 		t.Fatal(err)
 	}
-	envs, _ := vs.ListEnvironments()
+	envs, _ := app.W.Environments.List()
 	app.Contract(t, sc, "environments#seed", envs, paths)
-	dup, err := vs.DuplicateEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID})
+	dup, err := app.W.Environments.Duplicate(bridge.EnvironmentsIDArgs{ID: prod.ID})
 	if err != nil || dup.Name != "Production copy" || dup.IsActive || dup.ID == prod.ID {
 		t.Fatalf("DuplicateEnvironment = %+v, %v, want an inactive Production copy", dup, err)
 	}
@@ -255,17 +255,17 @@ items:
 	if err != nil || len(vars) != 1 || vars[0].Value != "https://prod.example.com" {
 		t.Errorf("copy variables = %+v, %v, want base_url", vars, err)
 	}
-	envs, _ = vs.ListEnvironments()
+	envs, _ = app.W.Environments.List()
 	app.Contract(t, sc, "environments#duplicated", envs, paths)
-	if err := vs.DeleteEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID}); err != nil {
+	if err := app.W.Environments.Delete(bridge.EnvironmentsIDArgs{ID: prod.ID}); err != nil {
 		t.Fatalf("DeleteEnvironment: %v", err)
 	}
-	envs, _ = vs.ListEnvironments()
+	envs, _ = app.W.Environments.List()
 	if len(envs) != 1 || envs[0].ID != dup.ID || envs[0].IsActive {
 		t.Errorf("environments after deleting the active one = %+v, want the copy, none active", envs)
 	}
 	app.Contract(t, sc, "environments#deleted", envs, paths)
-	if err := vs.DeleteEnvironment(bridge.VariablesEnvironmentIDArgs{ID: prod.ID}); ipcErr(t, err).Code != "E_NOT_FOUND" {
+	if err := app.W.Environments.Delete(bridge.EnvironmentsIDArgs{ID: prod.ID}); ipcErr(t, err).Code != "E_NOT_FOUND" {
 		t.Errorf("DeleteEnvironment of a gone one = %v, want E_NOT_FOUND", err)
 	}
 }

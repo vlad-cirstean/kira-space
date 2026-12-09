@@ -324,7 +324,7 @@ func TestExecCurl(t *testing.T) {
 		f.writeDev(t, "127.0.0.1", false)
 		f.setExecTool(t, true)
 		f.allowCurl(t)
-		envs, err := f.app.W.ApiFiles.EnvironmentList()
+		envs, err := f.app.W.Environments.List()
 		if err != nil || len(envs) != 1 {
 			t.Fatalf("EnvironmentList = %+v, %v", envs, err)
 		}

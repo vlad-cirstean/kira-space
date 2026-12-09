@@ -51,7 +51,7 @@ func TestSecretsNeverReachDisk(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "token", Value: apiTok, Secret: true})
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: env.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
 	args := bridge.HttpSendArgs{}

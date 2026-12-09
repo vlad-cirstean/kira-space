@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/httpclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
@@ -30,7 +30,7 @@ func build(t *testing.T, s *Service, in Input) (httpclient.Request, error) {
 	if err != nil {
 		return httpclient.Request{}, err
 	}
-	req, _, err := buildRequest(p, &apifiles.Opened{})
+	req, _, err := buildRequest(p, &environments.Opened{})
 	return req, err
 }
 
@@ -131,7 +131,7 @@ func TestKeptValueIsNeverRescanned(t *testing.T) {
 	}
 	// A token that rescanned the kept value would fail opening this unset secret.
 	p.creds = []credential{{name: "token", secretName: "dev.token"}}
-	req, _, err := buildRequest(p, &apifiles.Opened{})
+	req, _, err := buildRequest(p, &environments.Opened{})
 	if err != nil || req.Body.Raw != "{{token}}" {
 		t.Fatalf("body %q, err %v, want the span sent literally", req.Body.Raw, err)
 	}
@@ -147,7 +147,7 @@ func TestKeptSecretValueIsMasked(t *testing.T) {
 		v.secret = true
 		p.keptValues[k] = v
 	}
-	m := newMask(&apifiles.Opened{}, nil, nil, p.secretKeptTexts())
+	m := newMask(&environments.Opened{}, nil, nil, p.secretKeptTexts())
 	if got := m.text(`{"echo":"hunter2"}`); strings.Contains(got, "hunter2") {
 		t.Fatalf("masked = %s", got)
 	}

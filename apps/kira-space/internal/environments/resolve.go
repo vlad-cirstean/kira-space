@@ -323,11 +323,16 @@ type UsedSecret struct {
 	Placeholder string
 }
 
-// NewResolver names every secret variable reachable from the scope (environment over collection); a
-// value opens only when text references it. A higher layer's secret shadows a lower one of the same
-// name, set or not.
+// NewResolver names every secret variable reachable from the scope (environment over collection);
+// a value opens only when text references it. environmentID is the environment active for the
+// caller, which the collection's binding then accepts, ignores or replaces. A higher layer's secret
+// shadows a lower one of the same name, set or not.
 func (s *Service) NewResolver(collectionID, environmentID string) (*Resolver, error) {
-	vars, err := s.Effective(collectionID, environmentID)
+	envID, err := s.environmentFor(collectionID, environmentID)
+	if err != nil {
+		return nil, err
+	}
+	vars, err := s.Effective(collectionID, envID)
 	if err != nil {
 		return nil, err
 	}

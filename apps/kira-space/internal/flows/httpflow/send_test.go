@@ -28,7 +28,7 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := app.SeedEnvironment(t, "dev", flowharness.APIVar{Name: "token", Value: secretToken, Secret: true})
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: env.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: env.ID}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -39,7 +39,7 @@ func TestSendResolvesSecretsOnlyOnTheWire(t *testing.T) {
 	// in the send args and the history list".
 	const sc = "api-http"
 	opts := flowharness.Replace(srv.URL, "<http>")
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}

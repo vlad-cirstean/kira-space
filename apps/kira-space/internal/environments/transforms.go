@@ -49,15 +49,15 @@ func forgivingBase64Decode(s string) ([]byte, error) {
 	if len(stripped)%4 == 0 {
 		trimmed := strings.TrimRight(stripped, "=")
 		if len(stripped)-len(trimmed) > 2 {
-			return nil, errors.New("apivars: invalid base64 padding")
+			return nil, errors.New("environments: invalid base64 padding")
 		}
 		stripped = trimmed
 	}
 	if len(stripped)%4 == 1 {
-		return nil, errors.New("apivars: invalid base64 length")
+		return nil, errors.New("environments: invalid base64 length")
 	}
 	if strings.ContainsRune(stripped, '=') {
-		return nil, errors.New("apivars: invalid base64 padding")
+		return nil, errors.New("environments: invalid base64 padding")
 	}
 	return base64.RawStdEncoding.DecodeString(stripped)
 }

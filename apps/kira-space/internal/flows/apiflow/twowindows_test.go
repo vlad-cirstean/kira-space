@@ -170,7 +170,7 @@ func TestVariablesTwoWindows(t *testing.T) {
 			t.Fatalf("window B retry on %s: %v", file, err)
 		}
 	}
-	if err := app.W.Variables.SetActiveEnvironment(bridge.VariablesEnvironmentIDArgs{ID: other.ID}); err != nil {
+	if err := app.W.Environments.SetActive(bridge.EnvironmentsIDArgs{ID: other.ID}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -198,7 +198,7 @@ func TestVariablesTwoWindows(t *testing.T) {
 			t.Errorf("no %s change event (got %v)", want, kinds)
 		}
 	}
-	envs, _ := app.W.Variables.ListEnvironments()
+	envs, _ := app.W.Environments.List()
 	for _, e := range envs {
 		if e.IsActive != (e.ID == other.ID) {
 			t.Errorf("environment %q active = %v after the selection changed", e.Name, e.IsActive)

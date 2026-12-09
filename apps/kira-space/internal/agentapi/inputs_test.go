@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
@@ -169,7 +169,7 @@ func TestSendRefusesMissingInput(t *testing.T) {
 
 func TestUserValueMaskedInEveryForm(t *testing.T) {
 	svc := inputSvc(t, seed{"token", `"p@ss w0rd/1"`, originA, keptvars.SourceUser})
-	m := newMask(&apifiles.Opened{}, nil, svc.keptSecrets(), nil)
+	m := newMask(&environments.Opened{}, nil, svc.keptSecrets(), nil)
 	for _, echo := range []string{"p@ss w0rd/1", "p%40ss+w0rd%2F1", "p@ss%20w0rd%2F1", "cEBzcyB3MHJkLzE="} {
 		if got := m.text("x " + echo + " y"); got != "x {{secret.token}} y" {
 			t.Fatalf("echo %q -> %q", echo, got)

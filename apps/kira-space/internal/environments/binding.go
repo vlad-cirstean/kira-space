@@ -64,3 +64,19 @@ func (s *Service) Resolve(b Binding, activeID string) (string, error) {
 	}
 	return "", ipcerr.NotFoundNamed("environment " + string(b))
 }
+
+// environmentFor is the environment a send in collectionID reads, given the one active for the
+// caller; an empty collection id is a scratch request and reads the active one.
+func (s *Service) environmentFor(collectionID, active string) (string, error) {
+	if collectionID == "" || s.bindings == nil {
+		return active, nil
+	}
+	b, found, err := s.bindings(collectionID)
+	if err != nil {
+		return "", err
+	}
+	if !found {
+		return active, nil
+	}
+	return s.Resolve(b, active)
+}

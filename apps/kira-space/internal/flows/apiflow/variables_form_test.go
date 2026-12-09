@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -57,7 +58,7 @@ func TestApiVariablesForm(t *testing.T) {
 	}
 
 	read := call("read", envFile, []configfs.Edit{}, view.Text)
-	f, ok := read.Value.(apifiles.EnvironmentFile)
+	f, ok := read.Value.(environments.File)
 	if read.Problem != nil || read.Text != seed || !ok || f.Name != "Staging" || len(f.Variables) != 2 {
 		t.Fatalf("Form without edits = %+v, want the text unchanged and the file decoded", read)
 	}
@@ -90,7 +91,7 @@ func TestApiVariablesForm(t *testing.T) {
 	if a, b := strings.Index(edited.Text, "name:"), strings.Index(edited.Text, "variables:"); a > b {
 		t.Errorf("key order changed:\n%s", edited.Text)
 	}
-	got, ok := edited.Value.(apifiles.EnvironmentFile)
+	got, ok := edited.Value.(environments.File)
 	if !ok || got.Description != "EU staging" || len(got.Variables) != 2 || got.Variables[1].Secret != "${secret:staging-eu.token}" {
 		t.Fatalf("decoded value = %#v", edited.Value)
 	}
@@ -100,7 +101,7 @@ func TestApiVariablesForm(t *testing.T) {
 
 	yamlSide := strings.Replace(view.Text, "name: Staging", "name: Staging yaml", 1)
 	changed := call("yaml", envFile, []configfs.Edit{}, yamlSide)
-	if got, ok := changed.Value.(apifiles.EnvironmentFile); !ok || got.Name != "Staging yaml" || changed.Text != yamlSide {
+	if got, ok := changed.Value.(environments.File); !ok || got.Name != "Staging yaml" || changed.Text != yamlSide {
 		t.Fatalf("Form of a YAML-side change = %+v", changed)
 	}
 
@@ -142,7 +143,7 @@ func TestApiVariablesForm(t *testing.T) {
 	if err != nil || back.Text != edited.Text {
 		t.Fatalf("File after SaveFile = %+v, %v", back, err)
 	}
-	envs, err := app.W.Variables.ListEnvironments()
+	envs, err := app.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}

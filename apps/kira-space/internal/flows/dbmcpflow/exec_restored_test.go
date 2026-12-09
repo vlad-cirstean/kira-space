@@ -217,7 +217,7 @@ func (f *fixture) apiEnv(t *testing.T, hosts string, autoReads bool) (envID stri
 			t.Fatal(err)
 		}
 	}
-	envs, err := f.app.W.ApiFiles.EnvironmentList()
+	envs, err := f.app.W.Environments.List()
 	if err != nil || len(envs) != 1 {
 		t.Fatalf("EnvironmentList = %+v, %v", envs, err)
 	}

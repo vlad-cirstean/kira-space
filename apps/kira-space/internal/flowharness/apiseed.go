@@ -12,7 +12,9 @@ import (
 // APIVar is a seeded variable; a Secret keeps its Value in the secret store, never in the file.
 type APIVar = apifilestest.Var
 
-func (a *App) seeder() apifilestest.Seeder { return apifilestest.Seeder{Store: a.W.ApiFiles} }
+func (a *App) seeder() apifilestest.Seeder {
+	return apifilestest.Seeder{Store: a.W.ApiFiles, Env: a.W.EnvFiles}
+}
 
 // WriteAPIFile writes a file into the api config folder and loads it, as an external edit would.
 func (a *App) WriteAPIFile(t testing.TB, file string, text []byte) {
@@ -29,6 +31,12 @@ func (a *App) RemoveAPIFile(t testing.TB, file string) {
 	a.W.ApiFiles.Sync()
 }
 
+// WriteEnvironmentFile writes a file into the environments folder and loads it.
+func (a *App) WriteEnvironmentFile(t testing.TB, file string, text []byte) {
+	t.Helper()
+	a.seeder().WriteEnvironmentFile(t, file, text)
+}
+
 // SeedCollection writes a collection file named after name, with vars, and returns its row.
 func (a *App) SeedCollection(t testing.TB, name string, vars ...APIVar) model.Collection {
 	t.Helper()
@@ -39,7 +47,7 @@ func (a *App) SeedCollection(t testing.TB, name string, vars ...APIVar) model.Co
 	}
 	for _, c := range tree.Collections {
 		if c.File == file {
-			return c
+			return c.Collection
 		}
 	}
 	t.Fatalf("collection file %s did not load", file)
@@ -50,7 +58,7 @@ func (a *App) SeedCollection(t testing.TB, name string, vars ...APIVar) model.Co
 func (a *App) SeedEnvironment(t testing.TB, name string, vars ...APIVar) model.Environment {
 	t.Helper()
 	file := a.seeder().Environment(t, name, vars...)
-	envs, err := a.W.Variables.ListEnvironments()
+	envs, err := a.W.Environments.List()
 	if err != nil {
 		t.Fatal(err)
 	}
