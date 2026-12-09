@@ -789,6 +789,9 @@ func (w *Wired) teardown(db io.Closer) {
 		w.Work.StopRunners(ctx)
 		cancel()
 	}
+	// Before any runner link closes: a run that sees its link close under a live board settles as
+	// lost, so the quit must reach the board first.
+	w.AdeBoard.BeginQuit()
 	if w.HostsMgr != nil {
 		w.HostsMgr.Close()
 	}

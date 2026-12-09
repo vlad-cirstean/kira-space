@@ -3,6 +3,7 @@ package bridge
 import (
 	"context"
 	"errors"
+	"log/slog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
@@ -43,6 +44,9 @@ type HostsService struct {
 	Runtime HostRuntime
 	OpLog   HostOpLog
 	Emit    appcore.Emitter
+	// StopWork ends the work running in a host before its container stops, so each task shows a
+	// stop by the user and not a lost runner. Nil skips it.
+	StopWork func(ctx context.Context, hostID string) error
 }
 
 // HostView is one host with its live state; ChannelHostsChanged carries the whole list.
@@ -230,8 +234,16 @@ func (s *HostsService) Start(ctx context.Context, args HostIDArgs) (HostView, er
 	return s.run(ctx, args.ID, HostRuntime.Start)
 }
 
-// Stop stops the container; agents in it end with it.
+// Stop stops the container; agents in it end with it, each as a stop by the user. A host whose
+// runner cannot be reached still stops: its runs then settle as lost.
 func (s *HostsService) Stop(ctx context.Context, args HostIDArgs) (HostView, error) {
+	if s.StopWork != nil && s.Runtime != nil {
+		if _, err := s.Records.Get(args.ID); err == nil {
+			if err := s.StopWork(ctx, args.ID); err != nil {
+				slog.Warn("hosts: end work before stop", "scope", "hosts", "host", args.ID, "err", err)
+			}
+		}
+	}
 	return s.run(ctx, args.ID, HostRuntime.Stop)
 }
 

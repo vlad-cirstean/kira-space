@@ -1069,12 +1069,19 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	b.settleAgent(ctx, run, l, runEnd{exit: exit, err: runErr, res: res, sink: sink, sbx: sbx, complete: complete, headless: headless}, release)
 }
 
+// errHostStopped is the end of a run whose host stopped under it.
+var errHostStopped = errors.New("the host stopped while the run was in progress")
+
 // settleAgent ends a supervised run: flush its log, release its grants and record the outcome. A
 // run whose child outlives the app (ErrDetached) keeps its grants and its row running.
 func (b *TaskBoard) settleAgent(ctx context.Context, run model.AdeRun, l agentLaunch, e runEnd, release func()) {
 	e.sink.flush()
 	if errors.Is(e.err, harness.ErrDetached) {
-		return
+		if b.ctx.Err() != nil {
+			return
+		}
+		// The runner link closed under a live app: its host was stopped, so the child is gone.
+		e.err = errHostStopped
 	}
 	release()
 	if b.ctx.Err() != nil {
