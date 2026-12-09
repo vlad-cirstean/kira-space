@@ -14,6 +14,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
+// MaxListedFiles caps one IPC payload: the entries of one folder, the paths of one find answer.
 const MaxListedFiles = 200_000
 
 // MaxReadBytes is the viewer cap, above the 2 MiB parse cap: showing a big file costs one
@@ -22,37 +23,10 @@ const MaxReadBytes = 8 * 1024 * 1024
 
 const binarySniffBytes = 8 * 1024
 
-// FileListing is the wire shape: Paths as git reported them (repo-relative, not NFC-normalized),
-// Status from one porcelain snapshot.
-type FileListing struct {
-	Paths     []string          `json:"paths"`
-	Status    map[string]string `json:"status"`
-	Truncated bool              `json:"truncated"`
-}
-
-// ListFiles lists tracked and untracked-not-ignored files (EnumerateAll) plus one `git status
-// --porcelain=v2` snapshot: two sequential spawns, a side-panel refresh.
-func ListFiles(ctx context.Context, s *Session) (FileListing, error) {
-	paths, err := EnumerateAll(ctx, s.Runner, s.GitPath, s.Root)
-	if err != nil {
-		return FileListing{}, fmt.Errorf("codeworkspace: list files: %w", err)
-	}
-
-	truncated := false
-	if len(paths) > MaxListedFiles {
-		paths = paths[:MaxListedFiles]
-		truncated = true
-	}
-
-	status, err := statusOverlay(ctx, s)
-	if err != nil {
-		return FileListing{}, fmt.Errorf("codeworkspace: list files: %w", err)
-	}
-
-	return FileListing{Paths: paths, Status: status, Truncated: truncated}, nil
-}
-
-func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
+// Status is one `git status --porcelain=v2` snapshot as path to glyph: git state by definition, the
+// one spawn the task Files window makes; listing and search read disk. An untracked folder reports
+// its path with git's trailing slash trimmed.
+func Status(ctx context.Context, s *Session) (map[string]string, error) {
 	args := porcelain.StatusArgs()
 	res, err := gitclient.Run(ctx, s.Runner, s.GitPath, gitclient.Spec{Dir: s.Root, Args: args, ReadOnly: true})
 	if cerr := gitclient.Classify(ctx, args, res, err); cerr != nil {
@@ -75,7 +49,7 @@ func statusOverlay(ctx context.Context, s *Session) (map[string]string, error) {
 	for _, e := range result.Entries {
 		switch e.Kind {
 		case "untracked":
-			out[e.Path] = "?"
+			out[strings.TrimSuffix(e.Path, "/")] = "?"
 		case "ordinary", "renamed":
 			// XY collapsed to four values: 'A' and 'D' win over 'M' when staged or unstaged says
 			// so.

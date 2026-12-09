@@ -15,7 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Repository-wide search: RE2 matching, git ls-files enumeration, a bounded worker pool. No search
+// Worktree-wide search: RE2 matching, a disk walk (walkTree), a bounded worker pool. No search
 // library.
 
 // SearchRequest is the search wire shape, with Monaco find-widget options.
@@ -175,11 +175,6 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		return stats, fmt.Errorf("codeworkspace: search: %w", err)
 	}
 
-	// One ls-files spawn per run: a cached ListFiles tree may be stale.
-	paths, err := EnumerateAll(ctx, s.Runner, s.GitPath, s.Root)
-	if err != nil {
-		return stats, fmt.Errorf("codeworkspace: search: %w", err)
-	}
 	files, err := s.Files()
 	if err != nil {
 		return stats, fmt.Errorf("codeworkspace: search: %w", err)
@@ -219,15 +214,21 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		wg.Wait()
 		close(outcomes)
 	}()
+	// Read after outcomes closes: that close follows jobs closing, which follows this write.
+	var walkErr error
 	go func() {
 		defer close(jobs)
-		for _, p := range paths {
-			select {
-			case jobs <- p:
-			case <-runCtx.Done():
-				return
+		walkErr = walkTree(runCtx, files, func(rel string, dir bool) error {
+			if dir {
+				return nil
 			}
-		}
+			select {
+			case jobs <- rel:
+				return nil
+			case <-runCtx.Done():
+				return runCtx.Err()
+			}
+		})
 	}()
 
 	for o := range outcomes {
@@ -253,7 +254,13 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 	if stats.Truncated {
 		return stats, nil
 	}
-	return stats, ctx.Err()
+	if err := ctx.Err(); err != nil {
+		return stats, err
+	}
+	if walkErr != nil {
+		return stats, fmt.Errorf("codeworkspace: search: %w", walkErr)
+	}
+	return stats, nil
 }
 
 // scanFile applies the five skip gates cheapest first; a mid-scan NUL discards collected matches.

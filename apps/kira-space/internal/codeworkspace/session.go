@@ -29,6 +29,8 @@ type Session struct {
 
 	// searchCancel holds the one in-flight search; beginSearch cancels the previous one.
 	searchCancel context.CancelFunc
+	// findCancel holds the one in-flight name find; BeginFind cancels the previous one.
+	findCancel context.CancelFunc
 
 	closeOnce sync.Once
 }
@@ -116,14 +118,17 @@ func (s *Session) Close() {
 	s.closeOnce.Do(func() {
 		s.mu.Lock()
 		s.closed = true
-		searchCancel := s.searchCancel
+		searchCancel, findCancel := s.searchCancel, s.findCancel
 		cf := s.catfile
 		s.catfile = nil
-		s.searchCancel = nil
+		s.searchCancel, s.findCancel = nil, nil
 		s.mu.Unlock()
 
 		if searchCancel != nil {
 			searchCancel()
+		}
+		if findCancel != nil {
+			findCancel()
 		}
 		if cf != nil {
 			cf.Close()
@@ -131,21 +136,32 @@ func (s *Session) Close() {
 	})
 }
 
-// BeginSearch cancels the previous search and returns the new one's context; only CancelSearch or
-// Close end it.
-func (s *Session) BeginSearch() context.Context {
+// begin cancels the context held in slot and returns a new one derived from parent, stored in
+// slot; a closed session returns it already cancelled.
+func (s *Session) begin(slot *context.CancelFunc, parent context.Context) context.Context {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.searchCancel != nil {
-		s.searchCancel()
+	if *slot != nil {
+		(*slot)()
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(parent)
 	if s.closed {
 		cancel()
 		return ctx
 	}
-	s.searchCancel = cancel
+	*slot = cancel
 	return ctx
+}
+
+// BeginSearch cancels the previous search and returns the new one's context; only CancelSearch or
+// Close end it.
+func (s *Session) BeginSearch() context.Context {
+	return s.begin(&s.searchCancel, context.Background())
+}
+
+// BeginFind cancels the previous name find and returns the new one's context, bound to ctx.
+func (s *Session) BeginFind(ctx context.Context) context.Context {
+	return s.begin(&s.findCancel, ctx)
 }
 
 // CancelSearch stops this workspace's in-flight search, if any; it takes no search id.

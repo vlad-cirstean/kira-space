@@ -98,27 +98,57 @@ func badPath(err error) error {
 	return err
 }
 
-// TaskFileListing is a file listing plus its root; Main is true when the row has no worktree, so
-// the root is the repo's main.
-type TaskFileListing struct {
-	codeworkspace.FileListing
+// TaskFileDir is one folder of the worktree plus its root; Main is true when the row has no
+// worktree, so the root is the repo's main.
+type TaskFileDir struct {
+	codeworkspace.DirListing
 	Root string
 	Main bool
 }
 
-func (b *TaskBoard) TaskFiles(ctx context.Context, branchID string) (TaskFileListing, error) {
+// TaskFiles lists one folder of the task worktree ("" is the root) from disk.
+func (b *TaskBoard) TaskFiles(ctx context.Context, branchID, dir string) (TaskFileDir, error) {
 	sess, main, err := b.taskSession(ctx, branchID, nil)
 	if err != nil {
-		return TaskFileListing{}, err
+		return TaskFileDir{}, err
 	}
-	l, err := codeworkspace.ListFiles(ctx, sess)
+	files, err := sess.Files()
 	if err != nil {
-		return TaskFileListing{}, err
+		return TaskFileDir{}, err
 	}
-	return TaskFileListing{FileListing: l, Root: sess.Root, Main: main}, nil
+	l, err := codeworkspace.ListDir(files, dir)
+	if err != nil {
+		return TaskFileDir{}, badPath(err)
+	}
+	return TaskFileDir{DirListing: l, Root: sess.Root, Main: main}, nil
+}
+
+// TaskFilesStatus is the worktree's git status glyphs by path: the one call here that asks git.
+func (b *TaskBoard) TaskFilesStatus(ctx context.Context, branchID string) (map[string]string, error) {
+	sess, _, err := b.taskSession(ctx, branchID, nil)
+	if err != nil {
+		return nil, err
+	}
+	return codeworkspace.Status(ctx, sess)
+}
+
+// TaskFilesFind lists the worktree paths whose name holds query; a newer find cancels this one.
+func (b *TaskBoard) TaskFilesFind(ctx context.Context, branchID, query string) (codeworkspace.FoundPaths, error) {
+	sess, _, err := b.taskSession(ctx, branchID, nil)
+	if err != nil {
+		return codeworkspace.FoundPaths{}, err
+	}
+	files, err := sess.Files()
+	if err != nil {
+		return codeworkspace.FoundPaths{}, err
+	}
+	return codeworkspace.Find(sess.BeginFind(ctx), files, query)
 }
 
 func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifStat *codeworkspace.FileStat) (codeworkspace.FileContent, error) {
+	if codeworkspace.InGitDir(rel) {
+		return codeworkspace.FileContent{}, fmt.Errorf("%w: %s is inside .git", ErrBadPath, rel)
+	}
 	sess, _, err := b.taskSession(ctx, branchID, nil)
 	if err != nil {
 		return codeworkspace.FileContent{}, err
