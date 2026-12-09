@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
@@ -122,38 +123,23 @@ func (b *TaskBoard) hostWorktree(ctx context.Context, hostID string, rec model.C
 	if b.deps.Hosts == nil {
 		return worktreeResult{}, invalid("Docker hosts are not available")
 	}
-	entry, err := b.openRepo(ctx, sb.CodeRepoID)
+	mu := b.repoMutex(sb.CodeRepoID)
+	mu.Lock()
+	base, name, fresh, err := b.hostSeedPlan(ctx, sb, naming)
+	mu.Unlock()
 	if err != nil {
 		return worktreeResult{}, err
-	}
-	inv, err := entry.BranchInventory(ctx)
-	if err != nil {
-		return worktreeResult{}, err
-	}
-	sc, err := b.baseCtxFor(ctx, entry, sb.CodeRepoID)
-	if err != nil {
-		return worktreeResult{}, err
-	}
-	base, fresh := sc.mainName, sb.Name == ""
-	name := sb.Name
-	if fresh {
-		br := sc.resolveBase(sb)
-		if !br.ok {
-			return worktreeResult{}, invalid("the base of this task's branch is not available")
-		}
-		base = br.name
-		if name, err = b.claimBranchName(sb, naming, inv); err != nil {
-			return worktreeResult{}, err
-		}
-	} else if _, local := localBranch(inv, name); local {
-		base = name
 	}
 	if err := b.deps.Logs.Reset(repos.AdeLogSetup, sb.ID, sb.TaskID); err != nil {
 		return worktreeResult{}, err
 	}
 	b.seededLogs.Store(sb.ID, true)
 	sink := b.newLogSink(repos.AdeLogSetup, sb.ID, sb.TaskID)
+	// One seed per host and repo at a time: they share the host's bare repo.
+	smu := b.repoMutex("host-seed|" + hostID + "|" + sb.CodeRepoID)
+	smu.Lock()
 	path, err := b.deps.Hosts.Seed(ctx, hostID, sb.CodeRepoID, base, name, func(line string) { sink.add(logEvent, line) })
+	smu.Unlock()
 	sink.flush()
 	if err != nil {
 		b.seededLogs.Delete(sb.ID)
@@ -165,6 +151,54 @@ func (b *TaskBoard) hostWorktree(ctx context.Context, hostID string, rec model.C
 		return worktreeResult{}, fmt.Errorf("host seed: %w", err)
 	}
 	return worktreeResult{Path: path, Name: name, Fresh: true}, nil
+}
+
+// hostSeedPlan decides what a host seed starts from and names the branch; the repo lock is held.
+func (b *TaskBoard) hostSeedPlan(ctx context.Context, sb model.AdeTaskBranch, naming newBranchName) (base, name string, fresh bool, err error) {
+	entry, err := b.openRepo(ctx, sb.CodeRepoID)
+	if err != nil {
+		return "", "", false, err
+	}
+	inv, err := entry.BranchInventory(ctx)
+	if err != nil {
+		return "", "", false, err
+	}
+	sc, err := b.baseCtxFor(ctx, entry, sb.CodeRepoID)
+	if err != nil {
+		return "", "", false, err
+	}
+	base, fresh = sc.mainName, sb.Name == ""
+	name = sb.Name
+	if fresh {
+		br := sc.resolveBase(sb)
+		if !br.ok {
+			return "", "", false, invalid("the base of this task's branch is not available")
+		}
+		if name, err = b.claimBranchName(sb, naming, inv); err != nil {
+			return "", "", false, err
+		}
+		return br.name, name, true, nil
+	}
+	if _, local := localBranch(inv, name); !local {
+		// Remote-only: the mirror takes its base from a local head, so create the tracking
+		// branch first or the host branch would start from main and lose the remote commits.
+		rb, ok := remoteBranch(inv, name)
+		if !ok {
+			return "", "", false, invalid("branch %s was not found", name)
+		}
+		res, err := entry.RunOp(ctx, b.conn.ID, boardConnLabel, gitsession.OpRequest{Kind: "branchCreate", Name: name, StartPoint: rb.Remote + "/" + rb.Short})
+		if err != nil {
+			return "", "", false, err
+		}
+		if !res.OK {
+			msg := "git refused"
+			if res.Error != nil {
+				msg = res.Error.Message
+			}
+			return "", "", false, invalid("tracking branch %s: %s", name, msg)
+		}
+	}
+	return name, name, false, nil
 }
 
 // hostWorktreeOf is the host path of a host task's branch row; "" before the branch has a name.
