@@ -118,9 +118,10 @@ test('contract: one window only shows only that window', async ({ relaunch }) =>
 test('the usage item sits in the left group with the dashboard icon', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
   const usage = await item(page).boundingBox();
+  const env = await page.locator('[data-testid="status-environment"]').boundingBox();
   const viewport = page.viewportSize();
-  if (!(usage && viewport)) throw new Error('status bar item not laid out');
-  expect(usage.x).toBeLessThan(24);
+  if (!(usage && env && viewport)) throw new Error('status bar item not laid out');
+  expect(usage.x).toBeGreaterThanOrEqual(env.x + env.width);
   expect(usage.x + usage.width).toBeLessThan(viewport.width / 2);
   await expect(item(page).locator('.codicon-dashboard')).toHaveCount(1);
 });
