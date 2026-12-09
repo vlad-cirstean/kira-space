@@ -604,3 +604,25 @@ func realPath(t *testing.T, p string) string {
 	}
 	return r
 }
+
+// Take over of a sandboxed headless run must keep the step's confinement in the TUI.
+func TestSandboxHeadlessTakeOver(t *testing.T) {
+	fake := &sandboxtest.Fake{}
+	f := newSandboxFx(t, fake, []fakeagent.Action{{Name: "done"}}, sbStep("one", "    sandbox:\n      access: read\n      network: false\n"))
+	f.start(t, "feat/api-sb")
+	run := waitRun(t, f.app, f.taskID, "one", "done")
+	launch, err := f.app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: run.SessionID})
+	if err != nil {
+		t.Fatalf("TakeOver: %v", err)
+	}
+	mustContain(t, "take over command", launch.Command, filepath.Join(fake.Dir, "sandbox-exec-shim"), "--resume", "'--disallowedTools'")
+	var pol *agentsandbox.Policy
+	for _, p := range fake.Policies() {
+		if p.RunID == launch.SessionID {
+			pol = &p
+		}
+	}
+	if pol == nil || len(pol.Write) != 0 || pol.Network {
+		t.Fatalf("take over policy = %+v, want read-only with network off", pol)
+	}
+}
