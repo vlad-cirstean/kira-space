@@ -227,18 +227,17 @@ func exitOrLost(e *proto.ExitPayload) *proto.ExitPayload {
 	return e
 }
 
-// killStale ends a process group a dead daemon left behind. The recorded start time guards
-// against a reused pid.
+// killStale ends a process group a dead daemon left behind. A live leader must match the recorded
+// start time, which guards against a reused pid. A gone leader (Pdeathsig killed it, and forked
+// members outlived it) cannot be a reused pid: the kernel keeps a pid used as a group id taken.
 func killStale(mt meta) {
 	if mt.Pid <= 0 || mt.StartMs == 0 {
 		return
 	}
-	p, err := process.NewProcess(int32(mt.Pid))
-	if err != nil {
-		return
-	}
-	if started, err := p.CreateTime(); err != nil || started != mt.StartMs {
-		return
+	if p, err := process.NewProcess(int32(mt.Pid)); err == nil {
+		if started, err := p.CreateTime(); err != nil || started != mt.StartMs {
+			return
+		}
 	}
 	_ = procgroup.Kill(mt.Pid, syscall.SIGKILL)
 }
