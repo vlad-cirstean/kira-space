@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -51,6 +52,38 @@ func (b *TaskBoard) worktreeDirFor(sb model.AdeTaskBranch, repoName, owned strin
 		dir = name
 	}
 	return "", fmt.Errorf("ade: no free worktree folder after %d tries", maxWorktreeDirTry)
+}
+
+// predictedWorktree is the path the dialogs print for a branch with no worktree yet (compose.ts
+// wtOf): `<base>/<repo>/<last name segment>`. The server never creates it, see fixPredicted.
+func (b *TaskBoard) predictedWorktree(repoName, branch string) string {
+	last := branch
+	if i := strings.LastIndex(branch, "/"); i >= 0 && i < len(branch)-1 {
+		last = branch[i+1:]
+	}
+	return strings.TrimRight(WorktreesBase(b.deps.HomeDir), "/") + "/" + strings.ReplaceAll(repoName, "/", "-") + "/" + last
+}
+
+// fixPredicted swaps each predicted worktree path in an edited dialog message for the folder the
+// branch got, as Rebase does for its own prediction.
+func (b *TaskBoard) fixPredicted(message string, branches []model.AdeTaskBranch, actual map[string]string) string {
+	if message == "" {
+		return message
+	}
+	for _, sb := range branches {
+		path := actual[sb.ID]
+		if path == "" || sb.Name == "" {
+			continue
+		}
+		rec, err := b.deps.CodeRepos.Get(sb.CodeRepoID)
+		if err != nil || rec == nil {
+			continue
+		}
+		if pred := b.predictedWorktree(rec.Name, sb.Name); pred != path {
+			message = strings.ReplaceAll(message, pred, path)
+		}
+	}
+	return message
 }
 
 func (b *TaskBoard) ownWorktreePath(repoName string, sb model.AdeTaskBranch) string {

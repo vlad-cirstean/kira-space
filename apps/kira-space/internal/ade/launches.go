@@ -671,7 +671,13 @@ func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs)
 		return adewire.Launch{}, err
 	}
 	message := args.Message
-	if message == "" {
+	if message != "" {
+		actual := map[string]string{}
+		for _, l := range lines {
+			actual[l.BranchID] = l.Worktree
+		}
+		message = b.fixPredicted(message, tc.branches, actual)
+	} else {
 		message = composeManualMessage(b.prompts(), step, taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL, b.userNotes(tc.task.ID), lines, folder, b.handoverFor(tc, step.ID),
 			b.filesVarsFor(tc, step.ID, "", step.Agent, tc.task.Kind == model.AdeTaskKindOrchestrator))
 	}
@@ -733,7 +739,7 @@ func (b *TaskBoard) launchDirs(ctx context.Context, tc *taskCtx) (lines []repoLi
 func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error) {
 	return b.startBranch(ctx, args.BranchID, opStart, func(tc *taskCtx) string { return stepAgentOf(tc, b.currentStepID(tc)) }, func(tc *taskCtx, sb model.AdeTaskBranch, path string) string {
 		if args.Message != "" {
-			return args.Message
+			return b.fixPredicted(args.Message, []model.AdeTaskBranch{sb}, map[string]string{sb.ID: path})
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
 			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path}, b.firstOpenStep(tc), b.rebaseContext(tc), b.handoverFor(tc, b.currentStepID(tc)),
