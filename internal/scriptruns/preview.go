@@ -163,11 +163,12 @@ func (s *Service) plan(ctx context.Context, args RunArgs, o planOpts) (*planned,
 	pv := Preview{
 		Kind: rec.Kind, Missing: nonNilStrings(missing), Dir: p.dir, Env: []EnvVar{}, MCP: []string{}, Tools: []string{},
 		Allowed: []string{}, Prompt: []scripts.Part{}, Needs: Needs{Tasks: []TaskChoice{}, Branches: []BranchChoice{}},
+		EnvSkipped: []string{},
 	}
 	pv.Blocker = p.dir.Blocker
 	pv.SecretIssue = issue
 	rendered := map[string]string{}
-	var secretVals []string
+	secretVals := s.applyEnvironment(p, &pv)
 	for _, v := range vals {
 		pv.Env = append(pv.Env, EnvVar{Name: scripts.EnvName(v.Name), Value: ifNot(v.Secret, v.Env), Secret: v.Secret, FromVar: v.Name, Saved: v.Secret && saved[v.Name]})
 		p.envList = append(p.envList, scripts.EnvName(v.Name)+"="+v.Env)
