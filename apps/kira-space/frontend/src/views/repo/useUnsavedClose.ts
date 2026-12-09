@@ -24,7 +24,10 @@ export function useUnsavedClose(): void {
       confirmLabel: t('common.action.discard.label'),
       tone: 'danger',
     });
-    if (ok) fireAndForget(control.lifecycleCloseDiscarding(), 'window');
+    if (!ok) return;
+    // The last window hides, not closes: its page keeps the drafts unless they go now.
+    store.discardDrafts();
+    fireAndForget(control.lifecycleCloseDiscarding(), 'window');
   });
   onScopeDispose(off);
 }

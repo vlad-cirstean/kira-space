@@ -1,6 +1,6 @@
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { defineStore } from 'pinia';
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
 export type EditConflict = 'changed' | 'gone';
 
@@ -59,7 +59,25 @@ export const useFileEditStore = defineStore('fileEdit', () => {
   /** Sessions with unsaved edits: what a window close or a quit would discard. */
   const dirtyCount = computed(() => Object.values(sessions).filter((s) => s.dirty).length);
 
+  /** Bumped by `discardDrafts`; each editor with a draft reloads the disk text on a change. */
+  const discardGen = ref(0);
+  function discardDrafts(): void {
+    discardGen.value++;
+  }
+
   registerTabRuntimeCleanup(end);
 
-  return { sessions, dirtyCount, begin, markSaved, setDirty, setConflict, end, isEditing, isDirty };
+  return {
+    sessions,
+    discardGen,
+    discardDrafts,
+    dirtyCount,
+    begin,
+    markSaved,
+    setDirty,
+    setConflict,
+    end,
+    isEditing,
+    isDirty,
+  };
 });

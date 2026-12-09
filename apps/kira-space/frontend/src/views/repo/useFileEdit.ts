@@ -345,6 +345,14 @@ export function useFileEdit(o: FileEditOptions) {
     if (now && o.mode === 'toggle') void checkDisk();
   });
 
+  // A window-close Discard hides the page, which keeps its drafts: drop them now.
+  watch(
+    () => store.discardGen,
+    () => {
+      if (dirty.value) void reload();
+    },
+  );
+
   useShortcut(o.root, ['form.save'], () => void save(), {
     capture: true,
     when: () => store.isEditing(o.tabId),

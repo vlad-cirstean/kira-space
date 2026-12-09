@@ -147,6 +147,9 @@ func AttachCloseFlush(
 			if last {
 				// Reused, not destroyed — see this function's own doc comment.
 				win.Hide()
+				// Hide emits no WindowClosing, so OnWindowClosing's Drop never runs: clear the
+				// count and release here, or a reopened window skips its next prompt.
+				coordinator.Drop(key)
 				// Safe because Hide() never emits WindowClosing: nothing re-enters this closure
 				// before this store, so no second real close slips past the CompareAndSwap.
 				flushing.Store(false)
