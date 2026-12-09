@@ -447,3 +447,35 @@ func TestStoreFaults(t *testing.T) {
 		}
 	})
 }
+
+// A change event refreshes only small files whose cached bytes are stale: a file that grew past the
+// small limit loses its bytes instead of crossing the link again, and an unchanged one is kept.
+func TestRefreshKeepsCacheBounded(t *testing.T) {
+	f := newFixture(t, nil)
+	f.st.cfg.SmallFile = 8
+	ctx := t.Context()
+	path := filepath.Join(f.root, "a.md")
+	if err := os.MkdirAll(f.root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("tiny"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.st.Read(ctx, "a.md", 0); err != nil {
+		t.Fatal(err)
+	}
+	f.st.refresh(ctx, []string{"a.md"})
+	if !f.st.cache.has("a.md") {
+		t.Fatal("an unchanged small file lost its cached bytes")
+	}
+	if err := os.WriteFile(path, bytes.Repeat([]byte("x"), 100), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	f.st.refresh(ctx, []string{"a.md"})
+	if f.st.cache.has("a.md") {
+		t.Fatal("a file past the small limit kept stale cached bytes")
+	}
+	if i, ok := f.st.cache.info("a.md"); !ok || i.Size != 100 {
+		t.Fatalf("cached info = %+v, %v, want the new size", i, ok)
+	}
+}

@@ -107,6 +107,7 @@ func (s *Store) catchUp(ctx context.Context, depth int) {
 // compared with what the cache held. Small files whose bytes the cache lacks are fetched, so a
 // cold start leaves a readable offline copy.
 func (s *Store) sync(ctx context.Context, depth int) ([]string, error) {
+	defer s.cache.hold()() // one index write for the whole listing and its fetches
 	before := s.cache.snapshot()
 	limit := listDepth(depth)
 	entries, err := s.List(ctx, store.ListOptions{MaxDepth: limit, MaxFiles: proto.MaxListEntries})
@@ -122,23 +123,41 @@ func (s *Store) sync(ctx context.Context, depth int) ([]string, error) {
 			fetch = append(fetch, e.Rel)
 		}
 	}
-	s.refresh(ctx, fetch)
+	s.fetchSmall(ctx, fetch)
 	if !errors.Is(err, store.ErrTooManyFiles) {
 		changed = append(changed, goneBy(before, entries, limit)...)
 	}
 	return changed, nil
 }
 
+// fetchSmall reads the files a listing just described, which the cache lacks; the listing already
+// holds their info, so no Stat goes first.
+func (s *Store) fetchSmall(ctx context.Context, rels []string) {
+	for _, rel := range rels {
+		if ctx.Err() != nil || store.ValidRel(rel) != nil {
+			continue
+		}
+		if _, _, err := s.Read(ctx, rel, s.cfg.SmallFile); err != nil {
+			if unreachable(err) {
+				return
+			}
+			s.cfg.Log.Debug("host task fetch", "path", rel, "err", err.Error())
+		}
+	}
+}
+
 // refresh updates the cache for paths a watch event named: gone paths are dropped, small files
-// and files already cached are read again, the rest keep only their info.
+// whose cached bytes are stale are read again, the rest keep only their info (a file that grew
+// past the small limit loses its bytes).
 func (s *Store) refresh(ctx context.Context, rels []string) {
+	defer s.cache.hold()()
 	for _, rel := range rels {
 		if ctx.Err() != nil || store.ValidRel(rel) != nil {
 			continue
 		}
 		i, err := s.files.Stat(ctx, rel)
 		switch {
-		case err == nil && !i.Dir && i.Refused == "" && (i.Size <= s.cfg.SmallFile || s.cache.has(rel)):
+		case err == nil && !i.Dir && i.Refused == "" && i.Size <= s.cfg.SmallFile && !s.cache.current(rel, store.Version(i.Version)):
 			// Read stores the bytes; its error is only the cache falling behind.
 			if _, _, err := s.Read(ctx, rel, 0); err != nil {
 				s.cfg.Log.Debug("host task refresh", "path", rel, "err", err.Error())
