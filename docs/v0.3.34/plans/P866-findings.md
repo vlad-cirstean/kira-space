@@ -354,8 +354,8 @@ Same base and attacker as R2. Covers what the first pass listed as not reached.
 
 - Severity: high.
 - Attacker: text that reaches a TUI launch message: agent-written handover of an earlier step
-  (`ade/vars.go:307` `Handover: capNotes(in.Body)`), task title (Jira import), user notes, a phone
-  with only `permAgentInput` (take-over message).
+  (`ade/vars.go:307` `Handover: capNotes(in.Body)`), task title (Jira import), user notes. A phone
+  supplies no launch text (third pass: `takeOverRequest` is empty).
 - Where: `ade/tracker.go:686` `agent.WithPrompt(composed, normalizeMessage(msg))`;
   `harness/claude/interactive.go:81` (and opencode `:118`) append `loginshell.Quote(prompt)`;
   `internal/loginshell/shell.go:42` `Quote` is POSIX-only; `internal/terminal/backend.go:74`
@@ -461,3 +461,96 @@ Same base and attacker as R2. Covers what the first pass listed as not reached.
   side).
 
 Counts R2 second pass: critical 0, high 4, medium 0, low 3. Handover items 2 (B).
+
+## R2 third pass: tool bodies, sandbox runtime, kept variables, phone input
+
+Same base and attacker as R2. Covers what the second pass listed as not reached. Correction to
+R2-06: the phone take-over route sends no message (`mobileweb/writes.go:204` `takeOverRequest{}`,
+`adewire.TakeOverArgs` has no text field), so the phone is not an R2-06 attacker; R2-06 stands for
+the other sources.
+
+### P866-R2-10 Sandbox read allowlist takes the parent of every PATH entry under home: credential files readable
+
+- Severity: medium.
+- Attacker: prompt-injected sandboxed agent on macOS.
+- Where: `internal/agentsandbox/runtime.go` `PathPrefixes` keeps `filepath.Dir(e)` for every PATH
+  entry under home; `profile.go:57` adds each as `(subpath ...)` to the `file-read-data` allow after
+  the `/Users` deny, so it wins. Unlike `harness.InstallPrefix`, it does not check that the entry is
+  a `bin` dir of a toolchain tree.
+- Evidence: probe test (deleted) `PathPrefixes("~/.cargo/bin:~/.local/bin:~/.docker/bin", home)`
+  returned `[~/.cargo ~/.local ~/.docker]`, and `Profile` emitted them in the read allow. Common
+  PATH entries: `~/.cargo/bin` (rustup), `~/.local/bin` (Claude Code native install, pipx),
+  `~/.docker/bin` (Docker Desktop user install). They expose `~/.cargo/credentials.toml` (crates.io
+  token), `~/.docker/config.json` (registry `auths` when no credential helper),
+  `~/.local/share/fish/fish_history` and other shell history. Also `profile.go:51` allows
+  `~/.config/git` as a subpath, which holds `credentials` when git's store helper uses the XDG
+  file.
+- Chain: injected agent reads `~/.cargo/credentials.toml` and sends it out on a network-on run, by
+  `git push` to a branch, or through a loopback or unix socket (R2-04). The `/Users` read deny
+  exists to stop exactly this read.
+- Fix: grant only the PATH entry dir itself (the binaries), plus the toolchain tree only where the
+  entry is a `bin` dir whose parent is not a known credential home; deny `~/.cargo/credentials*`,
+  `~/.docker/config.json`, `~/.local/share` and `~/.local/state` after the allows. Allow
+  `~/.config/git/{config,ignore,attributes}` as literals instead of the subpath.
+- Test: extend `agentsandbox/profile_test.go`: PATH `~/.cargo/bin:~/.local/bin` yields no read
+  allow covering `~/.cargo/credentials.toml` or `~/.local/share`; `~/.config/git/credentials` not
+  readable.
+- Files to touch: `internal/agentsandbox/{runtime,profile}.go`.
+- Owner: A. Status: open.
+
+### Handover (R2 third pass)
+
+None.
+
+### Not findings (R2 third pass)
+
+- `agentmcp/state.go`: every action derives task, run, step and session from the verified grant,
+  never from arguments. `operation.cancel` only cancels ids in that task's `ListOperations`;
+  `worktree.remove` refuses non-`mine` branches, the caller's cwd and busy rows under the task
+  lock; `review.reply` needs the comment id in `Grant.Review.CommentIDs`; `branch.push` needs
+  `Sandbox.Push`; remote names starting with `-` refused.
+- `agentmcp/orchestrator.go` and `ade/taskcreate.go`: `create_task` needs Space plus Orchestrator
+  grant and an orchestrator task; bounded fields; base ref checked by `storedBase`; nothing is
+  created before the user approves; re-checked under the parent lock.
+- `agentmcp/persist.go`: restored grants re-run `checkGrant`, keep their salted hash, and carry the
+  finished flag, so a finished OneShot cannot finish twice after restart.
+- `agentmcp/artifacts.go`: reply lists the grant's own task only, capped.
+- `agentsandbox/{enforcer,launch,watcher,denials}.go`: denials are display data; a misattributed
+  denial (dead pid, same process name) mislabels a card, grants nothing. `MergeEnv` drops
+  `SSH_AUTH_SOCK`; profile written 0600 and compiled before launch.
+- `harness/hooks.go`: routing only; the listener (B) holds the token checks covered in R2-07.
+- `keptvars`: user entries cannot be replaced by script entries (`ErrNameTaken`); replace clears
+  the old value; caps refuse, never evict; reads honor expiry before the sweeper. Masking covers
+  raw and JSON forms for all values and encoded forms from 8 bytes; an origin server echoing a
+  bound secret in another encoding is outside what masking can promise, and bound secrets go only
+  to their origin.
+- `dbmcp/{query_select,limits}.go`: select and keep read the masked rendered result after review;
+  exemption hash binds select and keep; limit errors carry numbers only.
+- Phone with `permAgentInput`: `session.send` is bracketed paste with control bytes stripped;
+  take-over carries no text; approvals limited to `task.create` (no options) and `details.edit`;
+  terminal attach is raw PTY input by design, refused unless device and global switch allow it,
+  and ended on revoke, expiry, device flag off (`PermissionsChanged`) and global off.
+- `details.edit` approval adopts the file as on disk at answer time, not the diff on the card. The
+  watch pass re-submits a changed file and refreshes the card, so the gap is the watcher's
+  debounce; the agent cannot time the user's click into it. Not reported.
+- `taskfiles/store`: rooted `fileservice` with `Refuse` symlinks and `ValidName`.
+
+### Coverage (R2 third pass, R2 closed)
+
+- Read: `agentmcp/{state,orchestrator,persist,artifacts}.go` tool bodies, `space.go` interface;
+  `ade/{taskcreate,worktreeremove}.go` (create_task, remove), `ade/agenttools.go`
+  `CancelOperation`; `agentsandbox/{enforcer,enforce,launch,runtime,watcher,denials}.go`;
+  `harness/hooks.go`; `keptvars/{store,entry,forms}.go`; `dbmcp/{query_select,limits}.go`;
+  `mobileweb/{writes,approvals}.go` agent-input routes, `mobileweb/server.go` release paths,
+  `mobileterm/serve.go`; `ade/detailssubmit.go`, `taskfiles/{write,submit}.go` adopt path.
+- Still unread, judged low risk:
+  - `keptvars/{refs,sweep,watch,describe}.go`: ref parsing feeds the call sites read in pass 2,
+    which re-read entries by id and check scope; sweep and watch only remove entries.
+  - `ade/taskwatch.go` `spaceCallOf`: copies grant fields, same as `runState`.
+  - `ade/worktreeremove.go:66-105`: removal after all refusals already passed.
+  - `mobileterm/broker.go` internals beyond attach and release: ring buffer and resize.
+  - Frontend mobile prompt UI: renders text the server already filters; the server side is the
+    boundary.
+
+Counts R2 third pass: critical 0, high 0, medium 1, low 0. Handover items 0. R2 totals (three
+passes): critical 0, high 5, medium 2, low 3; handover 2 (B).
