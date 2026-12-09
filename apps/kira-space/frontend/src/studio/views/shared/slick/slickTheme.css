@@ -187,10 +187,11 @@
   border-right: var(--kira-border-width) solid var(--kira-border);
 }
 /*
- * Gutter (`alwaysRenderColumn` keeps it mounted): `absolute`, pinned by `--kira-gutter-x`
- * (KiraSlickGrid.pinGutter). Per-row `position: sticky` composites every row and its gutter, so
- * fast vertical scroll shows blank rows; sticky only while scrolling sideways. Rows are
- * stacking contexts, so its z-index stays in the row. Absolute data cells need an explicit `top`.
+ * Gutter (`alwaysRenderColumn` keeps it mounted): `absolute`, pinned by an inline `translateX`
+ * (KiraSlickGrid.placeGutterCells); never an inherited var, which restyles every cell. Per-row
+ * `position: sticky` composites every row and its gutter, so fast vertical scroll shows blank
+ * rows; sticky only while scrolling sideways. Rows are stacking contexts, so its z-index stays in
+ * the row. Absolute data cells need an explicit `top`.
  */
 .slick-grid-host .kira-pinned-gutter .slick-cell {
   top: 0;
@@ -199,7 +200,6 @@
   @apply absolute left-0 z-2 box-border;
   right: auto;
   width: var(--sg-gutter-w);
-  transform: translateX(var(--kira-gutter-x, 0px));
 }
 .slick-grid-host .kira-pinned-gutter.kira-gutter-sticky .slick-cell.kira-gutter {
   top: auto;
