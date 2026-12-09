@@ -30,6 +30,14 @@ source_grep() {
 
 DOWNLOAD_RE='browser_download_url|releases/(latest/)?download'
 
+# s10_hits: release-download references in app sources. Image Dockerfiles under
+# hosts/dockerhost/images are exempt: `docker build` runs them with pinned sha256s; the app never
+# downloads from them.
+s10_hits() {
+  source_grep "$DOWNLOAD_RE" apps/ packages/ internal/ |
+    grep -v '^apps/kira-space/internal/hosts/dockerhost/images/[^:]*\.Dockerfile:' || true
+}
+
 # s10_verdict <hits>: prints why <hits> break S10, nothing when they hold exactly checker.go's
 # indexURL.
 s10_verdict() {
@@ -100,7 +108,7 @@ fi
 
 # For all app code only scripts/install.sh, run by the explicit Update click, may download; scripts/
 # is excluded from this scan.
-DOWNLOAD_HITS="$(source_grep "$DOWNLOAD_RE" apps/ packages/ internal/)"
+DOWNLOAD_HITS="$(s10_hits)"
 S10_WHY="$(s10_verdict "$DOWNLOAD_HITS")"
 if [ -n "$S10_WHY" ]; then
   fail "release asset download present" "apps/, packages/ or internal/ $S10_WHY"
@@ -122,10 +130,10 @@ S18_RESULT="$(
       packages/p/node_modules/x/i.js apps/kira-space/frontend/bindings/b/b.ts; do
     echo 'u = "https://github.com/o/r/releases/download/v1/x"' >"$f"
   done
-  WHY="$(s10_verdict "$(source_grep "$DOWNLOAD_RE" apps/ packages/ internal/)")"
+  WHY="$(s10_verdict "$(s10_hits)")"
   [ -z "$WHY" ] || { echo "build output counted: $WHY"; exit 0; }
   echo 'u = "/releases/download/x"' >apps/kira-space/leak.ts
-  WHY="$(s10_verdict "$(source_grep "$DOWNLOAD_RE" apps/ packages/ internal/)")"
+  WHY="$(s10_verdict "$(s10_hits)")"
   [ -n "$WHY" ] || echo "a source reference in apps/ went unreported"
 )"
 rm -rf "$S18_DIR"
