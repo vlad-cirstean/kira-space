@@ -28,7 +28,7 @@ Run on v0.3.32 and v0.3.31: `TestAdeReviewLost` fails on both, so it predates th
 | P854: ADE review: runner, hosts and live work | Slice: Runner runs and grants, host tasks and host link, agent runner, live work and Stop all, adoption. Frontend: host labels, hosts and Stop all surfaces under `ade/v2`. Review then fix, findings in `plans/P854-findings.md`. | Done |
 | P855: ADE review: agent tools and automation | Slice: Agents and agent tools, ADE MCP tools (details, db, proof), smart steps, automation, orchestrator, setup. Frontend: `ade/v2/{agents,automation,services}`. Review then fix, findings in `plans/P855-findings.md`. | Done |
 | P856: ADE review: review flow | Slice: Review, review step, comments, send, sync, working copy. Frontend: `ade/v2/review`. Review then fix, findings in `plans/P856-findings.md`. | Done |
-| P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Todo |
+| P857: ADE review: git, rebase and delivery | Slice: Rebase (check, prompt, verify), git intercept, repo, facts, push, merge and PR, handover, deploy. Frontend: `ade/v2/{pr,pushMerge,repos}`. Review then fix, findings in `plans/P857-findings.md`. | Done |
 | P858: ADE review: links, artifacts and files | Slice: Links, Jira and found links, artifacts and artifact host, files window and disk changes, updates, repo config. Frontend: `ade/v2/{links,artifacts,files,updates,jira}`. Review then fix, findings in `plans/P858-findings.md`. | Done |
 | P859: SlickGrid scroll smoothness, both axes | Owner 2026-12-09: the v0.3.32 P848 fix helped a lot, but scroll is still choppy, especially horizontal, on both axes. Find the remaining per-frame cost (layout, paint, row and cell rendering, scroll handlers, column virtualisation, `will-change` and layers) with a real CDP trace, then fix. Plan from measured evidence. Owner judges feel on a real Mac. Runs after the ADE review waves (stream slot), own Opus plan. | Done |
 
@@ -170,6 +170,31 @@ Review: 12 findings (2 important, 7 moderate, 3 nit), all fixed.
   narrower but still possible.
 - Checks: Go tests for gitreview, ade, codeworkspace, bridge, appwire, llmprompts and `flows/...` (two load
   timeouts passed alone); 188 Playwright `ui` specs; `lint:go`, typechecks clean. Not run: visual suites.
+
+### P857 Result
+
+Review: 14 findings (1 important, 8 moderate, 5 nit), all fixed.
+
+- P857-01: Merge dialog prompt moved into the registry (`ade.merge.prompt`, golden files, budget line); an
+  in-memory merge grant (`BeginMerge`/`EndMerge`, cleared by `RecordMerge`, 6 h expiry) lets the agent fetch,
+  add a target worktree, merge, commit and push only the target. `state.yaml` emits `repos[].nextWorktree` while
+  the grant holds (found by the real-claude run). `TestGitExecMerge`, real `TestAdeMergePrompt`.
+- P857-02: `writeLinks` takes `queueMu` and re-runs the cycle check for `SetBranchBase`, `storeRebaseBase` and
+  `ChangeBase`; `TestBaseLinkCycles`.
+- P857-03, -04: no path holds two task mutexes (`gateForeignStack` one at a time); per-repo `rebaseStartMu`
+  makes the claim atomic. `RunningRebaseOn` still counts only `running` runs: an orphan `pending` row would
+  block a branch forever. `TestRebaseClaimsStackOnce`.
+- P857-05, -06: `ForcePush` refuses non-live, non-mine, archived, host-task and run-held branches; exec delete
+  gate needs this task's branch row or its upstream.
+- P857-07, -08: `RunGit` skips `repoMutex` for reads and releases it around fetch, pull and push (pull goes
+  through the write gate); rebase verification runs outside the task mutex.
+- P857-09, -10, -12, -13, -14: cached ancestor and range counts, archived handovers refused, `repoConfig`
+  cache, base-name stack parent edge, dead PR glyph states dropped.
+- P857-11: server swaps the predicted worktree path for the created folder (server-replace, not a wire field).
+- Checks: Go tests for ade, bridge, llmprompts, execcmd, storage, full adeflow; 134 targeted `ui` specs, unit
+  `ade-v2-dialog`; all `ade-*` ran 861 pass, 6 load failures that passed at `--workers=2`; `lint:go`,
+  `lint:dup` clean (a `workingHashMemo` rename cleared a cache-family overage); real `claude` ADE rows passed.
+  Not rerun after the final rebase: Go suites other than adeflow, `lint:go`, real `claude`. Not run: visual.
 
 ### P858 Result
 
