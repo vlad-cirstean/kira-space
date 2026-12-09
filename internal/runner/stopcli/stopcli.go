@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/kirapaths"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
@@ -64,8 +65,8 @@ func Home() (string, error) {
 }
 
 func isDir(p string) bool {
-	fi, err := os.Stat(p)
-	return err == nil && fi.IsDir()
+	fi, err := fileservice.Host().Stat(p)
+	return err == nil && fi.Dir
 }
 
 // running returns the versions under home whose daemon holds its lock.

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"path"
 	"path/filepath"
 	"strconv"
@@ -13,6 +12,8 @@ import (
 	"time"
 
 	"github.com/cenkalti/backoff/v5"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // Files writes and removes a file in a host. The bundle fallback needs it; the host task Store's
@@ -171,16 +172,16 @@ func (s *Seeder) bundle(ctx context.Context, x Exec, sp SeedSpec, repo, refspec 
 	if err != nil {
 		return err
 	}
-	tmp, err := os.MkdirTemp("", "kira-seed-")
+	tmp, cleanup, err := fileservice.Host().TempDir("", "kira-seed-")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	defer cleanup()
 	file := filepath.Join(tmp, "seed.bundle")
 	if _, err := s.Mirrors.Git.Run(ctx, mirror, nil, "bundle", "create", "-q", file, "refs/heads/"+sp.Base); err != nil {
 		return fmt.Errorf("bundle create: %w", err)
 	}
-	f, err := os.Open(file)
+	f, _, err := fileservice.Host().Open(file)
 	if err != nil {
 		return err
 	}

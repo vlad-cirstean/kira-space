@@ -2,7 +2,6 @@ package client
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cenkalti/backoff/v5"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
@@ -123,7 +123,7 @@ type Client struct {
 func New(cfg Config) *Client {
 	cfg.defaults()
 	ctx, cancel := context.WithCancel(context.Background())
-	c := &Client{cfg: cfg, ctx: ctx, cancel: cancel, changed: make(chan struct{}), owner: rand.Text()}
+	c := &Client{cfg: cfg, ctx: ctx, cancel: cancel, changed: make(chan struct{}), owner: ids.NewID()}
 	c.run.Add(1)
 	go c.loop()
 	return c

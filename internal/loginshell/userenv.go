@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // userEnvNames are the toolchain locators read from the login shell: no secret, never logged.
@@ -113,7 +115,7 @@ func userShell(base []string) string {
 }
 
 func passwdShell(uid int) string {
-	f, err := os.Open("/etc/passwd")
+	f, _, err := fileservice.Host().Open("/etc/passwd")
 	if err != nil {
 		return ""
 	}

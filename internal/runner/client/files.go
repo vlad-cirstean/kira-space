@@ -3,11 +3,11 @@ package client
 import (
 	"bufio"
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
 
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 )
 
@@ -151,7 +151,7 @@ func (f *Files) Write(ctx context.Context, path string, data []byte, ifVersion *
 		}
 		return m.(*proto.FileStatus).Info, nil
 	}
-	w.Upload = rand.Text()
+	w.Upload = ids.NewID()
 	for off := 0; ; {
 		c := w
 		end := min(off+proto.FileChunk, len(data))

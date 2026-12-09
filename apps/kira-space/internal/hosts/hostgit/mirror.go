@@ -3,10 +3,10 @@ package hostgit
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 	"github.com/kirathecat/kira-studio/internal/runner/pack"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -35,7 +35,7 @@ func (m *Mirrors) Existing(repoID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, err := os.Stat(filepath.Join(p, "HEAD")); err != nil {
+	if _, err := fileservice.Host().Stat(filepath.Join(p, "HEAD")); err != nil {
 		return "", fmt.Errorf("hostgit: repo %q is not seeded on this host", repoID)
 	}
 	return p, nil
@@ -47,10 +47,10 @@ func (m *Mirrors) Ensure(ctx context.Context, repoID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, err := os.Stat(filepath.Join(p, "HEAD")); err == nil {
+	if _, err := fileservice.Host().Stat(filepath.Join(p, "HEAD")); err == nil {
 		return p, nil
 	}
-	if err := os.MkdirAll(m.Dir, 0o700); err != nil {
+	if err := fileservice.HostPrivate().MkdirAll(m.Dir); err != nil {
 		return "", err
 	}
 	if _, err := m.Git.Run(ctx, m.Dir, nil, "init", "--bare", "-q", p); err != nil {
@@ -95,7 +95,7 @@ func (m *Mirrors) ServePeer(ctx context.Context, first proto.Message, st pack.Ha
 	}
 	p, err := m.Path(ps.Repo)
 	if err == nil {
-		if _, serr := os.Stat(filepath.Join(p, "HEAD")); serr != nil {
+		if _, serr := fileservice.Host().Stat(filepath.Join(p, "HEAD")); serr != nil {
 			err = fmt.Errorf("hostgit: no mirror for repo %q", ps.Repo)
 		}
 	}

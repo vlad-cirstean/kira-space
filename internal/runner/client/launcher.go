@@ -7,15 +7,14 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"sync"
 	"time"
 
-	"github.com/google/renameio/v2"
 	"github.com/kirathecat/kira-studio/internal/filelock"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
@@ -53,7 +52,8 @@ func (l *Launcher) Install() (string, error) {
 		return "", fmt.Errorf("runner version %q is not a valid dir name", l.Version)
 	}
 	dir := l.Dir(l.Version)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	files := fileservice.HostPrivate()
+	if err := files.MkdirAll(dir); err != nil {
 		return "", err
 	}
 	dst := filepath.Join(dir, BinName)
@@ -62,20 +62,21 @@ func (l *Launcher) Install() (string, error) {
 	} else if same {
 		return dst, nil
 	}
-	src, err := os.Open(l.Source)
+	src, _, err := files.Open(l.Source)
 	if err != nil {
 		return "", fmt.Errorf("bundled runner: %w", err)
 	}
 	defer src.Close()
-	pf, err := renameio.NewPendingFile(dst, renameio.WithPermissions(0o700))
+	pf, err := files.Create(dst, fileservice.WriteOptions{Perm: 0o700, Static: true})
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = pf.Cleanup() }()
+	defer func() { _ = pf.Discard() }()
 	if _, err := io.Copy(pf, src); err != nil {
 		return "", err
 	}
-	return dst, pf.CloseAtomicallyReplace()
+	_, err = pf.Commit()
+	return dst, err
 }
 
 // sameFile reports whether b exists with the content of a.
@@ -93,7 +94,7 @@ func sameFile(a, b string) (bool, error) {
 
 func fileHash(path string) ([sha256.Size]byte, error) {
 	var sum [sha256.Size]byte
-	f, err := os.Open(path)
+	f, _, err := fileservice.HostPrivate().Open(path)
 	if err != nil {
 		return sum, err
 	}
@@ -142,7 +143,7 @@ type Version struct {
 
 // Versions lists the runner dirs under Home. A running daemon is handshaken for its Info.
 func (l *Launcher) Versions(ctx context.Context) ([]Version, error) {
-	ents, err := os.ReadDir(l.Home)
+	ents, err := fileservice.HostPrivate().ReadDir(l.Home)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -151,10 +152,10 @@ func (l *Launcher) Versions(ctx context.Context) ([]Version, error) {
 	}
 	var out []Version
 	for _, e := range ents {
-		if !e.IsDir() || !versionName.MatchString(e.Name()) {
+		if !e.Dir || !versionName.MatchString(e.Name) {
 			continue
 		}
-		v := Version{Version: e.Name(), Dir: l.Dir(e.Name())}
+		v := Version{Version: e.Name, Dir: l.Dir(e.Name)}
 		v.Running = !daemon.LockFree(v.Dir)
 		if v.Running {
 			v.Info = l.probe(ctx, v.Dir)
@@ -181,7 +182,7 @@ func (l *Launcher) probe(ctx context.Context, dir string) *proto.HelloAck {
 // held while it is deleted, so a daemon cannot start into a half-deleted dir. It returns the
 // versions removed.
 func (l *Launcher) GC(keep ...string) ([]string, error) {
-	ents, err := os.ReadDir(l.Home)
+	ents, err := fileservice.HostPrivate().ReadDir(l.Home)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -190,10 +191,10 @@ func (l *Launcher) GC(keep ...string) ([]string, error) {
 	}
 	var removed []string
 	for _, e := range ents {
-		if !e.IsDir() || !versionName.MatchString(e.Name()) || slices.Contains(keep, e.Name()) {
+		if !e.Dir || !versionName.MatchString(e.Name) || slices.Contains(keep, e.Name) {
 			continue
 		}
-		dir := l.Dir(e.Name())
+		dir := l.Dir(e.Name)
 		lock, ok, err := filelock.TryLock(filepath.Join(dir, daemon.LockFile))
 		if err != nil {
 			return removed, err
@@ -201,12 +202,12 @@ func (l *Launcher) GC(keep ...string) ([]string, error) {
 		if !ok {
 			continue // a daemon runs there
 		}
-		err = os.RemoveAll(dir)
+		err = fileservice.HostPrivate().RemoveAll(dir)
 		_ = lock.Close()
 		if err != nil {
 			return removed, err
 		}
-		removed = append(removed, e.Name())
+		removed = append(removed, e.Name)
 	}
 	return removed, nil
 }

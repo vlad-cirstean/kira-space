@@ -9,11 +9,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 //go:embed images/*
@@ -139,13 +139,13 @@ func (b *Builder) layer(ctx context.Context, name, ref string, log io.Writer, fi
 		return Layer{Name: name, Ref: ref}, nil
 	}
 	fmt.Fprintf(log, "== %s: building %s\n", name, ref)
-	dir, err := os.MkdirTemp("", "kira-host-build-")
+	dir, cleanup, err := fileservice.Host().TempDir("", "kira-host-build-")
 	if err != nil {
 		return Layer{}, err
 	}
-	defer os.RemoveAll(dir)
+	defer cleanup()
 	for n, content := range files {
-		if err := os.WriteFile(filepath.Join(dir, n), []byte(content), 0o600); err != nil {
+		if _, err := fileservice.Host().Write(filepath.Join(dir, n), []byte(content), fileservice.WriteOptions{Perm: 0o600}); err != nil {
 			return Layer{}, err
 		}
 	}

@@ -43,7 +43,9 @@ var fileCallDirs = map[string]string{
 	"apps/kira-space/internal/ipcfixture":           "test fixtures; a torn write only fails the test run",
 	"internal/testx":                                "test helpers",
 	"apps/kira-space/internal/adapters/testsupport": "test fixtures",
-	"internal/scripts/scriptstest":                  "test fixtures",
+	"internal/runner/daemon":                        "kira-runner daemon: private state dir, O_APPEND log rotation, 0600/0700 chmods and socket cleanup in its own process; same class as localsock",
+	"internal/runner/journal":                       "journal FS seam over os for fault injection; needs O_APPEND, truncate and fsync of dirs, which fileservice does not offer",
+	"internal/runner/runnertest":                    "test fixtures and the fake runner main",
 }
 
 // fileCallFiles are single files where G8 does not apply, each with its reason.

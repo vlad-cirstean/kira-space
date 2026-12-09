@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runner/client"
 )
@@ -29,7 +29,7 @@ func ship(ctx context.Context, cl *client.Client, work string, roots []string, t
 		return shipPaths(ctx, cl, work, roots, terminalID, command)
 	}
 	local := strings.Trim(command[m[2]:m[3]], wrapChars)
-	raw, err := os.ReadFile(local)
+	raw, err := fileservice.Host().ReadFile(local)
 	if err != nil {
 		return "", fmt.Errorf("read hook settings: %w", err)
 	}
@@ -42,11 +42,11 @@ func ship(ctx context.Context, cl *client.Client, work string, roots []string, t
 	var werr error
 	doc = mapStrings(doc, func(s string) string {
 		t := strings.Trim(s, wrapChars)
-		st, err := os.Stat(t)
-		if !filepath.IsAbs(t) || err != nil || !st.Mode().IsRegular() || !under(roots, t) || werr != nil {
+		st, err := fileservice.Host().Stat(t)
+		if !filepath.IsAbs(t) || err != nil || !st.Mode.IsRegular() || !under(roots, t) || werr != nil {
 			return s
 		}
-		b, err := os.ReadFile(t)
+		b, err := fileservice.Host().ReadFile(t)
 		if err != nil {
 			werr = fmt.Errorf("read %s: %w", filepath.Base(t), err)
 			return s
@@ -83,11 +83,11 @@ func shipPaths(ctx context.Context, cl *client.Client, work string, roots []stri
 	var werr error
 	out := cmdPath.ReplaceAllStringFunc(command, func(m string) string {
 		p := strings.TrimSpace(strings.Trim(strings.TrimSpace(m), wrapChars))
-		st, err := os.Stat(p)
-		if werr != nil || err != nil || !st.Mode().IsRegular() || !under(roots, p) {
+		st, err := fileservice.Host().Stat(p)
+		if werr != nil || err != nil || !st.Mode.IsRegular() || !under(roots, p) {
 			return m
 		}
-		b, err := os.ReadFile(p)
+		b, err := fileservice.Host().ReadFile(p)
 		if err != nil {
 			werr = fmt.Errorf("read %s: %w", filepath.Base(p), err)
 			return m

@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"time"
@@ -17,6 +16,7 @@ import (
 	"github.com/moby/moby/client"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/runner/transport"
 )
 
@@ -225,7 +225,7 @@ func (c Containers) Install(ctx context.Context, hostID string) error {
 // runnerArchive is the tar `CopyToContainer` unpacks at /: the binary under its version, and two
 // symlinks to it (kira-git is the same binary, dispatched on argv[0]).
 func runnerArchive(version, binPath string) (*bytes.Reader, error) {
-	body, err := os.ReadFile(binPath)
+	body, err := fileservice.Host().ReadFile(binPath)
 	if err != nil {
 		return nil, err
 	}

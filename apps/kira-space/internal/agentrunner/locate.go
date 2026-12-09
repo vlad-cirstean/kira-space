@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // Bundled finds the kira-runner shipped with this build: Contents/Resources/runner/<os>-<arch> in
@@ -19,7 +21,7 @@ func BundledFor(goos, goarch string) (string, bool) {
 	dir := filepath.Dir(exe)
 	sub := filepath.Join("runner", goos+"-"+goarch, "kira-runner")
 	for _, c := range []string{filepath.Join(dir, "..", "Resources", sub), filepath.Join(dir, sub)} {
-		if st, err := os.Stat(c); err == nil && !st.IsDir() {
+		if st, err := fileservice.Host().Stat(c); err == nil && !st.Dir {
 			return c, true
 		}
 	}

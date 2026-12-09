@@ -66,6 +66,7 @@ linters:
             - github.com/kirathecat/kira-studio/internal/procgroup
             - github.com/kirathecat/kira-studio/internal/loginshell
             - github.com/kirathecat/kira-studio/internal/fswatch
+            - github.com/kirathecat/kira-studio/internal/ids
             - github.com/kirathecat/kira-studio/internal/fileservice
             - github.com/kirathecat/kira-studio/internal/bytering
             - github.com/kirathecat/kira-studio/internal/kirapaths
