@@ -27,6 +27,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeStageDialogStore } from '../state/adeStageDialog';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { type CardModel, usePlanModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
 
@@ -38,6 +39,7 @@ function focusable(el: Element): HTMLElement | null {
 
 export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const dialogs = useAdeDialogsStore();
   const ops = useAdeOpsStore();
   const contextMenu = useContextMenuStore();
@@ -61,13 +63,13 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
 
   function fail(taskId: string, err: unknown): void {
     ui.select(taskId);
-    ui.actionError[taskId] = errorText(err);
+    failures.actionError[taskId] = errorText(err);
   }
 
   async function run(cmd: TaskMenuCmd): Promise<void> {
     const c = toValue(card);
     const taskId = c.task.id;
-    delete ui.actionError[taskId];
+    delete failures.actionError[taskId];
     try {
       switch (cmd.kind) {
         case 'action':

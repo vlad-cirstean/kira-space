@@ -15,6 +15,7 @@ import { computed } from 'vue';
 import AdeChip from '../AdeChip.vue';
 import { taskPatch } from '../board/panelFacts';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { type CardModel, usePlanModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
 
@@ -23,6 +24,8 @@ import { useTaskWrites } from './useTaskWrites';
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();
+
+const failures = useAdeTaskFailuresStore();
 const { model } = usePlanModel();
 const { update } = useTaskWrites();
 const statuses = computed(() => model.value?.board.statuses ?? []);
@@ -31,12 +34,12 @@ async function pick(value: unknown): Promise<void> {
   const statusId = String(value);
   if (statusId === props.card.status.id) return;
   const taskId = props.card.task.id;
-  delete ui.actionError[taskId];
+  delete failures.actionError[taskId];
   try {
     await update.mutateAsync({ taskId, patch: taskPatch({ statusId }) });
   } catch (err) {
     ui.select(taskId);
-    ui.actionError[taskId] = errorText(err);
+    failures.actionError[taskId] = errorText(err);
   }
 }
 </script>

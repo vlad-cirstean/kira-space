@@ -14,12 +14,12 @@ import { taskPatch } from '../board/panelFacts';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useUpdateTask } from '../queries';
-import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdePanelForwardBar from './AdePanelForwardBar.vue';
 
 const props = defineProps<{ card: CardModel }>();
 
-const ui = useAdeBoardUiStore();
+const failures = useAdeTaskFailuresStore();
 const update = useUpdateTask();
 const taskMenu = useTaskMenu(() => props.card);
 
@@ -67,8 +67,11 @@ const label = computed(() =>
     <Alert v-if="titleEdit.error.value" variant="error" data-testid="ade-title-error"
       ><AlertDescription>{{ titleEdit.error.value }}</AlertDescription></Alert
     >
-    <Alert v-if="ui.actionError[card.task.id]" variant="error" data-testid="ade-panel-action-error"
-      ><AlertDescription>{{ ui.actionError[card.task.id] }}</AlertDescription></Alert
+    <Alert
+      v-if="failures.actionError[card.task.id]"
+      variant="error"
+      data-testid="ade-panel-action-error"
+      ><AlertDescription>{{ failures.actionError[card.task.id] }}</AlertDescription></Alert
     >
     <AdePanelForwardBar v-if="!card.review" :task-id="card.task.id" />
     <AdeAutomationsBlock :task-id="card.task.id" />

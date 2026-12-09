@@ -18,6 +18,7 @@ import { useRestoreTask } from '../queries';
 import AdeSessionsTab from '../sessions/AdeSessionsTab.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import type { ArchivedTask } from '../wire';
 import AdeMainTab from './AdeMainTab.vue';
 import AdePanelFrame from './AdePanelFrame.vue';
@@ -28,6 +29,8 @@ import AdeTaskHeader from './AdeTaskHeader.vue';
 const props = defineProps<{ card?: CardModel; archived?: ArchivedTask }>();
 
 const ui = useAdeBoardUiStore();
+
+const failures = useAdeTaskFailuresStore();
 const tabs = useAdePanelTabsStore();
 const { model, history, sessions, repoLabel } = usePlanModel();
 
@@ -162,8 +165,11 @@ const facts = computed(() => {
         <Alert v-if="restoring.error.value" variant="error" data-testid="ade-archived-restore-error"
           ><AlertDescription>{{ restoring.error.value }}</AlertDescription></Alert
         >
-        <Alert v-if="ui.actionError[task.id]" variant="error" data-testid="ade-panel-action-error"
-          ><AlertDescription>{{ ui.actionError[task.id] }}</AlertDescription></Alert
+        <Alert
+          v-if="failures.actionError[task.id]"
+          variant="error"
+          data-testid="ade-panel-action-error"
+          ><AlertDescription>{{ failures.actionError[task.id] }}</AlertDescription></Alert
         >
       </DetailHeader>
     </template>

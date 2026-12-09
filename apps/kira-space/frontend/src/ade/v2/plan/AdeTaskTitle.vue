@@ -6,6 +6,7 @@ import InlineEditInput from '@workbench/components/InlineEditInput.vue';
 import { computed } from 'vue';
 import { taskPatch } from '../board/panelFacts';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import type { CardModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
 
@@ -13,6 +14,8 @@ import { useTaskWrites } from './useTaskWrites';
 const props = defineProps<{ card: CardModel }>();
 
 const ui = useAdeBoardUiStore();
+
+const failures = useAdeTaskFailuresStore();
 const { update } = useTaskWrites();
 const editing = computed(
   () => ui.rowEdit?.taskId === props.card.task.id && ui.rowEdit.field === 'title',
@@ -25,12 +28,12 @@ function cancel(): void {
 async function commit(title: string): Promise<void> {
   const taskId = props.card.task.id;
   ui.rowEdit = null;
-  delete ui.actionError[taskId];
+  delete failures.actionError[taskId];
   try {
     await update.mutateAsync({ taskId, patch: taskPatch({ title }) });
   } catch (err) {
     ui.select(taskId);
-    ui.actionError[taskId] = errorText(err);
+    failures.actionError[taskId] = errorText(err);
   }
 }
 </script>

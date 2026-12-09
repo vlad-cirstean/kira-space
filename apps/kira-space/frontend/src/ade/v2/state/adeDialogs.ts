@@ -30,6 +30,7 @@ import {
 import type { BaseChoice } from '../wire';
 import { useAdeBoardUiStore } from './adeBoardUi';
 import { useAdeOpsStore } from './adeOps';
+import { useAdeTaskFailuresStore } from './adeTaskFailures';
 import { useRepoGate } from './useRepoGate';
 import { useServicesGate } from './useServicesGate';
 import { useSetupWait } from './useSetupWait';
@@ -38,6 +39,7 @@ import { useSetupWait } from './useSetupWait';
 // so delivery rules live once.
 export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const ops = useAdeOpsStore();
   const ctx = useDialogCtx();
   const launchOpener = useLaunchOpener();
@@ -130,7 +132,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
         setupWait.start();
       },
       setActionError: (taskId, m) => {
-        ui.actionError[taskId] = m;
+        failures.actionError[taskId] = m;
       },
       closeDialog: close,
       openDialog: open,
@@ -160,7 +162,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   async function archive(taskId: string): Promise<void> {
     const d = deps();
     if (!d) return;
-    delete ui.actionError[taskId];
+    delete failures.actionError[taskId];
     await requestArchive(d, taskId);
   }
 

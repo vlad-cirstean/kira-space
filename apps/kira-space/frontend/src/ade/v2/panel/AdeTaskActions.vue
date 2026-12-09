@@ -13,11 +13,11 @@ import { useTaskMenu } from '../plan/useTaskMenu';
 import { useOpenFilesWindow } from '../queries';
 import { useReviewCode } from '../review/useReviewCode';
 import AdeTaskActionButton from '../run/AdeTaskActionButton.vue';
-import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 
 const props = defineProps<{ card: CardModel }>();
 
-const ui = useAdeBoardUiStore();
+const failures = useAdeTaskFailuresStore();
 const taskMenu = useTaskMenu(() => props.card);
 function openMore(ev: MouseEvent): void {
   if (ev.currentTarget instanceof Element) taskMenu.openAt(ev.currentTarget);
@@ -38,12 +38,12 @@ const filesDisabled = computed(() => openFiles.isPending.value);
 function openFilesWindow(ev: MouseEvent): void {
   const taskId = props.card.task.id;
   const returnTo = ev.currentTarget as HTMLElement | null;
-  delete ui.actionError[taskId];
+  delete failures.actionError[taskId];
   openFiles.mutate(
     { taskId },
     {
       onError: (err) => {
-        ui.actionError[taskId] = errorText(err);
+        failures.actionError[taskId] = errorText(err);
       },
       onSettled: () => {
         if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });

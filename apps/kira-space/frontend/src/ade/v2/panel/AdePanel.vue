@@ -8,6 +8,7 @@ import { useArchivedTask } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeNoteComposerStore } from '../state/adeNoteComposer';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
+import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdeBranchPanel from './AdeBranchPanel.vue';
 import AdePanelPane from './AdePanelPane.vue';
 import AdeTaskPanel from './AdeTaskPanel.vue';
@@ -15,6 +16,7 @@ import AdeTaskPanel from './AdeTaskPanel.vue';
 const ui = useAdeBoardUiStore();
 const tabs = useAdePanelTabsStore();
 const composer = useAdeNoteComposerStore();
+const failures = useAdeTaskFailuresStore();
 const { model, history } = usePlanModel();
 
 watch(
@@ -25,6 +27,7 @@ watch(
     const branchIds = new Set(b.branches.map((x) => x.id));
     tabs.prune(taskIds, branchIds);
     composer.prune(taskIds);
+    failures.prune(taskIds);
   },
 );
 

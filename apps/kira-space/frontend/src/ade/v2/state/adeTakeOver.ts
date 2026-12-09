@@ -6,6 +6,7 @@ import { useLaunchOpener } from '../dialog/useLaunchOpener';
 import { useRestoreTask, useTakeOver } from '../queries';
 import { useSessionViews } from '../sessions/useSessionViews';
 import { useAdeBoardUiStore } from './adeBoardUi';
+import { useAdeTaskFailuresStore } from './adeTaskFailures';
 import { useServicesGate } from './useServicesGate';
 import { isPreparing, useSetupWait } from './useSetupWait';
 
@@ -18,6 +19,7 @@ export interface TakeOverConfirm {
 // shares its confirm and launch.
 export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
   const ui = useAdeBoardUiStore();
+  const failures = useAdeTaskFailuresStore();
   const launchOpener = useLaunchOpener();
   const takeOverM = useTakeOver();
   const restoreM = useRestoreTask();
@@ -38,7 +40,7 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
     if (waitingSession.value !== id) return;
     if (err !== null) {
       const taskId = sessions.value.find((x) => x.id === id)?.taskId ?? '';
-      if (taskId) ui.actionError[taskId] = err;
+      if (taskId) failures.actionError[taskId] = err;
     }
     if (err !== null || !setupWait.waiting.value) cancelWait();
   });
@@ -90,26 +92,26 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
       return;
     }
     const taskId = s?.taskId ?? '';
-    if (taskId) delete ui.actionError[taskId];
+    if (taskId) delete failures.actionError[taskId];
     const err = await launch(sessionId);
-    if (err && taskId) ui.actionError[taskId] = err;
+    if (err && taskId) failures.actionError[taskId] = err;
   }
 
   /** Resume in an archived task: restores the task to Later, then takes over the session. */
   async function resumeArchived(taskId: string, sessionId: string): Promise<void> {
     if (pending.has(sessionId)) return;
-    delete ui.actionError[taskId];
+    delete failures.actionError[taskId];
     pending.add(sessionId);
     try {
       await restoreM.mutateAsync({ taskId });
     } catch (err) {
-      ui.actionError[taskId] = errorText(err);
+      failures.actionError[taskId] = errorText(err);
       return;
     } finally {
       pending.delete(sessionId);
     }
     const err = await launch(sessionId);
-    if (err) ui.actionError[taskId] = err;
+    if (err) failures.actionError[taskId] = err;
   }
 
   /** The confirm's `Take over`: an error keeps the dialog open. */

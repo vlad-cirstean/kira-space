@@ -24,10 +24,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   const focusRebaseLog = ref(false);
   /** Task whose agent Run dialog is open. */
   const runTaskId = ref<string | null>(null);
-  /** Inputs of a failed Run start, offered on the task's next open. */
-  const runDrafts = ref<Record<string, { message: string; names: Record<string, string> }>>({});
-  /** Last failed step action per task, shown until the next attempt. */
-  const actionError = ref<Record<string, string>>({});
   /** Needs page's All sessions list is open. */
   const showAllSessions = ref(false);
   const showAllItems = usePersistedState('kira.ade.showAllItems', false);
@@ -74,11 +70,9 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     revealSessionId,
     historyReach,
     runTaskId,
-    runDrafts,
     rowEdit,
     focusSetup,
     focusRebaseLog,
-    actionError,
     showAllSessions,
     showAllItems,
     showHistory,
