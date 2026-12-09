@@ -91,6 +91,26 @@ test('a variables change for the active environment resolves the URL chip and Co
       args: { scope: 'environment', ownerId: 'env-1' },
       response: [HOST_VAR],
     },
+    // Go answers what a send reads: nothing, then the host once the variable lands.
+    {
+      channel: IPC.environmentsEffective,
+      args: { collectionId: '', environmentId: 'env-1' },
+      response: [],
+    },
+    {
+      channel: IPC.environmentsEffective,
+      args: { collectionId: '', environmentId: 'env-1' },
+      response: [
+        {
+          name: 'host',
+          value: 'api.example.com',
+          isSecret: false,
+          secretSet: false,
+          description: '',
+          source: 'environment',
+        },
+      ],
+    },
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 

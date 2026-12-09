@@ -342,9 +342,13 @@ test('collections — no environments category in the panel; the header action o
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
   await expect(page.locator('[data-testid="matrix-col-env-prod"]')).toBeVisible();
   await expect(page.locator('[data-testid="matrix-col-env-staging"]')).toBeVisible();
-  await expect(page.locator('[data-testid="tab"][data-tab-kind="environments"]')).toHaveCount(1);
+  await expect(
+    page.locator('[data-testid="tab"][data-tab-kind="environments-editor"]'),
+  ).toHaveCount(1);
   await page.click('[data-testid="api-environments"]');
-  await expect(page.locator('[data-testid="tab"][data-tab-kind="environments"]')).toHaveCount(1);
+  await expect(
+    page.locator('[data-testid="tab"][data-tab-kind="environments-editor"]'),
+  ).toHaveCount(1);
 });
 
 test('collections — Postman import builds the contract tree and export asks for a save path', async ({
