@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import type { FileContent } from '@shared/domain/repo';
 import { useQuery } from '@tanstack/vue-query';
 import EmptyState from '@theme/components/EmptyState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { t } from '@theme/i18n';
-import { errorText } from '@workbench/bridge/codedError';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
-import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { onUnmounted, useTemplateRef } from 'vue';
 import { control } from '../../bridge/control';
 import type { LocalFileTabRecord } from '../../state/tabDomain';
 import { useTabsStore } from '../../state/tabs';
@@ -16,6 +14,7 @@ import FileEditStrips from './FileEditStrips.vue';
 import { editContentOf, localFileIo } from './fileEditIo';
 import { loadMonaco, localFileUri, peekModel } from './monaco';
 import { applyMountReveal, consumeReveal } from './reveal';
+import { useEditorMount } from './useEditorMount';
 import { useFileEdit } from './useFileEdit';
 import { useReadonlyFileViewer } from './useReadonlyFileViewer';
 
@@ -44,21 +43,9 @@ const query = useQuery({
   refetchOnWindowFocus: true,
 });
 
-type ViewState = 'loading' | 'found' | 'binary' | 'tooLarge' | 'missing' | 'error';
-// Once the editor shows, later reads feed the edit session, never replace the view.
-const shown = ref(false);
-const gone = ref(false);
-const state = computed<ViewState>(() => {
-  if (gone.value) return 'missing';
-  if (shown.value) return 'found';
-  if (query.isError.value) return 'error';
-  const data = query.data.value;
-  return data ? data.kind : 'loading';
-});
-const errorMessage = computed(() => (query.error.value ? errorText(query.error.value) : ''));
-const notUtf8 = computed(() => shown.value && query.data.value?.notUtf8 === true);
-
 const root = useTemplateRef<HTMLElement>('root');
+let disposeCursorSub: (() => void) | null = null;
+
 const edit = useFileEdit({
   tabId: props.tab.id,
   root,
@@ -67,15 +54,9 @@ const edit = useFileEdit({
   onText: (text) => viewer.setText(text),
   onGone: () => {
     teardownEditor();
-    gone.value = true;
+    mount.gone.value = true;
   },
 });
-
-const mounted = ref(false);
-let editor: import('monaco-editor').editor.IStandaloneCodeEditor | null = null;
-let mounting = false;
-let latest: FileContent | null = null;
-let disposeCursorSub: (() => void) | null = null;
 
 function teardownEditor(): void {
   disposeCursorSub?.();
@@ -83,25 +64,25 @@ function teardownEditor(): void {
   edit.detach();
   viewer.dispose();
   unmountEditor(props.tab.id);
-  editor = null;
+  mount.reset();
 }
 
-// Re-reads `latest` past an await, where control-flow narrowing would still hold the first read.
-const newest = () => latest;
-
-async function mountEditor(first: FileContent): Promise<void> {
-  mounting = true;
-  try {
+const mount = useEditorMount({
+  data: () => query.data.value,
+  failed: () => query.isError.value,
+  error: () => query.error.value,
+  edit,
+  viewer,
+  create: async (first) => {
     viewer.setText(first.text);
     const mod = await loadMonaco();
     // Unmounted while the import was in flight.
-    if (!container.value || !mounted.value) return;
+    if (!container.value || !mount.isLive()) return null;
     const uri = localFileUri(mod, props.tab.path);
     // A draft survives a tab switch in the cached model: keep it, the session reconciles with disk.
     const draft = edit.editing.value ? peekModel(uri) : undefined;
     const created = viewer.createEditor(mod, uri, draft ? draft.getValue() : first.text);
-    if (!created) return;
-    editor = created;
+    if (!created) return null;
     const restored = registerEditor(props.tab.id, uri, created);
     applyMountReveal(created, consumeReveal(props.tab.id), restored, props.tab.state.revealLine);
     const sub = created.onDidChangeCursorPosition((e) => {
@@ -109,40 +90,13 @@ async function mountEditor(first: FileContent): Promise<void> {
     });
     disposeCursorSub = () => sub.dispose();
     edit.attach(created, mod, editContentOf(first));
-    shown.value = true;
-    const next = newest();
-    if (next && next !== first) edit.diskRead(editContentOf(next));
-  } finally {
-    mounting = false;
-  }
-}
-
-onMounted(() => {
-  mounted.value = true;
-});
-
-watch(
-  () => query.data.value,
-  (data) => {
-    if (!data) return;
-    latest = data;
-    if (editor) edit.diskRead(editContentOf(data));
-    else if (data.kind === 'found' && !mounting) void mountEditor(data);
+    return created;
   },
-  { immediate: true },
-);
-
-// Reading shows the live buffer, not the last read.
-function onViewToggle(next: 'source' | 'reading'): void {
-  if (next === 'reading' && editor) viewer.setText(editor.getValue());
-  viewer.onViewChange(next);
-}
+});
+const { state, errorMessage, notUtf8, onViewToggle } = mount;
 
 // The session and draft survive a tab switch with the cached model, as repo-file.
-onUnmounted(() => {
-  mounted.value = false;
-  teardownEditor();
-});
+onUnmounted(teardownEditor);
 </script>
 
 <template>

@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import type { FileContent } from '@shared/domain/repo';
 import { useQueryClient } from '@tanstack/vue-query';
 import EmptyState from '@theme/components/EmptyState.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { t } from '@theme/i18n';
-import { errorText } from '@workbench/bridge/codedError';
 import ViewToolbar from '@workbench/components/ViewToolbar.vue';
-import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { onUnmounted, useTemplateRef } from 'vue';
 import { useFileEditStore } from '../../../state/fileEdit';
 import { dropRepoFileTab, registerEditor } from '../../../views/repo/editors';
 import FileEditStrips from '../../../views/repo/FileEditStrips.vue';
 import { editContentOf, taskFileIo } from '../../../views/repo/fileEditIo';
 import { loadMonaco, taskFileUri } from '../../../views/repo/monaco';
 import { applyMountReveal, consumeReveal } from '../../../views/repo/reveal';
+import { useEditorMount } from '../../../views/repo/useEditorMount';
 import { useFileEdit } from '../../../views/repo/useFileEdit';
 import { type InlineBlameAttachParams, useInlineBlame } from '../../../views/repo/useInlineBlame';
 import { useReadonlyFileViewer } from '../../../views/repo/useReadonlyFileViewer';
@@ -47,25 +46,8 @@ const query = useTaskFileRead(
   () => props.path,
 );
 
-type ViewState = 'loading' | 'found' | 'binary' | 'tooLarge' | 'missing' | 'error';
-// Once the editor shows, later reads feed the edit session, never replace the view.
-const shown = ref(false);
-const gone = ref(false);
-const state = computed<ViewState>(() => {
-  if (gone.value) return 'missing';
-  if (shown.value) return 'found';
-  if (query.isError.value) return 'error';
-  const data = query.data.value;
-  if (!data) return 'loading';
-  return data.kind === 'unchanged' ? 'found' : data.kind;
-});
-const errorMessage = computed(() => (query.error.value ? errorText(query.error.value) : ''));
-const notUtf8 = computed(() => {
-  const data = query.data.value;
-  return shown.value && data?.kind === 'found' && data.notUtf8 === true;
-});
-
 const root = useTemplateRef<HTMLElement>('root');
+
 const edit = useFileEdit({
   tabId,
   root,
@@ -80,35 +62,30 @@ const edit = useFileEdit({
   onSaved: () => void queryClient.invalidateQueries({ queryKey: taskFileListKey(props.branchId) }),
   onGone: () => {
     teardownEditor();
-    gone.value = true;
+    mount.gone.value = true;
   },
 });
-
-const mounted = ref(false);
-let editor: import('monaco-editor').editor.IStandaloneCodeEditor | null = null;
-let mounting = false;
-let latest: FileContent | null = null;
 
 function teardownEditor(): void {
   edit.detach();
   viewer.dispose();
   inlineBlame.dispose();
-  editor = null;
+  mount.reset();
 }
 
-// Re-reads `latest` past an await, where control-flow narrowing would still hold the first read.
-const newest = () => latest;
-
-async function mountEditor(first: FileContent): Promise<void> {
-  mounting = true;
-  try {
+const mount = useEditorMount({
+  data: () => query.data.value,
+  failed: () => query.isError.value,
+  error: () => query.error.value,
+  edit,
+  viewer,
+  create: async (first) => {
     viewer.setText(first.text);
     const mod = await loadMonaco();
-    if (!container.value || !mounted.value) return;
+    if (!container.value || !mount.isLive()) return null;
     const uri = taskFileUri(mod, props.branchId, props.path);
     const created = viewer.createEditor(mod, uri, first.text);
-    if (!created) return;
-    editor = created;
+    if (!created) return null;
     // No reveal: this window has no graph and no git repo id on hand.
     blameParams = {
       source: { kind: 'task', branchId: props.branchId, path: props.path },
@@ -119,37 +96,12 @@ async function mountEditor(first: FileContent): Promise<void> {
     const restored = registerEditor(tabId, uri, created);
     applyMountReveal(created, consumeReveal(tabId), restored, null);
     edit.attach(created, mod, props.hostTask ? null : editContentOf(first));
-    shown.value = true;
-    const next = newest();
-    if (next && next !== first) edit.diskRead(editContentOf(next));
-  } finally {
-    mounting = false;
-  }
-}
-
-onMounted(() => {
-  mounted.value = true;
-});
-
-watch(
-  () => query.data.value,
-  (data) => {
-    if (!data || data.kind === 'unchanged') return;
-    latest = data;
-    if (editor) edit.diskRead(editContentOf(data));
-    else if (data.kind === 'found' && !mounting) void mountEditor(data);
+    return created;
   },
-  { immediate: true },
-);
-
-// Reading shows the live buffer, not the last read.
-function onViewToggle(next: 'source' | 'reading'): void {
-  if (next === 'reading' && editor) viewer.setText(editor.getValue());
-  viewer.onViewChange(next);
-}
+});
+const { state, errorMessage, notUtf8, onViewToggle } = mount;
 
 onUnmounted(() => {
-  mounted.value = false;
   teardownEditor();
   // Not a tab: no close hook ends the session or drops the model, so do both here.
   useFileEditStore().end(tabId);
