@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/kiratime"
 )
@@ -329,8 +330,11 @@ func (b *TaskBoard) writeStateLocked(df *detailsFiles, taskID string, w *stateWr
 	// A stopped host stays stopped: the write fails and the next change retries it.
 	ctx := withoutHostStart(b.ctx)
 	if !w.loaded {
-		w.loaded = true
-		w.rev = df.diskRev(ctx, taskID)
+		rev, err := df.diskRev(ctx, taskID)
+		if err != nil {
+			return err // not loaded: the next change retries, so a stopped host cannot reset the count
+		}
+		w.loaded, w.rev = true, rev
 	}
 	if bytes.Equal(body, w.last) {
 		return nil
@@ -372,7 +376,10 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 		rev = w.rev
 	}
 	if rev == 0 {
-		rev = b.files.diskRev(b.ctx, taskID)
+		var err error
+		if rev, err = b.files.diskRev(b.ctx, taskID); err != nil {
+			slog.Warn("ade: read state.yaml rev", "scope", "ade", "task", taskID, "err", err)
+		}
 	}
 	b.files.mu.Lock()
 	delete(b.files.fileErrs, taskID)
@@ -393,21 +400,26 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	s.mu.Unlock()
 }
 
-func (df *detailsFiles) diskRev(ctx context.Context, taskID string) int {
+// diskRev is the rev of the file on disk, 0 when there is none; a restart continues the count. An
+// error means the file could not be reached (a stopped host), not that it is absent.
+func (df *detailsFiles) diskRev(ctx context.Context, taskID string) (int, error) {
 	st, err := df.openCtx(ctx, taskID)
 	if err != nil {
-		return 0
+		return 0, err
 	}
 	raw, _, err := st.Read(ctx, taskfiles.StateFile, taskfiles.MaxKiraFileBytes)
+	if errors.Is(err, store.ErrNotExist) || errors.Is(err, store.ErrTooLarge) {
+		return 0, nil // no usable file: count from 0
+	}
 	if err != nil {
-		return 0
+		return 0, err
 	}
 	m := revLine.FindSubmatch(raw)
 	if m == nil {
-		return 0
+		return 0, nil
 	}
 	n, _ := strconv.Atoi(string(m[1]))
-	return n
+	return n, nil
 }
 
 func (df *detailsFiles) writeKira(ctx context.Context, taskID, rel string, kind taskfiles.Kind, data []byte) error {

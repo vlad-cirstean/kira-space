@@ -2,6 +2,8 @@ package ade
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
 // stateBoard is a board harness with the task file layer on and one task without branches.
@@ -118,5 +121,63 @@ func TestArchiveWaitsForInFlightRender(t *testing.T) {
 	time.Sleep(3 * stateCoalesce)
 	if again, _ := os.ReadFile(statePath); !bytes.Equal(again, got) {
 		t.Fatalf("a later render rewrote the archived file:\n%s", again)
+	}
+}
+
+// stoppedHost is a HostPlace whose task folder opens only once the host is started.
+type stoppedHost struct {
+	HostPlace
+	dir     string
+	started bool
+}
+
+type localFollower struct{ store.Store }
+
+func (localFollower) Follow(context.Context, int, func(store.Change)) error { return nil }
+
+func (h *stoppedHost) TaskStore(ctx context.Context, _, _ string) (store.Follower, error) {
+	if !h.started && !StartsHost(ctx) {
+		return nil, errors.New("host not started")
+	}
+	l, err := store.NewLocal(h.dir)
+	return localFollower{l}, err
+}
+
+// A writer that met a stopped host keeps the on-disk rev once the host starts.
+func TestStateWriterKeepsRevAcrossStoppedHost(t *testing.T) {
+	h := newBoardHarness(t)
+	dir := filepath.Join(t.TempDir(), "t1")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "state.yaml"), []byte("rev: 12\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	host := &stoppedHost{dir: dir}
+	h.board.deps.Hosts = host
+	h.board.deps.FilesDir = filepath.Join(t.TempDir(), "tasks")
+	h.board.deps.TaskFiles = h.repos.TaskFiles
+	h.board.deps.Sessions = h.repos.AdeSessions
+	h.board.initDetails()
+	if _, err := h.repos.AdeTasks.DB.Exec(`INSERT INTO hosts (id, name, kind, image, created_at, updated_at) VALUES ('h1', 'h1', 'docker', '{}', 0, 0)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.repos.AdeTasks.CreateTask(model.AdeTask{ID: "t1", Kind: model.AdeTaskKindTask, Title: "t1", HostID: "h1", CreatedAt: 1}, nil, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	b := h.board
+	b.markStateDirty("t1", true)
+	w := b.stateWriterOf("t1")
+	time.Sleep(3 * stateCoalesce)
+	w.mu.Lock()
+	loaded := w.loaded
+	w.mu.Unlock()
+	if loaded {
+		t.Fatal("rev marked loaded while the host was stopped")
+	}
+	host.started = true
+	b.writeState("t1", w)
+	if w.rev != 13 {
+		t.Fatalf("rev %d, want 13", w.rev)
 	}
 }
