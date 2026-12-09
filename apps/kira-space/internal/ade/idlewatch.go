@@ -13,6 +13,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
@@ -263,13 +264,19 @@ func (iw *idleWatch) external(taskID string, rels map[string]struct{}) bool {
 	if err != nil {
 		return true
 	}
-	hash := make(map[string]string, len(rows))
+	byPath := make(map[string]model.TaskFile, len(rows))
 	for _, r := range rows {
-		hash[r.RelPath] = r.SHA256
+		byPath[r.RelPath] = r
 	}
 	for rel := range rels {
-		want, indexed := hash[rel]
-		data, err := fileservice.Host().ReadFile(filepath.Join(iw.root, taskID, filepath.FromSlash(rel)))
+		row, indexed := byPath[rel]
+		want := row.SHA256
+		full := filepath.Join(iw.root, taskID, filepath.FromSlash(rel))
+		// A size that differs from the index settles it without reading the file.
+		if info, serr := fileservice.Host().Stat(full); serr == nil && indexed && info.Size != row.Size {
+			return true
+		}
+		data, err := fileservice.Host().ReadFile(full)
 		switch {
 		case err != nil && !indexed && errors.Is(err, fs.ErrNotExist):
 			continue
