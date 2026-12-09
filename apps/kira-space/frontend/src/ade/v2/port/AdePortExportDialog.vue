@@ -56,11 +56,19 @@ const nothing = computed(
   () => roles.value.size === 0 && !(servers.value && serverList.value.length),
 );
 
+// Bumped by each load and each close: a preview that lands for an older one is cancelled, not kept.
+let generation = 0;
+
 async function load(): Promise<void> {
   result.value = null;
+  const mine = ++generation;
   await surface.run(async () => {
     try {
       const p = await previewMutation.mutateAsync(props.provider.id);
+      if (mine !== generation) {
+        cancelMutation.mutate(p.token);
+        return;
+      }
       preview.value = p;
       roles.value = new Set((p.files ?? []).filter((f) => f.changed).map((f) => f.role));
       servers.value = true;
@@ -72,6 +80,7 @@ async function load(): Promise<void> {
 }
 
 function release(): void {
+  generation++;
   const token = preview.value?.token;
   if (token && result.value === null) cancelMutation.mutate(token);
   preview.value = null;

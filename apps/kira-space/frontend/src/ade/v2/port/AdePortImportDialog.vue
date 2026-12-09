@@ -76,11 +76,19 @@ const rows = computed(() =>
   }),
 );
 
+// Bumped by each load and each close: a preview that lands for an older one is cancelled, not kept.
+let generation = 0;
+
 async function load(): Promise<void> {
   result.value = null;
+  const mine = ++generation;
   await surface.run(async () => {
     try {
       const p = await previewMutation.mutateAsync(props.provider.id);
+      if (mine !== generation) {
+        cancelMutation.mutate(p.token);
+        return;
+      }
       preview.value = p;
       picked.value = new Set((p.items ?? []).filter((i) => i.state === 'new').map((i) => i.id));
       modes.value = Object.fromEntries(
@@ -95,6 +103,7 @@ async function load(): Promise<void> {
 
 // A preview is single use: dropping it frees the server's copy.
 function release(): void {
+  generation++;
   const token = preview.value?.token;
   if (token && result.value === null) cancelMutation.mutate(token);
   preview.value = null;
