@@ -4,6 +4,7 @@ Known open items: real, currently-true limitations, one list.
 
 ## Known open items
 
+- **A transformed environment secret is not masked in a bound script (P862).** The masker matches the secret value verbatim; a script that base64-encodes or splits it prints it unmasked in the run log.
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.

@@ -37,6 +37,7 @@ Keys include `name`, `kind`, `command` (or `prompt` for a smart run), `params`, 
 ## Scripts
 
 - Add parameters. A parameter reaches the command as a variable.
+- Pick an **Environment** in the file form to give the script its variables: Off, the active environment or one environment. A normal script gets them as shell variables, secrets included, masked in the log. A smart script gets plain values only. Names that are not valid shell names are skipped and the run dialog lists them. A parameter with the same name wins.
 - **+** in the tab strip opens a terminal in your home folder, beside the run history.
 - Start a script with its play button. Click a row to select it; double-click to edit its file.
 - Running a script again reuses its tab. While it runs, the play button shows the running tab.

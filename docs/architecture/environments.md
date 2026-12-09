@@ -30,6 +30,16 @@ Global environments, independent of the Api module. Package `apps/kira-space/int
 - One picker `EnvironmentPicker.vue`: mode `active` (status bar `EnvironmentStatusItem.vue`, every module) and mode `binding` (request toolbars: Off, Active (name), each environment pinned). A saved request edits its collection's binding; a scratch tab edits its own state.
 - One editor tab, kind `environments-editor` (`EnvironmentsView.vue`: the matrix, the file editor, config problems), global like a terminal: it opens in the visible workspace, one per workspace, from the picker, the collections panel or the shortcut `app.environments` (⌥⌘E, in every module). Persisted `environments` and `variable-set` tabs reopen as it (`restoreLegacyVariableTabs`; drop at v0.4.0).
 
+## Runs and ADE script references (P862 Part 3)
+
+- A run file carries `environment` (`off`, `active` or an environment stem; `scripts.BindingRE`, key omitted when `off`). Form node edit `environment` (`unsetWhen: off`); `RunScriptTab.vue` shows the binding picker (mode `binding`).
+- Seam `scripts.EnvSource` (`func(binding, shell) (RunEnv, error)`), implemented by `environments.Service.RunEnv` and wired in appwire into `scriptruns.Service.Environment` and `ade.TaskBoardDeps.Environment`. Shell scripts get every exportable variable (name `^[A-Za-z_][A-Za-z0-9_]*$`, no `KIRA_` prefix), secrets included; smart scripts get plain values only. Anything left out is in `RunEnv.Skipped`; `HasSecret` is true when the environment holds a secret. Secrets open in Go only.
+- Order: environment variables first, then params and built-ins, so `KIRA_*` always wins. A secret value joins the masker (`secrets.Masker`) and never appears in command text; the preview shows it by name, masked. Preview rows use `FromVar` `env:<name>`; `Preview.EnvSkipped` and `Preview.EnvSecret` feed the skipped line. A pinned stem naming no environment is the preview blocker "environment <id> no longer exists."
+- `scriptruns.Begin` without a launch token (a script with no params starts a terminal directly) plans the run itself when the script is bound, so its environment reaches the process.
+- MCP `run_script` of a script whose environment holds a secret always asks approval (`ScriptPlan.EnvSecret`), even with `mcp.run: allow`.
+- ADE `resolveScriptRef` (prepare_run, deployed_sha_run, smart steps) inherits the referenced script's own `environment` through the same seam (`ade/scriptref.go`, `referenceEnv`).
+- Tests: flows `envflow.TestRunsEnvironment` (contract `runs-environment.json`, read by `tests/ui/automations-environment.spec.ts`), `dbmcpflow.TestDbMcpScriptEnvironmentApproval`, `adeflow.TestRepoScriptPrepareRunEnvironment`; unit `environments.TestExportable`.
+
 ## Config sync
 
 - Module `environments`, shared mode, same literal-credential gate as `api`. A shared `api/*.environment.yaml` shows as a blocked row (move it to `environments/`) and never applies.
