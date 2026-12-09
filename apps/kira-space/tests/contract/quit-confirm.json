@@ -5,7 +5,8 @@
     "keepable": 0,
     "other": 0,
     "runs": 1,
-    "scripts": 1
+    "scripts": 1,
+    "unsaved": 0
   },
   "LifecycleService.QuitStatus#runner": {
     "agents": 1,
@@ -13,6 +14,7 @@
     "keepable": 1,
     "other": 0,
     "runs": 0,
-    "scripts": 0
+    "scripts": 0,
+    "unsaved": 0
   }
 }

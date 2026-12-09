@@ -20,6 +20,57 @@ type LifecycleService struct {
 	Live func() shell.QuitStatus
 	// Work records whether the quit stops the work that is live or leaves it running.
 	Work QuitWork
+	// Unsaved holds each window's count of files with unsaved edits and its close release.
+	Unsaved UnsavedHolder
+	// CloseWindow closes key's window; false when none is live.
+	CloseWindow func(key string) bool
+}
+
+// UnsavedHolder is the close-hold seam. *shell.CloseFlushCoordinator satisfies it.
+type UnsavedHolder interface {
+	SetUnsaved(windowKey string, n int)
+	Release(windowKey string)
+}
+
+// maxUnsavedFiles bounds a page's reported draft count.
+const maxUnsavedFiles = 100_000
+
+type LifecycleSetUnsavedArgs struct {
+	WindowKey string `json:"windowKey"`
+	Count     int    `json:"count"`
+}
+
+// SetUnsaved records how many files WindowKey's page holds with unsaved edits; above 0, closing
+// that window asks first.
+func (s *LifecycleService) SetUnsaved(args LifecycleSetUnsavedArgs) error {
+	if args.WindowKey == "" {
+		return ipcerr.Required("windowKey")
+	}
+	if args.Count < 0 || args.Count > maxUnsavedFiles {
+		return ipcerr.Contract("count must be 0 to %d", maxUnsavedFiles)
+	}
+	if s.Unsaved != nil {
+		s.Unsaved.SetUnsaved(args.WindowKey, args.Count)
+	}
+	return nil
+}
+
+type LifecycleWindowArgs struct {
+	WindowKey string `json:"windowKey"`
+}
+
+// CloseDiscarding is the page's Discard answer to a held close: release the hold, then close.
+func (s *LifecycleService) CloseDiscarding(args LifecycleWindowArgs) error {
+	if args.WindowKey == "" {
+		return ipcerr.Required("windowKey")
+	}
+	if s.Unsaved != nil {
+		s.Unsaved.Release(args.WindowKey)
+	}
+	if s.CloseWindow != nil {
+		s.CloseWindow(args.WindowKey)
+	}
+	return nil
 }
 
 // QuitWork is the seam for the popup's choice. *livework.Service satisfies it.

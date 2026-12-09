@@ -190,7 +190,7 @@ func (w *Wired) quitStatus() shell.QuitStatus {
 	if err != nil {
 		slog.Warn("quit: live work", "scope", "lifecycle", "err", err)
 	}
-	return shell.QuitStatus{Agents: sum.Agents, Runs: sum.Runs, Scripts: sum.Scripts, Other: sum.Other, Keepable: sum.Keepable}
+	return shell.QuitStatus{Agents: sum.Agents, Runs: sum.Runs, Scripts: sum.Scripts, Other: sum.Other, Keepable: sum.Keepable, Unsaved: w.CloseFlush.Unsaved()}
 }
 
 // wireAdeTask builds the v2 task board engine with cached git discovery for merge-tree checks.

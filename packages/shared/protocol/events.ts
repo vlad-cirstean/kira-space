@@ -31,6 +31,7 @@ export const CHANNEL = {
   apiEnvironments: 'kira:menu:apiEnvironments',
   appFlushBeforeClose: 'kira:app:flushBeforeClose',
   windowFlushBeforeClose: 'kira:window:flushBeforeClose',
+  windowCloseHeld: 'kira:window:closeHeld',
   connectionState: 'kira:connection:state',
   connectionMetadataInvalidated: 'kira:connection:metadataInvalidated',
   connectionsChanged: 'kira:connections:changed',

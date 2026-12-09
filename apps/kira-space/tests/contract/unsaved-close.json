@@ -1,0 +1,18 @@
+{
+  "LifecycleService.QuitStatus#asking": {
+    "agents": 0,
+    "asking": true,
+    "keepable": 0,
+    "other": 0,
+    "runs": 0,
+    "scripts": 0,
+    "unsaved": 3
+  },
+  "args:LifecycleService.CloseDiscarding": {
+    "windowKey": "w-a"
+  },
+  "args:LifecycleService.SetUnsaved": {
+    "count": 2,
+    "windowKey": "w-a"
+  }
+}

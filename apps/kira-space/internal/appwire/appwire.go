@@ -650,8 +650,8 @@ func Build(opts Options) (*Wired, error) {
 	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: w.Router}
 	w.wireWork(terminalRegistry, runs)
 	w.wireHostsSvc(repositories)
-	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() }})
-	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: w.quitStatus, Work: w.Work}
+	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() + w.CloseFlush.Unsaved() }})
+	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: w.quitStatus, Work: w.Work, Unsaved: w.CloseFlush}
 	w.Update = &bridge.UpdateService{Checker: updateChecker, Installer: updateInstaller, Quit: w.Quitter.RequestQuit}
 	return w, nil
 }
@@ -662,6 +662,13 @@ func (w *Wired) BindShell(h ShellHooks) {
 	if closeWindow == nil {
 		closeWindow = w.Windows.Close
 	}
+	// A programmatic close is explicit: it never waits on a window's unsaved-files prompt.
+	shellClose := closeWindow
+	closeWindow = func(key string) bool {
+		w.CloseFlush.Release(key)
+		return shellClose(key)
+	}
+	w.Lifecycle.CloseWindow = closeWindow
 	if focusWindow == nil {
 		focusWindow = w.Windows.Focus
 	}
