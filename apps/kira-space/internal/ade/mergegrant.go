@@ -28,6 +28,7 @@ func (b *TaskBoard) BeginMerge(ctx context.Context, branchID, target string, pus
 		return err
 	}
 	b.mergeGrants.Store(sb.TaskID, mergeGrant{repoID: sb.CodeRepoID, target: target, push: push, until: b.deps.Now().Add(mergeGrantTTL)})
+	b.markStateDirty(sb.TaskID, false) // state.yaml now names a folder for the target's worktree
 	return nil
 }
 
@@ -40,6 +41,7 @@ func (b *TaskBoard) EndMerge(branchID string) error {
 	for _, r := range live {
 		if r.ID == branchID {
 			b.mergeGrants.Delete(r.TaskID)
+			b.markStateDirty(r.TaskID, false)
 		}
 	}
 	return nil

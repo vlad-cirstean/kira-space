@@ -57,7 +57,8 @@ type stateRepo struct {
 	Worktree string                     `yaml:"worktree,omitempty"`
 	Setup    *stateSetup                `yaml:"setup,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
-	// NextWorktree is a fresh folder for git worktree add when the repo has none yet.
+	// NextWorktree is a fresh folder for git worktree add when the repo has none yet, or while the
+	// task holds a merge grant.
 	NextWorktree string `yaml:"nextWorktree,omitempty"`
 }
 
@@ -488,7 +489,8 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 			sr.Base = tc.branches[i].Base
 		}
 		sr.Setup = setupOfInfo(r.Setup)
-		if r.Worktree == "" && i < len(tc.branches) {
+		_, merging := b.mergeGrantOf(tc.task.ID)
+		if (r.Worktree == "" || merging) && i < len(tc.branches) { // a merge adds a worktree of the target
 			if rec, err := b.deps.CodeRepos.Get(tc.branches[i].CodeRepoID); err == nil && rec != nil {
 				sr.NextWorktree = b.NextWorktreePath(rec.Name)
 			}

@@ -58,6 +58,16 @@ func TestGitExecMerge(t *testing.T) {
 	if err := f.app.W.AdeTask.BeginMerge(ctx, adewire.BeginMergeArgs{BranchID: branch.ID, Target: "develop", Push: true}); err != nil {
 		t.Fatal(err)
 	}
+	// state.yaml names the folder for the target's worktree, though the task's branch has its own.
+	stateYAML(t, f.app, f.task.ID, func(d map[string]any) bool {
+		repos, _ := d["repos"].([]any)
+		for _, r := range repos {
+			if m, _ := r.(map[string]any); m["worktree"] != "" && m["nextWorktree"] != nil {
+				return true
+			}
+		}
+		return false
+	})
 	f.mustGit(t, "git -C "+f.repo.Dir+" fetch origin")
 	f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+mergeWT+" develop")
 	if _, ok := f.rows(t)["develop"]; ok {
