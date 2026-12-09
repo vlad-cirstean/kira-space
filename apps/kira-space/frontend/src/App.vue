@@ -73,6 +73,7 @@ import { useConnectionDialogStore } from './studio/state/connectionDialogs';
 import { useDatagripImportStore } from './studio/state/datagripImport';
 import { useObjectStoreStore } from './studio/state/objectStore';
 import UploadObjectDialog from './studio/workbench/UploadObjectDialog.vue';
+import { useUnsavedClose } from './views/repo/useUnsavedClose';
 import { createAutomationsModule } from './workbench/automationsModule';
 import GitCredentialDialog from './workbench/GitCredentialDialog.vue';
 import { createWorkbenchHost } from './workbench/host';
@@ -98,6 +99,8 @@ const keepAwakeStore = useKeepAwakeStore();
 const paletteStore = usePaletteStore();
 const appUpdateStore = useAppUpdateStore();
 provide(appUpdateStoreKey, appUpdateStore);
+// Drafts in file views hold this window's close and join the quit prompt.
+useUnsavedClose();
 const promptKinds = {
   schedule: markRaw(ScheduleConfirmPrompt),
   'git-credential': markRaw(GitCredentialDialog),

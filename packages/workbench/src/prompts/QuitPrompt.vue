@@ -9,8 +9,9 @@ import { appUpdateStoreKey } from '../state/createAppUpdateStore';
 import { usePromptsControl } from './promptsQueries';
 import { runningWorkText } from './runningWork';
 
-// The routed `quit` popup, shown because work is running: Stop all ends it, Keep running leaves
-// what can stay (agents, runner work). Every dismissal cancels, and Go closes the router entry.
+// The routed `quit` popup, shown because work is running or files hold unsaved edits: Stop all ends
+// the work, Keep running leaves what can stay (agents, runner work), and a quit discards the edits.
+// Every dismissal cancels, and Go closes the router entry.
 defineProps<{ entry: RoutedPrompt; more: number }>();
 const control = usePromptsControl();
 const app = inject(appUpdateStoreKey);
@@ -29,11 +30,15 @@ const total = computed(() => {
   return s ? s.agents + s.runs + s.scripts + s.other : 0;
 });
 const keepable = computed(() => data.value?.keepable ?? 0);
+const unsaved = computed(() => data.value?.unsaved ?? 0);
+// Only unsaved files and no work: the quit stops nothing, it discards drafts.
+const discardOnly = computed(() => total.value === 0 && unsaved.value > 0);
 const message = computed(() => {
   const s = data.value;
   if (!s) return '';
   return joinSentences(
-    runningWorkText(s),
+    !discardOnly.value && runningWorkText(s),
+    s.unsaved > 0 && t('workbench.quitConfirm.unsaved.body', { count: s.unsaved }),
     s.keepable > 0 && s.keepable < total.value && t('workbench.quitConfirm.ending.body'),
   );
 });
@@ -49,7 +54,9 @@ const error = computed(() => {
     tone="danger"
     :title="t('workbench.quitConfirm.title', { app: app.appName })"
     :message="message"
-    :confirm-label="t('common.action.stopAll.label')"
+    :confirm-label="
+      discardOnly ? t('workbench.quitConfirm.discardQuit.label') : t('common.action.stopAll.label')
+    "
     :secondary-label="keepable > 0 ? t('workbench.quitConfirm.keep.label') : ''"
     :cancel-label="t('common.action.cancel.label')"
     :pending="confirm.isPending.value || cancel.isPending.value"

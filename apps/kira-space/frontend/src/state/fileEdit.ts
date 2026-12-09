@@ -1,6 +1,6 @@
 import { registerTabRuntimeCleanup } from '@workbench/state/tabRuntime';
 import { defineStore } from 'pinia';
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 
 export type EditConflict = 'changed' | 'gone';
 
@@ -56,7 +56,10 @@ export const useFileEditStore = defineStore('fileEdit', () => {
     return sessions[tabId]?.dirty ?? false;
   }
 
+  /** Sessions with unsaved edits: what a window close or a quit would discard. */
+  const dirtyCount = computed(() => Object.values(sessions).filter((s) => s.dirty).length);
+
   registerTabRuntimeCleanup(end);
 
-  return { sessions, begin, markSaved, setDirty, setConflict, end, isEditing, isDirty };
+  return { sessions, dirtyCount, begin, markSaved, setDirty, setConflict, end, isEditing, isDirty };
 });

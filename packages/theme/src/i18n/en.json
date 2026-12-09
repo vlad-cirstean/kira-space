@@ -11877,6 +11877,12 @@
         },
         "tooltip": "Running agents"
       }
+    },
+    "windowClose": {
+      "discard": {
+        "body": "{count} file has unsaved changes. Closing the window discards it. | {count} files have unsaved changes. Closing the window discards them.",
+        "title": "Close window with unsaved changes"
+      }
     }
   },
   "studio": {
@@ -16803,13 +16809,19 @@
       }
     },
     "quitConfirm": {
+      "discardQuit": {
+        "label": "Discard and quit"
+      },
       "ending": {
         "body": "Some of it can’t keep running and will stop."
       },
       "keep": {
         "label": "Keep running"
       },
-      "title": "Quit {app}?"
+      "title": "Quit {app}?",
+      "unsaved": {
+        "body": "{count} file has unsaved changes. Quitting discards it. | {count} files have unsaved changes. Quitting discards them."
+      }
     },
     "restore": {
       "selection": {
