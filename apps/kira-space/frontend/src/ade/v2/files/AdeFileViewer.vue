@@ -17,7 +17,7 @@ import { useFileEdit } from '../../../views/repo/useFileEdit';
 import { type InlineBlameAttachParams, useInlineBlame } from '../../../views/repo/useInlineBlame';
 import { useReadonlyFileViewer } from '../../../views/repo/useReadonlyFileViewer';
 import { useAdeFilesUiStore } from './state/filesUi';
-import { taskFileListKey, taskFileTabId, useTaskFileRead } from './useTaskFiles';
+import { taskFilesStatusKey, taskFileTabId, useTaskFileRead } from './useTaskFiles';
 
 // Keyed by path: one instance shows one file, writable once it reads as UTF-8 text unless the task
 // runs in a host. A refetch feeds the edit session, never replaces the model under a draft.
@@ -59,7 +59,8 @@ const edit = useFileEdit({
     if (blameParams) inlineBlame.attach(blameParams);
   },
   // A save changes git status badges in the tree.
-  onSaved: () => void queryClient.invalidateQueries({ queryKey: taskFileListKey(props.branchId) }),
+  onSaved: () =>
+    void queryClient.invalidateQueries({ queryKey: taskFilesStatusKey(props.branchId) }),
   onGone: () => {
     teardownEditor();
     mount.gone.value = true;
@@ -99,7 +100,7 @@ const mount = useEditorMount({
     return created;
   },
 });
-const { state, errorMessage, notUtf8, onViewToggle } = mount;
+const { state, errorMessage, notUtf8, readOnly, onViewToggle } = mount;
 
 onUnmounted(() => {
   teardownEditor();
@@ -137,6 +138,9 @@ onUnmounted(() => {
         @reload="edit.reload()"
         @overwrite="edit.overwrite()"
       />
+      <Alert v-if="readOnly" variant="info" strip data-testid="ade-files-read-only">
+        <AlertDescription>{{ t('common.state.readOnly.status') }}</AlertDescription>
+      </Alert>
       <Alert v-if="notUtf8" variant="info" strip data-testid="ade-files-not-utf8">
         <AlertDescription>{{ t('space.repo.file.notUtf8.error') }}</AlertDescription>
       </Alert>

@@ -10,14 +10,31 @@ import type {
   ReviewCommentKind,
   ReviewFileStatus,
 } from '@kira/git-ipc';
-import type { FileListing } from '@shared/domain/repo';
+import type { FileStatusCode } from '@shared/domain/repo';
 import type { RunOutcome } from '@shared/domain/runOutcome';
 import type { StatusColour } from '@theme/colour';
 
-/** A branch's file listing and its root; main when that root is the main worktree. */
-export interface TaskFileListing extends FileListing {
+/** One folder entry read from disk; a symlink is a file entry. */
+export interface TaskFileEntry {
+  name: string;
+  dir: boolean;
+}
+/** One folder of a branch's worktree and its root; main when that root is the main worktree. */
+export interface TaskFileDir {
+  entries: TaskFileEntry[];
+  truncated: boolean;
   root: string;
   main: boolean;
+}
+/** Worktree paths whose name holds the filter. */
+export interface TaskFoundPaths {
+  paths: { path: string; dir: boolean }[];
+  truncated: boolean;
+}
+export type TaskFileStatus = Record<string, FileStatusCode>;
+export interface TaskFilesDirArgs {
+  branchId: string;
+  dir: string;
 }
 export interface Jira {
   key: string;

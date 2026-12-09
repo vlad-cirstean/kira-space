@@ -1,26 +1,22 @@
 import { describe, expect, test } from 'bun:test';
-import {
-  buildTree,
-  type FileTreeRowVm,
-  flatten,
-} from '../../frontend/src/ade/v2/files/fileTreeModel';
+import { dirRows, type FileTreeRowVm } from '../../frontend/src/ade/v2/files/fileTreeModel';
 
 describe('C13-4: tree sort order after the Intl.Collator hoist', () => {
   test('directories before files, each case-insensitive/locale-collated', () => {
-    const paths = [
-      'Banana.ts',
-      'apple.ts',
-      'zebra/index.ts',
-      'Zebra/other.ts', // distinct sibling: dirs keyed case-sensitively
-      'étude.ts',
-      'file10.ts',
-      'file2.ts',
-      '_hidden.ts',
-      '.env',
-      'Apple/readme.md',
-    ];
+    const entries = [
+      ['Banana.ts', false],
+      ['apple.ts', false],
+      ['zebra', true],
+      ['Zebra', true], // distinct sibling: dirs keyed case-sensitively
+      ['étude.ts', false],
+      ['file10.ts', false],
+      ['file2.ts', false],
+      ['_hidden.ts', false],
+      ['.env', false],
+      ['Apple', true],
+    ].map(([name, dir]) => ({ name: name as string, dir: dir as boolean }));
     const rows: FileTreeRowVm[] = [];
-    flatten(buildTree(paths), 0, new Set(), {}, '', rows);
+    dirRows({ '': entries }, new Set(), {}, rows);
     const topLevel = rows.filter((r) => r.depth === 0);
 
     // Directories (Apple/, zebra/, Zebra/) sort before files, and within each group names collate

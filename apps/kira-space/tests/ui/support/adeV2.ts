@@ -531,7 +531,18 @@ interface FileSearchFx {
 
 export function taskFilesControl(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const defaults: ControlSnapshot[] = [
-    { channel: IPC.adeTaskFiles, response: contract('ade-task-files', 'list') },
+    {
+      channel: IPC.adeTaskFiles,
+      args: { branchId: FILES_BRANCH, dir: '' },
+      response: contract('ade-task-files', 'list'),
+    },
+    {
+      channel: IPC.adeTaskFiles,
+      args: { branchId: FILES_BRANCH, dir: 'src' },
+      response: contract('ade-task-files', 'list#src'),
+    },
+    { channel: IPC.adeTaskFilesStatus, response: contract('ade-task-files', 'status') },
+    { channel: IPC.adeTaskFilesFind, response: contract('ade-task-files', 'find') },
     {
       channel: IPC.adeTaskFileRead,
       args: { branchId: FILES_BRANCH, path: 'README.md' },
@@ -544,6 +555,48 @@ export function taskFilesControl(extra: readonly ControlSnapshot[] = []): Contro
   ];
   const overridden = new Set(extra.map((s) => s.channel));
   return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
+}
+
+/** Per-folder listing snapshots of one branch; a name ending in "/" is a folder. */
+export function taskDirSnaps(
+  branchId: string,
+  dirs: Record<string, string[]>,
+  root = '/tmp/wt',
+): ControlSnapshot[] {
+  return Object.entries(dirs).map(([dir, names]) => ({
+    channel: IPC.adeTaskFiles,
+    args: { branchId, dir },
+    response: {
+      entries: names.map((n) => ({ name: n.replace(/\/$/, ''), dir: n.endsWith('/') })),
+      truncated: false,
+      root,
+      main: false,
+    },
+  }));
+}
+
+/** Per-folder snapshots for a flat list of file paths: every ancestor folder is listed. */
+export function taskDirSnapsOfPaths(
+  branchId: string,
+  paths: readonly string[],
+  root = '/tmp/wt',
+): ControlSnapshot[] {
+  const dirs: Record<string, Set<string>> = { '': new Set() };
+  for (const p of paths) {
+    const parts = p.split('/');
+    let dir = '';
+    for (let i = 0; i < parts.length; i++) {
+      const last = i === parts.length - 1;
+      dirs[dir] ??= new Set();
+      dirs[dir].add(last ? parts[i] : `${parts[i]}/`);
+      dir = dir ? `${dir}/${parts[i]}` : parts[i];
+    }
+  }
+  return taskDirSnaps(
+    branchId,
+    Object.fromEntries(Object.entries(dirs).map(([d, names]) => [d, [...names]])),
+    root,
+  );
 }
 
 export function taskSearchEvent(searchId = 'search-1') {

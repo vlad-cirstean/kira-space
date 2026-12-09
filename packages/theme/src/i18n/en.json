@@ -1973,8 +1973,8 @@
         "fileChanged": {
           "body": "The file changed on disk. Refresh it or overwrite it."
         },
-        "gitDir": {
-          "body": "The Git folder can’t be edited here."
+        "gitFile": {
+          "body": "This worktree’s Git pointer file is read only here, because its Git data lives elsewhere."
         },
         "notRegularFile": {
           "body": "That path isn’t a regular file."

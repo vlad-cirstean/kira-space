@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -64,17 +65,22 @@ func TestTaskFileEdit(t *testing.T) {
 		app.Contract(t, taskFileEditScenario, "AdeTaskService.TaskFileWrite#conflict", map[string]string{"code": errCode(err), "message": errMessage(err)})
 	})
 
-	t.Run("escapes and .git are refused", func(t *testing.T) {
+	t.Run("a .git pointer file is read only, the folder it stands for is not reachable", func(t *testing.T) {
+		for _, p := range []string{".git", ".git/hooks/pre-commit"} {
+			err := write(br.ID, p, "x", "")
+			if errCode(err) != "E_BAD_REQUEST" || !strings.Contains(errMessage(err), "read only") {
+				t.Fatalf("write %q = %v, want the read-only refusal", p, err)
+			}
+		}
+		app.Contract(t, taskFileEditScenario, "AdeTaskService.TaskFileWrite#gitFile", map[string]string{"code": "E_BAD_REQUEST", "message": errMessage(write(br.ID, ".git", "x", ""))})
+	})
+
+	t.Run("escapes are refused", func(t *testing.T) {
 		for _, bad := range []string{"../x", "escape/x.txt"} {
 			if err := write(br.ID, bad, "x", ""); errCode(err) != "E_BAD_REQUEST" {
 				t.Errorf("write %q = %v, want E_BAD_REQUEST", bad, err)
 			}
 		}
-		err := write(br.ID, ".git/config", "x", "")
-		if errCode(err) != "E_BAD_REQUEST" {
-			t.Fatalf("write .git/config = %v, want E_BAD_REQUEST", err)
-		}
-		app.Contract(t, taskFileEditScenario, "AdeTaskService.TaskFileWrite#gitDir", map[string]string{"code": errCode(err), "message": errMessage(err)})
 	})
 
 	t.Run("a row without a worktree writes the main checkout", func(t *testing.T) {
@@ -87,6 +93,17 @@ func TestTaskFileEdit(t *testing.T) {
 		}
 		if disk(m.repo.Dir, "main.txt") != "main edit\n" {
 			t.Fatalf("main checkout = %q", disk(m.repo.Dir, "main.txt"))
+		}
+		// .git edits like any file: no refusal, the bytes land on disk.
+		hook := filepath.Join(".git", "hooks", "pre-commit")
+		if err := os.MkdirAll(filepath.Join(m.repo.Dir, ".git", "hooks"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := m.app.W.AdeTask.TaskFileWrite(ctx, bridge.AdeTaskFileWriteArgs{BranchID: mb.ID, Path: hook, Text: "#!/bin/sh\n"}); err != nil {
+			t.Fatalf("write %s = %v, want success", hook, err)
+		}
+		if disk(m.repo.Dir, hook) != "#!/bin/sh\n" {
+			t.Fatalf("%s on disk = %q", hook, disk(m.repo.Dir, hook))
 		}
 	})
 

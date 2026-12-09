@@ -44,6 +44,11 @@ export function useEditorMount(o: Options) {
     return shown.value && data?.kind === 'found' && data.notUtf8 === true;
   });
 
+  const readOnly = computed(() => {
+    const data = o.data();
+    return shown.value && data?.kind === 'found' && data.readOnly === true;
+  });
+
   // Re-reads `latest` past an await, where control-flow narrowing would still hold the first read.
   const newest = () => latest;
 
@@ -83,6 +88,7 @@ export function useEditorMount(o: Options) {
     state,
     errorMessage,
     notUtf8,
+    readOnly,
     gone,
     isLive: () => mounted.value,
     reset: () => {

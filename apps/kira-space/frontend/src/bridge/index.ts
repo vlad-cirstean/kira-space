@@ -730,18 +730,25 @@ const spaceControl = {
     ),
   // Read-only file view of a task branch's worktree: only a branch id and a relative path cross the
   // boundary.
-  adeTaskFiles: (args: V2.BranchArgs): Promise<V2.TaskFileListing> =>
+  adeTaskFiles: (args: V2.TaskFilesDirArgs): Promise<V2.TaskFileDir> =>
     unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFiles>>>(
       AdeTaskService.TaskFiles(args),
     ).then((r) =>
-      trust<V2.TaskFileListing>({
+      trust<V2.TaskFileDir>({
         ...r,
-        paths: r.paths ?? [],
-        status: r.status ?? {},
+        entries: r.entries ?? [],
         root: r.root ?? '',
         main: r.main ?? false,
       }),
     ),
+  adeTaskFilesStatus: (args: V2.BranchArgs): Promise<V2.TaskFileStatus> =>
+    unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFilesStatus>>>(
+      AdeTaskService.TaskFilesStatus(args),
+    ).then((r) => trust<V2.TaskFileStatus>(r.status ?? {})),
+  adeTaskFilesFind: (branchId: string, query: string): Promise<V2.TaskFoundPaths> =>
+    unwrap<Awaited<ReturnType<typeof AdeTaskService.TaskFilesFind>>>(
+      AdeTaskService.TaskFilesFind({ branchId, query }),
+    ).then((r) => trust<V2.TaskFoundPaths>({ ...r, paths: r.paths ?? [] })),
   adeTaskFileRead: (branchId: string, path: string, ifStat?: FileStat): Promise<FileRead> =>
     unwrap(AdeTaskService.TaskFileRead({ branchId, path, ifStat })).then((r) => trust<FileRead>(r)),
   adeTaskFileWrite: (

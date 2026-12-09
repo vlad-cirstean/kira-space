@@ -1,4 +1,4 @@
-package codeworkspace
+package filesearch
 
 import (
 	"bufio"
@@ -9,26 +9,30 @@ import (
 	"io"
 	"regexp"
 	"runtime"
-	"sync"
 	"unicode/utf8"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Worktree-wide search: RE2 matching, a disk walk (walkTree), a bounded worker pool. No search
-// library.
+// Package filesearch searches a rooted file tree on disk: content search (Search) and base-name
+// find (Find). It is a leaf: it takes a fileservice.Service, never a path, and imports no git,
+// task, bridge or session code. It reads everything under the root, `.git` and `node_modules`
+// included, with no ignore files and no skip list. The only skip is binary file content (a NUL in
+// the first 8 KiB). Cancel and supersede belong to the caller, through ctx.
 
-// SearchRequest is the search wire shape, with Monaco find-widget options.
-type SearchRequest struct {
+// Request is the search wire shape, with Monaco find-widget options.
+type Request struct {
 	Query         string `json:"query"`
 	Regex         bool   `json:"regex"`
 	CaseSensitive bool   `json:"caseSensitive"`
 	WholeWord     bool   `json:"wholeWord"`
 }
 
-// SearchMatch is one match; Line and columns are Monaco's 1-based UTF-16 positions, Preview offsets
+// Match is one match; Line and columns are Monaco's 1-based UTF-16 positions, Preview offsets
 // are UTF-16.
-type SearchMatch struct {
+type Match struct {
 	Line              int    `json:"line"`
 	Column            int    `json:"column"`
 	EndColumn         int    `json:"endColumn"`
@@ -40,26 +44,28 @@ type SearchMatch struct {
 }
 
 type FileMatches struct {
-	Path      string        `json:"path"`
-	Matches   []SearchMatch `json:"matches"`
-	Truncated bool          `json:"truncated"` // this file hit MaxMatchesPerFile
+	Path      string  `json:"path"`
+	Matches   []Match `json:"matches"`
+	Truncated bool    `json:"truncated"` // this file hit MaxMatchesPerFile
 }
 
-type SearchStats struct {
+type Stats struct {
 	FilesScanned int  `json:"filesScanned"`
 	FilesMatched int  `json:"filesMatched"`
 	FilesSkipped int  `json:"filesSkipped"` // binary, tooLarge, longLine, unreadable, unsafe path
 	Matches      int  `json:"matches"`
-	Truncated    bool `json:"truncated"` // the run hit MaxSearchMatches and stopped early
+	Truncated    bool `json:"truncated"` // the run hit MaxMatches and stopped early
 }
 
 const (
-	// MaxSearchFileBytes reuses the viewer cap: a match the viewer cannot open is not clickable.
-	MaxSearchFileBytes = MaxReadBytes
+	// BinarySniffBytes is how much of a file head is checked for a NUL byte; a NUL marks it binary.
+	BinarySniffBytes = 8 * 1024
+	// MaxFileBytes equals the viewer cap: a match the viewer cannot open is not clickable.
+	MaxFileBytes = 8 * 1024 * 1024
 	// maxSearchLineBytes: a longer line means minified content, so the file is skipped.
 	maxSearchLineBytes = 1 * 1024 * 1024
-	// MaxSearchMatches is the whole-run cap.
-	MaxSearchMatches  = 10_000
+	// MaxMatches is the whole-run cap.
+	MaxMatches        = 10_000
 	MaxMatchesPerFile = 500
 	previewMaxBytes   = 512
 	previewLeadBytes  = 64
@@ -85,7 +91,43 @@ func (m literalMatcher) find(line []byte, from int) (start, end int, ok bool) {
 }
 
 // regexMatcher uses RE2, so a user pattern cannot backtrack exponentially.
-type regexMatcher struct{ re *regexp.Regexp }
+type regexMatcher struct {
+	re *regexp.Regexp
+	// fold is the lowered query when the request is a case-insensitive ASCII literal, else nil.
+	fold []byte
+}
+
+// canMatch is false only when re certainly finds nothing: an all-ASCII line without the query,
+// ASCII case folded. A non-ASCII line always goes to re, since (?i) also folds k to U+212A and s to
+// U+017F.
+func (m regexMatcher) canMatch(line []byte) bool {
+	if m.fold == nil {
+		return true
+	}
+	for _, c := range line {
+		if c >= utf8.RuneSelf {
+			return true
+		}
+	}
+	n := len(m.fold)
+	for i := 0; i+n <= len(line); i++ {
+		j := 0
+		for j < n && asciiLower(line[i+j]) == m.fold[j] {
+			j++
+		}
+		if j == n {
+			return true
+		}
+	}
+	return false
+}
+
+func asciiLower(c byte) byte {
+	if 'A' <= c && c <= 'Z' {
+		return c + 'a' - 'A'
+	}
+	return c
+}
 
 func (m regexMatcher) find(line []byte, from int) (start, end int, ok bool) {
 	if from > len(line) {
@@ -104,6 +146,9 @@ func matchesOnLine(m matcher, line []byte, max int) [][]int {
 		return nil
 	}
 	if rm, ok := m.(regexMatcher); ok {
+		if !rm.canMatch(line) {
+			return nil
+		}
 		return rm.re.FindAllIndex(line, max)
 	}
 	locs := make([][]int, 0, 4)
@@ -123,8 +168,17 @@ func matchesOnLine(m matcher, line []byte, max int) [][]int {
 	return locs
 }
 
+func isASCII(q string) bool {
+	for i := range len(q) {
+		if q[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
 // newMatcher picks bytes.Index for a plain literal, else RE2.
-func newMatcher(req SearchRequest) (matcher, error) {
+func newMatcher(req Request) (matcher, error) {
 	if req.Query == "" {
 		return nil, errors.New("query is required")
 	}
@@ -145,39 +199,29 @@ func newMatcher(req SearchRequest) (matcher, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid pattern: %w", err)
 	}
-	return regexMatcher{re: re}, nil
+	rm := regexMatcher{re: re}
+	if !req.Regex && !req.WholeWord && !req.CaseSensitive && isASCII(req.Query) {
+		rm.fold = bytes.Map(func(r rune) rune { return rune(asciiLower(byte(r))) }, []byte(req.Query))
+	}
+	return rm, nil
 }
 
 // ValidatePattern compiles the pattern without searching, so a bad regex is E_BAD_REQUEST.
-func ValidatePattern(req SearchRequest) error {
+func ValidatePattern(req Request) error {
 	_, err := newMatcher(req)
 	return err
 }
 
-// searchWorkers is min(NumCPU, 8): a scan must not starve the UI thread's IPC.
-func searchWorkers() int {
-	if n := runtime.NumCPU(); n < 8 {
-		if n < 1 {
-			return 1
-		}
-		return n
-	}
-	return 8
-}
-
-// Search streams each file's matches to onFile, called concurrently by workers; the whole-run cap
-// cancels its own derived ctx.
-func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(FileMatches)) (SearchStats, error) {
-	stats := SearchStats{}
+// Search streams each file's matches to onFile, called from one goroutine, in the order files
+// finish scanning: unordered across files (the caller groups by path). Files are read by
+// runtime.NumCPU workers while the walk still runs, so the first hits arrive before the walk ends.
+// The whole-run cap and ctx cancel end the walk and the workers.
+func Search(ctx context.Context, files *fileservice.Service, req Request, onFile func(FileMatches)) (Stats, error) {
+	stats := Stats{}
 
 	m, err := newMatcher(req)
 	if err != nil {
-		return stats, fmt.Errorf("codeworkspace: search: %w", err)
-	}
-
-	files, err := s.Files()
-	if err != nil {
-		return stats, fmt.Errorf("codeworkspace: search: %w", err)
+		return stats, fmt.Errorf("filesearch: search: %w", err)
 	}
 
 	runCtx, cancel := context.WithCancel(ctx)
@@ -185,50 +229,34 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 
 	type outcome struct {
 		path      string
-		matches   []SearchMatch
+		matches   []Match
 		truncated bool
 		skipped   bool
 	}
-
-	jobs := make(chan string)
 	outcomes := make(chan outcome)
 
-	var wg sync.WaitGroup
-	workers := searchWorkers()
-	for range workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			buf := make([]byte, 0, 64*1024)
-			for path := range jobs {
-				matches, truncated, skipped := scanFile(files, path, m, buf)
-				select {
-				case outcomes <- outcome{path: path, matches: matches, truncated: truncated, skipped: skipped}:
-				case <-runCtx.Done():
-					return
-				}
-			}
-		}()
-	}
-	go func() {
-		wg.Wait()
-		close(outcomes)
-	}()
-	// Read after outcomes closes: that close follows jobs closing, which follows this write.
+	var scans errgroup.Group
+	scans.SetLimit(runtime.NumCPU())
 	var walkErr error
 	go func() {
-		defer close(jobs)
+		// Wait before closing: every worker has sent or given up by then.
+		defer close(outcomes)
 		walkErr = walkTree(runCtx, files, func(rel string, dir bool) error {
 			if dir {
 				return nil
 			}
-			select {
-			case jobs <- rel:
+			// Go blocks while every worker is busy: the walk never runs ahead of the readers.
+			scans.Go(func() error {
+				matches, truncated, skipped := scanFile(files, rel, m, nil)
+				select {
+				case outcomes <- outcome{path: rel, matches: matches, truncated: truncated, skipped: skipped}:
+				case <-runCtx.Done():
+				}
 				return nil
-			case <-runCtx.Done():
-				return runCtx.Err()
-			}
+			})
+			return nil
 		})
+		_ = scans.Wait()
 	}()
 
 	for o := range outcomes {
@@ -244,7 +272,7 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		stats.Matches += len(o.matches)
 		onFile(FileMatches{Path: o.path, Matches: o.matches, Truncated: o.truncated})
 
-		if stats.Matches >= MaxSearchMatches && !stats.Truncated {
+		if stats.Matches >= MaxMatches && !stats.Truncated {
 			// Whole-run cap: cancel, then drain in-flight outcomes so no worker blocks on send.
 			stats.Truncated = true
 			cancel()
@@ -258,17 +286,17 @@ func Search(ctx context.Context, s *Session, req SearchRequest, onFile func(File
 		return stats, err
 	}
 	if walkErr != nil {
-		return stats, fmt.Errorf("codeworkspace: search: %w", walkErr)
+		return stats, fmt.Errorf("filesearch: search: %w", walkErr)
 	}
 	return stats, nil
 }
 
 // scanFile applies the five skip gates cheapest first; a mid-scan NUL discards collected matches.
-func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte) (matches []SearchMatch, truncated bool, skipped bool) {
+func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte) (matches []Match, truncated bool, skipped bool) {
 	// Skipped: paths outside root, directories, vanished or non-regular files, files over
-	// MaxSearchFileBytes. The regular-file check precedes open: a FIFO blocks.
+	// MaxFileBytes. The regular-file check precedes open: a FIFO blocks.
 	info, err := files.Stat(relPath)
-	if err != nil || info.Dir || !info.Mode.IsRegular() || info.Size > MaxSearchFileBytes {
+	if err != nil || info.Dir || !info.Mode.IsRegular() || info.Size > MaxFileBytes {
 		return nil, false, true
 	}
 
@@ -279,8 +307,8 @@ func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte)
 	defer f.Close()
 
 	// Gate 3: a NUL in the first 8 KiB marks the file binary, as ReadFile does.
-	br := bufio.NewReaderSize(io.LimitReader(f, MaxSearchFileBytes+1), binarySniffBytes)
-	peek, _ := br.Peek(binarySniffBytes)
+	br := bufio.NewReaderSize(io.LimitReader(f, MaxFileBytes+1), BinarySniffBytes)
+	peek, _ := br.Peek(BinarySniffBytes)
 	if bytes.IndexByte(peek, 0) >= 0 {
 		return nil, false, true
 	}
@@ -307,7 +335,7 @@ func scanFile(files *fileservice.Service, relPath string, m matcher, buf []byte)
 			}
 
 			preview, pmStart, pmEnd, truncStart, truncEnd := buildPreview(raw, start, end)
-			matches = append(matches, SearchMatch{
+			matches = append(matches, Match{
 				Line:              line,
 				Column:            utf16Units(raw[:start]) + 1,
 				EndColumn:         utf16Units(raw[:end]) + 1,

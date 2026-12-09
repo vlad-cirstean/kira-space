@@ -1,6 +1,6 @@
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { expect, taskFilesWindowTest as test } from '../ui/fixtures';
-import { taskFilesControl } from '../ui/support/adeV2';
+import { taskDirSnapsOfPaths, taskFilesControl } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { STORY, storyBoard } from './support/buildStory';
@@ -59,13 +59,10 @@ test('task files window', async ({ relaunch, consoleErrors }) => {
   );
   const target = contract<{ taskId: string }>('ade-task-files', 'window');
   const control = taskFilesControl([
+    ...taskDirSnapsOfPaths(BRANCH, PATHS),
     {
-      channel: IPC.adeTaskFiles,
-      response: {
-        paths: PATHS,
-        status: { 'src/orders/exportCsv.ts': 'M', 'src/orders/exportCsv.test.ts': '?' },
-        truncated: false,
-      },
+      channel: IPC.adeTaskFilesStatus,
+      response: { status: { 'src/orders/exportCsv.ts': 'M', 'src/orders/exportCsv.test.ts': '?' } },
     },
     {
       channel: IPC.adeTaskFileRead,

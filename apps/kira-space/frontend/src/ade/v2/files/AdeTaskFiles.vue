@@ -28,7 +28,7 @@ import AdeFileTree from './AdeFileTree.vue';
 import AdeFileViewer from './AdeFileViewer.vue';
 import { useAdeFileSearchStore } from './state/fileSearch';
 import { type FilesMode, useAdeFilesUiStore } from './state/filesUi';
-import { taskFileTabId, useTaskFileLaunch, useTaskFilesListing } from './useTaskFiles';
+import { taskFileTabId, useTaskDir, useTaskFileLaunch } from './useTaskFiles';
 import { useTaskFileTargets } from './useTaskFileTargets';
 
 // One branch at a time. The viewer edits the worktree (read only for a host task); leaving a
@@ -71,7 +71,8 @@ const modeItems = computed(() => [
 ]);
 const openFile = computed(() => filesUi.openFile[branchId.value] ?? null);
 
-const listing = useTaskFilesListing(branchId);
+const listing = useTaskDir(branchId, '');
+const truncated = ref(false);
 const launch = useTaskFileLaunch(branchId);
 // Reveal and Open in VS Code act on the open file, else the worktree root.
 const actionPath = computed(() => openFile.value ?? '');
@@ -215,10 +216,7 @@ const pane = useLiveSize(
     <Alert v-if="listingError" variant="error" data-testid="ade-files-error"
       ><AlertDescription>{{ listingError }}</AlertDescription></Alert
     >
-    <Alert
-      v-else-if="listing.data.value?.truncated"
-      variant="info"
-      data-testid="ade-files-truncated"
+    <Alert v-else-if="truncated" variant="info" data-testid="ade-files-truncated"
       ><AlertDescription>{{ t('space.ade.files.truncated.hint') }}</AlertDescription></Alert
     >
     <div ref="body" class="flex min-h-0 flex-1">
@@ -229,6 +227,7 @@ const pane = useLiveSize(
           :worktree="listing.data.value?.root || target?.worktree || ''"
           :filter="filter"
           @open="onOpen"
+          @truncated="(v) => (truncated = v)"
         />
         <AdeFileSearch
           v-else

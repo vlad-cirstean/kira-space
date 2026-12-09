@@ -9,19 +9,20 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// MaxListedFiles caps one IPC payload: the entries of one folder, the paths of one find answer.
+// MaxListedFiles caps one IPC payload: the entries of one folder.
 const MaxListedFiles = 200_000
 
 // MaxReadBytes is the viewer cap, above the 2 MiB parse cap: showing a big file costs one
 // allocation, parsing costs symbols.
 const MaxReadBytes = 8 * 1024 * 1024
 
-const binarySniffBytes = 8 * 1024
+const binarySniffBytes = filesearch.BinarySniffBytes
 
 // Status is one `git status --porcelain=v2` snapshot as path to glyph: git state by definition, the
 // one spawn the task Files window makes; listing and search read disk. An untracked folder reports
@@ -85,6 +86,8 @@ type FileContent struct {
 	Stat       *FileStat `json:"stat,omitempty"`
 	// NotUTF8 marks found text that is not valid UTF-8: viewable, never editable.
 	NotUTF8 bool `json:"notUtf8,omitempty"`
+	// ReadOnly marks a `.git` pointer file, or a file under one: shown, never editable.
+	ReadOnly bool `json:"readOnly,omitempty"`
 }
 
 // FileStat is the identity a caller keeps to skip resending an unchanged file: size plus SHA-256;
@@ -155,6 +158,7 @@ func ReadFileIf(svc *fileservice.Service, name string, ifStat *FileStat) (FileCo
 	limit.Bytes = len(data)
 	limit.Text = string(data)
 	limit.NotUTF8 = !utf8.Valid(data)
+	limit.ReadOnly = InGitDir(name) && GitPointer(svc, name)
 	return limit, nil
 }
 

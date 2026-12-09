@@ -382,6 +382,8 @@ export const IPC = {
   adeTaskDbAuditChanged: 'kira:adetask:dbAudit',
   adeTaskOpenSession: 'kira:adetask:openSession',
   adeTaskFiles: 'kira:adetask:files',
+  adeTaskFilesStatus: 'kira:adetask:filesStatus',
+  adeTaskFilesFind: 'kira:adetask:filesFind',
   adeTaskFileRead: 'kira:adetask:fileRead',
   adeTaskFileWrite: 'kira:adetask:fileWrite',
   adeTaskFileBlame: 'kira:adetask:fileBlame',

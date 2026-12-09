@@ -7,6 +7,7 @@ import (
 	"io/fs"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -133,22 +134,19 @@ func (b *TaskBoard) TaskFilesStatus(ctx context.Context, branchID string) (map[s
 }
 
 // TaskFilesFind lists the worktree paths whose name holds query; a newer find cancels this one.
-func (b *TaskBoard) TaskFilesFind(ctx context.Context, branchID, query string) (codeworkspace.FoundPaths, error) {
+func (b *TaskBoard) TaskFilesFind(ctx context.Context, branchID, query string) (filesearch.FoundPaths, error) {
 	sess, _, err := b.taskSession(ctx, branchID, nil)
 	if err != nil {
-		return codeworkspace.FoundPaths{}, err
+		return filesearch.FoundPaths{}, err
 	}
 	files, err := sess.Files()
 	if err != nil {
-		return codeworkspace.FoundPaths{}, err
+		return filesearch.FoundPaths{}, err
 	}
-	return codeworkspace.Find(sess.BeginFind(ctx), files, query)
+	return filesearch.Find(sess.BeginFind(ctx), files, query)
 }
 
 func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifStat *codeworkspace.FileStat) (codeworkspace.FileContent, error) {
-	if codeworkspace.InGitDir(rel) {
-		return codeworkspace.FileContent{}, fmt.Errorf("%w: %s is inside .git", ErrBadPath, rel)
-	}
 	sess, _, err := b.taskSession(ctx, branchID, nil)
 	if err != nil {
 		return codeworkspace.FileContent{}, err
@@ -167,9 +165,6 @@ func (b *TaskBoard) TaskFileRead(ctx context.Context, branchID, rel string, ifSt
 // returning the new hash. The root is the one TaskFileRead uses, so the task folder is unreachable;
 // a host task's worktree is not on this machine and is refused.
 func (b *TaskBoard) TaskFileWrite(ctx context.Context, branchID, rel, text, baseHash string) (string, error) {
-	if codeworkspace.InGitDir(rel) {
-		return "", codeworkspace.ErrGitDir
-	}
 	sess, _, err := b.taskSession(ctx, branchID, func(tc *taskCtx, _ model.AdeTaskBranch) error {
 		if tc.task.HostID != "" {
 			return notOnHost("Editing worktree files")
@@ -182,6 +177,11 @@ func (b *TaskBoard) TaskFileWrite(ctx context.Context, branchID, rel, text, base
 	files, err := sess.Files()
 	if err != nil {
 		return "", err
+	}
+	// Before Path: under a pointer-file .git the path does not resolve, and "not a directory" is
+	// no answer.
+	if codeworkspace.GitPointer(files, rel) {
+		return "", codeworkspace.ErrGitFile
 	}
 	if _, err := files.Path(rel); err != nil {
 		return "", badPath(err)

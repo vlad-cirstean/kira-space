@@ -9,10 +9,11 @@ export interface FileEditIo {
 
 /**
  * A viewer read as an edit read: `found` carries the stat hash a save must present, and found text
- * that is not valid UTF-8 never edits.
+ * that is not valid UTF-8, or a `.git` pointer file, never edits.
  */
 export function editContentOf(c: FileContent): EditContent {
   if (c.kind !== 'found') return { kind: c.kind, text: '', hash: '', language: c.language };
+  if (c.readOnly) return { kind: 'readOnly', text: '', hash: '', language: c.language };
   if (c.notUtf8) return { kind: 'notUtf8', text: '', hash: '', language: c.language };
   return { kind: 'found', text: c.text, hash: c.stat?.hash ?? '', language: c.language };
 }

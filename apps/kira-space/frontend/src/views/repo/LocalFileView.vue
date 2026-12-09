@@ -93,7 +93,7 @@ const mount = useEditorMount({
     return created;
   },
 });
-const { state, errorMessage, notUtf8, onViewToggle } = mount;
+const { state, errorMessage, notUtf8, readOnly, onViewToggle } = mount;
 
 // The session and draft survive a tab switch with the cached model, as repo-file.
 onUnmounted(teardownEditor);
@@ -125,6 +125,9 @@ onUnmounted(teardownEditor);
       @reload="edit.reload()"
       @overwrite="edit.overwrite()"
     />
+    <Alert v-if="readOnly" variant="info" strip data-testid="local-file-read-only">
+      <AlertDescription>{{ t('common.state.readOnly.status') }}</AlertDescription>
+    </Alert>
     <Alert v-if="notUtf8" variant="info" strip data-testid="local-file-not-utf8">
       <AlertDescription>{{ t('space.repo.file.notUtf8.error') }}</AlertDescription>
     </Alert>

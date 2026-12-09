@@ -174,15 +174,17 @@ func TestEditFile(t *testing.T) {
 		}
 	})
 
-	t.Run("NUL text and .git paths are refused", func(t *testing.T) {
+	t.Run("NUL text is refused, .git paths write", func(t *testing.T) {
 		got, _ := readEdit("README.md")
 		if _, err := write("README.md", "a\x00b", got.Hash); errCode(err) != "E_BAD_REQUEST" {
 			t.Errorf("NUL save = %v, want E_BAD_REQUEST", err)
 		}
-		for _, p := range []string{".git/config", "sub/.GIT/hooks/pre-commit"} {
-			if _, err := write(p, "x", ""); errCode(err) != "E_BAD_REQUEST" {
-				t.Errorf("write %q = %v, want E_BAD_REQUEST", p, err)
-			}
+		mustWrite(t, filepath.Join(r.Dir, ".git", "description"), []byte("old\n"))
+		if _, err := write(".git/description", "new\n", sha([]byte("old\n"))); err != nil {
+			t.Errorf("write .git/description = %v, want success", err)
+		}
+		if string(disk(".git/description")) != "new\n" {
+			t.Errorf(".git/description = %q, want new", disk(".git/description"))
 		}
 		if string(disk("README.md")) == "a\x00b" {
 			t.Error("NUL text reached disk")

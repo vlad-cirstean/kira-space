@@ -25,16 +25,17 @@ var (
 	ErrInvalidUTF8 = errors.New("codeworkspace: text is not valid UTF-8")
 	// ErrBinary means the text holds a NUL byte near its start, so the file would read as binary.
 	ErrBinary = errors.New("codeworkspace: text holds a NUL byte")
-	// ErrGitDir means the path has a .git segment: hooks and config there are code execution.
-	ErrGitDir = errors.New("codeworkspace: path is inside .git")
+	// ErrGitFile means the path is, or lies under, a .git that is a file: a linked worktree's
+	// pointer to its real git dir. Nothing under it can be edited, so it is read only.
+	ErrGitFile = errors.New("codeworkspace: .git is a pointer file, read only")
 )
 
 // saveMu serializes every save in the process, so a repo-file tab and a Files window writing
 // one file cannot interleave hash compare and replace.
 var saveMu sync.Mutex
 
-// InGitDir reports whether any path segment of name is .git, case-insensitive; callers check it
-// before resolving name, since a linked worktree's .git is a file.
+// InGitDir reports whether any path segment of name is .git, case-insensitive; content search skips
+// such paths.
 func InGitDir(name string) bool {
 	for _, seg := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == filepath.Separator }) {
 		if strings.EqualFold(seg, ".git") {
@@ -44,10 +45,23 @@ func InGitDir(name string) bool {
 	return false
 }
 
+// GitPointer says name is, or lies under, a `.git` that is a file (see ErrGitFile). It decides by a
+// stat of that `.git` entry, whatever the task kind.
+func GitPointer(svc *fileservice.Service, name string) bool {
+	segs := strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == filepath.Separator })
+	for i, seg := range segs {
+		if strings.EqualFold(seg, ".git") {
+			info, err := svc.Stat(strings.Join(segs[:i+1], "/"))
+			return err == nil && !info.Dir
+		}
+	}
+	return false
+}
+
 // EditContent is the edit session's read: FileContent plus the on-disk hash guarding the save, and
-// `notUtf8` for byte-inexact JSON.
+// `notUtf8` for byte-inexact JSON and `readOnly` for a `.git` pointer file.
 type EditContent struct {
-	Kind     string `json:"kind"` // found | missing | binary | tooLarge | notUtf8
+	Kind     string `json:"kind"` // found | missing | binary | tooLarge | notUtf8 | readOnly
 	Text     string `json:"text"`
 	Hash     string `json:"hash"`
 	Language string `json:"language"`
@@ -67,6 +81,10 @@ func ReadFileForEdit(svc *fileservice.Service, name string) (EditContent, error)
 	}
 	out := EditContent{Kind: fc.Kind, Language: fc.Language}
 	if fc.Kind != "found" {
+		return out, nil
+	}
+	if fc.ReadOnly {
+		out.Kind = "readOnly"
 		return out, nil
 	}
 	if !utf8.ValidString(fc.Text) {
@@ -107,8 +125,8 @@ func WriteFile(svc *fileservice.Service, name, text, baseHash string) (string, e
 	if strings.IndexByte(text[:min(len(text), binarySniffBytes)], 0) >= 0 {
 		return "", ErrBinary
 	}
-	if InGitDir(name) {
-		return "", ErrGitDir
+	if GitPointer(svc, name) {
+		return "", ErrGitFile
 	}
 	info, err := svc.Stat(name)
 	switch {

@@ -8,6 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/editorlaunch"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -118,11 +119,11 @@ func (s *AdeTaskService) TaskFilesStatus(ctx context.Context, args adewire.Branc
 }
 
 // TaskFilesFind walks the worktree for names holding the query; a newer find answers E_CANCELLED.
-func (s *AdeTaskService) TaskFilesFind(ctx context.Context, args AdeTaskFilesFindArgs) (codeworkspace.FoundPaths, error) {
+func (s *AdeTaskService) TaskFilesFind(ctx context.Context, args AdeTaskFilesFindArgs) (filesearch.FoundPaths, error) {
 	if args.Query == "" {
-		return codeworkspace.FoundPaths{}, ipcerr.Required("query")
+		return filesearch.FoundPaths{}, ipcerr.Required("query")
 	}
-	return taskFilesCall(ctx, args.BranchID, func(ctx context.Context) (codeworkspace.FoundPaths, error) {
+	return taskFilesCall(ctx, args.BranchID, func(ctx context.Context) (filesearch.FoundPaths, error) {
 		found, err := s.Engine.TaskFilesFind(ctx, args.BranchID, args.Query)
 		if errors.Is(err, context.Canceled) {
 			err = ipcerr.New(string(ipcerr.CodeCancelled), context.Canceled.Error())
@@ -189,10 +190,10 @@ func (s *AdeTaskService) TaskFilesSearch(ctx context.Context, args AdeTaskFilesS
 	if args.Query == "" {
 		return CodeWorkspaceSearchHandle{}, ipcerr.Required("query")
 	}
-	req := codeworkspace.SearchRequest{
+	req := filesearch.Request{
 		Query: args.Query, Regex: args.Regex, CaseSensitive: args.CaseSensitive, WholeWord: args.WholeWord,
 	}
-	if err := codeworkspace.ValidatePattern(req); err != nil {
+	if err := filesearch.ValidatePattern(req); err != nil {
 		return CodeWorkspaceSearchHandle{}, ipcerr.BadRequest(err.Error())
 	}
 	sess, err := s.Engine.TaskFilesSession(ctx, args.BranchID)

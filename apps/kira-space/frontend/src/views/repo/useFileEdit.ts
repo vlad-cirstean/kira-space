@@ -108,6 +108,8 @@ export function useFileEdit(o: FileEditOptions) {
 
   function failureText(c: EditContent): string {
     switch (c.kind) {
+      case 'readOnly':
+        return t('common.state.readOnly.status');
       case 'notUtf8':
         return t('space.repo.file.notUtf8.error');
       case 'binary':

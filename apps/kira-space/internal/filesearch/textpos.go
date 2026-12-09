@@ -1,4 +1,4 @@
-package codeworkspace
+package filesearch
 
 import "unicode/utf8"
 
