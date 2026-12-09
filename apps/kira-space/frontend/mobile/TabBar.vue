@@ -12,13 +12,8 @@ const { model, nowMs } = useAgentsModel();
 const runs = usePhoneRuns();
 const { data: approvals } = useApprovals();
 const needsBadge = computed(() => (model.value?.needs.badge ?? 0) + (approvals.value?.length ?? 0));
-// Green pulse: an agent works. Amber: a session finished unseen or a run wants you.
-const working = computed(() => model.value?.agents.summary.byKind.working ?? 0);
-const activityAlert = computed(
-  () =>
-    (model.value?.agents.summary.byKind.unseen ?? 0) > 0 ||
-    (runs.data.value ?? []).some((r) => runNeedsYou(r, nowMs.value)),
-);
+// Amber dot: a script run wants you.
+const runAlert = computed(() => (runs.data.value ?? []).some((r) => runNeedsYou(r, nowMs.value)));
 const TABS = [
   { to: '/needs', label: 'space.common.needYou.label', id: 'needs' },
   { to: '/later', label: 'common.later.label', id: 'later' },
@@ -49,10 +44,9 @@ const TABS = [
         }}</Badge
       >
       <StatusDot
-        v-if="tab.id === 'activity' && (working > 0 || activityAlert)"
-        :tone="activityAlert ? 'warn' : 'ok'"
-        :pulse="working > 0"
-        :label="t('space.ade.allSessions.summaryWorking.label', { count: working })"
+        v-if="tab.id === 'activity' && runAlert"
+        tone="warn"
+        :label="t('mobile.tabs.activity.runAlert.label')"
         data-testid="tab-activity-dot"
       />
     </RouterLink>

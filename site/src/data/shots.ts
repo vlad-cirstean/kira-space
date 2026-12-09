@@ -343,8 +343,8 @@ export const SHOTS: readonly ShotDef[] = [
   {
     id: 'phone-activity',
     title: 'Phone activity',
-    alt: "Kira Space on a phone: the Activity tab with running agents, script runs and the computer's status.",
-    caption: 'Activity. Agents, runs and your computer at a glance.',
+    alt: "Kira Space on a phone: the Activity tab with script runs and the computer's status.",
+    caption: 'Activity. Runs and your computer at a glance.',
     icon: 'device-mobile',
     label: 'Phone activity',
   },

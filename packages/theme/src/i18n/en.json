@@ -6831,9 +6831,6 @@
   },
   "mobile": {
     "activity": {
-      "agents": {
-        "empty": "No agents running"
-      },
       "computer": {
         "connection": {
           "offline": {
@@ -6984,6 +6981,9 @@
       "noWorkflow": {
         "empty": "No workflow"
       },
+      "sessionMeta": {
+        "label": "{where}, {activity}, {ago}"
+      },
       "startConfirm": {
         "title": "Start {step}?"
       },
@@ -7029,7 +7029,10 @@
     },
     "tabs": {
       "activity": {
-        "label": "Activity"
+        "label": "Activity",
+        "runAlert": {
+          "label": "A script run needs you"
+        }
       },
       "nav": {
         "aria": "Sections"
@@ -11906,13 +11909,6 @@
       "palette": {
         "empty": "No commands match",
         "placeholder": "Search commands"
-      }
-    },
-    "statusBar": {
-      "agents": {
-        "rowMeta": {
-          "label": "{where}, {activity}, {ago}"
-        }
       }
     },
     "windowClose": {

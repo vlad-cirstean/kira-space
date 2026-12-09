@@ -1,25 +1,19 @@
 <script setup lang="ts">
-import EmptyState from '@theme/components/EmptyState.vue';
 import InlineState from '@theme/components/InlineState.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
 import { Alert } from '@theme/components/ui/alert';
-import { FieldDescription } from '@theme/components/ui/field';
 import { formatRelative } from '@theme/format';
 import { type MessageKey, t } from '@theme/i18n';
 import QueryState from '@workbench/components/QueryState.vue';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
-import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { type ConnectionStatus, connectionStatus, lastFrameAt } from '../api/events';
-import ActivityAgentRow from '../components/ActivityAgentRow.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
-import { useAuthStore } from '../state/auth';
 import { useAgentsModel } from '../state/useAgentsModel';
 import { useComputer, usePhoneRuns } from '../state/usePhoneStatus';
 
-const { model, boardQuery, nowMs, repoLabel } = useAgentsModel();
-const { permissions } = storeToRefs(useAuthStore());
+const { model, nowMs, repoLabel } = useAgentsModel();
 const runsQuery = usePhoneRuns();
 const computer = useComputer();
 
@@ -30,21 +24,6 @@ const runs = computed(() => {
     ...all.filter((r) => r.state === 'running'),
     ...all.filter((r) => r.state !== 'running').slice(0, FINISHED_RUNS),
   ];
-});
-
-const summary = computed(() => {
-  const s = model.value?.agents.summary;
-  if (!s) return '';
-  const parts = [t('common.runningWork.agents.label', { count: s.total })];
-  if (s.byKind.working > 0)
-    parts.push(t('space.ade.allSessions.summaryWorking.label', { count: s.byKind.working }));
-  if (s.byKind.waiting > 0)
-    parts.push(t('space.ade.allSessions.summaryWaiting.label', { count: s.byKind.waiting }));
-  if (s.byKind.input > 0)
-    parts.push(t('space.ade.allSessions.summaryInput.label', { count: s.byKind.input }));
-  if (s.byKind.unseen > 0)
-    parts.push(t('space.ade.allSessions.summaryUnseen.label', { count: s.byKind.unseen }));
-  return parts.join(' · ');
 });
 
 const CONNECTION: Record<ConnectionStatus, { key: MessageKey; tone: 'ok' | 'warn' | 'error' }> = {
@@ -84,38 +63,6 @@ const fetchedText = (at: number | null): string =>
 
 <template>
   <section class="flex flex-col" data-testid="activity-screen">
-    <SectionHeading :label="t('common.module.agents.label')" />
-    <QueryState :query="boardQuery" :is-empty="() => false">
-      <template #error>
-        <Alert variant="error" strip data-testid="activity-error">{{
-          t('mobile.needs.loadError.error')
-        }}</Alert>
-      </template>
-      <template v-if="model">
-        <EmptyState
-          v-if="!model.agents.views.length"
-          icon="robot"
-          data-testid="activity-agents-empty"
-          :title="t('mobile.activity.agents.empty')"
-        />
-        <template v-else>
-          <FieldDescription class="px-3 py-2" data-testid="activity-summary">{{
-            summary
-          }}</FieldDescription>
-          <ul class="m-0 flex list-none flex-col p-0">
-            <ActivityAgentRow
-              v-for="view in model.agents.views"
-              :key="view.session.id"
-              :view="view"
-              :title="model.cards.get(view.session.taskId)?.title ?? view.session.taskId"
-              :now-ms="nowMs"
-              :can-attach="permissions.agentInput"
-            />
-          </ul>
-        </template>
-      </template>
-    </QueryState>
-
     <SectionHeading :label="t('common.scriptRuns.label')" />
     <QueryState :query="runsQuery" :is-empty="() => false" variant="inline">
       <template #error>

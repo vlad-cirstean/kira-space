@@ -34,7 +34,7 @@ test.beforeEach(async ({ app: _app, server }) => {
   server.state.auth = 'ok';
 });
 
-test('contract: the Activity tab lists agents, the failed run with its reason and the computer', async ({
+test('contract: the Activity tab lists the failed run with its reason and the computer', async ({
   app,
   page,
   server,
@@ -43,8 +43,6 @@ test('contract: the Activity tab lists agents, the failed run with its reason an
   await app();
   await page.locator(t('tab-activity')).click();
   await expect(page).toHaveURL(/\/activity$/);
-  await expect(page.locator(t('activity-agent')).first()).toBeVisible();
-  await expect(page.locator(t('activity-agent-meta')).first()).toContainText('ago');
   const run = page.locator(t('phone-run'));
   await expect(run).toHaveCount(1);
   await expect(run.locator(t('phone-run-name'))).toHaveText('job');

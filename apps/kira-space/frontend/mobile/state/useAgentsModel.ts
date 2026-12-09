@@ -1,4 +1,4 @@
-import { ACTIVITY_RANK, withTuiActivity } from '@ade/activity';
+import { withTuiActivity } from '@ade/activity';
 import { type BranchTag, branchTag, type TaskAction, tagLabel, taskCell } from '@ade/board/actions';
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
 import { taskTitle } from '@ade/board/labels';
@@ -23,7 +23,6 @@ import {
   type SessionView,
   sessionView,
 } from '@ade/sessions/sessionView';
-import { agentsSummary } from '@ade/status/agentsSummary';
 import type {
   Branch,
   ChangeRequest,
@@ -263,20 +262,9 @@ export const useAgentsModel = createSharedComposable(() => {
       .sort(([a], [c]) => (a === '' ? 1 : c === '' ? -1 : compareNatural(a, c)))
       .map(([, g]) => g);
 
-    // Running sessions and finished ones not yet viewed: the Activity tab's agent list.
-    const live = sessions.value
-      .filter((s) => s.state === 'running' || s.unseen)
-      .map((s) => sessionView(s, lookup));
-    const agents = {
-      summary: agentsSummary(sessions.value),
-      views: live.sort(
-        (a, c) =>
-          ACTIVITY_RANK[a.kind] - ACTIVITY_RANK[c.kind] || byRunningOrder(a.session, c.session),
-      ),
-    };
     const repoStates: RepoState[] = b.repos;
 
-    return { needs, cards, plan, today, agents, repoStates };
+    return { needs, cards, plan, today, repoStates };
   });
 
   return { model, repoLabel, boardQuery: board, nowMs };

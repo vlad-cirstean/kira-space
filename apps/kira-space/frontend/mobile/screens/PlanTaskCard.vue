@@ -226,7 +226,7 @@ const runLine = computed(() => {
         >
           <AdeActivityIcon :kind="view.kind" :size="14" bare />
           <span class="min-w-0 flex-1 truncate text-muted-foreground">{{
-            t('space.statusBar.agents.rowMeta.label', {
+            t('mobile.plan.sessionMeta.label', {
               where: view.tabName,
               activity: activityLabel(view.kind),
               ago: formatRelative(view.session.lastActiveAt, nowMs),
