@@ -35,15 +35,6 @@ func Is(p Prefix, s string) bool {
 	return ok && len(body) == p.size() && onlyAlphabet(body)
 }
 
-// Body returns the part after the first underscore, or s when there is none.
-func Body(s string) string {
-	_, body, ok := strings.Cut(s, "_")
-	if !ok {
-		return s
-	}
-	return body
-}
-
 const MaxClientIDBytes = 64
 
 // IsClientID reports whether s is a safe client-minted opaque id: 1 to 64 bytes of [A-Za-z0-9_:-].

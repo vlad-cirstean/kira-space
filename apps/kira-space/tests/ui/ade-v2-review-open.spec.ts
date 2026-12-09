@@ -38,7 +38,7 @@ test('the card button opens the only branch and previews branch and base', async
   const tooltip = page.locator(tip);
   await expect(tooltip.locator('[data-var="branch"]')).toHaveText('chore/deps-bump');
   await expect(tooltip.locator('[data-var="base"]')).toHaveText('main');
-  await expect(tooltip).toContainText('An agent is still working');
+  await expect(tooltip).toContainText('Updates as the working agent commits');
   await btn.click();
   await expect.poll(() => calls(control)).toHaveLength(1);
   expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
@@ -241,10 +241,11 @@ for (const phase of ['uncommitted', 'committed'] as const) {
     await revealHead(page, 'T_deps', 'ade-card-review');
     await btn.locator('xpath=..').hover();
     const tooltip = page.locator(tip);
-    await expect(tooltip.locator('[data-var="base"]')).toHaveText(facts.base);
     await expect(btn).toBeEnabled();
     if (phase === 'uncommitted') {
       await expect(tooltip).toContainText('uncommitted change');
+    } else {
+      await expect(tooltip.locator('[data-var="base"]')).toHaveText(facts.base);
     }
     await expect(tooltip.locator('[data-var="branch"]')).toHaveText(facts.name);
     await btn.click();

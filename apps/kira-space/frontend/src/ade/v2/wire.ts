@@ -502,6 +502,8 @@ export interface Task {
   parentId?: string;
   parentTitle?: string;
   parentArchived?: boolean;
+  /** The Docker host the task runs in; absent is Local. */
+  hostId?: string;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 export interface Handover {
@@ -1111,6 +1113,8 @@ export interface CreateTaskArgs {
   day: string | null;
   /** '' or 'task' creates a task, 'orchestrator' one that spawns child tasks. */
   kind?: 'task' | 'orchestrator';
+  /** Runs the task in this Docker host; absent is Local. Fixed for the task's life. */
+  hostId?: string;
 }
 /** A base: a planner branch (branchId), a git ref (ref), or both empty for the repo main. */
 export interface BaseChoice {

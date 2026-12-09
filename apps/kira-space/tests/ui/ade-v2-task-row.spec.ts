@@ -327,7 +327,7 @@ for (const [name, width] of [
     await expect(cart.locator(t('ade-branch-deployed'))).toHaveText(['▲staging ✓', '▲prod ✓']);
     await cart.locator(t('ade-branch-line2')).hover();
     await expect(
-      page.locator(t('ade-branch-tip')).getByText('Release · failed').first(),
+      page.locator(t('ade-branch-tip')).getByText('Release · Failed').first(),
     ).toBeVisible();
   });
 }

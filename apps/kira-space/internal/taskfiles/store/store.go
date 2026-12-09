@@ -15,6 +15,8 @@ type Info struct {
 	Size    int64
 	Version Version
 	Dir     bool
+	// Stale marks a view served from an offline cache; Local never sets it.
+	Stale bool
 }
 
 type Entry struct {
@@ -45,6 +47,9 @@ var (
 	// ErrTooManyFiles marks a listing over MaxFiles.
 	ErrTooManyFiles = errors.New("taskfiles/store: too many files")
 	ErrConflict     = errors.New("taskfiles/store: version conflict")
+	// ErrUnavailable marks a store that cannot be reached: a write is refused, a read has no
+	// cached copy.
+	ErrUnavailable = errors.New("taskfiles/store: unavailable")
 )
 
 type Store interface {
@@ -61,4 +66,26 @@ type Store interface {
 	Remove(ctx context.Context, rel string) error
 	// Rename moves a file or folder, ErrExist when the target is there.
 	Rename(ctx context.Context, from, to string) error
+}
+
+// Rooted is a Store whose files are a folder on this machine; Root is its absolute path. A Store
+// that lives elsewhere (a Docker host) is not Rooted: no local path names its files.
+type Rooted interface {
+	Store
+	Root() string
+}
+
+// Change is one batch of changed paths under a store's root, slash-separated. Rescan means events
+// were lost or the store was away: list everything again.
+type Change struct {
+	Paths  []string
+	Rescan bool
+}
+
+// Follower is a Store that reports changes made outside it, such as an agent writing in a host.
+type Follower interface {
+	Store
+	// Follow feeds changes to emit until ctx ends; depth is the deepest watched path in segments,
+	// 0 for unlimited. emit runs on the calling goroutine.
+	Follow(ctx context.Context, depth int, emit func(Change)) error
 }

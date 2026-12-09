@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import TextTooltip from '@theme/components/TextTooltip.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Button } from '@theme/components/ui/button';
 import { TASK_ACTION_ICON } from '../plan/glyphs';
@@ -34,8 +35,7 @@ function warm(): void {
       @pointerenter="warm"
       @click.stop="perform"
     >
-      <div class="font-medium">{{ action.label }}</div>
-      <div>{{ action.tip }}</div>
+      <TooltipDetails :title="action.label" :hint="action.tip" />
     </TooltipIconButton>
     <TextTooltip v-else :text="action.tip">
       <Button

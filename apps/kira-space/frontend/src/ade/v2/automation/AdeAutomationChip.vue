@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import TextTooltip from '@theme/components/TextTooltip.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { useAutomationsModule } from '@workbench/automations/module';
 import RunElapsed from '@workbench/automations/runs/RunElapsed.vue';
@@ -29,7 +30,7 @@ const label = computed(() => {
   if (state === 'failed') return t('space.common.nameFailed.label', { name });
   return state === 'blocked' ? t('space.ade.automation.chipBlocked.label', { name }) : name;
 });
-const tip = computed(() => (run.value ? runReason(run.value) || run.value.scriptName : ''));
+const reason = computed(() => (run.value ? runReason(run.value) : ''));
 
 function open(): void {
   const r = run.value;
@@ -43,21 +44,30 @@ function open(): void {
 </script>
 
 <template>
-  <TextTooltip v-if="run" :text="tip">
-    <button
-      type="button"
-      class="inline-flex min-w-0 shrink items-center gap-1 border-0 bg-transparent p-0 text-inherit"
-      data-testid="ade-automation-chip"
-      :data-state="run.state"
-      @click.stop="open"
-    >
-      <SmartBadge v-if="run.kind === 'smart'" />
-      <AdeChip :label="label" :tone="tone" class="max-w-24 truncate" />
-      <RunElapsed
-        v-if="run.state === 'running'"
-        :run="run"
-        class="shrink-0 text-kira-sm text-muted-foreground"
+  <Tooltip v-if="run">
+    <TooltipTrigger as-child>
+      <button
+        type="button"
+        class="inline-flex min-w-0 shrink items-center gap-1 border-0 bg-transparent p-0 text-inherit"
+        data-testid="ade-automation-chip"
+        :data-state="run.state"
+        @click.stop="open"
+      >
+        <SmartBadge v-if="run.kind === 'smart'" />
+        <AdeChip :label="label" :tone="tone" class="max-w-24 truncate" />
+        <RunElapsed
+          v-if="run.state === 'running'"
+          :run="run"
+          class="shrink-0 text-kira-sm text-muted-foreground"
+        />
+      </button>
+    </TooltipTrigger>
+    <TooltipContent>
+      <TooltipDetails
+        :title="run.scriptName"
+        :rows="[{ label: t('common.field.status.label'), value: label }]"
+        :hint="reason"
       />
-    </button>
-  </TextTooltip>
+    </TooltipContent>
+  </Tooltip>
 </template>

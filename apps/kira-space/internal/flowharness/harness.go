@@ -34,7 +34,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -56,6 +55,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/claude"
 	"github.com/kirathecat/kira-studio/internal/harness/opencode"
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -83,17 +83,17 @@ type options struct {
 	restoreWindow   time.Duration
 	rebaseTimeout   time.Duration
 	taskWait        time.Duration
-	callWait        time.Duration
-	mobilePoll      time.Duration
 	providers       []harness.Provider
 	crSync          gitsession.CRSyncConfig
-	updates         *ade.UpdatesConfig
 	wayland         bool
 	windowFocus     bool
 	dockerExtra     []docker.Option
 	dbMcpLimits     []dbmcp.Limit
 	heldCaps        *[2]int
 	approvalTimeout time.Duration
+	runner          bool
+	hosts           bool
+	loginShell      bool
 }
 
 // WithoutSecretStore boots with an unavailable cipher on every OS.
@@ -122,10 +122,6 @@ func WithGitHost(p githost.Provider) Opt {
 // WithChangeRequestSync replaces the manual default sync config, so a test drives each run through
 // branch.syncChangeRequests.
 func WithChangeRequestSync(c gitsession.CRSyncConfig) Opt { return func(o *options) { o.crSync = c } }
-
-// WithTrackedUpdates replaces the tracked item watcher config; default Disabled, so only Refresh
-// observes.
-func WithTrackedUpdates(c ade.UpdatesConfig) Opt { return func(o *options) { o.updates = &c } }
 
 // WithWayland makes the capture hotkey report a Wayland session.
 func WithWayland() Opt { return func(o *options) { o.wayland = true } }
@@ -158,14 +154,8 @@ func WithMobileClock(now func() time.Time) Opt { return func(o *options) { o.mob
 
 func WithClock(c scriptruns.Clock) Opt { return func(o *options) { o.clock = c } }
 
-// WithMobilePoll sets the phone network supervisor's re-check interval (10s default).
-func WithMobilePoll(d time.Duration) Opt { return func(o *options) { o.mobilePoll = d } }
-
 // WithTaskRequestWait bounds how long create_task waits for the user.
 func WithTaskRequestWait(d time.Duration) Opt { return func(o *options) { o.taskWait = d } }
-
-// WithCallWait bounds how long a state call blocks before it answers pending or waiting.
-func WithCallWait(d time.Duration) Opt { return func(o *options) { o.callWait = d } }
 
 // WithRebaseTimeout bounds an ADE rebase run (20 minutes default).
 func WithRebaseTimeout(d time.Duration) Opt { return func(o *options) { o.rebaseTimeout = d } }
@@ -193,10 +183,9 @@ func WithApprovalHeldCaps(perResult, total int) Opt {
 // WithApprovalTimeout replaces how long a DB MCP approval waits.
 func WithApprovalTimeout(d time.Duration) Opt { return func(o *options) { o.approvalTimeout = d } }
 
-// execEnv hands exec the test process environment, not the user's login shell.
-func execEnv() execcmd.Env {
-	return execcmd.Env{Path: os.Getenv("PATH"), Kubeconfig: os.Getenv("KUBECONFIG")}
-}
+// WithLoginShell makes children that run user code (git hooks, exec CLIs) see the login shell's
+// environment; the test sets SHELL to a fake before New. Default: the test process environment.
+func WithLoginShell() Opt { return func(o *options) { o.loginShell = true } }
 
 type noGhLocator struct{}
 
@@ -211,7 +200,10 @@ func (noGhLocator) Locate(string) (string, []string, bool) {
 }
 
 type App struct {
-	t *testing.T
+	t         *testing.T
+	runnerSrc string
+	// hostStandIn is the engine behind the Docker hosts; nil without WithHosts.
+	hostStandIn *standIn
 	// Root is the short temp root: t.TempDir paths on macOS exceed the 104-byte unix socket limit.
 	Root, Home, SpaceHome, Work, BinDir, FakeDir string
 	dbMcpPort                                    int
@@ -261,8 +253,9 @@ func New(t *testing.T, opts ...Opt) *App {
 			BackoffInitial: 20 * time.Millisecond, BackoffMax: 100 * time.Millisecond,
 		}
 	}
-	if o.updates == nil {
-		o.updates = &ade.UpdatesConfig{Disabled: true}
+	runnerSrc := ""
+	if o.runner {
+		runnerSrc = buildRunner(t)
 	}
 	root, err := os.MkdirTemp("", "ksf")
 	if err != nil {
@@ -276,7 +269,7 @@ func New(t *testing.T, opts ...Opt) *App {
 		t.Cleanup(opencode.SetSystemPaths())
 	}
 	a := &App{
-		t: t, Root: root,
+		t: t, Root: root, runnerSrc: runnerSrc,
 		Home: filepath.Join(root, "home"), SpaceHome: filepath.Join(root, "space"),
 		Work:   filepath.Join(root, "work"),
 		BinDir: filepath.Join(root, "bin"), FakeDir: filepath.Join(root, "fake"),
@@ -286,6 +279,11 @@ func New(t *testing.T, opts ...Opt) *App {
 	}
 	for _, d := range []string{a.Home, a.Work, a.BinDir, a.FakeDir} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if o.hosts {
+		if a.hostStandIn, err = newStandIn(root, runnerSrc); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -310,6 +308,9 @@ func New(t *testing.T, opts ...Opt) *App {
 	useDockerHost(t)
 	a.build()
 	t.Cleanup(a.stop)
+	if runnerSrc != "" {
+		t.Cleanup(a.stopRunner)
+	}
 	return a
 }
 
@@ -457,13 +458,15 @@ func (a *App) build() {
 		az = *a.opts.azure
 	}
 	a.W, err = appwire.Build(appwire.Options{
-		UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
+		Runner: a.runnerOptions(), UpdateChecker: a.opts.updateChecker, Cipher: cipher, DbMcpPort: dbMcpPort,
 		Authorizer:   localauth.New(time.Now, a.OSAuth.evaluate, a.OSAuth.isAvailable),
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
-		ExecEnv:   execEnv,
+		UserEnv:   loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: a.opts.loginShell}),
 		Providers: registry,
-		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, CallWait: a.opts.callWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobilePoll: a.opts.mobilePoll, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync, TrackedUpdates: *a.opts.updates,
-		Repos: r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
+		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync,
+		// Disabled: only Refresh observes tracked items.
+		TrackedUpdates: ade.UpdatesConfig{Disabled: true},
+		Repos:          r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,
 		Locator: gitclient.NewHostLocator(), KeepAwakeDriver: a.KeepAwake, FileHandlers: a.opts.fileHandlers,
 		MobileAssets: fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>phone</title>")}},
 		MobileIsLAN:  func(ip netip.Addr) bool { return ip.IsLoopback() },

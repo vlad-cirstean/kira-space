@@ -533,6 +533,7 @@ var AdeTasks = struct {
 	SinceJSON    string
 	WorkflowJSON string
 	ParentID     string
+	HostID       string
 }{
 	Table:        "ade_tasks",
 	ID:           "id",
@@ -555,6 +556,7 @@ var AdeTasks = struct {
 	SinceJSON:    "since_json",
 	WorkflowJSON: "workflow_json",
 	ParentID:     "parent_id",
+	HostID:       "host_id",
 }
 
 // AdeTrackedItems names table ade_tracked_items.
@@ -1169,6 +1171,56 @@ var GitHostSyncState = struct {
 	BackfillCursor:     "backfill_cursor",
 }
 
+// HostGitOps names table host_git_ops.
+var HostGitOps = struct {
+	Table     string
+	HostID    string
+	RunnerVer string
+	OpID      string
+	Op        string
+	RepoID    string
+	Branch    string
+	State     string
+	Reason    string
+	Replayed  string
+	CreatedMs string
+	DoneMs    string
+}{
+	Table:     "host_git_ops",
+	HostID:    "host_id",
+	RunnerVer: "runner_ver",
+	OpID:      "op_id",
+	Op:        "op",
+	RepoID:    "repo_id",
+	Branch:    "branch",
+	State:     "state",
+	Reason:    "reason",
+	Replayed:  "replayed",
+	CreatedMs: "created_ms",
+	DoneMs:    "done_ms",
+}
+
+// Hosts names table hosts.
+var Hosts = struct {
+	Table     string
+	ID        string
+	Name      string
+	Kind      string
+	Image     string
+	SeedDepth string
+	CreatedAt string
+	UpdatedAt string
+}{
+	Table:     "hosts",
+	ID:        "id",
+	Name:      "name",
+	Kind:      "kind",
+	Image:     "image",
+	SeedDepth: "seed_depth",
+	CreatedAt: "created_at",
+	UpdatedAt: "updated_at",
+}
+
 // MobileDevices names table mobile_devices.
 var MobileDevices = struct {
 	Table         string
@@ -1399,6 +1451,42 @@ var ProofViewState = struct {
 	Ordinal:   "ordinal",
 	UpdatedAt: "updated_at",
 	State:     "state",
+}
+
+// RunnerGrants names table runner_grants.
+var RunnerGrants = struct {
+	Table     string
+	SessionID string
+	Kind      string
+	TokenHash string
+	Salt      string
+	GrantJSON string
+}{
+	Table:     "runner_grants",
+	SessionID: "session_id",
+	Kind:      "kind",
+	TokenHash: "token_hash",
+	Salt:      "salt",
+	GrantJSON: "grant_json",
+}
+
+// RunnerSessions names table runner_sessions.
+var RunnerSessions = struct {
+	Table     string
+	SessionID string
+	HostID    string
+	RunnerVer string
+	Kind      string
+	Owner     string
+	LastSeq   string
+}{
+	Table:     "runner_sessions",
+	SessionID: "session_id",
+	HostID:    "host_id",
+	RunnerVer: "runner_ver",
+	Kind:      "kind",
+	Owner:     "owner",
+	LastSeq:   "last_seq",
 }
 
 // ScriptCollections names table script_collections.

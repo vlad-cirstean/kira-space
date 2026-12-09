@@ -47,13 +47,6 @@ type RepoLister interface {
 	List() ([]model.CodeRepo, error)
 }
 
-// Resolve accepts an existing regular file with a vocabulary extension; hidden repositories count,
-// no repository is imported.
-func Resolve(path string, repos []model.CodeRepo) (Target, error) {
-	t, _, err := resolve(path, resolveRepos(repos), false)
-	return t, err
-}
-
 // repoRoot is an imported repository with its symlink-resolved root, computed once per call.
 type repoRoot struct {
 	repo *model.CodeRepo
@@ -71,8 +64,9 @@ func resolveRepos(repos []model.CodeRepo) []repoRoot {
 	return out
 }
 
-// resolve is Resolve plus the absolute path; anyTypeInRepo skips the extension filter inside
-// repositories.
+// resolve accepts an existing regular file with a vocabulary extension and returns its absolute
+// path; hidden repositories count, no repository is imported. anyTypeInRepo skips the extension
+// filter inside repositories.
 func resolve(path string, repos []repoRoot, anyTypeInRepo bool) (Target, string, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {

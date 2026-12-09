@@ -7,7 +7,7 @@ import type { RestoreConfirm, RestoreRow } from '@workbench/restore/types';
 import { appUpdateStoreKey } from '@workbench/state/createAppUpdateStore';
 import { computed, inject, ref } from 'vue';
 import { useDismissRunsRestore, useRestoreRuns } from './restoreQueries';
-import { runRestoreRows, useOpenRestoredRun } from './rows';
+import { runRestoreRows, useOpenRestoredRuns } from './rows';
 
 const props = defineProps<{ items: readonly ScriptRunRestoreItem[] }>();
 const emit = defineEmits<{ close: [] }>();
@@ -17,15 +17,18 @@ const restore = useRestoreRuns();
 const dismiss = useDismissRunsRestore();
 const excluded = ref<string[]>([]);
 
+// Terminal opens that failed after the restore call succeeded, by run id.
+const openErrors = ref(new Map<string, string>());
+
 const errors = computed(() => {
-  const out = new Map<string, string>();
+  const out = new Map(openErrors.value);
   for (const o of restore.data.value?.items ?? [])
     if (!o.started && o.error) out.set(o.runId, o.error);
   return out;
 });
 
 const rows = computed<RestoreRow[]>(() => runRestoreRows(props.items, errors.value));
-const openStarted = useOpenRestoredRun();
+const openStarted = useOpenRestoredRuns();
 
 const callError = computed(() => {
   const err = restore.error.value ?? dismiss.error.value;
@@ -34,6 +37,7 @@ const callError = computed(() => {
 
 async function submit({ ids }: RestoreConfirm): Promise<void> {
   dismiss.reset();
+  openErrors.value = new Map();
   const byId = new Map(props.items.map((i) => [i.runId, i]));
   try {
     const res = await restore.mutateAsync(
@@ -42,11 +46,8 @@ async function submit({ ids }: RestoreConfirm): Promise<void> {
         return it ? [{ runId: id, hash: it.hash }] : [];
       }),
     );
-    for (const o of res.items) {
-      const it = byId.get(o.runId);
-      if (it && o.started) openStarted(it, o.started);
-    }
-    if (res.items.every((o) => o.started)) emit('close');
+    openErrors.value = await openStarted([...byId.values()], res.items);
+    if (res.items.every((o) => o.started) && openErrors.value.size === 0) emit('close');
   } catch {
     // Surfaced through `callError`.
   }

@@ -492,6 +492,15 @@ popup never shows there. Call `openMainWindow(kira)` (`@workbench/testing/e2eRea
 `PromptsService.MainWindow` and reloads the page under that key. Open a second window with
 `browser.newPage()` and `?window=<key>`, not `page.context().newPage()`.
 
+## Kira runner (P842)
+
+- Build here: `CGO_ENABLED=0 go build -o "$TMPDIR/kira-runner" ./apps/kira-space/cmd/kira-runner`. Bundle targets: `task darwin:build:runner` (macOS only).
+- Run by hand: `kira-runner daemon --state <dir>` or `kira-runner --stdio --state <dir>` (starts the daemon). Log: `<dir>/runner.log`.
+- Fault suite (`internal/runner/runnertest`): `go test -race ./internal/runner/...` runs it with the 32 fixed seeds (`-short`: 6). Replay one failure with the command it prints: `KIRA_CHAOS_SEED=<n> go test ./internal/runner/... -run '^<Test>$'`. Soak: `KIRA_RUNNER_SOAK=10m go test -race -run '^TestRunnerSoak$' -timeout 30m ./internal/runner/runnertest` (default 4 s). Fuzz: `go test -fuzz FuzzSessionModel -fuzztime 10m ./internal/runner/runnertest`; `FuzzFrameDecode` and `FuzzHandshake` in `proto`, `FuzzJournalRecover` in `journal`.
+- Inspect and stop by hand: `kira-runner list` and `kira-runner stop [--home <dir>]` (default home `<KiraSpaceHome>/runner`).
+- Tests: `go test -race ./internal/runner/...`. Darwin check without a Mac: `GOOS=darwin CGO_ENABLED=0 go vet ./internal/runner/... ./apps/kira-space/cmd/kira-runner`. Peer-cred and socket-path behaviour on macOS is owner-run (plan 6.3).
+- Docker host suites (`apps/kira-space/internal/hosts/dockerhost`): start `dockerd` by hand (Docker section). General: `KIRA_FLOW_DOCKER=require go test -race ./apps/kira-space/internal/hosts/dockerhost/`. Complete adds `KIRA_FLOW_COMPLETE=1` (`-run TestComplete`). The sandbox proxy CA is not in images: a full `kira-dev` build (curl) and `apk add` fail here, so no test builds `kira-dev` or installs from alpine; add the CA to build it by hand.
+
 ## Real `claude` tests
 
 Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, pre-commit or pre-push.
@@ -614,6 +623,51 @@ families.
   needs `go` on PATH. A dedupe phase that lowers a metric runs `bun run lint:dup --update` and
   commits `baseline.json`; `--update` refuses a raise. Exempt paths: `exemptions.json`, kind
   `path`.
+
+## Codebase checks: `scripts/checks/` (P838)
+
+Each check is one `bun run` script over the whole tree. All share `scripts/checks/ratchet.ts`:
+lower-only baseline in `scripts/checks/baselines/<check>.json`, a key missing from it counts as 0
+(a new violation fails at once), `--update` writes only lowered values and refuses a raise.
+`lint:dup` uses the same core.
+
+- `lint:skips`: hard-fail forms (`.only`, `.fixme`, `.todo`, `xit`/`fit`, `test.skip('title', fn)`);
+  ratchets runtime skips (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK per file. In
+  `lint:rules` (pre-commit, PR CI). 0.4s.
+- `lint:deps`: dependency-cruiser 18.9.0, rules in `.dependency-cruiser.json` (replaced Biome's 12
+  `noRestrictedImports` overrides: path-resolved, so aliases and `.vue` count). One `cruise()` per
+  tsconfig (web, mobile, site), key `<rule>:<from>-><to>`. Also bans DB drivers and Node core in
+  the renderer and runtime binding imports outside `bridge/` seams; an unresolvable import fails.
+  In `lint:rules` (pre-commit, PR CI). About 4.5s.
+- `lint:cycles`: same wrapper, rule `no-circular` ignoring type-only edges, plus the tests and
+  scripts tsconfig. Key is the cycle, rotated to its smallest module. The generated shadcn-vue
+  `components/ui/*` barrel cycles are exempt by rule. Pre-push when TS or Vue changed; PR CI;
+  `lint:all`. About 6s.
+- Go boundaries: `depguard` rules in `.golangci.yml` (DB drivers outside `internal/adapters` and
+  `internal/sqlitex`; `gitprepare` imports no app package), non-test files only. They run with
+  `lint:go`.
+- `lint:dead:go`: `deadcode -test` per Go module, linux and darwin (`-tags purego`), a function must
+  be dead on both. Pre-push when `.go` changed; PR CI. About 50s here, passes run in sequence
+  (parallel passes ran out of memory).
+- `audit:go`: `govulncheck` (a `go tool` in `go.mod`), ratchets called findings only. Needs
+  network (`vuln.go.dev`). PR CI and on demand, never in hooks. About 66s here.
+- `audit:js`: `bun audit --json` over `bun.lock`; fails on high and critical, moderate and low print as `report:` lines. Needs network (npm advisory
+  endpoint). PR CI and on demand. 0.2s. A new advisory fails with no code change.
+- `bun run audit` runs both audits.
+- `lint:licenses`: Go (`go-licenses` v2.0.1 per module and OS pass, test deps included; installed
+  by `scripts/install-go-licenses.sh`) and JS (reader over every real `node_modules` directory,
+  `spdx-expression-parse` for `OR`/`AND`), classified by `scripts/checks/licensePolicy.json`
+  (`allow`, `deny`, `review`, per-package `packages` overrides). Every direct dependency needs a
+  `direct` entry, so a new one forces a product-tier review (community edition, gated feature).
+  Offline. Pre-push on a lockfile, `package.json`, `go.mod` or `go.sum` change (full run); PR CI;
+  `lint:all`. About 7s.
+- Go PATH quirk: `/usr/local/go` is older than the module's toolchain. `GOTOOLCHAIN=auto` switches
+  `go` itself, but go/packages tools then type-check with the PATH `go` and fail. `gotool.ts`
+  puts `$(go env GOROOT)/bin` first on PATH for every spawn.
+- A foreign `GOOS` cannot exec a tool built for it, so `gotool.ts` builds each tool once for the
+  host and runs that binary with `GOOS=darwin`.
+- Darwin pass approximates macOS: `GOOS=darwin -tags purego` without cgo, so `darwin && cgo` files
+  stay unanalysed (Known open items).
 
 ## Mac checklist (user-run)
 
@@ -765,20 +819,20 @@ the pass split. Here: the container quirk that blocked two prior attempts, and t
 pre-push design.
 
 - **The preinstalled `/usr/local/bin/golangci-lint` (2.5.0, built with go1.25.1) refuses this repo**
-  outright: `go.mod` pins `go 1.27.3`, and golangci-lint's config loader rejects targeting a Go
+  outright: `go.mod` pins `go 1.27.4`, and golangci-lint's config loader rejects targeting a Go
   version newer than the one it was itself built with. `go install .../golangci-lint@latest` does
   not fix this — it produces a binary built with **go1.26.8**, one minor version short, every time.
-- **Why:** `go version` in this container reports `go1.27.3` only because `GOTOOLCHAIN=auto` reads
+- **Why:** `go version` in this container reports `go1.27.4` only because `GOTOOLCHAIN=auto` reads
   *this repo's* `go.mod` and downloads that toolchain on demand for commands run inside the module.
   `GOTOOLCHAIN=local go version` reports the container's real default: **go1.24.7**. `go install
   pkg@version` runs in module-aware mode *ignoring the current module* — it resolves only
   golangci-lint's own `go.mod` directive (`go 1.26.0`, no `toolchain` line), and `auto` downloads
-  the minimum toolchain satisfying that — go1.26.8, not the 1.27.3 already sitting in the module
+  the minimum toolchain satisfying that — go1.26.8, not the 1.27.4 already sitting in the module
   cache. `@latest` doesn't help either; it just moves which release hits the same gap.
 - **The fix**, pin `GOTOOLCHAIN` explicitly to the version this repo actually wants, on the install
   itself:
   ```sh
-  GOTOOLCHAIN=go1.27.3 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+  GOTOOLCHAIN=go1.27.4 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
   ```
   `scripts/install-golangci-lint.sh` does exactly this, validating a cached `GOPATH/bin` binary
   against the pinned version+toolchain string before trusting it (the same pattern
@@ -786,10 +840,10 @@ pre-push design.
   checkout needed — install only, same as any other `go install` target.
 - **No prebuilt release binary works, and neither does `golangci-lint-action`.** Every official
   v2.15.0 release binary is itself built with go1.26.8 and fails identically. Build from source
-  everywhere, including CI — `actions/setup-go` with `go-version-file: go.mod` already makes 1.27.3
+  everywhere, including CI — `actions/setup-go` with `go-version-file: go.mod` already makes 1.27.4
   the runner's default toolchain there, so a plain `go install` in CI already builds correctly; the
   `GOTOOLCHAIN` pin in the script is belt-and-braces so the same one command works locally too.
-- **Pre-commit stays exactly `bun run lint` + `bun run typecheck`** (~15s) — golangci-lint and knip
+- **Pre-commit stays exactly `bun run lint` + `bun run typecheck`** (~15s; `lint:skips` adds 0.4s, `lint:deps` 4.5s) — golangci-lint and knip
   are deliberately not in it. `golangci-lint`'s cost is bimodal: ~1s warm, but minutes on a cold Go
   build cache (fresh clone, dependency bump, toolchain change) — a per-commit hook with a multi-
   minute p99 gets routed around with `--no-verify`, which `docs/WORKING_AGREEMENT.md` forbids as a
@@ -964,7 +1018,7 @@ flick). Add a view by copying a probe and calling `measureFlick` over `FLICK_LAD
   `KIRA_RAM_PROBE=1 KIRA_RAM_OUT=<dir> go test ./apps/kira-space/internal/flows/adeflow -run '^TestRAMProbeAgents$' -count=1 -v -timeout 15m`
   (prints `GORAM` lines, heap and goroutine profiles, process-table PSS per class).
 - P693 Part 2 probe changes: `ade-agents` `stopped4` emits `IPC.terminal` exit events before the sessions push (a stop without them leaves the ptys looking alive and over-reads ArrayBuffer by 8 MB); `ade-agents` prints an `ADEDOM` JSON line (DOM nodes per region, `.xterm` hosts and rows, canvases, `<style>` count and size, font faces, Chromium DOM counters) at `board`, `launch4`, `panes2`, `switch10`, `final`, and takes Pass B snapshots at `board`, `launch4`, `switch10`, `final`. Pass B costs about 0.9 GB of snapshots per pass; free disk first. The probe waits for `load1 <= 1.0`: a wrapper that gates with `pgrep -f 'playwright test'` matches its own command line, put the run in a script file.
-- ADE retention spec: `bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-heap` (`tests/ui/ade-v2-retention.spec.ts`, Chromium, forces GC over CDP; part of `test:ui` and PR CI). It asserts the ADE shell is collected after leaving ADE and DOM nodes on return stay within 810 of the `task` checkpoint.
+- ADE retention spec: `bunx playwright test --config=apps/kira-space/playwright.config.ts --project=ui-heap` (`tests/ui/ade-v2-retention.spec.ts`, Chromium, forces GC over CDP; part of `test:ui` and PR CI; also runs `tests/ui/studio/slick-grid-layers.spec.ts`, a Chromium `LayerTree` guard that grid rows carry no compositor layers). The retention spec asserts the ADE shell is collected after leaving ADE and DOM nodes on return stay within 810 of the `task` checkpoint.
 - Review window probes (P739), report-only: Go `KIRA_GIT_PERF=1 go test ./apps/kira-space/internal/flows/gitflow -run '^TestReviewPerf$' -count=1 -v` prints `REVIEWPERF` lines (real git, 3011-file branch; `KIRA_REVIEW_PERF_FILES` sizes it). UI `bunx playwright test -c apps/kira-space/playwright.perf.config.ts --project=perf review-window` prints `REVIEWUI` lines (boot, five opens, marks, folder mark, filter; `KIRA_REVIEW_FILES`, `KIRA_REVIEW_LINES`). Build first (`bun run build:test`). Results: `docs/PERF.md` §2.18.
 - Engine is Playwright WebKit. Linux runs the WPE port: software rendering, no GPU process.
 - fps = 1000 / frame ms. Compare views to each other, not to 16 ms.
@@ -1002,7 +1056,8 @@ Every name read or set in Go. "Set by" says who supplies it; "you" means set it 
 | `KIRA_NO_STARTUP_ALERT` | Skips the native startup-failure dialog; the failure is still logged (`startupfail`) | you, CI and headless runs |
 | `KIRA_RAM_PROBE` | `1` runs `TestRAMProbeAgents` (flows/adeflow, P693 Go RAM probe); skipped when unset | you |
 | `KIRA_RAM_OUT` | Output dir of that probe (heap and goroutine profiles, `space-go.jsonl`). Relative paths resolve against the repo root. Default `apps/kira-space/perf-ram/go/<unix time>/` | you |
-| `KIRA_TERMINAL_ID`, `KIRA_AGENT_HOOK_SOCKET`, `KIRA_AGENT_HOOK_TOKEN` | Identify a terminal and its hook socket to the Claude hook shim | `terminal` on launch, `harness/claude/hooks` |
+| `KIRA_TERMINAL_ID`, `KIRA_AGENT_HOOK_SOCKET`, `KIRA_AGENT_HOOK_TOKEN` | Identify a terminal and its hook socket to the Claude hook shim; point at the runner relay for an agent on the runner | `terminal` on launch, `harness/claude/hooks`, `agentrunner` |
+| `KIRA_AGENT_STATUSLINE_SOCKET`, `KIRA_AGENT_STATUSLINE_TOKEN`, `KIRA_AGENT_CURL` | Status-line endpoint on the desktop listener; curl path the shim uses | `harness/claude/hooks` |
 | `KIRA_USER_STATUSLINE` | The user's own statusline command the hook shim chains to | `harness/claude/hooks` shim |
 | `KIRA_ASKPASS_SOCK`, `KIRA_ASKPASS_TOKEN`, `KIRA_ASKPASS_OPID`, `KIRA_ASKPASS_TIMEOUT_MS` | Git askpass helper reaches the prompt broker; per-op id and timeout | `gitaskpass` broker. `loginshell` strips the first two |
 | `KIRA_PREPARE`, `KIRA_WORKTREE_PATH`, `KIRA_WORKTREE_BRANCH`, `KIRA_REPO_ROOT`, `KIRA_REPO_COMMON_DIR` | Worktree prepare script context. `KIRA_WORKTREE_BRANCH` is omitted on a detached head | `gitprepare` |

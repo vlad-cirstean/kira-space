@@ -42,7 +42,7 @@ export function useRunScript(): (
     }
     const dir = await ctx.runs.resolveDir(script.id);
     if (dir.blocker !== '') throw new Error(dir.blocker);
-    ctx.openTerminalTab({
+    await ctx.openTerminalTab({
       cwd: dir.path,
       launch: {
         command: script.command,

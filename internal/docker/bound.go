@@ -240,3 +240,7 @@ func (b *BoundService) RestoreContainers(args RestoreArgs) (RestoreResult, error
 func (b *BoundService) RestoreDismiss(args RestoreDismissArgs) error {
 	return b.m.restore.dismiss(context.Background(), args.EngineID)
 }
+
+// ConnectionOf is the Docker connection of b: the engine client and CLI environment a Docker
+// host's container runs through. A package function for the reason CloseWindowBound is.
+func ConnectionOf(b *BoundService) *Manager { return b.m }

@@ -263,7 +263,7 @@ CREATE TABLE "ade_tasks" (
   since_json TEXT CHECK (since_json IS NULL OR json_valid(since_json)),
   workflow_json TEXT CHECK (workflow_json IS NULL OR json_valid(workflow_json)),
   parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL
-) STRICT;
+, host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT) STRICT;
 
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
@@ -564,6 +564,31 @@ CREATE TABLE "git_host_sync_state" (
   backfill_cursor TEXT NOT NULL DEFAULT ''
 ) STRICT;
 
+CREATE TABLE host_git_ops (
+  host_id TEXT NOT NULL CHECK (host_id <> ''),
+  runner_ver TEXT NOT NULL DEFAULT '',
+  op_id INTEGER NOT NULL CHECK (op_id > 0),
+  op TEXT NOT NULL CHECK (op IN ('push', 'pull', 'fetch')),
+  repo_id TEXT NOT NULL,
+  branch TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL CHECK (state IN ('running', 'done', 'blocked')),
+  reason TEXT NOT NULL DEFAULT '',
+  replayed INTEGER NOT NULL DEFAULT 0 CHECK (replayed IN (0, 1)),
+  created_ms INTEGER NOT NULL CHECK (created_ms >= 0),
+  done_ms INTEGER NOT NULL DEFAULT 0 CHECK (done_ms >= 0),
+  PRIMARY KEY (host_id, runner_ver, op_id)
+) STRICT;
+
+CREATE TABLE hosts (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  name TEXT NOT NULL UNIQUE CHECK (length(name) BETWEEN 1 AND 64),
+  kind TEXT NOT NULL CHECK (kind = 'docker'),
+  image TEXT NOT NULL CHECK (json_valid(image)),
+  seed_depth INTEGER CHECK (seed_depth IS NULL OR seed_depth > 0),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0)
+) STRICT;
+
 CREATE TABLE "mobile_devices" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   label TEXT NOT NULL,
@@ -676,6 +701,24 @@ CREATE TABLE "proof_view_state" (
   state TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(state)),
   PRIMARY KEY (session_id, rev, ordinal),
   FOREIGN KEY (session_id, rev, ordinal) REFERENCES "proof_steps" (session_id, rev, ordinal) ON DELETE CASCADE
+) STRICT;
+
+CREATE TABLE runner_grants (
+  session_id TEXT NOT NULL CHECK (session_id <> ''),
+  kind TEXT NOT NULL CHECK (kind IN ('agent', 'db')),
+  token_hash BLOB NOT NULL,
+  salt BLOB NOT NULL,
+  grant_json TEXT NOT NULL,
+  PRIMARY KEY (session_id, kind, token_hash)
+) STRICT;
+
+CREATE TABLE runner_sessions (
+  session_id TEXT NOT NULL PRIMARY KEY CHECK (session_id <> ''),
+  host_id TEXT NOT NULL,
+  runner_ver TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('pty', 'pipe')),
+  owner TEXT NOT NULL,
+  last_seq INTEGER NOT NULL DEFAULT 0 CHECK (last_seq >= 0)
 ) STRICT;
 
 CREATE TABLE schema_version (version INTEGER NOT NULL);
@@ -855,6 +898,8 @@ CREATE INDEX ade_task_handovers_task ON ade_task_handovers (task_id, created_at)
 
 CREATE INDEX ade_tasks_archived ON ade_tasks (archived_at) WHERE archived_at IS NOT NULL;
 
+CREATE INDEX ade_tasks_host ON ade_tasks (host_id) WHERE host_id IS NOT NULL;
+
 CREATE INDEX ade_tasks_parent ON ade_tasks (parent_id) WHERE parent_id IS NOT NULL;
 
 CREATE UNIQUE INDEX api_collections_stem ON api_collections (stem) WHERE stem IS NOT NULL;
@@ -911,6 +956,8 @@ CREATE INDEX git_host_change_requests_head ON git_host_change_requests (repo_key
 
 CREATE INDEX git_host_change_requests_open ON git_host_change_requests (repo_key, updated_at) WHERE state = 'open';
 
+CREATE INDEX host_git_ops_state ON host_git_ops (host_id, state);
+
 CREATE INDEX op_log_category ON op_log (category, started_ms, id);
 
 CREATE INDEX op_log_connection ON op_log (connection_id);
@@ -922,6 +969,8 @@ CREATE INDEX proof_sessions_closed ON proof_sessions (closed_at);
 CREATE UNIQUE INDEX proof_task_links_slug ON proof_task_links (task_id, slug) WHERE slug <> '';
 
 CREATE INDEX proof_task_links_task ON proof_task_links (task_id);
+
+CREATE INDEX runner_sessions_host ON runner_sessions (host_id, runner_ver);
 
 CREATE INDEX script_runs_active ON script_runs (script_id) WHERE state IN ('running', 'waiting');
 

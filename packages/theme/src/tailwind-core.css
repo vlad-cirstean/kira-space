@@ -87,6 +87,17 @@
   --color-hue-lime: var(--kira-hue-lime);
   --color-hue-sky: var(--kira-hue-sky);
   --color-hue-grey: var(--kira-hue-grey);
+  --color-hue-red-band: var(--kira-hue-red-band);
+  --color-hue-teal-band: var(--kira-hue-teal-band);
+  --color-hue-amber-band: var(--kira-hue-amber-band);
+  --color-hue-violet-band: var(--kira-hue-violet-band);
+  --color-hue-blue-band: var(--kira-hue-blue-band);
+  --color-hue-orange-band: var(--kira-hue-orange-band);
+  --color-hue-magenta-band: var(--kira-hue-magenta-band);
+  --color-hue-green-band: var(--kira-hue-green-band);
+  --color-hue-lime-band: var(--kira-hue-lime-band);
+  --color-hue-sky-band: var(--kira-hue-sky-band);
+  --color-hue-grey-band: var(--kira-hue-grey-band);
 
   --color-task-status-grey: var(--kira-task-status-grey);
   --color-task-status-red: var(--kira-task-status-red);

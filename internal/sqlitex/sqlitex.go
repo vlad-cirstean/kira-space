@@ -45,12 +45,6 @@ func Open(path string) (*sql.DB, error) {
 	return openDSN(path, BuildDSN(path))
 }
 
-// OpenImmediate opens for a file two processes write: _txlock=immediate makes a second writer wait
-// on busy_timeout.
-func OpenImmediate(path string) (*sql.DB, error) {
-	return openDSN(path, BuildDSN(path)+"&_txlock=immediate")
-}
-
 func openDSN(path, dsn string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {

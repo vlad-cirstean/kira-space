@@ -52,6 +52,11 @@ func sandboxGrantFor(rebase bool, access agentsandbox.Access) *agentmcp.SandboxG
 }
 
 func (b *TaskBoard) sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.StepSandbox) (agentsandbox.Input, error) {
+	if agentsandbox.Access(sd.Access) != agentsandbox.AccessOff {
+		if err := b.refuseOnHost(run.TaskID, "The agent sandbox"); err != nil {
+			return agentsandbox.Input{}, err
+		}
+	}
 	in := agentsandbox.Input{
 		RunID: run.ID, Access: agentsandbox.Access(sd.Access), Read: sd.Read, Allow: sd.Allow, Network: sd.Network,
 		Scratch: filepath.Join(b.deps.AgentDir, "sandbox", run.ID), Cache: filepath.Join(b.deps.AgentDir, "sandbox-cache"),
@@ -195,6 +200,9 @@ func (b *TaskBoard) prepareScriptSandbox(ctx context.Context, run model.AdeRun, 
 	sd := def.Sandbox.Normalized()
 	if b.deps.Sandbox == nil || agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
 		return nil, nil
+	}
+	if err := b.refuseOnHost(run.TaskID, "The agent sandbox"); err != nil {
+		return nil, err
 	}
 	in := agentsandbox.Input{
 		RunID: run.ID, Access: agentsandbox.Access(sd.Access), Read: sd.Read, Allow: sd.Allow, Network: sd.Network,

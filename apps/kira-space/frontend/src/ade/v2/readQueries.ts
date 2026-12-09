@@ -28,6 +28,14 @@ export function useBoard() {
   });
 }
 
+/** The Docker host a task runs in; undefined for a Local task or before the board loads. */
+export function useTaskHostId(taskId: () => string) {
+  const board = useBoard();
+  return computed(
+    () => board.data.value?.tasks.find((x) => x.id === taskId())?.hostId || undefined,
+  );
+}
+
 const NO_HISTORY: Board['history'] = [];
 
 /** Archived tasks of the board; the one reader of `board.history`, so history can move to its own

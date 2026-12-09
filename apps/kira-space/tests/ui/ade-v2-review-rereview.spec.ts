@@ -4,7 +4,15 @@ import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { change, GIT, reviewControl, status, t, target } from './support/reviewHunkDiff';
+import {
+  change,
+  GIT,
+  reviewControl,
+  status,
+  t,
+  target,
+  webAppRepoControl,
+} from './support/reviewHunkDiff';
 
 // Backend half: adeflow TestReviewRereviewOnEdit, same contract.
 
@@ -48,23 +56,7 @@ const workingFile = {
   path: WORKING,
 };
 
-const REPOS = [
-  { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-  {
-    channel: IPC.codeWorkspaceListRepos,
-    response: [
-      {
-        id: target.codeRepoId,
-        name: 'web-app',
-        root: '/tmp/web-app',
-        repoId: target.gitRepoId,
-        sortOrder: 1,
-        color: 'none',
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-];
+const REPOS = [...webAppRepoControl()];
 
 const control = (list: WorkingList) =>
   reviewControl([

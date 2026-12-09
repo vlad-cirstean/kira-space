@@ -94,7 +94,21 @@ func (s *Service) Close(terminalID string) error {
 // OpenWithCoalescedOutput is what each app's Open calls; tap sees every chunk before the coalescer,
 // onExit runs after the exit event.
 func (s *Service) OpenWithCoalescedOutput(p OpenParams, windowKey, terminalID string, tap func([]byte), onExit func()) (*Session, error) {
-	coalescer := newOutputCoalescer(s.Emit, windowKey, terminalID)
+	return s.open(p, newOutputCoalescer(s.Emit, windowKey, terminalID), terminalID, tap, onExit)
+}
+
+// Reattach registers a child that already runs (p.Backend) with its output held. Nothing reaches
+// a window until one adopts the terminal (Registry.Reown, then Adopt); the buffer keeps the newest
+// maxHeldBytes meanwhile.
+func (s *Service) Reattach(p OpenParams, terminalID string, tap func([]byte), onExit func()) (*Session, error) {
+	c := newOutputCoalescer(s.Emit, p.WindowKey, terminalID)
+	if _, err := c.hold(); err != nil {
+		return nil, err
+	}
+	return s.open(p, c, terminalID, tap, onExit)
+}
+
+func (s *Service) open(p OpenParams, coalescer *outputCoalescer, terminalID string, tap func([]byte), onExit func()) (*Session, error) {
 	coalescer.onDone = func() { s.Registry.untrackOutput(terminalID, coalescer) }
 	p.OnData = coalescer.push
 	if tap != nil {

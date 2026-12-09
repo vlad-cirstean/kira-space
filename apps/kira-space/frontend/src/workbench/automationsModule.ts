@@ -1,5 +1,6 @@
 import type { AutomationsModuleContext } from '@workbench/automations/module';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
+import { startLaunchSession } from '@workbench/terminal/startLaunch';
 import { control } from '../bridge/control';
 import { useCustomScriptsStore } from '../state/customScripts';
 import { useLayoutStore } from '../state/layout';
@@ -22,12 +23,22 @@ export function createAutomationsModule(): AutomationsModuleContext {
   return {
     chooseFolder: async (title) => (await control.filesChooseFolder(title)).path,
     defaultCwd: () => terminalsStore.terminalDefaults.cwd,
-    openTerminalTab: (opts) => {
-      openTerminalTab({
+    openTerminalTab: async (opts) => {
+      const { id } = openTerminalTab({
         workspaceId: 'automations',
         cwd: opts.cwd,
         launch: opts.launch,
         replace: opts.replace,
+      });
+      const launch = opts.launch;
+      if (!launch) return;
+      // Start here, not at view mount: the tab may sit unmounted in a hidden module.
+      await startLaunchSession(terminalsStore, id, {
+        cwd: opts.cwd,
+        command: launch.command,
+        launchKind: launch.kind,
+        scriptId: launch.scriptId,
+        launchToken: launch.launchToken,
       });
     },
     openRunTab: (state, replace) => {

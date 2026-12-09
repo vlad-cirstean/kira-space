@@ -1056,7 +1056,7 @@ test('the environment select opens an app-drawn menu carrying each environmentâ€
   expect(Math.round(menuBox.x + menuBox.width)).toBe(Math.round(selectBox.x + selectBox.width));
 
   const noneRow = page.locator('[data-testid="api-environment-option-none"]');
-  await expect(noneRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/bg-none/);
+  await expect(noneRow.locator('[data-testid="menu-swatch"]')).toHaveClass(/swatch-none/);
 
   const rows = page.locator('[data-testid="api-environment-option"]');
   await expect(rows).toHaveCount(2);

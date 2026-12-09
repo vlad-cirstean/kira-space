@@ -56,6 +56,8 @@ type AdeTask struct {
 	ArchivedAt   *int64
 	// ParentID is the spawning orchestrator; "" otherwise.
 	ParentID string
+	// HostID is the Docker host the task runs in; "" is Local. Set at creation, never changed.
+	HostID string
 	// StatusBy says who set StatusID (AdeStatusBy*); StatusStep is the step the engine last applied
 	// ("done", "" unstarted).
 	StatusID   string
@@ -449,16 +451,6 @@ func (s AdeTaskStatus) Validate() error {
 	return nil
 }
 
-// DefaultAdeTaskStatuses is the seed set shipped with the app.
-func DefaultAdeTaskStatuses() []AdeTaskStatus {
-	return []AdeTaskStatus{
-		{ID: "todo", Name: "To do", Color: "grey", Position: 0},
-		{ID: "in-progress", Name: "In progress", Color: "amber", Position: 1},
-		{ID: "in-review", Name: "In review", Color: "blue", Position: 2},
-		{ID: "done", Name: "Done", Color: "green", Position: 3},
-	}
-}
-
 // AdeStatusDefaults names the status of each automatic change; empty keeps the current one, New is
 // required.
 type AdeStatusDefaults struct {
@@ -466,11 +458,6 @@ type AdeStatusDefaults struct {
 	Step     string
 	Review   string
 	Finished string
-}
-
-// DefaultAdeStatusDefaults is the seed of the defaults.
-func DefaultAdeStatusDefaults() AdeStatusDefaults {
-	return AdeStatusDefaults{New: "todo", Step: "in-progress", Review: "in-review", Finished: "done"}
 }
 
 // Validate asserts every named status is in set and New is named.

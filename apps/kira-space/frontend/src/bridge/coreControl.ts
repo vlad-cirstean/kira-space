@@ -11,6 +11,7 @@ import * as TabsService from '@bindings/tabsservice.js';
 import * as TerminalService from '@bindings/terminalservice.js';
 import * as UpdateService from '@bindings/updateservice.js';
 import * as WindowsService from '@bindings/windowsservice.js';
+import * as WorkService from '@bindings/workservice.js';
 import {
   type AgentEntry,
   type AgentInfo,
@@ -35,7 +36,7 @@ import {
   llmPromptPreviewSchema,
 } from '@shared/domain/llmPrompts';
 import type { AppMode } from '@shared/domain/mode';
-import type { QuitStatus, RoutedPrompt } from '@shared/domain/prompts';
+import type { QuitStatus, RoutedPrompt, WorkSummary } from '@shared/domain/prompts';
 import type { TerminalLaunchKind } from '@shared/domain/tabs';
 import { type AppMetricsSample, CHANNEL, type TerminalEvent } from '@shared/protocol/events';
 import { on, trust, unwrap, windowKey } from '@workbench/bridge/rpc';
@@ -187,6 +188,8 @@ export const coreControl = {
     unwrap(TerminalService.Hold({ terminalId })).then((r) => trust<TerminalHold>(r)),
   terminalAdopt: (terminalId: string): Promise<TerminalAdopt> =>
     unwrap(TerminalService.Adopt({ terminalId, windowKey })).then((r) => trust<TerminalAdopt>(r)),
+  terminalClaim: (terminalId: string): Promise<TerminalAdopt> =>
+    unwrap(TerminalService.Claim({ terminalId, windowKey })).then((r) => trust<TerminalAdopt>(r)),
   terminalRelease: (terminalId: string): Promise<void> =>
     unwrap(TerminalService.Release({ terminalId })),
   onTerminal: (cb: (event: TerminalEvent) => void): (() => void) => on(CHANNEL.terminal, cb),
@@ -242,8 +245,14 @@ export const coreControl = {
   promptsSendTest: (): Promise<void> => unwrap(PromptsService.SendTest()),
   quitStatus: (): Promise<QuitStatus> =>
     unwrap(LifecycleService.QuitStatus()).then((r) => trust<QuitStatus>(r)),
-  quitConfirm: (): Promise<void> => unwrap(LifecycleService.ConfirmQuit()),
+  quitConfirm: (work: 'stop' | 'keep'): Promise<void> =>
+    unwrap(LifecycleService.ConfirmQuit({ work })),
   quitCancel: (): Promise<void> => unwrap(LifecycleService.CancelQuit()),
+  workLive: (host: string): Promise<WorkSummary> =>
+    unwrap(WorkService.Live({ host })).then((r) => trust<WorkSummary>(r)),
+  workStopAll: (host: string): Promise<void> => unwrap(WorkService.StopAll({ host })),
+  workAskStopAll: (host: string): Promise<void> => unwrap(WorkService.AskStopAll({ host })),
+  workDismissStopAll: (host: string): Promise<void> => unwrap(WorkService.DismissStopAll({ host })),
   onPromptsChanged: (cb: (prompts: RoutedPrompt[]) => void): (() => void) =>
     on(CHANNEL.promptsChanged, (p) => cb(trust<RoutedPrompt[]>(p ?? []))),
   onPromptsReveal: (cb: (event: { id: string }) => void): (() => void) =>

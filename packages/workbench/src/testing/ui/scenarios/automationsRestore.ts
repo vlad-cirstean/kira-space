@@ -144,10 +144,7 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
 
     await expect(dialog(page)).toHaveCount(0);
     expect(calls(control, IPC.scriptRunsRestore)[0]?.args).toEqual(args());
-    // Two tabs open, the smart run's last; the terminal starts once its tab shows.
-    const tabs = page.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"]');
-    await expect(tabs).toHaveCount(2);
-    await tabs.filter({ hasText: 'plain' }).click();
+    // The terminal starts at the restore click: no tab is clicked, the view never mounts.
     await expect
       .poll(() => {
         const open = calls(control, IPC.terminalOpen)[0]?.args as
@@ -221,11 +218,8 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     await expect(dialog(page)).toBeVisible();
   });
 
-  // A second restored terminal script mounts when its tab opens, later than the first. Backend
-  // half: termflow TestRunsRestoreTerminalTokenOutlivesLaunchTTL.
-  test('each restored terminal script opens with its own token when its tab is opened', async ({
-    relaunch,
-  }) => {
+  // Backend half: termflow TestRunsRestore.
+  test('each restored terminal script starts at once with its own token', async ({ relaunch }) => {
     const plain = named('plain');
     const param = named('param');
     const outcome = (item: ScriptRunRestoreItem, token: string) => ({
@@ -254,10 +248,45 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
         const a = c.args as { scriptId?: string; scriptLaunchToken?: string };
         return [a.scriptId, a.scriptLaunchToken];
       });
-    await tabs.filter({ hasText: 'plain' }).click();
     await expect.poll(opened).toContainEqual([plain.scriptId, 'tok-plain']);
-    await tabs.filter({ hasText: 'param' }).click();
     await expect.poll(opened).toContainEqual([param.scriptId, 'tok-param']);
+    // Showing a tab reattaches the live session: never a second open of its token.
+    await tabs.filter({ hasText: 'plain' }).click();
+    await tabs.filter({ hasText: 'param' }).click();
     await expect(page.getByText('This run expired')).toHaveCount(0);
+    const count = (token: string) => opened().filter((o) => o[1] === token).length;
+    expect(count('tok-plain')).toBe(1);
+    expect(count('tok-param')).toBe(1);
+  });
+
+  test('a restored script that fails to start keeps the dialog open with its row error', async ({
+    relaunch,
+  }) => {
+    const plain = named('plain');
+    const result = {
+      items: [
+        {
+          runId: plain.runId,
+          started: { runId: '', terminal: { token: 'tok-plain', cwd: plain.cwd } },
+        },
+      ],
+    };
+    const { window: page } = await relaunch({
+      control: [
+        // One terminalOpen snapshot answers every call: drop base's shell reply.
+        ...base(state(), state(), state()).filter((c) => c.channel !== IPC.terminalOpen),
+        { channel: IPC.scriptRunsRestore, response: result },
+        { channel: IPC.terminalOpen, error: { code: 'E_CONFLICT', message: 'This run expired.' } },
+      ],
+    });
+    await openDialog(page);
+    await row(page, named('param').runId).locator('[data-slot="checkbox"]').click();
+    await row(page, named('smart').runId).locator('[data-slot="checkbox"]').click();
+    await page.locator('[data-testid="restore-submit"]').click();
+
+    await expect(row(page, plain.runId).locator('[data-testid="restore-row-error"]')).toContainText(
+      'This run expired.',
+    );
+    await expect(dialog(page)).toBeVisible();
   });
 }

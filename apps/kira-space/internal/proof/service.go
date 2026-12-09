@@ -3,7 +3,6 @@ package proof
 import (
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -149,13 +148,6 @@ func (s *Service) RaisePendingReviews() {
 	for _, p := range list {
 		s.putReview(p.ID, p.Name)
 	}
-}
-
-// IsUserError reports whether err is a caller-correctable failure (validation or repo conflict).
-func IsUserError(err error) bool {
-	var inv *InvalidError
-	var pe *repos.ProofError
-	return errors.As(err, &inv) || errors.As(err, &pe)
 }
 
 // StepMeta is a step without its data; a pending step's Diff is relative to the current revision.

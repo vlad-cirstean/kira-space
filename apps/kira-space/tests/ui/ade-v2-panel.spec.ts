@@ -576,7 +576,7 @@ test('agent-made branches carry a sparkle', async ({ relaunch }) => {
   await expect(sparkle).toHaveCount(1);
   await sparkle.hover();
   await expect(
-    page.locator('[data-testid="ade-branch-tip"]').getByText('Added or named by the agent').first(),
+    page.locator('[data-testid="ade-branch-tip"]').getByText('Added or named by an agent').first(),
   ).toBeVisible();
   await page
     .locator('[data-testid="ade-task-branch"]:has([data-testid="ade-branch-agent"])')

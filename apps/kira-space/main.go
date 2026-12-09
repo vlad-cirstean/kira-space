@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appshell"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
@@ -129,8 +130,13 @@ func main() {
 	browserOpener, attachBrowser := shell.NewDeferredBrowser()
 	fileOpener, attachFileOpener := shell.NewDeferredFileOpener()
 	rawDialogs, attachDialogs := shell.NewDeferredDialogs()
+	var runnerOpts *appwire.RunnerOptions
+	if src, ok := agentrunner.Bundled(); ok {
+		runnerOpts = &appwire.RunnerOptions{Source: src}
+	}
 	wired, err := appwire.Build(appwire.Options{
-		Repos: repositories, DB: db,
+		Runner: runnerOpts,
+		Repos:  repositories, DB: db,
 		Cipher: cipher, Authorizer: localauth.New(time.Now, localauth.Evaluate, localauth.Available), Emitter: rawEmitter, Browser: browserOpener, FileOpener: fileOpener,
 		TaskRevealer: newTaskRevealer(fileOpener), Editor: newEditorLauncher(),
 		ImageClipboard: imageclip.New(application.InvokeSync),
@@ -243,6 +249,7 @@ func main() {
 	app.Menu.Set(shell.BuildMenu(shell.MenuDeps{
 		AppName: "Kira Space", IsDev: isDev, Template: appshell.BuildTemplate("Kira Space", isDev),
 		OnEmit: wired.Events.Signal, Quit: quitter.RequestQuit, NewWindow: openNew,
+		Actions: map[string]func(){"work.stopAll": func() { _ = wired.WorkSvc.AskStopAll(bridge.WorkHostArgs{}) }},
 	}))
 
 	purgeReviewWindows(repositories)

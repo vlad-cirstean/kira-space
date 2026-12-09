@@ -16,6 +16,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
 // While an agent holds a Space grant, the task folder is watched and saved edits apply as that
@@ -40,8 +41,9 @@ type taskWatch struct {
 	taskID string
 	root   string
 	nroot  string // root, Clean and NFC: the spelling fswatch reports paths in
-	w      *fileservice.Watcher
-	deb    *fileservice.Debouncer
+	// closeSrc ends the event source: the folder watcher, or the follow of a host folder.
+	closeSrc func() error
+	deb      *fileservice.Debouncer
 
 	mu      sync.Mutex
 	callers map[string]*callerRef
@@ -60,15 +62,23 @@ func callerKey(c agentmcp.SpaceCall) string { return cmpNonEmpty(c.SessionID, c.
 // folder until release.
 func (b *TaskBoard) registerSpaceGrant(g agentmcp.Grant) (string, func(), error) {
 	cfg, release, err := b.agent.Register(g)
-	if err != nil || !g.Space || g.TaskID == "" || b.files == nil {
+	if err != nil {
 		return cfg, release, err
+	}
+	return cfg, b.spaceRelease(g, release), nil
+}
+
+// spaceRelease makes release also end the task folder tracking of a Space grant.
+func (b *TaskBoard) spaceRelease(g agentmcp.Grant, release func()) func() {
+	if !g.Space || g.TaskID == "" || b.files == nil {
+		return release
 	}
 	call := spaceCallOf(g)
 	b.watchTask(call)
-	return cfg, func() {
+	return func() {
 		b.unwatchTask(call)
 		release()
-	}, nil
+	}
 }
 
 func (b *TaskBoard) watchTask(call agentmcp.SpaceCall) {
@@ -101,19 +111,98 @@ func (b *TaskBoard) watchTask(call agentmcp.SpaceCall) {
 }
 
 func (b *TaskBoard) newTaskWatch(taskID string) (*taskWatch, error) {
-	root, err := b.TaskFolder(taskID)
-	if err != nil || root == "" {
-		return nil, errors.Join(err, errors.New("no task folder"))
-	}
-	tw := &taskWatch{b: b, taskID: taskID, root: root, nroot: gitpath.CleanNFC(root), callers: map[string]*callerRef{}, paths: map[string]struct{}{}, done: make(chan struct{})}
-	w, err := fileservice.Host().Watch(fileservice.WatchOptions{Names: []string{root}, MaxDepth: taskWatchDepth, SkipDir: tw.skipDir})
+	st, err := b.files.open(taskID)
 	if err != nil {
 		return nil, err
 	}
-	tw.w = w
+	tw := &taskWatch{b: b, taskID: taskID, callers: map[string]*callerRef{}, paths: map[string]struct{}{}, done: make(chan struct{})}
 	tw.deb = fileservice.NewDebouncer(taskWatchQuiet, taskWatchMaxWait, tw.fire)
-	go tw.loop()
+	if r, ok := st.(store.Rooted); ok {
+		err = tw.startLocal(r.Root())
+	} else if f, ok := st.(store.Follower); ok {
+		tw.followHost(f)
+	} else {
+		err = errors.New("task folder cannot be watched")
+	}
+	if err != nil {
+		tw.deb.Stop()
+		return nil, err
+	}
 	return tw, nil
+}
+
+// startLocal watches a folder on this machine.
+func (t *taskWatch) startLocal(root string) error {
+	if root == "" {
+		return errors.New("no task folder")
+	}
+	t.root, t.nroot = root, gitpath.CleanNFC(root)
+	w, err := fileservice.Host().Watch(fileservice.WatchOptions{Names: []string{root}, MaxDepth: taskWatchDepth, SkipDir: t.skipDir})
+	if err != nil {
+		return err
+	}
+	t.closeSrc = w.Close
+	go func() {
+		defer close(t.done)
+		for ev := range w.Events() {
+			t.handle(ev)
+		}
+	}()
+	return nil
+}
+
+// followHost follows the task folder in a host: the runner's watch, or its listing when it cannot
+// watch, and the offline copy stays current under it.
+func (t *taskWatch) followHost(f store.Follower) {
+	ctx, cancel := context.WithCancel(t.b.ctx)
+	t.closeSrc = func() error { cancel(); return nil }
+	go func() {
+		defer close(t.done)
+		_ = f.Follow(ctx, taskWatchDepth+1, func(ch store.Change) { t.handleChange(ctx, f, ch) })
+	}()
+}
+
+// handleChange takes a batch of a host folder's changes like handle takes a local event.
+func (t *taskWatch) handleChange(ctx context.Context, f store.Store, ch store.Change) {
+	if ch.Rescan {
+		t.b.notifyBoardNow(taskChanged(t.taskID))
+		return
+	}
+	for _, rel := range ch.Paths {
+		if !hostPathSeen(rel) {
+			continue
+		}
+		if info, err := f.Stat(ctx, rel); err == nil && info.Dir {
+			t.queueUnder(ctx, f, rel)
+			continue
+		}
+		t.queue(keepTaskFile(rel))
+	}
+}
+
+// queueUnder queues the files a new or moved folder holds.
+func (t *taskWatch) queueUnder(ctx context.Context, f store.Store, dir string) {
+	entries, err := f.List(ctx, store.ListOptions{MaxDepth: taskWatchDepth + 1, MaxFiles: taskWatchListCap})
+	if err != nil && !errors.Is(err, store.ErrTooManyFiles) {
+		slog.Warn(taskWatchEvents, "scope", "ade", "task", t.taskID, "err", err)
+		return
+	}
+	under := dir + "/"
+	for _, e := range entries {
+		if !e.Dir && e.Refused == "" && strings.HasPrefix(e.Rel, under) {
+			t.queue(keepTaskFile(e.Rel))
+		}
+	}
+}
+
+// taskWatchListCap bounds the listing behind a new folder in a host.
+const taskWatchListCap = 2000
+
+// hostPathSeen says a path of a host folder is one the local watch would see: a file at the root
+// or under a watched top folder.
+func hostPathSeen(rel string) bool {
+	segs := strings.Split(rel, "/")
+	return len(segs) == 1 || watchedTopDirs[segs[0]]
 }
 
 func (b *TaskBoard) unwatchTask(call agentmcp.SpaceCall) {
@@ -252,13 +341,6 @@ func keepTaskFile(rel string) string {
 	return rel
 }
 
-func (t *taskWatch) loop() {
-	defer close(t.done)
-	for ev := range t.w.Events() {
-		t.handle(ev)
-	}
-}
-
 func (t *taskWatch) handle(ev fileservice.Event) {
 	if ev.Rescan {
 		// No path pass: a full walk would apply a user's earlier external edit as the agent's.
@@ -339,7 +421,7 @@ func (t *taskWatch) stop(last *agentmcp.SpaceCall) {
 	t.stopped = true
 	t.mu.Unlock()
 	t.deb.Stop() // waits for an in-flight pass
-	_ = t.w.Close()
+	_ = t.closeSrc()
 	<-t.done
 	if last == nil {
 		return

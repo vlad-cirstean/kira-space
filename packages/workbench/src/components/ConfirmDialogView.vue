@@ -11,7 +11,7 @@ import {
 } from '@theme/components/ui/dialog';
 
 // One confirm look: danger focuses the header X (Enter closes), primary the confirm button. `touch`
-// gives 44px buttons.
+// gives 44px buttons. `cancelLabel` adds a leading Cancel button (emits `cancel`, as X does).
 const props = withDefaults(
   defineProps<{
     open: boolean;
@@ -19,16 +19,20 @@ const props = withDefaults(
     message: string;
     confirmLabel: string;
     secondaryLabel?: string;
+    cancelLabel?: string;
+    confirmDisabled?: boolean;
     tone: 'danger' | 'primary';
     pending?: boolean;
     error?: string;
     touch?: boolean;
     testids?: Partial<
-      Record<'root' | 'close' | 'message' | 'secondary' | 'confirm' | 'error', string>
+      Record<'root' | 'close' | 'message' | 'cancel' | 'secondary' | 'confirm' | 'error', string>
     >;
   }>(),
   {
     secondaryLabel: '',
+    cancelLabel: '',
+    confirmDisabled: false,
     pending: false,
     error: '',
     touch: false,
@@ -41,6 +45,7 @@ const ids = {
   root: 'confirm-dialog',
   close: 'confirm-dialog-close',
   message: 'confirm-dialog-message',
+  cancel: 'confirm-dialog-cancel',
   secondary: 'confirm-dialog-secondary',
   confirm: 'confirm-dialog-confirm',
   error: 'confirm-dialog-error',
@@ -67,6 +72,16 @@ const id = (name: keyof typeof ids): string => props.testids[name] ?? ids[name];
 
       <DialogFooter>
         <Button
+          v-if="cancelLabel"
+          variant="dialog"
+          :size="touch ? 'touch' : 'kira-lg'"
+          :class="touch ? 'flex-1' : undefined"
+          :data-testid="id('cancel')"
+          @click="!pending && emit('cancel')"
+        >
+          {{ cancelLabel }}
+        </Button>
+        <Button
           v-if="secondaryLabel"
           variant="dialog"
           :size="touch ? 'touch' : 'kira-lg'"
@@ -82,6 +97,7 @@ const id = (name: keyof typeof ids): string => props.testids[name] ?? ids[name];
           :size="touch ? 'touch' : 'kira-lg'"
           :class="touch ? 'flex-1' : undefined"
           :pending="pending"
+          :disabled="confirmDisabled"
           :data-testid="id('confirm')"
           @click="emit('confirm')"
         >

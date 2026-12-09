@@ -179,6 +179,7 @@ Frontend structure: windows, workbench, editors, grids, state.
 - The incognito flag on request tabs is per-tab and in-memory only (useTabIncognitoStore in state/tabIncognito.ts); nothing is saved or restored, and it is a separate store from the tabs store to avoid an import cycle with tabKinds.ts and tabs.ts.
 - Incognito design is suppress, don't mirror: one flag consulted at each write site.
 - Any new bridge write reachable from a request tab must consult isIncognito first, because incognito suppresses writes at each write site.
+- state/wiring.ts `wireStores()` injects the workspace store's open and close effects and the studio tab kinds' API close guard and tree reveal; both throw when unwired; any lower module importing wiring.ts re-forms an import cycle.
 - Toggling incognito on or off flushes the tab's existing row immediately (registerIncognitoSetListener); closing a tab drops the flag through registerTabRuntimeCleanup.
 - On the Go side, incognito is two Incognito bool fields (HttpSendArgs, GrpcCallArgs) threaded into adapterhost.OpSpec, guarding ResponseHistoryRepo.Record and internal/oplog persistence; an incognito op still emits live events to the Operations panel but is never written to op_log.
 - An incognito tab's active environment is a per-tab in-memory override (incognitoEnvByTab), never a write to the shared active-environment row.
@@ -225,7 +226,7 @@ Frontend structure: windows, workbench, editors, grids, state.
 - internal/apivars (renamed from internal/httpvars) resolves gRPC targets and metadata so it carries the module name; internal/httpclient and internal/grpcclient each serve one protocol and were not renamed.
 - frontend/src/api/ (renamed from frontend/src/http/) holds the module-level half: the collections tree, six dialogs mounted through one <ApiDialogs />, the module's stores, tabs.ts (twelve tab opener/finder/patcher functions moved out of state/tabs.ts so the shell imports nothing from views/**) and reveal.ts.
 - views/httprequest/ and views/grpcrequest/ keep their names as protocol-specific tab views, following the views/<kind>/ convention; renaming one would imply the HTTP tab is the Api tab and gRPC is something else.
-- @kira/api-core (packages/api-core/) is a ~2,000-line pure, DOM-free Bun workspace package holding {{name}} substitution, curl parse/generate, raw HTTP parse/generate, the dynamic-value catalog and both protocols' saved-request mappers. It has its own tsgo/bun test runs with no apps/ on its path, and biome.json rules enforce no framework imports.
+- @kira/api-core (packages/api-core/) is a ~2,000-line pure, DOM-free Bun workspace package holding {{name}} substitution, curl parse/generate, raw HTTP parse/generate, the dynamic-value catalog and both protocols' saved-request mappers. It has its own tsgo/bun test runs with no apps/ on its path, and `.dependency-cruiser.json` rules enforce no framework imports.
 - P12 D17 is an audit naming every couple that would block splitting Api into a standalone app; it is not a restructuring.
 - internal/bridge stays one Go package holding both modules' services (verdict: Accepted). It has one file per service and the six Api files import nothing from the thirteen Studio ones; splitting would rewrite every bound method FQN (mockRuntime.ts BRIDGE_PKG and 136 FQN_SUFFIX_BY_IPC_KEY entries) for no boundary beyond what Go's internal/ rule gives.
 - appcore.Deps carries Studio's Connections/Tree/Router into Api services and Api's ApiVars into Studio's ConnectionsService (verdict: Accepted, documented). It is embedded by value in twenty-one bound services as of P127; a standalone Api app would need only Deps{DB, Repos, ApiVars, Events}.
@@ -273,13 +274,13 @@ Frontend structure: windows, workbench, editors, grids, state.
 - A reference no variable defines blocks the send (OQ-API-2). The renderer refuses it before HttpService.Send, and apivars.ResolveRequest refuses the same text defensively, listing the names; no request leaves.
 - {{$name}} dynamic values are P6's own extension of stage 1 substitution; Go is not involved in generating them.
 - substitute.ts's resolve() takes one optional fourth argument, dynamic?: (name: string) => string | null, consulted only inside the existing $-prefixed branch, so no scanning changes.
-- The send path supplies loadDynamicGenerator() from packages/api-core/src/http/dynamic/catalog.ts as the dynamic resolver; the live-preview unresolved-reference chip never does.
+- The send path supplies loadDynamicGenerator() from packages/api-core/src/http/dynamic/loader.ts as the dynamic resolver; the live-preview unresolved-reference chip never does.
 - Never generate dynamic values in the live-preview chip, because it is a computed re-running resolution on every keystroke and would mint a fresh UUID for {{$guid}} that the send would never use.
 - A recognised $name is generated per occurrence, not per send, so two {{$guid}} references in one request yield different values, matching Postman; the app has no pre-request script for reusing one value.
 - A recognised dynamic $name is classified resolved, the same as a stored variable; nothing downstream distinguishes them.
 - An unrecognised $name (typo, omitted Postman name, or argument form like {{$randomInt:1,100}}, since dynamic variables have no argument syntax) is left verbatim and classified dynamic, as Go's Resolve $ branch does; a send never fails over it.
 - The dynamic-variable vocabulary is 58 names using Postman's $name spellings, and is deliberately finite.
-- DYNAMIC_NAMES in catalog.ts is an eager const tuple with no faker import; each name maps to one @faker-js/faker@10.6.0 call in generators.ts, the lazy half reached only through a dynamic import().
+- DYNAMIC_NAMES in catalog.ts is an eager const tuple with no faker import; each name maps to one @faker-js/faker@10.6.0 call in generators.ts, the lazy half reached only through a dynamic import(), in loader.ts.
 - A dynamic name is included only when exactly one faker call produces it and it is plausibly useful in a URL, header or body; about 45 of Postman's 100+ names are deliberately excluded.
 - Faker 10 lacks internet.color and location.streetName, so they cannot be used for dynamic name mappings.
 - $timestamp and $isoTimestamp read the clock (Math.floor(Date.now() / 1000) and new Date().toISOString()) instead of calling faker, because Postman defines both as the current time.
@@ -424,4 +425,4 @@ Frontend structure: windows, workbench, editors, grids, state.
 - The gate is installed just before Connect, updated live on Update of a connected connection (limiter changed in place, slot and queue kept, no reconnect), and cleared in Disconnect. Ops queued on a cleared gate drain through it.
 - Row coloring (appearance.rowColoring, default on) is a per-column text colour derived from each column's typeClass via categoryForTypeClass, emitting tc-* classes themed in slickTheme.css; no background, stripe or hash. String-typed cells get no distinct colour, and turning the setting off removes colour entirely.
 - The renderer deliberately runs Vue in VDOM mode; Vapor mode was declined in P6 because hot paths already bypass VDOM diffing via the no-reactivity-on-row-data invariant, and partial adoption would ship both runtimes for one component. A Vue 3.6 upgrade keeps VDOM mode.
-
+- TS import boundaries (views, project, api, repo, state, packages, binding seams) are enforced by `.dependency-cruiser.json` via `bun run lint:deps`; Biome holds none.

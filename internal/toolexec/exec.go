@@ -100,12 +100,6 @@ func RunIO(ctx context.Context, path string, args []string, dir string, env []st
 	return spawn(ctx, spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true})
 }
 
-// RunIOTracked is RunIO that calls onStart with the pid and gets a done func called after the child
-// is reaped.
-func RunIOTracked(ctx context.Context, path string, args []string, dir string, env []string, stdin []byte, onStart func(pid int) (done func())) ([]byte, error) {
-	return spawn(ctx, spec{path: path, args: args, dir: dir, env: env, stdin: stdin, capture: true, onStart: onStart})
-}
-
 // Tail is RunIOTail's capture: the last stdout bytes and whether earlier ones were dropped.
 type Tail struct {
 	Stdout    []byte
@@ -127,7 +121,6 @@ type spec struct {
 	args, env []string
 	stdin     []byte
 	capture   bool
-	onStart   func(pid int) (done func())
 	// tail, when set, replaces the bounded stdout capture.
 	tail *tailBuffer
 }
@@ -195,16 +188,7 @@ func spawn(ctx context.Context, sp spec) ([]byte, error) {
 		}
 		cmd.Stdin = bytes.NewReader(sp.stdin)
 	}
-	var err error
-	if sp.onStart == nil {
-		err = cmd.Run()
-	} else if err = cmd.Start(); err == nil {
-		done := sp.onStart(cmd.Process.Pid)
-		err = cmd.Wait()
-		if done != nil {
-			done()
-		}
-	}
+	err := cmd.Run()
 	// On timeout or cancel a SIGTERM-ignoring group member can outlive the child and stopEscalate
 	// would disarm its SIGKILL, so kill the group outright first.
 	if ctx.Err() != nil && cmd.Process != nil {

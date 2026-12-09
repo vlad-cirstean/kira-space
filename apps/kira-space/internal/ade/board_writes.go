@@ -133,10 +133,13 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 	if err := b.requireRepos(args.CodeRepoIDs); err != nil {
 		return newTask{}, err
 	}
+	if err := b.checkNewTaskHost(args.HostID, kind); err != nil {
+		return newTask{}, err
+	}
 	var entryName string
 	task := model.AdeTask{
 		ID: ids.NewID(), Kind: kind, Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
-		HostURL: args.HostURL, CreatedAt: b.deps.Now().UnixMilli(), ParentID: parentID,
+		HostURL: args.HostURL, CreatedAt: b.deps.Now().UnixMilli(), ParentID: parentID, HostID: args.HostID,
 	}
 	if args.WorkflowID != "" {
 		if b.deps.Workflows == nil {

@@ -10,6 +10,8 @@ const (
 	KindMobilePairing Kind = "mobile-pairing"
 	KindUpdate        Kind = "update"
 	KindQuit          Kind = "quit"
+	// KindStopWork confirms Stop all; Ref is a host id, or "all".
+	KindStopWork Kind = "stop-work"
 	// KindMasking is a connection with columns that need a masking review
 	// (apps/kira-space/internal/maskreview); Ref is the connection id.
 	KindMasking Kind = "masking"

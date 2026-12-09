@@ -116,13 +116,8 @@ func NewParamAccumulator() (addParam func(any) int, params *[]any) {
 	}, &p
 }
 
-// BuildCountSQL builds "SELECT count(*) AS n FROM <relation> [WHERE ...]" for every relational
-// adapter.
-func BuildCountSQL(relationSQL string, filter *string) string {
-	return BuildCountSQLWhere(relationSQL, WhereClause(filter))
-}
-
-// BuildCountSQLWhere is BuildCountSQL for an already assembled WHERE clause.
+// BuildCountSQLWhere builds "SELECT count(*) AS n FROM <relation> [WHERE ...]" from an assembled
+// WHERE clause.
 func BuildCountSQLWhere(relationSQL, where string) string {
 	sqlParts := []string{"SELECT count(*) AS n", "FROM " + relationSQL}
 	if where != "" {

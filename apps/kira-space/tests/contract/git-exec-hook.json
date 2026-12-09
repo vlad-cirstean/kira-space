@@ -1,0 +1,89 @@
+{
+  "OpsService.Recent#hookFailed": [
+    {
+      "background": false,
+      "cancellable": false,
+      "category": "exec",
+      "command": "git -C <home>/kira-space-wts/api/<wt> commit -m b",
+      "commandTruncated": false,
+      "connectionId": null,
+      "durationMs": 0,
+      "error": "command exited non-zero\n\npre-commit blocked by hooktool\n",
+      "id": "<masked>",
+      "kind": "git",
+      "module": "exec",
+      "parentId": "",
+      "path": null,
+      "repeat": 1,
+      "repoName": "",
+      "repoRoot": "<masked>",
+      "rows": null,
+      "source": "MCP exec",
+      "startedAt": "<masked>",
+      "status": "error",
+      "steps": [
+        {
+          "argv": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git worktree list --porcelain -z",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git worktree list --porcelain -z",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git worktree list --porcelain -z",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git commit -m b",
+          "durationMs": 0,
+          "exitCode": 1,
+          "readOnly": false,
+          "status": "error",
+          "stderr": "pre-commit blocked by hooktool\n"
+        }
+      ],
+      "stepsDropped": 0,
+      "subject": "api",
+      "tabId": null,
+      "taskId": "<masked>",
+      "trigger": "mcp"
+    }
+  ]
+}

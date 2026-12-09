@@ -102,7 +102,6 @@ interface BandProps {
     hue: Hue;
     note: string;
     merges: boolean;
-    tip: string;
   }[];
   history: {
     key: string;
@@ -130,7 +129,6 @@ function spansOf(m: PlanModel, band: TimelineBand): BandProps['spans'] {
         },
       ),
       merges: s.merges,
-      tip: t('space.ade.plan.view.spanTip.tooltip', { day: dayLabel(m.cal, s.startDay) }),
     };
   });
 }

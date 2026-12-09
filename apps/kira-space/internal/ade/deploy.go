@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jellydator/ttlcache/v3"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -167,14 +168,15 @@ func (b *TaskBoard) refreshEnvScripts(codeRepoID string) {
 // resolveCommit resolves a stored sha in this clone; only found shas are cached (a fetch may bring
 // a missing one).
 func (sc *boardCtx) resolveCommit(ctx context.Context, sha string) (string, bool, error) {
-	if full, ok := sc.caches.commits.Get(sha); ok {
+	if it := sc.caches.commits.Get(sha); it != nil {
+		full := it.Value()
 		return full, true, nil
 	}
 	full, ok, err := sc.entry.ResolveCommit(ctx, sha)
 	if err != nil || !ok {
 		return "", false, err
 	}
-	sc.caches.commits.Add(sha, full)
+	sc.caches.commits.Set(sha, full, ttlcache.DefaultTTL)
 	return full, true, nil
 }
 

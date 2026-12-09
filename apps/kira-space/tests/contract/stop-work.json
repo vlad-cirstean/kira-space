@@ -1,0 +1,16 @@
+{
+  "WorkService.Live#running": {
+    "agents": 1,
+    "hosts": [
+      {
+        "host": "local",
+        "name": "",
+        "total": 3
+      }
+    ],
+    "keepable": 2,
+    "other": 1,
+    "runs": 0,
+    "scripts": 1
+  }
+}

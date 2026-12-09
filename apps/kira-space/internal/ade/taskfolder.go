@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -16,10 +17,19 @@ import (
 // kiraOwnedFiles are the task folder files only Kira writes; submit undoes edits to them.
 var kiraOwnedFiles = []string{"README.md", "task.yaml", "state.yaml"}
 
-// filesDir is the task's file folder, created; "" means no files root.
+// filesDir is the task's file folder, created; "" means no files root. A host task's is the path
+// in its host, which its store creates on first write.
 func (b *TaskBoard) filesDir(taskID string) (string, error) {
 	if b.deps.FilesDir == "" {
 		return "", nil
+	}
+	if host, err := b.hostOfTask(taskID); err != nil {
+		return "", err
+	} else if host != "" {
+		if b.deps.Hosts == nil {
+			return "", invalid("Docker hosts are not available")
+		}
+		return b.deps.Hosts.TaskRoot(taskID), nil
 	}
 	dir := filepath.Join(b.deps.FilesDir, pathSegment(taskID))
 	if err := fileservice.HostPrivate().MkdirAll(dir); err != nil {
@@ -41,6 +51,9 @@ func (b *TaskBoard) childFolders(taskID string) []string {
 	}
 	var dirs []string
 	for _, c := range children {
+		if c.HostID != "" {
+			continue // the folder is in its host: a path this machine's agent cannot use
+		}
 		if dir, err := b.filesDir(c.ID); err == nil && dir != "" {
 			dirs = append(dirs, dir)
 		}
@@ -76,12 +89,19 @@ func taskFolderAllows(dir string) []string {
 }
 
 func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (harness.HeadlessSpec, error) {
+	note, err := b.hostOpsNote(taskID)
+	if err != nil {
+		return spec, err
+	}
+	if note != "" {
+		spec.Prompt = strings.TrimRight(spec.Prompt, "\n") + "\n\n" + note
+	}
 	dir, err := b.filesDir(taskID)
 	if err != nil || dir == "" {
 		return spec, err
 	}
-	if err := fileservice.HostPrivate().MkdirAll(filepath.Join(dir, "handovers")); err != nil {
-		return spec, fmt.Errorf("create handovers folder: %w", err)
+	if err := b.makeHandovers(taskID, dir); err != nil {
+		return spec, err
 	}
 	b.writeStateNow(taskID)
 	children := b.childFolders(taskID)
@@ -92,17 +112,38 @@ func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (ha
 }
 
 func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
+	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
+		note, err := b.hostOpsNote(taskID)
+		if err != nil {
+			return err
+		}
+		if note != "" {
+			pa.Message = strings.TrimRight(pa.Message, "\n") + "\n\n" + note
+		}
+	}
 	dir, err := b.filesDir(taskID)
 	if err != nil || dir == "" {
 		return err
 	}
-	if err := fileservice.HostPrivate().MkdirAll(filepath.Join(dir, "handovers")); err != nil {
-		return fmt.Errorf("create handovers folder: %w", err)
+	if err := b.makeHandovers(taskID, dir); err != nil {
+		return err
 	}
 	b.writeStateNow(taskID)
 	children := b.childFolders(taskID)
 	pa.AddDirs = appendMissing(slices.Clone(pa.AddDirs), append([]string{dir}, children...)...)
 	pa.DisallowedTools = appendMissing(slices.Clone(pa.DisallowedTools), taskFolderDenies(append([]string{dir}, children...)...)...)
+	return nil
+}
+
+// makeHandovers creates the task's handovers folder here; a host task's folder is made by the
+// agent's own first write there.
+func (b *TaskBoard) makeHandovers(taskID, dir string) error {
+	if host, err := b.hostOfTask(taskID); err != nil || host != "" {
+		return err
+	}
+	if err := fileservice.HostPrivate().MkdirAll(filepath.Join(dir, "handovers")); err != nil {
+		return fmt.Errorf("create handovers folder: %w", err)
+	}
 	return nil
 }
 

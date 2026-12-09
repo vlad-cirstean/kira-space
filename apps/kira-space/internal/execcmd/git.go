@@ -332,16 +332,6 @@ func init() {
 	})
 }
 
-// GitReadVerb reports whether verb is a plain read verb of the git table.
-func GitReadVerb(verb string) bool {
-	for _, v := range gitReadVerbs {
-		if v == verb {
-			return true
-		}
-	}
-	return false
-}
-
 func renderGit(argv []string, _ RenderCtx) (Result, error) {
 	g, err := ParseGit(argv)
 	if err != nil {

@@ -33,6 +33,7 @@ type Server struct {
 	onEvent         func(harness.AgentEvent)
 	onStatusLine    func(string, harness.RateLimits)
 	statusLine      func() bool
+	curlPath        string
 
 	ln   *localsock.Listener
 	http *http.Server
@@ -52,13 +53,8 @@ func New(opts harness.HookOptions) (*Server, error) {
 		return nil, fmt.Errorf("claude hooks: %w", err)
 	}
 
-	shimBody, err := buildShim(curlPath, ln.SockPath)
-	if err != nil {
-		_ = ln.Close()
-		return nil, err
-	}
 	shimPath := filepath.Join(ln.Dir, "hook")
-	if err := renameio.WriteFile(shimPath, []byte(shimBody), 0o700); err != nil {
+	if err := renameio.WriteFile(shimPath, []byte(shimScript), 0o700); err != nil {
 		_ = ln.Close()
 		return nil, fmt.Errorf("claude hooks: write shim: %w", err)
 	}
@@ -87,7 +83,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 	s := &Server{
 		hooksPath: hooksPath, quotedHooksPath: quotedHooksPath, shimPath: shimPath,
 		quotedShim: quotedShim, onEvent: opts.OnEvent, onStatusLine: opts.OnStatusLine, statusLine: opts.StatusLine,
-		ln: ln,
+		curlPath: curlPath, ln: ln,
 	}
 	s.http = &http.Server{
 		Handler:           s.mux(),
@@ -180,15 +176,26 @@ func (s *Server) SettingsPath() string {
 	return s.hooksPath
 }
 
-// Env is the three variables a launch's shell needs: the tab id, and the shim's socket and token.
+// Env is what a launch's shell needs: the tab id, the shim's hook socket and token (a runner
+// replaces the pair with its own endpoint), the statusline pair, which always names this listener,
+// and the curl the shim runs.
 func (s *Server) Env(terminalID string) []string {
 	return []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
-		"KIRA_AGENT_HOOK_SOCKET=" + s.ln.SockPath,
-		"KIRA_AGENT_HOOK_TOKEN=" + s.ln.Token,
+		EnvHookSocket + "=" + s.ln.SockPath,
+		EnvHookToken + "=" + s.ln.Token,
+		"KIRA_AGENT_STATUSLINE_SOCKET=" + s.ln.SockPath,
+		"KIRA_AGENT_STATUSLINE_TOKEN=" + s.ln.Token,
+		"KIRA_AGENT_CURL=" + s.curlPath,
 		MCPToolTimeoutEnv,
 	}
 }
+
+// Env names a launch's hook endpoint takes from the runner relay.
+const (
+	EnvHookSocket = "KIRA_AGENT_HOOK_SOCKET"
+	EnvHookToken  = "KIRA_AGENT_HOOK_TOKEN"
+)
 
 // Close shuts the HTTP server down with a bounded context and removes the temp directory (shim,
 // hooks.json, socket).

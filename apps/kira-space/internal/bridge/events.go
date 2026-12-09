@@ -22,6 +22,9 @@ const (
 	ChannelMobileTerminals  = "kira:mobile:terminals"
 )
 
+// ChannelHostsChanged carries the whole Docker host list after any record or state change.
+const ChannelHostsChanged = "kira:hosts:changed"
+
 const ChannelCustomScriptsChanged = "kira:customScripts:changed"
 
 // ChannelGitCredential broadcasts the credential relay snapshot: every pending prompt.

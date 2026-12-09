@@ -43,8 +43,6 @@ func scopeOf(s harness.HeadlessSpec) scope {
 	return scope{user: s.Config != harness.ConfigNone && !s.Hermetic, project: s.Config == harness.ConfigAll}
 }
 
-func Script(s harness.HeadlessSpec) string { return script(s, envWords{}) }
-
 func script(s harness.HeadlessSpec, ew envWords) string {
 	bin := s.Bin
 	if bin == "" {

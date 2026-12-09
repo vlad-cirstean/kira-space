@@ -1,5 +1,6 @@
 import type { ScriptRunRestoreItem, ScriptRunStarted } from '@shared/domain/scriptRuns';
 import { t } from '@theme/i18n';
+import { errorText } from '@workbench/bridge/codedError';
 import type { RestoreRow } from '@workbench/restore/types';
 import { useAutomationsModule } from '../module';
 import { useScriptTabs } from '../scriptTabs';
@@ -42,20 +43,21 @@ export function runRestoreRows(
   }));
 }
 
-/** Opens a restored run's tab the way the run dialog does. */
-export function useOpenRestoredRun(): (
-  it: ScriptRunRestoreItem,
-  started: ScriptRunStarted,
-) => void {
+/** Opens each started run's tab the way the run dialog does, one after another; returns the open
+ * failures by run id. */
+export function useOpenRestoredRuns(): (
+  items: readonly ScriptRunRestoreItem[],
+  outcomes: readonly { runId: string; started: ScriptRunStarted | null }[],
+) => Promise<Map<string, string>> {
   const ctx = useAutomationsModule();
   const tabs = useScriptTabs();
-  return (it, started) => {
+  async function open(it: ScriptRunRestoreItem, started: ScriptRunStarted): Promise<void> {
     const key = { scriptId: it.scriptId, taskId: it.taskId, branchId: it.branchId };
     if (!started.terminal) {
       tabs.openRun({ ...key, runId: started.runId, label: it.scriptName });
       return;
     }
-    ctx.openTerminalTab({
+    await ctx.openTerminalTab({
       cwd: started.terminal.cwd,
       launch: {
         command: it.command,
@@ -69,5 +71,18 @@ export function useOpenRestoredRun(): (
       },
       replace: tabs.replaceTarget(key),
     });
+  }
+  return async (items, outcomes) => {
+    const errors = new Map<string, string>();
+    for (const o of outcomes) {
+      const it = items.find((i) => i.runId === o.runId);
+      if (!it || !o.started) continue;
+      try {
+        await open(it, o.started);
+      } catch (err) {
+        errors.set(o.runId, errorText(err));
+      }
+    }
+    return errors;
   };
 }

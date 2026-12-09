@@ -22,6 +22,7 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { errorText } from '@workbench/bridge/codedError';
 import BranchPicker from '@workbench/components/pickers/BranchPicker.vue';
 import { computed, ref, watch } from 'vue';
+import HostPicker from '../../hosts/HostPicker.vue';
 import { useRepos } from '../../repo/state/reposQueries';
 import AdeLinkTarget from './AdeLinkTarget.vue';
 import { firstWork, offsetToIso } from './board/calendar';
@@ -70,6 +71,7 @@ const title = ref('');
 const jira = ref('');
 const notes = ref('');
 const kind = ref<'task' | 'orchestrator'>('task');
+const hostId = ref('');
 const kindItems = computed(() => [
   { value: 'task', label: t('common.task.label'), testid: 'ade-nw-kind-task' },
   {
@@ -105,12 +107,14 @@ async function addNew(): Promise<void> {
       bases: {},
       day: model.value ? offsetToIso(today.value, firstWork(model.value.cal, 0)) : today.value,
       kind: kind.value,
+      hostId: kind.value === 'task' && hostId.value ? hostId.value : undefined,
     });
     ui.select(task.id);
     title.value = '';
     jira.value = '';
     notes.value = '';
     kind.value = 'task';
+    hostId.value = '';
     open.value = false;
   });
 }
@@ -237,6 +241,10 @@ async function pick(value: string): Promise<void> {
             t('space.ade.orchestrator.kind.orchestrator.hint')
           }}</FieldDescription>
         </Field>
+        <HostPicker
+          v-model="hostId"
+          :blocked="kind === 'orchestrator' ? t('space.hosts.picker.orchestrator.hint') : ''"
+        />
         <Field orientation="responsive">
           <div class="flex items-center gap-3">
             <Button

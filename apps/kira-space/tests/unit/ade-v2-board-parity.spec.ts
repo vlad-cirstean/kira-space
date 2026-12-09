@@ -452,7 +452,7 @@ describe('rebase-conflict check states', () => {
     expect(tagFor({ conflictsIfRebased: ['a.ts', 'b.ts'] })).toEqual([
       'Conflict',
       ['Rebase'],
-      'Conflicts with main if rebased: a.ts, b.ts',
+      'A rebase onto main would conflict in a.ts, b.ts',
     ]);
     expect(tagFor({})[0]).toBe('Clean');
   });

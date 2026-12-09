@@ -1,6 +1,9 @@
 package bridge
 
-import "github.com/kirathecat/kira-studio/internal/shell"
+import (
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
+	"github.com/kirathecat/kira-studio/internal/shell"
+)
 
 // Flusher is the quit-handshake ack seam; *shell.Quitter satisfies it.
 type Flusher interface{ Flushed(windowKey string) }
@@ -15,7 +18,18 @@ type LifecycleService struct {
 	// Quit answers the quit confirmation popup; Live counts the work a quit would stop.
 	Quit QuitControl
 	Live func() shell.QuitStatus
+	// Work records whether the quit stops the work that is live or leaves it running.
+	Work QuitWork
 }
+
+// QuitWork is the seam for the popup's choice. *livework.Service satisfies it.
+type QuitWork interface{ SetQuitStops(stop bool) }
+
+// The popup's answers to ConfirmQuit.
+const (
+	QuitWorkStop = "stop"
+	QuitWorkKeep = "keep"
+)
 
 // QuitControl is the quit-confirmation seam. *shell.Quitter satisfies it.
 type QuitControl interface {
@@ -44,11 +58,23 @@ func (s *LifecycleService) WindowFlushed(args LifecycleWindowFlushedArgs) {
 	}
 }
 
-// ConfirmQuit is the popup's "Quit anyway", fire-and-forget like Flushed.
-func (s *LifecycleService) ConfirmQuit() {
+type LifecycleConfirmQuitArgs struct {
+	Work string `json:"work"` // QuitWorkStop or QuitWorkKeep
+}
+
+// ConfirmQuit is the popup's "Stop all" or "Keep running". Any other value is refused and leaves
+// the popup up.
+func (s *LifecycleService) ConfirmQuit(args LifecycleConfirmQuitArgs) error {
+	if args.Work != QuitWorkStop && args.Work != QuitWorkKeep {
+		return ipcerr.Contract("work must be %q or %q", QuitWorkStop, QuitWorkKeep)
+	}
+	if s.Work != nil {
+		s.Work.SetQuitStops(args.Work == QuitWorkStop)
+	}
 	if s.Quit != nil {
 		s.Quit.ConfirmQuit()
 	}
+	return nil
 }
 
 // CancelQuit is the popup's Cancel.

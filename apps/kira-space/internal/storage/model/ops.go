@@ -18,10 +18,6 @@ var opKinds = map[string]bool{
 	"tables": true,
 }
 
-var opStatuses = map[string]bool{
-	"running": true, "ok": true, "error": true, "cancelled": true,
-}
-
 var opSources = map[string]bool{"user": true, "mcp": true}
 
 // ValidOpSource mirrors ops.ts's opSourceSchema.
@@ -29,6 +25,3 @@ func ValidOpSource(v string) bool { return opSources[v] }
 
 // ValidOpKind mirrors ops.ts's opKindSchema.
 func ValidOpKind(v string) bool { return opKinds[v] }
-
-// ValidOpStatus mirrors ops.ts's opStatusSchema.
-func ValidOpStatus(v string) bool { return opStatuses[v] }

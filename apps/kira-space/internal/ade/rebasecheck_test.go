@@ -62,7 +62,7 @@ func TestRebaseChecker_cacheKeyFailureAndVersionGate(t *testing.T) {
 	if !known || st.Check != conflictFailed || st.Reason != "fatal: bad object" || len(st.Paths) != 0 {
 		t.Fatalf("failure state %+v", st)
 	}
-	if _, cached := cache.Get(rebaseKey{"b2", "t1"}); cached {
+	if cache.Get(rebaseKey{"b2", "t1"}) != nil {
 		t.Fatal("failure was cached")
 	}
 	failNext.Store(false)

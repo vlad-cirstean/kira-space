@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/jellydator/ttlcache/v3"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -35,7 +37,8 @@ type containKey struct{ Base, Tip, Target string }
 
 func contains(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, baseTip, tip, targetTip string) (containment, error) {
 	key := containKey{baseTip, tip, targetTip}
-	if v, ok := caches.contain.Get(key); ok {
+	if it := caches.contain.Get(key); it != nil {
+		v := it.Value()
 		return v, nil
 	}
 	total, err := entry.CountRange(ctx, baseTip, tip)
@@ -52,7 +55,7 @@ func contains(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCach
 			return containment{}, err
 		}
 	}
-	caches.contain.Add(key, res)
+	caches.contain.Set(key, res, ttlcache.DefaultTTL)
 	return res, nil
 }
 
@@ -90,27 +93,29 @@ func containsOwn(ctx context.Context, entry *gitsession.RepoEntry, caches *repoC
 
 func isAncestorCached(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, older, newer string) (bool, error) {
 	key := tipPair{older, newer}
-	if v, ok := caches.ancestor.Get(key); ok {
+	if it := caches.ancestor.Get(key); it != nil {
+		v := it.Value()
 		return v, nil
 	}
 	v, err := entry.IsAncestor(ctx, older, newer)
 	if err != nil {
 		return false, err
 	}
-	caches.ancestor.Add(key, v)
+	caches.ancestor.Set(key, v, ttlcache.DefaultTTL)
 	return v, nil
 }
 
 func countRangeCached(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, from, to string) (int, error) {
 	key := tipPair{from, to}
-	if v, ok := caches.since.Get(key); ok {
+	if it := caches.since.Get(key); it != nil {
+		v := it.Value()
 		return v, nil
 	}
 	v, err := entry.CountRange(ctx, from, to)
 	if err != nil {
 		return 0, err
 	}
-	caches.since.Add(key, v)
+	caches.since.Set(key, v, ttlcache.DefaultTTL)
 	return v, nil
 }
 
@@ -119,8 +124,10 @@ func squashMerged(ctx context.Context, entry *gitsession.RepoEntry, caches *repo
 	if err != nil || id == "" {
 		return false, err
 	}
-	set, ok := caches.patchIDs.Get(targetTip)
-	if !ok {
+	var set map[string]struct{}
+	if it := caches.patchIDs.Get(targetTip); it != nil {
+		set = it.Value()
+	} else {
 		ids, err := entry.RecentPatchIDs(ctx, targetTip, patchIDScan)
 		if err != nil {
 			return false, err
@@ -129,7 +136,7 @@ func squashMerged(ctx context.Context, entry *gitsession.RepoEntry, caches *repo
 		for _, i := range ids {
 			set[i] = struct{}{}
 		}
-		caches.patchIDs.Add(targetTip, set)
+		caches.patchIDs.Set(targetTip, set, ttlcache.DefaultTTL)
 	}
 	_, found := set[id]
 	return found, nil

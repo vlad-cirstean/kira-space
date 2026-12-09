@@ -26,6 +26,8 @@ export interface SessionView {
   /** Branch name; `''` for a task-level session. */
   branch: string;
   worktree: string;
+  /** The task's Docker host; '' runs on this computer. */
+  hostId: string;
   step: string;
   run: Run | null;
   /** Strip tab name: `Implement · repo`, or `Review agent`. */
@@ -70,6 +72,7 @@ export function sessionView(s: Session, look: SessionLookup): SessionView {
     repo,
     branch: branchName,
     worktree: branch?.worktree || s.cwd,
+    hostId: task?.hostId ?? '',
     step,
     run,
     tabName,

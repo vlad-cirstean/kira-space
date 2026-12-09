@@ -8,6 +8,7 @@ export const promptKindSchema = /*#__PURE__*/ z.enum([
   'mobile-pairing',
   'update',
   'quit',
+  'stop-work',
   'handover',
   'masking',
   'approval',
@@ -25,10 +26,28 @@ export const routedPromptSchema = /*#__PURE__*/ z.object({
 });
 export type RoutedPrompt = z.infer<typeof routedPromptSchema>;
 
-// The live work a quit would stop (internal/shell.QuitStatus).
-export interface QuitStatus {
-  asking: boolean;
+// The live work by kind (apps/kira-space/internal/livework.Summary); keepable is what a quit can
+// leave running.
+export interface RunningWork {
   agents: number;
   runs: number;
   scripts: number;
+  other: number;
+  keepable: number;
+}
+
+// The work a quit would stop (internal/shell.QuitStatus).
+export interface QuitStatus extends RunningWork {
+  asking: boolean;
+}
+
+// The work on one host: "local" is this computer.
+export interface HostWork {
+  host: string;
+  name: string;
+  total: number;
+}
+
+export interface WorkSummary extends RunningWork {
+  hosts: HostWork[];
 }

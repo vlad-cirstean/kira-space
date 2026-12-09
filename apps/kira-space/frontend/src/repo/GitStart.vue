@@ -3,9 +3,7 @@ import CodiconIcon from '@theme/CodiconIcon.vue';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import ModuleStart from '@workbench/components/ModuleStart.vue';
-import { useAdeReposUiStore } from '../ade/v2/state/adeReposUi';
-
-const reposUi = useAdeReposUiStore();
+import { openAdeRepos } from '../ade/v2/state/adeView';
 </script>
 
 <template>
@@ -18,7 +16,7 @@ const reposUi = useAdeReposUiStore();
       variant="dialog-primary"
       size="kira-lg"
       data-testid="git-start-import"
-      @click="reposUi.open()"
+      @click="openAdeRepos()"
     >
       <CodiconIcon name="repo" :size="13" />
       {{ t('space.repo.manage.label') }}

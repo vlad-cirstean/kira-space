@@ -18,7 +18,9 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import PanelBar from '@workbench/components/PanelBar.vue';
 import { computed, onUnmounted, useTemplateRef, watch } from 'vue';
 import { control } from '../../../bridge/control';
+import HostNotice from '../../../hosts/HostNotice.vue';
 import { requestReveal } from '../../../views/repo/reveal';
+import { useTaskHostId } from '../readQueries';
 import AdeFileSearch from './AdeFileSearch.vue';
 import AdeFileTree from './AdeFileTree.vue';
 import AdeFileViewer from './AdeFileViewer.vue';
@@ -34,6 +36,7 @@ const searchStore = useAdeFileSearchStore();
 const queryClient = useQueryClient();
 
 const { targets } = useTaskFileTargets(() => props.taskId);
+const hostId = useTaskHostId(() => props.taskId);
 const view = computed(() => filesUi.view);
 const branchId = computed(
   () =>
@@ -123,6 +126,7 @@ const pane = useLiveSize(
     data-testid="ade-files-empty"
   />
   <div v-else class="flex h-full min-h-0 flex-col" data-testid="ade-files-body">
+    <HostNotice kind="pane" :host-id="hostId" />
     <PanelBar class="flex-row flex-wrap items-center">
       <NativeSelect
         v-if="targets.length > 1"

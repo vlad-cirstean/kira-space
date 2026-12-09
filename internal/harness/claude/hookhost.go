@@ -1,6 +1,8 @@
 package claude
 
 import (
+	"errors"
+
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude/hooks"
 )
@@ -16,3 +18,13 @@ func (*Provider) StartHooks(o harness.HookOptions) (harness.HookListener, error)
 
 // UsageWindows: the statusline and the stream both carry the 5-hour and weekly windows.
 func (*Provider) UsageWindows() bool { return true }
+
+// DecodeHook is how a runner-relayed hook body becomes an event; an event Kira does not track
+// reports false.
+func (*Provider) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, bool, error) {
+	ev, err := hooks.DecodeEvent(terminalID, body)
+	if errors.Is(err, hooks.ErrUnknownEvent) {
+		return harness.AgentEvent{}, false, nil
+	}
+	return ev, err == nil, err
+}

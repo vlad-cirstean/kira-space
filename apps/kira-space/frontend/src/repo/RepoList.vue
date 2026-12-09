@@ -23,7 +23,7 @@ import TextPromptDialog from '@workbench/prompt/TextPromptDialog.vue';
 import { useTextPrompt } from '@workbench/prompt/useTextPrompt';
 import { type MenuItem, useContextMenuStore } from '@workbench/state/contextMenu';
 import { computed, ref, useTemplateRef, watch } from 'vue';
-import { useAdeReposUiStore } from '../ade/v2/state/adeReposUi';
+import { openAdeRepos } from '../ade/v2/state/adeView';
 import { useCodeReposStore } from '../state/coderepos';
 import { openRepoTerminalTab } from '../state/repoTabs';
 import { useTerminalsStore } from '../state/terminals';
@@ -48,7 +48,6 @@ const worktreeLists = useRepoWorktreeLists(() => worktreesStore.expandedRows);
 const repoLinksStore = useRepoLinksStore();
 const visibility = useRepoVisibilityStore();
 const terminalsStore = useTerminalsStore();
-const reposUi = useAdeReposUiStore();
 
 // Every top-level repo hidden and Show hidden off: empty by choice, not for lack of imports.
 const allHidden = computed(() => visibility.listed.length === 0 && visibility.hasHidden);
@@ -198,7 +197,7 @@ function repoMenuItems(repo: RepoSummary): MenuItem[] {
       id: 'configure',
       label: t('space.repo.panel.configure.label'),
       icon: 'settings-gear',
-      run: () => reposUi.open({ repoId: repo.id }),
+      run: () => openAdeRepos({ repoId: repo.id }),
     },
     {
       type: 'submenu' as const,

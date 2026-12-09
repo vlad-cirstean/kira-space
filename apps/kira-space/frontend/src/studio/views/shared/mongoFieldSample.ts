@@ -4,7 +4,7 @@
 import type { Completion } from '@workbench/editor/fieldCompletion';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
-import { rowKey } from '../../project/state/tree';
+import { rowKey } from '../../project/rowKey';
 import { MONGO_QUERY_OPERATORS, MONGO_VALUE_CONSTRUCTORS } from './mongoVocabulary';
 
 // Same bare-identifier rule as the Mongo literal parser; other fields must be quoted.

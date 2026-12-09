@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hashicorp/golang-lru/v2/expirable"
+	"github.com/jellydator/ttlcache/v3"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -41,11 +41,15 @@ const (
 // idemStore keys entries by device and key; begin is check-then-add under a mutex.
 type idemStore struct {
 	mu sync.Mutex
-	c  *expirable.LRU[string, *idemEntry]
+	c  *ttlcache.Cache[string, *idemEntry]
 }
 
 func newIdemStore(ttl time.Duration) *idemStore {
-	return &idemStore{c: expirable.NewLRU[string, *idemEntry](idemCapacity, nil, ttl)}
+	return &idemStore{c: ttlcache.New[string, *idemEntry](
+		ttlcache.WithCapacity[string, *idemEntry](idemCapacity),
+		ttlcache.WithTTL[string, *idemEntry](ttl),
+		ttlcache.WithDisableTouchOnHit[string, *idemEntry](),
+	)}
 }
 
 func idemID(device, key string) string { return device + "|" + key }
@@ -56,7 +60,8 @@ func (st *idemStore) begin(device, key, route string) (*idemEntry, idemOutcome) 
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	id := idemID(device, key)
-	if e, ok := st.c.Get(id); ok {
+	if it := st.c.Get(id); it != nil {
+		e := it.Value()
 		if e.route != route {
 			return e, idemMismatch
 		}
@@ -68,7 +73,7 @@ func (st *idemStore) begin(device, key, route string) (*idemEntry, idemOutcome) 
 		}
 	}
 	e := &idemEntry{route: route, done: make(chan struct{})}
-	st.c.Add(id, e)
+	st.c.Set(id, e, ttlcache.DefaultTTL)
 	return e, idemFresh
 }
 
@@ -78,7 +83,7 @@ func (st *idemStore) finish(device, key string, e *idemEntry, status int, ctype 
 	st.mu.Lock()
 	defer st.mu.Unlock()
 	if status == 0 || status >= http.StatusInternalServerError {
-		st.c.Remove(idemID(device, key))
+		st.c.Delete(idemID(device, key))
 		return
 	}
 	e.status, e.ctype, e.body = status, ctype, body

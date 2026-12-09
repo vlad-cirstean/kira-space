@@ -1,3 +1,5 @@
+import { useDebounceFn } from '@vueuse/core';
+import { TIMING } from '@workbench/behaviour/timing';
 import type { Column, SlickEvent } from 'slickgrid';
 import { SlickGrid } from 'slickgrid';
 import {
@@ -81,6 +83,7 @@ export function clampColumnOverscan(
 // WebKit restyles every element when a <style> is removed or a CSSOM rule mutates (~55 ms); an
 // appended sheet or a root custom property restyles only what it touches.
 const COLUMN_RULE_CHUNK = 256;
+
 let columnRuleCapacity = 0;
 
 function ensureColumnRules(columnCount: number): void {
@@ -111,10 +114,12 @@ function ensureColumnRules(columnCount: number): void {
  * `SlickGrid` subclass overriding `getRenderedRange`, the one coupling point to SlickGrid
  * internals: its 3-row runway is smaller than this app's (~20) and not velocity-scaled.
  * `setScroller` reparents the scrolling `.slick-header` into the viewport as a sticky strip; the
- * gutter (`alwaysRenderColumn`) is a per-row sticky cell. On a `slickgrid` bump re-check:
+ * gutter (`alwaysRenderColumn`) is `absolute`, pinned by `--kira-gutter-x` (`pinGutter`) and
+ * per-row `position: sticky` only while a sideways scroll runs. On a `slickgrid` bump re-check:
  * `getRenderedRange()` returning `{ top, bottom, leftPx, rightPx }`, `_headerScrollContainer`,
  * `_viewportScrollContainerY`, `Utils.height`/`Utils.offset`, `scrollToX`'s `translate3d`
- * (neutralized in CSS), `_handleScroll`'s 0.8 threshold, `alwaysRenderColumn` culling.
+ * (neutralized in CSS), `_handleScroll`'s 0.8 threshold, `alwaysRenderColumn` culling, and that no
+ * per-row `position: sticky` cell composites every row.
  */
 // `Column<T>`'s `field` recursion cannot fit db column names.
 // biome-ignore lint/suspicious/noExplicitAny: see comment above.
@@ -155,6 +160,10 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
    * `chaseHandle`.
    */
   declare private chaseSeenSeq: number;
+
+  /** Last `--kira-gutter-x` written; `declare`d like `chaseHandle`. */
+  declare private gutterX: number | undefined;
+  declare private unstickGutter: ReturnType<typeof useDebounceFn> | undefined;
 
   /**
    * Cached average column width: recomputed on new columns or `onColumnsResized`, since a resize
@@ -228,8 +237,9 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     const box = this._container;
     box.classList.add('kira-sg');
     const gutter = this.columns[0]?.alwaysRenderColumn ? this.columns[0] : undefined;
-    box.classList.toggle('kira-sticky-gutter', gutter !== undefined);
+    box.classList.toggle('kira-pinned-gutter', gutter !== undefined);
     box.style.setProperty('--sg-gutter-w', `${gutter?.width ?? 0}px`);
+    box.style.setProperty('--kira-gutter-x', '0px');
     box.style.setProperty('--sg-top-panel-h', `${o.topPanelHeight}px`);
     box.style.setProperty('--sg-preheader-h', `${o.preHeaderPanelHeight}px`);
     box.style.setProperty('--sg-topheader-h', `${o.topHeaderPanelHeight}px`);
@@ -289,11 +299,11 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
   }
 
   /**
-   * The sticky gutter hides the leftmost gutter-width px, so the visible data band is narrower than
+   * The pinned gutter hides the leftmost gutter-width px, so the visible data band is narrower than
    * stock assumes.
    */
   protected override internalScrollColumnIntoView(left: number, right: number): void {
-    if (!this._container.classList.contains('kira-sticky-gutter')) {
+    if (!this._container.classList.contains('kira-pinned-gutter')) {
       super.internalScrollColumnIntoView(left, right);
       return;
     }
@@ -348,11 +358,35 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
    * buffer to `OVERSCAN_PX`, so render from 20 px on the same rAF path.
    */
   protected override _handleScroll(eventType?: 'mousewheel' | 'scroll' | 'system'): boolean {
+    const dx = Math.abs(this.scrollLeft - this.prevScrollLeft);
+    const dy = Math.abs(this.scrollTop - this.prevScrollTop);
     const moved = super._handleScroll(eventType);
+    this.pinGutter(dx > dy);
     if (moved && Math.abs(this.scrollLeft - this.lastRenderedScrollLeft) > 20) {
       this.enqueueSingleViewportRender();
     }
     return moved;
+  }
+
+  /**
+   * Gutter follows `scrollLeft` through `--kira-gutter-x`; a horizontal-dominant scroll also adds
+   * `kira-gutter-sticky` (native pin, no one-frame lag) until `TIMING.gutterUnstick` after the
+   * last such event. Vertical scroll never touches layers.
+   */
+  private pinGutter(horizontal: boolean): void {
+    const box = this._container;
+    if (this._options.rtl || !box.classList.contains('kira-pinned-gutter')) return;
+    if (this.scrollLeft !== this.gutterX) {
+      this.gutterX = this.scrollLeft;
+      box.style.setProperty('--kira-gutter-x', `${this.scrollLeft}px`);
+    }
+    if (!horizontal) return;
+    box.classList.add('kira-gutter-sticky');
+    // `useDebounceFn` has no `cancel` here: a timer pending at `destroy` finds `_container` nulled.
+    this.unstickGutter ??= useDebounceFn(() => {
+      this._container?.classList.remove('kira-gutter-sticky');
+    }, TIMING.gutterUnstick);
+    void this.unstickGutter();
   }
 
   /** A catch-up render pending at unmount would re-enter `render()` against a torn-down grid. */
@@ -363,6 +397,8 @@ export class KiraSlickGrid extends SlickGrid<RowHandle, Column<any>> {
     this.chaseHandle = 0;
     this.chaseWanted = false;
     this.chaseSeenSeq = -1;
+    this.unstickGutter = undefined;
+    this.gutterX = undefined;
     super.destroy(shouldDestroyAllElements);
   }
 

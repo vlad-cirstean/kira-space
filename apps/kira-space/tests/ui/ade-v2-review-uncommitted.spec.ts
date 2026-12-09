@@ -4,7 +4,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
-import { GIT, reviewControl, t, target } from './support/reviewHunkDiff';
+import { GIT, reviewControl, t, target, webAppRepoControl } from './support/reviewHunkDiff';
 import type { ControlSnapshot } from './support/types';
 
 // Review code on a branch with only uncommitted changes. Backend half: adeflow
@@ -39,9 +39,8 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   await btn.locator('xpath=..').hover();
   const tooltip = page.locator(tip);
   await expect(tooltip).toContainText('uncommitted change');
-  await expect(tooltip).toContainText('no commits on top of');
+  await expect(tooltip).toContainText('no commits yet');
   await expect(tooltip.locator('[data-var="branch"]')).toHaveText(facts.name);
-  await expect(tooltip.locator('[data-var="base"]')).toHaveText(facts.base);
   await page.mouse.move(0, 0);
 
   await page.locator(`${card('T_deps')} ${t('ade-card-head')}`).click();
@@ -102,23 +101,7 @@ const diff = {
   worktree: { ...sideText, text: 'y\n' },
   contentHash: working.contentHashes[working.files[0]?.path ?? ''],
 };
-const REPOS: ControlSnapshot[] = [
-  { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-  {
-    channel: IPC.codeWorkspaceListRepos,
-    response: [
-      {
-        id: target.codeRepoId,
-        name: 'web-app',
-        root: '/tmp/web-app',
-        repoId: target.gitRepoId,
-        sortOrder: 1,
-        color: 'none',
-        createdAt: '2026-01-01T00:00:00.000Z',
-      },
-    ],
-  },
-];
+const REPOS: ControlSnapshot[] = [...webAppRepoControl()];
 const control = (files: object[]) =>
   reviewControl([
     ...REPOS,

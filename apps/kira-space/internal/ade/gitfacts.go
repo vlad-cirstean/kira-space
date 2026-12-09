@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	lru "github.com/hashicorp/golang-lru/v2"
+	"github.com/jellydator/ttlcache/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -45,14 +45,14 @@ type branchFactsValue struct {
 }
 
 type repoCaches struct {
-	branch   *lru.Cache[branchFactsKey, branchFactsValue]
+	branch   *ttlcache.Cache[branchFactsKey, branchFactsValue]
 	pairs    *rebaseCache // (tipA, tipB) -> conflicted paths of the pair's merge-tree
-	contain  *lru.Cache[containKey, containment]
-	patchIDs *lru.Cache[string, map[string]struct{}] // target tip -> patch ids of its recent commits
-	commits  *lru.Cache[string, string]              // printed sha -> full commit id (found shas only)
-	ancestor *lru.Cache[tipPair, bool]               // (older, newer) -> older is an ancestor of newer
-	since    *lru.Cache[tipPair, int]                // (older, newer) -> commits in older..newer
-	counts   *lru.Cache[tipPair, [2]int]             // (left, right) -> ahead, behind of left...right
+	contain  *ttlcache.Cache[containKey, containment]
+	patchIDs *ttlcache.Cache[string, map[string]struct{}] // target tip -> patch ids of its recent commits
+	commits  *ttlcache.Cache[string, string]              // printed sha -> full commit id (found shas only)
+	ancestor *ttlcache.Cache[tipPair, bool]               // (older, newer) -> older is an ancestor of newer
+	since    *ttlcache.Cache[tipPair, int]                // (older, newer) -> commits in older..newer
+	counts   *ttlcache.Cache[tipPair, [2]int]             // (left, right) -> ahead, behind of left...right
 
 	ancestryMu  sync.Mutex
 	ancestrySig string
@@ -62,14 +62,14 @@ type repoCaches struct {
 type tipPair struct{ from, to string }
 
 func newRepoCaches() *repoCaches {
-	b, _ := lru.New[branchFactsKey, branchFactsValue](branchFactsCacheCap)
-	m, _ := lru.New[rebaseKey, []string](mergeTreeCacheCap)
-	c, _ := lru.New[containKey, containment](branchFactsCacheCap)
-	p, _ := lru.New[string, map[string]struct{}](patchIDCacheCap)
-	r, _ := lru.New[string, string](patchIDCacheCap)
-	a, _ := lru.New[tipPair, bool](branchFactsCacheCap)
-	n, _ := lru.New[tipPair, int](branchFactsCacheCap)
-	k, _ := lru.New[tipPair, [2]int](branchFactsCacheCap)
+	b := ttlcache.New[branchFactsKey, branchFactsValue](ttlcache.WithCapacity[branchFactsKey, branchFactsValue](branchFactsCacheCap))
+	m := ttlcache.New[rebaseKey, []string](ttlcache.WithCapacity[rebaseKey, []string](mergeTreeCacheCap))
+	c := ttlcache.New[containKey, containment](ttlcache.WithCapacity[containKey, containment](branchFactsCacheCap))
+	p := ttlcache.New[string, map[string]struct{}](ttlcache.WithCapacity[string, map[string]struct{}](patchIDCacheCap))
+	r := ttlcache.New[string, string](ttlcache.WithCapacity[string, string](patchIDCacheCap))
+	a := ttlcache.New[tipPair, bool](ttlcache.WithCapacity[tipPair, bool](branchFactsCacheCap))
+	n := ttlcache.New[tipPair, int](ttlcache.WithCapacity[tipPair, int](branchFactsCacheCap))
+	k := ttlcache.New[tipPair, [2]int](ttlcache.WithCapacity[tipPair, [2]int](branchFactsCacheCap))
 	return &repoCaches{branch: b, pairs: m, contain: c, patchIDs: p, commits: r, ancestor: a, since: n, counts: k}
 }
 
@@ -163,7 +163,8 @@ func mainDisplay(full string) (name, ref string) {
 func aheadBehind(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, left, right string) (int, int, error) {
 	key := tipPair{from: left, to: right}
 	if caches != nil {
-		if v, ok := caches.counts.Get(key); ok {
+		if it := caches.counts.Get(key); it != nil {
+			v := it.Value()
 			return v[0], v[1], nil
 		}
 	}
@@ -172,7 +173,7 @@ func aheadBehind(ctx context.Context, entry *gitsession.RepoEntry, caches *repoC
 		return 0, 0, err
 	}
 	if caches != nil {
-		caches.counts.Add(key, [2]int{ahead, behind})
+		caches.counts.Set(key, [2]int{ahead, behind}, ttlcache.DefaultTTL)
 	}
 	return ahead, behind, nil
 }
@@ -288,7 +289,8 @@ func remoteTwin(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 // repeated per board build; ids are immutable.
 func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCaches, parentTip, tip string) (branchFactsValue, error) {
 	key := branchFactsKey{TipParent: parentTip, TipBranch: tip}
-	if v, ok := caches.branch.Get(key); ok {
+	if it := caches.branch.Get(key); it != nil {
+		v := it.Value()
 		return v, nil
 	}
 	ahead, behind, err := entry.AheadBehind(ctx, tip, parentTip)
@@ -300,7 +302,7 @@ func rangeFacts(ctx context.Context, entry *gitsession.RepoEntry, caches *repoCa
 		return branchFactsValue{}, err
 	}
 	v := branchFactsValue{Ahead: ahead, Behind: behind, Files: files}
-	caches.branch.Add(key, v)
+	caches.branch.Set(key, v, ttlcache.DefaultTTL)
 	return v, nil
 }
 

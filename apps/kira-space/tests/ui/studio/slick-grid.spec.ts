@@ -1,8 +1,5 @@
-import { DATA_OP } from '@shared/protocol/dataOps';
-import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { connectAndExpand } from './support/connect';
@@ -16,215 +13,23 @@ import {
   mutationsForScroll,
 } from './support/grid';
 import {
-  APP_CHILDREN,
-  APP_PATH,
   BIG_ROWS_PATH,
   bigRowsFixture,
   bigRowsHugePage,
-  connectAndExpandControl,
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
+import {
+  CONTROL,
+  connectAndOpenSpikeGrid,
+  PORT,
+  ROW_COUNT,
+  SPIKE_GRID_PATH,
+} from './support/spikeGrid';
 import { findRow, openRowMenu, settleFrames } from './support/tree';
 
 // Sandbox-provable exit criteria for SlickGrid, the only engine `relaunch()` boots.
-
-const CONNECTION_ID = 'conn-slick-spike';
-const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Slick Spike DB', 'magenta');
-const SPIKE_GRID_PATH = `${APP_PATH}/table:spike_grid`;
-const ROW_COUNT = 1000;
-const TEXT_COLUMNS = 57; // 60 data columns, 61 with the gutter
-
-function spikeGridColumns(): ColumnDescriptor[] {
-  const cols: ColumnDescriptor[] = [
-    {
-      name: 'id',
-      dataType: 'integer',
-      typeClass: 'number',
-      nullable: false,
-      isPrimaryKey: true,
-      generated: false,
-    },
-    {
-      name: 'active',
-      dataType: 'boolean',
-      typeClass: 'boolean',
-      nullable: false,
-      isPrimaryKey: false,
-      generated: false,
-    },
-    {
-      name: 'created_at',
-      dataType: 'timestamp',
-      typeClass: 'temporal',
-      nullable: false,
-      isPrimaryKey: false,
-      generated: false,
-    },
-  ];
-  for (let j = 1; j <= TEXT_COLUMNS; j++) {
-    cols.push({
-      name: `col${j}`,
-      dataType: 'text',
-      typeClass: 'text',
-      nullable: false,
-      isPrimaryKey: false,
-      generated: false,
-    });
-  }
-  return cols;
-}
-
-function spikeGridRow(i: number): (string | null)[] {
-  const row: (string | null)[] = [
-    String(i),
-    i % 2 === 0 ? 'true' : 'false',
-    '2024-01-15T10:23:45Z',
-  ];
-  for (let j = 1; j <= TEXT_COLUMNS; j++) row.push(`row ${i} col ${j}`);
-  return row;
-}
-
-function spikeGridRows(count: number): (string | null)[][] {
-  return Array.from({ length: count }, (_, i) => spikeGridRow(i));
-}
-
-function spikeGridMeta() {
-  const columns = [
-    {
-      name: 'id',
-      position: 1,
-      dataType: 'integer',
-      nullable: false,
-      defaultExpr: null,
-      isPrimaryKey: true,
-      comment: null,
-    },
-    {
-      name: 'active',
-      position: 2,
-      dataType: 'boolean',
-      nullable: false,
-      defaultExpr: null,
-      isPrimaryKey: false,
-      comment: null,
-    },
-    {
-      name: 'created_at',
-      position: 3,
-      dataType: 'timestamp',
-      nullable: false,
-      defaultExpr: null,
-      isPrimaryKey: false,
-      comment: null,
-    },
-  ];
-  for (let j = 1; j <= TEXT_COLUMNS; j++) {
-    columns.push({
-      name: `col${j}`,
-      position: j + 3,
-      dataType: 'text',
-      nullable: false,
-      defaultExpr: null,
-      isPrimaryKey: false,
-      comment: null,
-    });
-  }
-  return {
-    path: SPIKE_GRID_PATH,
-    kind: 'table' as const,
-    name: 'spike_grid',
-    qualifiedName: 'app.spike_grid',
-    columns,
-    primaryKey: ['id'],
-    foreignKeys: [],
-    referencedBy: [],
-    indexes: [
-      { name: 'spike_grid_pkey', columns: ['id'], unique: true, primary: true, method: 'btree' },
-    ],
-    rowEstimate: ROW_COUNT,
-    comment: null,
-  };
-}
-
-const APP_CHILDREN_WITH_SPIKE_GRID = [
-  ...APP_CHILDREN,
-  {
-    kind: 'table',
-    name: 'spike_grid',
-    path: SPIKE_GRID_PATH,
-    hasChildren: false,
-    detail: `~${ROW_COUNT} rows`,
-  },
-];
-
-function readSnapshot(pageSize: number): PortSnapshot {
-  return {
-    op: DATA_OP.read,
-    payload: {
-      connectionId: CONNECTION_ID,
-      path: SPIKE_GRID_PATH,
-      projection: null,
-      filter: null,
-      sort: null,
-      pageSize,
-      cursor: { mode: 'offset', offset: 0 },
-    },
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: spikeGridColumns(),
-        rows: spikeGridRows(pageSize),
-        position: {
-          offset: 0,
-          pageSize,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  };
-}
-
-const CONTROL: ControlSnapshot[] = [
-  ...newConnectionControl(postgresCreateArgs('Slick Spike DB'), CONNECTION_SUMMARY),
-  ...connectAndExpandControl(CONNECTION_ID).map((snap) =>
-    snap.channel === IPC.treeChildren && (snap.args as { path?: string })?.path === APP_PATH
-      ? {
-          ...snap,
-          response: { nodes: APP_CHILDREN_WITH_SPIKE_GRID, source: 'server', truncated: false },
-        }
-      : snap,
-  ),
-  {
-    channel: IPC.treeDescribe,
-    args: { connectionId: CONNECTION_ID, path: SPIKE_GRID_PATH, refresh: false, tabId: null },
-    response: { meta: spikeGridMeta(), source: 'server' },
-  },
-];
-
-const PORT: PortSnapshot[] = [readSnapshot(100), readSnapshot(1000)];
-
-async function connectAndOpenSpikeGrid(
-  page: import('@playwright/test').Page,
-  readySelector = '[data-testid="data-grid"] .slick-cell',
-): Promise<void> {
-  await connectAndExpand(page, 'Slick Spike DB');
-
-  const row = await findRow(page, SPIKE_GRID_PATH);
-  await row.dblclick();
-  await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-  await page.click('[data-testid="page-size-1000"]');
-  await expect
-    .poll(async () => page.locator(readySelector).count(), { timeout: 15_000 })
-    .toBeGreaterThan(0);
-}
 
 async function reopenSpikeGridTab(page: import('@playwright/test').Page): Promise<void> {
   await openRowMenu(page, SPIKE_GRID_PATH);
@@ -995,7 +800,7 @@ test('P22b D17 — a staged insert row scrolls into view, and a discard does not
   await expect(viewport.evaluate((el) => el.scrollTop)).resolves.toBe(0);
 });
 
-// The gutter is a per-row sticky cell in the same scroller as the rows.
+// The gutter is a per-row cell pinned by KiraSlickGrid in the same scroller as the rows.
 test('P182 — the gutter moves with the rows in the same task as a scrollTop write and stays pinned when scrolled right', async ({
   relaunch,
 }) => {
@@ -1525,4 +1330,88 @@ test('P182 — the last row is reachable by keyboard and by native scroll, and a
     max: el.scrollHeight - el.clientHeight,
   }));
   expect(Math.abs(end.scrollTop - end.max)).toBeLessThanOrEqual(1);
+});
+
+test('P848 — fast vertical scroll keeps the viewport covered and the gutter pinned without sticky', async ({
+  relaunch,
+  consoleErrors,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await connectAndOpenSpikeGrid(page);
+  const viewport = rightViewport(page);
+  await expect(gutterCell(page, 0)).toBeVisible();
+
+  // Per step size (sync-render and throttle paths): frames until mounted rows cover the band.
+  const worstFrames = await viewport.evaluate(async (el) => {
+    const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+    const header = el.querySelector<HTMLElement>('.kira-sticky-header')?.offsetHeight ?? 0;
+    const covered = (): boolean => {
+      let top = Number.POSITIVE_INFINITY;
+      let bottom = Number.NEGATIVE_INFINITY;
+      for (const row of el.querySelectorAll<HTMLElement>('.grid-canvas .slick-row')) {
+        const y = Number(/translateY\((-?[\d.]+)px\)/.exec(row.style.transform)?.[1] ?? 0);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + row.offsetHeight);
+      }
+      return top <= el.scrollTop && bottom >= el.scrollTop + el.clientHeight - header;
+    };
+    let worst = 0;
+    for (const step of [600, 2000]) {
+      el.scrollTop = 0;
+      await nextFrame();
+      for (let i = 0; i < 25; i++) {
+        el.scrollTop += step;
+        await nextFrame();
+        let frames = 0;
+        while (!covered() && frames < 10) {
+          await nextFrame();
+          frames++;
+        }
+        worst = Math.max(worst, frames);
+      }
+    }
+    return worst;
+  });
+  expect(worstFrames).toBeLessThanOrEqual(10);
+
+  const root = viewport.locator('xpath=ancestor::*[contains(@class,"kira-pinned-gutter")][1]');
+  const gutterState = () =>
+    viewport.evaluate((el) => {
+      const gutter = el.querySelector<HTMLElement>('[data-testid="grid-gutter-cell"]');
+      if (!gutter) throw new Error('no gutter cell');
+      const box = gutter.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return {
+        sticky: !!el.closest('.kira-gutter-sticky'),
+        position: getComputedStyle(gutter).position,
+        gutterLeft: box.left,
+        viewportLeft: Element.prototype.getBoundingClientRect.call(el).left,
+        hit: hit === gutter || gutter.contains(hit),
+      };
+    });
+
+  await viewport.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await settleFrames(page);
+  // Read inside the frame after the scroll event: the sticky phase lasts only 150 ms.
+  const moving = await viewport.evaluate(async (el) => {
+    el.scrollLeft = 300;
+    await new Promise<void>((r) => el.addEventListener('scroll', () => r(), { once: true }));
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    return { sticky: !!el.closest('.kira-gutter-sticky') };
+  });
+  expect(moving.sticky).toBe(true);
+  await expect(root).not.toHaveClass(/kira-gutter-sticky/);
+  const rest = await gutterState();
+  expect(rest.position).toBe('absolute');
+  expect(Math.abs(rest.gutterLeft - rest.viewportLeft)).toBeLessThanOrEqual(1);
+  expect(rest.hit).toBe(true);
+
+  await viewport.evaluate((el) => {
+    el.scrollTop += 2000;
+  });
+  await settleFrames(page);
+  await expect(root).not.toHaveClass(/kira-gutter-sticky/);
+  expect(consoleErrors).toEqual([]);
 });

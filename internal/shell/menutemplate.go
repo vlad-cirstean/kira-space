@@ -19,7 +19,7 @@ const (
 // effectively Wails-free.
 type Item struct {
 	Kind        ItemKind
-	Label       string           // ItemEmit / ItemQuit only
+	Label       string           // ItemEmit, ItemQuit and ItemAction
 	Role        application.Role // ItemRole only
 	Accelerator string           // "" for none; also used to re-accelerate an ItemRole
 	Channel     string           // ItemEmit only, an app-defined channel string

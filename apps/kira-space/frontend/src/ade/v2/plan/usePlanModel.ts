@@ -35,6 +35,7 @@ import {
   type BranchSegState,
   branchProgress,
   buildTaskProgress,
+  type ProgressTipRow,
   type TaskProgress,
 } from '../board/progress';
 import { shelfOf, type TaskShelf } from '../board/shelf';
@@ -71,7 +72,12 @@ export interface BranchRowModel {
   /** `Forks from main`, or a review item's PR title. */
   context: string;
   tag: BranchTag;
-  prog: { segs: BranchSegState[]; label: string; tone: BranchProgress['tone']; tip: string } | null;
+  prog: {
+    segs: BranchSegState[];
+    label: string;
+    tone: BranchProgress['tone'];
+    tipRows: ProgressTipRow[];
+  } | null;
   /** Nothing for a branch not in any target. */
   chips: Pick<BranchLine2, 'merged' | 'deployed' | 'divider'>;
   /** `''` when the branch needs nothing from the user. */
@@ -182,7 +188,9 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
       mainName: main,
       runs: task.runs,
     }),
-    prog: prog ? { segs: prog.segments, label: prog.label, tone: prog.tone, tip: prog.tip } : null,
+    prog: prog
+      ? { segs: prog.segments, label: prog.label, tone: prog.tone, tipRows: prog.tipRows }
+      : null,
     chips: { merged: line2.merged, deployed: line2.deployed, divider: line2.divider },
     attention: attn?.what ?? '',
     attentionItem: attn ?? null,

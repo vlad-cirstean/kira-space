@@ -62,6 +62,8 @@ import "C"
 import (
 	"log/slog"
 	"sync"
+
+	"github.com/shirou/gopsutil/v4/process"
 )
 
 // machTimebase is macOS's own tick->nanosecond ratio (mach_timebase_info(3)): 1/1 on x86_64, ~125/3
@@ -118,4 +120,17 @@ func taskinfoFallback(pid int32) (procSample, bool) {
 	}
 	cpuSeconds := machTicksToSeconds(uint64(userTime)) + machTicksToSeconds(uint64(systemTime))
 	return procSample{cpuSeconds: cpuSeconds, memBytes: uint64(residentSize), createTime: createTime}, true
+}
+
+// gopsutilCreateTime is the EPERM-fallback identity tag, from gopsutil.
+func gopsutilCreateTime(pid int32) (int64, bool) {
+	p, err := process.NewProcess(pid)
+	if err != nil {
+		return 0, false
+	}
+	ct, err := p.CreateTime()
+	if err != nil {
+		return 0, false
+	}
+	return ct, true
 }

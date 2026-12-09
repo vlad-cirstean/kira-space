@@ -88,7 +88,7 @@ var (
 		kiraschema.AdeTasks.EntryStepID, kiraschema.AdeTasks.SinceJSON, kiraschema.AdeTasks.WorkflowJSON,
 		kiraschema.AdeTasks.WorkflowHash, kiraschema.AdeTasks.Est, kiraschema.AdeTasks.Color, kiraschema.AdeTasks.CreatedAt,
 		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.StatusID, kiraschema.AdeTasks.StatusBy, kiraschema.AdeTasks.StatusStep,
-		kiraschema.AdeTasks.ParentID,
+		kiraschema.AdeTasks.ParentID, kiraschema.AdeTasks.HostID,
 	}
 	adeTaskBranchInsertColumns = []string{
 		kiraschema.AdeTaskBranches.ID, kiraschema.AdeTaskBranches.TaskID, kiraschema.AdeTaskBranches.CodeRepoID,
@@ -145,14 +145,14 @@ func nullIntPtr(n sql.NullInt64) *int {
 
 func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	var t model.AdeTask
-	var since, workflow, parent sql.NullString
+	var since, workflow, parent, host sql.NullString
 	var archived sql.NullInt64
 	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL, &t.WorkflowID,
 		&t.EntryStepID, &since, &workflow, &t.WorkflowHash, &t.Est, &t.Color, &t.CreatedAt, &archived, &t.StatusID, &t.StatusBy, &t.StatusStep,
-		&parent); err != nil {
+		&parent, &host); err != nil {
 		return model.AdeTask{}, err
 	}
-	t.ParentID = parent.String
+	t.ParentID, t.HostID = parent.String, host.String
 	t.SinceJSON = since.String
 	t.WorkflowJSON = workflow.String
 	t.ArchivedAt = nullInt64Ptr(archived)
@@ -328,12 +328,15 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	rows.Close()
 	t.Color = pickColorSlot(visible, count)
 
-	var since, parent any
+	var since, parent, host any
 	if t.SinceJSON != "" {
 		since = t.SinceJSON
 	}
 	if t.ParentID != "" {
 		parent = t.ParentID
+	}
+	if t.HostID != "" {
+		host = t.HostID
 	}
 	if t.StatusID == "" {
 		id, err := statusForNew(tx, d, t.Kind == model.AdeTaskKindReview)
@@ -347,9 +350,9 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	}
 	c := kiraschema.AdeTasks
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.Kind, c.Title, c.Owner, c.JiraKey, c.JiraURL, c.HostURL, c.WorkflowID, c.EntryStepID,
-		c.SinceJSON, c.Est, c.Color, c.CreatedAt, c.StatusID, c.StatusBy, c.StatusStep, c.ParentID).
+		c.SinceJSON, c.Est, c.Color, c.CreatedAt, c.StatusID, c.StatusBy, c.StatusStep, c.ParentID, c.HostID).
 		Values(t.ID, t.Kind, t.Title, t.Owner, t.JiraKey, t.JiraURL, t.HostURL, t.WorkflowID, t.EntryStepID, since, t.Est,
-			t.Color, t.CreatedAt, t.StatusID, t.StatusBy, t.StatusStep, parent)
+			t.Color, t.CreatedAt, t.StatusID, t.StatusBy, t.StatusStep, parent, host)
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: insert ade task %s: %w", t.ID, err)
 	}
@@ -1926,8 +1929,8 @@ func (r *AdeTaskRepo) CountRunning() (int, error) {
 }
 
 // A step run with a Claude session keeps it as ResumeID so Resume can continue; other launch
-// columns clear.
-func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome) ([]model.AdeRun, error) {
+// columns clear. Runs in keep, still held by a kira-runner, stay running.
+func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome, keep ...string) ([]model.AdeRun, error) {
 	outcome, err := encodeOutcome(&out)
 	if err != nil {
 		return nil, err
@@ -1940,6 +1943,13 @@ func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome) ([]mode
 	ub.Set(ub.Assign(c.State, model.AdeRunStuck), ub.Assign(c.Note, out.Reason), ub.Assign(c.FinishedAt, now),
 		ub.Assign(c.OutcomeJSON, outcome), ub.Assign(c.LaunchNote, ""), ub.Assign(c.LaunchPrompt, ""), ub.Assign(c.LaunchExtra, ""), resume).
 		Where(ub.Equal(c.State, model.AdeRunRunning)).Returning(adeRunColumns...)
+	if len(keep) > 0 {
+		ids := make([]any, len(keep))
+		for i, id := range keep {
+			ids[i] = id
+		}
+		ub.Where(ub.NotIn(c.ID, ids...))
+	}
 	rows, err := sqlb.Query(r.DB, ub)
 	runs, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
 		run, err := scanAdeRun(rows)

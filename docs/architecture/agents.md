@@ -48,7 +48,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   `ScriptLauncher.BeginAgent` checks it against the command and returns the env, a stale or mismatched
   token is the `backend.core.scriptRun.expired.body` conflict. `SessionID` is `""` when the agent assigns it
   after launch.
-- A normal script's terminal launch token (`Start`) lives `LaunchTTL` (60 s). One `Restore` issues lives `RestoreLaunchTTL` (30 min): its tab mounts when the person opens it, which can be long after the restore click. Both are single-use and in memory.
+- A normal script's terminal launch token (`Start`, also what `Restore` issues) lives `LaunchTTL` (60 s), single-use, in memory. The window opens the terminal when it opens the tab, not at view mount, so a restored script starts at the restore click.
 - Hook events carry a neutral `harness.EventKind` (`SessionStart`, `SessionEnd`, `UserPromptSubmit`,
   `PreToolUse`, `PostToolUse`, `Notification`, `Stop`); the values equal the wire strings, so the bridge
   and frontend see no change. The provider maps its own names (Claude: table in `claude/hooks/http.go`,
@@ -246,4 +246,8 @@ easier, or its error clearer.
 - promptsizes (under go run ./internal/llmprompts/cmd/...) prints sizes; -snapshot f.json writes defaults and sizes; -compare f.json prints before/after per id and fails on a lost protected token, with allowed losses in internal/llmprompts/testdata/P289-runs/allowed-losses.tsv.
 - Protected tokens checked by -compare are actions, numbers, quoted spans, identifiers, tool argument names and negations.
 - The P289 terse rewrite reduced the registry from 126 entries' 30567 to 29507 characters (-3.5 %), -6.0 % over the 52 rewritten entries.
+
+## Agent MCP grants on a runner (P842 Part 13)
+
+- A grant carries `RunnerPort` when its agent runs on a kira-runner: the MCP config then points at the runner's loopback proxy and the grant persists (`agentmcp.Options.Store`, table `runner_grants`, salted hash only). `agentmcp.Server.Restore(session)` registers it again after a restart so the agent's token keeps working; the grant ends with its session. A OneShot `finish_step` accepted before a restart stays accepted. Details: `docs/architecture/runner.md` "MCP proxy, persisted grants, decision hooks".
 

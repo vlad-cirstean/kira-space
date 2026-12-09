@@ -1,75 +1,16 @@
 // Cached-columns store, filled from view lifecycle hooks, never keystrokes. In state/ because three
 // view kinds read it.
-import {
-  type ColumnMeta,
-  decodePath,
-  encodePath,
-  type PathSegment,
-  type RelationColumns,
-} from '@shared/domain/tree';
+import type { ColumnMeta, RelationColumns } from '@shared/domain/tree';
 import { defineStore } from 'pinia';
 import { reactive, toRefs } from 'vue';
 import { control } from '../bridge/control';
-import { rowKey, useTreeStore } from '../project/state/tree';
+import { rowKey } from '../project/rowKey';
 import {
   type DdlColumn,
   type DdlSchema,
   type DdlTable,
   EMPTY_DDL_SCHEMA,
 } from '../views/console/ddl';
-import { useConnectionsStore } from './connections';
-
-const RELATION_CONTAINER_KINDS = new Set(['database', 'schema']);
-
-/**
- * Resolves a root console's container from loaded tree children, no IPC: connected database, else
- * one named like `database`, else the only one; postgres `schema:public`.
- */
-function rootContainerPathFor(connectionId: string): string | null {
-  const treeStore = useTreeStore();
-  const roots = treeStore.children[rowKey(connectionId, '')];
-  if (!roots || roots.length === 0) return null;
-  const databases = roots.filter((n) => n.kind === 'database');
-  if (databases.length === 0) return null;
-
-  const record = useConnectionsStore().connectionRecord(connectionId);
-  const dbNode =
-    databases.find((n) => n.detail === 'connected') ??
-    databases.find((n) => n.name === record?.database) ??
-    (databases.length === 1 ? databases[0] : undefined);
-  if (!dbNode) return null;
-
-  const dbSegment: PathSegment = { kind: 'database', name: dbNode.name };
-  if (record?.kind !== 'postgres') return encodePath([dbSegment]);
-
-  // Postgres rejects a database-only path: resolve only when the schema is unambiguous.
-  const schemas = (treeStore.children[rowKey(connectionId, encodePath([dbSegment]))] ?? []).filter(
-    (n) => n.kind === 'schema',
-  );
-  const schemaNode =
-    schemas.find((n) => n.name === 'public') ?? (schemas.length === 1 ? schemas[0] : undefined);
-  if (!schemaNode) return null;
-  return encodePath([dbSegment, { kind: 'schema', name: schemaNode.name }]);
-}
-
-/**
- * Walks back to the last database:/schema: segment, the container completion resolves against;
- * falls to rootContainerPathFor only at the connection root, else null.
- */
-export function containerPathFor(connectionId: string, path: string): string | null {
-  let segments: PathSegment[];
-  try {
-    segments = decodePath(connectionId, path).segments;
-  } catch {
-    return null;
-  }
-  for (let i = segments.length - 1; i >= 0; i--) {
-    if (RELATION_CONTAINER_KINDS.has(segments[i]?.kind ?? '')) {
-      return encodePath(segments.slice(0, i + 1));
-    }
-  }
-  return path === '' ? rootContainerPathFor(connectionId) : null;
-}
 
 function toDdlColumn(col: ColumnMeta): DdlColumn {
   return {

@@ -7,26 +7,18 @@ import (
 	"path/filepath"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
 	"github.com/kirathecat/kira-studio/internal/toolexec"
 )
 
 // ErrMissing means no `claude` CLI was found anywhere a launch could reach it.
 var ErrMissing = harness.ErrCLIMissing
 
-// Deps are Resolve's seams; the zero value uses the real process environment.
+// Deps are Require's seams; the zero value uses the real process environment.
 type Deps = harness.CLIDeps
 
 func spec() harness.CLISpec {
 	return harness.CLISpec{Name: "claude", Candidates: Candidates(), Product: "Claude Code"}
 }
-
-func Resolve(ctx context.Context, deps Deps) (path string, probed []string, err error) {
-	return harness.ResolveCLI(ctx, spec(), deps)
-}
-
-// Missing is the user-facing error for a failed Resolve.
-func Missing(probed []string) *ipcerr.Error { return harness.CLIMissing(spec(), probed) }
 
 // Require resolves the CLI and returns the Kira error when it is missing.
 func Require(ctx context.Context, deps Deps) (string, error) {

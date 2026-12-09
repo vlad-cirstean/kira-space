@@ -59,7 +59,7 @@ const DIFF_SNAP: ControlSnapshot = {
   },
 };
 
-test('the menu command palette event lists the two API-only commands in API mode', async ({
+test('the menu command palette event lists Stop all and the two API-only commands in API mode', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({
@@ -69,18 +69,19 @@ test('the menu command palette event lists the two API-only commands in API mode
   await emitWailsEvent(page, IPC.commandPalette, undefined);
   await expect(page.locator(t('command-palette-input'))).toBeVisible();
   const items = page.locator(t('command-palette-item'));
-  await expect(items).toHaveCount(2);
+  await expect(items).toHaveCount(3);
   await expect
     .poll(() => items.evaluateAll((els) => els.map((e) => e.getAttribute('data-command-id'))))
-    .toEqual(['api.dynamicValues', 'api.importCurl']);
+    .toEqual(['work.stopAll', 'api.dynamicValues', 'api.importCurl']);
 });
 
-test('the command palette is empty outside API mode', async ({ relaunch }) => {
+test('the command palette lists only Stop all outside API mode', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
   await emitWailsEvent(page, IPC.commandPalette, undefined);
-  await expect(page.locator(t('command-palette-empty'))).toBeVisible();
-  await expect(page.locator(t('command-palette-item'))).toHaveCount(0);
+  const items = page.locator(t('command-palette-item'));
+  await expect(items).toHaveCount(1);
+  await expect(items).toHaveAttribute('data-command-id', 'work.stopAll');
 });
 
 test('the menu find event focuses the open diff find widget', async ({ relaunch }) => {

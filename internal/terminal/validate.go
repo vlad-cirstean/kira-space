@@ -33,7 +33,9 @@ const MaxLaunchTokenBytes = 64
 
 // The cwd check is no trust boundary (the shell can `cd` anywhere); it turns a stale path into
 // E_BAD_REQUEST, not an exec error.
-func ValidateOpen(args OpenArgs) error {
+//
+// remote skips the cwd check for a launch whose folder is in a host.
+func validateOpen(args OpenArgs, remote bool) error {
 	if args.TerminalID == "" {
 		return ipcerr.Required("terminalId")
 	}
@@ -64,9 +66,10 @@ func ValidateOpen(args OpenArgs) error {
 	if !filepath.IsAbs(args.Cwd) {
 		return ipcerr.Contract("cwd must be an absolute path")
 	}
-	info, err := os.Stat(args.Cwd)
-	if err != nil || !info.IsDir() {
-		return ipcerr.T(ipcerr.CodeBadRequest, "backend.core.terminal.cwdMissing.body", nil)
+	if !remote {
+		if info, err := os.Stat(args.Cwd); err != nil || !info.IsDir() {
+			return ipcerr.T(ipcerr.CodeBadRequest, "backend.core.terminal.cwdMissing.body", nil)
+		}
 	}
 	if len(args.Command) > MaxCommandBytes {
 		return ipcerr.T(ipcerr.CodeBadRequest, "backend.core.terminal.commandTooLong.body", nil)

@@ -24,6 +24,7 @@ import PromptHost from '@workbench/prompts/PromptHost.vue';
 import PromptsToast from '@workbench/prompts/PromptsToast.vue';
 import { promptsControlKey } from '@workbench/prompts/promptsQueries';
 import QuitPrompt from '@workbench/prompts/QuitPrompt.vue';
+import StopWorkPrompt from '@workbench/prompts/StopWorkPrompt.vue';
 import UpdatePrompt from '@workbench/prompts/UpdatePrompt.vue';
 import CommandPalette from '@workbench/shortcuts/CommandPalette.vue';
 import { runCommand } from '@workbench/shortcuts/commands';
@@ -44,6 +45,7 @@ import CaptureWindow from './capture/CaptureWindow.vue';
 import { useCaptureWindowStore } from './capture/state';
 import ConfigSyncReviewWindow from './configsync/ConfigSyncReviewWindow.vue';
 import ConfigSyncToast from './configsync/ConfigSyncToast.vue';
+import HostStateIndicator from './hosts/HostStateIndicator.vue';
 import OpenedFilesWindow from './openedfiles/OpenedFilesWindow.vue';
 import SessionRestoreHost from './restore/SessionRestoreHost.vue';
 import { appPaletteCommands, closeTab, nextTab, prevTab } from './shortcuts/appCommands';
@@ -101,6 +103,7 @@ const promptKinds = {
   'mobile-pairing': markRaw(MobilePairingDialog),
   update: markRaw(UpdatePrompt),
   quit: markRaw(QuitPrompt),
+  'stop-work': markRaw(StopWorkPrompt),
   handover: markRaw(AdeHandoverPrompt),
   masking: markRaw(MaskingReviewPrompt),
 };
@@ -238,6 +241,9 @@ function onToggleKeepAwake(): void {
         @toggle-keep-awake="onToggleKeepAwake"
         @new-window="onNewWindow"
       >
+        <template #status>
+          <HostStateIndicator />
+        </template>
         <template #settings>
           <SettingsDialog
             v-if="settingsStore.settingsOpen"

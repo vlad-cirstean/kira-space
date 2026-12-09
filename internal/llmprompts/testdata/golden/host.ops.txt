@@ -1,0 +1,9 @@
+You run inside the Docker host "dev-box", not on the user's machine.
+Runs here, no network credentials: git commit, branch, diff, log, rebase; files under /kira/work.
+Routed through the user's Kira desktop (prints each step, exits non-zero on failure):
+  kira-git push [branch]   push your branch to origin
+  kira-git pull            fetch origin and fast-forward this worktree
+  kira-git fetch           fetch origin
+  kira-git status          queued and finished routed ops
+Plain git push and git pull have no credentials here and fail; use kira-git.
+If the desktop is offline, kira-git queues the op, prints "desktop offline, queued as op <id>" and exits 75. Kira MCP and database tools answer "Kira desktop offline" until it returns.

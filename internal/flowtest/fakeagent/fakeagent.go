@@ -760,7 +760,7 @@ func recordEnv(stem string) {
 	var lines, sandbox []string
 	for _, kv := range os.Environ() {
 		switch {
-		case strings.HasPrefix(kv, "KIRA_PARAM_") || strings.HasPrefix(kv, "KIRA_TASK") || strings.HasPrefix(kv, "KIRA_BRANCH"):
+		case strings.HasPrefix(kv, "KIRA_PARAM_") || strings.HasPrefix(kv, "KIRA_TASK") || strings.HasPrefix(kv, "KIRA_BRANCH") || strings.HasPrefix(kv, "KIRA_AGENT_HOOK_"):
 			lines = append(lines, strconv.Quote(kv))
 		case strings.HasPrefix(kv, "TMPDIR=") || strings.HasPrefix(kv, "GIT_OPTIONAL_LOCKS=") || strings.HasPrefix(kv, "SSH_AUTH_SOCK=") || strings.HasPrefix(kv, "HTTPS_PROXY="):
 			sandbox = append(sandbox, strconv.Quote(kv))

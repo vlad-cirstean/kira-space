@@ -35,7 +35,7 @@ const runs = computed(() => {
 const summary = computed(() => {
   const s = model.value?.agents.summary;
   if (!s) return '';
-  const parts = [t('space.statusBar.agents.label', { count: s.total })];
+  const parts = [t('common.runningWork.agents.label', { count: s.total })];
   if (s.byKind.working > 0)
     parts.push(t('space.ade.allSessions.summaryWorking.label', { count: s.byKind.working }));
   if (s.byKind.waiting > 0)

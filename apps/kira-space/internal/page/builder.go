@@ -168,14 +168,6 @@ func (b *TabularPageBuilder) Bytes() int {
 	return total
 }
 
-func (b *TabularPageBuilder) SetColumns(columns []ColumnDescriptor) error {
-	if len(columns) != len(b.columns) {
-		return fmt.Errorf("page: SetColumns got %d columns, builder has %d", len(columns), len(b.columns))
-	}
-	b.columns = columns
-	return nil
-}
-
 func (b *TabularPageBuilder) Reverse() { b.reversed = true }
 
 func (b *TabularPageBuilder) Finish(position PagePosition) TabularPage {

@@ -201,26 +201,12 @@ func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h
 		env = append(env, hermeticEnv...)
 	}
 
-	var mu sync.Mutex
-	emit := func(l harness.Line) {
-		if h.OnLine != nil {
-			h.OnLine(l)
-		}
+	stdout, stderr := p.Streams(h)
+	var sp harness.Spawner = harness.LocalSpawner{}
+	if spec.Spawner != nil {
+		sp = spec.Spawner
 	}
-	stdout := linewriter.New(func(line string) {
-		mu.Lock()
-		defer mu.Unlock()
-		onStdout(h, line, emit)
-	})
-	stderr := linewriter.New(func(line string) {
-		mu.Lock()
-		defer mu.Unlock()
-		if strings.TrimSpace(line) != "" {
-			emit(harness.Line{Stream: harness.StreamStderr, Text: line})
-		}
-	})
-
-	ex, err := procgroup.RunSession(ctx, argv, procgroup.Opts{
+	ex, err := sp.Run(ctx, argv, procgroup.Opts{
 		Dir: spec.Dir, Env: env, Stdin: strings.NewReader(spec.Prompt), Stdout: stdout, Stderr: stderr,
 		Timeout: spec.Timeout, Grace: gracefulStopDelay, Kill: killGroup,
 		OnStart: func(pid int) func() {
@@ -240,6 +226,29 @@ func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h
 		slog.Warn("claude: headless output may be incomplete", "scope", "harness", "dir", spec.Dir)
 	}
 	return harness.Exit{Code: ex.Code, TimedOut: ex.TimedOut, Cancelled: ex.Cancelled}, nil
+}
+
+// Streams turns raw stdout and stderr into h's callbacks, one line at a time; the caller flushes.
+func (*Provider) Streams(h harness.Handler) (stdout, stderr harness.FlushWriter) {
+	var mu sync.Mutex
+	emit := func(l harness.Line) {
+		if h.OnLine != nil {
+			h.OnLine(l)
+		}
+	}
+	stdout = linewriter.New(func(line string) {
+		mu.Lock()
+		defer mu.Unlock()
+		onStdout(h, line, emit)
+	})
+	stderr = linewriter.New(func(line string) {
+		mu.Lock()
+		defer mu.Unlock()
+		if strings.TrimSpace(line) != "" {
+			emit(harness.Line{Stream: harness.StreamStderr, Text: line})
+		}
+	})
+	return stdout, stderr
 }
 
 // ScrubEnv drops the variables that tie a child to the Claude Code session running this process.

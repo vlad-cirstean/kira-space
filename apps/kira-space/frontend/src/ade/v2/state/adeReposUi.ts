@@ -2,8 +2,6 @@ import { t } from '@theme/i18n';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
-import { useModeStore } from '../../../state/mode';
-import { switchAdeView } from './adeView';
 
 export type ReposTab = 'repos' | 'folders' | 'files';
 
@@ -38,17 +36,5 @@ export const useAdeReposUiStore = defineStore('adeReposUi', () => {
     tab.value = 'repos';
   }
 
-  async function open(opts: { repoId?: string; tab?: ReposTab } = {}): Promise<void> {
-    useModeStore().setMode('ade');
-    if (!(await switchAdeView('repos'))) return;
-    // switchAdeView skips the guard when the page is already open, so guard a file change here.
-    const nextTab = opts.tab ?? 'repos';
-    const changes =
-      (opts.repoId !== undefined && opts.repoId !== selectedRepoId.value) || nextTab !== tab.value;
-    if (changes && !(await leave())) return;
-    if (opts.repoId) selectedRepoId.value = opts.repoId;
-    tab.value = nextTab;
-  }
-
-  return { tab, selectedRepoId, dirty, leave, setTab, pickRepo, open };
+  return { tab, selectedRepoId, dirty, leave, setTab, pickRepo };
 });

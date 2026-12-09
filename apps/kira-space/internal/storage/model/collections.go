@@ -36,11 +36,6 @@ const (
 	ItemProtocolGrpc = "grpc"
 )
 
-// IsCollectionItemProtocol reports whether protocol is one of the two.
-func IsCollectionItemProtocol(protocol string) bool {
-	return protocol == ItemProtocolHTTP || protocol == ItemProtocolGrpc
-}
-
 // Postman has no `type` field, so these item kinds are the app's own.
 const (
 	CollectionItemFolder  = "folder"

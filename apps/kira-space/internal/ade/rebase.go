@@ -395,6 +395,9 @@ func (b *TaskBoard) RebasePreview(ctx context.Context, args adewire.OntoArgs) (a
 	if err != nil {
 		return adewire.RebasePreview{}, err
 	}
+	if err := b.refuseOnHost(sb.TaskID, "Rebase"); err != nil {
+		return adewire.RebasePreview{}, err
+	}
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -423,6 +426,9 @@ func (b *TaskBoard) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewir
 	onto := adewire.OntoArgs{BranchID: args.BranchID, Onto: args.Onto, QueueWith: args.QueueWith, Push: args.Push, Autostash: args.Autostash}
 	root, err := b.deps.Tasks.GetBranch(args.BranchID)
 	if err != nil {
+		return adewire.RebaseStart{}, err
+	}
+	if err := b.refuseOnHost(root.TaskID, "Rebase"); err != nil {
 		return adewire.RebaseStart{}, err
 	}
 	mu := b.taskMu(root.TaskID)

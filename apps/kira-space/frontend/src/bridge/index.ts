@@ -12,6 +12,7 @@ import * as CustomScriptsService from '@bindings/customscriptsservice.js';
 import * as FileHandlersService from '@bindings/filehandlersservice.js';
 import * as GitCredentialService from '@bindings/gitcredentialservice.js';
 import * as GitHostService from '@bindings/githostservice.js';
+import * as HostsService from '@bindings/hostsservice.js';
 import * as LinkService from '@bindings/linkservice.js';
 import * as MobileAccessService from '@bindings/mobileaccessservice.js';
 import * as OpenedFilesService from '@bindings/openedfilesservice.js';
@@ -24,6 +25,7 @@ import type { HeadState, ResultOf, ReviewComment } from '@kira/git-ipc';
 import type { AgentEvent, AgentSessionsEvent } from '@shared/domain/agent';
 import type { PaletteColor } from '@shared/domain/color';
 import type { GitCredentialPrompt } from '@shared/domain/git';
+import type { HostFields, HostOpView, HostView } from '@shared/domain/hosts';
 import type {
   MobileDevice,
   MobilePairingActionResult,
@@ -361,6 +363,27 @@ const spaceControl = {
     unwrap(CodeWorkspaceService.WriteFile({ id, path, text, baseHash })).then((r) =>
       trust<WriteFileResult>(r),
     ),
+
+  hostsList: (): Promise<HostView[]> =>
+    unwrap(HostsService.List()).then((r) => trust<HostView[]>(r ?? [])),
+  onHostsChanged: (cb: (hosts: HostView[]) => void): (() => void) =>
+    on(CHANNEL.hostsChanged, (p) => cb(trust<HostView[]>(p ?? []))),
+  hostsAdd: (fields: HostFields): Promise<HostView> =>
+    unwrap(HostsService.Add(fields)).then((r) => trust<HostView>(r)),
+  hostsUpdate: (id: string, fields: HostFields): Promise<HostView> =>
+    unwrap(HostsService.Update({ id, ...fields })).then((r) => trust<HostView>(r)),
+  hostsRemove: (id: string): Promise<void> => unwrap(HostsService.Remove({ id })),
+  hostsBuild: (id: string): Promise<HostView> =>
+    unwrap(HostsService.Build({ id })).then((r) => trust<HostView>(r)),
+  hostsStart: (id: string): Promise<HostView> =>
+    unwrap(HostsService.Start({ id })).then((r) => trust<HostView>(r)),
+  hostsStop: (id: string): Promise<HostView> =>
+    unwrap(HostsService.Stop({ id })).then((r) => trust<HostView>(r)),
+  hostsRecreate: (id: string): Promise<HostView> =>
+    unwrap(HostsService.Recreate({ id })).then((r) => trust<HostView>(r)),
+  hostsBuildLog: (id: string): Promise<string> => unwrap(HostsService.BuildLog({ id })),
+  hostsOps: (id: string): Promise<HostOpView[]> =>
+    unwrap(HostsService.Ops({ id })).then((r) => trust<HostOpView[]>(r ?? [])),
 
   configSyncStatus: (): Promise<ConfigSyncStatus> =>
     unwrap(ConfigSyncService.Status()).then((r) => trust<ConfigSyncStatus>(r)),

@@ -122,10 +122,12 @@ func TestQuitConfirm(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return len(quitPrompts(app)) == 1 })
 
 	mark := app.Events.Mark()
-	app.W.Lifecycle.ConfirmQuit()
+	if err := app.W.Lifecycle.ConfirmQuit(bridge.LifecycleConfirmQuitArgs{Work: bridge.QuitWorkStop}); err != nil {
+		t.Fatal(err)
+	}
 	app.Events.WaitAfter(t, mark, appevent.ChannelFlushBeforeClose, nil, waitFor)
 	if len(quitPrompts(app)) != 0 {
-		t.Fatal("the quit prompt outlived Quit anyway")
+		t.Fatal("the quit prompt outlived Stop all")
 	}
 	app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: "main"})
 	testx.WaitUntil(t, waitFor, app.W.Quitter.ShouldQuit)

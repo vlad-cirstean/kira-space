@@ -88,7 +88,7 @@ var configOverrides = []string{
 	"-c", "diff.suppressBlankEmpty=false",
 }
 
-// hygieneEnv is appended to os.Environ() on every spawn (later entries win):
+// hygieneEnv is appended to the base environment on every spawn (later entries win):
 //   - GIT_TERMINAL_PROMPT=0: no credential prompt.
 //   - GIT_OPTIONAL_LOCKS=0: some subcommands honour only the env var.
 //   - GIT_PAGER=cat: some plumbing ignores --no-pager.
@@ -200,11 +200,34 @@ func killAndWait(pid int, wait func()) {
 	escalate.Stop()
 }
 
-type execRunner struct{}
+// EnvSource is the base environment of git children: Env waits for the user environment (writes run
+// hooks), Current never waits (reads).
+type EnvSource interface {
+	Env() []string
+	Current() []string
+}
 
+type execRunner struct{ env EnvSource }
+
+// NewExecRunner runs git with the process environment.
 func NewExecRunner() Runner { return execRunner{} }
 
-func (execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process, error) {
+// NewUserExecRunner runs git with src as the base environment, so hooks see the user's login shell
+// environment.
+func NewUserExecRunner(src EnvSource) Runner { return execRunner{env: src} }
+
+func (r execRunner) baseEnv(spec Spec) []string {
+	switch {
+	case r.env == nil:
+		return os.Environ()
+	case spec.ReadOnly:
+		return r.env.Current()
+	default:
+		return r.env.Env()
+	}
+}
+
+func (r execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process, error) {
 	if spec.Dir != "" {
 		if _, err := os.Stat(spec.Dir); errors.Is(err, fs.ErrNotExist) {
 			return nil, ErrDirMissing
@@ -212,7 +235,7 @@ func (execRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process
 	}
 	cmd := exec.CommandContext(ctx, gitPath, buildArgv(spec)...)
 	cmd.Dir = spec.Dir
-	cmd.Env = buildEnv(os.Environ(), spec.Env)
+	cmd.Env = buildEnv(r.baseEnv(spec), spec.Env)
 	// Own process group per child, so a group signal reaches what it forked.
 	if spec.Setsid {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}

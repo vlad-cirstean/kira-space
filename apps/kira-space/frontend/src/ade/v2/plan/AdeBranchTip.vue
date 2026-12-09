@@ -22,16 +22,12 @@ const label = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
 const tagParts = computed(() => props.row.tag.tipParts ?? [props.row.tag.tip]);
 const hasDetails = computed(
   () =>
+    props.row.isReview ||
     props.row.base !== null ||
+    props.row.attach !== null ||
     props.row.prog !== null ||
     props.row.chips.merged.length + props.row.chips.deployed.length > 0,
 );
-const SEG: Record<string, string> = {
-  done: 'bg-tone-green-solid',
-  running: 'bg-tone-amber-solid',
-  bad: 'bg-tone-red-solid',
-};
-const segClass = (state: string): string => SEG[state] ?? 'bg-border';
 const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-amber' : '');
 </script>
 
@@ -41,7 +37,7 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
       <slot />
     </TooltipTrigger>
     <TooltipContent variant="surface" side="bottom" align="start" data-testid="ade-branch-tip">
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-1">
         <ColourChip
           v-if="hue"
           :hue="hue"
@@ -53,27 +49,22 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
           }}</ColourChip
         >
         <span v-else class="min-w-0 font-data font-medium wrap-anywhere">{{ row.name }}</span>
+        <AdeRepoTag :code-repo-id="row.branch.codeRepoId" :label="row.repo" />
       </div>
       <span v-if="row.context" class="block text-kira-sm text-muted-foreground">{{
         row.context
       }}</span>
-      <div class="flex flex-wrap items-center gap-1">
-        <AdeRepoTag :code-repo-id="row.branch.codeRepoId" :label="row.repo" />
+      <div class="flex flex-col items-start gap-0.5">
         <AdeChip :label="label" :tone="row.tag.tone" />
-        <AdeChip v-if="row.isReview" :label="row.branch.owner" tone="blue" />
+        <span class="block text-kira-sm text-muted-foreground"><VarText :parts="tagParts" /></span>
       </div>
-      <span v-if="row.isReview" class="block text-kira-sm text-muted-foreground">{{
-        t('space.ade.plan.branchRow.review.tooltip')
-      }}</span>
-      <span class="block text-kira-sm text-muted-foreground"><VarText :parts="tagParts" /></span>
-      <span
-        v-if="row.branch.origin === 'agent'"
-        class="flex items-center gap-1 text-kira-sm text-muted-foreground"
-      >
-        <CodiconIcon name="sparkle" :size="12" />{{ t('space.ade.agentOrigin.tooltip') }}
-      </span>
       <Separator v-if="hasDetails" />
+      <!-- Flat list: a Host row slots in after Worktree. -->
       <KeyValueList v-if="hasDetails" density="compact">
+        <template v-if="row.isReview">
+          <dt>{{ t('space.ade.rowTip.owner.label') }}</dt>
+          <dd>{{ row.branch.owner }}</dd>
+        </template>
         <template v-if="row.base">
           <dt>{{ t('space.common.base.label') }}</dt>
           <dd class="flex items-center gap-1">
@@ -86,26 +77,32 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
             <VarText v-else :parts="row.base.tip" />
           </dd>
         </template>
+        <template v-if="row.attach">
+          <dt>{{ t('common.worktree.label') }}</dt>
+          <dd class="flex flex-col">
+            <span>{{ row.attach.title }}</span>
+            <span class="text-muted-foreground">{{ row.attach.tip }}</span>
+          </dd>
+        </template>
         <template v-if="row.prog">
-          <dt>{{ t('space.ade.plan.branchTip.progress.label') }}</dt>
-          <dd class="flex flex-wrap items-center gap-1">
-            <span class="inline-flex gap-0.5">
-              <span
-                v-for="(seg, i) in row.prog.segs"
-                :key="i"
-                class="h-1.25 w-1.75 rounded-kira-sm"
-                :class="segClass(seg)"
-              />
-            </span>
-            <span>{{ row.prog.label }}</span>
-            <span class="text-muted-foreground">{{ row.prog.tip }}</span>
+          <dt>{{ t('space.common.step.label') }}</dt>
+          <dd class="flex flex-col">
+            <span
+              v-for="r in row.prog.tipRows"
+              :key="r.id"
+              :class="r.current ? 'font-medium text-fg' : undefined"
+              data-testid="ade-branch-tip-step"
+              >{{
+                t('common.dotPair.label', { first: r.label, second: r.value })
+              }}</span
+            >
           </dd>
         </template>
         <template v-if="row.chips.merged.length">
           <dt>{{ t('space.ade.branchPanel.mergedInto.label') }}</dt>
           <dd class="flex flex-col">
-            <span v-for="c in row.chips.merged" :key="c.label" class="flex gap-1">
-              <span class="shrink-0" :class="staleClass(c.tone)">{{ c.label }}</span>
+            <span v-for="c in row.chips.merged" :key="c.label" class="flex flex-col">
+              <span :class="staleClass(c.tone)">{{ c.label }}</span>
               <span class="text-muted-foreground">{{ c.tip }}</span>
             </span>
           </dd>
@@ -113,13 +110,19 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
         <template v-if="row.chips.deployed.length">
           <dt>{{ t('space.ade.branchPanel.deployedTo.label') }}</dt>
           <dd class="flex flex-col">
-            <span v-for="c in row.chips.deployed" :key="c.label" class="flex gap-1">
-              <span class="shrink-0" :class="staleClass(c.tone)">{{ c.label }}</span>
+            <span v-for="c in row.chips.deployed" :key="c.label" class="flex flex-col">
+              <span :class="staleClass(c.tone)">{{ c.label }}</span>
               <span class="text-muted-foreground">{{ c.tip }}</span>
             </span>
           </dd>
         </template>
       </KeyValueList>
+      <span
+        v-if="row.branch.origin === 'agent'"
+        class="flex items-center gap-1 text-kira-sm text-muted-foreground"
+      >
+        <CodiconIcon name="sparkle" :size="12" />{{ t('space.ade.agentOrigin.tooltip') }}
+      </span>
     </TooltipContent>
   </Tooltip>
 </template>

@@ -43,6 +43,11 @@ if [ "$FULL" = 1 ] || { [ -n "$FILES" ] && is_full "$FILES"; }; then
   go build ./...
   bun run lint:go
   bun run lint:dead
+  bun run lint:cycles
+  bun run lint:dead:go
+  # A lockfile, package.json, go.mod or go.sum change always lands here (is_full), so the scoped
+  # path below needs no licence check.
+  bun run lint:licenses
   bun run lint:dup
   exit 0
 fi
@@ -71,6 +76,12 @@ if [ -n "$NESTED" ]; then
 fi
 if any "$FILES" '\.(ts|mts|vue)$'; then
   bun run lint:dead
+  # TS import cycles (dependency-cruiser): lower-only baseline.
+  bun run lint:cycles
+fi
+# Whole-program Go dead code (deadcode, linux and darwin): lower-only baseline.
+if any "$FILES" '\.go$'; then
+  bun run lint:dead:go
 fi
 # Duplication ratchet (jscpd, dupl, family counts): lower-only baseline.
 if any "$FILES" '\.(go|ts|mts|vue)$'; then

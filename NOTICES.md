@@ -352,3 +352,38 @@ Refresh it by downloading the same URL again.
 
 `github.com/vektah/gqlparser/v2` (MIT, with its dependency `github.com/agnivade/levenshtein`, MIT)
 validates GraphQL documents in `schema_test.go`. Test-only; not shipped in the app binary.
+
+## go-sql-driver/mysql
+
+The MySQL and MariaDB adapters link `github.com/go-sql-driver/mysql` v1.11.0, unmodified, under
+MPL-2.0. Source of that exact version: <https://github.com/go-sql-driver/mysql/tree/v1.11.0>.
+Licence text: <https://mozilla.org/MPL/2.0/>. MPL-2.0 is file-level: Kira's own files are not
+covered by it.
+
+## elkjs
+
+The lazy diagram-layout chunk loaded through `mermaid` includes `elkjs` 0.12.2, unmodified.
+`elkjs` is licensed `EPL-2.0 OR GPL-3.0-or-later`; Kira takes it under EPL-2.0. Source:
+<https://github.com/kieler/elkjs>. Licence text: <https://www.eclipse.org/legal/epl-2.0/>.
+
+## Inter and JetBrains Mono (website)
+
+The website under `site/` bundles `@fontsource-variable/inter` 5.3.0 and
+`@fontsource/jetbrains-mono` 5.3.0, unmodified, under SIL Open Font License 1.1. The app does not
+ship them. Licence text: <https://openfontlicense.org/open-font-license-official-text/>.
+
+## Docker host images
+
+Kira ships only the Dockerfile text of the default Docker host image (`kira-dev`,
+`apps/kira-space/internal/hosts/dockerhost/images/`). The user's own Docker builds the image and
+pulls everything below from its upstream. None of it is linked into Kira or distributed by Kira.
+
+- Debian packages, each under its own licence: git (GPL-2.0), bash (GPL-3.0), make (GPL-3.0),
+  build-essential with gcc (GPL-3.0 with the GCC runtime library exception) and binutils
+  (GPL-3.0), ca-certificates (MPL-2.0), curl (curl licence, MIT style), jq (MIT), ripgrep (MIT or
+  Unlicense), python3 (PSF-2.0), pip (MIT), procps (GPL-2.0-or-later), less (GPL-3.0 or BSD-2),
+  openssh-client (BSD), xz-utils and unzip (permissive or public domain).
+- Node.js (MIT) with npm (Artistic-2.0), Go (BSD-3-Clause), bun (MIT), uv (MIT or Apache-2.0).
+- Claude Code (`@anthropic-ai/claude-code`) is Anthropic's proprietary agent CLI under Anthropic's
+  commercial terms. Kira drives it on a host as it does on the desktop. It is a tool the user's
+  build installs from npm, not a Kira dependency, and Kira does not redistribute it.

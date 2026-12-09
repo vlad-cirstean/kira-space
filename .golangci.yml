@@ -7,6 +7,7 @@ linters:
   default: none
   enable:
     - bodyclose      # perf/leak: an unclosed HTTP body holds a connection. 0 findings — keeps it so.
+    - depguard       # import boundaries: DB drivers live in adapters and sqlitex; gitprepare knows no app package.
     - copyloopvar    # Go 1.22+ made the loop-var copy redundant. 5.
     - gocognit       # SonarSource cognitive complexity, threshold 30. 46 non-test at pass 2 start.
     - gocritic       # perf tag only, minus hugeParam + rangeValCopy. 34.
@@ -19,6 +20,66 @@ linters:
     - unconvert      # redundant conversions. 1.
     - unused         # SPEC's Go dead-code answer, staticcheck-based. 11.
   settings:
+    depguard:
+      rules:
+        # adapters.md: drivers live in adapters; storage.md: raw SQLite in internal/sqlitex. Tests
+        # seed real servers and stay allowed.
+        db-drivers:
+          files:
+            - $all
+            - "!$test"
+            - "!**/apps/kira-space/internal/adapters/**"
+            - "!**/internal/sqlitex/**"
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: DB drivers are imported only under internal/adapters (and sqlitex for SQLite).
+            - pkg: github.com/go-sql-driver/mysql
+              desc: DB drivers are imported only under internal/adapters.
+            - pkg: go.mongodb.org/mongo-driver
+              desc: DB drivers are imported only under internal/adapters.
+            - pkg: github.com/redis/go-redis
+              desc: DB drivers are imported only under internal/adapters.
+            - pkg: github.com/twmb/franz-go
+              desc: DB drivers are imported only under internal/adapters.
+            - pkg: modernc.org/sqlite
+              desc: Raw SQLite is opened only through internal/sqlitex (or an adapter).
+        # git.md: gitprepare knows nothing about repositories, sessions or approval.
+        gitprepare-no-app:
+          files:
+            - "**/apps/kira-space/internal/gitprepare/**"
+            - "!$test"
+          deny:
+            - pkg: github.com/kirathecat/kira-studio/apps/
+              desc: gitprepare must not import app packages.
+        # runner.md: the daemon is lean and reusable; it knows no terminal, harness or app package.
+        # runnertest is test support and may reach further.
+        runner-lean:
+          list-mode: strict
+          files:
+            - "**/internal/runner/**"
+            - "**/apps/kira-space/cmd/kira-runner/**"
+            - "!$test"
+            - "!**/internal/runner/runnertest/**"
+          allow:
+            - $gostd
+            - github.com/kirathecat/kira-studio/internal/runner
+            - github.com/kirathecat/kira-studio/internal/procgroup
+            - github.com/kirathecat/kira-studio/internal/loginshell
+            - github.com/kirathecat/kira-studio/internal/fswatch
+            - github.com/kirathecat/kira-studio/internal/ids
+            - github.com/kirathecat/kira-studio/internal/fileservice
+            - github.com/kirathecat/kira-studio/internal/bytering
+            - github.com/kirathecat/kira-studio/internal/kirapaths
+            - github.com/kirathecat/kira-studio/internal/filelock
+            - github.com/kirathecat/kira-studio/internal/localsock
+            - github.com/creack/pty
+            - github.com/cenkalti/backoff/v5
+            - github.com/fxamacker/cbor/v2
+            - github.com/xtaci/smux
+            - github.com/google/renameio
+            - github.com/fsnotify/fsnotify
+            - github.com/shirou/gopsutil
+            - golang.org/x/sys
     sloglint:
       static-msg: true
       key-naming-case: camel

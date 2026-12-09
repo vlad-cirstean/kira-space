@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapterhost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentnotify"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentusage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/apifiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
@@ -30,7 +31,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -38,8 +38,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
 	githostproviders "github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/providers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	hostspkg "github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostplace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/lannet"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileweb"
@@ -64,6 +67,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 	"github.com/kirathecat/kira-studio/internal/keepawake"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/metrics"
 	"github.com/kirathecat/kira-studio/internal/procroots"
 	"github.com/kirathecat/kira-studio/internal/prompts"
@@ -78,7 +82,9 @@ import (
 
 // Options carries the OS seams main owns.
 type Options struct {
-	Repos *repos.Repos
+	// Runner puts agent terminals on the local kira-runner; nil keeps them on local PTYs.
+	Runner *RunnerOptions
+	Repos  *repos.Repos
 	// UpdateChecker replaces the update checker (flow tests); nil builds one.
 	UpdateChecker *appupdate.Checker
 	// Authorizer is shared by connections and variables, so a reveal grace is too; nil builds one.
@@ -148,8 +154,9 @@ type Options struct {
 	McpInstaller harness.MCPInstaller
 	// DockerExtra appends docker options (flow-test seam).
 	DockerExtra []docker.Option
-	// ExecEnv replaces the login-shell probe (flow-test seam).
-	ExecEnv func() execcmd.Env
+	// UserEnv is the environment of children that run user code (git and its hooks, exec CLIs); nil
+	// probes the login shell.
+	UserEnv *loginshell.UserEnv
 	// DbMcpPort overrides dbmcp.DefaultPort; zero keeps it.
 	DbMcpPort int
 	// WindowFocus replaces the registry's focus state and raise (flow-test seam); nil keeps the
@@ -205,12 +212,20 @@ type Wired struct {
 	Quitter         *shell.Quitter
 	CredentialRelay *gitcred.Relay
 
-	Git           gitWired
-	Tracker       *ade.Tracker
-	AgentHooks    *harness.Hooks
-	AgentNotify   *agentnotify.Notifier
-	TermBroker    *mobileterm.Broker
-	TermRegistry  *terminal.Registry
+	Git          gitWired
+	Tracker      *ade.Tracker
+	AgentHooks   *harness.Hooks
+	AgentNotify  *agentnotify.Notifier
+	TermBroker   *mobileterm.Broker
+	TermRegistry *terminal.Registry
+	// AgentRunner is nil when agents run on local PTYs.
+	AgentRunner *agentrunner.Host
+	// AgentFleet routes between AgentRunner and the Docker hosts' runners; nil with AgentRunner.
+	AgentFleet *agentrunner.Fleet
+	// HostPlace is where host tasks seed, store and launch; nil without a runner.
+	HostPlace     *hostplace.Place
+	HostsMgr      *hostspkg.Manager
+	hostStore     *hostspkg.Store
 	AdeBoard      *ade.TaskBoard
 	KeepAwakeCtl  *keepawake.Controller
 	Metrics       *metrics.Ticker
@@ -236,6 +251,9 @@ type Wired struct {
 	AdeTask         *bridge.AdeTaskService
 	Ops             *bridge.OpsService
 	Lifecycle       *bridge.LifecycleService
+	Work            *livework.Service // the live work a quit or Stop all ends
+	WorkSvc         *bridge.WorkService
+	HostsSvc        *bridge.HostsService
 	KeepAwake       *bridge.KeepAwakeService
 	Mobile          *bridge.MobileAccessService
 	WindowsSvc      *bridge.WindowsService
@@ -338,6 +356,10 @@ func Build(opts Options) (*Wired, error) {
 	if opts.Cipher == nil {
 		opts.Cipher = secrets.New()
 	}
+	if opts.UserEnv == nil {
+		opts.UserEnv = loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: true})
+	}
+	opts.UserEnv.Start()
 	repositories.CustomScripts.Secrets = secrets.NewStore(repositories.CustomScripts.DB, opts.Cipher)
 
 	credentialRelay := gitcred.New()
@@ -348,7 +370,7 @@ func Build(opts Options) (*Wired, error) {
 		hosts = githostproviders.New(github.Options{}, azure.New(azure.Options{}))
 	}
 	w.RepoConfig = wireRepoConfig(repositories, hosts)
-	git := wireGit(repositories, opts.Locator, hosts, opts.ChangeRequestSync, w.RepoConfig)
+	git := wireGit(repositories, opts.UserEnv, opts.Locator, hosts, opts.ChangeRequestSync, w.RepoConfig)
 	w.Git, w.CredentialRelay = git, credentialRelay
 
 	// The tap feeds window-wide events to the phone event hub, which drops unlisted ones.
@@ -476,6 +498,7 @@ func Build(opts Options) (*Wired, error) {
 
 	termBroker := wireTermBroker(adeTracker, terminalRegistry, emitter)
 	w.TermBroker = termBroker
+	w.wireAgentRunner(opts.Runner, repositories, terminalRegistry, adeTracker, agentHooks, w.Agents, emitter, termBroker, git)
 	hermetic := func() bool {
 		settings, err := repositories.Settings.GetAll()
 		return err != nil || settings.Agent.Hermetic
@@ -508,6 +531,7 @@ func Build(opts Options) (*Wired, error) {
 	w.Terminal = &bridge.TerminalService{BoundService: &terminal.BoundService{
 		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted,
 		Arbiter: termBroker, Scripts: runs, Agent: w.Agents,
+		InHost: inHost(adeTracker, repositories),
 	}}
 	// Keep-awake counts live Claude Code sessions against agent.keepAwakeWithAgents.
 	// agent.keepAwakeWithAgents.
@@ -530,7 +554,7 @@ func Build(opts Options) (*Wired, error) {
 				return w.AdeTask.CloseWindow(key)
 			}
 			return w.Windows.Close(key)
-		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.RebaseTimeout, opts.TaskRequestWait, opts.CallWait, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, func() { w.ConfigSync.RefreshAsync() })
+		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.RebaseTimeout, opts.TaskRequestWait, opts.CallWait, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() })
 	runs.ADE = w.AdeBoard
 	w.execGit.Bind(w.AdeBoard.GitExec())
 	// A native close never unmounts the Files window, so the board releases its file sessions.
@@ -619,9 +643,10 @@ func Build(opts Options) (*Wired, error) {
 	w.Files = &bridge.FilesService{Dialogs: opts.Dialogs}
 	w.CustomScripts.Scripts = &scripts.Service{Loader: loader}
 	w.Ops = &bridge.OpsService{Log: git.opLog, Canceller: w.Router}
-	live := liveWork(repositories, terminalRegistry, runs.Live)
-	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return live().Total() }})
-	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: live}
+	w.wireWork(terminalRegistry, runs)
+	w.wireHostsSvc(repositories)
+	w.Quitter.SetGate(prompts.QuitGate{R: w.Prompts, LiveFn: func() int { return w.Work.Known().Total() }})
+	w.Lifecycle = &bridge.LifecycleService{Flusher: w.Quitter, WindowFlusher: w.CloseFlush, Quit: w.Quitter, Live: w.quitStatus, Work: w.Work}
 	w.Update = &bridge.UpdateService{Checker: updateChecker, Installer: updateInstaller, Quit: w.Quitter.RequestQuit}
 	return w, nil
 }
@@ -706,7 +731,7 @@ func (w *Wired) Bound() []application.Service {
 		application.NewService(w.CodeWorkspace), application.NewService(w.GitHost), application.NewService(w.Link),
 		application.NewService(w.Files), application.NewService(w.Settings), application.NewService(w.Layout),
 		application.NewService(w.Tabs), application.NewService(w.CustomScripts), application.NewService(w.ScriptRuns), application.NewService(w.SessionRestore), application.NewService(w.Terminal),
-		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle),
+		application.NewService(w.AdeTask), application.NewService(w.Ops), application.NewService(w.Lifecycle), application.NewService(w.WorkSvc), application.NewService(w.HostsSvc),
 		application.NewService(w.KeepAwake), application.NewService(w.Mobile), application.NewService(w.WindowsSvc), application.NewService(w.Update),
 		application.NewService(w.AgentNotifySvc), application.NewService(w.AgentUsageSvc),
 		application.NewService(w.PromptsSvc), application.NewService(w.ApprovalsSvc), application.NewService(w.LlmPromptsSvc), application.NewService(w.AgentSvc), application.NewService(w.OpenedFilesSvc), application.NewService(w.ConfigSyncSvc),
@@ -727,6 +752,9 @@ func (w *Wired) BeforeFlush() { w.beforeFlushOnce() }
 
 func (w *Wired) Teardown() { w.teardownOnce() }
 
+// stopRunnersBudget bounds the runners' stop at a quit that stops all work.
+const stopRunnersBudget = 10 * time.Second
+
 func (w *Wired) teardown(db io.Closer) {
 	// A Cmd+Q mid-download aborts the install, so no orphan later swaps a bundle the user quit
 	// from.
@@ -745,8 +773,31 @@ func (w *Wired) teardown(db io.Closer) {
 	w.KeepAwakeCtl.Close()
 	// terminal.ShutdownBound runs first so every PTY exit fires Registry.OnChange while the DB is
 	// open; shutdownTracker then flushes in-memory last-active times.
+	// Stop all (the popup's choice) ends the runner's agents instead of detaching them: no record
+	// detaches, so a busy one is restored as it was before the runner.
+	stopAll := w.Work.QuitStops()
+	if stopAll && w.AgentFleet != nil {
+		w.AgentFleet.SetStopping()
+	}
 	w.Tracker.MarkQuit() // mark open before PTY exits stop rows
 	terminal.ShutdownBound(w.Terminal.BoundService)
+	if stopAll {
+		// The board ends first, so a run the runner kills leaves its row running for the next start
+		// to settle; then every session left on a runner (local and Docker hosts) ends.
+		w.AdeBoard.BeginQuit()
+		ctx, cancel := context.WithTimeout(context.Background(), stopRunnersBudget)
+		w.Work.StopRunners(ctx)
+		cancel()
+	}
+	if w.HostsMgr != nil {
+		w.HostsMgr.Close()
+	}
+	if w.HostPlace != nil {
+		_ = w.HostPlace.Close()
+	}
+	if w.AgentFleet != nil {
+		w.AgentFleet.Close()
+	}
 	w.sched.Close()
 	w.runLoader.Close()
 	w.runs.Close()

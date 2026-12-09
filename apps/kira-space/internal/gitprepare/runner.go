@@ -49,21 +49,28 @@ type Runner interface {
 }
 
 // NewOSRunner returns the real, os/exec-backed Runner.
-func NewOSRunner() Runner { return osRunner{} }
+func NewOSRunner() Runner { return launchRunner{launch: procgroup.RunSession} }
 
-type osRunner struct{}
+// Launch starts argv and follows it to its end, as procgroup.RunSession does.
+type Launch func(ctx context.Context, argv []string, o procgroup.Opts) (procgroup.Exit, error)
+
+// NewLaunchRunner is a Runner whose scripts start through launch: a host's runner session
+// instead of a child of this process.
+func NewLaunchRunner(launch Launch) Runner { return launchRunner{launch: launch} }
+
+type launchRunner struct{ launch Launch }
 
 var killGroup = procgroup.Kill
 
 // Run spawns the script under spec.Dir and spec.Env; Setsid reaches forked children, timeout or ctx
 // sends SIGTERM then SIGKILL.
-func (osRunner) Run(ctx context.Context, spec Spec) (Result, error) {
+func (r launchRunner) Run(ctx context.Context, spec Spec) (Result, error) {
 	if spec.Timeout <= 0 {
 		return Result{}, errors.New("gitprepare: Spec.Timeout must be positive")
 	}
 	argv := append(slices.Clone(spec.Wrap), loginshell.BuildArgv(spec.Shell, spec.LoginShell, spec.Script)...)
 	collector := newOutputCollector(spec.OnBatch)
-	exit, err := procgroup.RunSession(ctx, argv, procgroup.Opts{
+	exit, err := r.launch(ctx, argv, procgroup.Opts{
 		Dir: spec.Dir, Env: spec.Env,
 		Stdout: collector.stdoutWriter(), Stderr: collector.stderrWriter(),
 		Timeout: spec.Timeout, Grace: gracefulStopDelay, Kill: killGroup,

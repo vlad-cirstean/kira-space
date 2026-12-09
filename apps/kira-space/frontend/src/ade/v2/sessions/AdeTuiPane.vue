@@ -6,7 +6,9 @@ import { useDateFormat } from '@vueuse/core';
 import { useAutomationsModule } from '@workbench/automations/module';
 import { errorText } from '@workbench/bridge/codedError';
 import TerminalHostView from '@workbench/terminal/TerminalHostView.vue';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
+import HostNotice from '../../../hosts/HostNotice.vue';
+import { useHostLink } from '../../../hosts/queries';
 import { useMobileTerminalsStore } from '../../../state/mobileTerminals';
 import { useTerminalsStore } from '../../../state/terminals';
 import AdeRunSandboxBadge from '../panel/AdeRunSandboxBadge.vue';
@@ -23,7 +25,10 @@ const terminal = useAutomationsModule();
 const focus = useFocusSession();
 const tabs = useAdePanelTabsStore();
 const missing = ref(false);
-const host = useTemplateRef<InstanceType<typeof TerminalHostView>>('host');
+const termView = useTemplateRef<InstanceType<typeof TerminalHostView>>('term');
+
+// The host link is down: the agent runs on, but keys cannot reach it until the link is back.
+const { down: linkDown } = useHostLink(() => props.view.hostId || undefined);
 
 const held = computed(() => terminals.terminalSession(props.view.session.terminalId) !== undefined);
 const hold = computed(() => phones.holdOf(props.view.session.terminalId));
@@ -38,6 +43,19 @@ const tab = computed(() => ({
   },
 }));
 
+// A running agent no window holds (reattached after a restart) is claimed here: the held output
+// replays and keys reach it. Another window's terminal refuses the claim; Show stays.
+async function claimReattached(): Promise<void> {
+  const s = props.view.session;
+  if (props.view.headless || s.state !== 'running' || !s.terminalId || held.value) return;
+  await terminals.adoptTerminalSession(
+    { tabId: s.terminalId, codeRepoId: '', cwd: s.cwd, command: '', launchKind: 'agent' },
+    { snapshot: '', cols: 100, rows: 30, status: 'running', shell: '' },
+    { claim: true },
+  );
+}
+watch(() => props.view.session.terminalId, claimReattached, { immediate: true });
+
 useMarkSeenOnView(
   () => props.view.session.id,
   () => props.view.session.unseen,
@@ -46,8 +64,8 @@ useMarkSeenOnView(
 
 // Gives the keyboard to the terminal; nothing to focus while a phone or another window holds it.
 function focusTerminal(): void {
-  if (!held.value || hold.value) return;
-  host.value?.focusTerminal();
+  if (!held.value || hold.value || linkDown.value) return;
+  termView.value?.focusTerminal();
 }
 defineExpose({ focusTerminal });
 
@@ -72,11 +90,14 @@ async function show(): Promise<void> {
     <div v-if="view.session.sandbox" class="flex shrink-0 items-center bg-chrome px-1.5">
       <AdeRunSandboxBadge :session-id="view.session.id" :badge="view.session.sandbox" />
     </div>
+    <HostNotice kind="banner" :host-id="view.hostId" />
     <div v-if="held" class="relative flex min-h-0 flex-1 flex-col">
       <TerminalHostView
-        ref="host"
+        ref="term"
         :key="view.session.terminalId"
         class="min-h-0 flex-1"
+        :inert="linkDown"
+        :data-readonly="linkDown"
         :tab="tab"
         :deps="terminal.host"
       />

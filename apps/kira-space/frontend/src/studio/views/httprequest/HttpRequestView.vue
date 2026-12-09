@@ -51,6 +51,7 @@ import ResponseFindBar from '../shared/ResponseFindBar.vue';
 import { unresolvedOf, unresolvedTooltipOf } from '../shared/request/unresolved';
 import { useRequestChrome } from '../shared/request/useRequestChrome';
 import { useRequestTabSave } from '../shared/request/useRequestTabSave';
+import { useSeenSaved } from '../shared/request/useSeenSaved';
 import { bodyTabItem } from './bodyTabItem';
 import QueryParamsTable from './QueryParamsTable.vue';
 import RequestBodyPane from './RequestBodyPane.vue';
@@ -59,7 +60,6 @@ import RequestSettingsPane from './RequestSettingsPane.vue';
 import ResponsePane from './ResponsePane.vue';
 import { resolveForExport, resolveTabState, useHttpRequestViewStore } from './state';
 import { type FindBarHandle, type RequestBodyHandle, useRequestFind } from './useRequestFind';
-import { useSeenSaved } from './useSeenSaved';
 
 const props = defineProps<{ tab: HttpRequestTabRecord }>();
 

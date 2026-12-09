@@ -1,32 +1,67 @@
 <script setup lang="ts">
-import TextTooltip from '@theme/components/TextTooltip.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { Button } from '@theme/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
-import type { NeedsItem } from '../board/needsYou';
+import { formatDateTime, formatRelative } from '@workbench/behaviour/format';
+import { computed } from 'vue';
+import { type NeedsItem, needsActionLabel, needsKindLabel } from '../board/needsYou';
 import { useNeedsAction } from '../needs/useNeedsAction';
 import { SOLID_CLASS } from '../tones';
+import { usePlanModel } from './usePlanModel';
 
+// `tip` is what the row needs; `item` adds the kind, wait and what a click does.
 const props = defineProps<{ tip: string; item?: NeedsItem | null }>();
 const { perform, busy } = useNeedsAction();
+const { now } = usePlanModel();
 
 function onClick(): void {
   if (props.item) void perform(props.item);
 }
+
+const title = computed(() =>
+  props.item ? needsKindLabel(props.item.kind) : t('common.needsYou.status'),
+);
+const rows = computed(() => {
+  const item = props.item;
+  if (!item) return [];
+  const out: { label: string; value: string }[] = [];
+  if (item.ageMs !== null) {
+    const at = now.value.getTime() - item.ageMs;
+    out.push({
+      label: t('space.ade.rowTip.waitingSince.label'),
+      value: t('common.dotPair.label', {
+        first: formatRelative(at, now.value.getTime()),
+        second: formatDateTime(at),
+      }),
+    });
+  }
+  out.push({ label: t('space.ade.rowTip.onClick.label'), value: needsActionLabel(item.action) });
+  return out;
+});
+const hintParts = computed(() =>
+  props.item?.detail ? [props.tip, '\n', props.item.detail] : [props.tip],
+);
 </script>
 
 <template>
-  <TextTooltip :text="tip">
-    <Button
-      size="inline"
-      type="button"
-      variant="toolbar"
-      :aria-label="t('common.needsYou.status')"
-      class="size-4.5 rounded-full border-0 p-0 text-kira-sm font-medium"
-      :class="SOLID_CLASS.amber"
-      :pending="busy"
-      data-testid="ade-attention"
-      @click.stop="onClick"
-      >!</Button
-    >
-  </TextTooltip>
+  <Tooltip>
+    <TooltipTrigger as-child>
+      <Button
+        size="inline"
+        type="button"
+        variant="toolbar"
+        :aria-label="t('common.needsYou.status')"
+        class="size-4.5 rounded-full border-0 p-0 text-kira-sm font-medium"
+        :class="SOLID_CLASS.amber"
+        :pending="busy"
+        data-testid="ade-attention"
+        @click.stop="onClick"
+        >!</Button
+      >
+    </TooltipTrigger>
+    <TooltipContent>
+      <TooltipDetails :title="title" :rows="rows" :hint-parts="hintParts" />
+    </TooltipContent>
+  </Tooltip>
 </template>

@@ -210,15 +210,14 @@ func (w *Wired) wireEmbedded(deps appcore.Deps, installer harness.MCPInstaller, 
 	dbMcpSvc.SessionAudit = w.dbAudit
 	dbMcpApprovals.SetObserver(w.dbAudit)
 	dbMcpSessions := bridge.NewDbMcpSessions(dbMcpSvc)
+	dbMcpSessions.Store = w.Repos.RunnerGrants
 	dbMcpSessions.OnEnd = func(sessionID string) { w.Kept.ClearScope(dbmcp.KeptScopeOf(sessionID)) }
 
 	// The ops tools read live runs, so the server starts after the run service.
 	dbMcpSvc.Runs = bridge.NewScriptRunControl(w.runs)
 	dbMcpSvc.Scripts = bridge.NewScriptControl(w.runs)
 	dbMcpSvc.API = agentAPI
-	if dbMcpSvc.ExecEnv = opts.ExecEnv; dbMcpSvc.ExecEnv == nil {
-		dbMcpSvc.ExecEnv = execcmd.ProbeEnv()
-	}
+	dbMcpSvc.ExecEnv = execcmd.EnvOf(opts.UserEnv)
 	w.execGit = &dbmcp.LateGit{}
 	dbMcpSvc.ExecGit = w.execGit
 	dbMcpSvc.OpLog = w.Git.opLog

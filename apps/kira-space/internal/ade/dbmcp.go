@@ -12,6 +12,8 @@ import (
 // DbMcpSessions mints the per-session Kira Studio server entry.
 type DbMcpSessions interface {
 	Grant(dbmcp.SessionIdentity) (harness.MCPServer, func(), error)
+	// Restore registers the stored grants of a session again after a restart.
+	Restore(session string) (func(), error)
 }
 
 // grantDbMcp adds the Kira Studio tools to g when the step asks; other Space sessions get the

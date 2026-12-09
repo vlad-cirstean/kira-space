@@ -21,6 +21,12 @@ type HookOptions struct {
 	StatusLine   func() bool
 }
 
+// HookDecoder is a provider whose hook bodies the desktop decodes itself, so a runner can relay
+// them. Only such a provider runs its terminals on a runner. ok false: an event not tracked.
+type HookDecoder interface {
+	DecodeHook(terminalID string, body []byte) (ev AgentEvent, ok bool, err error)
+}
+
 type HookListener interface {
 	// The env can carry a secret: never return it from a bound method. addDirs are extra dirs
 	// granted through the settings the listener composes.
@@ -130,6 +136,17 @@ func (h *Hooks) queued() HookOptions {
 		opts.OnEvent = h.q.enqueue
 	}
 	return opts
+}
+
+// Deliver feeds an event that did not arrive at a listener (a runner relayed it) into the same
+// per-terminal lane; dropped once Stop ran.
+func (h *Hooks) Deliver(ev AgentEvent) {
+	h.mu.Lock()
+	q := h.q
+	h.mu.Unlock()
+	if q != nil {
+		q.enqueue(ev)
+	}
 }
 
 // Flush returns once every accepted event is handled; tests use it as a sync point.

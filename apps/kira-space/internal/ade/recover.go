@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -17,10 +19,14 @@ const appName = "Space"
 var restartOutcome = model.AdeRunOutcome{Outcome: runoutcome.ForProcess(runoutcome.Process{End: runoutcome.EndRestart, App: appName})}
 
 // Recover settles the last process life's leftovers: running runs become stuck, setups failed,
-// sessions stopped; cut runs become the restore offer.
-func (b *TaskBoard) Recover() error {
+// sessions stopped; cut runs become the restore offer. keep lists session ids whose agents survived
+// on the runner: they stay running, as do the runs ReattachRuns adopted, which Recover then
+// follows.
+func (b *TaskBoard) Recover(keep ...string) error {
 	now := b.deps.Now().UnixMilli()
-	runs, err := b.deps.Tasks.RecoverRunning(now, restartOutcome)
+	adoptedRuns, adoptedSessions := b.adopted.ids()
+	keep = append(slices.Clone(keep), adoptedSessions...)
+	runs, err := b.deps.Tasks.RecoverRunning(now, restartOutcome, adoptedRuns...)
 	if err != nil {
 		return fmt.Errorf("ade: recover: %w", err)
 	}
@@ -35,13 +41,16 @@ func (b *TaskBoard) Recover() error {
 		}
 		b.setPendingNote(sb.ID, noteSetupFailed)
 	}
-	if err := b.deps.Sessions.StopAllTaskRunning(now); err != nil {
+	if err := b.deps.Sessions.StopAllTaskRunning(now, keep...); err != nil {
 		return fmt.Errorf("ade: recover: %w", err)
 	}
 	b.fillRestoreOffer(runs)
 	if b.deps.AgentDir != "" {
 		stale, _ := fileservice.Host().Glob(filepath.Join(b.deps.AgentDir, "*.mcp.json"))
 		for _, f := range stale {
+			if followed(filepath.Base(f), adoptedRuns) {
+				continue // an adopted run's agent may still read its config
+			}
 			if err := fileservice.Host().Remove(f); err != nil && !os.IsNotExist(err) {
 				slog.Warn("ade: recover: remove mcp config", "scope", "ade", "file", f, "err", err)
 			}
@@ -56,7 +65,13 @@ func (b *TaskBoard) Recover() error {
 	b.emitRuns(runs...)
 	b.notifySessions()
 	b.notifyBoard()
+	b.startAdopted()
 	return nil
+}
+
+// followed says a run-scoped file (named "<run id>-...") belongs to one of the runs.
+func followed(name string, runIDs []string) bool {
+	return slices.ContainsFunc(runIDs, func(id string) bool { return strings.HasPrefix(name, id+"-") })
 }
 
 // syncLiveStatuses applies each live task's position status once, correcting migration 0051's

@@ -1,6 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { AGENT_PANEL_ON, expect, reviewTest, test } from './fixtures';
-import { adeFixture, BAND_RGB, emitAgentEvent, emitAgentSessions, openPlan } from './support/adeV2';
+import {
+  adeFixture,
+  BAND_RGB,
+  bandOfTask,
+  emitAgentEvent,
+  emitAgentSessions,
+  openPlan,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamParams, gitStreamRequests } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -19,6 +26,7 @@ import {
   status,
   t,
   target,
+  webAppRepoControl,
 } from './support/reviewHunkDiff';
 import type { ControlSnapshot } from './support/types';
 
@@ -51,6 +59,7 @@ reviewTest('a review window boots three panes for its branch', async ({ relaunch
   await expect(bar.locator(t('ade-review-title'))).toBeVisible();
   await expect(bar.locator(t('ade-review-branch'))).toBeVisible();
   expect((await bar.boundingBox())?.height).toBe(34);
+  await expect(bar).toHaveCSS('padding-left', '82px');
   const band = page.locator(t('ade-task-band'));
   expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
   await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -86,29 +95,27 @@ reviewTest("the left bar stays on the window's branch", async ({ relaunch }) => 
   expect(await gitStreamRequests(page)).not.toContain('review.session.save');
 });
 
+reviewTest('review tabs wear the task band, not the repo colour', async ({ relaunch }) => {
+  const page = await openPendingDiff(relaunch, {}, 'red');
+  const tab = page.locator(`${t('ade-review-tabs')} [data-testid="tab"]`).first();
+  await expect(tab).toBeVisible();
+  await expect(tab).toHaveAttribute('data-hue', 'teal');
+  await expect(tab).not.toHaveAttribute('data-color', 'red');
+  const band = bandOfTask('T_bill');
+  const paint = await tab.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect([band.rest, band.hover]).toContain(paint);
+  const header = page.locator(t('ade-task-band'));
+  expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(band.rest);
+});
+
 async function openPendingDiff(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   extraResults: Record<string, unknown> = {},
+  repoColor = 'none',
 ): Promise<Page> {
   const { window: page } = await relaunch({
     storage: AGENT_PANEL_ON,
-    control: reviewControl([
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: 'none',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...webAppRepoControl(repoColor)]),
     gitStream: {
       ...GIT,
       extraResults: {
@@ -448,24 +455,7 @@ reviewTest('no uncommitted section for a clean worktree', async ({ relaunch }) =
 reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     storage: AGENT_PANEL_ON,
-    control: reviewControl([
-      ...withWorking,
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: 'none',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...withWorking, ...webAppRepoControl()]),
     gitStream: GIT,
   });
   await page.locator(t('ade-review-window')).waitFor();
@@ -525,23 +515,7 @@ reviewTest(
 reviewTest('a file already marked reviewed still opens its diff', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     storage: AGENT_PANEL_ON,
-    control: reviewControl([
-      { channel: IPC.windowsEnsure, response: { mode: 'git' } },
-      {
-        channel: IPC.codeWorkspaceListRepos,
-        response: [
-          {
-            id: target.codeRepoId,
-            name: 'web-app',
-            root: '/tmp/web-app',
-            repoId: target.gitRepoId,
-            sortOrder: 1,
-            color: 'none',
-            createdAt: '2026-01-01T00:00:00.000Z',
-          },
-        ],
-      },
-    ]),
+    control: reviewControl([...webAppRepoControl()]),
     gitStream: {
       ...GIT,
       extraResults: {

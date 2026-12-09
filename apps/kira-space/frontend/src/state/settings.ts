@@ -15,6 +15,7 @@ export const sections = [
   'Capture',
   'Updates',
   'Mobile access',
+  'Hosts',
   'Agent',
   'Data',
   'Cache',

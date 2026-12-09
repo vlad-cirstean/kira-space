@@ -15,7 +15,7 @@ Test tiers, fixtures, real-container suites, CI entry points.
 - createTerminalsStore (shared by both apps and the Docker exec store) keeps one terminalWrite in flight per tab and coalesces chunks typed meanwhile (state/orderedWrites.ts), because concurrent bound calls reach the backend in any order.
 - Space flow tier: apps/kira-space/internal/appwire is the composition root; Build(Options) wires repos, git, terminal, ADE, mobile and bound services; main.go supplies native pieces and tests supply fakes.
 - Space flow harness uses real SQLite, git (fixed dates, git fast-import history), the bound git calls and graph plane, PTY, watchers and mobile HTTP; it fakes the claude and gh CLIs (internal/flowtest/fakeagent, scenario JSON), a second code host (flowharness/fakehost, registered with WithGitHost), dialogs, browser, keep-awake, LAN detection and window manager.
-- appwire.Options exposes test seams GhLocator, TrackerGrace and MobilePoll, set via flowharness.WithoutGh, WithTrackerGrace and WithMobilePoll.
+- appwire.Options exposes test seams GhLocator and TrackerGrace, set via flowharness.WithoutGh and WithTrackerGrace.
 - The fake claude prints no stream init line under --output-format json, accepts an inline --mcp-config, and answers headless calls by --system-prompt through scenario prompts rules.
 - Space flow tests live in internal/flows/{gitflow,repoflow,editorflow,adeflow,termflow,appflow,mobileflow,githostflow}; bun run test:flows is the general suite, and test:flows:complete sets KIRA_FLOW_COMPLETE=1 and adds slow permutation coverage.
 - Space e2e-real tier (project e2e-real, bun run test:e2e-real) uses a go build -tags server binary on a temp home, fake claude/gh first on PATH, and Chromium on /?window=<uuid>.
@@ -99,4 +99,4 @@ Test tiers, fixtures, real-container suites, CI entry points.
 - Terminal Close hangs up only the shell's process group; jobs the shell does not hang up (dash background jobs, bash/zsh disown, nohup, trap '' HUP) outlive the tab, as in VS Code, tmux and kitty.
 - No sweep of the session's process groups exists on Terminal Close, because such a sweep cannot tell a disowned job from a dash job.
 - On Linux the terminal session ends exitDrain (200 ms) after the shell exits, not when the last slave holder closes, so a surviving job neither stalls Close nor keeps a shell-exited tab open.
-
+- Test-skip policy (P838, `lint:skips`): `.only`, `.fixme`, `.todo`, `xit`/`fit` and declaring `test.skip('title', fn)` fail at once; runtime skips (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK markers are baselined per file and can only go down.

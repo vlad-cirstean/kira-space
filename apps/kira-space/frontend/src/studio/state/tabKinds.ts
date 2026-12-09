@@ -56,8 +56,6 @@ import {
   streamTabStateSchema,
   type TabRecord,
 } from '../../state/tabDomain';
-import { useApiTabCloseStore } from '../api/state/tabClose';
-import { useTreeStore } from '../project/state/tree';
 import { dropForTab as dropConsoleResultPagesForTab } from '../views/console/resultPages';
 import { hasOpenTransaction } from '../views/console/transaction';
 import { drop as dropDocumentPagesForTab } from '../views/documents/page';
@@ -68,6 +66,24 @@ import { drop as dropKeyValuePagesForTab } from '../views/shared/keyvalue/page';
 import { drop as dropStreamPagesForTab } from '../views/stream/page';
 import { useConnectionsStore } from './connections';
 import { useTabIncognitoStore } from './tabIncognito';
+
+// API close guard and project-tree reveal, injected by state/wiring.ts: their stores read the tabs
+// store, which evaluates this registry at load.
+interface StudioTabKindDeps {
+  isRequestDirty(tabId: string): boolean;
+  confirmRequestClose(tabId: string): Promise<boolean>;
+  revealInTree(connectionId: string, path: string): Promise<void>;
+}
+let deps: StudioTabKindDeps | null = null;
+
+export function wireStudioTabKinds(d: StudioTabKindDeps): void {
+  deps = d;
+}
+
+function studioDeps(): StudioTabKindDeps {
+  if (!deps) throw new Error('studio tabKinds: wireStudioTabKinds was never called');
+  return deps;
+}
 
 // Component-free half of the tab-kind registry, split from workbench/tabViews.ts so state/ avoids a
 // workbench edge biome.json forbids.
@@ -113,7 +129,7 @@ function revealInProjectPanel(tab: TabRecord): MenuItem[] {
         // A hidden panel has no mounted tree, so reveal would do nothing.
         const layoutStore = useLayoutStore();
         if (!layoutStore.panel.project.visible) layoutStore.toggleProjectPanel();
-        void useTreeStore().revealPath(tab.connectionId, tab.path);
+        void studioDeps().revealInTree(tab.connectionId, tab.path);
       },
     },
   ];
@@ -240,8 +256,8 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
       binaryFile: tab.state.binaryFile ? { ...tab.state.binaryFile } : null,
     }),
     // Response lives in views/httprequest/state.ts's runtime store; no page store to drop.
-    isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
-    confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
+    isDirty: (id) => studioDeps().isRequestDirty(id),
+    confirmClose: (id) => studioDeps().confirmRequestClose(id),
     dropResources: noDrop,
     // No project panel to reveal into; incognito is the one appended item.
     menuExtras: incognitoMenuExtras,
@@ -270,8 +286,8 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     }),
     // Runtime and running call live in views/grpcrequest/state.ts, freed by
     // registerTabRuntimeCleanup.
-    isDirty: (id) => useApiTabCloseStore().closeState(id) !== 'clean',
-    confirmClose: (id) => useApiTabCloseStore().confirmClose(id),
+    isDirty: (id) => studioDeps().isRequestDirty(id),
+    confirmClose: (id) => studioDeps().confirmRequestClose(id),
     dropResources: noDrop,
     // No project panel to reveal into; incognito only, as 'http-request'.
     menuExtras: incognitoMenuExtras,

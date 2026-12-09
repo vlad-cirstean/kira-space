@@ -3,7 +3,6 @@
 package repocfg
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpath"
@@ -152,56 +151,5 @@ func (f File) Config() Config {
 func set[T any](dst *T, v *T) {
 	if v != nil {
 		*dst = *v
-	}
-}
-
-// FileOf is c's file of non-default leaves.
-func FileOf(c Config) File {
-	f := File{Path: c.Path, Nickname: c.Nickname, IntegrationBranches: c.IntegrationBranches}
-	for _, e := range c.Environments {
-		f.Environments = append(f.Environments, Environment{Name: e.Name, DeployedSHAScript: e.DeployedShaScript, DeployedSHARun: e.DeployedShaRun.Clone()})
-	}
-	for _, r := range c.Services {
-		f.Services = append(f.Services, *r.Clone())
-	}
-	d, s := model.DefaultGitRepoSettings(), c.Settings
-	if s.WorktreePrepareScript != d.WorktreePrepareScript || s.WorktreePrepareRun != nil || s.WorktreePrepareTimeout != d.WorktreePrepareTimeout || s.WorktreeBasePath != d.WorktreeBasePath {
-		w := &Worktree{}
-		diff(&w.PrepareScript, s.WorktreePrepareScript, d.WorktreePrepareScript)
-		w.PrepareRun = s.WorktreePrepareRun.Clone()
-		diff(&w.PrepareTimeout, s.WorktreePrepareTimeout, d.WorktreePrepareTimeout)
-		diff(&w.BasePath, s.WorktreeBasePath, d.WorktreeBasePath)
-		f.Worktree = w
-	}
-	if s.GraphPageSize != d.GraphPageSize || s.GraphScope != d.GraphScope {
-		g := &Graph{}
-		diff(&g.PageSize, s.GraphPageSize, d.GraphPageSize)
-		diff(&g.Scope, s.GraphScope, d.GraphScope)
-		f.Graph = g
-	}
-	if s.StashShowInGraph != d.StashShowInGraph || s.StashIncludeUntracked != d.StashIncludeUntracked {
-		st := &Stash{}
-		diff(&st.ShowInGraph, s.StashShowInGraph, d.StashShowInGraph)
-		diff(&st.IncludeUntracked, s.StashIncludeUntracked, d.StashIncludeUntracked)
-		f.Stash = st
-	}
-	if !slices.Equal(s.ReviewBaseCandidates, d.ReviewBaseCandidates) {
-		f.Review = &Review{BaseCandidates: &s.ReviewBaseCandidates}
-	}
-	if s.PullStrategy != d.PullStrategy {
-		f.Pull = &Pull{Strategy: &s.PullStrategy}
-	}
-	if s.GitHostProvider != d.GitHostProvider {
-		f.GitHost = &GitHost{Provider: &s.GitHostProvider}
-	}
-	if s.CheckoutAutoStash != d.CheckoutAutoStash {
-		f.Checkout = &Checkout{AutoStash: &s.CheckoutAutoStash}
-	}
-	return f
-}
-
-func diff[T comparable](dst **T, v, def T) {
-	if v != def {
-		*dst = &v
 	}
 }

@@ -29,9 +29,10 @@ export {
   type FakeName,
   isDynamicName,
   isFakeName,
-  loadDynamicGenerator,
 } from './http/dynamic/catalog';
-export { goQueryEscape, goQueryEscapeLiteral } from './http/escape';
+export { loadDynamicGenerator } from './http/dynamic/loader';
+export { goQueryEscape } from './http/escape';
+export { goQueryEscapeLiteral } from './http/escapeLiteral';
 export {
   type HeaderCompletion,
   headerValueCompletions,

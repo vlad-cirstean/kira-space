@@ -3,11 +3,8 @@
 package scriptstest
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/google/renameio/v2"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/scripts"
 )
@@ -61,15 +58,4 @@ func SetSecrets(t testing.TB, b Bound, id string, values map[string]*string) scr
 		t.Fatalf("set secrets of %s: %v", id, err)
 	}
 	return rec
-}
-
-// WriteFile writes raw text as run id's file in dir, the way an external editor does.
-func WriteFile(t testing.TB, dir, id, text string) {
-	t.Helper()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := renameio.WriteFile(filepath.Join(dir, scripts.FileName(id)), []byte(text), 0o644); err != nil {
-		t.Fatal(err)
-	}
 }

@@ -25,6 +25,8 @@ beforeEach(() => {
 });
 const { openApiRequestTab } = await import('../../../frontend/src/studio/api/tabs');
 const { useTabsStore } = await import('../../../frontend/src/state/tabs');
+const { wireStores } = await import('../../../frontend/src/state/wiring');
+wireStores();
 const { useHttpRequestViewStore } = await import(
   '../../../frontend/src/studio/views/httprequest/state'
 );

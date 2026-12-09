@@ -60,12 +60,12 @@
   --kira-radius: 6px;
   --kira-border-width: 1px;
   /* Custom title bar: 34px matches --kira-bar-h (the macOS bar is 28px); the inset clears the
-   * traffic lights. */
+   * macOS 26 traffic lights with a small gap. */
   --kira-bar-h: 34px;
   --kira-titlebar-h: 34px;
   --kira-tabbar-h: var(--kira-bar-h);
   --kira-statusbar-h: 22px;
-  --kira-titlebar-inset-left: 78px;
+  --kira-titlebar-inset-left: 82px;
   --kira-shadow: 0 4px 16px rgb(0 0 0 / 0.24);
 
   /* Appearance tokens: defaults here, overwritten at runtime from `settings`; --kira-font-family

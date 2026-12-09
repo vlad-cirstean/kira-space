@@ -76,7 +76,18 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
       - run: bun run lint:dead
+      - run: bun run lint:cycles
+      - run: bun run lint:dead:go
       - run: bun run lint:dup
+      - name: Cache go-licenses binary (keyed on the install script, which pins the version, and go.mod, which pins the toolchain it's built against)
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin/go-licenses
+          key: go-licenses-${{ runner.os }}-${{ hashFiles('scripts/install-go-licenses.sh', 'go.mod') }}
+      - run: bun run lint:licenses
+      # Need network (vuln.go.dev, npm advisory endpoint); a new advisory fails with no code change.
+      - run: bun run audit:go
+      - run: bun run audit:js
       - run: bun run verify:packaging
       - run: bun run test:unit
 

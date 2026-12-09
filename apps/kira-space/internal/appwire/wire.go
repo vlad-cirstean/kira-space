@@ -27,6 +27,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/hosts/hostgit"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/livework"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/mobileterm"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
@@ -37,14 +39,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/prompts"
+	"github.com/kirathecat/kira-studio/internal/runner/proto"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// RunArgvShim runs the askpass subcommand before anything Wails-related, so it never starts a
-// window.
+// RunArgvShim runs the askpass and gitbridge (git's ext:: helper for host tasks) subcommands
+// before anything Wails-related, so they never start a window.
 func RunArgvShim(args []string) (code int, ok bool) {
 	if len(args) < 2 {
 		return 0, false
@@ -52,6 +56,8 @@ func RunArgvShim(args []string) (code int, ok bool) {
 	switch args[1] {
 	case "askpass":
 		return gitaskpass.RunHelper(args[2:], os.Environ(), os.Stdout), true
+	case "gitbridge":
+		return hostgit.RunBridgeShim(args[2:], os.Environ(), os.Stdin, os.Stdout, os.Stderr), true
 	case "memory-mcp", "memory-ingest", "memory-embed", "memory-check":
 		return retiredMemoryCommand(args[1], os.Stderr), true
 	}
@@ -136,17 +142,55 @@ func agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) f
 	}
 }
 
-// liveWork counts what a quit stops: agent PTYs, ADE runs, script runs.
-func liveWork(repositories *repos.Repos, registry *terminal.Registry, scriptsLive func() int) func() shell.QuitStatus {
-	return func() shell.QuitStatus {
-		st := shell.QuitStatus{Agents: len(registry.AgentSessions()), Scripts: scriptsLive()}
-		n, err := repositories.AdeTasks.CountRunning()
-		if err != nil {
-			slog.Warn("quit: count ade runs", "scope", "lifecycle", "err", err)
-		}
-		st.Runs = n
-		return st
+// wireWork builds the live-work service over the in-process sources: agent terminals, ADE runs
+// and script runs. The runner host adds its own source when it is wired.
+func (w *Wired) wireWork(registry *terminal.Registry, runs *scriptruns.Service) {
+	w.Work = livework.New(
+		livework.Local{
+			Kind: proto.TagAgent,
+			IDs: func() []string {
+				agents := registry.AgentSessions()
+				ids := make([]string, 0, len(agents))
+				for _, a := range agents {
+					ids = append(ids, a.ID)
+				}
+				return ids
+			},
+			StopAll: func(context.Context) error {
+				for _, a := range registry.AgentSessions() {
+					registry.Close(a.ID)
+				}
+				return nil
+			},
+			Stop: func(_ context.Context, owners []string) error {
+				for _, id := range owners {
+					registry.Close(id)
+				}
+				return nil
+			},
+		},
+		livework.Local{
+			Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() },
+			StopAll: func(ctx context.Context) error { return w.AdeBoard.StopLiveRuns(ctx) },
+			Stop:    func(ctx context.Context, owners []string) error { return w.AdeBoard.StopRuns(ctx, owners) },
+		},
+		livework.Local{Kind: proto.TagScript, IDs: runs.LiveIDs, StopAll: func(context.Context) error { return runs.StopAll() }},
+	)
+	if w.AgentFleet != nil {
+		w.Work.AddRunners(w.AgentFleet)
 	}
+	w.WorkSvc = &bridge.WorkService{Work: w.Work, Prompts: w.Prompts}
+}
+
+// quitStatus is the popup's listing: what is live now, runners asked.
+func (w *Wired) quitStatus() shell.QuitStatus {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	sum, err := w.Work.Live(ctx, "")
+	if err != nil {
+		slog.Warn("quit: live work", "scope", "lifecycle", "err", err)
+	}
+	return shell.QuitStatus{Agents: sum.Agents, Runs: sum.Runs, Scripts: sum.Scripts, Other: sum.Other, Keepable: sum.Keepable}
 }
 
 // wireAdeTask builds the v2 task board engine with cached git discovery for merge-tree checks.
@@ -155,7 +199,7 @@ func wireAdeTask(
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
 	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
-	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, onReposChanged func(),
+	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(),
 ) *ade.TaskBoard {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
@@ -165,6 +209,7 @@ func wireAdeTask(
 	board := ade.NewTaskBoard(ade.TaskBoardDeps{
 		Agent:  agents,
 		Proofs: proofs, DbMcp: dbMcp, DbAudit: repositories.DbAudit,
+		AgentRunner: runner, Hosts: hostPlace, GrantStore: repositories.RunnerGrants,
 		ContextFile: runs.ContextFile,
 		AgentConfig: runs.AgentConfig, Servers: runs.Servers,
 		Ops:     git.opLog,
@@ -243,7 +288,9 @@ func wireAdeTask(
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetStartedHandler(board.OnTUIStarted)
-	if err := board.Recover(); err != nil {
+	board.ReattachRuns(context.Background())
+	board.RestoreRunnerGrants(tracker.Reattached())
+	if err := board.Recover(tracker.Reattached()...); err != nil {
 		slog.Warn("ade: recover task board", "scope", "ade", "err", err)
 	}
 	board.Start()
@@ -311,9 +358,9 @@ func newOpLog(repositories *repos.Repos) *oplog.Log {
 	return l
 }
 
-func wireGit(repositories *repos.Repos, locator cliprobe.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, repoFiles *repocfg.Store) gitWired {
+func wireGit(repositories *repos.Repos, userEnv *loginshell.UserEnv, locator cliprobe.Locator, hosts *githost.Registry, crSync gitsession.CRSyncConfig, repoFiles *repocfg.Store) gitWired {
 	opLog := newOpLog(repositories)
-	gitRunner := oplog.NewRecordingRunner(gitclient.NewExecRunner(), opLog)
+	gitRunner := oplog.NewRecordingRunner(gitclient.NewUserExecRunner(userEnv), opLog)
 	gitDiscovery := gitclient.NewDiscovery(locator, gitRunner, cliprobe.NewRealClock())
 	gitRegistry := gitsession.NewRegistry(gitRunner)
 	if hosts != nil {

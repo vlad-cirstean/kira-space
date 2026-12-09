@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { MariaDbContainer, type StartedMariaDbContainer } from '@testcontainers/mariadb';
-import { createConnection, importFile } from 'mariadb';
+import { createConnection } from 'mysql2/promise';
 import { Wait } from 'testcontainers';
 import { baseConnectionConfig } from './common';
 import type { ResolvedConnectionConfig } from './connectionConfig';
@@ -55,24 +56,17 @@ async function start(opts?: { seedBigTable?: boolean }): Promise<MariaFixture> {
   const port = container.getPort();
   const uri = `mariadb://${USERNAME}:${PASSWORD}@${host}:${port}/${DATABASE}`;
 
-  await importFile({
-    host,
-    port,
-    user: 'root',
-    password: ROOT_PASSWORD,
-    database: DATABASE,
-    multipleStatements: true,
-    file: SEED_SQL_PATH,
-  });
-
+  // Root connection loads the seed (the server splits statements) and builds the extra fixtures.
   const rootConn = await createConnection({
     host,
     port,
     user: 'root',
     password: ROOT_PASSWORD,
     database: DATABASE,
+    multipleStatements: true,
   });
   try {
+    await rootConn.query(await readFile(SEED_SQL_PATH, 'utf8'));
     // A second database, mirroring the Postgres fixture's `analytics` schema — MariaDB has no
     // schema level, so a second *database* is the equivalent.
     await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${ANALYTICS_DATABASE}\``);

@@ -47,6 +47,10 @@ var names = []sqlitex.MigrationSource{
 	{Version: 121, Name: "p794_proof_markdown_view", File: "0121_p794_proof_markdown_view.sql"},
 	{Version: 122, Name: "p803_drop_js_scripts", File: "0122_p803_drop_js_scripts.sql"},
 	{Version: 123, Name: "p823_handover_draft_target", File: "0123_p823_handover_draft_target.sql"},
+	{Version: 124, Name: "p842_runner_sessions", File: "0124_p842_runner_sessions.sql"},
+	{Version: 125, Name: "p842_hosts", File: "0125_p842_hosts.sql"},
+	{Version: 126, Name: "p842_runner_grants", File: "0126_p842_runner_grants.sql"},
+	{Version: 127, Name: "p842_host_git_ops", File: "0127_p842_host_git_ops.sql"},
 }
 
 // All returns every migration in ascending version order.

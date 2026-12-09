@@ -192,6 +192,9 @@ func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) 
 	if err != nil {
 		return nil, errors.New("that branch no longer exists")
 	}
+	if err := b.refuseOnHost(sb.TaskID, "Script runs"); err != nil {
+		return nil, err
+	}
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()

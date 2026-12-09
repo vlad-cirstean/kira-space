@@ -2,7 +2,7 @@
 import { dockerRestoreIds, dockerRestoreRows } from '@kira/docker-ui';
 import type { SessionRestoreAgent, SessionRestoreState } from '@shared/domain/sessionRestore';
 import { t } from '@theme/i18n';
-import { runRestoreRows, useOpenRestoredRun } from '@workbench/automations/restore/rows';
+import { runRestoreRows, useOpenRestoredRuns } from '@workbench/automations/restore/rows';
 import { errorText } from '@workbench/bridge/codedError';
 import RestoreDialog from '@workbench/restore/RestoreDialog.vue';
 import type { RestoreConfirm, RestoreRow } from '@workbench/restore/types';
@@ -17,7 +17,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const restore = useRestoreSession();
 const close = useCloseSessionRestore();
-const openStarted = useOpenRestoredRun();
+const openStarted = useOpenRestoredRuns();
 const opener = useLaunchOpener();
 const boardUi = useAdeBoardUiStore();
 const excluded = ref<string[]>([]);
@@ -29,6 +29,7 @@ const result = computed(() => restore.data.value);
 
 const scriptErrors = computed(() => {
   const out = new Map<string, string>();
+  for (const [id, msg] of openErrors.value) out.set(id, msg);
   for (const o of result.value?.scripts ?? []) if (!o.started && o.error) out.set(o.runId, o.error);
   return out;
 });
@@ -104,10 +105,7 @@ async function submit({ ids, options: on }: RestoreConfirm): Promise<void> {
     return;
   }
   // Script tabs open before agent tabs, so a normal script's run row exists.
-  for (const o of res.scripts) {
-    const it = scripts.find((s) => s.runId === o.runId);
-    if (it && o.started) openStarted(it, o.started);
-  }
+  openErrors.value = await openStarted(scripts, res.scripts);
   for (const o of res.agents) {
     const a = agents.find((x) => x.id === o.id);
     if (!a || !o.launch) continue;

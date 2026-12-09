@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	lru "github.com/hashicorp/golang-lru/v2"
+	"github.com/jellydator/ttlcache/v3"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 
@@ -38,6 +38,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/internal/tokenauth"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -71,9 +72,15 @@ type TaskBoardDeps struct {
 	// Proofs attaches proof sessions to tasks; nil disables the proof tools.
 	Proofs ProofLinks
 	// DbMcp mints the per-session Kira Studio server entry; nil fails db_mcp launches.
-	DbMcp   DbMcpSessions
-	DbAudit DbAuditReader
-	Runner  gitclient.Runner
+	DbMcp DbMcpSessions
+	// AgentRunner says where a launch's agent runs; nil keeps every grant on this process's own
+	// listeners. GrantStore keeps the grants of runner agents across restarts.
+	AgentRunner RunnerHost
+	// Hosts runs the tasks of Docker hosts; nil keeps every task Local.
+	Hosts      HostPlace
+	GrantStore tokenauth.Store
+	DbAudit    DbAuditReader
+	Runner     gitclient.Runner
 	// Ops is the operation log for sessions, setups and MCP calls.
 	Ops *oplog.Log
 	// Scripts runs the deploy-sha scripts; nil means the OS runner.
@@ -175,6 +182,8 @@ type TaskBoard struct {
 	folderWMu   sync.Mutex
 	folderW     map[string]*folderWatcher
 	// watches holds folder watchers of tasks with a live agent grant.
+	// seededLogs marks the branches whose setup log holds a host seed that the next setup keeps.
+	seededLogs sync.Map
 	watchMu    sync.Mutex
 	watches    map[string]*taskWatch
 	grants     map[string]int // live Space grants per task, watched or not
@@ -203,7 +212,7 @@ type TaskBoard struct {
 	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
 	repoCfg        repoConfigCache
 	facts          boardFacts
-	wfMemo         *lru.Cache[string, wfMemoEntry]
+	wfMemo         *ttlcache.Cache[string, wfMemoEntry]
 	ops            singleflight.Group // identical in-flight operations join
 	refreshTails   sync.WaitGroup     // background tails of Refresh calls
 	history        historyMemo
@@ -214,6 +223,7 @@ type TaskBoard struct {
 	panelEdits panelEdits // pending panel edits per task
 
 	restore restoreOffer // agents a restart cut, offered once per boot
+	adopted adoptedRuns  // headless runs the runner kept through the quit, followed from Recover
 
 	runMu            sync.Mutex                 // guards live, setupLive, archiving, taskMus, finishes, stepMsgs
 	live             map[string]*liveRun        // by run id
@@ -259,7 +269,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
-	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, OnFinish: b.recordFinish, Space: b, Review: b, SandboxGit: b, Git: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder})
+	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, OnFinish: b.recordFinish, Space: b, Review: b, SandboxGit: b, Git: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
 		deps.Tracker.deps.Ops, deps.Tracker.deps.OpSubject = deps.Ops, b.opSubject
 	}
@@ -678,7 +688,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string, runs []model
 	out := adewire.Task{
 		ID: t.ID, Kind: t.Kind, Title: t.Title, Owner: t.Owner, HostURL: t.HostURL, HostLink: b.hostLink(t.HostURL), WorkflowID: t.WorkflowID,
 		EntryStepID: t.EntryStepID, Since: map[string]int{}, Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
-		StatusID: t.StatusID, StatusBy: t.StatusBy, StatusStep: t.StatusStep, ParentID: t.ParentID,
+		StatusID: t.StatusID, StatusBy: t.StatusBy, StatusStep: t.StatusStep, ParentID: t.ParentID, HostID: t.HostID,
 		BranchIDs: make([]string, 0, len(branchIDs)), Runs: make([]adewire.Run, 0, len(runs)),
 		HandoverDrafts: []adewire.Handover{},
 	}

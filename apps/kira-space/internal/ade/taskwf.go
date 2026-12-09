@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strconv"
 
-	lru "github.com/hashicorp/golang-lru/v2"
+	"github.com/jellydator/ttlcache/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -31,8 +31,8 @@ type wfMemoEntry struct {
 	rehash string
 }
 
-func newWorkflowMemo() *lru.Cache[string, wfMemoEntry] {
-	c, _ := lru.New[string, wfMemoEntry](wfMemoCap)
+func newWorkflowMemo() *ttlcache.Cache[string, wfMemoEntry] {
+	c := ttlcache.New[string, wfMemoEntry](ttlcache.WithCapacity[string, wfMemoEntry](wfMemoCap))
 	return c
 }
 
@@ -50,7 +50,8 @@ func (b *TaskBoard) decodedSnapshot(t model.AdeTask) (wfMemoEntry, bool) {
 	key := ""
 	if t.WorkflowHash != "" {
 		key = t.WorkflowHash + ":" + strconv.Itoa(len(t.WorkflowJSON))
-		if e, ok := b.wfMemo.Get(key); ok {
+		if it := b.wfMemo.Get(key); it != nil {
+			e := it.Value()
 			return e, true
 		}
 	}
@@ -65,7 +66,7 @@ func (b *TaskBoard) decodedSnapshot(t model.AdeTask) (wfMemoEntry, bool) {
 		e.rehash = workflowHash(js)
 	}
 	if key != "" {
-		b.wfMemo.Add(key, e)
+		b.wfMemo.Set(key, e, ttlcache.DefaultTTL)
 	}
 	return e, true
 }

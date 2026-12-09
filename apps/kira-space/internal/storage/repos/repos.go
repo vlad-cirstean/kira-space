@@ -36,6 +36,9 @@ type Repos struct {
 	Connections           *ConnectionsRepo
 	SavedQueries          *SavedQueriesRepo
 	FilterHistory         *FilterHistoryRepo
+	RunnerSessions        *RunnerSessionsRepo
+	RunnerGrants          *RunnerGrantsRepo
+	HostGitOps            *HostGitOpsRepo
 	Metadata              *MetadataCacheRepo
 	Collections           *CollectionsRepo
 	Variables             *VariablesRepo
@@ -99,6 +102,9 @@ func New(db *sql.DB) (*Repos, error) {
 		MaskRules:             &MaskRulesRepo{DB: db},
 		MaskReview:            &MaskReviewRepo{DB: db},
 		DockerRestore:         &DockerRestoreRepo{DB: db},
+		RunnerSessions:        &RunnerSessionsRepo{DB: db},
+		RunnerGrants:          &RunnerGrantsRepo{DB: db},
+		HostGitOps:            &HostGitOpsRepo{DB: db},
 		Proof:                 &ProofRepo{DB: db},
 		TaskFiles:             &TaskFilesRepo{DB: db},
 		CustomScripts:         &scripts.Repo{DB: db},

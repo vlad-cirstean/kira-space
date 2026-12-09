@@ -23,7 +23,6 @@ const props = defineProps<{
     hue: Hue;
     note: string;
     merges: boolean;
-    tip: string;
   }[];
   history: { key: string; merged: boolean; meta: string; title: string }[];
   overdueNote: string;

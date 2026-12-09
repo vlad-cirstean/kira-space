@@ -274,8 +274,8 @@ export function openActiveRepoTerminal(): void {
   openRepoTerminalTab(repoId, record.root);
 }
 
-// Creates the pinned graph tab if missing. Called after hydrateTabs, never inside: state/tabs.ts
-// already depends on this module.
+// Creates the pinned graph tab if missing. Called by openRepoWorkspace (through state/wiring.ts)
+// and after hydrateTabs, never inside it.
 export function ensureWorkspaceShell(repoId: string): void {
   const tabsStore = useTabsStore();
   const key = repoWorkspaceKey(repoId);

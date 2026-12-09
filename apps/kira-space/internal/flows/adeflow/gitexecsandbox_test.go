@@ -36,13 +36,13 @@ func TestGitExecSandboxedTask(t *testing.T) {
 		t.Fatal(err)
 	}
 	repo.Git("config", "core.hooksPath", hooks)
-	commit := func(name string) {
+	commit := func(name string) string {
 		t.Helper()
 		if err := os.WriteFile(filepath.Join(path, name), []byte(name), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		f.mustGit(t, "git -C "+path+" add "+name)
-		f.mustGit(t, "git -C "+path+" commit -m "+name)
+		return f.mustGit(t, "git -C "+path+" commit -m "+name)
 	}
 
 	commit("a.txt")
@@ -60,7 +60,9 @@ func TestGitExecSandboxedTask(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 
 	t.Run("repo hooks stay off", func(t *testing.T) {
-		commit("b.txt")
+		if out := commit("b.txt"); !strings.Contains(out, "repo hooks did not run") {
+			t.Fatalf("sandboxed commit output = %s, want the hooks-off note", out)
+		}
 		if _, err := os.Stat(marker); err == nil {
 			t.Fatal("a repo hook ran for a sandboxed task")
 		}

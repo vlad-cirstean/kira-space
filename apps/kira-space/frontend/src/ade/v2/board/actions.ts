@@ -199,7 +199,7 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
         kind: 'notMerging',
         label: t('space.ade.board.notMerging.label'),
         tone: 'grey',
-        tip: t('space.ade.board.taskStatus.tooltip'),
+        tip: t('space.ade.board.taskParked.tooltip'),
       },
       action: null,
     };
@@ -246,7 +246,7 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
       kind: i.blocked ? 'blocked' : 'status',
       label: i.blocked ? t('space.common.status.blocked.status') : i.status.name,
       ...(i.blocked ? { tone: 'red' as const } : { color: i.status.color }),
-      tip: t('space.ade.board.taskStatus.tooltip'),
+      tip: i.blocked ? t('space.ade.board.taskBlocked.tooltip') : '',
     },
     action: stepAction(i),
   };
