@@ -28,9 +28,10 @@ const RESTORE_KEY = ['docker-restore'] as const;
 
 export function useDockerStatus() {
   const { control } = useDocker();
+  const qc = useQueryClient();
   return useQuery({
     queryKey: STATUS_KEY,
-    queryFn: () => control.status(false),
+    queryFn: () => fetchUnlessPushed(qc, STATUS_KEY, () => control.status(false)),
     refetchInterval: (query) => (query.state.data?.state === 'ok' ? false : TIMING.pollFast),
     staleTime: 0,
   });
@@ -233,9 +234,10 @@ export function useContainerAction() {
 
 export function useRestoreState() {
   const { control } = useDocker();
+  const qc = useQueryClient();
   return useQuery({
     queryKey: RESTORE_KEY,
-    queryFn: () => control.restoreState(),
+    queryFn: () => fetchUnlessPushed(qc, RESTORE_KEY, () => control.restoreState()),
     staleTime: 0,
     refetchOnMount: 'always',
   });
@@ -291,11 +293,25 @@ function liveSyncBestEffort(): void {
   // Live sync is best effort; status polling and refetch on show still keep lists current.
 }
 
-/** A pushed value is newer than any fetch still in flight: cancel it so its older response cannot
- * overwrite the push. */
+const pushedAt = new Map<string, number>();
+
+/** A pushed value is newer than any fetch that started before it: the push is stamped so
+ * `fetchUnlessPushed` can keep an older, late response from overwriting it. */
 function pushData<T>(qc: QueryClient, key: readonly unknown[], value: T): void {
-  void qc.cancelQueries({ queryKey: key });
+  pushedAt.set(key.join('/'), performance.now());
   qc.setQueryData<T>(key, value);
+}
+
+async function fetchUnlessPushed<T>(
+  qc: QueryClient,
+  key: readonly unknown[],
+  fetch: () => Promise<T>,
+): Promise<T> {
+  const started = performance.now();
+  const result = await fetch();
+  const pushed = pushedAt.get(key.join('/'));
+  if (pushed !== undefined && pushed >= started) return qc.getQueryData<T>(key) ?? result;
+  return result;
 }
 
 /** While mounted and visible, engine events invalidate lists and status pushes fill the cache; else
