@@ -48,7 +48,11 @@ func Profile(p Policy, rt Runtime) string {
 	if rt.Home != "" {
 		h := rt.Home
 		allowRead = append(allowRead, agentConfig(rt.Agent)...)
-		allowRead = append(allowRead, lit(filepath.Join(h, ".gitconfig")), sub(filepath.Join(h, ".config", "git")))
+		allowRead = append(allowRead, lit(filepath.Join(h, ".gitconfig")))
+		// Literals, not the folder: git's store helper keeps `credentials` beside them.
+		for _, f := range []string{"config", "ignore", "attributes"} {
+			allowRead = append(allowRead, lit(filepath.Join(h, ".config", "git", f)))
+		}
 		for _, f := range shellRC {
 			allowRead = append(allowRead, lit(filepath.Join(h, f)))
 		}
@@ -78,6 +82,12 @@ func Profile(p Policy, rt Runtime) string {
 		allowRead = append(allowRead, lit(f))
 	}
 	b.rule("allow", "file-read-data", dedupe(allowRead)...)
+	if rt.Home != "" {
+		// A toolchain tree granted by its bin dir (rustup, Docker Desktop) still holds secrets.
+		b.rule("deny", "file-read-data",
+			lit(filepath.Join(rt.Home, ".cargo", "credentials")), lit(filepath.Join(rt.Home, ".cargo", "credentials.toml")),
+			lit(filepath.Join(rt.Home, ".docker", "config.json")), lit(filepath.Join(rt.Home, ".config", "git", "credentials")))
+	}
 
 	b.section("writes")
 	b.line("(deny file-write*)")
@@ -120,13 +130,31 @@ func Profile(p Policy, rt Runtime) string {
 	b.section("network")
 	if !p.Network {
 		b.line("(deny network*)")
-		b.line(`(allow network* (local ip "localhost:*") (remote ip "localhost:*"))`)
-		b.line("(allow network-outbound (remote unix-socket))")
+		// Loopback only on the run's own ports: a blanket localhost or unix-socket allow reaches
+		// Docker's socket, the runner's socket and any local service without auth.
+		for _, port := range p.Ports {
+			b.line(fmt.Sprintf(`(allow network-outbound (remote ip "localhost:%d"))`, port))
+		}
+		b.line(`(allow network-bind network-inbound (local ip "localhost:*"))`)
 	}
+	// Docker's engine socket is a root-equivalent API for the user: closed with network on too.
+	b.rule("deny", "network-outbound", dockerSockets(rt)...)
 	if rt.SSHAuthSock != "" {
 		b.line(fmt.Sprintf("(deny network-outbound (remote unix-socket (path-literal %s)))", q(rt.SSHAuthSock)))
 	}
 	return b.String()
+}
+
+func dockerSockets(rt Runtime) []string {
+	paths := []string{"/var/run/docker.sock", "/private/var/run/docker.sock"}
+	if rt.Home != "" {
+		paths = append(paths, filepath.Join(rt.Home, ".docker", "run", "docker.sock"))
+	}
+	out := make([]string, len(paths))
+	for i, p := range paths {
+		out[i] = "(remote unix-socket (path-literal " + q(p) + "))"
+	}
+	return out
 }
 
 func agentConfig(n harness.SandboxNeeds) []string {

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -124,8 +125,12 @@ func shellPathPrefixes(ctx context.Context, home string) ([]string, bool) {
 	return PathPrefixes(string(out), home), true
 }
 
+// sharedHomeDirs hold user data beside their bin dir (credentials, history, app state), so a PATH
+// entry in one grants only the entry, never the parent tree.
+var sharedHomeDirs = []string{".local", ".docker", ".config"}
+
 // PathPrefixes keeps each PATH entry under home as its parent (the toolchain root), or the entry
-// itself when the parent is home.
+// itself when the parent is home or a shared home dir.
 func PathPrefixes(pathVar, home string) []string {
 	var out []string
 	for _, e := range filepath.SplitList(strings.TrimSpace(pathVar)) {
@@ -137,7 +142,7 @@ func PathPrefixes(pathVar, home string) []string {
 			continue
 		}
 		prefix := filepath.Dir(e)
-		if prefix == home {
+		if prefix == home || slices.ContainsFunc(sharedHomeDirs, func(d string) bool { return prefix == filepath.Join(home, d) }) {
 			prefix = e
 		}
 		out = appendUnique(out, prefix)
