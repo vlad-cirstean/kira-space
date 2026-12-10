@@ -89,20 +89,21 @@ func jiraIntake(ref JiraRef, title string) linkIntake {
 
 func (b *TaskBoard) hostIntake(ctx context.Context, c linkClass, title string) linkIntake {
 	in := linkIntake{class: c, kind: c.Kind, label: "Issue " + c.Ref, title: title, fallback: c.Ref, hostURL: c.URL}
-	prov, _, bl, ok := b.hostRegistry().ParseBranchLink(ctx, c.URL)
-	if !ok || bl.Number <= 0 {
+	reg := b.hostRegistry()
+	if c.Kind == githost.LinkChangeRequest {
+		in.label = "Change request " + c.Ref
+		if prov, repo, n, ok := reg.ParseChangeRequestLink(ctx, c.URL); ok {
+			name := repo.Owner + "/" + repo.Name
+			in.label = prov.Terms().ChangeRequestShort + " #" + strconv.Itoa(n) + " " + name
+			in.fallback, in.hostURL = name+"#"+strconv.Itoa(n), prov.ChangeRequestURL(repo, n)
+		}
 		return in
 	}
-	n := strconv.Itoa(bl.Number)
-	repo := bl.Repo.Owner + "/" + bl.Repo.Name
-	in.fallback = repo + "#" + n
-	if bl.Issue {
-		in.kind, in.label = githost.LinkIssue, "Issue #"+n+" "+repo
+	if _, _, bl, ok := reg.ParseBranchLink(ctx, c.URL); ok && bl.Issue && bl.Number > 0 {
+		n, name := strconv.Itoa(bl.Number), bl.Repo.Owner+"/"+bl.Repo.Name
+		in.label, in.fallback = "Issue #"+n+" "+name, name+"#"+n
 		in.hostURL = fmt.Sprintf("https://%s/%s/%s/issues/%s", bl.Repo.Host, bl.Repo.Owner, bl.Repo.Name, n)
-		return in
 	}
-	in.kind, in.label = githost.LinkChangeRequest, prov.Terms().ChangeRequestShort+" #"+n+" "+repo
-	in.hostURL = prov.ChangeRequestURL(bl.Repo, bl.Number)
 	return in
 }
 

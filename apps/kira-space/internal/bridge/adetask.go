@@ -687,11 +687,11 @@ func (s *AdeTaskService) ShelveTask(ctx context.Context, args adewire.ShelveTask
 
 func (s *AdeTaskService) CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error) {
 	ctx = adeUserCtx(ctx)
-	if strings.TrimSpace(args.Title) == "" {
+	if strings.TrimSpace(args.Title) == "" && strings.TrimSpace(args.Link) == "" {
 		return adewire.Task{}, adeTaskInvalid("title is required")
 	}
-	if err := validateAdeName(args.Title, "title"); err != nil {
-		return adewire.Task{}, err
+	if len(args.Title) > adeMaxURLBytes || len(args.Link) > adeMaxURLBytes {
+		return adewire.Task{}, ipcerr.T(ipcerr.CodeBadRequest, "backend.space.ade.urlTooLong.body", nil)
 	}
 	if args.Day != nil {
 		if err := validateAdeISODate(*args.Day); err != nil {
