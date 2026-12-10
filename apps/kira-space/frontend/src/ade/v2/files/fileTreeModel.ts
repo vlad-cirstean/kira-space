@@ -1,6 +1,7 @@
 import type { FileStatusCode } from '@shared/domain/repo';
 import type { StickyRowLike } from '@theme/stickyBand';
 import { compareNatural } from '@workbench/behaviour/match';
+import { toRaw } from 'vue';
 import type { TaskFileEntry, TaskFoundPaths } from '../wire';
 
 export interface FileTreeRowVm extends StickyRowLike {
@@ -13,11 +14,25 @@ export interface FileTreeRowVm extends StickyRowLike {
 }
 
 type Status = Readonly<Record<string, string>>;
+const NO_ENTRIES: readonly TaskFileEntry[] = [];
 
 // Directories before files, each collator-sorted case-insensitive.
 function byKind(a: { name: string; dir: boolean }, b: { name: string; dir: boolean }): number {
   if (a.dir !== b.dir) return a.dir ? -1 : 1;
   return compareNatural(a.name, b.name);
+}
+
+// Sorted once per listing array: an expand recomputes every open folder's rows, but only the
+// newly loaded listing is a new array. Raw, so a 50k-entry walk skips the reactive proxy reads.
+const sortedListings = new WeakMap<readonly TaskFileEntry[], readonly TaskFileEntry[]>();
+function sortedListing(entries: readonly TaskFileEntry[]): readonly TaskFileEntry[] {
+  const raw = toRaw(entries);
+  let sorted = sortedListings.get(raw);
+  if (!sorted) {
+    sorted = [...raw].sort(byKind);
+    sortedListings.set(raw, sorted);
+  }
+  return sorted;
 }
 
 /**
@@ -32,7 +47,7 @@ export function dirRows(
   dir = '',
   depth = 0,
 ): void {
-  for (const e of [...(listings[dir] ?? [])].sort(byKind)) {
+  for (const e of sortedListing(listings[dir] ?? NO_ENTRIES)) {
     const path = dir === '' ? e.name : `${dir}/${e.name}`;
     const open = e.dir && expanded.has(path);
     out.push({
