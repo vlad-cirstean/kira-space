@@ -981,3 +981,13 @@ Tests: new `stepmove_test.go` (flow), `redirect_swap_test.go`, `filearg_swap_tes
 
 Unverified: R2-04, R2-05 and R2-10 profile behavior on macOS (no Seatbelt here; goldens and string
 checks only). R3-01 spec not shown failing on the unfixed build.
+
+## Handover A: resolved (integration pass)
+
+- R2-07 done (88ca7c353): `HookEnv` carries `Terminal`; daemon replies `HMAC-SHA256(secret, terminal)`
+  and accepts only that for the `X-Kira-Terminal` header; empty terminal is `CodeBadRequest`; the
+  master bearer is gone. Attack test `TestHookTokenIsPerTerminal` (terminal A's token on terminal B
+  is 401).
+- R2-05 second half done (08e835ea8): `-c core.fsmonitor=false` in `gitclient` config overrides
+  (shared by `HostArgv`, so remote hosts too). `TestRunIgnoresRepoFsmonitorCommand` fails without it.
+- Docker TLS dial and handshake timeout done (955aed68e), uses `callTimeout`.

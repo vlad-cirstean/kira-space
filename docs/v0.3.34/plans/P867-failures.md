@@ -596,3 +596,40 @@ Status: fixed e95f114c7; daemon count 40: ok
 
 ### Result draft (Stream B)
 Fixed in code: P867-01..13, 15 (partly), 16 (mostly), 17, 18, 19, 22..27; R2-06, R2-09, R1-02 client. Not a defect: P867-14, terminal `coalescer_hold`, registry linger, http-request-body `nth`. Handed over: P867-20, 21, artifactsopen. Reruns (idle, `-race -shuffle=on`, one package per lock hold): abort 40/40, sqlite cancel x40, preconnect x40, httpflow x40, gitflow x20, adapterhost+agentmcp x40, appevent/scriptruns/terminal x40, gitsession x20, daemon x40, shell x40; Playwright `--repeat-each=40 --workers=4`: slick-grid-layers 80/80, workflow-layout 320/320, approvals 80/80, data-view+module-state 160/160, agent-port+repo-services+docker-edit 720/720, docker-restore 320/320. Timed out (default or 44m `-timeout`, not failures): runnertest count 20 (about 130 s per count), connections, windowflow, adeflow, ade at high counts. Pending when written: reruns of ade, hosts, connections, windowflow, adeflow, runnertest at reduced counts, and the final gap runs (`-count=3 ./...`, flows count 5, second `ui` pass); see the final report for the outcome.
+
+## Handover: integration pass results
+
+Done:
+- `adeflow` artifactsopen test: both sleeps replaced by `testx.WaitUntil(..., AdeBoard.Idle)`.
+  `TaskBoard.Idle` is true when the `busy` counter (every `track`ed goroutine, incl. the push timer
+  flush) is 0, no push timer is pending and no push is queued.
+- `toPass` re-hover and re-click blocks removed: repo-graph columns/badges/keep-state (single action
+  then `toHaveCount`), tree tooltip, monaco hover, repo-review scroll, ade-v2-plan drag aim (wait for
+  `data-dragging`, aim, wait until the target box stops moving, aim again).
+- Module-state persist wait: product fix, not a test fix. `SlickGridHost` flushed nothing when the
+  tab switched inside the 300 ms scroll debounce; `onBeforeUnmount` now flushes a due patch. The
+  `waitForTimeout(scrollPersist + 200)` is gone.
+- Load runs (8 busy loops): repo-graph x3 specs 400/400; tree, api-ui-consistency,
+  repo-review-interaction 0 failures at repeat 5; ade-v2-plan drag tests 75/75 at repeat 15;
+  module-state 24/24 at repeat 8.
+
+Open (recorded, not half-done):
+- P867-20, the 46 raised `test.setTimeout` calls (ui/studio ~37, e2e-real 3, perf 20+). Causes by
+  group: seeded 10k to 1M row grids and clipboard round-trips (slick-grid, grid-*, mask-copy,
+  native-copy, proof-*), multi-window or multi-tab setups (proof-window, tab-filter-state, leaks),
+  and perf probes whose measured run is itself minutes (perf/*, heap-ram, documents-scroll). Idle
+  per-test durations were not re-measured this pass (full ui/studio idle run is hours under the
+  machine lock), so no timeout was lowered and none was raised. Follow-up: a json-reporter idle run
+  per spec, then split any test over 60 s into a fixture-seeded `beforeAll` and the asserted step.
+- P867-21: slick-grid.spec "first clean of up to three" fling retry and 18 fixed waits, and
+  console-large-result 13 fixed waits. Each wait paces a rAF-driven fling or a virtualized render
+  with no DOM or IPC signal to await; replacing them needs a grid "render settled" test hook in
+  product code (design decision). Left as is.
+- Sortable (fallback mode) `toPass` nudges: `script-order.spec.ts:90`, `automationsLifecycle.ts:155`.
+  Sortable exposes no DOM signal that a drag registered. Left as is.
+- Mobile `waitForQuestion` `toPass` blocks (consistency, agents, status): follow-up phase.
+- P867-15/16 remainder: only the items above; nothing else open from them.
+- `dbmcpflow` `TestExecTool/selectTail` (not touched by this chapter): the 2 s `selectTimeout` in
+  `internal/execcmd/selectq.go` over 300k lines trips under `-race` while the full suite runs
+  (1 failure in one 136 min full run; 5/5 pass alone). Needs a test seam on the timeout (design
+  decision), so open.

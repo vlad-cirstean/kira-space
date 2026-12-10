@@ -392,3 +392,9 @@ earlier, first card about 40 ms), ADE tree expand sorts once (50k: 438 to 327 ms
 default level (`markMany` 1,506 files 897 to 697 ms, 600 ms target still missed). Reverted for no gain beyond noise:
 board push re-render fixes (component updates 392 to 254, time unchanged), lazy tooltip content, parallel snapshot
 compression. No lever: A2, A5, A6, A9, A11. Details and commands in `docs/PERF.md` section 2.20.
+
+## Handover: integration pass
+
+No open item. Streams' C work needed two integration edits: `internal/agentsandbox` and
+`mobileweb` dedup (family counts) are A's, not C's. Verified on the combined tree; see
+`P866-P868-batch.md` "Integration".

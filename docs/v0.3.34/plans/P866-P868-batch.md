@@ -254,3 +254,36 @@ end. No retry, quarantine or longer wait.
 
 Shared files (`en.json`, bindings, contract JSON, baselines, `go.mod`, `bun.lock`): regenerate after
 landing, never hand-merge.
+
+## Integration
+
+Tree: `chapter/v0.3.34` after the three streams plus this pass (base `87ad030e8`). Lock held per
+command; Go ran `-tags server`.
+
+Fixed in the pass (commit subjects carry the phase tag):
+- P866: `agentsandbox` policy/profile split (gocognit), `enforce.go` port parse (family.url),
+  `mobileweb.refusedBody` (family.error-map), `buildFileTree` unexported (knip); R2-07 per-terminal
+  hook token; R2-05 `core.fsmonitor=false`; docker TLS timeouts.
+- P867: test helpers for wide-table, plan-card, repo-terminal, padded-board, captured-timeout
+  (`ts.test` dup baseline 15773 to 15512, lowered); `TaskBoard.Idle`; grid scroll persist flush;
+  toPass and fixed-wait removals (see `P867-failures.md` Handover).
+
+Checks on the final tree:
+- typecheck, lint, lint:go, lint:dup, lint:dead (knip), lint:dead:go, lint:skips, lint:cycles,
+  lint:deps, lint:licenses: pass, no baseline raised.
+- `bun run test:unit`: 2050 pass, 0 fail.
+- Playwright `ui` changed specs (22 files, 168 tests): pass. Mobile suite (64): pass after
+  `build:mobile`. Perf, ipc and e2e-real changed specs not run (PR CI).
+- Step 3, `-race -shuffle=on`, one package per lock hold:
+  - `internal/hosts` x20: ok, 0 failures.
+  - `adeflow -run 'AgentSurvivesRestart|ArtifactsOpen|Runner|HostAgent'`: x20 hit the 590 s alarm
+    (timeout, not a failure); x10 ok, 0 failures. Whole `adeflow` package x1: ok (2480 s).
+  - `windowflow -run 'TerminalMove|TabMoveMany'` x20: ok.
+  - `internal/ade`: x2 ok (1054 s). x20 infeasible: one race pass is about 540 s.
+  - `internal/runner/runnertest` x8: ok (1061 s).
+  - `internal/connections` x8: ok.
+  - `go test -race -shuffle=on -count=1 -p 1 ./...`: 158 packages ok; `adeflow` hit the 1700 s
+    package alarm (rerun alone with 3600 s: ok); `dbmcpflow` `TestExecTool/selectTail` failed once
+    on its 2 s select timeout under load (5/5 pass alone; open, see `P867-failures.md`).
+- Open: P867-20/21, Sortable nudges, mobile `waitForQuestion` (all in `P867-failures.md`); the
+  `dbmcpflow` seam above.
