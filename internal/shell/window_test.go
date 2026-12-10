@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -49,11 +50,10 @@ func TestAttach_PersistsResizeAfterDebounce(t *testing.T) {
 	shell.Attach(win, shell.WindowDeps{Windows: windows, StartedAt: time.Now()}, "main")
 
 	win.HandleWindowEvent(uint(events.Common.WindowDidResize))
-	time.Sleep(500 * time.Millisecond)
-
-	if _, ok := windows.boundsOf("main"); !ok {
-		t.Fatal("resize on an attached window was never persisted")
-	}
+	testx.WaitUntil(t, 10*time.Second, func() bool {
+		_, ok := windows.boundsOf("main")
+		return ok
+	})
 }
 
 // TestAttach_DetachStopsPersisting: a resize during the shutdown flush-wait must not persist() to a
@@ -70,6 +70,7 @@ func TestAttach_DetachStopsPersisting(t *testing.T) {
 
 	win.HandleWindowEvent(uint(events.Common.WindowDidResize))
 	win.HandleWindowEvent(uint(events.Common.WindowDidMove))
+	// Absence window: longer than the 300 ms debounce a live attach would persist after.
 	time.Sleep(500 * time.Millisecond)
 
 	got, ok := windows.boundsOf("main")
