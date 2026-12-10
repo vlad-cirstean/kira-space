@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jellydator/ttlcache/v3"
@@ -250,6 +251,7 @@ type TaskBoard struct {
 	stateFiles       stateFiles     // state.yaml writers
 	runNotes         runNotes       // held while an MCP call waits
 	wg               sync.WaitGroup // background setups and runs; Close waits
+	busy             atomic.Int64   // tracked tasks in flight, for Idle
 	closeMu          sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
 	closed           bool
 }
@@ -292,15 +294,34 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	return b
 }
 
-// track registers a background task; false once Close ran. The caller owes wg.Done.
+// track registers a background task; false once Close ran. The caller owes untrack.
 func (b *TaskBoard) track() bool {
 	b.closeMu.Lock()
 	defer b.closeMu.Unlock()
 	if b.closed {
 		return false
 	}
+	b.busy.Add(1)
 	b.wg.Add(1)
 	return true
+}
+
+func (b *TaskBoard) untrack() {
+	b.busy.Add(-1)
+	b.wg.Done()
+}
+
+// Idle reports that no tracked background task runs and no board push waits for its window, so
+// every effect of the calls made so far has been pushed. A caller that must observe a quiet board
+// polls it instead of sleeping.
+func (b *TaskBoard) Idle() bool {
+	if b.busy.Load() != 0 {
+		return false
+	}
+	c := &b.bcache
+	c.pushMu.Lock()
+	defer c.pushMu.Unlock()
+	return c.pushTimer == nil && !c.push.any
 }
 
 // runTracked runs fn on the caller's goroutine unless Close ran; Close waits for it.
@@ -308,7 +329,7 @@ func (b *TaskBoard) runTracked(fn func()) {
 	if !b.track() {
 		return
 	}
-	defer b.wg.Done()
+	defer b.untrack()
 	fn()
 }
 
@@ -318,7 +339,7 @@ func (b *TaskBoard) goTracked(fn func()) {
 		return
 	}
 	go func() {
-		defer b.wg.Done()
+		defer b.untrack()
 		fn()
 	}()
 }
@@ -955,7 +976,7 @@ func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.
 	if started {
 		b.refreshTails.Add(1)
 		go func() {
-			defer b.wg.Done()
+			defer b.untrack()
 			defer b.refreshTails.Done()
 			b.runRefreshTails(tails)
 		}()

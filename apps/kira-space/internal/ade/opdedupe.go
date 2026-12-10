@@ -15,7 +15,7 @@ func joinOp[T any](ctx context.Context, b *TaskBoard, key string, fn func(ctx co
 		if !b.track() {
 			return nil, errBoardClosed
 		}
-		defer b.wg.Done()
+		defer b.untrack()
 		work, cancel := context.WithCancel(context.WithoutCancel(ctx))
 		defer cancel()
 		stop := context.AfterFunc(b.ctx, cancel)

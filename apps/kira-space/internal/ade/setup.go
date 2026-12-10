@@ -373,13 +373,13 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 	sink := b.newLogSink(repos.AdeLogSetup, sb.ID, sb.TaskID)
 	if err := b.deps.Tasks.UpsertSetup(model.AdeWorktreeSetup{BranchID: sb.ID, State: model.AdeSetupRunning, StartedAt: now}); err != nil {
 		endSetup()
-		b.wg.Done()
+		b.untrack()
 		return err
 	}
 	b.notifyBoard()
 	timeout, timeoutText := gitsession.ParsePrepareTimeout(settings.WorktreePrepareTimeout)
 	go func() {
-		defer b.wg.Done()
+		defer b.untrack()
 		defer endSetup()
 		b.runSetup(sctx, rec, sb, name, path, script, timeout, timeoutText, sink, now, onReady)
 	}()

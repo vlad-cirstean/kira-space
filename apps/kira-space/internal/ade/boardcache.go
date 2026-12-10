@@ -118,7 +118,7 @@ func (b *TaskBoard) Board(ctx context.Context) (adewire.Board, error) {
 			b.finishBoardFlight(gen, fl, began, adewire.Board{}, errBoardClosed)
 		} else {
 			go func() {
-				defer b.wg.Done()
+				defer b.untrack()
 				board, err := b.buildBoard(b.ctx)
 				b.finishBoardFlight(gen, fl, began, board, err)
 			}()
@@ -192,11 +192,16 @@ func (b *TaskBoard) notifyBoardNow(ch adewire.BoardChangedEvent) {
 
 func (b *TaskBoard) flushBoardPush() {
 	c := &b.bcache
+	tracked := b.track() // before the take, so Idle never sees the gap between take and emit
 	c.pushMu.Lock()
 	ev, ok := b.takeBoardPush()
 	c.pushMu.Unlock()
+	if !tracked {
+		return
+	}
+	defer b.untrack()
 	if ok { // a notifyBoardNow that stopped this timer too late already took the change
-		b.runTracked(func() { b.emitBoard(ev) })
+		b.emitBoard(ev)
 	}
 }
 

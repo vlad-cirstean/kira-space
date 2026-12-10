@@ -235,7 +235,7 @@ func (b *TaskBoard) startAdopted() {
 		}
 		ctx, endRun := b.beginLive(b.live, ad.run.ID)
 		go func() {
-			defer b.wg.Done()
+			defer b.untrack()
 			defer endRun()
 			b.superviseAdopted(ctx, ad)
 		}()

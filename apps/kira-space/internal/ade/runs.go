@@ -693,7 +693,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 	started := false
 	defer func() {
 		if !started {
-			b.wg.Done()
+			b.untrack()
 		}
 	}()
 	now := b.deps.Now().UnixMilli()
@@ -777,13 +777,13 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 	started = true
 	if def.Kind == adewire.KindAgent {
 		go func() {
-			defer b.wg.Done()
+			defer b.untrack()
 			defer endRun()
 			b.superviseAgent(runCtx, updated, agentLaunch{def: def, sessionID: sessionID, resume: spec.ResumeID, path: runPath, worktree: path, prompt: prompt, timeout: timeout, smart: smart, agent: agent})
 		}()
 	} else {
 		go func() {
-			defer b.wg.Done()
+			defer b.untrack()
 			defer endRun()
 			command, varEnv := scriptEnvRewrite(def.Prompt, vars)
 			b.superviseScript(runCtx, updated, def, *rec, sb, path, command, varEnv, timeout)

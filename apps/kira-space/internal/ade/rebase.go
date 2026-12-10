@@ -593,7 +593,7 @@ func (b *TaskBoard) startRebase(run model.AdeRun, spec model.AdeRebaseSpec, prom
 	started := false
 	defer func() {
 		if !started {
-			b.wg.Done()
+			b.untrack()
 		}
 	}()
 	now := b.deps.Now().UnixMilli()
@@ -622,7 +622,7 @@ func (b *TaskBoard) startRebase(run model.AdeRun, spec model.AdeRebaseSpec, prom
 	runCtx, endRun := b.beginLive(b.live, run.ID)
 	started = true
 	go func() {
-		defer b.wg.Done()
+		defer b.untrack()
 		defer endRun()
 		b.superviseAgent(runCtx, updated, agentLaunch{
 			def: b.rebaseDef(agent), agent: agent, sessionID: sessionID, path: root.Worktree, prompt: prompt, timeout: b.rebaseTimeout(),
