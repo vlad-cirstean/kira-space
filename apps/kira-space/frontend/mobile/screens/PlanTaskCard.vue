@@ -289,7 +289,10 @@ const runLine = computed(() => {
       @confirm="actions.confirm"
     >
       <Textarea
-        v-if="actions.intent.value === 'back' || actions.intent.value === 'next'"
+        v-if="
+          actions.canNote.value &&
+          (actions.intent.value === 'back' || actions.intent.value === 'next')
+        "
         v-model="actions.notes.value"
         :placeholder="t('mobile.plan.notes.label')"
         :aria-label="t('mobile.plan.notes.label')"
