@@ -225,6 +225,30 @@ Files to touch: candidate the two specs
 Owner: C
 Status: open
 
+## S2 repeat runs (in progress)
+
+Go flags for every row: `CGO_ENABLED=1 go test -race -shuffle=on -count=40 -run <risk tests of the S1 item> <pkg>`, one package per `flock` hold,
+`-p 1` not needed (single package). `idle` = no busy loops (other streams may still run; start `load1` in the log); `load` = 8 busy loops,
+15 s wait, then the run (`load1` 8 to 33 incl. other streams). Counts are top-level `--- PASS` lines (-v) out of runs.
+Only each S1 item's risk tests ran, not whole packages (a whole package at count 40 does not fit a locked hold: `connections` is 80 s per count).
+
+### S2 Go results
+
+| Item | Pkg and tests | idle | load |
+|---|---|---|---|
+| P867-02 | gitsession (7 risk tests) | 280/280 | 280/280 |
+| P867-03 | flows/windowflow `TestTerminalMove`, `TestTabMoveMany` | 40/40 runs pass (`ok`, 620 s) | 93 top-level passes, 0 failed, stopped by the 15 min cap (not 40 runs) |
+| P867-04 | flows/adeflow `TestAgentSurvivesRestart`, `TestArtifactsOpen` | 40/40 runs pass (`ok`, 579 s) | 69 top-level passes, 0 failed, stopped by the 15 min cap |
+| P867-05 | runner/daemon (4 tests) / runnertest `TestChaosConcurrentAttach` | pass x40 each | 160/160, 40/40 |
+| P867-06 | ade (4 tests) | pass x40 (345 s) | 160/160 (765 s) |
+| P867-07 | adapterhost (16 tests) / agentmcp (2 tests) | pass x40 each | 640/640, 80/80 |
+| P867-08 | appevent / terminal / scriptruns / shell (3 tests) | pass x40 each | 40/40, 40/40, 40/40, 120/120 |
+| P867-10 | flows/httpflow `TestTimeoutAndCancel` | pass x40 | 40/40 |
+| P867-10 | flows/gitflow `TestConnectionCyclesLeakNothing`, `TestStalledStreamBlocksOnlyItsOwnConnection`, `TestGitServiceBoundWrites` | timed out at 12 min, 0 failed in what ran (`-v` not used, no count) | 28, 29 and 29 passes, 0 failed, stopped by the 15 min cap |
+| P867-01 | connections (8 risk tests) | count 10 (not 40): 80/80, 449 s (about 45 s per count; count 40 does not fit a hold) | pending |
+| P867-11 | preconnect (4 tests) | pass x40 | 160/160 |
+| P867-11 | adapters `TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue` | 39/40 (1 failed) | 39/40 (1 failed) |
+
 ## Handover
 
 - To Stream A: `internal/docker/endpoint.go:194` builds `&http.Client{Transport: &http.Transport{TLSClientConfig: cfg}}` for TLS docker hosts with no dial or TLS-handshake timeout. Calls carry a ctx, so a caller with no deadline hangs on a dead remote host. Low risk; evidence is code only. Proposed: `DialContext` with a `net.Dialer{Timeout}` and `TLSHandshakeTimeout`.
