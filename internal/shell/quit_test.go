@@ -10,6 +10,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 type quitEmitter struct {
@@ -172,9 +173,8 @@ func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	q.Flushed("main")
 	waitFor(t, done, time.Second, "teardown")
 
-	if !q.ShouldQuit() {
-		t.Error("ShouldQuit() after teardown = false, want true")
-	}
+	// flushThenQuit stores its done flag just after teardown returns: the flag trails the channel.
+	testx.WaitUntil(t, time.Second, q.ShouldQuit)
 }
 
 // TestQuitWaitsForEveryWindowAck: teardown waits for every window's ack or the timeout, not the
