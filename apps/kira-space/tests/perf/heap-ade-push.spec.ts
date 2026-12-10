@@ -83,12 +83,20 @@ for (const tasks of SIZES) {
             requestAnimationFrame(() => requestAnimationFrame(() => r(performance.now() - t0)));
           }),
       );
+    // Main-thread task time per push (CDP), the cost the frame-quantized settle time hides.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Performance.enable');
+    const taskMs = async (): Promise<number> =>
+      ((await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration')
+        ?.value ?? 0) * 1000;
+    const busy: number[] = [];
     const ms: number[] = [];
     const mut: number[] = [];
     const shownMs: number[] = [];
     await frame();
     for (let i = 1; i <= PUSHES; i++) {
       control.respond(IPC.adeTaskBoard, make(String(i)));
+      const busy0 = await taskMs();
       // One evaluate: t0, dispatch, wait until the first card shows the new title, then two frames.
       const took = await page.evaluate(
         ({ name, marker }) =>
@@ -116,6 +124,7 @@ for (const tasks of SIZES) {
           }),
         { name: IPC.adeTaskBoardChanged, marker: ` ${i}` },
       );
+      busy.push((await taskMs()) - busy0);
       ms.push(took.settled);
       shownMs.push(took.shown);
       mut.push(
@@ -136,7 +145,7 @@ for (const tasks of SIZES) {
       return { lt: w.__adeM, counts: [...w.__adeUpd.counts] };
     });
     console.log(
-      `ADEPUSH tasks=${tasks} cardsShown=${shown} pushes=${PUSHES} titleShownMs median=${med(shownMs).toFixed(1)} emitToSettledMs median=${med(ms).toFixed(1)} min=${Math.min(...ms).toFixed(1)} max=${Math.max(...ms).toFixed(1)} domMutationsPerPush median=${med(mut)} longTasks=${r.lt.longTasks} longTaskMs=${r.lt.longTaskMs.toFixed(0)}`,
+      `ADEPUSH tasks=${tasks} cardsShown=${shown} pushes=${PUSHES} titleShownMs median=${med(shownMs).toFixed(1)} emitToSettledMs median=${med(ms).toFixed(1)} min=${Math.min(...ms).toFixed(1)} max=${Math.max(...ms).toFixed(1)} mainThreadMsPerPush median=${med(busy).toFixed(1)} domMutationsPerPush median=${med(mut)} longTasks=${r.lt.longTasks} longTaskMs=${r.lt.longTaskMs.toFixed(0)}`,
     );
     const total = r.counts.reduce((s, [, n]) => s + n, 0);
     console.log(
