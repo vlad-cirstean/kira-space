@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { useDocumentVisibility, useLocalStorage } from '@vueuse/core';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
 import { TIMING } from '@workbench/behaviour/timing';
@@ -291,6 +291,13 @@ function liveSyncBestEffort(): void {
   // Live sync is best effort; status polling and refetch on show still keep lists current.
 }
 
+/** A pushed value is newer than any fetch still in flight: cancel it so its older response cannot
+ * overwrite the push. */
+function pushData<T>(qc: QueryClient, key: readonly unknown[], value: T): void {
+  void qc.cancelQueries({ queryKey: key });
+  qc.setQueryData<T>(key, value);
+}
+
 /** While mounted and visible, engine events invalidate lists and status pushes fill the cache; else
  * the watcher is released. */
 export function useDockerLiveSync() {
@@ -304,8 +311,8 @@ export function useDockerLiveSync() {
     if (offs.length > 0) return;
     offs = [
       control.onChanged((e) => invalidateKinds(qc, e.kinds)),
-      control.onStatus((s) => qc.setQueryData<DockerStatus>(STATUS_KEY, s)),
-      control.onRestore((s) => qc.setQueryData<DockerRestoreState>(RESTORE_KEY, s)),
+      control.onStatus((s) => pushData<DockerStatus>(qc, STATUS_KEY, s)),
+      control.onRestore((s) => pushData<DockerRestoreState>(qc, RESTORE_KEY, s)),
     ];
     control.watch().catch(liveSyncBestEffort);
   }
