@@ -1,7 +1,7 @@
 # P867 failures
 
 Base commit: `87ad030e8c671659e5c42af71d715036a3841c8c` (branch `p867-b`).
-Stage S1 (static scan) done. S2 (repeat runs) and S3 (robustness scan) not run yet.
+Stage S1 (static scan) and S2 (repeat runs, time-boxed, see "S2 not run") done. S3 (robustness scan) not run yet.
 
 Host: 4 CPUs shared with Streams A and C. S1 ran no heavy command, no machine lock. `load1` 2.34 at S1 start
 (other streams active). Disk 12 GB free. `fs.inotify.max_user_instances` 128, 3 in use at S1 time.
@@ -225,7 +225,7 @@ Files to touch: candidate the two specs
 Owner: C
 Status: open
 
-## S2 repeat runs (in progress)
+## S2 repeat runs
 
 Go flags for every row: `CGO_ENABLED=1 go test -race -shuffle=on -count=40 -run <risk tests of the S1 item> <pkg>`, one package per `flock` hold,
 `-p 1` not needed (single package). `idle` = no busy loops (other streams may still run; start `load1` in the log); `load` = 8 busy loops,
@@ -282,6 +282,10 @@ repeats; the repeats reached are listed (passes / tests per file). `load1` after
 | ui-clipboard `--repeat-each=5` | 30/30 |
 | e2e-real `boot-real`, `multiwindow-real`, `prompts-two-windows-real`, `terminal-real` `--repeat-each=10`, `--workers=2` | 50/50 (10, 20, 10, 10), 370 s |
 | ui-heap `--repeat-each=5` | 14/15: new failure P867-22 |
+| `ui` project, one full pass, `--workers=4` (2610 tests listed) | 2478 started in the 45 min cap, 2477 passed, 1 failed (`ade-v2-workflow-layout` `an edit lays the graph out again`, P867-23); about 132 tests did not run (alphabetical tail after `ade-v2-review-working`) |
+| `go test -race -shuffle=on -count=1 ./...` | capped at 40 min: 35 packages `ok`, 673 top-level passes, 0 failed, the full tree did not finish (the Docker-gated packages were not reached) |
+| inotify sampling (`/proc/*/fd`, every 5 s, whole `ui` run and the Go runs) | max 9 instances in use of 128 (3 at idle) |
+| known item "Space repo-graph specs time out on first paint under heavy load" | `repo-graph-badges`, `-columns`, `-keep-state` under the load recipe, 24 of 40 repeats each (G1 above): 0 failures; not reproduced, nothing recorded for C |
 
 ### New failures found in S2
 
@@ -295,15 +299,35 @@ Files to touch: candidate `apps/kira-space/tests/ui/studio/slick-grid-layers.spe
 Owner: B (test read) or C (production grid), triage decides
 Status: open
 
+### P867-23 apps/kira-space/tests/ui/ade-v2-workflow-layout.spec.ts ("an edit lays the graph out again")
+Kind: flake
+Repro: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers bunx playwright test -c apps/kira-space/playwright.config.ts --project=ui --repeat-each=40 --workers=4 tests/ui/ade-v2-workflow-layout.spec.ts`; 1/40 idle (1/320 tests of the spec; also 1 failure in the full `ui` pass), 0/40 under load (`--workers=8`, 8 busy loops); base same tree
+Symptom: `ade-v2-workflow-layout.spec.ts:114` `expect(added.y).toBeGreaterThan(last.y)` Expected: > 304 Received: 304
+Root cause: hypothesis: line 108 waits for the new node to exist (`toHaveCount(1)`), then lines 112 and 113 read bounding boxes once (`box()`); the layout pass that moves the new node below `release` runs after the node mounts, so the read can see the node at its mount position (same y as `release`). A one-shot read of a position that settles after a layout pass. Triage confirms the layout pass is async (Vue Flow dimension measure plus layout) and picks the signal.
+Fix: triage: `expect.poll` on the added node's y above the last node's y (the real layout result), or wait on a layout-done `data-*` state if one exists.
+Files to touch: `apps/kira-space/tests/ui/ade-v2-workflow-layout.spec.ts`
+Owner: B
+Status: open
+
 ### P867-11 confirmed: apps/kira-space/internal/adapters/abort_test.go (`TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue`)
 Kind: flake
-Repro: `go test -race -shuffle=on -count=40 -run '^TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue$' ./apps/kira-space/internal/adapters/`; 1/40 idle, 1/40 under load; each time the first run in the process (run 1 of 40, 113 to 240 ms elapsed, runs 2 to 40 pass at about 200 ms test time). Standalone compiled test binary, `-test.count=1` x10 while another stream held load1 at 27: 10/10 failed (not a clean idle sample)
+Repro: `go test -race -shuffle=on -count=40 -run '^TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue$' ./apps/kira-space/internal/adapters/`; 1/40 idle, 1/40 under load; each time the first run in the process (run 1 of 40, 113 to 240 ms elapsed, runs 2 to 40 pass at about 200 ms test time). Standalone compiled test binary, `-test.count=1` x10: 10/10 failed at `load1` 27 and again 10/10 at `load1` 7 (other streams running, not a clean idle sample); in a `-test.count=3` run only run 1 fails (140 ms), runs 2 and 3 pass
 Symptom: `abort_test.go:40: RunWithAbortRace returned after 113.367132ms, want it to return promptly on ctx.Done()`
 Root cause: hypothesis: the `elapsed > 100*time.Millisecond` bound wraps a 20 ms cancel plus first-use cost of `-race` goroutine/timer setup in a cold process; the bound is a wall-clock guess, so `-count=1` (the normal CI run) hits the cold path every time under any load. Triage confirms with an idle `-count=1` loop.
 Fix: triage: assert the return came before the 200 ms issue timer (the real contract: returns on `ctx.Done()` before issue finishes), not a fixed 100 ms.
 Files to touch: `apps/kira-space/internal/adapters/abort_test.go`
 Owner: B
 Status: open
+
+### S2 not run (time-boxed) and S2 gaps
+
+Not run, nothing known about them:
+- `go test -race -shuffle=on -count=3 ./...` (one `-count=1` pass started, capped at 40 min, 35 packages done); `go test -race -count=5` over `flows/...` package by package; `KIRA_FLOW_COMPLETE=1` complete flows.
+- Playwright `ui` second full pass, and the 132 tests after the first pass's cap; `ipc-frontend` second pass counted as `--repeat-each=2` (done); `ui-heap` and `ui-clipboard` `--repeat-each=5` done; `visual`, `ui-timing` (C).
+- Whole-package `-count=40` for the S1 Go list: only each item's risk tests ran, except gitsession, connections (count 10 and 6), gitflow (capped), windowflow, adeflow (capped under load). Packages not run: `flows/dbmcpflow`, `flows/dockerflow` (Docker).
+- Playwright S1 `risk` specs not in groups above: `studio/data-view` ran 18 passes only (2 repeats; capped by the 15 min G3 hold), `studio/docker-edit` 144, `studio/http-request-body` 54, `studio/module-state` 54 passes (G3 capped); `ade-v2-plan` 9, `repo-review-interaction` 9, `api-ui-consistency` 8, `script-order` 8, `tree` 8 repeats of 40 (G2 capped). A rerun with a longer hold or per-spec groups completes them.
+- Idle repeats of G1 to G5 (only the load recipe ran) and of the gitsession/runner packages beyond the idle Go rows.
+- The base-commit comparison: no production or test code changed, so the base is the same tree; P867-11, P867-22 and P867-23 are therefore old (they exist at the batch base `87ad030e8`).
 
 ## Handover
 
