@@ -249,9 +249,9 @@ func (c *Client) StopAll(ctx context.Context, grace time.Duration, exit bool) (i
 	return ids, err
 }
 
-// HookEnv asks where agents reach the daemon's hook endpoint.
-func (c *Client) HookEnv(ctx context.Context) (env *proto.HookEnvReply, err error) {
-	err = c.onLink(ctx, func(conn *Conn) (e error) { env, e = conn.HookEnv(ctx); return })
+// HookEnv asks where the agent of terminal reaches the daemon's hook endpoint.
+func (c *Client) HookEnv(ctx context.Context, terminal string) (env *proto.HookEnvReply, err error) {
+	err = c.onLink(ctx, func(conn *Conn) (e error) { env, e = conn.HookEnv(ctx, terminal); return })
 	return env, err
 }
 

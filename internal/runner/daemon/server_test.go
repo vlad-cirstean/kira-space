@@ -271,17 +271,40 @@ func permissionDenied(body []byte) bool {
 	return json.Unmarshal(body, &v) == nil && v.Out.Decision.Behavior == "deny" && v.Out.Decision.Message == OfflineReason
 }
 
+// One agent's token authenticates its own terminal only: a hook under another terminal's id with
+// a token minted for a different terminal is refused and never reaches that session's journal.
+func TestHookTokenIsPerTerminal(t *testing.T) {
+	s := startServer(t, nil)
+	victim := spawn(t, s.Manager(), sh("victim", proto.ModePipe, "sleep 30"))
+	spawn(t, s.Manager(), sh("attacker", proto.ModePipe, "sleep 30"))
+	forged := []byte(`{"hook_event_name":"Stop","last_assistant_message":"forged"}`)
+	before := victim.Info().LastSeq
+
+	if code, _ := postHook(t, s, s.HookToken("attacker"), "victim", forged, nil); code != http.StatusUnauthorized {
+		t.Fatalf("attacker's token under the victim's terminal: %d", code)
+	}
+	if code, _ := postHook(t, s, s.hooks.token, "victim", forged, nil); code != http.StatusUnauthorized {
+		t.Fatalf("daemon master secret as a bearer: %d", code)
+	}
+	if got := victim.Info().LastSeq; got != before {
+		t.Fatalf("victim journal moved from %d to %d by a refused hook", before, got)
+	}
+	if code, _ := postHook(t, s, s.HookToken("victim"), "victim", forged, nil); code != http.StatusOK {
+		t.Fatalf("victim's own token: %d", code)
+	}
+}
+
 // With no desktop attached: status hooks are journaled durably and answered at once; a decision
 // hook is journaled, then denied at its timeout (fail closed), and a late reply is dropped.
 func TestHookRelayOffline(t *testing.T) {
 	s := startServer(t, func(c *ServerConfig) { c.DecisionTimeout = 150 * time.Millisecond })
 	sess := spawn(t, s.Manager(), sh("t1", proto.ModePipe, "sleep 30"))
-	tok := s.HookToken()
+	tok := s.HookToken("t1")
 
 	if code, _ := postHook(t, s, "wrong", "t1", []byte(`{}`), nil); code != http.StatusUnauthorized {
 		t.Fatalf("bad token: %d", code)
 	}
-	if code, _ := postHook(t, s, tok, "nope", []byte(`{"hook_event_name":"Stop"}`), nil); code != http.StatusNotFound {
+	if code, _ := postHook(t, s, s.HookToken("nope"), "nope", []byte(`{"hook_event_name":"Stop"}`), nil); code != http.StatusNotFound {
 		t.Fatalf("unknown terminal: %d", code)
 	}
 	status := []byte(`{"hook_event_name":"PostToolUse","tool_name":"Bash"}`)
@@ -324,8 +347,8 @@ func TestHookRelayDecision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env, ok := l.call(t, &proto.HookEnv{Req: 1}).(*proto.HookEnvReply)
-	if !ok || env.Socket != s.HooksSockPath() || env.Token != s.HookToken() {
+	env, ok := l.call(t, &proto.HookEnv{Req: 1, Terminal: "t2"}).(*proto.HookEnvReply)
+	if !ok || env.Socket != s.HooksSockPath() || env.Token != s.HookToken("t2") {
 		t.Fatalf("hook env: %+v", env)
 	}
 	st, err := l.mux.OpenStream()
@@ -361,7 +384,7 @@ func TestHookRelayDecision(t *testing.T) {
 func TestHookRelayOversize(t *testing.T) {
 	s := startServer(t, nil)
 	sess := spawn(t, s.Manager(), sh("t3", proto.ModePipe, "sleep 30"))
-	tok := s.HookToken()
+	tok := s.HookToken("t3")
 	pad := strings.Repeat("x", proto.MaxHookBody)
 	big, err := json.Marshal(map[string]any{
 		"hook_event_name": "PostToolUse", "session_id": "abc", "tool_name": "Read", "tool_response": pad,

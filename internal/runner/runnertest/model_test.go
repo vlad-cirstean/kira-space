@@ -59,7 +59,7 @@ func (m *modelRun) startDaemon() {
 	if m.hooks != nil {
 		m.hooks.Close()
 	}
-	m.hooks = NewHooks(m.srv.HooksSockPath(), m.srv.HookToken())
+	m.hooks = NewHooks(m.srv.HooksSockPath(), m.srv.HookToken)
 }
 
 // linked waits for the primary client's link: input never queues while it is down.

@@ -217,7 +217,7 @@ func (h *Host) Compose(next func(provider, terminalID, cwd, command, configFile 
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
 		defer cancel()
-		he, herr := h.cl.HookEnv(ctx)
+		he, herr := h.cl.HookEnv(ctx, terminalID)
 		if herr != nil {
 			h.unmark(terminalID)
 			if rm := h.remote(); rm != nil {

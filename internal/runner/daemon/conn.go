@@ -215,7 +215,10 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 		}
 		return &proto.Served{Req: m.Req}
 	case *proto.HookEnv:
-		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.token}
+		if m.Terminal == "" {
+			return &proto.Error{Code: proto.CodeBadRequest, Message: "runner: hook env needs a terminal", ReqID: m.Req}
+		}
+		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.tokenFor(m.Terminal)}
 	case *proto.MCPEnv:
 		return &proto.MCPEnvReply{Req: m.Req, Agent: c.s.mcp.port(proto.MCPAgent), DB: c.s.mcp.port(proto.MCPDB)}
 	}

@@ -101,7 +101,7 @@ func TestChaosKillAgent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		h := NewHooks(srv.HooksSockPath(), srv.HookToken())
+		h := NewHooks(srv.HooksSockPath(), srv.HookToken)
 		t.Cleanup(h.Close)
 		posted := postHooks(h, "bystander", 10, true)
 		WaitFor(t, 20*time.Second, "victim output", func() bool { return victim.Count() >= 3+r.IntN(30) })

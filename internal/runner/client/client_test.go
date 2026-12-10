@@ -355,7 +355,7 @@ func TestSessionControls(t *testing.T) {
 	if err := pty.HookReply(1, []byte("{}")); err != nil { // no waiting hook: the daemon drops it
 		t.Fatal(err)
 	}
-	env, err := c.HookEnv(ctx)
+	env, err := c.HookEnv(ctx, "pty")
 	if err != nil || env.Socket == "" || env.Token == "" {
 		t.Fatalf("HookEnv = %+v, %v", env, err)
 	}

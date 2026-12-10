@@ -118,14 +118,15 @@ func PipeSpec(id, script string) proto.SpawnSpec {
 // Hooks posts hook events to a daemon's hook endpoint and remembers which the daemon acknowledged.
 type Hooks struct {
 	client *http.Client
-	token  string
+	token  func(session string) string
 
 	mu    sync.Mutex
 	acked map[string][]string
 }
 
-// NewHooks reaches the hook socket sock with token. Close drops its idle connections.
-func NewHooks(sock, token string) *Hooks {
+// NewHooks reaches the hook socket sock; token gives the bearer for a session's hooks. Close drops
+// its idle connections.
+func NewHooks(sock string, token func(session string) string) *Hooks {
 	tr := &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			var d net.Dialer
@@ -143,7 +144,7 @@ func (h *Hooks) Post(session, body string) error {
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+h.token)
+	req.Header.Set("Authorization", "Bearer "+h.token(session))
 	req.Header.Set(daemon.HeaderTerminal, session)
 	resp, err := h.client.Do(req)
 	if err != nil {
@@ -237,16 +238,25 @@ func (p *Proc) Kill(t testing.TB) {
 	WaitFor(t, 10*time.Second, "killed daemon to release its lock", func() bool { return daemon.LockFree(p.State) })
 }
 
-// Hooks reaches the hook endpoint through the daemon's state file.
+// Hooks reaches the hook endpoint through the daemon's state file. A session's bearer is fetched
+// per post; a daemon that does not answer yields an empty bearer, so the post fails unacked.
 func (p *Proc) Hooks(t testing.TB, conn *client.Client) *Hooks {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	env, err := conn.HookEnv(ctx)
+	env, err := conn.HookEnv(ctx, "probe")
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := NewHooks(env.Socket, env.Token)
+	h := NewHooks(env.Socket, func(session string) string {
+		tctx, tcancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer tcancel()
+		e, err := conn.HookEnv(tctx, session)
+		if err != nil {
+			return ""
+		}
+		return e.Token
+	})
 	t.Cleanup(h.Close)
 	return h
 }
