@@ -7,6 +7,7 @@ export const IPC = {
   captureWindowItem: 'kira:capture:windowItem',
   captureConfirm: 'kira:capture:confirm',
   captureDismiss: 'kira:capture:dismiss',
+  captureReady: 'kira:capture:ready',
   captureStatus: 'kira:capture:getStatus',
   captureStatusChanged: 'kira:capture:status',
   captureItem: 'kira:capture:item',

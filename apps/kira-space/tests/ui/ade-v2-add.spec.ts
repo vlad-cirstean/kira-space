@@ -1,8 +1,18 @@
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
+import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // Capture box and the Add popover on the committed fixtures.
+
+const createIssueArgs = contract<Record<string, unknown>>(
+  'link-intake',
+  'args:AdeTaskService.CreateTask#githubIssue',
+);
+const captureLinkArgs = contract<Record<string, unknown>>(
+  'link-intake',
+  'args:AdeTaskService.CaptureTask#githubLink',
+);
 
 interface TaskFx {
   id: string;
@@ -28,13 +38,46 @@ test('Enter in the capture box adds a task to Later and confirms it', async ({ r
   });
 });
 
+test('a pasted GitHub link goes to the backend as typed', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskCaptureTask, response: visibleTask() },
+  ]);
+  const input = page.locator('[data-testid="ade-capture"]');
+  await input.fill(String(captureLinkArgs.title));
+  await input.press('Enter');
+  await expect
+    .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskCaptureTask))
+    .toHaveLength(1);
+  expect(control.log().find((e) => e.channel === IPC.adeTaskCaptureTask)?.args).toEqual(
+    captureLinkArgs,
+  );
+});
+
+test('a GitHub link with no title adds the task', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskCreateTask, response: visibleTask() },
+  ]);
+  await page.locator('[data-testid="ade-add"]').click();
+  await expect(page.locator('[data-testid="ade-nw-add"]')).toBeDisabled();
+  await page.locator('[data-testid="ade-nw-link"]').fill(String(createIssueArgs.linkText));
+  await expect(page.locator('[data-testid="ade-nw-add"]')).toBeEnabled();
+  await page.locator('[data-testid="ade-nw-add"]').click();
+  await expect
+    .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskCreateTask))
+    .toHaveLength(1);
+  expect(control.log().find((e) => e.channel === IPC.adeTaskCreateTask)?.args).toEqual(
+    createIssueArgs,
+  );
+  await expect(page.locator('[data-testid="ade-add-popover"]')).toHaveCount(0);
+});
+
 test('New task lands today without repos and selects it', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCreateTask, response: visibleTask() },
   ]);
   await page.locator('[data-testid="ade-add"]').click();
   await page.locator('[data-testid="ade-nw-title"]').fill('Export CSV');
-  await page.locator('[data-testid="ade-nw-jira"]').fill('PAY-77');
+  await page.locator('[data-testid="ade-nw-link"]').fill('PAY-77');
   await expect(page.locator('[data-testid="ade-nw-repo"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="ade-nw-base"]')).toHaveCount(0);
   await page.locator('[data-testid="ade-nw-add"]').click();
@@ -44,7 +87,7 @@ test('New task lands today without repos and selects it', async ({ relaunch }) =
   expect(control.log().find((e) => e.channel === IPC.adeTaskCreateTask)?.args).toEqual({
     title: 'Export CSV',
     jira: null,
-    jiraText: 'PAY-77',
+    linkText: 'PAY-77',
     hostUrl: '',
     notes: '',
     codeRepoIds: [],
@@ -103,19 +146,22 @@ test('the branch list shows 50 candidates and Show more reveals the rest', async
   await expect(rows).toHaveCount(60);
 });
 
-test('a refused Jira text shows the backend error and keeps the popover open', async ({
-  relaunch,
-}) => {
+test('a refused link shows the backend error and keeps the popover open', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskCreateTask,
-      error: { code: 'E_BAD_REQUEST', message: 'Not a Jira issue key or issue link.' },
+      error: {
+        code: 'E_BAD_REQUEST',
+        message: 'Not an issue or pull request link, or a Jira key.',
+      },
     },
   ]);
   await page.locator('[data-testid="ade-add"]').click();
   await page.locator('[data-testid="ade-nw-title"]').fill('Export CSV');
-  await page.locator('[data-testid="ade-nw-jira"]').fill('https://ci.example.com/job/BUILD-42');
+  await page.locator('[data-testid="ade-nw-link"]').fill('https://ci.example.com/job/BUILD-42');
   await page.locator('[data-testid="ade-nw-add"]').click();
-  await expect(page.locator('[data-testid="ade-add-error"]')).toContainText('Not a Jira issue');
+  await expect(page.locator('[data-testid="ade-add-error"]')).toContainText(
+    'Not an issue or pull request',
+  );
   await expect(page.locator('[data-testid="ade-add-popover"]')).toBeVisible();
 });

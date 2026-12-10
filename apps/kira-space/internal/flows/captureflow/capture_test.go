@@ -409,3 +409,33 @@ func TestRelaunchKeepsChord(t *testing.T) {
 		t.Fatalf("registered %v after relaunch", got)
 	}
 }
+
+// The page says it is mounted; only then is the popup focused, once, so the first key lands in it.
+// tests/ui/capture.spec.ts reads the args from contract link-intake.
+func TestReadyFocusesPopup(t *testing.T) {
+	r := newRig(t)
+	key, _ := r.press(t, "a thought")
+	if len(r.app.WindowMgr.Focused) != 0 {
+		t.Fatalf("focused before Ready: %v", r.app.WindowMgr.Focused)
+	}
+	args := bridge.CaptureWindowArgs{WindowKey: key}
+	r.app.Contract(t, "link-intake", "args:CaptureService.Ready", args, flowharness.Mask("windowKey"))
+	if err := r.app.W.Capture.Ready(ctx, args); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.app.WindowMgr.Focused; !slices.Equal(got, []string{key}) {
+		t.Fatalf("focused = %v, want [%s]", got, key)
+	}
+	if err := r.app.W.Capture.Dismiss(ctx, args); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.app.W.Capture.Ready(ctx, args); err != nil {
+		t.Fatalf("Ready on a dismissed popup = %v, want a no-op", err)
+	}
+	if got := r.app.WindowMgr.Focused; len(got) != 1 {
+		t.Fatalf("focused after dismiss = %v", got)
+	}
+	if err := r.app.W.Capture.Ready(ctx, bridge.CaptureWindowArgs{WindowKey: "main"}); err == nil {
+		t.Fatal("Ready on a non-capture window succeeded")
+	}
+}

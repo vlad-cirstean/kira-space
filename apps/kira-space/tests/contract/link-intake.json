@@ -1,0 +1,39 @@
+{
+  "CaptureService.Confirm#githubIssue": {
+    "notice": "",
+    "taskId": "<masked>"
+  },
+  "CaptureService.WindowItem#githubIssue": {
+    "id": "<masked>",
+    "kind": "issue",
+    "label": "Issue #7 acme/api",
+    "text": "https://github.com/acme/api/issues/7",
+    "title": "https://github.com/acme/api/issues/7",
+    "truncated": false
+  },
+  "args:AdeTaskService.CaptureTask#githubLink": {
+    "day": null,
+    "title": "https://github.com/acme/api/issues/7"
+  },
+  "args:AdeTaskService.CreateTask#githubIssue": {
+    "bases": {},
+    "codeRepoIds": [],
+    "day": "2026-09-22",
+    "hostUrl": "",
+    "jira": null,
+    "kind": "task",
+    "linkText": "https://github.com/acme/api/issues/7",
+    "notes": "",
+    "title": "",
+    "workflowId": ""
+  },
+  "args:CaptureService.Confirm#githubIssue": {
+    "day": null,
+    "itemId": "<masked>",
+    "title": "https://github.com/acme/api/issues/7",
+    "windowKey": "<masked>"
+  },
+  "args:CaptureService.Ready": {
+    "windowKey": "<masked>"
+  }
+}

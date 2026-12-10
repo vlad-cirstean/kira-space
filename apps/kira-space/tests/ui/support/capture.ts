@@ -41,6 +41,22 @@ export const changeRequestItem = contract<Item>(
   'CaptureService.WindowItem#changeRequest',
 );
 export const issueItem = contract<Item>('capture', 'CaptureService.WindowItem#issue');
+export const githubIssueItem = contract<Item>(
+  'link-intake',
+  'CaptureService.WindowItem#githubIssue',
+);
+export const githubIssueResult = contract<Record<string, unknown>>(
+  'link-intake',
+  'CaptureService.Confirm#githubIssue',
+);
+export const githubIssueConfirmArgs = contract<Record<string, unknown>>(
+  'link-intake',
+  'args:CaptureService.Confirm#githubIssue',
+);
+export const readyArgs = contract<Record<string, unknown>>(
+  'link-intake',
+  'args:CaptureService.Ready',
+);
 export const textItem = contract<Item>('capture', 'CaptureService.WindowItem#text');
 export const emptyItem = contract<Item>('capture', 'CaptureService.WindowItem#empty');
 export const laterResult = contract<Record<string, unknown>>(
@@ -70,3 +86,7 @@ export function captureControl(
 
 export const calls = (control: ControlMockHandle, channel: string) =>
   control.log().filter((e) => e.channel === channel);
+
+/** A contract args object without its masked (`<masked>` hydrates to '') fields. */
+export const unmasked = (args: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(args).filter(([, v]) => v !== ''));
