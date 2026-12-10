@@ -23,8 +23,14 @@ const copyAsCurlStore = useCopyAsCurlStore();
 function withCapturedTimeout<T>(run: (fire: () => void) => Promise<T>): Promise<T> {
   const realSetTimeout = globalThis.setTimeout;
   let captured: { fn: () => void; ms: number } | null = null;
-  (globalThis as { setTimeout: typeof setTimeout }).setTimeout = ((fn: () => void, ms: number) => {
-    captured = { fn, ms };
+  // Only the minutes-long reveal grace is captured; any other timer in the window runs for real.
+  (globalThis as { setTimeout: typeof setTimeout }).setTimeout = ((
+    fn: () => void,
+    ms?: number,
+    ...rest: unknown[]
+  ) => {
+    if ((ms ?? 0) < 60_000) return realSetTimeout(fn, ms, ...rest);
+    captured = { fn, ms: ms as number };
     return 0 as unknown as ReturnType<typeof setTimeout>;
   }) as typeof setTimeout;
   const fire = () => {
