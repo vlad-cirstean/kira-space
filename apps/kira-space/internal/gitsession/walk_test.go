@@ -554,7 +554,8 @@ func TestConn_WalkReplaceDoesNotBlockOtherConnOps(t *testing.T) {
 		}
 	}()
 
-	time.Sleep(100 * time.Millisecond)
+	// The rebuild swapped the slot and now waits to dispose the old walk, whose lock Stream holds.
+	testx.WaitBlocked(t, 5*time.Second, "", "(*Walk).dispose", 1)
 	select {
 	case <-rebuildDone:
 		t.Fatal("Walk (rebuild) finished before blockEmit closed -- the old walk's Stream/emit was not actually still in flight; test setup is wrong")

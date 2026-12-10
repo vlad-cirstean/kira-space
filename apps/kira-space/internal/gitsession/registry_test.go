@@ -71,6 +71,13 @@ func (w *fakeWatcher) Close() error {
 
 func (w *fakeWatcher) Fire(sig gitclient.Signal) { w.sig <- sig }
 
+// FireSettled is Fire plus a barrier: the pump takes the next signal only after it finished noting
+// the first, so on return sig's effects (cache drops, stale marks) have landed.
+func (w *fakeWatcher) FireSettled(sig gitclient.Signal) {
+	w.Fire(sig)
+	w.Fire(gitclient.SignalWorktreeChanged)
+}
+
 // newFakeWatcherFactory returns a factory and a count of watchers built, proving identity without a
 // production accessor.
 func newFakeWatcherFactory() (func(gitclient.RepoSummary) (Watcher, error), *int32) {
@@ -122,7 +129,7 @@ func TestRegistry_OneReleaseKeepsEntryAliveWhileSecondHolds(t *testing.T) {
 	}
 	release1()
 
-	// Let the short linger elapse: the second holder is still live.
+	// Absence window: a regressed release would arm the 1ms linger and tear the entry down.
 	time.Sleep(20 * time.Millisecond)
 
 	reg.mu.Lock()
