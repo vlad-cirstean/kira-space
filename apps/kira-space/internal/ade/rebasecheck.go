@@ -78,7 +78,8 @@ type rebaseChecker struct {
 	failed    map[jobID]checkFailure
 	closed    bool
 	retryBase time.Duration
-	wg        sync.WaitGroup // running checks; close waits for them
+	now       func() time.Time // nil is time.Now; a test steers the retry due times
+	wg        sync.WaitGroup   // running checks; close waits for them
 }
 
 func newRebaseChecker(ctx context.Context, gitStatus func(context.Context) gitclient.GitStatus, onDone func(repoID string)) *rebaseChecker {
@@ -88,6 +89,13 @@ func newRebaseChecker(ctx context.Context, gitStatus func(context.Context) gitcl
 		inflight: map[jobID]chan struct{}{},
 		failed:   map[jobID]checkFailure{},
 	}
+}
+
+func (c *rebaseChecker) clock() time.Time {
+	if c.now != nil {
+		return c.now()
+	}
+	return time.Now()
 }
 
 // peek reports the current state without starting work; ok is false when nothing is cached, running
@@ -105,7 +113,7 @@ func (c *rebaseChecker) peek(repoID string, cache *rebaseCache, key rebaseKey) (
 	}
 	if f, bad := c.failed[id]; bad {
 		if !f.retryAt.IsZero() {
-			if time.Now().Before(f.retryAt) {
+			if c.clock().Before(f.retryAt) {
 				return rebaseState{Check: conflictChecking, Paths: []string{}}, true
 			}
 			return rebaseState{}, false // retry due: the caller requests again
@@ -181,7 +189,7 @@ func (c *rebaseChecker) request(j rebaseJob) <-chan struct{} {
 // recordFailure stores a failed job, schedules its retry if allowed, and bounds the map by dropping
 // the oldest. Caller holds c.mu.
 func (c *rebaseChecker) recordFailure(id jobID, j rebaseJob, err error, attempts int) {
-	f := checkFailure{reason: err.Error(), at: time.Now(), attempts: attempts}
+	f := checkFailure{reason: err.Error(), at: c.clock(), attempts: attempts}
 	if attempts <= j.retries && !c.closed {
 		base := c.retryBase
 		if base <= 0 {

@@ -7,12 +7,14 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // stateBoard is a board harness with the task file layer on and one task without branches.
@@ -129,6 +131,7 @@ type stoppedHost struct {
 	HostPlace
 	dir     string
 	started bool
+	opens   atomic.Int64 // TaskStore calls, so a test can wait for the writer's attempt
 }
 
 type localFollower struct{ store.Store }
@@ -136,6 +139,7 @@ type localFollower struct{ store.Store }
 func (localFollower) Follow(context.Context, int, func(store.Change)) error { return nil }
 
 func (h *stoppedHost) TaskStore(ctx context.Context, _, _ string) (store.Follower, error) {
+	h.opens.Add(1)
 	if !h.started && !StartsHost(ctx) {
 		return nil, errors.New("host not started")
 	}
@@ -168,7 +172,7 @@ func TestStateWriterKeepsRevAcrossStoppedHost(t *testing.T) {
 	b := h.board
 	b.markStateDirty("t1", true)
 	w := b.stateWriterOf("t1")
-	time.Sleep(3 * stateCoalesce)
+	testx.WaitUntil(t, 10*time.Second, func() bool { return host.opens.Load() > 0 }) // the writer met the stopped host
 	w.mu.Lock()
 	loaded := w.loaded
 	w.mu.Unlock()
