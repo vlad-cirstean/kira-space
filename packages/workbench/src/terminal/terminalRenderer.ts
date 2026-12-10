@@ -266,11 +266,21 @@ export function getOrCreateTerminal(
     useContextMenuStore().openContextMenu(e, linkMenuItems(hovered, menuActions));
   };
 
+  const onPaste = (e: ClipboardEvent): void => {
+    e.preventDefault();
+    e.stopPropagation();
+    const text = e.clipboardData?.getData('text/plain') ?? '';
+    if (text) term.paste(stripControls(text));
+  };
+
   let opened = false;
   const open = (): void => {
     if (opened) return;
     opened = true;
     term.open(host);
+    // Capture runs before xterm's own paste listener on the textarea, which keeps ESC: a pasted
+    // bracketed-paste end marker would end the paste early and run the rest.
+    useEventListener(term.element, 'paste', onPaste, { capture: true });
     if (deps.linkActivation !== 'modifier') return;
     hint = createLinkHint(term);
     // Capture runs before xterm's own contextmenu listener on the same element (word select).
