@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runner/daemon"
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 type fakeClock struct {
@@ -138,6 +139,15 @@ func TestChaosVersionMismatch(t *testing.T) {
 	}
 }
 
+func isDone(s *client.Session) bool {
+	select {
+	case <-s.Done():
+		return true
+	default:
+		return false
+	}
+}
+
 // Two desktops attach the same live session at once, 50 times over. Each time exactly one wins:
 // its ledger is dense through the exit. The other is superseded with a dense prefix.
 func TestChaosConcurrentAttach(t *testing.T) {
@@ -186,7 +196,16 @@ func TestChaosConcurrentAttach(t *testing.T) {
 		}
 		close(start)
 		wg.Wait()
-		time.Sleep(150 * time.Millisecond) // both attach streams are in place; now the agents run
+		// Both attach streams are in place once one side of a pair was superseded; now the agents
+		// run.
+		testx.WaitUntil(t, 30*time.Second, func() bool {
+			for _, p := range out {
+				if p.sa != nil && p.sb != nil && !isDone(p.sa) && !isDone(p.sb) {
+					return false
+				}
+			}
+			return true
+		})
 		for i, p := range out {
 			if err := p.sa.Input([]byte("go\n")); err != nil {
 				t.Fatalf("session %d: %v", i, err)

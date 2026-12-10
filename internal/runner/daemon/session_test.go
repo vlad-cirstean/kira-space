@@ -20,6 +20,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/runner/journal"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func newManager(t *testing.T, dir string, mut func(*Config)) *Manager {
@@ -200,21 +201,26 @@ func TestPipeSessionLinesAndExit(t *testing.T) {
 	}
 }
 
+type countWriter struct{ n *atomic.Int64 }
+
+func (c countWriter) Write(p []byte) (int, error) { c.n.Add(int64(len(p))); return len(p), nil }
+
 // An attach from an older link of the same client, read after a newer link attached, is stale: it
 // ends alone and leaves the live attach running. A different owner still supersedes.
 func TestAttachStaleLinkIgnored(t *testing.T) {
 	m := newManager(t, t.TempDir(), nil)
 	s := spawn(t, m, sh("stale", proto.ModePTY, `while :; do echo x; sleep 0.005; done`))
+	var streamed atomic.Int64 // bytes any attach delivered: the first one means it registered
 	attachAs := func(owner string, gen uint64) chan error {
 		fin := make(chan error, 1)
 		c1, c2 := net.Pipe()
-		go func() { _, _ = io.Copy(io.Discard, c2) }()
+		go func() { _, _ = io.Copy(countWriter{&streamed}, c2) }()
 		go func() { fin <- s.AttachAs(t.Context(), c1, 1, owner, gen); _ = c1.Close() }()
 		t.Cleanup(func() { _ = c2.Close() })
 		return fin
 	}
 	newer := attachAs("a", 2)
-	time.Sleep(50 * time.Millisecond)
+	testx.WaitUntil(t, 10*time.Second, func() bool { return streamed.Load() > 0 })
 	select {
 	case err := <-attachAs("a", 1):
 		if !errors.Is(err, ErrStale) {
@@ -404,7 +410,10 @@ func TestRestartEndsLeftoverSession(t *testing.T) {
 	dirA := t.TempDir()
 	a := newManager(t, dirA, nil)
 	sa := spawn(t, a, sh("crash", proto.ModePTY, `sleep 60`))
-	time.Sleep(300 * time.Millisecond) // let the flusher and meta settle
+	testx.WaitUntil(t, 10*time.Second, func() bool { // the child's pid is in meta: a crash now leaves a leftover
+		mt, err := readMeta(filepath.Join(dirA, "journal", "crash"))
+		return err == nil && mt.Pid != 0
+	})
 	dirB := t.TempDir()
 	if err := filepath.WalkDir(dirA, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -533,20 +542,25 @@ func TestInputResizeAckRemove(t *testing.T) {
 type fullFS struct {
 	journal.FS
 	full *atomic.Bool
+	hits *atomic.Int64 // writes refused for lack of space; may be nil
 }
 
 type fullFile struct {
 	journal.File
 	full *atomic.Bool
+	hits *atomic.Int64
 }
 
 func (f fullFS) OpenFile(name string, flag int, perm fs.FileMode) (journal.File, error) {
 	h, err := f.FS.OpenFile(name, flag, perm)
-	return fullFile{h, f.full}, err
+	return fullFile{h, f.full, f.hits}, err
 }
 
 func (f fullFile) Write(b []byte) (int, error) {
 	if f.full.Load() {
+		if f.hits != nil {
+			f.hits.Add(1)
+		}
 		return 0, &fs.PathError{Op: "write", Path: "journal", Err: syscall.ENOSPC}
 	}
 	return f.File.Write(b)
@@ -555,12 +569,13 @@ func (f fullFile) Write(b []byte) (int, error) {
 // A spawn stuck on a full disk must not freeze lookups, listing or Close.
 func TestCreateOnFullDiskKeepsManagerResponsive(t *testing.T) {
 	var full atomic.Bool
-	m := newManager(t, t.TempDir(), func(c *Config) { c.Journal.FS = fullFS{FS: journal.OS, full: &full} })
+	var hits atomic.Int64
+	m := newManager(t, t.TempDir(), func(c *Config) { c.Journal.FS = fullFS{FS: journal.OS, full: &full, hits: &hits} })
 	full.Store(true)
 	spec := sh("stuck", proto.ModePTY, `sleep 30`)
 	res := make(chan error, 2)
 	go func() { _, _, err := m.Create(spec); res <- err }()
-	time.Sleep(300 * time.Millisecond)
+	testx.WaitUntil(t, 10*time.Second, func() bool { return hits.Load() > 0 }) // the spawn is stuck on the disk
 	done := make(chan struct{})
 	go func() {
 		m.List()
@@ -680,7 +695,7 @@ func TestHookQueuedOnFullDiskLandsBeforeExit(t *testing.T) {
 	}
 	res := make(chan error, 1)
 	go func() { _, err := s.AppendHook("h", []byte(`{}`)); res <- err }()
-	time.Sleep(100 * time.Millisecond) // the hook queues behind the blocked append
+	testx.WaitBlocked(t, 10*time.Second, "chan send", "(*Session).appendHookWith", 1) // queued behind the blocked append
 	full.Store(false)
 	select {
 	case err := <-res:
