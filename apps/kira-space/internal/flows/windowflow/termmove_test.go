@@ -86,6 +86,14 @@ func moveTerm(app *flowharness.App, id string, to bridge.TabsMoveArgs) (bridge.T
 	return app.W.Tabs.Move(to)
 }
 
+// waitHeld waits until the hold on id buffered text.
+func waitHeld(t *testing.T, app *flowharness.App, id, text string) {
+	t.Helper()
+	testx.WaitUntil(t, wait, func() bool {
+		return strings.Contains(string(app.W.TermRegistry.HeldOutput(id)), text)
+	})
+}
+
 func decodeData(t *testing.T, s string) string {
 	t.Helper()
 	b, err := base64.StdEncoding.DecodeString(s)
@@ -106,17 +114,17 @@ func TestTerminalMove(t *testing.T) {
 		mark := app.Events.Mark()
 		openScript(t, app, "A", "t1")
 		waitOut(t, app, mark, "A", "t1", "a1")
-		time.Sleep(60 * time.Millisecond)
-		want := lastEnd(app, mark, "A", "t1")
 
 		hold, err := term.Hold(terminal.HoldArgs{TerminalID: "t1"})
-		if err != nil || !hold.Live || hold.End != want {
-			t.Fatalf("Hold = %+v, %v, want live end %d", hold, err, want)
+		if err != nil || !hold.Live {
+			t.Fatalf("Hold = %+v, %v, want live", hold, err)
 		}
+		// Hold stops emission, so the events seen converge on the end it reports.
+		testx.WaitUntil(t, wait, func() bool { return lastEnd(app, mark, "A", "t1") == hold.End })
 		app.Contract(t, termMoveScenario, "TerminalService.Hold", hold, flowharness.Mask("end"))
 		held := app.Events.Mark()
 		typeLine(t, app, "t1", "b2")
-		time.Sleep(300 * time.Millisecond)
+		waitHeld(t, app, "t1", "got:b2")
 		if evs := eventsTo(app, held, "t1"); len(evs) != 0 {
 			t.Fatalf("%d terminal events while held, want none", len(evs))
 		}
@@ -189,7 +197,6 @@ func TestTerminalMoveCases(t *testing.T) {
 		mark := app.Events.Mark()
 		openScript(t, app, "A", id)
 		waitOut(t, app, mark, "A", id, "a1")
-		time.Sleep(60 * time.Millisecond)
 		return mark
 	}
 	hold := func(t *testing.T, id string) {
@@ -252,7 +259,7 @@ func TestTerminalMoveCases(t *testing.T) {
 		hold(t, "t4")
 		mark := app.Events.Mark()
 		typeLine(t, app, "t4", "h1")
-		time.Sleep(300 * time.Millisecond)
+		waitHeld(t, app, "t4", "got:h1")
 		if err := term.Release(terminal.HoldArgs{TerminalID: "t4"}); err != nil {
 			t.Fatal(err)
 		}
@@ -305,7 +312,7 @@ func TestTerminalMoveCases(t *testing.T) {
 		started(t, "t7")
 		hold(t, "t7")
 		typeLine(t, app, "t7", "n1")
-		time.Sleep(300 * time.Millisecond)
+		waitHeld(t, app, "t7", "got:n1")
 		res, err := moveTerm(app, "t7", bridge.TabsMoveArgs{Drop: &bridge.TabDrop{ClientX: -80, ClientY: 100, InnerWidth: 1000, InnerHeight: 800}})
 		if err != nil || !res.Created {
 			t.Fatalf("drop miss = %+v, %v", res, err)

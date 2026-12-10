@@ -147,7 +147,9 @@ func TestAgentSurvivesRestart(t *testing.T) {
 		}
 	}
 	typed("held-input")
-	time.Sleep(300 * time.Millisecond) // the echo lands in the held buffer
+	testx.WaitUntil(t, waitFor, func() bool {
+		return strings.Contains(string(app.W.TermRegistry.HeldOutput(launch.TerminalID)), "held-input")
+	})
 	claimed, err := app.W.Terminal.Claim(terminal.AdoptArgs{TerminalID: launch.TerminalID, WindowKey: sessionWindow})
 	if err != nil {
 		t.Fatalf("Claim reattached terminal: %v", err)
