@@ -195,6 +195,19 @@ type BranchLinks interface {
 	ChangeRequestRef(number int) string
 }
 
+// LinkDetail is what a provider knows of one issue or change request.
+type LinkDetail struct {
+	URL           string
+	Title         string
+	ChangeRequest bool
+}
+
+// LinkDetails is optional: a provider that reads an issue or change request's title and kind.
+type LinkDetails interface {
+	// LinkDetail reads number in r; the issue endpoint of a host that serves both kinds is enough.
+	LinkDetail(ctx context.Context, r Repo, number int) (LinkDetail, Status)
+}
+
 // ChangeRequestLinks is optional: a provider that recognises a change request link.
 type ChangeRequestLinks interface {
 	// ParseChangeRequestLink reads repo and number from a change request link; tabs, query and

@@ -11,20 +11,76 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
 
-var _ githost.ChangeRequestLinks = (*Provider)(nil)
+var (
+	_ githost.ChangeRequestLinks = (*Provider)(nil)
+	_ githost.LinkForms          = (*Provider)(nil)
+	_ githost.LinkDetails        = (*Provider)(nil)
+)
 
 var linkNamePattern = regexp.MustCompile(`^[\w.-]+$`)
 
 // pullTabs are the tabs GitHub serves under a pull request; true when the tab takes sub-paths.
 var pullTabs = map[string]bool{"files": true, "commits": true, "checks": false, "changes": true}
 
+var shortRefPattern = regexp.MustCompile(`^([\w.-]+)/([\w.-]+)#(\d+)$`)
+
+// hostPrefixPattern is an optional scheme and www before github.com, any case.
+var hostPrefixPattern = regexp.MustCompile(`(?i)^(?:https?://)?(?:www\.)?github\.com/`)
+
+// ExpandLink rewrites scheme-less and www spellings and the owner/name#n short reference to
+// https://github.com/...; a short reference names an issue, GitHub redirects a pull request.
+func (p *Provider) ExpandLink(s string) (string, bool) {
+	if m := shortRefPattern.FindStringSubmatch(s); m != nil {
+		return fmt.Sprintf("https://%s/%s/%s/issues/%s", primaryHost, m[1], m[2], m[3]), true
+	}
+	if loc := hostPrefixPattern.FindStringIndex(s); loc != nil {
+		return "https://" + primaryHost + "/" + s[loc[1]:], true
+	}
+	return "", false
+}
+
+// claimsLink is Claims plus the hosts `gh` has a login for, read once without a per-host probe.
+func (p *Provider) claimsLink(ctx context.Context, host string) bool {
+	if p.Claims(ctx, host) {
+		return true
+	}
+	for _, h := range p.client.discovery.ConfiguredHosts(ctx) {
+		if strings.EqualFold(h, host) {
+			return true
+		}
+	}
+	return false
+}
+
+// knownHost is claimsLink from what is already cached: board renders must never spawn `gh`.
+func (p *Provider) knownHost(host string) bool {
+	if strings.EqualFold(host, primaryHost) {
+		return true
+	}
+	for _, h := range append(p.client.Hosts(context.Background()), p.client.discovery.PeekConfiguredHosts()...) {
+		if strings.EqualFold(h, host) {
+			return true
+		}
+	}
+	return false
+}
+
 // ParseBranchLink reads a pull, tree or issue link on a claimed host, ignoring query, fragment and
 // one trailing slash.
 func (p *Provider) ParseBranchLink(ctx context.Context, raw string) (githost.BranchLink, bool) {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.Host == "" || !p.Claims(ctx, u.Host) {
+	if err != nil || u.Scheme != "https" || u.Host == "" {
 		return githost.BranchLink{}, false
 	}
+	link, ok := parseGitHubPath(u)
+	if !ok || !p.claimsLink(ctx, u.Host) {
+		return githost.BranchLink{}, false
+	}
+	return link, true
+}
+
+// parseGitHubPath reads /owner/name/{pull|issues|tree}/... of u; the host is the caller's to check.
+func parseGitHubPath(u *url.URL) (githost.BranchLink, bool) {
 	var segs []string
 	for _, s := range strings.Split(strings.TrimPrefix(u.EscapedPath(), "/"), "/") {
 		d, err := url.PathUnescape(s)
@@ -139,4 +195,26 @@ func (p *Provider) ParseChangeRequestLink(ctx context.Context, raw string) (gith
 		return githost.Repo{}, 0, false
 	}
 	return l.Repo, l.Number, true
+}
+
+type rawIssue struct {
+	Title       string `json:"title"`
+	HTMLURL     string `json:"html_url"`
+	PullRequest *struct {
+	} `json:"pull_request"`
+}
+
+// IssueDetail reads one issue or pull request through the issues endpoint, which serves both.
+func (c *Client) IssueDetail(ctx context.Context, repo Repo, number int) (githost.LinkDetail, Status) {
+	var raw rawIssue
+	status := c.get(ctx, repo, fmt.Sprintf("repos/%s/issues/%d", repo.Path(), number), &raw)
+	if !status.OK() {
+		return githost.LinkDetail{}, status
+	}
+	return githost.LinkDetail{URL: raw.HTMLURL, Title: raw.Title, ChangeRequest: raw.PullRequest != nil}, status
+}
+
+func (p *Provider) LinkDetail(ctx context.Context, r githost.Repo, number int) (githost.LinkDetail, githost.Status) {
+	d, s := p.client.IssueDetail(ctx, Repo(r), number)
+	return d, toStatus(s)
 }

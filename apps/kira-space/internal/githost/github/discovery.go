@@ -14,11 +14,17 @@ type Discovery struct {
 	locator cliprobe.Locator
 	runner  Runner
 	cache   *cliprobe.Cache[Status]
+	// configured holds the hosts `gh auth status` lists, one probe for all of them.
+	configured *cliprobe.Cache[[]string]
 }
 
 // NewDiscovery builds a Discovery over Locator, Runner and Clock.
 func NewDiscovery(locator cliprobe.Locator, runner Runner, clock cliprobe.Clock) *Discovery {
-	return &Discovery{locator: locator, runner: runner, cache: cliprobe.NewCache(clock, cliprobe.Asymmetric(Status.OK))}
+	return &Discovery{
+		locator: locator, runner: runner,
+		cache:      cliprobe.NewCache(clock, cliprobe.Asymmetric(Status.OK)),
+		configured: cliprobe.NewCache(clock, cliprobe.Asymmetric(func(h []string) bool { return len(h) > 0 })),
+	}
 }
 
 // Status resolves and classifies gh's auth state for host, cached.
@@ -32,6 +38,48 @@ func (d *Discovery) Forget(host string) { d.cache.Forget(host) }
 // Hosts returns every host probed ok.
 func (d *Discovery) Hosts(_ context.Context) []string { return d.cache.Keys(Status.OK) }
 
+const configuredKey = "configured"
+
+// ConfiguredHosts lists the hosts `gh` has a login for, from one `gh auth status` without
+// --hostname, cached. Output is read, never credentials.
+func (d *Discovery) ConfiguredHosts(ctx context.Context) []string {
+	return d.configured.Get(ctx, configuredKey, func(ctx context.Context) []string {
+		path, _, found := d.locator.Locate("")
+		if !found {
+			return nil
+		}
+		out, _, _ := d.step(ctx, path, []string{"auth", "status"}, authProbeTimeout)
+		return parseGhAuthHosts(string(out.Stdout) + "\n" + string(out.Stderr))
+	})
+}
+
+// PeekConfiguredHosts is ConfiguredHosts from the cache only, never running `gh`.
+func (d *Discovery) PeekConfiguredHosts() []string {
+	h, _ := d.configured.Peek(configuredKey)
+	return h
+}
+
+// parseGhAuthHosts reads the host header lines of `gh auth status`: unindented, one token, a dot.
+func parseGhAuthHosts(output string) []string {
+	var hosts []string
+	for _, line := range strings.Split(output, "\n") {
+		line = strings.TrimRight(line, "\r ")
+		if line == "" || line[0] == ' ' || line[0] == '\t' || strings.ContainsAny(line, " \t") || !strings.Contains(line, ".") {
+			continue
+		}
+		hosts = append(hosts, strings.ToLower(line))
+	}
+	return hosts
+}
+
+func (d *Discovery) step(ctx context.Context, path string, args []string, timeout time.Duration) (Result, cliprobe.Fault, error) {
+	out, fault, err := cliprobe.Step(ctx, timeout, func(ctx context.Context) (cliprobe.Output, error) {
+		res, err := d.runner.Run(ctx, path, Spec{Args: args, Timeout: timeout})
+		return cliprobe.Output{Stdout: res.Stdout, Stderr: res.Stderr, ExitCode: res.ExitCode}, err
+	})
+	return Result{Stdout: out.Stdout, Stderr: out.Stderr, ExitCode: out.ExitCode}, fault, err
+}
+
 // probe runs Locate, `gh --version`, `gh auth status --hostname <host>`, then classifies; no
 // version floor.
 func (d *Discovery) probe(ctx context.Context, host string) Status {
@@ -43,11 +91,7 @@ func (d *Discovery) probe(ctx context.Context, host string) Status {
 		}
 	}
 	step := func(args []string, timeout time.Duration) (Result, cliprobe.Fault, error) {
-		out, fault, err := cliprobe.Step(ctx, timeout, func(ctx context.Context) (cliprobe.Output, error) {
-			res, err := d.runner.Run(ctx, path, Spec{Args: args, Timeout: timeout})
-			return cliprobe.Output{Stdout: res.Stdout, Stderr: res.Stderr, ExitCode: res.ExitCode}, err
-		})
-		return Result{Stdout: out.Stdout, Stderr: out.Stderr, ExitCode: out.ExitCode}, fault, err
+		return d.step(ctx, path, args, timeout)
 	}
 	notFound := func(reason string) Status {
 		return Status{Kind: KindNotFound, Host: host, Path: path, Reason: reason}
