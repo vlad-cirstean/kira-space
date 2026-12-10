@@ -38,9 +38,7 @@ async function clearStickyBand(page: Page, container: Locator, target: Locator):
   if ((await target.count()) === 0) return;
   // findRow's fast path skips the scroll-search loop, so `target` can be present yet scrolled above
   // the viewport.
-  await expect(async () => {
-    await target.scrollIntoViewIfNeeded();
-  }).toPass({ timeout: 5_000 });
+  await target.scrollIntoViewIfNeeded({ timeout: 5_000 });
   const band = page.locator('[data-testid="tree-sticky-band"]');
   if ((await band.count()) === 0) return;
   const bandHeight = await band.evaluate((el) => {

@@ -425,16 +425,13 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   const resolvedSpan = body.locator('.kira-ed-var');
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
-  // Under CPU load the transition can be missed, so redo leave-then-enter until it lands.
   const hover = page.locator('.monaco-hover:not(.hidden)');
-  await expect(async () => {
-    await page.mouse.move(0, 0);
-    await page.mouse.move(
-      resolvedBox.x + resolvedBox.width / 2,
-      resolvedBox.y + resolvedBox.height / 2,
-    );
-    await expect(hover).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 15_000 });
+  await page.mouse.move(0, 0);
+  await page.mouse.move(
+    resolvedBox.x + resolvedBox.width / 2,
+    resolvedBox.y + resolvedBox.height / 2,
+  );
+  await expect(hover).toBeVisible({ timeout: 15_000 });
 
   const [escapesRequestPane, escapesMonacoHost, escapesAppRoot, isInBody] = await Promise.all([
     hover.evaluate((el) => el.closest('.request-pane') === null),

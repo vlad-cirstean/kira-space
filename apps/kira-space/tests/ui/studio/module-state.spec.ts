@@ -1,4 +1,3 @@
-import { TIMING } from '@workbench/behaviour/timing';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { apiTest, expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
@@ -64,7 +63,6 @@ test('Studio: tree search and scroll and grid scroll survive a module round trip
   await (await findRow(page, BIG_ROWS_PATH)).dblclick();
   await expect(gridScroller(page)).toBeVisible();
   const gridScrolled = await scrollTo(gridScroller(page), 400);
-  await page.waitForTimeout(TIMING.scrollPersist + 200);
   await (await findRow(page, WIDE_TABLE_PATH)).dblclick();
   await page
     .locator(`${t('tab')}[data-tab-active="true"], ${t('tab')}`)

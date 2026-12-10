@@ -162,10 +162,8 @@ test('a date-format change applies to the already-mounted graph', async ({ relau
   ]);
   await tag(page);
   const detail = page.locator('[data-testid="detail-region"]');
-  await expect(async () => {
-    await page.keyboard.press('Escape');
-    await expect(detail).toHaveCount(0, { timeout: 1000 });
-  }).toPass();
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveCount(0);
   const date = row(page, 0).locator('.kira-cell-date').first();
   const relative = await date.innerText();
 
