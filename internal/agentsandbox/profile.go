@@ -21,29 +21,8 @@ var mainStateFiles = []string{
 
 var mainStateDirs = []string{"rebase-merge", "rebase-apply", "sequencer"}
 
-// Profile renders the Seatbelt profile for p; later rules win, so sections run from broad allows to
-// specific denies.
-func Profile(p Policy, rt Runtime) string {
-	b := &sbpl{}
-	b.line("(version 1)")
-	b.line(fmt.Sprintf(";; %s run=%s access=%s network=%t", GeneratorVersion, p.RunID, p.Access, p.Network))
-	if len(p.Ports) > 0 {
-		b.line(";; loopback ports: " + joinInts(p.Ports))
-	}
-	b.line("(allow default)")
-
-	b.section("escapes")
-	b.line("(deny appleevent-send)")
-	b.rule("deny", "mach-lookup", gname("com.apple.coreservices.launchservicesd"), gprefix("com.apple.lsd."), gname("com.apple.pasteboard.1"))
-	b.line("(deny signal)")
-	b.line("(allow signal (target same-sandbox))")
-
-	b.section("reads")
-	denyRead := []string{sub("/Users"), sub("/Volumes")}
-	if rt.Home != "" && !under(rt.Home, "/Users") && !under(rt.Home, "/Volumes") {
-		denyRead = append(denyRead, sub(rt.Home))
-	}
-	b.rule("deny", "file-read-data", denyRead...)
+// readAllows lists every path the profile re-admits for reading under the broad home deny.
+func readAllows(p Policy, rt Runtime) []string {
 	var allowRead []string
 	if rt.Home != "" {
 		h := rt.Home
@@ -81,6 +60,33 @@ func Profile(p Policy, rt Runtime) string {
 	for _, f := range p.ReadFiles {
 		allowRead = append(allowRead, lit(f))
 	}
+	return allowRead
+}
+
+// Profile renders the Seatbelt profile for p; later rules win, so sections run from broad allows to
+// specific denies.
+func Profile(p Policy, rt Runtime) string {
+	b := &sbpl{}
+	b.line("(version 1)")
+	b.line(fmt.Sprintf(";; %s run=%s access=%s network=%t", GeneratorVersion, p.RunID, p.Access, p.Network))
+	if len(p.Ports) > 0 {
+		b.line(";; loopback ports: " + joinInts(p.Ports))
+	}
+	b.line("(allow default)")
+
+	b.section("escapes")
+	b.line("(deny appleevent-send)")
+	b.rule("deny", "mach-lookup", gname("com.apple.coreservices.launchservicesd"), gprefix("com.apple.lsd."), gname("com.apple.pasteboard.1"))
+	b.line("(deny signal)")
+	b.line("(allow signal (target same-sandbox))")
+
+	b.section("reads")
+	denyRead := []string{sub("/Users"), sub("/Volumes")}
+	if rt.Home != "" && !under(rt.Home, "/Users") && !under(rt.Home, "/Volumes") {
+		denyRead = append(denyRead, sub(rt.Home))
+	}
+	b.rule("deny", "file-read-data", denyRead...)
+	allowRead := readAllows(p, rt)
 	b.rule("allow", "file-read-data", dedupe(allowRead)...)
 	if rt.Home != "" {
 		// A toolchain tree granted by its bin dir (rustup, Docker Desktop) still holds secrets.

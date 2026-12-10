@@ -148,7 +148,7 @@ function finalizeOne(builder: DirBuilder, path: string): FileTreeDirNode {
   return { kind: 'directory', name: builder.name, path, children, fileCount };
 }
 
-export function buildFileTree(files: readonly IndexedFileChange[]): FileTreeNode[] {
+function buildFileTree(files: readonly IndexedFileChange[]): FileTreeNode[] {
   const root = newDir('');
   for (const { change, fileIndex } of files) {
     insertFile(root, {
