@@ -226,3 +226,43 @@ scroll p50 35 ms above thresholds, candidate; at 5,000 filter 301 ms is above 10
 (500 ms).
 Status: open for analyst
 
+### P868-01b Startup, frontend half and share of cold start
+Command: new report-only `apps/kira-space/tests/perf/heap-startup.spec.ts` (Chromium, `heap` project, test bundle over
+the mocked wire, ADE world, HTTP cache warm): `bunx playwright test -c apps/kira-space/playwright.perf.config.ts
+--project=heap heap-startup` x3 runs of 9 reloads each (first reload dropped). In-page: navigation timing, first
+contentful paint, `MutationObserver` stamps for the first `mode-tab` (shell) and first `ade-card`, `longtask` observer
+(buffered) up to the first card, resource timing for the scripts.
+Host: load1 0.97 when the lock command started the 3 runs; the loop's own `LOADAVG` lines read 0.97 / 0.97 / 1.05 at
+the start of each run (a first attempt interrupted by a VM restart was discarded, its main-thread CDP metric reset
+per reload and was dropped from the probe).
+
+| metric, ms from navigation start | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| DOMContentLoaded (median [min-max], 9 reloads) | 220.8 [202.0-251.3] | 208.1 [199.5-221.3] | 206.8 [200.6-252.3] |
+| first contentful paint | 360 [340-420] | 364 [340-376] | 348 [344-400] |
+| shell (first `mode-tab`) | 350.6 [331-405] | 349.2 [326-361] | 334.2 [331-380] |
+| first `ade-card` | 594.7 [562-650] | 572.6 [543-606] | 564.1 [536-591] |
+| long tasks before the first card: total ms (2 tasks) | 297 [288-339] | 289 [272-317] | 282 [262-307] |
+
+Eager scripts: 12, 4,446 KB decoded; `index-*.js` alone is 4,354 KB decoded (1.29 MB gzip) = 98% of eager script bytes,
+a single entry chunk that finishes loading at about 80 ms (local file) and then evaluates in the ~290 ms of long
+tasks; `runtime.js` 58 KB, the next largest eager script 8 KB (`AdeAgentDialog`, `AdeRunDialog`, `AdeNotesEditor`,
+`AdeStageDialog` are eager dialogs of a few KB). `dist/assets` holds 203 JS files, 18 MB; lazy: `monacoEntry` 3.9 MB,
+`elk` 1.4 MB, `mermaid-parser.core` 629 KB, `mermaid.core` 625 KB, `parse.worker` 612 KB, `cytoscape.esm` 424 KB,
+`generators` 409 KB, `terminalRenderer` 350 KB, `editor.worker` 333 KB. The eager import graph of `main.ts` and
+`App.vue` was not traced beyond this chunk-level view (no per-module attribution of the 290 ms; analyst runs a
+`Profiler` CPU profile or a `vite build` stats pass if it takes this item).
+
+Share of cold start (Chromium here, mocked wire, no OS window, no real bridge): Go `appwire.Build` plus
+`storage.Open` is about 75 ms CPU per boot at 200 tasks (P868-01), the frontend reaches the first board card at 565-595
+ms: Go is about 12% of the sum, of which `TaskBoard.Recover` 43 ms (6-7%) is the largest Go init and under the 10%
+line on its own. On the frontend side the entry chunk evaluation (long tasks about 290 ms, about half of
+the time to first card) is above 10% of startup. The known item "Space repo-graph specs time out on first paint under
+heavy load" is boot cost: shell appears at about 350 ms idle, so it is the same entry-chunk work multiplied by load;
+`graph-scroll` was not run for it (see P868-05b if present).
+WebKit boot was not measured separately (the ui-timing known item records WebKit JS 1.8x, DOM 2.9x slower than
+Chromium here).
+Verdict: Go init: no lever below the 10% line except `Recover` (see P868-01). Frontend: lever candidate: one 4.35 MB
+(1.29 MB gzip) entry chunk, about 290 ms of long tasks before first paint of the board.
+Status: open for analyst
+
