@@ -351,3 +351,44 @@ All runs under `flock /home/user/kira-space/.claude/worktrees/.heavy-run.lock`, 
   runs; their numbers sit inside the other runs' range).
 Profiles are CDP samples at 100 µs; profiled ms read about 1.7x unprofiled wall. Probe specs and the
 sourcemap build were scratch; `frontend/dist` was rebuilt with `bun run build:test` afterwards.
+
+## Fixer results (Stream C)
+
+Method: base build and fix build, same command, A/B interleaved, dist swapped per run; `load1` read after taking
+the machine lock was 0.9-1.0 at the first run of each series, later runs 1.5-3 (other streams). Medians [min-max].
+Numbers and commands: `docs/PERF.md` section 2.20.
+
+- A1 kept (`32ad87b4c`): 50k filter, until filtered rows show, 1261 ms [1055-1296] to 316 ms [281-332], 5 runs.
+  Debounce is `TIMING.search` (150 ms, the lint rule bans numeric delays); first series with 120 ms: 1211 to 264 ms.
+  Probe gained `REVIEWUI filterShown` (the old `filter` metric stops at two frames and would hide a debounce).
+- A4 kept (`513360e64`): graph first rows 4.8-5.1 s to 0.71 / 1.02 / 1.21 s (3 runs, `load1` 0.95-2.2). No app change.
+- A7 reverted, no gain. Fixes 1-3 implemented (`keepEqual` computeds in `AdeTaskCard`/`AdeBranchRow`, cached month and
+  weekday names, `AdeRunLine` split out of `AdeStepBlock`, action button moved into the step block). Dev bundle
+  component updates per push, 200 tasks: 392 base, 338 with fixes 1-2, 254 with fix 3 (identical in 3 runs). Minified
+  bundle, 5 runs: emit to settled 69.7 [57.2-70.1] / 68.1 [56.1-70.3] / 59.8 [55.9-69.5] ms; main-thread ms per push
+  (CDP `TaskDuration`) 38.0 [34.0-42.4] / 39.7 [29.8-43.7] / 37.2 [35.1-41.9]. First series at `load1` 0.94:
+  59.1 / 59.0 / 58.1 ms. The avoided updates are vnode diffs without DOM change; time did not move beyond the
+  spread. Reverted per rule (patch not kept). The probe keeps `mainThreadMsPerPush` (`154b2a831`).
+- A8 fix 1 kept (`8b268a794`): entry chunk 4.3 to 3.0 MB; DCL 277 to 236, FCP 474 to 428, shell 458 to 412, first card
+  771 [729-784] to 730 [724-740] ms (4 runs x 9 reloads). Run ranges of DCL, FCP and shell do not overlap; the first
+  card gain (41 ms) sits inside the base spread (55 ms) and is smaller than the 40-55 ms predicted for the card
+  alone. Kept on the non-overlapping shell and DCL moves plus the median card shift.
+- A8 fix 2 reverted, no gain: tooltip content mounted on first open. 8 interleaved runs against fix 1: first card
+  722 [655-758] against 710 [677-750] ms, shell +20 ms, DCL +11 ms. A bare-trigger-until-hover variant was not built:
+  re-parenting the slot into `Tooltip` recreates the trigger element, which drops focus when armed by `focusin`.
+- A3 kept (`4b9907099`): 50k expand 438 [361-469] to 327 [305-380] ms, settled 462 to 373; all 5 pairs faster. 5k
+  190 to 184 ms (unchanged). `load1` 1-3, so the base reads higher than the idle 310-320 ms of the analysis; the gain
+  equals the base spread, kept on the 5 of 5 paired result and the removed work (sort plus proxy reads).
+- A10 fix 1 kept (`6c8e968bf`): `markMany.half` 897 [746-931] to 697 [629-729] ms, 5 runs, test binaries of the same
+  `TestReviewPerf`. Fix 2 (4 compression workers in `PutMany`) reverted, 686 [639-803] ms on top, no gain. Fix 3
+  (`prepareMark` on an `errgroup`) not tried: 600 ms target still missed at 0.70 s; it holds path locks across a
+  git-reading loop and was ranked last.
+
+## Result draft
+
+P868 Stream C. Kept: review filter folds once after the typing pause (50k: 1261 to 316 ms), graph probe shas fixed
+(first rows 5 s to about 1 s, probe defect only), startup entry chunk split (4.3 to 3.0 MB, DCL/FCP/shell 40-50 ms
+earlier, first card about 40 ms), ADE tree expand sorts once (50k: 438 to 327 ms), review snapshots compress at the
+default level (`markMany` 1,506 files 897 to 697 ms, 600 ms target still missed). Reverted for no gain beyond noise:
+board push re-render fixes (component updates 392 to 254, time unchanged), lazy tooltip content, parallel snapshot
+compression. No lever: A2, A5, A6, A9, A11. Details and commands in `docs/PERF.md` section 2.20.
