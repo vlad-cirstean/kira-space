@@ -120,6 +120,35 @@ func jiraFields(j *adewire.Jira) (key, url string) {
 	return j.Key, j.URL
 }
 
+// newTaskLink is the task's Jira slot, host URL and title once the link text, if any, is read in.
+func (b *TaskBoard) newTaskLink(ctx context.Context, args adewire.CreateTaskArgs) (jiraKey, jiraURL, hostURL, title string, err error) {
+	jiraKey, jiraURL = jiraFields(args.Jira)
+	title, hostURL = strings.TrimSpace(args.Title), args.HostURL
+	if strings.TrimSpace(args.LinkText) == "" {
+		return jiraKey, jiraURL, hostURL, title, nil
+	}
+	in, ok, err := b.resolveIntake(ctx, args.LinkText)
+	if err != nil {
+		return "", "", "", "", err
+	}
+	if !ok {
+		return "", "", "", "", linkRefusal(linkErrNotTracker)
+	}
+	if in.jira != nil && args.Jira == nil {
+		jiraKey, jiraURL = in.jira.Key, in.jira.URL
+	}
+	if in.hostURL != "" {
+		if hostURL != "" && !sameLinkURL(hostURL, in.hostURL) {
+			return "", "", "", "", invalid("the link and the host URL differ")
+		}
+		hostURL = in.hostURL
+	}
+	if title == "" {
+		title = in.taskTitle()
+	}
+	return jiraKey, jiraURL, hostURL, title, nil
+}
+
 type newTask struct {
 	task      model.AdeTask
 	branches  []model.AdeTaskBranch
@@ -127,28 +156,9 @@ type newTask struct {
 }
 
 func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error) {
-	jiraKey, jiraURL := jiraFields(args.Jira)
-	title, hostURL := strings.TrimSpace(args.Title), args.HostURL
-	if strings.TrimSpace(args.LinkText) != "" {
-		in, ok, err := b.resolveIntake(ctx, args.LinkText)
-		if err != nil {
-			return newTask{}, err
-		}
-		if !ok {
-			return newTask{}, linkRefusal(linkErrNotTracker)
-		}
-		if in.jira != nil && args.Jira == nil {
-			jiraKey, jiraURL = in.jira.Key, in.jira.URL
-		}
-		if in.hostURL != "" {
-			if hostURL != "" && !sameLinkURL(hostURL, in.hostURL) {
-				return newTask{}, invalid("the link and the host URL differ")
-			}
-			hostURL = in.hostURL
-		}
-		if title == "" {
-			title = in.taskTitle()
-		}
+	jiraKey, jiraURL, hostURL, title, err := b.newTaskLink(ctx, args)
+	if err != nil {
+		return newTask{}, err
 	}
 	if title == "" && jiraKey == "" {
 		return newTask{}, invalid("a task needs a title or a link")

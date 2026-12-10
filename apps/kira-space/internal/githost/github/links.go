@@ -65,15 +65,21 @@ func (p *Provider) knownHost(host string) bool {
 	return false
 }
 
+// splitLink reads raw as an https link and its /owner/name/{pull|issues|tree}/... path.
+func splitLink(raw string) (host string, link githost.BranchLink, ok bool) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme != "https" || u.Host == "" {
+		return "", githost.BranchLink{}, false
+	}
+	link, ok = parseGitHubPath(u)
+	return u.Host, link, ok
+}
+
 // ParseBranchLink reads a pull, tree or issue link on a claimed host, ignoring query, fragment and
 // one trailing slash.
 func (p *Provider) ParseBranchLink(ctx context.Context, raw string) (githost.BranchLink, bool) {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.Host == "" {
-		return githost.BranchLink{}, false
-	}
-	link, ok := parseGitHubPath(u)
-	if !ok || !p.claimsLink(ctx, u.Host) {
+	host, link, ok := splitLink(raw)
+	if !ok || !p.claimsLink(ctx, host) {
 		return githost.BranchLink{}, false
 	}
 	return link, true

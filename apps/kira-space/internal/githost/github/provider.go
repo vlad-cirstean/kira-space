@@ -126,12 +126,8 @@ func (p *Provider) IsChangeRequestURL(ctx context.Context, u *url.URL) bool {
 // ParseLink reads an issue or pull request link offline: board renders call it, so it only trusts
 // hosts already known and never runs `gh`.
 func (p *Provider) ParseLink(raw string) (githost.Link, bool) {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.Host == "" || !p.knownHost(u.Host) {
-		return githost.Link{}, false
-	}
-	l, ok := parseGitHubPath(u)
-	if !ok || l.Number <= 0 {
+	host, l, ok := splitLink(raw)
+	if !ok || l.Number <= 0 || !p.knownHost(host) {
 		return githost.Link{}, false
 	}
 	kind := githost.LinkIssue

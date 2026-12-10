@@ -1,7 +1,9 @@
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
+import type { ControlMockHandle } from './support/mockRuntime';
 
 // Capture box and the Add popover on the committed fixtures.
 
@@ -19,72 +21,67 @@ interface TaskFx {
   [key: string]: unknown;
 }
 
+/** The args of the one call on channel, once it arrives. */
+async function sentOnce(control: ControlMockHandle, channel: string): Promise<unknown> {
+  await expect.poll(() => control.log().filter((e) => e.channel === channel)).toHaveLength(1);
+  return control.log().find((e) => e.channel === channel)?.args;
+}
+
 function visibleTask(): TaskFx {
   return { ...adeFixture<TaskFx>('task'), id: 'T_deps' };
 }
 
-test('Enter in the capture box adds a task to Later and confirms it', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskCaptureTask, response: visibleTask() },
-  ]);
+type Relaunch = Parameters<typeof openPlan>[0];
+
+/** The plan with channel answering a call with the visible task. */
+const planAnswering = (relaunch: Relaunch, channel: string) =>
+  openPlan(relaunch, [{ channel, response: visibleTask() }]);
+
+/** Types text in the capture box and presses Enter; returns the box. */
+async function captureText(page: Page, text: string): Promise<Locator> {
   const input = page.locator('[data-testid="ade-capture"]');
-  await input.fill('Rate limit exports');
+  await input.fill(text);
   await input.press('Enter');
+  return input;
+}
+
+test('Enter in the capture box adds a task to Later and confirms it', async ({ relaunch }) => {
+  const { window: page, control } = await planAnswering(relaunch, IPC.adeTaskCaptureTask);
+  const input = await captureText(page, 'Rate limit exports');
   await expect(page.locator('[data-testid="ade-capture-note"]')).toHaveText('Added to later');
   await expect(input).toHaveValue('');
-  expect(control.log().find((e) => e.channel === IPC.adeTaskCaptureTask)?.args).toEqual({
+  expect(await sentOnce(control, IPC.adeTaskCaptureTask)).toEqual({
     title: 'Rate limit exports',
     day: null,
   });
 });
 
 test('a pasted GitHub link goes to the backend as typed', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskCaptureTask, response: visibleTask() },
-  ]);
-  const input = page.locator('[data-testid="ade-capture"]');
-  await input.fill(String(captureLinkArgs.title));
-  await input.press('Enter');
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskCaptureTask))
-    .toHaveLength(1);
-  expect(control.log().find((e) => e.channel === IPC.adeTaskCaptureTask)?.args).toEqual(
-    captureLinkArgs,
-  );
+  const { window: page, control } = await planAnswering(relaunch, IPC.adeTaskCaptureTask);
+  await captureText(page, String(captureLinkArgs.title));
+  expect(await sentOnce(control, IPC.adeTaskCaptureTask)).toEqual(captureLinkArgs);
 });
 
 test('a GitHub link with no title adds the task', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskCreateTask, response: visibleTask() },
-  ]);
+  const { window: page, control } = await planAnswering(relaunch, IPC.adeTaskCreateTask);
   await page.locator('[data-testid="ade-add"]').click();
   await expect(page.locator('[data-testid="ade-nw-add"]')).toBeDisabled();
   await page.locator('[data-testid="ade-nw-link"]').fill(String(createIssueArgs.linkText));
   await expect(page.locator('[data-testid="ade-nw-add"]')).toBeEnabled();
   await page.locator('[data-testid="ade-nw-add"]').click();
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskCreateTask))
-    .toHaveLength(1);
-  expect(control.log().find((e) => e.channel === IPC.adeTaskCreateTask)?.args).toEqual(
-    createIssueArgs,
-  );
+  expect(await sentOnce(control, IPC.adeTaskCreateTask)).toEqual(createIssueArgs);
   await expect(page.locator('[data-testid="ade-add-popover"]')).toHaveCount(0);
 });
 
 test('New task lands today without repos and selects it', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskCreateTask, response: visibleTask() },
-  ]);
+  const { window: page, control } = await planAnswering(relaunch, IPC.adeTaskCreateTask);
   await page.locator('[data-testid="ade-add"]').click();
   await page.locator('[data-testid="ade-nw-title"]').fill('Export CSV');
   await page.locator('[data-testid="ade-nw-link"]').fill('PAY-77');
   await expect(page.locator('[data-testid="ade-nw-repo"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="ade-nw-base"]')).toHaveCount(0);
   await page.locator('[data-testid="ade-nw-add"]').click();
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskCreateTask))
-    .toHaveLength(1);
-  expect(control.log().find((e) => e.channel === IPC.adeTaskCreateTask)?.args).toEqual({
+  expect(await sentOnce(control, IPC.adeTaskCreateTask)).toEqual({
     title: 'Export CSV',
     jira: null,
     linkText: 'PAY-77',
@@ -118,10 +115,7 @@ test('Existing branch searches every repo and adds the picked one', async ({ rel
   await expect(rows.first()).toContainText('You');
   await expect(rows.first()).toContainText('web-app');
   await rows.first().click();
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskAddExistingBranch))
-    .toHaveLength(1);
-  expect(control.log().find((e) => e.channel === IPC.adeTaskAddExistingBranch)?.args).toEqual({
+  expect(await sentOnce(control, IPC.adeTaskAddExistingBranch)).toEqual({
     codeRepoId: 'repo-web-app',
     name: 'fix/invoice-rounding',
     taskId: '',
