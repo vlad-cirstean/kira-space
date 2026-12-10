@@ -21,9 +21,8 @@ import { useContextMenuStore } from '@workbench/state/contextMenu';
 import { computed, ref, watch } from 'vue';
 import { setiIconFor } from '../icons/setiFileIcon.ts';
 import {
-  buildFileTree,
   FILE_TREE_PAGE_SIZE,
-  filterFiles,
+  filteredTree,
   renameDisplay,
   STATUS_COLOR_CLASS,
   STATUS_LETTERS,
@@ -119,11 +118,12 @@ function collapseDir(path: string): void {
   collapsedDirs.value = next;
 }
 
-const indexed = computed(() => filterFiles(props.files, props.filter));
+const filtered = computed(() => filteredTree(props.files, props.filter));
+const indexed = computed(() => filtered.value.indexed);
 
-// `tree` depends only on `indexed`, not `collapsedDirs`, so a twisty toggle reruns only the cheap
+// `tree` depends only on `filtered`, not `collapsedDirs`, so a twisty toggle reruns only the cheap
 // flatten, not the O(n log n) fold.
-const tree = computed(() => buildFileTree(indexed.value));
+const tree = computed(() => filtered.value.tree);
 
 const rows = useFileTreeRowList({
   indexed,

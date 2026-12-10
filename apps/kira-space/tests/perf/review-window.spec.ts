@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { flick, startFrames, stopFrames } from '@workbench/testing/ui/perfProbe';
 import { AGENT_PANEL_ON, reviewTest } from '../ui/fixtures';
 import { IPC } from '../ui/support/ipcChannels';
@@ -124,7 +124,11 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
   }
   await timed(page, 'folderMark', () => page.locator(t('review-folder-check')).nth(1).click());
   await page.locator(t('review-pane-files')).click();
+  const filterStart = Date.now();
   await timed(page, 'filter', () => page.keyboard.type('file12'));
+  // The list may fold after the input settles; wait for the filtered rows.
+  await expect.poll(() => fileRows.first().innerText()).toContain('file12');
+  console.log(`REVIEWUI filterShown ms=${Date.now() - filterStart}`);
   if (process.env.KIRA_REVIEW_FLICK) {
     await page.locator(t('review-files-tree')).hover();
     for (const [label, opts] of [
