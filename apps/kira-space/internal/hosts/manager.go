@@ -92,8 +92,9 @@ type Manager struct {
 	Backend     Backend
 	Seqs        client.SeqStore
 	KiraVersion string
-	// OnChange is called after every state change (the `kira:hosts:changed` push in Part 16).
-	OnChange func(id string, info Info)
+	// onChange is called after every state change (the `kira:hosts:changed` push in Part 16); set
+	// through SetOnChange, as runner clients may already be reporting state.
+	onChange func(id string, info Info)
 	// Peer answers the streams host id's runner opens to the desktop (reverse pack streams, MCP
 	// calls). Nil leaves them unanswered.
 	Peer func(id string) func(ctx context.Context, first proto.Message, st pack.HalfCloser)
@@ -181,14 +182,22 @@ func (m *Manager) Ready(id string) error {
 // BuildLog is the newest part of the host's image build output.
 func (m *Manager) BuildLog(id string) string { return m.entry(id).log.String() }
 
+// SetOnChange installs the change callback; safe while clients run.
+func (m *Manager) SetOnChange(fn func(id string, info Info)) {
+	m.mu.Lock()
+	m.onChange = fn
+	m.mu.Unlock()
+}
+
 func (m *Manager) update(id string, e *entry, fn func(*Info)) {
 	m.mu.Lock()
 	before := e.info
 	fn(&e.info)
 	after := e.info
+	onChange := m.onChange
 	m.mu.Unlock()
-	if after != before && m.OnChange != nil {
-		m.OnChange(id, after)
+	if after != before && onChange != nil {
+		onChange(id, after)
 	}
 }
 

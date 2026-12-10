@@ -160,12 +160,12 @@ func newManager(t *testing.T) (*hosts.Manager, *standIn, *states) {
 	seen := &states{}
 	m := &hosts.Manager{
 		Hosts: fixedHosts{}, Backend: b, Seqs: &runnertest.MemStore{}, KiraVersion: "test",
-		OnChange: func(_ string, i hosts.Info) { seen.add(i.State) },
 		Tune: func(c *client.Config) {
 			c.OfflineAfter, c.Backoff = 2, runnertest.ConstantGap(5*time.Millisecond)
 			c.Log = slog.New(slog.DiscardHandler)
 		},
 	}
+	m.SetOnChange(func(_ string, i hosts.Info) { seen.add(i.State) })
 	t.Cleanup(m.Close)
 	return m, b, seen
 }
