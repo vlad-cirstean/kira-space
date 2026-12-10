@@ -486,7 +486,8 @@ func (h *Host) CancelOpsOnAdapter(adapter adapters.Adapter) {
 }
 
 // Subscribe returns a channel of every op:start/op:end event and an unsubscribe func, the shape
-// oplog.DbEventSource wants.
+// oplog.DbEventSource wants. The caller reads the channel until it closes (after unsubscribe it
+// flushes the queue first); a reader that stops early parks the drain goroutine.
 func (h *Host) Subscribe() (<-chan oplog.DbEvent, func()) {
 	sub := newEventSub()
 	unsubscribe := h.events.Subscribe(sub.deliver)

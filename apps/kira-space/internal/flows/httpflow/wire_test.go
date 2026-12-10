@@ -206,7 +206,6 @@ func TestTimeoutAndCancel(t *testing.T) {
 		done <- &errBox{err}
 	}()
 	waitUntil(t, "slow request to reach the server", func() bool { return len(srv.Requests()) >= 2 })
-	time.Sleep(100 * time.Millisecond)
 	if err := app.W.Ops.Cancel(bridge.OpsCancelArgs{OpID: cancelled.OpID}); err != nil {
 		t.Fatal(err)
 	}
