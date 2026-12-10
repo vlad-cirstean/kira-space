@@ -850,3 +850,95 @@ Still unread, with reasons:
   `package.json` (grep), so no telemetry egress to check.
 
 Counts R4: critical 0, high 0, medium 0, low 0. Handover items 1 (orchestrator, doc drift).
+
+### R4 second pass: secrets in logs, file modes, runner adoption
+
+Base: `3b427614d`. Covers the two areas the first pass skipped: secrets in logs and masker
+coverage, and the modes of files under Kira's data dirs. Also covers runner adoption. No reachable
+defect found. Every path checked either masks, stores names only, or writes under a 0700 dir.
+
+#### Not findings (R4 second pass)
+
+- **App log** (`internal/logging/log.go`): the daily file `kira-<date>.log` opens 0600. `logs/` and
+  the home dir are made 0700, and a loose existing dir is tightened too
+  (`kirapaths.EnsureLayoutAt`, applied to a `KIRA_SPACE_HOME` override as well). Retention is 30 days
+  (`Sweep`).
+- **Wails binding logs**: Wails v3.1.0 logs every bound call at Debug with `args` and `result`
+  (`messageprocessor_call.go:131`). `logging.WailsLogger` (wired in `main.go:155`) drops both attrs
+  from every "Binding call" record. The other Wails call records carry only id and method.
+- **slog sweep**: the slog calls in `environments`, `connections`, `keptvars`, `apiconfig`,
+  `agentapi`, `mobileweb`, `pairing`, `mcpauth`, `dbmcp`, `secrets` and `localauth` log ids, names,
+  counts and `err` only. No error string built by Kira formats a secret value, DSN or URI (grep of
+  `Errorf` with those names). `keptvars` errors are fixed text by design. Pairing logs the client
+  id. Device tokens are stored as salted hashes (`mobileweb/pairing.go:143`,
+  `tokenauth.Verify`).
+- **Masker coverage**: `secrets.NewMasker` masks each value, each line of a multi-line value, and
+  their JSON-escaped forms. Every sink builds one:
+  - Script runs mask the environment secrets from `applyEnvironment` plus secret params
+    (`scriptruns/preview.go:184`), and smart runs add the ticked MCP secrets (`smart_run.go:190`).
+    The masker applies to stored and pushed lines (`logs.go` `add`), every free-text field of the
+    outcome (`maskOutcome`) and the terminal tail.
+  - ADE run logs mask app-setting secrets plus, for a smart step, the ticked and step secrets
+    (`runs.go:1022-1026`). Setup scripts mask the script ref's secrets (`setup.go:423`).
+  - Agent API responses mask through `newMask` (all API secrets, kept secrets, extra texts).
+    dbmcp kept runs mask through `kept_run.go`.
+- **Adopted runs** (`ade/runnerruns.go` `superviseAdopted`): the mask is rebuilt from
+  `prep.Secrets` only, without ticked or smart secrets. This matches the live path: only plain step
+  runs go to the runner (`runnerRunFor`: `l.smart != nil` refuses), so an adopted run never had
+  those secrets. `adoptable` takes only running, purpose-less runs whose session row and provider
+  exist. `HeldRuns` and `DropRun` match DB rows against the daemon's own session list.
+- **Runner daemon**: `runner.log` opens 0600 (`daemon/logfile.go`). Journal segments are 0600 in a
+  0700 dir (`journal/log.go`). The journal holds raw agent output, unmasked, because masking
+  happens desktop side. That is same uid, same as the run's own worktree. Spawn env and stdin are
+  never persisted (prompt written to the pipe only, `spawn.go:117`). No daemon log line carries
+  argv, env or the prompt.
+- **Panics**: dbmcp, ade `opdedupe` and adapterhost log the panic value and `debug.Stack()`. A Go
+  stack shows pointers, not argument contents.
+- **Startup failure report** (`startupfail/render.go`): app, version, step, log and DB paths, and
+  the error text. It carries no log tail and no environment. No diagnostic-bundle export exists.
+  `bridge/capture.go` logs only kind and byte count.
+- **Op log**: DB ops store the user's own SQL; incognito ops are never stored. Git ops carry no
+  credentials, which go through askpass, not URLs.
+- **Data-dir file modes**: `fileservice` defaults are 0644/0755, and its `Private` mode is
+  0600/0700. Every write under the home sits inside a 0700 dir: configsync journal, settings,
+  state and backups (0644), `kira.db`, and the configs dir (made 0700 in `config.EnsureLayoutAt`).
+  Files that hold secrets or tokens use private modes:
+  - agentcfg run files 0600 in a 0700 dir (`prepare.go:129-133`);
+  - claude and opencode hook, statusline and config files 0600;
+  - agentmcp config 0600;
+  - mcpauth helper mirror rewritten 0600 with static perms;
+  - task dirs and blobs private.
+- **agentport**: a backup keeps the source mode plus owner rw (`backup.go:30`), never widened.
+  `writeFile` keeps an existing target's mode; a new settings file is 0600, context 0644. Parent dirs
+  are created 0700.
+- **Exports to user-chosen paths**: collection export writes secret values as `""`, and environment
+  export does the same. Proof shots and clips (0644) hold images the user saved.
+- **Temp files**: `fileservice.TempFile` creates 0600 and `TempDir` 0700. Each caller removes its
+  own: review, seed, host build, the az JSON body (no credential), the proof-clip batches (evicted
+  ones and all at quit, `ServiceShutdown`), and the opencode scratch on error and after the run.
+  The installer script (`kira-install-*.sh`, 0700, public content) is not removed after it runs.
+  A crash can leave `kira-opencode-*` or `localsock` dirs in TMPDIR: they are 0700, so only the
+  same uid can read them. The agentcfg `Sweep` at start removes stray run files and isolation dirs.
+
+#### Coverage (R4 second pass)
+
+Read: `internal/logging/{log,wails,sweep}.go`, Wails v3.1.0 `messageprocessor_call.go`,
+`internal/secrets/mask.go`, `scriptruns/{mask,logs,preview,envrun}.go` mask sites,
+`ade/{logsink,runnerruns}.go`, `ade/runs.go` mask and ticked parts, `ade/setup.go:400-430`,
+`ade/scriptref.go` secrets, `agentapi/send.go` `newMask`, `environments/{runenv,secrets}.go`,
+`keptvars/{entry,store}.go`, `mobileweb/{pairing,auth}.go` token storage, `startupfail/render.go`,
+`bridge/capture.go`, `oplog/dbsource.go`, `runner/daemon/logfile.go`, `runner/journal/log.go`, daemon
+log sweep, `agentrunner/runs.go` (`Follow`, `HeldRuns`, `DropRun`), `ade/tracker.go`
+`ReattachAll`, `kirapaths/paths.go`, `config/paths.go`, `fileservice` perms and temp helpers,
+`agentport/{backup,backups}.go`, export `readFor`, `proofclip.go`, `appupdate/install.go`
+`writeScriptFile`, `opencode/headless.go` scratch. The slog, `Errorf`, file-mode and temp-file
+sweeps ran across `apps/kira-space/internal` and `internal`.
+
+Still unread, with reasons:
+- Third-party driver error texts (pgx, mysql, mongo, redis and others): whether a driver error
+  can echo a password from a URI. Checking needs each driver's source or a live connect with a
+  bad URI. Kira adds no DSN or URI to its own errors.
+- Renderer-side `console.*` output: in a packaged build it does not reach a file.
+
+Counts R4 second pass: critical 0, high 0, medium 0, low 0. Handover items 0. R4 totals: critical
+0, high 0, medium 0, low 0; handover 1.
