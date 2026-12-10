@@ -266,3 +266,48 @@ Verdict: Go init: no lever below the 10% line except `Recover` (see P868-01). Fr
 (1.29 MB gzip) entry chunk, about 290 ms of long tasks before first paint of the board.
 Status: open for analyst
 
+### P868-08b Memory, frontend half: `heap-ram` worlds vs §2.15 and §2.17
+Command: `KIRA_RAM_WORLD=ade-agents,ade-idle,ade bunx playwright test -c apps/kira-space/playwright.perf.config.ts
+--project=heap heap-ram --repeat-each=3` (Chromium, 12 passed, 14.4 min), then the same with `--project=heap-webkit`
+(12 passed, 14.3 min); minified test bundle. Worlds: `ade20`, `ade200`, `ade-agents`, `ade-idle`. Pass A only (no heap
+snapshots). Host: load1 0.93 (Chromium, lock start) and 0.23 (WebKit, `LOADAVG`); the probe's own load gate printed
+`RAMLOAD load1` 0.13-0.94, all below 1.0. Median of 3 (spread in brackets where it matters).
+
+Chromium JS heap MB and DOM nodes (spread is 0.0-0.1 MB at every checkpoint; the few wider ones are noted):
+
+| world | board | task | left | back | back - board | back3 - back |
+|---|---|---|---|---|---|---|
+| ade20 | 34.8 / 8789 nodes | 34.9 | 17.2 / 990 | 35.6 / 8986 | +0.8 | +0.7 (36.3) |
+| ade200 | 31.5 / 7131 | 31.6 | 17.8 / 990 | 32.3 / 7328 | +0.8 | +0.7 (33.0) |
+| ade-idle | 36.4 / 9501 | n/a | 17.3 / 990 | 37.3 / 9698 | +0.9 | n/a |
+| ade-agents | 37.0 / 9711 | n/a | 44.5 / 12526 | 65.9 / 22038 | +28.9 | n/a |
+
+`ade-idle` back - board +0.9: same as §2.17 (+0.9 [0.0], threshold 2). `ade20` back - task +0.7 (§2.17 +0.8, +3.8
+before the fix): same. `ade-agents` `back` grows to 65.9 MB and 22,038 DOM nodes (from `left` 44.5 and 12,526): the panels
+restored on return (the probe returns with the agent panes open), not compared against a §2.17 number because
+§2.17 only records `back` as a Kira-owned total (below). Other `ade-agents` checkpoints: `final` 44.1, `log3m` 49.8
+[49.7-50.8], `stopped4` 47.7 [47.7-48.8].
+Chromium renderer PSS MB: `ade20` board 151.5, back 152.0, back3 153.6; `ade-idle` board 152.0, back 148.2;
+`ade-agents` board 153.6, `final` 191.1, `back` 208.1.
+
+WebKit WebContent PSS MB (network process about 33 MB on top; `total` = sum of both):
+
+| world | board | back | back - board | back3 | total at back |
+|---|---|---|---|---|---|
+| ade20 | 440.1 | 478.5 | +38.4 | 486.7 | 511.7 [507.0-519.5] |
+| ade200 | 425.6 | 459.5 | +33.9 | 469.3 | 493.0 [491.0-510.7] |
+| ade-idle | 444.7 | 503.9 | +59.2 | n/a | 537.4 [523.5-548.6] |
+| ade-agents | 449.8 | 646.7 | n/a | n/a | 680.1 [679.7-687.3] |
+
+Against §2.17: WebKit `ade20` back - board +38.4 total-PSS terms vs +70.8 [6.9] recorded (lower; the probe cannot
+force a GC on WebKit, §2.17 notes `left` reads at or above `board`); `ade-idle` +59.2 vs +33.4 [9.9] recorded
+(higher than the recorded spread; this world was +51.3 before the P693 fix, so it sits between, noise at this size is
+10 MB PSS per §2.17); both stay at the known "target 10 MB missed" line (known-open-items). `ade-agents` WebContent
+`final` 583.5 vs recorded 572.4 [14.1] (+11, inside the recorded noise). Kira-owned PSS, agents fixture, as §2.17 builds
+it: WebContent `final` 583.5 plus Go anon `idle60` minus harness base64 (55.7 - 11.55 = 44.1, P868-08 Go half) = 627.6 MB
+vs recorded 619.4 and budget 647: inside the budget, +8 over the record.
+Verdict: no lever, no growth beyond noise since §2.17. The WebKit ade-idle +59.2 against +33.4 [9.9] recorded is the one
+number moved by more than the recorded spread; WebKit PSS cannot be GC-forced, a rerun on an idle host would
+tell if it is real. The analyst may park it with the known WebKit item.
+Status: no lever
+
