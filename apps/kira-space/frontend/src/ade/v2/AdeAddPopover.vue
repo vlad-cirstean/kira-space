@@ -67,7 +67,7 @@ const repoLabel = (id: string): string => {
 };
 
 const title = ref('');
-const jira = ref('');
+const linkText = ref('');
 const notes = ref('');
 const kind = ref<'task' | 'orchestrator'>('task');
 const hostId = ref('');
@@ -91,14 +91,16 @@ watch(open, (o) => {
   if (addUi.attachTo) tab.value = 'branch';
 });
 
-const cantAdd = computed(() => title.value.trim() === '' || createTask.isPending.value);
+const cantAdd = computed(
+  () => (title.value.trim() === '' && linkText.value.trim() === '') || createTask.isPending.value,
+);
 
 async function addNew(): Promise<void> {
   await surface.run(async () => {
     const task = await createTask.mutateAsync({
       title: title.value.trim(),
       jira: null,
-      jiraText: jira.value.trim(),
+      linkText: linkText.value.trim(),
       hostUrl: '',
       notes: notes.value,
       codeRepoIds: [],
@@ -110,7 +112,7 @@ async function addNew(): Promise<void> {
     });
     ui.select(task.id);
     title.value = '';
-    jira.value = '';
+    linkText.value = '';
     notes.value = '';
     kind.value = 'task';
     hostId.value = '';
@@ -207,12 +209,12 @@ async function pick(value: string): Promise<void> {
           />
         </Field>
         <Field orientation="responsive">
-          <FieldLabel for="ade-nw-jira">{{ t('space.ade.taskTab.issue.label') }}</FieldLabel>
+          <FieldLabel for="ade-nw-link">{{ t('space.ade.add.link.label') }}</FieldLabel>
           <Input
-            id="ade-nw-jira"
-            v-model="jira"
-            :placeholder="t('space.ade.add.jira.placeholder')"
-            data-testid="ade-nw-jira"
+            id="ade-nw-link"
+            v-model="linkText"
+            :placeholder="t('space.ade.add.link.placeholder')"
+            data-testid="ade-nw-link"
           />
         </Field>
         <Field orientation="responsive">

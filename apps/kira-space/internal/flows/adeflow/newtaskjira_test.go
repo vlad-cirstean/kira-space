@@ -9,7 +9,7 @@ import (
 
 // New-task Jira text: the backend parses it with the same rules as AddLink.
 // tests/ui/ade-v2-add.spec.ts sends the same text and shows the same refusal.
-func TestCreateTaskJiraText(t *testing.T) {
+func TestCreateTaskJiraLink(t *testing.T) {
 	app := flowharness.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
 		Title: "From link", LinkText: "https://acme.atlassian.net/browse/PAY-77",

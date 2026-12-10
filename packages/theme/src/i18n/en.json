@@ -7426,9 +7426,6 @@
         "attach": {
           "label": "Adding to: {title}"
         },
-        "jira": {
-          "placeholder": "Paste a link or key (optional)"
-        },
         "link": {
           "author": {
             "label": "By {author}"
@@ -7436,12 +7433,14 @@
           "fork": {
             "label": "Fork of {owner}"
           },
+          "label": "Issue or PR link",
           "onTask": {
             "label": "Already on a task"
           },
           "pending": {
             "label": "Reading link…"
-          }
+          },
+          "placeholder": "Paste an issue or PR link, or a Jira key (optional)"
         },
         "noBranchesYet": {
           "hint": "Add repositories from the task panel, or {agent} declares them."

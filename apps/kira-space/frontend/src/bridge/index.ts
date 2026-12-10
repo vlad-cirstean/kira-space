@@ -265,6 +265,7 @@ const spaceControl = {
     unwrap(CaptureService.Confirm(args)).then((r) => trust<CaptureResult>(r)),
   captureDismiss: (windowKey: string): Promise<void> =>
     unwrap(CaptureService.Dismiss({ windowKey })),
+  captureReady: (args: { windowKey: string }): Promise<void> => unwrap(CaptureService.Ready(args)),
   captureStatus: (): Promise<HotkeyState> =>
     unwrap(CaptureService.Status()).then((r) => trust<HotkeyState>(r)),
   onCaptureItem: (cb: (item: CaptureItem) => void): (() => void) => on(CHANNEL_CAPTURE_ITEM, cb),

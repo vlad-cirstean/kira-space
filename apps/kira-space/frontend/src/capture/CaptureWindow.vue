@@ -11,9 +11,10 @@ import { t } from '@theme/i18n';
 import { tryOnScopeDispose, useEventListener, useWindowFocus } from '@vueuse/core';
 import { useFocusOnMount } from '@workbench/behaviour/focus';
 import { errorText } from '@workbench/bridge/codedError';
+import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { windowKey } from '@workbench/bridge/rpc';
 import { shortcutFor } from '@workbench/shortcuts/keys';
-import { type ComponentPublicInstance, computed, ref, useTemplateRef, watch } from 'vue';
+import { type ComponentPublicInstance, computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { localIso } from '../ade/v2/localDay';
 import { control } from '../bridge/control';
 import { useConfirmCapture, useDismissCapture } from './queries';
@@ -78,7 +79,10 @@ watch(focused, (now, before) => {
 useEventListener(window, ['dragover', 'drop'], (e) => e.preventDefault());
 
 const titleInput = useTemplateRef<ComponentPublicInstance>('titleInput');
-useFocusOnMount(titleInput);
+useFocusOnMount(titleInput, { select: true, refocusOn: () => item.value.id });
+
+// Page mounted: ask the shell to focus the panel, so the first key lands in the title.
+onMounted(() => fireAndForget(control.captureReady({ windowKey }), 'capture'));
 </script>
 
 <template>
