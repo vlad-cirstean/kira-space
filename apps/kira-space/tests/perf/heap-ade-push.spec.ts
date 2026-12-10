@@ -1,5 +1,5 @@
 import { expect, test } from '../ui/fixtures';
-import { adeBoard, adeV2Control } from '../ui/support/adeV2';
+import { adeBoard, adeV2Control, padTasks } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
 // Chromium (matches the `heap` project: CDP-capable). Prints `ADEPUSH` lines, asserts nothing:
@@ -17,16 +17,7 @@ for (const tasks of SIZES) {
   test(`ade push: ${tasks} tasks`, async ({ relaunch }) => {
     const make = (tag: string) =>
       adeBoard((b) => {
-        const base = b.tasks.slice();
-        let k = 0;
-        while (b.tasks.length < tasks) {
-          const src = base[k % base.length];
-          const copy = structuredClone(src) as typeof src;
-          copy.id = `${src.id}_x${k}`;
-          copy.title = `${String(src.title)} #${k}`;
-          b.tasks.push(copy);
-          k++;
-        }
+        padTasks(b, tasks);
         // The push changes one task, as a real one does.
         b.tasks[0].title = `${String(b.tasks[0].title)} ${tag}`;
       });

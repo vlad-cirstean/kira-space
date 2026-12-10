@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openPlanCard } from './support/planCard';
 
 // Touch sizes, shared loading and chip primitives on the phone.
 
@@ -22,11 +23,7 @@ test.describe('paired phone', () => {
   });
 
   test('plan step buttons and the later add row are touch sized', async ({ page }) => {
-    await page.locator(t('tab-plan')).click();
-    const card = page
-      .locator(t('plan-task'))
-      .filter({ hasText: 'Cart total test fails intermittently' });
-    await card.locator('button').first().click();
+    await openPlanCard(page);
     await expectTouch(page, ['plan-step-back', 'plan-step-next']);
     await page.locator(t('tab-later')).click();
     await expectTouch(page, ['later-add', 'later-add-submit']);

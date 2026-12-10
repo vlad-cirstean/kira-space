@@ -5,6 +5,8 @@ import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 import { setActivePinia } from 'pinia';
 import { pinia } from '../../../frontend/src/state/pinia';
 
+import { withCapturedTimeout } from './support/capturedTimeout';
+
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
@@ -14,28 +16,6 @@ provideEnvironments();
 const { useVariableSetStore } = await import('@workbench/environments/variableSet');
 
 const variableSetStore = useVariableSetStore();
-
-function withCapturedTimeout<T>(run: (fire: () => void) => Promise<T>): Promise<T> {
-  const realSetTimeout = globalThis.setTimeout;
-  let captured: { fn: () => void; ms: number } | null = null;
-  // Only the minutes-long reveal grace is captured; any other timer in the window runs for real.
-  (globalThis as { setTimeout: typeof setTimeout }).setTimeout = ((
-    fn: () => void,
-    ms?: number,
-    ...rest: unknown[]
-  ) => {
-    if ((ms ?? 0) < 60_000) return realSetTimeout(fn, ms, ...rest);
-    captured = { fn, ms: ms as number };
-    return 0 as unknown as ReturnType<typeof setTimeout>;
-  }) as typeof setTimeout;
-  const fire = () => {
-    if (!captured) throw new Error('setTimeout was never called');
-    captured.fn();
-  };
-  return run(fire).finally(() => {
-    globalThis.setTimeout = realSetTimeout;
-  });
-}
 
 describe('revealVariable grace-window expiry (finding 5)', () => {
   test('a revealed value is scheduled for re-masking at (roughly) the 5-minute auth grace', async () => {

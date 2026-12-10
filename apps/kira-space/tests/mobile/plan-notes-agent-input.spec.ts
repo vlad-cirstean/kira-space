@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures';
+import { openPlanCard } from './support/planCard';
 
 // Step-move notes become the next agent's prompt, so the phone offers and sends them only when
 // the device may reply to agents (the server answers 403 otherwise).
@@ -21,11 +22,7 @@ for (const agentInput of [false, true]) {
     server.state.auth = 'ok';
     server.state.permissions = { write: true, agentInput };
     await app();
-    await page.locator(t('tab-plan')).click();
-    const card = page
-      .locator(t('plan-task'))
-      .filter({ hasText: 'Cart total test fails intermittently' });
-    await card.locator('button').first().click();
+    const card = await openPlanCard(page);
     await card.locator(t('plan-step-next')).click();
     await expect(page.locator(t('confirm-dialog'))).toBeVisible();
     const field = page.locator(t('plan-step-notes'));

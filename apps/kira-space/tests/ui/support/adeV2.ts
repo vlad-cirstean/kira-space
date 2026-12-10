@@ -139,6 +139,20 @@ export function adeBoard(edit: (board: AdeBoardFx) => void): AdeBoardFx {
   return board;
 }
 
+/** Pads the board to `count` tasks with titled copies of its own, for size-scaled probes. */
+export function padTasks(board: AdeBoardFx, count: number): void {
+  const base = board.tasks.slice();
+  let k = 0;
+  while (board.tasks.length < count) {
+    const src = base[k % base.length];
+    const copy = structuredClone(src) as typeof src;
+    copy.id = `${src.id}_x${k}`;
+    copy.title = `${String(src.title)} #${k}`;
+    board.tasks.push(copy);
+    k++;
+  }
+}
+
 /** The archived-history read the Plan opens with; `edit` changes its entries. */
 export function adeHistory(edit: (history: AdeHistoryFx) => void): AdeHistoryFx {
   const history = adeFixture<AdeHistoryFx>('history');

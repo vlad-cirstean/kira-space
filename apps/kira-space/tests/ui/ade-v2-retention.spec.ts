@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeV2Control, openTask } from './support/adeV2';
+import { adeBoard, adeV2Control, openTask, padTasks } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
 // Leaving ADE must free its component tree: a store whose setup ran inside AdeShell would pin the
@@ -15,16 +15,7 @@ const modeTab = (page: Page, mode: string) =>
 
 test('leaving ADE collects the shell and a return adds no duplicate tree', async ({ relaunch }) => {
   const board = adeBoard((b) => {
-    const base = b.tasks.slice();
-    let k = 0;
-    while (b.tasks.length < TASKS) {
-      const src = base[k % base.length];
-      const copy = structuredClone(src) as typeof src;
-      copy.id = `${src.id}_x${k}`;
-      copy.title = `${String(src.title)} #${k}`;
-      b.tasks.push(copy);
-      k++;
-    }
+    padTasks(b, TASKS);
   });
   const { window: page } = await relaunch({
     control: adeV2Control([{ channel: IPC.adeTaskBoard, response: board }]),

@@ -2,7 +2,6 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
-import { IPC } from '../support/ipcChannels';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -13,6 +12,7 @@ import {
   WIDE_TABLE_PATH,
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
+import { wideTableDescribe, wideTableRead } from './support/wideTable';
 
 const CONNECTION_ID = 'conn-column-search';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
@@ -22,103 +22,23 @@ const KEPT = WIDE_TABLE_COLUMNS.map((c, i) => ({ c, i })).filter(({ c }) => c.na
 const GRID = '[data-testid="data-grid"]';
 const ROWS = '[data-testid="columns-menu-row"]';
 
-const WIDE_META = {
-  path: WIDE_TABLE_PATH,
-  kind: 'table',
-  name: 'wide_table',
-  qualifiedName: 'app.wide_table',
-  columns: WIDE_TABLE_COLUMNS.map((c, i) => ({
-    name: c.name,
-    position: i + 1,
-    dataType: c.dataType,
-    nullable: c.nullable,
-    defaultExpr: null,
-    isPrimaryKey: c.isPrimaryKey,
-    comment: null,
-  })),
-  primaryKey: ['id'],
-  foreignKeys: [],
-  referencedBy: [],
-  indexes: [],
-  rowEstimate: WIDE_TABLE_ROWS.length,
-  comment: null,
-};
-
 const CONTROL: ControlSnapshot[] = [
   ...newConnectionControl(
     connectionCreateArgs('Column Search DB', 'green'),
     postgresConnectionSummary(CONNECTION_ID, 'Column Search DB', 'green'),
   ),
   ...FIXTURE.control,
-  {
-    channel: IPC.treeDescribe,
-    args: { connectionId: CONNECTION_ID, path: WIDE_TABLE_PATH, refresh: false, tabId: null },
-    response: { meta: WIDE_META, source: 'server' },
-  },
+  wideTableDescribe(CONNECTION_ID),
 ];
 
 const PORT: PortSnapshot[] = [
   ...FIXTURE.port,
-  {
-    op: DATA_OP.read,
-    payload: {
-      connectionId: CONNECTION_ID,
-      path: WIDE_TABLE_PATH,
-      projection: null,
-      filter: null,
-      sort: null,
-      pageSize: 100,
-      cursor: { mode: 'offset', offset: 0 },
-    },
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: WIDE_TABLE_COLUMNS,
-        rows: WIDE_TABLE_ROWS,
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-  {
-    op: DATA_OP.read,
-    payload: {
-      connectionId: CONNECTION_ID,
-      path: WIDE_TABLE_PATH,
-      projection: KEPT.map(({ c }) => c.name),
-      filter: null,
-      sort: null,
-      pageSize: 100,
-      cursor: { mode: 'offset', offset: 0 },
-    },
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: KEPT.map(({ c }) => c),
-        rows: WIDE_TABLE_ROWS.map((row) => KEPT.map(({ i }) => row[i])),
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
+  wideTableRead(CONNECTION_ID),
+  wideTableRead(CONNECTION_ID, {
+    projection: KEPT.map(({ c }) => c.name),
+    columns: KEPT.map(({ c }) => c),
+    rows: WIDE_TABLE_ROWS.map((row) => KEPT.map(({ i }) => row[i])),
+  }),
 ];
 
 const LAST = NAMES[NAMES.length - 1];

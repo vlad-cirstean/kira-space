@@ -1,5 +1,6 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
+import { openPlanCard } from './support/planCard';
 
 // The phone's write paths against the scripted backend: what each tap sends and how refusals show.
 
@@ -84,11 +85,7 @@ test.describe('with write access', () => {
   });
 
   test('confirm buttons are at least 44px tall', async ({ page }) => {
-    await page.locator(t('tab-plan')).click();
-    const card = page
-      .locator(t('plan-task'))
-      .filter({ hasText: 'Cart total test fails intermittently' });
-    await card.locator('button').first().click();
+    const card = await openPlanCard(page);
     await card.locator(t('plan-step-next')).click();
     for (const id of ['confirm-close', 'confirm-yes']) {
       const box = await page.locator(t(id)).boundingBox();
@@ -100,11 +97,7 @@ test.describe('with write access', () => {
     page,
     server,
   }) => {
-    await page.locator(t('tab-plan')).click();
-    const card = page
-      .locator(t('plan-task'))
-      .filter({ hasText: 'Cart total test fails intermittently' });
-    await card.locator('button').first().click();
+    const card = await openPlanCard(page);
     await card.locator(t('plan-step-next')).click();
     await expect(page.locator(t('confirm-dialog'))).toBeVisible();
     expect(posts(server, '/api/ade/tasks/step')).toHaveLength(0);
@@ -128,11 +121,7 @@ test.describe('with write access', () => {
       code: 'E_CONFLICT',
       message: 'The task moved on the computer. Refresh and try again.',
     });
-    await page.locator(t('tab-plan')).click();
-    const card = page
-      .locator(t('plan-task'))
-      .filter({ hasText: 'Cart total test fails intermittently' });
-    await card.locator('button').first().click();
+    const card = await openPlanCard(page);
     await card.locator(t('plan-step-next')).click();
     await page.locator(t('confirm-yes')).click();
     await expect(page.locator(t('confirm-dialog'))).toContainText('moved on the computer');
