@@ -1,24 +1,33 @@
 <script setup lang="ts">
+import AdeChip from '@ade/AdeChip.vue';
+import { statusOf } from '@ade/board/status';
 import { useHostLabels } from '@ade/hostLabels';
-import type { Shelf, Task } from '@ade/wire';
+import type { Shelf, Task, TaskStatusDef } from '@ade/wire';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { t } from '@theme/i18n';
 import { moveId, useSortableReorder } from '@workbench/behaviour/sortableReorder';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 
 // Both shelves share a Sortable group, so a row can drop on the other.
-const props = defineProps<{ shelf: Shelf; tasks: readonly Task[]; canWrite: boolean }>();
+const props = defineProps<{
+  shelf: Shelf;
+  tasks: readonly Task[];
+  statuses: readonly TaskStatusDef[];
+  defaultStatus: string;
+  canWrite: boolean;
+}>();
 // The parent runs the write on its error surface.
 const emit = defineEmits<{ run: [task: () => Promise<unknown>] }>();
 
 const hostLabels = useHostLabels();
 const writes = useAdeWrites();
-const open = ref<string | null>(null);
 const list = useTemplateRef<HTMLElement>('list');
 const ids = computed(() => props.tasks.map((task) => task.id));
+
+const status = (task: Task): TaskStatusDef => statusOf(task, props.statuses);
 
 function facts(task: Task): string {
   const link = task.hostLink;
@@ -70,20 +79,25 @@ useSortableReorder(
         data-testid="later-item"
       >
         <div class="flex items-stretch">
-          <button
-            type="button"
-            class="flex min-w-0 flex-1 items-start gap-3 bg-transparent px-3 py-3 text-left text-fg"
-            :aria-expanded="open === task.id"
-            @click="open = open === task.id ? null : task.id"
+          <RouterLink
+            :to="{ name: 'task', params: { taskId: task.id } }"
+            class="flex min-w-0 flex-1 items-start gap-3 px-3 py-3 text-left text-fg no-underline"
+            data-testid="later-link"
           >
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="text-kira-md">{{ task.title }}</span>
-              <span class="text-kira-sm text-subtle">
-                <template v-if="facts(task)">{{ facts(task) }} · </template>
+              <span class="flex flex-wrap items-center gap-x-2 text-kira-sm text-subtle">
+                <AdeChip
+                  v-if="status(task).id !== defaultStatus"
+                  :label="status(task).name"
+                  :color="status(task).color"
+                  data-testid="later-status"
+                />
+                <span v-if="facts(task)">{{ facts(task) }}</span>
                 <RelativeTime :at="task.createdAt" />
               </span>
             </span>
-          </button>
+          </RouterLink>
           <span
             v-if="canWrite"
             class="flex size-touch shrink-0 touch-none items-center justify-center text-subtle"
@@ -95,13 +109,6 @@ useSortableReorder(
             <CodiconIcon name="gripper" :size="16" />
           </span>
         </div>
-        <p
-          v-if="open === task.id"
-          class="m-0 whitespace-pre-wrap px-3 pb-3 text-kira-md text-muted-foreground"
-          data-testid="later-notes"
-        >
-          {{ task.notes || t('mobile.later.notes.empty') }}
-        </p>
       </li>
       <li v-if="!tasks.length" class="px-3 py-4 text-kira-md text-subtle" data-testid="later-empty">
         {{

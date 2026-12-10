@@ -10,10 +10,10 @@ import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
 import { type ConnectionStatus, connectionStatus, lastFrameAt } from '../api/events';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
-import { useAgentsModel } from '../state/useAgentsModel';
+import { usePhoneBoard } from '../state/usePhoneBoard';
 import { useComputer, usePhoneRuns } from '../state/usePhoneStatus';
 
-const { model, nowMs, repoLabel } = useAgentsModel();
+const { model, nowMs, repoLabel } = usePhoneBoard();
 const runsQuery = usePhoneRuns();
 const computer = useComputer();
 

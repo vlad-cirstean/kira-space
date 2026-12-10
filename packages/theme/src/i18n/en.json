@@ -6882,9 +6882,6 @@
       "loadError": {
         "error": "Couldn’t load the tasks."
       },
-      "notes": {
-        "empty": "No notes"
-      },
       "writeOff": {
         "hint": "Adding and moving are off for this phone."
       }
@@ -6951,6 +6948,23 @@
       }
     },
     "plan": {
+      "band": {
+        "dayOff": {
+          "label": "Day off"
+        },
+        "hours": {
+          "label": "{hours} / {cap} h"
+        },
+        "overdue": {
+          "label": "{count} overdue"
+        },
+        "today": {
+          "empty": "Nothing planned today"
+        },
+        "weekend": {
+          "label": "Weekend"
+        }
+      },
       "branchFacts": {
         "label": "↑{ahead} ↓{behind}"
       },
@@ -6983,6 +6997,9 @@
       },
       "sessionMeta": {
         "label": "{where}, {activity}, {ago}"
+      },
+      "settingsError": {
+        "error": "Couldn’t load plan settings. Days may differ from the computer."
       },
       "startConfirm": {
         "title": "Start {step}?"
@@ -7036,6 +7053,43 @@
       },
       "nav": {
         "aria": "Sections"
+      }
+    },
+    "task": {
+      "actions": {
+        "writeOff": {
+          "hint": "Changing tasks is off for this phone."
+        }
+      },
+      "children": {
+        "title": "Subtasks"
+      },
+      "facts": {
+        "parent": {
+          "label": "Parent"
+        }
+      },
+      "gone": {
+        "body": "It was archived or removed on the computer.",
+        "link": {
+          "label": "Back to the plan"
+        },
+        "title": "Task not on the board"
+      },
+      "handover": {
+        "title": "Handover"
+      },
+      "handoverFrom": {
+        "label": "Handover from step {step}"
+      },
+      "loadError": {
+        "error": "Couldn’t load the task."
+      },
+      "notes": {
+        "empty": "No notes"
+      },
+      "status": {
+        "aria": "Change status"
       }
     },
     "terminal": {
@@ -10703,14 +10757,8 @@
         }
       },
       "day": {
-        "earlier": {
-          "label": "Earlier"
-        },
         "today": {
           "label": "Today"
-        },
-        "tomorrow": {
-          "label": "Tomorrow"
         }
       },
       "dragToReorder": {

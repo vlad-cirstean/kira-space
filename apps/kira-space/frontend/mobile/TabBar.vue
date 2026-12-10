@@ -4,11 +4,11 @@ import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import { useApprovals } from '@workbench/approvals/approvalsQueries';
 import { computed } from 'vue';
-import { useAgentsModel } from './state/useAgentsModel';
+import { usePhoneBoard } from './state/usePhoneBoard';
 import { runNeedsYou, usePhoneRuns } from './state/usePhoneStatus';
 
 // Plain links: each tab is its own route, so back and reload work.
-const { model, nowMs } = useAgentsModel();
+const { model, nowMs } = usePhoneBoard();
 const runs = usePhoneRuns();
 const { data: approvals } = useApprovals();
 const needsBadge = computed(() => (model.value?.needs.badge ?? 0) + (approvals.value?.length ?? 0));

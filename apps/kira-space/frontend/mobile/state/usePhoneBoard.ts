@@ -1,14 +1,17 @@
 import { withTuiActivity } from '@ade/activity';
 import { type BranchTag, branchTag, type TaskAction, tagLabel, taskCell } from '@ade/board/actions';
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
+import { buildCalendar, type Calendar } from '@ade/board/calendar';
 import { taskTitle } from '@ade/board/labels';
 import { buildNeedsYou } from '@ade/board/needsYou';
 import { buildTaskProgress, type TaskProgress } from '@ade/board/progress';
+import { shelfOf, type TaskShelf } from '@ade/board/shelf';
 import { blocked as isBlocked, statusOf } from '@ade/board/status';
 import { buildStepBlocks, type StepBlock } from '@ade/board/stepBlocks';
 import { type StepMoves, stepMoves } from '@ade/board/stepMoves';
 import { type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
-import { localIso } from '@ade/localDay';
+import { buildTimeline, entryMeta, type TimelineEntry } from '@ade/board/timeline';
+import { localIso, localIsoOfMs } from '@ade/localDay';
 import {
   useBoard,
   useChangeRequests,
@@ -37,11 +40,11 @@ import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
 import { useAgentInfo } from '@workbench/agent/agentInfo';
-import { formatWeekdayDate } from '@workbench/behaviour/format';
-import { compareNatural } from '@workbench/behaviour/match';
 import { TIMING } from '@workbench/behaviour/timing';
 import { computed, ref } from 'vue';
 import { useAgentSessionsStore } from './agentSessions';
+import { type PhoneBand, phoneBands } from './phonePlan';
+import { usePlanSettings } from './usePlanSettings';
 
 export interface PhoneBranch {
   id: string;
@@ -63,7 +66,7 @@ export interface PhoneRunLine {
   reason: string;
 }
 
-export interface PlanCard {
+export interface PhoneTask {
   task: Task;
   title: string;
   hue: Hue;
@@ -81,23 +84,14 @@ export interface PlanCard {
   run: PhoneRunLine | null;
   jira: string;
   branches: PhoneBranch[];
-}
-
-export interface PlanGroup {
-  key: string;
-  label: string;
-  cards: PlanCard[];
-}
-
-const DAY_MS = 86_400_000;
-
-function dayLabel(iso: string, today: string): string {
-  if (iso < today) return t('space.common.day.earlier.label');
-  if (iso === today) return t('space.common.day.today.label');
-  const date = new Date(`${iso}T00:00:00`);
-  if (localIso(new Date(date.getTime() - DAY_MS)) === today)
-    return t('space.common.day.tomorrow.label');
-  return formatWeekdayDate(date);
+  shelf: TaskShelf;
+  /** The Plan's placement; null for a task on a shelf. */
+  entry: TimelineEntry | null;
+  /** Span and date past the week, as the desktop card shows it. */
+  meta: string;
+  /** Label of the band the task sits in; '' when it sits on a shelf. */
+  bandLabel: string;
+  workflow: Workflow | null;
 }
 
 /** Newest step run of a task: rebase and review runs sit outside its workflow. */
@@ -118,14 +112,16 @@ function runLine(runs: readonly Run[]): PhoneRunLine | null {
   };
 }
 
-/** Derived from the cached read queries; one instance serves every screen. */
-export const useAgentsModel = createSharedComposable(() => {
+/** Derived from the cached read queries; one instance serves every screen. The Plan comes from the
+ * desktop's own `buildTimeline`, so order, bands and labels match the computer. */
+export const usePhoneBoard = createSharedComposable(() => {
   const board = useBoard();
   const sessionsQuery = useSessions();
   const workflowsQuery = useWorkflows();
   const repoNames = useRepoNames();
   const agent = useAgentSessionsStore();
   const changeRequests = useChangeRequests();
+  const planSettings = usePlanSettings();
   const { info } = useAgentInfo();
 
   const nowMs = ref(Date.now());
@@ -145,6 +141,23 @@ export const useAgentsModel = createSharedComposable(() => {
   const model = computed(() => {
     const b = board.data.value;
     if (!b) return null;
+    const today = localIso(new Date(nowMs.value));
+    const settings = planSettings.settings.value;
+    const view = buildTimeline({
+      board: b,
+      history: [],
+      settings,
+      today,
+      localDayOf: localIsoOfMs,
+      repoLabel,
+      showAllItems: true,
+      showHistory: false,
+    });
+    const cal: Calendar = buildCalendar(today, settings);
+    const bandOf = new Map<string, PhoneBand>();
+    const bands = phoneBands(view, settings.workdayHours);
+    for (const band of bands) for (const id of band.taskIds) bandOf.set(id, band);
+
     const workflows = new Map<string, Workflow>();
     for (const entry of workflowsQuery.data.value?.workflows ?? []) {
       if (entry.workflow) workflows.set(entry.workflow.id, entry.workflow);
@@ -156,7 +169,7 @@ export const useAgentsModel = createSharedComposable(() => {
       branch: (id: string) => branchById.get(id),
       repoNick: repoLabel,
     });
-    const progress = new Map(b.tasks.map((t) => [t.id, buildTaskProgress(input(t))]));
+    const progress = new Map(b.tasks.map((x) => [x.id, buildTaskProgress(input(x))]));
     const graph = buildBranchGraph(b);
     const lookup: SessionLookup = {
       task: (id) => b.tasks.find((x) => x.id === id),
@@ -175,7 +188,7 @@ export const useAgentsModel = createSharedComposable(() => {
       nowMs: nowMs.value,
     });
 
-    const cards = new Map<string, PlanCard>();
+    const cards = new Map<string, PhoneTask>();
     for (const task of b.tasks) {
       const taskProgress = progress.get(task.id) as TaskProgress;
       const branches = task.branchIds.flatMap((id) => branchById.get(id) ?? []);
@@ -184,7 +197,7 @@ export const useAgentsModel = createSharedComposable(() => {
       const blocked = isBlocked(task, taskProgress, branches);
       const taskSessions = sessions.value.filter((s) => s.taskId === task.id);
       const blocks = buildStepBlocks(taskProgress, i.workflow);
-      const ownSessions = [...taskSessions].sort(byRunningOrder);
+      const entry = view.entries.get(task.id) ?? null;
       cards.set(task.id, {
         task,
         title: taskTitle(task, branches[0], ''),
@@ -211,7 +224,7 @@ export const useAgentsModel = createSharedComposable(() => {
         ),
         tuiSessions: taskSessions.filter((s) => s.mode === 'tui' && s.state === 'running'),
         sessions: taskSessionsOf(taskSessions),
-        sessionViews: ownSessions.map((s) => sessionView(s, lookup)),
+        sessionViews: [...taskSessions].sort(byRunningOrder).map((s) => sessionView(s, lookup)),
         run: runLine(task.runs),
         jira: task.jira?.key ?? '',
         branches: branches.map((br) => {
@@ -219,8 +232,7 @@ export const useAgentsModel = createSharedComposable(() => {
             branch: br,
             graph,
             plan: b.plan,
-            // The shared-files tag needs the timeline's merge order, which the phone lacks.
-            after: new Map(),
+            after: view.after,
             nowMs: nowMs.value,
             hadSession: sessions.value.some((x) => x.branchId === br.id),
             mainName: mainName.get(br.codeRepoId) ?? '',
@@ -238,34 +250,28 @@ export const useAgentsModel = createSharedComposable(() => {
             pr: prs[br.id] ?? null,
           };
         }),
+        shelf: shelfOf(b, task.id),
+        entry,
+        meta: entry ? entryMeta(cal, entry) : '',
+        bandLabel: bandOf.get(task.id)?.label ?? '',
+        workflow: i.workflow,
       });
     }
 
-    // Plan order within a day; tasks with no day sit under Later.
-    const today = localIso(new Date(nowMs.value));
-    const rank = new Map(b.plan.order.map((id, k) => [id, k]));
-    const ordered = [...cards.values()].sort(
-      (a, c) => (rank.get(a.task.id) ?? 1e9) - (rank.get(c.task.id) ?? 1e9),
-    );
-    const groups = new Map<string, PlanGroup>();
-    for (const card of ordered) {
-      const day = b.plan.day[card.task.id] ?? '';
-      const group = groups.get(day) ?? {
-        key: day || 'later',
-        label: day ? dayLabel(day, today) : t('common.later.label'),
-        cards: [],
-      };
-      group.cards.push(card);
-      groups.set(day, group);
-    }
-    const plan = [...groups.entries()]
-      .sort(([a], [c]) => (a === '' ? 1 : c === '' ? -1 : compareNatural(a, c)))
-      .map(([, g]) => g);
-
+    const groups = bands.map((band) => ({
+      band,
+      tasks: band.taskIds.flatMap((id) => cards.get(id) ?? []),
+    }));
     const repoStates: RepoState[] = b.repos;
 
-    return { needs, cards, plan, today, repoStates };
+    return { needs, cards, groups, today, repoStates, view };
   });
 
-  return { model, repoLabel, boardQuery: board, nowMs };
+  return {
+    model,
+    repoLabel,
+    boardQuery: board,
+    settingsQuery: planSettings.query,
+    nowMs,
+  };
 });

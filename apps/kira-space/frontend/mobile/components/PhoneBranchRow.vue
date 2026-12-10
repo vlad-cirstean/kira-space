@@ -6,7 +6,7 @@ import { THEME_TONE } from '@ade/tones';
 import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';
-import type { PhoneBranch } from '../state/useAgentsModel';
+import type { PhoneBranch } from '../state/usePhoneBoard';
 
 defineProps<{ branch: PhoneBranch }>();
 </script>

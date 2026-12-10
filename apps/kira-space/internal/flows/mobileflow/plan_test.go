@@ -35,11 +35,10 @@ func planTask(t *testing.T, app *flowharness.App, title, est string) adewire.Tas
 // mobile-plan: tests/mobile/plan-order.spec.ts renders this board and expects, on the phone clock
 // 2026-09-22 (a Tuesday) with 2026-09-24 off:
 //
-//	bands   Fri 18 (overdue), Today, Wed 23, Fri 25, Further; no Thu 24
+//	bands   Fri 18 (overdue), Today, Wed 23, Further out; Thu 24 and Fri 25 hold no task
 //	Today   Fix cart, Ship login (2h before 2d: it merges first)
-//	Wed 23  Write docs
-//	Fri 25  Plan the sprint (2d from Wed 23 skips the Thu off day)
-//	Fri 18  Old bug; Further: Spike; Later: Triage; Backlog: Someday
+//	Wed 23  Write docs, Plan the sprint (its 2d span skips the Thu off day and ends Fri 25)
+//	Fri 18  Old bug; Further out: Spike; Later: Triage; Backlog: Someday
 func TestPhonePlanOrder(t *testing.T) {
 	app := flowharness.New(t)
 	patch := model.SettingsPatch{Ade: &model.AdePatch{OffDays: &[]string{"2026-09-24"}}}

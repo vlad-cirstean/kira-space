@@ -4,14 +4,14 @@ import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
 import { useAuthStore } from './auth';
 import { newIntentKey, useAdeWrites } from './useAdeWrites';
-import type { PlanCard } from './useAgentsModel';
+import type { PhoneTask } from './usePhoneBoard';
 
 export type TaskIntent = 'back' | 'next' | 'start';
 
-const currentStepId = (c: PlanCard): string =>
+const currentStepId = (c: PhoneTask): string =>
   c.progress.finished ? 'done' : (c.progress.step?.id ?? c.task.entryStepId);
 
-export function useTaskActions(card: () => PlanCard) {
+export function useTaskActions(card: () => PhoneTask) {
   const writes = useAdeWrites();
   const intent = ref<TaskIntent | null>(null);
   const surface = useTaskAction();
