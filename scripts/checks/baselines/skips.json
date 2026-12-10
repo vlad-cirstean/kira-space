@@ -1,5 +1,5 @@
 {
-  "base": "3cbfed6cf3567c0707a47f93b5a1681321b2d60c",
+  "base": "8d78b2bf4f9fc24f4f9b81e3bc910f7956e02235",
   "metrics": {
     "skip.go:apps/kira-space/internal/adapters/mysqlfamily/mysqlfamily_test.go": 1,
     "skip.go:apps/kira-space/internal/adapters/s3/authmatrix_test.go": 1,
@@ -17,7 +17,6 @@
     "skip.go:apps/kira-space/internal/configsync/repos_test.go": 1,
     "skip.go:apps/kira-space/internal/datagrip/configdir_test.go": 1,
     "skip.go:apps/kira-space/internal/datagrip/real_test.go": 1,
-    "skip.go:apps/kira-space/internal/dbmcp/http_test.go": 1,
     "skip.go:apps/kira-space/internal/flowharness/docker.go": 1,
     "skip.go:apps/kira-space/internal/flows/adeflow/ramprobe_test.go": 1,
     "skip.go:apps/kira-space/internal/flows/adeflow/worktreeremove_test.go": 1,
