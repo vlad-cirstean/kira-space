@@ -48,7 +48,7 @@ test.describe('paired phone', () => {
   test('Needs badges and Plan chips render the shared pieces', async ({ page }) => {
     await expect(page.locator(`${t('needs-item')} [data-slot="badge"]`).first()).toBeVisible();
     await page.locator(t('tab-plan')).click();
-    await expect(page.locator(`${t('plan-task')} ${t('ade-chip')}`).first()).toBeVisible();
+    await expect(page.locator(`${t('plan-task')} [data-slot="badge"]`).first()).toBeVisible();
   });
 
   test('plan progress renders the shared Progress with a percent label', async ({ page }) => {

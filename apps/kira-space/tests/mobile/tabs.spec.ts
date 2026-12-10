@@ -61,7 +61,7 @@ test('Plan groups tasks by day and opens a task into its steps', async ({ page }
   const cart = page
     .locator(t('plan-task'))
     .filter({ hasText: 'Cart total test fails intermittently' });
-  await expect(cart.locator(t('ade-chip')).first()).toBeVisible();
+  await expect(cart.locator('[data-slot="badge"]').first()).toBeVisible();
   // Frontend half of mobileflow TestPhoneReadsRealAde: the row sits on a task band with no colour
   // dot.
   const head = cart.locator(t('plan-task-link'));
