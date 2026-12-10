@@ -12,18 +12,20 @@ import (
 )
 
 func TestBindHTTPRefusesFallbackOnPortConflict(t *testing.T) {
-	occupied, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", DefaultPort))
+	// Occupy an OS-chosen port and aim bindHTTP at it: no fixed port, so nothing else can hold it.
+	occupied, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		t.Skipf("cannot occupy DefaultPort %d to set up this test's own precondition: %v", DefaultPort, err)
+		t.Fatalf("listen: %v", err)
 	}
 	t.Cleanup(func() { _ = occupied.Close() })
+	port := occupied.Addr().(*net.TCPAddr).Port
 
-	s := &Server{}
+	s := &Server{cfg: Config{Port: port}}
 	err = s.bindHTTP()
 	if err == nil {
-		t.Fatalf("bindHTTP succeeded despite DefaultPort %d being taken — want a refusal, not a fallback bind", DefaultPort)
+		t.Fatalf("bindHTTP succeeded despite port %d being taken — want a refusal, not a fallback bind", port)
 	}
-	if !strings.Contains(err.Error(), fmt.Sprintf("%d", DefaultPort)) {
+	if !strings.Contains(err.Error(), fmt.Sprintf("%d", port)) {
 		t.Fatalf("error = %q, want it to name the conflicting port", err.Error())
 	}
 	if s.httpSrv != nil {

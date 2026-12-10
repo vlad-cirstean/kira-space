@@ -3,6 +3,7 @@ package adapters_test
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,25 +20,31 @@ func TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue(t *testing.T) {
 		cancel()
 	}()
 
-	start := time.Now()
+	// issue stays parked until the test lets it go, so a return before then proves RunWithAbortRace
+	// did not wait for issue.
+	issueGo := make(chan struct{})
+	var forced atomic.Bool
+	guard := time.AfterFunc(5*time.Second, func() { forced.Store(true); close(issueGo) })
 	_, err := adapters.RunWithAbortRace(ctx, func() { close(releaseCh) }, func(issueCtx context.Context) (int, error) {
 		// issueCtx must not observe the caller's cancel (context.WithoutCancel).
 		select {
 		case <-issueCtx.Done():
 			issueSawDone <- true
-		case <-time.After(200 * time.Millisecond):
+		case <-issueGo:
 			issueSawDone <- false
 		}
 		return 0, nil
 	})
-	elapsed := time.Since(start)
+	if guard.Stop() {
+		close(issueGo)
+	}
+	if forced.Load() {
+		t.Error("RunWithAbortRace waited for issue instead of returning on ctx.Done()")
+	}
 
 	var ae *adapters.Error
 	if !errors.As(err, &ae) || ae.Code != adapters.CodeCancelled {
 		t.Fatalf("got %v, want an E_CANCELLED *adapters.Error", err)
-	}
-	if elapsed > 100*time.Millisecond {
-		t.Errorf("RunWithAbortRace returned after %s, want it to return promptly on ctx.Done()", elapsed)
 	}
 	if <-issueSawDone {
 		t.Error("issue's own context observed Done() — it must be detached from the caller's ctx")

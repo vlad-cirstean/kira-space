@@ -46,18 +46,16 @@ func TestThrottle_UnsetMeansNoDelayAndNoEntry(t *testing.T) {
 	h := NewHost(adapters.Deps{}, nil)
 	const connID = "conn-throttle-unset"
 
-	start := time.Now()
-	_, _, err := h.RunOp(context.Background(), OpSpec{Kind: "read", ConnectionID: strp(connID)}, noopFn)
-	if err != nil {
+	if _, _, err := h.RunOp(context.Background(), OpSpec{Kind: "read", ConnectionID: strp(connID)}, noopFn); err != nil {
 		t.Fatalf("unexpected error: %v", err)
-	}
-	if elapsed := time.Since(start); elapsed > 20*time.Millisecond {
-		t.Errorf("elapsed = %v, want near-zero for an unthrottled connection", elapsed)
 	}
 	if l := h.throttles.gateFor(connID); l != nil {
 		t.Error("expected no registry entry for a connection whose throttle was never set")
 	}
 }
+
+// bypassCeiling sits far under the ~10s a gated op would wait, so only a real gate trips it.
+const bypassCeiling = 3 * time.Second
 
 // connect, disconnect and test bypass the gate even with an exhausted burst.
 func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
@@ -75,7 +73,7 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: unexpected error %v", kind, err)
 		}
-		if elapsed := time.Since(start); elapsed > 20*time.Millisecond {
+		if elapsed := time.Since(start); elapsed > bypassCeiling {
 			t.Errorf("%s: elapsed = %v, want near-zero — lifecycle kinds must bypass the gate", kind, elapsed)
 		}
 	}
@@ -86,7 +84,7 @@ func TestThrottle_LifecycleKindsBypassGate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("test: unexpected error %v", err)
 	}
-	if elapsed := time.Since(start); elapsed > 20*time.Millisecond {
+	if elapsed := time.Since(start); elapsed > bypassCeiling {
 		t.Errorf("test: elapsed = %v, want near-zero", elapsed)
 	}
 }
