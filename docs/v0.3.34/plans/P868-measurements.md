@@ -311,3 +311,30 @@ number moved by more than the recorded spread; WebKit PSS cannot be GC-forced, a
 tell if it is real. The analyst may park it with the known WebKit item.
 Status: no lever
 
+### P868-07 Watchers: cost of a 10,000-file checkout inside a watched root
+Command: new report-only `internal/fswatch/watch_perf_test.go`: `KIRA_WATCH_PERF=1 go test ./internal/fswatch -run
+'^TestWatchPerf$' -count=1 -v` x5. Real fsnotify backend (inotify), `Watch` with `MaxDepth: Unlimited`, a consumer
+that counts events and feeds a `Debouncer` (200 ms quiet, 2 s max wait, the shape `taskwatch`/`idlewatch` use). Two
+scenarios, 100 dirs x 100 files each: `files-into-existing-dirs` (dirs exist before `Watch`, 10,000 file writes) and
+`new-tree` (dirs and files created after `Watch`, as a checkout of new directories). CPU is process user+sys from
+`Getrusage` across the write and settle window.
+Host: load1 0.50 at lock start; per-run `LOADAVG` 0.50 / 0.72 / 0.66 / 0.77 / 0.95.
+
+| scenario | events delivered | rescans | debounced passes | write wall ms | CPU ms |
+|---|---|---|---|---|---|
+| files-into-existing-dirs | 20,000 in all 5 runs (10,000 Create + 10,000 Write) | 0 | 1 [1-4] | 174 [136-2810] | 330 [269-1532] |
+| new-tree | 19,183-20,100 (about 2 per file) | 0 | 2 [1-4] | 2317 [1193-3357] | 2674 [314-3540] |
+
+Events past `fswatch` are not coalesced per path: every file costs 2 events (Create then Write), so a 10,000-file
+checkout hands 20,000 events to each consumer; the 200 ms debouncer in front of the consumer turns them into 1-4
+passes. The new-tree scenario's wall time and CPU grow run over run (CPU 314 ms in run 1 to 3.5 s in run 5, same code,
+same machine), which indicates the cost sits in per-directory watch setup (`watchTree` on each new dir, inotify add)
+interacting with host state rather than a fixed price; the data are too noisy to give a median with meaning
+(range shown). Board and repo refresh counts per checkout were not measured: this probe stops at the `fswatch` consumer
+boundary; `ade/folderwatch.go`, `ade/taskwatch.go`, the gitclient repo watcher and `fileservice/watch.go` were not run
+end to end against a 10,000-file checkout (needs a flow-harness test with a real worktree and board counters; the
+analyst may order it if this item is taken).
+Verdict: lever candidate only for the new-tree path (above 100 ms wall and up to 3.5 s CPU for 10,000 files in 100 new
+dirs); the existing-dirs path costs 0.17 s wall / 0.33 s CPU and 1 pass, no lever.
+Status: open for analyst (new-tree)
+
