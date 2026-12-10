@@ -38,7 +38,7 @@ sends the field.
 Files to touch: `apps/kira-space/internal/mobileweb/writes.go`, new
 `apps/kira-space/internal/flows/mobileflow/<topic>_test.go`
 Owner: A
-Status: open
+Status: fixed in cb0dfe501 (`stepMoveRequest` has no `closeSessions`; flow test `stepmove_test.go`)
 
 ### P866-R1-02 Write-only phone writes agent prompt text through handover notes
 Severity: medium
@@ -69,7 +69,7 @@ Files to touch: `apps/kira-space/internal/mobileweb/writes.go`,
 `apps/kira-space/frontend/mobile/screens/PlanTaskCard.vue`,
 `apps/kira-space/frontend/mobile/state/useTaskActions.ts`, new `apps/kira-space/tests/mobile/<topic>.spec.ts`
 Owner: A (server, flow test, doc); UI part is handover B
-Status: open
+Status: server, flow test and doc fixed in cb0dfe501 (non-nil `notes` needs global plus device agent input, 403 `E_AGENT_INPUT_OFF`; `docs/architecture/mobile.md`). Client part and mobile spec stay with B (handover R1)
 
 ### Handover (R1)
 
@@ -196,7 +196,7 @@ rest read-only) versus Kira's own unsandboxed exec, which writes and spawns on t
   exist; same for a `.git` symlink. Earns its keep: path containment across a race.
 - Files to touch: `apps/kira-space/internal/execcmd/{run,parse}.go`,
   `apps/kira-space/internal/dbmcp/exec_redirect.go`.
-- Owner: A. Status: open.
+- Owner: A. Status: fixed in 488ed5834 (`Redirect.Root`/`Rel`, rooted `fileservice` with `Refuse`; `execcmd/redirect_swap_test.go`).
 
 ### P866-R2-02 `docker run -v` bind source checked once at parse; symlink swap mounts host dirs
 
@@ -221,7 +221,7 @@ rest read-only) versus Kira's own unsandboxed exec, which writes and spawns on t
   carries the canonical path; a symlinked component at spawn check is refused.
 - Files to touch: `apps/kira-space/internal/execcmd/{docker,table}.go`, spawn path in
   `apps/kira-space/internal/dbmcp/exec_tools.go` (cli path).
-- Owner: A. Status: open.
+- Owner: A. Status: fixed in c634a8376 (see R2-03 note on what differs from the proposed fix).
 
 ### Handover (R2)
 
@@ -300,7 +300,7 @@ Same base and attacker as R2. Covers what the first pass listed as not reached.
   Refuse; argv after render names Kira's copy, not the agent path.
 - Files to touch: `apps/kira-space/internal/execcmd/{gh,kubectl,docker,table}.go`, spawn in
   `apps/kira-space/internal/dbmcp/exec_tools.go`.
-- Owner: A. Status: open.
+- Owner: A. Status: fixed in c634a8376 (`execcmd/files.go`: paths pinned at render, `VerifyFiles` before spawn; `execcmd/filearg_swap_test.go`). Differs from the proposed fix: no Kira-owned copy or stdin; a link, retarget or content change after the card is refused at spawn. The microsecond check-to-exec window and the Docker daemon resolving a bind source at create remain, documented in `studio-mcp.md`. argv still carries the agent text.
 
 ### P866-R2-04 Seatbelt profile allows every unix-socket connect and every loopback port
 
@@ -324,7 +324,7 @@ Same base and attacker as R2. Covers what the first pass listed as not reached.
 - Test: extend profile golden coverage in a new `agentsandbox/profile_network_test.go`: no
   unfiltered `remote unix-socket` allow, loopback limited to `Ports`.
 - Files to touch: `internal/agentsandbox/profile.go`, `docs/architecture/ade-agents.md`.
-- Owner: A. Status: open.
+- Owner: A. Status: fixed in b355bbfad, unverified on macOS (Linux machine: only golden text and `profile_network_test.go` run; the `path-literal` and `remote ip "localhost:PORT"` filters follow the syntax the profile already used, and `sandbox-exec` compile at prepare still guards a typo). Not done: unix-socket allows for network-on runs beyond Docker socket literals (`/var/run/docker.sock`, `~/.docker/run/docker.sock`); the runner control socket path is not named in the profile.
 
 ### P866-R2-05 Run started before its branch exists gets write access to every worktree of the repo
 
@@ -348,7 +348,7 @@ Same base and attacker as R2. Covers what the first pass listed as not reached.
 - Test: new `ade/sandbox_requested_test.go`: policy for an unnamed-branch run contains no write
   allow covering another task's worktree.
 - Files to touch: `apps/kira-space/internal/ade/sandbox.go`, `internal/agentsandbox/profile.go`.
-- Owner: A. Status: open.
+- Owner: A. Status: fixed in 4f5229f61 (`Policy.GrowDirs`/`Frozen`: existing sibling worktrees and every `<base>/*/.git` pointer write-denied; `profile_network_test.go` `TestGrowDirsFreezeSiblingWorktrees`). Worktrees other tasks create after launch stay writable except their `.git` pointer. `-c core.fsmonitor=false` on Kira git calls is a handover (below).
 
 ### P866-R2-06 Launch message quoted for POSIX shells, run by `$SHELL`: injection under fish
 
@@ -385,7 +385,7 @@ Same base and attacker as R2. Covers what the first pass listed as not reached.
   under B's terminal id, or a decision hook whose card is shown as B's. Impact is limited: a
   same-uid process on the host can read B's environment anyway.
 - Fix: mint per-terminal tokens in the daemon (`localsock.Listener.TokenFor` pattern).
-- Files to touch: `internal/runner/daemon/{hooks,server}.go`. Owner: A. Status: open.
+- Files to touch: `internal/runner/daemon/{hooks,server}.go`. Owner: A. Status: open, handover (needs `runner/proto`, `runner/client` and `agentrunner` together, see Handover A).
 
 ### P866-R2-08 curl redirect hops skip policy only under the default rule set
 
@@ -397,7 +397,7 @@ Same base and attacker as R2. Covers what the first pass listed as not reached.
   `http://127.0.0.1:<port>/admin` or a link-local metadata address; response returns to the agent
   unapproved.
 - Fix: apply the same-host rule for approved requests in the default case too.
-- Files to touch: `apps/kira-space/internal/execrules/http.go`. Owner: A. Status: open.
+- Files to touch: `apps/kira-space/internal/execrules/http.go`. Owner: A. Status: fixed in 9c9adcc24 (`CheckHop` and `redirectGuard` apply the same-host rule under the default rule set; `rules_test.go`, `inputs_test.go` assertions updated).
 
 ### P866-R2-09 Network-off allowlist admits whole cloud domains
 
@@ -496,7 +496,7 @@ the other sources.
   allow covering `~/.cargo/credentials.toml` or `~/.local/share`; `~/.config/git/credentials` not
   readable.
 - Files to touch: `internal/agentsandbox/{runtime,profile}.go`.
-- Owner: A. Status: open.
+- Owner: A. Status: fixed in b355bbfad (`PathPrefixes` grants only the entry for `~/.local`, `~/.docker`, `~/.config` parents; credential literals denied after the read allow; `~/.config/git` readable as `config`, `ignore`, `attributes` literals; `profile_network_test.go`). Deviation: `~/.local/share` and `~/.local/state` are not denied, since the narrowed PATH grant never covers them and the agent install prefix may live there; `~/.cargo` stays granted whole (registry sources) minus `credentials*`. Unverified on macOS.
 
 ### Handover (R2 third pass)
 
@@ -584,7 +584,7 @@ Base: `39cfe91bf`. Reviewer read source on disk via codegraph_explore plus targe
 - Files to touch: `packages/workbench/src/terminal/terminalRenderer.ts`, one spec under the
   workbench terminal UI specs.
 - Owner: A
-- Status: open
+- Status: fixed in d10739495 (capture-phase `paste` listener in `terminalRenderer.ts`; spec `tests/ui/terminal-paste.spec.ts`, passes. Not rerun against the unfixed build)
 
 ### P866-R3-02 security.md overstates codeworkspace and task-file write policy
 
@@ -602,7 +602,7 @@ Base: `39cfe91bf`. Reviewer read source on disk via codegraph_explore plus targe
 - Test: none (doc).
 - Files to touch: `docs/architecture/security.md`.
 - Owner: A
-- Status: open
+- Status: fixed in d10739495 (doc names Contain for the two calls; tightening to Refuse+PlainOnly left as the owner decision)
 
 ### Handover (R3)
 
@@ -942,3 +942,42 @@ Still unread, with reasons:
 
 Counts R4 second pass: critical 0, high 0, medium 0, low 0. Handover items 0. R4 totals: critical
 0, high 0, medium 0, low 0; handover 1.
+
+## Handover A (from the A fixer)
+
+- Post-landing P866 pass, R2-07 (per-terminal runner hook token). The token must reach the agent
+  env per terminal, which crosses three owners: `internal/runner/proto/hooks.go` (`HookEnv` gains
+  `Terminal`), `internal/runner/daemon/{conn,hooks,server}.go` (reply `HMAC(master, terminal)`,
+  accept only that for the `X-Kira-Terminal` header, drop the master bearer, same shape as
+  `localsock.Listener.TokenFor/ValidFor`), `internal/runner/client/{conn,client}.go` and
+  `apps/kira-space/internal/agentrunner/host.go` (`HookEnv(ctx, terminalID)` per launch;
+  `withHookEndpoint` already runs per terminal). Existing daemon tests read `s.HookToken()`.
+- Post-landing P866 pass, R2-05 second half: pass `-c core.fsmonitor=false` on Kira's own git
+  calls in `gitclient`/`gitsession` (not in A's tree). Evidence is in the R2-05 finding.
+
+## Result (draft, A)
+
+Changed:
+- Phone step move (R1-01, R1-02): `POST /api/ade/tasks/step` decodes its own request type, so
+  `closeSessions` answers 400. A body with `notes` needs the global agent input switch and the
+  device switch, else 403 `E_AGENT_INPUT_OFF` with reason `global` or `device`. Owner-visible: a
+  write-only phone can no longer send the handover notes box; B hides it in the client.
+- Exec (R2-01 to R2-03, R2-08): redirects write rooted at the worktree refusing symlinks; paths the
+  CLI opens (gh `--body-file`, kubectl `-f`/`-k`, docker build context, `-f` and `-v` source) are
+  pinned at render and verified before spawn; default curl rules keep redirect hops on the
+  approved host. Owner-visible: a redirect or file arg through an in-worktree symlink now fails at
+  write time, and a redirect hop off the approved host is refused under the default rules.
+- Sandbox (R2-04, R2-05, R2-10): network-off profile allows loopback only on `Policy.Ports` (the
+  allowlist proxy port is added in `prepare`) and no blanket unix-socket connect; Docker socket
+  literals denied; PATH entries under `~/.local`, `~/.docker`, `~/.config` grant the entry only,
+  credential files denied, `~/.config/git` as three literals; sibling worktrees and `.git`
+  pointers under granted worktree dirs write-denied.
+- Terminal (R3-01): capture-phase `paste` listener strips control characters from native paste.
+- Docs: `mobile.md`, `studio-mcp.md`, `ade-agents.md`, `security.md`.
+
+Tests: new `stepmove_test.go` (flow), `redirect_swap_test.go`, `filearg_swap_test.go`,
+`profile_network_test.go`, UI `terminal-paste.spec.ts`; edited assertions in `rules_test.go` and
+`inputs_test.go` (zero policy no longer allows every hop). Golden profiles regenerated.
+
+Unverified: R2-04, R2-05 and R2-10 profile behavior on macOS (no Seatbelt here; goldens and string
+checks only). R3-01 spec not shown failing on the unfixed build.
