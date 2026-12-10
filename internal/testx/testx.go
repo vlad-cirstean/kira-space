@@ -5,6 +5,8 @@ package testx
 import (
 	"errors"
 	"os/exec"
+	"runtime"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -60,4 +62,32 @@ func SkipWithoutGit(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not on PATH")
 	}
+}
+
+// WaitBlocked polls until at least n goroutines sit in the given blocked state ("chan receive",
+// "select", ...) with frame (a substring such as "(*Service).abortInFlight") in their stack. It
+// stands in for a sleep where the code under test exposes no "waiter has joined" signal.
+func WaitBlocked(t *testing.T, timeout time.Duration, state, frame string, n int) {
+	t.Helper()
+	WaitUntil(t, timeout, func() bool { return blockedGoroutines(state, frame) >= n })
+}
+
+func blockedGoroutines(state, frame string) int {
+	buf := make([]byte, 1<<20)
+	for {
+		m := runtime.Stack(buf, true)
+		if m < len(buf) {
+			buf = buf[:m]
+			break
+		}
+		buf = make([]byte, 2*len(buf))
+	}
+	count := 0
+	for _, g := range strings.Split(string(buf), "\n\n") {
+		header, _, _ := strings.Cut(g, "\n")
+		if strings.Contains(header, "["+state) && strings.Contains(g, frame) {
+			count++
+		}
+	}
+	return count
 }
