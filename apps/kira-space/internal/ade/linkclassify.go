@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
@@ -14,9 +15,9 @@ import (
 
 // Refusal causes of parseLinkText and classifyLink; links.go words them.
 const (
-	linkErrOneLink = "oneLink"
-	linkErrNotLink = "notLink"
-	linkErrNotJira = "notJira"
+	linkErrOneLink    = "oneLink"
+	linkErrNotLink    = "notLink"
+	linkErrNotTracker = "notTracker"
 	// linkErrAlreadyUsed refuses EditLink when another row holds the URL.
 	linkErrAlreadyUsed = "alreadyLinked"
 )
@@ -39,19 +40,27 @@ func httpURL(raw string) (*url.URL, bool) {
 	return u, true
 }
 
+func httpURLOK(raw string) bool {
+	_, ok := httpURL(raw)
+	return ok
+}
+
 // parseLinkText reads `[title](url)`, `title url`, `url title` or a bare url; two links give
-// linkErrOneLink.
-func parseLinkText(text string) (p parsedLink, errCode string) {
+// linkErrOneLink. norm (nil: none) rewrites each candidate token to its canonical link first.
+func parseLinkText(text string, norm func(string) string) (p parsedLink, errCode string) {
+	if norm == nil {
+		norm = func(s string) string { return s }
+	}
 	text = strings.TrimSpace(text)
 	if m := markdownLinkRe.FindStringSubmatch(text); m != nil {
-		if _, ok := httpURL(m[2]); ok {
-			return parsedLink{Title: strings.TrimSpace(m[1]), URL: m[2]}, ""
+		if u := norm(m[2]); httpURLOK(u) {
+			return parsedLink{Title: strings.TrimSpace(m[1]), URL: u}, ""
 		}
 	}
 	var rest []string
 	for _, tok := range strings.Fields(text) {
-		bare := strings.TrimSuffix(strings.TrimPrefix(tok, "<"), ">")
-		if _, ok := httpURL(bare); ok {
+		bare := norm(strings.TrimSuffix(strings.TrimPrefix(tok, "<"), ">"))
+		if httpURLOK(bare) {
 			if p.URL != "" {
 				return parsedLink{}, linkErrOneLink
 			}
@@ -204,15 +213,19 @@ func (b *TaskBoard) classifyLink(ctx context.Context, task model.AdeTask, p pars
 	}
 	c := linkClass{Kind: model.AdeArtifactLink, URL: p.URL, Title: p.Title}
 	u, _ := httpURL(p.URL)
+	// First, so a host `gh` has a login for is known to the offline reader below.
+	var bl githost.BranchLink
+	var blOK bool
+	if reg := b.hostRegistry(); reg != nil {
+		_, _, bl, blOK = reg.ParseBranchLink(ctx, p.URL)
+	}
 	if lc, ok := b.localLinkKind(task, p.URL, u); ok {
 		lc.URL, lc.Title = p.URL, p.Title
 		return lc, ""
 	}
-	if reg := b.hostRegistry(); reg != nil {
-		if _, _, bl, ok := reg.ParseBranchLink(ctx, p.URL); ok && bl.Number == 0 && !bl.Issue && bl.TreePath != "" {
-			c.Kind, c.Ref = artifactBranch, bl.TreePath
-			return c, ""
-		}
+	if blOK && bl.Number == 0 && !bl.Issue && bl.TreePath != "" {
+		c.Kind, c.Ref = artifactBranch, bl.TreePath
+		return c, ""
 	}
 	codeHost := false
 	if reg := b.hostRegistry(); reg != nil {

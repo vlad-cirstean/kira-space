@@ -972,8 +972,10 @@ type CreateTaskArgs struct {
 	Kind  string `json:"kind,omitempty"`
 	Title string `json:"title"`
 	Jira  *Jira  `json:"jira"`
-	// JiraText is a pasted key or issue link, parsed by ParseJiraRef when Jira is nil.
-	JiraText    string   `json:"jiraText,omitempty"`
+	// LinkText is a pasted tracker link or Jira key: a code host issue or change request link in
+	// any common form, or a Jira key or issue link; the backend reads it and, with no Title,
+	// titles the task from it.
+	LinkText    string   `json:"linkText,omitempty"`
 	HostURL     string   `json:"hostUrl"`
 	Notes       string   `json:"notes"` // first note; '' adds none
 	CodeRepoIDs []string `json:"codeRepoIds"`
@@ -1112,9 +1114,13 @@ type ShelveTaskArgs struct {
 	BeforeID string `json:"beforeId"`
 }
 
-// CaptureTaskArgs adds a title-only task at the top of Later, or of Day.
+// CaptureTaskArgs adds a task at the top of Later, or of Day. A Title that is itself one tracker
+// link is read as Link.
 type CaptureTaskArgs struct {
 	Title string `json:"title"`
+	// Link is a pasted tracker link or Jira key the task is created linked to; an empty Title, or
+	// one equal to Link, takes the link's own title.
+	Link string `json:"link,omitempty"`
 	// Day is the plan day (YYYY-MM-DD) it lands on, at its top; nil is the top of Later.
 	Day *string `json:"day"`
 }

@@ -18,6 +18,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ids"
+	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 // ErrInvalidInput marks a caller mistake; the bridge maps it to E_BAD_REQUEST.
@@ -127,16 +128,30 @@ type newTask struct {
 
 func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error) {
 	jiraKey, jiraURL := jiraFields(args.Jira)
-	if args.Jira == nil && strings.TrimSpace(args.JiraText) != "" {
-		ref, ok := ParseJiraRef(args.JiraText)
-		if !ok {
-			return newTask{}, linkRefusal(linkErrNotJira)
+	title, hostURL := strings.TrimSpace(args.Title), args.HostURL
+	if strings.TrimSpace(args.LinkText) != "" {
+		in, ok, err := b.resolveIntake(ctx, args.LinkText)
+		if err != nil {
+			return newTask{}, err
 		}
-		jiraKey, jiraURL = ref.Key, ref.URL
+		if !ok {
+			return newTask{}, linkRefusal(linkErrNotTracker)
+		}
+		if in.jira != nil && args.Jira == nil {
+			jiraKey, jiraURL = in.jira.Key, in.jira.URL
+		}
+		if in.hostURL != "" {
+			if hostURL != "" && !sameLinkURL(hostURL, in.hostURL) {
+				return newTask{}, invalid("the link and the host URL differ")
+			}
+			hostURL = in.hostURL
+		}
+		if title == "" {
+			title = in.taskTitle()
+		}
 	}
-	title := strings.TrimSpace(args.Title)
 	if title == "" && jiraKey == "" {
-		return newTask{}, invalid("a task needs a title or a Jira key")
+		return newTask{}, invalid("a task needs a title or a link")
 	}
 	if err := b.requireRepos(args.CodeRepoIDs); err != nil {
 		return newTask{}, err
@@ -147,7 +162,7 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 	var entryName string
 	task := model.AdeTask{
 		ID: ids.NewID(), Kind: kind, Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
-		HostURL: args.HostURL, CreatedAt: b.deps.Now().UnixMilli(), ParentID: parentID, HostID: args.HostID,
+		HostURL: hostURL, CreatedAt: b.deps.Now().UnixMilli(), ParentID: parentID, HostID: args.HostID,
 	}
 	if args.WorkflowID != "" {
 		if b.deps.Workflows == nil {
@@ -628,19 +643,51 @@ func (b *TaskBoard) ShelveTask(_ context.Context, args adewire.ShelveTaskArgs) e
 	return nil
 }
 
-func (b *TaskBoard) CaptureTask(_ context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error) {
-	title := strings.TrimSpace(args.Title)
+// taskNameMaxBytes caps a task title the bridge no longer checks for a captured link.
+const taskNameMaxBytes = 500
+
+// CaptureTask adds a task at the top of Later or of Day. Text that is one tracker link, in Title or
+// Link, creates the task linked and, without another title, titled from the link.
+func (b *TaskBoard) CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error) {
+	title, link := strings.TrimSpace(args.Title), strings.TrimSpace(args.Link)
+	if link == "" && title != "" {
+		if c, ok := b.ClassifyIntake(ctx, title); ok {
+			link, title = title, c.Title
+		}
+	}
+	task := model.AdeTask{ID: ids.NewID(), Kind: model.AdeTaskKindTask, CreatedAt: b.deps.Now().UnixMilli()}
+	if link != "" {
+		in, ok, err := b.resolveIntake(ctx, link)
+		if err != nil {
+			return adewire.Task{}, err
+		}
+		if !ok {
+			return adewire.Task{}, linkRefusal(linkErrNotTracker)
+		}
+		if title == "" || title == link {
+			title = in.taskTitle()
+		}
+		if in.jira != nil {
+			task.JiraKey, task.JiraURL = in.jira.Key, in.jira.URL
+		}
+		task.HostURL = in.hostURL
+	}
 	if title == "" {
 		return adewire.Task{}, invalid("title is required")
 	}
-	task, err := b.deps.Tasks.CaptureTask(model.AdeTask{
-		ID: ids.NewID(), Kind: model.AdeTaskKindTask, Title: title, CreatedAt: b.deps.Now().UnixMilli(),
-	}, args.Day)
+	if len(title) > taskNameMaxBytes {
+		return adewire.Task{}, invalid("%s", i18n.T("backend.space.ade.nameTooLong.body", nil))
+	}
+	task.Title = title
+	stored, err := b.deps.Tasks.CaptureTask(task, args.Day)
 	if err != nil {
 		return adewire.Task{}, err
 	}
+	if link != "" {
+		b.mirrorTask(stored.ID, userMirror)
+	}
 	b.notifyBoard()
-	return b.wireTask(task)
+	return b.wireTask(stored)
 }
 
 // parentRef names a row a branch would sit on: by id, else by branch name in its repo.
