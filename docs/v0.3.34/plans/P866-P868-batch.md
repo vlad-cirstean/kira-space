@@ -223,3 +223,34 @@ Per `docs/WORKING_AGREEMENT.md` "Streams", once all three are implemented and ve
 
 The chapter-end non-UI full run after P869 covers integration across all phases; UI suites run in PR
 CI.
+
+## Gate
+
+Discovery files intersected: `P866-findings.md` (A), `P867-failures.md` (B, S1 and partial S2),
+`P868-analysis.md` (C). No file is on two lists. Fixers start.
+
+Assignments:
+
+- A: every finding in `P866-findings.md` except the handovers below. Production under `execcmd/`,
+  `agentsandbox/`, `ade/sandbox.go`, `mobileweb/`, `runner/daemon/{hooks,server}.go`,
+  `execrules/http.go`, terminal renderer paste, `docs/architecture/security.md`. R2-04 needs a Mac:
+  fix by reading, mark "unverified on macOS".
+- B: tests and robustness in `P867-failures.md` (P867-01 to P867-23, P867-11 confirmed), plus A's
+  handovers: R2-06 (`loginshell`, `harness/{claude,opencode}/interactive.go`), R2-09
+  (`harness/claude/sandbox.go`), R1-02 client part (`PlanTaskCard.vue`, `useTaskActions.ts`, new spec).
+  B's `adapterhost/host.go` (P867-14) is B alone.
+- C: A1, A3, A4, A7, A8, A10 of `P868-analysis.md`. C also takes A7 fix 3 (`AdeWorkflowBlock.vue`,
+  `AdeStepBlock.vue`): no B edit touches them. C edits `fileTreeModel.ts`, `tabViews.ts`, `modes.ts`,
+  `TextTooltip.vue`, `TooltipIconButton.vue`, `gitreview/{snapshot,store}.go`: no other stream lists
+  them, so C owns them for this batch.
+- P867-22 (grid layers): B triages first. If the layers are real, handover to C in B's file.
+- P867-20 and P867-21: B owns the split in P867-20, C owns P867-21 specs as listed.
+- App.vue: C only changes import style of A-owned `MobilePairingDialog.vue`. A must not edit App.vue.
+
+Order of work inside each stream: fix, commit per group, then rerun the stream's own repro with the
+identical command. B reruns each flaky item at the same N and must reach 0 of N, then the S2 gaps
+(`-count=3 ./...`, `flows/...` count 5, second `ui` pass and its tail) once, under the lock, near the
+end. No retry, quarantine or longer wait.
+
+Shared files (`en.json`, bindings, contract JSON, baselines, `go.mod`, `bun.lock`): regenerate after
+landing, never hand-merge.
