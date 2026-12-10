@@ -253,6 +253,15 @@ async function dragBegun(page: Page): Promise<void> {
   );
 }
 
+/** Presses a card and moves far enough to start the drag. */
+async function pickUp(page: Page, from: { x: number; y: number; height: number }): Promise<void> {
+  const grabY = from.y + Math.min(16, from.height / 2);
+  await page.mouse.move(from.x + 120, grabY);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
+  await dragBegun(page);
+}
+
 /** Moves the held pointer to `spot()`, waits for the layout to stop moving, then aims again. A band
  * the pointer crosses opens its slot and pushes the bands below it down, so the spot read before
  * the move is stale after it. */
@@ -294,11 +303,7 @@ async function dragCardToBand(
     .toBe(true);
   const [from, to] = JSON.parse(last) as [DOMRect | null, DOMRect | null];
   if (!from || !to) throw new Error('drag geometry missing');
-  const grabY = from.y + Math.min(16, from.height / 2);
-  await page.mouse.move(from.x + 120, grabY);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
-  await dragBegun(page);
+  await pickUp(page, from);
   // Below the band's last card means "append"; the top padding means "before the first card".
   const slot = bandOf(page, day).locator('[data-testid="ade-drop-slot"]');
   await aimAt(page, async () => {
@@ -352,11 +357,7 @@ test('dragging between two cards shows the slot between them and writes the orde
   await card(page, dragged).scrollIntoViewIfNeeded();
   const from = await card(page, dragged).boundingBox();
   if (!from) throw new Error('drag source missing');
-  const grabY = from.y + Math.min(16, from.height / 2);
-  await page.mouse.move(from.x + 120, grabY);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
-  await dragBegun(page);
+  await pickUp(page, from);
   const slot = bandOf(page, 3).locator('[data-testid="ade-drop-slot"]');
   // The slot opens in each band the pointer crosses: aim at the gap above the lower card.
   await aimAt(page, async () => {
