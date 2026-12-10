@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/toolexec"
@@ -104,19 +106,30 @@ func ApplyRedirect(c Cmd, res Output) (Output, error) {
 	return res, nil
 }
 
-// writeRedirect replaces (`>`) or extends (`>>`) the redirect target with data.
+// writeRedirect replaces (`>`) or extends (`>>`) the redirect target with data. The write runs
+// rooted at the worktree and refuses symlinks, so a path swapped for a link after parse (the
+// approval window) cannot reach outside the worktree or into .git.
 func writeRedirect(r Redirect, data string) error {
-	fs := fileservice.Host()
+	if r.Root == "" || r.Rel == "" || r.Rel == "." {
+		return fmt.Errorf("write %s: no worktree root", r.As)
+	}
+	if slices.ContainsFunc(strings.Split(r.Rel, "/"), func(c string) bool { return strings.EqualFold(c, ".git") }) {
+		return fmt.Errorf("write %s: path is in .git, which git and Kira own", r.As)
+	}
+	fs, err := fileservice.New(fileservice.Policy{Root: r.Root, Symlinks: fileservice.Refuse, Existing: true})
+	if err != nil {
+		return fmt.Errorf("write %s: %w", r.As, err)
+	}
 	out := []byte(data)
 	if r.Op == ">>" {
-		old, err := fs.ReadFile(r.Path)
+		old, err := fs.ReadFile(r.Rel)
 		if err != nil && !errors.Is(err, iofs.ErrNotExist) {
-			return fmt.Errorf("write %s: %w", r.Path, err)
+			return fmt.Errorf("write %s: %w", r.As, err)
 		}
 		out = append(old, out...)
 	}
-	if _, err := fs.Write(r.Path, out, fileservice.WriteOptions{Perm: 0o644, KeepPerm: true}); err != nil {
-		return fmt.Errorf("write %s: %w", r.Path, err)
+	if _, err := fs.Write(r.Rel, out, fileservice.WriteOptions{Perm: 0o644, KeepPerm: true}); err != nil {
+		return fmt.Errorf("write %s: %w", r.As, err)
 	}
 	return nil
 }
