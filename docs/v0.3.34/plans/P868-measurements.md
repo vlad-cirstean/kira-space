@@ -338,3 +338,50 @@ Verdict: lever candidate only for the new-tree path (above 100 ms wall and up to
 dirs); the existing-dirs path costs 0.17 s wall / 0.33 s CPU and 1 pass, no lever.
 Status: open for analyst (new-tree)
 
+### P868-05b Git graph UI: `graph-scroll`
+Command: `bunx playwright test -c apps/kira-space/playwright.perf.config.ts --project=perf graph-scroll` x3 (WebKit,
+mocked graph stream, N=10000 commits). Host: load1 0.93 at lock start; the loop's `LOADAVG` read 0.93 / 1.78 / 2.14
+at the starts of the 3 runs (other streams' load rose after the lock was taken; runs 2 and 3 are above the 1.0 gate
+and are shown for the spread only).
+
+| metric | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| graph open to first rows, ms | 5075 | 4862 | 4793 |
+| flick down 7934 px: p50 / p95 / max ms, frames over 50 ms | 16 / 23 / 34, 0 | 16 / 23 / 37, 0 | 16 / 22 / 29, 0 |
+| flick up: p50 / p95 / max | 16 / 17 / 24 | 16 / 17 / 21 | n/a (output cut) |
+| hard flick 16,601 px: p50 / p95 / max | 16 / 20 / 30 | 16 / 19 / 29 | n/a |
+| RSS peak MB (start 543-567) | 593-602 | 589-604 | 587 |
+
+No earlier `graph-scroll` figure is recorded in `docs/PERF.md` (no `graph-open` or `first rows` text), so there is no
+regression comparison; against the Go side (`TestGraphStreamPerf` first chunk 180 ms, P868-05) the UI first rows
+at 4.8-5.1 s for 10,000 commits is the number to look at: the wait is the UI side (decode, layout, first paint of the
+graph under WPE software rendering), not the Go stream. It is above the 100 ms user-wait line, but the probe's N=10000
+and WebKit WPE cost (JS 1.8x, DOM 2.9x slower than Chromium here) make absolute ms unreliable; Chromium was not run.
+Scroll frames are at the 16 ms frame with p95 at most 23 ms: no lever for scroll.
+Verdict: scroll: no lever. First rows 4.8-5.1 s: lever candidate for the analyst (compare with Chromium before acting;
+tied to the known item "Space repo-graph specs time out on first paint under heavy load").
+Status: open for analyst (first rows)
+
+## Summary of baselines
+
+| area | verdict | number that decides |
+|---|---|---|
+| 1 Startup | Go: `TaskBoard.Recover` 43 ms of 66 ms `Build` CPU (65%) but about 6-7% of cold start; frontend: single 4.35 MB entry chunk, about 290 ms long tasks of 565-595 ms to first card | lever (frontend entry chunk), Recover candidate |
+| 2 Board backend | no lever | Warm 9.57 ms, Hit 64 ns, 50 repos x 200 tasks 62 ms |
+| 3 Board frontend | lever | one push: 390-440 component updates, 8-11 `AdeTaskCard` updates for 10 mounted cards, 44-60 ms to paint |
+| 4 Bridge round trips | ADE: no lever; review window: lever candidate | duplicated `review.fileDiff` on every file open, duplicated `review.comment.list` |
+| 5 Git graph and review | Go and review UI: no lever (`markMany` 1506 files 0.85 s stays the known open item); graph UI first rows 4.8-5.1 s candidate | |
+| 6 Trees and lists | ADE tree scroll: no lever; ADE tree expand 171 ms (5k) / 321 ms (50k) candidate; review `FileTree` at 50k: filter 811 ms, scroll p50 35 ms candidate | |
+| 7 Watchers | new-tree path candidate (up to 3.5 s CPU for 10,000 files); existing dirs no lever | |
+| 8 Memory | no lever, no growth; WebKit ade-idle +59.2 vs +33.4 recorded flagged | |
+| 9 Grid | not measured: closed by §2.19 unless a budget fails; `budgets.spec.ts` was not run in this stage | |
+
+Not measured: Studio tab switch and repo open bridge counts (no mocked world, no Docker), frame cost of a push while
+scrolling the board, board and repo refresh counts per checkout in watchers (flow-harness test needed), query counts
+per board build (`boardHarness` hides its `*sql.DB`), WebKit boot, `Profiler` CPU attribution of the 290 ms entry
+chunk evaluation, `VirtualList.vue` consumers outside the two trees, area 9 grid budgets.
+
+Probes added (report-only, committed): `internal/ade/board_scaled_bench_test.go`,
+`internal/flows/adeflow/startup_probe_test.go`, `internal/fswatch/watch_perf_test.go`,
+`tests/perf/{ade-calls,heap-ade-push,heap-startup,tree-lists}.spec.ts`, additions to `tests/perf/review-window.spec.ts`
+(`REVIEWCALLS`, `REVIEWFLICK`).
