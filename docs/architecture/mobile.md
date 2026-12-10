@@ -29,7 +29,7 @@ Phone web server for agents.
 - /api/ade/sessions, /api/agent/sessions and their SSE channels drop cwd (withoutCwd).
 - Write chain per route: csrfGuard (Origin check, also on the upgrade), deadline, withDevice, requirePerm, writeLimit, idempotency (POST), audited, handler. Handlers call the same AdeTaskService methods as desktop via bridge.MobileWriter, so validation and error text match; no ADE rule lives in mobileweb.
 - Per-device permissions are can_write ("Changes") and can_agent_input ("Agent input") (migration 0022), plus global mobile.agentInput (default off); agent input needs both. New pairings get write on and agent input off; pre-0022 rows get both off. Only the desktop pane sets them.
-- Permission refusals return 403 E_WRITE_OFF or E_AGENT_INPUT_OFF. Turning agent input off (global or per device) or revoking a device ends its terminal holds.
+- A step move that carries `notes` needs agent input (global and device): notes become the next agent's prompt. The phone step move has no `closeSessions` field (400). Permission refusals return 403 E_WRITE_OFF or E_AGENT_INPUT_OFF. Turning agent input off (global or per device) or revoking a device ends its terminal holds.
 - Every mobile write except /api/pair needs an Idempotency-Key header (UUID per user intent, reused on retry). The store is an expirable LRU keyed deviceID|key, 1024 entries, 10 min. Same key and path replays the stored response; another path gives 422 E_IDEMPOTENCY_MISMATCH; still running gives 409 E_IN_FLIGHT; 5xx results are not stored.
 - Write rate per device is 1/s burst 10; terminal attach is 1 per 2 s burst 3.
 - `E_TASK_NO_REPO` answers 409 (P598): the phone cannot choose a repo, so a start on a task with no repo shows the catalog text.

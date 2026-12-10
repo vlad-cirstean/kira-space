@@ -43,6 +43,11 @@ func writeRateLimited(w http.ResponseWriter) {
 // writeServiceError maps a bridge error to a status; internal failures are logged and answered
 // generically, so the phone never sees paths or driver text.
 func writeServiceError(w http.ResponseWriter, err error) {
+	var refused agentInputRefused
+	if errors.As(err, &refused) {
+		writeJSON(w, http.StatusForbidden, refused.body)
+		return
+	}
 	var ie *ipcerr.Error
 	if errors.As(err, &ie) {
 		switch ie.Code {
