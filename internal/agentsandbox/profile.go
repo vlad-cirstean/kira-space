@@ -110,6 +110,17 @@ func Profile(p Policy, rt Runtime) string {
 		b.rule("allow", "file-write*", subs(p.Allow)...)
 	}
 
+	if len(p.GrowDirs) > 0 {
+		// A new worktree's own `.git` pointer stays read-only too: git follows it unsandboxed.
+		b.section("worktree dirs")
+		b.rule("deny", "file-write*", subs(p.Frozen)...)
+		ptrs := make([]string, len(p.GrowDirs))
+		for i, g := range p.GrowDirs {
+			ptrs[i] = rx("^" + regexp.QuoteMeta(g) + `/[^/]+/\.git$`)
+		}
+		b.rule("deny", "file-write*", ptrs...)
+	}
+
 	if p.Access == AccessWrite {
 		b.section("worktrees")
 		b.rule("allow", "file-write*", subs(p.Write)...)

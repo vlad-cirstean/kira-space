@@ -103,6 +103,7 @@ func (b *TaskBoard) sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.Ste
 			return in, err
 		}
 		in.Allow = append(slices.Clone(in.Allow), allow...)
+		in.GrowDirs = allow
 	}
 	switch {
 	case l.path == l.worktree:

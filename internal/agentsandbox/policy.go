@@ -32,8 +32,11 @@ type Policy struct {
 	Read      []string
 	Allow     []string
 	DenyWrite []string
-	Network   bool
-	Git       []GitLayout
+	// GrowDirs are Allow dirs where new worktrees will appear; Frozen are the worktrees already in
+	// them, which the run may not write. Pointer `.git` files under GrowDirs are write-denied.
+	GrowDirs, Frozen []string
+	Network          bool
+	Git              []GitLayout
 	// Scratch is TMPDIR's parent: <AgentDir>/sandbox/<runID>.
 	Scratch string
 	// Cache is the shared build-cache root, <AgentDir>/sandbox-cache.
@@ -81,8 +84,10 @@ type Input struct {
 	// ReadFiles are launch files outside ConfigDir's run-keyed names; each becomes a literal read
 	// allow.
 	ReadFiles []string
-	Ports     []int
-	Branch    map[string]string
+	// GrowDirs: see Policy; each must also be in Allow.
+	GrowDirs []string
+	Ports    []int
+	Branch   map[string]string
 }
 
 type Denial struct {
@@ -165,6 +170,19 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 	p.Allow = allowExtra
 	if p.DenyWrite, err = resolveDenyWrite(in.DenyWrite, rt.Home); err != nil {
 		return Policy{}, nil, err
+	}
+	for _, g := range in.GrowDirs {
+		r, err := real(g)
+		if err != nil {
+			continue
+		}
+		p.GrowDirs = appendUnique(p.GrowDirs, r)
+		kids, _ := os.ReadDir(r)
+		for _, k := range kids {
+			if k.IsDir() {
+				p.Frozen = appendUnique(p.Frozen, filepath.Join(r, k.Name()))
+			}
+		}
 	}
 	for _, f := range in.ReadFiles {
 		r, err := real(f)
