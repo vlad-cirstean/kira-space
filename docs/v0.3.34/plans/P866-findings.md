@@ -734,3 +734,119 @@ Still unread, with reasons:
 
 Counts R3 second pass: critical 0, high 0, medium 0, low 0. Handover items 0. R3 totals: critical
 0, high 0, medium 1, low 1; handover 0.
+
+## R4: Local machine, hosts, secrets, supply chain
+
+Base: `a0c2fa652`. Builds on R2-04 (Seatbelt reaches every unix socket, runner socket included)
+and R2-07 (hook relay token per daemon); not re-reported. No reachable R4 defect found: every
+candidate below failed the bar (no attacker-controlled input reaches it, or attacker already holds
+the same uid).
+
+### Handover (R4)
+
+- Orchestrator (process file, not a stream file): root `CLAUDE.md` "CLI credentials" says guard G5
+  enforces under `githost/`, `issuetracker/`, `internal/docker`, `internal/harness/claude`. No
+  `issuetracker` package and no acli code exist anywhere in the tree. G5
+  (`internal/conventiontest/conventions_test.go`) covers `githost/*`, `cliprobe`, `configsync`
+  host-adapter checks, `internal/docker`, `internal/harness/{claude,opencode}`, `internal/agentport`.
+  `docs/architecture/cli-credentials.md` lists the real set. Doc drift only, no exposure: fix the
+  CLAUDE.md path list when touching it.
+
+### Not findings (R4)
+
+- Runner desktop role (`daemon/conn.go` `*proto.Serve` with `RoleDesktop`, `git.go` `deskSlot`):
+  any peer that passes the uid check can claim the desktop link. Peer check (`peercred_linux.go`
+  SO_PEERCRED, `peercred_darwin.go` LOCAL_PEERCRED, refuse elsewhere) runs before handshake;
+  socket 0600 in 0700 state dir; short-dir fallback checks owner. Same uid already owns the
+  socket, so no new boundary. From the sandbox it is reachable only through R2-04, whose fix
+  closes it.
+- Host link: `docker exec -u 1000:1000` into `kira-host-<id>`; container (`dockerhost/container.go`
+  `create`) runs unprivileged, init on, volumes only, no binds, no extra caps. Daemon and agents
+  share the container uid by design (`docs/architecture/runner.md`).
+- Host git relay (`hosts/hostgit/ops.go`): repo ID, absolute path shape and `CheckBranch`
+  (`git check-ref-format`) checked; push needs `OwnsBranch` and refuses the default branch;
+  credentials stay desktop side. `client/git.go` `ServePack` refuses anything but upload-pack.
+- Ship (`hostplace/ship.go` `shipPaths`): regex copies any regular file under `ShipRoots`
+  (`os.TempDir()`, Kira home) named in a launch command into the host's work dir. Interactive
+  launch runs hooks before `agent.WithPrompt` adds the prompt (`ade/tracker.go`
+  `applyLaunchHooks`, `claude/interactive.go:81`); headless ships only the Kira-built script, prompt
+  on stdin. No attacker text reaches the scan. Hardening idea: ship an explicit file list instead
+  of scanning the command.
+- Remote `withoutDesktopPaths` (`agentrunner/host.go`) strips statusline socket, token and curl
+  for host runs. Setup run-script, scripts, rebase, review and sandbox refuse on host
+  (`ade/setup.go` `refuseOnHost`).
+- `localsock`: `MkdirTemp` 0700, socket 0600, token ≥16 bytes, HMAC `TokenFor`. `gitaskpass`
+  broker: constant-time token compare plus per-op ID live only inside `WithOp`. `gitcred` prompt
+  text renders as text in `GitCredentialDialog.vue`.
+- `localauth`: `confirmed` honored only when OS auth is unavailable; 5-minute grace checks
+  monotonic and wall clock. Every reveal path (`bridge/keptvars.go`, `bridge/variables.go`,
+  `bridge/connections.go`) goes through `localauth.Gated`.
+- `secrets`: AES-GCM, scope as AAD, `kira:v3:` prefix, no plaintext passthrough.
+  `KIRA_INSECURE_SECRETS` is Linux-only and set only by `ipcfixture`/`flowharness`. macOS keyring
+  replaces a wrong-length foreign item: only a same-uid process can plant one.
+- `mcpauth`: 7-day TTL, salted hash at rest, `Check` verifies hash before expiry; helper plaintext
+  mirror 0600 in Kira home, helper script 0700.
+- Agent API secrets (`agentapi/policy.go`, `resolve.go`, `apiaccess/hostrule.go`): secret hosts
+  checked on every redirect hop; host rules refuse path, userinfo, wildcard IP; plain http only by
+  explicit rule or loopback. Default-rule hop gap is R2-08.
+- Environments and Postman: imported secret vars sealed before write; collection import drops
+  secret values; `postman/parse.go` strips auth and blanks secrets in `origin_json`; export writes
+  secret value `""`. `ade/scriptref.go` `referenceEnv` masks secrets.
+- Configsync: pull only, nothing pushed. `readTree` takes `module/file` blobs only, skips
+  symlinks, filters by `syncableFile`; YAML must parse before `sharedProblem` runs; apply is
+  explicit, journaled, backed up under `<home>/backups/configsync-*`, with a Runs-commands badge.
+  Gate misses non-string credential scalars (`password: 123456`) and `${` strings: shared
+  repo content the user reviews before apply, so hardening only.
+- G5 sweep: grep of `apps/` and `internal/` finds no credential env reads (only `GIT_ASKPASS`,
+  `SSH_AUTH_SOCK`, `KIRA_INSECURE_SECRETS`) and no `~/.ssh`, `.aws`, `.kube`, `.npmrc` reads.
+  `internal/docker/endpoint.go` reads context `meta.json` only; TLS via `go-connections`
+  paths. `skipVerify` when `DOCKER_CERT_PATH` is set without `DOCKER_TLS_VERIFY` (line 221) mirrors
+  the docker client's `FromEnv`. agentport opencode `config.json` is the documented allowlist entry.
+- Updater (`internal/appupdate`): index fetch over default-verify TLS; `install.sh` from GitHub
+  raw, 256 KiB cap, contract marker checked, temp file via `os.CreateTemp`, tag validated by
+  `releaseline.Version`; renderer sends no URL or version. `scripts/install.sh`: curl
+  `--proto =https --proto-redir =https --tlsv1.2`, sha256 from release index checked, version must
+  equal tag, `mktemp` dirs, `codesign --verify --deep --strict`. Codesign does not pin Team ID;
+  integrity anchor is GitHub TLS plus digest, so hardening only. `apps/kira-space/internal/updates`
+  is a change-tracking catalog, no network.
+- `bun run audit:js`: 0 blocking; 4 moderate (`glob` GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g;
+  `minimatch` GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4) reach the tree only through
+  `testcontainers` (dev dependency, `bun pm why`). Not shipped.
+- `bun run audit:go` (under machine lock): root-linux, root-darwin, `apps/kira-space/tests/claude`
+  all called 0, imported-only 0, required-only 0.
+- `bun run lint:licenses`: within baseline; 10 "review" entries (MPL, OFL, LGPL libvips,
+  CC-BY, EPL/GPL elkjs) are all open source.
+- Audit gaps (coverage, not exposure): none of the three scans the `kira-dev` image contents
+  (Node, Go, bun, uv, Claude Code npm; base pinned by digest, snapshot apt, sha256-checked
+  toolchains), Wails native deps or `install.sh`. `lint:licenses` skips 159 lock entries not
+  installed on this platform.
+
+### Coverage (R4)
+
+Read: `internal/runner/daemon/{peercred*.go,paths.go,conn.go,server.go,git.go}`,
+`internal/runner/client/git.go`, `hosts/hostgit/{ops,mirror}.go`, `hosts/dockerhost/container.go`,
+`images/kira-dev.Dockerfile`, `hosts/hostplace/ship.go`, `appwire/hosts.go`,
+`agentrunner/{host,runs}.go`, `ade/{tracker,setup,scriptref}.go`,
+`harness/claude/{interactive,headless}.go`, `internal/localsock/localsock.go`,
+`gitaskpass/{broker,wire}.go`, `gitcred/relay.go`, `bridge/gitcredential.go`,
+`GitCredentialDialog.vue`, `localauth/*.go`, `bridge/{keptvars,variables,connections}.go` reveal
+paths, `environments/{reveal,lifecycle}.go`, `secrets/{cipher,keyring_darwin}.go`,
+`mcpauth/{token,helperscript}.go`, `agentapi/{policy,resolve}.go`, `apiaccess/hostrule.go`,
+`postman/{parse,write}.go`, `configsync/{gate,plan,mirror,modules}.go`,
+`docs/architecture/{config-files,cli-credentials}.md`, `conventiontest/conventions_test.go` (G5,
+G8), `internal/docker/endpoint.go`, `appupdate/{checker,install}.go`, `scripts/install.sh`,
+`scripts/checks/{jsaudit,govuln,licenses}.ts` and baselines. Ran `audit:js`, `audit:go`,
+`lint:licenses`.
+
+Still unread, with reasons:
+- `internal/runner/transport/{procstdio,transport}.go` and `proto/handshake.go`: framing and
+  version negotiation behind the peer-uid check; same uid on both ends, no trust boundary inside.
+- `hosts/{manager,store}.go`, `hoststore`: host record CRUD; record checks covered in R3
+  (`hosts/record.go`).
+- `agentrunner` adoption internals beyond `ReattachAll` doc: reattach runs inside the same uid and
+  container.
+- slog attribute sweep for secrets in logs and backup file modes under `<home>/backups`: not
+  reached in this pass' budget. No telemetry or crash-report library exists in `go.mod` or
+  `package.json` (grep), so no telemetry egress to check.
+
+Counts R4: critical 0, high 0, medium 0, low 0. Handover items 1 (orchestrator, doc drift).
