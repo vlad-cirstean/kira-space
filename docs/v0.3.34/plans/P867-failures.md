@@ -267,6 +267,44 @@ repeats; the repeats reached are listed (passes / tests per file). `load1` after
 | GI | ipc-frontend `mariadb.frontend` | 40/40, 0 failed |
 
 
+### S2 idle runs (no busy loops, 4 workers, other streams still running: `load1` 1.7 to 12)
+
+| Input | Result |
+|---|---|
+| `go test -race -shuffle=on ./internal/runner/...` (fault suite, 32 seeds) | pass, 89 top-level tests, 128 s |
+| `KIRA_RUNNER_SOAK=10m go test -race -run '^TestRunnerSoak$' ./internal/runner/runnertest` | pass, 612 s; 2869 sessions, 3 daemon kills, 9 client restarts; daemon fds 17 to 16, goroutines 21 to 15 |
+| gitflow `TestCredentialRoutes` (`-count=20`, load) | 20/20, 246 s |
+| bun `bun run test:unit` x10 | 10/10 runs, 2050 pass 0 fail each (26 s per run) |
+| bun P867-19 trio (`api-variables-reveal-grace-expiry`, `api-secret-reveal-expiry-round2`, `scan`) in both orders x5 | 10/10, 24 pass each |
+| mobile-ios `--repeat-each=5` (all specs) | 305 passed, 0 failed |
+| mobile-insecure `--repeat-each=5` | 5/5 |
+| ipc-frontend `--repeat-each=2` (all `*.frontend.spec.ts` present) | 14/14 |
+| ui-clipboard `--repeat-each=5` | 30/30 |
+| e2e-real `boot-real`, `multiwindow-real`, `prompts-two-windows-real`, `terminal-real` `--repeat-each=10`, `--workers=2` | 50/50 (10, 20, 10, 10), 370 s |
+| ui-heap `--repeat-each=5` | 14/15: new failure P867-22 |
+
+### New failures found in S2
+
+### P867-22 apps/kira-space/tests/ui/studio/slick-grid-layers.spec.ts (P848 test, ui-heap)
+Kind: flake
+Repro: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers bunx playwright test -c apps/kira-space/playwright.config.ts --project=ui-heap --repeat-each=40 --workers=4 tests/ui/studio/slick-grid-layers.spec.ts`; 6/40 failed idle (`P848` test only, `P859` 40/40), 0/40 under load (8 busy loops, `--workers=8`); first seen 1/5 in the ui-heap `--repeat-each=5` run; base same tree (no code changed in this campaign yet)
+Symptom: `slick-grid-layers.spec.ts:79` `expect(await probe.canvasLayers()).toBe(0)` Received: 123 (the same value in all failures)
+Root cause: hypothesis: line 79 samples the CDP layer count once, right after the vertical fling (`scrollTop += 3000`), a non-retrying read of a transient compositor state; line 70 (same read after the mid scroll) passes. Failure is idle-only (heavy load slows the scroll so layers drop first), which fits a race between the fling and layer release rather than a load-induced timeout. Triage confirms whether the layers are production (grid rows promoted by the fling, Owner C) or a late-sampled test read (`expect.poll` on `canvasLayers() === 0` for B).
+Fix: triage: wait on the real signal (poll the layer count to 0) if the test is early; else production grid fix.
+Files to touch: candidate `apps/kira-space/tests/ui/studio/slick-grid-layers.spec.ts`; production `apps/kira-space/frontend/src/studio/views/{grid,shared/slick}` if triage finds layers are real
+Owner: B (test read) or C (production grid), triage decides
+Status: open
+
+### P867-11 confirmed: apps/kira-space/internal/adapters/abort_test.go (`TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue`)
+Kind: flake
+Repro: `go test -race -shuffle=on -count=40 -run '^TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue$' ./apps/kira-space/internal/adapters/`; 1/40 idle, 1/40 under load; each time the first run in the process (run 1 of 40, 113 to 240 ms elapsed, runs 2 to 40 pass at about 200 ms test time). Standalone compiled test binary, `-test.count=1` x10 while another stream held load1 at 27: 10/10 failed (not a clean idle sample)
+Symptom: `abort_test.go:40: RunWithAbortRace returned after 113.367132ms, want it to return promptly on ctx.Done()`
+Root cause: hypothesis: the `elapsed > 100*time.Millisecond` bound wraps a 20 ms cancel plus first-use cost of `-race` goroutine/timer setup in a cold process; the bound is a wall-clock guess, so `-count=1` (the normal CI run) hits the cold path every time under any load. Triage confirms with an idle `-count=1` loop.
+Fix: triage: assert the return came before the 200 ms issue timer (the real contract: returns on `ctx.Done()` before issue finishes), not a fixed 100 ms.
+Files to touch: `apps/kira-space/internal/adapters/abort_test.go`
+Owner: B
+Status: open
+
 ## Handover
 
 - To Stream A: `internal/docker/endpoint.go:194` builds `&http.Client{Transport: &http.Transport{TLSClientConfig: cfg}}` for TLS docker hosts with no dial or TLS-handshake timeout. Calls carry a ctx, so a caller with no deadline hangs on a dead remote host. Low risk; evidence is code only. Proposed: `DialContext` with a `net.Dialer{Timeout}` and `TLSHandshakeTimeout`.
