@@ -221,8 +221,18 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   await page.mouse.wheel(0, 2400);
   await expect.poll(firstLine).not.toBe(atTop);
   // The find bar re-reveals its match after the wheel settles: compare the settled position.
-  await page.waitForTimeout(1000);
-  const scrolled = await firstLine();
+  await expect
+    .poll(
+      async () => {
+        const current = await firstLine();
+        const still = current !== undefined && current === previous;
+        previous = current;
+        return still;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
+  const scrolled = previous;
   expect(scrolled).not.toBe(atTop);
 
   await roundTrip(page, 'studio', 'api');

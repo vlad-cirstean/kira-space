@@ -124,10 +124,24 @@ export function runtimeErrorBody(code: string, message: string, details?: unknow
 
 const runtimeJsCache = new Map<string, Buffer>();
 
+/** Publishes the bundle's private event-listener map as `globalThis.__wailsListeners`, so a test
+ * can wait until a view has subscribed (`waitForWailsListener`) instead of re-emitting. The bundle
+ * is minified: the map's local name comes from the dispatcher (`dispatchWailsEvent=f` ...
+ * `function f(e){let t=MAP.get(e.name)`). A bundle shape change fails here, loudly. */
+function exposeListeners(bundle: Buffer): Buffer {
+  const src = bundle.toString('utf8');
+  const dispatcher = /dispatchWailsEvent=(\w+)/.exec(src)?.[1];
+  const map = dispatcher
+    ? new RegExp(`function ${dispatcher}\\(e\\)\\{let t=(\\w+)\\.get\\(e\\.name\\)`).exec(src)?.[1]
+    : undefined;
+  if (!map) throw new Error('wails runtime.js: event listener map not found (bundle changed?)');
+  return Buffer.from(`${src}\n;globalThis.__wailsListeners=${map};\n`);
+}
+
 async function serveWailsRuntimeJs(route: Route, runtimeJsPath: string): Promise<void> {
   let body = runtimeJsCache.get(runtimeJsPath);
   if (!body) {
-    body = await readFile(runtimeJsPath);
+    body = exposeListeners(await readFile(runtimeJsPath));
     runtimeJsCache.set(runtimeJsPath, body);
   }
   await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
@@ -326,6 +340,19 @@ export async function installControlMocks(
     release,
     respond: (channel, response) => void responders.set(channel, response),
   };
+}
+
+/** Resolves once a view has subscribed to `name` through the real runtime's `Events.On`. */
+export async function waitForWailsListener(page: Page, name: string): Promise<void> {
+  await page.waitForFunction((n) => {
+    const map = (
+      globalThis as unknown as {
+        __wailsListeners?: Map<string, { length?: number; size?: number }>;
+      }
+    ).__wailsListeners;
+    const found = map?.get(n);
+    return (found?.length ?? found?.size ?? 0) > 0;
+  }, name);
 }
 
 /** Delivers a pushed Wails event into a page running real runtime.js, which

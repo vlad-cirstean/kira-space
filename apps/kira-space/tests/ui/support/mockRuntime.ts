@@ -8,6 +8,7 @@ import {
   resolveWailsRuntimeJsPath,
   emitWailsEvent as sharedEmitWailsEvent,
   installControlMocks as sharedInstallControlMocks,
+  waitForWailsListener as sharedWaitForWailsListener,
 } from '@workbench/testing/ui/mockRuntime';
 import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
 import { STUDIO_TAB_KIND_MODE, type StudioTabKind } from '../../../frontend/src/state/tabDomain';
@@ -916,3 +917,4 @@ function emulateAdeTaskPush(page: Page): void {
 }
 
 export const emitWailsEvent = sharedEmitWailsEvent;
+export const waitForWailsListener = sharedWaitForWailsListener;

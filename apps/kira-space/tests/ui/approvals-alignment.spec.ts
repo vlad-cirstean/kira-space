@@ -399,17 +399,18 @@ async function show(page: Page, item: ApprovalItem) {
 }
 
 async function checkItems(page: Page, items: ApprovalItem[]) {
+  // Accumulators live for one call (one viewport): sharing them across tests mixes viewports.
+  const acc = { approveRights: [] as number[], dtX: [] as number[], ddX: [] as number[] };
   for (const it of items) {
     await show(page, it);
-    await checkItem(page);
+    await checkItem(page, acc);
   }
 }
 
-const approveRights: number[] = [];
-const dtX: number[] = [];
-const ddX: number[] = [];
-
-async function checkItem(page: Page) {
+async function checkItem(
+  page: Page,
+  { approveRights, dtX, ddX }: { approveRights: number[]; dtX: number[]; ddX: number[] },
+) {
   const dialog = page.locator(t('approvals-dialog'));
   const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
   const sections = dialog.locator('section[data-kind]');

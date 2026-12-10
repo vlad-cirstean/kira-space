@@ -17,7 +17,7 @@ import {
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
+import { emitWailsEvent, waitForWailsListener } from './support/mockRuntime';
 import { restoredRepoTabs } from './support/repoFiles';
 import type { ControlSnapshot } from './support/types';
 
@@ -96,12 +96,9 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
   await expect(page.locator(t('repo-diff-editor'))).toBeVisible();
   await expect(page.locator('.monaco-diff-editor .monaco-editor').first()).toBeVisible();
   await page.locator('.monaco-diff-editor .monaco-editor').first().click();
-  await expect(async () => {
-    await emitWailsEvent(page, IPC.viewFind, undefined);
-    await expect(page.locator('.monaco-editor .find-widget.visible').first()).toBeVisible({
-      timeout: 500,
-    });
-  }).toPass();
+  await waitForWailsListener(page, IPC.viewFind);
+  await emitWailsEvent(page, IPC.viewFind, undefined);
+  await expect(page.locator('.monaco-editor .find-widget.visible').first()).toBeVisible();
 });
 
 test('the ADE panel width comes back from the stored layout', async ({ relaunch }) => {

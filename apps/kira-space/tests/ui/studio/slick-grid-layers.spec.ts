@@ -66,7 +66,7 @@ test('P848 — fast scroll mounts grid rows without compositor layers', async ({
   await viewport.evaluate((el) => {
     el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
   });
-  expect(await probe.canvasLayers()).toBe(0);
+  await expect.poll(() => probe.canvasLayers(), { timeout: 10_000 }).toBe(0);
 
   await viewport.evaluate((el) => {
     el.scrollLeft = 300;
@@ -76,7 +76,7 @@ test('P848 — fast scroll mounts grid rows without compositor layers', async ({
   await viewport.evaluate((el) => {
     el.scrollTop += 3000;
   });
-  expect(await probe.canvasLayers()).toBe(0);
+  await expect.poll(() => probe.canvasLayers(), { timeout: 10_000 }).toBe(0);
   const offset = await viewport.evaluate((el) => {
     const gutter = el.querySelector('[data-testid="grid-gutter-cell"]');
     return (

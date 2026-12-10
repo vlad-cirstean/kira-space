@@ -724,9 +724,10 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await expect(countTip).toContainText(/1,000,000/);
 
   const countsBeforeRefresh = await readOpsCount(stream, DATA_OP.count);
+  const readsBeforeRefresh = await readOpsCount(stream, DATA_OP.read);
   await page.click('[data-testid="toolbar-refresh"]');
-  // Refresh invalidates the count asynchronously; no DOM signal marks it done.
-  await page.waitForTimeout(200);
+  // Refresh invalidates the count and refetches the page together: the new read marks it done.
+  await expect.poll(() => readOpsCount(stream, DATA_OP.read)).toBeGreaterThan(readsBeforeRefresh);
   await countButton.click();
   await expect.poll(() => readOpsCount(stream, DATA_OP.count)).toBe(countsBeforeRefresh + 1);
 

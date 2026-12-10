@@ -67,14 +67,31 @@ async function reveal(dialog: Locator, id: string) {
   const row = dialog.locator(t(`ade-port-item-${id}`));
   await list.evaluate((el) => {
     el.scrollTop = 0;
+    return new Promise<void>((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done())),
+    );
   });
-  await dialog.page().waitForTimeout(150);
-  for (let i = 0; i < 40 && (await row.count()) === 0; i++) {
-    await list.evaluate((el) => {
-      el.scrollTop += 150;
-    });
-    await dialog.page().waitForTimeout(80);
-  }
+  // Each poll step scrolls on until the virtualized list mounts the row; no fixed settle wait.
+  await expect
+    .poll(
+      async () => {
+        if ((await row.count()) > 0) {
+          // Mounted rows can sit in the overscan: bring it into view, then report it visible.
+          await row.scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => undefined);
+          return row.isVisible();
+        }
+        // Two frames let the virtualizer render the new window before the next look.
+        await list.evaluate((el) => {
+          el.scrollTop += 150;
+          return new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          );
+        });
+        return false;
+      },
+      { timeout: 30_000, intervals: [50, 80] },
+    )
+    .toBe(true);
   await expect(row).toBeVisible();
 }
 
