@@ -23,7 +23,7 @@ Root cause: hypothesis: `fakeBackend` exposes `connectCount` but no "entered and
 Fix: triage: wait on a backend-entered channel or `connectCount` poll, not a sleep.
 Files to touch: candidate `apps/kira-space/internal/connections/service_test.go`
 Owner: B
-Status: open
+Status: fixed 59fa74be3: 13 sleeps replaced by connect/disconnect entry signals and `testx.WaitBlocked` on the parked Connect; the 200 ms and 300 ms absence windows stay (commented). `go test -race -count=1` ok. Rerun: pending (see Result draft)
 
 ### P867-02 apps/kira-space/internal/gitsession/{changerequests,subscriber,registry,walk}_test.go
 Kind: flake
@@ -33,7 +33,7 @@ Root cause: hypothesis: fixed sleeps shorter than a debounce or linger under loa
 Fix: triage: expose the event the sleep waits on (runner spawn counter poll with deadline, linger timer injected as fake clock).
 Files to touch: candidate `apps/kira-space/internal/gitsession/{changerequests,subscriber,registry,walk}_test.go`
 Owner: B
-Status: open
+Status: fixed af96d1fda: `FireSettled` pump barrier, `WaitBlocked` on parked fetch, subscriber and walk goroutines; registry 20 ms is an absence window (kept, commented, not a defect). Rerun count 20 whole package: ok (idle)
 
 ### P867-03 apps/kira-space/internal/flows/windowflow/{termmove,tabmovemany}_test.go
 Kind: flake
@@ -43,7 +43,7 @@ Root cause: hypothesis: positive wait on an async echo with a sleep; the hold bu
 Fix: triage: wait on the terminal's held-byte count (or the coalescer's flush event) for the typed marker.
 Files to touch: candidate `apps/kira-space/internal/flows/windowflow/{termmove,tabmovemany}_test.go`
 Owner: B
-Status: open
+Status: fixed 7d39b45c1: waits on `Registry.HeldOutput` (new accessor) instead of 60 ms and 300 ms sleeps. Rerun: pending (see Result draft)
 
 ### P867-04 apps/kira-space/internal/flows/adeflow/{runner,artifactsopen}_test.go
 Kind: flake
@@ -53,7 +53,7 @@ Root cause: hypothesis: same family as P867-03; the settle window is a guess of 
 Fix: triage: wait on the held input or the board push event named in the comment.
 Files to touch: candidate `apps/kira-space/internal/flows/adeflow/{runner,artifactsopen}_test.go`
 Owner: B
-Status: open
+Status: fixed 7d39b45c1 for `runner_test` (held-input wait). `artifactsopen_test` 129 and 135 not changed: quiescence settle for in-flight artifact confirm jobs with no idle signal; a signal needs `ade/board.go` `goTracked` (Stream C). S2: 0 failures in 40 idle and 69 loaded. Handed to C (Handover). Rerun: pending
 
 ### P867-05 internal/runner/daemon/session_test.go, internal/runner/runnertest/chaos_misc_test.go
 Kind: flake
@@ -63,7 +63,7 @@ Root cause: hypothesis: attach, flush and queue states have no observable signal
 Fix: triage: poll the session's attach generation, durable seq or queue length.
 Files to touch: candidate `internal/runner/daemon/session_test.go`, `internal/runner/runnertest/chaos_misc_test.go`
 Owner: B
-Status: open
+Status: fixed 6761da8b2: attach, meta Pid, disk-full hit and hook queue signals; `isDone` for the chaos pair. Daemon count 40: ok. A new sibling race (P867-27) found and fixed in the same package
 
 ### P867-06 apps/kira-space/internal/ade/{remoteop,opdedupe,statewriter,rebasecheck}_test.go
 Kind: flake
@@ -73,7 +73,7 @@ Root cause: hypothesis: positive waits on goroutine progress; opdedupe 44 cancel
 Fix: triage: join-count or loaded flag poll; backoff through an injectable delay.
 Files to touch: candidate the four test files above
 Owner: B
-Status: open
+Status: fixed a9b7d1f11: steered clock in `rebasecheck` (`now` field, production), `WaitBlocked` on `holdRemoteSlot` and `joinOp`, open counter for `stoppedHost`. Rerun: pending
 
 ### P867-07 apps/kira-space/internal/adapterhost/session_test.go, internal/agentmcp/{persist,mcp}_test.go
 Kind: flake
@@ -83,7 +83,7 @@ Root cause: hypothesis: sleep stands in for "writer goroutine took the frame" an
 Fix: triage: use the existing `store.entered` style handshake, or poll queue length.
 Files to touch: candidate the three test files
 Owner: B
-Status: open
+Status: fixed a638dd38e: `queuedBytes==0` and `WaitBlocked("sync", unpersist)`, `fakeSpace` call wait. Rerun idle count 40 adapterhost and agentmcp: ok
 
 ### P867-08 internal/appevent/coalescer_test.go, internal/terminal/coalescer_hold_test.go, internal/scriptruns/scheduler_test.go, internal/shell/window_test.go
 Kind: flake
@@ -93,7 +93,7 @@ Root cause: hypothesis: ordering by sleep. scheduler_test 212: `Reload` not yet 
 Fix: triage: `clock.BlockUntil(1, ...)` after `Reload` (already used at 197); read the debounce constant for window_test.
 Files to touch: candidate the four test files
 Owner: B
-Status: open
+Status: fixed 45c5f0d32 for appevent, scriptruns, shell `window_test`; terminal `coalescer_hold_test` not a defect (assertions are timing-independent), the shell detach 500 ms is an absence window (kept). Rerun idle count 40 appevent, scriptruns, terminal: ok; shell: ok after P867-24
 
 ### P867-09 apps/kira-space/internal/adapters/sqlite/sqlite_test.go
 Kind: flake
@@ -103,7 +103,7 @@ Root cause: hypothesis: no signal for "statement stepping" or "second op waiting
 Fix: triage: progress handler counter or pool stats poll.
 Files to touch: candidate `apps/kira-space/internal/adapters/sqlite/sqlite_test.go`
 Owner: B
-Status: open
+Status: fixed 874c9650f: `WaitBlocked` on `VdbeExec` (statement stepping) and `database/sql.(*DB).conn` (op B parked in the pool). Rerun `-run ^TestSqlite$/cancel` count 40 idle: 40/40 (S2 baseline 40/40, no failure to remove)
 
 ### P867-10 apps/kira-space/internal/flows/gitflow/matrix_test.go, flows/httpflow/wire_test.go
 Kind: flake
@@ -113,7 +113,7 @@ Root cause: hypothesis: 103 and 209 sleep for a state the product does not expos
 Fix: triage: stream-held signal (graphplane credit) for 103; `goroutinesSettled` for the baseline too.
 Files to touch: candidate the two test files; maybe `internal/graphplane` (Owner C, see Handover) if a production signal is needed
 Owner: B
-Status: open
+Status: fixed f29758f40: `WaitBlocked("", "(*Walk).Stream")` (Stream holds the walk mutex while running) replaces the 150 ms sleep; `stableGoroutines` for the leak baseline; httpflow 100 ms before Cancel removed (Cancel is valid any time after the server saw the request). No production signal needed. Rerun httpflow count 40: ok; gitflow count 20: ok
 
 ### P867-11 wall-clock upper bounds in Go tests
 Kind: flake
@@ -123,7 +123,7 @@ Root cause: hypothesis: absolute latency ceilings tighter than a loaded 4-CPU ru
 Fix: triage: assert the causal property (no timer armed, ack short-circuits) instead of a duration, or scale by a measured baseline.
 Files to touch: candidate `apps/kira-space/internal/adapterhost/throttle_test.go`, `apps/kira-space/internal/adapters/abort_test.go`, `internal/shell/quit_test.go`, `apps/kira-space/internal/preconnect/supervisor_test.go`
 Owner: B
-Status: open
+Status: fixed 2e3deb9ad: abort test now parks issue until the test releases it, so a return before then proves the property (S2: 1/40 failed idle and loaded; now 40/40 idle). throttle bypass ceilings 20 ms to 3 s (the gate would wait about 10 s), unthrottled elapsed check dropped (registry assertion stays), quit ack test uses a 1 min timeout, preconnect elapsed bounds dropped or widened below the script delay. preconnect count 40: ok
 
 ### P867-12 apps/kira-space/internal/dbmcp/http_test.go
 Kind: flake
@@ -133,7 +133,7 @@ Root cause: hypothesis: the dev app, another stream or a parallel `go test ./...
 Fix: triage: bind the port inside the test via an injectable `Config.Port` seam (exists: `cfg.Port`), assert the refusal for that port; no skip.
 Files to touch: candidate `apps/kira-space/internal/dbmcp/http_test.go`
 Owner: B
-Status: open
+Status: fixed 2e3deb9ad: test occupies an OS-chosen port and passes it as `Config.Port`; no skip (skips baseline lowered)
 
 ### P867-13 unbounded retry goroutines in gitflow tests
 Kind: leak
@@ -143,7 +143,7 @@ Root cause: hypothesis: if the slot never frees (bug or aborted test) the gorout
 Fix: triage: pass a ctx or deadline; join at cleanup.
 Files to touch: candidate the two test files
 Owner: B
-Status: open
+Status: fixed f29758f40: both retry loops stop at a 2x`wait` deadline. gitflow count 20: ok
 
 ### P867-14 internal/adapterhost eventSub drain (production)
 Kind: leak
@@ -153,7 +153,7 @@ Root cause: hypothesis: a consumer that stops reading without `close()` pins the
 Fix: triage: confirm callers with codegraph; add a ctx or a bounded drop policy only if a real path abandons it.
 Files to touch: candidate `apps/kira-space/internal/adapterhost/host.go`
 Owner: B
-Status: open
+Status: not a defect: the only production caller (`oplog.DbSource.consume`) ranges the channel until `close`, and `Stop` unsubscribes, which flushes then closes; no path abandons a sub. Contract stated in the `Subscribe` doc (f29758f40)
 
 ### P867-15 Playwright `toPass()` blocks that re-perform an action (17 uses)
 Kind: flake
@@ -163,7 +163,7 @@ Root cause: hypothesis: no "subscribed or ready" signal (`data-*` state) on the 
 Fix: triage: add a ready signal to the product view or wait on an existing `data-state`; remove the retry. Pure re-read `toPass` (`repo-graph-widths` 51, `mobile/status` 78) is a poll and stays.
 Files to touch: candidate the specs above; product views per triage (frontend, Owner B by default)
 Owner: B
-Status: open
+Status: fixed b01b75879 for the Wails-event cases (`consistency` find widget, `docker-restore` push): `waitForWailsListener` (the mock serves the runtime bundle with its listener map exposed) replaces re-emit loops; revealed a real race, P867-25. Kept as polls: `repo-graph-widths`, `mobile/status` (pure re-read). Not changed: mobile `consistency`/`agents` (the client subscribes per screen, no signal), the tooltip re-hovers (`tree`, `api-ui-consistency`, `support/tree` scroll), the re-drags (`script-order`, `ade-v2-plan` is Stream C), `repo-graph-*`/`repo-review-interaction` clicks (git-ui, Stream C), `automationsLifecycle`: no readiness signal exists and each needs a product `data-*` state in Stream C or shared views. Left open for a follow-up phase (Handover)
 
 ### P867-16 Playwright positive `waitForTimeout` (7 of 55 in specs)
 Kind: flake
@@ -173,7 +173,7 @@ Root cause: hypothesis: waits on a render or debounce with no signal.
 Fix: triage: wait on the real condition (`expect.poll`, a `data-*` state, the request log).
 Files to touch: candidate the specs above
 Owner: B
-Status: open
+Status: fixed b01b75879: `data-view` waits on the refresh read, `module-state` wheel settle polls until the first line is stable, `ade-agent-port` reveal polls with frame-synced scroll steps (15 x 8 passes), `mariadb.frontend` 50 ms dropped (caller already polls). Not changed: `module-state` 109 (debounce persist, no observable signal; a flush on leave is a product change in grid code, Stream C) and `ade-v2-board-coalesce` 300 ms (absence window)
 
 ### P867-17 Playwright `.last()` and `.nth(k)` right after an add action
 Kind: flake
@@ -183,7 +183,7 @@ Root cause: hypothesis: `.last()` re-resolves at fill time and can still pick th
 Fix: triage: `await expect(rows).toHaveCount(n)` before each indexed action.
 Files to touch: candidate the four specs, plus the other 11 files in the S1 list (Coverage)
 Owner: B
-Status: open
+Status: fixed b01b75879: `addKeyedRow` waits for the new row before filling in `docker-edit` (3 sites), `repo-services` asserts the row count before `.last()`. `http-request-body` `.nth(k)` is absolute-index (auto-waits): not a defect. Other `.last()` uses already follow a count assertion
 
 ### P867-18 apps/kira-space/tests/ui/approvals-alignment.spec.ts
 Kind: flake
@@ -193,7 +193,7 @@ Root cause: hypothesis: when both tests run in one worker the set mixes two view
 Fix: triage: make the accumulators local to one `checkItems` call.
 Files to touch: candidate `apps/kira-space/tests/ui/approvals-alignment.spec.ts`
 Owner: B
-Status: open
+Status: fixed b01b75879: accumulators are local to one `checkItems` call. approvals-alignment count 40 at workers 4: 80/80
 
 ### P867-19 Bun unit tests: global state not restored
 Kind: flake
@@ -203,7 +203,7 @@ Root cause: hypothesis: Bun runs spec files in one process with one module regis
 Fix: triage: save and restore in `afterEach`, capture the one delay by filtering on `ms`.
 Files to touch: candidate the three specs; `packages/workbench/src/testing/unit/window.ts` unchanged
 Owner: B
-Status: open
+Status: fixed a6a6865b5: the reveal specs capture only the minutes-long grace timer and pass others through (the singleton `control` is already restored by `restoreAfterEach`); `scan.spec` restores `requestAnimationFrame`. bun tests: 24 pass
 
 ### P867-20 test timeout raised instead of cause found (46 `test.setTimeout`)
 Kind: timeout
@@ -213,7 +213,7 @@ Root cause: hypothesis: scenarios of seven or more steps in one test, and app bo
 Fix: triage: per test, split by scenario or hand the boot cost to C; never raise again.
 Files to touch: candidate `apps/kira-space/tests/ui/studio/{mutations,cell-editor}.spec.ts`
 Owner: B (split), C (boot cost)
-Status: open
+Status: not changed: no timeout raised. Splitting 46 long tests and the boot cost need measurement per test under load, with the boot half owned by Stream C; left for a follow-up phase (Handover)
 
 ### P867-21 apps/kira-space/tests/ui/studio/slick-grid.spec.ts and console-large-result.spec.ts (ui-timing)
 Kind: flake
@@ -223,7 +223,7 @@ Root cause: hypothesis: frame-time and responsiveness budgets measured on a shar
 Fix: triage: handover to C (budget method); B drops the in-test retry only if C agrees.
 Files to touch: candidate the two specs
 Owner: C
-Status: open
+Status: handed to Stream C (budget method owner); nothing changed here
 
 ## S2 repeat runs
 
@@ -297,7 +297,7 @@ Root cause: hypothesis: line 79 samples the CDP layer count once, right after th
 Fix: triage: wait on the real signal (poll the layer count to 0) if the test is early; else production grid fix.
 Files to touch: candidate `apps/kira-space/tests/ui/studio/slick-grid-layers.spec.ts`; production `apps/kira-space/frontend/src/studio/views/{grid,shared/slick}` if triage finds layers are real
 Owner: B (test read) or C (production grid), triage decides
-Status: open
+Status: fixed b01b75879 as a late read: the layer count is now polled to 0 for 10 s; the layers are released after the fling, they are not permanent (idle `--project=ui-heap --repeat-each=40 --workers=4`: 80/80, S2 baseline 34/40). No handover to C
 
 ### P867-23 apps/kira-space/tests/ui/ade-v2-workflow-layout.spec.ts ("an edit lays the graph out again")
 Kind: flake
@@ -307,7 +307,7 @@ Root cause: hypothesis: line 108 waits for the new node to exist (`toHaveCount(1
 Fix: triage: `expect.poll` on the added node's y above the last node's y (the real layout result), or wait on a layout-done `data-*` state if one exists.
 Files to touch: `apps/kira-space/tests/ui/ade-v2-workflow-layout.spec.ts`
 Owner: B
-Status: open
+Status: fixed b01b75879: polls the settled geometry (below, centred, end below) instead of one read. `--repeat-each=40 --workers=4`: 320/320 (S2: 1/40)
 
 ### P867-11 confirmed: apps/kira-space/internal/adapters/abort_test.go (`TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue`)
 Kind: flake
@@ -317,7 +317,7 @@ Root cause: hypothesis: the `elapsed > 100*time.Millisecond` bound wraps a 20 ms
 Fix: triage: assert the return came before the 200 ms issue timer (the real contract: returns on `ctx.Done()` before issue finishes), not a fixed 100 ms.
 Files to touch: `apps/kira-space/internal/adapters/abort_test.go`
 Owner: B
-Status: open
+Status: confirmed and fixed 2e3deb9ad (see P867-11 above): issue is parked until the test releases it, no wall-clock bound; count 40 idle: 40/40
 
 ### S2 not run (time-boxed) and S2 gaps
 
@@ -559,3 +559,40 @@ Risk (P867-16): data-view 729, module-state 109 and 224, ade-agent-port 71 and 7
 Fine, bounded absence window (asserts nothing happened): session-restore 238, ade-v2-details-autoupdate 115, 155, 170, automations-mcp 181, ui-leftovers 631, ade-v2-launch 170, ade-v2-workflows 85, single-select-toggles 74, repo-workspace 364 and 457, ade-v2-review 510, repo-order 113, repo-file-edit 200, ade-v2-board-coalesce 44, terminal-links 57 and 64, tree 196, grid-commit-in-flight 137, mcp-prepare 119, sql-schema 306, proof-stale 76 and 129, autocomplete 534, 623 and 684, tab-window-move 86, 105 and 215, tab-switch-retention 50, 90 and 98, ade-v2-artifacts-open 75, ade-v2-session-status 96, repo-graph-change-request-index 151, mobile/terminal 100, approvals-alignment 398 and 624, budgets 492.
 Fine, waits out a timer only longer (never early): list-keyboard 905 and 908.
 Fine, helper pacing, documented or no assertion after: proof-window 325, mobile/writes 75, drag.ts 27 and 40, capture.ts 199, automationsLifecycle 150, freezeProbe 93 (inside a deadline loop).
+
+### P867-24 apps/kira-space/internal/shell/quit_test.go (`TestSecondShouldQuitReturnsTrue`)
+Kind: flake
+Repro: `go test -race -shuffle=on -count=40 ./apps/kira-space/internal/shell/`; 1/40 (found by the P867-08 rerun)
+Root cause: the `done` flag is stored after the teardown channel closes, so a read right after the first `ShouldQuit` can see false.
+Fix: `testx.WaitUntil(t, time.Second, q.ShouldQuit)`.
+Owner: B
+Status: fixed 280d8971c; shell count 40: ok
+
+### P867-25 packages/docker-ui/src/queries.ts (production race, found by `consistency` + `docker-restore` x40)
+Kind: product race (6 of 1274 failed: "a pushed pending state shows the banner")
+Root cause: a restoreState/status fetch response (or its refetch) lands after a Wails push and overwrites the pushed value.
+Fix: `pushedAt` map, `pushData` and `fetchUnlessPushed` in `queries.ts`, used by the status and restore queryFns and by `useDockerLiveSync`; the push spec seeds mock state to match. Note: `ui` runs the built bundle, rebuild with `bun run build:test` after frontend changes.
+Owner: B
+Status: fixed 8d78b2bf4 and 27ea5d41f; docker-restore x40 at workers 4: 320/320
+
+### P867-26 apps/kira-space/internal/hosts/manager.go (production data race)
+Kind: DATA RACE, found by `go test -race` on adeflow `TestHostAgentSurvivesRestart`
+Root cause: exported field `OnChange` written by `appwire` Build while runner client goroutines read it.
+Fix: field unexported; `SetOnChange` under `m.mu`; `update` copies it inside the lock; `appwire/hosts.go` and the manager test use the setter.
+Owner: B
+Status: fixed 95f018766
+
+### P867-27 internal/runner/daemon/session_test.go (`TestPipeSessionLinesAndExit`)
+Kind: flake (empty stdout `got:`)
+Root cause: the Stdin write goroutine could lose to `CloseInput`.
+Fix: `spec.Stdin` and `spec.CloseStdin` instead of `s.CloseInput()`.
+Owner: B
+Status: fixed e95f114c7; daemon count 40: ok
+
+### Handover (Stream B to C and follow-up)
+- C: `adeflow/artifactsopen_test.go` 129 and 135 quiescence settle needs an idle signal in `ade/board.go` (`goTracked`); P867-20 boot cost and test split; P867-21; Playwright toPass re-hovers and re-drags in git-ui, repo-graph and ade-v2 plan areas; `module-state` 109 persist flush.
+- A: `internal/docker/endpoint.go:194` has no dial or TLS timeout.
+- Follow-up phase: mobile `waitForQuestion` toPass blocks (per-screen subscription seam), tooltip re-hover blocks.
+
+### Result draft (Stream B)
+Fixed in code: P867-01..13, 15 (partly), 16 (mostly), 17, 18, 19, 22..27; R2-06, R2-09, R1-02 client. Not a defect: P867-14, terminal `coalescer_hold`, registry linger, http-request-body `nth`. Handed over: P867-20, 21, artifactsopen. Reruns (idle, `-race -shuffle=on`, one package per lock hold): abort 40/40, sqlite cancel x40, preconnect x40, httpflow x40, gitflow x20, adapterhost+agentmcp x40, appevent/scriptruns/terminal x40, gitsession x20, daemon x40, shell x40; Playwright `--repeat-each=40 --workers=4`: slick-grid-layers 80/80, workflow-layout 320/320, approvals 80/80, data-view+module-state 160/160, agent-port+repo-services+docker-edit 720/720, docker-restore 320/320. Timed out (default or 44m `-timeout`, not failures): runnertest count 20 (about 130 s per count), connections, windowflow, adeflow, ade at high counts. Pending when written: reruns of ade, hosts, connections, windowflow, adeflow, runnertest at reduced counts, and the final gap runs (`-count=3 ./...`, flows count 5, second `ui` pass); see the final report for the outcome.
