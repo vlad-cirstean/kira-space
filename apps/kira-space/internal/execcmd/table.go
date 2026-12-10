@@ -74,6 +74,7 @@ type Result struct {
 	Prompt  bool       `json:"prompt,omitempty"`    // always asks, whatever the cluster setting
 	Secrets bool       `json:"secrets,omitempty"`   // kubectl get of Secrets: JSON output is redacted
 	Redirs  []Redirect `json:"redirects,omitempty"` // file redirects, already checked
+	Files   []FileArg  `json:"-"`                   // worktree paths the CLI opens itself; VerifyFiles before spawn
 }
 
 // RuleTarget is what exec rules match: the context, else the repository.
@@ -87,6 +88,7 @@ func (r Result) RuleTarget() string {
 // RenderCtx carries what a renderer needs beyond argv.
 type RenderCtx struct {
 	Worktree string
+	pins     *[]FileArg
 }
 
 // Rank is a flag's approval-card band: target, main input, outcome or risk, then quieter options.
@@ -534,6 +536,9 @@ func worktreePath(r Renderer, what, path string, rc RenderCtx) (string, error) {
 	abs, err := InsideWorktree(rc.Worktree, path)
 	if err != nil {
 		return "", r.deny("%s %q: %v", what, path, err)
+	}
+	if err := pinFile(r, rc, what, path, abs); err != nil {
+		return "", err
 	}
 	return abs, nil
 }

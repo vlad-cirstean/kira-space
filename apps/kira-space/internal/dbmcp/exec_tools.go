@@ -579,6 +579,12 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 
 // spawn runs the command under an op row, returning capped output, held for review when asked.
 func (r execRun) spawn(bin string, env []string, requested bool) (*mcp.CallToolResult, any, error) {
+	// The wait for approval let the agent swap a checked path for a link or other content.
+	if !r.plan.Outside && len(r.plan.Stages) > 0 && len(r.plan.Stages[0]) > 0 {
+		if err := execcmd.VerifyFiles(r.origin.Cwd, r.plan.Stages[0][0].Files); err != nil {
+			return errResult(err.Error())
+		}
+	}
 	var out execcmd.Output
 	note, started := r.note(), time.Now()
 	err := r.s.cfg.Exec.Recorder.Record(r.ctx, note, func(ctx context.Context) error {
