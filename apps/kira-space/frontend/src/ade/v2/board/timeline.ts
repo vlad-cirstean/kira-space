@@ -1,8 +1,8 @@
 import { t } from '@theme/i18n';
-import type { Settings } from '../../../state/settingsDomain';
 import type { Board, Branch, HistoryEntry } from '../wire';
 import { type BranchGraph, isDraft } from './branchGraph';
 import {
+  type AdePlanSettings,
   type Calendar,
   dateParts,
   dayLabel,
@@ -33,7 +33,7 @@ export interface TimelineInput {
   board: TimelineBoard;
   /** Archived tasks, from the history query. */
   history: readonly HistoryEntry[];
-  settings: Settings['ade'];
+  settings: AdePlanSettings;
   /** Local `YYYY-MM-DD`. */
   today: string;
   /** An epoch ms as its own local `YYYY-MM-DD` (history `archivedAt`). */
@@ -97,6 +97,17 @@ export interface TimelineView {
   historyTip: string;
   moreButtonLabel: string;
   graph: BranchGraph;
+}
+
+/** Meta line under a card title: the date past the window and the span's end. */
+export function entryMeta(cal: Calendar, entry: TimelineEntry): string {
+  const dated = entry.day !== LATER && entry.day >= WINDOW_DAYS;
+  return [
+    dated ? `${dayLabel(cal, entry.day)} ${monthLabel(dateParts(cal, entry.day).month)}` : '',
+    entry.days.length > 1 ? `${entry.span}d → ${dayLabel(cal, entry.end)}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function makeBranchRows(

@@ -1,7 +1,14 @@
-import type { Settings } from '../../../state/settingsDomain';
 import type { Task } from '../wire';
 import { type BranchGraph, buildBranchGraph, type GraphInput } from './branchGraph';
-import { buildCalendar, type Calendar, isoToOffset, LATER, parseEst, spanDays } from './calendar';
+import {
+  type AdePlanSettings,
+  buildCalendar,
+  type Calendar,
+  isoToOffset,
+  LATER,
+  parseEst,
+  spanDays,
+} from './calendar';
 import { shelfOf } from './shelf';
 
 export interface TimelineEntry {
@@ -45,7 +52,7 @@ function reviewEntry(taskId: string, day: number, end: number): TimelineEntry {
 /** Sorted by (merge day, start day, plan position). */
 function buildMineEntries(
   board: GraphInput,
-  settings: Settings['ade'],
+  settings: AdePlanSettings,
   today: string,
   graph: BranchGraph,
   cal: Calendar,
@@ -121,7 +128,7 @@ export interface PlanSequence {
 /** Includes review items, before the first-10 cap and the repo filter. */
 export function planSequence(
   board: GraphInput,
-  settings: Settings['ade'],
+  settings: AdePlanSettings,
   today: string,
 ): PlanSequence {
   const graph = buildBranchGraph(board);

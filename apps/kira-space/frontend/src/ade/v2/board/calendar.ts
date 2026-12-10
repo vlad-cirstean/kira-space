@@ -58,13 +58,19 @@ export function isoToOffset(today: string, iso: string): number {
   return isoToDays(iso) - isoToDays(today);
 }
 
+/** The ADE settings the Plan reads; the phone gets exactly these over the bridge. */
+export type AdePlanSettings = Pick<
+  Settings['ade'],
+  'historyDays' | 'offDays' | 'workWeekendDays' | 'workdayHours' | 'spanDayShare'
+>;
+
 export interface Calendar {
   todayDays: number;
   offDays: ReadonlySet<number>;
   workWeekend: ReadonlySet<number>;
 }
 
-export function buildCalendar(today: string, settings: Settings['ade']): Calendar {
+export function buildCalendar(today: string, settings: AdePlanSettings): Calendar {
   const todayDays = isoToDays(today);
   const toOffsets = (dates: readonly string[]): Set<number> =>
     new Set(dates.map((d) => isoToDays(d) - todayDays));
