@@ -170,11 +170,10 @@ func TestAttachHandoffEqualsReplay(t *testing.T) {
 func TestPipeSessionLinesAndExit(t *testing.T) {
 	m := newManager(t, t.TempDir(), nil)
 	spec := sh("pipe1", proto.ModePipe, `read x; echo got:$x; echo oops >&2; exit 3`)
-	spec.Stdin = []byte("hi\n")
+	// Stdin is written by a goroutine: CloseStdin closes after the write, a CloseInput call could
+	// close first.
+	spec.Stdin, spec.CloseStdin = []byte("hi\n"), true
 	s := spawn(t, m, spec)
-	if err := s.CloseInput(); err != nil {
-		t.Fatal(err)
-	}
 	recs, reason, err := startAttach(t, s, 1).finish(t)
 	if err != nil || reason != proto.DetachExited {
 		t.Fatalf("reason=%q err=%v", reason, err)
