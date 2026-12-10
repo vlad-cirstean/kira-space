@@ -51,4 +51,6 @@ export const TIMING = {
   focusSync: 1000,
   clockTick: 1000,
   clockTickSlow: 30000,
+  /** Wait after boot before the review and files window chunks load in the background. */
+  windowWarm: 3000,
 } as const;

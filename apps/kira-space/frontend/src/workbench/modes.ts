@@ -3,13 +3,6 @@ import { t } from '@theme/i18n';
 import type { ModeRegistry } from '@workbench/modes';
 import { defineAsyncComponent } from 'vue';
 import AdeView from '../ade/AdeView.vue';
-import GitNewTab from '../repo/GitNewTab.vue';
-import GitPanel from '../repo/GitPanel.vue';
-import GitStart from '../repo/GitStart.vue';
-import ApiStart from '../studio/api/ApiStart.vue';
-import CollectionsPanel from '../studio/api/CollectionsPanel.vue';
-import ProjectPanel from '../studio/workbench/panels/ProjectPanel.vue';
-import StudioStart from '../studio/workbench/panels/StudioStart.vue';
 
 export const CONNECTION_PANEL_MODES: ReadonlySet<AppMode> = new Set(['studio', 'api', 'docker']);
 
@@ -21,9 +14,9 @@ export const MODES: ModeRegistry<AppMode> = {
       return t('common.module.git.label');
     },
     icon: 'source-control',
-    panel: GitPanel,
-    start: GitStart,
-    newTab: GitNewTab,
+    panel: defineAsyncComponent(() => import('../repo/GitPanel.vue')),
+    start: defineAsyncComponent(() => import('../repo/GitStart.vue')),
+    newTab: defineAsyncComponent(() => import('../repo/GitNewTab.vue')),
   },
   // A full-area view: no left panel, no tab strip, no tabs.
   ade: {
@@ -48,16 +41,16 @@ export const MODES: ModeRegistry<AppMode> = {
       return t('studio.mode.studio.label');
     },
     icon: 'database',
-    panel: ProjectPanel,
-    start: StudioStart,
+    panel: defineAsyncComponent(() => import('../studio/workbench/panels/ProjectPanel.vue')),
+    start: defineAsyncComponent(() => import('../studio/workbench/panels/StudioStart.vue')),
   },
   api: {
     get label() {
       return t('studio.mode.api.label');
     },
     icon: 'globe',
-    panel: CollectionsPanel,
-    start: ApiStart,
+    panel: defineAsyncComponent(() => import('../studio/api/CollectionsPanel.vue')),
+    start: defineAsyncComponent(() => import('../studio/api/ApiStart.vue')),
     newTab: defineAsyncComponent(() => import('../studio/api/ApiNewTab.vue')),
   },
   docker: {

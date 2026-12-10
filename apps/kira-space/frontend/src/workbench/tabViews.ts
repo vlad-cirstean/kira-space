@@ -1,41 +1,30 @@
 import ScriptRunView from '@workbench/automations/runs/ScriptRunView.vue';
 import EnvironmentsView from '@workbench/environments/EnvironmentsView.vue';
 import TerminalTabView from '@workbench/terminal/TerminalTabView.vue';
-import type { Component } from 'vue';
+import { type Component, defineAsyncComponent } from 'vue';
 import type { TabKind } from '../state/tabDomain';
-import BrowseTabView from '../studio/views/browse/BrowseView.vue';
-import ConsoleTabView from '../studio/views/console/ConsoleTabView.vue';
-import DefinitionTabView from '../studio/views/definition/DefinitionView.vue';
-import DocumentTabView from '../studio/views/documents/DocumentView.vue';
-import DataTabView from '../studio/views/grid/DataView.vue';
-import GrpcRequestTabView from '../studio/views/grpcrequest/GrpcRequestView.vue';
-import HttpRequestTabView from '../studio/views/httprequest/HttpRequestView.vue';
-import KeyValueTabView from '../studio/views/keyvalue/KeyValueView.vue';
-import StreamTabView from '../studio/views/stream/StreamView.vue';
-import LocalFileTabView from '../views/repo/LocalFileView.vue';
-import RepoDiffTabView from '../views/repo/RepoDiffView.vue';
-import RepoFileTabView from '../views/repo/RepoFileView.vue';
-import RepoGraphTabView from '../views/repo/RepoGraphView.vue';
-import RepoMultiDiffTabView from '../views/repo/RepoMultiDiffView.vue';
+
+const lazy = (load: () => Promise<Component>): Component => defineAsyncComponent(load);
 
 // Component half of the tab-kind registry (state/tabKinds.ts), split off since state/ to workbench/
-// is a lint-forbidden edge.
+// is a lint-forbidden edge. Studio and repo views load on first tab open: they are not part of the
+// first paint (the ADE board).
 export const TAB_VIEWS: Record<TabKind, Component> = {
-  'repo-graph': RepoGraphTabView,
-  'repo-file': RepoFileTabView,
-  'local-file': LocalFileTabView,
-  'repo-diff': RepoDiffTabView,
-  'repo-multi-diff': RepoMultiDiffTabView,
+  'repo-graph': lazy(() => import('../views/repo/RepoGraphView.vue')),
+  'repo-file': lazy(() => import('../views/repo/RepoFileView.vue')),
+  'local-file': lazy(() => import('../views/repo/LocalFileView.vue')),
+  'repo-diff': lazy(() => import('../views/repo/RepoDiffView.vue')),
+  'repo-multi-diff': lazy(() => import('../views/repo/RepoMultiDiffView.vue')),
   terminal: TerminalTabView,
   'script-run': ScriptRunView,
-  data: DataTabView,
-  definition: DefinitionTabView,
-  console: ConsoleTabView,
-  document: DocumentTabView,
-  keyvalue: KeyValueTabView,
-  stream: StreamTabView,
-  browse: BrowseTabView,
-  'http-request': HttpRequestTabView,
-  'grpc-request': GrpcRequestTabView,
+  data: lazy(() => import('../studio/views/grid/DataView.vue')),
+  definition: lazy(() => import('../studio/views/definition/DefinitionView.vue')),
+  console: lazy(() => import('../studio/views/console/ConsoleTabView.vue')),
+  document: lazy(() => import('../studio/views/documents/DocumentView.vue')),
+  keyvalue: lazy(() => import('../studio/views/keyvalue/KeyValueView.vue')),
+  stream: lazy(() => import('../studio/views/stream/StreamView.vue')),
+  browse: lazy(() => import('../studio/views/browse/BrowseView.vue')),
+  'http-request': lazy(() => import('../studio/views/httprequest/HttpRequestView.vue')),
+  'grpc-request': lazy(() => import('../studio/views/grpcrequest/GrpcRequestView.vue')),
   'environments-editor': EnvironmentsView,
 };
