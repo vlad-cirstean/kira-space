@@ -22,6 +22,15 @@ const AGENT_INFO = JSON.parse(
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), 'utf8'));
 
+// The desktop defaults: no off days, a six-hour day.
+const PLAN_SETTINGS = {
+  historyDays: 14,
+  offDays: [],
+  spanDayShare: 0.5,
+  workWeekendDays: [],
+  workdayHours: 6,
+};
+
 export type PairOutcome = 'approve' | 'deny' | 'timeout';
 
 interface State {
@@ -38,6 +47,8 @@ interface State {
     board?: unknown;
     laterTask?: unknown;
     sessions?: unknown;
+    log?: unknown;
+    planSettings?: unknown;
     approvals?: unknown;
     approvalAnswer?: unknown;
     runs?: unknown;
@@ -101,6 +112,7 @@ function writeReply(path: string, body: string): unknown {
   if (path === '/api/ade/later/items') return { id: 't-new', title: args.title, notes: '' };
   if (path === '/api/ade/shelf/move') return {};
   if (path === '/api/ade/tasks/step') return { taskId: args.taskId, stepId: args.stepId };
+  if (path === '/api/ade/tasks/status') return { taskId: args.taskId, statusId: args.statusId };
   if (path === '/api/ade/tasks/run') return { runIds: ['run-new'] };
   if (path === '/api/ade/tasks/launch') return { sessionId: 'sp22' };
   const session = /^\/api\/agent\/sessions\/([^/]+)\/(send|take-over)$/.exec(path);
@@ -243,6 +255,10 @@ export async function startMobileServer(): Promise<MobileServer> {
       json(res, 200, { sessions: state.agentSessions });
     } else if (path === '/api/ade/sessions' && method === 'GET' && state.replies.sessions) {
       json(res, 200, state.replies.sessions);
+    } else if (path === '/api/ade/log' && method === 'GET' && state.replies.log) {
+      json(res, 200, state.replies.log);
+    } else if (path === '/api/ade/plan-settings' && method === 'GET') {
+      json(res, 200, state.replies.planSettings ?? PLAN_SETTINGS);
     } else if (path === '/api/ade/board' && method === 'GET' && state.replies.board) {
       json(res, 200, state.replies.board);
     } else if (path in reads && method === 'GET') {

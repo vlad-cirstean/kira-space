@@ -138,11 +138,8 @@ test('without write access the controls are replaced by a hint', async ({ page, 
   );
   await expect(page.locator(t('later-add'))).toHaveCount(0);
   await page.locator(t('tab-plan')).click();
-  await page
-    .locator(t('plan-task'))
-    .filter({ hasText: 'Cart total test fails intermittently' })
-    .locator('button')
-    .first()
-    .click();
+  await openPlanCard(page);
   await expect(page.locator(t('plan-step-next'))).toHaveCount(0);
+  await expect(page.locator(t('task-status-select'))).toHaveCount(0);
+  await expect(page.locator(t('permission-hint'))).toBeVisible();
 });

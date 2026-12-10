@@ -88,15 +88,20 @@ test('Docker counts show when the backend reports an engine', async ({ app, page
   await expect(page.locator(t('activity-docker'))).toContainText('2 running, 1 stopped');
 });
 
-test('Plan cards show sessions and branch rows with their tag', async ({ app, page }) => {
+test('Plan rows show sessions; the task shows branch rows with their tag', async ({
+  app,
+  page,
+}) => {
   await app();
   await page.locator(t('tab-plan')).click();
   await expect(page.locator(t('plan-sessions')).first()).toBeVisible();
-  const card = page
+  await page
     .locator(t('plan-task'))
     .filter({ has: page.locator(t('plan-sessions')) })
-    .first();
-  await card.locator('button').first().click();
+    .first()
+    .locator(t('plan-task-link'))
+    .click();
+  const card = page.locator(t('task-screen'));
   await expect(card.locator(t('plan-branches'))).toBeVisible();
   await expect(card.locator(t('phone-branch-tag')).first()).toBeVisible();
   await expect(card.locator(t('phone-branch-pr')).first()).toHaveAttribute('data-pr-state', /.+/);
