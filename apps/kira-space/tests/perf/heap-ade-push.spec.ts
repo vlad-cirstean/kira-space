@@ -1,7 +1,6 @@
 import { expect, test } from '../ui/fixtures';
 import { adeBoard, adeV2Control } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
-import { emitWailsEvent } from '../ui/support/mockRuntime';
 
 // Chromium (matches the `heap` project: CDP-capable). Prints `ADEPUSH` lines, asserts nothing:
 // one board push on a board of N tasks, N from `KIRA_PUSH_TASKS` (default 20 and 200). With a
@@ -86,32 +85,39 @@ for (const tasks of SIZES) {
       );
     const ms: number[] = [];
     const mut: number[] = [];
+    const shownMs: number[] = [];
     await frame();
     for (let i = 1; i <= PUSHES; i++) {
       control.respond(IPC.adeTaskBoard, make(String(i)));
-      await page.evaluate(() => {
-        const w = window as unknown as {
-          __adeM: { mutations: number };
-          __adeUpd: { on: boolean; counts: Map<string, number> };
-        };
-        w.__adeM.mutations = 0;
-        w.__adeUpd.on = true;
-        (window as unknown as { __t0: number }).__t0 = performance.now();
-      });
-      await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
-      await expect.poll(() => cards.first().textContent(), { timeout: 10_000 }).toContain(` ${i}`);
-      ms.push(
-        await page.evaluate(
-          () =>
-            new Promise<number>((r) =>
+      // One evaluate: t0, dispatch, wait until the first card shows the new title, then two frames.
+      const took = await page.evaluate(
+        ({ name, marker }) =>
+          new Promise<{ settled: number; shown: number }>((resolve) => {
+            const w = window as unknown as {
+              __adeM: { mutations: number };
+              __adeUpd: { on: boolean };
+              _wails: { dispatchWailsEvent(e: { name: string; data: unknown }): void };
+            };
+            w.__adeM.mutations = 0;
+            w.__adeUpd.on = true;
+            const card = document.querySelector('[data-testid="ade-card"]') as Element;
+            const t0 = performance.now();
+            let shown = -1;
+            const obs = new MutationObserver(() => {
+              if (shown >= 0 || !card.textContent?.includes(marker)) return;
+              shown = performance.now() - t0;
+              obs.disconnect();
               requestAnimationFrame(() =>
-                requestAnimationFrame(() =>
-                  r(performance.now() - (window as unknown as { __t0: number }).__t0),
-                ),
-              ),
-            ),
-        ),
+                requestAnimationFrame(() => resolve({ settled: performance.now() - t0, shown })),
+              );
+            });
+            obs.observe(card, { subtree: true, childList: true, characterData: true });
+            w._wails.dispatchWailsEvent({ name, data: null });
+          }),
+        { name: IPC.adeTaskBoardChanged, marker: ` ${i}` },
       );
+      ms.push(took.settled);
+      shownMs.push(took.shown);
       mut.push(
         await page.evaluate(
           () => (window as unknown as { __adeM: { mutations: number } }).__adeM.mutations,
@@ -130,7 +136,7 @@ for (const tasks of SIZES) {
       return { lt: w.__adeM, counts: [...w.__adeUpd.counts] };
     });
     console.log(
-      `ADEPUSH tasks=${tasks} cardsShown=${shown} pushes=${PUSHES} emitToSettledMs median=${med(ms).toFixed(1)} min=${Math.min(...ms).toFixed(1)} max=${Math.max(...ms).toFixed(1)} domMutationsPerPush median=${med(mut)} longTasks=${r.lt.longTasks} longTaskMs=${r.lt.longTaskMs.toFixed(0)}`,
+      `ADEPUSH tasks=${tasks} cardsShown=${shown} pushes=${PUSHES} titleShownMs median=${med(shownMs).toFixed(1)} emitToSettledMs median=${med(ms).toFixed(1)} min=${Math.min(...ms).toFixed(1)} max=${Math.max(...ms).toFixed(1)} domMutationsPerPush median=${med(mut)} longTasks=${r.lt.longTasks} longTaskMs=${r.lt.longTaskMs.toFixed(0)}`,
     );
     const total = r.counts.reduce((s, [, n]) => s + n, 0);
     console.log(

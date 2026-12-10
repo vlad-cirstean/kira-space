@@ -114,3 +114,115 @@ above 10% of Go init (65%) and grows linearly with tasks, but below the 100 ms u
 analyst decides against the frontend share.
 Status: open for analyst
 
+### P868-03 ADE board, frontend: does one board push re-render every card?
+Command: new report-only `apps/kira-space/tests/perf/heap-ade-push.spec.ts` (Chromium, `heap` project):
+`bunx playwright test -c apps/kira-space/playwright.perf.config.ts --project=heap heap-ade-push`. World: `adeFixture('board')`
+cloned to 20 or 200 tasks, 15 pushes of `ade:task:board:changed` per run, each push changes only
+`tasks[0].title` (mock answers the refetch with the new board). In-page timing: `t0` at dispatch, `titleShown` when the
+first card's text shows the new title, `settled` two rAF later; a `MutationObserver` on `document.body` counts DOM
+mutations; a `longtask` observer. Update counts need Vue's dev runtime: `NODE_ENV=development KIRA_DEBUG_HOOKS=1 bunx
+vite build --mode development --minify false` (frontend dir), a stub `__VUE_DEVTOOLS_GLOBAL_HOOK__` counts
+`component:updated` by component name; the test bundle was rebuilt (`bun run build:test`) afterwards.
+Host: load1 0.64 / 0.67 / 0.64 / 1.63 / 1.58 at the start of the 5 minified runs (the two high ones are the
+runs' own start: other streams' unlocked single-package tests); dev-bundle runs 3, load1 0.95-0.96.
+Cards mounted: 10 at both 20 and 200 tasks (fixture board; the plan windows its cards), so DOM work does not scale
+with the task count; store and computed work does.
+
+| metric (minified bundle, 5 runs, median of per-run medians [min-max]) | 20 tasks | 200 tasks |
+|---|---|---|
+| dispatch to first card shows new title, ms (includes the mock bound-call round trip) | 25.4 [23.3-26.1] | 34.9 [33.5-35.3] |
+| dispatch to two frames settled, ms | 44.5 [44.2-44.7] | 59.4 [57.9-59.8] |
+| DOM mutations per push | 8 | 8 |
+| long tasks (over 50 ms) | 0 | 0 |
+
+| metric (dev bundle, 3 runs, identical in all 3) | 20 tasks | 200 tasks |
+|---|---|---|
+| `component:updated` per push | 441 | 392 |
+| of which `AdeTaskCard` per push (10 mounted cards) | 11 | 8 |
+| `AdeStepBlock` / `Primitive` / `AdeRow` / `AdeBranchRow` / `Badge` per push | 47 / 40 / 28 / 19 / 16 | 47 / 35 / 28 / 16 / 16 |
+
+Answer: yes. One changed title re-renders about every mounted card (8-11 `AdeTaskCard` updates for 10 mounted
+cards) and their step and row children, 390-440 component updates, for 8 DOM mutations. Push to paint is 44-60 ms
+here (a share of it is the mock round trip), above one frame, growing 15 ms from 20 to 200 tasks.
+Not measured: frame cost of a push while scrolling the board (probe measures idle pushes only).
+Verdict: lever (component updates per push far above DOM changes; time above one frame, scales with task count)
+Status: open for analyst
+
+### P868-04 Bridge round trips: duplicate or N+1 bound calls per user action
+Command: new report-only `apps/kira-space/tests/perf/ade-calls.spec.ts` (WebKit, `perf` project) reads the mock
+runtime's call log per action and flags equal channel plus equal args more than once; the review window part is
+`REVIEWCALLS` in `review-window.spec.ts` (reads `__kiraGitRequests`/`__kiraGitParams` of the git mock), 3000 files,
+5 runs, identical in all.
+Host: load1 0.97 (ade-calls), 0.92-1.64 (review-window runs).
+
+| action | calls | duplicates (equal args) |
+|---|---|---|
+| ADE launch to board (plan) shown | 55 bound calls, 1 each except `llmPrompts:preview` x2 and `scriptRuns:list` x2 (args differ) | none |
+| task open (`T_alerts`) | 3: `adetask:panelForward`, `scriptRuns:list`, `agentnotify:reportFocus` | none |
+| task switch (`T_alerts` to `T_cart`, and back) | 1 each: `agentnotify:reportFocus` | none |
+| panel tab "details" | 5: `detailsDiskChanges`, `artifacts`, `handovers`, `proofs`, `dbAuditList` (one each) | none |
+| review window open (3000 files) | 10 git requests: `ResetWindow`, `repo.open`, `changeRequest.reviewState`, `review.removed.list`, `review.comment.list` x2, `app.init`, `review.resolveBase`, `refs.list`, `review.files` | `review.comment.list` x2 with equal params |
+| review window first file open | 8: `review.fileDiff` x2, `file.read` x2, `review.snapshot`, `review.resolveBase`, `blame.line`, `review.comment.list` | `review.fileDiff` x2 with equal params (path, mode, base) |
+| review window 4 more file switches | 28 (7 per switch): `review.fileDiff` 8, `file.read` 8, `review.snapshot` 4, `review.comment.list` 4, `blame.line` 4 | `review.fileDiff` x2 equal params on every switch; `review.comment.list` x4 equal params |
+
+Not measured and why: repo open (Git module window) and Studio tab switch: no mocked world in `tests/perf` for them
+and the Studio ones need container-backed connections (no Docker here); `ade-calls.spec.ts` covers the ADE actions
+only. Invalidations (`readSignals.ts`, `refetchGate.ts`) are covered by the existing
+`ade-v2-board-coalesce.spec.ts` assertions (a burst of five pushes gives two board fetches) and were not re-counted.
+Verdict: ADE actions: no lever (no duplicates, 1 to 5 calls). Review window: lever candidate, a duplicated
+`review.fileDiff` (the largest call, 3000-file PR) on every file open and a duplicated `review.comment.list`; the
+analyst checks whether the mock itself double-requests (two panes) or the app does.
+Status: ADE no lever; review window open for analyst
+
+### P868-05 Git graph and review, UI half: review window probe vs §2.18
+Command: `bunx playwright test -c apps/kira-space/playwright.perf.config.ts --project=perf review-window` x5 (WebKit,
+3000 files of 400 lines, mocked git stream). Host: load1 0.92 / 0.93 / 0.93 / 1.26 / 1.64 at run start.
+
+| metric | median [min-max] ms | §2.18 after |
+|---|---|---|
+| boot to first row | 1223 [1207-1283] | about 2000 |
+| file open (25 opens, first and steady) | 381 [281-1307] | steady 524-816, first 1357-1432 |
+| mark one | 167 [137-212] | 201-216 |
+| folder mark | 153 [141-164] | 192 |
+| filter | 306 [290-319] | 345-380 |
+| rows rendered / DOM elements | 37 / 373 | 37 / 492 |
+
+Faster than §2.18 on an idle host (WebKit WPE, same probe), nothing regressed.
+`graph-scroll` (git graph, WebKit) was not rerun: see P868-05b below if recorded; else listed under "not measured".
+Verdict: no lever (inside or better than the recorded numbers)
+Status: no lever (review window UI)
+
+### P868-06 Large trees and lists: ADE file tree and git-ui `FileTree` at 5,000 and 50,000 files
+Commands: ADE tree, new `apps/kira-space/tests/perf/tree-lists.spec.ts`: `bunx playwright test -c
+apps/kira-space/playwright.perf.config.ts --project=perf tree-lists` x3 (one folder of N entries behind the files
+window, expand time = click to first child row, mounted rows, three decaying wheel flicks with `startFrames`/
+`stopFrames`). `FileTree`: `KIRA_REVIEW_FLICK=1 KIRA_REVIEW_FILES=<n> ... --project=perf review-window` x3 per size
+(the existing probe plus a flick over `review-files-tree`). WebKit WPE software rendering; JS about 1.8x and DOM
+about 2.9x slower than Chromium here. Host: load1 0.87 at the start; it read 1.7-3.0 during the later runs (other
+streams' unlocked single-package tests); the repeats agree inside the ranges below.
+
+ADE file tree (`AdeFileTree.vue`, 3 runs):
+
+| N | expand ms (click to first child) | settled ms | mounted rows / DOM | flick frames p50 / p95 / max ms, over 50 ms |
+|---|---|---|---|---|
+| 5,000 | 171 [168-198] | 201 [190-225] | 40 / 292 | 16 / 20-22 / 27-43, 0 |
+| 50,000 | 321 [311-333] | 379 [336-393] | 40 / 292 | 16 / 19-22 / 25-37, 0 |
+
+git-ui `FileTree` in the review window (3 runs each; first open is the cold row):
+
+| files | boot to first row ms | first open ms | steady open ms | filter ms | flick p50 / p95 / max ms, frames over 50 ms (6 flicks) |
+|---|---|---|---|---|---|
+| 5,000 | 1096 [1061-1142] | 812 [787-850] | about 300 [253-410] | 301 [273-310] | 16 / 36-40 / 39-66, 3 |
+| 50,000 | 2047 [2037-2053] | 815 [810-852] | about 290 [269-338] | 811 [780-912] | 34-36 / 41-46 / 50-73, 11 |
+
+Mounted rows are constant (virtual window: 40 and 37), so scroll cost does not grow with N in the ADE tree. In
+the review tree it does: p50 16 to 35 ms (above a frame) and filter 301 to 811 ms from 5,000 to 50,000 files.
+`VirtualList.vue` consumers outside these two trees (`AdeFileSearch`, `DocumentTree`, Studio `BrowseView`,
+`ConsoleResultGrid`, docker lists) were not probed; `tests/perf/studio/tree-scroll.spec.ts` (Studio project tree,
+5,000 tables) exists and was not rerun.
+Verdict: ADE tree scroll: no lever. ADE tree expand 171 ms at 5,000 and 321 ms at 50,000: above the 100 ms user-wait
+line, candidate (cost is the listing handling, not rows: rows stay 40). Review `FileTree` at 50,000: filter 811 ms and
+scroll p50 35 ms above thresholds, candidate; at 5,000 filter 301 ms is above 100 ms too but inside the §2.18 target
+(500 ms).
+Status: open for analyst
+

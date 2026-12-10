@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { flick, startFrames, stopFrames } from '@workbench/testing/ui/perfProbe';
 import { AGENT_PANEL_ON, reviewTest } from '../ui/fixtures';
 import { IPC } from '../ui/support/ipcChannels';
 import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';
@@ -124,4 +125,19 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
   await timed(page, 'folderMark', () => page.locator(t('review-folder-check')).nth(1).click());
   await page.locator(t('review-pane-files')).click();
   await timed(page, 'filter', () => page.keyboard.type('file12'));
+  if (process.env.KIRA_REVIEW_FLICK) {
+    await page.locator(t('review-files-tree')).hover();
+    for (const [label, opts] of [
+      ['down', { startDelta: 120 }],
+      ['up', { startDelta: 120, direction: -1 as const }],
+    ] as const) {
+      await page.waitForTimeout(1000);
+      await startFrames(page);
+      const { distancePx } = await flick(page, opts);
+      const f = await stopFrames(page);
+      console.log(
+        `REVIEWFLICK files=${N} ${label} ${Math.round(distancePx)}px p50=${f.p50Ms.toFixed(0)} p95=${f.p95Ms.toFixed(0)} max=${f.maxMs.toFixed(0)} over50=${f.over50Ms} over100=${f.over100Ms}`,
+      );
+    }
+  }
 });
