@@ -25,6 +25,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adapters/testsupport"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/page"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestMain(m *testing.M) {
@@ -938,8 +939,8 @@ func TestSqlite(t *testing.T) {
 			}
 			time.Sleep(20 * time.Millisecond)
 		}
-		time.Sleep(200 * time.Millisecond) // let the statement actually start stepping
-		cancelLocal()                      // unblocks only the local wait; see runOnConn
+		testx.WaitBlocked(t, 5*time.Second, "", "VdbeExec", 1) // statement is stepping
+		cancelLocal()                                          // unblocks only the local wait; see runOnConn
 
 		ok, err := a.Cancel(context.Background(), "op-cancel")
 		if err != nil {
@@ -990,7 +991,7 @@ func TestSqlite(t *testing.T) {
 			}
 			time.Sleep(20 * time.Millisecond)
 		}
-		time.Sleep(200 * time.Millisecond) // let op A hold the sole pooled connection
+		testx.WaitBlocked(t, 5*time.Second, "", "VdbeExec", 1) // op A holds the sole pooled connection
 
 		t.Cleanup(func() {
 			_, _ = a.Cancel(context.Background(), "op-pool-a")
@@ -1010,7 +1011,7 @@ func TestSqlite(t *testing.T) {
 			errChB <- err
 		}()
 
-		time.Sleep(100 * time.Millisecond) // let op B reach the blocking db.Conn(ctxB)
+		testx.WaitBlocked(t, 5*time.Second, "select", "database/sql.(*DB).conn(", 1) // op B parked in db.Conn(ctxB)
 		cancelB()
 
 		select {
