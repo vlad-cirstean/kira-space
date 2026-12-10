@@ -245,6 +245,33 @@ test('Refresh all sends every repo the plan shows', async ({ relaunch }) => {
   });
 });
 
+/** Waits for the drag to begin: the layout shifts then, so target boxes read earlier are stale. */
+async function dragBegun(page: Page): Promise<void> {
+  await expect(page.locator('[data-testid="ade-plan"]')).toHaveAttribute('data-dragging', 'true');
+  await page.evaluate(
+    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
+}
+
+/** Moves the held pointer to `spot()`, waits for the layout to stop moving, then aims again. A band
+ * the pointer crosses opens its slot and pushes the bands below it down, so the spot read before
+ * the move is stale after it. */
+async function aimAt(page: Page, spot: () => Promise<{ x: number; y: number }>): Promise<void> {
+  const first = await spot();
+  await page.mouse.move(first.x, first.y, { steps: 12 });
+  let last = '';
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await spot());
+      const same = now === last;
+      last = now;
+      return same;
+    })
+    .toBe(true);
+  const at = await spot();
+  await page.mouse.move(at.x, at.y, { steps: 4 });
+}
+
 /** Drags a card onto a day band, waiting for layout to settle first. */
 async function dragCardToBand(
   page: Page,
@@ -271,18 +298,18 @@ async function dragCardToBand(
   await page.mouse.move(from.x + 120, grabY);
   await page.mouse.down();
   await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
+  await dragBegun(page);
   // Below the band's last card means "append"; the top padding means "before the first card".
   const slot = bandOf(page, day).locator('[data-testid="ade-drop-slot"]');
-  await expect(async () => {
+  await aimAt(page, async () => {
     const rect = await drop.boundingBox();
     if (!rect) throw new Error('drop target missing');
-    const aimY = target === 'ade-band-head' ? rect.y + rect.height / 2 : rect.y + rect.height - 2;
-    await page.mouse.move(rect.x + 4, aimY, { steps: 12 });
-    await page.evaluate(
-      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-    );
-    await expect(slot).toBeVisible({ timeout: 500 });
-  }).toPass({ timeout: 10_000 });
+    return {
+      x: rect.x + 4,
+      y: target === 'ade-band-head' ? rect.y + rect.height / 2 : rect.y + rect.height - 2,
+    };
+  });
+  await expect(slot).toBeVisible();
   await page.mouse.up();
 }
 
@@ -329,17 +356,15 @@ test('dragging between two cards shows the slot between them and writes the orde
   await page.mouse.move(from.x + 120, grabY);
   await page.mouse.down();
   await page.mouse.move(from.x + 60, grabY + 20, { steps: 4 });
+  await dragBegun(page);
   const slot = bandOf(page, 3).locator('[data-testid="ade-drop-slot"]');
-  // The slot opens in each band the pointer crosses: re-aim at the gap above the lower card.
-  await expect(async () => {
+  // The slot opens in each band the pointer crosses: aim at the gap above the lower card.
+  await aimAt(page, async () => {
     const rect = await card(page, lower).boundingBox();
     if (!rect) throw new Error('lower card missing');
-    await page.mouse.move(rect.x + 40, rect.y - 8, { steps: 12 });
-    await page.evaluate(
-      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-    );
-    await expect(slot).toBeVisible({ timeout: 500 });
-  }).toPass({ timeout: 10_000 });
+    return { x: rect.x + 40, y: rect.y - 8 };
+  });
+  await expect(slot).toBeVisible();
   const [above, gap, below] = await Promise.all([
     card(page, upper).boundingBox(),
     slot.boundingBox(),
