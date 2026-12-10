@@ -1,6 +1,7 @@
 package loginshell_test
 
 import (
+	"os"
 	"os/exec"
 	"reflect"
 	"testing"
@@ -81,6 +82,8 @@ func TestResolveShell_FallsBackWhenNotExecutable(t *testing.T) {
 	}
 }
 
+// TestQuote_RoundTrip runs every installed shell: fish reads backslash inside single quotes as an
+// escape, which once let `x\';cmd;#` break out of the launch message.
 func TestQuote_RoundTrip(t *testing.T) {
 	cases := []string{
 		"",
@@ -89,19 +92,39 @@ func TestQuote_RoundTrip(t *testing.T) {
 		"it's a test",
 		"''double single''",
 		"back\\slash",
+		`x\';touch PWNED;#`,
+		`trail\`,
+		`\\'\`,
 		"dollar $HOME sign",
 		"line1\nline2",
 		"trailing'",
 		"'leading",
 	}
-	for _, s := range cases {
-		quoted := loginshell.Quote(s)
-		out, err := exec.Command("sh", "-c", "printf %s "+quoted).Output()
+	ran := 0
+	for _, sh := range []string{"sh", "bash", "zsh", "fish"} {
+		path, err := exec.LookPath(sh)
 		if err != nil {
-			t.Fatalf("Quote(%q) = %q: sh -c failed: %v", s, quoted, err)
+			continue
 		}
-		if string(out) != s {
-			t.Fatalf("Quote(%q) = %q: round trip = %q, want %q", s, quoted, string(out), s)
+		ran++
+		for _, s := range cases {
+			quoted := loginshell.Quote(s)
+			dir := t.TempDir()
+			cmd := exec.Command(path, "-c", "printf %s "+quoted)
+			cmd.Dir = dir
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("%s: Quote(%q) = %q: failed: %v", sh, s, quoted, err)
+			}
+			if string(out) != s {
+				t.Fatalf("%s: Quote(%q) = %q: round trip = %q, want %q", sh, s, quoted, string(out), s)
+			}
+			if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+				t.Fatalf("%s: Quote(%q) ran a command", sh, s)
+			}
 		}
+	}
+	if ran == 0 {
+		t.Fatal("no shell found")
 	}
 }
