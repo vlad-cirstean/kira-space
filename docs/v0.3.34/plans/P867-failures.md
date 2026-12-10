@@ -245,9 +245,27 @@ Only each S1 item's risk tests ran, not whole packages (a whole package at count
 | P867-08 | appevent / terminal / scriptruns / shell (3 tests) | pass x40 each | 40/40, 40/40, 40/40, 120/120 |
 | P867-10 | flows/httpflow `TestTimeoutAndCancel` | pass x40 | 40/40 |
 | P867-10 | flows/gitflow `TestConnectionCyclesLeakNothing`, `TestStalledStreamBlocksOnlyItsOwnConnection`, `TestGitServiceBoundWrites` | timed out at 12 min, 0 failed in what ran (`-v` not used, no count) | 28, 29 and 29 passes, 0 failed, stopped by the 15 min cap |
-| P867-01 | connections (8 risk tests) | count 10 (not 40): 80/80, 449 s (about 45 s per count; count 40 does not fit a hold) | pending |
+| P867-01 | connections (8 risk tests) | count 10 (not 40): 80/80, 449 s (about 45 s per count; count 40 does not fit a hold) | count 6: 48/48, 486 s |
+| P867-09 | adapters/sqlite `TestSqlite/cancel*` (2 subtests, `-run '^TestSqlite$/cancel'`) | 40/40 | 40/40 |
+| P867-13 | gitflow `TestCredentialRoutes`, `TestGitServiceBoundWrites` | `TestGitServiceBoundWrites` ran in the gitflow row above; `TestCredentialRoutes` not run (regex miss, S2 gap) | see gitflow row |
 | P867-11 | preconnect (4 tests) | pass x40 | 160/160 |
 | P867-11 | adapters `TestRunWithAbortRace_CallerCtxCancelledDoesNotReachIssue` | 39/40 (1 failed) | 39/40 (1 failed) |
+
+### S2 Playwright results (load recipe: 8 busy loops, `--workers=8`, `--repeat-each=40`, project `ui` unless noted)
+
+`PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`, reporter `list`, one group per `flock` hold, 15 min cap (G1 25 min). A capped group did not reach 40
+repeats; the repeats reached are listed (passes / tests per file). `load1` after the loops was 8 to 21 (other streams add to it). 0 failures in every group.
+
+| Group | Specs | Result |
+|---|---|---|
+| G1 | consistency, studio/docker-restore, repo-graph-badges, repo-graph-columns, repo-graph-keep-state | 1248 passed, 0 failed; capped at 24 of 40 repeats each (consistency 576, docker-restore 192, badges 72, columns 240, keep-state 168 passes) |
+| G2 | repo-review-interaction, ade-v2-plan, studio/script-order, studio/api-ui-consistency, studio/tree | 675 passed, 0 failed; capped at 8 to 9 repeats of 40 |
+| G3 | studio/docker-edit, studio/http-request-body, studio/data-view, studio/module-state, ade-agent-port | 420 passed, 0 failed; capped (docker-edit 144, http-request-body 54, module-state 54, ade-agent-port 150, data-view 18 passes) |
+| G4 | ade-v2-board-coalesce, ui/module-state | 240/240, 0 failed, all 40 repeats |
+| G5 | approvals-alignment (2 tests) | `--workers=4`: 80/80, 0 failed; `--workers=1`: 64/80, 0 failed, capped at 32 repeats |
+| GM | mobile-ios `consistency`, `agents` | 240/240, 0 failed, all 40 repeats |
+| GI | ipc-frontend `mariadb.frontend` | 40/40, 0 failed |
+
 
 ## Handover
 
