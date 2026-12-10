@@ -86,6 +86,7 @@ func (s *Server) routes() []route {
 		read("/api/ade/workflows", readJSON(s, "workflows", false, s.cfg.Reader.Workflows)),
 		read("/api/ade/repos", readJSON(s, "repos", false, s.repoNames)),
 		read("/api/ade/hosts", readJSON(s, "hosts", false, s.cfg.Reader.HostProviders)),
+		read("/api/ade/plan-settings", s.handlePlanSettings),
 		read("/api/ade/log", s.handleLog),
 		read("/api/ade/archived-task", s.handleArchivedTask),
 		read("/api/agent/sessions", func(w http.ResponseWriter, _ *http.Request, _ repos.MobileDeviceRow) {
@@ -108,6 +109,7 @@ func (s *Server) routes() []route {
 		read("/api/approvals", s.handleApprovals),
 		write("/api/ade/later/items", "later.add", permWrite, s.handleLaterAdd),
 		write("/api/ade/shelf/move", "shelf.move", permWrite, s.handleShelfMove),
+		write("/api/ade/tasks/status", "task.status", permWrite, s.handleTaskStatus),
 		write("/api/ade/tasks/step", "task.step", permWrite, s.handleTaskStep),
 		write("/api/ade/tasks/run", "task.run", permWrite, s.handleTaskRun),
 		write("/api/ade/tasks/launch", "task.launch", permWrite, s.handleTaskLaunch),

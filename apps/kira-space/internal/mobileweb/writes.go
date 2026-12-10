@@ -191,13 +191,38 @@ type taskStepRequest struct {
 	FromStepID string `json:"fromStepId"`
 }
 
-var errFromStep = errors.New("fromStepId is required")
+var (
+	errFromStep     = errors.New("fromStepId is required")
+	errStatusFields = errors.New("taskId and statusId are required")
+)
 
 func (q taskStepRequest) validate() error {
 	if q.FromStepID == "" {
 		return errFromStep
 	}
 	return nil
+}
+
+// taskStatusRequest is a hand status change: a label only, so it needs the write flag alone.
+type taskStatusRequest struct {
+	TaskID   string `json:"taskId"`
+	StatusID string `json:"statusId"`
+}
+
+type taskStatusResult struct {
+	TaskID   string `json:"taskId"`
+	StatusID string `json:"statusId"`
+}
+
+func (s *Server) handleTaskStatus(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskStatusRequest) (taskStatusResult, error) {
+		if req.TaskID == "" || req.StatusID == "" {
+			return taskStatusResult{}, badRequest(errStatusFields)
+		}
+		auditAdd(r, "task", req.TaskID, "status", req.StatusID)
+		t, err := wr.SetTaskStatus(ctx, req.TaskID, req.StatusID)
+		return taskStatusResult{TaskID: t.ID, StatusID: t.StatusID}, err
+	})(w, r, d)
 }
 
 type taskStepResult struct {

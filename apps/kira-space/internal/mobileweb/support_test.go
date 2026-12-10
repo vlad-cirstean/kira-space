@@ -160,6 +160,9 @@ func (f *fakeWriter) CaptureTask(_ context.Context, a adewire.CaptureTaskArgs) (
 func (f *fakeWriter) ShelveTask(_ context.Context, a adewire.ShelveTaskArgs) error {
 	return f.record("ShelveTask", a)
 }
+func (f *fakeWriter) SetTaskStatus(_ context.Context, taskID, statusID string) (adewire.Task, error) {
+	return adewire.Task{ID: taskID, StatusID: statusID}, f.record("SetTaskStatus", [2]string{taskID, statusID})
+}
 func (f *fakeWriter) SetTaskStep(_ context.Context, a adewire.SetTaskStepArgs) (adewire.Task, error) {
 	return adewire.Task{ID: a.TaskID, EntryStepID: a.StepID}, f.record("SetTaskStep", a)
 }
