@@ -23,7 +23,7 @@ const (
 
 const curl = "curl"
 
-// HTTPPolicy is agentapi's curl view of a Set; zero value asks by default and allows every hop.
+// HTTPPolicy is agentapi's curl view of a Set; the zero value asks by default.
 type HTTPPolicy struct{ set Set }
 
 // HTTP returns the curl view of s.
@@ -35,7 +35,8 @@ func (p HTTPPolicy) decide(method string, u *url.URL) Decision {
 
 func hostTarget(method string, u *url.URL) string { return method + " " + u.Scheme + "://" + u.Host }
 
-// AllowsAll reports whether curl has no rules and asks by default: every request and hop passes.
+// AllowsAll reports whether curl has no rules and asks by default: the owner approves every
+// request, and a hop stays on the approved host.
 func (p HTTPPolicy) AllowsAll() bool {
 	l := p.set.Levels(curl)
 	return !p.set.HasRules(curl) && l.Read == execcmd.Ask && l.Write == execcmd.Ask && l.Destructive == execcmd.Ask
@@ -65,9 +66,6 @@ func (p HTTPPolicy) Decide(method string, u *url.URL) (Verdict, error) {
 // CheckHop judges a redirect hop: deny refuses, allow follows, ask follows only approved same-host
 // requests.
 func (p HTTPPolicy) CheckHop(method string, u, origin *url.URL, approved bool) error {
-	if p.AllowsAll() {
-		return nil
-	}
 	d := p.decide(method, u)
 	target := hostTarget(method, u)
 	switch d.Action {
