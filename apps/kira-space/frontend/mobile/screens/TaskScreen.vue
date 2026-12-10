@@ -18,7 +18,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
-import PhoneNeedsDialogs from '../components/PhoneNeedsDialogs.vue';
+import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
 import PhoneStepList from '../components/PhoneStepList.vue';
 import PhoneTaskActions from '../components/PhoneTaskActions.vue';
@@ -48,7 +48,7 @@ const parent = computed(() => {
   const title = id ? model.value?.cards.get(id)?.title : undefined;
   return id && title ? { id, title } : null;
 });
-const children = computed(() =>
+const subtasks = computed(() =>
   [...(model.value?.cards.values() ?? [])].filter((c) => c.task.parentId === taskId.value),
 );
 const needs = computed(
@@ -161,7 +161,7 @@ function back(): void {
               @take-over="needsActions.askTakeOver(item.sessionId, item.what)"
             />
           </div>
-          <PhoneNeedsDialogs :actions="needsActions" />
+          <PhoneNeedsPrompts :actions="needsActions" />
         </template>
 
         <template v-if="handover">
@@ -229,11 +229,11 @@ function back(): void {
           </ul>
         </template>
 
-        <template v-if="children.length">
+        <template v-if="subtasks.length">
           <SectionHeading :label="t('mobile.task.children.title')" />
           <ul class="m-0 flex list-none flex-col p-0" data-testid="task-children">
             <PhoneTaskRow
-              v-for="child in children"
+              v-for="child in subtasks"
               :key="child.task.id"
               :task="child"
               :now-ms="nowMs"

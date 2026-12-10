@@ -15,7 +15,7 @@ import { computed } from 'vue';
 import PermissionHint from '../components/PermissionHint.vue';
 import PhoneApprovals from '../components/PhoneApprovals.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
-import PhoneNeedsDialogs from '../components/PhoneNeedsDialogs.vue';
+import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
 import { useNeedsActions } from '../state/useNeedsActions';
 import { usePhoneBoard } from '../state/usePhoneBoard';
 
@@ -99,6 +99,6 @@ const needsAgentInput = computed(
         </template>
       </template>
     </QueryState>
-    <PhoneNeedsDialogs :actions="actions" />
+    <PhoneNeedsPrompts :actions="actions" />
   </section>
 </template>

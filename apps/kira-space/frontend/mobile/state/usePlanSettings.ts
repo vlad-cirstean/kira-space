@@ -7,7 +7,7 @@ import { phoneKey } from './usePhoneStatus';
 const planSettingsKey = [...phoneKey, 'planSettings'] as const;
 
 /** The desktop's own defaults, used until the settings load or when they cannot. */
-export const DEFAULT_PLAN_SETTINGS: AdePlanSettings = {
+const DEFAULT_PLAN_SETTINGS: AdePlanSettings = {
   historyDays: 14,
   offDays: [],
   workWeekendDays: [],
