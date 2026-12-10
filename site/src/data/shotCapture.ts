@@ -92,6 +92,7 @@ export const SHOT_CAPTURE = {
   'build-proof-chain': { kind: 'region', selector: '[data-testid="ade-task-chain"]' },
   // Phone app
   'phone-plan': { kind: 'phone' },
+  'phone-task': { kind: 'phone' },
   'phone-needs': { kind: 'phone' },
   'phone-terminal': { kind: 'phone' },
   'phone-activity': { kind: 'phone' },

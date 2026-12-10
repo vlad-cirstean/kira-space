@@ -37,6 +37,7 @@ const ROUTES: readonly Route[] = [
       'studio-api',
       'phone-needs',
       'phone-plan',
+      'phone-task',
       'phone-terminal',
       'phone-activity',
     ],

@@ -319,10 +319,18 @@ export const SHOTS: readonly ShotDef[] = [
   {
     id: 'phone-plan',
     title: 'Phone plan',
-    alt: "Kira Space on a phone: the Plan tab with today's tasks, their branches and pull request state.",
-    caption: "Plan. Today's tasks with branches and pull requests.",
+    alt: 'Kira Space on a phone: the Plan tab with tasks in the same day bands and order as the desktop Plan.',
+    caption: 'Plan. The desktop order, day by day.',
     icon: 'device-mobile',
     label: 'Phone plan',
+  },
+  {
+    id: 'phone-task',
+    title: 'Phone task',
+    alt: 'Kira Space on a phone: a task with its steps, run state, branches and pull requests.',
+    caption: 'Task. Steps, runs and branches in one screen.',
+    icon: 'device-mobile',
+    label: 'Phone task',
   },
   {
     id: 'phone-needs',

@@ -46,6 +46,16 @@ test('phone plan', async ({ app, page }) => {
   await shoot(page, 'phone-plan', consoleErrors);
 });
 
+test('phone task', async ({ app, page }) => {
+  const consoleErrors = errors(page);
+  await app();
+  await page.locator(t('tab-plan')).click();
+  await page.locator(t('plan-task-link')).first().click();
+  await expect(page.locator(t('task-title'))).toBeVisible();
+  await still(page);
+  await shoot(page, 'phone-task', consoleErrors);
+});
+
 test('phone needs you', async ({ app, page, server }) => {
   const consoleErrors = errors(page);
   const request = phoneTaskRequest();
