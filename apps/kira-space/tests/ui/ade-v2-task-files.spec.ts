@@ -140,6 +140,9 @@ test('contract: the viewer shows inline blame, Uncommitted for an edited line, a
   await page.keyboard.press('ArrowDown');
   await expect(inline).toContainText(committed.author);
   await expect(inline).toContainText(committed.summary);
+  const bar = page.locator('[data-testid="blame-status"]');
+  await expect(bar).toContainText(committed.author);
+  await expect(bar).not.toContainText(committed.summary);
   await expect
     .poll(() => calls(control, IPC.adeTaskFileBlame).map((c) => c.args))
     .toContainEqual({ branchId: FILES_BRANCH, path: 'README.md', line: 2 });

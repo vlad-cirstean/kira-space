@@ -45,6 +45,15 @@ function fromContract(key: string) {
 
 const pct = (w: UsageWindow | null) => Math.round(w?.usedPercent ?? 0);
 
+// The bar lists each reported window, the five-hour one first.
+function headline(snap: { fiveHour: UsageWindow | null; sevenDay: UsageWindow | null }): string {
+  const parts = [
+    snap.fiveHour && `Five-hour ${pct(snap.fiveHour)}%`,
+    snap.sevenDay && `Weekly ${pct(snap.sevenDay)}%`,
+  ];
+  return parts.filter(Boolean).join(' \u00b7 ');
+}
+
 const usageControl = (snap: unknown) => [{ channel: IPC.agentUsageGet, response: snap }];
 const item = (page: Page) => page.locator('[data-testid="agent-usage-status"]');
 const text = (page: Page) => page.locator('[data-testid="agent-usage-text"]');
@@ -54,11 +63,15 @@ test('hidden outside the ADE module', async ({ relaunch }) => {
   await expect(item(page)).toHaveCount(0);
 });
 
-test('shows both windows, and the tooltip lists the reset times and the source', async ({
+test('shows both windows, and the tooltip lists both reset times and the source', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23.4, 41.2)));
-  await expect(text(page)).toHaveText('Session 23% · Weekly 41%');
+  await expect(text(page)).toHaveText('Five-hour 23% \u00b7 Weekly 41%');
+  await expect(item(page)).toHaveAttribute(
+    'aria-label',
+    'Usage limits: Five-hour 23% and Weekly 41%',
+  );
   await expect(item(page)).not.toHaveClass(/(^|\s)text-(warn|error)(\s|$)/);
   await item(page).hover();
   const tip = page.locator('[data-testid="agent-usage-tooltip"]');
@@ -84,12 +97,10 @@ test('the readout uses the interface font like the rest of the bar', async ({ re
   expect(await family('[data-testid="agent-usage-text"]')).toBe(await family('body'));
 });
 
-test('contract: a session snapshot shows both windows and its source', async ({ relaunch }) => {
+test('contract: a session snapshot shows its windows and source', async ({ relaunch }) => {
   const snap = fromContract('AgentUsageService.Get#session');
   const { window: page } = await openPlan(relaunch, usageControl(snap));
-  await expect(text(page)).toHaveText(
-    `Session ${pct(snap.fiveHour)}% · Weekly ${pct(snap.sevenDay)}%`,
-  );
+  await expect(text(page)).toHaveText(headline(snap));
   await item(page).hover();
   await expect(page.locator('[data-testid="agent-usage-tooltip"]')).toContainText(
     'From a Claude Code session',
@@ -99,9 +110,7 @@ test('contract: a session snapshot shows both windows and its source', async ({ 
 test('contract: a run snapshot names the run source', async ({ relaunch }) => {
   const snap = fromContract('AgentUsageService.Get#run');
   const { window: page } = await openPlan(relaunch, usageControl(snap));
-  await expect(text(page)).toHaveText(
-    `Session ${pct(snap.fiveHour)}% · Weekly ${pct(snap.sevenDay)}%`,
-  );
+  await expect(text(page)).toHaveText(headline(snap));
   await item(page).hover();
   await expect(page.locator('[data-testid="agent-usage-tooltip"]')).toContainText(
     'From a background ADE run',
@@ -112,17 +121,30 @@ test('contract: one window only shows only that window', async ({ relaunch }) =>
   const snap = fromContract('AgentUsageService.Get#expired');
   expect(snap.sevenDay).toBeNull();
   const { window: page } = await openPlan(relaunch, usageControl(snap));
-  await expect(text(page)).toHaveText(`Session ${pct(snap.fiveHour)}%`);
+  await expect(text(page)).toHaveText(headline(snap));
 });
 
-test('the usage item sits in the left group with the dashboard icon', async ({ relaunch }) => {
+test('the usage item sits in the right group before the metrics, with the dashboard icon', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
+  await emitWailsEvent(page, IPC.appMetrics, {
+    cpuPercent: 3.4,
+    memoryBytes: 512 * 1024 * 1024,
+    logicalCPUs: 8,
+    processCount: 1,
+    app: { cpuPercent: 3.4, memoryBytes: 512 * 1024 * 1024, processCount: 1 },
+    agents: { cpuPercent: 0, memoryBytes: 0, processCount: 0 },
+    scripts: { cpuPercent: 0, memoryBytes: 0, processCount: 0 },
+  });
+  const metrics = page.locator('[data-testid="app-metrics"]');
+  await expect(metrics).toBeVisible();
   const usage = await item(page).boundingBox();
-  const env = await page.locator('[data-testid="status-environment"]').boundingBox();
+  const metricsBox = await metrics.boundingBox();
   const viewport = page.viewportSize();
-  if (!(usage && env && viewport)) throw new Error('status bar item not laid out');
-  expect(usage.x).toBeGreaterThanOrEqual(env.x + env.width);
-  expect(usage.x + usage.width).toBeLessThan(viewport.width / 2);
+  if (!(usage && metricsBox && viewport)) throw new Error('status bar item not laid out');
+  expect(usage.x).toBeGreaterThanOrEqual(viewport.width / 2);
+  expect(usage.x + usage.width).toBeLessThanOrEqual(metricsBox.x);
   await expect(item(page).locator('.codicon-dashboard')).toHaveCount(1);
 });
 
@@ -130,7 +152,7 @@ test('warns at 80 percent and errors at 95 percent', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(85, 10)));
   await expect(item(page)).toHaveAttribute('data-tone', 'warn');
   await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 97));
-  await expect(text(page)).toHaveText('Session 85% · Weekly 97%');
+  await expect(text(page)).toHaveText('Five-hour 85% \u00b7 Weekly 97%');
   await expect(item(page)).toHaveAttribute('data-tone', 'error');
 });
 
@@ -145,7 +167,7 @@ test('shows a dash and the hint before any session reported', async ({ relaunch 
       updatedAt: 0,
     }),
   );
-  await expect(text(page)).toHaveText('Usage: –');
+  await expect(text(page)).toHaveText('–');
   await item(page).hover();
   await expect(page.locator('[data-testid="agent-usage-tooltip"]')).toContainText(
     'Start a Claude Code session to see usage',
@@ -156,14 +178,15 @@ test('shows unavailable when the read fails', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.agentUsageGet, error: { code: 'internal', message: 'boom' } },
   ]);
-  await expect(text(page)).toHaveText('Usage unavailable');
+  await expect(text(page)).toHaveText('–');
+  await expect(item(page)).toHaveAttribute('aria-label', 'Usage limits: –');
 });
 
 test('a pushed snapshot replaces the shown values', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(10, 20)));
-  await expect(text(page)).toHaveText('Session 10% · Weekly 20%');
+  await expect(text(page)).toHaveText('Five-hour 10% \u00b7 Weekly 20%');
   await emitWailsEvent(page, IPC.agentUsage, snapshot(30, 40));
-  await expect(text(page)).toHaveText('Session 30% · Weekly 40%');
+  await expect(text(page)).toHaveText('Five-hour 30% \u00b7 Weekly 40%');
 });
 
 test('hidden while the setting is off', async ({ relaunch }) => {

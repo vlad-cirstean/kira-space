@@ -579,13 +579,6 @@
         "emptyHint": "Run a script from the panel, or open a terminal."
       }
     },
-    "statusBar": {
-      "runs": {
-        "open": {
-          "hint": "Click to show the runs list."
-        }
-      }
-    },
     "target": {
       "hint": "The ADE task and branch each scheduled run uses.",
       "title": "Target of {name}"
@@ -3637,9 +3630,6 @@
       },
       "scope": {
         "label": "Scope"
-      },
-      "session": {
-        "label": "Session"
       },
       "source": {
         "label": "Source"
@@ -11115,6 +11105,9 @@
         "reveal": {
           "hint": "Click to show the commit."
         },
+        "status": {
+          "aria": "Line last changed by {author}, {when}: {subject}"
+        },
         "uncommitted": {
           "tooltip": "Not committed yet"
         }
@@ -11476,11 +11469,20 @@
         }
       },
       "agentUsage": {
+        "fiveHour": {
+          "label": "Five-hour"
+        },
+        "item": {
+          "aria": "Usage limits: {summary}"
+        },
         "limits": {
           "tooltip": "{product} usage limits"
         },
         "line": {
           "status": "{percent}% used, resets in {left} ({when})"
+        },
+        "noData": {
+          "status": "–"
         },
         "readFailed": {
           "error": "Couldn’t read the usage limits."
@@ -11493,12 +11495,6 @@
         },
         "sourceSession": {
           "hint": "From a {product} session, {when}."
-        },
-        "unavailable": {
-          "status": "Usage unavailable"
-        },
-        "unknown": {
-          "status": "Usage: –"
         },
         "waiting": {
           "hint": "Start a {product} session to see usage."
@@ -16993,6 +16989,7 @@
     },
     "statusBar": {
       "metrics": {
+        "aria": "CPU {cpu}, memory {memory}",
         "cores": {
           "label": "Cores"
         },
@@ -17008,10 +17005,12 @@
         }
       },
       "ops": {
+        "aria": "{count} operation running | {count} operations running",
         "notStoppable": {
           "tooltip": "This operation can’t be stopped"
         },
         "open": {
+          "hint": "Click to see or stop them.",
           "label": "Show operations"
         },
         "stop": {

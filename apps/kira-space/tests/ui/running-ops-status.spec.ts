@@ -36,7 +36,8 @@ test('a cancellable op stops through OpsService.Cancel; a fixed one cannot; back
 }) => {
   const { window, control } = await relaunch({ control: CONTROL });
   const item = window.locator('[data-testid="status-ops"]');
-  await expect(item).toContainText('2 running');
+  await expect(item).toHaveText('2');
+  await expect(item).toHaveAttribute('aria-label', '2 operations running');
   await item.click();
   const rows = window.locator('[data-testid="status-ops-row"]');
   await expect(rows).toHaveCount(2);

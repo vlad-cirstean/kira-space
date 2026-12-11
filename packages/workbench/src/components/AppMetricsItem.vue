@@ -50,7 +50,13 @@ const breakdown = computed(() => {
 </script>
 
 <template>
-  <StatusBarItem v-if="sample" icon="pulse" as="span" data-testid="app-metrics">
+  <StatusBarItem
+    v-if="sample"
+    icon="pulse"
+    as="span"
+    :label="t('workbench.statusBar.metrics.aria', { cpu: cpuLabel, memory: memLabel })"
+    data-testid="app-metrics"
+  >
     <span class="inline-block text-right min-w-[5ch]" data-testid="app-metrics-cpu">{{
       cpuLabel
     }}</span>

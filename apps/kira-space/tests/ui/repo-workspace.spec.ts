@@ -203,7 +203,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
 });
 
 // Status-bar blame on a worktree tab and a revision-pinned tab; the pinned tab sends `rev`.
-test('contract: a repo workspace: the status bar blame item follows the cursor, on a worktree tab and a revision-pinned tab (P76, P796)', async ({
+test('contract: a repo workspace: the inline blame follows the cursor, the main bar shows none, on a worktree tab and a revision-pinned tab (P76, P796)', async ({
   relaunch,
 }) => {
   const BLAME_RESULT = {
@@ -232,17 +232,8 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
     await editor.locator('.view-lines').click();
     await page.keyboard.press('ArrowDown');
 
-    await expect(blameStatus).toBeVisible();
-    await expect(blameStatus).toContainText(BLAME_RESULT.author);
-    await expect(blameStatus).toContainText(BLAME_RESULT.summary);
     await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_RESULT.author);
-    await blameStatus.hover();
-    await expect(page.locator('[data-testid="tooltip-details-title"]')).toHaveText(
-      BLAME_RESULT.summary,
-    );
-    await expect(
-      page.locator('[data-testid="tooltip-details-row"][data-label="Author"]'),
-    ).toContainText(BLAME_RESULT.author);
+    await expect(blameStatus).toHaveCount(0); // the main window's bar never shows blame
   }
 
   {
@@ -294,8 +285,8 @@ test('contract: a repo workspace: the status bar blame item follows the cursor, 
     await cursorToLine2(page);
 
     const blameStatus = page.locator('[data-testid="blame-status"]');
-    await expect(blameStatus).toBeVisible();
-    await expect(blameStatus).toContainText(BLAME_RESULT.author);
+    await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_RESULT.author);
+    await expect(blameStatus).toHaveCount(0);
     await expect
       .poll(async () => await gitStreamParams(page, 'blame.line'))
       .toContainEqual({ repoId: REPO.repoId, path: 'a.ts', line: 2, rev: REV });
@@ -424,7 +415,7 @@ test('a repo workspace: a multi-diff section blames its own file at the diff rev
   await modified.click();
   await cursorToLine2(page);
 
-  await expect(page.locator('[data-testid="blame-status"]')).toContainText(DIFF_BLAME.author);
+  await expect(page.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
   await expect
     .poll(async () => await gitStreamParams(page, 'blame.line'))
     .toContainEqual({ repoId: REPO.repoId, path: 'b.ts', line: 2, rev: DIFF_RIGHT });

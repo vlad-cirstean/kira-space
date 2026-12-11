@@ -3,7 +3,7 @@ import { adeV2Control, FIXED_NOW } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { emitWailsEvent } from '../ui/support/mockRuntime';
 
-// The status bar with an automation run, an update and metrics.
+// The status bar with a running op, an update and metrics.
 const RUN = {
   id: 'run-1',
   scriptId: 's1',
@@ -50,13 +50,13 @@ async function boot(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunc
     scripts: { cpuPercent: 0, memoryBytes: 0, processCount: 0 },
   });
   await app.window.setViewportSize({ width: 1400, height: 900 });
-  await expect(app.window.locator('[data-testid="status-runs"]')).toBeVisible();
+  await expect(app.window.locator('[data-testid="status-ops"]')).toBeVisible();
   await expect(app.window.locator('[data-testid="update-available"]')).toBeVisible();
   await expect(app.window.locator('[data-testid="app-metrics"]')).toBeVisible();
   return app.window;
 }
 
-test('status bar with runs, update and metrics', async ({ relaunch }) => {
+test('status bar with ops, update and metrics', async ({ relaunch }) => {
   const window = await boot(relaunch);
   await expect(window.locator('[data-testid="status-bar"]')).toHaveScreenshot('status-bar.png');
 });
