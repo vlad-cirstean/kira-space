@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
-	"github.com/kirathecat/kira-studio/internal/linewriter"
 	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
@@ -34,7 +33,7 @@ func (b *TaskBoard) setupRunner(ctx context.Context, sb model.AdeTaskBranch, scr
 	if d.Scripts != nil || d.AgentRunner == nil || d.Masks == nil || !d.Masks.Status().Available {
 		return nil, false
 	}
-	if _, err := d.AgentRunner.HeldRuns(ctx); err != nil {
+	if !d.AgentRunner.LocalUp(ctx) {
 		return nil, false
 	}
 	owner := setupOwner(sb.ID)
@@ -115,14 +114,7 @@ func (b *TaskBoard) superviseAdoptedSetup(ctx context.Context, as *adoptedSetup)
 	op := b.startSessionOp(ctx, opSetup, sb.TaskID, "", "")
 	op.SetCancel(func() bool { return b.cancelLive(b.setupLive, sb.ID, errStopped) != nil })
 	timeout, timeoutText := b.adoptedSetupTimeout(sb, su)
-	stdout := linewriter.New(func(l string) { sink.add(logStdout, l) })
-	stderr := linewriter.New(func(l string) { sink.add(logStderr, l) })
-	exit, err := b.deps.AgentRunner.NewRunGap(setupOwner(sb.ID), b.detachRun, sink.gap).Follow(ctx, procgroup.Opts{
-		Stdout: stdout, Stderr: stderr, Timeout: timeout,
-	})
-	stdout.Flush()
-	stderr.Flush()
-	res := gitprepare.Result{ExitCode: exit.Code, TimedOut: exit.TimedOut, Cancelled: exit.Cancelled}
+	res, err := b.followStored(ctx, setupOwner(sb.ID), sink, timeout)
 	b.settleSetup(ctx, sb, res, err, timeoutText, sink, op, su.StartedAt, b.onSetupReady)
 }
 

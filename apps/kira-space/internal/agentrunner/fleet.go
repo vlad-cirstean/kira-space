@@ -264,6 +264,12 @@ func (f *Fleet) MCPPorts(ctx context.Context, provider string) (agent, db int, o
 	return f.Local.MCPPorts(ctx, provider)
 }
 
+// LocalUp says the local runner answers one port request; unlike HeldRuns it writes no rows and
+// does not ask the Docker hosts.
+func (f *Fleet) LocalUp(ctx context.Context) bool {
+	return f.Local.LocalUp(ctx)
+}
+
 // NewRunGap is the local runner's NewRun for output that is stored.
 func (f *Fleet) NewRunGap(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable {
 	return f.Local.NewRunGap(runID, detach, onGap)

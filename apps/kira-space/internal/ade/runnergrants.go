@@ -19,6 +19,8 @@ type RunnerHost interface {
 	// NewRunGap is NewRun for output that is stored: onGap runs once when the runner lost output
 	// the run had not read.
 	NewRunGap(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable
+	// LocalUp says the local runner answers; it writes nothing, so launches may probe at once.
+	LocalUp(ctx context.Context) bool
 	// HeldRuns lists the runs whose session the runner still holds.
 	HeldRuns(ctx context.Context) ([]string, error)
 	// DropRun forgets a run's session: nothing follows it.

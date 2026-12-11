@@ -108,6 +108,8 @@ type adoptedRun struct {
 	run     model.AdeRun
 	session model.AdeSession
 	agent   harness.Provider
+	// script marks a script step run: no agent, no session row.
+	script bool
 	// release ends the restored MCP grants; set by RestoreRunnerGrants.
 	release func()
 }
@@ -183,7 +185,10 @@ func (a *adoptedRuns) ids() (runs, sessions []string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for id, r := range a.byID {
-		runs, sessions = append(runs, id), append(sessions, r.session.ID)
+		runs = append(runs, id)
+		if r.session.ID != "" {
+			sessions = append(sessions, r.session.ID)
+		}
 	}
 	return runs, sessions
 }
@@ -252,8 +257,12 @@ func (b *TaskBoard) ReattachRuns(ctx context.Context) {
 // adoptable resolves what following run needs: its row is running, its session row and provider
 // exist and the provider reads its output back.
 func (b *TaskBoard) adoptable(run model.AdeRun) (*adoptedRun, bool) {
-	if run.State != model.AdeRunRunning || run.Purpose != "" || run.SessionID == "" {
+	if run.State != model.AdeRunRunning || run.Purpose != "" {
 		return nil, false
+	}
+	if run.SessionID == "" {
+		// Only a script step starts a sessionless run session.
+		return &adoptedRun{run: run, script: true, release: func() {}}, true
 	}
 	sess, err := b.deps.Sessions.Get(run.SessionID)
 	if err != nil || sess == nil || sess.State != model.AdeSessionStateRunning {
@@ -283,6 +292,10 @@ func (b *TaskBoard) startAdopted() {
 		go func() {
 			defer b.untrack()
 			defer endRun()
+			if ad.script {
+				b.superviseAdoptedScript(ctx, ad)
+				return
+			}
 			b.superviseAdopted(ctx, ad)
 		}()
 	}

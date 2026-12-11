@@ -188,6 +188,12 @@ func (h *Host) ScriptMCPPort(ctx context.Context) (port int, ok bool) {
 	return env.Script, env.Script != 0
 }
 
+// LocalUp says the runner answers one port request; it writes no rows.
+func (h *Host) LocalUp(ctx context.Context) bool {
+	_, ok := h.ScriptMCPPort(ctx)
+	return ok
+}
+
 // Close detaches every session; agents keep running.
 func (h *Host) Close() {
 	if h.remote() != nil {

@@ -1352,11 +1352,24 @@ func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def s
 		b.noticeSandbox(sink, sbx)
 		spec.OnStart = func(pid int) { stopWatch = b.watchSandbox(run, sbx, sink, pid) }
 	}
-	res, err := b.scriptRunner().Run(ctx, spec)
+	res, err := b.stepRunner(ctx, run, sbx, sink).Run(ctx, spec)
 	if stopWatch != nil {
 		stopWatch()
 	}
+	b.settleScript(ctx, run, def, res, err, sink, sbx)
+}
+
+// settleScript ends a script step: flush its log and record the outcome. A step whose child
+// outlives the app (ErrDetached) keeps its row running.
+func (b *TaskBoard) settleScript(ctx context.Context, run model.AdeRun, def stepDef, res gitprepare.Result, err error, sink *logSink, sbx *sandboxRun) {
 	sink.flush()
+	if errors.Is(err, harness.ErrDetached) {
+		if b.ctx.Err() != nil {
+			return
+		}
+		// The runner link closed under a live app: its host was stopped, so the child is gone.
+		err = errHostStopped
+	}
 	if b.ctx.Err() != nil {
 		return // app quit: rows stay running
 	}
