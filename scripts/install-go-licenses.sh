@@ -3,7 +3,7 @@
 # pick the tool's own minimum. Not a `go tool`: its requirements would enter the root module graph.
 set -e
 VERSION=v2.0.1
-GOVERSION=go1.27.4
+GOVERSION=go1.27.5
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=./lib.sh
 . "$SCRIPT_DIR/lib.sh"

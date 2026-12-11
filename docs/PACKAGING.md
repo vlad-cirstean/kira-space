@@ -14,7 +14,7 @@ every database adapter is served in-process by the Go binary itself.
 
 ## 1. Building locally
 
-Requires macOS arm64, Bun, Go (`go.mod`: 1.27.4), and Xcode command-line tools. Everything else —
+Requires macOS arm64, Bun, Go (`go.mod`: 1.27.5), and Xcode command-line tools. Everything else —
 `bun install`, `go mod download`, and `wails3` CLI at the version `go.mod` pins — installs
 itself:
 
