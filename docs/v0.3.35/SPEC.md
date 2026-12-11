@@ -1,0 +1,25 @@
+# v0.3.35
+
+Chapter v0.3.35, branch `chapter/v0.3.35`, tag `v0.3.35`. First phase `P877` (highest phase: `P876`, chapter
+v0.3.34 close). Starts from `main` at v0.3.34 (`449876c1f`).
+
+Owner request 2026-12-11: four fixes after using v0.3.34, then close. Phases run in table order; independent
+ones may run as a batch of at most 3 streams (own worktree, own Opus plan, own Sonnet implementer, per-stream
+file-ownership table in a batch plan under `plans/`). Where a plan cannot confirm independence, they run
+sequentially.
+
+Chapter end: after the last phase, the standard non-UI full run with fixes, code review rounds (see
+`docs/WORKING_AGREEMENT.md` "Chapter end", 1 round unless the owner asks for more), the close phase by hand,
+then the PR.
+
+Owner rule 2026-12-11: after the PR opens, also watch the post-merge workflows (release and the rest). Only a
+failed release is fixed: in a new chapter with its own PR. Any other failing workflow is noted in
+`docs/architecture/known-open-items.md` for the next chapter, not fixed here.
+
+| # | Phase | Status |
+|---|-------|--------|
+| P877: Proof window uses the task colour | Owner 2026-12-11: the proof window should use the task colour like the other windows associated to a task (files window, terminals, and so on). Find how task windows take the task colour and apply the same to the proof window, in light and dark themes. Test: UI spec asserts the colour on the proof window; contract shared with any flow assertion if one applies. | Not started |
+| P878: Status bar: agent usage back with short labels, agents-running widget back, script widget play icon | Owner 2026-12-11: move the agent usage item back but abbreviate its labels (P874 shows `Five-hour 23% · Weekly 41%`, too long; keep both windows). Add the agents-running widget back (P865 removed the running-agents status bar item; restore an equivalent at-a-glance widget, not the old long list unless the plan finds that is what the owner wants). The script widget has a static icon; use the play button, as the Runs tab has, and animate or tint it while scripts run if the Runs tab does. Plan inventories current status bar items first. | Not started |
+| P879: Task list colours balanced, weekend texture visible | Owner 2026-12-11: the task list colours look better after P873 but now some are very strong and others muted, which is hard to look at. Balance them to one perceived intensity (lightness and chroma) while keeping the P873 distinctness thresholds (CIEDE2000 minima: ink 20, bands 11) in light and dark. The weekend days in the task list carry a faint texture that is almost impossible to see; make weekends clearly distinguishable. Measure the palette; screenshots in light and dark. | Not started |
+| P880: Git over exec: allow rebase onto another base, remove or lengthen the timeout | Owner 2026-12-11: when an agent rebases a branch that had another base there is no way to tell Kira about it; the git over exec MCP tool is too restricted. Also its timeout is very short, too short for git hooks. Remove the timeout or make it far longer. Plan inventories the tool's allowed commands and the task base model (how the base branch is stored and shown), decides how a rebase onto a new base is allowed and recorded (agent-reported base, or detected after the command), keeps the security posture (no credential access, no arbitrary exec beyond git), and picks the new timeout policy (hooks need minutes). Backend flow test plus UI spec on a shared contract if the base is shown in UI. | Not started |
+| P881: Close chapter | Close by hand per root `CLAUDE.md` "Closing a chapter": history block, remove `docs/v0.3.35/`, PR. | Not started |
