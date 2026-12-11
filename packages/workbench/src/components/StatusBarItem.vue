@@ -9,20 +9,20 @@ import {
 import { computed, useAttrs, useSlots, useTemplateRef } from 'vue';
 import StatusBarGlyph from './StatusBarGlyph.vue';
 
-// Status bar item: icon (omit it when the slot brings a Spinner), text, optional `tip`; `label` is
+// Status bar item: icon, text, optional `tip`; `label` is
 // the accessible name. Muted unless toned. Attrs reach the Button, exposed as `$el` for
 // `PopoverTrigger as-child`.
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
-    icon?: string;
+    icon: string;
     label?: string;
     tone?: 'info' | 'warn' | 'error';
     as?: string;
     disabled?: boolean;
   }>(),
-  { icon: undefined, label: undefined, tone: undefined, as: 'button', disabled: false },
+  { label: undefined, tone: undefined, as: 'button', disabled: false },
 );
 
 const attrs = useAttrs();

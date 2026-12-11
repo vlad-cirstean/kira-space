@@ -1,5 +1,6 @@
 import type { AppMode } from '@shared/domain/mode';
 import { t } from '@theme/i18n';
+import { ICON } from '@theme/icons';
 import type { ModeRegistry } from '@workbench/modes';
 import { defineAsyncComponent } from 'vue';
 import AdeView from '../ade/AdeView.vue';
@@ -31,7 +32,7 @@ export const MODES: ModeRegistry<AppMode> = {
     get label() {
       return t('common.module.automations.label');
     },
-    icon: 'run-all',
+    icon: ICON.runs,
     panel: defineAsyncComponent(() => import('@workbench/automations/AutomationsPanel.vue')),
     start: defineAsyncComponent(() => import('@workbench/automations/AutomationsStart.vue')),
     newTab: defineAsyncComponent(() => import('@workbench/automations/AutomationsNewTab.vue')),

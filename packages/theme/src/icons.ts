@@ -17,6 +17,7 @@ export const ICON = {
   filter: 'filter',
   history: 'history',
   run: 'play',
+  runs: 'run-all',
   stop: 'debug-stop',
   restart: 'debug-restart',
   resume: 'debug-continue',
