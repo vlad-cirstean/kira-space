@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
@@ -16,6 +17,7 @@ type Discovery struct {
 	cache   *cliprobe.Cache[Status]
 	// configured holds the hosts `gh auth status` lists, one probe for all of them.
 	configured *cliprobe.Cache[[]string]
+	warming    atomic.Bool
 }
 
 // NewDiscovery builds a Discovery over Locator, Runner and Clock.
@@ -57,6 +59,18 @@ func (d *Discovery) ConfiguredHosts(ctx context.Context) []string {
 func (d *Discovery) PeekConfiguredHosts() []string {
 	h, _ := d.configured.Peek(configuredKey)
 	return h
+}
+
+// WarmConfiguredHosts refreshes the ConfiguredHosts cache in the background, one probe at a time,
+// so offline readers that only peek see the logged-in hosts soon. A fresh cache answers at once.
+func (d *Discovery) WarmConfiguredHosts() {
+	if !d.warming.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer d.warming.Store(false)
+		d.ConfiguredHosts(context.Background())
+	}()
 }
 
 // parseGhAuthHosts reads the host header lines of `gh auth status`: unindented, one token, a dot.

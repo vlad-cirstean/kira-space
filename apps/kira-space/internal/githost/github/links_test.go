@@ -3,6 +3,7 @@ package github
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 )
@@ -77,6 +78,11 @@ func TestRegistryNormalizeLink(t *testing.T) {
 	}
 }
 
+const (
+	warmWait = 5 * time.Second
+	warmPoll = time.Millisecond
+)
+
 func TestParseLinkOffline(t *testing.T) {
 	runner := okRunner()
 	runner.byFirstArg["auth"] = Result{Stdout: []byte("github.com\n  \u2713 Logged in to github.com account octocat (keyring)\nghe.acme.test\n  \u2713 Logged in to ghe.acme.test account octocat (keyring)\n")}
@@ -85,8 +91,14 @@ func TestParseLinkOffline(t *testing.T) {
 	if _, ok := p.ParseLink(ghes); ok {
 		t.Fatal("enterprise host parsed before gh was asked")
 	}
-	if _, ok := p.ParseBranchLink(context.Background(), ghes); !ok {
-		t.Fatal("ParseBranchLink did not claim a configured host")
+	// The reader never waits for gh: the first call starts a background probe, a later one claims.
+	for deadline := time.Now().Add(warmWait); ; time.Sleep(warmPoll) {
+		if _, ok := p.ParseBranchLink(context.Background(), ghes); ok {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("ParseBranchLink did not claim a configured host")
+		}
 	}
 	want := githost.Link{Provider: ProviderID, Kind: githost.LinkIssue, Ref: "api#3"}
 	if got, ok := p.ParseLink(ghes); !ok || got != want {

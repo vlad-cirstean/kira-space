@@ -39,17 +39,15 @@ func (p *Provider) ExpandLink(s string) (string, bool) {
 	return "", false
 }
 
-// claimsLink is Claims plus the hosts `gh` has a login for, read once without a per-host probe.
+// claimsLink is Claims plus the hosts `gh` has a login for, from what is cached: link readers are
+// offline, so a host not yet listed starts one background `gh auth status` and reads as unclaimed
+// until it lands.
 func (p *Provider) claimsLink(ctx context.Context, host string) bool {
 	if p.Claims(ctx, host) {
 		return true
 	}
-	for _, h := range p.client.discovery.ConfiguredHosts(ctx) {
-		if strings.EqualFold(h, host) {
-			return true
-		}
-	}
-	return false
+	p.client.discovery.WarmConfiguredHosts()
+	return p.knownHost(host)
 }
 
 // knownHost is claimsLink from what is already cached: board renders must never spawn `gh`.
