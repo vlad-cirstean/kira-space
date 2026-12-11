@@ -124,6 +124,9 @@ func jiraFields(j *adewire.Jira) (key, url string) {
 func (b *TaskBoard) newTaskLink(ctx context.Context, args adewire.CreateTaskArgs) (jiraKey, jiraURL, hostURL, title string, err error) {
 	jiraKey, jiraURL = jiraFields(args.Jira)
 	title, hostURL = strings.TrimSpace(args.Title), args.HostURL
+	if err = checkTaskName(title); err != nil {
+		return "", "", "", "", err
+	}
 	if strings.TrimSpace(args.LinkText) == "" {
 		return jiraKey, jiraURL, hostURL, title, nil
 	}
@@ -147,6 +150,14 @@ func (b *TaskBoard) newTaskLink(ctx context.Context, args adewire.CreateTaskArgs
 		title = in.taskTitle()
 	}
 	return jiraKey, jiraURL, hostURL, title, nil
+}
+
+// checkTaskName refuses a caller-typed title past the limit; a host title is clipped instead.
+func checkTaskName(title string) error {
+	if len(title) > adewire.MaxTaskNameBytes {
+		return invalid("%s", i18n.T("backend.space.ade.nameTooLong.body", nil))
+	}
+	return nil
 }
 
 type newTask struct {
@@ -654,16 +665,13 @@ func (b *TaskBoard) ShelveTask(_ context.Context, args adewire.ShelveTaskArgs) e
 	return nil
 }
 
-// taskNameMaxBytes caps a task title the bridge no longer checks for a captured link.
-const taskNameMaxBytes = 500
-
 // CaptureTask adds a task at the top of Later or of Day. Text that is one tracker link, in Title or
 // Link, creates the task linked and, without another title, titled from the link.
 func (b *TaskBoard) CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error) {
 	title, link := strings.TrimSpace(args.Title), strings.TrimSpace(args.Link)
 	if link == "" && title != "" {
 		if c, ok := b.ClassifyIntake(ctx, title); ok {
-			link, title = title, c.Title
+			link, title = title, clipTaskName(c.Title)
 		}
 	}
 	task := model.AdeTask{ID: ids.NewID(), Kind: model.AdeTaskKindTask, CreatedAt: b.deps.Now().UnixMilli()}
@@ -686,8 +694,8 @@ func (b *TaskBoard) CaptureTask(ctx context.Context, args adewire.CaptureTaskArg
 	if title == "" {
 		return adewire.Task{}, invalid("title is required")
 	}
-	if len(title) > taskNameMaxBytes {
-		return adewire.Task{}, invalid("%s", i18n.T("backend.space.ade.nameTooLong.body", nil))
+	if err := checkTaskName(title); err != nil {
+		return adewire.Task{}, err
 	}
 	task.Title = title
 	stored, err := b.deps.Tasks.CaptureTask(task, args.Day)

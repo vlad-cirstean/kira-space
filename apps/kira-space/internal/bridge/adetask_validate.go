@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -23,7 +24,7 @@ var (
 
 const (
 	adeMaxNotesBytes = 1 << 20
-	adeMaxNameBytes  = 500
+	adeMaxNameBytes  = adewire.MaxTaskNameBytes
 	adeMaxURLBytes   = 2048
 )
 

@@ -11,6 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
+// MaxTaskNameBytes bounds a task title, typed or taken from a host link.
+const MaxTaskNameBytes = 500
+
 // StepKind is 'agent' | 'script' | 'review' | 'manual'.
 type StepKind = string
 
