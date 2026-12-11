@@ -31,7 +31,7 @@ chapter rebases onto `main` before its PR.
 | P872 Part 2: Background script runs survive an app update | Part 2 of the owner's 2026-12-10 report (a running script was closed by the update). Part 1 (plan `plans/P872.md`) keeps agent hooks and terminals working and terminal scripts running across an update. Part 2 carries the headless, smart and worktree-prepare script runs, which still end at quit after Part 1: log replay with dedupe, timeout from `started_at`, outcome on adopt, shaped like the P842 Part 14 `superviseAdopted`. Own Opus plan first (`plans/P872-part2.md`). | Done |
 | P873: Task colours distinct, and recurring tasks verified | Owner 2026-12-10: task colours are not different enough (the reds look almost the same). Rework the palette so every colour is clearly distinguishable in light and dark themes, checked with a measured perceptual distance. Also verify that the repeat and no-repeat behaviour of recurring tasks works as intended; the plan states the intended semantics from the code and docs, tests each case and fixes what deviates. | Done |
 | P874: Status bar widgets: clearer and less verbose | Owner 2026-12-10: the status bar widgets are hard to read and understand at a glance. Make them more intuitive and less verbose: shorter labels, clear icons and states, consistent layout. The plan inventories each widget and its states first. P865 already removed the agents item. Visual baselines are re-recorded. | Done |
-| P875: ADE script steps survive an app update | Found by the P872 Part 2 plan: ADE script steps (`ade/runs.go` `superviseScript`) still end at quit and are stuck at boot. Same fix shape as P872 Parts 1 and 2: run on the runner, reattach and settle on adopt. Own Opus plan first (`plans/P875.md`). | Planned |
+| P875: ADE script steps survive an app update | Found by the P872 Part 2 plan: ADE script steps (`ade/runs.go` `superviseScript`) still end at quit and are stuck at boot. Same fix shape as P872 Parts 1 and 2: run on the runner, reattach and settle on adopt. Own Opus plan first (`plans/P875.md`). | Done |
 
 ### P865 Result
 
@@ -80,4 +80,8 @@ Plan `plans/P873.md` (Result section there). ADE tasks have no recurrence; "not 
 ### P874 Result
 
 Plan `plans/P874.md` (Result section there). Status bar: Update and Environment left; Ops, Usage, Metrics right. Runs item removed (duplicate count). Ops shows spinner and count; usage shows both windows (`Five-hour 23% · Weekly 41%`); blame only in the Files windows (`FilesWindowStatusBar`); aria-labels on items. Gaps: label is "Five-hour" (catalog rule C6); baselines re-recorded in PR CI; a run-again spec failure found here was a P872 Part 1 double open, fixed in P872 Part 2 follow-up `16c2ddbb1`.
+
+### P875 Result
+
+Plan `plans/P875.md` (Result section there). ADE script steps run on the runner for local, unsandboxed tasks and are adopted after a restart (`ade/scriptsteps.go`: `stepRunner`, `superviseAdoptedScript`, `followStored`); timeout counts from `started_at`. Fixed a race where `setupRunner`'s liveness probe deleted a fresh run row (new `RunnerHost.LocalUp`). Fixed a real defect: a setup whose runner link closed under a live app stayed `running` until the next start (`TestHostStopSettlesSetup`). Tests: `TestScriptStepSurvivesUpdate` (6 subtests, contract `ade-script-step-reattach`), `ade-v2-script-step-reattach.spec.ts`; real claude ADE rows pass. Gaps: sandboxed script steps and script steps of host tasks stay in process; `TestSetupSurvivesUpdate/stop_all` flaked once under load; packaged-update checks open.
 
