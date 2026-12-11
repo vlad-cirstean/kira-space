@@ -136,7 +136,7 @@
       },
       {
         "branchIds": [],
-        "color": 3,
+        "color": 2,
         "createdAt": 0,
         "entryStepId": "",
         "est": "2d",
@@ -161,7 +161,7 @@
       },
       {
         "branchIds": [],
-        "color": 9,
+        "color": 3,
         "createdAt": 0,
         "entryStepId": "",
         "est": "1h",
@@ -211,7 +211,7 @@
       },
       {
         "branchIds": [],
-        "color": 2,
+        "color": 1,
         "createdAt": 0,
         "entryStepId": "",
         "est": "",
