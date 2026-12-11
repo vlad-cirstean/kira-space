@@ -47,6 +47,11 @@ func TestSmartScriptSurvivesUpdate(t *testing.T) {
 			t.Fatalf("runner holds %+v, want one script owned by run %s", held, run.ID)
 		}
 
+		// The finish must land before the update: one in flight when the app quits is lost.
+		testx.WaitUntil(t, waitFor, func() bool {
+			raw, err := os.ReadFile(filepath.Join(app.FakeDir, "mcp-finish_step-1.json"))
+			return err == nil && len(raw) > 0
+		})
 		app.Update(t, "flow-next")
 		if err := os.WriteFile(hold, nil, 0o644); err != nil {
 			t.Fatal(err)
