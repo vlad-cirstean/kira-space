@@ -51,6 +51,26 @@ func (b *TaskBoard) ClassifyIntake(ctx context.Context, text string) (IntakeClas
 	return IntakeClass{Kind: in.kind, Label: in.label, Title: in.title}, true
 }
 
+// ReadLinkText names what a search field holds, offline: a tracker link as ClassifyIntake reads
+// it (Jira as "jira"), else a code host tree link as "branch", else Kind "".
+func (b *TaskBoard) ReadLinkText(ctx context.Context, text string) adewire.LinkReading {
+	if in, ok, err := b.readIntake(ctx, text); err == nil && ok {
+		kind := in.kind
+		if in.jira != nil {
+			kind = "jira"
+		}
+		return adewire.LinkReading{Kind: kind, Label: in.label}
+	}
+	reg := b.hostRegistry()
+	if reg == nil {
+		return adewire.LinkReading{}
+	}
+	if _, _, link, ok := reg.ParseBranchLink(ctx, b.normalizeLink(text)); ok && !link.Issue {
+		return adewire.LinkReading{Kind: "branch", Label: link.Repo.Owner + "/" + link.Repo.Name + " " + link.TreePath}
+	}
+	return adewire.LinkReading{}
+}
+
 // readIntake is the offline half; the error is a refusal worded for the owner (several links).
 func (b *TaskBoard) readIntake(ctx context.Context, text string) (linkIntake, bool, error) {
 	p, code := parseLinkText(text, b.normalizeLink)

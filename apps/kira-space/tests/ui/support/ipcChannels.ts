@@ -263,6 +263,7 @@ export const IPC = {
   adeTaskCandidateBranches: 'kira:adetask:candidateBranches',
   adeTaskAddExistingBranch: 'kira:adetask:addExistingBranch',
   adeTaskResolveHostLink: 'kira:adetask:resolveHostLink',
+  adeTaskReadLinkText: 'kira:adetask:readLinkText',
   adeTaskAddHostLink: 'kira:adetask:addHostLink',
   adeTaskUpdateTask: 'kira:adetask:updateTask',
   adeTaskAddTaskRepo: 'kira:adetask:addTaskRepo',

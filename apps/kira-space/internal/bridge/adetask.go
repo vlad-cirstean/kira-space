@@ -650,6 +650,15 @@ func (s *AdeTaskService) ResolveHostLink(ctx context.Context, args adewire.HostL
 	return r, adeTaskError(err)
 }
 
+// ReadLinkText names what a search field holds; text that is no one-line link reads as "".
+func (s *AdeTaskService) ReadLinkText(ctx context.Context, args adewire.LinkTextArgs) (adewire.LinkReading, error) {
+	ctx = adeUserCtx(ctx)
+	if validateLinkText(args.Text) != nil {
+		return adewire.LinkReading{}, nil
+	}
+	return s.Engine.ReadLinkText(ctx, strings.TrimSpace(args.Text)), nil
+}
+
 func (s *AdeTaskService) AddHostLink(ctx context.Context, args adewire.HostLinkArgs) (adewire.AddExistingBranchResult, error) {
 	ctx = adeUserCtx(ctx)
 	args, err := validateHostLinkArgs(args)
