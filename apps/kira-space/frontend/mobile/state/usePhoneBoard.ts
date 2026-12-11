@@ -31,7 +31,6 @@ import type {
   ChangeRequest,
   RepoState,
   Run,
-  Session,
   Task,
   TaskStatusDef,
   Workflow,
@@ -78,7 +77,6 @@ export interface PhoneTask {
   repos: string[];
   action: TaskAction | null;
   moves: StepMoves;
-  tuiSessions: Session[];
   sessions: TaskSessions | null;
   sessionViews: SessionView[];
   run: PhoneRunLine | null;
@@ -222,7 +220,6 @@ export const usePhoneBoard = createSharedComposable(() => {
           taskProgress.finished ? 'done' : (taskProgress.step?.id ?? task.entryStepId),
           task.runs,
         ),
-        tuiSessions: taskSessions.filter((s) => s.mode === 'tui' && s.state === 'running'),
         sessions: taskSessionsOf(taskSessions),
         sessionViews: [...taskSessions].sort(byRunningOrder).map((s) => sessionView(s, lookup)),
         run: runLine(task.runs),
