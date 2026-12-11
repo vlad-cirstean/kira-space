@@ -2,6 +2,7 @@ package agentrunner
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -25,17 +26,39 @@ const (
 	killWait = 5 * time.Second
 )
 
+// PromptMax keeps a prompt, which travels in the start frame, well inside the 1 MiB frame limit
+// with the environment beside it; a longer one runs on this process.
+const PromptMax = 512 << 10
+
 // NewRun is the runner session of one headless run, keyed by its run id. detach, when it reports
 // true for a cancelled context, leaves the child running (a quit) instead of stopping it.
 func (h *Host) NewRun(runID string, detach func(context.Context) bool) harness.Reattachable {
-	return &Run{h: h, id: runID, detach: detach}
+	return h.newRun(proto.TagRun, runID, detach, nil)
+}
+
+// NewRunGap is NewRun for a run whose output is stored: onGap runs once when the runner lost
+// output the run had not read.
+func (h *Host) NewRunGap(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable {
+	return h.newRun(proto.TagRun, runID, detach, onGap)
+}
+
+// NewScriptRun is the runner session of one background script run (headless or smart), keyed by
+// its run id and tagged as a script so the ADE run reattach never sees it.
+func (h *Host) NewScriptRun(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable {
+	return h.newRun(proto.TagScript, runID, detach, onGap)
+}
+
+func (h *Host) newRun(tag string, runID string, detach func(context.Context) bool, onGap func()) *Run {
+	return &Run{h: h, id: runID, tag: tag, detach: detach, onGap: onGap}
 }
 
 // Run is one headless run on the runner. It implements harness.Reattachable.
 type Run struct {
 	h      *Host
 	id     string
+	tag    string
 	detach func(context.Context) bool
+	onGap  func()
 }
 
 // Run starts argv as a pipe session (stdin is the prompt) and follows it to its end.
@@ -53,7 +76,7 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 		return procgroup.Exit{}, fmt.Errorf("agent runner: %w", err)
 	}
 	sctx, cancel := context.WithTimeout(ctx, rpcTimeout)
-	spec := proto.SpawnSpec{Session: r.id, Mode: proto.ModePipe, Argv: argv, Env: o.Env, Dir: o.Dir, Stdin: prompt, CloseStdin: true, Tag: proto.Tag{Kind: proto.TagRun, Owner: r.id}}
+	spec := proto.SpawnSpec{Session: r.id, Mode: proto.ModePipe, Argv: argv, Env: o.Env, Dir: o.Dir, Stdin: prompt, CloseStdin: true, Tag: proto.Tag{Kind: r.tag, Owner: r.id}}
 	if rm := h.remote(); rm != nil {
 		// The command line names this machine's shell and the env its own variables: the host runs
 		// its own shell, and the caller's variables (the run's own, never this machine's whole
@@ -106,10 +129,18 @@ func (r *Run) Follow(ctx context.Context, o procgroup.Opts) (procgroup.Exit, err
 }
 
 func (r *Run) follow(ctx context.Context, cl *client.Client, o procgroup.Opts) (procgroup.Exit, error) {
-	r.h.hold(r.id, proto.Tag{Kind: proto.TagRun, Owner: r.id})
+	r.h.hold(r.id, proto.Tag{Kind: r.tag, Owner: r.id})
 	defer r.h.unhold(r.id)
 	feed := &lineFeed{out: o.Stdout, err: o.Stderr}
-	ss, err := cl.Open(r.id, feed)
+	var h client.Handler = feed
+	if r.onGap != nil {
+		last, err := r.h.cfg.Store.LastSeq(r.id)
+		if err != nil {
+			return procgroup.Exit{}, fmt.Errorf("agent runner: %w", err)
+		}
+		h = &gapFeed{Handler: feed, next: last + 1, onGap: r.onGap}
+	}
+	ss, err := cl.Open(r.id, h)
 	if err != nil {
 		if errors.Is(err, client.ErrClosed) {
 			return procgroup.Exit{}, harness.ErrDetached
@@ -263,14 +294,39 @@ func (f *lineFeed) exitRecord() *proto.ExitPayload {
 	return f.exit
 }
 
-// HeldRuns lists the headless runs whose session the runner still holds. A row whose session or
+// gapFeed reports once when the records a run reads skip any: output the runner dropped while this
+// process was away, or a gap record the journal itself wrote.
+type gapFeed struct {
+	client.Handler
+	next  uint64
+	onGap func()
+	done  bool
+}
+
+func (g *gapFeed) Apply(r *proto.Record) error {
+	if !g.done && (r.Seq > g.next || journalKind(r.Kind) == kindGap) {
+		g.done = true
+		g.onGap()
+	}
+	g.next = r.Seq + 1
+	return g.Handler.Apply(r)
+}
+
+// HeldRuns lists the ADE runs whose session the runner still holds. A row whose session or
 // daemon is gone is dropped: that run settles as it does without a runner.
-func (h *Host) HeldRuns(ctx context.Context) ([]string, error) {
+func (h *Host) HeldRuns(ctx context.Context) ([]string, error) { return h.heldPipe(ctx, proto.TagRun) }
+
+// HeldScripts is HeldRuns for background script runs.
+func (h *Host) HeldScripts(ctx context.Context) ([]string, error) {
+	return h.heldPipe(ctx, proto.TagScript)
+}
+
+func (h *Host) heldPipe(ctx context.Context, kind string) ([]string, error) {
 	rows, err := h.cfg.Store.ListByHost(h.ID())
 	if err != nil {
 		return nil, err
 	}
-	live := map[string]map[string]bool{} // by runner version; nil: its daemon is gone
+	live := map[string]map[string]string{} // by runner version; nil: its daemon is gone
 	var held []string
 	for _, row := range rows {
 		if row.Kind != proto.ModePipe {
@@ -283,17 +339,20 @@ func (h *Host) HeldRuns(ctx context.Context) ([]string, error) {
 			}
 			live[row.RunnerVer] = sessions
 		}
-		if sessions[row.SessionID] {
+		got, ok := sessions[row.SessionID]
+		switch {
+		case !ok:
+			_ = h.cfg.Store.Delete(row.SessionID)
+		case got == kind:
 			held = append(held, row.SessionID)
-			continue
 		}
-		_ = h.cfg.Store.Delete(row.SessionID)
 	}
 	return held, nil
 }
 
-// sessionsOf is the ids the daemon of ver holds; nil when no daemon of that version runs.
-func (h *Host) sessionsOf(ctx context.Context, ver string) (map[string]bool, error) {
+// sessionsOf is the ids the daemon of ver holds with their tag kind; nil when no daemon of that
+// version runs. A daemon that tags nothing held only ADE runs and setups as pipe sessions.
+func (h *Host) sessionsOf(ctx context.Context, ver string) (map[string]string, error) {
 	cl, err := h.clientFor(ver)
 	if errors.Is(err, ErrGone) {
 		return nil, nil
@@ -307,9 +366,9 @@ func (h *Host) sessionsOf(ctx context.Context, ver string) (map[string]bool, err
 	if err != nil {
 		return nil, fmt.Errorf("agent runner: list: %w", err)
 	}
-	ids := make(map[string]bool, len(list))
+	ids := make(map[string]string, len(list))
 	for _, s := range list {
-		ids[s.Session] = true
+		ids[s.Session] = cmp.Or(s.Tag.Kind, proto.TagRun)
 	}
 	return ids, nil
 }

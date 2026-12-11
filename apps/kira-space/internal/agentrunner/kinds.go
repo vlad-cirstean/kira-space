@@ -9,4 +9,5 @@ const (
 	kindHook   = journal.KindHook
 	kindLine   = journal.KindLine
 	kindExit   = journal.KindExit
+	kindGap    = journal.KindGap
 )
