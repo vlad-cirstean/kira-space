@@ -300,7 +300,7 @@ func (h *Host) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
 		_ = h.cfg.Store.Delete(p.ID)
 		return nil, false, fmt.Errorf("agent runner: start: %w", err)
 	}
-	b, err := h.open(h.cl, p.ID, provider, sp.Pid, p.Cwd)
+	b, err := h.open(h.cl, p.ID, provider, sp.Pid, p.Cwd, false)
 	if err != nil {
 		return nil, false, err
 	}
@@ -351,7 +351,7 @@ func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, err
 		_ = h.cfg.Store.Delete(terminalID)
 		return nil, ErrGone
 	}
-	return h.open(cl, terminalID, provider, 0, cwd)
+	return h.open(cl, terminalID, provider, 0, cwd, true)
 }
 
 // clientFor is the link to the daemon of version ver; a version with no running daemon lost its
@@ -490,10 +490,17 @@ func (h *Host) GC() ([]string, error) {
 	return h.launcher.GC(keep...)
 }
 
-func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string) (*backend, error) {
+// open attaches a session. A reattached one (repaint) replays its journal into the new terminal and
+// redraws on its first resize: this process has no screen state of the old one.
+func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string, repaint bool) (*backend, error) {
 	tag := agentTag(id, provider)
 	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, decode: h.cfg.Decoder(provider), ready: make(chan struct{})}
-	ss, err := cl.Open(id, b)
+	open := cl.Open
+	if repaint {
+		b.redraw = true
+		open = cl.OpenRepaint
+	}
+	ss, err := open(id, b)
 	if err != nil {
 		return nil, fmt.Errorf("agent runner: attach: %w", err)
 	}
@@ -514,16 +521,69 @@ type backend struct {
 	decode harness.HookDecoder
 	ready  chan struct{} // closed once ss is set; Apply may run while Open returns
 
+	// redraw, nudging, cols, rows, timer: the first resize of a reattached session goes out one
+	// column narrow and settles to the real size after redrawDelay, so a full-screen TUI redraws.
+	rmu      sync.Mutex
+	redraw   bool
+	nudging  bool
+	cols     uint16
+	rows     uint16
+	redrawAt *time.Timer
+
 	mu      sync.Mutex
 	onData  func([]byte)
 	pending [][]byte // output that arrived before Pump started
 	exit    *proto.ExitPayload
 }
 
-func (b *backend) PID() int                       { return b.pid }
-func (b *backend) Write(p []byte) error           { return b.ss.Input(p) }
-func (b *backend) Resize(cols, rows uint16) error { return b.ss.Resize(cols, rows) }
-func (b *backend) Cwd() string                    { return b.cwd }
+func (b *backend) PID() int             { return b.pid }
+func (b *backend) Write(p []byte) error { return b.ss.Input(p) }
+func (b *backend) Cwd() string          { return b.cwd }
+
+// redrawDelay is how long a reattached session stays one column narrow.
+const redrawDelay = 150 * time.Millisecond
+
+func (b *backend) Resize(cols, rows uint16) error {
+	b.rmu.Lock()
+	if b.nudging {
+		b.cols, b.rows = cols, rows
+		b.rmu.Unlock()
+		return nil
+	}
+	if b.redraw && cols > 1 {
+		b.redraw, b.nudging, b.cols, b.rows = false, true, cols, rows
+		b.redrawAt = time.AfterFunc(redrawDelay, b.settle)
+		b.rmu.Unlock()
+		return b.ss.Resize(cols-1, rows)
+	}
+	b.rmu.Unlock()
+	return b.ss.Resize(cols, rows)
+}
+
+// settle sends the latest requested size once the nudge window ends; a no-op when none is open.
+func (b *backend) settle() {
+	b.rmu.Lock()
+	if !b.nudging {
+		b.rmu.Unlock()
+		return
+	}
+	b.nudging = false
+	cols, rows := b.cols, b.rows
+	if b.redrawAt != nil {
+		b.redrawAt.Stop()
+	}
+	b.rmu.Unlock()
+	_ = b.ss.Resize(cols, rows)
+}
+
+// Repaint is the client Repainter: the output the old desktop already showed fills the held
+// buffer ahead of what follows. Hooks stay delivered once, so only output is replayed.
+func (b *backend) Repaint(r *proto.Record) error {
+	if journalKind(r.Kind) == kindOutput {
+		b.output(append([]byte(nil), r.Payload...))
+	}
+	return nil
+}
 
 // Apply is the client Handler: output feeds the terminal, hooks become events, exit is kept.
 func (b *backend) Apply(r *proto.Record) error {
@@ -648,6 +708,7 @@ func (b *backend) Stop(cause terminal.CloseCause, done <-chan struct{}) {
 }
 
 func (b *backend) detach(done <-chan struct{}, wait time.Duration) {
+	b.settle() // leave the PTY at its real size
 	b.ss.Close()
 	waitFor(done, wait)
 }
