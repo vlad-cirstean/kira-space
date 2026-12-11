@@ -4,6 +4,7 @@ import { adeFixture, bandOfTask, FILES_TASK, hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
+import { expectTaskWindowTitleBar } from '../support/taskWindowTitleBar';
 import { openProofWindow, SESSION_ID, session } from './support/proof';
 
 // The proof window title wears its task's colour like the Files window. The band joins two
@@ -53,4 +54,39 @@ test('a task missing from the board shows a plain title bar', async ({ relaunch,
   await openProofWindow(page, uiServer.url);
   await expect(page.locator(t('proof-header'))).toBeVisible();
   await expect(page.locator(t('ade-task-band'))).toHaveCount(0);
+});
+
+test('the title bar follows the task window structure', async ({ relaunch, uiServer }) => {
+  const { window: page } = await relaunch({ control: taskControl(FILES_TASK) });
+  await openProofWindow(page, uiServer.url);
+  await expect(page.locator(t('proof-task'))).toHaveText(/\S/);
+  await expectTaskWindowTitleBar(page, {
+    kind: 'Proof',
+    icon: 'beaker',
+    banded: true,
+    meta: true,
+    actions: true,
+  });
+  const actions = page.locator('[data-slot="window-actions"] button');
+  await expect(actions.first()).toHaveAttribute('data-testid', 'proof-shot');
+  await expect(actions.last()).toHaveAttribute('data-testid', 'proof-delete');
+});
+
+test('with no session the bar shows the kind and still drags', async ({ relaunch, uiServer }) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.proofWindowTarget, response: { sessionId: null } },
+      { channel: IPC.adeTaskBoard, response: adeFixture('board') },
+    ],
+  });
+  await openProofWindow(page, uiServer.url);
+  await expect(page.locator(t('proof-empty'))).toBeVisible();
+  await expect(page.locator(t('proof-title'))).toHaveCount(0);
+  await expectTaskWindowTitleBar(page, {
+    kind: 'Proof',
+    icon: 'beaker',
+    banded: false,
+    meta: false,
+    actions: false,
+  });
 });

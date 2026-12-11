@@ -28,6 +28,7 @@ import {
   target,
   webAppRepoControl,
 } from './support/reviewHunkDiff';
+import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 import type { ControlSnapshot } from './support/types';
 
 const agent = adeFixture<{ session: { terminalId: string } }>('review-agent');
@@ -45,6 +46,29 @@ async function openReview(
   await page.locator(t('ade-review-window')).waitFor();
   return page;
 }
+
+reviewTest('the title bar follows the task window structure', async ({ relaunch }) => {
+  const page = await openReview(relaunch);
+  await expectTaskWindowTitleBar(page, {
+    kind: 'Review',
+    icon: 'git-compare',
+    banded: true,
+    meta: true,
+    actions: true,
+  });
+  const last = page.locator('[data-slot="window-actions"] > *').last();
+  await expect(last).toHaveAttribute('data-testid', 'ade-review-toggle-agent');
+});
+
+reviewTest('at 640px the facts clip and the actions stay', async ({ relaunch }) => {
+  const page = await openReview(relaunch);
+  await page.setViewportSize({ width: 640, height: 800 });
+  const bar = page.locator('.wails-drag');
+  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const toggle = await page.locator(t('ade-review-toggle-agent')).boundingBox();
+  expect((toggle?.x ?? 0) + (toggle?.width ?? 0)).toBeLessThanOrEqual(640);
+  await expect(page.locator(t('ade-review-title'))).toBeVisible();
+});
 
 reviewTest('a review window boots three panes for its branch', async ({ relaunch }) => {
   const page = await openReview(relaunch);

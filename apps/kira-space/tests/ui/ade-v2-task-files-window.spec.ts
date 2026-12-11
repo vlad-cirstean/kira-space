@@ -7,10 +7,12 @@ import {
   openFilesWindow,
   openPlan,
   openTask,
+  taskFilesControl,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 
 // A task's Files window opened from the task panel header icon, and its boot state. Backend half:
 // adeflow TestTaskFilesWindow.
@@ -180,3 +182,28 @@ taskFilesWindowTest(
     await expect(page.locator(t('ade-task-line'))).toHaveCount(0);
   },
 );
+
+taskFilesWindowTest('the title bar follows the task window structure', async ({ relaunch }) => {
+  const { window: page } = await openFilesWindow(relaunch);
+  await expect(page.locator(t('ade-files-window-title'))).toHaveText(/\S/);
+  await expectTaskWindowTitleBar(page, {
+    kind: 'Files',
+    icon: 'list-tree',
+    banded: true,
+    meta: false,
+    actions: false,
+  });
+});
+
+taskFilesWindowTest("an archived task's window shows the kind only", async ({ relaunch }) => {
+  const { window: page } = await openFilesWindow(relaunch, taskFilesControl(), 'T_gone');
+  await expect(page.locator(t('ade-files-window-gone'))).toBeVisible();
+  await expect(page.locator(t('ade-files-window-title'))).toHaveCount(0);
+  await expectTaskWindowTitleBar(page, {
+    kind: 'Files',
+    icon: 'list-tree',
+    banded: false,
+    meta: false,
+    actions: false,
+  });
+});
