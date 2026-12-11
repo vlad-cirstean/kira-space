@@ -3,7 +3,7 @@
     "branchId": "",
     "branchLabel": "",
     "color": "blue",
-    "command": "echo before; echo $KIRA_PARAM_TOKEN; while [ ! -e /tmp/TestHeadlessScriptSurvivesUpdatekeep_running4047061311/001/go ]; do sleep 0.1; done; echo after; echo $KIRA_PARAM_TOKEN",
+    "command": "<masked>",
     "createdAt": 0,
     "cwd": "<space>/automations/tick",
     "finishedAt": 0,

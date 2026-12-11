@@ -673,3 +673,24 @@ export async function openTaskFile(page: Page, path: string): Promise<void> {
   await page.locator(`[data-testid="ade-files-row"][data-path="${path}"]`).click();
   await expect(page.locator(`[data-testid="ade-files-viewer"][data-path="${path}"]`)).toBeVisible();
 }
+
+const setupId = (id: string) => `[data-testid="${id}"]`;
+
+export const setupLog = (lines: string[], stream: string) => ({
+  kind: 'setup',
+  id: 'b_searchui',
+  chunks: lines.map((text, i) => ({
+    seq: i + 1,
+    at: 1790066880000 + i * 1000,
+    stream,
+    text: `${text}\n`,
+  })),
+  nextSeq: lines.length + 1,
+  done: true,
+  truncated: false,
+});
+
+export async function openSetup(page: Page): Promise<void> {
+  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_searchui"]').first().click();
+  await expect(page.locator(setupId('ade-worktree-setup'))).toBeVisible();
+}

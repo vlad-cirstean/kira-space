@@ -108,7 +108,7 @@ func headlessKept(t *testing.T) {
 		!strings.HasPrefix(got, "before|") || !strings.HasSuffix(got, "|after|••••") {
 		t.Fatalf("log = %q, want before, masked, after, masked", got)
 	}
-	app.Contract(t, "script-headless-reattach", "ScriptRunsService.Get#done", done, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "durationMs"))
+	app.Contract(t, "script-headless-reattach", "ScriptRunsService.Get#done", done, flowharness.Mask("createdAt", "startedAt", "finishedAt", "hash", "durationMs", "command"))
 	app.Contract(t, "script-headless-reattach", "ScriptRunsService.ReadLog", page)
 	holdsNothing(t, app)
 }

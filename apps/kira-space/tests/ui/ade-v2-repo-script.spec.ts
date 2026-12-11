@@ -1,6 +1,5 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openAdeRepos, openPlan } from './support/adeV2';
+import { adeBoard, adeFixture, openAdeRepos, openPlan, openSetup, setupLog } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -19,25 +18,6 @@ interface Repo {
 }
 
 const t = (id: string) => `[data-testid="${id}"]`;
-
-const setupLog = (lines: string[], stream: string) => ({
-  kind: 'setup',
-  id: 'b_searchui',
-  chunks: lines.map((text, i) => ({
-    seq: i + 1,
-    at: 1790066880000 + i * 1000,
-    stream,
-    text: `${text}\n`,
-  })),
-  nextSeq: lines.length + 1,
-  done: true,
-  truncated: false,
-});
-
-async function openSetup(page: Page): Promise<void> {
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_searchui"]').first().click();
-  await expect(page.locator(t('ade-worktree-setup'))).toBeVisible();
-}
 
 test('contract: a Run script prepare shows its output with the secret masked', async ({
   relaunch,
