@@ -28,7 +28,9 @@ func (w *Wired) reattachScripts(runs *scriptruns.Service, registry *terminal.Reg
 		be, _, err := w.AgentFleet.Local.ReattachScript(run.TerminalID, run.Cwd)
 		if err != nil {
 			if !errors.Is(err, agentrunner.ErrGone) {
+				// The run settles as a restart; its child must not outlive it.
 				slog.Warn("script runs: reattach", "scope", "scriptruns", "run", run.ID, "err", err)
+				w.AgentFleet.Local.StopScript(run.TerminalID)
 			}
 			continue
 		}

@@ -34,6 +34,10 @@ const LocalHostID = "local"
 // rpcTimeout bounds one request to the runner, link wait included.
 const rpcTimeout = 15 * time.Second
 
+// probeBackoff is how long a script launch skips a runner that failed to answer, so one hung runner
+// stalls a single launch instead of each.
+const probeBackoff = 30 * time.Second
+
 // ErrGone: the runner no longer holds the session (killed, journal lost); the caller settles the
 // record as it does without a runner.
 var ErrGone = errors.New("agent runner: session is gone")
@@ -108,7 +112,8 @@ type Host struct {
 	olders map[string]*client.Client // clients to daemons of earlier versions, by version
 	users  map[*client.Client]int    // sessions followed through each older client
 
-	stopping atomic.Bool // the quit in progress ends sessions instead of leaving them running
+	downUntil atomic.Int64 // unix nanos until which script launches skip the runner after a failed probe
+	stopping  atomic.Bool  // the quit in progress ends sessions instead of leaving them running
 }
 
 // New starts connecting to this version's daemon (started on demand).
@@ -178,15 +183,25 @@ func (h *Host) MCPPorts(ctx context.Context, provider string) (agent, db int, ok
 // ScriptMCPPort is the port of the runner's proxy for the script tools; ok is false when the
 // runner does not answer or has no script listener.
 func (h *Host) ScriptMCPPort(ctx context.Context) (port int, ok bool) {
+	if h.probeDown() {
+		return 0, false
+	}
 	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
 	defer cancel()
 	env, err := h.cl.MCPEnv(ctx)
 	if err != nil {
+		h.markDown()
 		h.cfg.Log.Warn("agent runner: mcp proxy unavailable", "scope", "scripts", "err", err)
 		return 0, false
 	}
+	h.downUntil.Store(0)
 	return env.Script, env.Script != 0
 }
+
+// probeDown says a script launch recently found the runner not answering.
+func (h *Host) probeDown() bool { return time.Now().UnixNano() < h.downUntil.Load() }
+
+func (h *Host) markDown() { h.downUntil.Store(time.Now().Add(probeBackoff).UnixNano()) }
 
 // LocalUp says the runner answers one port request; it writes no rows.
 func (h *Host) LocalUp(ctx context.Context) bool {
@@ -425,6 +440,9 @@ func scriptTag(runID string) proto.Tag {
 // the local runner. A runner that does not answer leaves the script on a local PTY (ok false), so a
 // script never fails to start for want of one.
 func (h *Host) ScriptBackend(p terminal.OpenParams) (terminal.Backend, bool, error) {
+	if h.probeDown() {
+		return nil, false, nil
+	}
 	row := repos.RunnerSession{SessionID: p.ID, HostID: h.ID(), RunnerVer: h.cfg.Version, Kind: proto.ModePTY, Owner: p.RunID}
 	if err := h.cfg.Store.Put(row); err != nil {
 		return nil, false, fmt.Errorf("agent runner: %w", err)
@@ -436,14 +454,41 @@ func (h *Host) ScriptBackend(p terminal.OpenParams) (terminal.Backend, bool, err
 	sp, err := h.cl.Start(ctx, spec)
 	if err != nil {
 		_ = h.cfg.Store.Delete(p.ID)
+		h.markDown()
 		h.cfg.Log.Warn("agent runner unavailable; running the script on a local terminal", "scope", "scriptruns", "run", p.RunID, "err", err)
 		return nil, false, nil
 	}
 	b, err := h.open(h.cl, p.ID, spec.Tag, sp.Pid, p.Cwd, false)
 	if err != nil {
+		h.killOrphan(h.cl, p.ID)
 		return nil, false, err
 	}
 	return b, true, nil
+}
+
+// StopScript ends a script session this desktop cannot follow and forgets its row, so no child
+// outlives its run with nothing to stop it.
+func (h *Host) StopScript(terminalID string) {
+	rows, err := h.cfg.Store.ListByHost(h.ID())
+	if err == nil {
+		if i := slices.IndexFunc(rows, func(r repos.RunnerSession) bool { return r.SessionID == terminalID }); i >= 0 {
+			if cl, cerr := h.clientFor(rows[i].RunnerVer); cerr == nil {
+				h.killOrphan(cl, terminalID)
+				return
+			}
+		}
+	}
+	_ = h.cfg.Store.Delete(terminalID)
+}
+
+// killOrphan kills a started session nothing follows and deletes its row.
+func (h *Host) killOrphan(cl *client.Client, id string) {
+	if err := cl.Signal(id, int(syscall.SIGKILL)); err != nil {
+		h.cfg.Log.Warn("agent runner: stop unfollowed session", "scope", "scriptruns", "session", id, "err", err)
+	}
+	if err := h.cfg.Store.Delete(id); err != nil {
+		h.cfg.Log.Warn("agent runner: drop session row", "scope", "scriptruns", "session", id, "err", err)
+	}
 }
 
 // SetStopping makes the quit in progress end every session instead of detaching it.

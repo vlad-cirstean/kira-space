@@ -270,6 +270,12 @@ func (c *Client) Forget(ctx context.Context, session string) error {
 	return err
 }
 
+// Signal sends sig to a session's process group with no attach, so a session this client cannot
+// follow can still be stopped. Offline it fails at once.
+func (c *Client) Signal(session string, sig int) error {
+	return c.send(&proto.Signal{Session: session, Sig: sig})
+}
+
 // send writes a fire-and-forget message; offline it fails at once, so typing never queues.
 func (c *Client) send(m proto.Message) error {
 	conn, err := c.live()
