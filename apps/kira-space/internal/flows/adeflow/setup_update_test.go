@@ -84,4 +84,3 @@ func TestSetupSurvivesUpdate(t *testing.T) {
 		}
 	})
 }
-

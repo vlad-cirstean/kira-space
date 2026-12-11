@@ -128,7 +128,6 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 		s.smartWait.Done()
 	}
 
-	pv := p.preview
 	if err := scripts.PrepareDir(p.dir); err != nil {
 		abandon()
 		if !existing {
@@ -190,24 +189,8 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 		return Started{}, err
 	}
 
-	timeout := p.smart.TimeoutDuration()
-	timeoutText := p.smart.Timeout
-	if s.SmartTimeout > 0 {
-		timeout, timeoutText = s.SmartTimeout, s.SmartTimeout.String()
-	}
 	agent := p.agent
-	env := p.headless.ScrubEnv(loginshell.ScrubGitEnv(os.Environ()))
-	env = append(env, "GIT_TERMINAL_PROMPT=0")
-	env = append(env, p.envList...)
-	spec := harness.HeadlessSpec{
-		Dir: p.dir.Path, Prompt: p.sent, SessionID: sessionID, Resume: p.resume, MCPConfigs: []string{cfg},
-		Model: p.smart.Model, MaxBudgetUSD: p.smart.MaxBudgetUSD, Tools: pv.Tools, AllowedTools: pv.Allowed,
-		Isolated: true, UserMCP: ticked.UserMCP, GrantMCP: []string{agentmcp.ServerName}, Timeout: timeout, Env: env,
-		ContextFile: contextFile, Hermetic: s.hermetic() && len(ticked.UserMCP) == 0,
-	}
-	if ticked.MCPConfig != "" {
-		spec.MCPConfigs = append(spec.MCPConfigs, ticked.MCPConfig)
-	}
+	spec, timeoutText := s.smartSpec(p, sessionID, cfg, contextFile, ticked)
 	mask := secrets.NewMasker(maskVals...)
 	spec = s.applySandbox(spec, sbx, agent)
 	go func() {
@@ -241,9 +224,7 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 			// Quit keeps the run: the agent lives on with its MCP grant and config files;
 			// the next process adopts it.
 			cancel()
-			s.mu.Lock()
-			delete(s.smart, runID)
-			s.mu.Unlock()
+			s.leaveSmart(runID)
 			return
 		}
 		ticked.Release()
@@ -259,6 +240,28 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 		s.endSmart(runID, out, mask, p.release)
 	}()
 	return Started{RunID: runID}, nil
+}
+
+// smartSpec is the headless launch of a smart run and the text of its timeout.
+func (s *Service) smartSpec(p *planned, sessionID, cfg, contextFile string, ticked agentcfg.Ticked) (harness.HeadlessSpec, string) {
+	pv := p.preview
+	timeout, timeoutText := p.smart.TimeoutDuration(), p.smart.Timeout
+	if s.SmartTimeout > 0 {
+		timeout, timeoutText = s.SmartTimeout, s.SmartTimeout.String()
+	}
+	env := p.headless.ScrubEnv(loginshell.ScrubGitEnv(os.Environ()))
+	env = append(env, "GIT_TERMINAL_PROMPT=0")
+	env = append(env, p.envList...)
+	spec := harness.HeadlessSpec{
+		Dir: p.dir.Path, Prompt: p.sent, SessionID: sessionID, Resume: p.resume, MCPConfigs: []string{cfg},
+		Model: p.smart.Model, MaxBudgetUSD: p.smart.MaxBudgetUSD, Tools: pv.Tools, AllowedTools: pv.Allowed,
+		Isolated: true, UserMCP: ticked.UserMCP, GrantMCP: []string{agentmcp.ServerName}, Timeout: timeout, Env: env,
+		ContextFile: contextFile, Hermetic: s.hermetic() && len(ticked.UserMCP) == 0,
+	}
+	if ticked.MCPConfig != "" {
+		spec.MCPConfigs = append(spec.MCPConfigs, ticked.MCPConfig)
+	}
+	return spec, timeoutText
 }
 
 // smartPlacement says whether a smart run goes to the runner, and the port of the runner's MCP

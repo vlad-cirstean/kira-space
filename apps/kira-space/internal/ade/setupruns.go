@@ -75,9 +75,10 @@ func (b *TaskBoard) adoptSetup(runID string) bool {
 // AdoptedSetupMasks are the mask owners of the setups followed after this start; the rest of the
 // sealed masks belong to runs that ended without the app.
 func (b *TaskBoard) AdoptedSetupMasks() []string {
-	var out []string
-	for _, id := range b.adopted.seenSetups() {
-		out = append(out, setupOwner(id))
+	ids := b.adopted.seenSetups()
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = setupOwner(id)
 	}
 	return out
 }
