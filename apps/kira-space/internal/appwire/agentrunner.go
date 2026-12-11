@@ -151,6 +151,10 @@ func (w *Wired) mcpAddr(which string) string {
 		if w.DbMcpSessions != nil {
 			port = w.DbMcpSessions.Port()
 		}
+	case proto.MCPScript:
+		if w.runs != nil {
+			port = w.runs.MCPPort()
+		}
 	}
 	if port == 0 {
 		return ""

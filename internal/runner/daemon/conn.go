@@ -220,7 +220,7 @@ func (c *clientConn) control(m proto.Message) proto.Message {
 		}
 		return &proto.HookEnvReply{Req: m.Req, Socket: c.s.hookSock, Token: c.s.hooks.tokenFor(m.Terminal)}
 	case *proto.MCPEnv:
-		return &proto.MCPEnvReply{Req: m.Req, Agent: c.s.mcp.port(proto.MCPAgent), DB: c.s.mcp.port(proto.MCPDB)}
+		return &proto.MCPEnvReply{Req: m.Req, Agent: c.s.mcp.port(proto.MCPAgent), DB: c.s.mcp.port(proto.MCPDB), Script: c.s.mcp.port(proto.MCPScript)}
 	}
 	if reply, ok := c.fileReply(m); ok {
 		return reply

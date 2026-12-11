@@ -247,4 +247,7 @@ func TestScopeStringsAndEnvelopePrefixAreFrozen(t *testing.T) {
 	if ScopeAgentCredential != "agent-credential" {
 		t.Errorf("ScopeAgentCredential = %q, want %q", ScopeAgentCredential, "agent-credential")
 	}
+	if ScopeRunMask != "run-mask" {
+		t.Errorf("ScopeRunMask = %q, want %q", ScopeRunMask, "run-mask")
+	}
 }

@@ -49,8 +49,9 @@ type Config struct {
 	Decoder func(provider string) harness.HookDecoder
 	// Deliver receives each decoded hook event, in journal order.
 	Deliver func(harness.AgentEvent)
-	// MCPAddr is the loopback host:port of this desktop's own MCP server for which (proto.MCPAgent
-	// or proto.MCPDB), "" while it is not running. The runner's proxy forwards agents' calls to it.
+	// MCPAddr is the loopback host:port of this desktop's own MCP server for which (proto.MCPAgent,
+	// proto.MCPDB or proto.MCPScript), "" while it is not running. The runner's proxy forwards
+	// agents' calls to it.
 	MCPAddr func(which string) string
 	// Keep reports whether a session survives a quit: only tracked ones, others die with Kira.
 	Keep func(terminalID string) bool
@@ -172,6 +173,19 @@ func (h *Host) MCPPorts(ctx context.Context, provider string) (agent, db int, ok
 		return 0, 0, false
 	}
 	return env.Agent, env.DB, true
+}
+
+// ScriptMCPPort is the port of the runner's proxy for the script tools; ok is false when the
+// runner does not answer or has no script listener.
+func (h *Host) ScriptMCPPort(ctx context.Context) (port int, ok bool) {
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	env, err := h.cl.MCPEnv(ctx)
+	if err != nil {
+		h.cfg.Log.Warn("agent runner: mcp proxy unavailable", "scope", "scripts", "err", err)
+		return 0, false
+	}
+	return env.Script, env.Script != 0
 }
 
 // Close detaches every session; agents keep running.

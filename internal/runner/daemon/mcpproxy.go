@@ -29,11 +29,12 @@ const mcpDialTimeout = 10 * time.Second
 const OfflineBody = `{"error":"Kira desktop offline"}`
 
 type mcpPorts struct {
-	Agent int `json:"agent"`
-	DB    int `json:"db"`
+	Agent  int `json:"agent"`
+	DB     int `json:"db"`
+	Script int `json:"script,omitempty"` // absent in the file of an older daemon: a fresh port
 }
 
-// mcpProxy is two loopback listeners that forward each HTTP request to the desktop's matching MCP
+// mcpProxy is three loopback listeners that forward each HTTP request to the desktop's matching MCP
 // server over a stream the desktop link carries. No desktop means 503: tools fail closed.
 type mcpProxy struct {
 	s    *Server
@@ -41,7 +42,7 @@ type mcpProxy struct {
 	srvs []*http.Server
 }
 
-// openMCPProxy binds both listeners, on the ports of the last run when they are free.
+// openMCPProxy binds every listener, on the ports of the last run when they are free.
 func (s *Server) openMCPProxy() (*mcpProxy, error) {
 	file := filepath.Join(s.cfg.State, MCPPortsFile)
 	var last mcpPorts
@@ -49,7 +50,7 @@ func (s *Server) openMCPProxy() (*mcpProxy, error) {
 		_ = json.Unmarshal(b, &last) // unreadable: fresh ports
 	}
 	p := &mcpProxy{s: s, lns: map[string]net.Listener{}}
-	for which, port := range map[string]int{proto.MCPAgent: last.Agent, proto.MCPDB: last.DB} {
+	for which, port := range map[string]int{proto.MCPAgent: last.Agent, proto.MCPDB: last.DB, proto.MCPScript: last.Script} {
 		ln, err := listenLoopback(port)
 		if err != nil {
 			p.close()
@@ -57,7 +58,7 @@ func (s *Server) openMCPProxy() (*mcpProxy, error) {
 		}
 		p.lns[which] = ln
 	}
-	doc, err := json.Marshal(mcpPorts{Agent: p.port(proto.MCPAgent), DB: p.port(proto.MCPDB)})
+	doc, err := json.Marshal(mcpPorts{Agent: p.port(proto.MCPAgent), DB: p.port(proto.MCPDB), Script: p.port(proto.MCPScript)})
 	if err == nil {
 		err = renameio.WriteFile(file, doc, 0o600)
 	}

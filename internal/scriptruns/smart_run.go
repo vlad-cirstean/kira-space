@@ -62,6 +62,17 @@ func (s *Service) mcpServer() *agentmcp.Server {
 	return s.server
 }
 
+// MCPPort is the loopback port of the smart runs' MCP server, 0 while it is not running.
+func (s *Service) MCPPort() int {
+	s.mu.Lock()
+	srv := s.server
+	s.mu.Unlock()
+	if srv == nil {
+		return 0
+	}
+	return srv.Port()
+}
+
 func (s *Service) recordFinish(runID string, f agentmcp.Finish) {
 	s.mu.Lock()
 	if s.finishes == nil {
