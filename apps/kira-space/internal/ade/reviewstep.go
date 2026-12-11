@@ -755,7 +755,7 @@ func (b *TaskBoard) startRound(ctx context.Context, tc *taskCtx, run model.AdeRu
 	started := false
 	defer func() {
 		if !started {
-			b.wg.Done()
+			b.untrack()
 		}
 	}()
 	now := b.deps.Now().UnixMilli()
@@ -812,7 +812,7 @@ func (b *TaskBoard) startRound(ctx context.Context, tc *taskCtx, run model.AdeRu
 	runCtx, endRun := b.beginLive(b.live, run.ID)
 	started = true
 	go func() {
-		defer b.wg.Done()
+		defer b.untrack()
 		defer endRun()
 		b.superviseAgent(runCtx, updated, agentLaunch{
 			def: def, agent: agent, sessionID: sessionID, resume: launch.ResumeID, path: path, worktree: path, prompt: prompt,

@@ -48,6 +48,23 @@ interface Setup {
   handlers?: Record<string, (args: unknown) => unknown>;
 }
 
+/** Adds a key/value row to `section` and fills the new row, not the previous last one. */
+async function addKeyedRow(
+  page: Page,
+  section: string,
+  prefix: string,
+  key: string,
+  value: string,
+) {
+  const keys = page.locator(`[data-testid="docker-edit-${prefix}-key"]`);
+  const before = await keys.count();
+  await page
+    .locator(`[data-testid="docker-edit-${section}"] [data-testid="docker-edit-row-add"]`)
+    .click();
+  await expect(keys).toHaveCount(before + 1);
+  await keys.last().fill(key);
+  await page.locator(`[data-testid="docker-edit-${prefix}-value"]`).last().fill(value);
+}
 async function setup(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
   opts: Setup = {},
@@ -186,9 +203,7 @@ test('contract: in-place apply sends the recorded args and keeps recreate edits'
   await tid(page, 'docker-edit-network-select').selectOption('kira-flow-edit2');
   await tid(page, 'docker-edit-network-add').click();
   await showTab(page, 'recreate');
-  await page.locator('[data-testid="docker-edit-env"] [data-testid="docker-edit-row-add"]').click();
-  await page.locator('[data-testid="docker-edit-env-key"]').last().fill('B');
-  await page.locator('[data-testid="docker-edit-env-value"]').last().fill('2');
+  await addKeyedRow(page, 'env', 'env', 'B', '2');
   await showTab(page, 'inplace');
 
   await expect(
@@ -260,14 +275,8 @@ test('contract: recreate confirms losses, then selects the new container', async
   await showTab(page, 'recreate');
 
   await tid(page, 'docker-edit-image').fill(sent.recreate.image);
-  await page.locator('[data-testid="docker-edit-env"] [data-testid="docker-edit-row-add"]').click();
-  await page.locator('[data-testid="docker-edit-env-key"]').last().fill('B');
-  await page.locator('[data-testid="docker-edit-env-value"]').last().fill('2');
-  await page
-    .locator('[data-testid="docker-edit-labels"] [data-testid="docker-edit-row-add"]')
-    .click();
-  await page.locator('[data-testid="docker-edit-label-key"]').last().fill('edit2');
-  await page.locator('[data-testid="docker-edit-label-value"]').last().fill('yes');
+  await addKeyedRow(page, 'env', 'env', 'B', '2');
+  await addKeyedRow(page, 'labels', 'label', 'edit2', 'yes');
   await page
     .locator('[data-testid="docker-edit-ports"] [data-testid="docker-edit-row-remove"]')
     .click();
@@ -386,9 +395,7 @@ test('contract: a stopped container applies in place and recreate keeps it stopp
   await expect(page.locator('[data-testid="docker-edit-pending"]')).toHaveCount(0);
 
   await showTab(page, 'recreate');
-  await page.locator('[data-testid="docker-edit-env"] [data-testid="docker-edit-row-add"]').click();
-  await page.locator('[data-testid="docker-edit-env-key"]').last().fill('B');
-  await page.locator('[data-testid="docker-edit-env-value"]').last().fill('2');
+  await addKeyedRow(page, 'env', 'env', 'B', '2');
   await tid(page, 'docker-edit-apply-recreate').click();
   await expect(tid(page, 'docker-edit-kept')).toContainText('The new container stays stopped.');
   await tid(page, 'docker-edit-close').click();

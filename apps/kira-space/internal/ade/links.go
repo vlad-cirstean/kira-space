@@ -30,7 +30,7 @@ var linkRefusals = map[string]string{
 	linkErrNotLink:     "backend.space.ade.linkNotLink.body",
 	linkErrOneLink:     "backend.space.ade.linkOneLink.body",
 	linkErrAlreadyUsed: "backend.space.ade.linkAlreadyLinked.body",
-	linkErrNotJira:     "backend.space.ade.jiraNotIssue.body",
+	linkErrNotTracker:  "backend.space.ade.linkNotTracker.body",
 }
 
 func linkRefusal(code string) error {
@@ -54,7 +54,7 @@ func (b *TaskBoard) autoLinkTitle(c linkClass) string {
 
 // parseAndClassify reads one line; the task row feeds only the known-tracker-host rule.
 func (b *TaskBoard) parseAndClassify(ctx context.Context, taskID, text string) (parsedLink, linkClass, error) {
-	p, code := parseLinkText(text)
+	p, code := parseLinkText(text, b.normalizeLink)
 	if code != "" {
 		return p, linkClass{}, linkRefusal(code)
 	}
@@ -227,7 +227,7 @@ func (b *TaskBoard) EditLink(ctx context.Context, args adewire.EditLinkArgs) (ad
 
 // parseAndClassifyEdit is parseAndClassify, except a words-only line on a stored row is a rename.
 func (b *TaskBoard) parseAndClassifyEdit(ctx context.Context, args adewire.EditLinkArgs) (parsedLink, linkClass, error) {
-	p, code := parseLinkText(args.Text)
+	p, code := parseLinkText(args.Text, b.normalizeLink)
 	if code != "" {
 		return p, linkClass{}, linkRefusal(code)
 	}

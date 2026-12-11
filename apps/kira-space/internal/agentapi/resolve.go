@@ -436,9 +436,6 @@ func hostList(rules []apiaccess.HostRule) string {
 // redirectGuard blocks a redirect carrying a credential to a disallowed host, or one the access
 // rules refuse.
 func redirectGuard(method string, creds []credential, access execrules.HTTPPolicy, origin *url.URL, approved bool, userOrigin string) func(*url.URL) error {
-	if len(creds) == 0 && access.AllowsAll() && userOrigin == "" {
-		return nil
-	}
 	return func(next *url.URL) error {
 		if userOrigin != "" && OriginOf(next) != userOrigin {
 			return fmt.Errorf("redirect to %s blocked: a value you supplied is bound to %s", next.Host, userOrigin)

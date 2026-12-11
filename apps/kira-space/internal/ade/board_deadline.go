@@ -188,7 +188,7 @@ func (b *TaskBoard) startFacts(id string, fl *repoFlight, seq uint64, per map[st
 		return
 	}
 	go func() {
-		defer b.wg.Done()
+		defer b.untrack()
 		if f.hook != nil {
 			f.hook(id)
 		}

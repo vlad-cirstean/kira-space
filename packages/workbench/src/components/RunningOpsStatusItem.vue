@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
+import Spinner from '@theme/components/Spinner.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Button } from '@theme/components/ui/button';
 import {
@@ -10,7 +12,7 @@ import {
   PopoverList,
   PopoverTrigger,
 } from '@theme/components/ui/popover';
-import { formatDuration } from '@theme/format';
+import { formatCount, formatDuration } from '@theme/format';
 import { t } from '@theme/i18n';
 import { rowIndent, rowMeta, rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
@@ -20,8 +22,8 @@ import { TIMING } from '../behaviour/timing';
 import type { RunningOpItem } from '../state/runningOps';
 import StatusBarItem from './StatusBarItem.vue';
 
-// Status bar widget: every running op with a stop action, hidden at zero; the clock ticks only
-// while the popover is open.
+// Status bar widget: spinner and count; the popover lists every running op with a stop action.
+// Hidden at zero; the clock ticks only while the popover is open.
 defineProps<{ items: readonly RunningOpItem[] }>();
 const emit = defineEmits<{ open: [] }>();
 
@@ -48,8 +50,18 @@ function showOperations(): void {
 <template>
   <Popover v-if="items.length > 0" v-model:open="open">
     <PopoverTrigger as-child>
-      <StatusBarItem icon="pulse" data-testid="status-ops">
-        {{ t('common.state.runningCount.status', { count: items.length }) }}
+      <StatusBarItem
+        :label="t('workbench.statusBar.ops.aria', { count: items.length })"
+        data-testid="status-ops"
+      >
+        <Spinner :size="12" label="" />
+        {{ formatCount(items.length) }}
+        <template #tip>
+          <TooltipDetails
+            :title="t('workbench.statusBar.ops.title')"
+            :hint="t('workbench.statusBar.ops.open.hint')"
+          />
+        </template>
       </StatusBarItem>
     </PopoverTrigger>
     <PopoverContent side="top" align="end" flush class="w-96" data-testid="status-ops-popover">

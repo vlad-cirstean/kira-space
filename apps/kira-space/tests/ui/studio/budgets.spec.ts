@@ -4,7 +4,6 @@ import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
-import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
 import { GRID_SCROLLER_SELECTOR, gridCellSelector, gridScroller } from './support/grid';
@@ -24,13 +23,14 @@ import {
   bigRowsHugePage,
   connectAndExpandControl,
   postgresConnectionSummary,
+  WIDE_TABLE_PATH,
 } from './support/postgresFixture';
 import { findRow, openRowMenu } from './support/tree';
+import { wideTableRead } from './support/wideTable';
 
 const CONNECTION_ID = 'conn-budgets';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Budgets DB', 'cyan');
 const SCROLL_GRID_PATH = `${APP_PATH}/table:scroll_grid`;
-const WIDE_TABLE_PATH = `${APP_PATH}/table:wide_table`;
 
 // `col1`..`col60` are `text not null`, values `'row ' + i + ' col ' + j`.
 function scrollGridColumns(): ColumnDescriptor[] {
@@ -175,36 +175,7 @@ const PORT: PortSnapshot[] = [
       source: 'server',
     },
   },
-  {
-    op: DATA_OP.read,
-    payload: {
-      connectionId: CONNECTION_ID,
-      path: WIDE_TABLE_PATH,
-      projection: null,
-      filter: null,
-      sort: null,
-      pageSize: 100,
-      cursor: { mode: 'offset', offset: 0 },
-    },
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: WIDE_TABLE_COLUMNS,
-        rows: WIDE_TABLE_ROWS,
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
+  wideTableRead(CONNECTION_ID),
 ];
 
 const OVERSCAN_PX = 560;

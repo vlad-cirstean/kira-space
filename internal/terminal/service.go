@@ -266,6 +266,18 @@ func (c *outputCoalescer) hold() (end int64, err error) {
 	return c.end, nil
 }
 
+// heldOutput is a copy of the bytes buffered while held, so a flow test can wait for output to
+// arrive in the hold instead of sleeping.
+func (c *outputCoalescer) heldOutput() []byte {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []byte
+	for _, b := range c.buf {
+		out = append(out, b...)
+	}
+	return out
+}
+
 // reown retargets the coalescer at to: a hold ends there at adopt, otherwise events go there now.
 func (c *outputCoalescer) reown(to string) {
 	c.mu.Lock()

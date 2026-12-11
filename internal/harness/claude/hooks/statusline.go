@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -107,12 +108,34 @@ func (s *Server) composeTerminalSettings(terminalID string, addDirs []string, st
 	if err != nil {
 		return "", err
 	}
-	sum := sha256.Sum256([]byte(terminalID))
-	path := filepath.Join(s.ln.Dir, "settings-"+hex.EncodeToString(sum[:])[:12]+".json")
+	path := filepath.Join(s.fileDir, settingsName(terminalID))
 	if err := renameio.WriteFile(path, doc, 0o600); err != nil {
 		return "", fmt.Errorf("claude hooks: write settings: %w", err)
 	}
 	return shellSingleQuote(path)
+}
+
+func settingsName(terminalID string) string {
+	sum := sha256.Sum256([]byte(terminalID))
+	return "settings-" + hex.EncodeToString(sum[:])[:12] + ".json"
+}
+
+// PruneSettings removes the per-terminal settings files of terminals not in keep, so a stable
+// HookOptions.Dir holds files of live agents only.
+func (s *Server) PruneSettings(keep []string) {
+	have := make(map[string]bool, len(keep))
+	for _, id := range keep {
+		have[settingsName(id)] = true
+	}
+	files, err := filepath.Glob(filepath.Join(s.fileDir, "settings-*.json"))
+	if err != nil {
+		return
+	}
+	for _, f := range files {
+		if !have[filepath.Base(f)] {
+			_ = os.Remove(f)
+		}
+	}
 }
 
 // userStatusLine is the app-supplied statusLine of a settings document, nil unless it is a command.

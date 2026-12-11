@@ -188,8 +188,12 @@ func (f *Fleet) Compose(next func(provider, terminalID, cwd, command, configFile
 	}
 }
 
-// Backend is the registry's agent backend: the marked launch starts on its placed host.
+// Backend is the registry's runner backend: a marked agent launch starts on its placed host, a
+// script on the local runner.
 func (f *Fleet) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
+	if p.Script { // scripts never run on a Docker host
+		return f.Local.ScriptBackend(p)
+	}
 	h, err := f.hostOf(p.ID)
 	if err != nil {
 		return nil, false, fmt.Errorf("host %s: %w", f.placed(p.ID), err)
@@ -258,6 +262,17 @@ func (f *Fleet) Reattach(ctx context.Context, hostID, terminalID, provider, cwd 
 // MCPPorts are the local runner's proxy ports; a host task asks its own host through For.
 func (f *Fleet) MCPPorts(ctx context.Context, provider string) (agent, db int, ok bool) {
 	return f.Local.MCPPorts(ctx, provider)
+}
+
+// LocalUp says the local runner answers one port request; unlike HeldRuns it writes no rows and
+// does not ask the Docker hosts.
+func (f *Fleet) LocalUp(ctx context.Context) bool {
+	return f.Local.LocalUp(ctx)
+}
+
+// NewRunGap is the local runner's NewRun for output that is stored.
+func (f *Fleet) NewRunGap(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable {
+	return f.Local.NewRunGap(runID, detach, onGap)
 }
 
 // NewRun is the runner session of one headless run, on its placed host.

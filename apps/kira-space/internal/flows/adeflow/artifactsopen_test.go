@@ -126,13 +126,14 @@ func TestArtifactsOpen(t *testing.T) {
 	}
 	app.Contract(t, aoScenario, "AdeTaskService.Artifacts#warm", warm, opts...)
 
-	time.Sleep(300 * time.Millisecond) // the push of step 2 and the first confirm settle
+	testx.WaitUntil(t, waitFor, app.W.AdeBoard.Idle) // the push of step 2 and the first confirm settled
 	mark = app.Events.Mark()
 	again := aoCall(t, app, task.ID)
 	if len(again.Artifacts) != len(warm.Artifacts) {
 		t.Fatalf("second answer = %+v, want %+v", again.Artifacts, warm.Artifacts)
 	}
-	time.Sleep(10 * 30 * time.Millisecond) // well past the push window
+	// Idle: the answer's own confirm job ran and any push it raised passed its window and was sent.
+	testx.WaitUntil(t, waitFor, app.W.AdeBoard.Idle)
 	for _, ev := range app.Events.Since(mark, adewire.ChannelBoard) {
 		if refsTask(ev) {
 			t.Fatalf("an unchanged answer pushed %s", ev.Data)

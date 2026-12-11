@@ -21,34 +21,17 @@ var mainStateFiles = []string{
 
 var mainStateDirs = []string{"rebase-merge", "rebase-apply", "sequencer"}
 
-// Profile renders the Seatbelt profile for p; later rules win, so sections run from broad allows to
-// specific denies.
-func Profile(p Policy, rt Runtime) string {
-	b := &sbpl{}
-	b.line("(version 1)")
-	b.line(fmt.Sprintf(";; %s run=%s access=%s network=%t", GeneratorVersion, p.RunID, p.Access, p.Network))
-	if len(p.Ports) > 0 {
-		b.line(";; loopback ports: " + joinInts(p.Ports))
-	}
-	b.line("(allow default)")
-
-	b.section("escapes")
-	b.line("(deny appleevent-send)")
-	b.rule("deny", "mach-lookup", gname("com.apple.coreservices.launchservicesd"), gprefix("com.apple.lsd."), gname("com.apple.pasteboard.1"))
-	b.line("(deny signal)")
-	b.line("(allow signal (target same-sandbox))")
-
-	b.section("reads")
-	denyRead := []string{sub("/Users"), sub("/Volumes")}
-	if rt.Home != "" && !under(rt.Home, "/Users") && !under(rt.Home, "/Volumes") {
-		denyRead = append(denyRead, sub(rt.Home))
-	}
-	b.rule("deny", "file-read-data", denyRead...)
+// readAllows lists every path the profile re-admits for reading under the broad home deny.
+func readAllows(p Policy, rt Runtime) []string {
 	var allowRead []string
 	if rt.Home != "" {
 		h := rt.Home
 		allowRead = append(allowRead, agentConfig(rt.Agent)...)
-		allowRead = append(allowRead, lit(filepath.Join(h, ".gitconfig")), sub(filepath.Join(h, ".config", "git")))
+		allowRead = append(allowRead, lit(filepath.Join(h, ".gitconfig")))
+		// Literals, not the folder: git's store helper keeps `credentials` beside them.
+		for _, f := range []string{"config", "ignore", "attributes"} {
+			allowRead = append(allowRead, lit(filepath.Join(h, ".config", "git", f)))
+		}
 		for _, f := range shellRC {
 			allowRead = append(allowRead, lit(filepath.Join(h, f)))
 		}
@@ -77,7 +60,40 @@ func Profile(p Policy, rt Runtime) string {
 	for _, f := range p.ReadFiles {
 		allowRead = append(allowRead, lit(f))
 	}
+	return allowRead
+}
+
+// Profile renders the Seatbelt profile for p; later rules win, so sections run from broad allows to
+// specific denies.
+func Profile(p Policy, rt Runtime) string {
+	b := &sbpl{}
+	b.line("(version 1)")
+	b.line(fmt.Sprintf(";; %s run=%s access=%s network=%t", GeneratorVersion, p.RunID, p.Access, p.Network))
+	if len(p.Ports) > 0 {
+		b.line(";; loopback ports: " + joinInts(p.Ports))
+	}
+	b.line("(allow default)")
+
+	b.section("escapes")
+	b.line("(deny appleevent-send)")
+	b.rule("deny", "mach-lookup", gname("com.apple.coreservices.launchservicesd"), gprefix("com.apple.lsd."), gname("com.apple.pasteboard.1"))
+	b.line("(deny signal)")
+	b.line("(allow signal (target same-sandbox))")
+
+	b.section("reads")
+	denyRead := []string{sub("/Users"), sub("/Volumes")}
+	if rt.Home != "" && !under(rt.Home, "/Users") && !under(rt.Home, "/Volumes") {
+		denyRead = append(denyRead, sub(rt.Home))
+	}
+	b.rule("deny", "file-read-data", denyRead...)
+	allowRead := readAllows(p, rt)
 	b.rule("allow", "file-read-data", dedupe(allowRead)...)
+	if rt.Home != "" {
+		// A toolchain tree granted by its bin dir (rustup, Docker Desktop) still holds secrets.
+		b.rule("deny", "file-read-data",
+			lit(filepath.Join(rt.Home, ".cargo", "credentials")), lit(filepath.Join(rt.Home, ".cargo", "credentials.toml")),
+			lit(filepath.Join(rt.Home, ".docker", "config.json")), lit(filepath.Join(rt.Home, ".config", "git", "credentials")))
+	}
 
 	b.section("writes")
 	b.line("(deny file-write*)")
@@ -100,6 +116,17 @@ func Profile(p Policy, rt Runtime) string {
 		b.rule("allow", "file-write*", subs(p.Allow)...)
 	}
 
+	if len(p.GrowDirs) > 0 {
+		// A new worktree's own `.git` pointer stays read-only too: git follows it unsandboxed.
+		b.section("worktree dirs")
+		b.rule("deny", "file-write*", subs(p.Frozen)...)
+		ptrs := make([]string, len(p.GrowDirs))
+		for i, g := range p.GrowDirs {
+			ptrs[i] = rx("^" + regexp.QuoteMeta(g) + `/[^/]+/\.git$`)
+		}
+		b.rule("deny", "file-write*", ptrs...)
+	}
+
 	if p.Access == AccessWrite {
 		b.section("worktrees")
 		b.rule("allow", "file-write*", subs(p.Write)...)
@@ -120,13 +147,31 @@ func Profile(p Policy, rt Runtime) string {
 	b.section("network")
 	if !p.Network {
 		b.line("(deny network*)")
-		b.line(`(allow network* (local ip "localhost:*") (remote ip "localhost:*"))`)
-		b.line("(allow network-outbound (remote unix-socket))")
+		// Loopback only on the run's own ports: a blanket localhost or unix-socket allow reaches
+		// Docker's socket, the runner's socket and any local service without auth.
+		for _, port := range p.Ports {
+			b.line(fmt.Sprintf(`(allow network-outbound (remote ip "localhost:%d"))`, port))
+		}
+		b.line(`(allow network-bind network-inbound (local ip "localhost:*"))`)
 	}
+	// Docker's engine socket is a root-equivalent API for the user: closed with network on too.
+	b.rule("deny", "network-outbound", dockerSockets(rt)...)
 	if rt.SSHAuthSock != "" {
 		b.line(fmt.Sprintf("(deny network-outbound (remote unix-socket (path-literal %s)))", q(rt.SSHAuthSock)))
 	}
 	return b.String()
+}
+
+func dockerSockets(rt Runtime) []string {
+	paths := []string{"/var/run/docker.sock", "/private/var/run/docker.sock"}
+	if rt.Home != "" {
+		paths = append(paths, filepath.Join(rt.Home, ".docker", "run", "docker.sock"))
+	}
+	out := make([]string, len(paths))
+	for i, p := range paths {
+		out[i] = "(remote unix-socket (path-literal " + q(p) + "))"
+	}
+	return out
 }
 
 func agentConfig(n harness.SandboxNeeds) []string {

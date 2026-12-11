@@ -85,6 +85,9 @@ func (c *valueCache[T]) drop() {
 
 type refsCache = valueCache[RefsResult]
 
+// branchListCache keeps the lean branch list until refs change.
+type branchListCache = valueCache[[]porcelain.BranchListRow]
+
 func newRefsCache() *refsCache { return newValueCache[RefsResult]() }
 
 // mergeBaseCacheCap mirrors detailCacheCap: results are small and fixed-size.

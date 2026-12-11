@@ -307,30 +307,11 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	if err := t.Validate(); err != nil {
 		return model.AdeTask{}, err
 	}
-	rows, err := sqlb.Query(tx, d.Select(kiraschema.AdeTasks.Color, kiraschema.AdeTasks.ArchivedAt+" IS NULL").From(kiraschema.AdeTasks.Table))
+	live, err := liveColorCounts(tx, d, "")
 	if err != nil {
-		return model.AdeTask{}, fmt.Errorf("repos: query ade task colors: %w", err)
+		return model.AdeTask{}, err
 	}
-	visible := make(map[int]bool)
-	count := make(map[int]int)
-	for rows.Next() {
-		var slot int
-		var live bool
-		if err := rows.Scan(&slot, &live); err != nil {
-			rows.Close()
-			return model.AdeTask{}, fmt.Errorf("repos: scan ade task color: %w", err)
-		}
-		count[slot]++
-		if live {
-			visible[slot] = true
-		}
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return model.AdeTask{}, fmt.Errorf("repos: ade task colors rows: %w", err)
-	}
-	rows.Close()
-	t.Color = pickColorSlot(visible, count)
+	t.Color = pickColorSlot(live)
 
 	var since, parent, host any
 	if t.SinceJSON != "" {
@@ -388,42 +369,62 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	return t, nil
 }
 
-// pickColorSlot takes a free slot (no live task), else a least-used one, whose ink lies farthest
-// from the other colours in use: maximises the minimum palette.SlotDistance to the used slots,
-// ties by slot order. Depends only on which colours are live, not on board order.
-func pickColorSlot(visible map[int]bool, count map[int]int) int {
-	var free []int
+// liveColorCounts is the number of live (unarchived) tasks per colour slot, skipping skipID when
+// set. Archived tasks never influence a pick.
+func liveColorCounts(q sqlb.Querier, d sqlb.Dialect, skipID string) (map[int]int, error) {
+	c := kiraschema.AdeTasks
+	sel := d.Select(c.Color).From(c.Table)
+	conds := []string{sel.IsNull(c.ArchivedAt)}
+	if skipID != "" {
+		conds = append(conds, sel.NotEqual(c.ID, skipID))
+	}
+	sel.Where(conds...)
+	rows, err := sqlb.Query(q, sel)
+	if err != nil {
+		return nil, fmt.Errorf("repos: query ade task colors: %w", err)
+	}
+	defer rows.Close()
+	counts := make(map[int]int)
+	for rows.Next() {
+		var slot int
+		if err := rows.Scan(&slot); err != nil {
+			return nil, fmt.Errorf("repos: scan ade task color: %w", err)
+		}
+		counts[slot]++
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("repos: ade task colors rows: %w", err)
+	}
+	return counts, nil
+}
+
+// minSlotCount is the fewest live tasks on any slot (0 while a slot is free).
+func minSlotCount(live map[int]int) int {
+	least := -1
 	for slot := 0; slot < palette.TaskSlots; slot++ {
-		if !visible[slot] {
-			free = append(free, slot)
+		if least == -1 || live[slot] < least {
+			least = live[slot]
 		}
 	}
-	cands, used := free, visible
-	if len(free) == 0 {
-		least := -1
-		for slot := 0; slot < palette.TaskSlots; slot++ {
-			if least == -1 || count[slot] < least {
-				least = count[slot]
-			}
-		}
-		cands = nil
-		for slot := 0; slot < palette.TaskSlots; slot++ {
-			if count[slot] == least {
-				cands = append(cands, slot)
-			}
-		}
-		used = map[int]bool{}
-		for slot := 0; slot < palette.TaskSlots; slot++ {
-			if count[slot] > 0 {
-				used[slot] = true
-			}
+	return least
+}
+
+// pickColorSlot takes a least-used live slot (a free one while any is free) whose rest band lies
+// farthest from the other live colours: maximises the minimum palette.SlotDistance to slots with a
+// live task, ties by slot order. Depends only on which colours are live, not on board order.
+func pickColorSlot(live map[int]int) int {
+	least := minSlotCount(live)
+	var cands []int
+	for slot := 0; slot < palette.TaskSlots; slot++ {
+		if live[slot] == least {
+			cands = append(cands, slot)
 		}
 	}
 	best, bestGap := cands[0], -1.0
 	for _, slot := range cands {
 		gap := math.Inf(1)
-		for other := range used {
-			if other != slot {
+		for other, n := range live {
+			if n > 0 && other != slot {
 				gap = math.Min(gap, palette.SlotDistance(slot, other))
 			}
 		}
@@ -2083,8 +2084,9 @@ func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome, keep ..
 	return runs, nil
 }
 
-// FailRunningSetups marks running setups failed, returning branches (boot recovery).
-func (r *AdeTaskRepo) FailRunningSetups(now int64, note string) ([]model.AdeTaskBranch, error) {
+// FailRunningSetups marks running setups failed, returning branches (boot recovery). Branches in
+// keep still run on the runner and stay running.
+func (r *AdeTaskRepo) FailRunningSetups(now int64, note string, keep ...string) ([]model.AdeTaskBranch, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
 		return nil, fmt.Errorf("repos: begin recover ade setups: %w", err)
@@ -2094,6 +2096,13 @@ func (r *AdeTaskRepo) FailRunningSetups(now int64, note string) ([]model.AdeTask
 	runQ := r.Dialect.Select("b."+bc.ID, "b."+bc.TaskID).From(su.Table + " s")
 	runQ.Join(bc.Table+" b", "b."+bc.ID+" = s."+su.BranchID).
 		Where(runQ.Equal("s."+su.State, model.AdeSetupRunning)).OrderBy("b." + bc.ID)
+	keepIDs := make([]any, len(keep))
+	for i, id := range keep {
+		keepIDs[i] = id
+	}
+	if len(keep) > 0 {
+		runQ.Where(runQ.NotIn("s."+su.BranchID, keepIDs...))
+	}
 	rows, err := sqlb.Query(tx, runQ)
 	out, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeTaskBranch, bool, error) {
 		var b model.AdeTaskBranch
@@ -2106,6 +2115,9 @@ func (r *AdeTaskRepo) FailRunningSetups(now int64, note string) ([]model.AdeTask
 	failUp := r.Dialect.Update(su.Table)
 	failUp.Set(failUp.Assign(su.State, model.AdeSetupFailed), failUp.Assign(su.FinishedAt, now), failUp.Assign(su.Note, note)).
 		Where(failUp.Equal(su.State, model.AdeSetupRunning))
+	if len(keep) > 0 {
+		failUp.Where(failUp.NotIn(su.BranchID, keepIDs...))
+	}
 	if _, err := sqlb.Exec(tx, failUp); err != nil {
 		return nil, fmt.Errorf("repos: recover ade setups: %w", err)
 	}
@@ -2305,8 +2317,17 @@ func (r *AdeTaskRepo) RestoreTask(taskID string) error {
 	if _, err := sqlb.Exec(tx, brUp); err != nil {
 		return fmt.Errorf("repos: restore ade task branches %s: %w", taskID, err)
 	}
+	// Keep the slot when it is among the least-used live ones, else take a fresh pick.
+	live, err := liveColorCounts(tx, r.Dialect, taskID)
+	if err != nil {
+		return err
+	}
+	color := t.Color
+	if least := minSlotCount(live); live[color] > least {
+		color = pickColorSlot(live)
+	}
 	taskUp := r.Dialect.Update(tk.Table)
-	taskUp.Set(taskUp.Assign(tk.ArchivedAt, nil)).Where(taskUp.Equal(tk.ID, taskID))
+	taskUp.Set(taskUp.Assign(tk.ArchivedAt, nil), taskUp.Assign(tk.Color, color)).Where(taskUp.Equal(tk.ID, taskID))
 	if _, err := sqlb.Exec(tx, taskUp); err != nil {
 		return fmt.Errorf("repos: restore ade task %s: %w", taskID, err)
 	}

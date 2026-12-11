@@ -168,7 +168,7 @@ func openAndFill(t *testing.T, c *client.Client, srv *daemon.Server, ffs *FS, re
 	if after := sess.Info().LastSeq; after != before {
 		t.Fatalf("journal grew from seq %d to %d while the disk was full", before, after)
 	}
-	h := NewHooks(srv.HooksSockPath(), srv.HookToken())
+	h := NewHooks(srv.HooksSockPath(), srv.HookToken)
 	t.Cleanup(h.Close)
 	posted := postHooks(h, "s1", 1, true) // blocks inside the daemon until space returns
 	// Heal only once the daemon holds the hook: a hook that arrives after the child ended is 410.

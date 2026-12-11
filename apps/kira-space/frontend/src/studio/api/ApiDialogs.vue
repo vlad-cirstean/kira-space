@@ -3,15 +3,17 @@
 // guards itself on its own store `open` flag.
 import EnvironmentFileEditor from '@workbench/environments/EnvironmentFileEditor.vue';
 import { useEnvironmentFileEditorStore } from '@workbench/environments/fileEditor';
-import CopyAsCurlDialog from './CopyAsCurlDialog.vue';
-import DynamicValuesDialog from './DynamicValuesDialog.vue';
-import EditRawRequestDialog from './EditRawRequestDialog.vue';
-import ImportCurlDialog from './ImportCurlDialog.vue';
-import SaveRequestDialog from './SaveRequestDialog.vue';
+import { defineAsyncComponent } from 'vue';
 import { useCopyAsCurlStore, useImportCurlStore } from './state/curl';
 import { useDynamicValuesStore } from './state/dynamicValues';
 import { useEditRawStore } from './state/raw';
 import { useSaveRequestDialogStore } from './state/saveRequestDialog';
+
+const CopyAsCurlDialog = defineAsyncComponent(() => import('./CopyAsCurlDialog.vue'));
+const DynamicValuesDialog = defineAsyncComponent(() => import('./DynamicValuesDialog.vue'));
+const EditRawRequestDialog = defineAsyncComponent(() => import('./EditRawRequestDialog.vue'));
+const ImportCurlDialog = defineAsyncComponent(() => import('./ImportCurlDialog.vue'));
+const SaveRequestDialog = defineAsyncComponent(() => import('./SaveRequestDialog.vue'));
 
 const fileEditorStore = useEnvironmentFileEditorStore();
 const dynamicValuesStore = useDynamicValuesStore();

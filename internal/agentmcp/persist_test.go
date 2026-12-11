@@ -12,6 +12,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude"
+	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
 )
 
@@ -178,7 +179,7 @@ func TestReleaseWinsOverFinishedWrite(t *testing.T) {
 	<-store.entered
 	released := make(chan struct{})
 	go func() { release(); close(released) }()
-	time.Sleep(100 * time.Millisecond) // release reaches its delete while the write is parked
+	testx.WaitBlocked(t, 10*time.Second, "sync", "(*Server).unpersist", 1) // release waits at its delete while the write is parked
 	close(store.proceed)
 	<-finished
 	<-released

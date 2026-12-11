@@ -784,7 +784,7 @@ CREATE TABLE "script_runs" (
   params_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(params_json)),
   tools_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(tools_json)),
   outcome_json TEXT NOT NULL DEFAULT '' CHECK (outcome_json = '' OR json_valid(outcome_json))
-) STRICT;
+, finish_json TEXT NOT NULL DEFAULT '' CHECK (finish_json = '' OR json_valid(finish_json))) STRICT;
 
 CREATE TABLE scripts (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),

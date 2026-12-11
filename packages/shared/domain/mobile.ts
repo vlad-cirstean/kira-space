@@ -119,3 +119,14 @@ export const phoneComputerSchema = /*#__PURE__*/ z.object({
     .nullable(),
 });
 export type PhoneComputer = z.infer<typeof phoneComputerSchema>;
+
+// What a phone reads from /api/ade/plan-settings: the slice of the desktop's ADE settings the Plan
+// orders and bands tasks with.
+export const phonePlanSettingsSchema = /*#__PURE__*/ z.object({
+  historyDays: z.number(),
+  offDays: z.array(z.string()),
+  workWeekendDays: z.array(z.string()),
+  workdayHours: z.number(),
+  spanDayShare: z.number(),
+});
+export type PhonePlanSettings = z.infer<typeof phonePlanSettingsSchema>;

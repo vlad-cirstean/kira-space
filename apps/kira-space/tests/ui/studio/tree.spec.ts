@@ -534,13 +534,9 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
   await expect(filterObjectCheckbox(SEQUENCE_PATH)).toBeDisabled();
   await expect(filterObjectRow(SEQUENCE_PATH)).toHaveAttribute('data-state', 'off');
-  await expect(async () => {
-    await page.mouse.move(0, 0);
-    await filterObjectRow(SEQUENCE_PATH).locator('.object-checkbox-label').hover();
-    await expect(page.locator('[data-slot="tooltip-content"]')).not.toHaveCount(0, {
-      timeout: 1500,
-    });
-  }).toPass();
+  await page.mouse.move(0, 0);
+  await filterObjectRow(SEQUENCE_PATH).locator('.object-checkbox-label').hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).not.toHaveCount(0);
   await expect(page.locator('[data-slot="tooltip-content"]')).not.toHaveText('');
   await page.mouse.move(0, 0);
   const previewBefore = await page.locator('[data-testid="filters-preview"]').innerText();

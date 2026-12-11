@@ -19,14 +19,7 @@ import {
 } from '../board/actions';
 import { type BaseMarker, baseMarker } from '../board/baseMarker';
 import { isDraft } from '../board/branchGraph';
-import {
-  buildCalendar,
-  type Calendar,
-  dateParts,
-  dayLabel,
-  LATER,
-  monthLabel,
-} from '../board/calendar';
+import { buildCalendar, type Calendar } from '../board/calendar';
 import { isWorkKind } from '../board/kind';
 import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
 import { buildNeedsYou, type NeedsItem, type NeedsKind } from '../board/needsYou';
@@ -42,12 +35,7 @@ import { shelfOf, type TaskShelf } from '../board/shelf';
 import { blocked as isBlocked, statusOf } from '../board/status';
 import { buildStepBlocks, type StepBlock } from '../board/stepBlocks';
 import { type TaskSessions, taskSessionsOf } from '../board/taskSessions';
-import {
-  buildTimeline,
-  type TimelineEntry,
-  type TimelineView,
-  WINDOW_DAYS,
-} from '../board/timeline';
+import { buildTimeline, entryMeta, type TimelineEntry, type TimelineView } from '../board/timeline';
 import { localIso, localIsoOfMs } from '../localDay';
 import { useBoard, useChangeRequests, useSessions, useWorkflows } from '../queries';
 import { useBoardHistory } from '../readQueries';
@@ -262,16 +250,6 @@ function repoNamesOf(c: Ctx, branches: Branch[]): string[] {
   return names;
 }
 
-function cardMeta(c: Ctx, entry: TimelineEntry): string {
-  const dated = entry.day !== LATER && entry.day >= WINDOW_DAYS;
-  return [
-    dated ? `${dayLabel(c.cal, entry.day)} ${monthLabel(dateParts(c.cal, entry.day).month)}` : '',
-    entry.days.length > 1 ? `${entry.span}d → ${dayLabel(c.cal, entry.end)}` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 function titleOfTask(c: Ctx, task: Task): string {
   const first = task.branchIds.map((bid) => c.view.graph.byBranch.get(bid)).find(Boolean);
   return taskTitle(task, first, first ? c.prTitle(first.id) : '');
@@ -332,7 +310,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     blocked,
     tag: cell?.tag ?? null,
     action: cell?.action ?? null,
-    meta: cardMeta(c, entry),
+    meta: entryMeta(c.cal, entry),
     issueKey: key && key !== title ? key : '',
     repos: repoNamesOf(c, branches),
     attention: needsOf?.what ?? '',

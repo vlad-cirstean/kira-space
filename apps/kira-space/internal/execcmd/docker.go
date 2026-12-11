@@ -90,7 +90,7 @@ var dockerRenderer = Renderer{
 }
 
 func init() {
-	dockerRenderer.Render = renderDocker
+	dockerRenderer.Render = pinned(renderDocker)
 	Register(Entry{
 		Renderer: dockerRenderer,
 		Label:    "docker",

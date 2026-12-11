@@ -265,6 +265,7 @@ const spaceControl = {
     unwrap(CaptureService.Confirm(args)).then((r) => trust<CaptureResult>(r)),
   captureDismiss: (windowKey: string): Promise<void> =>
     unwrap(CaptureService.Dismiss({ windowKey })),
+  captureReady: (args: { windowKey: string }): Promise<void> => unwrap(CaptureService.Ready(args)),
   captureStatus: (): Promise<HotkeyState> =>
     unwrap(CaptureService.Status()).then((r) => trust<HotkeyState>(r)),
   onCaptureItem: (cb: (item: CaptureItem) => void): (() => void) => on(CHANNEL_CAPTURE_ITEM, cb),
@@ -523,6 +524,8 @@ const spaceControl = {
     ),
   adeTaskResolveHostLink: (args: V2.HostLinkArgs): Promise<V2.HostLinkTarget> =>
     unwrap(AdeTaskService.ResolveHostLink(args)).then((r) => trust<V2.HostLinkTarget>(r)),
+  adeTaskReadLinkText: (args: V2.LinkTextArgs): Promise<V2.LinkReading> =>
+    unwrap(AdeTaskService.ReadLinkText(args)).then((r) => trust<V2.LinkReading>(r)),
   adeTaskAddHostLink: (args: V2.HostLinkArgs): Promise<V2.AddExistingBranchResult> =>
     unwrap(AdeTaskService.AddHostLink(args)).then((r) => trust<V2.AddExistingBranchResult>(r)),
   adeTaskSetPlan: (args: V2.SetPlanArgs): Promise<void> => unwrap(AdeTaskService.SetPlan(args)),

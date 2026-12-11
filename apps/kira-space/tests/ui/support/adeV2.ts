@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
@@ -137,6 +137,20 @@ export function adeBoard(edit: (board: AdeBoardFx) => void): AdeBoardFx {
   const board = adeFixture<AdeBoardFx>('board');
   edit(board);
   return board;
+}
+
+/** Pads the board to `count` tasks with titled copies of its own, for size-scaled probes. */
+export function padTasks(board: AdeBoardFx, count: number): void {
+  const base = board.tasks.slice();
+  let k = 0;
+  while (board.tasks.length < count) {
+    const src = base[k % base.length];
+    const copy = structuredClone(src) as typeof src;
+    copy.id = `${src.id}_x${k}`;
+    copy.title = `${String(src.title)} #${k}`;
+    board.tasks.push(copy);
+    k++;
+  }
 }
 
 /** The archived-history read the Plan opens with; `edit` changes its entries. */
@@ -658,4 +672,46 @@ export async function openFilesWindow(
 export async function openTaskFile(page: Page, path: string): Promise<void> {
   await page.locator(`[data-testid="ade-files-row"][data-path="${path}"]`).click();
   await expect(page.locator(`[data-testid="ade-files-viewer"][data-path="${path}"]`)).toBeVisible();
+}
+
+const setupId = (id: string) => `[data-testid="${id}"]`;
+
+export const logPage = (kind: 'run' | 'setup', id: string, lines: string[], stream: string) => ({
+  kind,
+  id,
+  chunks: lines.map((text, i) => ({
+    seq: i + 1,
+    at: 1790066880000 + i * 1000,
+    stream,
+    text: `${text}\n`,
+  })),
+  nextSeq: lines.length + 1,
+  done: true,
+  truncated: false,
+});
+
+export const setupLog = (lines: string[], stream: string) =>
+  logPage('setup', 'b_searchui', lines, stream);
+
+export async function openSetup(page: Page): Promise<void> {
+  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_searchui"]').first().click();
+  await expect(page.locator(setupId('ade-worktree-setup'))).toBeVisible();
+}
+
+/** Opens the plan with branch b_searchui in setup `state` and `lines` as its setup log. */
+export async function openSetupLog(
+  relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
+  state: 'running' | 'ready',
+  lines: string[],
+): Promise<Locator> {
+  const board = adeBoard((b) => {
+    const row = b.branches.find((x) => x.id === 'b_searchui');
+    if (row) row.setup = { state, startedAt: 1790067000000 };
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+    { channel: IPC.adeTaskReadLog, response: setupLog(lines, 'stdout') },
+  ]);
+  await openSetup(page);
+  return page.locator(setupId('ade-worktree-setup')).locator(setupId('ade-run-log'));
 }

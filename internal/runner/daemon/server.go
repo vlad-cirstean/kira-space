@@ -244,8 +244,8 @@ func (s *Server) SockPath() string { return s.sock }
 // HooksSockPath is the hook endpoint's unix socket.
 func (s *Server) HooksSockPath() string { return s.hookSock }
 
-// HookToken is the bearer token the hook endpoint requires.
-func (s *Server) HookToken() string { return s.hooks.token }
+// HookToken is the bearer the hook endpoint requires for terminal's hooks.
+func (s *Server) HookToken(terminal string) string { return s.hooks.tokenFor(terminal) }
 
 // Manager is the daemon's session manager.
 func (s *Server) Manager() *Manager { return s.mgr }

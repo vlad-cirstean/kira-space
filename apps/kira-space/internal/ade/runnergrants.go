@@ -16,6 +16,11 @@ type RunnerHost interface {
 	MCPPorts(ctx context.Context, provider string) (agent, db int, ok bool)
 	// NewRun is the runner session of one headless run; detach tells a quit from a stop.
 	NewRun(runID string, detach func(context.Context) bool) harness.Reattachable
+	// NewRunGap is NewRun for output that is stored: onGap runs once when the runner lost output
+	// the run had not read.
+	NewRunGap(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable
+	// LocalUp says the local runner answers; it writes nothing, so launches may probe at once.
+	LocalUp(ctx context.Context) bool
 	// HeldRuns lists the runs whose session the runner still holds.
 	HeldRuns(ctx context.Context) ([]string, error)
 	// DropRun forgets a run's session: nothing follows it.
@@ -44,12 +49,13 @@ func (b *TaskBoard) grantProvider(id string) harness.Provider {
 
 // RestoreRunnerGrants registers the stored MCP grants of reattached TUI records and adopted runs
 // again, so the tokens their agents hold keep working, and drops the grants of every other
-// session. Run it after the tracker reattached, ReattachRuns ran and before Recover.
-func (b *TaskBoard) RestoreRunnerGrants(recordIDs []string) {
+// session. alsoKeep names owners of grants another server restores (script runs): they only
+// survive the prune. Run it after the tracker reattached, ReattachRuns ran and before Recover.
+func (b *TaskBoard) RestoreRunnerGrants(recordIDs, alsoKeep []string) {
 	if b.deps.GrantStore == nil {
 		return
 	}
-	keep := slices.Clone(recordIDs)
+	keep := slices.Concat(recordIDs, alsoKeep)
 	for _, id := range recordIDs {
 		runID, release, err := b.restoreGrants(id)
 		if err != nil {

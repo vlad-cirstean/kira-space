@@ -342,6 +342,10 @@ test('ade: add link target repo chip', async ({ relaunch }) => {
   const args = contract<{ url: string }>('ade-host-link', 'args:AdeTaskService.ResolveHostLink');
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
+    {
+      channel: IPC.adeTaskReadLinkText,
+      response: contract('branch-picker', 'AdeTaskService.ReadLinkText#changeRequest'),
+    },
     { channel: IPC.adeTaskResolveHostLink, response: target },
   ]);
   await page.setViewportSize({ width: 1400, height: 900 });

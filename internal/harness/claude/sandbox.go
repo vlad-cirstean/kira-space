@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"cmp"
 	"net/url"
 	"path/filepath"
 	"strings"
@@ -36,7 +37,9 @@ func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) [
 }
 
 // APIHosts is anthropic.com, claude.ai and claude.com with subdomains, the base-URL variables'
-// hosts, and the cloud providers' suffixes when the matching CLAUDE_CODE_USE_* switch is on.
+// hosts, and the cloud providers' exact runtime and auth hosts of the configured region when the
+// matching CLAUDE_CODE_USE_* switch is on. A whole cloud suffix would let a network-off run reach
+// any bucket or API of the account.
 func (*Provider) APIHosts(getenv func(string) string) (exact, suffixes []string) {
 	for _, k := range []string{"ANTHROPIC_BASE_URL", "ANTHROPIC_BEDROCK_BASE_URL", "ANTHROPIC_VERTEX_BASE_URL"} {
 		if u, err := url.Parse(getenv(k)); err == nil && u.Hostname() != "" {
@@ -45,10 +48,28 @@ func (*Provider) APIHosts(getenv func(string) string) (exact, suffixes []string)
 	}
 	suffixes = []string{"anthropic.com", "claude.ai", "claude.com"}
 	if getenv("CLAUDE_CODE_USE_BEDROCK") == "1" {
-		suffixes = append(suffixes, "amazonaws.com")
+		if r := cmp.Or(getenv("AWS_REGION"), getenv("AWS_DEFAULT_REGION")); isRegion(r) {
+			exact = append(exact, "bedrock-runtime."+r+".amazonaws.com", "bedrock."+r+".amazonaws.com", "sts."+r+".amazonaws.com")
+		}
 	}
 	if getenv("CLAUDE_CODE_USE_VERTEX") == "1" {
-		suffixes = append(suffixes, "googleapis.com")
+		exact = append(exact, "aiplatform.googleapis.com", "oauth2.googleapis.com")
+		if r := getenv("CLOUD_ML_REGION"); isRegion(r) && r != "global" {
+			exact = append(exact, r+"-aiplatform.googleapis.com")
+		}
 	}
 	return exact, suffixes
+}
+
+// isRegion keeps a malformed variable from shaping a host name.
+func isRegion(r string) bool {
+	if r == "" {
+		return false
+	}
+	for _, c := range r {
+		if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
+			return false
+		}
+	}
+	return true
 }

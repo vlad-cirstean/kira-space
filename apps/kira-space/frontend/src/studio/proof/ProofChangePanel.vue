@@ -30,7 +30,7 @@ const view = computed<'current' | 'proposed' | 'compare'>({
   },
 });
 const VIEWS = computed(() => [
-  { value: 'current', label: t('studio.proof.change.current.label'), testid: 'proof-view-current' },
+  { value: 'current', label: t('common.picker.current.label'), testid: 'proof-view-current' },
   {
     value: 'proposed',
     label: t('studio.proof.change.proposed.label'),

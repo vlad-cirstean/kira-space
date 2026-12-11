@@ -31,14 +31,15 @@ type HookReply struct {
 	Body    []byte `cbor:"body"`
 }
 
-// HookEnv asks where agents reach the daemon's hook endpoint.
+// HookEnv asks where agents reach the daemon's hook endpoint, for the agent of Terminal.
 type HookEnv struct {
 	Head
-	Req uint `cbor:"id"`
+	Req      uint   `cbor:"id"`
+	Terminal string `cbor:"terminal"`
 }
 
 // HookEnvReply carries what the agent environment needs: KIRA_AGENT_HOOK_SOCKET and
-// KIRA_AGENT_HOOK_TOKEN.
+// KIRA_AGENT_HOOK_TOKEN. The token authenticates hooks for the asked Terminal only.
 type HookEnvReply struct {
 	Head
 	Req    uint   `cbor:"id"`

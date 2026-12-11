@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 	"github.com/kirathecat/kira-studio/internal/secrets"
@@ -373,13 +374,13 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 	sink := b.newLogSink(repos.AdeLogSetup, sb.ID, sb.TaskID)
 	if err := b.deps.Tasks.UpsertSetup(model.AdeWorktreeSetup{BranchID: sb.ID, State: model.AdeSetupRunning, StartedAt: now}); err != nil {
 		endSetup()
-		b.wg.Done()
+		b.untrack()
 		return err
 	}
 	b.notifyBoard()
 	timeout, timeoutText := gitsession.ParsePrepareTimeout(settings.WorktreePrepareTimeout)
 	go func() {
-		defer b.wg.Done()
+		defer b.untrack()
 		defer endSetup()
 		b.runSetup(sctx, rec, sb, name, path, script, timeout, timeoutText, sink, now, onReady)
 	}()
@@ -401,6 +402,8 @@ type setupScript struct {
 	command, dir, label, ref string
 	env                      []string
 	mask                     *secrets.Masker
+	// secretVals are the values mask hides, sealed when the script runs on the runner.
+	secretVals []string
 }
 
 // refSetupScript resolves the Run script a repo file names as the prepare hook.
@@ -420,7 +423,7 @@ func (b *TaskBoard) refSetupScript(sb model.AdeTaskBranch, path string, ref *mod
 	if err != nil {
 		return fail(err.Error())
 	}
-	return setupScript{command: res.script.Command, dir: res.dir, label: res.script.Command, env: res.env, mask: secrets.NewMasker(res.secrets...), ref: ref.Script}, nil
+	return setupScript{command: res.script.Command, dir: res.dir, label: res.script.Command, env: res.env, mask: secrets.NewMasker(res.secrets...), secretVals: res.secrets, ref: ref.Script}, nil
 }
 
 func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, script setupScript, timeout time.Duration, timeoutText string, sink *logSink, startedAt int64, onReady func(string)) {
@@ -442,6 +445,8 @@ func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.A
 	if hostRunner != nil {
 		// The script runs in the host: its own shell and environment, the host worktree as repo.
 		runner, baseEnv, vars.RepoRoot, vars.RepoCommonDir = hostRunner, nil, path, path
+	} else if local, ok := b.setupRunner(ctx, sb, script, sink); ok {
+		runner = local
 	}
 	run := func() (gitprepare.Result, error) {
 		if herr != nil {
@@ -458,16 +463,26 @@ func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.A
 		})
 	}
 	res, err := run()
+	b.settleSetup(ctx, sb, res, err, timeoutText, sink, op, startedAt, onReady)
+}
+
+// settleSetup records how a setup ended and starts what waited on it. An app quit leaves the row
+// running: the next start adopts a runner setup or fails it (R18).
+func (b *TaskBoard) settleSetup(ctx context.Context, sb model.AdeTaskBranch, res gitprepare.Result, err error, timeoutText string, sink *logSink, op *oplog.Op, startedAt int64, onReady func(string)) {
 	state, exit, note := model.AdeSetupReady, res.ExitCode, ""
 	fail := func(text string) {
 		state, note = model.AdeSetupFailed, text
 		sink.add(logEvent, text)
 	}
+	if errors.Is(err, harness.ErrDetached) && b.ctx.Err() == nil {
+		// The runner link closed under a live app: its host was stopped, so the child is gone.
+		err = errHostStopped
+	}
 	switch {
-	case res.Cancelled && err == nil && b.ctx.Err() != nil:
+	case errors.Is(err, harness.ErrDetached), res.Cancelled && err == nil && b.ctx.Err() != nil:
 		sink.flush()
 		op.Finish(oplog.StatusCancelled, "")
-		return // app quit: the row stays running (R18)
+		return
 	case res.Cancelled && err == nil:
 		fail("cancelled: " + context.Cause(ctx).Error())
 	case err != nil:
@@ -477,6 +492,7 @@ func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.A
 	case res.ExitCode != 0:
 		fail(runoutcome.ForProcess(runoutcome.Process{ExitCode: res.ExitCode}).Reason)
 	}
+	b.dropSetupMask(sb.ID)
 	sink.flush()
 	switch {
 	case res.Cancelled:

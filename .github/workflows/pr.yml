@@ -92,11 +92,12 @@ jobs:
       - run: bun run test:unit
 
   # Playwright `ui` project in 10 shards over one test build. fail-fast off: a red shard must not
-  # hide others.
+  # hide others. The 25 min cap covers setup (10) and the WebKit install (7) on a cold cache plus a
+  # shard's tests (about 8); 15 cut a healthy shard off at test 235 of 263.
   ui-shard:
     name: ui (Linux, shard ${{ matrix.shard }}/10)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:

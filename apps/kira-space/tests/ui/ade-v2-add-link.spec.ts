@@ -14,6 +14,12 @@ interface Target {
   [key: string]: unknown;
 }
 
+// Every link here reads as a pull request; the issue case lives in ade-v2-branch-picker.spec.ts.
+const prReading = {
+  channel: IPC.adeTaskReadLinkText,
+  response: contract('branch-picker', 'AdeTaskService.ReadLinkText#changeRequest'),
+};
+
 const added = () => ({
   ...adeFixture<{ task: unknown }>('add-existing-branch'),
   task: { ...adeFixture<Record<string, unknown>>('task'), id: 'T_deps' },
@@ -33,6 +39,7 @@ test('contract: pasting a PR link resolves and adds it', async ({ relaunch }) =>
   const target = contract<Target>('ade-host-link', 'AdeTaskService.ResolveHostLink#pr');
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
+    prReading,
     { channel: IPC.adeTaskResolveHostLink, response: target },
     { channel: IPC.adeTaskAddHostLink, response: added() },
   ]);
@@ -66,6 +73,7 @@ test('contract: a fork PR shows its owner', async ({ relaunch }) => {
   const fork = contract<Target>('ade-host-link', 'AdeTaskService.ResolveHostLink#fork');
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
+    prReading,
     { channel: IPC.adeTaskResolveHostLink, response: fork },
   ]);
   await openLinkTab(page);
@@ -81,6 +89,7 @@ test('a branch already on a task cannot be added again', async ({ relaunch }) =>
   };
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
+    prReading,
     { channel: IPC.adeTaskResolveHostLink, response: target },
   ]);
   await openLinkTab(page);
@@ -92,20 +101,22 @@ test('a branch already on a task cannot be added again', async ({ relaunch }) =>
 test('a resolve error shows and blocks add', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
+    prReading,
     {
       channel: IPC.adeTaskResolveHostLink,
-      error: { code: 'E_BAD_REQUEST', message: 'An issue link names no branch.' },
+      error: { code: 'E_BAD_REQUEST', message: 'The pull request cannot be read.' },
     },
   ]);
   await openLinkTab(page);
-  await page.locator(t('ade-branch-search')).fill('https://github.com/acme/api/issues/5');
-  await expect(page.locator(t('ade-link-error'))).toContainText('names no branch');
+  await page.locator(t('ade-branch-search')).fill('https://github.com/acme/api/pull/5');
+  await expect(page.locator(t('ade-link-error'))).toContainText('cannot be read');
   await expect(page.locator(t('ade-link-add'))).toHaveCount(0);
 });
 
 test('plain text still filters candidates', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
+    prReading,
   ]);
   await openLinkTab(page);
   await page.locator(t('ade-branch-search')).fill('invoice');
@@ -117,6 +128,7 @@ test('attach mode sends the task id', async ({ relaunch }) => {
   const target = contract<Target>('ade-host-link', 'AdeTaskService.ResolveHostLink#pr');
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
+    prReading,
     { channel: IPC.adeTaskResolveHostLink, response: target },
     { channel: IPC.adeTaskAddHostLink, response: added() },
   ]);

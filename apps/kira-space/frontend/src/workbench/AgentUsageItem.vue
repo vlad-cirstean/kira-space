@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TooltipDetails from '@theme/components/TooltipDetails.vue';
-import { t } from '@theme/i18n';
+import { joinList, t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { formatCompactDuration, formatDateTime, formatRelative } from '@workbench/behaviour/format';
@@ -21,7 +21,7 @@ const windows = computed(() => {
   if (d?.state !== 'ok') return [];
   return [
     {
-      label: t('common.field.session.label'),
+      label: t('space.settings.agentUsage.fiveHour.label'),
       long: t('space.settings.agentUsage.sessionWindow.label'),
       window: d.fiveHour,
     },
@@ -35,19 +35,27 @@ const windows = computed(() => {
   );
 });
 
-const text = computed(() => {
-  if (isError.value && windows.value.length === 0)
-    return t('space.settings.agentUsage.unavailable.status');
-  if (windows.value.length === 0) return t('space.settings.agentUsage.unknown.status');
-  return windows.value
-    .map((w) =>
-      t('common.progressPercent.label', {
-        label: w.label,
-        percent: Math.round(w.window.usedPercent),
-      }),
-    )
-    .join(' · ');
-});
+function percentText(w: { label: string; window: AgentUsageWindow }): string {
+  return t('common.progressPercent.label', {
+    label: w.label,
+    percent: Math.round(w.window.usedPercent),
+  });
+}
+
+const text = computed(() =>
+  windows.value.length === 0
+    ? t('space.settings.agentUsage.noData.status')
+    : windows.value.map(percentText).join(' \u00b7 '),
+);
+
+const ariaLabel = computed(() =>
+  t('space.settings.agentUsage.item.aria', {
+    summary:
+      windows.value.length === 0
+        ? t('space.settings.agentUsage.noData.status')
+        : joinList(windows.value.map(percentText)),
+  }),
+);
 
 function toneOf(percent: number): 'warn' | 'error' | undefined {
   if (percent >= ERROR_AT) return 'error';
@@ -97,7 +105,7 @@ const hint = computed(() => sourceLine.value || detail.value || undefined);
 </script>
 
 <template>
-  <StatusBarItem icon="dashboard" :tone="tone" data-testid="agent-usage-status">
+  <StatusBarItem icon="dashboard" :label="ariaLabel" :tone="tone" data-testid="agent-usage-status">
     <span data-testid="agent-usage-text">{{ text }}</span>
     <template #tip>
       <div data-testid="agent-usage-tooltip">

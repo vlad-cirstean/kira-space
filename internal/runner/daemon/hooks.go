@@ -1,7 +1,10 @@
 package daemon
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -128,6 +131,18 @@ type hookRelay struct {
 	waiting map[waitKey]chan []byte
 }
 
+// tokenFor is the bearer one terminal's agent gets: an HMAC of the terminal id under the daemon's
+// secret, so an agent's token authenticates its own terminal and no other.
+func (h *hookRelay) tokenFor(terminal string) string {
+	mac := hmac.New(sha256.New, []byte(h.token))
+	mac.Write([]byte(terminal))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+func (h *hookRelay) validFor(bearer, terminal string) bool {
+	return subtle.ConstantTimeCompare([]byte(bearer), []byte(h.tokenFor(terminal))) == 1
+}
+
 func newHookRelay(mgr *Manager, token string, timeout time.Duration) *hookRelay {
 	return &hookRelay{mgr: mgr, token: token, timeout: timeout, waiting: map[waitKey]chan []byte{}}
 }
@@ -152,13 +167,13 @@ func (h *hookRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(bearer(r)), []byte(h.token)) != 1 {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
 	terminal := r.Header.Get(HeaderTerminal)
 	if terminal == "" {
 		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	if !h.validFor(bearer(r), terminal) {
+		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxHookRequest))

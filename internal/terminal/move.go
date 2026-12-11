@@ -75,6 +75,14 @@ func (r *Registry) Hold(id string) (end int64, live bool, err error) {
 	return end, err == nil, err
 }
 
+// HeldOutput is the output id buffered since Hold; nil when none is held.
+func (r *Registry) HeldOutput(id string) []byte {
+	if c := r.out(id); c != nil {
+		return c.heldOutput()
+	}
+	return nil
+}
+
 func (r *Registry) Adopt(id, key string) (AdoptResult, error) {
 	c := r.out(id)
 	if c == nil {

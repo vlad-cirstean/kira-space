@@ -61,7 +61,7 @@ func (s notesSource) Artifacts(_ context.Context, sc ArtifactScope) ([]adewire.A
 				acc[key] = a
 				order = append(order, key)
 			}
-			if t := clipTitle(l.Title); t != "" && !titled[key] {
+			if t := clipBytes(strings.TrimSpace(l.Title), agentmcp.MaxArtifactTitle); t != "" && !titled[key] {
 				a.Title, titled[key] = t, true
 			}
 			if len(a.FoundIn) < maxFoundSources {
@@ -103,10 +103,10 @@ func normalizeLinkURL(raw string) (string, bool) {
 	return in.URL, refusal == "" && in.URL != ""
 }
 
-func clipTitle(t string) string {
-	t = strings.TrimSpace(t)
-	if len(t) > agentmcp.MaxArtifactTitle {
-		t = strings.ToValidUTF8(t[:agentmcp.MaxArtifactTitle], "")
+// clipBytes cuts t to at most n bytes at a rune boundary.
+func clipBytes(t string, n int) string {
+	if len(t) > n {
+		t = strings.ToValidUTF8(t[:n], "")
 	}
 	return t
 }

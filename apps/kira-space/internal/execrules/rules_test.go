@@ -186,7 +186,9 @@ func TestHTTPCheckHop(t *testing.T) {
 		want     string // "" follows
 		approved bool   // approved at http://127.0.0.1:9/start
 	}{
-		{"no rules ask follows any host", nil, "ask", "GET", "https://anywhere.test/x", "", false},
+		{"no rules ask unapproved refused", nil, "ask", "GET", "https://anywhere.test/x", refuseHop, false},
+		{"no rules ask approved same host follows", nil, "ask", "GET", "https://127.0.0.1:9/x", "", true},
+		{"no rules ask approved other host refused", nil, "ask", "GET", "http://169.254.169.254/x", "stay on the approved host", true},
 		{"no rules deny refuses", nil, "deny", "GET", "https://anywhere.test/x", refuseHop, false},
 		{"allow match follows", []Rule{local}, "ask", "GET", "http://127.0.0.1:9/x", "", false},
 		{"unmatched host refused", []Rule{local}, "ask", "GET", "https://other.test/x", refuseHop, false},

@@ -4,67 +4,33 @@ import { THEME_TONE } from '@ade/tones';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { Alert } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
-import { Button } from '@theme/components/ui/button';
 import { FieldDescription } from '@theme/components/ui/field';
 import { t } from '@theme/i18n';
 import { TONE_BADGE } from '@theme/lib/statusTone';
 import { useApprovals } from '@workbench/approvals/approvalsQueries';
-import { useAsyncAction } from '@workbench/behaviour/asyncAction';
 import { formatRelative } from '@workbench/behaviour/format';
 import ColourChip from '@workbench/components/ColourChip.vue';
-import ConfirmDialogView from '@workbench/components/ConfirmDialogView.vue';
 import QueryState from '@workbench/components/QueryState.vue';
-import { storeToRefs } from 'pinia';
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed } from 'vue';
 import PermissionHint from '../components/PermissionHint.vue';
 import PhoneApprovals from '../components/PhoneApprovals.vue';
-import ReplySheet from '../components/ReplySheet.vue';
-import { useAuthStore } from '../state/auth';
-import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
-import { useAgentsModel } from '../state/useAgentsModel';
+import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
+import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
+import { useNeedsActions } from '../state/useNeedsActions';
+import { usePhoneBoard } from '../state/usePhoneBoard';
 
 // An agent waiting in its Claude Code session can be answered here, or taken over when a run is
 // stuck.
-const { model, boardQuery } = useAgentsModel();
-const { permissions } = storeToRefs(useAuthStore());
+const { model, boardQuery } = usePhoneBoard();
 const { data: approvals } = useApprovals();
-const writes = useAdeWrites();
-const router = useRouter();
-
-const replying = ref<{ sessionId: string; context: string } | null>(null);
-const takingOver = ref<{ sessionId: string; what: string } | null>(null);
-const takingOverAction = useAsyncAction(async (target: { sessionId: string }) => {
-  const launch = await writes.takeOver.mutateAsync({
-    sessionId: target.sessionId,
-    key: takeOverKey,
-  });
-  takingOver.value = null;
-  void router.push({ name: 'terminal', params: { sessionId: launch.sessionId } });
-});
-const takeOverError = computed(() => takingOverAction.error.value ?? '');
-let takeOverKey = newIntentKey();
-
-const canReply = computed(() => permissions.value.agentInput);
+const actions = useNeedsActions();
 const needsAgentInput = computed(
   () =>
-    !canReply.value &&
+    !actions.canReply.value &&
     !!model.value?.needs.items.some(
       (n) => n.sessionId && (n.kind === 'question' || n.kind === 'stuck run'),
     ),
 );
-
-function askTakeOver(sessionId: string, what: string): void {
-  takingOverAction.reset();
-  takeOverKey = newIntentKey();
-  takingOver.value = { sessionId, what };
-}
-
-async function confirmTakeOver(): Promise<void> {
-  const target = takingOver.value;
-  if (!target) return;
-  await takingOverAction.run(target);
-}
 </script>
 
 <template>
@@ -102,13 +68,15 @@ async function confirmTakeOver(): Promise<void> {
                 <span class="text-kira-sm text-subtle">{{
                   item.ageMs === null ? '' : formatRelative(0, item.ageMs)
                 }}</span>
-                <ColourChip
-                  :hue="model.cards.get(item.taskId)?.hue ?? null"
-                  class="ml-auto min-w-0"
+                <RouterLink
+                  :to="{ name: 'task', params: { taskId: item.taskId } }"
+                  class="ml-auto min-w-0 no-underline"
                   data-testid="needs-task"
-                  ><span class="truncate">{{
-                    model.cards.get(item.taskId)?.title
-                  }}</span></ColourChip
+                  ><ColourChip :hue="model.cards.get(item.taskId)?.hue ?? null"
+                    ><span class="truncate">{{
+                      model.cards.get(item.taskId)?.title
+                    }}</span></ColourChip
+                  ></RouterLink
                 >
               </span>
               <span class="text-kira-md">{{ item.what }}</span>
@@ -116,40 +84,13 @@ async function confirmTakeOver(): Promise<void> {
                 item.detail
               }}</span>
               <span v-if="item.scope" class="text-kira-sm text-subtle">{{ item.scope }}</span>
-              <span v-if="canReply && item.sessionId" class="flex gap-2 pt-1">
-                <Button
-                  size="touch"
-                  v-if="item.kind === 'question'"
-                  variant="dialog-primary"
-                  data-testid="needs-reply"
-                  @click="replying = { sessionId: item.sessionId, context: item.what }"
-                >
-                  {{ t('space.common.reply.label') }}
-                </Button>
-                <Button
-                  size="touch"
-                  v-if="item.kind === 'question'"
-                  as-child
-                  variant="dialog"
-                  class="no-underline"
-                >
-                  <RouterLink
-                    :to="{ name: 'terminal', params: { sessionId: item.sessionId } }"
-                    data-testid="needs-terminal"
-                  >
-                    {{ t('common.module.terminal.label') }}
-                  </RouterLink>
-                </Button>
-                <Button
-                  size="touch"
-                  v-else-if="item.kind === 'stuck run'"
-                  variant="dialog"
-                  data-testid="needs-take-over"
-                  @click="askTakeOver(item.sessionId, item.what)"
-                >
-                  {{ t('common.action.takeOver.label') }}
-                </Button>
-              </span>
+              <PhoneNeedsButtons
+                v-if="actions.canReply.value && item.sessionId"
+                :kind="item.kind"
+                :session-id="item.sessionId"
+                @reply="actions.replying.value = { sessionId: item.sessionId, context: item.what }"
+                @take-over="actions.askTakeOver(item.sessionId, item.what)"
+              />
             </li>
           </ul>
           <FieldDescription class="px-3 py-2" data-testid="needs-footer">{{
@@ -158,29 +99,6 @@ async function confirmTakeOver(): Promise<void> {
         </template>
       </template>
     </QueryState>
-    <ReplySheet
-      :open="replying !== null"
-      :session-id="replying?.sessionId ?? ''"
-      :context="replying?.context ?? ''"
-      @close="replying = null"
-    />
-    <ConfirmDialogView
-      touch
-      tone="primary"
-      :open="takingOver !== null"
-      :title="t('space.common.takeOverConfirm.title')"
-      :message="t('mobile.needs.takeOverConfirm.body', { what: takingOver?.what ?? '' })"
-      :confirm-label="t('common.action.takeOver.label')"
-      :pending="writes.takeOver.isPending.value"
-      :error="takeOverError"
-      :testids="{
-        root: 'confirm-dialog',
-        close: 'confirm-close',
-        confirm: 'confirm-yes',
-        error: 'confirm-error',
-      }"
-      @cancel="takingOver = null"
-      @confirm="confirmTakeOver"
-    />
+    <PhoneNeedsPrompts :actions="actions" />
   </section>
 </template>

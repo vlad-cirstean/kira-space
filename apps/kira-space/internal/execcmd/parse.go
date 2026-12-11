@@ -31,6 +31,8 @@ type Redirect struct {
 	Op   string // ">", ">>"
 	Path string
 	As   string // the path as written, shown on the card
+	Root string // symlink-resolved worktree root at parse
+	Rel  string // Path relative to Root, slash form; the write goes through Root, refusing symlinks
 }
 
 // Cmd is one command: literal argv plus redirects.
@@ -164,7 +166,15 @@ func (w *walker) redirect(r *syntax.Redirect) (Redirect, error) {
 	if inGitDir(w.worktree, abs) {
 		return Redirect{}, reduce("redirect_git", "exec refused: redirect %s %q lands in .git, which git and Kira own. Redirect to a file outside any .git folder", op, p)
 	}
-	return Redirect{Op: op, Path: abs, As: p}, nil
+	root, err := fileservice.Host().Resolve(w.worktree)
+	if err != nil {
+		return Redirect{}, reduce("redirect_outside", "exec refused: redirect %s %q: worktree unreadable", op, p)
+	}
+	rel, err := filepath.Rel(root, abs)
+	if err != nil {
+		return Redirect{}, reduce("redirect_outside", "exec refused: redirect %s %q: path is outside the worktree", op, p)
+	}
+	return Redirect{Op: op, Path: abs, As: p, Root: root, Rel: filepath.ToSlash(rel)}, nil
 }
 
 // inGitDir says abs has a .git component, where writes escape the sandbox.

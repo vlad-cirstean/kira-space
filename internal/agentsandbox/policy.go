@@ -32,8 +32,11 @@ type Policy struct {
 	Read      []string
 	Allow     []string
 	DenyWrite []string
-	Network   bool
-	Git       []GitLayout
+	// GrowDirs are Allow dirs where new worktrees will appear; Frozen are the worktrees already in
+	// them, which the run may not write. Pointer `.git` files under GrowDirs are write-denied.
+	GrowDirs, Frozen []string
+	Network          bool
+	Git              []GitLayout
 	// Scratch is TMPDIR's parent: <AgentDir>/sandbox/<runID>.
 	Scratch string
 	// Cache is the shared build-cache root, <AgentDir>/sandbox-cache.
@@ -81,8 +84,10 @@ type Input struct {
 	// ReadFiles are launch files outside ConfigDir's run-keyed names; each becomes a literal read
 	// allow.
 	ReadFiles []string
-	Ports     []int
-	Branch    map[string]string
+	// GrowDirs: see Policy; each must also be in Allow.
+	GrowDirs []string
+	Ports    []int
+	Branch   map[string]string
 }
 
 type Denial struct {
@@ -166,7 +171,40 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 	if p.DenyWrite, err = resolveDenyWrite(in.DenyWrite, rt.Home); err != nil {
 		return Policy{}, nil, err
 	}
-	for _, f := range in.ReadFiles {
+	resolveGrowDirs(&p, real, in.GrowDirs)
+	notes = append(notes, resolveReadFiles(&p, real, in.ReadFiles)...)
+	if err := ensureDirs(in, &p); err != nil {
+		return Policy{}, nil, err
+	}
+	p.Branch = resolveBranches(real, in.Branch)
+	git, err := probeAll(append(append([]string{}, wts...), ro...))
+	if err != nil {
+		return Policy{}, nil, err
+	}
+	p.Git = git
+	return p, notes, nil
+}
+
+func resolveGrowDirs(p *Policy, real func(string) (string, error), dirs []string) {
+	for _, g := range dirs {
+		r, err := real(g)
+		if err != nil {
+			continue
+		}
+		p.GrowDirs = appendUnique(p.GrowDirs, r)
+		kids, _ := os.ReadDir(r)
+		for _, k := range kids {
+			if k.IsDir() {
+				p.Frozen = appendUnique(p.Frozen, filepath.Join(r, k.Name()))
+			}
+		}
+	}
+}
+
+// resolveReadFiles adds each existing read-only file; a missing one yields a note.
+func resolveReadFiles(p *Policy, real func(string) (string, error), files []string) []string {
+	var notes []string
+	for _, f := range files {
 		r, err := real(f)
 		if err != nil {
 			notes = append(notes, i18n.T("backend.space.ade.sandbox.pathMissing.body", map[string]string{"path": f}))
@@ -174,23 +212,20 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 		}
 		p.ReadFiles = appendUnique(p.ReadFiles, r)
 	}
-	if err := ensureDirs(in, &p); err != nil {
-		return Policy{}, nil, err
+	return notes
+}
+
+func resolveBranches(real func(string) (string, error), branch map[string]string) map[string]string {
+	if len(branch) == 0 {
+		return nil
 	}
-	if len(in.Branch) > 0 {
-		p.Branch = map[string]string{}
-		for w, b := range in.Branch {
-			if r, err := real(w); err == nil && b != "" {
-				p.Branch[r] = b
-			}
+	out := map[string]string{}
+	for w, b := range branch {
+		if r, err := real(w); err == nil && b != "" {
+			out[r] = b
 		}
 	}
-	git, err := probeAll(append(append([]string{}, wts...), ro...))
-	if err != nil {
-		return Policy{}, nil, err
-	}
-	p.Git = git
-	return p, notes, nil
+	return out
 }
 
 // resolveDenyWrite canonicalizes the folder of each file; the file itself may not exist yet.

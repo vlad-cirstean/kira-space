@@ -1,6 +1,6 @@
 // Playwright cannot pause between two frames; these tests cover the priority tick, chunk boundary
 // and cancel point.
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import {
   chunkRowsForColumns,
   eachMatch,
@@ -13,6 +13,7 @@ interface RowMatch {
 }
 
 const frames: (() => void)[] = [];
+const realRaf = (globalThis as { requestAnimationFrame?: unknown }).requestAnimationFrame;
 (globalThis as { requestAnimationFrame?: unknown }).requestAnimationFrame = (
   cb: (t: number) => void,
 ) => {
@@ -22,6 +23,10 @@ const frames: (() => void)[] = [];
 
 beforeEach(() => {
   frames.length = 0;
+});
+
+afterAll(() => {
+  (globalThis as { requestAnimationFrame?: unknown }).requestAnimationFrame = realRaf;
 });
 
 function runFrame(): boolean {

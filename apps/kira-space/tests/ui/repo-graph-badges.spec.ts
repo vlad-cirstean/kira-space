@@ -36,11 +36,9 @@ async function bootRealistic(relaunch: Relaunch): Promise<Page> {
 async function setDetailOpen(page: Page, open: boolean): Promise<void> {
   const isOpen = (await detail(page).count()) > 0;
   if (isOpen === open) return;
-  await expect(async () => {
-    if (open) await row(page, PLAIN_ROW).click();
-    else await page.keyboard.press('Escape');
-    await expect(detail(page)).toHaveCount(open ? 1 : 0, { timeout: 1000 });
-  }).toPass();
+  if (open) await row(page, PLAIN_ROW).click();
+  else await page.keyboard.press('Escape');
+  await expect(detail(page)).toHaveCount(open ? 1 : 0);
   await expect(row(page, TWO_REF_ROW)).toBeVisible();
 }
 

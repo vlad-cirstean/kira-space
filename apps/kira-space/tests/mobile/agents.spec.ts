@@ -4,6 +4,7 @@ import type { Locator } from '@playwright/test';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import type { MobileServer } from './support/mockServer';
+import { openPlanCard } from './support/planCard';
 
 // Replying to an agent and taking over a run, from the Need you tab.
 
@@ -109,11 +110,7 @@ test('contract: a finished session nobody viewed shows the unseen glyph on its t
     ],
   };
   await app();
-  await page.locator(t('tab-plan')).click();
-  const card = page
-    .locator(t('plan-task'))
-    .filter({ hasText: 'Cart total test fails intermittently' });
-  await card.locator('button').first().click();
+  const card = await openPlanCard(page);
   const terminal = card.locator(t('plan-terminal'));
   await expect(terminal).toHaveCount(1);
   await expect(terminal).toHaveAttribute('data-activity', 'unseen');

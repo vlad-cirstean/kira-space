@@ -31,15 +31,16 @@ const delegatedProps = reactiveOmit(props, 'class', 'destructive', 'flush');
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
 
-// Same rule as DialogContent: a destructive popover opens with focus on `data-dialog-dismiss`.
+// Same rule as DialogContent: a destructive popover opens with focus on `data-dialog-dismiss`;
+// any other names its first control with `data-dialog-initial`, text selected.
 function onOpenAutoFocus(event: Event): void {
-  if (!props.destructive) return;
-  const dismiss = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
-    '[data-dialog-dismiss]',
+  const target = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+    props.destructive ? '[data-dialog-dismiss]' : '[data-dialog-initial]',
   );
-  if (!dismiss) return;
+  if (!target) return;
   event.preventDefault();
-  dismiss.focus();
+  target.focus();
+  if (target instanceof HTMLInputElement) target.select();
 }
 </script>
 

@@ -31,18 +31,20 @@ function sessionsWith(branchId: string) {
 
 async function pickArchived(page: Page, taskId: string): Promise<void> {
   await page.locator(t('ade-archived-find')).click();
-  await page.locator(`${t('ade-archived-find-item')}[data-task-id="${taskId}"]`).click();
+  await page.locator(t(`ade-archived-find-option-${taskId}`)).click();
 }
 
 test('the archived finder lists archived tasks and filters them', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await expect(page.locator(t('ade-tab-archived'))).toHaveCount(0);
   await page.locator(t('ade-archived-find')).click();
-  await expect(page.locator(t('ade-archived-find-item'))).toHaveCount(5);
+  await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(5);
   const input = page.getByPlaceholder('Find archived task');
   await input.fill('login');
-  await expect(page.locator(t('ade-archived-find-item'))).toHaveCount(1);
-  await expect(page.locator(t('ade-archived-find-item'))).toContainText('Fix login redirect loop');
+  await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toContainText(
+    'Fix login redirect loop',
+  );
   await input.fill('zzz');
   await expect(page.locator(t('ade-archived-find-empty'))).toBeVisible();
 });
@@ -51,8 +53,10 @@ test('the archived finder matches a task by its Jira key', async ({ relaunch }) 
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-archived-find')).click();
   await page.getByPlaceholder('Find archived task').fill('KIRA-77');
-  await expect(page.locator(t('ade-archived-find-item'))).toHaveCount(1);
-  await expect(page.locator(t('ade-archived-find-item'))).toContainText('Fix login redirect loop');
+  await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(1);
+  await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toContainText(
+    'Fix login redirect loop',
+  );
 });
 
 test('picking an old archived task reveals its day and opens its panel', async ({ relaunch }) => {

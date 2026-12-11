@@ -3,6 +3,7 @@
 package agentrunner
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -34,6 +35,13 @@ const LocalHostID = "local"
 // rpcTimeout bounds one request to the runner, link wait included.
 const rpcTimeout = 15 * time.Second
 
+// probeBackoff is how long a script launch skips a runner that failed to answer, so one hung runner
+// stalls a single launch instead of each.
+const probeBackoff = 30 * time.Second
+
+// killPoll is how often a killed session is checked for its exit before it is forgotten.
+const killPoll = 100 * time.Millisecond
+
 // ErrGone: the runner no longer holds the session (killed, journal lost); the caller settles the
 // record as it does without a runner.
 var ErrGone = errors.New("agent runner: session is gone")
@@ -49,8 +57,9 @@ type Config struct {
 	Decoder func(provider string) harness.HookDecoder
 	// Deliver receives each decoded hook event, in journal order.
 	Deliver func(harness.AgentEvent)
-	// MCPAddr is the loopback host:port of this desktop's own MCP server for which (proto.MCPAgent
-	// or proto.MCPDB), "" while it is not running. The runner's proxy forwards agents' calls to it.
+	// MCPAddr is the loopback host:port of this desktop's own MCP server for which (proto.MCPAgent,
+	// proto.MCPDB or proto.MCPScript), "" while it is not running. The runner's proxy forwards
+	// agents' calls to it.
 	MCPAddr func(which string) string
 	// Keep reports whether a session survives a quit: only tracked ones, others die with Kira.
 	Keep func(terminalID string) bool
@@ -105,8 +114,11 @@ type Host struct {
 	marks  map[string]string         // terminal id to provider, set by Compose, taken by Backend
 	held   map[string]proto.Tag      // runner sessions this desktop follows, by session id
 	olders map[string]*client.Client // clients to daemons of earlier versions, by version
+	users  map[*client.Client]int    // sessions followed through each older client
 
-	stopping atomic.Bool // the quit in progress ends sessions instead of leaving them running
+	downUntil atomic.Int64  // unix nanos until which script launches skip the runner after a failed probe
+	stopping  atomic.Bool   // the quit in progress ends sessions instead of leaving them running
+	linkWait  time.Duration // how long a kill waits for the link; zero means rpcTimeout
 }
 
 // New starts connecting to this version's daemon (started on demand).
@@ -115,7 +127,7 @@ func New(cfg Config) *Host {
 		cfg.Log = slog.Default()
 	}
 	l := &client.Launcher{Home: cfg.Home, Version: cfg.Version, Source: cfg.Source, Options: client.Options{KiraVersion: cfg.KiraVersion}}
-	h := &Host{cfg: cfg, launcher: l, marks: map[string]string{}, held: map[string]proto.Tag{}, olders: map[string]*client.Client{}}
+	h := &Host{cfg: cfg, launcher: l, marks: map[string]string{}, held: map[string]proto.Tag{}, olders: map[string]*client.Client{}, users: map[*client.Client]int{}}
 	if cfg.Remote != nil {
 		h.launcher, h.cl = nil, cfg.Remote.Client
 		return h
@@ -173,6 +185,39 @@ func (h *Host) MCPPorts(ctx context.Context, provider string) (agent, db int, ok
 	return env.Agent, env.DB, true
 }
 
+// ScriptMCPPort is the port of the runner's proxy for the script tools; ok is false when the
+// runner does not answer or has no script listener.
+func (h *Host) ScriptMCPPort(ctx context.Context) (port int, ok bool) {
+	if h.probeDown() {
+		return 0, false
+	}
+	parent := ctx
+	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
+	defer cancel()
+	env, err := h.cl.MCPEnv(ctx)
+	if err != nil {
+		// The caller's own cancel says nothing about the runner.
+		if parent.Err() == nil {
+			h.markDown()
+		}
+		h.cfg.Log.Warn("agent runner: mcp proxy unavailable", "scope", "scripts", "err", err)
+		return 0, false
+	}
+	h.downUntil.Store(0)
+	return env.Script, env.Script != 0
+}
+
+// probeDown says a script launch recently found the runner not answering.
+func (h *Host) probeDown() bool { return time.Now().UnixNano() < h.downUntil.Load() }
+
+func (h *Host) markDown() { h.downUntil.Store(time.Now().Add(probeBackoff).UnixNano()) }
+
+// LocalUp says the runner answers one port request; it writes no rows.
+func (h *Host) LocalUp(ctx context.Context) bool {
+	_, ok := h.ScriptMCPPort(ctx)
+	return ok
+}
+
 // Close detaches every session; agents keep running.
 func (h *Host) Close() {
 	if h.remote() != nil {
@@ -217,7 +262,7 @@ func (h *Host) Compose(next func(provider, terminalID, cwd, command, configFile 
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
 		defer cancel()
-		he, herr := h.cl.HookEnv(ctx)
+		he, herr := h.cl.HookEnv(ctx, terminalID)
 		if herr != nil {
 			h.unmark(terminalID)
 			if rm := h.remote(); rm != nil {
@@ -300,7 +345,7 @@ func (h *Host) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
 		_ = h.cfg.Store.Delete(p.ID)
 		return nil, false, fmt.Errorf("agent runner: start: %w", err)
 	}
-	b, err := h.open(h.cl, p.ID, provider, sp.Pid, p.Cwd)
+	b, err := h.open(h.cl, p.ID, agentTag(p.ID, provider), sp.Pid, p.Cwd, false)
 	if err != nil {
 		return nil, false, err
 	}
@@ -328,6 +373,21 @@ func cmpShell(s string) string {
 
 // Reattach adopts a session this desktop started in an earlier life. ErrGone: the runner lost it.
 func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, error) {
+	return h.reattach(terminalID, cwd, func(repos.RunnerSession) proto.Tag { return agentTag(terminalID, provider) })
+}
+
+// ReattachScript adopts a terminal script this desktop started in an earlier life; the run id is
+// the row's owner. ErrGone: the runner lost it.
+func (h *Host) ReattachScript(terminalID, cwd string) (terminal.Backend, string, error) {
+	var runID string
+	be, err := h.reattach(terminalID, cwd, func(r repos.RunnerSession) proto.Tag {
+		runID = r.Owner
+		return scriptTag(r.Owner)
+	})
+	return be, runID, err
+}
+
+func (h *Host) reattach(terminalID, cwd string, tagOf func(repos.RunnerSession) proto.Tag) (terminal.Backend, error) {
 	rows, err := h.cfg.Store.ListByHost(h.ID())
 	if err != nil {
 		return nil, err
@@ -337,8 +397,12 @@ func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, err
 		return nil, ErrGone
 	}
 	cl, err := h.clientFor(rows[i].RunnerVer)
-	if err != nil {
+	if errors.Is(err, ErrGone) {
 		_ = h.cfg.Store.Delete(terminalID)
+		return nil, err
+	}
+	if err != nil {
+		// The daemon may still hold the child: keep the row so StopStrayScripts retries.
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
@@ -351,7 +415,7 @@ func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, err
 		_ = h.cfg.Store.Delete(terminalID)
 		return nil, ErrGone
 	}
-	return h.open(cl, terminalID, provider, 0, cwd)
+	return h.open(cl, terminalID, tagOf(rows[i]), 0, cwd, true)
 }
 
 // clientFor is the link to the daemon of version ver; a version with no running daemon lost its
@@ -379,6 +443,145 @@ func (h *Host) clientFor(ver string) (*client.Client, error) {
 
 func agentTag(terminalID, provider string) proto.Tag {
 	return proto.Tag{Kind: proto.TagAgent, Owner: terminalID, Title: provider}
+}
+
+func scriptTag(runID string) proto.Tag {
+	return proto.Tag{Kind: proto.TagScript, Owner: runID}
+}
+
+// ScriptBackend is the registry's runner backend for a terminal script: it starts the launch on
+// the local runner. A runner that does not answer leaves the script on a local PTY (ok false), so a
+// script never fails to start for want of one.
+func (h *Host) ScriptBackend(p terminal.OpenParams) (terminal.Backend, bool, error) {
+	if h.probeDown() {
+		return nil, false, nil
+	}
+	row := repos.RunnerSession{SessionID: p.ID, HostID: h.ID(), RunnerVer: h.cfg.Version, Kind: proto.ModePTY, Owner: p.RunID}
+	if err := h.cfg.Store.Put(row); err != nil {
+		return nil, false, fmt.Errorf("agent runner: %w", err)
+	}
+	spec := h.ptySpec(p)
+	spec.Tag = scriptTag(p.RunID)
+	ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
+	defer cancel()
+	sp, err := h.cl.Start(ctx, spec)
+	if err != nil {
+		_ = h.cfg.Store.Delete(p.ID)
+		h.markDown()
+		h.cfg.Log.Warn("agent runner unavailable; running the script on a local terminal", "scope", "scriptruns", "run", p.RunID, "err", err)
+		return nil, false, nil
+	}
+	b, err := h.open(h.cl, p.ID, spec.Tag, sp.Pid, p.Cwd, false)
+	if err != nil {
+		h.killOrphan(h.cl, p.ID)
+		return nil, false, err
+	}
+	return b, true, nil
+}
+
+// StopStrayScripts ends every script session the runner holds that keep does not list (terminal
+// ids reattached by the caller), so no child outlives its run with nothing to stop it. A session
+// that cannot be stopped now (link down) keeps its row, and the next start retries.
+func (h *Host) StopStrayScripts(keep []string) {
+	rows, err := h.cfg.Store.ListByHost(h.ID())
+	if err != nil {
+		h.cfg.Log.Warn("agent runner: list rows for stray scripts", "scope", "scriptruns", "err", err)
+		return
+	}
+	unreachable := map[string]bool{} // by runner version
+	for _, row := range rows {
+		// Script PTY rows are owned by their run; agent PTY rows by their own session.
+		if row.Kind != proto.ModePTY || row.Owner == row.SessionID || slices.Contains(keep, row.SessionID) || unreachable[row.RunnerVer] {
+			continue
+		}
+		cl, err := h.clientFor(row.RunnerVer)
+		if errors.Is(err, ErrGone) {
+			_ = h.cfg.Store.Delete(row.SessionID)
+			continue
+		}
+		if err != nil {
+			unreachable[row.RunnerVer] = true
+			h.cfg.Log.Warn("agent runner: stop stray script; will retry", "scope", "scriptruns", "session", row.SessionID, "err", err)
+			continue
+		}
+		if !h.killOrphan(cl, row.SessionID) {
+			unreachable[row.RunnerVer] = true
+		}
+	}
+}
+
+// killOrphan kills a started session nothing follows, forgets it on the daemon and deletes its row.
+// It waits for the link: a signal sent offline would be lost. When the kill cannot be sent the row
+// stays so a later StopStrayScripts retries; it returns false then.
+func (h *Host) killOrphan(cl *client.Client, id string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), cmp.Or(h.linkWait, rpcTimeout))
+	defer cancel()
+	if _, err := cl.Wait(ctx); err != nil {
+		h.cfg.Log.Warn("agent runner: stop unfollowed session; will retry", "scope", "scriptruns", "session", id, "err", err)
+		h.closeIdle(cl)
+		return false
+	}
+	if err := cl.Signal(id, int(syscall.SIGKILL)); err != nil {
+		h.cfg.Log.Warn("agent runner: stop unfollowed session; will retry", "scope", "scriptruns", "session", id, "err", err)
+		h.closeIdle(cl)
+		return false
+	}
+	h.forgetKilled(ctx, cl, id)
+	if err := h.cfg.Store.Delete(id); err != nil {
+		h.cfg.Log.Warn("agent runner: drop session row", "scope", "scriptruns", "session", id, "err", err)
+	}
+	h.closeIdle(cl)
+	return true
+}
+
+// forgetKilled waits for a signalled session to exit, then forgets it so its journal goes too.
+func (h *Host) forgetKilled(ctx context.Context, cl *client.Client, id string) {
+	for {
+		list, err := cl.List(ctx)
+		if err != nil {
+			h.cfg.Log.Warn("agent runner: list killed session", "scope", "scriptruns", "session", id, "err", err)
+			return
+		}
+		i := slices.IndexFunc(list, func(s proto.SessionInfo) bool { return s.Session == id })
+		if i < 0 {
+			return
+		}
+		if !list[i].Running {
+			if err := cl.Forget(ctx, id); err != nil {
+				h.cfg.Log.Warn("agent runner: forget killed session", "scope", "scriptruns", "session", id, "err", err)
+			}
+			return
+		}
+		select {
+		case <-time.After(killPoll):
+		case <-ctx.Done():
+			h.cfg.Log.Warn("agent runner: killed session did not exit", "scope", "scriptruns", "session", id)
+			return
+		}
+	}
+}
+
+// closeIdle closes an older daemon's client that follows no session, so that daemon can idle out.
+func (h *Host) closeIdle(cl *client.Client) {
+	if cl == h.cl {
+		return
+	}
+	h.mu.Lock()
+	if h.users[cl] > 0 {
+		h.mu.Unlock()
+		return
+	}
+	owned := false
+	for ver, c := range h.olders {
+		if c == cl {
+			delete(h.olders, ver)
+			owned = true
+		}
+	}
+	h.mu.Unlock()
+	if owned {
+		cl.Close()
+	}
 }
 
 // SetStopping makes the quit in progress end every session instead of detaching it.
@@ -490,17 +693,59 @@ func (h *Host) GC() ([]string, error) {
 	return h.launcher.GC(keep...)
 }
 
-func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string) (*backend, error) {
-	tag := agentTag(id, provider)
-	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, decode: h.cfg.Decoder(provider), ready: make(chan struct{})}
-	ss, err := cl.Open(id, b)
+// open attaches a session. A reattached one (repaint) replays its journal into the new terminal and
+// redraws on its first resize: this process has no screen state of the old one.
+func (h *Host) open(cl *client.Client, id string, tag proto.Tag, pid int, cwd string, repaint bool) (*backend, error) {
+	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, ready: make(chan struct{}), keep: func() bool { return true }}
+	if tag.Kind == proto.TagAgent {
+		b.decode = h.cfg.Decoder(tag.Title)
+		b.keep = func() bool { return h.cfg.Keep(id) }
+	}
+	open := cl.Open
+	if repaint {
+		b.redraw = true
+		open = cl.OpenRepaint
+	}
+	ss, err := open(id, b)
 	if err != nil {
 		return nil, fmt.Errorf("agent runner: attach: %w", err)
 	}
 	b.ss = ss
 	close(b.ready)
 	h.hold(id, tag)
+	h.follow(cl)
 	return b, nil
+}
+
+// follow counts a session on an older daemon's client; unfollow closes that client with its last
+// session, so a drained old daemon is left to idle out.
+func (h *Host) follow(cl *client.Client) {
+	if cl == h.cl {
+		return
+	}
+	h.mu.Lock()
+	h.users[cl]++
+	h.mu.Unlock()
+}
+
+func (h *Host) unfollow(cl *client.Client) {
+	if cl == h.cl {
+		return
+	}
+	h.mu.Lock()
+	h.users[cl]--
+	if h.users[cl] > 0 {
+		h.mu.Unlock()
+		return
+	}
+	delete(h.users, cl)
+	for ver, c := range h.olders {
+		if c == cl {
+			delete(h.olders, ver)
+		}
+	}
+	h.mu.Unlock()
+	cl.Close()
 }
 
 // backend is terminal.Backend over one runner session.
@@ -513,6 +758,17 @@ type backend struct {
 	cwd    string
 	decode harness.HookDecoder
 	ready  chan struct{} // closed once ss is set; Apply may run while Open returns
+	// keep reports whether a quit leaves the child running: a tracked agent, any script.
+	keep     func() bool
+	detached atomic.Bool
+
+	// redraw, nudging, cols, rows, timer: the first resize of a reattached session goes out one
+	// column narrow and settles to the real size after redrawDelay, so a full-screen TUI redraws.
+	rmu     sync.Mutex
+	redraw  bool
+	nudging bool
+	cols    uint16
+	rows    uint16
 
 	mu      sync.Mutex
 	onData  func([]byte)
@@ -520,10 +776,54 @@ type backend struct {
 	exit    *proto.ExitPayload
 }
 
-func (b *backend) PID() int                       { return b.pid }
-func (b *backend) Write(p []byte) error           { return b.ss.Input(p) }
-func (b *backend) Resize(cols, rows uint16) error { return b.ss.Resize(cols, rows) }
-func (b *backend) Cwd() string                    { return b.cwd }
+func (b *backend) PID() int             { return b.pid }
+func (b *backend) Write(p []byte) error { return b.ss.Input(p) }
+func (b *backend) Cwd() string          { return b.cwd }
+
+// redrawDelay is how long a reattached session stays one column narrow.
+const redrawDelay = 150 * time.Millisecond
+
+func (b *backend) Resize(cols, rows uint16) error {
+	b.rmu.Lock()
+	if b.nudging {
+		b.cols, b.rows = cols, rows
+		b.rmu.Unlock()
+		return nil
+	}
+	if b.redraw && cols > 1 {
+		b.redraw, b.nudging, b.cols, b.rows = false, true, cols, rows
+		go func() {
+			time.Sleep(redrawDelay)
+			b.settle()
+		}()
+		b.rmu.Unlock()
+		return b.ss.Resize(cols-1, rows)
+	}
+	b.rmu.Unlock()
+	return b.ss.Resize(cols, rows)
+}
+
+// settle sends the latest requested size once the nudge window ends; a no-op when none is open.
+func (b *backend) settle() {
+	b.rmu.Lock()
+	if !b.nudging {
+		b.rmu.Unlock()
+		return
+	}
+	b.nudging = false
+	cols, rows := b.cols, b.rows
+	b.rmu.Unlock()
+	_ = b.ss.Resize(cols, rows)
+}
+
+// Repaint is the client Repainter: the output the old desktop already showed fills the held
+// buffer ahead of what follows. Hooks stay delivered once, so only output is replayed.
+func (b *backend) Repaint(r *proto.Record) error {
+	if journalKind(r.Kind) == kindOutput {
+		b.output(append([]byte(nil), r.Payload...))
+	}
+	return nil
+}
 
 // Apply is the client Handler: output feeds the terminal, hooks become events, exit is kept.
 func (b *backend) Apply(r *proto.Record) error {
@@ -593,6 +893,7 @@ func (b *backend) Pump(onData func([]byte)) (int, error) {
 	b.pending, b.onData = nil, onData
 	b.mu.Unlock()
 
+	defer b.h.unfollow(b.cl) // after the forget of an exited session
 	<-b.ss.Done()
 	b.h.unhold(b.id)
 
@@ -603,6 +904,9 @@ func (b *backend) Pump(onData func([]byte)) (int, error) {
 	if err == nil && exit != nil {
 		b.release()
 		return exit.Code, nil
+	}
+	if b.detached.Load() && errors.Is(err, client.ErrClosed) {
+		return -1, fmt.Errorf("%w: session %s keeps running on the runner", terminal.ErrDetached, b.id)
 	}
 	var pe *proto.Error
 	if errors.As(err, &pe) {
@@ -632,7 +936,7 @@ func (b *backend) release() {
 // runner that does not answer). On a quit it only detaches a session the tracker keeps.
 func (b *backend) Stop(cause terminal.CloseCause, done <-chan struct{}) {
 	grace, killWait := terminal.CloseTimings()
-	if cause == terminal.CauseQuit && !b.h.Stopping() && b.h.cfg.Keep(b.id) {
+	if cause == terminal.CauseQuit && !b.h.Stopping() && b.keep() {
 		b.detach(done, killWait)
 		return
 	}
@@ -648,6 +952,8 @@ func (b *backend) Stop(cause terminal.CloseCause, done <-chan struct{}) {
 }
 
 func (b *backend) detach(done <-chan struct{}, wait time.Duration) {
+	b.settle() // leave the PTY at its real size
+	b.detached.Store(true)
 	b.ss.Close()
 	waitFor(done, wait)
 }

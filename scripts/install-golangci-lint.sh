@@ -3,7 +3,7 @@
 # pick golangci-lint's own minimum.
 set -e
 VERSION=v2.15.0
-GOVERSION=go1.27.4
+GOVERSION=go1.27.5
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 # shellcheck source=./lib.sh
 . "$SCRIPT_DIR/lib.sh"

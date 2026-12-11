@@ -23,11 +23,14 @@ const (
 	// ScopeAgentCredential seals a credential an agent setting references: kira.db secret_values
 	// rows, owner "agent", accessed only through Store.
 	ScopeAgentCredential Scope = "agent-credential"
+	// ScopeRunMask seals the secret values a background run masks its output with, for the run's
+	// life: secret_values rows owned by the run id, accessed only through SealMask and OpenMask.
+	ScopeRunMask Scope = "run-mask"
 )
 
 func (s Scope) valid() bool {
 	switch s {
-	case ScopeConnection, ScopeVariable, ScopeVariableHistory, ScopeMaskKey, ScopeConnectionURI, ScopeScriptParam, ScopeAgentCredential:
+	case ScopeConnection, ScopeVariable, ScopeVariableHistory, ScopeMaskKey, ScopeConnectionURI, ScopeScriptParam, ScopeAgentCredential, ScopeRunMask:
 		return true
 	}
 	return false

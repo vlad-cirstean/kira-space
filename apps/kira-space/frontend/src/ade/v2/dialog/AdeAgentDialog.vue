@@ -195,6 +195,7 @@ async function discard(): Promise<void> {
             :placeholder="currentBase"
             :trigger-label="baseShown"
             :loading="baseData.isPending.value"
+            :error="baseData.error.value ? errorText(baseData.error.value) : null"
             @select="(o) => dialogs.pickBase(baseChoiceOf(o.value))"
           />
         </Field>

@@ -202,7 +202,7 @@ test('an archived task opens Details read-only', async ({ relaunch }) => {
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
   await page.locator(t('ade-archived-find')).click();
-  await page.locator(`${t('ade-archived-find-item')}[data-task-id="H_1"]`).click();
+  await page.locator(t('ade-archived-find-option-H_1')).click();
   await page.locator(t('ade-panel-tab-details')).click();
   await expect(page.locator(t('ade-details-tab'))).toBeVisible();
   await expect(page.locator(t('ade-links-add'))).toHaveCount(0);

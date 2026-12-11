@@ -4,12 +4,17 @@ import {
   captureControl,
   changeRequestItem,
   emptyItem,
+  githubIssueConfirmArgs,
+  githubIssueItem,
+  githubIssueResult,
   issueItem,
   laterResult,
   noBranchResult,
+  readyArgs,
   t,
   captureTest as test,
   textItem,
+  unmasked,
 } from './support/capture';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -92,6 +97,54 @@ test('an issue shows its label without the review note', async ({ relaunch }) =>
   const { window: page } = await relaunch({ control: captureControl(issueItem) });
   await expect(page.locator(t('capture-label'))).toHaveText(issueItem.label);
   await expect(page.locator(t('capture-review'))).toHaveCount(0);
+});
+
+test('a GitHub issue shows its label; Enter adds it to Later', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({
+    control: captureControl(githubIssueItem, [
+      { channel: IPC.captureConfirm, response: githubIssueResult },
+    ]),
+  });
+  await expect(page.locator(t('capture-label'))).toHaveText(githubIssueItem.label);
+  await expect(page.locator(t('capture-review'))).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => calls(control, IPC.captureConfirm)).toHaveLength(1);
+  expect(calls(control, IPC.captureConfirm)[0]?.args).toMatchObject({
+    ...unmasked(githubIssueConfirmArgs),
+    itemId: githubIssueItem.id,
+  });
+});
+
+test('the title is focused and selected on open; a key replaces it', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({ control: captureControl(githubIssueItem) });
+  const title = page.locator(t('capture-title'));
+  await expect(title).toBeFocused();
+  const sel = await title.evaluate((el: HTMLInputElement) => [
+    el.selectionStart,
+    el.selectionEnd,
+    el.value.length,
+  ]);
+  expect(sel).toEqual([0, githubIssueItem.title.length, githubIssueItem.title.length]);
+  await page.keyboard.type('x');
+  await expect(title).toHaveValue('x');
+  await expect.poll(() => calls(control, IPC.captureReady)).toHaveLength(1);
+  const ready = calls(control, IPC.captureReady)[0]?.args as Record<string, unknown>;
+  expect(Object.keys(ready)).toEqual(Object.keys(readyArgs));
+  expect(ready.windowKey).toBeTruthy();
+});
+
+test('a pushed item refocuses and selects its title', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: captureControl(textItem) });
+  const title = page.locator(t('capture-title'));
+  await page.keyboard.type('x');
+  await title.evaluate((el: HTMLInputElement) => el.blur());
+  await expect(title).not.toBeFocused();
+  // Contract ids are masked, so a pushed item needs its own.
+  await emitWailsEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
+  await expect(title).toBeFocused();
+  await expect(title).toHaveValue(githubIssueItem.title);
+  const sel = await title.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]);
+  expect(sel).toEqual([0, githubIssueItem.title.length]);
 });
 
 test('a branch that could not be added shows the notice; Enter closes without a second add', async ({

@@ -31,6 +31,7 @@ import {
   emitOpenSession,
   emitSessions,
   openTask,
+  padTasks,
   taskFilesControl,
 } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
@@ -451,17 +452,7 @@ for (const tasks of [20, 200]) {
   test(`ram: ade ${tasks} tasks`, async ({ relaunch }, info) => {
     test.skip(!worldEnabled('ade'));
     const board = adeBoard((b) => {
-      const base = b.tasks.slice();
-      let k = 0;
-      while (b.tasks.length < tasks) {
-        const src = base[k % base.length];
-        const copy = structuredClone(src) as typeof src;
-        const id = `${src.id}_x${k}`;
-        copy.id = id;
-        copy.title = `${String(src.title)} #${k}`;
-        b.tasks.push(copy);
-        k++;
-      }
+      padTasks(b, tasks);
     });
     const first = board.tasks[0].id;
     const { window: page } = await relaunch({

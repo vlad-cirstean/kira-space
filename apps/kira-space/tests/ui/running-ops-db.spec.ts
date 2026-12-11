@@ -51,7 +51,8 @@ test('contract: the widget lists a running op and run; Stop sends the cancel and
 }) => {
   const { window: page, control } = await relaunch({ control: CONTROL });
   const item = page.locator('[data-testid="status-ops"]');
-  await expect(item).toContainText('2 running');
+  await expect(item).toHaveText('2');
+  await expect(item).toHaveAttribute('aria-label', '2 operations running');
   await item.click();
   const rows = page.locator('[data-testid="status-ops-row"]');
   await expect(rows).toHaveCount(2);
@@ -64,7 +65,7 @@ test('contract: the widget lists a running op and run; Stop sends the cancel and
     .toEqual({ opId: 'op-live' });
   await emitWailsEvent(page, IPC.opUpdate, { ...OP, status: 'cancelled', durationMs: 5 });
   await expect(rows).toHaveCount(1);
-  await expect(item).toContainText('1 running');
+  await expect(item).toHaveText('1');
 
   const runRow = page.locator('[data-testid="status-ops-row"][data-op-id="run:run-live"]');
   await runRow.locator('[data-testid="status-ops-stop"]').click();
@@ -81,7 +82,7 @@ test('contract: a panel filter that matches nothing leaves the widget count unch
   const { window: page } = await relaunch({ control: CONTROL });
   await page.click('[data-testid="toggle-operations-panel"]');
   await page.locator('[data-testid="ops-filter"]').fill('no-such-text');
-  await expect(page.locator('[data-testid="status-ops"]')).toContainText('2 running');
+  await expect(page.locator('[data-testid="status-ops"]')).toHaveText('2');
 });
 
 test('contract: Show operations opens the Operations dock', async ({ relaunch }) => {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/shell"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 type quitEmitter struct {
@@ -96,9 +97,9 @@ func waitFor(t *testing.T, ch <-chan struct{}, within time.Duration, what string
 // TestFlushAckCompletesTeardown covers the ack arm of flushThenQuit's select: ack beats the
 // timeout, both teardown halves run in order.
 func TestFlushAckCompletesTeardown(t *testing.T) {
-	q, emitter, ord, done := newTestQuitter1(200 * time.Millisecond)
+	// A timeout far past the test's waits: teardown completing means the ack short-circuited it.
+	q, emitter, ord, done := newTestQuitter1(time.Minute)
 
-	start := time.Now()
 	q.ShouldQuit()
 
 	// Wait for beforeFlush to emit before acking.
@@ -111,12 +112,7 @@ func TestFlushAckCompletesTeardown(t *testing.T) {
 	}
 
 	q.Flushed("main")
-	waitFor(t, done, time.Second, "teardown")
-	elapsed := time.Since(start)
-
-	if elapsed >= 200*time.Millisecond {
-		t.Errorf("elapsed %s, want well under the 200ms timeout — the ack must short-circuit it", elapsed)
-	}
+	waitFor(t, done, 10*time.Second, "teardown")
 	if got := ord.snapshot(); len(got) != 2 || got[0] != "beforeFlush" || got[1] != "teardown" {
 		t.Errorf("order = %v, want [beforeFlush teardown]", got)
 	}
@@ -177,9 +173,8 @@ func TestSecondShouldQuitReturnsTrue(t *testing.T) {
 	q.Flushed("main")
 	waitFor(t, done, time.Second, "teardown")
 
-	if !q.ShouldQuit() {
-		t.Error("ShouldQuit() after teardown = false, want true")
-	}
+	// flushThenQuit stores its done flag just after teardown returns: the flag trails the channel.
+	testx.WaitUntil(t, time.Second, q.ShouldQuit)
 }
 
 // TestQuitWaitsForEveryWindowAck: teardown waits for every window's ack or the timeout, not the

@@ -7,6 +7,7 @@ import ColourBand from '@workbench/components/ColourBand.vue';
 import TitleBarBase from '@workbench/components/TitleBar.vue';
 import TitleBarTitle from '@workbench/components/TitleBarTitle.vue';
 import { computed } from 'vue';
+import FilesWindowStatusBar from '../../../workbench/FilesWindowStatusBar.vue';
 import { taskTitle } from '../board/labels';
 import { useBoard } from '../queries';
 import { useAdeFilesWindowStore } from '../state/adeFilesWindow';
@@ -49,5 +50,6 @@ const title = computed(() => {
         <AdeTaskFiles v-else-if="task" :task-id="taskId" />
       </section>
     </div>
+    <FilesWindowStatusBar />
   </div>
 </template>

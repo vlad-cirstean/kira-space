@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -191,7 +192,13 @@ func hostOpts(host string, files tlsFiles, tlsWanted, skipVerify bool) (Endpoint
 				return Endpoint{}, nil, err
 			}
 			ep.Secure = !skipVerify
-			hc := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg}, CheckRedirect: client.CheckRedirect}
+			// A dead remote must not hang a caller that carries no deadline of its own.
+			tr := &http.Transport{
+				TLSClientConfig:     cfg,
+				DialContext:         (&net.Dialer{Timeout: callTimeout}).DialContext,
+				TLSHandshakeTimeout: callTimeout,
+			}
+			hc := &http.Client{Transport: tr, CheckRedirect: client.CheckRedirect}
 			return ep, []client.Opt{client.WithHTTPClient(hc), client.WithHost(host)}, nil
 		}
 		ep.Secure = false

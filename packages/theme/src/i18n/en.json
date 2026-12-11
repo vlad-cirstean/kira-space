@@ -579,13 +579,6 @@
         "emptyHint": "Run a script from the panel, or open a terminal."
       }
     },
-    "statusBar": {
-      "runs": {
-        "open": {
-          "hint": "Click to show the runs list."
-        }
-      }
-    },
     "target": {
       "hint": "The ADE task and branch each scheduled run uses.",
       "title": "Target of {name}"
@@ -1770,14 +1763,14 @@
         "jiraKeyInvalid": {
           "body": "That Jira key isn’t valid."
         },
-        "jiraNotIssue": {
-          "body": "Not a Jira issue key or issue link."
-        },
         "linkAlreadyLinked": {
           "body": "This task already has that link."
         },
         "linkNotLink": {
           "body": "Not a link or issue key. Put free text in the notes."
+        },
+        "linkNotTracker": {
+          "body": "Not an issue or pull request link, or a Jira key."
         },
         "linkOneLink": {
           "body": "Add one link per line."
@@ -3638,9 +3631,6 @@
       "scope": {
         "label": "Scope"
       },
-      "session": {
-        "label": "Session"
-      },
       "source": {
         "label": "Source"
       },
@@ -3931,6 +3921,9 @@
       "createBranch": {
         "label": "Create branch {name}"
       },
+      "current": {
+        "label": "Current"
+      },
       "findBranch": {
         "placeholder": "Find a branch"
       },
@@ -3939,6 +3932,9 @@
       },
       "noBranches": {
         "empty": "No branches"
+      },
+      "noMatch": {
+        "empty": "No match for “{query}”"
       },
       "noProjects": {
         "empty": "No projects"
@@ -6831,9 +6827,6 @@
   },
   "mobile": {
     "activity": {
-      "agents": {
-        "empty": "No agents running"
-      },
       "computer": {
         "connection": {
           "offline": {
@@ -6884,9 +6877,6 @@
       },
       "loadError": {
         "error": "Couldn’t load the tasks."
-      },
-      "notes": {
-        "empty": "No notes"
       },
       "writeOff": {
         "hint": "Adding and moving are off for this phone."
@@ -6954,6 +6944,23 @@
       }
     },
     "plan": {
+      "band": {
+        "dayOff": {
+          "label": "Day off"
+        },
+        "hours": {
+          "label": "{hours} / {cap} h"
+        },
+        "overdue": {
+          "label": "{count} overdue"
+        },
+        "today": {
+          "empty": "Nothing planned today"
+        },
+        "weekend": {
+          "label": "Weekend"
+        }
+      },
       "branchFacts": {
         "label": "↑{ahead} ↓{behind}"
       },
@@ -6983,6 +6990,12 @@
       },
       "noWorkflow": {
         "empty": "No workflow"
+      },
+      "sessionMeta": {
+        "label": "{where}, {activity}, {ago}"
+      },
+      "settingsError": {
+        "error": "Couldn’t load plan settings. Days may differ from the computer."
       },
       "startConfirm": {
         "title": "Start {step}?"
@@ -7029,10 +7042,50 @@
     },
     "tabs": {
       "activity": {
-        "label": "Activity"
+        "label": "Activity",
+        "runAlert": {
+          "label": "A script run needs you"
+        }
       },
       "nav": {
         "aria": "Sections"
+      }
+    },
+    "task": {
+      "actions": {
+        "writeOff": {
+          "hint": "Changing tasks is off for this phone."
+        }
+      },
+      "children": {
+        "title": "Subtasks"
+      },
+      "facts": {
+        "parent": {
+          "label": "Parent"
+        }
+      },
+      "gone": {
+        "body": "It was archived or removed on the computer.",
+        "link": {
+          "label": "Back to the plan"
+        },
+        "title": "Task not on the board"
+      },
+      "handover": {
+        "title": "Handover"
+      },
+      "handoverFrom": {
+        "label": "Handover from step {step}"
+      },
+      "loadError": {
+        "error": "Couldn’t load the task."
+      },
+      "notes": {
+        "empty": "No notes"
+      },
+      "status": {
+        "aria": "Change status"
       }
     },
     "terminal": {
@@ -7369,8 +7422,8 @@
         "attach": {
           "label": "Adding to: {title}"
         },
-        "jira": {
-          "placeholder": "Paste a link or key (optional)"
+        "branchIntake": {
+          "label": "New task from {label}"
         },
         "link": {
           "author": {
@@ -7379,18 +7432,26 @@
           "fork": {
             "label": "Fork of {owner}"
           },
+          "label": "Issue or PR link",
+          "notTracker": {
+            "hint": "Not an issue or pull request link, or a Jira key."
+          },
           "onTask": {
             "label": "Already on a task"
           },
           "pending": {
             "label": "Reading link…"
-          }
+          },
+          "placeholder": "Paste an issue or PR link, or a Jira key (optional)"
         },
         "noBranchesYet": {
           "hint": "Add repositories from the task panel, or {agent} declares them."
         },
         "notes": {
           "placeholder": "Context for {agent} (optional)"
+        },
+        "remoteOnly": {
+          "status": "Remote only"
         },
         "searchBranches": {
           "placeholder": "Search branches or paste a PR or branch link"
@@ -7403,6 +7464,9 @@
         },
         "trigger": {
           "label": "Add task"
+        },
+        "worktree": {
+          "status": "In a worktree"
         }
       },
       "agentDialog": {
@@ -10700,14 +10764,8 @@
         }
       },
       "day": {
-        "earlier": {
-          "label": "Earlier"
-        },
         "today": {
           "label": "Today"
-        },
-        "tomorrow": {
-          "label": "Tomorrow"
         }
       },
       "dragToReorder": {
@@ -11046,6 +11104,9 @@
         },
         "reveal": {
           "hint": "Click to show the commit."
+        },
+        "status": {
+          "aria": "Line last changed by {author}, {when}: {subject}"
         },
         "uncommitted": {
           "tooltip": "Not committed yet"
@@ -11408,11 +11469,20 @@
         }
       },
       "agentUsage": {
+        "fiveHour": {
+          "label": "Five-hour"
+        },
+        "item": {
+          "aria": "Usage limits: {summary}"
+        },
         "limits": {
           "tooltip": "{product} usage limits"
         },
         "line": {
           "status": "{percent}% used, resets in {left} ({when})"
+        },
+        "noData": {
+          "status": "–"
         },
         "readFailed": {
           "error": "Couldn’t read the usage limits."
@@ -11425,12 +11495,6 @@
         },
         "sourceSession": {
           "hint": "From a {product} session, {when}."
-        },
-        "unavailable": {
-          "status": "Usage unavailable"
-        },
-        "unknown": {
-          "status": "Usage: –"
         },
         "waiting": {
           "hint": "Start a {product} session to see usage."
@@ -11906,17 +11970,6 @@
       "palette": {
         "empty": "No commands match",
         "placeholder": "Search commands"
-      }
-    },
-    "statusBar": {
-      "agents": {
-        "list": {
-          "hint": "Click to list them."
-        },
-        "rowMeta": {
-          "label": "{where}, {activity}, {ago}"
-        },
-        "tooltip": "Running agents"
       }
     },
     "windowClose": {
@@ -15399,9 +15452,6 @@
         "accepted": {
           "announce": "Edit accepted"
         },
-        "current": {
-          "label": "Current"
-        },
         "openWindow": {
           "label": "Open window"
         },
@@ -16939,6 +16989,7 @@
     },
     "statusBar": {
       "metrics": {
+        "aria": "CPU {cpu}, memory {memory}",
         "cores": {
           "label": "Cores"
         },
@@ -16954,10 +17005,12 @@
         }
       },
       "ops": {
+        "aria": "{count} operation running | {count} operations running",
         "notStoppable": {
           "tooltip": "This operation can’t be stopped"
         },
         "open": {
+          "hint": "Click to see or stop them.",
           "label": "Show operations"
         },
         "stop": {

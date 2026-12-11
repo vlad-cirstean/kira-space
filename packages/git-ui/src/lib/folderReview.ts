@@ -10,39 +10,39 @@ export interface FolderReview {
 }
 
 /** One post-order walk: each directory's files and tri-state (`true` all reviewed, `false` none or
- * partial; changed files count unreviewed). */
+ * partial; changed files count unreviewed). One accumulator per directory is filled by every
+ * descendant file, so no per-level array spreads. */
 export function buildFolderReview(
   tree: readonly FileTreeNode[],
   states: ReadonlyMap<string, ReviewFileStatus> | undefined,
 ): Map<string, FolderReview> {
   const map = new Map<string, FolderReview>();
   if (!states) return map;
-  const walk = (node: FileTreeNode): Omit<FolderReview, 'state'> => {
+  interface Acc {
+    paths: string[];
+    full: string[];
+    notNone: string[];
+  }
+  const walk = (node: FileTreeNode, up: Acc[]): void => {
     if (node.kind === 'file') {
       const path = node.change.path;
       const attention = reviewAttention(states.get(path));
-      return {
-        paths: [path],
-        full: attention === 'reviewed' ? [path] : [],
-        notNone: attention === 'reviewed' || attention === 'partial' ? [path] : [],
-      };
+      for (const acc of up) {
+        acc.paths.push(path);
+        if (attention === 'reviewed') acc.full.push(path);
+        if (attention === 'reviewed' || attention === 'partial') acc.notNone.push(path);
+      }
+      return;
     }
-    const paths: string[] = [];
-    const full: string[] = [];
-    const notNone: string[] = [];
-    for (const child of node.children) {
-      const part = walk(child);
-      paths.push(...part.paths);
-      full.push(...part.full);
-      notNone.push(...part.notNone);
-    }
+    const acc: Acc = { paths: [], full: [], notNone: [] };
+    const chain = [...up, acc];
+    for (const child of node.children) walk(child, chain);
     let state: FolderReview['state'] = 'indeterminate';
-    if (full.length === paths.length) state = true;
-    else if (notNone.length === 0) state = false;
-    map.set(node.path, { state, paths, full, notNone });
-    return { paths, full, notNone };
+    if (acc.full.length === acc.paths.length) state = true;
+    else if (acc.notNone.length === 0) state = false;
+    map.set(node.path, { state, ...acc });
   };
-  for (const node of tree) walk(node);
+  for (const node of tree) walk(node, []);
   return map;
 }
 

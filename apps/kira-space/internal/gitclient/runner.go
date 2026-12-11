@@ -78,6 +78,8 @@ const stderrTruncationMarker = "\n…[stderr truncated]"
 //   - log.showSignature=false: no PGP blocks in log records.
 //   - i18n.logOutputEncoding=UTF-8: known commit encoding.
 //   - diff.suppressBlankEmpty=false: a bare blank context line breaks parseOneHunk.
+//   - core.fsmonitor=false: a repo's own fsmonitor command never runs unsandboxed in Kira's git
+//     (an agent controls the config of a worktree it can write).
 var configOverrides = []string{
 	"-c", "core.quotepath=false",
 	"-c", "core.precomposeunicode=true",
@@ -86,6 +88,7 @@ var configOverrides = []string{
 	"-c", "log.showSignature=false",
 	"-c", "i18n.logOutputEncoding=UTF-8",
 	"-c", "diff.suppressBlankEmpty=false",
+	"-c", "core.fsmonitor=false",
 }
 
 // hygieneEnv is appended to the base environment on every spawn (later entries win):

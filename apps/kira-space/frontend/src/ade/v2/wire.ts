@@ -855,6 +855,14 @@ export interface CandidateBranch {
   lastCommitAt: number;
   remoteOnly: boolean;
   mine: boolean;
+  /** Tracked remote branch (`origin/feat-x`), '' for none. */
+  upstream: string;
+  /** Checked out in the repo's main worktree. */
+  current: boolean;
+  /** Tip commit's first line. */
+  subject: string;
+  /** Checked out in some worktree. */
+  worktree: boolean;
 }
 export interface CandidateBranchesArgs {
   /** '' = every repo. */
@@ -1138,8 +1146,8 @@ export interface MobileOpenLaunchEvent {
 export interface CreateTaskArgs {
   title: string;
   jira: Jira | null;
-  /** A pasted Jira key or issue link; the backend parses it and refuses anything else. */
-  jiraText?: string;
+  /** A pasted issue or PR link or Jira key; the backend reads it and refuses anything else. */
+  linkText?: string;
   hostUrl: string;
   /** The first note; '' adds none. */
   notes: string;
@@ -1289,6 +1297,14 @@ export interface HostLinkArgs {
   url: string;
   taskId: string /* '' = new task; ResolveHostLink ignores it */;
 }
+export interface LinkTextArgs {
+  text: string;
+}
+/** What pasted text is: "changeRequest", "issue", "jira", "branch" (a tree link) or "". */
+export interface LinkReading {
+  kind: '' | 'changeRequest' | 'issue' | 'jira' | 'branch';
+  label: string;
+}
 export interface HostLinkTarget {
   codeRepoId: string;
   remote: string;
@@ -1328,6 +1344,8 @@ export interface ShelveTaskArgs {
 }
 export interface CaptureTaskArgs {
   title: string;
+  /** A tracker link or Jira key the task is created linked to. */
+  link?: string;
   day: string | null;
 }
 export interface FileNameArgs {

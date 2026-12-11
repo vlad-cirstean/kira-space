@@ -4,6 +4,7 @@ import type { ModuleAction } from '@shared/domain/moduleShortcuts';
 // Every converted tooltip site takes its timing from this one provider.
 import { TooltipProvider } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
+import { useTimeoutFn } from '@vueuse/core';
 import { useAgentMessageDefaults } from '@workbench/agent/agentInfo';
 import ApprovalsSurface from '@workbench/approvals/ApprovalsSurface.vue';
 import { approvalsControlKey } from '@workbench/approvals/approvalsQueries';
@@ -11,6 +12,7 @@ import { provideApprovalKinds } from '@workbench/approvals/registry';
 import { automationsModuleKey } from '@workbench/automations/module';
 import ScheduleConfirmPrompt from '@workbench/automations/schedule/ScheduleConfirmPrompt.vue';
 import { openFocusedPanelSearch } from '@workbench/behaviour/panelSearch';
+import { TIMING } from '@workbench/behaviour/timing';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import AppLiveRegion from '@workbench/components/AppLiveRegion.vue';
 import ConfirmDialog from '@workbench/components/ConfirmDialog.vue';
@@ -30,23 +32,18 @@ import CommandPalette from '@workbench/shortcuts/CommandPalette.vue';
 import { runCommand } from '@workbench/shortcuts/commands';
 import { providePaletteCommands, usePaletteStore } from '@workbench/shortcuts/palette';
 import { appUpdateStoreKey } from '@workbench/state/createAppUpdateStore';
-import { computed, markRaw, onMounted, onUnmounted, provide } from 'vue';
+import { computed, defineAsyncComponent, markRaw, onMounted, onUnmounted, provide } from 'vue';
 import appIcon from '../../build/appicon-xmas.icon/Assets/kira_icon_vector.svg';
-import AdeTaskFilesWindow from './ade/v2/files/AdeTaskFilesWindow.vue';
 import { spaceApprovalKinds } from './ade/v2/request/kinds';
-import AdeReviewWindow from './ade/v2/review/AdeReviewWindow.vue';
 import AdeHandoverPrompt from './ade/v2/stage/AdeHandoverPrompt.vue';
 import { useAdeAgentsUiStore } from './ade/v2/state/adeAgentsUi';
 import { useAdeFilesWindowStore } from './ade/v2/state/adeFilesWindow';
 import { useAdeReviewWindowStore } from './ade/v2/state/adeReviewWindow';
 import { useAdeWorkflowsUiStore } from './ade/v2/state/adeWorkflowsUi';
 import { control } from './bridge/control';
-import CaptureWindow from './capture/CaptureWindow.vue';
 import { useCaptureWindowStore } from './capture/state';
-import ConfigSyncReviewWindow from './configsync/ConfigSyncReviewWindow.vue';
 import ConfigSyncToast from './configsync/ConfigSyncToast.vue';
 import HostStateIndicator from './hosts/HostStateIndicator.vue';
-import OpenedFilesWindow from './openedfiles/OpenedFilesWindow.vue';
 import PreparedTabsHost from './prepared/PreparedTabsHost.vue';
 import SessionRestoreHost from './restore/SessionRestoreHost.vue';
 import { appPaletteCommands, closeTab, nextTab, prevTab } from './shortcuts/appCommands';
@@ -63,24 +60,48 @@ import { useCollectionsStore } from './studio/api/state/collections';
 import { openApiRequestTab } from './studio/api/tabs';
 import { studioApprovalKinds } from './studio/approvals/kinds';
 import { control as studioControl } from './studio/bridge/control';
-import ConnectionFileDialog from './studio/project/ConnectionFileDialog.vue';
-import DataGripImportDialog from './studio/project/DataGripImportDialog.vue';
 import MaskingReviewPrompt from './studio/project/MaskingReviewPrompt.vue';
-import NewConnectionDialog from './studio/project/NewConnectionDialog.vue';
-import ProofWindow from './studio/proof/ProofWindow.vue';
 import { useProofWindowStore } from './studio/proof/state';
 import { useConnectionDialogStore } from './studio/state/connectionDialogs';
 import { useDatagripImportStore } from './studio/state/datagripImport';
 import { useObjectStoreStore } from './studio/state/objectStore';
-import UploadObjectDialog from './studio/workbench/UploadObjectDialog.vue';
 import { useUnsavedClose } from './views/repo/useUnsavedClose';
 import { createAutomationsModule } from './workbench/automationsModule';
-import GitCredentialDialog from './workbench/GitCredentialDialog.vue';
 import { createWorkbenchHost } from './workbench/host';
-import MobilePairingDialog from './workbench/MobilePairingDialog.vue';
 import { CONNECTION_PANEL_MODES, MODE_ORDER, MODES } from './workbench/modes';
-import SettingsDialog from './workbench/SettingsDialog.vue';
 import WorkbenchShell from './workbench/WorkbenchShell.vue';
+
+// Windows and dialogs the first paint never shows load on first use; the review and files
+// windows are warmed after boot so their first open stays instant.
+const loadReviewWindow = () => import('./ade/v2/review/AdeReviewWindow.vue');
+const loadFilesWindow = () => import('./ade/v2/files/AdeTaskFilesWindow.vue');
+const AdeTaskFilesWindow = defineAsyncComponent(loadFilesWindow);
+const AdeReviewWindow = defineAsyncComponent(loadReviewWindow);
+const CaptureWindow = defineAsyncComponent(() => import('./capture/CaptureWindow.vue'));
+const ConfigSyncReviewWindow = defineAsyncComponent(
+  () => import('./configsync/ConfigSyncReviewWindow.vue'),
+);
+const OpenedFilesWindow = defineAsyncComponent(() => import('./openedfiles/OpenedFilesWindow.vue'));
+const ProofWindow = defineAsyncComponent(() => import('./studio/proof/ProofWindow.vue'));
+const NewConnectionDialog = defineAsyncComponent(
+  () => import('./studio/project/NewConnectionDialog.vue'),
+);
+const ConnectionFileDialog = defineAsyncComponent(
+  () => import('./studio/project/ConnectionFileDialog.vue'),
+);
+const DataGripImportDialog = defineAsyncComponent(
+  () => import('./studio/project/DataGripImportDialog.vue'),
+);
+const UploadObjectDialog = defineAsyncComponent(
+  () => import('./studio/workbench/UploadObjectDialog.vue'),
+);
+const SettingsDialog = defineAsyncComponent(() => import('./workbench/SettingsDialog.vue'));
+const GitCredentialDialog = defineAsyncComponent(
+  () => import('./workbench/GitCredentialDialog.vue'),
+);
+const MobilePairingDialog = defineAsyncComponent(
+  () => import('./workbench/MobilePairingDialog.vue'),
+);
 
 // Provided once for the workbench shell components to inject via host.ts.
 provide(workbenchHostKey, createWorkbenchHost());
@@ -153,7 +174,16 @@ function moduleActionSubscriptions(): Array<() => void> {
   ];
 }
 
+const warmWindows = useTimeoutFn(
+  () => {
+    void loadReviewWindow();
+    void loadFilesWindow();
+  },
+  TIMING.windowWarm,
+  { immediate: false },
+);
 onMounted(() => {
+  if (mainWindow()) warmWindows.start();
   unsubscribe = [
     control.onCheckForUpdates(() => void appUpdateStore.checkForUpdates()),
     control.onOpenSettings(() => {

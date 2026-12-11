@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"sync"
 )
 
@@ -19,6 +20,15 @@ type HookOptions struct {
 	OnEvent      func(AgentEvent)
 	OnStatusLine func(terminalID string, rl RateLimits)
 	StatusLine   func() bool
+	// Dir, when set, holds a provider's generated files that running agents execute or read (the
+	// hook shim, its settings), under Dir/<provider id>, so they outlive the desktop. "" keeps them
+	// in the listener's temp dir, removed at Close.
+	Dir string
+}
+
+// SettingsPruner is a HookListener that keeps generated per-terminal files in HookOptions.Dir.
+type SettingsPruner interface {
+	PruneSettings(keep []string)
 }
 
 // HookDecoder is a provider whose hook bodies the desktop decodes itself, so a runner can relay
@@ -115,6 +125,9 @@ func (h *Hooks) Start() error {
 			continue
 		}
 		opts := h.queued()
+		if opts.Dir != "" {
+			opts.Dir = filepath.Join(opts.Dir, id)
+		}
 		if !ReportsUsage(p) {
 			opts.OnStatusLine = nil
 		}
@@ -136,6 +149,17 @@ func (h *Hooks) queued() HookOptions {
 		opts.OnEvent = h.q.enqueue
 	}
 	return opts
+}
+
+// PruneSettings drops the per-terminal files of every terminal not in keep from the stable dir.
+func (h *Hooks) PruneSettings(keep []string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, l := range h.listeners {
+		if p, ok := l.(SettingsPruner); ok {
+			p.PruneSettings(keep)
+		}
+	}
 }
 
 // Deliver feeds an event that did not arrive at a listener (a runner relayed it) into the same

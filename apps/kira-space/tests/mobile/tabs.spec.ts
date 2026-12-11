@@ -25,13 +25,14 @@ test('Need you is the landing tab: urgent items first, badge and footer', async 
   );
 });
 
-test('Later lists undated tasks and expands notes', async ({ page }) => {
+test('Later lists undated tasks and opens one', async ({ page }) => {
   await page.locator(t('tab-later')).click();
   await expect(page).toHaveURL(/\/later$/);
   const items = page.locator(`${t('later-shelf-later')} ${t('later-item')}`);
   await expect(items.first()).toBeVisible();
-  await items.first().locator('button').click();
-  await expect(page.locator(t('later-notes'))).toHaveText('No notes');
+  await items.first().locator(t('later-link')).click();
+  await expect(page).toHaveURL(/\/task\//);
+  await expect(page.locator(t('task-notes'))).toHaveText('No notes');
 });
 
 test('contract: Later and Backlog list what the backend returns', async ({ page }) => {
@@ -44,35 +45,32 @@ test('contract: Later and Backlog list what the backend returns', async ({ page 
   expect(backlog.map((x) => x.split('\n')[0])).toEqual(['two']);
 });
 
-test('Plan groups tasks by day and expands a task into its steps', async ({ page }) => {
+test('Plan groups tasks by day and opens a task into its steps', async ({ page }) => {
   await page.locator(t('tab-plan')).click();
   await expect(page).toHaveURL(/\/plan$/);
-  const labels = await page
-    .locator(`${t('plan-group')} [data-slot="section-heading"]`)
-    .allTextContents();
+  const labels = await page.locator(t('plan-band-label')).allTextContents();
   expect(labels.map((l) => l.trim())).toEqual([
-    'Earlier',
+    'Mon 21',
     'Today',
-    'Tomorrow',
-    'Thu, Sep 24',
-    'Fri, Sep 25',
-    'Mon, Sep 28',
-    'Tue, Sep 29',
-    'Wed, Sep 30',
-    'Later',
+    'Wed 23',
+    'Thu 24',
+    'Fri 25',
+    'Mon 28',
+    'Further out',
   ]);
   const cart = page
     .locator(t('plan-task'))
     .filter({ hasText: 'Cart total test fails intermittently' });
-  await expect(cart.locator(t('ade-chip')).first()).toBeVisible();
-  // Frontend half of mobileflow TestPhoneReadsRealAde: the head button sits on a task band with no
-  // colour dot.
-  const head = cart.locator('button').first();
+  await expect(cart.locator('[data-slot="badge"]').first()).toBeVisible();
+  // Frontend half of mobileflow TestPhoneReadsRealAde: the row sits on a task band with no colour
+  // dot.
+  const head = cart.locator(t('plan-task-link'));
   expect(BAND_RGB).toContain(await head.evaluate((el) => getComputedStyle(el).backgroundColor));
   await expect(head.locator('[data-slot="status-dot"]')).toHaveCount(0);
-  await cart.locator('button').first().click();
-  await expect(cart.locator(t('plan-steps'))).toBeVisible();
-  await expect(cart.locator(t('plan-steps'))).toContainText('Release');
+  await head.click();
+  await expect(page).toHaveURL(/\/task\//);
+  await expect(page.locator(t('plan-steps'))).toBeVisible();
+  await expect(page.locator(t('plan-steps'))).toContainText('Release');
 });
 
 test('every tab fits the screen width', async ({ page }) => {

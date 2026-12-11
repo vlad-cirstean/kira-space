@@ -9,10 +9,10 @@ import (
 
 // New-task Jira text: the backend parses it with the same rules as AddLink.
 // tests/ui/ade-v2-add.spec.ts sends the same text and shows the same refusal.
-func TestCreateTaskJiraText(t *testing.T) {
+func TestCreateTaskJiraLink(t *testing.T) {
 	app := flowharness.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
-		Title: "From link", JiraText: "https://acme.atlassian.net/browse/PAY-77",
+		Title: "From link", LinkText: "https://acme.atlassian.net/browse/PAY-77",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -21,8 +21,8 @@ func TestCreateTaskJiraText(t *testing.T) {
 		t.Fatalf("jira = %+v, want PAY-77 with its link", j)
 	}
 	for _, text := range []string{"https://ci.example.com/job/BUILD-42", "fix PROJ-1, see PROJ-2", "words"} {
-		if _, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Bad", JiraText: text}); err == nil {
-			t.Fatalf("JiraText %q created a task, want a refusal", text)
+		if _, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Bad", LinkText: text}); err == nil {
+			t.Fatalf("LinkText %q created a task, want a refusal", text)
 		}
 	}
 }

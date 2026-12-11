@@ -3,11 +3,13 @@ package scriptruns
 import (
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
 	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func mustLoc(t *testing.T, name string) *time.Location {
@@ -134,6 +136,7 @@ type store struct {
 	mu      sync.Mutex
 	list    []scripts.CustomScript
 	retired []string
+	reads   atomic.Int64 // list reads: a reload is done once one lands after Reload
 }
 
 func (s *store) set(list ...scripts.CustomScript) {
@@ -143,6 +146,7 @@ func (s *store) set(list ...scripts.CustomScript) {
 }
 
 func (s *store) get() ([]scripts.CustomScript, error) {
+	s.reads.Add(1)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]scripts.CustomScript(nil), s.list...), nil
@@ -208,9 +212,11 @@ func TestSchedulerMissesLateFireAndRearmsOnReload(t *testing.T) {
 	}
 	// A changed cron re-arms from now; the old instant never fires.
 	st.set(sched("a", "0 12 * * *", true))
+	reads := st.reads.Load()
 	s.Reload()
-	time.Sleep(50 * time.Millisecond)
+	testx.WaitUntil(t, 10*time.Second, func() bool { return st.reads.Load() > reads }) // the loop took the wake
 	clock.Advance(15 * time.Minute)
+	// Absence window: a stale instant would fire right after the advance.
 	time.Sleep(50 * time.Millisecond)
 	if got := rec.snapshot(); len(got) != 1 {
 		t.Fatalf("old cron fired after reload: %v", got)

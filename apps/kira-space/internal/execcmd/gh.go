@@ -110,7 +110,7 @@ var ghRenderer = Renderer{
 }
 
 func init() {
-	ghRenderer.Render = renderGh
+	ghRenderer.Render = pinned(renderGh)
 	Register(Entry{
 		Renderer: ghRenderer,
 		Label:    "gh",

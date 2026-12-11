@@ -127,7 +127,8 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
   await expect(editor).toBeVisible();
   await editor.locator('.view-lines').click();
   await page.keyboard.press('ArrowDown');
-  await page.locator('[data-testid="blame-status"]').click();
+  await editor.locator('.view-lines').click({ button: 'right' });
+  await page.getByText('Open blame commit in graph').click();
 
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeVisible();
   await expect(page.locator(`${grid} .slick-row[aria-selected="true"]`).first()).toBeInViewport();
@@ -162,10 +163,8 @@ test('a date-format change applies to the already-mounted graph', async ({ relau
   ]);
   await tag(page);
   const detail = page.locator('[data-testid="detail-region"]');
-  await expect(async () => {
-    await page.keyboard.press('Escape');
-    await expect(detail).toHaveCount(0, { timeout: 1000 });
-  }).toPass();
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveCount(0);
   const date = row(page, 0).locator('.kira-cell-date').first();
   const relative = await date.innerText();
 

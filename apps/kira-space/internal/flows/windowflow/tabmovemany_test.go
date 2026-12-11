@@ -221,7 +221,6 @@ func TestTabMoveMany(t *testing.T) {
 		mark := app.Events.Mark()
 		openScript(t, app, "A", id)
 		waitOut(t, app, mark, "A", id, "a1")
-		time.Sleep(60 * time.Millisecond)
 	}
 	hold := func(t *testing.T, id string) {
 		t.Helper()
@@ -247,7 +246,8 @@ func TestTabMoveMany(t *testing.T) {
 		hold(t, "tm2")
 		typeLine(t, app, "tm1", "b1")
 		typeLine(t, app, "tm2", "b2")
-		time.Sleep(300 * time.Millisecond)
+		waitHeld(t, app, "tm1", "got:b1")
+		waitHeld(t, app, "tm2", "got:b2")
 		d1 := tab("td1", "data", 1, false)
 		args := bridge.TabsMoveArgs{Tabs: liveEntries(runsTab("tm1"), d1, runsTab("tm2")), Target: "B"}
 		app.Contract(t, tabMoveManyScenario, "args:TabsService.Move:terminals", bridge.TabsMoveArgs{WindowKey: "A", Tabs: args.Tabs, Target: "B"}, flowharness.Mask("windowKey"))
@@ -305,7 +305,8 @@ func TestTabMoveMany(t *testing.T) {
 		mark := app.Events.Mark()
 		typeLine(t, app, "tr1", "h1")
 		typeLine(t, app, "tr2", "h2")
-		time.Sleep(300 * time.Millisecond)
+		waitHeld(t, app, "tr1", "got:h1")
+		waitHeld(t, app, "tr2", "got:h2")
 		c1 := tab("tc1", "data", 0, true)
 		saveTabs(t, app, "C", c1)
 		_, err := move(bridge.TabsMoveArgs{Tabs: liveEntries(runsTab("tr1"), runsTab("tr2"), c1), Target: "B"})

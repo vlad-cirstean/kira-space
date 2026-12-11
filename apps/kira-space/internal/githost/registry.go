@@ -97,6 +97,7 @@ func (r *Registry) Infos() []Info {
 
 // ParseLink asks each provider in order.
 func (r *Registry) ParseLink(raw string) (Link, bool) {
+	raw = r.NormalizeLink(raw)
 	for _, p := range r.All() {
 		if l, ok := p.ParseLink(raw); ok {
 			return l, true
@@ -107,6 +108,7 @@ func (r *Registry) ParseLink(raw string) (Link, bool) {
 
 // ParseBranchLink asks each branch-link provider in order.
 func (r *Registry) ParseBranchLink(ctx context.Context, raw string) (Provider, BranchLinks, BranchLink, bool) {
+	raw = r.NormalizeLink(raw)
 	for _, p := range r.All() {
 		bl, ok := p.(BranchLinks)
 		if !ok {
@@ -134,6 +136,7 @@ func (r *Registry) BranchLinkLabels() string {
 
 // ParseChangeRequestLink asks each change-request provider in order.
 func (r *Registry) ParseChangeRequestLink(ctx context.Context, raw string) (Provider, Repo, int, bool) {
+	raw = r.NormalizeLink(raw)
 	for _, p := range r.All() {
 		cl, ok := p.(ChangeRequestLinks)
 		if !ok {
@@ -144,6 +147,24 @@ func (r *Registry) ParseChangeRequestLink(ctx context.Context, raw string) (Prov
 		}
 	}
 	return nil, Repo{}, 0, false
+}
+
+// LinkDetail resolves a pasted issue or change request link to its title and canonical URL; false
+// when the link is not one, the provider cannot read details, or the host call failed.
+func (r *Registry) LinkDetail(ctx context.Context, raw string) (LinkDetail, bool) {
+	p, _, l, ok := r.ParseBranchLink(ctx, raw)
+	if !ok || l.Number <= 0 {
+		return LinkDetail{}, false
+	}
+	ld, ok := p.(LinkDetails)
+	if !ok {
+		return LinkDetail{}, false
+	}
+	d, s := ld.LinkDetail(ctx, l.Repo, l.Number)
+	if !s.OK() {
+		return LinkDetail{}, false
+	}
+	return d, true
 }
 
 // IsChangeRequestURL is true when any provider accepts u.

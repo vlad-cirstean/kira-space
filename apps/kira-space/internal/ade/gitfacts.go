@@ -121,10 +121,15 @@ func resolveKind(row porcelain.InventoryRef, userEmail, override string) string 
 	if override != "" {
 		return override
 	}
-	if userEmail != "" && strings.EqualFold(row.AuthorEmail, userEmail) {
+	if isMine(row.AuthorEmail, userEmail) {
 		return model.AdeBranchKindMine
 	}
 	return model.AdeBranchKindReview
+}
+
+// isMine is the author-is-the-user rule: `git config user.email` matches the tip's author email.
+func isMine(authorEmail, userEmail string) bool {
+	return userEmail != "" && strings.EqualFold(authorEmail, userEmail)
 }
 
 type resolvedRef struct {

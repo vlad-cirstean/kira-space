@@ -123,8 +123,8 @@ test('contract: a duplicate service shows the problem under the section', async 
   const { window: page } = await open(relaunch, [duplicate], oneSteady);
   for (let i = 0; i < 2; i++) {
     await page.locator(t('repo-add-service')).click();
-    await page.locator(t('repo-service-run-script')).last().selectOption('Dev DB');
     await expect(page.locator(t('repo-service-remove'))).toHaveCount(i + 1);
+    await page.locator(t('repo-service-run-script')).last().selectOption('Dev DB');
   }
   await expect(page.locator(t('repo-services-error'))).toContainText(
     form('duplicate').problem?.message ?? '',

@@ -1,0 +1,50 @@
+{
+  "ScriptRunsService.Get#done": {
+    "branchId": "",
+    "branchLabel": "",
+    "color": "blue",
+    "command": "",
+    "createdAt": 0,
+    "cwd": "<space>/automations/ask",
+    "finishedAt": 0,
+    "id": "<id:1>",
+    "kind": "smart",
+    "model": "sonnet",
+    "outcome": {
+      "exitCode": 0,
+      "reason": "",
+      "reported": true,
+      "source": "agent",
+      "status": "done",
+      "summary": "early"
+    },
+    "params": [],
+    "prompt": "Say hi\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "provider": "claude",
+    "resumable": false,
+    "resumedFrom": "",
+    "scriptId": "ask",
+    "scriptName": "ask",
+    "sessionId": "<id:2>",
+    "startedAt": 0,
+    "state": "done",
+    "taskId": "",
+    "taskTitle": "",
+    "terminalId": "",
+    "tools": {
+      "allowedTools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "mcp__kira-space__finish_step"
+      ],
+      "mcpServers": [],
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob"
+      ]
+    },
+    "trigger": "manual"
+  }
+}

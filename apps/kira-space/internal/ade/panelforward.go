@@ -397,7 +397,7 @@ func (b *TaskBoard) recordArtifact(taskID, id, before, after string) {
 	b.recordPanelEdit(taskID, "link:"+id, panelItemKindLink, "link in links.yaml", before, after)
 }
 
-func jiraText(key, url string) string {
+func jiraLinkLine(key, url string) string {
 	if key == "" && url == "" {
 		return ""
 	}
@@ -412,7 +412,7 @@ func hostText(url string) string {
 }
 
 func (b *TaskBoard) recordJira(taskID, beforeKey, beforeURL, afterKey, afterURL string) {
-	b.recordPanelEdit(taskID, "link:jira", panelItemKindLink, "Jira link in links.yaml", jiraText(beforeKey, beforeURL), jiraText(afterKey, afterURL))
+	b.recordPanelEdit(taskID, "link:jira", panelItemKindLink, "Jira link in links.yaml", jiraLinkLine(beforeKey, beforeURL), jiraLinkLine(afterKey, afterURL))
 }
 
 func (b *TaskBoard) recordHost(taskID, before, after string) {

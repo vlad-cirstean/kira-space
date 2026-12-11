@@ -136,14 +136,14 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     await expect(
       page.locator(`[data-testid="script-${SCRIPT.id}"] [data-testid="script-running"]`),
     ).toBeVisible();
-    await expect(page.locator('[data-testid="status-runs"]')).toContainText('1 running');
+    await expect(page.locator('[data-testid="status-ops"]')).toHaveText('1');
     await expect(page.locator('[data-testid="run-row"][data-state="running"]')).toHaveCount(1);
     await expect(
       page.locator('[data-testid="script-run-strip"] [data-testid="run-status"]'),
     ).toHaveText('Running');
 
     await emitWailsEvent(page, IPC.scriptRunsChanged, run(terminalId, 'done'));
-    await expect(page.locator('[data-testid="status-runs"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="status-ops"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="run-row"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="script-run-outcome"]')).toBeVisible();
     await expect(page.locator('[data-testid="tab-badge"]')).toHaveCount(1);
@@ -273,14 +273,14 @@ export function registerRunsScenarios(env: Env, options: Options): void {
         outcome: null,
         finishedAt: null,
       });
-      await expect(page.locator('[data-testid="status-runs"]')).toContainText('1 running');
+      await expect(page.locator('[data-testid="status-ops"]')).toHaveText('1');
       await emitWailsEvent(page, IPC.scriptRunsChanged, {
         ...finished,
         ...times,
         terminalId,
         finishedAt: 4_000,
       });
-      await expect(page.locator('[data-testid="status-runs"]')).toHaveCount(0);
+      await expect(page.locator('[data-testid="status-ops"]')).toHaveCount(0);
       await expect(
         page.locator('[data-testid="script-run-strip"] [data-testid="run-status"]'),
       ).toHaveText(outcome.label);

@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,10 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 	"github.com/kirathecat/kira-studio/internal/secrets"
 )
-
-// runnerPromptMax keeps the prompt, which travels in the start frame, well inside the 1 MiB frame
-// limit with the environment beside it; a longer one runs on this process.
-const runnerPromptMax = 512 << 10
 
 // runnerRun is a headless run placed on the kira-runner.
 type runnerRun struct {
@@ -63,7 +61,7 @@ func (b *TaskBoard) runnerRunFor(ctx context.Context, run model.AdeRun, l agentL
 	if host != "" {
 		return b.hostRunFor(ctx, run, host, l, space, sbx)
 	}
-	if b.deps.AgentRunner == nil || !space || l.smart != nil || sbx.on() || len(l.prompt) > runnerPromptMax {
+	if b.deps.AgentRunner == nil || !space || l.smart != nil || sbx.on() || len(l.prompt) > harness.PromptMax {
 		return nil, nil
 	}
 	if _, ok := harness.StreamerOf(l.agent); !ok {
@@ -86,7 +84,7 @@ func (b *TaskBoard) hostRunFor(ctx context.Context, run model.AdeRun, host strin
 		return nil, notOnHost("A smart step")
 	case sbx.on():
 		return nil, notOnHost("The agent sandbox")
-	case len(l.prompt) > runnerPromptMax:
+	case len(l.prompt) > harness.PromptMax:
 		return nil, notOnHost("A step prompt over 512 KiB")
 	}
 	if _, ok := harness.StreamerOf(l.agent); !ok {
@@ -110,13 +108,56 @@ type adoptedRun struct {
 	run     model.AdeRun
 	session model.AdeSession
 	agent   harness.Provider
+	// script marks a script step run: no agent, no session row.
+	script bool
 	// release ends the restored MCP grants; set by RestoreRunnerGrants.
 	release func()
 }
 
 type adoptedRuns struct {
-	mu   sync.Mutex
-	byID map[string]*adoptedRun // by run id
+	mu     sync.Mutex
+	byID   map[string]*adoptedRun   // by run id
+	setups map[string]*adoptedSetup // by branch id
+	// setupSeen outlives takeSetups: the mask prune reads it after the setups are followed.
+	setupSeen []string
+}
+
+func (a *adoptedRuns) addSetup(s *adoptedSetup) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.setups == nil {
+		a.setups = map[string]*adoptedSetup{}
+	}
+	a.setups[s.branch.ID] = s
+	a.setupSeen = append(a.setupSeen, s.branch.ID)
+}
+
+// takeSetups empties the setup set.
+func (a *adoptedRuns) takeSetups() []*adoptedSetup {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make([]*adoptedSetup, 0, len(a.setups))
+	for _, s := range a.setups {
+		out = append(out, s)
+	}
+	a.setups = nil
+	return out
+}
+
+func (a *adoptedRuns) seenSetups() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return slices.Clone(a.setupSeen)
+}
+
+func (a *adoptedRuns) setupBranchIDs() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	ids := make([]string, 0, len(a.setups))
+	for id := range a.setups {
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 func (a *adoptedRuns) add(r *adoptedRun) {
@@ -144,7 +185,10 @@ func (a *adoptedRuns) ids() (runs, sessions []string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for id, r := range a.byID {
-		runs, sessions = append(runs, id), append(sessions, r.session.ID)
+		runs = append(runs, id)
+		if r.session.ID != "" {
+			sessions = append(sessions, r.session.ID)
+		}
 	}
 	return runs, sessions
 }
@@ -185,9 +229,15 @@ func (b *TaskBoard) ReattachRuns(ctx context.Context) {
 		slog.Warn("ade: held runs", "scope", "ade", "err", err)
 	}
 	for _, id := range held {
+		if strings.HasPrefix(id, setupPrefix) {
+			if !b.adoptSetup(id) {
+				host.DropRun(ctx, id)
+			}
+			continue
+		}
 		run, err := b.deps.Tasks.GetRun(id)
 		if errors.Is(err, repos.ErrRunNotFound) {
-			// No run row: a host setup session or a run deleted since. Nothing follows it.
+			// No run row: a run deleted since. Nothing follows it.
 			host.DropRun(ctx, id)
 			continue
 		}
@@ -207,8 +257,12 @@ func (b *TaskBoard) ReattachRuns(ctx context.Context) {
 // adoptable resolves what following run needs: its row is running, its session row and provider
 // exist and the provider reads its output back.
 func (b *TaskBoard) adoptable(run model.AdeRun) (*adoptedRun, bool) {
-	if run.State != model.AdeRunRunning || run.Purpose != "" || run.SessionID == "" {
+	if run.State != model.AdeRunRunning || run.Purpose != "" {
 		return nil, false
+	}
+	if run.SessionID == "" {
+		// Only a script step starts a sessionless run session.
+		return &adoptedRun{run: run, script: true, release: func() {}}, true
 	}
 	sess, err := b.deps.Sessions.Get(run.SessionID)
 	if err != nil || sess == nil || sess.State != model.AdeSessionStateRunning {
@@ -229,14 +283,19 @@ func (b *TaskBoard) adoptable(run model.AdeRun) (*adoptedRun, bool) {
 
 // startAdopted follows each adopted run in the background; Close waits for them.
 func (b *TaskBoard) startAdopted() {
+	b.startAdoptedSetups()
 	for _, ad := range b.adopted.take() {
 		if !b.track() {
 			return
 		}
 		ctx, endRun := b.beginLive(b.live, ad.run.ID)
 		go func() {
-			defer b.wg.Done()
+			defer b.untrack()
 			defer endRun()
+			if ad.script {
+				b.superviseAdoptedScript(ctx, ad)
+				return
+			}
 			b.superviseAdopted(ctx, ad)
 		}()
 	}

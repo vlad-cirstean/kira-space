@@ -22,7 +22,7 @@ func TestParseLinkText(t *testing.T) {
 		{in: "https://a.example https://b.example", errCd: linkErrOneLink},
 	}
 	for _, c := range cases {
-		got, errCd := parseLinkText(c.in)
+		got, errCd := parseLinkText(c.in, nil)
 		if got != c.want || errCd != c.errCd {
 			t.Errorf("parseLinkText(%q) = %+v, %q; want %+v, %q", c.in, got, errCd, c.want, c.errCd)
 		}

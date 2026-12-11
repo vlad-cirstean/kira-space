@@ -1,0 +1,28 @@
+import type { Page } from '@playwright/test';
+import type { ControlSnapshot } from '../../ipc/support/types';
+import { IPC } from './ipcChannels';
+import { repoRowById } from './repoRows';
+
+export const TERMINAL_REPO = {
+  id: 'repo-1',
+  name: 'demo-repo',
+  root: '/tmp/demo-repo',
+  repoId: '/tmp/demo-repo',
+  sortOrder: 1,
+  color: 'none',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+/** Mock control for one repo whose new terminal opens; `extra` adds the channels a spec drives. */
+export function repoTerminalControl(...extra: ControlSnapshot[]): ControlSnapshot[] {
+  return [
+    { channel: IPC.codeWorkspaceListRepos, response: [TERMINAL_REPO] },
+    { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+    ...extra,
+  ];
+}
+
+export async function openRepoTerminal(page: Page): Promise<void> {
+  await repoRowById(page, TERMINAL_REPO.id).click();
+  await page.locator('[data-testid="tab-strip-new"]').click();
+}

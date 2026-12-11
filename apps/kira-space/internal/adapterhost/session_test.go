@@ -3,6 +3,8 @@ package adapterhost
 import (
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 type fakeConn struct {
@@ -51,7 +53,7 @@ func TestSession_EnqueueResponse_BlocksInsteadOfDroppingUntilRoomOrClose(t *test
 	if err := s.enqueue([]byte("seed")); err != nil {
 		t.Fatalf("setup: seed enqueue: %v", err)
 	}
-	time.Sleep(20 * time.Millisecond)
+	testx.WaitUntil(t, 5*time.Second, func() bool { return s.queuedBytes.Load() == 0 }) // the writer pulled it
 
 	for i := 0; i < sessionQueueFrames; i++ {
 		if err := s.enqueue([]byte("x")); err != nil {
@@ -92,7 +94,7 @@ func TestSession_EnqueueResponse_BlocksOnByteBudgetEvenWithFrameSlotsFree(t *tes
 	if err := s.enqueue([]byte("seed")); err != nil {
 		t.Fatalf("setup: seed enqueue: %v", err)
 	}
-	time.Sleep(20 * time.Millisecond)
+	testx.WaitUntil(t, 5*time.Second, func() bool { return s.queuedBytes.Load() == 0 }) // the writer pulled it
 
 	// Two 16 MiB frames hit the byte budget with 62 of 64 frame slots free.
 	half := make([]byte, sessionQueueBytes/2)

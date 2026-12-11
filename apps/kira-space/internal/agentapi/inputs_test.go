@@ -180,7 +180,7 @@ func TestUserValueMaskedInEveryForm(t *testing.T) {
 func TestRedirectGuardBindsUserValueToOrigin(t *testing.T) {
 	origin, _ := url.Parse("https://a.example/start")
 	hop := func(s string) *url.URL { u, _ := url.Parse(s); return u }
-	bound := redirectGuard("GET", nil, execrules.HTTPPolicy{}, origin, false, originA)
+	bound := redirectGuard("GET", nil, execrules.HTTPPolicy{}, origin, true, originA)
 	if bound == nil {
 		t.Fatal("a user value needs a guard")
 	}
@@ -189,10 +189,18 @@ func TestRedirectGuardBindsUserValueToOrigin(t *testing.T) {
 			t.Fatalf("hop %s: %v", off, err)
 		}
 	}
-	if err := bound(hop("https://A.example:443/next")); err != nil {
+	if err := bound(hop("https://A.example/next")); err != nil {
 		t.Fatalf("same origin hop: %v", err)
 	}
-	if redirectGuard("GET", nil, execrules.HTTPPolicy{}, origin, false, "") != nil {
-		t.Fatal("without a user value and credentials an allow-all policy needs no guard")
+	// The default rule set asks first; an approved request still may not hop to another host.
+	def := redirectGuard("GET", nil, execrules.HTTPPolicy{}, origin, true, "")
+	if def == nil {
+		t.Fatal("the default rule set needs a guard")
+	}
+	if err := def(hop("https://a.example/next")); err != nil {
+		t.Fatalf("same host hop: %v", err)
+	}
+	if err := def(hop("http://127.0.0.1:8080/admin")); err == nil {
+		t.Fatal("a hop to another host passed under the default rule set")
 	}
 }

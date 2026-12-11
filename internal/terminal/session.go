@@ -31,6 +31,10 @@ const exitDrain = 200 * time.Millisecond
 // ErrDuplicateSession is Open's error when id is live or another Open for it is still spawning.
 var ErrDuplicateSession = errors.New("terminal: session id already in use")
 
+// ErrDetached is what a runner backend's Pump returns when the session ended because this process
+// let go of a child that keeps running: the session's end is not the child's, so onEnd is skipped.
+var ErrDetached = errors.New("terminal: detached from a running child")
+
 // ErrRegistryClosed is Open's error when CloseAll or the session's own CloseWindow ran mid-spawn;
 // the new session is closed.
 var ErrRegistryClosed = errors.New("terminal: window or registry closed during open")
@@ -115,7 +119,7 @@ func (s *Session) readLoop() {
 	cause := s.cause
 	s.mu.Unlock()
 
-	if s.onEnd != nil {
+	if s.onEnd != nil && !errors.Is(waitErr, ErrDetached) {
 		s.onEnd(code, cause)
 	}
 	s.onExit(code, waitErr)
@@ -186,6 +190,8 @@ type OpenParams struct {
 	Env    []string
 	Agent  bool
 	Script bool
+	// RunID is the script run a Script session belongs to; a runner tags the session with it.
+	RunID string
 	// Backend, when set, is an already running child to adopt instead of spawning one (reattach).
 	Backend Backend
 	// OnData runs on the reader goroutine per chunk; never concurrently with itself or after
@@ -214,8 +220,8 @@ type Registry struct {
 	pending map[string]string
 	doomed  map[string]struct{}
 	spawn   func(OpenParams) (*Session, error)
-	// agents, when set, may take an agent session's child; see SetAgentBackend.
-	agents AgentBackend
+	// runner, when set, may take an agent or script session's child; see SetRunnerBackend.
+	runner RunnerBackend
 
 	// OnChange runs outside the mutex after an agent session registers or is removed, on its own
 	// goroutine, never concurrently with itself; changes during a call coalesce. It fires from
@@ -272,15 +278,16 @@ func NewRegistry() *Registry {
 	return r
 }
 
-// AgentBackend offers an agent session's child to another owner. ok false leaves the session on a
-// local PTY, so a launch the owner cannot serve (another provider, no runner) behaves as before.
-type AgentBackend func(p OpenParams) (be Backend, ok bool, err error)
+// RunnerBackend offers an agent or script session's child to another owner. ok false leaves the
+// session on a local PTY, so a launch the owner cannot serve (another provider, no runner) behaves
+// as before.
+type RunnerBackend func(p OpenParams) (be Backend, ok bool, err error)
 
-// SetAgentBackend installs the agent backend; call before any Open.
-func (r *Registry) SetAgentBackend(fn AgentBackend) {
+// SetRunnerBackend installs the runner backend; call before any Open.
+func (r *Registry) SetRunnerBackend(fn RunnerBackend) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.agents = fn
+	r.runner = fn
 }
 
 func (r *Registry) spawnSession(p OpenParams) (*Session, error) {
@@ -288,10 +295,10 @@ func (r *Registry) spawnSession(p OpenParams) (*Session, error) {
 		return sessionOn(p, loginShell(), p.Backend), nil
 	}
 	r.mu.Lock()
-	agents := r.agents
+	runner := r.runner
 	r.mu.Unlock()
-	if p.Agent && agents != nil {
-		be, ok, err := agents(p)
+	if (p.Agent || p.Script) && runner != nil {
+		be, ok, err := runner(p)
 		if err != nil {
 			return nil, err
 		}

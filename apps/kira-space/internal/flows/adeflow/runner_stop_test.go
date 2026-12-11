@@ -172,8 +172,8 @@ func TestStopAllWork(t *testing.T) {
 		sum, err = app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{})
 		return err == nil && sum.Agents == 1 && sum.Scripts == 1 && sum.Other == 1
 	})
-	if sum.Runs != 0 || sum.Keepable != 2 {
-		t.Fatalf("live = %+v, want 1 agent, 1 script, 1 other and 2 keepable", sum)
+	if sum.Runs != 0 || sum.Keepable != 3 {
+		t.Fatalf("live = %+v, want 1 agent, 1 script, 1 other and 3 keepable (the smart script runs on the runner)", sum)
 	}
 	app.Contract(t, "stop-work", "WorkService.Live#running", sum)
 

@@ -53,6 +53,24 @@ func (s *Server) handleMe(w http.ResponseWriter, _ *http.Request, d repos.Mobile
 	})
 }
 
+// agentInputRefusal is the 403 body for a device that may not drive agents, and whether it applies.
+func (s *Server) agentInputRefusal(dev repos.MobileDeviceRow) (errorBody, bool) {
+	if !s.agentInputGlobal() {
+		return errorBody{Code: codeAgentInputOff, Reason: "global",
+			Message: i18n.T("backend.space.mobileweb.agentInputOffGlobal.body", nil)}, true
+	}
+	if !dev.CanAgentInput {
+		return errorBody{Code: codeAgentInputOff, Reason: "device",
+			Message: i18n.T("backend.space.mobileweb.agentInputOffDevice.body", nil)}, true
+	}
+	return errorBody{}, false
+}
+
+// agentInputRefused carries a 403 body out of a writeRoute call.
+type agentInputRefused struct{ body errorBody }
+
+func (e agentInputRefused) Error() string { return e.body.Message }
+
 // requirePerm refuses a device lacking the row's permission; agent input also needs the global
 // switch.
 func (s *Server) requirePerm(rt route, next deviceHandler) deviceHandler {
@@ -64,14 +82,8 @@ func (s *Server) requirePerm(rt route, next deviceHandler) deviceHandler {
 				return
 			}
 		case permAgentInput:
-			if !s.agentInputGlobal() {
-				writeJSON(w, http.StatusForbidden, errorBody{Code: codeAgentInputOff, Reason: "global",
-					Message: i18n.T("backend.space.mobileweb.agentInputOffGlobal.body", nil)})
-				return
-			}
-			if !dev.CanAgentInput {
-				writeJSON(w, http.StatusForbidden, errorBody{Code: codeAgentInputOff, Reason: "device",
-					Message: i18n.T("backend.space.mobileweb.agentInputOffDevice.body", nil)})
+			if body, off := s.agentInputRefusal(dev); off {
+				writeJSON(w, http.StatusForbidden, body)
 				return
 			}
 		}
@@ -179,13 +191,38 @@ type taskStepRequest struct {
 	FromStepID string `json:"fromStepId"`
 }
 
-var errFromStep = errors.New("fromStepId is required")
+var (
+	errFromStep     = errors.New("fromStepId is required")
+	errStatusFields = errors.New("taskId and statusId are required")
+)
 
 func (q taskStepRequest) validate() error {
 	if q.FromStepID == "" {
 		return errFromStep
 	}
 	return nil
+}
+
+// taskStatusRequest is a hand status change: a label only, so it needs the write flag alone.
+type taskStatusRequest struct {
+	TaskID   string `json:"taskId"`
+	StatusID string `json:"statusId"`
+}
+
+type taskStatusResult struct {
+	TaskID   string `json:"taskId"`
+	StatusID string `json:"statusId"`
+}
+
+func (s *Server) handleTaskStatus(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskStatusRequest) (taskStatusResult, error) {
+		if req.TaskID == "" || req.StatusID == "" {
+			return taskStatusResult{}, badRequest(errStatusFields)
+		}
+		auditAdd(r, "task", req.TaskID, "status", req.StatusID)
+		t, err := wr.SetTaskStatus(ctx, req.TaskID, req.StatusID)
+		return taskStatusResult{TaskID: t.ID, StatusID: t.StatusID}, err
+	})(w, r, d)
 }
 
 type taskStepResult struct {
@@ -222,13 +259,30 @@ func (s *Server) handleShelfMove(w http.ResponseWriter, r *http.Request, d repos
 	})(w, r, d)
 }
 
+// stepMoveRequest is the phone's step move. It omits closeSessions: closing a live terminal is
+// agent control, so the field answers 400 here.
+type stepMoveRequest struct {
+	TaskID     string  `json:"taskId"`
+	StepID     string  `json:"stepId"`
+	FromStepID string  `json:"fromStepId"`
+	Notes      *string `json:"notes,omitempty"`
+}
+
+// handleTaskStep: notes become the next agent's prompt, so they need the agent input pair.
 func (s *Server) handleTaskStep(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
-	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req adewire.SetTaskStepArgs) (taskStepResult, error) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req stepMoveRequest) (taskStepResult, error) {
 		if req.FromStepID == "" {
 			return taskStepResult{}, badRequest(errFromStep)
 		}
+		if req.Notes != nil {
+			if body, off := s.agentInputRefusal(d); off {
+				return taskStepResult{}, agentInputRefused{body}
+			}
+		}
 		auditAdd(r, "task", req.TaskID, "from", req.FromStepID, "to", req.StepID)
-		t, err := wr.SetTaskStep(ctx, req)
+		t, err := wr.SetTaskStep(ctx, adewire.SetTaskStepArgs{
+			TaskID: req.TaskID, StepID: req.StepID, FromStepID: req.FromStepID, Notes: req.Notes,
+		})
 		return taskStepResult{TaskID: t.ID, StepID: t.EntryStepID}, err
 	})(w, r, d)
 }

@@ -179,6 +179,7 @@ func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
 		Env:       env,
 		Agent:     agent,
 		Script:    scriptRun != "",
+		RunID:     scriptRun,
 		OnEnd:     onEnd,
 	}, args.WindowKey, args.TerminalID, tap, onExit)
 	if err != nil {

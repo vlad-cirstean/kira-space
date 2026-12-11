@@ -16,7 +16,6 @@ async function firstGutterNumber(page: Page): Promise<string> {
   await grid.evaluate((el) => {
     el.scrollTop = 0;
   });
-  await page.waitForTimeout(50);
   return (await page.locator('[data-testid="grid-gutter-cell"]').first().innerText()).trim();
 }
 

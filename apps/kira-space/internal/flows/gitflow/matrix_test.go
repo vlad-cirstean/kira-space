@@ -98,9 +98,9 @@ func TestStalledStreamBlocksOnlyItsOwnConnection(t *testing.T) {
 	idB := openOn(t, other, repo.Dir).RepoID
 
 	stalled := r.gs.Stream("graph.stream", m{"repoId": idA}, 0)
-	// No signal says the stream holds its walk yet; a git log plus parse of 3 commits takes a few
-	// ms.
-	time.Sleep(150 * time.Millisecond)
+	// Walk.Stream holds the walk mutex for as long as it runs, so a goroutine inside it means the
+	// stream holds its walk.
+	testx.WaitBlocked(t, wait, "", "(*Walk).Stream", 1)
 	loaded := make(chan error, 1)
 	go func() { loaded <- r.gs.Request("graph.loadMore", gitrpc.GraphLoadMoreParams{RepoID: idA}, nil) }()
 	select {
@@ -270,6 +270,26 @@ func TestTwoRepositoriesShareNothing(t *testing.T) {
 	wireErr(t, other, "commit.detail", gitrpc.CommitDetailParams{RepoID: idB, SHA: onlyInA})
 }
 
+// stableGoroutines returns the goroutine count once it has not changed across several GC'd samples.
+func stableGoroutines() int {
+	deadline := time.Now().Add(5 * time.Second)
+	last, same := -1, 0
+	for time.Now().Before(deadline) {
+		runtime.GC()
+		n := runtime.NumGoroutine()
+		if n == last {
+			same++
+		} else {
+			last, same = n, 0
+		}
+		if same >= 4 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return last
+}
+
 func goroutinesSettled(before int) (after int, ok bool) {
 	const margin = 5
 	deadline := time.Now().Add(5 * time.Second)
@@ -329,9 +349,8 @@ func TestConnectionCyclesLeakNothing(t *testing.T) {
 		gs.Close()
 	}
 	cycle()
-	runtime.GC()
-	time.Sleep(50 * time.Millisecond)
-	before := runtime.NumGoroutine()
+	// Background goroutines of the warm-up cycle may still be exiting: settle before sampling.
+	before := stableGoroutines()
 	for i := 0; i < 20; i++ {
 		cycle()
 	}

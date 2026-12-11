@@ -1,20 +1,25 @@
 import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
+import { storeToRefs } from 'pinia';
 import { computed, ref } from 'vue';
+import { useAuthStore } from './auth';
 import { newIntentKey, useAdeWrites } from './useAdeWrites';
-import type { PlanCard } from './useAgentsModel';
+import type { PhoneTask } from './usePhoneBoard';
 
 export type TaskIntent = 'back' | 'next' | 'start';
 
-const currentStepId = (c: PlanCard): string =>
+const currentStepId = (c: PhoneTask): string =>
   c.progress.finished ? 'done' : (c.progress.step?.id ?? c.task.entryStepId);
 
-export function useTaskActions(card: () => PlanCard) {
+export function useTaskActions(card: () => PhoneTask) {
   const writes = useAdeWrites();
   const intent = ref<TaskIntent | null>(null);
   const surface = useTaskAction();
   const error = computed(() => surface.error.value ?? '');
   const notes = ref('');
+  // Notes become the next agent's prompt: the server refuses them without agent input.
+  const { permissions } = storeToRefs(useAuthStore());
+  const canNote = computed(() => permissions.value.agentInput);
   let key = newIntentKey();
 
   const stepName = computed(() => card().progress.step?.name ?? '');
@@ -102,7 +107,7 @@ export function useTaskActions(card: () => PlanCard) {
           fromStepId: from,
           stepId: target.id,
           key,
-          ...(notes.value.trim() ? { notes: notes.value.trim() } : {}),
+          ...(canNote.value && notes.value.trim() ? { notes: notes.value.trim() } : {}),
         });
       } else if (intent.value === 'start' && startKind.value === 'run') {
         await writes.startRun.mutateAsync({ taskId: c.task.id, fromStepId: from, key });
@@ -113,5 +118,5 @@ export function useTaskActions(card: () => PlanCard) {
     });
   }
 
-  return { intent, error, notes, busy, dialog, startKind, ask, cancel, confirm };
+  return { intent, error, notes, canNote, busy, dialog, startKind, ask, cancel, confirm };
 }

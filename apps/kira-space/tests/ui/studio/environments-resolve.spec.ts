@@ -132,7 +132,8 @@ test('with no environment active the collection default is sent and the status i
     env: '',
   });
   const status = page.locator('[data-testid="status-environment"]');
-  await expect(status).toContainText('No environment');
+  await expect(status).toHaveText('');
+  await expect(status).toHaveAttribute('aria-label', 'Active environment: No environment');
   await expect(status).toHaveAttribute('data-value', '');
   await expect(picker(page)).toContainText('No environment');
   const calls = await sent();

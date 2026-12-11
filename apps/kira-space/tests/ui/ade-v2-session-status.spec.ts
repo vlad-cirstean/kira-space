@@ -51,7 +51,6 @@ const sessionsControl = (key: 'background' | 'unseen' | 'seen') => [
 ];
 
 const tabIcon = (page: Page) => page.locator(`${t('ade-session-tab-tk01')} [data-activity]`);
-const item = (page: Page) => page.locator(t('status-agents'));
 const cardState = (page: Page) =>
   page.locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-sessions')}`);
 
@@ -65,7 +64,6 @@ test('contract: a Stop with background tasks left keeps the session working unti
   await emitAgentEvent(page, TERMINAL, 'UserPromptSubmit');
   await emitAgentEvent(page, TERMINAL, 'Stop', '', { background: 2 });
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'working');
-  await expect(item(page)).toHaveAttribute('data-kind', 'working');
   await expect(cardState(page)).toHaveAttribute('data-state', 'running');
 
   await emitAgentEvent(page, TERMINAL, 'PreToolUse', '', { agentId: 'a1' });
@@ -75,7 +73,6 @@ test('contract: a Stop with background tasks left keeps the session working unti
   await emitAgentEvent(page, TERMINAL, 'UserPromptSubmit');
   await emitAgentEvent(page, TERMINAL, 'Stop', '', { background: 0 });
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'idle');
-  await expect(item(page)).toHaveAttribute('data-kind', 'idle');
 });
 
 test('contract: a window opened after the last event reads the background count from the wire', async ({
@@ -84,15 +81,12 @@ test('contract: a window opened after the last event reads the background count 
   const { window: page } = await openPlan(relaunch, sessionsControl('background'));
   await openSessions(page, 'T_bill');
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'working');
-  await expect(item(page)).toHaveAttribute('data-kind', 'working');
 });
 
 test('contract: a finished session nobody viewed shows unseen everywhere until its pane is shown', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, sessionsControl('unseen'));
-  await expect(item(page)).toHaveText('1 agent · 1 unseen');
-  await expect(item(page)).toHaveAttribute('data-kind', 'unseen');
   await expect(cardState(page)).toHaveAttribute('data-state', 'unseen');
   await openSessions(page, 'T_bill');
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'unseen');
@@ -114,6 +108,5 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   control.respond(IPC.adeTaskSessions, sessionsAt('seen'));
   await emitSessions(page);
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'idle');
-  await expect(item(page)).toHaveText('1 agent');
   await expect(cardState(page)).toHaveAttribute('data-state', 'finished');
 });

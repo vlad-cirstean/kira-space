@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/google/renameio/v2"
@@ -34,6 +35,8 @@ func (s *system) prepare(p Policy, rt Runtime) (Prepared, error) {
 			return Prepared{}, err
 		}
 		proxyURL = u
+		// The profile admits loopback only on the run's ports, the proxy's included.
+		p.Ports = append(slices.Clone(p.Ports), s.proxy.p.Load().Port())
 	}
 	pr := Prepared{Profile: Profile(p, rt), Env: Env(p, rt, proxyURL)}
 	pr.AddDirs, pr.Disallowed = Flags(p, rt.Provider)

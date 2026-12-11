@@ -202,6 +202,7 @@ func (noGhLocator) Locate(string) (string, []string, bool) {
 type App struct {
 	t         *testing.T
 	runnerSrc string
+	runnerVer string // daemon version of the next boot; "" is runnerVersion
 	// hostStandIn is the engine behind the Docker hosts; nil without WithHosts.
 	hostStandIn *standIn
 	// Root is the short temp root: t.TempDir paths on macOS exceed the 104-byte unix socket limit.
@@ -307,10 +308,12 @@ func New(t *testing.T, opts ...Opt) *App {
 	a.writeScenarioFile()
 	useDockerHost(t)
 	a.build()
-	t.Cleanup(a.stop)
+	// Cleanups run last in, first out: the app stops first, then the daemons it left, so a stopping
+	// app cannot start a daemon again behind the kill.
 	if runnerSrc != "" {
 		t.Cleanup(a.stopRunner)
 	}
+	t.Cleanup(a.stop)
 	return a
 }
 

@@ -1,19 +1,28 @@
 <script setup lang="ts">
 import EmptyState from '@theme/components/EmptyState.vue';
-import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Alert } from '@theme/components/ui/alert';
 import { t } from '@theme/i18n';
 import QueryState from '@workbench/components/QueryState.vue';
-import { ref } from 'vue';
-import { useAgentsModel } from '../state/useAgentsModel';
-import PlanTaskCard from './PlanTaskCard.vue';
+import PhonePlanBand from '../components/PhonePlanBand.vue';
+import PhoneTaskRow from '../components/PhoneTaskRow.vue';
+import { usePhoneBoard } from '../state/usePhoneBoard';
 
-const { model, boardQuery } = useAgentsModel();
-const open = ref<string | null>(null);
+// The desktop Plan's own timeline: same order, bands and labels. A day with no task is hidden,
+// except Today.
+const { model, boardQuery, settingsQuery, nowMs } = usePhoneBoard();
 </script>
 
 <template>
   <section class="flex flex-col" data-testid="plan-screen">
+    <QueryState :query="settingsQuery" variant="inline" :is-empty="() => false">
+      <template #loading><span /></template>
+      <template #error>
+        <Alert variant="warn" strip data-testid="plan-settings-error">{{
+          t('mobile.plan.settingsError.error')
+        }}</Alert>
+      </template>
+      <span />
+    </QueryState>
     <QueryState :query="boardQuery" :is-empty="() => false">
       <template #error>
         <Alert variant="error" strip data-testid="plan-error">{{
@@ -21,7 +30,7 @@ const open = ref<string | null>(null);
         }}</Alert>
       </template>
       <EmptyState
-        v-if="model && !model.plan.length"
+        v-if="model && !model.groups.some((g) => g.tasks.length)"
         fill
         icon="tasklist"
         data-testid="plan-empty"
@@ -29,16 +38,23 @@ const open = ref<string | null>(null);
         :description="t('mobile.plan.list.emptyHint')"
       />
       <template v-else-if="model">
-        <div v-for="group in model.plan" :key="group.key" data-testid="plan-group">
-          <SectionHeading :label="group.label" />
+        <div
+          v-for="{ band, tasks } in model.groups"
+          :key="band.key"
+          data-testid="plan-group"
+          :data-band="band.label"
+        >
+          <PhonePlanBand :band="band" />
           <ul class="m-0 flex list-none flex-col p-0">
-            <PlanTaskCard
-              v-for="card in group.cards"
-              :key="card.task.id"
-              :card="card"
-              :open="open === card.task.id"
-              @toggle="open = open === card.task.id ? null : card.task.id"
-            />
+            <PhoneTaskRow v-for="task in tasks" :key="task.task.id" :task="task" :now-ms="nowMs" />
+            <li
+              v-if="!tasks.length"
+              class="px-3 py-4 text-kira-md text-subtle"
+              data-testid="plan-band-empty"
+              >{{
+                t('mobile.plan.band.today.empty')
+              }}</li
+            >
           </ul>
         </div>
       </template>

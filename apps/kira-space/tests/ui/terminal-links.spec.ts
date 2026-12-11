@@ -3,28 +3,15 @@ import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { repoRowById } from './support/repoRows';
+import { openRepoTerminal, repoTerminalControl, TERMINAL_REPO } from './support/repoTerminal';
 
 // Cmd/Ctrl-click opens a terminal link. Backend half: appflow TestTerminalLinkOpen.
-
-const REPO = {
-  id: 'repo-1',
-  name: 'demo-repo',
-  root: '/tmp/demo-repo',
-  repoId: '/tmp/demo-repo',
-  sortOrder: 1,
-  color: 'none',
-  createdAt: '2026-01-01T00:00:00.000Z',
-};
 
 registerTerminalLinkScenarios(
   { test, contract, ipc: IPC },
   {
-    extraBase: [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }],
-    openTerminal: async (page) => {
-      await repoRowById(page, REPO.id).click();
-      await page.locator('[data-testid="tab-strip-new"]').click();
-    },
+    extraBase: [{ channel: IPC.codeWorkspaceListRepos, response: [TERMINAL_REPO] }],
+    openTerminal: openRepoTerminal,
   },
 );
 
@@ -34,14 +21,9 @@ test('container resizes that keep the grid send no resize; a real change sends o
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({
-    control: [
-      { channel: IPC.codeWorkspaceListRepos, response: [REPO] },
-      { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
-      { channel: IPC.terminalResize, response: null },
-    ],
+    control: repoTerminalControl({ channel: IPC.terminalResize, response: null }),
   });
-  await repoRowById(page, REPO.id).click();
-  await page.locator('[data-testid="tab-strip-new"]').click();
+  await openRepoTerminal(page);
   const host = page.locator('[data-testid="repo-terminal-host"]');
   await expect(host.locator('.xterm-rows')).toBeVisible();
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);

@@ -8,6 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/catfile"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
@@ -53,9 +54,10 @@ type RepoEntry struct {
 	catfileMu sync.Mutex
 	catfile   *catfile.Session
 
-	detail *detailCache
-	diff   *diffCache
-	refs   *refsCache
+	detail     *detailCache
+	diff       *diffCache
+	refs       *refsCache
+	branchList *branchListCache
 	// mergeBases caches merge-base for RangeFiles's callers; dropped on refsChanged and
 	// invalidateAfterWrite.
 	mergeBases *mergeBaseCache
@@ -129,6 +131,7 @@ func newRepoEntry(
 		detail:          newDetailCache(),
 		diff:            newDiffCache(diffCacheCapBytes),
 		refs:            newRefsCache(),
+		branchList:      newValueCache[[]porcelain.BranchListRow](),
 		mergeBases:      newMergeBaseCache(),
 		meta:            newEntryMeta(),
 		head:            summary.Head,
@@ -184,6 +187,7 @@ func (e *RepoEntry) note(sig gitclient.Signal) {
 		e.cacheGen.Add(1)
 		e.detail.dropAll()
 		e.refs.drop()
+		e.branchList.drop()
 		e.mergeBases.dropAll()
 		e.rangeCount.drop()
 		e.headMu.Lock()
@@ -287,6 +291,7 @@ func (e *RepoEntry) invalidateAfterWrite() {
 	e.cacheGen.Add(1)
 	e.detail.dropAll()
 	e.refs.drop()
+	e.branchList.drop()
 	e.mergeBases.dropAll()
 	e.rangeCount.drop()
 	e.meta.drop()
@@ -372,6 +377,7 @@ func (e *RepoEntry) teardown() {
 	e.detail.dropAll()
 	e.diff.clear()
 	e.refs.drop()
+	e.branchList.drop()
 	e.mergeBases.dropAll()
 	e.rangeCount.drop()
 

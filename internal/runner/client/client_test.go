@@ -194,7 +194,7 @@ func TestApplyDropsSeenSeqs(t *testing.T) {
 	st := &AttachStream{st: nopRW{}, br: bufio.NewReader(strings.NewReader(""))}
 	acks := 0
 	for _, seq := range []uint64{5, 3, 6, 6, 4, 8} {
-		s.apply(st, &proto.Record{Session: "s", Seq: seq}, &acks)
+		s.apply(st, &proto.Record{Session: "s", Seq: seq}, &acks, false)
 	}
 	var got []uint64
 	for _, r := range rec.recs {
@@ -355,7 +355,7 @@ func TestSessionControls(t *testing.T) {
 	if err := pty.HookReply(1, []byte("{}")); err != nil { // no waiting hook: the daemon drops it
 		t.Fatal(err)
 	}
-	env, err := c.HookEnv(ctx)
+	env, err := c.HookEnv(ctx, "pty")
 	if err != nil || env.Socket == "" || env.Token == "" {
 		t.Fatalf("HookEnv = %+v, %v", env, err)
 	}

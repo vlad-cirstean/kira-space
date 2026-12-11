@@ -106,7 +106,7 @@ func (w *Wired) wireHostsSvc(repositories *repos.Repos) {
 	}
 	if w.HostsMgr != nil {
 		svc.Runtime = w.HostsMgr
-		w.HostsMgr.OnChange = func(string, hostspkg.Info) { bridge.PublishHosts(svc) }
+		w.HostsMgr.SetOnChange(func(string, hostspkg.Info) { bridge.PublishHosts(svc) })
 	}
 	w.HostsSvc = svc
 }

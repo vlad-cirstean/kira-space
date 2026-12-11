@@ -1,31 +1,33 @@
 <script setup lang="ts">
 import { t } from '@theme/i18n';
-import type { PickerGroup, PickerOption } from '../../lib/pickerOptions';
+import type {
+  PickerGroup,
+  PickerOption,
+  PickerStateProps,
+  PickerTriggerProps,
+} from '../../lib/pickerOptions';
 import PickerPopover from './PickerPopover.vue';
 
 // The one branch picker; options come from the caller. `create` offers "Create branch"; `custom`
 // offers "Use {value}" for any ref or sha.
 const props = withDefaults(
-  defineProps<{
-    branches: readonly PickerOption[];
-    groups?: readonly PickerGroup[];
-    placeholder: string;
-    /** Search box text; default "Find a branch". */
-    searchPlaceholder?: string;
-    emptyText?: string;
-    /** Error for a typed new name, or null when valid. */
-    create?: { validate: (name: string) => string | null };
-    custom?: boolean;
-    triggerLabel?: string;
-    triggerDetail?: string;
-    loading?: boolean;
-    error?: string | null;
-    disabled?: boolean;
-    inline?: boolean;
-    size?: 'kira' | 'kira-lg';
-    trigger?: 'field' | 'toolbar';
-    testid: string;
-  }>(),
+  defineProps<
+    PickerStateProps &
+      PickerTriggerProps & {
+        branches: readonly PickerOption[];
+        groups?: readonly PickerGroup[];
+        placeholder: string;
+        /** Search box text; default "Find a branch". */
+        searchPlaceholder?: string;
+        emptyText?: string;
+        /** Error for a typed new name, or null when valid. */
+        create?: { validate: (name: string) => string | null };
+        custom?: boolean;
+        triggerLabel?: string;
+        triggerDetail?: string;
+        testid: string;
+      }
+  >(),
   {
     groups: () => [],
     create: undefined,
@@ -34,10 +36,6 @@ const props = withDefaults(
     emptyText: undefined,
     triggerLabel: undefined,
     triggerDetail: undefined,
-    loading: false,
-    error: null,
-    disabled: false,
-    inline: false,
     size: 'kira-lg',
     trigger: 'field',
   },
@@ -77,7 +75,9 @@ function onCustom(text: string): void {
     "
     :validate="create?.validate"
     :loading="loading"
+    :refreshing="refreshing"
     :error="error"
+    :recent-key="recentKey"
     :disabled="disabled"
     :inline="inline"
     :size="size"

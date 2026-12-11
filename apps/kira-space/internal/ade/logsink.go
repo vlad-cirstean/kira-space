@@ -15,6 +15,11 @@ import (
 // ms).
 const logFlushInterval = 250 * time.Millisecond
 
+const (
+	hiddenOutputText = "output hidden: secret mask unreadable"
+	gapText          = "earlier output was dropped by the runner while the app was closed"
+)
+
 // Log streams on the wire.
 const (
 	logStdout = "stdout"
@@ -30,6 +35,8 @@ type logSink struct {
 
 	// mask hides the app's agent-setting secrets in stored lines; nil masks nothing.
 	mask *secrets.Masker
+	// hidden drops stdout and stderr: the sealed mask of an adopted run did not decrypt.
+	hidden bool
 
 	flushMu sync.Mutex
 	mu      sync.Mutex
@@ -49,8 +56,23 @@ func (s *logSink) setMask(m *secrets.Masker) {
 	s.mu.Unlock()
 }
 
+// hide stops the sink from storing output and says why once.
+func (s *logSink) hide() {
+	s.mu.Lock()
+	s.hidden = true
+	s.mu.Unlock()
+	s.add(logEvent, hiddenOutputText)
+}
+
+// gap notes output the runner dropped while the app was closed.
+func (s *logSink) gap() { s.add(logEvent, gapText) }
+
 func (s *logSink) add(stream, text string) {
 	s.mu.Lock()
+	if s.hidden && stream != logEvent {
+		s.mu.Unlock()
+		return
+	}
 	text = s.mask.Mask(text)
 	s.pending = append(s.pending, repos.AdeLogChunk{At: s.b.deps.Now().UnixMilli(), Stream: stream, Text: text})
 	if stream == logStderr && strings.TrimSpace(text) != "" {

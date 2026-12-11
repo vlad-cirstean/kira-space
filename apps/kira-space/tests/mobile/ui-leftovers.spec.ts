@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { openPlanCard } from './support/planCard';
 
 // Touch sizes, shared loading and chip primitives on the phone.
 
@@ -22,11 +23,7 @@ test.describe('paired phone', () => {
   });
 
   test('plan step buttons and the later add row are touch sized', async ({ page }) => {
-    await page.locator(t('tab-plan')).click();
-    const card = page
-      .locator(t('plan-task'))
-      .filter({ hasText: 'Cart total test fails intermittently' });
-    await card.locator('button').first().click();
+    await openPlanCard(page);
     await expectTouch(page, ['plan-step-back', 'plan-step-next']);
     await page.locator(t('tab-later')).click();
     await expectTouch(page, ['later-add', 'later-add-submit']);
@@ -51,7 +48,7 @@ test.describe('paired phone', () => {
   test('Needs badges and Plan chips render the shared pieces', async ({ page }) => {
     await expect(page.locator(`${t('needs-item')} [data-slot="badge"]`).first()).toBeVisible();
     await page.locator(t('tab-plan')).click();
-    await expect(page.locator(`${t('plan-task')} ${t('ade-chip')}`).first()).toBeVisible();
+    await expect(page.locator(`${t('plan-task')} [data-slot="badge"]`).first()).toBeVisible();
   });
 
   test('plan progress renders the shared Progress with a percent label', async ({ page }) => {

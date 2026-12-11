@@ -88,7 +88,7 @@ func drive(t testing.TB, c *client.Client, srv *daemon.Server, id string, o driv
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := NewHooks(srv.HooksSockPath(), srv.HookToken())
+	h := NewHooks(srv.HooksSockPath(), srv.HookToken)
 	t.Cleanup(h.Close)
 	posted := postHooks(h, id, o.hooks, !o.lenient)
 	postErr := <-posted

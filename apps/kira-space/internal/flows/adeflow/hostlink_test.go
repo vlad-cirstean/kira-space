@@ -36,7 +36,7 @@ func pullJSON(number int, title, headRef, headOwner, login, mergedAt, sha string
 
 // newHostLinkFixture builds a base repo served at github.com/acme/api over a local ssh stand-in
 // running the server side in the hub directory.
-func newHostLinkFixture(t *testing.T, authFail bool) *hostLinkFixture {
+func newHostLinkFixture(t *testing.T, authFail bool, extraHosts ...string) *hostLinkFixture {
 	t.Helper()
 	// A sandbox may rewrite git@github.com: to https via GIT_CONFIG_* and set its own ssh command.
 	t.Setenv("GIT_CONFIG_COUNT", "0")
@@ -81,7 +81,11 @@ func newHostLinkFixture(t *testing.T, authFail bool) *hostLinkFixture {
 		}
 		return p
 	}
-	auth := fakeagent.GhRule{Match: "auth status", Emit: write("auth.txt", "github.com\n  Logged in to github.com account octocat (keyring)\n")}
+	authText := "github.com\n  Logged in to github.com account octocat (keyring)\n"
+	for _, h := range extraHosts {
+		authText += h + "\n  Logged in to " + h + " account octocat (keyring)\n"
+	}
+	auth := fakeagent.GhRule{Match: "auth status", Emit: write("auth.txt", authText)}
 	if authFail {
 		auth = fakeagent.GhRule{Match: "auth status", Stderr: "You are not logged in to any GitHub hosts. Run gh auth login to authenticate.", Exit: 1}
 	}
@@ -90,6 +94,8 @@ func newHostLinkFixture(t *testing.T, authFail bool) *hostLinkFixture {
 		Gh: []fakeagent.GhRule{
 			{Match: "--version", Emit: write("version.txt", "gh version 2.42.0 (2024-01-08)\n")},
 			auth,
+			{Match: "repos/acme/api/issues/7", Emit: write("i7.json", `{"number":7,"title":"Export fails on empty rows","html_url":"https://github.com/acme/api/issues/7"}`)},
+			{Match: "repos/acme/api/issues/11", Emit: write("i11.json", `{"number":11,"title":"Fix login","html_url":"https://github.com/acme/api/pull/11","pull_request":{}}`)},
 			{Match: "pulls/12/reviews", Emit: write("review.json", "{}")},
 			{Match: "issues/12/comments", Emit: write("comment.json", "{}")},
 			{Match: "head=acme:feat%2Fx", Emit: write("px-list.json", "["+pullJSON(15, "X change", "feat/x", "acme", "sara", "", xTip)+"]")},

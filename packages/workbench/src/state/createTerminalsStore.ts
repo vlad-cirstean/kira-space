@@ -7,7 +7,7 @@ import { promiseTimeout } from '@vueuse/core';
 import { defineStore } from 'pinia';
 import { reactive, toRaw } from 'vue';
 import { TIMING } from '../behaviour/timing';
-import { errorText } from '../bridge/codedError';
+import { errorText, toCodedError } from '../bridge/codedError';
 import { fireAndForget } from '../bridge/fireAndForget';
 import { logError } from '../bridge/log';
 import type { TabTerminalPayload, TerminalAdopt, TerminalHold } from '../bridge/wireTypes';
@@ -257,6 +257,42 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       }
     }
 
+    /** A script run that outlived an app update is still on the runner and waits for a window:
+     * claims it instead of opening a second process. False when nothing waits (`E_CONTRACT`, the
+     * normal case) or the claim failed; the caller then opens as usual. */
+    async function claimRunningScript(
+      tabId: string,
+      codeRepoId: string,
+      cwd: string,
+      command: string,
+      launchKind: TerminalLaunchKind,
+    ): Promise<boolean> {
+      if (!control.terminalClaim) return false;
+      adopting.set(tabId, []);
+      void attachHeadlessTerminal(tabId, launchKind);
+      try {
+        const result = await control.terminalClaim(tabId);
+        byTabId.set(tabId, {
+          tabId,
+          codeRepoId,
+          cwd,
+          command,
+          status: 'running',
+          exitCode: null,
+          error: null,
+          shell: '',
+        });
+        replayAdopted(tabId, result);
+        return true;
+      } catch (err) {
+        adopting.delete(tabId);
+        if (toCodedError(err).code !== 'E_CONTRACT') {
+          logError('terminals', `${tabId}: claim failed`, err);
+        }
+        return false;
+      }
+    }
+
     /** Subscribes before `TerminalService.Open` so no output races the subscription
      * (`terminalId` is the tab id); cwd is canonicalized once. */
     async function openTerminalSession(
@@ -273,6 +309,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       ensureSubscribed();
       lastSize.set(tabId, { cols, rows });
       const cwdCanonical = canonicalPath(cwd);
+      // Registered before the claim awaits so a mount during it sees a session and opens no second.
       byTabId.set(tabId, {
         tabId,
         codeRepoId,
@@ -283,6 +320,12 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
         error: null,
         shell: '',
       });
+      if (
+        scriptId !== '' &&
+        (await claimRunningScript(tabId, codeRepoId, cwdCanonical, command, launchKind))
+      ) {
+        return;
+      }
       if (!sinks.has(tabId)) void attachHeadlessTerminal(tabId, launchKind);
 
       try {

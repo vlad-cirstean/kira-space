@@ -475,7 +475,8 @@ func TestFinishStepStatusEnum(t *testing.T) {
 }
 
 func TestReleaseCancelsBlockedCall(t *testing.T) {
-	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) {}, Space: &fakeSpace{}})
+	space := &fakeSpace{}
+	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) {}, Space: space})
 	t.Cleanup(func() { _ = srv.Close() })
 	cfg, release, err := srv.Register(Grant{Agent: claude.New(), TaskID: "task-1", Space: true})
 	if err != nil {
@@ -490,7 +491,11 @@ func TestReleaseCancelsBlockedCall(t *testing.T) {
 		res, _ := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "worktree.remove", "args": map[string]any{"repo": "block", "branch": "feat/x"}}})
 		done <- res
 	}()
-	time.Sleep(200 * time.Millisecond)
+	testx.WaitUntil(t, 10*time.Second, func() bool { // the call reached the blocking space op
+		space.mu.Lock()
+		defer space.mu.Unlock()
+		return slices.Contains(space.calls, "remove|task-1|block/feat/x|")
+	})
 	release()
 	select {
 	case res := <-done:

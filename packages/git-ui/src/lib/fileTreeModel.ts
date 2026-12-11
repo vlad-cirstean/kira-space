@@ -148,7 +148,7 @@ function finalizeOne(builder: DirBuilder, path: string): FileTreeDirNode {
   return { kind: 'directory', name: builder.name, path, children, fileCount };
 }
 
-export function buildFileTree(files: readonly IndexedFileChange[]): FileTreeNode[] {
+function buildFileTree(files: readonly IndexedFileChange[]): FileTreeNode[] {
   const root = newDir('');
   for (const { change, fileIndex } of files) {
     insertFile(root, {
@@ -191,15 +191,34 @@ export function flattenTreeRows(
   return rows;
 }
 
+interface FilteredTree {
+  readonly filter: string;
+  readonly indexed: IndexedFileChange[];
+  readonly tree: FileTreeNode[];
+}
+
+// Per files array, last filter: the tree view and the step order fold the same list, so one
+// keystroke builds the tree once. A new array (changed list) misses by identity.
+const filteredTrees = new WeakMap<readonly FileChange[], FilteredTree>();
+
+export function filteredTree(files: readonly FileChange[], filter: string): FilteredTree {
+  const hit = filteredTrees.get(files);
+  if (hit?.filter === filter) return hit;
+  const indexed = filterFiles(files, filter);
+  const built = { filter, indexed, tree: buildFileTree(indexed) };
+  filteredTrees.set(files, built);
+  return built;
+}
+
 /** Filtered tree fully expanded in tree mode, the flat sort otherwise. */
 export function orderedFilePaths(
   files: readonly FileChange[],
   filter: string,
   listMode: 'tree' | 'flat',
 ): string[] {
-  const indexed = filterFiles(files, filter);
+  const { indexed, tree } = filteredTree(files, filter);
   if (listMode === 'flat') return buildFlatList(indexed).map((node) => node.path);
-  return flattenTreeRows(buildFileTree(indexed), () => true).flatMap((row) =>
+  return flattenTreeRows(tree, () => true).flatMap((row) =>
     row.kind === 'file' ? [row.node.path] : [],
   );
 }

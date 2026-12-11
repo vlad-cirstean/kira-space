@@ -25,7 +25,7 @@ const (
 // MaxSnapshotBytes caps stored content; larger files gain nothing from a snapshot.
 const MaxSnapshotBytes = 1 << 20
 
-// Compress flate-encodes raw at BestCompression; git's blob oid already checks integrity.
+// Compress flate-encodes raw at DefaultCompression; git's blob oid already checks integrity.
 func Compress(raw []byte) ([]byte, error) {
 	var buf bytes.Buffer
 	w, err := getFlateWriter(&buf)
@@ -42,7 +42,7 @@ func Compress(raw []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// flateWriters reuses BestCompression writers; allocating one costs ~0.3 ms.
+// flateWriters reuses DefaultCompression writers; allocating one costs ~0.3 ms.
 var flateWriters sync.Pool
 
 func getFlateWriter(dst io.Writer) (*flate.Writer, error) {
@@ -50,7 +50,7 @@ func getFlateWriter(dst io.Writer) (*flate.Writer, error) {
 		w.Reset(dst)
 		return w, nil
 	}
-	w, err := flate.NewWriter(dst, flate.BestCompression)
+	w, err := flate.NewWriter(dst, flate.DefaultCompression)
 	if err != nil {
 		return nil, fmt.Errorf("gitreview: flate writer: %w", err)
 	}

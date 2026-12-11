@@ -7,12 +7,15 @@ import { t } from '@theme/i18n';
 import { useOnline } from '@vueuse/core';
 import { useAgentMessageDefaults } from '@workbench/agent/agentInfo';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { lastFrameAt, useServerEvents } from './api/events';
 import { useAgentSessionsStore } from './state/agentSessions';
 import { phoneKey } from './state/usePhoneStatus';
 import TabBar from './TabBar.vue';
 
+const route = useRoute();
+const title = computed(() => t(route.meta.titleKey ?? 'space.common.plan.label'));
 const queryClient = useQueryClient();
 const agentSessions = useAgentSessionsStore();
 const online = useOnline();
@@ -41,11 +44,7 @@ const DOT_LABEL = {
 
 <template>
   <div class="flex h-full flex-col pt-[env(safe-area-inset-top)]" data-testid="app-shell">
-    <DetailHeader
-      as="h1"
-      class="border-b border-border bg-chrome"
-      :title="t('common.module.agents.label')"
-    >
+    <DetailHeader as="h1" class="border-b border-border bg-chrome" :title="title">
       <template #meta>
         <StatusDot
           :tone="DOT[connection]"

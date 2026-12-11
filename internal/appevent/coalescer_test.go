@@ -4,6 +4,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 type flushed struct {
@@ -96,12 +98,14 @@ func TestCoalescerFinishIsLastAndOnce(t *testing.T) {
 		c.Finish("end")
 		c.Finish("again")
 	}()
+	// Finish marked done and waits for the blocked flush; a Push now queues behind it and is
+	// dropped.
+	testx.WaitBlocked(t, 10*time.Second, "sync", ").Finish(", 1)
 	go func() {
 		defer wg.Done()
-		time.Sleep(20 * time.Millisecond)
 		c.Push(2)
 	}()
-	time.Sleep(50 * time.Millisecond)
+	testx.WaitBlocked(t, 10*time.Second, "sync", ").Push(", 1)
 	close(block)
 	wg.Wait()
 	got := s.all()

@@ -14,7 +14,7 @@ test('build start task: board and new task', async ({ relaunch, consoleErrors })
 
   await win.locator(t('ade-add')).click();
   await win.locator(t('ade-nw-title')).fill(STORY.taskTitle);
-  await win.locator(t('ade-nw-jira')).fill('PAY-102');
+  await win.locator(t('ade-nw-link')).fill('PAY-102');
   await expect(win.locator(t('ade-add-popover'))).toBeVisible();
   await shoot(win, 'build-start-capture', consoleErrors);
 });

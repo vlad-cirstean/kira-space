@@ -97,7 +97,8 @@ export {
 } from './readQueries';
 
 // Board state is push-driven (`kira:adetask:board`): the default keeps data fresh. Refetch
-// exceptions: the candidate list (`staleTime: 0`) and a failed optimistic write.
+// exceptions: the candidate list (`staleTime: 0`, cached rows show while it refetches) and a failed
+// optimistic write.
 
 export const workflowYamlKey = ['adetask', 'workflowYaml'] as const;
 export const stepYamlKey = ['adetask', 'stepYaml'] as const;
@@ -113,17 +114,41 @@ export const reviewTargetKey = (windowKey: string) =>
 export const filesWindowTargetKey = (windowKey: string) =>
   ['adetask', 'filesWindowTarget', windowKey] as const;
 
-/** Branches that can join the plan, of one repo or ('') every repo; refetched on every open. */
+/** Branches that can join the plan, of one repo or ('') every repo. Cached rows show at once;
+ * `staleTime: 0` refetches on every open behind them. */
 export function useCandidates(codeRepoId: () => string, enabled: () => boolean) {
   return useQuery(() => ({
     queryKey: candidatesKey(codeRepoId()),
-    queryFn: () => control.adeTaskCandidateBranches({ codeRepoId: codeRepoId() }),
+    queryFn: fetchCandidates,
     staleTime: 0,
-    // Dropped with its last observer: the query function closes over the caller's getters, so a
-    // cached query would keep that scope alive.
-    gcTime: 0,
     enabled: enabled(),
   }));
+}
+
+function fetchCandidates({ queryKey }: { queryKey: ReturnType<typeof candidatesKey> }) {
+  return control.adeTaskCandidateBranches({ codeRepoId: queryKey[2] });
+}
+
+/** Warms the candidate list ahead of an open. */
+export function prefetchCandidates(codeRepoId = ''): Promise<void> {
+  return queryClient.prefetchQuery({
+    queryKey: candidatesKey(codeRepoId),
+    queryFn: fetchCandidates,
+    staleTime: 0,
+  });
+}
+
+/** What pasted text is; the backend reads it offline, so the answer is cached for good. */
+export function useReadLinkText(text: MaybeRefOrGetter<string>) {
+  return useQuery(() => {
+    const v = toValue(text).trim();
+    return {
+      queryKey: ['adetask', 'linkText', v] as const,
+      queryFn: ({ queryKey }: { queryKey: readonly ['adetask', 'linkText', string] }) =>
+        control.adeTaskReadLinkText({ text: queryKey[2] }),
+      enabled: v !== '',
+    };
+  });
 }
 
 export function useRefresh() {
@@ -148,13 +173,16 @@ export function useAddExistingBranch() {
 }
 
 /** The branch a pasted PR or branch link names; read only, so it runs as the user types. */
-export function useResolveHostLink(url: MaybeRefOrGetter<string>) {
+export function useResolveHostLink(
+  url: MaybeRefOrGetter<string>,
+  active: MaybeRefOrGetter<boolean>,
+) {
   return useQuery(() => {
     const u = toValue(url).trim();
     return {
       queryKey: ['adetask', 'hostLink', u] as const,
       queryFn: () => control.adeTaskResolveHostLink({ url: u, taskId: '' }),
-      enabled: u.startsWith('https://'),
+      enabled: toValue(active) && u !== '',
       staleTime: 30_000,
     };
   });

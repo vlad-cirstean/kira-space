@@ -194,7 +194,7 @@ export const PHONE = {
   ],
   note: 'Plain HTTP on a trusted home network only. Off until you turn it on.',
   link: { label: 'How the phone view works', path: 'docs/space/phone/' },
-  shots: ['phone-needs', 'phone-plan', 'phone-terminal', 'phone-activity'],
+  shots: ['phone-needs', 'phone-plan', 'phone-task', 'phone-terminal', 'phone-activity'],
 } as const;
 
 export const BUILD_TEASER = {

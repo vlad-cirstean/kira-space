@@ -11,6 +11,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
+// MaxTaskNameBytes bounds a task title, typed or taken from a host link.
+const MaxTaskNameBytes = 500
+
 // StepKind is 'agent' | 'script' | 'review' | 'manual'.
 type StepKind = string
 
@@ -805,6 +808,14 @@ type CandidateBranch struct {
 	LastCommitAt int64  `json:"lastCommitAt"`
 	RemoteOnly   bool   `json:"remoteOnly"`
 	Mine         bool   `json:"mine"`
+	// Upstream is the tracked remote branch (`origin/feat-x`), "" for none.
+	Upstream string `json:"upstream"`
+	// Current marks the branch checked out in the repo's main worktree.
+	Current bool `json:"current"`
+	// Subject is the tip commit's first line.
+	Subject string `json:"subject"`
+	// Worktree marks a branch checked out in some worktree.
+	Worktree bool `json:"worktree"`
 }
 
 // CandidateBranchesArgs scopes the listing to one repo; empty = every repo.
@@ -972,8 +983,10 @@ type CreateTaskArgs struct {
 	Kind  string `json:"kind,omitempty"`
 	Title string `json:"title"`
 	Jira  *Jira  `json:"jira"`
-	// JiraText is a pasted key or issue link, parsed by ParseJiraRef when Jira is nil.
-	JiraText    string   `json:"jiraText,omitempty"`
+	// LinkText is a pasted tracker link or Jira key: a code host issue or change request link in
+	// any common form, or a Jira key or issue link; the backend reads it and, with no Title,
+	// titles the task from it.
+	LinkText    string   `json:"linkText,omitempty"`
 	HostURL     string   `json:"hostUrl"`
 	Notes       string   `json:"notes"` // first note; '' adds none
 	CodeRepoIDs []string `json:"codeRepoIds"`
@@ -1062,6 +1075,18 @@ type HostLinkArgs struct {
 	TaskID string `json:"taskId"` // '' = new task; ResolveHostLink ignores it
 }
 
+// LinkTextArgs is text a search field holds.
+type LinkTextArgs struct {
+	Text string `json:"text"`
+}
+
+// LinkReading is what pasted text is: kind "changeRequest", "issue", "jira" or "branch" (a tree
+// link), "" for anything else.
+type LinkReading struct {
+	Kind  string `json:"kind"`
+	Label string `json:"label"`
+}
+
 // HostLinkTarget is the branch a pasted link names, before anything is fetched.
 type HostLinkTarget struct {
 	CodeRepoID    string         `json:"codeRepoId"`
@@ -1112,9 +1137,13 @@ type ShelveTaskArgs struct {
 	BeforeID string `json:"beforeId"`
 }
 
-// CaptureTaskArgs adds a title-only task at the top of Later, or of Day.
+// CaptureTaskArgs adds a task at the top of Later, or of Day. A Title that is itself one tracker
+// link is read as Link.
 type CaptureTaskArgs struct {
 	Title string `json:"title"`
+	// Link is a pasted tracker link or Jira key the task is created linked to; an empty Title, or
+	// one equal to Link, takes the link's own title.
+	Link string `json:"link,omitempty"`
 	// Day is the plan day (YYYY-MM-DD) it lands on, at its top; nil is the top of Later.
 	Day *string `json:"day"`
 }

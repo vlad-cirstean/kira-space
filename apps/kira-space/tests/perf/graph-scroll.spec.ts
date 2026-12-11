@@ -25,7 +25,11 @@ const REPO = {
   color: 'none',
   createdAt: '2026-01-01T00:00:00.000Z',
 };
-const sha = (i: number): string => (i + 1).toString(16).padStart(40, '0');
+// Leading bytes must look random like real git ids: `ShaTable` hashes the first 4 bytes, so a
+// zero-padded counter would pile every row into one slot (O(n^2) probing). The odd multiplier is a
+// bijection mod 2^32, so ids stay unique.
+const sha = (i: number): string =>
+  `${(Math.imul(i + 1, 0x9e3779b1) >>> 0).toString(16).padStart(8, '0')}${(i + 1).toString(16).padStart(32, '0')}`;
 const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
 
 test('graph scroll', async ({ relaunch }, info) => {

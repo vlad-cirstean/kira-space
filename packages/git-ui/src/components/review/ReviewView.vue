@@ -6,9 +6,11 @@ import EmptyState from '@theme/components/EmptyState.vue';
  * `resolving`, `error`. Branch arrives via `props.target`, `review.target` or the picker. */
 import { type MessageKey, t } from '@theme/i18n';
 import CatalogText from '@theme/i18n/CatalogText.vue';
+import { refDebounced } from '@vueuse/core';
 import { useAsyncAction } from '@workbench/behaviour/asyncAction';
 import { useLiveRegion } from '@workbench/behaviour/liveRegion';
 import { usePanelHeaderSearch } from '@workbench/behaviour/panelSearch';
+import { TIMING } from '@workbench/behaviour/timing';
 import { errorText } from '@workbench/bridge/codedError';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { BridgeClient } from '../../bridge/client.ts';
@@ -233,6 +235,8 @@ const { workingOnly, showsPanes, pane, emptyNote } = useReviewWorkingOnly(
 // composable that reads `filter` at setup.
 const keep = useReviewKeep({ review, reviewFiles });
 const { filter, filterVisible, stateKey, scrollKeys, forgetBranch } = keep;
+// The input keeps the live value; the lists fold once the typing pauses.
+const listFilter = refDebounced(filter, TIMING.search);
 
 // Type to search: a printable key in the commit list reveals the file filter.
 const { showSearch } = usePanelHeaderSearch(rootEl, {
@@ -303,7 +307,7 @@ const { cursor, canStep, step, reveal } = useReviewStepping({
   reviewFiles,
   committedOrder: () => orderedPaths.value,
   working: () => props.workingChanges,
-  filter: () => filter.value,
+  filter: () => listFilter.value,
   listMode: () => listMode.value,
   shortcuts: () => props.reviewShortcuts === true && showsPanes.value,
   announce,
@@ -357,11 +361,7 @@ onBeforeUnmount(() => {
 const listMode = ref<FileListMode>('tree');
 // Reactive so a host computed reading the navigator refreshes when the list order changes.
 const orderedPaths = computed(() =>
-  orderedFilePaths(
-    (reviewFiles.value?.files.value ?? []).map((entry) => entry.change),
-    filter.value,
-    listMode.value,
-  ),
+  orderedFilePaths(reviewFiles.value?.changes.value ?? [], listFilter.value, listMode.value),
 );
 
 // Saves the session when any snapshot field changes; scheduleSessionSave coalesces same-tick
@@ -501,7 +501,7 @@ useReviewAnnouncements(review, announce);
             :review="review"
             :actions="rowActions"
             :list-mode="listMode"
-            :filter="filter"
+            :filter="listFilter"
             :boundary="rootEl"
             :keep-scroll="scrollKeys?.commits ?? null"
           />
@@ -514,7 +514,7 @@ useReviewAnnouncements(review, announce);
           :store="review.store"
           :actions="filesActions"
           :list-mode="listMode"
-          :filter="filter"
+          :filter="listFilter"
           :working="workingChanges ?? null"
           :committed="!workingOnly"
           :empty-note="emptyNote"

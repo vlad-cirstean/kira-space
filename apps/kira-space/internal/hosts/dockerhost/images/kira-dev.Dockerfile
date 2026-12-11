@@ -3,7 +3,7 @@
 #
 # Pins (bump together, then update each checksum below):
 #   Debian trixie-slim, index digest below; apt from snapshot.debian.org 20261123T000000Z
-#   Node 26.14.0 (Active LTS), Go 1.27.4, bun 1.4.4, uv 0.13.13, Claude Code 2.1.337
+#   Node 26.14.0 (Active LTS), Go 1.27.5, bun 1.4.4, uv 0.13.13, Claude Code 2.1.337
 #
 # Licences of what lands in the image (none is linked into or shipped by Kira): Debian packages
 # under their own licences (git GPL-2.0, bash GPL-3.0, curl curl, jq MIT, ripgrep MIT or Unlicense,
@@ -39,11 +39,11 @@ RUN set -eu; \
 RUN set -eu; \
     case "$TARGETARCH" in \
       amd64) NODE_ARCH=x64;   NODE_SHA=9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1; \
-             GO_SHA=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840; \
+             GO_SHA=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91; \
              BUN_ARCH=x64;     BUN_SHA=bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c; \
              UV_ARCH=x86_64;   UV_SHA=f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9 ;; \
       arm64) NODE_ARCH=arm64; NODE_SHA=99064162db575e6a4cf77a6c34ea278b41d535808078766ec6ebd833915e872b; \
-             GO_SHA=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92; \
+             GO_SHA=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb; \
              BUN_ARCH=aarch64; BUN_SHA=baa6bb36f51d6e58561e02bbea825038a9df454f673d6d776e8bbf86f8c7850e; \
              UV_ARCH=aarch64;  UV_SHA=0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e ;; \
       *) echo "kira-dev: unsupported architecture $TARGETARCH" >&2; exit 1 ;; \
@@ -52,7 +52,7 @@ RUN set -eu; \
     cd /tmp; \
     fetch "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-$NODE_ARCH.tar.xz" node.tar.xz "$NODE_SHA"; \
     tar -xJf node.tar.xz -C /usr/local --strip-components=1 --no-same-owner; \
-    fetch "https://go.dev/dl/go1.27.4.linux-$TARGETARCH.tar.gz" go.tar.gz "$GO_SHA"; \
+    fetch "https://go.dev/dl/go1.27.5.linux-$TARGETARCH.tar.gz" go.tar.gz "$GO_SHA"; \
     tar -xzf go.tar.gz -C /usr/local --no-same-owner; \
     fetch "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-$BUN_ARCH.zip" bun.zip "$BUN_SHA"; \
     unzip -q bun.zip; install -m 0755 "bun-linux-$BUN_ARCH/bun" /usr/local/bin/bun; \

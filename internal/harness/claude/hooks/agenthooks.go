@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/google/renameio/v2"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/localsock"
 )
@@ -34,6 +35,8 @@ type Server struct {
 	onStatusLine    func(string, harness.RateLimits)
 	statusLine      func() bool
 	curlPath        string
+	// fileDir holds the shim and the generated settings: the listener temp dir, or HookOptions.Dir.
+	fileDir string
 
 	ln   *localsock.Listener
 	http *http.Server
@@ -53,7 +56,16 @@ func New(opts harness.HookOptions) (*Server, error) {
 		return nil, fmt.Errorf("claude hooks: %w", err)
 	}
 
-	shimPath := filepath.Join(ln.Dir, "hook")
+	// Files a reattached agent still runs outlive this listener: opts.Dir, when set, holds them.
+	fileDir := ln.Dir
+	if opts.Dir != "" {
+		if err := fileservice.HostPrivate().MkdirAll(opts.Dir); err != nil {
+			_ = ln.Close()
+			return nil, fmt.Errorf("claude hooks: %w", err)
+		}
+		fileDir = opts.Dir
+	}
+	shimPath := filepath.Join(fileDir, "hook")
 	if err := renameio.WriteFile(shimPath, []byte(shimScript), 0o700); err != nil {
 		_ = ln.Close()
 		return nil, fmt.Errorf("claude hooks: write shim: %w", err)
@@ -69,7 +81,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 		_ = ln.Close()
 		return nil, err
 	}
-	hooksPath := filepath.Join(ln.Dir, "hooks.json")
+	hooksPath := filepath.Join(fileDir, "hooks.json")
 	if err := renameio.WriteFile(hooksPath, hooksDoc, 0o600); err != nil {
 		_ = ln.Close()
 		return nil, fmt.Errorf("claude hooks: write hooks.json: %w", err)
@@ -83,7 +95,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 	s := &Server{
 		hooksPath: hooksPath, quotedHooksPath: quotedHooksPath, shimPath: shimPath,
 		quotedShim: quotedShim, onEvent: opts.OnEvent, onStatusLine: opts.OnStatusLine, statusLine: opts.StatusLine,
-		curlPath: curlPath, ln: ln,
+		curlPath: curlPath, fileDir: fileDir, ln: ln,
 	}
 	s.http = &http.Server{
 		Handler:           s.mux(),
@@ -197,8 +209,8 @@ const (
 	EnvHookToken  = "KIRA_AGENT_HOOK_TOKEN"
 )
 
-// Close shuts the HTTP server down with a bounded context and removes the temp directory (shim,
-// hooks.json, socket).
+// Close shuts the HTTP server down with a bounded context and removes the temp directory (socket;
+// shim and settings too without HookOptions.Dir).
 func (s *Server) Close() error {
 	ctx, cancel := context.WithTimeout(context.Background(), closeHTTPGraceTimeout)
 	defer cancel()

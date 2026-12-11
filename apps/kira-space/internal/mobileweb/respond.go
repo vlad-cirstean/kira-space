@@ -40,9 +40,21 @@ func writeRateLimited(w http.ResponseWriter) {
 	writeErrorT(w, http.StatusTooManyRequests, codeRateLimited, "backend.space.mobileweb.tooManyRequests.body")
 }
 
+func refusedBody(err error) (errorBody, bool) {
+	var refused agentInputRefused
+	if !errors.As(err, &refused) {
+		return errorBody{}, false
+	}
+	return refused.body, true
+}
+
 // writeServiceError maps a bridge error to a status; internal failures are logged and answered
 // generically, so the phone never sees paths or driver text.
 func writeServiceError(w http.ResponseWriter, err error) {
+	if body, ok := refusedBody(err); ok {
+		writeJSON(w, http.StatusForbidden, body)
+		return
+	}
 	var ie *ipcerr.Error
 	if errors.As(err, &ie) {
 		switch ie.Code {

@@ -109,11 +109,18 @@ test('an edit lays the graph out again', async ({ relaunch }) => {
   await page.locator(t('ade-wf-add-step-agent')).click();
   const fresh = page.locator(`${t('ade-wf-node')}[data-step-id="agent-step"]`);
   await expect(fresh).toHaveCount(1);
-  const last = await box(node(page, 'release'));
-  const added = await box(fresh);
-  expect(added.y).toBeGreaterThan(last.y);
-  expect(Math.round(added.x + added.width / 2)).toBe(Math.round(last.x + last.width / 2));
-  expect((await box(end)).y).toBeGreaterThan(added.y);
+  // The layout pass runs after the node mounts: wait for the settled geometry, not one read.
+  await expect
+    .poll(async () => {
+      const last = await box(node(page, 'release'));
+      const added = await box(fresh);
+      return {
+        below: added.y > last.y,
+        centred: Math.round(added.x + added.width / 2) === Math.round(last.x + last.width / 2),
+        endBelow: (await box(end)).y > added.y,
+      };
+    })
+    .toEqual({ below: true, centred: true, endBelow: true });
 });
 
 test('contract: a backend workflow with a result loop lays out on one spine', async ({

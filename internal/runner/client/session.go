@@ -21,9 +21,12 @@ type Session struct {
 
 	mu   sync.Mutex
 	last uint64
-	st   *AttachStream
-	err  error
-	done chan struct{}
+	// repaintFrom: the first attach starts at seq 1 and feeds records at or below last to the
+	// handler's Repaint, so a desktop with no screen state can paint what the session held.
+	repaintFrom bool
+	st          *AttachStream
+	err         error
+	done        chan struct{}
 }
 
 // ID is the runner session id.
@@ -97,7 +100,10 @@ func (s *Session) finish(err error) {
 // the client starts a new pump on the next link.
 func (s *Session) pump(conn *Conn) {
 	s.mu.Lock()
-	from := s.last + 1
+	from, repaint := s.last+1, s.repaintFrom
+	if repaint {
+		from = 1
+	}
 	s.mu.Unlock()
 	st, err := conn.Attach(s.id, from)
 	if err != nil {
@@ -105,6 +111,7 @@ func (s *Session) pump(conn *Conn) {
 	}
 	defer st.Close()
 	s.mu.Lock()
+	s.repaintFrom = false // a drop mid-replay resumes from last+1, never repainting twice
 	select {
 	case <-s.done:
 		s.mu.Unlock()
@@ -131,7 +138,7 @@ func (s *Session) pump(conn *Conn) {
 		for _, m := range msgs {
 			switch m := m.(type) {
 			case *proto.Record:
-				if !s.apply(st, m, &sinceAck) {
+				if !s.apply(st, m, &sinceAck, repaint) {
 					return
 				}
 			case *proto.Detached:
@@ -144,11 +151,17 @@ func (s *Session) pump(conn *Conn) {
 
 // apply runs one record through dedupe, handler, persist, ack, in that order. It returns false
 // when the session ended.
-func (s *Session) apply(st *AttachStream, r *proto.Record, sinceAck *int) bool {
+func (s *Session) apply(st *AttachStream, r *proto.Record, sinceAck *int, repaint bool) bool {
 	s.mu.Lock()
 	last := s.last
 	s.mu.Unlock()
 	if r.Seq <= last {
+		if rp, ok := s.h.(Repainter); ok && repaint {
+			if err := rp.Repaint(r); err != nil {
+				s.finish(fmt.Errorf("repaint seq %d: %w", r.Seq, err))
+				return false
+			}
+		}
 		return true // replayed after a reattach
 	}
 	if err := s.h.Apply(r); err != nil {

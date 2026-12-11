@@ -29,7 +29,7 @@ import type {
   SlickEventData,
 } from 'slickgrid';
 import { SlickEventHandler, type SlickHybridSelectionModel, SlickRange } from 'slickgrid';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useSettingsStore } from '../../../state/settings';
 import { useTabsStore } from '../../../state/tabs';
 import { type SelectedCell, useCellSelectionStore } from '../../state/cellSelection';
@@ -572,14 +572,18 @@ function onViewportScroll(): void {
   scrollVelocityTracker.recordOffsetSample(el.scrollTop, now);
 }
 
-// `cancel()` in onUnmounted. TIMING.scrollPersist: a patch landing mid-scroll at 150 ms breaks
-// cell-editor.spec's column scan.
-const persistScroll = useDebounceFn(() => {
+// onBeforeUnmount flushes a due patch, so a tab switch inside the debounce keeps the position.
+// TIMING.scrollPersist: a patch landing mid-scroll at 150 ms breaks cell-editor.spec's column scan.
+let scrollPersistDue = false;
+function persistScrollNow(): void {
+  scrollPersistDue = false;
   const el = viewportEl;
   if (!el) return;
   tabsStore.patchDataTabState(props.tabId, { scrollTop: el.scrollTop, scrollLeft: el.scrollLeft });
-}, TIMING.scrollPersist);
+}
+const persistScroll = useDebounceFn(persistScrollNow, TIMING.scrollPersist);
 function onViewportScrollPersist(): void {
+  scrollPersistDue = true;
   void persistScroll();
 }
 
@@ -1604,11 +1608,15 @@ onMounted(() => {
   if (maskPreviewOn()) refreshMaskTagsAndRerender();
 });
 
+onBeforeUnmount(() => {
+  persistScroll.cancel();
+  if (scrollPersistDue) persistScrollNow();
+});
+
 onUnmounted(() => {
   closeFkPreview();
   unregisterGridHost(props.tabId);
   unregisterOpenEditFlush(props.tabId);
-  persistScroll.cancel();
   if (viewportEl) scrollTrace.unregisterGrid(viewportEl);
   gridRootEl?.removeEventListener('input', onInsertGridInput);
   gridRootEl?.removeEventListener('keydown', onInsertGridKeydown);

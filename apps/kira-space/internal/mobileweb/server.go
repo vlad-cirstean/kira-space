@@ -32,6 +32,8 @@ type Config struct {
 	AgentSessions     func() any
 	// AgentInfo is the active provider's display facts; the phone names the agent from it.
 	AgentInfo func() any
+	// PlanSettings reads the desktop ADE plan settings; nil answers the defaults.
+	PlanSettings func() (PlanSettings, error)
 	// ScriptRuns and Computer are optional: routes answer an empty list and a null Docker.
 	ScriptRuns func(ctx context.Context, limit int) ([]any, error)
 	Computer   func(ctx context.Context) (Computer, error)

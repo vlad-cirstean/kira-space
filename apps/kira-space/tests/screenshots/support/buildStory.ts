@@ -70,6 +70,11 @@ export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnaps
     { channel: IPC.codeWorkspaceListRepos, response: STORY_REPOS },
     { channel: IPC.adeTaskBoard, response: storyBoardFx() },
     { channel: IPC.adeTaskWorkflows, response: storyWorkflows() },
+    // Opening the Sessions tab claims the board's running agent.
+    { channel: IPC.terminalClaim, response: contract('agent-claim', 'TerminalService.Claim') },
+    { channel: IPC.terminalResize, response: null },
+    // The capture popup's branch picker lists candidates on open.
+    { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') },
   ];
   const overridden = new Set(extra.map((s) => s.channel));
   return adeV2Control([...base.filter((s) => !overridden.has(s.channel)), ...extra]);

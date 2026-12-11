@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { flick, startFrames, stopFrames } from '@workbench/testing/ui/perfProbe';
 import { AGENT_PANEL_ON, reviewTest } from '../ui/fixtures';
 import { IPC } from '../ui/support/ipcChannels';
 import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';
@@ -28,6 +29,27 @@ async function timed(page: Page, label: string, act: () => Promise<void>): Promi
   await act();
   await settle(page);
   console.log(`REVIEWUI ${label} ms=${Date.now() - t0}`);
+}
+
+/** Git requests so far, by method, with equal-params repeats flagged (`REVIEWCALLS`). */
+async function gitCalls(page: Page, label: string, from: number): Promise<number> {
+  const { reqs, params } = await page.evaluate(() => {
+    const w = window as unknown as { __kiraGitRequests: string[]; __kiraGitParams: unknown[] };
+    return { reqs: w.__kiraGitRequests.slice(), params: w.__kiraGitParams.slice() };
+  });
+  const by = new Map<string, number>();
+  const dup = new Map<string, number>();
+  reqs.slice(from).forEach((m, i) => {
+    by.set(m, (by.get(m) ?? 0) + 1);
+    const k = `${m} ${JSON.stringify(params[from + i] ?? null)}`;
+    dup.set(k, (dup.get(k) ?? 0) + 1);
+  });
+  console.log(
+    `REVIEWCALLS ${label} total=${reqs.length - from} ${[...by].map(([m, n]) => `${m}=${n}`).join(' ')}`,
+  );
+  for (const [k, n] of dup)
+    if (n > 1) console.log(`REVIEWCALLS ${label} DUP x${n} ${k.slice(0, 160)}`);
+  return reqs.length;
 }
 
 reviewTest('review window, big PR', async ({ relaunch }) => {
@@ -79,8 +101,10 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
     `REVIEWUI files=${N} boot ms=${Date.now() - start} rows=${await rows.count()} dom=${dom}`,
   );
 
+  let seen = await gitCalls(page, 'windowOpen', 0);
   const fileRows = rows.filter({ hasText: '.ts' });
   for (let k = 1; k <= 5; k++) {
+    if (k === 2) seen = await gitCalls(page, 'firstFileOpen', seen);
     await timed(page, 'open', async () => {
       await fileRows.nth(k).click();
       await page
@@ -89,6 +113,7 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
         .waitFor();
     });
   }
+  seen = await gitCalls(page, 'fileSwitch x4', seen);
   for (let k = 0; k < 3; k++) {
     await timed(page, 'mark', () =>
       rows
@@ -99,5 +124,24 @@ reviewTest('review window, big PR', async ({ relaunch }) => {
   }
   await timed(page, 'folderMark', () => page.locator(t('review-folder-check')).nth(1).click());
   await page.locator(t('review-pane-files')).click();
+  const filterStart = Date.now();
   await timed(page, 'filter', () => page.keyboard.type('file12'));
+  // The list may fold after the input settles; wait for the filtered rows.
+  await expect.poll(() => fileRows.first().innerText()).toContain('file12');
+  console.log(`REVIEWUI filterShown ms=${Date.now() - filterStart}`);
+  if (process.env.KIRA_REVIEW_FLICK) {
+    await page.locator(t('review-files-tree')).hover();
+    for (const [label, opts] of [
+      ['down', { startDelta: 120 }],
+      ['up', { startDelta: 120, direction: -1 as const }],
+    ] as const) {
+      await page.waitForTimeout(1000);
+      await startFrames(page);
+      const { distancePx } = await flick(page, opts);
+      const f = await stopFrames(page);
+      console.log(
+        `REVIEWFLICK files=${N} ${label} ${Math.round(distancePx)}px p50=${f.p50Ms.toFixed(0)} p95=${f.p95Ms.toFixed(0)} max=${f.maxMs.toFixed(0)} over50=${f.over50Ms} over100=${f.over100Ms}`,
+      );
+    }
+  }
 });

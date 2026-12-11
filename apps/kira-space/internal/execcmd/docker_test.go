@@ -14,7 +14,7 @@ func dockerRender(t *testing.T, wt, line string) (Result, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return renderDocker(s.Stages[0][0].Argv, RenderCtx{Worktree: wt})
+	return pinned(renderDocker)(s.Stages[0][0].Argv, RenderCtx{Worktree: wt})
 }
 
 func TestDockerRunKeepsCommandFlags(t *testing.T) {

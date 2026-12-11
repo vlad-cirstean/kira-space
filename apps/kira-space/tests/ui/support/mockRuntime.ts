@@ -8,6 +8,7 @@ import {
   resolveWailsRuntimeJsPath,
   emitWailsEvent as sharedEmitWailsEvent,
   installControlMocks as sharedInstallControlMocks,
+  waitForWailsListener as sharedWaitForWailsListener,
 } from '@workbench/testing/ui/mockRuntime';
 import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
 import { STUDIO_TAB_KIND_MODE, type StudioTabKind } from '../../../frontend/src/state/tabDomain';
@@ -30,6 +31,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   captureWindowItem: 'CaptureService.WindowItem',
   captureConfirm: 'CaptureService.Confirm',
   captureDismiss: 'CaptureService.Dismiss',
+  captureReady: 'CaptureService.Ready',
   captureStatus: 'CaptureService.Status',
   settingsGetAll: 'SettingsService.GetAll',
   settingsSet: 'SettingsService.Set',
@@ -226,6 +228,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskCandidateBranches: 'AdeTaskService.CandidateBranches',
   adeTaskAddExistingBranch: 'AdeTaskService.AddExistingBranch',
   adeTaskResolveHostLink: 'AdeTaskService.ResolveHostLink',
+  adeTaskReadLinkText: 'AdeTaskService.ReadLinkText',
   adeTaskAddHostLink: 'AdeTaskService.AddHostLink',
   adeTaskUpdateTask: 'AdeTaskService.UpdateTask',
   adeTaskAddTaskRepo: 'AdeTaskService.AddTaskRepo',
@@ -648,6 +651,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   }),
   [IPC.terminalAgentSessions]: JSON.stringify({ sessions: [] }),
   [IPC.captureWindowItem]: 'null',
+  [IPC.captureReady]: 'null',
   [IPC.captureStatus]: JSON.stringify({ state: 'active', accelerator: 'CmdOrCtrl+Shift+K' }),
   [IPC.adeTaskReviewWindowTarget]: 'null',
   [IPC.adeTaskFilesWindowTarget]: 'null',
@@ -741,6 +745,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.proofCommitShotClip]: '{"count":0}',
   [IPC.proofCloseShotClip]: 'null',
   [IPC.adeTaskRepos]: '{"repos":[],"folders":[]}',
+  [IPC.adeTaskReadLinkText]: '{"kind":"","label":""}',
   [IPC.adeTaskSessions]: '{"sessions":[]}',
   [IPC.repoConfigList]: '{"dir":"","files":[]}',
   [IPC.queriesHistoryRecord]: 'null',
@@ -916,3 +921,4 @@ function emulateAdeTaskPush(page: Page): void {
 }
 
 export const emitWailsEvent = sharedEmitWailsEvent;
+export const waitForWailsListener = sharedWaitForWailsListener;

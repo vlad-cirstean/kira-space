@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
@@ -232,5 +234,56 @@ func TestShimInertForPlainClaude(t *testing.T) {
 	time.Sleep(time.Second)
 	if got := app.Events.Since(mark, "kira:agent:event"); len(got) != 0 {
 		t.Fatalf("listener received %d hook events from a plain claude, want 0", len(got))
+	}
+}
+
+// TestRunnerAgentSurvivesRestart quits the app under a live agent on the runner and checks the
+// reattached agent still reports its hooks: the shim and its settings outlive the temp dir.
+func TestRunnerAgentSurvivesRestart(t *testing.T) {
+	f := newAdeFixtureWith(t, nil, flowharness.WithRunner())
+	f.saveWorkflow(t, "flow", manualStepYAML)
+	task := f.createTask(t, "flow")
+	b, err := f.W.AdeTask.Board(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row adewire.Branch
+	for _, br := range b.Branches {
+		if br.TaskID == task.ID && br.CodeRepoID == f.repoID {
+			row = br
+		}
+	}
+	br, err := f.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/survive"})
+	if err != nil || br.Worktree == "" {
+		t.Fatalf("SetTaskBranch = %+v, %v", br, err)
+	}
+	launch, err := f.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.seedClaudeJSON(t, f.repo.Dir, launch.Cwd)
+	mark := f.Events.Mark()
+	f.openAgent(t, launch.TerminalID, launch.Cwd, launch.Command)
+	f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", 60*time.Second)
+	time.Sleep(2 * time.Second)
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word pong."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitAgentEvent(t, mark, launch.TerminalID, "Stop", 90*time.Second)
+
+	f.Restart()
+	mark = f.Events.Mark()
+	time.Sleep(2 * time.Second)
+	file := filepath.Join(launch.Cwd, "base.txt")
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{
+		SessionID: launch.SessionID,
+		Message:   "With the Read tool, read " + file + ", then reply done.",
+	}); err != nil {
+		t.Fatalf("Send after restart: %v", err)
+	}
+	f.waitAgentEvent(t, mark, launch.TerminalID, "PreToolUse", 90*time.Second)
+	f.waitAgentEvent(t, mark, launch.TerminalID, "Stop", 90*time.Second)
+	if out := string(f.W.TermRegistry.HeldOutput(launch.TerminalID)); strings.Contains(out, "hook error") {
+		t.Fatalf("terminal output after the restart holds a hook error:\n%s", out)
 	}
 }

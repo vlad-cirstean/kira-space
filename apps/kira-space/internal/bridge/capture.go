@@ -3,15 +3,14 @@ package bridge
 import (
 	"context"
 	"log/slog"
-	"strconv"
 	"strings"
 	"sync"
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -69,7 +68,6 @@ type CaptureService struct {
 
 type captureEntry struct {
 	item CaptureItem
-	jira *adewire.Jira
 }
 
 type CaptureItem struct {
@@ -122,6 +120,24 @@ func (s *CaptureService) Status(context.Context) (shell.HotkeyState, error) {
 	return s.Binding.State(), nil
 }
 
+// Ready is the popup saying its page is mounted: focus it, so the first key lands in its title. A
+// stale or closed key is a no-op, as the window may be closing.
+func (s *CaptureService) Ready(_ context.Context, args CaptureWindowArgs) error {
+	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
+		return err
+	}
+	if !IsCaptureKey(args.WindowKey) {
+		return ipcerr.Contract("windowKey is not a capture window")
+	}
+	s.mu.Lock()
+	open := s.key == args.WindowKey
+	s.mu.Unlock()
+	if open && s.FocusWindow != nil {
+		s.FocusWindow(args.WindowKey)
+	}
+	return nil
+}
+
 func (s *CaptureService) Dismiss(_ context.Context, args CaptureWindowArgs) error {
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
 		return err
@@ -166,11 +182,15 @@ func (s *CaptureService) Confirm(ctx context.Context, args CaptureConfirmArgs) (
 	return res, nil
 }
 
-// add captures a task at the top of Later or of day, then fetches a change request's head branch as
-// a review branch.
+// add captures a task at the top of Later or of day, linked when the item is a tracker link, then
+// fetches a change request's head branch as a review branch.
 func (s *CaptureService) add(ctx context.Context, e captureEntry, title string, day *string) (CaptureResult, error) {
 	title = strings.TrimSpace(title)
-	task, err := s.Tasks.CaptureTask(ctx, adewire.CaptureTaskArgs{Title: title, Day: day})
+	args := adewire.CaptureTaskArgs{Title: title, Day: day}
+	if e.item.Kind == CaptureKindChangeRequest || e.item.Kind == CaptureKindIssue {
+		args.Link = e.item.Text
+	}
+	task, err := s.Tasks.CaptureTask(ctx, args)
 	if err != nil {
 		return CaptureResult{}, err
 	}
@@ -182,22 +202,8 @@ func (s *CaptureService) add(ctx context.Context, e captureEntry, title string, 
 			return res, nil
 		}
 	}
-	var patch adewire.TaskPatch
-	if s.singleLink(e.item.Text) {
-		if _, ok := s.Tasks.Hosts.ParseLink(e.item.Text); ok {
-			patch.HostURL = &e.item.Text
-		}
-	}
-	patch.Jira = e.jira
-	if patch.HostURL != nil || patch.Jira != nil {
-		if _, err := s.Tasks.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: task.ID, Patch: patch}); err != nil {
-			res.Notice = i18n.T("backend.space.capture.partial.body",
-				map[string]string{"title": title, "error": strings.TrimSuffix(errText(err), ".")})
-			return res, nil
-		}
-	}
-	if e.item.Kind == CaptureKindChangeRequest {
-		_, err := s.Tasks.Engine.AddReviewLink(adeUserCtx(ctx), adewire.HostLinkArgs{URL: e.item.Text, TaskID: task.ID})
+	if task.HostLink != nil && task.HostLink.Kind == githost.LinkChangeRequest {
+		_, err := s.Tasks.Engine.AddReviewLink(adeUserCtx(ctx), adewire.HostLinkArgs{URL: task.HostURL, TaskID: task.ID})
 		if err != nil {
 			res.Notice = i18n.T("backend.space.capture.noBranch.body",
 				map[string]string{"title": title, "error": strings.TrimSuffix(errText(adeTaskError(err)), ".")})
@@ -323,17 +329,8 @@ func (s *CaptureService) classify(ctx context.Context, raw string, ok bool) capt
 	if !s.singleLink(text) {
 		return e
 	}
-	if hosts := s.Tasks.Hosts; hosts != nil {
-		if p, repo, n, ok := hosts.ParseChangeRequestLink(ctx, text); ok {
-			e.item.Kind = CaptureKindChangeRequest
-			e.item.Label = p.Terms().ChangeRequestShort + " #" + strconv.Itoa(n) + " " + repo.Owner + "/" + repo.Name
-			return e
-		}
-	}
-	if ref, ok := ade.ParseJiraRef(text); ok {
-		e.item.Kind = CaptureKindIssue
-		e.item.Label = "Jira " + ref.Key
-		e.jira = &adewire.Jira{Key: ref.Key, URL: ref.URL}
+	if c, ok := s.Tasks.Engine.ClassifyIntake(ctx, text); ok {
+		e.item.Kind, e.item.Label = c.Kind, c.Label
 	}
 	return e
 }

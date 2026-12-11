@@ -4,7 +4,7 @@ import { t } from './i18n/index.ts';
 // The one colour module: identity (`--kira-hue-*`) and status (`--kira-task-status-*`) palettes;
 // class maps stay literal for Tailwind's scan. Mirrors /internal/palette/palette.go.
 
-/** Task slot order, farthest-first on the rest band. */
+/** Task slot order: start slot and tie-break only; Go picks the slot farthest from live bands. */
 export const TASK_HUES = [
   'red',
   'teal',

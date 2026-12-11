@@ -186,7 +186,7 @@ func (b *TaskBoard) markStateDirty(taskID string, touch bool) {
 			return
 		}
 		go func() {
-			defer b.wg.Done()
+			defer b.untrack()
 			b.runStateWriter(taskID, w)
 		}()
 	}

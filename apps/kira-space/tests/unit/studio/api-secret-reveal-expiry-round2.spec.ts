@@ -7,6 +7,8 @@ import { restoreAfterEach } from '@workbench/testing/unit/restoreAfterEach';
 import { setActivePinia } from 'pinia';
 import { pinia } from '../../../frontend/src/state/pinia';
 
+import { withCapturedTimeout } from './support/capturedTimeout';
+
 setActivePinia(pinia);
 
 const { control } = await import('../../../frontend/src/studio/bridge/control');
@@ -19,22 +21,6 @@ const { loadVariableRows } = await import('@workbench/environments/queries');
 
 const variableSetStore = useVariableSetStore();
 const copyAsCurlStore = useCopyAsCurlStore();
-
-function withCapturedTimeout<T>(run: (fire: () => void) => Promise<T>): Promise<T> {
-  const realSetTimeout = globalThis.setTimeout;
-  let captured: { fn: () => void; ms: number } | null = null;
-  (globalThis as { setTimeout: typeof setTimeout }).setTimeout = ((fn: () => void, ms: number) => {
-    captured = { fn, ms };
-    return 0 as unknown as ReturnType<typeof setTimeout>;
-  }) as typeof setTimeout;
-  const fire = () => {
-    if (!captured) throw new Error('setTimeout was never called');
-    captured.fn();
-  };
-  return run(fire).finally(() => {
-    globalThis.setTimeout = realSetTimeout;
-  });
-}
 
 describe('revealHistoryEntry grace-window expiry (round 2 finding 5)', () => {
   test('a revealed history value is scheduled for re-masking at the auth grace, not only on popover close', async () => {

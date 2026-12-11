@@ -220,11 +220,17 @@ func TestRunnerSoak(t *testing.T) {
 		hmu.Unlock()
 		body := HookBody(s.id, i)
 		if h == nil || h.Post(s.id, body) != nil {
-			env, err := f.client().HookEnv(ctx)
+			env, err := f.client().HookEnv(ctx, s.id)
 			if err != nil {
 				return
 			}
-			nh := NewHooks(env.Socket, env.Token)
+			nh := NewHooks(env.Socket, func(session string) string {
+				e, err := f.client().HookEnv(ctx, session)
+				if err != nil {
+					return ""
+				}
+				return e.Token
+			})
 			hmu.Lock()
 			if hooks != nil {
 				hooks.Close()

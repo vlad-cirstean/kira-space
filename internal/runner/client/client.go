@@ -50,6 +50,10 @@ type SeqStore interface {
 // before the next record is read. An error ends the session without persisting or acking it.
 type Handler interface{ Apply(*proto.Record) error }
 
+// Repainter is a Handler that also takes the records a session already applied, before a restart,
+// in order. OpenRepaint feeds them to Repaint; they never reach Apply and never move the cursor.
+type Repainter interface{ Repaint(*proto.Record) error }
+
 // HandlerFunc adapts a function to Handler.
 type HandlerFunc func(*proto.Record) error
 
@@ -249,9 +253,9 @@ func (c *Client) StopAll(ctx context.Context, grace time.Duration, exit bool) (i
 	return ids, err
 }
 
-// HookEnv asks where agents reach the daemon's hook endpoint.
-func (c *Client) HookEnv(ctx context.Context) (env *proto.HookEnvReply, err error) {
-	err = c.onLink(ctx, func(conn *Conn) (e error) { env, e = conn.HookEnv(ctx); return })
+// HookEnv asks where the agent of terminal reaches the daemon's hook endpoint.
+func (c *Client) HookEnv(ctx context.Context, terminal string) (env *proto.HookEnvReply, err error) {
+	err = c.onLink(ctx, func(conn *Conn) (e error) { env, e = conn.HookEnv(ctx, terminal); return })
 	return env, err
 }
 
@@ -264,6 +268,12 @@ func (c *Client) Forget(ctx context.Context, session string) error {
 		return nil
 	}
 	return err
+}
+
+// Signal sends sig to a session's process group with no attach, so a session this client cannot
+// follow can still be stopped. Offline it fails at once.
+func (c *Client) Signal(session string, sig int) error {
+	return c.send(&proto.Signal{Session: session, Sig: sig})
 }
 
 // send writes a fire-and-forget message; offline it fails at once, so typing never queues.
@@ -386,12 +396,19 @@ func (c *Client) startPump(s *Session, conn *Conn) {
 
 // Open attaches a session from its stored last seq and applies records through h until it exits,
 // is superseded, fails or is closed. It survives link loss: the pump restarts on each new link.
-func (c *Client) Open(id string, h Handler) (*Session, error) {
+func (c *Client) Open(id string, h Handler) (*Session, error) { return c.open(id, h, false) }
+
+// OpenRepaint is Open whose first attach replays the session's journal from seq 1: records at or
+// below the stored last seq go to h.Repaint when h is a Repainter, else are dropped as in Open. A
+// drop after that attach resumes from last+1.
+func (c *Client) OpenRepaint(id string, h Handler) (*Session, error) { return c.open(id, h, true) }
+
+func (c *Client) open(id string, h Handler, repaint bool) (*Session, error) {
 	last, err := c.cfg.Store.LastSeq(id)
 	if err != nil {
 		return nil, fmt.Errorf("runner session %s: load last seq: %w", id, err)
 	}
-	s := &Session{c: c, id: id, h: h, last: last, done: make(chan struct{})}
+	s := &Session{c: c, id: id, h: h, last: last, repaintFrom: repaint && last > 0, done: make(chan struct{})}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	switch {

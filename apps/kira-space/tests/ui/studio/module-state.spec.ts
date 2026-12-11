@@ -1,5 +1,3 @@
-import { DATA_OP } from '@shared/protocol/dataOps';
-import { TIMING } from '@workbench/behaviour/timing';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { apiTest, expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
@@ -7,7 +5,6 @@ import { emitWailsEvent } from '../support/mockRuntime';
 import { roundTrip } from '../support/moduleRoundTrip';
 import { scrollTo, scrollTop } from '../support/scroll';
 import { httpResponse, modeTab } from './support/apiMode';
-import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { container, openDocker, seedContainers, setupDocker } from './support/dockerFixture';
@@ -19,34 +16,30 @@ import {
   WIDE_TABLE_PATH,
 } from './support/postgresFixture';
 import { findRow, treeContainer } from './support/tree';
+import { wideTableDescribe, wideTableRead } from './support/wideTable';
 
 // No backend half: the state is frontend-only and session-only, never sent over IPC.
+
+/** Polls until two reads in a row agree, returns that value. */
+async function settledLine(read: () => Promise<string | null | undefined>) {
+  let previous: string | null | undefined;
+  await expect
+    .poll(
+      async () => {
+        const current = await read();
+        const still = current !== undefined && current === previous;
+        previous = current;
+        return still;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
+  return previous;
+}
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const CONNECTION_ID = 'conn-module-state';
 const FIXTURE = bigRowsFixture(CONNECTION_ID);
-
-const WIDE_META = {
-  path: WIDE_TABLE_PATH,
-  kind: 'table',
-  name: 'wide_table',
-  qualifiedName: 'app.wide_table',
-  columns: WIDE_TABLE_COLUMNS.map((c, i) => ({
-    name: c.name,
-    position: i + 1,
-    dataType: c.dataType,
-    nullable: c.nullable,
-    defaultExpr: null,
-    isPrimaryKey: c.isPrimaryKey,
-    comment: null,
-  })),
-  primaryKey: ['id'],
-  foreignKeys: [],
-  referencedBy: [],
-  indexes: [],
-  rowEstimate: WIDE_TABLE_ROWS.length,
-  comment: null,
-};
 
 const STUDIO_CONTROL: ControlSnapshot[] = [
   ...newConnectionControl(
@@ -54,46 +47,10 @@ const STUDIO_CONTROL: ControlSnapshot[] = [
     postgresConnectionSummary(CONNECTION_ID, 'State DB', 'green'),
   ),
   ...FIXTURE.control,
-  {
-    channel: IPC.treeDescribe,
-    args: { connectionId: CONNECTION_ID, path: WIDE_TABLE_PATH, refresh: false, tabId: null },
-    response: { meta: WIDE_META, source: 'server' },
-  },
+  wideTableDescribe(CONNECTION_ID),
 ];
 
-const STUDIO_PORT: PortSnapshot[] = [
-  ...FIXTURE.port,
-  {
-    op: DATA_OP.read,
-    payload: {
-      connectionId: CONNECTION_ID,
-      path: WIDE_TABLE_PATH,
-      projection: null,
-      filter: null,
-      sort: null,
-      pageSize: 100,
-      cursor: { mode: 'offset', offset: 0 },
-    },
-    response: {
-      kind: 'read',
-      page: {
-        kind: 'tabular',
-        columns: WIDE_TABLE_COLUMNS,
-        rows: WIDE_TABLE_ROWS,
-        position: {
-          offset: 0,
-          pageSize: 100,
-          hasMore: false,
-          nextToken: null,
-          prevToken: null,
-          strategy: 'keyset',
-        },
-        truncatedCells: 0,
-      },
-      source: 'server',
-    },
-  },
-];
+const STUDIO_PORT: PortSnapshot[] = [...FIXTURE.port, wideTableRead(CONNECTION_ID)];
 
 test('Studio: tree search and scroll and grid scroll survive a module round trip', async ({
   relaunch,
@@ -106,7 +63,6 @@ test('Studio: tree search and scroll and grid scroll survive a module round trip
   await (await findRow(page, BIG_ROWS_PATH)).dblclick();
   await expect(gridScroller(page)).toBeVisible();
   const gridScrolled = await scrollTo(gridScroller(page), 400);
-  await page.waitForTimeout(TIMING.scrollPersist + 200);
   await (await findRow(page, WIDE_TABLE_PATH)).dblclick();
   await page
     .locator(`${t('tab')}[data-tab-active="true"], ${t('tab')}`)
@@ -201,19 +157,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
           .sort((a, b) => a.top - b.top)[0]?.text,
     );
   // The find reveals its match asynchronously after typing: wait for the first line to hold still.
-  let previous: string | null | undefined;
-  await expect
-    .poll(
-      async () => {
-        const current = await firstLine();
-        const still = current !== undefined && current === previous;
-        previous = current;
-        return still;
-      },
-      { intervals: [300] },
-    )
-    .toBe(true);
-  const atTop = previous;
+  const atTop = await settledLine(firstLine);
   await page
     .locator(`${t('http-request-view')} .monaco-editor`)
     .last()
@@ -221,8 +165,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   await page.mouse.wheel(0, 2400);
   await expect.poll(firstLine).not.toBe(atTop);
   // The find bar re-reveals its match after the wheel settles: compare the settled position.
-  await page.waitForTimeout(1000);
-  const scrolled = await firstLine();
+  const scrolled = await settledLine(firstLine);
   expect(scrolled).not.toBe(atTop);
 
   await roundTrip(page, 'studio', 'api');

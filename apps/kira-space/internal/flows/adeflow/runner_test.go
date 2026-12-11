@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/base64"
+	"encoding/json"
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -147,7 +149,9 @@ func TestAgentSurvivesRestart(t *testing.T) {
 		}
 	}
 	typed("held-input")
-	time.Sleep(300 * time.Millisecond) // the echo lands in the held buffer
+	testx.WaitUntil(t, waitFor, func() bool {
+		return strings.Contains(string(app.W.TermRegistry.HeldOutput(launch.TerminalID)), "held-input")
+	})
 	claimed, err := app.W.Terminal.Claim(terminal.AdoptArgs{TerminalID: launch.TerminalID, WindowKey: sessionWindow})
 	if err != nil {
 		t.Fatalf("Claim reattached terminal: %v", err)
@@ -169,6 +173,147 @@ func TestAgentSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitSession(t, app, launch.SessionID, "stopped")
+}
+
+// An app update starts a newer runner next to the old one; the old daemon keeps the agent. The
+// agent's hooks still run (the shim outlives the desktop), the reattached terminal repaints its
+// held output, and its first resize makes the agent redraw.
+func TestAgentSurvivesUpdate(t *testing.T) {
+	flag := holdDir(t)
+	winch := flag("winch.log")
+	marker := flag("marker")
+	if err := os.WriteFile(marker, []byte("before-update\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	app := flowharness.New(t, flowharness.WithRunner(), flowharness.WithTrackerGrace(time.Second))
+	// The WINCH watcher runs in the agent's process group and logs the PTY size on each redraw.
+	watcher := "( trap 'stty size </dev/tty >> " + winch + "' WINCH; while [ ! -e " + flag("agent") + " ]; do sleep 0.1; done ) >/dev/null 2>&1 </dev/null &"
+	claude(app, map[string][]fakeagent.Action{"*": {{Sh: watcher, Emit: marker, WaitFile: flag("agent")}, {Name: "done"}}})
+	releaseHolds(t, flag, "agent")
+	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	rec := importRepo(t, app, repo.Dir)
+	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
+	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	task := createTask(t, app, "Fix login", "flow", rec.ID)
+	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-update"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	launch, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, app, launch)
+	waitSession(t, app, launch.SessionID, "running")
+	testx.WaitUntil(t, waitFor, func() bool {
+		return strings.Contains(terminalOutput(app, sessionWindow, launch.TerminalID), "before-update")
+	})
+	resize := func() {
+		t.Helper()
+		if err := app.W.Terminal.Resize(terminal.ResizeArgs{TerminalID: launch.TerminalID, Cols: 100, Rows: 30}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	winches := func() int {
+		raw, _ := os.ReadFile(winch)
+		return strings.Count(string(raw), "\n")
+	}
+	var env map[string]string
+	testx.WaitUntil(t, waitFor, func() bool {
+		raw, _ := os.ReadFile(filepath.Join(app.FakeDir, "api-1.env"))
+		env = envOf(t, string(raw))
+		return env["KIRA_AGENT_HOOK_SOCKET"] != ""
+	})
+	env["KIRA_TERMINAL_ID"] = launch.TerminalID
+	oldDir := app.RunnerDirOf("flow")
+
+	app.UpdateAfter(t, "flow-next", func(*sql.DB) {
+		if raw, _ := os.ReadFile(filepath.Join(app.FakeDir, "api-1.pid")); syscall.Kill(atoi(t, string(raw)), 0) != nil {
+			t.Fatal("the agent died with the quit")
+		}
+		if pid := daemonPid(t, oldDir); syscall.Kill(pid, 0) != nil {
+			t.Fatalf("the old daemon (pid %d) died with the quit", pid)
+		}
+	})
+	testx.WaitUntil(t, waitFor, func() bool {
+		_, err := os.Stat(filepath.Join(app.RunnerDirOf("flow-next"), "state.json"))
+		return err == nil
+	})
+	var ver string
+	if err := app.DB().QueryRow(`SELECT runner_ver FROM runner_sessions WHERE session_id = ?`, launch.TerminalID).Scan(&ver); err != nil || ver != "flow" {
+		t.Fatalf("runner_sessions version = %q (%v), want the old daemon's flow", ver, err)
+	}
+	if s := sessionByID(t, app, launch.SessionID); s.State != "running" || s.TerminalID != launch.TerminalID {
+		t.Fatalf("after the update session = %+v, want running on its terminal", s)
+	}
+
+	// The hook runs the real shim of the hook settings the agent started with.
+	raw, err := os.ReadFile(filepath.Join(app.FakeDir, "api-1.settings"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Hooks map[string][]struct {
+			Hooks []struct {
+				Command string `json:"command"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil || len(doc.Hooks["PreToolUse"]) == 0 {
+		t.Fatalf("agent settings %q: %v", raw, err)
+	}
+	cmd := exec.Command("sh", "-c", doc.Hooks["PreToolUse"][0].Hooks[0].Command)
+	cmd.Env = os.Environ()
+	for k, v := range env {
+		cmd.Env = append(cmd.Env, k+"="+v)
+	}
+	cmd.Stdin = strings.NewReader(`{"hook_event_name":"PreToolUse","session_id":"s1","tool_name":"Bash","tool_use_id":"t1"}`)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("hook command: %v\n%s", err, out)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return len(agentEvents(app, launch.TerminalID)) == 1 })
+	time.Sleep(300 * time.Millisecond)
+	if got := agentEvents(app, launch.TerminalID); !equalKinds(got, []harness.EventKind{harness.EventToolStart}) {
+		t.Fatalf("agent events = %v, want the shim's tool start once", got)
+	}
+
+	// The claim replays the output the old desktop had already shown.
+	claimed, err := app.W.Terminal.Claim(terminal.AdoptArgs{TerminalID: launch.TerminalID, WindowKey: sessionWindow})
+	if err != nil {
+		t.Fatalf("Claim reattached terminal: %v", err)
+	}
+	if raw, _ := base64.StdEncoding.DecodeString(claimed.Data); !strings.Contains(string(raw), "before-update") {
+		t.Fatalf("claim replayed %q, want the output from before the update", raw)
+	}
+
+	// The PTY keeps its size across the quit, so only the width nudge raises SIGWINCH.
+	base := winches()
+	resize()
+	testx.WaitUntil(t, waitFor, func() bool { return winches() > base })
+
+	if err := os.WriteFile(flag("agent"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitSession(t, app, launch.SessionID, "stopped")
+	testx.WaitUntil(t, waitFor, func() bool {
+		var n int
+		return app.DB().QueryRow(`SELECT COUNT(*) FROM runner_sessions WHERE session_id = ?`, launch.TerminalID).Scan(&n) == nil && n == 0
+	})
+}
+
+func daemonPid(t *testing.T, dir string) int {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Pid int `json:"pid"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	return doc.Pid
 }
 
 func equalKinds(a, b []harness.EventKind) bool {

@@ -120,7 +120,7 @@ test('an archived task toggles the events and stays read-only', async ({ relaunc
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
   await page.locator(t('ade-archived-find')).click();
-  await page.locator(`${t('ade-archived-find-item')}[data-task-id="H_1"]`).click();
+  await page.locator(t('ade-archived-find-option-H_1')).click();
   await page.locator(t('ade-panel-tab-details')).click();
   await toggle(page).click();
   await expect(

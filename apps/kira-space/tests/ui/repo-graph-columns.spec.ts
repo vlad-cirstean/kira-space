@@ -24,10 +24,8 @@ const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}
 const detail = (p: Page) => p.locator('[data-testid="detail-region"]');
 
 async function closeDetail(p: Page): Promise<void> {
-  await expect(async () => {
-    await p.keyboard.press('Escape');
-    await expect(detail(p)).toHaveCount(0, { timeout: 1000 });
-  }).toPass();
+  await p.keyboard.press('Escape');
+  await expect(detail(p)).toHaveCount(0);
 }
 
 async function bootGrid(

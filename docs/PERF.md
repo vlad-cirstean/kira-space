@@ -1211,6 +1211,87 @@ Regression guard (Chromium, deterministic): `slick-grid-layers.spec.ts` "P859" s
 over 20 sideways and 20 diagonal steps and asserts a per-step mean below `mountedCells / 4`. Base: 1,746 per step
 (limit 204). Fixed: passes.
 
+### 2.20 P868 — review filter, graph probe, startup entry chunk, ADE tree expand, `markMany`
+
+Base `87ad030e`. Host: 4 vCPU Linux, shared with the other batch streams, so `load1` drifted above 1.0 during most
+interleaved runs (recorded per run in the measurement logs, start values 0.9 to 1.0, later runs 1.5 to 3). Every number
+is an A/B/A/B run of the identical command, base build against fix build, one dist swapped per run, medians with
+[min-max]. A fix stayed only when its median gain beat the base runs' own spread. WebKit is WPE software rendering
+(`--project=perf`), Chromium is `--project=heap`.
+
+| Item | Command | Before | After | Verdict |
+| --- | --- | --- | --- | --- |
+| Review `FileTree` filter, 50,000 files (6 keystrokes, until the filtered rows show) | `KIRA_REVIEW_FILES=50000 playwright --project=perf review-window`, metric `REVIEWUI filterShown` (new), 5 runs | 1261 ms [1055-1296] | 316 ms [281-332], includes the 150 ms input pause | kept |
+| Graph first rows, 10,000 commits | `--project=perf graph-scroll`, `graph-open: first rows`, 3 runs | 4.8-5.1 s (probe defect) | 0.71 / 1.02 / 1.21 s | probe fixed |
+| Startup, entry chunk and first card | `--project=heap heap-startup`, 4 runs of 9 reloads (medians of run medians) | `index-*.js` 4.3 MB; DCL 277 [265-292], FCP 474 [472-476], shell 458 [453-463], first card 771 [729-784] ms | 3.0 MB; DCL 236 [229-244], FCP 428 [420-432], shell 412 [405-415], first card 730 [724-740] ms | kept |
+| ADE file tree expand, 50,000 entries | `--project=perf tree-lists`, `expandMs`, 5 runs | 438 ms [361-469], settled 462 | 327 ms [305-380], settled 373 | kept |
+| ADE file tree expand, 5,000 entries | same | 190 ms [160-236] | 184 ms [173-227] | unchanged, inside noise |
+| `review.markMany`, 1,506 files | `KIRA_GIT_PERF=1 go test ./internal/flows/gitflow -run '^TestReviewPerf$'`, `markMany.half`, 5 runs | 897 ms [746-931] | 697 ms [629-729] | kept |
+
+What changed:
+
+- Filter: `ReviewView` feeds the lists from a `refDebounced(filter, TIMING.search)` ref (the input keeps the live
+  value, the saved session too); `fileTreeModel.filteredTree` folds the filtered tree once per (files array, filter)
+  for `FileTree` and for the step order (`orderedFilePaths`, which was a second `filterFiles` + `buildFileTree` +
+  full flatten per keystroke over a fresh `.map` array); `buildFolderReview` fills one accumulator per directory
+  instead of spreading child arrays per level.
+- Graph probe: `graph-scroll.spec.ts` shas were a zero-padded counter. `ShaTable` hashes the first 4 bytes, so all
+  10,000 rows landed in one slot and linear probing went O(n^2) (5.3 of 5.7 s in `shaEqualsRow`). Real git ids are
+  uniform; Go `graph.stream` first chunk is 180 ms. No app change. The after figure includes lazily loaded graph view
+  code (startup fix below).
+- Startup: tab views, mode panels and starts, secondary windows and the root dialogs are `defineAsyncComponent`;
+  the review and files window chunks load 3 s after boot in the main window. Entry chunk 4,446 to 3,216 KB decoded
+  eager script. First card moves 42 ms; DCL, FCP and shell moved 40-50 ms with non-overlapping run ranges.
+- ADE tree: `dirRows` sorts each listing once (`WeakMap` on the raw entries array) and walks raw arrays; before it
+  re-sorted every open folder's listing and read 50,000 reactive proxies per expand.
+- `markMany`: `flate.DefaultCompression` instead of `BestCompression` for review snapshots (decoder unchanged, old rows
+  readable). Target 600 ms of §2.18 is still missed, 0.70 s.
+
+Tried and reverted (no gain beyond the base spread):
+
+- Board push re-renders (`keepEqual` on card and row computeds, cached `weekdayNames`, run line split into its own
+  component so the step block passes no forcing slots). Dev bundle component updates per push at 200 tasks: 392 to 338
+  (card and row computeds) to 254 (with the panel split), deterministic in 3 of 3 runs. Wall clock did not move:
+  `--project=heap heap-ade-push`, `KIRA_PUSH_TASKS=200`, minified bundle, 5 runs: emit to settled 69.7 [57.2-70.1] /
+  68.1 [56.1-70.3] / 59.8 [55.9-69.5] ms; main-thread task ms per push (CDP `TaskDuration`, new in the probe)
+  38.0 [34.0-42.4] / 39.7 [29.8-43.7] / 37.2 [35.1-41.9]. The avoided updates are vnode diffs with no DOM change.
+- Tooltip content mounted on first open (`TextTooltip`, `TooltipIconButton`): 8 interleaved heap-startup runs,
+  first card 722 [655-758] against 710 [677-750] ms, shell 388 against 407 ms (worse), DCL 219 against 230 ms.
+- Parallel snapshot compression in `PutMany` (4 workers): 686 [639-803] against 697 [629-729] ms on top of the
+  level change.
+
+No lever (analysis, no change): review `FileTree` scroll (17 ms p50 at `load1` 0.00), fswatch new-tree (test's own
+writes), review window duplicate bound calls (1.7-11.6 ms each), `TaskBoard.Recover` N+1 (43 ms, 6-7% of cold start),
+WebKit `ade-idle` RSS delta (one-time +59 MB, not per cycle).
+
+Probes: `review-window.spec.ts` (`REVIEWUI filterShown`), `heap-ade-push.spec.ts` (`mainThreadMsPerPush`),
+`graph-scroll.spec.ts` (uniform shas), all report-only.
+
+### 2.21 P871 — ADE candidate branches
+
+Base `4975751be`. Host: 4 vCPU Intel Xeon 2.1 GHz Linux VM, git 2.43.0. The before run started at `load1` 1.69 (above
+the 1.0 target); the after run started at `load1` 0.40, under `flock .heavy-run.lock`, nothing else running. Bench:
+`apps/kira-space/internal/ade/candidates_bench_test.go`, 20,000 commits, 300 branches, 600 remote refs,
+commit-graph; `warm` repeats the call on one engine, `cold` opens a fresh engine per iteration. Report-only.
+
+Command: `go test ./apps/kira-space/internal/ade -run '^$' -bench CandidateBranches -benchtime 20x -count 5`
+
+| Sub-benchmark | Before ms/op | Before spawns/op | After ms/op | After spawns/op |
+| --- | --- | --- | --- | --- |
+| repos1/warm | 107.9 [106.9-112.8] | 2 | 1.39 [0.67-1.59] | 0 |
+| repos1/cold | 237.1 [232.5-242.2] | 13 | 32.96 [32.46-33.43] | 10 |
+| repos8/warm | 235.0 [229.7-237.1] | 16 | 8.91 [6.43-10.43] | 0 |
+| repos8/cold | 500.7 [493.5-507.6] | 104 | 80.96 [79.59-82.09] | 80 |
+
+Verdict: kept. A repeat open spawns nothing (the lean list is kept until refs change). `repos1/warm` meets the
+2 ms target; `repos8/warm` does not (8.9 ms): the remaining cost is in-process, about 1.1 ms per repo over 900 rows, with no
+spawn. Not profiled. Cold open pays one lean for-each-ref per repo (no `upstream:track`, which was 85-90% of the
+old cost) and the entry-open spawns that every repo needs anyway (10 per repo).
+
+What changed: `repoCandidates` reads `porcelain.BranchListFormat` through `RepoEntry.BranchList` (kept in a value
+cache, dropped with the refs snapshot) and finds main in the same list (`MainRefFromList`), instead of
+`BranchInventory`, a worktree-list spawn and a refs snapshot per call.
+
 ## 3. Manual procedures (macOS, packaged build)
 
 Not yet run — no macOS hardware here. Run these once on macOS 26+ arm64 and record the results

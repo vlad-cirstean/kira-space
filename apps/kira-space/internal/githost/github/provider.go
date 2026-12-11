@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
@@ -68,7 +69,7 @@ func (p *Provider) ParseRemote(remoteURL string) (githost.Repo, bool) {
 
 // Claims is github.com or a host `gh` authenticated against.
 func (p *Provider) Claims(ctx context.Context, host string) bool {
-	if host == "github.com" {
+	if strings.EqualFold(host, primaryHost) {
 		return true
 	}
 	for _, h := range p.client.Hosts(ctx) {
@@ -122,18 +123,18 @@ func (p *Provider) IsChangeRequestURL(ctx context.Context, u *url.URL) bool {
 	return u.Scheme == "https" && p.Claims(ctx, u.Host) && pullRequestPath.MatchString(u.Path)
 }
 
-var linkPattern = regexp.MustCompile(`^https://github\.com/([^/\s]+)/([^/\s]+)/(issues|pull)/(\d+)`)
-
+// ParseLink reads an issue or pull request link offline: board renders call it, so it only trusts
+// hosts already known and never runs `gh`.
 func (p *Provider) ParseLink(raw string) (githost.Link, bool) {
-	m := linkPattern.FindStringSubmatch(strings.TrimSpace(raw))
-	if m == nil {
+	host, l, ok := splitLink(raw)
+	if !ok || l.Number <= 0 || !p.knownHost(host) {
 		return githost.Link{}, false
 	}
 	kind := githost.LinkIssue
-	if m[3] == "pull" {
+	if !l.Issue {
 		kind = githost.LinkChangeRequest
 	}
-	return githost.Link{Provider: ProviderID, Kind: kind, Ref: m[2] + "#" + m[4]}, true
+	return githost.Link{Provider: ProviderID, Kind: kind, Ref: l.Repo.Name + "#" + strconv.Itoa(l.Number)}, true
 }
 
 // toStatus arms RateLimited on the statuses the per-repo breaker arms on.

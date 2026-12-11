@@ -71,10 +71,12 @@ func credentialRemote(t *testing.T, app *flowharness.App) *flowharness.Repo {
 func retryFetch(s *flowharness.GitStream, repoID string) <-chan gitsession.RemoteOpResult {
 	res := make(chan gitsession.RemoteOpResult, 1)
 	go func() {
+		// The deadline ends the loop once the test is gone; the last result is sent either way.
+		deadline := time.Now().Add(2 * wait)
 		for {
 			var got gitsession.RemoteOpResult
 			_ = s.Request("remote.run", gitrpc.RemoteRunParams{RepoID: repoID, RemoteOpParams: fetchOp}, &got)
-			if got.Error == nil || got.Error.Kind != "OperationInProgress" {
+			if got.Error == nil || got.Error.Kind != "OperationInProgress" || time.Now().After(deadline) {
 				res <- got
 				return
 			}

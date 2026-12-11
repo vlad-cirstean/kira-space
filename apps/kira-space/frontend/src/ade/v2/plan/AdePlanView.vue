@@ -382,6 +382,7 @@ useKeptScroll('ade:plan', scrollEl, { ready: () => model.value !== null });
     ref="scrollEl"
     :class="cn(paneFrame, '@container relative flex-1 overflow-auto bg-chrome')"
     data-testid="ade-plan"
+    :data-dragging="drag.draggedId.value !== null ? 'true' : undefined"
   >
     <QueryState
       :query="boardQuery"

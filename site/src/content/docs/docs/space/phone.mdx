@@ -43,7 +43,7 @@ Device tokens expire after 30 days. Pair again after that. **Revoke** removes a 
 
 Each paired phone has two switches in the device list:
 
-- **Changes**: reorder the backlog, move tasks between steps, start runs.
+- **Changes**: reorder the backlog, move tasks between steps, start runs, set a task's status, move a task to Later or Backlog.
 - **Agent input**: reply to agents and control their terminals.
 
 Agent input also needs the global switch **Let phones reply to agents and control their terminals**. It is off by default. A new pairing gets Changes on and Agent input off.
@@ -58,10 +58,13 @@ Tap a link in a terminal to open it on the phone.
 
 ## Status on the phone
 
+<DocShot id="phone-task" />
+
 <DocShot id="phone-activity" />
 
 The phone shows the same status as the desktop, read-only, and updates by itself:
 
 - **Activity tab**: running agents and their last activity. Script runs show state and failure reason. The computer section shows connection, last fetch per repository and Docker.
-- **Plan cards**: sessions, the latest script run and the Jira key. Each branch shows state, ahead and behind counts, and pull request state with checks.
+- **Plan tab**: tasks in the desktop Plan's order, grouped by day with the desktop's day labels, off days and hours. Each row shows status, step, sessions, the latest script run and the Jira key. A phone does not plan days; do that on the computer.
+- **Task screen**: tap a task, on Plan, Later or Need You, to see its steps, run reasons and logs, the handover, notes, sessions and branches. Each branch shows state, ahead and behind counts, and pull request state with checks.
 - There is no Refresh button. When the connection drops, the header shows when the phone last heard from the computer. It reconnects when you return to the page or the network is back.

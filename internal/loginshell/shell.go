@@ -38,7 +38,10 @@ func BuildArgv(shell string, loginShell bool, scriptText string) []string {
 	return []string{shell, "-c", scriptText}
 }
 
-// Quote wraps s in single quotes as one POSIX shell word; an embedded single quote becomes `'\”`.
+// Quote wraps s as one word that bash, zsh, sh and fish read alike. Inside single quotes fish
+// treats a backslash as an escape, POSIX shells do not. So each quote and each backslash leaves
+// the quoting and is written escaped (\' and \\), which every one of them reads literally.
 func Quote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+	r := strings.NewReplacer("'", `'\''`, `\`, `'\\'`)
+	return "'" + r.Replace(s) + "'"
 }

@@ -1,0 +1,56 @@
+{
+  "AdeTaskService.ReadLog#check-done": [
+    "before",
+    "after"
+  ],
+  "AdeTaskService.Run#check-done": {
+    "attempt": 1,
+    "branchId": "<id:1>",
+    "exitCode": 0,
+    "finishedAt": 0,
+    "id": "<id:2>",
+    "loops": 0,
+    "note": "",
+    "outcome": {
+      "exitCode": 0,
+      "reason": "",
+      "reported": false,
+      "result": "done",
+      "route": "next",
+      "source": "exit",
+      "status": "done"
+    },
+    "purpose": "",
+    "resumable": false,
+    "returns": 0,
+    "review": null,
+    "sandbox": null,
+    "sessionId": "<masked>",
+    "startedAt": 0,
+    "state": "done",
+    "stepId": "check",
+    "summary": "",
+    "taskId": "<id:3>"
+  },
+  "AdeTaskService.Run#check-running": {
+    "attempt": 1,
+    "branchId": "<id:1>",
+    "exitCode": null,
+    "finishedAt": null,
+    "id": "<id:2>",
+    "loops": 0,
+    "note": "",
+    "outcome": null,
+    "purpose": "",
+    "resumable": false,
+    "returns": 0,
+    "review": null,
+    "sandbox": null,
+    "sessionId": "<masked>",
+    "startedAt": 0,
+    "state": "running",
+    "stepId": "check",
+    "summary": "",
+    "taskId": "<id:3>"
+  }
+}

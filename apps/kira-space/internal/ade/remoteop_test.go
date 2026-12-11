@@ -71,7 +71,7 @@ func TestRefreshFetch_queuedBehindSlotLeavesRepoMutexFree(t *testing.T) {
 		defer close(done)
 		_, _ = h.board.Refresh(context.Background(), []string{"r"})
 	}()
-	time.Sleep(200 * time.Millisecond)
+	testx.WaitBlocked(t, 10*time.Second, "select", "(*TaskBoard).holdRemoteSlot", 1) // Refresh queues behind the slot
 	mu := h.board.repoMutex("r")
 	if !mu.TryLock() {
 		t.Fatal("queued Refresh holds repoMutex")

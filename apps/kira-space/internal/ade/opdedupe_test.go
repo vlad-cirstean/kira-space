@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func testOpBoard(t *testing.T) *TaskBoard {
@@ -41,7 +43,7 @@ func TestJoinOp_leaderCancelAndPanic(t *testing.T) {
 		v, err := joinOp(context.Background(), b, "k", func(context.Context) (int, error) { t.Error("joiner ran its own work"); return 0, nil })
 		joined <- out{v, err}
 	}()
-	time.Sleep(50 * time.Millisecond)
+	testx.WaitBlocked(t, 10*time.Second, "select", "joinOp", 2) // leader and joiner wait on the one flight
 	cancelLeader()
 	if err := <-leaderDone; err != context.Canceled {
 		t.Fatalf("leader: %v", err)

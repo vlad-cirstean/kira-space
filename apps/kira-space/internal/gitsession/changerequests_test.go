@@ -15,6 +15,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost/github"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 type githubRemoteRunner struct{ url string }
@@ -154,8 +155,7 @@ func TestRefsChanged_KeepsCommitFactsAndRefreshesInBackground(t *testing.T) {
 	before := f.ghRunner.count()
 
 	f.ghRunner.apiResult = github.Result{ExitCode: 0, Stdout: onePullJSON(2, "open", false, "feature")}
-	f.watcher.Fire(gitclient.SignalRefsChanged)
-	time.Sleep(20 * time.Millisecond)
+	f.watcher.FireSettled(gitclient.SignalRefsChanged)
 
 	stale := f.entry.ResolveCommitChangeRequests(context.Background(), "sha1")
 	if stale.Kind != "ok" || len(stale.ChangeRequests) != 1 || stale.ChangeRequests[0].Number != first.ChangeRequests[0].Number {
@@ -187,8 +187,7 @@ func TestRefsChanged_StaleRefreshIsSingleFlight(t *testing.T) {
 	f.entry.ResolveCommitChangeRequests(context.Background(), "sha1")
 	before := f.ghRunner.count()
 
-	f.watcher.Fire(gitclient.SignalRefsChanged)
-	time.Sleep(20 * time.Millisecond)
+	f.watcher.FireSettled(gitclient.SignalRefsChanged)
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
@@ -198,6 +197,8 @@ func TestRefsChanged_StaleRefreshIsSingleFlight(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+	testx.WaitUntil(t, 5*time.Second, func() bool { return f.ghRunner.count() > before })
+	// Absence window: a second refresh would spawn alongside the first.
 	time.Sleep(200 * time.Millisecond)
 	if got := f.ghRunner.count() - before; got != 1 {
 		t.Fatalf("concurrent stale hits must share one refresh, spawned %d", got)
@@ -252,8 +253,7 @@ func TestBreaker_NotClearedByRefsChanged(t *testing.T) {
 	f.entry.ResolveCommitChangeRequests(context.Background(), "sha1")
 	before := f.ghRunner.count()
 
-	f.watcher.Fire(gitclient.SignalRefsChanged)
-	time.Sleep(20 * time.Millisecond)
+	f.watcher.FireSettled(gitclient.SignalRefsChanged)
 
 	r := f.entry.ResolveCommitChangeRequests(context.Background(), "sha-different")
 	if r.Kind != "unavailable" {
@@ -519,7 +519,8 @@ func TestEnsureSnapshot_SingleFlightOnColdCache(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("no goroutine ever reached the snapshot fetch -- ensureSnapshot never called OpenPulls")
 	}
-	time.Sleep(20 * time.Millisecond)
+	// Every other caller parks on the leader's fetch.
+	testx.WaitBlocked(t, 5*time.Second, "chan receive", "(*RepoEntry).fetchSnapshot", concurrency-1)
 	close(runner.release)
 	wg.Wait()
 

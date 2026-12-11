@@ -1,4 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
+import type { KiraApp, RelaunchOptions } from '../fixtures';
+import { IPC } from './ipcChannels';
 
 /** `n` stdout chunks, the first ANSI-green: ~18 px each, far above the default viewport. */
 export const longLog = (n: number) =>
@@ -39,4 +41,24 @@ export async function stubClipboard(page: Page): Promise<() => Promise<string[]>
     };
   });
   return () => page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard);
+}
+
+/** Opens `run`'s log tab from the Operations panel with `chunks` as its log. */
+export async function openRunLog(
+  relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
+  script: unknown,
+  run: unknown & { id: string },
+  chunks: unknown,
+): Promise<{ page: Page; log: Locator }> {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
+      { channel: IPC.scriptRunsList, response: [run] },
+      { channel: IPC.scriptRunsReadLog, response: { chunks, truncated: false } },
+    ],
+  });
+  await page.locator('[data-testid="toggle-operations-panel"]').click();
+  await page.locator(`[data-op-id="run:${run.id}"]`).click({ button: 'right' });
+  await page.locator('[data-testid="menu-item-open-run"]').click();
+  return { page, log: page.locator('[data-testid="script-run-view"] [data-testid="run-log"]') };
 }

@@ -56,7 +56,7 @@ func TestMCPProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if env.Agent == 0 || env.DB == 0 || env.Agent == env.DB {
+	if env.Agent == 0 || env.DB == 0 || env.Script == 0 || env.Agent == env.DB || env.Script == env.DB || env.Script == env.Agent {
 		t.Fatalf("ports = %+v", env)
 	}
 	if code, body := getMCP(t, env.Agent, "t"); code != http.StatusServiceUnavailable || body != daemon.OfflineBody {

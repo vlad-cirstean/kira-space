@@ -1,67 +1,51 @@
 <script setup lang="ts">
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
-import {
-  Command,
-  CommandEmpty,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@theme/components/ui/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@theme/components/ui/popover';
 import { t } from '@theme/i18n';
 import { formatDateTime } from '@workbench/behaviour/format';
-import { ref } from 'vue';
+import PickerPopover from '@workbench/components/pickers/PickerPopover.vue';
+import type { PickerOption } from '@workbench/lib/pickerOptions';
+import { computed } from 'vue';
 import { usePlanModel } from './usePlanModel';
 
 // Picking only reports it; the parent selects, so the archived panel opens by the Plan.
 const emit = defineEmits<{ pick: [taskId: string] }>();
 const { history, repoLabel } = usePlanModel();
-const open = ref(false);
 
-function pick(taskId: string): void {
-  open.value = false;
-  emit('pick', taskId);
-}
+const options = computed<PickerOption[]>(() =>
+  history.value.map((e) => ({
+    value: e.taskId,
+    label: e.title,
+    subtitle: [
+      e.jiraKey !== e.title ? e.jiraKey : '',
+      e.codeRepoIds.map(repoLabel).join(' · '),
+      formatDateTime(e.archivedAt),
+      e.mergedAt ? t('common.merged.status') : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    keywords: e.jiraKey ? [e.jiraKey] : [],
+  })),
+);
 </script>
 
 <template>
-  <Popover v-if="history.length" v-model:open="open">
-    <PopoverTrigger as-child>
+  <PickerPopover
+    v-if="history.length"
+    :model-value="null"
+    :options="options"
+    :placeholder="t('space.ade.plan.history.find.label')"
+    :search-placeholder="t('space.ade.plan.history.find.label')"
+    :empty-text="t('common.state.noMatches.empty')"
+    content-class="w-96"
+    testid="ade-archived-find"
+    @select="(o) => emit('pick', o.value)"
+  >
+    <template #trigger>
       <TooltipIconButton
         icon="search"
         :label="t('space.ade.plan.history.find.label')"
         data-testid="ade-archived-find"
       />
-    </PopoverTrigger>
-    <PopoverContent flush class="w-96" align="start">
-      <Command @update:model-value="(v) => pick(String(v))">
-        <CommandInput :placeholder="t('space.ade.plan.history.find.label')" />
-        <CommandList>
-          <CommandEmpty data-testid="ade-archived-find-empty">{{
-            t('common.state.noMatches.empty')
-          }}</CommandEmpty>
-          <CommandItem
-            v-for="e in history"
-            :key="e.taskId"
-            :value="e.taskId"
-            class="flex-col items-start gap-0.5"
-            data-testid="ade-archived-find-item"
-            :data-task-id="e.taskId"
-          >
-            <span class="w-full truncate">{{ e.title }}</span>
-            <span class="w-full truncate text-kira-sm text-muted-foreground">{{
-              [
-                e.jiraKey !== e.title ? e.jiraKey : '',
-                e.codeRepoIds.map(repoLabel).join(' · '),
-                formatDateTime(e.archivedAt),
-                e.mergedAt ? t('common.merged.status') : '',
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            }}</span>
-          </CommandItem>
-        </CommandList>
-      </Command>
-    </PopoverContent>
-  </Popover>
+    </template>
+  </PickerPopover>
 </template>

@@ -245,9 +245,10 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	}
 	next := make(chan gitsession.RemoteOpResult, 1)
 	go func() {
+		deadline := time.Now().Add(2 * wait)
 		for {
 			res, _ := svc.RemoteRun(ctx, bridge.GitRemoteRunArgs{WindowKey: "w1", Params: gitrpc.RemoteRunParams{RepoID: authID, RemoteOpParams: fetchOp}})
-			if res.Error == nil || res.Error.Kind != "OperationInProgress" {
+			if res.Error == nil || res.Error.Kind != "OperationInProgress" || time.Now().After(deadline) {
 				next <- res
 				return
 			}

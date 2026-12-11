@@ -43,7 +43,7 @@ const SHOT_PAGES: Record<string, readonly ShotId[]> = {
   'studio/docker': ['studio-docker'],
   'shared/runs': ['space-runs'],
   'space/workspace': ['space-workspace'],
-  'space/phone': ['phone-plan', 'phone-needs', 'phone-terminal', 'phone-activity'],
+  'space/phone': ['phone-plan', 'phone-task', 'phone-needs', 'phone-terminal', 'phone-activity'],
   'space/git': ['space-git-graph', 'space-commit-detail'],
   'space/agents': [
     'space-agents-board',

@@ -7,6 +7,7 @@ import MainView from '@workbench/components/MainView.vue';
 import TabStrip from '@workbench/components/TabStrip.vue';
 import TitleBarBase from '@workbench/components/TitleBar.vue';
 import TitleBarTitle from '@workbench/components/TitleBarTitle.vue';
+import FilesWindowStatusBar from '../workbench/FilesWindowStatusBar.vue';
 </script>
 
 <template>
@@ -39,5 +40,6 @@ import TitleBarTitle from '@workbench/components/TitleBarTitle.vue';
         </div>
       </section>
     </div>
+    <FilesWindowStatusBar />
   </div>
 </template>

@@ -156,7 +156,8 @@ func NewMobileAccessService(s *MobileAccessService) *MobileAccessService {
 			}
 			srv := mobileweb.New(mobileweb.Config{
 				Reader: s.Reader, AgentSessions: s.AgentSessions, AgentInfo: s.AgentInfo, ScriptRuns: s.ScriptRuns, Computer: s.Computer, Approvals: s.Approvals, Devices: s.Deps.Repos.MobileDevices,
-				Writer: s.Writer, Terminals: s.Terminals, AgentInputEnabled: s.agentInputEnabled,
+				PlanSettings: s.planSettings,
+				Writer:       s.Writer, Terminals: s.Terminals, AgentInputEnabled: s.agentInputEnabled,
 				Hub: s.Hub, Broker: s.Broker, Assets: s.Assets,
 				Port: cfg.Mobile.Port, Network: s.sup.network(), IsLAN: s.IsLAN, Now: s.Now,
 				OnDevicesChanged: s.emitDevices,
@@ -189,6 +190,15 @@ func NewMobileAccessService(s *MobileAccessService) *MobileAccessService {
 		},
 	}
 	return s
+}
+
+// planSettings reads the ADE plan settings per request, so a desktop change shows on refetch.
+func (s *MobileAccessService) planSettings() (mobileweb.PlanSettings, error) {
+	cfg, err := s.Deps.Repos.Settings.GetAll()
+	if err != nil {
+		return mobileweb.PlanSettings{}, err
+	}
+	return mobileweb.PlanSettingsFrom(cfg.Ade), nil
 }
 
 func (s *MobileAccessService) setRecording(on bool) {

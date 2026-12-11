@@ -13,8 +13,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func scriptStep(id, command string) string {
-	return "  - id: " + id + "\n    name: " + id + "\n    kind: script\n    runs_on: each repo\n    timeout: 1m\n    command: " + command + "\n"
+func scriptStep(id, command string) string { return scriptStepLimit(id, command, "1m") }
+
+func scriptStepLimit(id, command, limit string) string {
+	return "  - id: " + id + "\n    name: " + id + "\n    kind: script\n    runs_on: each repo\n    timeout: " + limit + "\n    command: " + command + "\n"
 }
 
 func TestRunOutcomes(t *testing.T) {

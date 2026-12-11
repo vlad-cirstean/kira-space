@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // A burst to a subscriber whose first delivery is held yields far fewer deliver calls than signals;
@@ -90,10 +91,13 @@ func TestSubscriber_CloseStopsFurtherDelivery(t *testing.T) {
 	var calls int32
 	s := newSubscriber("repo-1", func(Event) { atomic.AddInt32(&calls, 1) })
 	s.note(gitclient.SignalRefsChanged)
-	time.Sleep(20 * time.Millisecond)
+	testx.WaitUntil(t, 5*time.Second, func() bool { return atomic.LoadInt32(&calls) == 1 })
+	// Parked again: close then wins the select against any later wake.
+	testx.WaitBlocked(t, 5*time.Second, "select", "(*subscriber).run", 1)
 	s.close()
 
 	s.note(gitclient.SignalWorktreeChanged)
+	// Absence window: a delivery after close would show within it.
 	time.Sleep(20 * time.Millisecond)
 
 	if got := atomic.LoadInt32(&calls); got != 1 {

@@ -33,8 +33,10 @@ type fakeBackend struct {
 	connectN    atomic.Int64
 	testN       atomic.Int64
 	disconnectN atomic.Int64
-	release     chan struct{}
-	unwind      chan struct{}
+	// disconnectEntered counts Disconnect calls that reached the backend, before the gate.
+	disconnectEntered atomic.Int64
+	release           chan struct{}
+	unwind            chan struct{}
 	// disconnectGate, when non-nil, blocks Disconnect until closed, like a slow real teardown.
 	disconnectGate chan struct{}
 	throttleCalls  []throttleCall
@@ -88,6 +90,7 @@ func (b *fakeBackend) Test(ctx context.Context, cfg model.ResolvedConnectionConf
 }
 
 func (b *fakeBackend) Disconnect(ctx context.Context, connectionID string) error {
+	b.disconnectEntered.Add(1)
 	if b.disconnectGate != nil {
 		<-b.disconnectGate
 	}
@@ -116,6 +119,25 @@ func (b *fakeBackend) releaseSlow() { close(b.release) }
 func (b *fakeBackend) connectCount() int { return int(b.connectN.Load()) }
 
 func (b *fakeBackend) disconnectCount() int { return int(b.disconnectN.Load()) }
+
+// connectEntered waits until n Backend.Connect calls are in progress (each parks in its select
+// right after the count).
+func (b *fakeBackend) connectEntered(t *testing.T, n int) {
+	t.Helper()
+	testx.WaitUntil(t, 10*time.Second, func() bool { return b.connectCount() >= n })
+}
+
+// disconnectBlocked waits until n Backend.Disconnect calls reached the gate.
+func (b *fakeBackend) disconnectBlocked(t *testing.T, n int) {
+	t.Helper()
+	testx.WaitUntil(t, 10*time.Second, func() bool { return b.disconnectEntered.Load() >= int64(n) })
+}
+
+// connectWaiters waits until n Connect callers wait on another attempt or a teardown.
+func connectWaiters(t *testing.T, n int) {
+	t.Helper()
+	testx.WaitBlocked(t, 10*time.Second, "chan receive", "(*Service).ConnectContext", n)
+}
 
 func (b *fakeBackend) lastConnectConfig() model.ResolvedConnectionConfig {
 	b.mu.Lock()
@@ -253,7 +275,8 @@ func TestInFlightConnectDedupe(t *testing.T) {
 		}(i)
 	}
 
-	time.Sleep(200 * time.Millisecond)
+	h.backend.connectEntered(t, 1)
+	connectWaiters(t, n-1)
 	h.backend.releaseSlow()
 	wg.Wait()
 
@@ -288,9 +311,7 @@ func TestDisconnectWhileConnectingAbortsTheInFlightAttempt(t *testing.T) {
 		connectDone <- connectResult{state, err}
 	}()
 
-	// TestInFlightConnectDedupe's own precedent: give Connect time to reach the blocked
-	// Backend.Connect call before racing Disconnect against it.
-	time.Sleep(200 * time.Millisecond)
+	h.backend.connectEntered(t, 1)
 
 	disconnectState, err := h.svc.Disconnect(created.ID)
 	if err != nil {
@@ -326,7 +347,7 @@ func TestRemoveWhileConnectingAbortsTheInFlightAttemptAndLeavesNoStateEntry(t *t
 		close(connectDone)
 	}()
 
-	time.Sleep(200 * time.Millisecond)
+	h.backend.connectEntered(t, 1)
 
 	if err := h.svc.Remove(created.ID); err != nil {
 		t.Fatalf("Remove: %v", err)
@@ -371,21 +392,21 @@ func TestConnectAfterDisconnectStartsFreshAttempt(t *testing.T) {
 		_, _ = h.svc.Connect(created.ID)
 		close(firstDone)
 	}()
-	time.Sleep(200 * time.Millisecond)
+	h.backend.connectEntered(t, 1)
 
 	disconnectDone := make(chan struct{})
 	go func() {
 		_, _ = h.svc.Disconnect(created.ID)
 		close(disconnectDone)
 	}()
-	time.Sleep(100 * time.Millisecond)
+	testx.WaitBlocked(t, 10*time.Second, "chan receive", "(*Service).abortInFlight", 1)
 
 	secondDone := make(chan model.ConnectionState, 1)
 	go func() {
 		state, _ := h.svc.Connect(created.ID)
 		secondDone <- state
 	}()
-	time.Sleep(100 * time.Millisecond)
+	connectWaiters(t, 2) // the unwinding first attempt also parks in ConnectContext
 
 	select {
 	case <-disconnectDone:
@@ -416,13 +437,17 @@ func TestConnectWaiterDoesNotRestartDuringTeardown(t *testing.T) {
 			h.backend.disconnectGate = make(chan struct{})
 
 			var wg sync.WaitGroup
-			for range 2 { // A runs the attempt, B waits on it
+			for i := range 2 { // A runs the attempt, B waits on it
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
 					_, _ = h.svc.Connect(created.ID)
 				}()
-				time.Sleep(100 * time.Millisecond)
+				if i == 0 {
+					h.backend.connectEntered(t, 1)
+				} else {
+					connectWaiters(t, 1)
+				}
 			}
 
 			teardownDone := make(chan struct{})
@@ -430,6 +455,8 @@ func TestConnectWaiterDoesNotRestartDuringTeardown(t *testing.T) {
 				teardown(h.svc, created.ID)
 				close(teardownDone)
 			}()
+			h.backend.disconnectBlocked(t, 1)
+			// Absence window: a restarting waiter would connect right after the abort.
 			time.Sleep(200 * time.Millisecond)
 
 			if got := h.backend.connectCount(); got != 1 {
@@ -461,10 +488,9 @@ func TestUpdateWhileConnectingReconnectsOnTheNewConfig(t *testing.T) {
 		_, _ = h.svc.Connect(created.ID)
 		close(connectDone)
 	}()
-	time.Sleep(200 * time.Millisecond)
+	h.backend.connectEntered(t, 1)
 
 	h.edit(t, created.ID, set("read_only", true))
-	time.Sleep(200 * time.Millisecond)
 	h.backend.releaseSlow()
 
 	<-connectDone
@@ -497,9 +523,7 @@ func TestShutdownWaitsOutInFlightConnectBeforeStoppingPreconnect(t *testing.T) {
 		close(connectDone)
 	}()
 
-	// TestInFlightConnectDedupe's own precedent: give Connect time to reach the blocked
-	// Backend.Connect call before racing Shutdown against it.
-	time.Sleep(200 * time.Millisecond)
+	h.backend.connectEntered(t, 1)
 
 	shutdownDone := make(chan struct{})
 	go func() {
@@ -662,7 +686,7 @@ func TestMarkLostOwnsTeardownSlot(t *testing.T) {
 	lost := func(h *harness, id string) chan struct{} {
 		done := make(chan struct{})
 		go func() { h.svc.MarkLost(id, "probe failed"); close(done) }()
-		time.Sleep(100 * time.Millisecond) // MarkLost is now blocked in Backend.Disconnect
+		h.backend.disconnectBlocked(t, 1) // MarkLost is now blocked in Backend.Disconnect
 		return done
 	}
 
@@ -671,7 +695,7 @@ func TestMarkLostOwnsTeardownSlot(t *testing.T) {
 		lostDone := lost(h, id)
 		connectDone := make(chan struct{})
 		go func() { _, _ = h.svc.Connect(id); close(connectDone) }()
-		time.Sleep(100 * time.Millisecond)
+		connectWaiters(t, 1)
 		if n := h.backend.connectCount(); n != 1 {
 			t.Fatalf("connect count = %d during teardown, want 1", n)
 		}
@@ -688,7 +712,7 @@ func TestMarkLostOwnsTeardownSlot(t *testing.T) {
 		lostDone := lost(h, id)
 		discDone := make(chan struct{})
 		go func() { _, _ = h.svc.Disconnect(id); close(discDone) }()
-		time.Sleep(100 * time.Millisecond)
+		h.backend.disconnectBlocked(t, 2) // past beginTeardown, so MarkLost sees the join
 		close(h.backend.disconnectGate)
 		<-lostDone
 		<-discDone

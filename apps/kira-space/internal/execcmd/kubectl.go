@@ -74,7 +74,7 @@ var kubectlRenderer = Renderer{
 }
 
 func init() {
-	kubectlRenderer.Render = renderKubectl
+	kubectlRenderer.Render = pinned(renderKubectl)
 	Register(Entry{
 		Renderer: kubectlRenderer,
 		Label:    "kubectl",
@@ -287,6 +287,9 @@ func fileArg(r Renderer, path string, rc RenderCtx) (string, error) {
 	abs, err := InsideWorktree(rc.Worktree, path)
 	if err != nil {
 		return "", r.deny("%q: %v", path, err)
+	}
+	if err := pinFile(r, rc, "-f/-k", path, abs); err != nil {
+		return "", err
 	}
 	return abs, nil
 }

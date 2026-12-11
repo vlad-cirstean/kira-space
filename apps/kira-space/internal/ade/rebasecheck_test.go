@@ -135,7 +135,12 @@ func TestRebaseChecker_pairRetryThenFailed(t *testing.T) {
 	}
 	dones := make(chan struct{}, 16)
 	c := newRebaseChecker(context.Background(), okGit, func(string) { dones <- struct{}{} })
-	c.retryBase = 5 * time.Millisecond
+	// A steered clock: retries fall due when the test says, not after a wall-clock guess.
+	t0 := time.Now()
+	var elapsed atomic.Int64
+	advance := func(d time.Duration) { elapsed.Add(int64(d)) }
+	c.now = func() time.Time { return t0.Add(time.Duration(elapsed.Load())) }
+	c.retryBase = time.Hour
 	cache := newRebaseCache()
 	key := rebaseKey{"b", "t"}
 	job := rebaseJob{repoID: "pair:r", key: key, cache: cache, run: run, branch: "pair", retries: 2}
@@ -148,14 +153,14 @@ func TestRebaseChecker_pairRetryThenFailed(t *testing.T) {
 	if st := settle(); st.Check != conflictChecking {
 		t.Fatalf("first failure with a retry pending must read checking, got %+v", st)
 	}
-	time.Sleep(60 * time.Millisecond)
+	advance(time.Hour)
 	if _, known := c.peek("pair:r", cache, key); known {
 		t.Fatal("due retry must read unknown")
 	}
 	if st := settle(); st.Check != conflictChecking {
 		t.Fatalf("second failure: %+v", st)
 	}
-	time.Sleep(120 * time.Millisecond)
+	advance(4 * time.Hour)
 	if st := settle(); st.Check != conflictDone || spawns.Load() != 3 {
 		t.Fatalf("third attempt should succeed: %+v spawns %d", st, spawns.Load())
 	}
@@ -165,7 +170,7 @@ func TestRebaseChecker_pairRetryThenFailed(t *testing.T) {
 	job.key = rebaseKey{"b", "u"}
 	for i := 0; i < 3; i++ {
 		settle()
-		time.Sleep(200 * time.Millisecond)
+		advance(1000 * time.Hour)
 	}
 	if st, _ := c.peek("pair:r", cache, job.key); st.Check != conflictFailed || st.Reason != "timeout" {
 		t.Fatalf("after retries: %+v", st)
