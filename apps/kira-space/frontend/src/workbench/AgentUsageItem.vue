@@ -21,23 +21,26 @@ const windows = computed(() => {
   if (d?.state !== 'ok') return [];
   return [
     {
+      short: t('format.relative.unitHour', { count: 5 }),
       label: t('space.settings.agentUsage.fiveHour.label'),
       long: t('space.settings.agentUsage.sessionWindow.label'),
       window: d.fiveHour,
     },
     {
+      short: t('format.relative.unitDay', { count: 7 }),
       label: t('space.settings.agentUsage.weekly.label'),
       long: t('space.settings.agentUsage.weekly.label'),
       window: d.sevenDay,
     },
   ].filter(
-    (w): w is { label: string; long: string; window: AgentUsageWindow } => w.window !== null,
+    (w): w is { short: string; label: string; long: string; window: AgentUsageWindow } =>
+      w.window !== null,
   );
 });
 
-function percentText(w: { label: string; window: AgentUsageWindow }): string {
+function percentText(w: { window: AgentUsageWindow }, label: string): string {
   return t('common.progressPercent.label', {
-    label: w.label,
+    label,
     percent: Math.round(w.window.usedPercent),
   });
 }
@@ -45,7 +48,7 @@ function percentText(w: { label: string; window: AgentUsageWindow }): string {
 const text = computed(() =>
   windows.value.length === 0
     ? t('space.settings.agentUsage.noData.status')
-    : windows.value.map(percentText).join(' \u00b7 '),
+    : windows.value.map((w) => percentText(w, w.short)).join(' \u00b7 '),
 );
 
 const ariaLabel = computed(() =>
@@ -53,7 +56,7 @@ const ariaLabel = computed(() =>
     summary:
       windows.value.length === 0
         ? t('space.settings.agentUsage.noData.status')
-        : joinList(windows.value.map(percentText)),
+        : joinList(windows.value.map((w) => percentText(w, w.label))),
   }),
 );
 
