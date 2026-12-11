@@ -220,7 +220,7 @@ func (s *Scheduler) dispatch(id string, due time.Time) {
 	s.mu.Lock()
 	if s.busy[id] {
 		s.mu.Unlock()
-		s.miss(id, due, "missed: the previous start of this script was still in progress")
+		s.miss(id, due, missStartBusy)
 		return
 	}
 	s.busy[id] = true
@@ -237,6 +237,9 @@ func (s *Scheduler) dispatch(id string, due time.Time) {
 	}()
 }
 
+// missStartBusy is the miss reason of a fire dropped while the previous fire has not returned.
+const missStartBusy = "missed: the previous start of this script was still in progress"
+
 // missScript records the dropped fire of an enabled schedule as a skipped run.
 func (s *Scheduler) missScript(scriptID string, due time.Time, reason string) {
 	rec, err := s.Svc.Scripts.Get(scriptID)
@@ -246,6 +249,12 @@ func (s *Scheduler) missScript(scriptID string, due time.Time, reason string) {
 	}
 	if rec == nil || rec.Schedule == nil || !rec.Schedule.Enabled {
 		return
+	}
+	// A fire still returning after its run began is an overlap with that run, not a slow start.
+	if reason == missStartBusy {
+		if active, err := s.Svc.Runs.Active(scriptID, ""); err == nil && active != nil {
+			reason = overlapText(*rec, *active)
+		}
 	}
 	s.Svc.skip(*rec, due, reason)
 }
