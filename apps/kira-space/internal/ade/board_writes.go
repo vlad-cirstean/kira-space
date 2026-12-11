@@ -671,7 +671,7 @@ func (b *TaskBoard) CaptureTask(ctx context.Context, args adewire.CaptureTaskArg
 	title, link := strings.TrimSpace(args.Title), strings.TrimSpace(args.Link)
 	if link == "" && title != "" {
 		if c, ok := b.ClassifyIntake(ctx, title); ok {
-			link, title = title, clipTaskName(c.Title)
+			link, title = title, clipBytes(c.Title, adewire.MaxTaskNameBytes)
 		}
 	}
 	task := model.AdeTask{ID: ids.NewID(), Kind: model.AdeTaskKindTask, CreatedAt: b.deps.Now().UnixMilli()}

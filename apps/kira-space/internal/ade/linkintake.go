@@ -151,19 +151,11 @@ func (b *TaskBoard) resolveIntake(ctx context.Context, text string) (linkIntake,
 	return in, true, nil
 }
 
-// taskTitle is the title the task takes: given, host's, then the fallback.
+// taskTitle is the title the task takes: given, host's, then the fallback. It is clipped to the
+// task title limit: the user typed only the link, so a long host title must not refuse it.
 func (in linkIntake) taskTitle() string {
 	if in.title != "" {
-		return clipTaskName(in.title)
+		return clipBytes(in.title, adewire.MaxTaskNameBytes)
 	}
-	return clipTaskName(in.fallback)
-}
-
-// clipTaskName trims a host-derived title to the task title limit at a rune boundary: the user
-// typed only the link, so a long host title must not refuse it.
-func clipTaskName(t string) string {
-	if len(t) > adewire.MaxTaskNameBytes {
-		t = strings.ToValidUTF8(t[:adewire.MaxTaskNameBytes], "")
-	}
-	return t
+	return clipBytes(in.fallback, adewire.MaxTaskNameBytes)
 }
