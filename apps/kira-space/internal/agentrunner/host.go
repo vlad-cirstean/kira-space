@@ -105,6 +105,7 @@ type Host struct {
 	marks  map[string]string         // terminal id to provider, set by Compose, taken by Backend
 	held   map[string]proto.Tag      // runner sessions this desktop follows, by session id
 	olders map[string]*client.Client // clients to daemons of earlier versions, by version
+	users  map[*client.Client]int    // sessions followed through each older client
 
 	stopping atomic.Bool // the quit in progress ends sessions instead of leaving them running
 }
@@ -115,7 +116,7 @@ func New(cfg Config) *Host {
 		cfg.Log = slog.Default()
 	}
 	l := &client.Launcher{Home: cfg.Home, Version: cfg.Version, Source: cfg.Source, Options: client.Options{KiraVersion: cfg.KiraVersion}}
-	h := &Host{cfg: cfg, launcher: l, marks: map[string]string{}, held: map[string]proto.Tag{}, olders: map[string]*client.Client{}}
+	h := &Host{cfg: cfg, launcher: l, marks: map[string]string{}, held: map[string]proto.Tag{}, olders: map[string]*client.Client{}, users: map[*client.Client]int{}}
 	if cfg.Remote != nil {
 		h.launcher, h.cl = nil, cfg.Remote.Client
 		return h
@@ -300,7 +301,7 @@ func (h *Host) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
 		_ = h.cfg.Store.Delete(p.ID)
 		return nil, false, fmt.Errorf("agent runner: start: %w", err)
 	}
-	b, err := h.open(h.cl, p.ID, provider, sp.Pid, p.Cwd, false)
+	b, err := h.open(h.cl, p.ID, agentTag(p.ID, provider), sp.Pid, p.Cwd, false)
 	if err != nil {
 		return nil, false, err
 	}
@@ -328,6 +329,21 @@ func cmpShell(s string) string {
 
 // Reattach adopts a session this desktop started in an earlier life. ErrGone: the runner lost it.
 func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, error) {
+	return h.reattach(terminalID, cwd, func(repos.RunnerSession) proto.Tag { return agentTag(terminalID, provider) })
+}
+
+// ReattachScript adopts a terminal script this desktop started in an earlier life; the run id is
+// the row's owner. ErrGone: the runner lost it.
+func (h *Host) ReattachScript(terminalID, cwd string) (terminal.Backend, string, error) {
+	var runID string
+	be, err := h.reattach(terminalID, cwd, func(r repos.RunnerSession) proto.Tag {
+		runID = r.Owner
+		return scriptTag(r.Owner)
+	})
+	return be, runID, err
+}
+
+func (h *Host) reattach(terminalID, cwd string, tagOf func(repos.RunnerSession) proto.Tag) (terminal.Backend, error) {
 	rows, err := h.cfg.Store.ListByHost(h.ID())
 	if err != nil {
 		return nil, err
@@ -351,7 +367,7 @@ func (h *Host) Reattach(terminalID, provider, cwd string) (terminal.Backend, err
 		_ = h.cfg.Store.Delete(terminalID)
 		return nil, ErrGone
 	}
-	return h.open(cl, terminalID, provider, 0, cwd, true)
+	return h.open(cl, terminalID, tagOf(rows[i]), 0, cwd, true)
 }
 
 // clientFor is the link to the daemon of version ver; a version with no running daemon lost its
@@ -379,6 +395,35 @@ func (h *Host) clientFor(ver string) (*client.Client, error) {
 
 func agentTag(terminalID, provider string) proto.Tag {
 	return proto.Tag{Kind: proto.TagAgent, Owner: terminalID, Title: provider}
+}
+
+func scriptTag(runID string) proto.Tag {
+	return proto.Tag{Kind: proto.TagScript, Owner: runID}
+}
+
+// ScriptBackend is the registry's runner backend for a terminal script: it starts the launch on
+// the local runner. A runner that does not answer leaves the script on a local PTY (ok false), so a
+// script never fails to start for want of one.
+func (h *Host) ScriptBackend(p terminal.OpenParams) (terminal.Backend, bool, error) {
+	row := repos.RunnerSession{SessionID: p.ID, HostID: h.ID(), RunnerVer: h.cfg.Version, Kind: proto.ModePTY, Owner: p.RunID}
+	if err := h.cfg.Store.Put(row); err != nil {
+		return nil, false, fmt.Errorf("agent runner: %w", err)
+	}
+	spec := h.ptySpec(p)
+	spec.Tag = scriptTag(p.RunID)
+	ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
+	defer cancel()
+	sp, err := h.cl.Start(ctx, spec)
+	if err != nil {
+		_ = h.cfg.Store.Delete(p.ID)
+		h.cfg.Log.Warn("agent runner unavailable; running the script on a local terminal", "scope", "scriptruns", "run", p.RunID, "err", err)
+		return nil, false, nil
+	}
+	b, err := h.open(h.cl, p.ID, spec.Tag, sp.Pid, p.Cwd, false)
+	if err != nil {
+		return nil, false, err
+	}
+	return b, true, nil
 }
 
 // SetStopping makes the quit in progress end every session instead of detaching it.
@@ -492,9 +537,12 @@ func (h *Host) GC() ([]string, error) {
 
 // open attaches a session. A reattached one (repaint) replays its journal into the new terminal and
 // redraws on its first resize: this process has no screen state of the old one.
-func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string, repaint bool) (*backend, error) {
-	tag := agentTag(id, provider)
-	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, decode: h.cfg.Decoder(provider), ready: make(chan struct{})}
+func (h *Host) open(cl *client.Client, id string, tag proto.Tag, pid int, cwd string, repaint bool) (*backend, error) {
+	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, ready: make(chan struct{}), keep: func() bool { return true }}
+	if tag.Kind == proto.TagAgent {
+		b.decode = h.cfg.Decoder(tag.Title)
+		b.keep = func() bool { return h.cfg.Keep(id) }
+	}
 	open := cl.Open
 	if repaint {
 		b.redraw = true
@@ -507,7 +555,39 @@ func (h *Host) open(cl *client.Client, id, provider string, pid int, cwd string,
 	b.ss = ss
 	close(b.ready)
 	h.hold(id, tag)
+	h.follow(cl)
 	return b, nil
+}
+
+// follow counts a session on an older daemon's client; unfollow closes that client with its last
+// session, so a drained old daemon is left to idle out.
+func (h *Host) follow(cl *client.Client) {
+	if cl == h.cl {
+		return
+	}
+	h.mu.Lock()
+	h.users[cl]++
+	h.mu.Unlock()
+}
+
+func (h *Host) unfollow(cl *client.Client) {
+	if cl == h.cl {
+		return
+	}
+	h.mu.Lock()
+	h.users[cl]--
+	if h.users[cl] > 0 {
+		h.mu.Unlock()
+		return
+	}
+	delete(h.users, cl)
+	for ver, c := range h.olders {
+		if c == cl {
+			delete(h.olders, ver)
+		}
+	}
+	h.mu.Unlock()
+	cl.Close()
 }
 
 // backend is terminal.Backend over one runner session.
@@ -520,6 +600,9 @@ type backend struct {
 	cwd    string
 	decode harness.HookDecoder
 	ready  chan struct{} // closed once ss is set; Apply may run while Open returns
+	// keep reports whether a quit leaves the child running: a tracked agent, any script.
+	keep     func() bool
+	detached atomic.Bool
 
 	// redraw, nudging, cols, rows, timer: the first resize of a reattached session goes out one
 	// column narrow and settles to the real size after redrawDelay, so a full-screen TUI redraws.
@@ -653,6 +736,7 @@ func (b *backend) Pump(onData func([]byte)) (int, error) {
 	b.pending, b.onData = nil, onData
 	b.mu.Unlock()
 
+	defer b.h.unfollow(b.cl) // after the forget of an exited session
 	<-b.ss.Done()
 	b.h.unhold(b.id)
 
@@ -663,6 +747,9 @@ func (b *backend) Pump(onData func([]byte)) (int, error) {
 	if err == nil && exit != nil {
 		b.release()
 		return exit.Code, nil
+	}
+	if b.detached.Load() && errors.Is(err, client.ErrClosed) {
+		return -1, fmt.Errorf("%w: session %s keeps running on the runner", terminal.ErrDetached, b.id)
 	}
 	var pe *proto.Error
 	if errors.As(err, &pe) {
@@ -692,7 +779,7 @@ func (b *backend) release() {
 // runner that does not answer). On a quit it only detaches a session the tracker keeps.
 func (b *backend) Stop(cause terminal.CloseCause, done <-chan struct{}) {
 	grace, killWait := terminal.CloseTimings()
-	if cause == terminal.CauseQuit && !b.h.Stopping() && b.h.cfg.Keep(b.id) {
+	if cause == terminal.CauseQuit && !b.h.Stopping() && b.keep() {
 		b.detach(done, killWait)
 		return
 	}
@@ -709,6 +796,7 @@ func (b *backend) Stop(cause terminal.CloseCause, done <-chan struct{}) {
 
 func (b *backend) detach(done <-chan struct{}, wait time.Duration) {
 	b.settle() // leave the PTY at its real size
+	b.detached.Store(true)
 	b.ss.Close()
 	waitFor(done, wait)
 }

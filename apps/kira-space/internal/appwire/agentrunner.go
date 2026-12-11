@@ -91,7 +91,7 @@ func (w *Wired) wireAgentRunner(
 	fleet := &agentrunner.Fleet{Local: host}
 	w.AgentFleet = fleet
 	w.wireDockerHosts(fleet, repositories, git, version, o)
-	registry.SetAgentBackend(fleet.Backend)
+	registry.SetRunnerBackend(fleet.Backend)
 	tracker.SetDetaches(fleet.Detaches)
 	tracker.SetHooks(fleet.Compose(hooks.Compose))
 	tracker.SetPlacer(func(terminalID, taskID string) {

@@ -82,6 +82,9 @@ type Service struct {
 
 	tailMu sync.Mutex
 	tails  map[string]*termTail
+	// terms maps a terminal script's terminal id to its run id while the run lives, so the quit
+	// gate counts it.
+	terms map[string]string
 
 	waiters map[string]map[chan struct{}]struct{}
 
@@ -179,8 +182,25 @@ func (s *Service) Begin(scriptID, terminalID, token string) (terminal.ScriptLaun
 		s.tails = map[string]*termTail{}
 	}
 	s.tails[terminalID] = &termTail{tail: termtext.NewTail(termTailBytes), mask: mask}
+	s.markTerm(terminalID, run.ID)
 	s.tailMu.Unlock()
 	return terminal.ScriptLaunch{RunID: run.ID, Cwd: dir.Path, Command: command, Env: env}, nil
+}
+
+// markTerm tracks a live terminal run; the caller holds tailMu.
+func (s *Service) markTerm(terminalID, runID string) {
+	if s.terms == nil {
+		s.terms = map[string]string{}
+	}
+	s.terms[terminalID] = runID
+}
+
+// Adopt takes over a terminal script run whose runner session outlived the last process. Its secret
+// mask died with that process, so a failure records no output tail: never unmasked output.
+func (s *Service) Adopt(run Run) {
+	s.tailMu.Lock()
+	s.markTerm(run.TerminalID, run.ID)
+	s.tailMu.Unlock()
 }
 
 func (s *Service) record(run Run) bool {
@@ -259,11 +279,13 @@ type termTail struct {
 	mask *secrets.Masker
 }
 
+// takeTail ends the terminal's tracking: its tail comes back, and the run no longer counts as live.
 func (s *Service) takeTail(terminalID string) *termTail {
 	s.tailMu.Lock()
 	defer s.tailMu.Unlock()
 	t := s.tails[terminalID]
 	delete(s.tails, terminalID)
+	delete(s.terms, terminalID)
 	return t
 }
 
@@ -317,11 +339,11 @@ func (s *Service) ResolveDir(scriptID string) (scripts.Dir, error) {
 	return scripts.ResolveDir(*rec, s.Home), nil
 }
 
-// Recover ends every run the previous process left running or waiting; call before bound services
-// register.
-func (s *Service) Recover() error {
+// Recover ends every run the previous process left running or waiting, except the keep ids: runs
+// whose terminal reattached. Call before bound services register.
+func (s *Service) Recover(keep ...string) error {
 	o := runoutcome.ForProcess(runoutcome.Process{End: runoutcome.EndRestart, App: s.App})
-	runs, err := s.Runs.FailRunning(o, s.now())
+	runs, err := s.Runs.FailRunning(o, s.now(), keep)
 	if err != nil {
 		return err
 	}

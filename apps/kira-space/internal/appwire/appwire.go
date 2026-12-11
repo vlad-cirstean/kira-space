@@ -533,7 +533,7 @@ func Build(opts Options) (*Wired, error) {
 		runs.Sandbox = agentsandbox.System()
 	}
 	w.runs = runs
-	if err := runs.Recover(); err != nil {
+	if err := runs.Recover(w.reattachScripts(runs, terminalRegistry, emitter)...); err != nil {
 		slog.Warn("recover script runs", "scope", "startup", "err", err)
 	}
 	w.CustomScripts = &bridge.CustomScriptsService{}

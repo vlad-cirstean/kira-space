@@ -261,16 +261,19 @@ func (s *Service) stopHeadless(id string) {
 	}
 }
 
-// LiveIDs are the smart and headless runs in flight, sorted.
+// LiveIDs are the smart, headless and terminal runs in flight, sorted.
 func (s *Service) LiveIDs() []string {
 	s.mu.Lock()
 	ids := slices.Concat(slices.Collect(maps.Keys(s.smart)), slices.Collect(maps.Keys(s.bg)))
 	s.mu.Unlock()
+	s.tailMu.Lock()
+	ids = slices.AppendSeq(ids, maps.Values(s.terms))
+	s.tailMu.Unlock()
 	slices.Sort(ids)
 	return ids
 }
 
-// StopAll stops every smart and headless run in flight, each recorded as stopped by the user.
+// StopAll stops every smart, headless and terminal run in flight, each recorded as stopped by you.
 func (s *Service) StopAll() error {
 	ids := s.LiveIDs()
 	errs := make([]error, 0, len(ids))

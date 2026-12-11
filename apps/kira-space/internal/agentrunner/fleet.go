@@ -188,8 +188,12 @@ func (f *Fleet) Compose(next func(provider, terminalID, cwd, command, configFile
 	}
 }
 
-// Backend is the registry's agent backend: the marked launch starts on its placed host.
+// Backend is the registry's runner backend: a marked agent launch starts on its placed host, a
+// script on the local runner.
 func (f *Fleet) Backend(p terminal.OpenParams) (terminal.Backend, bool, error) {
+	if p.Script { // scripts never run on a Docker host
+		return f.Local.ScriptBackend(p)
+	}
 	h, err := f.hostOf(p.ID)
 	if err != nil {
 		return nil, false, fmt.Errorf("host %s: %w", f.placed(p.ID), err)

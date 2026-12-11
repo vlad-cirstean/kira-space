@@ -194,7 +194,7 @@ func TestApplyDropsSeenSeqs(t *testing.T) {
 	st := &AttachStream{st: nopRW{}, br: bufio.NewReader(strings.NewReader(""))}
 	acks := 0
 	for _, seq := range []uint64{5, 3, 6, 6, 4, 8} {
-		s.apply(st, &proto.Record{Session: "s", Seq: seq}, &acks)
+		s.apply(st, &proto.Record{Session: "s", Seq: seq}, &acks, false)
 	}
 	var got []uint64
 	for _, r := range rec.recs {

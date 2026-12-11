@@ -209,7 +209,9 @@ func (r *Repo) FinishByTerminal(terminalID string, out runoutcome.Outcome, now i
 	return r.finish("terminal_id", terminalID, out, now)
 }
 
-func (r *Repo) FailRunning(out runoutcome.Outcome, now int64) ([]Run, error) {
+// FailRunning ends every running run with out except the ids in keep, runs a reattached runner
+// session still carries.
+func (r *Repo) FailRunning(out runoutcome.Outcome, now int64, keep []string) ([]Run, error) {
 	outcome, err := encode(&out)
 	if err != nil {
 		return nil, err
@@ -217,7 +219,24 @@ func (r *Repo) FailRunning(out runoutcome.Outcome, now int64) ([]Run, error) {
 	c := kiraschema.ScriptRuns
 	ub := r.Dialect.Update(c.Table)
 	ub.Set(finishSet(ub, out, outcome, now)...).Where(ub.Equal(c.State, StateRunning)).Returning(columns...)
+	if len(keep) > 0 {
+		ub.Where(ub.NotIn(c.ID, sqlbuilder.Flatten(keep)...))
+	}
 	rows, err := sqlb.Query(r.DB, ub)
+	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (Run, bool, error) {
+		run, err := scan(rows)
+		return run, true, err
+	})
+}
+
+// ListRunningTerminal is the running script runs that own a terminal: the ones a runner may still
+// hold after a restart.
+func (r *Repo) ListRunningTerminal() ([]Run, error) {
+	c := kiraschema.ScriptRuns
+	sb := r.Dialect.Select(columns...).From(c.Table)
+	sb.Where(sb.Equal(c.State, StateRunning), sb.Equal(c.Kind, KindScript), sb.NotEqual(c.TerminalID, "")).
+		OrderBy(c.CreatedAt+" ASC", c.ID+" ASC")
+	rows, err := sqlb.Query(r.DB, sb)
 	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (Run, bool, error) {
 		run, err := scan(rows)
 		return run, true, err
