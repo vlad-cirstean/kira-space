@@ -32,6 +32,7 @@ chapter rebases onto `main` before its PR.
 | P873: Task colours distinct, and recurring tasks verified | Owner 2026-12-10: task colours are not different enough (the reds look almost the same). Rework the palette so every colour is clearly distinguishable in light and dark themes, checked with a measured perceptual distance. Also verify that the repeat and no-repeat behaviour of recurring tasks works as intended; the plan states the intended semantics from the code and docs, tests each case and fixes what deviates. | Done |
 | P874: Status bar widgets: clearer and less verbose | Owner 2026-12-10: the status bar widgets are hard to read and understand at a glance. Make them more intuitive and less verbose: shorter labels, clear icons and states, consistent layout. The plan inventories each widget and its states first. P865 already removed the agents item. Visual baselines are re-recorded. | Done |
 | P875: ADE script steps survive an app update | Found by the P872 Part 2 plan: ADE script steps (`ade/runs.go` `superviseScript`) still end at quit and are stuck at boot. Same fix shape as P872 Parts 1 and 2: run on the runner, reattach and settle on adopt. Own Opus plan first (`plans/P875.md`). | Done |
+| P876: Close chapter | Close by hand per root `CLAUDE.md` "Closing a chapter": history block, remove `docs/v0.3.34/`, PR. | Done |
 
 ### P865 Result
 
@@ -85,3 +86,6 @@ Plan `plans/P874.md` (Result section there). Status bar: Update and Environment 
 
 Plan `plans/P875.md` (Result section there). ADE script steps run on the runner for local, unsandboxed tasks and are adopted after a restart (`ade/scriptsteps.go`: `stepRunner`, `superviseAdoptedScript`, `followStored`); timeout counts from `started_at`. Fixed a race where `setupRunner`'s liveness probe deleted a fresh run row (new `RunnerHost.LocalUp`). Fixed a real defect: a setup whose runner link closed under a live app stayed `running` until the next start (`TestHostStopSettlesSetup`). Tests: `TestScriptStepSurvivesUpdate` (6 subtests, contract `ade-script-step-reattach`), `ade-v2-script-step-reattach.spec.ts`; real claude ADE rows pass. Gaps: sandboxed script steps and script steps of host tasks stay in process; `TestSetupSurvivesUpdate/stop_all` flaked once under load; packaged-update checks open.
 
+### P876 Result
+
+History block appended to `docs/history/07-v0.3.15.md`, `docs/v0.3.34/` removed. Chapter-end non-UI full run fixed: Go 1.27.5 and `x/net` 0.65.0 bump for stdlib and x/net advisories, regenerated task-colour contracts (ADE id, orchestrator, phone), scheduler overlap reason (a fire that overlaps a just-begun run skips as overlap, not slow start). Two code review rounds, results in `plans/review-1-result.md` (5 findings) and `plans/review-2-result.md` (6 findings), all fixed. UI suites left to PR CI.
