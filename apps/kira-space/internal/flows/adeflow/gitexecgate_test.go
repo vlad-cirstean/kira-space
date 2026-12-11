@@ -114,7 +114,7 @@ func TestGitExecGate(t *testing.T) {
 	})
 
 	t.Run("history rewrites are refused and never ask", func(t *testing.T) {
-		for _, c := range []string{"reset --hard HEAD~1", "rebase main", "push --force origin feat/one", "commit --amend -m x", "branch -f feat/one main", "config --get remote.origin.url"} {
+		for _, c := range []string{"reset --hard HEAD~1", "push --force origin feat/one", "commit --amend -m x", "branch -f feat/one main", "config --get remote.origin.url"} {
 			out, bad := f.git(t, "git -C "+wt1+" "+c)
 			if !bad || !strings.Contains(out, "Nothing ran") {
 				t.Fatalf("%s = %q (error %v), want a refusal", c, out, bad)

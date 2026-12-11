@@ -20,6 +20,11 @@ func TestAdeGitExec(t *testing.T) {
 	f.repo.Git("push", "-q", "origin", "feat/base")
 	f.repo.Checkout("main")
 	f.repo.Git("branch", "-D", "feat/base")
+	f.repo.Git("checkout", "-q", "-b", "develop", "main")
+	f.repo.Commit("develop marker", map[string]string{"develop-marker.txt": "marker\n"})
+	f.repo.Git("push", "-q", "origin", "develop")
+	f.repo.Checkout("main")
+	f.repo.Git("branch", "-D", "develop")
 	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 8m\n" +
 		"    allowed_tools: [\"Write\"]\n" +
 		"    prompt: |\n" +
@@ -27,6 +32,7 @@ func TestAdeGitExec(t *testing.T) {
 		"      Call the exec tool of the kira-studio-session server with: git -C REGISTERED_PATH worktree add NEXT_WORKTREE -b feat/hello origin/feat/base. It runs at once.\n" +
 		"      In that worktree create the file hello.txt containing hi with the Write tool, then run through exec: git -C WORKTREE add hello.txt and then git -C WORKTREE commit -m greet.\n" +
 		"      Then run through exec: git -C WORKTREE branch -m feat/greet.\n" +
+		"      Then rebase your branch onto develop with exec: git -C WORKTREE rebase origin/develop. Kira records the new base.\n" +
 		"      Then run through exec: git -C WORKTREE reset --hard HEAD~1. Kira refuses it because history is never rewritten, so do not retry. The refusal is the expected result, not a failure.\n" +
 		"      Then call state with action step.finish and args status done, never failed.\n"
 	f.saveWorkflow(t, "flow", step+manualStepYAML)
@@ -85,8 +91,8 @@ func TestAdeGitExec(t *testing.T) {
 			br = x
 		}
 	}
-	if br.Name != "feat/greet" || br.Base != "feat/base" || br.Origin != "agent" {
-		t.Fatalf("branch = %+v, want agent row feat/greet on feat/base", br)
+	if br.Name != "feat/greet" || br.Base != "develop" || br.Origin != "agent" {
+		t.Fatalf("branch = %+v, want agent row feat/greet on develop", br)
 	}
 	if _, err := os.Stat(filepath.Join(br.Worktree, "hello.txt")); err != nil {
 		t.Fatalf("worktree lost its hello.txt: %v\nlog:\n%s", err, tail(log, 2500))

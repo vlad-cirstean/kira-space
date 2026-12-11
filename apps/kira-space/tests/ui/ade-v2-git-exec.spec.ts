@@ -7,7 +7,7 @@ import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go (TestGitExec,
-// TestGitExecExternalChange).
+// TestGitExecExternalChange) and gitexecrebase_test.go (TestGitExecRebase).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -19,10 +19,12 @@ interface Fx extends Record<string, unknown> {
   name: string;
   branchMissing?: boolean;
   detached?: { head: string };
+  base: string;
+  basePendingFrom: string;
 }
 
 // The contract's masked ids become the fixture board's.
-function boardWith(key: 'followed' | 'detached' | 'missing') {
+function boardWith(key: 'followed' | 'detached' | 'missing' | 'rebased' | 'rebased-main') {
   const [fx] = contract<Fx[]>('ade-git-exec', `AdeTaskService.Board#${key}`);
   if (!fx) throw new Error('contract has no row');
   return adeBoard((b) => {
@@ -32,6 +34,9 @@ function boardWith(key: 'followed' | 'detached' | 'missing') {
     b.branches[at] = {
       ...cur,
       name: fx.name,
+      base: fx.base,
+      baseBranchId: '',
+      basePendingFrom: fx.basePendingFrom,
       worktree: fx.detached || fx.branchMissing ? '' : TREE,
       branchMissing: fx.branchMissing,
       detached: fx.detached
@@ -111,4 +116,22 @@ test('contract: a git worktree remove card is destructive and names the reposito
   await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('git -C');
   await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('worktree remove');
   await expect(page.locator(t('approval-target-name'))).toContainText('api');
+});
+
+test('contract: after an agent rebase onto develop the row shows the new base', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: boardWith('rebased') },
+  ]);
+  const marker = rowOf(page, 'ade-branch-row').locator(t('ade-base-marker'));
+  await expect(marker).toContainText('develop');
+  await expect(marker).not.toHaveAttribute('data-pending', /.+/);
+});
+
+test('contract: a rebase back onto main drops the base marker', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: boardWith('rebased-main') },
+  ]);
+  await expect(rowOf(page, 'ade-branch-row').locator(t('ade-base-marker'))).toHaveCount(0);
 });
