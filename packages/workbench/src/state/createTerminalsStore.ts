@@ -309,12 +309,7 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
       ensureSubscribed();
       lastSize.set(tabId, { cols, rows });
       const cwdCanonical = canonicalPath(cwd);
-      if (
-        scriptId !== '' &&
-        (await claimRunningScript(tabId, codeRepoId, cwdCanonical, command, launchKind))
-      ) {
-        return;
-      }
+      // Registered before the claim awaits so a mount during it sees a session and opens no second.
       byTabId.set(tabId, {
         tabId,
         codeRepoId,
@@ -325,6 +320,12 @@ export function createTerminalsStore(control: TerminalsControl, options: Termina
         error: null,
         shell: '',
       });
+      if (
+        scriptId !== '' &&
+        (await claimRunningScript(tabId, codeRepoId, cwdCanonical, command, launchKind))
+      ) {
+        return;
+      }
       if (!sinks.has(tabId)) void attachHeadlessTerminal(tabId, launchKind);
 
       try {
