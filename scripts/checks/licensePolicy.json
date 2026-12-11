@@ -296,6 +296,9 @@
       "@intlify/message-compiler": {
         "reviewed": "baseline"
       },
+      "@leeoniya/ufuzzy": {
+        "reviewed": "2026-12-11"
+      },
       "@lucide/vue": {
         "reviewed": "baseline"
       },

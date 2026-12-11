@@ -6,6 +6,7 @@
       "name": "kira-studio",
       "dependencies": {
         "@dagrejs/dagre": "3.1.4",
+        "@leeoniya/ufuzzy": "1.0.19",
         "@lucide/vue": "1.86.0",
         "@tailwindcss/vite": "4.3.5",
         "@tanstack/vue-query": "5.108.4",
@@ -499,6 +500,8 @@
     "@kira/workbench": ["@kira/workbench@workspace:packages/workbench"],
 
     "@kwsites/file-exists": ["@kwsites/file-exists@1.1.1", "", { "dependencies": { "debug": "^4.1.1" } }, "sha512-m9/5YGR18lIwxSFDwfE3oA7bWuq9kdau6ugN4H2rJeyhFQZcG9AgSHkQtSD15a8WvTgfz9aikZMrKPHvbpqFiw=="],
+
+    "@leeoniya/ufuzzy": ["@leeoniya/ufuzzy@1.0.19", "", {}, "sha512-0pikDeYt0IHEUPza5RTCDXc/17S1pTrYnReEMp8Aa6k1ovzw5QdZLwicW8TjljwEZRb6oYag0xmALohrcq/yOQ=="],
 
     "@lucide/vue": ["@lucide/vue@1.86.0", "", { "peerDependencies": { "vue": ">=3.0.1" } }, "sha512-i9CR8MnbGEGiL6ldKFErdiM4/qFJrWwWsBCoW2t+hTqAZBOweNdBNJK3qfRRFf0m6L/RhRVp3gEuUHt7Q9spWw=="],
 
