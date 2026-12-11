@@ -35,6 +35,28 @@ test('contract: a status change posts the args the flow test sends, once, with a
   expect(call?.key).not.toBe('');
 });
 
+test('a refused status write puts the select back and a re-pick retries', async ({
+  page,
+  server,
+  app,
+}) => {
+  const want = contract<{ statusId: string }>('mobile-task', 'args:POST /api/ade/tasks/status');
+  server.state.failNext.set('/api/ade/tasks/status', {
+    status: 409,
+    code: 'E_CONFLICT',
+    message: 'The task moved on the computer.',
+  });
+  await app();
+  await openTaskByRoute(page, server.url, 'Fix login');
+  const select = page.locator(t('task-status-select'));
+  const before = await select.inputValue();
+  await select.selectOption(want.statusId);
+  await expect.poll(() => posts(server, '/api/ade/tasks/status').length).toBe(1);
+  await expect(select).toHaveValue(before);
+  await select.selectOption(want.statusId);
+  await expect.poll(() => posts(server, '/api/ade/tasks/status').length).toBe(2);
+});
+
 test('Move to Backlog posts the shelf move', async ({ page, server, app }) => {
   await app();
   await openTaskByRoute(page, server.url, 'Fix login');

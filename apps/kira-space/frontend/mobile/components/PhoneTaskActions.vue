@@ -8,7 +8,7 @@ import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import ConfirmDialogView from '@workbench/components/ConfirmDialogView.vue';
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useAuthStore } from '../state/auth';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import type { PhoneTask } from '../state/usePhoneBoard';
@@ -33,11 +33,23 @@ const shelves = computed(() =>
     : (['later', 'backlog'] as const).filter((s) => s !== props.task.shelf),
 );
 
-function setStatus(statusId: string): void {
+// The select shows the pick at once and falls back to the task's status when the write fails: the
+// refetch returns the same id, so the prop alone would not move it back.
+const shownStatus = ref(props.task.status.id);
+watch(
+  () => props.task.status.id,
+  (id) => {
+    shownStatus.value = id;
+  },
+);
+
+async function setStatus(statusId: string): Promise<void> {
   if (statusId === props.task.status.id) return;
-  void surface.run(() =>
+  shownStatus.value = statusId;
+  const ok = await surface.run(() =>
     writes.setTaskStatus.mutateAsync({ taskId: props.task.task.id, statusId, key: newIntentKey() }),
   );
+  if (!ok) shownStatus.value = props.task.status.id;
 }
 
 function shelve(shelf: 'later' | 'backlog'): void {
@@ -94,9 +106,9 @@ function shelve(shelf: 'later' | 'backlog'): void {
         variant="bordered"
         class="min-h-touch flex-1"
         :aria-label="t('mobile.task.status.aria')"
-        :model-value="task.status.id"
+        :model-value="shownStatus"
         data-testid="task-status-select"
-        @update:model-value="(v) => setStatus(String(v))"
+        @update:model-value="(v) => void setStatus(String(v))"
       >
         <option v-for="s in statuses" :key="s.id" :value="s.id">{{ s.name }}</option>
       </NativeSelect>
