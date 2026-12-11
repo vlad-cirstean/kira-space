@@ -502,7 +502,7 @@ func Build(opts Options) (*Wired, error) {
 	w.RepoConfigSvc = &bridge.RepoConfigService{Service: &repocfg.Service{Store: w.RepoConfig, CodeRepos: codeRepoIDs(repositories)}}
 	w.AgentPort = agentport.New(agentport.Options{Settings: w.AgentSettings, Context: w.AgentContext, Secrets: w.AgentSecrets, Providers: registry})
 	w.AgentPortSvc = &bridge.AgentPortService{Svc: w.AgentPort}
-	adeTracker, agentHooks := wireTracker(repositories, terminalRegistry, emitter, events, opts.TrackerGrace, w.AgentNotify, w.AgentUsage, w.Agents, w.AgentContext.ContextFile)
+	adeTracker, agentHooks := wireTracker(repositories, terminalRegistry, emitter, events, opts.TrackerGrace, w.AgentNotify, w.AgentUsage, w.Agents, w.AgentContext.ContextFile, hookDir(opts.Runner))
 	w.Tracker, w.AgentHooks = adeTracker, agentHooks
 
 	termBroker := wireTermBroker(adeTracker, terminalRegistry, emitter)

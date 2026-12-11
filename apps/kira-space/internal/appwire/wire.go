@@ -92,7 +92,7 @@ func (g gitWired) Registry() *gitsession.Registry { return g.registry }
 func wireTracker(
 	repositories *repos.Repos, registry *terminal.Registry, emitter appevent.Emitter, events *bridge.Events,
 	grace time.Duration, notifier *agentnotify.Notifier, usage *agentusage.Service, agents harness.Selector,
-	contextFile func() (string, error),
+	contextFile func() (string, error), hookDir string,
 ) (*ade.Tracker, *harness.Hooks) {
 	tracker := ade.NewTracker(ade.TrackerDeps{
 		Agent: agents, ContextFile: contextFile, Store: repositories.AdeSessions, LiveAgents: registry.AgentSessions,
@@ -108,7 +108,7 @@ func wireTracker(
 			bridge.EmitAgentEvent(emitter, ev)
 			notifier.HandleEvent(ev)
 		},
-		StatusLine: usageEnabled(repositories),
+		StatusLine: usageEnabled(repositories), Dir: hookDir,
 		OnStatusLine: func(_ string, rl harness.RateLimits) {
 			var five, seven *agentusage.Window
 			if rl.FiveHour != nil {

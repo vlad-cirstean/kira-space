@@ -39,6 +39,28 @@ type RunnerOptions struct {
 	HostRunner   string
 }
 
+// runnerDirs is the runner home and this desktop's runner version, each defaulted.
+func runnerDirs(o *RunnerOptions) (home, version string) {
+	home, version = o.Home, o.Version
+	if home == "" {
+		home = filepath.Join(config.KiraSpaceHome(), "runner")
+	}
+	if version == "" {
+		version = buildinfo.Version
+	}
+	return home, version
+}
+
+// hookDir is where the agent hook shim and settings live: inside the runner version dir, so they
+// outlive the desktop as long as the daemon's agents do. "" without a runner.
+func hookDir(o *RunnerOptions) string {
+	if o == nil || o.Source == "" {
+		return ""
+	}
+	home, version := runnerDirs(o)
+	return filepath.Join(home, version, "agent-hooks")
+}
+
 // wireAgentRunner builds the runner host and routes agent terminals through it: launches compose
 // the runner's hook endpoint, the registry starts marked launches on it, quits detach, and agents
 // the last process left on the runner reattach. Failure leaves agents local.
@@ -49,13 +71,7 @@ func (w *Wired) wireAgentRunner(
 	if o == nil || o.Source == "" {
 		return
 	}
-	home, version := o.Home, o.Version
-	if home == "" {
-		home = filepath.Join(config.KiraSpaceHome(), "runner")
-	}
-	if version == "" {
-		version = buildinfo.Version
-	}
+	home, version := runnerDirs(o)
 	host := agentrunner.New(agentrunner.Config{
 		Home: home, Version: version, Source: o.Source, KiraVersion: buildinfo.Version,
 		Store: repositories.RunnerSessions,
@@ -112,6 +128,14 @@ func (w *Wired) wireAgentRunner(
 		}
 		return true
 	})
+	// Settings of terminals the runner no longer holds go; reattached agents keep theirs.
+	if rows, err := repositories.RunnerSessions.ListByHost(host.ID()); err == nil {
+		keep := make([]string, len(rows))
+		for i, r := range rows {
+			keep[i] = r.SessionID
+		}
+		hooks.PruneSettings(keep)
+	}
 }
 
 // mcpAddr is where the runner's proxy reaches this desktop's own MCP server for which. The board
