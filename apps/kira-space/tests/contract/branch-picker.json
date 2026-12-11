@@ -1,0 +1,95 @@
+{
+  "AdeTaskService.CandidateBranches#all": {
+    "branches": [
+      {
+        "author": "Test Author",
+        "codeRepoId": "<masked>",
+        "current": true,
+        "lastCommitAt": 0,
+        "mine": true,
+        "name": "feat/current",
+        "remoteOnly": false,
+        "subject": "Current work",
+        "upstream": "",
+        "worktree": true
+      },
+      {
+        "author": "Sara",
+        "codeRepoId": "<masked>",
+        "current": false,
+        "lastCommitAt": 0,
+        "mine": false,
+        "name": "feat/theirs",
+        "remoteOnly": false,
+        "subject": "Their change",
+        "upstream": "",
+        "worktree": false
+      },
+      {
+        "author": "Test Author",
+        "codeRepoId": "<masked>",
+        "current": false,
+        "lastCommitAt": 0,
+        "mine": true,
+        "name": "feat/tracked",
+        "remoteOnly": false,
+        "subject": "Fix invoice totals",
+        "upstream": "origin/feat/tracked",
+        "worktree": false
+      },
+      {
+        "author": "Test Author",
+        "codeRepoId": "<masked>",
+        "current": false,
+        "lastCommitAt": 0,
+        "mine": true,
+        "name": "feat/remote",
+        "remoteOnly": true,
+        "subject": "base",
+        "upstream": "",
+        "worktree": false
+      },
+      {
+        "author": "Test Author",
+        "codeRepoId": "<masked>",
+        "current": false,
+        "lastCommitAt": 0,
+        "mine": true,
+        "name": "feat/b-one",
+        "remoteOnly": false,
+        "subject": "base",
+        "upstream": "",
+        "worktree": false
+      }
+    ]
+  },
+  "AdeTaskService.ReadLinkText#changeRequest": {
+    "kind": "changeRequest",
+    "label": "PR #11 acme/api"
+  },
+  "AdeTaskService.ReadLinkText#issue": {
+    "kind": "issue",
+    "label": "Issue #7 acme/api"
+  },
+  "AdeTaskService.ReadLinkText#plain": {
+    "kind": "",
+    "label": ""
+  },
+  "args:AdeTaskService.AddExistingBranch#picked": {
+    "codeRepoId": "<masked>",
+    "name": "feat/tracked",
+    "taskId": ""
+  },
+  "args:AdeTaskService.CreateTask#fromBranchSearch": {
+    "bases": {},
+    "codeRepoIds": [],
+    "day": "2026-09-22",
+    "hostUrl": "",
+    "jira": null,
+    "kind": "task",
+    "linkText": "https://github.com/acme/api/issues/7",
+    "notes": "",
+    "title": "",
+    "workflowId": ""
+  }
+}

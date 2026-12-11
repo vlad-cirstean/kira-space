@@ -108,7 +108,7 @@ test('contract: dismiss sends DismissFoundLink and the link leaves the list', as
 test('an archived task shows found links with no promote or dismiss', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [initial()]);
   await page.locator(t('ade-archived-find')).click();
-  await page.locator(`${t('ade-archived-find-item')}[data-task-id="H_1"]`).click();
+  await page.locator(t('ade-archived-find-option-H_1')).click();
   await page.locator(t('ade-panel-tab-details')).click();
   await expect(found(page)).toHaveCount(4);
   const card = await openCard(page, 'Design');
