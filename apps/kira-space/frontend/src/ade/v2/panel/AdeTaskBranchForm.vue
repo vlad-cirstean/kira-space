@@ -4,6 +4,7 @@ import { Button } from '@theme/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent } from '@theme/components/ui/popover';
 import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
+import { errorText } from '@workbench/bridge/codedError';
 import BranchPicker from '@workbench/components/pickers/BranchPicker.vue';
 import ProjectPicker from '@workbench/components/pickers/ProjectPicker.vue';
 import { computed, ref, watch } from 'vue';
@@ -38,7 +39,7 @@ const candidates = useCandidates(
   () => open.value && props.mode === 'branch',
 );
 const branches = computed(() =>
-  candidateOptions(candidates.data.value?.branches ?? [], () => '', Date.now()),
+  candidateOptions(candidates.data.value?.branches ?? [], () => '', Date.now(), false),
 );
 const projects = useProjectOptions(() => props.draftRepoIds);
 
@@ -87,6 +88,9 @@ async function submitRepo(codeRepoId: string): Promise<void> {
         :branches="branches"
         :placeholder="t('common.action.choose.label')"
         :loading="candidates.isPending.value"
+        :refreshing="candidates.isFetching.value && !candidates.isPending.value"
+        :error="candidates.error.value ? errorText(candidates.error.value) : null"
+        recent-key="ade.branch"
         :create="{ validate: newBranchError }"
         @select="(o) => submitBranch(candidateOf(o.value).name, true)"
         @create="(name) => submitBranch(name, false)"

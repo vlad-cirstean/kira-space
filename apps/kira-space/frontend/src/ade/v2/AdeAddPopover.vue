@@ -4,6 +4,7 @@ import CodiconIcon from '@theme/CodiconIcon.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Button } from '@theme/components/ui/button';
+import { CommandGroup, CommandItem } from '@theme/components/ui/command';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
 import {
@@ -26,14 +27,16 @@ import HostPicker from '../../hosts/HostPicker.vue';
 import { useRepos } from '../../repo/state/reposQueries';
 import AdeLinkTarget from './AdeLinkTarget.vue';
 import { firstWork, offsetToIso } from './board/calendar';
-import { candidateOf, candidateOptions } from './branchOptions';
+import { candidateGroups, candidateOf, candidateOptions } from './branchOptions';
 import { AdeNotesEditor, prefetchNotesEditor } from './notes/asyncEditor';
 import { usePlanModel } from './plan/usePlanModel';
 import {
+  prefetchCandidates,
   useAddExistingBranch,
   useAddHostLink,
   useCandidates,
   useCreateTask,
+  useReadLinkText,
   useResolveHostLink,
 } from './queries';
 import { useAdeAddUiStore } from './state/adeAddUi';
@@ -57,6 +60,10 @@ const tabItems = computed(() => [
     : [{ value: 'new', label: t('space.ade.board.newTask.label'), testid: 'ade-add-tab-new' }]),
   { value: 'branch', label: t('space.ade.add.tabBranch.label'), testid: 'ade-add-tab-branch' },
 ]);
+function warm(): void {
+  prefetchNotesEditor();
+  void prefetchCandidates();
+}
 const surface = useTaskAction();
 const error = surface.error;
 
@@ -66,6 +73,7 @@ const repoLabel = (id: string): string => {
   return r?.nickname || r?.name || id;
 };
 
+const q = ref('');
 const title = ref('');
 const linkText = ref('');
 const notes = ref('');
@@ -95,12 +103,12 @@ const cantAdd = computed(
   () => (title.value.trim() === '' && linkText.value.trim() === '') || createTask.isPending.value,
 );
 
-async function addNew(): Promise<void> {
+async function createFrom(taskTitle: string, link: string): Promise<void> {
   await surface.run(async () => {
     const task = await createTask.mutateAsync({
-      title: title.value.trim(),
+      title: taskTitle,
       jira: null,
-      linkText: linkText.value.trim(),
+      linkText: link,
       hostUrl: '',
       notes: notes.value,
       codeRepoIds: [],
@@ -116,36 +124,73 @@ async function addNew(): Promise<void> {
     notes.value = '';
     kind.value = 'task';
     hostId.value = '';
+    q.value = '';
     open.value = false;
   });
 }
 
-const q = ref('');
+const addNew = () => createFrom(title.value.trim(), linkText.value.trim());
+function submitNew(): void {
+  if (!cantAdd.value) void addNew();
+}
+
+// What the link field holds, as the backend reads it (offline); settled once typing pauses.
+const newText = refDebounced(
+  computed(() => linkText.value.trim()),
+  TIMING.search,
+);
+const newReading = useReadLinkText(newText);
+const newReadingText = computed(() => {
+  if (newText.value === '' || newText.value !== linkText.value.trim() || !newReading.data.value) {
+    return '';
+  }
+  const r = newReading.data.value;
+  return r.kind === '' || r.kind === 'branch' ? t('space.ade.add.link.notTracker.hint') : r.label;
+});
+
 const candidates = useCandidates(
   () => '',
   () => open.value && tab.value === 'branch',
 );
 const addBranch = useAddExistingBranch();
 const ops = useAdeOpsStore();
+const candidateList = computed(() => candidates.data.value?.branches ?? []);
+const multiRepo = computed(() => new Set(candidateList.value.map((b) => b.codeRepoId)).size > 1);
 const options = computed(() =>
-  candidateOptions(candidates.data.value?.branches ?? [], repoLabel, Date.now()),
+  candidateOptions(candidateList.value, repoLabel, Date.now(), multiRepo.value),
+);
+const groups = computed(() =>
+  multiRepo.value ? candidateGroups(candidateList.value, repoLabel) : [],
+);
+const listError = computed(() =>
+  candidates.error.value ? errorText(candidates.error.value) : null,
 );
 
-const isLink = computed(() => /^https?:\/\//i.test(q.value.trim()));
-const linkUrl = refDebounced(
+// What the search holds, as the backend reads it: a PR or branch link opens its target, an issue
+// or Jira link offers a new task, anything else searches the list.
+const searched = refDebounced(
   computed(() => q.value.trim()),
   TIMING.search,
 );
-const link = useResolveHostLink(() => (isLink.value ? linkUrl.value : ''));
+const reading = useReadLinkText(searched);
+const settled = computed(() => searched.value === q.value.trim());
+const readKind = computed(() => (settled.value ? (reading.data.value?.kind ?? '') : ''));
+const isTarget = computed(() => readKind.value === 'changeRequest' || readKind.value === 'branch');
+const isIntake = computed(() => readKind.value === 'issue' || readKind.value === 'jira');
+// Attach mode cannot make a task: it asks the host, whose refusal names the way forward.
+const showTarget = computed(() => isTarget.value || (isIntake.value && !!attachTo.value));
+const showIntake = computed(() => isIntake.value && !attachTo.value);
+const hidesList = computed(() => showTarget.value || showIntake.value);
+const link = useResolveHostLink(searched, showTarget);
 const addLink = useAddHostLink();
 const linkPending = computed(
-  () => link.isFetching.value || (isLink.value && linkUrl.value !== q.value.trim()),
+  () => link.isFetching.value || (q.value.trim() !== '' && !settled.value),
 );
 
 async function pickLink(): Promise<void> {
   await surface.run(async () => {
     const res = await addLink.mutateAsync({
-      url: linkUrl.value,
+      url: searched.value,
       taskId: attachTo.value?.taskId ?? '',
     });
     ui.select(res.task.id);
@@ -182,12 +227,7 @@ async function pick(value: string): Promise<void> {
         :shortcut="moduleShortcut('ade', 'app.new')"
       >
         <PopoverTrigger as-child>
-          <Button
-            variant="toolbar"
-            size="kira"
-            data-testid="ade-add"
-            @pointerenter="prefetchNotesEditor"
-          >
+          <Button variant="toolbar" size="kira" data-testid="ade-add" @pointerenter="warm">
             <CodiconIcon name="add" :size="13" />
             {{ t('space.ade.add.trigger.label') }}
           </Button>
@@ -205,7 +245,9 @@ async function pick(value: string): Promise<void> {
             id="ade-nw-title"
             v-model="title"
             :placeholder="t('space.ade.add.title.placeholder')"
+            data-dialog-initial
             data-testid="ade-nw-title"
+            @keydown.enter="submitNew"
           />
         </Field>
         <Field orientation="responsive">
@@ -215,7 +257,11 @@ async function pick(value: string): Promise<void> {
             v-model="linkText"
             :placeholder="t('space.ade.add.link.placeholder')"
             data-testid="ade-nw-link"
+            @keydown.enter="submitNew"
           />
+          <FieldDescription v-if="newReadingText" data-testid="ade-nw-link-reading">{{
+            newReadingText
+          }}</FieldDescription>
         </Field>
         <Field orientation="responsive">
           <FieldLabel for="ade-nw-notes">{{ t('space.common.notes.label') }}</FieldLabel>
@@ -277,16 +323,20 @@ async function pick(value: string): Promise<void> {
           v-model:search="q"
           inline
           testid="ade-branch"
-          :branches="options"
+          recent-key="ade.branch"
+          :branches="hidesList ? [] : options"
+          :groups="groups"
           :placeholder="t('space.ade.add.searchBranches.placeholder')"
           :search-placeholder="t('space.ade.add.searchBranches.placeholder')"
-          :empty-text="isLink ? '' : undefined"
+          :empty-text="hidesList ? '' : undefined"
           :loading="candidates.isPending.value"
+          :refreshing="candidates.isFetching.value && !candidates.isPending.value"
+          :error="listError"
           @select="(o) => pick(o.value)"
         >
           <template #top>
             <AdeLinkTarget
-              v-if="isLink"
+              v-if="showTarget"
               :target="link.data.value"
               :repo="repoLabel(link.data.value?.codeRepoId ?? '')"
               :pending="linkPending"
@@ -295,6 +345,17 @@ async function pick(value: string): Promise<void> {
               :attach="!!attachTo"
               @add="pickLink"
             />
+            <CommandGroup v-if="showIntake">
+              <CommandItem
+                value="__intake"
+                data-testid="ade-branch-intake"
+                @select="createFrom('', q.trim())"
+              >
+                <span class="min-w-0 truncate">{{
+                  t('space.ade.add.branchIntake.label', { label: reading.data.value?.label ?? '' })
+                }}</span>
+              </CommandItem>
+            </CommandGroup>
           </template>
         </BranchPicker>
       </div>

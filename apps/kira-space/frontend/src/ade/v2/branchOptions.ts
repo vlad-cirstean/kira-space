@@ -1,29 +1,55 @@
 import { validateRefName } from '@kira/git-core';
 import { t } from '@theme/i18n';
 import { formatRelative } from '@workbench/behaviour/format';
+import { compareNatural } from '@workbench/behaviour/match';
 import type { PickerGroup, PickerOption } from '@workbench/lib/pickerOptions';
 import type { BaseChoice, BaseExclusion, CandidateBranch, RepoBranches } from './wire';
 
 const SEP = '\u0000';
 
-/** Candidates as branch picker options; `value` is unique across repos. */
+/** Candidates as branch picker options; `value` is unique across repos. Several repos get a group
+ * each and the repo on the subtitle. */
 export function candidateOptions(
   list: readonly CandidateBranch[],
   repoLabel: (codeRepoId: string) => string,
   now: number,
+  multiRepo: boolean,
 ): PickerOption[] {
   return list.map((b) => {
     const repo = repoLabel(b.codeRepoId);
     const author = b.mine ? t('common.picker.you.label') : b.author;
+    const source = b.remoteOnly ? t('space.ade.add.remoteOnly.status') : b.upstream;
     return {
       value: `${b.codeRepoId}${SEP}${b.name}`,
       label: b.name,
-      detail: [repo, formatRelative(b.lastCommitAt, now), author].filter(Boolean).join(' · '),
-      keywords: [repo, b.author],
+      detail: formatRelative(b.lastCommitAt, now),
+      subtitle: [
+        multiRepo ? repo : '',
+        source,
+        author,
+        b.worktree ? t('space.ade.add.worktree.status') : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      tip: b.subject || undefined,
+      current: b.current,
+      keywords: [repo, b.author, b.upstream],
+      group: multiRepo ? b.codeRepoId : undefined,
       dataFont: true,
       testid: b.name,
     };
   });
+}
+
+/** One group per repo, alphabetical by label. */
+export function candidateGroups(
+  list: readonly CandidateBranch[],
+  repoLabel: (codeRepoId: string) => string,
+): PickerGroup[] {
+  const ids = [...new Set(list.map((b) => b.codeRepoId))];
+  return ids
+    .map((id) => ({ id, label: repoLabel(id) }))
+    .sort((a, b) => compareNatural(a.label, b.label));
 }
 
 export function candidateOf(value: string): { codeRepoId: string; name: string } {
