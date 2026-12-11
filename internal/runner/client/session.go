@@ -24,9 +24,9 @@ type Session struct {
 	// repaintFrom: the first attach starts at seq 1 and feeds records at or below last to the
 	// handler's Repaint, so a desktop with no screen state can paint what the session held.
 	repaintFrom bool
-	st   *AttachStream
-	err  error
-	done chan struct{}
+	st          *AttachStream
+	err         error
+	done        chan struct{}
 }
 
 // ID is the runner session id.

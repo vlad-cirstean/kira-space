@@ -606,12 +606,11 @@ type backend struct {
 
 	// redraw, nudging, cols, rows, timer: the first resize of a reattached session goes out one
 	// column narrow and settles to the real size after redrawDelay, so a full-screen TUI redraws.
-	rmu      sync.Mutex
-	redraw   bool
-	nudging  bool
-	cols     uint16
-	rows     uint16
-	redrawAt *time.Timer
+	rmu     sync.Mutex
+	redraw  bool
+	nudging bool
+	cols    uint16
+	rows    uint16
 
 	mu      sync.Mutex
 	onData  func([]byte)
@@ -635,7 +634,10 @@ func (b *backend) Resize(cols, rows uint16) error {
 	}
 	if b.redraw && cols > 1 {
 		b.redraw, b.nudging, b.cols, b.rows = false, true, cols, rows
-		b.redrawAt = time.AfterFunc(redrawDelay, b.settle)
+		go func() {
+			time.Sleep(redrawDelay)
+			b.settle()
+		}()
 		b.rmu.Unlock()
 		return b.ss.Resize(cols-1, rows)
 	}
@@ -652,9 +654,6 @@ func (b *backend) settle() {
 	}
 	b.nudging = false
 	cols, rows := b.cols, b.rows
-	if b.redrawAt != nil {
-		b.redrawAt.Stop()
-	}
 	b.rmu.Unlock()
 	_ = b.ss.Resize(cols, rows)
 }
