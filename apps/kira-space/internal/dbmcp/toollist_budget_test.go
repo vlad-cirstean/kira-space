@@ -19,7 +19,7 @@ type (
 const (
 	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, at
 	// ceil(runes/3) tokens.
-	toolListTokenBudget = 5156
+	toolListTokenBudget = 5184
 	toolDescriptionMax  = 300
 )
 

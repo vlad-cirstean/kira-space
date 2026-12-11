@@ -274,7 +274,7 @@ func TestRefusalQuotesVerbForm(t *testing.T) {
 
 // grammarBudget caps the generated exec grammar, in runes; raise it only with a reason in the
 // commit message.
-const grammarBudget = 5468
+const grammarBudget = 5550
 
 func TestGrammarBudget(t *testing.T) {
 	if n := utf8.RuneCountInString(Grammar()); n > grammarBudget {

@@ -87,7 +87,7 @@ var viewCorpus = []string{
 	"git remote -v", "git stash list", "git stash show", "git stash push -m wip", "git stash apply", "git stash pop",
 	"git stash branch nb", "git stash drop", "git stash clear",
 	"git add a.go", "git rm --cached a.go", "git mv a.go b.go", "git restore --staged a.go", "git commit -m 'fix: a b'",
-	"git switch -c feat", "git checkout -b feat", "git merge --squash feat", "git cherry-pick abc123", "git revert abc123",
+	"git switch -c feat", "git checkout -b feat", "git merge --squash feat", "git rebase --onto develop main", "git cherry-pick abc123", "git revert abc123",
 	"git fetch origin", "git pull --ff-only", "git push -u origin feat", "git push --delete origin feat", "git clean -f -d -x",
 }
 

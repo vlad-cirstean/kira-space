@@ -120,7 +120,7 @@ var fieldLabels = map[string]string{
 	"move": "Rename", "unsetUpstream": "Unset upstream", "noMerged": "Not merged", "setUpstreamTo": "Upstream",
 	"contains": "Contains", "merged": "Merged", "list": "List", "annotate": "Annotated",
 	"includeUntracked": "Include untracked", "prune": "Prune", "setUpstream": "Set upstream",
-	"branchInfo": "Branch info",
+	"branchInfo": "Branch info", "skip": "Skip", "onto": "Onto", "autostash": "Autostash",
 }
 
 func fieldLabel(id string) string {

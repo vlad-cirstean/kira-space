@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	gitTimeout   = 2 * time.Minute
+	gitTimeout   = 20 * time.Minute // the rebase run (defaultRebaseTimeout) bounds it too
 	maxGitOutput = 64 << 10
 )
 
