@@ -36,13 +36,47 @@ type logSink struct {
 	timer   *time.Timer
 	lastErr string
 	tail    []string
+	// hidden stores one notice instead of output: the run's secret mask could not be rebuilt, and
+	// unmasked output is never written.
+	hidden, noticed bool
 }
+
+const (
+	hiddenOutputText = "output hidden: secret mask unreadable"
+	gapText          = "earlier output was dropped by the runner while the app was closed"
+)
 
 func newLogSink(svc *Service, runID string, mask *secrets.Masker) *logSink {
 	return &logSink{svc: svc, runID: runID, mask: mask}
 }
 
+// resumeLogSink continues the stored log of a run an earlier process followed: its seqs go on after
+// the last stored one, so a repeated line is never inserted.
+func resumeLogSink(svc *Service, runID string, mask *secrets.Masker, hidden bool) *logSink {
+	l := newLogSink(svc, runID, mask)
+	l.hidden = hidden
+	last, err := svc.Runs.LastLogSeq(runID)
+	if err != nil {
+		slog.Warn("scriptruns: last log seq", "scope", "scriptruns", "run", runID, "err", err)
+	}
+	l.seq = last
+	return l
+}
+
+// gapLine notes that the runner dropped output while the app was closed.
+func (l *logSink) gapLine() { l.add("stdout", gapText) }
+
 func (l *logSink) add(stream, text string) {
+	if l.hidden {
+		l.mu.Lock()
+		first := !l.noticed
+		l.noticed = true
+		l.mu.Unlock()
+		if !first {
+			return
+		}
+		stream, text = "stdout", hiddenOutputText
+	}
 	text = l.mask.Mask(text)
 	if len(text) > maxLogLineBytes {
 		text = strings.ToValidUTF8(text[:maxLogLineBytes], "") + "…"

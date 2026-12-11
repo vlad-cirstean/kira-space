@@ -44,12 +44,13 @@ func (b *TaskBoard) grantProvider(id string) harness.Provider {
 
 // RestoreRunnerGrants registers the stored MCP grants of reattached TUI records and adopted runs
 // again, so the tokens their agents hold keep working, and drops the grants of every other
-// session. Run it after the tracker reattached, ReattachRuns ran and before Recover.
-func (b *TaskBoard) RestoreRunnerGrants(recordIDs []string) {
+// session. alsoKeep names owners of grants another server restores (script runs): they only
+// survive the prune. Run it after the tracker reattached, ReattachRuns ran and before Recover.
+func (b *TaskBoard) RestoreRunnerGrants(recordIDs, alsoKeep []string) {
 	if b.deps.GrantStore == nil {
 		return
 	}
-	keep := slices.Clone(recordIDs)
+	keep := slices.Concat(recordIDs, alsoKeep)
 	for _, id := range recordIDs {
 		runID, release, err := b.restoreGrants(id)
 		if err != nil {

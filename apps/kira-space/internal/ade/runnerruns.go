@@ -9,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
@@ -60,7 +59,7 @@ func (b *TaskBoard) runnerRunFor(ctx context.Context, run model.AdeRun, l agentL
 	if host != "" {
 		return b.hostRunFor(ctx, run, host, l, space, sbx)
 	}
-	if b.deps.AgentRunner == nil || !space || l.smart != nil || sbx.on() || len(l.prompt) > agentrunner.PromptMax {
+	if b.deps.AgentRunner == nil || !space || l.smart != nil || sbx.on() || len(l.prompt) > harness.PromptMax {
 		return nil, nil
 	}
 	if _, ok := harness.StreamerOf(l.agent); !ok {
@@ -83,7 +82,7 @@ func (b *TaskBoard) hostRunFor(ctx context.Context, run model.AdeRun, host strin
 		return nil, notOnHost("A smart step")
 	case sbx.on():
 		return nil, notOnHost("The agent sandbox")
-	case len(l.prompt) > agentrunner.PromptMax:
+	case len(l.prompt) > harness.PromptMax:
 		return nil, notOnHost("A step prompt over 512 KiB")
 	}
 	if _, ok := harness.StreamerOf(l.agent); !ok {

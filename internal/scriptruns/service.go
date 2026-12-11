@@ -22,6 +22,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/termtext"
+	"github.com/kirathecat/kira-studio/internal/tokenauth"
 )
 
 const (
@@ -63,6 +64,12 @@ type Service struct {
 	// Sandbox confines smart runs in dir mode worktrees; nil means none, as in Studio.
 	Sandbox         agentsandbox.Enforcer
 	ScheduleTimeout time.Duration
+	// Runner is the local kira-runner background scripts run on, so they outlive an app update; nil
+	// runs them in this process. Masks seals each such run's secret values, GrantStore keeps the
+	// smart runs' MCP grants; a nil Masks keeps runs in process too.
+	Runner     RunnerHost
+	Masks      *secrets.Store
+	GrantStore tokenauth.Store
 
 	// startMu serializes Start so the running-run check and smart run insert are one step.
 	startMu       sync.Mutex
@@ -78,6 +85,10 @@ type Service struct {
 	server        *agentmcp.Server
 	smartWait     sync.WaitGroup
 	bgWait        sync.WaitGroup
+	// keepOnQuit says a quit leaves runner runs running (Keep running); BeginQuit sets it.
+	keepOnQuit bool
+	// adopting are the runs the runner kept through the last quit, started by StartAdopted.
+	adopting []*adoptedRun
 
 	tailMu sync.Mutex
 	tails  map[string]*termTail

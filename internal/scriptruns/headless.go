@@ -2,6 +2,7 @@ package scriptruns
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/procroots"
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/internal/secrets"
 )
 
 // headlessGrace is SIGTERM's grace window before SIGKILL.
@@ -123,56 +125,86 @@ func (s *Service) startHeadless(p *planned, run Run, existing bool) (Started, er
 	}
 	go func() {
 		defer s.bgWait.Done()
-		out, sink := s.runHeadless(ctx, br, p, run.ID, timeout, timeoutText)
+		out, sink, detached := s.runHeadless(ctx, br, p, run.ID, timeout, timeoutText)
 		cancel()
-		out = out.WithLastError(sink.lastStderr())
-		if out.Status == runoutcome.StatusFailed {
-			out = out.WithOutputTail(sink.outputTail())
+		if detached {
+			// Quit keeps the run: the runner child lives on; the next process adopts it.
+			s.mu.Lock()
+			delete(s.bg, run.ID)
+			s.mu.Unlock()
+			return
 		}
-		done, ferr := s.Runs.FinishByRun(run.ID, maskOutcome(out, p.mask), s.now())
-		if p.release != nil {
-			p.release()
-		}
-		s.mu.Lock()
-		delete(s.bg, run.ID)
-		s.mu.Unlock()
-		s.finish(done, ferr)
+		s.endHeadless(run.ID, out, sink, p.mask, p.release, true)
 	}()
 	return Started{RunID: run.ID}, nil
 }
 
-func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID string, timeout time.Duration, timeoutText string) (runoutcome.Outcome, *logSink) {
-	sink := newLogSink(s, runID, p.mask)
+// endHeadless records how a background script ended. An adopted run keeps no failure tail: its
+// sink holds only what printed after the adopt.
+func (s *Service) endHeadless(runID string, out runoutcome.Outcome, sink *logSink, mask *secrets.Masker, release func(), tail bool) {
+	out = out.WithLastError(sink.lastStderr())
+	if tail && out.Status == runoutcome.StatusFailed {
+		out = out.WithOutputTail(sink.outputTail())
+	}
+	done, ferr := s.Runs.FinishByRun(runID, maskOutcome(out, mask), s.now())
+	if release != nil {
+		release()
+	}
+	s.dropMask(runID)
+	s.mu.Lock()
+	delete(s.bg, runID)
+	s.mu.Unlock()
+	s.finish(done, ferr)
+}
+
+// runHeadless runs the script and says how it ended. detached: the run is on the runner and a
+// quit left it running, so it has no outcome yet.
+func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID string, timeout time.Duration, timeoutText string) (out runoutcome.Outcome, sink *logSink, detached bool) {
+	sink = newLogSink(s, runID, p.mask)
 	shell, login := loginshell.ResolveShell(s.getenv, loginshell.IsExecutableFile)
 	argv := loginshell.BuildArgv(shell, login, p.script.Command)
 	env := append(append(loginshell.ScrubGitEnv(os.Environ()), "GIT_TERMINAL_PROMPT=0"), p.envList...)
 	stdout := linewriter.New(func(l string) { sink.add("stdout", l) })
 	stderr := linewriter.New(func(l string) { sink.add("stderr", l) })
 
-	proc := runoutcome.Process{Kind: runoutcome.KindScript, App: s.App, Timeout: timeoutText}
-	exit, err := procgroup.RunSession(ctx, argv, procgroup.Opts{
+	opts := procgroup.Opts{
 		Dir: p.dir.Path, Env: env, Stdout: stdout, Stderr: stderr,
 		Timeout: timeout, Grace: headlessGrace,
 		OnStart: func(pid int) func() { return procroots.Scripts.Track(pid) },
-	})
+	}
+	var spawner harness.Spawner = harness.LocalSpawner{}
+	if _, ok := s.runnerPort(ctx); ok && s.sealMask(runID, p.secretVals) {
+		spawner = s.Runner.NewScriptRun(runID, s.detachFor(br), sink.gapLine)
+	}
+	exit, err := spawner.Run(ctx, argv, opts)
 	stdout.Flush()
 	stderr.Flush()
 	sink.flush()
+	if errors.Is(err, harness.ErrDetached) {
+		return runoutcome.Outcome{}, sink, true
+	}
+	return s.headlessOutcome(br.endedBy(), exit, err, timeoutText, runoutcome.EndStartErr), sink, false
+}
+
+// headlessOutcome maps how a normal script ended. errEnd is what a Run error means: the child never
+// started, or the runner lost an adopted one.
+func (s *Service) headlessOutcome(end int, exit procgroup.Exit, err error, timeoutText string, errEnd runoutcome.End) runoutcome.Outcome {
+	proc := runoutcome.Process{Kind: runoutcome.KindScript, App: s.App, Timeout: timeoutText}
 	if err != nil {
-		proc.End, proc.Err = runoutcome.EndStartErr, err
+		proc.End, proc.Err = errEnd, err
 		// A stop that landed before the process started cancelled the context, so Start fails.
-		switch br.endedBy() {
+		switch end {
 		case endUser:
 			proc.End, proc.Err = runoutcome.EndUser, nil
 		case endQuit:
 			proc.End, proc.Err = runoutcome.EndQuit, nil
 		}
-		return runoutcome.ForProcess(proc), sink
+		return runoutcome.ForProcess(proc)
 	}
 	if exit.Incomplete {
-		slog.Warn("script: output may be incomplete", "scope", "scriptruns", "run", runID)
+		slog.Warn("script: output may be incomplete", "scope", "scriptruns")
 	}
-	switch br.endedBy() {
+	switch end {
 	case endUser:
 		proc.End = runoutcome.EndUser
 	case endQuit:
@@ -184,5 +216,5 @@ func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID 
 			proc.ExitCode = exit.Code
 		}
 	}
-	return runoutcome.ForProcess(proc), sink
+	return runoutcome.ForProcess(proc)
 }

@@ -26,10 +26,6 @@ const (
 	killWait = 5 * time.Second
 )
 
-// PromptMax keeps a prompt, which travels in the start frame, well inside the 1 MiB frame limit
-// with the environment beside it; a longer one runs on this process.
-const PromptMax = 512 << 10
-
 // NewRun is the runner session of one headless run, keyed by its run id. detach, when it reports
 // true for a cancelled context, leaves the child running (a quit) instead of stopping it.
 func (h *Host) NewRun(runID string, detach func(context.Context) bool) harness.Reattachable {

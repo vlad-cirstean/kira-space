@@ -12,6 +12,10 @@ import (
 // child runs on and a later Follow reattaches. It is not a failure of the run.
 var ErrDetached = errors.New("harness: the child keeps running without this process")
 
+// PromptMax keeps a prompt, which travels in the start frame of a runner session, well inside the
+// 1 MiB frame limit with the environment beside it; a longer one runs on this process.
+const PromptMax = 512 << 10
+
 // Spawner runs one headless child to its end. Opts carries argv's environment, stdin, line writers,
 // timeout and stop grace; the result is procgroup.RunSession's.
 type Spawner interface {

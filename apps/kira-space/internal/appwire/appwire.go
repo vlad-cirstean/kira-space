@@ -532,8 +532,13 @@ func Build(opts Options) (*Wired, error) {
 	if runs.Sandbox == nil {
 		runs.Sandbox = agentsandbox.System()
 	}
+	if w.AgentFleet != nil {
+		runs.Runner, runs.Masks, runs.GrantStore = w.AgentFleet.Local, repositories.CustomScripts.Secrets, repositories.RunnerGrants
+	}
 	w.runs = runs
-	if err := runs.Recover(w.reattachScripts(runs, terminalRegistry, emitter)...); err != nil {
+	kept := w.reattachScripts(runs, terminalRegistry, emitter)
+	adopted := runs.AdoptHeld(context.Background())
+	if err := runs.Recover(append(kept, adopted...)...); err != nil {
 		slog.Warn("recover script runs", "scope", "startup", "err", err)
 	}
 	w.CustomScripts = &bridge.CustomScriptsService{}
@@ -566,6 +571,7 @@ func Build(opts Options) (*Wired, error) {
 			return w.Windows.Close(key)
 		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.RebaseTimeout, opts.TaskRequestWait, opts.CallWait, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() })
 	runs.ADE = w.AdeBoard
+	runs.StartAdopted()
 	w.execGit.Bind(w.AdeBoard.GitExec())
 	// A native close never unmounts the Files window, so the board releases its file sessions.
 	w.OnWindowClosing = append(w.OnWindowClosing, w.AdeBoard.ForgetFilesWindow)
@@ -797,11 +803,14 @@ func (w *Wired) teardown(db io.Closer) {
 		w.AgentFleet.SetStopping()
 	}
 	w.Tracker.MarkQuit() // mark open before PTY exits stop rows
+	w.runs.BeginQuit(stopAll)
 	terminal.ShutdownBound(w.Terminal.BoundService)
 	if stopAll {
 		// The board ends first, so a run the runner kills leaves its row running for the next start
 		// to settle; then every session left on a runner (local and Docker hosts) ends.
 		w.AdeBoard.BeginQuit()
+		// Every script run records its quit before the runner kills its child.
+		w.runs.Close()
 		ctx, cancel := context.WithTimeout(context.Background(), stopRunnersBudget)
 		w.Work.StopRunners(ctx)
 		cancel()

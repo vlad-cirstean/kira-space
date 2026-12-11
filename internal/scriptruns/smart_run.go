@@ -52,7 +52,10 @@ func (r *bgRun) endedBy() int {
 
 func (s *Service) mcpServer() *agentmcp.Server {
 	if s.server == nil {
-		opts := agentmcp.Options{Dir: filepath.Join(s.Home, "automations-mcp"), OnFinish: s.recordFinish, Prompts: s.llmPrompts()}
+		opts := agentmcp.Options{
+			Dir: filepath.Join(s.Home, "automations-mcp"), OnFinish: s.recordFinish, Prompts: s.llmPrompts(),
+			Store: s.GrantStore, Provider: s.grantProvider,
+		}
 		if s.ADE != nil {
 			opts.Space = s.ADE.Tools()
 			opts.SandboxGit = s.ADE.SandboxGit()
@@ -79,6 +82,15 @@ func (s *Service) recordFinish(runID string, f agentmcp.Finish) {
 	if err := s.Runs.SetFinish(runID, f); err != nil {
 		slog.Warn("scriptruns: store finish", "scope", "scriptruns", "run", runID, "err", err)
 	}
+}
+
+// grantProvider resolves the provider of a stored grant.
+func (s *Service) grantProvider(id string) harness.Provider {
+	p, err := s.agentFor(id)
+	if err != nil {
+		return nil
+	}
+	return p
 }
 
 func (s *Service) startSmart(p *planned) (Started, error) {
@@ -140,7 +152,19 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 		abandon()
 		return Started{}, ipcerr.InternalErr(err)
 	}
+	ticked, err := s.Servers.Wire(ctx, agentcfg.Launch{Provider: p.agent, Kind: harness.LaunchHeadless, Dir: s.mcpDir(), Stem: runID}, p.mcp)
+	if err != nil {
+		sbx.cleanup()
+		abandon()
+		return Started{}, ipcerr.BadRequest(err.Error())
+	}
+	maskVals := append(slices.Clone(p.secretVals), ticked.Secrets...)
+	port, placed := s.smartPlacement(ctx, p, sbx)
+	placed = placed && s.sealMask(runID, maskVals)
 	grant := agentmcp.Grant{RunID: runID, TaskID: run.TaskID, Space: run.TaskID != "", Agent: p.agent}
+	if placed {
+		grant.RunnerPort = port
+	}
 	releaseTarget := func() {}
 	if sbx != nil && p.preview.ADE != nil {
 		if rel, err := s.ADE.SandboxTarget(runID, p.preview.ADE.BranchID, p.dir.Path); err == nil {
@@ -149,20 +173,15 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 	}
 	cfg, releaseGrant, err := srv.Register(grant)
 	if err != nil {
+		s.dropMask(runID)
+		ticked.Release()
 		releaseTarget()
 		sbx.cleanup()
 		abandon()
 		return Started{}, ipcerr.InternalErr(err)
 	}
-	ticked, err := s.Servers.Wire(ctx, agentcfg.Launch{Provider: p.agent, Kind: harness.LaunchHeadless, Dir: s.mcpDir(), Stem: runID}, p.mcp)
-	if err != nil {
-		releaseGrant()
-		releaseTarget()
-		sbx.cleanup()
-		abandon()
-		return Started{}, ipcerr.BadRequest(err.Error())
-	}
 	if err := s.begin(run, existing); err != nil {
+		s.dropMask(runID)
 		ticked.Release()
 		releaseGrant()
 		releaseTarget()
@@ -189,11 +208,14 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 	if ticked.MCPConfig != "" {
 		spec.MCPConfigs = append(spec.MCPConfigs, ticked.MCPConfig)
 	}
-	mask := secrets.NewMasker(append(slices.Clone(p.secretVals), ticked.Secrets...)...)
+	mask := secrets.NewMasker(maskVals...)
 	spec = s.applySandbox(spec, sbx, agent)
 	go func() {
 		defer s.smartWait.Done()
 		sink := newLogSink(s, runID, mask)
+		if placed {
+			spec.Spawner = s.Runner.NewScriptRun(runID, s.detachFor(sr), sink.gapLine)
+		}
 		s.noticeSandbox(sink, sbx)
 		var res *harness.Result
 		var stopWatch func()
@@ -215,6 +237,15 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 			stopWatch()
 		}
 		sink.flush()
+		if errors.Is(runErr, harness.ErrDetached) {
+			// Quit keeps the run: the agent lives on with its MCP grant and config files;
+			// the next process adopts it.
+			cancel()
+			s.mu.Lock()
+			delete(s.smart, runID)
+			s.mu.Unlock()
+			return
+		}
 		ticked.Release()
 		releaseGrant()
 		releaseTarget()
@@ -225,16 +256,36 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 		})
 		out = sbx.outcome(out)
 		cancel()
-		done, ferr := s.Runs.FinishByRun(runID, maskOutcome(out, mask), s.now())
-		if p.release != nil {
-			p.release()
-		}
-		s.mu.Lock()
-		delete(s.smart, runID)
-		s.mu.Unlock()
-		s.finish(done, ferr)
+		s.endSmart(runID, out, mask, p.release)
 	}()
 	return Started{RunID: runID}, nil
+}
+
+// smartPlacement says whether a smart run goes to the runner, and the port of the runner's MCP
+// proxy. Its end needs only the output the runner journals: a sandboxed run, a provider that cannot
+// read its output back or a prompt too long for the start frame stays in process.
+func (s *Service) smartPlacement(ctx context.Context, p *planned, sbx *smartSandbox) (int, bool) {
+	if sbx != nil || len(p.sent) > harness.PromptMax || s.GrantStore == nil {
+		return 0, false
+	}
+	if _, ok := harness.StreamerOf(p.agent); !ok {
+		return 0, false
+	}
+	port, ok := s.runnerPort(ctx)
+	return port, ok && port != 0
+}
+
+// endSmart records how a smart run ended and frees what it held.
+func (s *Service) endSmart(runID string, out runoutcome.Outcome, mask *secrets.Masker, release func()) {
+	done, ferr := s.Runs.FinishByRun(runID, maskOutcome(out, mask), s.now())
+	if release != nil {
+		release()
+	}
+	s.dropMask(runID)
+	s.mu.Lock()
+	delete(s.smart, runID)
+	s.mu.Unlock()
+	s.finish(done, ferr)
 }
 
 func (s *Service) takeFinishPtr(runID string) *agentmcp.Finish {

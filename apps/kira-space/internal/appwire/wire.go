@@ -294,7 +294,7 @@ func wireAdeTask(
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetStartedHandler(board.OnTUIStarted)
 	board.ReattachRuns(context.Background())
-	board.RestoreRunnerGrants(tracker.Reattached())
+	board.RestoreRunnerGrants(tracker.Reattached(), runs.AdoptedIDs())
 	if err := board.Recover(tracker.Reattached()...); err != nil {
 		slog.Warn("ade: recover task board", "scope", "ade", "err", err)
 	}
