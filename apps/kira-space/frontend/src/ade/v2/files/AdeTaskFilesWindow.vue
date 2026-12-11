@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { hueOfSlot } from '@theme/colour';
 import EmptyState from '@theme/components/EmptyState.vue';
 import { t } from '@theme/i18n';
 import { paneFrame, windowBody } from '@theme/lib/frames';
@@ -10,6 +9,7 @@ import { computed } from 'vue';
 import FilesWindowStatusBar from '../../../workbench/FilesWindowStatusBar.vue';
 import { taskTitle } from '../board/labels';
 import { useBoard } from '../queries';
+import { useTaskHue } from '../readQueries';
 import { useAdeFilesWindowStore } from '../state/adeFilesWindow';
 import AdeTaskFiles from './AdeTaskFiles.vue';
 
@@ -17,7 +17,7 @@ const store = useAdeFilesWindowStore();
 const board = useBoard();
 const taskId = computed(() => store.taskId ?? '');
 const task = computed(() => board.data.value?.tasks.find((x) => x.id === taskId.value));
-const hue = computed(() => (task.value ? hueOfSlot(task.value.color) : null));
+const hue = useTaskHue(() => store.taskId);
 const title = computed(() => {
   const tk = task.value;
   if (!tk) return '';
