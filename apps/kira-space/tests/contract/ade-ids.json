@@ -259,7 +259,7 @@
         "branchIds": [
           "<id:4>"
         ],
-        "color": 7,
+        "color": 4,
         "createdAt": 0,
         "entryStepId": "one",
         "est": "",
@@ -284,7 +284,7 @@
       },
       {
         "branchIds": [],
-        "color": 4,
+        "color": 7,
         "createdAt": 0,
         "entryStepId": "one",
         "est": "",
