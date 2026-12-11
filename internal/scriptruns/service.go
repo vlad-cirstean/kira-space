@@ -72,7 +72,6 @@ type Service struct {
 	endLife       context.CancelFunc
 	smart         map[string]*bgRun
 	bg            map[string]*bgRun
-	finishes      map[string]agentmcp.Finish
 	launches      map[string]launch
 	agentLaunches map[string]agentLaunch
 	agentTerms    map[string]func() // terminal id to release of its agent settings files

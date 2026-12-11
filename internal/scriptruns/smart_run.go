@@ -73,21 +73,12 @@ func (s *Service) MCPPort() int {
 	return srv.Port()
 }
 
+// recordFinish stores the agent's finish call on the run row: a run adopted after an update
+// settles with what was reported before it.
 func (s *Service) recordFinish(runID string, f agentmcp.Finish) {
-	s.mu.Lock()
-	if s.finishes == nil {
-		s.finishes = map[string]agentmcp.Finish{}
+	if err := s.Runs.SetFinish(runID, f); err != nil {
+		slog.Warn("scriptruns: store finish", "scope", "scriptruns", "run", runID, "err", err)
 	}
-	s.finishes[runID] = f
-	s.mu.Unlock()
-}
-
-func (s *Service) takeFinish(runID string) (agentmcp.Finish, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	f, ok := s.finishes[runID]
-	delete(s.finishes, runID)
-	return f, ok
 }
 
 func (s *Service) startSmart(p *planned) (Started, error) {
@@ -240,7 +231,6 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 		}
 		s.mu.Lock()
 		delete(s.smart, runID)
-		delete(s.finishes, runID)
 		s.mu.Unlock()
 		s.finish(done, ferr)
 	}()
@@ -248,10 +238,14 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 }
 
 func (s *Service) takeFinishPtr(runID string) *agentmcp.Finish {
-	if f, ok := s.takeFinish(runID); ok {
-		return &f
+	f, ok, err := s.Runs.TakeFinish(runID)
+	if err != nil {
+		slog.Warn("scriptruns: read finish", "scope", "scriptruns", "run", runID, "err", err)
 	}
-	return nil
+	if !ok {
+		return nil
+	}
+	return &f
 }
 
 func (s *Service) stopSmart(id string) {

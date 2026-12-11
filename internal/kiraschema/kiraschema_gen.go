@@ -1587,6 +1587,7 @@ var ScriptRuns = struct {
 	ParamsJSON     string
 	ToolsJSON      string
 	OutcomeJSON    string
+	FinishJSON     string
 }{
 	Table:          "script_runs",
 	ID:             "id",
@@ -1616,6 +1617,7 @@ var ScriptRuns = struct {
 	ParamsJSON:     "params_json",
 	ToolsJSON:      "tools_json",
 	OutcomeJSON:    "outcome_json",
+	FinishJSON:     "finish_json",
 }
 
 // Scripts names table scripts.
