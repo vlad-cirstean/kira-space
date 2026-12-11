@@ -855,6 +855,14 @@ export interface CandidateBranch {
   lastCommitAt: number;
   remoteOnly: boolean;
   mine: boolean;
+  /** Tracked remote branch (`origin/feat-x`), '' for none. */
+  upstream: string;
+  /** Checked out in the repo's main worktree. */
+  current: boolean;
+  /** Tip commit's first line. */
+  subject: string;
+  /** Checked out in some worktree. */
+  worktree: boolean;
 }
 export interface CandidateBranchesArgs {
   /** '' = every repo. */
@@ -1288,6 +1296,14 @@ export interface AddExistingBranchArgs {
 export interface HostLinkArgs {
   url: string;
   taskId: string /* '' = new task; ResolveHostLink ignores it */;
+}
+export interface LinkTextArgs {
+  text: string;
+}
+/** What pasted text is: "changeRequest", "issue", "jira", "branch" (a tree link) or "". */
+export interface LinkReading {
+  kind: '' | 'changeRequest' | 'issue' | 'jira' | 'branch';
+  label: string;
 }
 export interface HostLinkTarget {
   codeRepoId: string;

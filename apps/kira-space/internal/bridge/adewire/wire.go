@@ -805,6 +805,14 @@ type CandidateBranch struct {
 	LastCommitAt int64  `json:"lastCommitAt"`
 	RemoteOnly   bool   `json:"remoteOnly"`
 	Mine         bool   `json:"mine"`
+	// Upstream is the tracked remote branch (`origin/feat-x`), "" for none.
+	Upstream string `json:"upstream"`
+	// Current marks the branch checked out in the repo's main worktree.
+	Current bool `json:"current"`
+	// Subject is the tip commit's first line.
+	Subject string `json:"subject"`
+	// Worktree marks a branch checked out in some worktree.
+	Worktree bool `json:"worktree"`
 }
 
 // CandidateBranchesArgs scopes the listing to one repo; empty = every repo.
@@ -1062,6 +1070,18 @@ type AddExistingBranchArgs struct {
 type HostLinkArgs struct {
 	URL    string `json:"url"`
 	TaskID string `json:"taskId"` // '' = new task; ResolveHostLink ignores it
+}
+
+// LinkTextArgs is text a search field holds.
+type LinkTextArgs struct {
+	Text string `json:"text"`
+}
+
+// LinkReading is what pasted text is: kind "changeRequest", "issue", "jira" or "branch" (a tree
+// link), "" for anything else.
+type LinkReading struct {
+	Kind  string `json:"kind"`
+	Label string `json:"label"`
 }
 
 // HostLinkTarget is the branch a pasted link names, before anything is fetched.

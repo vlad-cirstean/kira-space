@@ -6,7 +6,11 @@
       "author": "you",
       "lastCommitAt": 1790066400000,
       "remoteOnly": false,
-      "mine": true
+      "mine": true,
+      "upstream": "origin/fix/invoice-rounding",
+      "current": true,
+      "subject": "Round invoice totals to cents",
+      "worktree": true
     },
     {
       "codeRepoId": "repo-api",
@@ -14,7 +18,11 @@
       "author": "li",
       "lastCommitAt": 1790064000000,
       "remoteOnly": true,
-      "mine": false
+      "mine": false,
+      "upstream": "",
+      "current": false,
+      "subject": "Scope the auth token per project",
+      "worktree": false
     },
     {
       "codeRepoId": "repo-api",
@@ -22,7 +30,11 @@
       "author": "you",
       "lastCommitAt": 1789977600000,
       "remoteOnly": false,
-      "mine": true
+      "mine": true,
+      "upstream": "origin/feat/export-endpoint",
+      "current": false,
+      "subject": "Add the export endpoint",
+      "worktree": false
     },
     {
       "codeRepoId": "repo-web-app",
@@ -30,7 +42,11 @@
       "author": "omar",
       "lastCommitAt": 1789893600000,
       "remoteOnly": true,
-      "mine": false
+      "mine": false,
+      "upstream": "",
+      "current": false,
+      "subject": "Cap requests per minute",
+      "worktree": false
     }
   ]
 }

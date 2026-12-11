@@ -390,7 +390,7 @@ func (b *TaskBoard) repoCandidates(ctx context.Context, codeRepoID string, taken
 	if err != nil {
 		return nil, err
 	}
-	inv, err := entry.BranchInventory(ctx)
+	rows, err := entry.BranchList(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -399,20 +399,21 @@ func (b *TaskBoard) repoCandidates(ctx context.Context, codeRepoID string, taken
 		return nil, err
 	}
 	mainName := ""
-	if ref, _, ok, err := entry.MainRef(ctx); err == nil && ok {
+	if ref, ok, err := entry.MainRefFromList(ctx, rows); err == nil && ok {
 		mainName, _ = mainDisplay(ref)
 	}
 	seen := map[string]bool{}
 	out := make([]adewire.CandidateBranch, 0)
 	for _, remoteOnly := range []bool{false, true} {
-		for _, r := range inv {
+		for _, r := range rows {
 			if (r.Remote != "") != remoteOnly || r.Short == mainName || seen[r.Short] || taken[codeRepoID+"\x00"+r.Short] {
 				continue
 			}
 			seen[r.Short] = true
 			out = append(out, adewire.CandidateBranch{
 				CodeRepoID: codeRepoID, Name: r.Short, Author: r.AuthorName, LastCommitAt: r.CommitterUnix * 1000,
-				RemoteOnly: remoteOnly, Mine: resolveKind(r, userEmail, "") == model.AdeBranchKindMine,
+				RemoteOnly: remoteOnly, Mine: isMine(r.AuthorEmail, userEmail),
+				Upstream: r.Upstream, Current: r.IsHead, Subject: r.Subject, Worktree: r.WorktreePath != "",
 			})
 		}
 	}

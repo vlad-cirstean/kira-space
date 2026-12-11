@@ -32,6 +32,29 @@ func (e *RepoEntry) BranchInventory(ctx context.Context) ([]porcelain.InventoryR
 	return refs, e.fillRebasingWorktrees(ctx, refs)
 }
 
+// BranchList is every local and remote-tracking branch, newest first, from one lean spawn kept
+// until refs change. Rows are shared: callers never mutate them.
+func (e *RepoEntry) BranchList(ctx context.Context) ([]porcelain.BranchListRow, error) {
+	if cached, ok := e.branchList.get(); ok {
+		return cached, nil
+	}
+	// Read before the spawn so a mid-flight ref change's drop is not clobbered by this stale
+	// result.
+	gen := e.cacheGeneration()
+	raw, err := e.runOne(ctx, porcelain.BranchListArgs())
+	if err != nil {
+		return nil, err
+	}
+	rows, err := porcelain.ParseBranchList(raw)
+	if err != nil {
+		return nil, err
+	}
+	if e.cacheGeneration() == gen {
+		e.branchList.set(rows)
+	}
+	return rows, nil
+}
+
 // fillRebasingWorktrees sets the worktree of a branch being rebased: it is detached, so
 // for-each-ref misses it.
 func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.InventoryRef) error {
@@ -75,13 +98,40 @@ func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err 
 	if err != nil {
 		return "", "", false, err
 	}
+	return e.mainRefIn(ctx, func(short string) (string, string, bool) {
+		r, found := findBranchRef(snapshot, short)
+		return r.Refname, r.ObjectID, found
+	})
+}
+
+// MainRefFromList is MainRef over the lean branch list: no refs snapshot, so no tip.
+func (e *RepoEntry) MainRefFromList(ctx context.Context, rows []porcelain.BranchListRow) (ref string, ok bool, err error) {
+	ref, _, ok, err = e.mainRefIn(ctx, func(short string) (string, string, bool) {
+		for _, r := range rows {
+			if r.Remote == "" && r.Short == short {
+				return r.Ref, "", true
+			}
+		}
+		for _, r := range rows {
+			if r.Remote != "" && r.Remote+"/"+r.Short == short {
+				return r.Ref, "", true
+			}
+		}
+		return "", "", false
+	})
+	return ref, ok, err
+}
+
+// mainRefIn is MainRef's one rule over any source: find resolves a short name (`main` local first,
+// `origin/main` remote) to its refname and tip.
+func (e *RepoEntry) mainRefIn(ctx context.Context, find func(short string) (refname, tip string, ok bool)) (ref, tip string, ok bool, err error) {
 	oh, err := e.originHead(ctx)
 	if err != nil {
 		return "", "", false, err
 	}
 	if oh != "" {
-		if r, found := findBranchRef(snapshot, oh); found {
-			return r.Refname, r.ObjectID, true, nil
+		if r, t, found := find(oh); found {
+			return r, t, true, nil
 		}
 	}
 
@@ -92,12 +142,12 @@ func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err 
 	remote, hasRemote := e.pickAutoFetchRemote(ctx)
 	for _, c := range candidates {
 		if hasRemote {
-			if r, found := findBranchRef(snapshot, remote+"/"+c); found {
-				return r.Refname, r.ObjectID, true, nil
+			if r, t, found := find(remote + "/" + c); found {
+				return r, t, true, nil
 			}
 		}
-		if r, found := findBranchRef(snapshot, c); found {
-			return r.Refname, r.ObjectID, true, nil
+		if r, t, found := find(c); found {
+			return r, t, true, nil
 		}
 	}
 	return "", "", false, nil
