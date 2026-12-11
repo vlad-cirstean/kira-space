@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
@@ -693,4 +693,22 @@ export const setupLog = (lines: string[], stream: string) => ({
 export async function openSetup(page: Page): Promise<void> {
   await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_searchui"]').first().click();
   await expect(page.locator(setupId('ade-worktree-setup'))).toBeVisible();
+}
+
+/** Opens the plan with branch b_searchui in setup `state` and `lines` as its setup log. */
+export async function openSetupLog(
+  relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
+  state: 'running' | 'ready',
+  lines: string[],
+): Promise<Locator> {
+  const board = adeBoard((b) => {
+    const row = b.branches.find((x) => x.id === 'b_searchui');
+    if (row) row.setup = { state, startedAt: 1790067000000 };
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+    { channel: IPC.adeTaskReadLog, response: setupLog(lines, 'stdout') },
+  ]);
+  await openSetup(page);
+  return page.locator(setupId('ade-worktree-setup')).locator(setupId('ade-run-log'));
 }

@@ -12,7 +12,7 @@ import { modeTab } from './studio/support/apiMode';
 import { openSettings } from './studio/support/settings';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
-import { dragSelect, longLog, longLogText, stubClipboard } from './support/logSpecs';
+import { dragSelect, longLog, longLogText, openRunLog, stubClipboard } from './support/logSpecs';
 import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 
 const file = (key: string) =>
@@ -280,17 +280,7 @@ async function openAgentRunLog(relaunch: (options?: RelaunchOptions) => Promise<
     createdAt: 1_000,
     startedAt: 1_000,
   };
-  const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },
-      { channel: IPC.scriptRunsList, response: [running] },
-      { channel: IPC.scriptRunsReadLog, response: { chunks: longLog(300), truncated: false } },
-    ],
-  });
-  await page.locator('[data-testid="toggle-operations-panel"]').click();
-  await page.locator('[data-op-id="run:run-mcp"]').click({ button: 'right' });
-  await page.locator('[data-testid="menu-item-open-run"]').click();
-  const log = page.locator('[data-testid="script-run-view"] [data-testid="run-log"]');
+  const { page, log } = await openRunLog(relaunch, script, running, longLog(300));
   await expect(log).toContainText('line 2 of the log');
   return { page, log };
 }

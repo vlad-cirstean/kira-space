@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openAdeRepos, openPlan, openSetup, setupLog } from './support/adeV2';
+import {
+  adeBoard,
+  adeFixture,
+  openAdeRepos,
+  openPlan,
+  openSetup,
+  openSetupLog,
+  setupLog,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -23,16 +31,7 @@ test('contract: a Run script prepare shows its output with the secret masked', a
   relaunch,
 }) => {
   const lines = contract<string[]>('ade-repo-script', 'AdeTaskService.ReadLog#setup-ready');
-  const board = adeBoard((b) => {
-    const row = b.branches.find((x) => x.id === 'b_searchui');
-    if (row) row.setup = { state: 'running', startedAt: 1790067000000 };
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-    { channel: IPC.adeTaskReadLog, response: setupLog(lines, 'stdout') },
-  ]);
-  await openSetup(page);
-  const log = page.locator(t('ade-worktree-setup')).locator(t('ade-run-log'));
+  const log = await openSetupLog(relaunch, 'running', lines);
   await expect(log).toContainText('running Run script "Install deps"');
   await expect(log).toContainText('mode=ci task=Fix login');
   await expect(log).toContainText('token=••••');

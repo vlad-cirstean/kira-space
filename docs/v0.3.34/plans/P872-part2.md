@@ -349,3 +349,20 @@ Same binary in flow tests (Part 1 D6). After merge, on a packaged build updated 
 4. Old daemon dir kept by `GC` (`host.go:523`) while its pipe session row lives; removed after.
 5. macOS: daemon of the old version keeps running after the new bundle replaces the old one.
 6. Quit popup counts, Keep running and Stop all on a packaged build.
+
+## Result (Part 2)
+
+Done. Headless, smart and local prepare scripts run on the runner and survive an update.
+
+Commits: tags script pipe sessions (`agentrunner` `NewScriptRun`, `HeldScripts`, gap notice); runner `script` MCP proxy kind plus `run-mask` sealed secrets (one commit); `script_runs.finish_json` (migration 0129); headless and smart placement, adopt, quit order (`scriptruns/runner.go`, `appwire`); prepare scripts (`ade/setupruns.go`); flow tests; UI specs.
+
+Deviations:
+
+- `PromptMax` lives in `internal/harness` (`harness.PromptMax`), not `agentrunner`: `scriptruns` cannot import `apps/`. `ade/runnerruns.go` uses it too; `runnerPromptMax` is gone.
+- Steps 2 and 3 share one commit (`feat: runner proxies scriptruns MCP`).
+- Host (Docker) task setups keep a non-detaching run (`hosttask.go`): nothing adopts a host's `setup-` session at boot (`ReattachRuns` asks the local runner only), so detaching would orphan the child. D9 stays open for the host follow-up.
+- `launchRunner.Run` already returns the start error unwrapped, so `errors.Is(err, harness.ErrDetached)` works with no change in `gitprepare`.
+- `ade.RunnerHost` gained `NewRunGap`; `Fleet.NewRunGap` delegates to the local host.
+- ADE script steps (`superviseScript`) stay out of scope: Known open items entry added (P875).
+
+Tests: `termflow.TestHeadlessScriptSurvivesUpdate` (keep, stop all, timeout, no runner), `termflow.TestSmartScriptSurvivesUpdate` (finish before, finish after, none), `adeflow.TestSetupSurvivesUpdate` (keep, stop all). Contracts `script-headless-reattach`, `smart-reattach`, `setup-reattach`. UI specs `script-headless-reattach.spec.ts`, `ade-v2-setup-reattach.spec.ts`. Real claude: `TestSmartScriptSurvivesUpdate` (`tests/claude/automation_test.go`). Not covered by a flow test: a sandboxed smart run staying in process (condition in `smartPlacement`), unknown-token refusal on the script port.

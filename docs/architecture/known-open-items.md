@@ -9,6 +9,7 @@ Known open items: real, currently-true limitations, one list.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
 - **Cross-window tab drop is unverified on real macOS, Windows and Linux X11 (P722).** Manual checklist in the P722 plan.
+- **ADE script steps end at the quit (P872, P875).** `superviseScript` (`ade/runs.go`) runs a step's script in process: a quit ends it and the next start settles the run as stuck. Headless, smart and prepare scripts survive an update; this path does not.
 - **A truncated hold loses output (P722).** Over 1 MiB produced while a terminal moves drops the middle; the target shows a notice.
 - **Overlapping windows resolve to the most recently focused (P722).** No z-order API exists.
 
@@ -123,7 +124,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **The sandbox is unverified on a real Mac (P287, P510, P511).** Linux checks the generator and flows only. The sandboxed TUI launch (`$SHELL -l -i -c` wrapper, `Input.ReadFiles`, denial watch by pid) has not run under Seatbelt. Delete once
   the Mac checklist in `docs/DEV_ENVIRONMENT.md` passes.
 
-- **Work outside the runner ends with the app (P279, P701).** Plain shell terminals, rebase, review-round, smart-step and sandboxed runs, runs with a prompt over 512 KiB and providers that cannot stream output stay local: a quit or crash stops them. The restore dialog resumes the session with `claude --resume`; the turn in flight is lost. Agent terminals and plain step runs survive on the runner (`docs/architecture/runner.md`).
+- **Work outside the runner ends with the app (P279, P701).** Plain shell terminals, rebase, review-round, smart-step and sandboxed runs, sandboxed smart scripts, runs and scripts with a prompt over 512 KiB, providers that cannot stream output, ADE script steps and prepare scripts of host tasks stay local: a quit or crash stops them. The restore dialog resumes the session with `claude --resume`; the turn in flight is lost. Agent terminals and plain step runs survive on the runner (`docs/architecture/runner.md`).
 
 - **Quit discards staged grid edits and dirty edit buffers (P267).** Tab close and dialogs guard unsaved edits; app quit does not. Accepted by the user (P266 decision).
 - **Backend, git-core and flow engine text is English-only (P265).** Accepted by the user. Go errors outside the catalog, `packages/git-core` strings and `@vue-flow`'s hardcoded `vue-flow__*` ARIA hints stay English; `copyCoverage` skips the vue-flow subtree.

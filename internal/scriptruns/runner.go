@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/linewriter"
@@ -234,22 +235,56 @@ func (s *Service) headlessLimit(ad *adoptedRun) (time.Duration, string) {
 	return limit, text
 }
 
-func (s *Service) followHeadless(ad *adoptedRun) {
-	run := ad.run
-	ctx, cancel := context.WithCancel(context.Background())
-	br := &bgRun{cancel: cancel}
+// enrolBg tracks an adopted headless run; false once the service closed.
+func (s *Service) enrolBg(id string, br *bgRun) bool {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.closed {
-		s.mu.Unlock()
-		cancel()
-		return
+		return false
 	}
 	if s.bg == nil {
 		s.bg = map[string]*bgRun{}
 	}
-	s.bg[run.ID] = br
+	s.bg[id] = br
 	s.bgWait.Add(1)
-	s.mu.Unlock()
+	return true
+}
+
+// enrolSmart tracks an adopted smart run and returns the MCP server its grant lives on.
+func (s *Service) enrolSmart(id string, sr *bgRun) (*agentmcp.Server, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, false
+	}
+	if s.smart == nil {
+		s.smart = map[string]*bgRun{}
+	}
+	s.smart[id] = sr
+	s.smartWait.Add(1)
+	return s.mcpServer(), true
+}
+
+func (s *Service) leaveBg(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.bg, id)
+}
+
+func (s *Service) leaveSmart(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.smart, id)
+}
+
+func (s *Service) followHeadless(ad *adoptedRun) {
+	run := ad.run
+	ctx, cancel := context.WithCancel(context.Background())
+	br := &bgRun{cancel: cancel}
+	if !s.enrolBg(run.ID, br) {
+		cancel()
+		return
+	}
 	limit, timeoutText := s.headlessLimit(ad)
 	go func() {
 		defer s.bgWait.Done()
@@ -264,9 +299,7 @@ func (s *Service) followHeadless(ad *adoptedRun) {
 		stderr.Flush()
 		sink.flush()
 		if errors.Is(err, harness.ErrDetached) {
-			s.mu.Lock()
-			delete(s.bg, run.ID)
-			s.mu.Unlock()
+			s.leaveBg(run.ID)
 			return
 		}
 		out := s.headlessOutcome(br.endedBy(), exit, err, timeoutText, runoutcome.EndRestart)
@@ -281,19 +314,11 @@ func (s *Service) followSmart(ad *adoptedRun) {
 	run := ad.run
 	ctx, cancel := context.WithCancel(context.Background())
 	sr := &bgRun{cancel: cancel}
-	s.mu.Lock()
-	if s.closed {
-		s.mu.Unlock()
+	srv, ok := s.enrolSmart(run.ID, sr)
+	if !ok {
 		cancel()
 		return
 	}
-	if s.smart == nil {
-		s.smart = map[string]*bgRun{}
-	}
-	s.smart[run.ID] = sr
-	s.smartWait.Add(1)
-	srv := s.mcpServer()
-	s.mu.Unlock()
 	limit, timeoutText, budget := s.smartLimit(ad)
 	streamer, _ := harness.StreamerOf(ad.agent)
 	go func() {
@@ -323,9 +348,7 @@ func (s *Service) followSmart(ad *adoptedRun) {
 		stderr.Flush()
 		sink.flush()
 		if errors.Is(err, harness.ErrDetached) {
-			s.mu.Lock()
-			delete(s.smart, run.ID)
-			s.mu.Unlock()
+			s.leaveSmart(run.ID)
 			return
 		}
 		releaseGrant()
