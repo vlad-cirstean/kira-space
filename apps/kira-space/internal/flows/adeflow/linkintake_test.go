@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -150,7 +151,14 @@ func TestLinkIntakeFallbackTitle(t *testing.T) {
 
 func TestLinkIntakeEnterprise(t *testing.T) {
 	f := newHostLinkFixture(t, false, "ghe.acme.test")
-	key, it := f.press(t, "https://ghe.acme.test/acme/api/issues/3")
+	// Link readers are offline: the first read of an unseen enterprise host is plain text and
+	// starts the background `gh auth status`; once that lands the host is claimed.
+	const link = "https://ghe.acme.test/acme/api/issues/3"
+	key, it := f.press(t, link)
+	for deadline := time.Now().Add(10 * time.Second); it.Kind != bridge.CaptureKindIssue && time.Now().Before(deadline); {
+		time.Sleep(50 * time.Millisecond)
+		key, it = f.press(t, link)
+	}
 	if it.Kind != bridge.CaptureKindIssue || it.Label != "Issue #3 acme/api" {
 		t.Fatalf("item = %+v", it)
 	}
