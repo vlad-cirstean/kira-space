@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -53,4 +54,21 @@ func TestHostStopWithoutWorkStopSettlesRuns(t *testing.T) {
 		t.Fatalf("run = %+v, want a failure of the lost host", ended)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return grantRows(t, app) == 0 })
+}
+
+// A host stopped behind the board's back ends the setup running in it: the closed link is a lost
+// child, not a quit, so the row must not stay running until the next start.
+func TestHostStopSettlesSetup(t *testing.T) {
+	flag := holdDir(t)
+	f := newHostFixture(t, []fakeagent.Action{{Name: "done"}}, "echo before; while [ ! -e "+flag("go")+" ]; do sleep 0.1; done")
+	releaseHolds(t, flag, "go")
+	f.start(t, "feat/host-setup-stop")
+	testx.WaitUntil(t, waitFor, func() bool { s := f.branch(t).Setup; return s != nil && s.State == "running" })
+	if _, err := f.app.W.HostsMgr.Stop(ctx, f.hostID); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { s := f.branch(t).Setup; return s != nil && s.State == "failed" })
+	if note := f.branch(t).Setup.Note; !strings.Contains(note, "host stopped") {
+		t.Fatalf("setup note = %q, want the stopped host named", note)
+	}
 }

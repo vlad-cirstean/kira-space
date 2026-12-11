@@ -474,6 +474,10 @@ func (b *TaskBoard) settleSetup(ctx context.Context, sb model.AdeTaskBranch, res
 		state, note = model.AdeSetupFailed, text
 		sink.add(logEvent, text)
 	}
+	if errors.Is(err, harness.ErrDetached) && b.ctx.Err() == nil {
+		// The runner link closed under a live app: its host was stopped, so the child is gone.
+		err = errHostStopped
+	}
 	switch {
 	case errors.Is(err, harness.ErrDetached), res.Cancelled && err == nil && b.ctx.Err() != nil:
 		sink.flush()
