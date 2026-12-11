@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { PALETTE_COLOR_CHOICES, paletteColorSchema } from '@shared/domain/color';
 import { hueOfName, STATUS_COLORS, TASK_HUES } from '@theme/colour';
 
-// Own OKLab and WCAG helpers; also pins the TS, Go and SQL name lists to the token order.
+// Own OKLab, CIEDE2000 and WCAG helpers; also pins the TS, Go and SQL name lists to the token
+// order.
 
 const read = (rel: string): string =>
   readFileSync(new URL(`../../../../${rel}`, import.meta.url), 'utf8');
@@ -21,19 +22,19 @@ const token = (name: string): string => {
 };
 const num = (name: string): number => Number.parseFloat(token(name));
 
-// OKLCH recipe per hue in TASK_HUES order: hue angle, ink lightness, ink chroma. Lightness varies
-// so close hues (warm four, teal/green/lime/sky) stay apart.
+// OKLCH recipe per hue in TASK_HUES order: hue angle, ink lightness, ink chroma. Lightness
+// alternates dark and light between neighbours so close hues stay apart.
 const HUE_INK: readonly (readonly [number, number, number])[] = [
-  [20, 0.74, 0.12], // red
-  [200, 0.65, 0.1], // teal
-  [92, 0.77, 0.11], // amber
-  [308, 0.75, 0.13], // violet
-  [272, 0.62, 0.13], // blue
-  [56, 0.62, 0.12], // orange
-  [344, 0.64, 0.14], // magenta
-  [164, 0.72, 0.14], // green
-  [128, 0.65, 0.12], // lime
-  [236, 0.75, 0.14], // sky
+  [24, 0.608, 0.136], // red
+  [186, 0.749, 0.107], // teal
+  [81, 0.606, 0.121], // amber
+  [311, 0.609, 0.139], // violet
+  [268, 0.763, 0.101], // blue
+  [50, 0.766, 0.091], // orange
+  [352, 0.762, 0.088], // magenta
+  [143, 0.607, 0.095], // green
+  [111, 0.753, 0.14], // lime
+  [226, 0.61, 0.116], // sky
 ];
 const bandL = (inkL: number): number => num('hue-band-l') + num('hue-band-l-slope') * (inkL - 0.68);
 
@@ -67,6 +68,70 @@ const oklab = (hex: string): Lab => {
 const dist = (a: string, b: string): number => {
   const [p, q] = [oklab(a), oklab(b)];
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+};
+
+/** sRGB hex to CIELAB, D65. */
+const cielab = (hex: string): Lab => {
+  const [r, g, b] = rgbOf(hex).map(lin) as Rgb;
+  const xyz = [
+    (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+    0.2126729 * r + 0.7151522 * g + 0.072175 * b,
+    (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883,
+  ].map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116)) as Rgb;
+  return [116 * xyz[1] - 16, 500 * (xyz[0] - xyz[1]), 200 * (xyz[1] - xyz[2])];
+};
+const rad = (d: number): number => (d * Math.PI) / 180;
+const degOf = (a: number, b: number): number => {
+  const h = (Math.atan2(b, a) * 180) / Math.PI;
+  return h < 0 ? h + 360 : h;
+};
+/** CIEDE2000 (Sharma 2005) between two sRGB hex colours. */
+const de2000 = (x: string, y: string): number => {
+  const [L1, a1, b1] = cielab(x);
+  const [L2, a2, b2] = cielab(y);
+  const cBar = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2;
+  const g = 0.5 * (1 - Math.sqrt(cBar ** 7 / (cBar ** 7 + 25 ** 7)));
+  const [ap1, ap2] = [(1 + g) * a1, (1 + g) * a2];
+  const [c1, c2] = [Math.hypot(ap1, b1), Math.hypot(ap2, b2)];
+  const [h1, h2] = [c1 === 0 ? 0 : degOf(ap1, b1), c2 === 0 ? 0 : degOf(ap2, b2)];
+  let dh = h2 - h1;
+  if (c1 * c2 === 0) dh = 0;
+  else if (dh > 180) dh -= 360;
+  else if (dh < -180) dh += 360;
+  const dL = L2 - L1;
+  const dC = c2 - c1;
+  const dH = 2 * Math.sqrt(c1 * c2) * Math.sin(rad(dh / 2));
+  const lBar = (L1 + L2) / 2;
+  const cBarP = (c1 + c2) / 2;
+  let hBar = h1 + h2;
+  if (c1 * c2 !== 0) {
+    if (Math.abs(h1 - h2) <= 180) hBar /= 2;
+    else hBar = (hBar + (hBar < 360 ? 360 : -360)) / 2;
+  }
+  const t =
+    1 -
+    0.17 * Math.cos(rad(hBar - 30)) +
+    0.24 * Math.cos(rad(2 * hBar)) +
+    0.32 * Math.cos(rad(3 * hBar + 6)) -
+    0.2 * Math.cos(rad(4 * hBar - 63));
+  const sl = 1 + (0.015 * (lBar - 50) ** 2) / Math.sqrt(20 + (lBar - 50) ** 2);
+  const sc = 1 + 0.045 * cBarP;
+  const sh = 1 + 0.015 * cBarP * t;
+  const rt =
+    -2 *
+    Math.sqrt(cBarP ** 7 / (cBarP ** 7 + 25 ** 7)) *
+    Math.sin(rad(60 * Math.exp(-(((hBar - 275) / 25) ** 2))));
+  return Math.sqrt((dL / sl) ** 2 + (dC / sc) ** 2 + (dH / sh) ** 2 + rt * (dC / sc) * (dH / sh));
+};
+/** 'ok' when every pair is at least `min` apart, else the worst pair and its value. */
+const apart = (list: readonly string[], names: readonly string[], min: number): string => {
+  let worst = { d: Number.POSITIVE_INFINITY, at: '' };
+  for (let i = 0; i < list.length; i++)
+    for (let j = i + 1; j < list.length; j++) {
+      const d = de2000(list[i] as string, list[j] as string);
+      if (d < worst.d) worst = { d, at: `${names[i]}-${names[j]}` };
+    }
+  return worst.d >= min ? 'ok' : `${worst.at} ${worst.d.toFixed(1)}`;
 };
 const chromaOf = (hex: string): number => Math.hypot(oklab(hex)[1], oklab(hex)[2]);
 
@@ -159,16 +224,20 @@ describe('identity palette', () => {
 
   test('inks, bands and 16% tints keep a clear distance for every task hue pair', () => {
     const tint16 = INK.map((ink) => tintOf(ink, bg));
-    expect(Math.min(...pairs(INK))).toBeGreaterThanOrEqual(0.1);
-    expect(Math.min(...pairs(TASK_BAND))).toBeGreaterThanOrEqual(0.045);
-    expect(Math.min(...pairs(TASK_BAND_HOVER))).toBeGreaterThanOrEqual(0.045);
+    const names = [...TASK_HUES];
+    // CIEDE2000: ink pairs >= 20, rest and hover band pairs >= 11.
+    expect(apart(INK, names, 20)).toBe('ok');
+    expect(apart(TASK_BAND, names, 11)).toBe('ok');
+    expect(apart(TASK_BAND_HOVER, names, 11)).toBe('ok');
     expect(Math.min(...pairs(tint16))).toBeGreaterThanOrEqual(0.02);
   });
 
-  test('Go slot-distance table mirrors the ink tokens', () => {
-    const m = read('internal/palette/palette.go').match(/taskInkHex = \[\.\.\.\]string\{([^}]*)\}/);
+  test('Go slot-distance table mirrors the rest band tokens', () => {
+    const m = read('internal/palette/palette.go').match(
+      /taskBandHex = \[\.\.\.\]string\{([^}]*)\}/,
+    );
     const hexes = [...(m?.[1] ?? '').matchAll(/"(#[0-9a-f]{6})"/g)].map((x) => x[1]);
-    expect(hexes).toEqual(INK);
+    expect(hexes).toEqual(TASK_BAND);
   });
 
   test('text stays readable on every band', () => {

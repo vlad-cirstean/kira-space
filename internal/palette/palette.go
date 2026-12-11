@@ -14,15 +14,15 @@ var taskHues = [...]string{"red", "teal", "amber", "violet", "blue", "orange", "
 
 const TaskSlots = len(taskHues)
 
-// taskInkHex is each slot's ink, mirroring the --kira-hue-<name> tokens in
-// packages/theme/src/tokens.css; tests/unit/colour-palette.spec.ts fails on drift.
-var taskInkHex = [...]string{"#ed8b8b", "#2ba1a7", "#cdb25d", "#c597ed", "#6b7fd4", "#bc7136", "#c666a1", "#31c08d", "#7a9d48", "#3fbafa"}
+// taskBandHex is each slot's rest band, mirroring the --kira-hue-<name>-band tokens in
+// packages/theme/src/tokens.css; tests/unit/colour-palette.spec.ts fails on drift. Distances are
+// OKLab between rest bands: what the board paints.
+var taskBandHex = [...]string{"#3a0004", "#002a26", "#251800", "#2a013e", "#0f1c57", "#3e1800", "#470029", "#002301", "#252600", "#001f2a"}
 
-// slotDist is the OKLab distance between slot inks: hue, lightness and chroma together, so warm
-// hues close in angle but apart in lightness still count as apart.
+// slotDist is the OKLab distance between slot rest bands: hue, lightness and chroma together.
 var slotDist = func() (m [TaskSlots][TaskSlots]float64) {
 	var lab [TaskSlots][3]float64
-	for i, h := range taskInkHex {
+	for i, h := range taskBandHex {
 		lab[i] = oklab(h)
 	}
 	for i := range lab {
@@ -54,7 +54,7 @@ func oklab(hex string) [3]float64 {
 	}
 }
 
-// SlotDistance is the perceptual distance between two task slots' inks.
+// SlotDistance is the perceptual distance between two task slots' rest bands.
 func SlotDistance(a, b int) float64 { return slotDist[a][b] }
 
 // statusColors is the task status palette in display order, mirrored by colour.ts STATUS_COLORS and
