@@ -366,3 +366,5 @@ Deviations:
 - ADE script steps (`superviseScript`) stay out of scope: Known open items entry added (P875).
 
 Tests: `termflow.TestHeadlessScriptSurvivesUpdate` (keep, stop all, timeout, no runner), `termflow.TestSmartScriptSurvivesUpdate` (finish before, finish after, none), `adeflow.TestSetupSurvivesUpdate` (keep, stop all). Contracts `script-headless-reattach`, `smart-reattach`, `setup-reattach`. UI specs `script-headless-reattach.spec.ts`, `ade-v2-setup-reattach.spec.ts`. Real claude: `TestSmartScriptSurvivesUpdate` (`tests/claude/automation_test.go`). Not covered by a flow test: a sandboxed smart run staying in process (condition in `smartPlacement`), unknown-token refusal on the script port.
+
+Late fixes (Part 2): `TestStopAllWork` and `tests/contract/stop-work.json` now expect `keepable` 3 (smart script runs on the runner, so is keepable). `TestScheduleOverlap/smart` flaked once under full-package `-race` load; lone `-count=3 -race` rerun passed. Disk filled mid-run (Go build cache 21G); cleared with `go clean -cache`, then `lint:go` reran clean.
