@@ -382,7 +382,7 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
   }
 });
 
-test('a repo workspace: a multi-diff section blames its own file at the diff revision and claims the status bar', async ({
+test('a repo workspace: a multi-diff section blames its own file at the diff revision', async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch({
