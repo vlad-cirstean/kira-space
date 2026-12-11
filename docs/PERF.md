@@ -1267,6 +1267,31 @@ WebKit `ade-idle` RSS delta (one-time +59 MB, not per cycle).
 Probes: `review-window.spec.ts` (`REVIEWUI filterShown`), `heap-ade-push.spec.ts` (`mainThreadMsPerPush`),
 `graph-scroll.spec.ts` (uniform shas), all report-only.
 
+### 2.21 P871 — ADE candidate branches
+
+Base `4975751be`. Host: 4 vCPU Intel Xeon 2.1 GHz Linux VM, git 2.43.0. The before run started at `load1` 1.69 (above
+the 1.0 target); the after run started at `load1` 0.40, under `flock .heavy-run.lock`, nothing else running. Bench:
+`apps/kira-space/internal/ade/candidates_bench_test.go`, 20,000 commits, 300 branches, 600 remote refs,
+commit-graph; `warm` repeats the call on one engine, `cold` opens a fresh engine per iteration. Report-only.
+
+Command: `go test ./apps/kira-space/internal/ade -run '^$' -bench CandidateBranches -benchtime 20x -count 5`
+
+| Sub-benchmark | Before ms/op | Before spawns/op | After ms/op | After spawns/op |
+| --- | --- | --- | --- | --- |
+| repos1/warm | 107.9 [106.9-112.8] | 2 | 1.39 [0.67-1.59] | 0 |
+| repos1/cold | 237.1 [232.5-242.2] | 13 | 32.96 [32.46-33.43] | 10 |
+| repos8/warm | 235.0 [229.7-237.1] | 16 | 8.91 [6.43-10.43] | 0 |
+| repos8/cold | 500.7 [493.5-507.6] | 104 | 80.96 [79.59-82.09] | 80 |
+
+Verdict: kept. A repeat open spawns nothing (the lean list is kept until refs change). `repos1/warm` meets the
+2 ms target; `repos8/warm` does not (8.9 ms): the remaining cost is in-process, about 1.1 ms per repo over 900 rows, with no
+spawn. Not profiled. Cold open pays one lean for-each-ref per repo (no `upstream:track`, which was 85-90% of the
+old cost) and the entry-open spawns that every repo needs anyway (10 per repo).
+
+What changed: `repoCandidates` reads `porcelain.BranchListFormat` through `RepoEntry.BranchList` (kept in a value
+cache, dropped with the refs snapshot) and finds main in the same list (`MainRefFromList`), instead of
+`BranchInventory`, a worktree-list spawn and a refs snapshot per call.
+
 ## 3. Manual procedures (macOS, packaged build)
 
 Not yet run — no macOS hardware here. Run these once on macOS 26+ arm64 and record the results
