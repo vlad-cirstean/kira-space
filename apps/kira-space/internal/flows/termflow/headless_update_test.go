@@ -80,10 +80,13 @@ func headlessKept(t *testing.T) {
 		t.Fatalf("QuitStatus = %+v, want one script kept by Keep running", st)
 	}
 
-	app.Update(t, "flow-next")
-	again, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: run.ID})
-	if err != nil || again.State != "running" || again.Outcome != nil {
-		t.Fatalf("after the update the run = %+v, %v, want the same run still running", again, err)
+	// A second quit and adopt cycle must keep the sealed mask the first adopt carried over.
+	for _, next := range []string{"flow-next", "flow-next-2"} {
+		app.Update(t, next)
+		again, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: run.ID})
+		if err != nil || again.State != "running" || again.Outcome != nil {
+			t.Fatalf("after the update to %s the run = %+v, %v, want the same run still running", next, again, err)
+		}
 	}
 	if err := os.WriteFile(flag, nil, 0o644); err != nil {
 		t.Fatal(err)
