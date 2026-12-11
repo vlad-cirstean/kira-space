@@ -3931,6 +3931,9 @@
       "createBranch": {
         "label": "Create branch {name}"
       },
+      "current": {
+        "label": "Current"
+      },
       "findBranch": {
         "placeholder": "Find a branch"
       },
@@ -3939,6 +3942,9 @@
       },
       "noBranches": {
         "empty": "No branches"
+      },
+      "noMatch": {
+        "empty": "No match for “{query}”"
       },
       "noProjects": {
         "empty": "No projects"
@@ -7426,6 +7432,9 @@
         "attach": {
           "label": "Adding to: {title}"
         },
+        "branchIntake": {
+          "label": "New task from {label}"
+        },
         "link": {
           "author": {
             "label": "By {author}"
@@ -7434,6 +7443,9 @@
             "label": "Fork of {owner}"
           },
           "label": "Issue or PR link",
+          "notTracker": {
+            "hint": "Not an issue or pull request link, or a Jira key."
+          },
           "onTask": {
             "label": "Already on a task"
           },
@@ -7448,6 +7460,9 @@
         "notes": {
           "placeholder": "Context for {agent} (optional)"
         },
+        "remoteOnly": {
+          "status": "Remote only"
+        },
         "searchBranches": {
           "placeholder": "Search branches or paste a PR or branch link"
         },
@@ -7459,6 +7474,9 @@
         },
         "trigger": {
           "label": "Add task"
+        },
+        "worktree": {
+          "status": "In a worktree"
         }
       },
       "agentDialog": {
@@ -15437,9 +15455,6 @@
         },
         "accepted": {
           "announce": "Edit accepted"
-        },
-        "current": {
-          "label": "Current"
         },
         "openWindow": {
           "label": "Open window"

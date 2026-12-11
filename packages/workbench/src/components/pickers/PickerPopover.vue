@@ -4,49 +4,52 @@ import PickerTrigger from '@theme/components/PickerTrigger.vue';
 import { Popover, PopoverContent, PopoverTrigger } from '@theme/components/ui/popover';
 import { cn } from '@theme/lib/utils';
 import { computed, watch } from 'vue';
-import type { PickerGroup, PickerOption } from '../../lib/pickerOptions';
+import type {
+  PickerGroup,
+  PickerOption,
+  PickerStateProps,
+  PickerTriggerProps,
+} from '../../lib/pickerOptions';
 import PickerCombobox from './PickerCombobox.vue';
 
 // Internal to `pickers/`: trigger + popover (or the bare list when `inline`) around PickerCombobox;
-// ProjectPicker and BranchPicker differ only in passed defaults.
+// ProjectPicker and BranchPicker differ only in passed defaults. The `trigger` slot swaps the field
+// button for another trigger (an icon button).
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
-  defineProps<{
-    options: readonly PickerOption[];
-    groups?: readonly PickerGroup[];
-    placeholder: string;
-    /** Trigger text instead of the chosen option's label (value not in `options`). */
-    triggerLabel?: string;
-    triggerDetail?: string;
-    searchPlaceholder: string;
-    emptyText: string;
-    loading?: boolean;
-    error?: string | null;
-    customLabel?: (query: string) => string;
-    validate?: (query: string) => string | null;
-    disabled?: boolean;
-    inline?: boolean;
-    size?: 'kira' | 'kira-lg';
-    trigger?: 'field' | 'toolbar';
-    icon?: string;
-    testid: string;
-    step?: number;
-  }>(),
+  defineProps<
+    PickerStateProps &
+      PickerTriggerProps & {
+        options: readonly PickerOption[];
+        groups?: readonly PickerGroup[];
+        placeholder: string;
+        /** Trigger text instead of the chosen option's label (value not in `options`). */
+        triggerLabel?: string;
+        triggerDetail?: string;
+        searchPlaceholder: string;
+        emptyText: string;
+        customLabel?: (query: string) => string;
+        validate?: (query: string) => string | null;
+        icon?: string;
+        testid: string;
+        step?: number;
+        contentClass?: string;
+        align?: 'start' | 'end';
+      }
+  >(),
   {
     groups: () => [],
     triggerLabel: undefined,
     triggerDetail: undefined,
-    loading: false,
-    error: null,
     customLabel: undefined,
     validate: undefined,
-    disabled: false,
-    inline: false,
     size: 'kira-lg',
     trigger: 'field',
     icon: undefined,
     step: 50,
+    contentClass: undefined,
+    align: 'start',
   },
 );
 const emit = defineEmits<{ select: [option: PickerOption]; custom: [text: string] }>();
@@ -87,7 +90,9 @@ function onCustom(text: string): void {
       :search-placeholder="searchPlaceholder"
       :empty-text="emptyText"
       :loading="loading"
+      :refreshing="refreshing"
       :error="error"
+      :recent-key="recentKey"
       :custom-label="customLabel"
       :validate="validate"
       :testid="testid"
@@ -101,28 +106,37 @@ function onCustom(text: string): void {
   </div>
   <Popover v-else v-model:open="open">
     <PopoverTrigger as-child>
-      <PickerTrigger
-        v-bind="$attrs"
-        :size="size"
-        :disabled="disabled"
-        :data-testid="testid"
-        :class="cn(trigger === 'toolbar' && 'border-transparent bg-transparent')"
-      >
-        <template #leading>
-          <CodiconIcon v-if="icon" :name="icon" :size="12" />
-        </template>
-        <span
-          :class="cn(chosen?.dataFont && 'font-data', placeholderShown && 'text-muted-foreground')"
-          >{{
-            label
-          }}</span
+      <slot name="trigger">
+        <PickerTrigger
+          v-bind="$attrs"
+          :size="size"
+          :disabled="disabled"
+          :data-testid="testid"
+          :class="cn(trigger === 'toolbar' && 'border-transparent bg-transparent')"
         >
-        <span v-if="triggerDetail" class="ml-1 text-kira-sm text-muted-foreground">{{
-          triggerDetail
-        }}</span>
-      </PickerTrigger>
+          <template #leading>
+            <CodiconIcon v-if="icon" :name="icon" :size="12" />
+          </template>
+          <span
+            :class="
+              cn(chosen?.dataFont && 'font-data', placeholderShown && 'text-muted-foreground')
+            "
+            >{{
+              label
+            }}</span
+          >
+          <span v-if="triggerDetail" class="ml-1 text-kira-sm text-muted-foreground">{{
+            triggerDetail
+          }}</span>
+        </PickerTrigger>
+      </slot>
     </PopoverTrigger>
-    <PopoverContent align="start" flush class="w-80" :data-testid="`${testid}-content`">
+    <PopoverContent
+      :align="align"
+      flush
+      :class="cn('w-80', contentClass)"
+      :data-testid="`${testid}-content`"
+    >
       <PickerCombobox
         v-model:search="search"
         :options="options"
@@ -131,7 +145,9 @@ function onCustom(text: string): void {
         :search-placeholder="searchPlaceholder"
         :empty-text="emptyText"
         :loading="loading"
+        :refreshing="refreshing"
         :error="error"
+        :recent-key="recentKey"
         :custom-label="customLabel"
         :validate="validate"
         :testid="testid"

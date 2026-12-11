@@ -21,12 +21,15 @@ const props = defineProps<
     title?: string;
     description?: string;
     class?: HTMLAttributes['class'];
+    /** The caller ranks and filters the items itself; read the query through `v-model:search`. */
+    ignoreFilter?: boolean;
   }
 >();
 const emits = defineEmits<
   DialogRootEmits & { closeAutoFocus: DialogContentEmits['closeAutoFocus'] }
 >();
 
+const search = defineModel<string>('search', { default: '' });
 const forwarded = useForwardPropsEmits(props, emits);
 </script>
 
@@ -51,7 +54,7 @@ const forwarded = useForwardPropsEmits(props, emits);
             description ?? t('theme.commandDialog.description')
           }}</DialogDescription>
         </DialogHeader>
-        <Command class="bg-dialog">
+        <Command v-model:search="search" class="bg-dialog" :ignore-filter="ignoreFilter">
           <slot v-bind="slotProps" />
         </Command>
       </DialogContent>

@@ -1,24 +1,19 @@
 <script setup lang="ts">
 import { t } from '@theme/i18n';
-import type { PickerOption } from '../../lib/pickerOptions';
+import type { PickerOption, PickerStateProps, PickerTriggerProps } from '../../lib/pickerOptions';
 import PickerPopover from './PickerPopover.vue';
 
 // The one project picker (a git repository); options come from the caller's data source.
 withDefaults(
-  defineProps<{
-    projects: readonly PickerOption[];
-    placeholder: string;
-    loading?: boolean;
-    error?: string | null;
-    disabled?: boolean;
-    inline?: boolean;
-    size?: 'kira' | 'kira-lg';
-    trigger?: 'field' | 'toolbar';
-    testid: string;
-  }>(),
+  defineProps<
+    PickerStateProps &
+      PickerTriggerProps & {
+        projects: readonly PickerOption[];
+        placeholder: string;
+        testid: string;
+      }
+  >(),
   {
-    loading: false,
-    error: null,
     disabled: false,
     inline: false,
     size: 'kira-lg',
@@ -39,7 +34,9 @@ const open = defineModel<boolean>('open', { default: false });
     :search-placeholder="t('common.picker.findProject.placeholder')"
     :empty-text="t('common.picker.noProjects.empty')"
     :loading="loading"
+    :refreshing="refreshing"
     :error="error"
+    :recent-key="recentKey"
     :disabled="disabled"
     :inline="inline"
     :size="size"
