@@ -3,6 +3,7 @@
 package agentrunner
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -37,6 +38,9 @@ const rpcTimeout = 15 * time.Second
 // probeBackoff is how long a script launch skips a runner that failed to answer, so one hung runner
 // stalls a single launch instead of each.
 const probeBackoff = 30 * time.Second
+
+// killPoll is how often a killed session is checked for its exit before it is forgotten.
+const killPoll = 100 * time.Millisecond
 
 // ErrGone: the runner no longer holds the session (killed, journal lost); the caller settles the
 // record as it does without a runner.
@@ -112,8 +116,9 @@ type Host struct {
 	olders map[string]*client.Client // clients to daemons of earlier versions, by version
 	users  map[*client.Client]int    // sessions followed through each older client
 
-	downUntil atomic.Int64 // unix nanos until which script launches skip the runner after a failed probe
-	stopping  atomic.Bool  // the quit in progress ends sessions instead of leaving them running
+	downUntil atomic.Int64  // unix nanos until which script launches skip the runner after a failed probe
+	stopping  atomic.Bool   // the quit in progress ends sessions instead of leaving them running
+	linkWait  time.Duration // how long a kill waits for the link; zero means rpcTimeout
 }
 
 // New starts connecting to this version's daemon (started on demand).
@@ -186,11 +191,15 @@ func (h *Host) ScriptMCPPort(ctx context.Context) (port int, ok bool) {
 	if h.probeDown() {
 		return 0, false
 	}
+	parent := ctx
 	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
 	defer cancel()
 	env, err := h.cl.MCPEnv(ctx)
 	if err != nil {
-		h.markDown()
+		// The caller's own cancel says nothing about the runner.
+		if parent.Err() == nil {
+			h.markDown()
+		}
 		h.cfg.Log.Warn("agent runner: mcp proxy unavailable", "scope", "scripts", "err", err)
 		return 0, false
 	}
@@ -388,8 +397,12 @@ func (h *Host) reattach(terminalID, cwd string, tagOf func(repos.RunnerSession) 
 		return nil, ErrGone
 	}
 	cl, err := h.clientFor(rows[i].RunnerVer)
-	if err != nil {
+	if errors.Is(err, ErrGone) {
 		_ = h.cfg.Store.Delete(terminalID)
+		return nil, err
+	}
+	if err != nil {
+		// The daemon may still hold the child: keep the row so StopStrayScripts retries.
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), rpcTimeout)
@@ -466,28 +479,108 @@ func (h *Host) ScriptBackend(p terminal.OpenParams) (terminal.Backend, bool, err
 	return b, true, nil
 }
 
-// StopScript ends a script session this desktop cannot follow and forgets its row, so no child
-// outlives its run with nothing to stop it.
-func (h *Host) StopScript(terminalID string) {
+// StopStrayScripts ends every script session the runner holds that keep does not list (terminal
+// ids reattached by the caller), so no child outlives its run with nothing to stop it. A session
+// that cannot be stopped now (link down) keeps its row, and the next start retries.
+func (h *Host) StopStrayScripts(keep []string) {
 	rows, err := h.cfg.Store.ListByHost(h.ID())
-	if err == nil {
-		if i := slices.IndexFunc(rows, func(r repos.RunnerSession) bool { return r.SessionID == terminalID }); i >= 0 {
-			if cl, cerr := h.clientFor(rows[i].RunnerVer); cerr == nil {
-				h.killOrphan(cl, terminalID)
-				return
-			}
+	if err != nil {
+		h.cfg.Log.Warn("agent runner: list rows for stray scripts", "scope", "scriptruns", "err", err)
+		return
+	}
+	unreachable := map[string]bool{} // by runner version
+	for _, row := range rows {
+		// Script PTY rows are owned by their run; agent PTY rows by their own session.
+		if row.Kind != proto.ModePTY || row.Owner == row.SessionID || slices.Contains(keep, row.SessionID) || unreachable[row.RunnerVer] {
+			continue
+		}
+		cl, err := h.clientFor(row.RunnerVer)
+		if errors.Is(err, ErrGone) {
+			_ = h.cfg.Store.Delete(row.SessionID)
+			continue
+		}
+		if err != nil {
+			unreachable[row.RunnerVer] = true
+			h.cfg.Log.Warn("agent runner: stop stray script; will retry", "scope", "scriptruns", "session", row.SessionID, "err", err)
+			continue
+		}
+		if !h.killOrphan(cl, row.SessionID) {
+			unreachable[row.RunnerVer] = true
 		}
 	}
-	_ = h.cfg.Store.Delete(terminalID)
 }
 
-// killOrphan kills a started session nothing follows and deletes its row.
-func (h *Host) killOrphan(cl *client.Client, id string) {
-	if err := cl.Signal(id, int(syscall.SIGKILL)); err != nil {
-		h.cfg.Log.Warn("agent runner: stop unfollowed session", "scope", "scriptruns", "session", id, "err", err)
+// killOrphan kills a started session nothing follows, forgets it on the daemon and deletes its row.
+// It waits for the link: a signal sent offline would be lost. When the kill cannot be sent the row
+// stays so a later StopStrayScripts retries; it returns false then.
+func (h *Host) killOrphan(cl *client.Client, id string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), cmp.Or(h.linkWait, rpcTimeout))
+	defer cancel()
+	if _, err := cl.Wait(ctx); err != nil {
+		h.cfg.Log.Warn("agent runner: stop unfollowed session; will retry", "scope", "scriptruns", "session", id, "err", err)
+		h.closeIdle(cl)
+		return false
 	}
+	if err := cl.Signal(id, int(syscall.SIGKILL)); err != nil {
+		h.cfg.Log.Warn("agent runner: stop unfollowed session; will retry", "scope", "scriptruns", "session", id, "err", err)
+		h.closeIdle(cl)
+		return false
+	}
+	h.forgetKilled(ctx, cl, id)
 	if err := h.cfg.Store.Delete(id); err != nil {
 		h.cfg.Log.Warn("agent runner: drop session row", "scope", "scriptruns", "session", id, "err", err)
+	}
+	h.closeIdle(cl)
+	return true
+}
+
+// forgetKilled waits for a signalled session to exit, then forgets it so its journal goes too.
+func (h *Host) forgetKilled(ctx context.Context, cl *client.Client, id string) {
+	for {
+		list, err := cl.List(ctx)
+		if err != nil {
+			h.cfg.Log.Warn("agent runner: list killed session", "scope", "scriptruns", "session", id, "err", err)
+			return
+		}
+		i := slices.IndexFunc(list, func(s proto.SessionInfo) bool { return s.Session == id })
+		if i < 0 {
+			return
+		}
+		if !list[i].Running {
+			if err := cl.Forget(ctx, id); err != nil {
+				h.cfg.Log.Warn("agent runner: forget killed session", "scope", "scriptruns", "session", id, "err", err)
+			}
+			return
+		}
+		select {
+		case <-time.After(killPoll):
+		case <-ctx.Done():
+			h.cfg.Log.Warn("agent runner: killed session did not exit", "scope", "scriptruns", "session", id)
+			return
+		}
+	}
+}
+
+// closeIdle closes an older daemon's client that follows no session, so that daemon can idle out.
+func (h *Host) closeIdle(cl *client.Client) {
+	if cl == h.cl {
+		return
+	}
+	h.mu.Lock()
+	if h.users[cl] > 0 {
+		h.mu.Unlock()
+		return
+	}
+	owned := false
+	for ver, c := range h.olders {
+		if c == cl {
+			delete(h.olders, ver)
+			owned = true
+		}
+	}
+	h.mu.Unlock()
+	if owned {
+		cl.Close()
 	}
 }
 

@@ -3,6 +3,7 @@ package appwire
 import (
 	"errors"
 	"log/slog"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/agentrunner"
 	"github.com/kirathecat/kira-studio/internal/appevent"
@@ -28,9 +29,7 @@ func (w *Wired) reattachScripts(runs *scriptruns.Service, registry *terminal.Reg
 		be, _, err := w.AgentFleet.Local.ReattachScript(run.TerminalID, run.Cwd)
 		if err != nil {
 			if !errors.Is(err, agentrunner.ErrGone) {
-				// The run settles as a restart; its child must not outlive it.
 				slog.Warn("script runs: reattach", "scope", "scriptruns", "run", run.ID, "err", err)
-				w.AgentFleet.Local.StopScript(run.TerminalID)
 			}
 			continue
 		}
@@ -48,5 +47,13 @@ func (w *Wired) reattachScripts(runs *scriptruns.Service, registry *terminal.Reg
 		runs.Adopt(run)
 		kept = append(kept, run.ID)
 	}
+	// A run that settles as a restart must not leave its child on the runner.
+	var keptTerminals []string
+	for _, run := range live {
+		if slices.Contains(kept, run.ID) {
+			keptTerminals = append(keptTerminals, run.TerminalID)
+		}
+	}
+	w.AgentFleet.Local.StopStrayScripts(keptTerminals)
 	return kept
 }
