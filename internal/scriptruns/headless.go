@@ -183,12 +183,12 @@ func (s *Service) runHeadless(ctx context.Context, br *bgRun, p *planned, runID 
 	if errors.Is(err, harness.ErrDetached) {
 		return runoutcome.Outcome{}, sink, true
 	}
-	return s.headlessOutcome(br.endedBy(), exit, err, timeoutText, runoutcome.EndStartErr), sink, false
+	return s.headlessOutcome(runID, br.endedBy(), exit, err, timeoutText, runoutcome.EndStartErr), sink, false
 }
 
 // headlessOutcome maps how a normal script ended. errEnd is what a Run error means: the child never
 // started, or the runner lost an adopted one.
-func (s *Service) headlessOutcome(end int, exit procgroup.Exit, err error, timeoutText string, errEnd runoutcome.End) runoutcome.Outcome {
+func (s *Service) headlessOutcome(runID string, end int, exit procgroup.Exit, err error, timeoutText string, errEnd runoutcome.End) runoutcome.Outcome {
 	proc := runoutcome.Process{Kind: runoutcome.KindScript, App: s.App, Timeout: timeoutText}
 	if err != nil {
 		proc.End, proc.Err = errEnd, err
@@ -202,7 +202,7 @@ func (s *Service) headlessOutcome(end int, exit procgroup.Exit, err error, timeo
 		return runoutcome.ForProcess(proc)
 	}
 	if exit.Incomplete {
-		slog.Warn("script: output may be incomplete", "scope", "scriptruns")
+		slog.Warn("script: output may be incomplete", "scope", "scriptruns", "run", runID)
 	}
 	switch end {
 	case endUser:

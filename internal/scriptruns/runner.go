@@ -302,7 +302,7 @@ func (s *Service) followHeadless(ad *adoptedRun) {
 			s.leaveBg(run.ID)
 			return
 		}
-		out := s.headlessOutcome(br.endedBy(), exit, err, timeoutText, runoutcome.EndRestart)
+		out := s.headlessOutcome(run.ID, br.endedBy(), exit, err, timeoutText, runoutcome.EndRestart)
 		cancel()
 		s.endHeadless(run.ID, out, sink, ad.mask, release, false)
 	}()
