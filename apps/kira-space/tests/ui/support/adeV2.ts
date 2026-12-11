@@ -676,9 +676,9 @@ export async function openTaskFile(page: Page, path: string): Promise<void> {
 
 const setupId = (id: string) => `[data-testid="${id}"]`;
 
-export const setupLog = (lines: string[], stream: string) => ({
-  kind: 'setup',
-  id: 'b_searchui',
+export const logPage = (kind: 'run' | 'setup', id: string, lines: string[], stream: string) => ({
+  kind,
+  id,
   chunks: lines.map((text, i) => ({
     seq: i + 1,
     at: 1790066880000 + i * 1000,
@@ -689,6 +689,9 @@ export const setupLog = (lines: string[], stream: string) => ({
   done: true,
   truncated: false,
 });
+
+export const setupLog = (lines: string[], stream: string) =>
+  logPage('setup', 'b_searchui', lines, stream);
 
 export async function openSetup(page: Page): Promise<void> {
   await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_searchui"]').first().click();
