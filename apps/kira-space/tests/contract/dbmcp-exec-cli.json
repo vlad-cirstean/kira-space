@@ -1008,6 +1008,7 @@
           "switch",
           "checkout",
           "merge",
+          "rebase",
           "cherry-pick",
           "revert",
           "fetch",
