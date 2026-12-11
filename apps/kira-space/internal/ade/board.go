@@ -40,6 +40,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/internal/secrets"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -81,8 +82,10 @@ type TaskBoardDeps struct {
 	// Hosts runs the tasks of Docker hosts; nil keeps every task Local.
 	Hosts      HostPlace
 	GrantStore tokenauth.Store
-	DbAudit    DbAuditReader
-	Runner     gitclient.Runner
+	// Masks seals a prepare script's secret mask while it runs on the runner; nil keeps it local.
+	Masks   *secrets.Store
+	DbAudit DbAuditReader
+	Runner  gitclient.Runner
 	// Ops is the operation log for sessions, setups and MCP calls.
 	Ops *oplog.Log
 	// Scripts runs the deploy-sha scripts; nil means the OS runner.

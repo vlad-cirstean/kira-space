@@ -16,6 +16,9 @@ type RunnerHost interface {
 	MCPPorts(ctx context.Context, provider string) (agent, db int, ok bool)
 	// NewRun is the runner session of one headless run; detach tells a quit from a stop.
 	NewRun(runID string, detach func(context.Context) bool) harness.Reattachable
+	// NewRunGap is NewRun for output that is stored: onGap runs once when the runner lost output
+	// the run had not read.
+	NewRunGap(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable
 	// HeldRuns lists the runs whose session the runner still holds.
 	HeldRuns(ctx context.Context) ([]string, error)
 	// DropRun forgets a run's session: nothing follows it.

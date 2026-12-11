@@ -264,6 +264,11 @@ func (f *Fleet) MCPPorts(ctx context.Context, provider string) (agent, db int, o
 	return f.Local.MCPPorts(ctx, provider)
 }
 
+// NewRunGap is the local runner's NewRun for output that is stored.
+func (f *Fleet) NewRunGap(runID string, detach func(context.Context) bool, onGap func()) harness.Reattachable {
+	return f.Local.NewRunGap(runID, detach, onGap)
+}
+
 // NewRun is the runner session of one headless run, on its placed host.
 func (f *Fleet) NewRun(runID string, detach func(context.Context) bool) harness.Reattachable {
 	h, err := f.hostOf(runID)

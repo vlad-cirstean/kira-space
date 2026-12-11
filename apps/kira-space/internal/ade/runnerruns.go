@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -111,8 +113,49 @@ type adoptedRun struct {
 }
 
 type adoptedRuns struct {
-	mu   sync.Mutex
-	byID map[string]*adoptedRun // by run id
+	mu     sync.Mutex
+	byID   map[string]*adoptedRun   // by run id
+	setups map[string]*adoptedSetup // by branch id
+	// setupSeen outlives takeSetups: the mask prune reads it after the setups are followed.
+	setupSeen []string
+}
+
+func (a *adoptedRuns) addSetup(s *adoptedSetup) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.setups == nil {
+		a.setups = map[string]*adoptedSetup{}
+	}
+	a.setups[s.branch.ID] = s
+	a.setupSeen = append(a.setupSeen, s.branch.ID)
+}
+
+// takeSetups empties the setup set.
+func (a *adoptedRuns) takeSetups() []*adoptedSetup {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make([]*adoptedSetup, 0, len(a.setups))
+	for _, s := range a.setups {
+		out = append(out, s)
+	}
+	a.setups = nil
+	return out
+}
+
+func (a *adoptedRuns) seenSetups() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return slices.Clone(a.setupSeen)
+}
+
+func (a *adoptedRuns) setupBranchIDs() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	ids := make([]string, 0, len(a.setups))
+	for id := range a.setups {
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 func (a *adoptedRuns) add(r *adoptedRun) {
@@ -181,9 +224,15 @@ func (b *TaskBoard) ReattachRuns(ctx context.Context) {
 		slog.Warn("ade: held runs", "scope", "ade", "err", err)
 	}
 	for _, id := range held {
+		if strings.HasPrefix(id, setupPrefix) {
+			if !b.adoptSetup(id) {
+				host.DropRun(ctx, id)
+			}
+			continue
+		}
 		run, err := b.deps.Tasks.GetRun(id)
 		if errors.Is(err, repos.ErrRunNotFound) {
-			// No run row: a host setup session or a run deleted since. Nothing follows it.
+			// No run row: a run deleted since. Nothing follows it.
 			host.DropRun(ctx, id)
 			continue
 		}
@@ -225,6 +274,7 @@ func (b *TaskBoard) adoptable(run model.AdeRun) (*adoptedRun, bool) {
 
 // startAdopted follows each adopted run in the background; Close waits for them.
 func (b *TaskBoard) startAdopted() {
+	b.startAdoptedSetups()
 	for _, ad := range b.adopted.take() {
 		if !b.track() {
 			return

@@ -24,6 +24,9 @@ func (h *heldHost) MCPPorts(context.Context, string) (int, int, bool) { return 0
 func (h *heldHost) NewRun(string, func(context.Context) bool) harness.Reattachable {
 	return nil
 }
+func (h *heldHost) NewRunGap(string, func(context.Context) bool, func()) harness.Reattachable {
+	return nil
+}
 func (h *heldHost) HeldRuns(context.Context) ([]string, error) { return h.held, h.err }
 func (h *heldHost) DropRun(_ context.Context, id string) {
 	h.mu.Lock()

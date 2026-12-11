@@ -2083,8 +2083,9 @@ func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome, keep ..
 	return runs, nil
 }
 
-// FailRunningSetups marks running setups failed, returning branches (boot recovery).
-func (r *AdeTaskRepo) FailRunningSetups(now int64, note string) ([]model.AdeTaskBranch, error) {
+// FailRunningSetups marks running setups failed, returning branches (boot recovery). Branches in
+// keep still run on the runner and stay running.
+func (r *AdeTaskRepo) FailRunningSetups(now int64, note string, keep ...string) ([]model.AdeTaskBranch, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
 		return nil, fmt.Errorf("repos: begin recover ade setups: %w", err)
@@ -2094,6 +2095,13 @@ func (r *AdeTaskRepo) FailRunningSetups(now int64, note string) ([]model.AdeTask
 	runQ := r.Dialect.Select("b."+bc.ID, "b."+bc.TaskID).From(su.Table + " s")
 	runQ.Join(bc.Table+" b", "b."+bc.ID+" = s."+su.BranchID).
 		Where(runQ.Equal("s."+su.State, model.AdeSetupRunning)).OrderBy("b." + bc.ID)
+	keepIDs := make([]any, len(keep))
+	for i, id := range keep {
+		keepIDs[i] = id
+	}
+	if len(keep) > 0 {
+		runQ.Where(runQ.NotIn("s."+su.BranchID, keepIDs...))
+	}
 	rows, err := sqlb.Query(tx, runQ)
 	out, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeTaskBranch, bool, error) {
 		var b model.AdeTaskBranch
@@ -2106,6 +2114,9 @@ func (r *AdeTaskRepo) FailRunningSetups(now int64, note string) ([]model.AdeTask
 	failUp := r.Dialect.Update(su.Table)
 	failUp.Set(failUp.Assign(su.State, model.AdeSetupFailed), failUp.Assign(su.FinishedAt, now), failUp.Assign(su.Note, note)).
 		Where(failUp.Equal(su.State, model.AdeSetupRunning))
+	if len(keep) > 0 {
+		failUp.Where(failUp.NotIn(su.BranchID, keepIDs...))
+	}
 	if _, err := sqlb.Exec(tx, failUp); err != nil {
 		return nil, fmt.Errorf("repos: recover ade setups: %w", err)
 	}

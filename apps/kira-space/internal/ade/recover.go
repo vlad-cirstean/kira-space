@@ -30,7 +30,7 @@ func (b *TaskBoard) Recover(keep ...string) error {
 	if err != nil {
 		return fmt.Errorf("ade: recover: %w", err)
 	}
-	failed, err := b.deps.Tasks.FailRunningSetups(now, restartOutcome.Reason)
+	failed, err := b.deps.Tasks.FailRunningSetups(now, restartOutcome.Reason, b.adopted.setupBranchIDs()...)
 	if err != nil {
 		return fmt.Errorf("ade: recover: %w", err)
 	}

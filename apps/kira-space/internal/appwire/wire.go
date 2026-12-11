@@ -214,7 +214,7 @@ func wireAdeTask(
 	board := ade.NewTaskBoard(ade.TaskBoardDeps{
 		Agent:  agents,
 		Proofs: proofs, DbMcp: dbMcp, DbAudit: repositories.DbAudit,
-		AgentRunner: runner, Hosts: hostPlace, GrantStore: repositories.RunnerGrants,
+		AgentRunner: runner, Hosts: hostPlace, GrantStore: repositories.RunnerGrants, Masks: repositories.CustomScripts.Secrets,
 		ContextFile: runs.ContextFile,
 		AgentConfig: runs.AgentConfig, Servers: runs.Servers,
 		Ops:     git.opLog,
