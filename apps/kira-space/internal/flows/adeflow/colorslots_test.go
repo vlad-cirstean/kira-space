@@ -44,3 +44,67 @@ func TestTaskColorSlotsTen(t *testing.T) {
 		t.Fatalf("colour = %d after refused patch", got)
 	}
 }
+
+// Backend half of ade-v2-task-colours.spec.ts (contract ade-task-colours): live tasks never repeat
+// a colour while a slot is free, restore included; with all 10 live, counts stay within 1 and
+// archived history does not skew the pick.
+func TestTaskColorNoRepeat(t *testing.T) {
+	mask := flowharness.Mask("createdAt", "addedAt", "since", "startedAt", "finishedAt", "mergedAt", "exitCode")
+	create := func(t *testing.T, app *flowharness.App, title string) adewire.Task {
+		t.Helper()
+		tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tk
+	}
+
+	t.Run("restore", func(t *testing.T) {
+		app := flowharness.New(t)
+		a := create(t, app, "A")
+		if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: a.ID}); err != nil {
+			t.Fatal(err)
+		}
+		b := create(t, app, "B")
+		if _, err := app.W.AdeTask.RestoreTask(ctx, adewire.TaskArgs{TaskID: a.ID}); err != nil {
+			t.Fatal(err)
+		}
+		bd := board(t, app)
+		if ca, cb := taskOf(t, bd, a.ID).Color, taskOf(t, bd, b.ID).Color; ca == cb {
+			t.Fatalf("restored task and live task share colour %d with 8 slots free", ca)
+		}
+		app.Contract(t, "ade-task-colours", "AdeTaskService.Board#restore", bd, mask)
+	})
+
+	t.Run("spread", func(t *testing.T) {
+		app := flowharness.New(t)
+		create(t, app, "T0")
+		for round := range 3 {
+			var batch []adewire.Task
+			for i := range 9 {
+				batch = append(batch, create(t, app, "Old "+strconv.Itoa(round)+"-"+strconv.Itoa(i)))
+			}
+			for _, tk := range batch {
+				if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: tk.ID}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		for i := range 12 {
+			create(t, app, "Live "+strconv.Itoa(i))
+		}
+		bd := board(t, app)
+		counts := make([]int, palette.TaskSlots)
+		for _, tk := range bd.Tasks {
+			counts[tk.Color]++
+		}
+		lo, hi := counts[0], counts[0]
+		for _, n := range counts {
+			lo, hi = min(lo, n), max(hi, n)
+		}
+		if hi-lo > 1 {
+			t.Fatalf("live tasks per slot = %v, want counts within 1", counts)
+		}
+		app.Contract(t, "ade-task-colours", "AdeTaskService.Board#spread", bd, mask)
+	})
+}

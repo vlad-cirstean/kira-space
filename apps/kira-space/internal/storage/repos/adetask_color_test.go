@@ -24,7 +24,7 @@ func TestPickColorSlotFarthest(t *testing.T) {
 	}
 
 	t.Run("empty board takes slot 0", func(t *testing.T) {
-		if got := pickColorSlot(map[int]bool{}, map[int]int{}); got != 0 {
+		if got := pickColorSlot(map[int]int{}); got != 0 {
 			t.Fatalf("got %d, want 0", got)
 		}
 	})
@@ -37,35 +37,23 @@ func TestPickColorSlotFarthest(t *testing.T) {
 				free = append(free, s)
 			}
 		}
-		got := pickColorSlot(live, map[int]int{0: 1, 5: 3})
+		got := pickColorSlot(map[int]int{0: 1, 5: 3})
 		if live[got] || got != farthest(live, free) {
 			t.Fatalf("got %d, want %d", got, farthest(live, free))
 		}
 	})
 
-	t.Run("archived colour counts as free", func(t *testing.T) {
-		live := map[int]bool{}
-		count := map[int]int{}
-		for s := 1; s < palette.TaskSlots; s++ {
-			live[s], count[s] = true, 1
-		}
-		count[0] = 4 // only archived tasks use slot 0
-		if got := pickColorSlot(live, count); got != 0 {
-			t.Fatalf("got %d, want 0", got)
-		}
-	})
-
 	t.Run("no free slot: least used, farthest from the rest", func(t *testing.T) {
-		live, count := map[int]bool{}, map[int]int{}
+		count := map[int]int{}
 		for s := range palette.TaskSlots {
-			live[s], count[s] = true, 2
+			count[s] = 2
 		}
 		count[3], count[7] = 1, 1
 		want := 3
 		if minGap(7, count) > minGap(3, count) {
 			want = 7
 		}
-		if got := pickColorSlot(live, count); got != want {
+		if got := pickColorSlot(count); got != want {
 			t.Fatalf("got %d, want %d", got, want)
 		}
 	})
