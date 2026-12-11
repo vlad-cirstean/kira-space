@@ -17,7 +17,7 @@ const TaskSlots = len(taskHues)
 // taskBandHex is each slot's rest band, mirroring the --kira-hue-<name>-band tokens in
 // packages/theme/src/tokens.css; tests/unit/colour-palette.spec.ts fails on drift. Distances are
 // OKLab between rest bands: what the board paints.
-var taskBandHex = [...]string{"#3a0004", "#002a26", "#251800", "#2a013e", "#0f1c57", "#3e1800", "#470029", "#002301", "#252600", "#001f2a"}
+var taskBandHex = [...]string{"#3e1818", "#012926", "#271c02", "#271d3f", "#071f3a", "#3b1d04", "#311125", "#092a11", "#232600", "#002835"}
 
 // slotDist is the OKLab distance between slot rest bands: hue, lightness and chroma together.
 var slotDist = func() (m [TaskSlots][TaskSlots]float64) {
