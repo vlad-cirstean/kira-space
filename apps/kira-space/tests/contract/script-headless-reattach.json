@@ -1,0 +1,70 @@
+{
+  "ScriptRunsService.Get#done": {
+    "branchId": "",
+    "branchLabel": "",
+    "color": "blue",
+    "command": "echo before; echo $KIRA_PARAM_TOKEN; while [ ! -e /tmp/TestHeadlessScriptSurvivesUpdatekeep_running4047061311/001/go ]; do sleep 0.1; done; echo after; echo $KIRA_PARAM_TOKEN",
+    "createdAt": 0,
+    "cwd": "<space>/automations/tick",
+    "finishedAt": 0,
+    "id": "<id:1>",
+    "kind": "script",
+    "model": "",
+    "outcome": {
+      "exitCode": 0,
+      "reason": "",
+      "reported": false,
+      "source": "exit",
+      "status": "done"
+    },
+    "params": [
+      {
+        "name": "token",
+        "value": "••••"
+      }
+    ],
+    "prompt": "",
+    "provider": "",
+    "resumable": false,
+    "resumedFrom": "",
+    "scriptId": "tick",
+    "scriptName": "tick",
+    "sessionId": "",
+    "startedAt": 0,
+    "state": "done",
+    "taskId": "",
+    "taskTitle": "",
+    "terminalId": "",
+    "tools": {
+      "allowedTools": [],
+      "mcpServers": [],
+      "tools": []
+    },
+    "trigger": "scheduled"
+  },
+  "ScriptRunsService.ReadLog": {
+    "chunks": [
+      {
+        "seq": 1,
+        "stream": "stdout",
+        "text": "before"
+      },
+      {
+        "seq": 2,
+        "stream": "stdout",
+        "text": "••••"
+      },
+      {
+        "seq": 3,
+        "stream": "stdout",
+        "text": "after"
+      },
+      {
+        "seq": 4,
+        "stream": "stdout",
+        "text": "••••"
+      }
+    ],
+    "truncated": false
+  }
+}

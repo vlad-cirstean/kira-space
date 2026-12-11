@@ -1,0 +1,9 @@
+{
+  "AdeTaskService.ReadLog#setup-ready": [
+    "running Run script \"Slow install\"",
+    "before",
+    "token=••••",
+    "after",
+    "token=••••"
+  ]
+}
