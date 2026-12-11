@@ -308,10 +308,12 @@ func New(t *testing.T, opts ...Opt) *App {
 	a.writeScenarioFile()
 	useDockerHost(t)
 	a.build()
-	t.Cleanup(a.stop)
+	// Cleanups run last in, first out: the app stops first, then the daemons it left, so a stopping
+	// app cannot start a daemon again behind the kill.
 	if runnerSrc != "" {
 		t.Cleanup(a.stopRunner)
 	}
+	t.Cleanup(a.stop)
 	return a
 }
 

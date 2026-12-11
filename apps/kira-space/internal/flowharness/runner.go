@@ -1,6 +1,7 @@
 package flowharness
 
 import (
+	"database/sql"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -86,10 +87,13 @@ func (a *App) RunnerDirOf(ver string) string { return filepath.Join(a.Root, "run
 // Update simulates an app update: the app quits and boots again on runner version ver. The old
 // version's daemon keeps running with its sessions, as it does when the installer swaps the bundle.
 // Both versions run the same binary: the desktop side of the update is what the tests cover.
-func (a *App) Update(t testing.TB, ver string) {
+func (a *App) Update(t testing.TB, ver string) { a.UpdateAfter(t, ver, nil) }
+
+// UpdateAfter is Update running between on the reopened database before anything boots on it.
+func (a *App) UpdateAfter(t testing.TB, ver string, between func(*sql.DB)) {
 	t.Helper()
 	a.runnerVer = ver
-	a.Restart()
+	a.RestartAfter(between)
 }
 
 // stopRunner kills every daemon under <Root>/runner; their sessions hang up with them.
