@@ -89,7 +89,19 @@ test('weekend bands carry the hatched pattern; workdays do not', async ({ relaun
       .locator('[data-testid="ade-band-drop"]')
       .evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(await image(weekend.first())).toContain('repeating-linear-gradient');
+  expect(await image(weekend.first())).toContain('rgb(50, 50, 55)');
   expect(await image(bandOf(page, 0))).toBe('none');
+  const rowHeight = await page.evaluate(() =>
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--kira-row-height'),
+    ),
+  );
+  const emptyDrop = weekend
+    .filter({ hasNot: page.locator('[data-task-id]') })
+    .first()
+    .locator('[data-testid="ade-band-drop"]');
+  const drop = await emptyDrop.boundingBox();
+  expect(drop?.height ?? 0).toBeGreaterThanOrEqual(rowHeight);
 });
 
 test('branch status tags keep their tones', async ({ relaunch }) => {

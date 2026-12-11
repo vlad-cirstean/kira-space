@@ -140,9 +140,9 @@ const ruleClass = computed(() => {
     <div
       class="box-border flex min-w-0 flex-1 flex-col gap-2 rounded-kira"
       :class="[
-        empty ? 'min-h-1' : 'pb-1.5',
+        empty ? (band.weekend ? 'min-h-row' : 'min-h-1') : 'pb-1.5',
         band.weekend
-          ? 'bg-[repeating-linear-gradient(135deg,var(--color-elevated)_0_1px,transparent_1px_8px)]'
+          ? 'bg-[repeating-linear-gradient(135deg,var(--color-border)_0_1px,transparent_1px_6px)]'
           : '',
       ]"
       ref="dropEl"
