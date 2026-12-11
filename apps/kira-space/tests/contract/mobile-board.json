@@ -9,7 +9,7 @@
   },
   "http:POST /api/ade/later/items": {
     "branchIds": [],
-    "color": 7,
+    "color": 4,
     "createdAt": 0,
     "entryStepId": "",
     "est": "",

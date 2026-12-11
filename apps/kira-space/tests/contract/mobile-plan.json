@@ -86,7 +86,7 @@
       },
       {
         "branchIds": [],
-        "color": 7,
+        "color": 4,
         "createdAt": 0,
         "entryStepId": "",
         "est": "2h",
@@ -111,7 +111,7 @@
       },
       {
         "branchIds": [],
-        "color": 4,
+        "color": 7,
         "createdAt": 0,
         "entryStepId": "",
         "est": "1h",
@@ -136,7 +136,7 @@
       },
       {
         "branchIds": [],
-        "color": 9,
+        "color": 3,
         "createdAt": 0,
         "entryStepId": "",
         "est": "2d",
@@ -161,7 +161,7 @@
       },
       {
         "branchIds": [],
-        "color": 3,
+        "color": 9,
         "createdAt": 0,
         "entryStepId": "",
         "est": "1h",
@@ -186,7 +186,7 @@
       },
       {
         "branchIds": [],
-        "color": 5,
+        "color": 6,
         "createdAt": 0,
         "entryStepId": "",
         "est": "1h",
@@ -236,7 +236,7 @@
       },
       {
         "branchIds": [],
-        "color": 6,
+        "color": 5,
         "createdAt": 0,
         "entryStepId": "",
         "est": "",
