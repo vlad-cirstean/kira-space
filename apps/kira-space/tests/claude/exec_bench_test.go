@@ -252,7 +252,7 @@ func benchApp(t *testing.T, sc benchScen) (*realApp, string, *flowharness.HTTPSe
 		review = map[string]execcmd.ReviewClasses{sc.review: {Read: true, Write: true, Destructive: true}}
 	}
 	if sc.env {
-		app.WriteAPIFile(t, "staging.environment.yaml", []byte("name: staging\ncolor: green\nvariables:\n  - name: base_url\n    value: "+srv.URL+"\n    agent: true\n"))
+		app.WriteEnvironmentFile(t, "staging.environment.yaml", []byte("name: staging\ncolor: green\nvariables:\n  - name: base_url\n    value: "+srv.URL+"\n    agent: true\n"))
 	}
 	app2, cfg := execAppOn(t, app, sc.scen, rules, review)
 	return app2, cfg, srv
