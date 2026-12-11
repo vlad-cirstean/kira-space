@@ -1,8 +1,15 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { resetCallFactory, setCallFactory } from '@workbench/testing/unit/wailsRuntime';
 
-const { control, unwrap } = await import('../../../frontend/src/studio/bridge/control');
+const { unwrap } = await import('../../../frontend/src/studio/bridge/control');
 const { control: hubControl } = await import('../../../frontend/src/bridge');
+// Many specs overwrite members of the shared `control` singleton at module scope and never restore
+// them, so which methods are real depends on file order. The query string makes Bun evaluate
+// index.ts into a fresh, unpatched object for this spec.
+const pristineSpecifier = '../../../frontend/src/studio/bridge/index.ts?bridge-unwrap-pristine';
+const { control } = (await import(
+  pristineSpecifier
+)) as typeof import('../../../frontend/src/studio/bridge/index');
 
 afterAll(() => {
   resetCallFactory();
