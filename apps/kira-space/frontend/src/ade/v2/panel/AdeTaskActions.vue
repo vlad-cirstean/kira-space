@@ -2,6 +2,7 @@
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import VarText from '@theme/components/VarText.vue';
 import { t } from '@theme/i18n';
+import { ICON } from '@theme/icons';
 import { errorText } from '@workbench/bridge/codedError';
 import { computed } from 'vue';
 import { taskReviewTip } from '../board/reviewCode';
@@ -53,7 +54,7 @@ function openFilesWindow(ev: MouseEvent): void {
   <AdeTaskActionButton :card="card" />
   <TooltipIconButton
     v-if="choices.length"
-    icon="git-compare"
+    :icon="ICON.reviewCode"
     :text="t('space.ade.board.taskMenu.reviewCode.label')"
     :label="t('space.ade.board.taskMenu.reviewCode.label')"
     disabled-trigger
@@ -65,7 +66,7 @@ function openFilesWindow(ev: MouseEvent): void {
   </TooltipIconButton>
   <TooltipIconButton
     v-if="hasRepo"
-    icon="list-tree"
+    :icon="ICON.taskFiles"
     :text="t('common.module.files.label')"
     :label="t('space.ade.panel.files.tooltip')"
     disabled-trigger

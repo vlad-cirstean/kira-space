@@ -15533,6 +15533,9 @@
           "aria": "Image: {description}"
         }
       },
+      "kind": {
+        "label": "Proof"
+      },
       "markdown": {
         "invalid": {
           "title": "The markdown couldn’t be shown"
@@ -15548,7 +15551,6 @@
         "label": "Resize sessions list"
       },
       "session": {
-        "aria": "Proof",
         "empty": {
           "emptyHint": "This proof no longer exists."
         },

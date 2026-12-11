@@ -69,7 +69,7 @@ async function askDelete(): Promise<void> {
         >
           <CodiconIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="13" />
         </CollapsibleTrigger>
-        <CodiconIcon name="beaker" :size="12" />
+        <CodiconIcon :name="ICON.proof" :size="12" />
         <TextTooltip :text="t('space.ade.proof.entry.open.tooltip')">
           <Button
             variant="link"

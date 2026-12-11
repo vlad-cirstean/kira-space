@@ -94,16 +94,24 @@ const right = useLiveSize(
 
 <template>
   <div class="flex h-full flex-col" data-testid="proof-window">
-    <ProofHeader v-if="detail" :detail="detail" :steps="revision?.steps.length ?? 0">
-      <ProofScreenshotMenu :target="centre" :tabs="tabs" :session-name="detail.name" />
+    <ProofHeader
+      :detail="detail"
+      :steps="revision?.steps.length ?? 0"
+      :loading="!!store.sessionId && session.isPending.value"
+    >
+      <ProofScreenshotMenu
+        v-if="detail"
+        :target="centre"
+        :tabs="tabs"
+        :session-name="detail.name"
+      />
     </ProofHeader>
-    <div v-else class="h-titlebar shrink-0 bg-chrome" />
     <ProofShotStatus v-if="detail && store.shotResult" />
     <div :class="windowBody">
       <section
         ref="centre"
         :class="cn(paneFrame, 'flex flex-1 flex-col')"
-        :aria-label="t('studio.proof.session.aria')"
+        :aria-label="t('studio.proof.kind.label')"
         data-testid="proof-centre"
       >
         <ProofStaleStrip

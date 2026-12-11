@@ -1,7 +1,7 @@
-import { hueOfSlot } from '@theme/colour';
 import { computed } from 'vue';
 import { useRepos } from '../../../repo/state/reposQueries';
 import { useBoard } from '../queries';
+import { useTaskHue } from '../readQueries';
 import type { ReviewWindowTarget } from '../wire';
 
 export function useReviewContext(target: () => ReviewWindowTarget) {
@@ -13,6 +13,6 @@ export function useReviewContext(target: () => ReviewWindowTarget) {
     const r = repos.data.value?.repos.find((x) => x.codeRepoId === target().codeRepoId);
     return r ? r.nickname || r.name : target().codeRepoId;
   });
-  const hue = computed(() => (task.value ? hueOfSlot(task.value.color) : null));
+  const hue = useTaskHue(() => target().taskId);
   return { task, branch, repoLabel, hue };
 }
