@@ -38,6 +38,11 @@ test('a cancellable op stops through OpsService.Cancel; a fixed one cannot; back
   const item = window.locator('[data-testid="status-ops"]');
   await expect(item).toHaveText('2');
   await expect(item).toHaveAttribute('aria-label', '2 operations running');
+  await expect(item.locator('.codicon-run-all')).toHaveCount(1);
+  await expect(item.locator('[data-slot="spinner"]')).toHaveCount(0);
+  await expect(
+    window.locator('[data-testid="mode-tab"][data-mode="automations"] .codicon-run-all'),
+  ).toHaveCount(1);
   await item.click();
   const rows = window.locator('[data-testid="status-ops-row"]');
   await expect(rows).toHaveCount(2);

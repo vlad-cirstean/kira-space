@@ -119,6 +119,17 @@ func releaseHolds(t *testing.T, flag func(string) string, names ...string) {
 	})
 }
 
+// startTaskRun creates a task on the "flow" workflow, starts its run on branch and waits for state.
+func startTaskRun(t *testing.T, app *flowharness.App, repoID, title, branch, state string) adewire.Run {
+	t.Helper()
+	task := createTask(t, app, title, "flow", repoID)
+	row := branchOf(t, board(t, app), task.ID, repoID)
+	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{row.ID: branch}}); err != nil {
+		t.Fatal(err)
+	}
+	return waitRun(t, app, task.ID, "one", state)
+}
+
 func board(t *testing.T, app *flowharness.App) adewire.Board {
 	t.Helper()
 	b, err := app.W.AdeTask.Board(ctx)
