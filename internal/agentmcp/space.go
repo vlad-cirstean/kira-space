@@ -116,6 +116,9 @@ type SpaceTools interface {
 	// RemoveWorktree removes a task worktree like the UI's Remove branch; a dirty or busy one
 	// fails, the branch stays.
 	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
+	// SetAgentBase records the base of a branch the agent rebased outside exec git; the branch
+	// must contain it.
+	SetAgentBase(ctx context.Context, call SpaceCall, args SetBaseArgs) (SetBaseResult, error)
 }
 
 // fail turns an engine error into a tool result: ToolError verbatim, else generic.
@@ -136,6 +139,18 @@ type RemoveWorktreeArgs struct {
 	Branch string `json:"branch"`
 	// Worktree is the row's worktree path; it picks the row instead of repo and branch.
 	Worktree string `json:"worktree,omitempty"`
+}
+
+type SetBaseArgs struct {
+	Repo   string `json:"repo,omitempty"`
+	Branch string `json:"branch,omitempty"`
+	Base   string `json:"base"`
+}
+
+type SetBaseResult struct {
+	Repo   string `json:"repo"`
+	Branch string `json:"branch"`
+	Base   string `json:"base"`
 }
 
 type RemoveWorktreeResult struct {

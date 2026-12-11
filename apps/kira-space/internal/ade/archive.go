@@ -208,6 +208,9 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	b.snapshotChangeRequests(ctx, taskID, tc.branches)
 	err = b.deps.Tasks.ArchiveTask(taskID, b.deps.Now().UnixMilli())
 	if err == nil {
+		for _, br := range tc.branches {
+			b.forgetAgentRebase(br.ID)
+		}
 		b.writeArchivedState(taskID)
 	}
 	b.touchHistory()

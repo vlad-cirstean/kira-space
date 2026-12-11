@@ -58,6 +58,8 @@ var stateActions = []stateAction{
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
 	{"remote.fetch", []stateField{{"remote", false, kindString}}, `"remote": "origin"`, llmprompts.HeadlessStateRemoteFetch, func(ts toolSet) bool { return ts.sandbox }},
 	{"branch.push", []stateField{{"force", false, kindBool}}, `"force": false`, llmprompts.HeadlessStateBranchPush, func(ts toolSet) bool { return ts.sandbox && ts.push }},
+	{"branch.base", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"base", true, kindString}},
+		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, spaceOnly},
 	{"review.reply", []stateField{{"id", true, kindString}, {"reply", true, kindString}, {"resolved", false, kindBool}},
 		`"id": "c-17", "reply": "Done.", "resolved": true`, llmprompts.HeadlessStateReviewReply, reviewOrSpace},
 	{"step.finish", []stateField{{"status", true, kindString}, {"reason", false, kindString}, {"conflictedFiles", false, kindList}, {"lastGitError", false, kindString}, {"tried", false, kindString}},
@@ -345,6 +347,12 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			}
 			return s.sandbox.PushBranch(ctx, g.RunID, d.boolean("force"))
 		})
+	case "branch.base":
+		res, err := s.space.SetAgentBase(ctx, call, SetBaseArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
+		if err != nil {
+			return oneOut(stateFail(d.action, cmpNonEmpty(d.str("repo"), d.str("branch")), err), "")
+		}
+		return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: fmt.Sprintf("Base of %s is %s.", res.Branch, res.Base)}, "")
 	case "review.reply":
 		return oneOut(s.reviewState(g, d), "")
 	default: // step.finish
