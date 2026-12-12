@@ -314,7 +314,7 @@ const spaceControl = {
     unwrap(MobileAccessService.ReclaimTerminal({ terminalId, cols, rows })),
   onMobileTerminals: (cb: (holds: MobileTerminalHold[]) => void): (() => void) =>
     on(CHANNEL.mobileTerminals, (holds: MobileTerminalHold[] | null) => cb(holds ?? [])),
-  onMobileOpenLaunch: (cb: (event: V2.MobileOpenLaunchEvent) => void): (() => void) =>
+  onWindowOpenLaunch: (cb: (event: V2.WindowOpenLaunchEvent) => void): (() => void) =>
     on(CHANNEL.mobileOpenLaunch, cb),
   onMobileStatusChanged: (cb: (status: MobileStatus) => void): (() => void) =>
     on(CHANNEL.mobileStatus, cb),

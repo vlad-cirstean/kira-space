@@ -14,7 +14,7 @@ import (
 type launchEmitter struct {
 	mu   sync.Mutex
 	keys []string
-	sent chan MobileOpenLaunchEvent
+	sent chan WindowOpenLaunchEvent
 }
 
 func (e *launchEmitter) Emit(string, any)        {}
@@ -23,15 +23,15 @@ func (e *launchEmitter) EmitTo(key, name string, data any) {
 	e.mu.Lock()
 	e.keys = append(e.keys, key+"|"+name)
 	e.mu.Unlock()
-	e.sent <- data.(MobileOpenLaunchEvent)
+	e.sent <- data.(WindowOpenLaunchEvent)
 }
 
-func newLaunches(window bool) (*MobileLaunches, *launchEmitter) {
-	em := &launchEmitter{sent: make(chan MobileOpenLaunchEvent, 1)}
-	return &MobileLaunches{Emit: em, Window: func() (string, bool) { return "w1", window }}, em
+func newLaunches(window bool) (*WindowLaunches, *launchEmitter) {
+	em := &launchEmitter{sent: make(chan WindowOpenLaunchEvent, 1)}
+	return &WindowLaunches{Emit: em, Window: func() (string, bool) { return "w1", window }}, em
 }
 
-func openAsync(m *MobileLaunches, ctx context.Context) chan error {
+func openAsync(m *WindowLaunches, ctx context.Context) chan error {
 	done := make(chan error, 1)
 	go func() { done <- m.Open(ctx, adewire.Launch{TerminalID: "t1"}, "task", "branch") }()
 	return done
@@ -46,7 +46,7 @@ func errCodeOf(t *testing.T, err error) string {
 	return ie.Code
 }
 
-func TestMobileLaunches_AckResolvesOpen(t *testing.T) {
+func TestWindowLaunches_AckResolvesOpen(t *testing.T) {
 	t.Parallel()
 	m, em := newLaunches(true)
 	done := openAsync(m, context.Background())
@@ -63,7 +63,7 @@ func TestMobileLaunches_AckResolvesOpen(t *testing.T) {
 	}
 }
 
-func TestMobileLaunches_WindowFailureAndNoWindow(t *testing.T) {
+func TestWindowLaunches_WindowFailureAndNoWindow(t *testing.T) {
 	t.Parallel()
 	m, em := newLaunches(true)
 	done := openAsync(m, context.Background())
@@ -79,7 +79,7 @@ func TestMobileLaunches_WindowFailureAndNoWindow(t *testing.T) {
 	m.Ack("late", "") // an ack nobody waits for is a no-op
 }
 
-func TestMobileLaunches_TimeoutAndCancelledContext(t *testing.T) {
+func TestWindowLaunches_TimeoutAndCancelledContext(t *testing.T) {
 	t.Parallel()
 	slow, slowEm := newLaunches(true)
 	slow.Timeout = 30 * time.Millisecond

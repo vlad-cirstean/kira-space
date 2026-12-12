@@ -11,7 +11,7 @@ import (
 // rules and errors match; never bound to Wails.
 type MobileWriter struct {
 	Svc      *AdeTaskService
-	Launches *MobileLaunches
+	Launches *WindowLaunches
 }
 
 var _ mobileweb.Writer = (*MobileWriter)(nil)

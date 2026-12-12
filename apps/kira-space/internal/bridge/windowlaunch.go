@@ -13,15 +13,15 @@ import (
 // launchAckTimeout bounds a phone request's wait for the desktop to open a launch.
 const launchAckTimeout = 20 * time.Second
 
-// MobileOpenLaunchEvent asks one window to open a launch's terminal, since PTYs belong to windows.
-type MobileOpenLaunchEvent struct {
+// WindowOpenLaunchEvent asks one window to open a launch's terminal, since PTYs belong to windows.
+type WindowOpenLaunchEvent struct {
 	Launch   adewire.Launch `json:"launch"`
 	TaskID   string         `json:"taskId"`
 	BranchID string         `json:"branchId"`
 }
 
-// MobileLaunches pairs a phone-started launch with the desktop window opening its terminal.
-type MobileLaunches struct {
+// WindowLaunches pairs a phone-started launch with the desktop window opening its terminal.
+type WindowLaunches struct {
 	Emit appcore.Emitter
 	// Window picks the window that opens the terminal; false means none is open.
 	Window func() (string, bool)
@@ -33,10 +33,10 @@ type MobileLaunches struct {
 }
 
 // Open sends a launch to a window and waits; a non-empty ack is its failure text.
-func (m *MobileLaunches) Open(ctx context.Context, launch adewire.Launch, taskID, branchID string) error {
+func (m *WindowLaunches) Open(ctx context.Context, launch adewire.Launch, taskID, branchID string) error {
 	key, ok := m.Window()
 	if !ok {
-		return ipcerr.T(ipcerr.CodeUnavailable, "backend.space.mobileLaunch.noWindow.body", nil)
+		return ipcerr.T(ipcerr.CodeUnavailable, "backend.space.windowLaunch.noWindow.body", nil)
 	}
 	ch := make(chan string, 1)
 	m.mu.Lock()
@@ -51,7 +51,7 @@ func (m *MobileLaunches) Open(ctx context.Context, launch adewire.Launch, taskID
 		m.mu.Unlock()
 	}()
 
-	m.Emit.EmitTo(key, ChannelMobileOpenLaunch, MobileOpenLaunchEvent{Launch: launch, TaskID: taskID, BranchID: branchID})
+	m.Emit.EmitTo(key, ChannelMobileOpenLaunch, WindowOpenLaunchEvent{Launch: launch, TaskID: taskID, BranchID: branchID})
 	wait := m.Timeout
 	if wait == 0 {
 		wait = launchAckTimeout
@@ -65,14 +65,14 @@ func (m *MobileLaunches) Open(ctx context.Context, launch adewire.Launch, taskID
 		}
 		return nil
 	case <-timeout.C:
-		return ipcerr.T(ipcerr.CodeTimeout, "backend.space.mobileLaunch.timeout.body", nil)
+		return ipcerr.T(ipcerr.CodeTimeout, "backend.space.windowLaunch.timeout.body", nil)
 	case <-ctx.Done():
 		return ctx.Err()
 	}
 }
 
 // Ack resolves the waiter for terminalID; an unknown id (a late ack) is a no-op.
-func (m *MobileLaunches) Ack(terminalID, errText string) {
+func (m *WindowLaunches) Ack(terminalID, errText string) {
 	m.mu.Lock()
 	ch := m.waiters[terminalID]
 	m.mu.Unlock()

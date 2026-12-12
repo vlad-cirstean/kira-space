@@ -2223,14 +2223,6 @@
           "label": "Review code"
         }
       },
-      "mobileLaunch": {
-        "noWindow": {
-          "body": "Open Kira Space on the computer first, then retry."
-        },
-        "timeout": {
-          "body": "The computer didn’t open the terminal in time."
-        }
-      },
       "mobileterm": {
         "accessOff": {
           "body": "Terminal access was turned off for this phone."
@@ -2391,6 +2383,14 @@
       },
       "seed": {
         "body": "Space seed placeholder."
+      },
+      "windowLaunch": {
+        "noWindow": {
+          "body": "Open Kira Space on the computer first, then retry."
+        },
+        "timeout": {
+          "body": "The computer didn’t open the terminal in time."
+        }
       }
     },
     "studio": {

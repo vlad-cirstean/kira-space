@@ -123,7 +123,7 @@ type MobileAccessService struct {
 	// Writer is the phone's write path, Launches the rendezvous with the desktop window opening a
 	// phone-started terminal, Terminals the phone-attached terminals.
 	Writer    mobileweb.Writer
-	Launches  *MobileLaunches
+	Launches  *WindowLaunches
 	Terminals MobileTerminalBroker
 
 	Detect func() (lannet.Network, error)

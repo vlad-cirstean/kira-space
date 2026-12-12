@@ -9,8 +9,8 @@ import { control as studioControl } from '../studio/bridge/control';
 import type { useAgentSessionsStore } from './state';
 import { invalidateTaskFamily } from './v2/boardEvent';
 import { agentContextKey } from './v2/context/queries';
-import { installMobileLaunch } from './v2/dialog/mobileLaunch';
 import { adeTurns } from './v2/dialog/turnWatch';
+import { installWindowLaunch } from './v2/dialog/windowLaunch';
 import {
   artifactsPrefix,
   dbAuditPrefix,
@@ -113,5 +113,5 @@ export function installAdeSignals(
     useAdeBoardUiStore().openSession(event);
   });
   control.onAgentEvent((event) => adeTurns.onEvent(event));
-  installMobileLaunch();
+  installWindowLaunch();
 }

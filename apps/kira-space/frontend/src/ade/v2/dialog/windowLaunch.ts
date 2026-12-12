@@ -4,8 +4,8 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useLaunchOpener } from './useLaunchOpener';
 
 /** Answers the server, which waits for the terminal before it tells the phone. */
-export function installMobileLaunch(): () => void {
-  return control.onMobileOpenLaunch(async (event) => {
+export function installWindowLaunch(): () => void {
+  return control.onWindowOpenLaunch(async (event) => {
     let failure = '';
     try {
       await useLaunchOpener().open(event.launch);

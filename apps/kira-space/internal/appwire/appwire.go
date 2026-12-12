@@ -623,7 +623,7 @@ func Build(opts Options) (*Wired, error) {
 	if mobileNow == nil {
 		mobileNow = time.Now
 	}
-	mobileLaunches := &bridge.MobileLaunches{Emit: emitter, Window: w.Windows.MainKey}
+	windowLaunches := &bridge.WindowLaunches{Emit: emitter, Window: w.Windows.MainKey}
 	w.Mobile = bridge.NewMobileAccessService(&bridge.MobileAccessService{
 		Deps: deps, Reader: w.AdeTask, Hub: mobileHub, Broker: mobileweb.NewBroker(mobileNow, w.Prompts), Assets: opts.MobileAssets,
 		AgentSessions: func() any { return w.Terminal.AgentSessions() },
@@ -644,8 +644,8 @@ func Build(opts Options) (*Wired, error) {
 		},
 		Computer:  phoneComputer(w),
 		Approvals: w.Approvals,
-		Writer:    &bridge.MobileWriter{Svc: w.AdeTask, Launches: mobileLaunches},
-		Launches:  mobileLaunches,
+		Writer:    &bridge.MobileWriter{Svc: w.AdeTask, Launches: windowLaunches},
+		Launches:  windowLaunches,
 		Terminals: termBroker,
 		Detect:    opts.MobileDetect, Find: opts.MobileFind, Poll: opts.MobilePoll,
 		IsLAN: opts.MobileIsLAN, Now: opts.MobileNow,

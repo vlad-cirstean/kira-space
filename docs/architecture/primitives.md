@@ -40,4 +40,5 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |
 | Task timeline (append, derive) | `apps/kira-space/internal/ade/timeline.go` | - | A task event (step list with substeps, step move, status, message): `appendEvent`, never a second log; the rail and the canonical step text come from `deriveTimeline` and `FormatSteps` |
 | Agent mailbox | `apps/kira-space/internal/ade/mailbox.go` | - | Message to a task session: `SendMessage` logs a `message` event, `OnTurnEnd` pastes it at the recipient's turn end, `delivered_at` marks it; no second queue |
+| Open a terminal in a window | `apps/kira-space/internal/bridge/windowlaunch.go` | - | Backend-started launch (phone writer, orchestrator spawn or restart): `WindowLaunches.Open` emits to one window and waits for its ack; PTYs stay window-owned |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |

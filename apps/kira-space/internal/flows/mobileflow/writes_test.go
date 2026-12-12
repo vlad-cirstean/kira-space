@@ -118,10 +118,10 @@ func TestPhoneWrites(t *testing.T) {
 
 	// A launch asks the desktop window to open the terminal, then waits.
 	mark := app.Events.Mark()
-	launched := make(chan bridge.MobileOpenLaunchEvent, 1)
+	launched := make(chan bridge.WindowOpenLaunchEvent, 1)
 	go func() {
 		ev := app.Events.WaitAfter(t, mark, bridge.ChannelMobileOpenLaunch, nil, waitFor)
-		var open bridge.MobileOpenLaunchEvent
+		var open bridge.WindowOpenLaunchEvent
 		ev.Decode(t, &open)
 		if ev.Window != desktopWindow {
 			t.Errorf("open-launch sent to %q, want %s", ev.Window, desktopWindow)

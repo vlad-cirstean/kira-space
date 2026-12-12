@@ -1240,7 +1240,7 @@ export interface OpenSessionEvent {
 
 /** A phone started this launch; the window opens its terminal and answers with
  * `mobileLaunchOpened`. */
-export interface MobileOpenLaunchEvent {
+export interface WindowOpenLaunchEvent {
   launch: Launch;
   taskId: string;
   branchId: string;
