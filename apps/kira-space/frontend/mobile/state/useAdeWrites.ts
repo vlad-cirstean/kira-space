@@ -100,13 +100,6 @@ export function useAdeWrites() {
     onError,
   });
 
-  const takeOver = useMutation({
-    mutationFn: (v: { sessionId: string; key: string }) => adeWriter.takeOver(v.sessionId, v.key),
-    retry,
-    onError,
-    onSettled: () => invalidate(boardKey, sessionsKey),
-  });
-
   return {
     captureTask,
     shelveTask,
@@ -116,6 +109,5 @@ export function useAdeWrites() {
     startRun,
     launchStep,
     sendReply,
-    takeOver,
   };
 }

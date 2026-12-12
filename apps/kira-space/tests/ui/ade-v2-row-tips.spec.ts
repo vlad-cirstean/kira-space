@@ -137,19 +137,14 @@ test('branch tip groups facts in rows', async ({ relaunch }) => {
 });
 
 test('attention tip names the kind, wait and action', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    for (const task of b.tasks)
-      for (const run of task.runs)
-        if (String(run.id).startsWith('r_T_bill_impl_')) run.state = 'stuck';
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
+  const { window: page } = await openPlan(relaunch);
+  await emitAgentSessions(page, ['term-9ab0']);
+  await emitAgentEvent(page, 'term-9ab0', 'Notification');
   await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_bill"] ${t('ade-attention')}`)
+    .locator(`${t('ade-branch-row')}[data-branch-id="b_auth"] ${t('ade-attention')}`)
     .hover();
   const details = tip(page);
-  await expect(details.locator(t('tooltip-details-title'))).toHaveText('Stuck run');
+  await expect(details.locator(t('tooltip-details-title'))).toHaveText('Question');
   await expect(details.locator('[data-label="Waiting since"]')).toBeVisible();
   await expect(details.locator('[data-label="On click"]')).toBeVisible();
 });

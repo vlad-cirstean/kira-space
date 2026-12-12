@@ -1,5 +1,6 @@
 import { i18n, installCopyTestHook } from '@theme/i18n';
 import { agentControlKey } from '@workbench/agent/agentInfo';
+import { approvalsControlKey } from '@workbench/approvals/approvalsQueries';
 import { bootstrapShell, provideShellServices } from '@workbench/bootstrapShell';
 import { logError } from '@workbench/bridge/log';
 import { windowKey } from '@workbench/lib/window';
@@ -57,8 +58,9 @@ function mountApp(beforeMount?: (app: VueApp) => void): void {
   const app = createApp(App);
   app.use(i18n);
   app.provide(adeReaderKey, controlAdeReader);
-  // Stores activated before mount (activateAdeStores) inject it outside any component.
+  // Stores activated before mount (activateAdeStores) inject these outside any component.
   app.provide(agentControlKey, control);
+  app.provide(approvalsControlKey, control);
   app.use(pinia);
   provideShellServices(app, queryClient);
   beforeMount?.(app);

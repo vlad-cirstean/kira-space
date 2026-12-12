@@ -49,6 +49,30 @@ test('contract: a request waits for an orchestrator that is not listening', asyn
   );
 });
 
+test('contract: a given-up orchestrator shows the down and review requested chips', async ({
+  relaunch,
+}) => {
+  const gaveUp = contract<{ needsYou: boolean; orchestrator: Orchestrator }>(
+    'ade-kira-requests',
+    'Board#gaveUp',
+  );
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === TASK) as unknown as Record<string, unknown>;
+    task.orchestrator = gaveUp.orchestrator;
+    task.needsYou = gaveUp.needsYou;
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  const card = page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
+  await expect(card.locator(`${t('ade-wait')}[data-kind="orchestrator down"]`)).toHaveText(
+    'Orchestrator down',
+  );
+  await expect(card.locator(`${t('ade-wait')}[data-kind="review requested"]`)).toHaveText(
+    'Review requested',
+  );
+});
+
 test('contract: a request is a message to the orchestrator, queued until it takes it', async ({
   relaunch,
 }) => {

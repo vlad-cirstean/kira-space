@@ -9,6 +9,7 @@ import { computed } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
 import AdeOrchestratorState from '../AdeOrchestratorState.vue';
+import AdeWaitChips from '../AdeWaitChips.vue';
 import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
 import { taskPatch } from '../board/panelFacts';
 import type { CardModel } from '../plan/usePlanModel';
@@ -46,12 +47,21 @@ const label = computed(() =>
     <template #leading>
       <Badge v-if="card.parked" variant="default">{{ label }}</Badge>
       <Badge v-else data-testid="ade-panel-status">{{ label }}</Badge>
+      <span
+        v-if="card.status.waitingOn"
+        class="text-kira-sm text-muted-foreground"
+        data-testid="ade-panel-waiting-on"
+        >{{
+          card.status.waitingOn
+        }}</span
+      >
       <AdeOrchestratorBadge v-if="card.orchestrator" />
       <AdeOrchestratorState
         :task="card.task"
         :can-start="launch.usable.value"
         @start="launch.startFirst()"
       />
+      <AdeWaitChips :items="card.waits" />
       <HostBadge :host-id="card.task.hostId" />
       <Badge v-if="card.blocked" variant="error" data-testid="ade-panel-blocked">{{
         t('space.common.status.blocked.status')

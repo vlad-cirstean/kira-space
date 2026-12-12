@@ -3,6 +3,7 @@ import { replaceEqualDeep } from '@tanstack/vue-query';
 import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
+import { useApprovals } from '@workbench/approvals/approvalsQueries';
 import { TIMING } from '@workbench/behaviour/timing';
 import { computed, ref, watch } from 'vue';
 import { useRepos } from '../../../repo/state/reposQueries';
@@ -111,6 +112,8 @@ export interface CardModel {
   repos: string[];
   attention: string;
   attentionItem: AskItem | null;
+  /** Every wait of the task, most urgent first. */
+  waits: NeedsItem[];
   sessions: TaskSessions | null;
   rows: BranchRowModel[];
   review: boolean;
@@ -148,6 +151,7 @@ interface CtxIndex {
   /** First asking item per branch and per task. */
   askByBranch: ReadonlyMap<string, AskItem>;
   askByTask: ReadonlyMap<string, AskItem>;
+  waitsByTask: ReadonlyMap<string, NeedsItem[]>;
   sessionsByTask: ReadonlyMap<string, Session[]>;
   branchesWithSession: ReadonlySet<string>;
 }
@@ -170,7 +174,9 @@ function buildIndex(
   for (const h of history) if (h.parentId) pushTo(archivedSubtasks, h.parentId, h.taskId);
   const askByBranch = new Map<string, AskItem>();
   const askByTask = new Map<string, AskItem>();
+  const waitsByTask = new Map<string, NeedsItem[]>();
   for (const n of needs) {
+    pushTo(waitsByTask, n.taskId, n);
     if (!isAsk(n)) continue;
     if (n.branchId && !askByBranch.has(n.branchId)) askByBranch.set(n.branchId, n);
     if (n.taskId && !askByTask.has(n.taskId)) askByTask.set(n.taskId, n);
@@ -186,6 +192,7 @@ function buildIndex(
     archivedSubtasks,
     askByBranch,
     askByTask,
+    waitsByTask,
     sessionsByTask,
     branchesWithSession,
   };
@@ -317,6 +324,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     repos: repoNamesOf(c, branches),
     attention: needsOf?.what ?? '',
     attentionItem: needsOf ?? null,
+    waits: c.index.waitsByTask.get(id) ?? [],
     sessions: taskSessionsOf(sessions),
     rows: c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth)),
     review: task.kind === 'review',
@@ -333,6 +341,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
 function buildPlanModel() {
   const board = useBoard();
   const changeRequests = useChangeRequests();
+  const approvals = useApprovals();
   const sessionsQuery = useSessions();
   const agentStore = useAgentSessionsStore();
   const workflows = useWorkflows();
@@ -461,14 +470,19 @@ function buildPlanModel() {
     return out;
   });
 
-  /** Reads board, sessions and progress, never the timeline or cards. */
+  const approvalTaskIds = computed(
+    () => new Set((approvals.data.value ?? []).map((x) => x.origin.task).filter(Boolean)),
+  );
+
+  /** Reads board, sessions, change requests and approvals, never the timeline or cards. */
   const needs = computed(() => {
     const b = board.data.value;
     if (!b) return null;
     return buildNeedsYou({
       board: b,
       sessions: sessions.value,
-      progress: progress.value,
+      changeRequests: changeRequests.data.value?.branches ?? {},
+      approvalTaskIds: approvalTaskIds.value,
       nowMs: now.value.getTime(),
     });
   });

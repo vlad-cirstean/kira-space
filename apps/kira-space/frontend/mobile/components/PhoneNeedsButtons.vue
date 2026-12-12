@@ -2,9 +2,9 @@
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 
-// Reply and Terminal for a question, Take over for a stuck run; the caller gates on agent input.
+// Reply and Terminal for a question; the caller gates on agent input.
 defineProps<{ kind: string; sessionId: string }>();
-defineEmits<{ reply: []; takeOver: [] }>();
+defineEmits<{ reply: [] }>();
 </script>
 
 <template>
@@ -22,15 +22,6 @@ defineEmits<{ reply: []; takeOver: [] }>();
       <RouterLink :to="{ name: 'terminal', params: { sessionId } }" data-testid="needs-terminal">
         {{ t('common.module.terminal.label') }}
       </RouterLink>
-    </Button>
-    <Button
-      v-else-if="kind === 'stuck run'"
-      size="touch"
-      variant="dialog"
-      data-testid="needs-take-over"
-      @click="$emit('takeOver')"
-    >
-      {{ t('common.action.takeOver.label') }}
     </Button>
   </span>
 </template>

@@ -81,24 +81,6 @@ test('abort rebase asks with Abort', async ({ relaunch }) => {
   await expect(page.locator(t('ade-confirm-yes'))).toHaveText('Abort');
 });
 
-test('a stuck run offers Take over on its ! circle', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    for (const task of b.tasks) {
-      for (const run of task.runs)
-        if (String(run.id).startsWith('r_T_bill_impl_')) run.state = 'stuck';
-    }
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_bill"] ${t('ade-attention')}`)
-    .hover();
-  await expect(
-    page.locator(t('tooltip-details')).first().locator('[data-label="On click"]'),
-  ).toHaveText(/Take over/);
-});
-
 test('the plan board with no repositories says how to add them', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: adeV2Control([{ channel: IPC.codeWorkspaceListRepos, response: [] }]),

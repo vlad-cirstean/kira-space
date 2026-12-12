@@ -3845,6 +3845,9 @@
     "moreActions": {
       "tooltip": "More actions"
     },
+    "moreCount": {
+      "label": "+{count}"
+    },
     "moreWaiting": {
       "status": "{count} more waiting"
     },
@@ -6937,9 +6940,6 @@
     "needs": {
       "replyOff": {
         "hint": "Replying to agents is off for this phone."
-      },
-      "takeOverConfirm": {
-        "body": "{what}. Taking over stops the background run and continues it in {product} on your computer."
       }
     },
     "pair": {
@@ -8529,14 +8529,29 @@
           "approval": {
             "label": "Approval"
           },
+          "ciFailed": {
+            "label": "CI failed"
+          },
+          "ciRunning": {
+            "label": "CI running"
+          },
+          "prAwaitingMerge": {
+            "label": "PR awaiting merge"
+          },
+          "pushPending": {
+            "label": "Push pending"
+          },
+          "rebasePending": {
+            "label": "Rebase pending"
+          },
+          "reviewRequested": {
+            "label": "Review requested"
+          },
           "setupFailed": {
             "label": "Setup failed"
           },
           "staleMerge": {
             "label": "Stale merge"
-          },
-          "stuckRun": {
-            "label": "Stuck run"
           }
         },
         "scope": {
@@ -8546,7 +8561,19 @@
         },
         "what": {
           "approval": {
-            "label": "Approve step “{name}”"
+            "label": "An agent is waiting for your approval"
+          },
+          "ciFailed": {
+            "label": "CI failed on {branch} (PR #{number})"
+          },
+          "ciRunning": {
+            "label": "CI is running on {branch} (PR #{number})"
+          },
+          "prAwaitingMerge": {
+            "label": "PR #{number} of {branch} awaits merge"
+          },
+          "pushPending": {
+            "label": "{branch} has commits to push"
           },
           "question": {
             "label": "{product} is waiting for your answer on {branch}"
@@ -8557,23 +8584,14 @@
           "rebasePending": {
             "label": "Rebase of {branch} pending"
           },
-          "review": {
-            "label": "Review {name} on {branch}"
+          "reviewRequested": {
+            "label": "The orchestrator asked for your review"
           },
           "setupFailed": {
             "label": "Worktree setup failed for {branch}"
           },
           "staleMerge": {
             "label": "{branch} is stale in {target}"
-          },
-          "stepEnded": {
-            "label": "Step “{name}” ended {result}"
-          },
-          "stepFailed": {
-            "label": "Step “{name}” failed"
-          },
-          "stuck": {
-            "label": "Step “{name}” is stuck on {branch}"
           }
         }
       },

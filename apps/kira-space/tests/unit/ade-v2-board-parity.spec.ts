@@ -4,7 +4,7 @@ import { branchTag, taskCell } from '../../frontend/src/ade/v2/board/actions';
 import { baseMarker } from '../../frontend/src/ade/v2/board/baseMarker';
 import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { branchLine2 } from '../../frontend/src/ade/v2/board/labels';
-import { buildNeedsYou, NEEDS_RANK } from '../../frontend/src/ade/v2/board/needsYou';
+import { buildNeedsYou, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { buildTaskProgress, type TaskProgress } from '../../frontend/src/ade/v2/board/progress';
 import { shelfOf } from '../../frontend/src/ade/v2/board/shelf';
 import { blocked as isBlocked, statusOf } from '../../frontend/src/ade/v2/board/status';
@@ -12,10 +12,12 @@ import { buildTimeline, type TimelineView } from '../../frontend/src/ade/v2/boar
 import type {
   Board,
   Branch,
+  ChangeRequest,
   ChangeRequestsResult,
   Pair,
   ReposResult,
   SessionsResult,
+  Task,
   Workflow,
   WorkflowsResult,
 } from '../../frontend/src/ade/v2/wire';
@@ -364,36 +366,84 @@ describe('branch second line', () => {
   });
 });
 
-describe('Needs you', () => {
-  const ours = () =>
-    buildNeedsYou({
-      board,
-      sessions: sessions.sessions,
-      progress,
-      nowMs: NOW,
+describe('Task waits', () => {
+  const NOW_MS = 10_000;
+  const waits = (over: {
+    task?: Partial<Task>;
+    branch?: Partial<Branch>;
+    cr?: Partial<ChangeRequest>;
+    approvals?: string[];
+  }) => {
+    const t = mkTask({ id: 't', branchIds: ['b'], ...over.task });
+    const b = mkBranch({
+      id: 'b',
+      taskId: 't',
+      name: 'feat',
+      setup: null,
+      upstream: 'origin/feat',
+      upstreamAhead: 0,
+      ahead: 0,
+      basePendingFrom: '',
+      ...over.branch,
     });
+    return buildNeedsYou({
+      board: { tasks: [t], branches: [b] },
+      sessions: [],
+      changeRequests: over.cr
+        ? {
+            b: {
+              number: 7,
+              title: '',
+              url: '',
+              baseRef: 'main',
+              state: 'open',
+              checksState: '',
+              ...over.cr,
+            },
+          }
+        : {},
+      approvalTaskIds: new Set(over.approvals ?? []),
+      nowMs: NOW_MS,
+    }).map((n) => n.kind);
+  };
 
-  test('same items (kind, text, action) as the mockup', () => {
-    const key = (kind: string, what: string, action: string) => [kind, what, action].join('|');
-    // Product words differ from the mockup's by style rules: curly quotes.
-    const curly = (s: string) => s.replace(/"([^"]*)"/g, '“$1”');
-    const theirs = oracle.needs.items
-      .map((n: MockupComponent) => key(n.kind, curly(n.what), n.btn))
-      .sort();
-    const mine = ours()
-      .map((n) => key(n.kind, n.what, n.action))
-      .sort();
-    expect(mine).toEqual(theirs);
+  test('a task with nothing pending waits on nothing', () => {
+    expect(waits({})).toEqual([]);
   });
 
-  test('ordered by kind rank as SPEC2 §11 lists them, then oldest first', () => {
-    const items = ours();
-    const ranks = items.map((n) => NEEDS_RANK.indexOf(n.kind));
-    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
-    const stuck = items.filter((n) => n.kind === 'stuck run');
-    expect(stuck.map((n) => n.ageMs)).toEqual(
-      [...stuck.map((n) => n.ageMs)].sort((a, b) => (b ?? 0) - (a ?? 0)),
+  test('a pull request is CI failed, CI running or awaiting merge by its checks', () => {
+    expect(waits({ cr: { checksState: 'FAILURE' } })).toEqual(['CI failed']);
+    expect(waits({ cr: { checksState: 'PENDING' } })).toEqual(['CI running']);
+    expect(waits({ cr: { checksState: 'SUCCESS' } })).toEqual(['PR awaiting merge']);
+    expect(waits({ cr: { checksState: '' } })).toEqual(['PR awaiting merge']);
+    expect(waits({ cr: { state: 'draft', checksState: 'SUCCESS' } })).toEqual([]);
+    expect(waits({ cr: { state: 'merged' } })).toEqual([]);
+  });
+
+  test('waits sort by rank, the task level ones first', () => {
+    const kinds = waits({
+      task: { needsYou: true, orchestrator: { state: 'down', waiting: 0, restarts: 0 } },
+      branch: { upstreamAhead: 2, basePendingFrom: 'old' },
+      cr: { checksState: 'FAILURE' },
+      approvals: ['t'],
+    });
+    expect(kinds).toEqual([
+      'orchestrator down',
+      'approval',
+      'review requested',
+      'CI failed',
+      'rebase pending',
+      'push pending',
+    ]);
+    expect(kinds.map((k) => WAIT_RANK.indexOf(k))).toEqual(
+      [...kinds.map((k) => WAIT_RANK.indexOf(k))].sort((x, y) => x - y),
     );
+  });
+
+  test('a branch with no upstream pushes when it has commits ahead', () => {
+    expect(waits({ branch: { upstream: '', ahead: 1 } })).toEqual(['push pending']);
+    expect(waits({ branch: { upstream: '', ahead: 0 } })).toEqual([]);
+    expect(waits({ branch: { upstream: 'origin/feat', upstreamAhead: 0, ahead: 3 } })).toEqual([]);
   });
 });
 
@@ -479,37 +529,5 @@ describe('script step recovery', () => {
   test('a stuck script run offers Retry like a failed one (R23)', () => {
     expect(actionFor('failed')?.kind).toBe('retry');
     expect(actionFor('stuck')?.kind).toBe('retry');
-  });
-});
-
-describe('Needs you extras (R16)', () => {
-  const needsFor = (sessionId: string, finishedAt: number | null) => {
-    const { t, b, p } = releaseTask({
-      id: 'run-1',
-      state: 'stuck',
-      note: 'timed out after 10m',
-      sessionId,
-      finishedAt,
-    });
-    return buildNeedsYou({
-      board: { tasks: [t], branches: [b] },
-      sessions: [],
-      progress: new Map([['t', p]]),
-      nowMs: 10_000,
-    }).filter((n) => n.kind === 'stuck run');
-  };
-
-  test('a stuck script run is retried, carries its run id and note, and ages from its finish', () => {
-    const [n] = needsFor('', 4_000);
-    expect(n?.action).toBe('Retry');
-    expect(n?.runIds).toEqual(['run-1']);
-    expect(n?.detail).toBe('timed out after 10m');
-    expect(n?.ageMs).toBe(6_000);
-  });
-
-  test('a stuck run with a session is taken over', () => {
-    const [n] = needsFor('s1', 4_000);
-    expect(n?.action).toBe('Take over');
-    expect(n?.sessionId).toBe('s1');
   });
 });

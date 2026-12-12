@@ -55,8 +55,7 @@ const subtasks = computed(() =>
 const needs = computed(() => model.value?.needs.filter((n) => n.taskId === taskId.value) ?? []);
 const needsAgentInput = computed(
   () =>
-    !permissions.value.agentInput &&
-    needs.value.some((n) => n.sessionId && (n.kind === 'question' || n.kind === 'stuck run')),
+    !permissions.value.agentInput && needs.value.some((n) => n.sessionId && n.kind === 'question'),
 );
 const issueKey = computed(() =>
   card.value?.jira && card.value.jira !== card.value.title ? card.value.jira : '',
@@ -163,7 +162,6 @@ function back(): void {
               @reply="
                 needsActions.replying.value = { sessionId: item.sessionId, context: item.what }
               "
-              @take-over="needsActions.askTakeOver(item.sessionId, item.what)"
             />
           </div>
           <PhoneNeedsPrompts :actions="needsActions" />

@@ -3,7 +3,7 @@ import { type BranchTag, branchTag, type TaskAction, tagLabel, taskCell } from '
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
 import { buildCalendar, type Calendar } from '@ade/board/calendar';
 import { taskTitle } from '@ade/board/labels';
-import { buildNeedsYou } from '@ade/board/needsYou';
+import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
 import { buildTaskProgress, type TaskProgress } from '@ade/board/progress';
 import { shelfOf, type TaskShelf } from '@ade/board/shelf';
 import { blocked as isBlocked, type StatusLabel, statusOf } from '@ade/board/status';
@@ -31,6 +31,7 @@ import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
 import { useAgentInfo } from '@workbench/agent/agentInfo';
+import { useApprovals } from '@workbench/approvals/approvalsQueries';
 import { TIMING } from '@workbench/behaviour/timing';
 import { computed, ref } from 'vue';
 import { useAgentSessionsStore } from './agentSessions';
@@ -68,6 +69,8 @@ export interface PhoneTask {
   blocked: boolean;
   blocks: StepBlock[];
   attention: string;
+  /** Every wait of the task, most urgent first. */
+  waits: NeedsItem[];
   repos: string[];
   action: TaskAction | null;
   moves: StepMoves;
@@ -110,6 +113,7 @@ export const usePhoneBoard = createSharedComposable(() => {
   const board = useBoard();
   const sessionsQuery = useSessions();
   const workflowsQuery = useWorkflows();
+  const approvals = useApprovals();
   const repoNames = useRepoNames();
   const agent = useAgentSessionsStore();
   const changeRequests = useChangeRequests();
@@ -175,7 +179,8 @@ export const usePhoneBoard = createSharedComposable(() => {
     const needs = buildNeedsYou({
       board: b,
       sessions: sessions.value,
-      progress,
+      changeRequests: prs,
+      approvalTaskIds: new Set((approvals.data.value ?? []).map((x) => x.origin.task)),
       nowMs: nowMs.value,
     });
 
@@ -199,7 +204,8 @@ export const usePhoneBoard = createSharedComposable(() => {
         status,
         blocked,
         blocks,
-        attention: needs.find((n) => n.taskId === task.id)?.what ?? '',
+        attention: needs.find((n) => n.taskId === task.id && isAsk(n))?.what ?? '',
+        waits: needs.filter((n) => n.taskId === task.id),
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
         action:
           taskCell({

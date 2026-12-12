@@ -50,10 +50,4 @@ export const adeWriter = {
       { message },
       { idempotencyKey: key },
     ),
-  takeOver: (sessionId: string, key: string) =>
-    postJson<LaunchResult>(
-      `/api/agent/sessions/${encodeURIComponent(sessionId)}/take-over`,
-      {},
-      { idempotencyKey: key },
-    ),
 };

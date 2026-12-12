@@ -111,15 +111,6 @@ test('a double click on Take over launches once', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskTakeOver)).toHaveLength(1);
 });
 
-test('the ! circle on a stuck branch takes the run over', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: stuckBoard() },
-  ]);
-  await page.locator(`${row('b_bill')} ${t('ade-attention')}`).click();
-  await expect.poll(() => calls(control, IPC.adeTaskTakeOver)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskTakeOver)[0]?.args).toMatchObject({ sessionId: 'b1c2' });
-});
-
 const setupOf = (state: string, note = '') => ({
   state,
   startedAt: 1_790_069_900_000,

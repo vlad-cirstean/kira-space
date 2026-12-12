@@ -45,7 +45,7 @@ test('a queued Kira request shows the waiting chip on the task', async ({ page, 
   );
 });
 
-test('a stopped orchestrator shows Orchestrator down and offers no Start', async ({
+test('a stopped orchestrator shows the down chip and offers no Start', async ({
   page,
   server,
   app,
@@ -53,10 +53,28 @@ test('a stopped orchestrator shows Orchestrator down and offers no Start', async
   server.state.replies.board = board('down', 0);
   await app();
   await openTaskByRoute(page, server.url, FIX);
-  await expect(page.locator(`${t('task-facts')} ${t('ade-orchestrator-state')}`)).toHaveText(
+  await expect(page.locator(`${t('ade-wait')}[data-kind="orchestrator down"]`)).toHaveText(
     'Orchestrator down',
   );
   await expect(page.locator(t('ade-orchestrator-start'))).toHaveCount(0);
+});
+
+test('a given-up orchestrator shows the down and review requested chips', async ({
+  page,
+  server,
+  app,
+}) => {
+  const gaveUp = contract<{ needsYou: boolean; orchestrator: { state: string } }>(
+    'ade-kira-requests',
+    'Board#gaveUp',
+  );
+  const b = board(gaveUp.orchestrator.state, 0);
+  Object.assign(b.tasks.find((x) => x.id === idOf(FIX)) ?? {}, { needsYou: gaveUp.needsYou });
+  server.state.replies.board = b;
+  await app();
+  await openTaskByRoute(page, server.url, FIX);
+  await expect(page.locator(`${t('ade-wait')}[data-kind="orchestrator down"]`)).toHaveCount(1);
+  await expect(page.locator(`${t('ade-wait')}[data-kind="review requested"]`)).toHaveCount(1);
 });
 
 test('Kira give-up and review asks list under Asked of you, review opens on the computer', async ({

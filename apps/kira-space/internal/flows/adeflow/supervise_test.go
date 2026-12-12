@@ -125,6 +125,7 @@ func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 		t.Fatalf("last message = %+v, want Kira to the user", last)
 	}
 	f.app.Contract(t, krScenario, "Timeline#restarts", f.timeline(t), krMask)
+	f.app.Contract(t, krScenario, "Board#gaveUp", taskByID(t, f.app, f.task.ID), krMask)
 }
 
 // A clean turn end after a restart resets the counter.

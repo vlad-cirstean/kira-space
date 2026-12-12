@@ -1,77 +1,92 @@
 import { type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
-import { reviewPhaseLabel } from '../runState';
-import type { Board, Branch, Run, Session } from '../wire';
-import type { StepProgress, TaskProgress } from './progress';
+import { prGlyph } from '../pr/prGlyph';
+import type { Board, Branch, ChangeRequest, Session, Task } from '../wire';
 
-// Needs-you list. No CI item: there is no CI badge.
+// What a task waits on, derived from facts Kira already holds; no wait is stored.
 
-export type NeedsKind =
-  | 'stuck run'
-  | 'failed'
-  | 'rebase'
-  | 'question'
-  | 'approval'
-  | 'review'
+export type WaitKind =
+  | 'orchestrator down'
   | 'setup failed'
+  | 'approval'
+  | 'question'
+  | 'review requested'
+  | 'CI failed'
+  | 'rebase pending'
+  | 'push pending'
+  | 'CI running'
+  | 'PR awaiting merge'
   | 'stale merge';
 
 /** Most urgent first; ties break oldest first. */
-export const NEEDS_RANK: readonly NeedsKind[] = [
-  'stuck run',
-  'failed',
-  'rebase',
-  'question',
-  'approval',
-  'review',
+export const WAIT_RANK: readonly WaitKind[] = [
+  'orchestrator down',
   'setup failed',
+  'approval',
+  'question',
+  'review requested',
+  'CI failed',
+  'rebase pending',
+  'push pending',
+  'CI running',
+  'PR awaiting merge',
   'stale merge',
 ];
 
-type NeedsAction =
-  | 'Take over'
-  | 'Retry'
-  | 'Resume'
-  | 'Open'
-  | 'Approve'
-  | 'Review'
-  | 'See error'
-  | 'Re-merge';
+export type WaitTone = 'error' | 'warn' | 'info';
 
-const ACTION: Record<NeedsKind, NeedsAction> = {
-  'stuck run': 'Take over',
-  failed: 'Retry',
-  rebase: 'Open',
-  question: 'Open',
-  approval: 'Approve',
-  review: 'Review',
+export const WAIT_TONE: Record<WaitKind, WaitTone> = {
+  'orchestrator down': 'error',
+  'setup failed': 'error',
+  approval: 'warn',
+  question: 'warn',
+  'review requested': 'warn',
+  'CI failed': 'error',
+  'rebase pending': 'warn',
+  'push pending': 'warn',
+  'CI running': 'info',
+  'PR awaiting merge': 'info',
+  'stale merge': 'warn',
+};
+
+type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge';
+
+const ACTION: Record<WaitKind, NeedsAction> = {
+  'orchestrator down': 'Open',
   'setup failed': 'See error',
+  approval: 'Approve',
+  question: 'Open',
+  'review requested': 'Open',
+  'CI failed': 'Open',
+  'rebase pending': 'Open',
+  'push pending': 'Open',
+  'CI running': 'Open',
+  'PR awaiting merge': 'Open',
   'stale merge': 'Re-merge',
 };
 
 const KIND_LABEL = {
-  'stuck run': 'space.ade.needs.kind.stuckRun.label',
-  failed: 'common.state.failed.status',
-  rebase: 'common.rebase.label',
-  question: 'common.kind.question.label',
-  approval: 'space.ade.needs.kind.approval.label',
-  review: 'space.ade.board.branchTag.review.label',
+  'orchestrator down': 'space.ade.orchestrator.down.label',
   'setup failed': 'space.ade.needs.kind.setupFailed.label',
+  approval: 'space.ade.needs.kind.approval.label',
+  question: 'common.kind.question.label',
+  'review requested': 'space.ade.needs.kind.reviewRequested.label',
+  'CI failed': 'space.ade.needs.kind.ciFailed.label',
+  'rebase pending': 'space.ade.needs.kind.rebasePending.label',
+  'push pending': 'space.ade.needs.kind.pushPending.label',
+  'CI running': 'space.ade.needs.kind.ciRunning.label',
+  'PR awaiting merge': 'space.ade.needs.kind.prAwaitingMerge.label',
   'stale merge': 'space.ade.needs.kind.staleMerge.label',
-} as const satisfies Record<NeedsKind, MessageKey>;
+} as const satisfies Record<WaitKind, MessageKey>;
 
 const ACTION_LABEL = {
-  'Take over': 'common.action.takeOver.label',
-  Retry: 'common.action.retry.label',
-  Resume: 'common.action.resume.label',
   Open: 'common.action.open.label',
   Approve: 'common.action.approve.label',
-  Review: 'space.ade.board.branchTag.review.label',
   'See error': 'space.ade.needs.action.seeError.label',
   'Re-merge': 'space.ade.needs.action.reMerge.label',
 } as const satisfies Record<NeedsAction, MessageKey>;
 
-export function needsKindLabel(kind: NeedsKind): string {
+export function needsKindLabel(kind: WaitKind): string {
   return t(KIND_LABEL[kind]);
 }
 
@@ -81,51 +96,49 @@ export function needsActionLabel(action: NeedsItem['action']): string {
 
 export interface NeedsItem {
   id: string;
-  kind: NeedsKind;
+  kind: WaitKind;
   action: NeedsAction;
   taskId: string;
-  /** `''` for a task-level item (spec session, failed step). */
+  /** `''` for a task-level item (orchestrator, review request, approval). */
   branchId: string;
-  stepId: string;
   sessionId: string;
-  /** `Retry`: the latest failed or stuck runs to re-run. */
-  runIds: string[];
   what: string;
   /** Extra fact, e.g. `took 1m 12s`; `''` when none. */
   detail: string;
   ageMs: number | null;
 }
 
-const ASK_KINDS = ['question', 'stuck run'] as const;
-type AskKind = (typeof ASK_KINDS)[number];
-
-/** A waiting agent or stuck run: the kinds that put a `!` on a card and row. */
-export type AskItem = NeedsItem & {
-  kind: AskKind;
-  action: 'Open' | 'Take over' | 'Retry' | 'Resume';
-};
+/** A waiting agent: the kind that puts a `!` on a card and row. */
+export type AskItem = NeedsItem & { kind: 'question'; action: 'Open' };
 
 export function isAsk(n: NeedsItem): n is AskItem {
-  return (ASK_KINDS as readonly NeedsKind[]).includes(n.kind);
+  return n.kind === 'question';
+}
+
+/** One chip per kind, in rank order: what a card or row shows for a task. */
+export function waitKinds(items: readonly NeedsItem[]): WaitKind[] {
+  const seen = new Set(items.map((n) => n.kind));
+  return WAIT_RANK.filter((k) => seen.has(k));
 }
 
 export interface NeedsYouInput {
   board: Pick<Board, 'tasks' | 'branches'>;
   sessions: readonly Session[];
-  progress: ReadonlyMap<string, TaskProgress>;
+  /** By branch id. */
+  changeRequests: Readonly<Record<string, ChangeRequest>>;
+  /** Tasks with a pending agent approval. */
+  approvalTaskIds: ReadonlySet<string>;
   nowMs: number;
 }
 
 type Extra = Partial<NeedsItem> & Pick<NeedsItem, 'id' | 'taskId' | 'what'>;
 
-function item(kind: NeedsKind, o: Extra): NeedsItem {
+function item(kind: WaitKind, o: Extra): NeedsItem {
   return {
     kind,
     action: ACTION[kind],
     branchId: '',
-    stepId: '',
     sessionId: '',
-    runIds: [],
     detail: '',
     ageMs: null,
     ...o,
@@ -136,88 +149,34 @@ interface Ctx {
   i: NeedsYouInput;
   nameOf(branchId: string): string;
   age(at: number | null | undefined): number | null;
-  sessionsById: ReadonlyMap<string, Session>;
 }
 
-/** `Step "x" failed`, or `ended <result>` when the step declared its own result. */
-function failedWhat(name: string, result: string): string {
-  return result && result !== 'failed' && result !== 'done'
-    ? t('space.ade.needs.what.stepEnded.label', { name, result })
-    : t('space.ade.needs.what.stepFailed.label', { name });
-}
-
-/** A review step run waiting for the user, or whose agent stopped. */
-function reviewItems(c: Ctx, taskId: string, step: StepProgress): NeedsItem[] {
-  return step.runs
-    .filter(
-      (x) => x.state === 'review' && (x.review?.phase === 'waiting' || x.review?.phase === 'stuck'),
-    )
-    .map((r) =>
-      item('review', {
-        id: `review:${taskId}:${step.id}:${r.branchId}`,
-        taskId,
-        branchId: r.branchId,
-        stepId: step.id,
-        what: t('space.ade.needs.what.review.label', {
-          name: step.name,
-          branch: c.nameOf(r.branchId),
-        }),
-        detail: r.review?.phase === 'stuck' ? reviewPhaseLabel('stuck') : '',
-        ageMs: c.age(r.finishedAt),
-      }),
-    );
-}
-
-function stepItems(c: Ctx): NeedsItem[] {
-  return c.i.board.tasks.flatMap((task) => {
-    const current = c.i.progress.get(task.id)?.step;
-    return current ? currentStepItems(c, task, current) : [];
-  });
-}
-
-function currentStepItems(c: Ctx, task: Board['tasks'][number], step: StepProgress): NeedsItem[] {
+function taskItems(c: Ctx, task: Task): NeedsItem[] {
   const out: NeedsItem[] = [];
-  for (const r of step.runs.filter((x) => x.state === 'stuck')) {
+  if (task.orchestrator.state === 'down') {
     out.push(
-      item('stuck run', {
-        id: `stuck:${task.id}:${step.id}:${r.branchId}`,
+      item('orchestrator down', {
+        id: `down:${task.id}`,
         taskId: task.id,
-        branchId: r.branchId,
-        stepId: step.id,
-        sessionId: r.sessionId,
-        // A script run has no session to take over: retried; a restart-stopped one resumes.
-        action: r.resumable ? 'Resume' : r.sessionId ? 'Take over' : 'Retry',
-        runIds: r.runId ? [r.runId] : [],
-        what: t('space.ade.needs.what.stuck.label', {
-          name: step.name,
-          branch: c.nameOf(r.branchId),
-        }),
-        detail: r.note,
-        ageMs: c.age(c.sessionsById.get(r.sessionId)?.lastActiveAt ?? r.finishedAt),
+        what: t('space.ade.orchestrator.down.tooltip'),
       }),
     );
   }
-  const base = { taskId: task.id, stepId: step.id };
-  if (step.state === 'failed') {
-    const failed = step.runs.filter((x) => x.state === 'failed' || x.state === 'stuck');
-    out.push(
-      item('failed', {
-        ...base,
-        id: `failed:${task.id}:${step.id}`,
-        what: failedWhat(step.name, failed.find((x) => x.result)?.result ?? ''),
-        runIds: failed.flatMap((x) => (x.runId ? [x.runId] : [])),
-        detail: failed.find((x) => x.note)?.note ?? '',
-        ageMs: c.age(Math.max(0, ...failed.map((x) => x.finishedAt ?? 0))),
-      }),
-    );
-  }
-  out.push(...reviewItems(c, task.id, step));
-  if (step.approval) {
+  if (c.i.approvalTaskIds.has(task.id)) {
     out.push(
       item('approval', {
-        ...base,
-        id: `approval:${task.id}:${step.id}`,
-        what: t('space.ade.needs.what.approval.label', { name: step.name }),
+        id: `approval:${task.id}`,
+        taskId: task.id,
+        what: t('space.ade.needs.what.approval.label'),
+      }),
+    );
+  }
+  if (task.needsYou) {
+    out.push(
+      item('review requested', {
+        id: `review:${task.id}`,
+        taskId: task.id,
+        what: t('space.ade.needs.what.reviewRequested.label'),
       }),
     );
   }
@@ -250,21 +209,60 @@ function questionItems(c: Ctx): NeedsItem[] {
 
 function rebaseItem(c: Ctx, b: Branch): NeedsItem | null {
   if (b.basePendingFrom === '') return null;
-  return item('rebase', {
+  return item('rebase pending', {
     id: `rebase:${b.id}`,
     taskId: b.taskId,
     branchId: b.id,
     what: t('space.ade.needs.what.rebasePending.label', { branch: c.nameOf(b.id) }),
-    detail: '',
-    ageMs: null,
+  });
+}
+
+function pushItem(c: Ctx, b: Branch): NeedsItem | null {
+  if (b.mergedIntoMain || b.name === '') return null;
+  if (!(b.upstreamAhead > 0 || (b.upstream === '' && b.ahead > 0))) return null;
+  return item('push pending', {
+    id: `push:${b.id}`,
+    taskId: b.taskId,
+    branchId: b.id,
+    what: t('space.ade.needs.what.pushPending.label', { branch: c.nameOf(b.id) }),
+  });
+}
+
+/** CI and merge waits of the branch's open pull request. */
+function prItem(c: Ctx, b: Branch): NeedsItem | null {
+  const cr = c.i.changeRequests[b.id];
+  if (!cr || (cr.state !== 'open' && cr.state !== 'draft')) return null;
+  const check = prGlyph(cr).checks;
+  const base = { taskId: b.taskId, branchId: b.id };
+  const vars = { branch: c.nameOf(b.id), number: cr.number };
+  if (check?.dot === 'error') {
+    return item('CI failed', {
+      ...base,
+      id: `ci:${b.id}`,
+      what: t('space.ade.needs.what.ciFailed.label', vars),
+    });
+  }
+  if (check?.pending) {
+    return item('CI running', {
+      ...base,
+      id: `ci:${b.id}`,
+      what: t('space.ade.needs.what.ciRunning.label', vars),
+    });
+  }
+  if (cr.state !== 'open') return null;
+  return item('PR awaiting merge', {
+    ...base,
+    id: `pr:${b.id}`,
+    what: t('space.ade.needs.what.prAwaitingMerge.label', vars),
   });
 }
 
 function branchItems(c: Ctx): NeedsItem[] {
   const out: NeedsItem[] = [];
   for (const b of c.i.board.branches) {
-    const r = b.kind === 'mine' ? rebaseItem(c, b) : null;
-    if (r) out.push(r);
+    if (b.kind === 'mine') {
+      for (const x of [rebaseItem(c, b), pushItem(c, b), prItem(c, b)]) if (x) out.push(x);
+    }
     if (b.setup?.state === 'failed') {
       out.push(
         item('setup failed', {
@@ -309,10 +307,11 @@ export function buildNeedsYou(i: NeedsYouInput): NeedsItem[] {
         ? branches.get(id)?.name || t('common.newBranch.label')
         : t('space.ade.stepBlock.taskFolder.label'),
     age: (at) => (at ? Math.max(0, i.nowMs - at) : null),
-    sessionsById: new Map(i.sessions.map((s) => [s.id, s])),
   };
-  const rank = (k: NeedsKind): number => NEEDS_RANK.indexOf(k);
-  return [...stepItems(c), ...questionItems(c), ...branchItems(c)].sort(
-    (a, b) => rank(a.kind) - rank(b.kind) || (b.ageMs ?? -1) - (a.ageMs ?? -1),
-  );
+  const rank = (k: WaitKind): number => WAIT_RANK.indexOf(k);
+  return [
+    ...i.board.tasks.flatMap((x) => taskItems(c, x)),
+    ...questionItems(c),
+    ...branchItems(c),
+  ].sort((a, b) => rank(a.kind) - rank(b.kind) || (b.ageMs ?? -1) - (a.ageMs ?? -1));
 }

@@ -7,7 +7,8 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { Task } from './wire';
 
-// Where Kira requests stand: queued for an orchestrator that is not listening, or no orchestrator.
+// Requests queued for an orchestrator that is not listening, or Start for one that is down; the
+// down chip itself is a wait chip.
 const props = defineProps<{ task: Task; canStart?: boolean }>();
 const emit = defineEmits<{ start: [] }>();
 
@@ -16,16 +17,10 @@ const waiting = computed(() => props.task.orchestrator.waiting > 0);
 </script>
 
 <template>
-  <span v-if="down || waiting" class="inline-flex items-center gap-1">
-    <TextTooltip
-      :text="
-        down
-          ? t('space.ade.orchestrator.down.tooltip')
-          : t('space.ade.orchestrator.waiting.tooltip')
-      "
-    >
+  <span v-if="down ? canStart : waiting" class="inline-flex items-center gap-1">
+    <TextTooltip v-if="!down" :text="t('space.ade.orchestrator.waiting.tooltip')">
       <Badge variant="warn" data-testid="ade-orchestrator-state">{{
-        down ? t('space.ade.orchestrator.down.label') : t('space.ade.orchestrator.waiting.label')
+        t('space.ade.orchestrator.waiting.label')
       }}</Badge>
     </TextTooltip>
     <Button

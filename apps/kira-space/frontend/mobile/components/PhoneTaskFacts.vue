@@ -63,7 +63,7 @@ const schedule = computed(() => {
           >
         </dd>
       </template>
-      <template v-if="task.task.orchestrator.state === 'down' || task.task.orchestrator.waiting">
+      <template v-if="task.task.orchestrator.state !== 'down' && task.task.orchestrator.waiting">
         <dt class="text-muted-foreground">{{ t('space.ade.orchestrator.badge.label') }}</dt>
         <dd class="m-0"><AdeOrchestratorState :task="task.task" /></dd>
       </template>

@@ -174,7 +174,9 @@ test('needs you shows a badge on the Main tab', async ({ relaunch }) => {
   await expect(page.locator(t('ade-needs-you'))).toBeVisible();
 });
 
-test('a board task flagged needsYou shows the badge on its card', async ({ relaunch }) => {
+test('a board task flagged needsYou shows the review requested chip on its card', async ({
+  relaunch,
+}) => {
   const board = adeBoard((b) => {
     const task = b.tasks.find((x) => x.id === TASK);
     if (task) Object.assign(task, { needsYou: true });
@@ -183,7 +185,9 @@ test('a board task flagged needsYou shows the badge on its card', async ({ relau
     { channel: IPC.adeTaskBoard, response: board },
   ]);
   await expect(
-    page.locator(`${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-card-needs-you')}`),
+    page.locator(
+      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-wait')}[data-kind="review requested"]`,
+    ),
   ).toBeVisible();
 });
 
