@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeBoard, openDetails, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
 import { contract } from './support/contract';
@@ -8,8 +9,8 @@ import type { ControlSnapshot } from './support/types';
 // and spawn_test.go. Kira requests are messages to the orchestrator; supervision and spawn show on
 // the same timeline.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
+const t = (id: string) => `[data-testid="${id}"]`;
 
 interface Orchestrator {
   state: string;
@@ -22,13 +23,13 @@ interface TimelineFx {
 }
 
 function timeline(key: string, edit: (tl: TimelineFx) => void = () => {}): ControlSnapshot {
-  const tl = structuredClone(contract<TimelineFx>('ade-kira-requests', key));
-  tl.events = tl.events.map((e, i) => ({ ...e, id: `e_${i}`, taskId: TASK }));
-  edit(tl);
-  return { channel: IPC.adeTaskTimeline, response: tl };
+  const fx = structuredClone(contract<TimelineFx>('ade-kira-requests', key));
+  fx.events = fx.events.map((e, i) => ({ ...e, id: `req_${i}`, taskId: TASK }));
+  edit(fx);
+  return { response: fx, channel: IPC.adeTaskTimeline };
 }
 
-const entries = (page: import('@playwright/test').Page, kind: string) =>
+const entries = (page: Page, kind: string) =>
   page.locator(`${t('ade-details-timeline-entry')}[data-event="${kind}"]`);
 
 test('contract: a request waits for an orchestrator that is not listening', async ({
