@@ -293,6 +293,7 @@ func wireAdeTask(
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetStartedHandler(board.OnTUIStarted)
+	tracker.SetTurnEndHandler(board.OnTurnEnd)
 	board.ReattachRuns(context.Background())
 	board.RestoreRunnerGrants(tracker.Reattached(), runs.AdoptedIDs())
 	if err := board.Recover(tracker.Reattached()...); err != nil {

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -190,6 +191,46 @@ func (f *fakeSpace) SubmitForFinish(context.Context, SpaceCall, string, bool) (S
 func (f *fakeSpace) FinishSession(_ context.Context, call SpaceCall) (string, error) {
 	f.rec("finishsession|" + call.TaskID)
 	return "Stage finished.", nil
+}
+
+func (f *fakeSpace) FinishStep(_ context.Context, call SpaceCall, a FinishStepArgs) (string, error) {
+	f.rec("finishstep|" + call.TaskID + "|" + a.Name + "|" + a.Outcome + "|" + a.Reason)
+	return "[x] 1 Plan", nil
+}
+
+func (f *fakeSpace) SetSteps(_ context.Context, call SpaceCall, steps []StepEntry) (string, error) {
+	f.rec("setsteps|" + call.TaskID + "|" + strconv.Itoa(len(steps)))
+	return "[ ] 1 Plan", nil
+}
+
+func (f *fakeSpace) EnterStep(_ context.Context, call SpaceCall, name string) (string, error) {
+	f.rec("enterstep|" + call.TaskID + "|" + name)
+	return "[>] 1 " + name, nil
+}
+
+func (f *fakeSpace) GotoStep(_ context.Context, call SpaceCall, to, reason string) (string, error) {
+	f.rec("gotostep|" + call.TaskID + "|" + to + "|" + reason)
+	return "[>] 1 " + to, nil
+}
+
+func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, reason string) error {
+	f.rec("pickworkflow|" + call.TaskID + "|" + workflow + "|" + reason)
+	return nil
+}
+
+func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, reason string) (StatusResult, error) {
+	f.rec("setstatus|" + call.TaskID + "|" + status + "|" + reason)
+	return StatusResult{ID: status, Name: status}, nil
+}
+
+func (f *fakeSpace) RecordNote(_ context.Context, call SpaceCall, text string) error {
+	f.rec("recordnote|" + call.TaskID + "|" + text)
+	return nil
+}
+
+func (f *fakeSpace) SendMessage(_ context.Context, call SpaceCall, to, text string) (MessageResult, error) {
+	f.rec("sendmessage|" + call.TaskID + "|" + to + "|" + text)
+	return MessageResult{Delivered: []string{to}}, nil
 }
 
 func (f *fakeSpace) ListArtifacts(_ context.Context, task string) (TaskArtifacts, error) {
@@ -388,11 +429,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 379},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 379},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 760},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 431},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 431},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 955},
 		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 335},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 413},
+		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 465},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

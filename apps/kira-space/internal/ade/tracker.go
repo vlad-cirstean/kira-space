@@ -57,6 +57,9 @@ type TrackerDeps struct {
 	OnAgentStarted func(recordID string, pid int)
 	// OnStarted receives a new task-level record's task id; never under the lock.
 	OnStarted func(taskID string)
+	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
+	// the lock.
+	OnTurnEnd func(recordID string)
 	// Grace and PendingTTL default when zero; tests shorten Grace.
 	Grace      time.Duration
 	PendingTTL time.Duration
@@ -236,6 +239,13 @@ func (t *Tracker) SetStartedHandler(fn func(taskID string)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.deps.OnStarted = fn
+}
+
+// SetTurnEndHandler installs TrackerDeps.OnTurnEnd after construction.
+func (t *Tracker) SetTurnEndHandler(fn func(recordID string)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnTurnEnd = fn
 }
 
 // SetAgentStartedHandler installs TrackerDeps.OnAgentStarted after construction.
@@ -948,6 +958,7 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	flushNow := ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSessionEnd
 	backgroundChanged, markUnseen := t.trackStatusLocked(recordID, ev)
+	onTurnEnd := t.deps.OnTurnEnd
 	t.mu.Unlock()
 
 	if sessionChanged {
@@ -967,6 +978,9 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	if (sessionChanged || backgroundChanged || markUnseen) && t.deps.OnChange != nil {
 		t.deps.OnChange()
+	}
+	if markUnseen && onTurnEnd != nil {
+		onTurnEnd(recordID)
 	}
 }
 
@@ -1039,6 +1053,14 @@ func (t *Tracker) Background(recordID string) int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.background[recordID]
+}
+
+// Idle reports a live record whose last turn ended with no background work.
+func (t *Tracker) Idle(recordID string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	_, live := t.byRecord[recordID]
+	return live && t.turn[recordID] == turnIdle
 }
 
 // Send pastes message into a record's live terminal plus Enter; the record id is stable across

@@ -26,9 +26,10 @@ const (
 
 // Field kinds of an action.
 const (
-	kindString = 's'
-	kindBool   = 'b'
-	kindList   = 'l'
+	kindString  = 's'
+	kindBool    = 'b'
+	kindList    = 'l'
+	kindObjects = 'o'
 )
 
 type stateField struct {
@@ -46,6 +47,8 @@ type stateAction struct {
 }
 
 func spaceOnly(ts toolSet) bool { return ts.space }
+
+func orchestratorOnly(ts toolSet) bool { return ts.orchestrator }
 
 // The CLI keeps the first schema a conversation loads, and a review round resumes the implementer's
 // Space conversation: a Space state lists review.reply too.
@@ -68,7 +71,14 @@ var stateActions = []stateAction{
 		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, spaceOnly},
 	{"review.reply", []stateField{{"id", true, kindString}, {"reply", true, kindString}, {"resolved", false, kindBool}},
 		`"id": "c-17", "reply": "Done.", "resolved": true`, llmprompts.HeadlessStateReviewReply, reviewOrSpace},
-	{"step.finish", []stateField{{"status", true, kindString}, {"reason", false, kindString}, {"conflictedFiles", false, kindList}, {"lastGitError", false, kindString}, {"tried", false, kindString}},
+	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "goal": "Scope the work", "onFail": "Plan"}]`, llmprompts.HeadlessStateStepsSet, orchestratorOnly},
+	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
+	{"step.goto", []stateField{{"to", true, kindString}, {"reason", true, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, orchestratorOnly},
+	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", true, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},
+	{"status.set", []stateField{{"status", true, kindString}, {"reason", false, kindString}}, `"status": "In review"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
+	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
+	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
+	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}, {"conflictedFiles", false, kindList}, {"lastGitError", false, kindString}, {"tried", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
 }
 
@@ -267,6 +277,9 @@ func kindOK(kind byte, raw json.RawMessage) bool {
 	case kindBool:
 		var v bool
 		return json.Unmarshal(raw, &v) == nil
+	case kindObjects:
+		var v []map[string]json.RawMessage
+		return json.Unmarshal(raw, &v) == nil
 	default:
 		var v []string
 		return json.Unmarshal(raw, &v) == nil
@@ -363,6 +376,8 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 		return s.stateGitBookkeeping(ctx, call, d)
 	case "review.reply":
 		return oneOut(s.reviewState(g, d), "")
+	case "steps.set", "step.enter", "step.goto", "workflow.pick", "status.set", "note.add", "message.send":
+		return s.timelineState(ctx, call, d)
 	default: // step.finish
 		return s.finishState(ctx, req, g, d)
 	}
@@ -496,24 +511,43 @@ func (s *Server) reviewState(g Grant, d stateCallArgs) Item {
 }
 
 // finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft
-// handover finished, task move requested).
+// handover finished, task move requested); either also lands on the task timeline.
 func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
 	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason"), ConflictedFiles: d.list("conflictedFiles"), LastGitError: d.raw("lastGitError"), Tried: d.raw("tried")}
 	fail := func(msg string) stateOutcome {
 		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusInvalid, Message: msg, Fix: exampleCall("step.finish")}, "")}
 	}
+	name := d.str("name")
+	if msg := tooLong("name", name, maxStepName); msg != "" {
+		return fail(msg)
+	}
+	if args.Status == finishStatusSkipped && strings.TrimSpace(args.Reason) == "" {
+		return fail("reason is required when status is skipped.")
+	}
+	if s.space == nil {
+		return fail("step.finish is not available for this session.")
+	}
+	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator}
+	record := func(outcome string, run bool) (string, error) {
+		return s.space.FinishStep(ctx, call, FinishStepArgs{Name: name, Outcome: outcome, Reason: strings.TrimSpace(args.Reason), Run: run})
+	}
 	if g.RunID == "" {
-		if args.Status != finishStatusDone {
-			return fail(`In a session only status "done" ends the step. To ask the user something, say it in your reply.`)
+		outcome := map[string]string{finishStatusDone: "done", "failed": "failed", finishStatusSkipped: "skipped"}[args.Status]
+		if outcome == "" || (args.Status == "failed" && !g.Orchestrator) {
+			return fail(`In a session status is "done" or "skipped"; an orchestrator may also use "failed". To ask the user something, say it in your reply.`)
 		}
-		if s.space == nil {
-			return fail("step.finish is not available for this session.")
-		}
-		note, err := s.space.FinishSession(ctx, SpaceCall{TaskID: g.TaskID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator})
+		note, err := record(outcome, false)
 		if err != nil {
 			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 		}
 		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: note}, "")}
+	}
+	if args.Status == finishStatusSkipped && !slices.Contains(statusIDs(g.Results), args.Status) {
+		block, err := record("skipped", true)
+		if err != nil {
+			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
+		}
+		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: "Skip recorded; the run is still open. Call step.finish again with one of the step statuses to end it.\n" + block}, "")}
 	}
 	ack, refuse, err := s.finishRun(ctx, req, g, args)
 	switch {
@@ -521,6 +555,18 @@ func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Gr
 		return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 	case refuse != "":
 		return fail(refuse)
+	}
+	outcome := "failed"
+	switch {
+	case isOKStatus(g.Results, args.Status):
+		outcome = "done"
+	case args.Status == finishStatusSkipped:
+		outcome = "skipped"
+	}
+	if block, err := record(outcome, true); err != nil {
+		slog.Warn("agentmcp: record step finish", "scope", "ade", "err", err)
+	} else if block != "" {
+		ack += "\n" + block
 	}
 	return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: ack}, ""), extra: s.artifactBlocks(ctx, req, g)}
 }

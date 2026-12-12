@@ -129,6 +129,14 @@ headless.tool.state.action.remote.fetch	58
 headless.tool.state.action.branch.push	56
 headless.tool.state.action.branch.base	133
 headless.tool.state.action.review.reply	85
-headless.tool.state.action.step.finish	217
+headless.tool.state.action.step.finish	207
+headless.tool.state.action.steps.set	122
+headless.tool.state.action.step.enter	92
+headless.tool.state.action.step.goto	92
+headless.tool.state.action.workflow.pick	92
+headless.tool.state.action.status.set	88
+headless.tool.state.action.note.add	48
+headless.tool.state.action.message.send	97
+ade.mailbox.delivery	118
 space.compact.reminder	435
 host.ops	737

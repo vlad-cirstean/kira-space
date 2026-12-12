@@ -109,6 +109,24 @@ type SpaceTools interface {
 	// FinishSession flushes task files, marks the stage's draft finished and asks the user to move
 	// on; the reply is a note.
 	FinishSession(ctx context.Context, call SpaceCall) (string, error)
+	// FinishStep records a step.finish on the task timeline; a session finish with no name and no
+	// timeline use also runs the old engine's stage finish. The reply ends with the step list.
+	FinishStep(ctx context.Context, call SpaceCall, args FinishStepArgs) (string, error)
+	// SetSteps, EnterStep and GotoStep record the orchestrator's step list and moves; each reply is
+	// the canonical step list.
+	SetSteps(ctx context.Context, call SpaceCall, steps []StepEntry) (string, error)
+	EnterStep(ctx context.Context, call SpaceCall, name string) (string, error)
+	GotoStep(ctx context.Context, call SpaceCall, to, reason string) (string, error)
+	// PickWorkflow records the workflow name as given; there is no lookup.
+	PickWorkflow(ctx context.Context, call SpaceCall, workflow, reason string) error
+	// SetStatus sets the task status by id or name; an unknown or ambiguous one is a ToolError
+	// naming the valid ids and names.
+	SetStatus(ctx context.Context, call SpaceCall, status, reason string) (StatusResult, error)
+	// RecordNote writes a task note file as the caller.
+	RecordNote(ctx context.Context, call SpaceCall, text string) error
+	// SendMessage logs a message and queues it for delivery at the recipient's next turn end; an
+	// unknown recipient is a ToolError naming the task's agents.
+	SendMessage(ctx context.Context, call SpaceCall, to, text string) (MessageResult, error)
 	// ListArtifacts lists the task's artifacts; a failing source is a gap, not an error.
 	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
 	// CancelOperation stops one of them; an unknown or finished id is a ToolError.

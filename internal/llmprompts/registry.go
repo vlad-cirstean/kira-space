@@ -408,7 +408,14 @@ var (
 	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: {force?}: call instead of git push.`)
 	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: call after a rebase onto another branch (never detected); Kira checks the branch holds base.`)
 	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: {id, reply, resolved?}: answer one review comment.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, reason?, conflictedFiles?, lastGitError?, tried?}: call once when work and handover draft are done; applies task file edits first. Status: see step prompt.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?, conflictedFiles?, lastGitError?, tried?}: call once work and draft are done; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
+	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?}]}: replace the step list (add, remove, reorder, rename). Marks follow the name.`)
+	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
+	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
+	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
+	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, reason?}: set the task status, an id or name from the board's list.`)
+	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
+	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text}: to orchestrator, user or an agent name; delivered at its next turn end.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{
@@ -689,6 +696,29 @@ var AdeHandoverBlock = define(Entry{
 	Default: `Handover from {{.HandoverFrom}}:
 {{.Handover}}`,
 }, HandoverBlockVars{HandoverFrom: "Design", Handover: "Form wired; validation still missing."})
+
+// MailMessage is one queued message of a mailbox delivery.
+type MailMessage struct {
+	From string `json:"from"`
+	Text string `json:"text"`
+}
+
+// MailboxVars fills ade.mailbox.delivery: the queued messages for one session, oldest first.
+type MailboxVars struct {
+	Messages []MailMessage `json:"messages"`
+}
+
+var AdeMailboxDelivery = define(Entry{
+	ID: "ade.mailbox.delivery", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeMailboxDelivery.title",
+	PurposeKey: "llmPrompts.entry.adeMailboxDelivery.description",
+	UsedByKey:  "llmPrompts.entry.adeMailboxDelivery.usedBy.body",
+	Default: `{{range $i, $m := .Messages}}{{if $i}}
+
+{{end}}Message from {{$m.From}}: {{$m.Text}}{{end}}
+
+Answer with state message.send if needed.`,
+}, MailboxVars{Messages: []MailMessage{{From: "orchestrator", Text: "Build is next."}, {From: "Review", Text: "Tests pass."}}})
 
 var AdePassHandover = define(Entry{
 	ID: "ade.pass.handover", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,

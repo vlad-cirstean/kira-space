@@ -38,4 +38,5 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Studio view runtime | `apps/kira-space/frontend/src/studio/views/shared` | - | Per-view-tab connection gate, runtime and page stores |
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |
 | Task timeline (append, derive) | `apps/kira-space/internal/ade/timeline.go` | - | A task event (step list, step move, status, message): `appendEvent`, never a second log; the rail and the canonical step text come from `deriveTimeline` and `FormatSteps` |
+| Agent mailbox | `apps/kira-space/internal/ade/mailbox.go` | - | Message to a task session: `SendMessage` logs a `message` event, `OnTurnEnd` pastes it at the recipient's turn end, `delivered_at` marks it; no second queue |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |

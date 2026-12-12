@@ -6423,6 +6423,13 @@
           "body": "Included in the step, manual step, review and start messages."
         }
       },
+      "adeMailboxDelivery": {
+        "description": "Messages other agents or the orchestrator sent to a session, pasted when its turn ends.",
+        "title": "Mailbox delivery",
+        "usedBy": {
+          "body": "Pasted into a running interactive session at its next turn end; a queued message waits for that."
+        }
+      },
       "adeManualMessage": {
         "description": "The first message of a manual step session. It carries the step name, task, repositories, notes and the step prompt.",
         "title": "Manual step message",

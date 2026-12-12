@@ -1,0 +1,185 @@
+package ade
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/llmprompts"
+)
+
+// mailbox.go: messages between the orchestrator, step agents and the user. Every send is a timeline
+// event; a message reaches an open session at its next turn end, or at once when the session idles.
+
+// Recipients that are not agent names.
+const (
+	mailOrchestrator = "orchestrator"
+	mailUser         = "user"
+)
+
+// sessionName is the name a session answers to: its step, else its purpose, else its id.
+func sessionName(rec model.AdeSession) string {
+	return cmpNonEmpty(rec.StepID, cmpNonEmpty(rec.Purpose, rec.ID))
+}
+
+// orchestratorSession reports a task TUI session with no run: the orchestrator.
+func orchestratorSession(rec model.AdeSession) bool {
+	return rec.Mode == model.AdeSessionModeTUI && rec.RunID == "" && rec.Purpose == ""
+}
+
+// actorOf names the writer of a state call.
+func (b *TaskBoard) actorOf(call agentmcp.SpaceCall) eventActor {
+	a := eventActor{role: model.AdeActorStep, session: call.SessionID, name: call.StepID}
+	if call.Orchestrator {
+		a.role = model.AdeActorOrchestrator
+	}
+	if call.SessionID != "" {
+		if rec, err := b.deps.Sessions.Get(call.SessionID); err == nil && rec != nil {
+			a.name = sessionName(*rec)
+		}
+	}
+	return a
+}
+
+// mailTargets are the running sessions of the task that answer to `to`.
+func mailTargets(sessions []model.AdeSession, to string) []model.AdeSession {
+	var out []model.AdeSession
+	for _, rec := range sessions {
+		if (to == mailOrchestrator && orchestratorSession(rec)) || (to != mailOrchestrator && sessionName(rec) == to) {
+			out = append(out, rec)
+		}
+	}
+	return out
+}
+
+// SendMessage implements agentmcp.SpaceTools.
+func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, text string) (agentmcp.MessageResult, error) {
+	mu := b.taskMu(call.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	if _, err := b.spaceCtx(call.TaskID); err != nil {
+		return agentmcp.MessageResult{}, err
+	}
+	sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
+	if err != nil {
+		return agentmcp.MessageResult{}, err
+	}
+	var targets []model.AdeSession
+	if to != mailUser {
+		if targets = mailTargets(sessions, to); to != mailOrchestrator && len(targets) == 0 {
+			names := []string{mailOrchestrator, mailUser}
+			for _, rec := range sessions {
+				if n := sessionName(rec); !slices.Contains(names, n) {
+					names = append(names, n)
+				}
+			}
+			return agentmcp.MessageResult{}, agentmcp.ToolError(fmt.Sprintf("no agent named %q on this task. Recipients: %s.", to, strings.Join(names, ", ")))
+		}
+	}
+	a := b.actorOf(call)
+	ev, err := newEvent(call.TaskID, adewire.EventMessage, a, eventData{From: cmpNonEmpty(a.name, a.role), To: to, Text: text}, b.deps.Now().UnixMilli())
+	if err != nil {
+		return agentmcp.MessageResult{}, err
+	}
+	if to == mailUser {
+		ev.DeliveredAt = ev.At
+	}
+	if err := b.deps.Tasks.AppendEvent(ev); err != nil {
+		return agentmcp.MessageResult{}, err
+	}
+	b.notifyBoardWith(taskChanged(call.TaskID))
+	var res agentmcp.MessageResult
+	for _, rec := range targets {
+		if rec.Mode == model.AdeSessionModeTUI {
+			res.Delivered = append(res.Delivered, sessionName(rec))
+			b.deliverIfIdle(rec)
+		}
+	}
+	if len(res.Delivered) == 0 && to != mailUser {
+		res.Queued = []string{to}
+	}
+	return res, nil
+}
+
+// deliverIfIdle pastes the session's queued messages now when its turn is idle; a busy session gets
+// them at its next turn end.
+func (b *TaskBoard) deliverIfIdle(rec model.AdeSession) {
+	if tr, err := b.tracker(); err == nil && tr.Idle(rec.ID) {
+		b.pasteMail(tr, rec)
+	}
+}
+
+// OnTurnEnd is Tracker.OnTurnEnd's target: it pastes the session's queued messages without holding
+// up the hook that reported the turn end.
+func (b *TaskBoard) OnTurnEnd(recordID string) {
+	if !b.track() {
+		return
+	}
+	go func() {
+		defer b.untrack()
+		b.deliverMail(recordID)
+	}()
+}
+
+// deliverMail pastes the queued messages of one session.
+func (b *TaskBoard) deliverMail(recordID string) {
+	rec, err := b.deps.Sessions.Get(recordID)
+	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI {
+		return
+	}
+	tr, err := b.tracker()
+	if err != nil {
+		return
+	}
+	mu := b.taskMu(rec.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	b.pasteMail(tr, *rec)
+}
+
+// pasteMail sends every undelivered message for the session as one paste, oldest first, then marks
+// them delivered; the task mutex is held.
+func (b *TaskBoard) pasteMail(tr *Tracker, rec model.AdeSession) {
+	var rows []model.AdeTaskEvent
+	for _, to := range mailNames(rec) {
+		got, err := b.deps.Tasks.UndeliveredMessages(rec.TaskID, to)
+		if err != nil {
+			slog.Warn("ade: read mailbox", "scope", "ade", "task", rec.TaskID, "err", err)
+			return
+		}
+		rows = append(rows, got...)
+	}
+	if len(rows) == 0 {
+		return
+	}
+	slices.SortStableFunc(rows, func(x, y model.AdeTaskEvent) int { return int(x.At - y.At) })
+	vars := llmprompts.MailboxVars{Messages: make([]llmprompts.MailMessage, len(rows))}
+	msgIDs := make([]string, len(rows))
+	for i, r := range rows {
+		ev := decodeEvent(r)
+		vars.Messages[i] = llmprompts.MailMessage{From: ev.From, Text: ev.Text}
+		msgIDs[i] = r.ID
+	}
+	if err := tr.Send(rec.ID, llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars)); err != nil {
+		return // the session ended; the messages stay queued
+	}
+	if err := b.deps.Tasks.MarkDelivered(msgIDs, b.deps.Now().UnixMilli()); err != nil {
+		slog.Warn("ade: mark mail delivered", "scope", "ade", "task", rec.TaskID, "err", err)
+		return
+	}
+	b.notifyBoardWith(taskChanged(rec.TaskID))
+}
+
+// mailNames are the recipients a session answers to.
+func mailNames(rec model.AdeSession) []string {
+	names := []string{sessionName(rec)}
+	if orchestratorSession(rec) {
+		names = append(names, mailOrchestrator)
+	}
+	return names
+}
