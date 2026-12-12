@@ -19,6 +19,7 @@ import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, useTemplateRef } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
+import AdeOrchestratorState from '../AdeOrchestratorState.vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
 import { changeBaseChoices } from '../board/changeBase';
@@ -281,6 +282,7 @@ const boxClass = computed(() => {
                 :color="tagGlyph.color"
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
+              <AdeOrchestratorState :task="card.task" />
               <Badge v-if="card.task.needsYou" variant="warn" data-testid="ade-card-needs-you">{{
                 t('common.needsYou.status')
               }}</Badge>

@@ -33,7 +33,7 @@ test('Rebase on ↓N main shows the server prompt and starts a background run', 
     'Rebase feat/billing onto origin/main.',
   );
   await expect(page.locator(t('ade-dialog-target'))).toHaveCount(0);
-  await expect(page.locator(t('ade-dialog-send'))).toHaveText('Run in background');
+  await expect(page.locator(t('ade-dialog-send'))).toHaveText('Ask the orchestrator');
   await page.locator(t('ade-dialog-send')).click();
   await expect(dialog).toBeHidden();
   const sent = calls(control, IPC.adeTaskAskOrchestrator);

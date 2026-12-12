@@ -429,7 +429,7 @@ function sendLabel(spec: DialogSpec, overridden: boolean, noOp: boolean): string
     case 'rebase':
     case 'queue':
     case 'changeBase':
-      return t('space.ade.agentDialog.runInBackground.label');
+      return t('space.ade.agentDialog.askOrchestrator.label');
     case 'session':
       return t('space.ade.board.taskMenu.openSession.label');
     case 'start':

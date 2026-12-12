@@ -9,11 +9,13 @@ import { computed } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeChip from '../AdeChip.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
+import AdeOrchestratorState from '../AdeOrchestratorState.vue';
 import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
 import { taskPatch } from '../board/panelFacts';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useUpdateTask } from '../queries';
+import { useTaskLaunch } from '../sessions/useTaskLaunch';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdePanelForwardBar from './AdePanelForwardBar.vue';
 
@@ -22,6 +24,7 @@ const props = defineProps<{ card: CardModel }>();
 const failures = useAdeTaskFailuresStore();
 const update = useUpdateTask();
 const taskMenu = useTaskMenu(() => props.card);
+const launch = useTaskLaunch(() => props.card.task.id);
 
 const titleEdit = useInlineEdit({
   source: () => props.card.task.title,
@@ -45,6 +48,11 @@ const label = computed(() =>
       <Badge v-if="card.parked" variant="default">{{ label }}</Badge>
       <AdeChip v-else :label="label" :color="card.status.color" data-testid="ade-panel-status" />
       <AdeOrchestratorBadge v-if="card.orchestrator" />
+      <AdeOrchestratorState
+        :task="card.task"
+        :can-start="launch.usable.value"
+        @start="launch.startFirst()"
+      />
       <HostBadge :host-id="card.task.hostId" />
       <Badge v-if="card.blocked" variant="error" data-testid="ade-panel-blocked">{{
         t('space.common.status.blocked.status')

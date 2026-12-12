@@ -7516,6 +7516,9 @@
         "archive": {
           "title": "Archive would lose work"
         },
+        "askOrchestrator": {
+          "label": "Ask the orchestrator"
+        },
         "autostash": {
           "label": "Autostash the uncommitted changes, rebase, then restore them"
         },
@@ -8734,6 +8737,10 @@
         "children": {
           "label": "Child tasks"
         },
+        "down": {
+          "label": "Orchestrator down",
+          "tooltip": "No orchestrator session is running; requests wait until you start one"
+        },
         "parent": {
           "archived": {
             "tooltip": "Orchestrator that created this task, now archived"
@@ -8746,6 +8753,10 @@
             "aria": "Open orchestrator {title}"
           },
           "tooltip": "Orchestrator that created this task"
+        },
+        "waiting": {
+          "label": "Waiting for the orchestrator",
+          "tooltip": "The request reaches the orchestrator at its next turn end"
         }
       },
       "outcome": {

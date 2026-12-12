@@ -141,5 +141,11 @@ export function useTaskLaunch(
       : [terminal, agentItem(first, agentLabelOf(info.value.productLabel))];
   }
 
-  return { usable, items };
+  /** Starts the Agent setting's provider on the first branch with a worktree. */
+  async function startFirst(): Promise<void> {
+    const first = targets.value.find((x) => x.worktree !== '');
+    if (first) await startAgent(first);
+  }
+
+  return { usable, items, startFirst };
 }

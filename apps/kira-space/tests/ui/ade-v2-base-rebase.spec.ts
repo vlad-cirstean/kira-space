@@ -98,7 +98,7 @@ test('a branch behind a develop base offers Rebase onto develop, run in the back
   await tag.click();
   await expect(page.locator(t('ade-dialog-message'))).toHaveValue(/Rebase/);
   await expect(page.locator(t('ade-dialog-target'))).toHaveCount(0);
-  await expect(page.locator(t('ade-dialog-send'))).toHaveText('Run in background');
+  await expect(page.locator(t('ade-dialog-send'))).toHaveText('Ask the orchestrator');
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskAskOrchestrator)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAskOrchestrator)[0]?.args).toMatchObject({
