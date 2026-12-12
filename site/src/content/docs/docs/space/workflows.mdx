@@ -74,11 +74,15 @@ At the limit the run stops with `Stopped: <step> reached its limit of <n> return
 
 A run that ends with no report takes the step's `failed` result.
 
-## Graph editor
+## Playbooks and editors
 
-The Workflows page edits a workflow as a graph or as YAML. Save with `Cmd+S`. Nothing saves automatically. Leaving with unsaved edits asks first.
+The Workflows page lists playbooks above workflows. A playbook is a markdown file `<name>.md` in the workflows folder. Its first `#` heading is its name. Each `##` heading is a suggested phase. Write what the phase does, when it is done and any hints as plain text. Kira stores and lists playbooks and never runs them; the orchestrator reads one and follows it by judgment. `New playbook` writes a template. `Import playbook` copies a `.md` file, or converts a workflow `.yaml` file.
 
-Edit on the canvas. `+ Add step` under the graph adds a step of a kind you pick. The `⋯` menu on a step, or a right click, has Add step after, Move up, Move down, Make start, Skip and Remove. Move is off when it would turn a forward route into a return. Select a step to edit it in the inspector. The inspector shows the step number, name and kind switch on top, then four sections: **Action**, **Run**, **Sandbox** (agent, script and review steps) and **Results**. **Run** holds the repository scope, start gate, timeout, task status and agent. The status list is your set, with an **Edit statuses** link to the Workflows page. A step with no status of its own uses the default for its kind. **Advanced** holds allowed tools, agent settings and skip. Changing the kind clears the prompt, command or session prompt, after a confirmation.
+A workflow is a YAML file for the old engine. It opens in a YAML editor. `Convert to playbook` keeps its steps as phases in a new playbook. It is off while the workflow has an error or the playbook already exists.
+
+Save with `Cmd+S`. Nothing saves automatically. Leaving with unsaved edits asks first.
+
+The Steps tab edits a library step in a form. Name and kind switch sit on top, then **Action**, **Run**, **Sandbox** (agent, script and review steps) and **Results**. **Run** holds the repository scope, start gate, timeout, task status and agent. The status list is your set, with an **Edit statuses** link to the Workflows page. A step with no status of its own uses the default for its kind. **Advanced** holds allowed tools and agent settings. Changing the kind clears the prompt, command or session prompt, after a confirmation.
 
 A task follows the live file until its first run, session or move. After that it keeps a snapshot, and an updated file applies to new work only.
 

@@ -118,11 +118,11 @@ export const SHOTS: readonly ShotDef[] = [
   },
   {
     id: 'build-start-workflow',
-    title: 'Feature workflow',
-    alt: 'Kira Space Workflows tab showing the Feature workflow as a graph of steps.',
-    caption: 'Workflow graph. Plan, implement, test and review as steps.',
+    title: 'Feature playbook',
+    alt: 'Kira Space Workflows tab showing the Feature playbook as markdown with a phase per heading.',
+    caption: 'Playbook editor. Plan, implement, test and review as phases.',
     icon: 'robot',
-    label: 'Feature workflow',
+    label: 'Feature playbook',
   },
   {
     id: 'build-start-step',
