@@ -1,0 +1,258 @@
+{
+  "Mail#queued": {
+    "Delivered": null,
+    "Queued": [
+      "orchestrator"
+    ]
+  },
+  "State#invalidStatus": "unknown status \"no-such-status\". Valid: todo (To do), in-progress (In progress), in-review (In review), done (Done). Use an id.",
+  "State#reply[0]": "[ ] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[10]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)\n[x] 3 review\n[-] 4 docs",
+  "State#reply[1]": "[>] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[2]": "[x] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[3]": "[x] 1 plan\n[>] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[4]": "[x] 1 plan\n[!] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[5]": "[>] 1 plan  x2\n[!] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[6]": "[x] 1 plan  x2\n[>] 2 build  x2  (if fails: plan)\n[ ] 3 review",
+  "State#reply[7]": "[x] 1 plan  x2\n[>] 2 build  x2  (if fails: plan)\n[ ] 3 review\n[+] 4 docs",
+  "State#reply[8]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)\n[>] 3 review\n[+] 4 docs",
+  "State#reply[9]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)\n[>] 3 review\n[-] 4 docs",
+  "State#statusByName": {
+    "ID": "todo",
+    "Name": "To do"
+  },
+  "Task#needsYou": true,
+  "TaskTimeline": {
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "plan"
+          },
+          {
+            "name": "build",
+            "onFail": "plan"
+          },
+          {
+            "name": "review"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "plan",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "status.set",
+        "reason": "default",
+        "status": "in-progress",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "plan",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "failed",
+        "reason": "tests red",
+        "step": "build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.goto",
+        "reason": "rethink the approach",
+        "taskId": "<masked>",
+        "to": "plan"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "plan"
+          },
+          {
+            "name": "build",
+            "onFail": "plan"
+          },
+          {
+            "name": "review"
+          },
+          {
+            "name": "docs"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "build",
+          "role": "step"
+        },
+        "at": 0,
+        "from": "build",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "build is red, need a plan change",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "deliveredAt": 0,
+        "from": "orchestrator",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Which login flow do you want?",
+        "to": "user"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "offRoute": true,
+        "step": "review",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "skipped",
+        "reason": "no docs change",
+        "step": "docs",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "review",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "status.set",
+        "reason": "default",
+        "status": "done",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "status.set",
+        "reason": "by name",
+        "status": "todo",
+        "taskId": "<masked>"
+      }
+    ],
+    "needsYou": false,
+    "statusId": "todo",
+    "steps": [
+      {
+        "mark": "done",
+        "name": "plan",
+        "repeats": 2
+      },
+      {
+        "mark": "failed",
+        "name": "build",
+        "onFail": "plan",
+        "repeats": 2
+      },
+      {
+        "mark": "done",
+        "name": "review",
+        "repeats": 1
+      },
+      {
+        "mark": "skipped",
+        "name": "docs",
+        "repeats": 0
+      }
+    ],
+    "stepsText": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)\n[x] 3 review\n[-] 4 docs"
+  }
+}

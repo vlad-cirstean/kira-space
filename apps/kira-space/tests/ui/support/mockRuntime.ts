@@ -260,6 +260,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskResumeRun: 'AdeTaskService.ResumeRun',
   adeTaskStepDone: 'AdeTaskService.StepDone',
   adeTaskHandovers: 'AdeTaskService.Handovers',
+  adeTaskTimeline: 'AdeTaskService.Timeline',
   adeTaskAddNote: 'AdeTaskService.AddNote',
   adeTaskProofs: 'AdeTaskService.TaskProofs',
   adeTaskFiles: 'AdeTaskService.TaskFiles',

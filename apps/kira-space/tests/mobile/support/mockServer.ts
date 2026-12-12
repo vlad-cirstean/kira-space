@@ -53,6 +53,7 @@ interface State {
     approvalAnswer?: unknown;
     runs?: unknown;
     computer?: unknown;
+    timeline?: unknown;
   };
   eventsDown: boolean;
   pairWaiters: ServerResponse[];
@@ -224,6 +225,19 @@ export async function startMobileServer(): Promise<MobileServer> {
       res.on('close', () => state.streams.delete(res));
     } else if (path === '/api/runs' && method === 'GET') {
       json(res, 200, state.replies.runs ?? { runs: [] });
+    } else if (path === '/api/ade/tasks/timeline' && method === 'GET') {
+      json(
+        res,
+        200,
+        state.replies.timeline ?? {
+          events: [],
+          steps: [],
+          stepsText: '',
+          current: '',
+          statusId: '',
+          needsYou: false,
+        },
+      );
     } else if (path === '/api/computer' && method === 'GET') {
       json(res, 200, state.replies.computer ?? { docker: null });
     } else if (path === '/api/approvals' && method === 'GET') {

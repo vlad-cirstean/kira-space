@@ -295,6 +295,7 @@ export const IPC = {
   adeTaskResumeRun: 'kira:adetask:resumeRun',
   adeTaskStepDone: 'kira:adetask:stepDone',
   adeTaskHandovers: 'kira:adetask:handovers',
+  adeTaskTimeline: 'kira:adetask:timeline',
   adeTaskAddNote: 'kira:adetask:addNote',
   adeTaskProofs: 'kira:adetask:proofs',
   adeTaskDbAudit: 'kira:adetask:dbAuditList',

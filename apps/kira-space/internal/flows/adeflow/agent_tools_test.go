@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -71,6 +72,19 @@ func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 	run := waitRun(t, app, f.taskID, "one", "done")
 	if o := run.Outcome; o == nil || o.Status != "done" || o.Source != "agent" {
 		t.Fatalf("outcome = %+v, want done by the agent: a late failed must not change it", o)
+	}
+	tl, err := app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: f.taskID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var finishes int
+	for _, e := range tl.Events {
+		if e.Kind == adewire.EventStepFinish {
+			finishes++
+		}
+	}
+	if finishes != 1 {
+		t.Fatalf("step.finish events = %d, want the one run finish logged", finishes)
 	}
 
 	for _, name := range []string{"mcp-repo.declare-1.json", "mcp-worktree.remove-1.json", "mcp-operation.cancel-1.json", "mcp-step.finish-1.json"} {

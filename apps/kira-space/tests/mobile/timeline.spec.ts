@@ -1,0 +1,45 @@
+import { contract } from '../ui/support/contract';
+import { expect, test } from './fixtures';
+import { openTaskByRoute } from './support/taskRoute';
+
+// Contract ade-timeline; backend half: flows/adeflow TestTaskTimeline. The phone shows the same
+// rail as the desktop, vertical, with the events under it.
+
+const t = (id: string) => `[data-testid="${id}"]`;
+const FIX = 'Fix login';
+
+test.beforeEach(async ({ server, app }) => {
+  server.state.auth = 'ok';
+  server.state.permissions = { write: true, agentInput: false };
+  server.state.replies.board = contract('mobile-task', 'http:GET /api/ade/board#task-detail');
+  server.state.replies.timeline = contract('ade-timeline', 'TaskTimeline');
+  await app();
+});
+
+test('contract: the task screen lists the steps in order, the timeline on top', async ({
+  page,
+  server,
+}) => {
+  await openTaskByRoute(page, server.url, FIX);
+  const lines = contract<{ stepsText: string }>('ade-timeline', 'TaskTimeline').stepsText.split(
+    '\n',
+  );
+  const items = page.locator(`${t('task-timeline')} ${t('ade-step-rail-item')}`);
+  await expect(items).toHaveCount(lines.length);
+  const marks = await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-mark')));
+  expect(marks).toEqual(lines.map((l) => l.slice(0, 3)));
+  const above = await page.locator(t('task-timeline')).boundingBox();
+  const facts = await page.locator(t('task-head')).boundingBox();
+  expect(above && facts && above.y > facts.y).toBe(true);
+});
+
+test('contract: an off route event shows its badge text and no reason', async ({
+  page,
+  server,
+}) => {
+  await openTaskByRoute(page, server.url, FIX);
+  const off = page.locator(`${t('task-timeline-event')}[data-off-route="true"]`);
+  await expect(off).toHaveCount(1);
+  await expect(off).toContainText('Off route');
+  await expect(off).toContainText('No reason given');
+});

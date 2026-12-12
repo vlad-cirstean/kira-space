@@ -259,6 +259,17 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskStepDone, response: adeFixture('task') },
     { channel: IPC.adeTaskSetTaskStep, response: adeFixture('task') },
     { channel: IPC.adeTaskHandovers, response: { handovers: [] } },
+    {
+      channel: IPC.adeTaskTimeline,
+      response: {
+        events: [],
+        steps: [],
+        stepsText: '',
+        current: '',
+        statusId: '',
+        needsYou: false,
+      },
+    },
     { channel: IPC.adeTaskProofs, response: { proofs: [] } },
     { channel: IPC.adeTaskDbAudit, response: { entries: [], total: 0 } },
     { channel: IPC.adeTaskUpdateHandover },
