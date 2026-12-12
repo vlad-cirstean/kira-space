@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { expect, reviewTest, studioTest, test } from '../ui/fixtures';
+import { expect, reviewTest, studioTest, taskFilesWindowTest, test } from '../ui/fixtures';
 import { modeTab, savedHttpRequest } from '../ui/studio/support/apiMode';
 import { openVariablesTab } from '../ui/studio/support/apiRows';
 import { connectionCreateArgs, createConnection } from '../ui/studio/support/connect';
@@ -12,9 +12,17 @@ import {
   orderItemsFixture,
   postgresConnectionSummary,
 } from '../ui/studio/support/postgresFixture';
+import { openProofWindow, SESSION_ID, session } from '../ui/studio/support/proof';
 import { connectionRow, expandRow, findRow } from '../ui/studio/support/tree';
 import { openWindow } from '../ui/support/adeReviewStep';
-import { adeFixture, adeV2Control, openPlan, openTask } from '../ui/support/adeV2';
+import {
+  adeFixture,
+  adeV2Control,
+  FILES_TASK,
+  openFilesWindow,
+  openPlan,
+  openTask,
+} from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { dbOp } from '../ui/support/dbOps';
 import { installGitStreamMock } from '../ui/support/gitStreamMock';
@@ -361,6 +369,27 @@ reviewTest('ade: review window title bar with repo chip', async ({ relaunch }) =
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('ade-task-band'))).toBeVisible();
   await shot(page, page.locator(t('ade-task-band')), 'ade-review-bar');
+});
+
+taskFilesWindowTest('ade: files window title band', async ({ relaunch }) => {
+  const { window: page } = await openFilesWindow(relaunch);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await expect(page.locator(t('ade-task-band'))).toBeVisible();
+  await shot(page, page.locator(t('ade-task-band')), 'files-window-title-band');
+});
+
+studioTest('proof: window title band', async ({ relaunch, uiServer }) => {
+  const { window: page } = await relaunch({
+    control: [
+      { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+      { channel: IPC.proofSession, response: { ...session(), taskId: FILES_TASK } },
+      { channel: IPC.adeTaskBoard, response: adeFixture('board') },
+    ],
+  });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await openProofWindow(page, uiServer.url);
+  await expect(page.locator(t('ade-task-band'))).toBeVisible();
+  await shot(page, page.locator(t('ade-task-band')), 'proof-window-title-band');
 });
 
 studioTest('operations: connection chips', async ({ relaunch }) => {

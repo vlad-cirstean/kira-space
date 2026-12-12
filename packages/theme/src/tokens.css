@@ -144,53 +144,50 @@
   --kira-lane-7: #68b3bb;
 
   /* Identity palette: task slots, repos, connections, environments, scripts, terminals. Ink
-   * oklch(L C h) per hue (table HUE_INK in tests/unit/colour-palette.spec.ts); lightness 0.60-0.77
-   * alternates dark and light between neighbours, which keeps hues apart. Band rest
-   * oklch(0.239 + 0.257 * (L - 0.68), 0.108, h), hover/selected 0.015 lighter at chroma 0.118;
-   * hex precomputed because WebKit and Chromium gamut-map oklch differently. Guarded as CIEDE2000:
-   * ink pairs >= 20, rest and hover band pairs >= 11 (dark bands under AA text cap ten hues near
-   * 11.5). Go slot distances (internal/palette) mirror the rest band hex. Editing point for every
+   * oklch(L C h) and band oklch(L C h) per hue in table HUE of
+   * tests/unit/colour-palette.spec.ts. Inks share chroma 0.116-0.130 at lightness 0.64-0.76,
+   * alternating dark and light between neighbours to keep hues apart. Bands hold chroma
+   * 0.043-0.063 at lightness 0.234-0.268; hover and selected are 0.015 lighter at the same
+   * chroma. Hex precomputed because WebKit and Chromium gamut-map oklch differently. Guarded as
+   * CIEDE2000: ink pairs >= 20, rest and hover band pairs >= 10 (equal intensity caps bands near
+   * 9). Go slot distances (internal/palette) mirror the rest band hex. Editing point for every
    * identity colour; unit guard tests/unit/colour-palette.spec.ts. */
-  --kira-hue-red: #c75d59;
-  --kira-hue-red-band: #3a0004;
-  --kira-hue-red-band-hover: #410005;
-  --kira-hue-teal: #4dc4b8;
-  --kira-hue-teal-band: #002a26;
-  --kira-hue-teal-band-hover: #002e2a;
-  --kira-hue-amber: #a77910;
-  --kira-hue-amber-band: #251800;
-  --kira-hue-amber-band-hover: #2a1b00;
-  --kira-hue-violet: #9d68c0;
-  --kira-hue-violet-band: #2a013e;
-  --kira-hue-violet-band-hover: #300046;
-  --kira-hue-blue: #96b0f3;
-  --kira-hue-blue-band: #0f1c57;
-  --kira-hue-blue-band-hover: #101e60;
-  --kira-hue-orange: #e3a27e;
-  --kira-hue-orange-band: #3e1800;
-  --kira-hue-orange-band-hover: #431a00;
-  --kira-hue-magenta: #de9bb8;
-  --kira-hue-magenta-band: #470029;
-  --kira-hue-magenta-band-hover: #4d002d;
-  --kira-hue-green: #5f915c;
-  --kira-hue-green-band: #002301;
-  --kira-hue-green-band-hover: #002701;
-  --kira-hue-lime: #b3b73f;
-  --kira-hue-lime-band: #252600;
-  --kira-hue-lime-band-hover: #292900;
-  --kira-hue-sky: #0490b8;
-  --kira-hue-sky-band: #001f2a;
-  --kira-hue-sky-band-hover: #00222f;
+  --kira-hue-red: #f88e8d;
+  --kira-hue-red-band: #3e1818;
+  --kira-hue-red-band-hover: #431c1b;
+  --kira-hue-teal: #00b2a7;
+  --kira-hue-teal-band: #012926;
+  --kira-hue-teal-band-hover: #042d2a;
+  --kira-hue-amber: #dba847;
+  --kira-hue-amber-band: #271c02;
+  --kira-hue-amber-band-hover: #2b2005;
+  --kira-hue-violet: #c09df6;
+  --kira-hue-violet-band: #271d3f;
+  --kira-hue-violet-band-hover: #2b2143;
+  --kira-hue-blue: #608cd2;
+  --kira-hue-blue-band: #071f3a;
+  --kira-hue-blue-band-hover: #0a223e;
+  --kira-hue-orange: #c8733f;
+  --kira-hue-orange-band: #3b1d04;
+  --kira-hue-orange-band-hover: #3f2008;
+  --kira-hue-magenta: #c26a9d;
+  --kira-hue-magenta-band: #311125;
+  --kira-hue-magenta-band-hover: #351428;
+  --kira-hue-green: #79c77d;
+  --kira-hue-green-band: #092a11;
+  --kira-hue-green-band-hover: #0d2e14;
+  --kira-hue-lime: #8b9425;
+  --kira-hue-lime-band: #232600;
+  --kira-hue-lime-band-hover: #262a02;
+  --kira-hue-sky: #39c1ef;
+  --kira-hue-sky-band: #002835;
+  --kira-hue-sky-band-hover: #042b39;
   --kira-hue-grey: var(--kira-fg-muted);
   --kira-hue-grey-band: var(--kira-bg-elevated);
   --kira-hue-grey-band-hover: var(--kira-bg-input);
 
-  /* Band recipe behind the hex above; no CSS reads these, the unit guard does. */
-  --kira-hue-band-l: 0.239;
-  --kira-hue-band-l-slope: 0.257;
-  --kira-hue-band-c: 0.108;
+  /* Hover band lift behind the hex above; no CSS reads it, the unit guard does. */
   --kira-hue-band-l-hover: 0.015;
-  --kira-hue-band-c-hover: 0.118;
 
   /* Task status palette: own family, never identity, never a tone. Chips are the ink tinted 16%
    * over the ground. Recipe oklch(L 0.21 h) clamped to sRGB. Editing point for every status

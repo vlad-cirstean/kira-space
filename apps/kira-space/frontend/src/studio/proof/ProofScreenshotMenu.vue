@@ -99,6 +99,8 @@ function fail(e: unknown): void {
 
 <template>
   <SplitButton
+    variant="title"
+    size="title-labelled"
     :tooltip="tooltip"
     :chevron-label="t('studio.proof.shot.more.aria')"
     chevron-testid="proof-shot-more"
@@ -108,7 +110,7 @@ function fail(e: unknown): void {
     data-testid="proof-shot"
     @click="shot[primary]()"
   >
-    <CodiconIcon :name="primary === 'copyAll' ? 'copy' : 'device-camera'" :size="13" />
+    <CodiconIcon :name="primary === 'copyAll' ? 'copy' : 'device-camera'" :size="16" />
     {{
       primary === 'copyAll'
         ? t('studio.proof.shot.copyAll.label')

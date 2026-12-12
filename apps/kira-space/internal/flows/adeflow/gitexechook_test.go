@@ -95,4 +95,16 @@ func TestGitExecHookLoginPath(t *testing.T) {
 		app.Contract(t, "git-exec-hook", "OpsService.Recent#hookFailed", []oplog.Record{*row},
 			flowharness.Mask("id", "startedAt", "durationMs", "repoRoot", "taskId"))
 	})
+
+	t.Run("a hook longer than the old cap completes", func(t *testing.T) {
+		// 1/120 scales the old 2 min cap to 1 s and the 20 min cap to 10 s.
+		app.W.DbMcp.ExecTimeCapScale = 1.0 / 120
+		t.Cleanup(func() { app.W.DbMcp.ExecTimeCapScale = 0 })
+		write(filepath.Join(hooks, "pre-commit"), "#!/usr/bin/env sh\nsleep 3\n")
+		stage("c.txt")
+		out := f.mustGit(t, "git -C "+path+" commit -m c")
+		if strings.Contains(out, "time cap") {
+			t.Fatalf("slow hook commit = %s, want no time cap", out)
+		}
+	})
 }

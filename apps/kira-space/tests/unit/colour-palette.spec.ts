@@ -22,21 +22,21 @@ const token = (name: string): string => {
 };
 const num = (name: string): number => Number.parseFloat(token(name));
 
-// OKLCH recipe per hue in TASK_HUES order: hue angle, ink lightness, ink chroma. Lightness
-// alternates dark and light between neighbours so close hues stay apart.
-const HUE_INK: readonly (readonly [number, number, number])[] = [
-  [24, 0.608, 0.136], // red
-  [186, 0.749, 0.107], // teal
-  [81, 0.606, 0.121], // amber
-  [311, 0.609, 0.139], // violet
-  [268, 0.763, 0.101], // blue
-  [50, 0.766, 0.091], // orange
-  [352, 0.762, 0.088], // magenta
-  [143, 0.607, 0.095], // green
-  [111, 0.753, 0.14], // lime
-  [226, 0.61, 0.116], // sky
+// OKLCH recipe per hue in TASK_HUES order: ink hue, lightness, chroma, then band hue, lightness,
+// chroma. Inks share one chroma and alternate dark and light between neighbours so close hues stay
+// apart; bands sit at the gamut floor or 0.06.
+const HUE: readonly (readonly [number, number, number, number, number, number])[] = [
+  [21.4, 0.76, 0.128, 22.9, 0.268, 0.06], // red
+  [187.2, 0.688, 0.12, 186.4, 0.255, 0.044], // teal
+  [80.4, 0.76, 0.127, 86.1, 0.235, 0.045], // amber
+  [301.3, 0.76, 0.13, 295.2, 0.262, 0.061], // violet
+  [259.3, 0.64, 0.116, 254.0, 0.236, 0.061], // blue
+  [50.4, 0.641, 0.126, 56.0, 0.266, 0.059], // orange
+  [345.5, 0.64, 0.127, 344.3, 0.235, 0.06], // magenta
+  [145.2, 0.76, 0.13, 147.9, 0.253, 0.06], // green
+  [114.1, 0.64, 0.13, 114.1, 0.256, 0.058], // lime
+  [225.5, 0.76, 0.13, 226.6, 0.257, 0.049], // sky
 ];
-const bandL = (inkL: number): number => num('hue-band-l') + num('hue-band-l-slope') * (inkL - 0.68);
 
 type Rgb = [number, number, number];
 const rgbOf = (hex: string): Rgb =>
@@ -212,23 +212,21 @@ describe('identity palette', () => {
       for (let k = 0; k < 3; k++)
         expect(Math.abs((got[k] as number) - (want[k] as number))).toBeLessThanOrEqual(1);
     };
-    HUE_INK.forEach(([h, L, C], i) => {
-      near(INK[i] as string, recipe(L, C, h));
-      near(TASK_BAND[i] as string, recipe(bandL(L), num('hue-band-c'), h));
-      near(
-        TASK_BAND_HOVER[i] as string,
-        recipe(bandL(L) + num('hue-band-l-hover'), num('hue-band-c-hover'), h),
-      );
+    HUE.forEach(([inkH, inkL, inkC, bandH, bandL, bandC], i) => {
+      near(INK[i] as string, recipe(inkL, inkC, inkH));
+      near(TASK_BAND[i] as string, recipe(bandL, bandC, bandH));
+      near(TASK_BAND_HOVER[i] as string, recipe(bandL + num('hue-band-l-hover'), bandC, bandH));
     });
   });
 
   test('inks, bands and 16% tints keep a clear distance for every task hue pair', () => {
     const tint16 = INK.map((ink) => tintOf(ink, bg));
     const names = [...TASK_HUES];
-    // CIEDE2000: ink pairs >= 20, rest and hover band pairs >= 11.
+    // CIEDE2000: ink pairs >= 20, rest and hover band pairs >= 10 (equal intensity caps bands
+    // near 9).
     expect(apart(INK, names, 20)).toBe('ok');
-    expect(apart(TASK_BAND, names, 11)).toBe('ok');
-    expect(apart(TASK_BAND_HOVER, names, 11)).toBe('ok');
+    expect(apart(TASK_BAND, names, 10)).toBe('ok');
+    expect(apart(TASK_BAND_HOVER, names, 10)).toBe('ok');
     expect(Math.min(...pairs(tint16))).toBeGreaterThanOrEqual(0.02);
   });
 
@@ -249,8 +247,15 @@ describe('identity palette', () => {
     for (const ink of INK) expect(contrast(ink, chrome)).toBeGreaterThanOrEqual(4.5);
     const cs = INK.map(chromaOf);
     const ls = INK.map((h) => oklab(h)[0]);
-    expect(Math.max(...cs) - Math.min(...cs)).toBeLessThanOrEqual(0.1);
-    expect(Math.max(...ls) - Math.min(...ls)).toBeLessThanOrEqual(0.16);
+    expect(Math.max(...cs) - Math.min(...cs)).toBeLessThanOrEqual(0.015);
+    expect(Math.max(...ls) - Math.min(...ls)).toBeLessThanOrEqual(0.125);
+  });
+
+  test('bands share one weight', () => {
+    const cs = TASK_BAND.map(chromaOf);
+    const ls = TASK_BAND.map((h) => oklab(h)[0]);
+    expect(Math.max(...cs) - Math.min(...cs)).toBeLessThanOrEqual(0.021);
+    expect(Math.max(...ls) - Math.min(...ls)).toBeLessThanOrEqual(0.035);
   });
 
   test('TASK_HUES order is the token block order and the Go slot order', () => {

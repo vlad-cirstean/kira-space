@@ -163,26 +163,54 @@ func (b *TaskBoard) SetBranchBase(ctx context.Context, args adewire.SetBranchBas
 	if live.Name != "" {
 		return invalid("the branch exists: use Change base, which rebases it")
 	}
-	entry, err := b.openRepo(ctx, live.CodeRepoID)
-	if err != nil {
-		return err
-	}
-	sc, err := b.baseCtxFor(ctx, entry, live.CodeRepoID)
-	if err != nil {
-		return err
-	}
-	t, err := b.resolveChoice(sc, &live, tc.nick[live.CodeRepoID], args.Base)
-	if err != nil {
-		return err
-	}
-	parents := []parentRef{{id: t.baseBranchID}, {repoID: live.CodeRepoID, name: t.base}}
-	if err := b.writeLinks(live.ID, parents, func() error {
-		return b.deps.Tasks.SetBranchBase(live.ID, t.base, t.baseBranchID, "")
-	}); err != nil {
+	if _, err := b.applyBaseChoice(ctx, live, tc.nick[live.CodeRepoID], func(*boardCtx) (adewire.BaseChoice, error) { return args.Base, nil }, nil, true); err != nil {
 		return err
 	}
 	b.notifyBoard()
 	return nil
+}
+
+// applyBaseChoice is the write core of a base change: it resolves the choice for row against the
+// repo, runs verify on the target, then stores it. choose reads the choice off the repo context;
+// verify may be nil. Without force, an unchanged base is not rewritten and only a pending change
+// clears.
+func (b *TaskBoard) applyBaseChoice(ctx context.Context, row model.AdeTaskBranch, nick string, choose func(*boardCtx) (adewire.BaseChoice, error), verify func(*gitsession.RepoEntry, *boardCtx, baseTarget) error, force bool) (*boardCtx, error) {
+	entry, err := b.openRepo(ctx, row.CodeRepoID)
+	if err != nil {
+		return nil, err
+	}
+	sc, err := b.baseCtxFor(ctx, entry, row.CodeRepoID)
+	if err != nil {
+		return nil, err
+	}
+	choice, err := choose(sc)
+	if err != nil {
+		return nil, err
+	}
+	t, err := b.resolveChoice(sc, &row, nick, choice)
+	if err != nil {
+		return nil, err
+	}
+	if verify != nil {
+		if err := verify(entry, sc, t); err != nil {
+			return nil, err
+		}
+	}
+	changed := force || t.base != row.Base || t.baseBranchID != row.BaseBranchID
+	switch {
+	case changed:
+		parents := []parentRef{{id: t.baseBranchID}, {repoID: row.CodeRepoID, name: t.base}}
+		if err := b.writeLinks(row.ID, parents, func() error {
+			return b.deps.Tasks.SetBranchBase(row.ID, t.base, t.baseBranchID, "")
+		}); err != nil {
+			return nil, err
+		}
+	case row.BasePendingFrom != "":
+		if err := b.deps.Tasks.ClearBasePending([]string{row.ID}); err != nil {
+			return nil, err
+		}
+	}
+	return sc, nil
 }
 
 func descendants(byID map[string]model.AdeTaskBranch, id string) map[string]bool {

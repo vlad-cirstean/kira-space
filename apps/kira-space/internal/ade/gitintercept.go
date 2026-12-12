@@ -107,6 +107,9 @@ func (g gitExec) RunGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []stri
 	if out.ExitCode == 0 && p.cmd.Op != execcmd.GitRead {
 		out.Notes = append(out.Notes, b.reconcileAfterGit(ctx, p, false)...)
 	}
+	if p.cmd.Op == execcmd.GitRebase {
+		out.Notes = append(out.Notes, b.afterRebase(ctx, p, out.ExitCode)...)
+	}
 	b.markStateDirty(p.tc.task.ID, true) // an exec call is agent activity; its effect shows in state.yaml
 	return out, nil
 }
@@ -146,6 +149,10 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 		if p.cmd.Op != execcmd.GitRead {
 			notes = append(notes, hooksOffNote)
 		}
+	}
+	if p.cmd.Op == execcmd.GitRebase {
+		// Config turns on the flags exec refuses on argv; either would move other branches.
+		args = append([]string{"-c", "rebase.updateRefs=false", "-c", "rebase.rebaseMerges=false"}, args...)
 	}
 	res, err := entry.RunGit(ctx, p.dir, args, env, kind)
 	if err != nil {
@@ -349,6 +356,10 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 		return b.gateSwitch(ctx, p, live)
 	case execcmd.GitBranchRename:
 		return b.gateRename(ctx, p, live)
+	case execcmd.GitRebase:
+		if err := b.gateRebase(ctx, p, live); err != nil {
+			return err
+		}
 	case execcmd.GitBranchDelete, execcmd.GitPushDelete:
 		if c.Op == execcmd.GitPushDelete {
 			if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
@@ -424,6 +435,53 @@ func (b *TaskBoard) gateSwitch(ctx context.Context, p *gitPlanned, live []model.
 		return errors.New(text)
 	}
 	return b.openCRRefusal(ctx, p, sb.Name, "switching")
+}
+
+// gateRebase lets a task rebase only its own unshared branch, checked out in its own worktree; the
+// mode forms skip the checkout check, git refuses when no rebase runs, and --abort also skips the
+// shared-branch rules.
+func (b *TaskBoard) gateRebase(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
+	sb := p.row
+	if sb == nil {
+		return errors.New("git rebase runs in a task worktree of your own branch")
+	}
+	if sb.Kind != model.AdeBranchKindMine {
+		return fmt.Errorf("the branch %s of %s on this task is not yours to change", sb.Name, p.nick)
+	}
+	if p.cmd.Mode != "abort" {
+		if sb.Adopted || countNamed(live, p.rec.ID, sb.Name) != 1 {
+			return fmt.Errorf("branch %s is shared with another row; it is never rebased here", sb.Name)
+		}
+		if text, err := b.reservedBranchText(ctx, p.rec.ID, sb.Name); err != nil {
+			return err
+		} else if text != "" {
+			return fmt.Errorf(reservedExistingText, sb.Name)
+		}
+	}
+	if p.cmd.Mode != "" {
+		b.dropStaleAgentRebase(ctx, p)
+	} else {
+		entry, err := b.openRepo(ctx, p.rec.ID)
+		if err != nil {
+			return err
+		}
+		inv, err := entry.BranchInventory(ctx)
+		if err != nil {
+			return err
+		}
+		if headIn(inv, p.dir) != sb.Name {
+			return fmt.Errorf("git rebase rebases the checked-out branch: run it in the root of the worktree that has %s checked out", sb.Name)
+		}
+	}
+	if text := b.rowBusyRefusal(ctx, *sb, "its branch is fixed"); text != "" {
+		return errors.New(text)
+	}
+	if text, err := b.otherWorkOn(p.call, *sb); err != nil {
+		return err
+	} else if text != "" {
+		return errors.New(text)
+	}
+	return nil
 }
 
 func (b *TaskBoard) openCRRefusal(ctx context.Context, p *gitPlanned, branch, what string) error {

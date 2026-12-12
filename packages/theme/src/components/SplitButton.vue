@@ -14,7 +14,7 @@ defineOptions({ inheritAttrs: false });
 const props = withDefaults(
   defineProps<{
     variant?: ButtonVariants['variant'];
-    size?: 'kira' | 'kira-lg';
+    size?: 'kira' | 'kira-lg' | 'title-labelled';
     disabled?: boolean;
     pending?: boolean;
     tooltip?: string;
@@ -24,6 +24,8 @@ const props = withDefaults(
   }>(),
   { variant: 'toolbar', size: 'kira', tooltip: undefined, chevronTestid: undefined },
 );
+
+const chevronSize = { kira: 'kira-icon', 'kira-lg': 'kira-lg', 'title-labelled': 'title' } as const;
 
 const open = defineModel<boolean>('open', { default: false });
 </script>
@@ -57,7 +59,7 @@ const open = defineModel<boolean>('open', { default: false });
       <DropdownMenuTrigger as-child>
         <Button
           :variant="variant"
-          :size="size === 'kira-lg' ? 'kira-lg' : 'kira-icon'"
+          :size="chevronSize[size]"
           :class="cn('rounded-l-none border-l-0 px-0.5', size === 'kira-lg' && 'w-control-lg')"
           :disabled="disabled || pending"
           :aria-label="chevronLabel"

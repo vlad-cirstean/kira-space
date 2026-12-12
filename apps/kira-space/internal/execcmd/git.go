@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 )
 
 // git.go: plain git in exec; a hand-written classifier, since a git verb's effect and legality
@@ -35,7 +34,8 @@ const (
 	GitPull         = "pull"
 	GitPush         = "push"
 	GitPushDelete   = "push.rm"
-	GitTree         = "tree" // any other command that moves HEAD, the index or the files of its folder
+	GitRebase       = "rebase" // rebase of the checked-out branch, start or --continue/--abort/--skip
+	GitTree         = "tree"   // any other command that moves HEAD, the index or the files of its folder
 )
 
 // GitCmd is one classified git command.
@@ -51,6 +51,9 @@ type GitCmd struct {
 	// start point; Names deleted refs.
 	Branch, From, Path, Remote string
 	Names                      []string
+	// Onto is a rebase's explicit target (--onto NEW, else UPSTREAM); empty for mode forms.
+	// Mode is "", "continue", "abort" or "skip".
+	Onto, Mode string
 	// preVerb counts argv elements before the verb (git, -C DIR, pager flags); flags records how
 	// each flag element parsed, for the card.
 	preVerb int
@@ -60,7 +63,9 @@ type GitCmd struct {
 }
 
 // Tree reports whether the command touches HEAD, the index or the files of the folder it runs in.
-func (g GitCmd) Tree() bool { return g.Op == GitTree || g.Op == GitSwitch || g.Op == GitPull }
+func (g GitCmd) Tree() bool {
+	return g.Op == GitTree || g.Op == GitSwitch || g.Op == GitPull || g.Op == GitRebase
+}
 
 // gitFlagRec is one parsed flag element: its canonical name and whether it took the next element.
 type gitFlagRec struct {
@@ -235,6 +240,7 @@ var gitVerbFlags = map[string]gitFlags{
 	"switch":      gf("", "--create/-c"),
 	"checkout":    gf("", "-b"),
 	"merge":       gf("--no-ff --squash --ff-only --abort", ""),
+	"rebase":      gf("--autostash --continue --abort --skip", "--onto"),
 	"cherry-pick": gf("--abort --continue", ""),
 	"revert":      gf("--abort --continue --no-edit", ""),
 	"branch": gf("--all/-a --remotes/-r --verbose/-v --show-current --move/-m --delete/-d -D --unset-upstream --no-merged",
@@ -299,6 +305,7 @@ var gitRenderer = Renderer{
 		{Names: []string{"switch"}, Effect: Write, Args: "BRANCH", Pos: []string{"branch"}, Max: -1},
 		{Names: []string{"checkout"}, Effect: Write, Args: "BRANCH | -- PATH...", Pos: []string{"branch"}, Max: -1},
 		{Names: []string{"merge"}, Effect: Write, Args: "REV", Pos: []string{"revision"}, Max: -1},
+		{Names: []string{"rebase"}, Effect: Write, Args: "UPSTREAM", Pos: []string{"revision"}, Max: -1},
 		{Names: []string{"cherry-pick"}, Effect: Write, Args: "REV...", Pos: []string{"revision"}, Max: -1},
 		{Names: []string{"revert"}, Effect: Write, Args: "REV...", Pos: []string{"revision"}, Max: -1},
 		{Names: []string{"stash"}, Subs: []string{"push", "apply", "pop", "branch"}, Effect: Write, Args: "[STASH|NEW]", Pos: []string{"stash"}, Max: -1},
@@ -316,7 +323,7 @@ var gitRenderer = Renderer{
 	}),
 	Notes:        gitNotes,
 	OutsideNotes: gitOutsideNotes,
-	Note:         "Never rewrites history: no reset, rebase, amend, force push, branch -f/-M. commit needs -m, pull needs --ff-only, clean needs -n or -f. No config or credential commands",
+	Note:         "Rebase only your own task branch (no -i, --exec); no reset, amend, force push, branch -f/-M. commit needs -m, pull --ff-only, clean -n or -f. No config or credential commands",
 }
 
 func init() {
@@ -328,7 +335,6 @@ func init() {
 		Target:      TargetName,
 		TargetLabel: "repository",
 		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Ask},
-		Timeout:     2 * time.Minute,
 	})
 }
 
@@ -379,7 +385,7 @@ func gitDispatch(g *GitCmd, rest []string) error {
 	switch v := g.Verb; v {
 	case "config", "credential", "credential-store", "credential-cache", "credential-manager", "credential-osxkeychain", "credential-manager-core":
 		return credential("git", "git "+v)
-	case "reset", "rebase", "filter-branch", "filter-repo", "replace", "update-ref", "prune", "notes", "gc", "symbolic-ref", "pack-refs", "fast-import":
+	case "reset", "filter-branch", "filter-repo", "replace", "update-ref", "prune", "notes", "gc", "symbolic-ref", "pack-refs", "fast-import":
 		return gitHistory(v)
 	case "reflog":
 		if len(rest) > 0 && (rest[0] == "expire" || rest[0] == "delete") {
@@ -402,6 +408,8 @@ func gitDispatch(g *GitCmd, rest []string) error {
 		return gitSwitch(g, rest)
 	case "merge":
 		return gitMerge(g, rest)
+	case "rebase":
+		return gitRebase(g, rest)
 	case "cherry-pick", "revert":
 		return gitPick(g, rest)
 	case "branch":
@@ -607,6 +615,136 @@ func gitMerge(g *GitCmd, rest []string) error {
 	g.set(GitTree, Write)
 	g.Argv = append([]string{"merge", "--no-edit"}, rest...)
 	return nil
+}
+
+// gitRebaseRefused maps a rebase flag the grammar never takes to its reason.
+var gitRebaseRefused = []struct {
+	flags []string
+	why   string
+}{
+	{[]string{"-i", "--interactive"}, "needs an editor"},
+	{[]string{"-x", "--exec"}, "runs shell commands"},
+	{[]string{"--root"}, "rewrites the whole history"},
+	{[]string{"--update-refs"}, "moves other branches"},
+	{[]string{"-r", "--rebase-merges"}, "is not supported"},
+	{[]string{"-s", "--strategy"}, "is not supported"},
+	{[]string{"-X", "--strategy-option"}, "is not supported"},
+	{[]string{"--fork-point", "--no-fork-point"}, "is not supported"},
+}
+
+// gitRebaseRefusedFlag reports whether arg spells flag f: exact, --f=v, or short with value.
+func gitRebaseRefusedFlag(arg, f string) bool {
+	if arg == f {
+		return true
+	}
+	if strings.HasPrefix(f, "--") {
+		return strings.HasPrefix(arg, f+"=")
+	}
+	return len(f) == 2 && len(arg) > 2 && arg[0] == '-' && arg[1] != '-' && arg[:2] == f
+}
+
+func gitRebaseScan(rest []string) error {
+	for _, r := range rest {
+		for _, rf := range gitRebaseRefused {
+			for _, f := range rf.flags {
+				if gitRebaseRefusedFlag(r, f) {
+					return gitRefuse("git rebase %s %s", f, rf.why)
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// gitRebaseMode returns the --continue/--abort/--skip flag set, refusing more than one.
+func gitRebaseMode(a gitArgs) (string, error) {
+	var mode string
+	for _, m := range []string{"continue", "abort", "skip"} {
+		if a.has(m) {
+			if mode != "" {
+				return "", gitRefuse("git rebase takes one of --continue, --abort, --skip")
+			}
+			mode = m
+		}
+	}
+	return mode, nil
+}
+
+// gitRebaseEffect validates the upstream and --onto targets and returns the strongest effect.
+func gitRebaseEffect(a gitArgs) (Effect, error) {
+	switch {
+	case len(a.after) > 0:
+		return Write, gitRefuse("git rebase takes no path")
+	case len(a.pos) == 0:
+		return Write, gitRefuse("git rebase needs an upstream to rebase onto")
+	case len(a.pos) > 1:
+		return Write, gitRefuse("git rebase takes one upstream; it acts on the checked-out branch, never checks out another")
+	}
+	effect := Write
+	targets := []string{a.pos[0]}
+	if a.has("onto") {
+		targets = append(targets, a.val("onto"))
+	}
+	for _, r := range targets {
+		e, err := gitRebaseTarget(r)
+		if err != nil {
+			return Write, err
+		}
+		if e == Destructive {
+			effect = Destructive
+		}
+	}
+	return effect, nil
+}
+
+func gitRebase(g *GitCmd, rest []string) error {
+	if err := gitRebaseScan(rest); err != nil {
+		return err
+	}
+	a, err := gitVerbFlags["rebase"].parse(g, "rebase", rest)
+	if err != nil {
+		return err
+	}
+	mode, err := gitRebaseMode(a)
+	if err != nil {
+		return err
+	}
+	if mode != "" {
+		if len(a.pos) > 0 || len(a.after) > 0 || len(a.f) > 1 {
+			return gitRefuse("git rebase --%s takes no other argument", mode)
+		}
+		g.Mode = mode
+		g.set(GitRebase, Write)
+		return nil
+	}
+	effect, err := gitRebaseEffect(a)
+	if err != nil {
+		return err
+	}
+	g.Onto = a.pos[0]
+	if a.has("onto") {
+		g.Onto = a.val("onto")
+	}
+	g.set(GitRebase, effect)
+	return nil
+}
+
+// reGitSha spells an object id, which can also be a branch name: it asks rather than refuses.
+var reGitSha = regexp.MustCompile(`^[0-9a-fA-F]{4,64}$`)
+
+// gitRebaseTarget classifies a rebase target. A relative spelling (HEAD~1, @{1}) or HEAD can drop
+// commits of the branch like reset --hard, so it is refused; an object id asks.
+func gitRebaseTarget(s string) (Effect, error) {
+	if err := gitRev(s); err != nil {
+		return Write, err
+	}
+	if s == "HEAD" || s == "@" || strings.ContainsAny(s, "~^@{:+*") {
+		return Write, gitRefuse("git rebase target %q is not a branch; it could drop commits, and history on a branch is never rewritten", s)
+	}
+	if reGitSha.MatchString(s) {
+		return Destructive, nil
+	}
+	return Write, nil
 }
 
 func gitPick(g *GitCmd, rest []string) error {
@@ -1092,7 +1230,7 @@ func gitPush(g *GitCmd, rest []string) error {
 // gitMeta names a value flag's value in the grammar; the default is VAL.
 var gitMeta = map[string]string{
 	"message": "MSG", "max-count": "N", "since": "DATE", "author": "A", "grep": "P", "format": "FMT", "unified": "N",
-	"L": "N,M", "create": "B", "b": "B", "source": "REV", "e": "P", "contains": "REV", "merged": "REV", "set-upstream-to": "UP",
+	"L": "N,M", "create": "B", "b": "B", "source": "REV", "e": "P", "contains": "REV", "merged": "REV", "set-upstream-to": "UP", "onto": "REV",
 }
 
 // grammar renders the table as optional flags: the short spelling when there is one.

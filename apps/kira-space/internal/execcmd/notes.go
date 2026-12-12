@@ -90,7 +90,7 @@ var gitRanks = map[string]Rank{
 	"include-untracked": RankTarget,
 	"message":           RankInput, "e": RankInput, "source": RankInput, "create": RankInput, "b": RankInput, "move": RankInput,
 	"set-upstream-to": RankInput, "unset-upstream": RankInput, "list": RankInput, "abort": RankInput,
-	"continue": RankInput, "no-ff": RankInput, "squash": RankInput, "ff-only": RankInput,
+	"continue": RankInput, "skip": RankInput, "onto": RankInput, "autostash": RankMisc, "no-ff": RankInput, "squash": RankInput, "ff-only": RankInput,
 	"force": RankEffect, "D": RankEffect, "delete": RankEffect, "x": RankEffect, "d": RankEffect, "dry-run": RankEffect,
 	"short": RankOutput, "branch": RankOutput, "porcelain": RankOutput, "stat": RankOutput, "name-only": RankOutput,
 	"word-diff": RankOutput, "unified": RankOutput, "oneline": RankOutput, "patch": RankOutput, "graph": RankOutput,

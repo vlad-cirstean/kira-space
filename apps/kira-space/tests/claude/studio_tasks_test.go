@@ -143,7 +143,7 @@ func TestStudioMcpTasksThroughClaude(t *testing.T) {
 		srv := flowharness.HTTP(t)
 		rules := []execrules.Rule{{Action: execcmd.Allow, Tool: "curl", Verbs: []string{"*"}, Targets: []string{"*"}, Effects: []string{"*"}}}
 		app, cfg := execApp(t, fakeagent.Scenario{}, rules, nil)
-		app.WriteAPIFile(t, "dev.environment.yaml", []byte("name: Dev\ncolor: green\nvariables:\n"+
+		app.WriteEnvironmentFile(t, "dev.environment.yaml", []byte("name: Dev\ncolor: green\nvariables:\n"+
 			"  - name: base_url\n    value: "+srv.URL+"\n    agent: true\n"+
 			"  - name: token\n    value: tok-real-claude-1\n    agent: true\n"))
 		r := runStudioTask(t, app, cfg,

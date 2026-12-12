@@ -1,0 +1,69 @@
+{
+  "AdeTaskService.Sessions#mixed": {
+    "sessions": [
+      {
+        "activity": "",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "mode": "tui",
+        "provider": "claude",
+        "purpose": "",
+        "resumes": "<masked>",
+        "runId": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "running",
+        "stepId": "<masked>",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": false
+      },
+      {
+        "activity": "working",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "mode": "headless",
+        "provider": "claude",
+        "purpose": "",
+        "resumes": "<masked>",
+        "runId": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "running",
+        "stepId": "<masked>",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": false
+      },
+      {
+        "activity": "idle",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "mode": "headless",
+        "provider": "claude",
+        "purpose": "",
+        "resumes": "<masked>",
+        "runId": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "stopped",
+        "stepId": "<masked>",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": true
+      }
+    ]
+  }
+}

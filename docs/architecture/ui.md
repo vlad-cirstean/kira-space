@@ -149,7 +149,7 @@ Frontend structure: windows, workbench, editors, grids, state.
 - `useAutomationOps` merges them into the panel list. Cancel maps to Stop (running) or Decline (waiting); the menu adds Copy for agent, Open run, Resume and Run again. A waiting run shows its state in the command cell, not the status cell, so Cancel stays reachable.
 - `opLogMatches` is the one filter predicate for op rows and script run rows. Clear sets `clearedAt`; script runs started before it stay hidden in that window.
 - `AutomationsModuleContext.showOperations` opens the Operations dock; the Runs panel's empty state links to it.
-- The status bar running-ops widget (`RunningOpsStatusItem.vue`, `workbench.statusBar.ops`) lists every running panel row with a Stop per row: op-log records with status running (not `visibleOps`, so panel filters never hide running work) plus live script runs. Space skips `background` rows and disables Stop when `cancellable` is false.
+- The status bar running-ops widget (`RunningOpsStatusItem.vue`, `workbench.statusBar.ops`) lists every running panel row with a Stop per row: op-log records with status running (not `visibleOps`, so panel filters never hide running work) plus live script runs. Its glyph is `ICON.runs`, the Runs mode tab's, static. Space skips `background` rows and disables Stop when `cancellable` is false.
 - No Kira-Studio import (MonacoHost, a connections store, kira-studio) may reach the shared package; this was verified by a closing-audit grep in P132 Part 1 §7.
 
 - WorkbenchShell.vue (shared) always mounts #dock; hasDock is removed, opsVisible/opsHeight are required props, and the status bar is always mt-1.

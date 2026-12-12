@@ -48,8 +48,8 @@ const pct = (w: UsageWindow | null) => Math.round(w?.usedPercent ?? 0);
 // The bar lists each reported window, the five-hour one first.
 function headline(snap: { fiveHour: UsageWindow | null; sevenDay: UsageWindow | null }): string {
   const parts = [
-    snap.fiveHour && `Five-hour ${pct(snap.fiveHour)}%`,
-    snap.sevenDay && `Weekly ${pct(snap.sevenDay)}%`,
+    snap.fiveHour && `5h ${pct(snap.fiveHour)}%`,
+    snap.sevenDay && `7d ${pct(snap.sevenDay)}%`,
   ];
   return parts.filter(Boolean).join(' \u00b7 ');
 }
@@ -67,7 +67,7 @@ test('shows both windows, and the tooltip lists both reset times and the source'
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23.4, 41.2)));
-  await expect(text(page)).toHaveText('Five-hour 23% \u00b7 Weekly 41%');
+  await expect(text(page)).toHaveText('5h 23% \u00b7 7d 41%');
   await expect(item(page)).toHaveAttribute(
     'aria-label',
     'Usage limits: Five-hour 23% and Weekly 41%',
@@ -124,27 +124,16 @@ test('contract: one window only shows only that window', async ({ relaunch }) =>
   await expect(text(page)).toHaveText(headline(snap));
 });
 
-test('the usage item sits in the right group before the metrics, with the dashboard icon', async ({
+test('the usage item sits in the left group right after the environment, with the dashboard icon', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
-  await emitWailsEvent(page, IPC.appMetrics, {
-    cpuPercent: 3.4,
-    memoryBytes: 512 * 1024 * 1024,
-    logicalCPUs: 8,
-    processCount: 1,
-    app: { cpuPercent: 3.4, memoryBytes: 512 * 1024 * 1024, processCount: 1 },
-    agents: { cpuPercent: 0, memoryBytes: 0, processCount: 0 },
-    scripts: { cpuPercent: 0, memoryBytes: 0, processCount: 0 },
-  });
-  const metrics = page.locator('[data-testid="app-metrics"]');
-  await expect(metrics).toBeVisible();
+  const left = page.locator('[data-testid="status-bar-left"] [data-testid="agent-usage-status"]');
+  await expect(left).toBeVisible();
+  const env = await page.locator('[data-testid="status-environment"]').boundingBox();
   const usage = await item(page).boundingBox();
-  const metricsBox = await metrics.boundingBox();
-  const viewport = page.viewportSize();
-  if (!(usage && metricsBox && viewport)) throw new Error('status bar item not laid out');
-  expect(usage.x).toBeGreaterThanOrEqual(viewport.width / 2);
-  expect(usage.x + usage.width).toBeLessThanOrEqual(metricsBox.x);
+  if (!(env && usage)) throw new Error('status bar item not laid out');
+  expect(usage.x).toBeGreaterThanOrEqual(env.x + env.width);
   await expect(item(page).locator('.codicon-dashboard')).toHaveCount(1);
 });
 
@@ -152,7 +141,7 @@ test('warns at 80 percent and errors at 95 percent', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(85, 10)));
   await expect(item(page)).toHaveAttribute('data-tone', 'warn');
   await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 97));
-  await expect(text(page)).toHaveText('Five-hour 85% \u00b7 Weekly 97%');
+  await expect(text(page)).toHaveText('5h 85% \u00b7 7d 97%');
   await expect(item(page)).toHaveAttribute('data-tone', 'error');
 });
 
@@ -184,9 +173,9 @@ test('shows unavailable when the read fails', async ({ relaunch }) => {
 
 test('a pushed snapshot replaces the shown values', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(10, 20)));
-  await expect(text(page)).toHaveText('Five-hour 10% \u00b7 Weekly 20%');
+  await expect(text(page)).toHaveText('5h 10% \u00b7 7d 20%');
   await emitWailsEvent(page, IPC.agentUsage, snapshot(30, 40));
-  await expect(text(page)).toHaveText('Five-hour 30% \u00b7 Weekly 40%');
+  await expect(text(page)).toHaveText('5h 30% \u00b7 7d 40%');
 });
 
 test('hidden while the setting is off', async ({ relaunch }) => {

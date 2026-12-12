@@ -8,6 +8,7 @@ import UpdateAvailableItem from '@workbench/components/UpdateAvailableItem.vue';
 import EnvironmentStatusItem from '@workbench/environments/EnvironmentStatusItem.vue';
 import { type RunningOpItem, useRunningAutomationItems } from '@workbench/state/runningOps';
 import { computed } from 'vue';
+import AdeAgentsStatusItem from '../ade/v2/status/AdeAgentsStatusItem.vue';
 import { useAppMetricsStore } from '../state/appMetrics';
 import { useAppUpdateStore } from '../state/appUpdate';
 import { useModeStore } from '../state/mode';
@@ -72,13 +73,14 @@ const items = computed(() => [...opItems.value, ...automationItems.value]);
         @open="appUpdateStore.openUpdateDialog()"
       />
       <EnvironmentStatusItem />
-    </template>
-    <template #right>
-      <RunningOpsStatusItem :items="items" @open="automations.showOperations()" />
       <!-- Agent usage limits, ADE module only, for a provider that reports them. -->
       <AgentUsageItem
         v-if="modeStore.active === 'ade' && settingsStore.agent.usageEnabled && agentInfo.usage"
       />
+    </template>
+    <template #right>
+      <AdeAgentsStatusItem />
+      <RunningOpsStatusItem :items="items" @open="automations.showOperations()" />
       <AppMetricsItem :sample="appMetricsStore.sample" :app-name="appUpdateStore.appName" />
     </template>
   </StatusBarBase>

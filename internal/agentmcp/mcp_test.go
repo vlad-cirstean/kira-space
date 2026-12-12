@@ -144,6 +144,10 @@ func (f *fakeSpace) DeclareRepos(_ context.Context, task string, repos []string)
 	return TaskInfo{Title: "t-" + task, Repos: []TaskRepo{}, Registered: []RegisteredRepo{}}, nil
 }
 
+func (f *fakeSpace) SetAgentBase(ctx context.Context, call SpaceCall, args SetBaseArgs) (SetBaseResult, error) {
+	return SetBaseResult{Repo: args.Repo, Branch: args.Branch, Base: args.Base}, nil
+}
+
 func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {
 	f.rec("remove|" + call.TaskID + "|" + args.Repo + "/" + args.Branch + "|" + args.Worktree)
 	switch args.Repo {
@@ -369,11 +373,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 342},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 342},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 723},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 379},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 379},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 760},
 		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 377},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 378},
+		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 415},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

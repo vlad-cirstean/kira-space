@@ -68,6 +68,7 @@ func ownKind(kind string) string {
 }
 
 func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
+	defer b.forgetAgentRebase(old.ID)
 	lb, linked, err := b.linkedBranchOf(ctx, old)
 	if err != nil {
 		return nil, err

@@ -19,6 +19,10 @@ var (
 // DefaultTimeout caps a command no entry covers (an outside-subset run).
 const DefaultTimeout = 30 * time.Minute
 
+// GitTimeout caps an exec git run. Hooks run test suites; cap plus the 10 min approval wait stays
+// under harness.MCPCallTimeout (35 min), else the agent CLI cuts the call and git dies.
+const GitTimeout = 20 * time.Minute
+
 // FollowTimeoutDefault caps a follow form (logs -f, --watch, port-forward).
 const FollowTimeoutDefault = 30 * time.Minute
 
@@ -34,7 +38,7 @@ var timeCaps = map[string]timeCap{
 	"kubectl": {Timeout: 10 * time.Minute, FollowTimeout: FollowTimeoutDefault, Follow: kubectlFollow},
 	"docker":  {Timeout: 10 * time.Minute, FollowTimeout: FollowTimeoutDefault, Follow: dockerFollow},
 	"gh":      {Timeout: 2 * time.Minute, FollowTimeout: FollowTimeoutDefault, Follow: ghFollow},
-	"git":     {Timeout: 2 * time.Minute},
+	"git":     {Timeout: GitTimeout},
 	"curl":    {Timeout: 5 * time.Minute},
 }
 

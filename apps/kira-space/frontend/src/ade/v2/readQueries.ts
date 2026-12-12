@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/vue-query';
+import { type Hue, hueOfSlot } from '@theme/colour';
 import type { MaybeRefOrGetter } from 'vue';
 import { computed, toValue } from 'vue';
 import { useAdeReader } from './reader';
@@ -35,6 +36,15 @@ export function useTaskHostId(taskId: () => string) {
   return computed(
     () => board.data.value?.tasks.find((x) => x.id === taskId())?.hostId || undefined,
   );
+}
+
+/** A live task's band hue; null for an archived or unknown task or before the board loads. */
+export function useTaskHue(taskId: () => string | null | undefined) {
+  const board = useBoard();
+  return computed<Hue | null>(() => {
+    const task = board.data.value?.tasks.find((x) => x.id === taskId());
+    return task ? hueOfSlot(task.color) : null;
+  });
 }
 
 const NO_HISTORY: HistoryEntry[] = [];

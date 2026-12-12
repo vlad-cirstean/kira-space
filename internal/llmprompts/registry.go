@@ -402,6 +402,7 @@ var (
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: args {opId}: call to stop a running operation you started (state.yaml operations).`)
 	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: args {remote?}: call instead of git fetch.`)
 	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: args {force?}: call instead of git push.`)
+	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: args {repo?, branch?, base}: call after rebasing onto another base without exec git. Kira checks the branch holds it.`)
 	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: args {id, reply, resolved?}: call once per review comment you answered.`)
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: args {status, reason?, conflictedFiles?, lastGitError?, tried?}: call once, when the step's work and handover draft are done; applies your latest task file edits first. Status values: see the step prompt.`)
 )

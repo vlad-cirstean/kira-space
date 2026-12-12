@@ -11972,6 +11972,15 @@
         "placeholder": "Search commands"
       }
     },
+    "statusBar": {
+      "agents": {
+        "aria": "Running agents: {summary}",
+        "open": {
+          "hint": "Click to show all sessions."
+        },
+        "title": "Running agents"
+      }
+    },
     "windowClose": {
       "discard": {
         "body": "{count} file has unsaved changes. Closing the window discards it. | {count} files have unsaved changes. Closing the window discards them.",
@@ -15524,6 +15533,9 @@
           "aria": "Image: {description}"
         }
       },
+      "kind": {
+        "label": "Proof"
+      },
       "markdown": {
         "invalid": {
           "title": "The markdown couldn’t be shown"
@@ -15539,7 +15551,6 @@
         "label": "Resize sessions list"
       },
       "session": {
-        "aria": "Proof",
         "empty": {
           "emptyHint": "This proof no longer exists."
         },

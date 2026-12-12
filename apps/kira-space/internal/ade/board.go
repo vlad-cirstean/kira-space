@@ -212,23 +212,26 @@ type TaskBoard struct {
 	tailRunning    map[string]int
 	remoteSlots    map[string]chan struct{}
 	sandboxTargets sync.Map
-	byGitRepoID    map[string]string // gitclient RepoID to codeRepoID, set on open
-	gitRepoIDOf    map[string]string // codeRepoID to gitclient RepoID
-	caches         map[string]*repoCaches
-	rebase         map[string]*rebaseCache
-	boardTimer     *time.Timer
-	recon          reconSched   // debounced reconcile per repo
-	nextWT         sync.Map     // fresh folder offered per worktree parent dir
-	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
-	bcache         boardCache
-	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
-	repoCfg        repoConfigCache
-	facts          boardFacts
-	wfMemo         *ttlcache.Cache[string, wfMemoEntry]
-	ops            singleflight.Group // identical in-flight operations join
-	refreshTails   sync.WaitGroup     // background tails of Refresh calls
-	history        historyMemo
-	updates        *updateWatcher
+	// agentRebase holds rowID to the target of an exec rebase stopped on conflicts; a restart drops
+	// it, and state branch.base records the base then.
+	agentRebase  sync.Map
+	byGitRepoID  map[string]string // gitclient RepoID to codeRepoID, set on open
+	gitRepoIDOf  map[string]string // codeRepoID to gitclient RepoID
+	caches       map[string]*repoCaches
+	rebase       map[string]*rebaseCache
+	boardTimer   *time.Timer
+	recon        reconSched   // debounced reconcile per repo
+	nextWT       sync.Map     // fresh folder offered per worktree parent dir
+	boardSched   boardChanges // changes the debounced scheduleBoard timer will announce
+	bcache       boardCache
+	artHost      artifactHost // last host kind per repo; Artifacts confirm jobs
+	repoCfg      repoConfigCache
+	facts        boardFacts
+	wfMemo       *ttlcache.Cache[string, wfMemoEntry]
+	ops          singleflight.Group // identical in-flight operations join
+	refreshTails sync.WaitGroup     // background tails of Refresh calls
+	history      historyMemo
+	updates      *updateWatcher
 
 	files *detailsFiles // nil without FilesDir and TaskFiles
 
