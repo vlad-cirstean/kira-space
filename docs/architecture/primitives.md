@@ -30,6 +30,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Path match and glob | `lib:path/filepath` | `path-glob` | Path compare or match; never `strings.HasPrefix` on a path |
 | Polling | `lib:@vueuse/core` | `polling` | Repeating timer: `useIntervalFn`, `useTimeoutPoll` |
 | Quote and escape | `lib:strconv` | `quote-escape` | Go string quoting |
+| Real claude test model | `apps/kira-space/tests/claude/helpers_test.go` | - | Any real claude run in a test: `claudeModel`; never a model literal (check-conventions N24) |
 | Resize and intersection observers | `lib:@vueuse/core` | `resize-observe` | Any observer |
 | Retry with backoff | `lib:github.com/cenkalti/backoff/v5` | `retry` | Any retry loop |
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
