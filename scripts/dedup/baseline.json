@@ -1,5 +1,5 @@
 {
-  "base": "5534950d2142c1c6482ed825af3b43d258ee59e6",
+  "base": "5523316a9dcbb2f3a2734e1d832fb749f1bd5a35",
   "metrics": {
     "family.abort": 76,
     "family.cache": 121,
@@ -28,13 +28,13 @@
     "family.spawn": 57,
     "family.sql-ident": 9,
     "family.storage-sync": 5,
-    "family.tree": 14,
+    "family.tree": 13,
     "family.truncate": 62,
     "family.url": 56,
     "family.virtualization": 9,
     "go.prod": 723,
     "go.test": 336,
     "ts.prod": 3464,
-    "ts.test": 15394
+    "ts.test": 15369
   }
 }

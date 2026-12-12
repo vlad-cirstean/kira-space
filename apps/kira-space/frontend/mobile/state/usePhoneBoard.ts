@@ -209,7 +209,6 @@ export const usePhoneBoard = createSharedComposable(() => {
             blocked,
             branches,
             sessions: taskSessions,
-            hasChildren: parents.has(task.id),
           })?.action ?? null,
         moves: stepMoves(
           blocks,

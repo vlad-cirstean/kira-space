@@ -115,6 +115,7 @@ function writeReply(path: string, body: string): unknown {
   if (path === '/api/ade/tasks/step') return { taskId: args.taskId, stepId: args.stepId };
   if (path === '/api/ade/tasks/status')
     return { taskId: args.taskId, status: args.status, waitingOn: args.waitingOn };
+  if (path === '/api/ade/tasks/done') return { taskId: args.taskId, done: args.done };
   if (path === '/api/ade/tasks/run') return { runIds: ['run-new'] };
   if (path === '/api/ade/tasks/launch') return { sessionId: 'sp22' };
   const session = /^\/api\/agent\/sessions\/([^/]+)\/(send|take-over)$/.exec(path);

@@ -3097,6 +3097,9 @@
       "hideSearch": {
         "label": "Hide search"
       },
+      "markDone": {
+        "label": "Mark done"
+      },
       "next": {
         "label": "Next"
       },
@@ -3144,6 +3147,9 @@
       },
       "rename": {
         "label": "Rename"
+      },
+      "reopen": {
+        "label": "Reopen"
       },
       "reset": {
         "label": "Reset"
@@ -5949,9 +5955,6 @@
         "open": {
           "aria": "Open {path} {line}"
         },
-        "reopen": {
-          "label": "Reopen"
-        },
         "state": {
           "addressed": {
             "label": "Addressed"
@@ -7015,7 +7018,6 @@
         "error": "Couldn’t load the plan."
       },
       "markDoneConfirm": {
-        "confirm": "Mark done",
         "title": "Mark done?"
       },
       "moveBackConfirm": {
@@ -7845,10 +7847,6 @@
         "notMerging": {
           "label": "Not merging"
         },
-        "passDone": {
-          "label": "Pass done",
-          "tooltip": "Pass finished, ready for the next one"
-        },
         "reviewChoice": {
           "createFirst": {
             "tooltip": "Create the branch first"
@@ -7899,8 +7897,7 @@
             "tooltip": "Ends the workflow after {step}"
           },
           "nextPass": {
-            "label": "Run next pass",
-            "tooltip": "Starts the next pass at {step}"
+            "label": "Run next pass"
           },
           "resume": {
             "label": "Resume {step}",
@@ -7934,6 +7931,9 @@
         },
         "taskBlocked": {
           "tooltip": "A run or worktree setup failed or is stuck"
+        },
+        "taskDone": {
+          "tooltip": "Marked done"
         },
         "taskMenu": {
           "branchNames": {

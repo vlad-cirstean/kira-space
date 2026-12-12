@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
@@ -224,6 +225,31 @@ func (s *Server) handleTaskStatus(w http.ResponseWriter, r *http.Request, d repo
 		auditAdd(r, "task", req.TaskID, "status", req.Status)
 		t, err := wr.SetTaskStatus(ctx, req.TaskID, req.Status, req.WaitingOn)
 		return taskStatusResult{TaskID: t.ID, Status: t.Status, WaitingOn: t.WaitingOn}, err
+	})(w, r, d)
+}
+
+// taskDoneRequest marks a task done or open again; done is a pointer so a body without it is
+// refused.
+type taskDoneRequest struct {
+	TaskID string `json:"taskId"`
+	Done   *bool  `json:"done"`
+}
+
+type taskDoneResult struct {
+	TaskID string `json:"taskId"`
+	Done   bool   `json:"done"`
+}
+
+var errDoneFields = errors.New("taskId and done are required")
+
+func (s *Server) handleTaskDone(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskDoneRequest) (taskDoneResult, error) {
+		if req.TaskID == "" || req.Done == nil {
+			return taskDoneResult{}, badRequest(errDoneFields)
+		}
+		auditAdd(r, "task", req.TaskID, "done", strconv.FormatBool(*req.Done))
+		t, err := wr.SetTaskDone(ctx, req.TaskID, *req.Done)
+		return taskDoneResult{TaskID: t.ID, Done: t.Done}, err
 	})(w, r, d)
 }
 

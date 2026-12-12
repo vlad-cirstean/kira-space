@@ -57,6 +57,16 @@ async function saveStatus(): Promise<void> {
   );
 }
 
+function toggleDone(): void {
+  void surface.run(() =>
+    writes.setTaskDone.mutateAsync({
+      taskId: props.task.task.id,
+      done: !props.task.task.done,
+      key: newIntentKey(),
+    }),
+  );
+}
+
 function shelve(shelf: 'later' | 'backlog'): void {
   void surface.run(() =>
     writes.shelveTask.mutateAsync({
@@ -131,6 +141,12 @@ function shelve(shelf: 'later' | 'backlog'): void {
         }}</Button
       >
     </form>
+
+    <div v-if="task.task.kind !== 'review'" class="flex flex-wrap gap-2">
+      <Button size="touch" variant="dialog" data-testid="task-done" @click="toggleDone">
+        {{ task.task.done ? t('common.action.reopen.label') : t('common.action.markDone.label') }}
+      </Button>
+    </div>
 
     <div v-if="shelves.length" class="flex flex-wrap gap-2">
       <Button

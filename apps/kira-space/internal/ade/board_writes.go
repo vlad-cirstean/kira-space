@@ -283,6 +283,11 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			return adewire.Task{}, err
 		}
 	}
+	if p.Done != nil {
+		if err := b.setDoneByHand(args.TaskID, *p.Done); err != nil {
+			return adewire.Task{}, err
+		}
+	}
 	task, err := b.deps.Tasks.UpdateTask(args.TaskID, patch)
 	b.touchHistory()
 	if err != nil {

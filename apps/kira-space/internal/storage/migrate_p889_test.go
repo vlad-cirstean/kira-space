@@ -110,3 +110,36 @@ func TestMigration0133StatusText(t *testing.T) {
 		}
 	}
 }
+
+// 0134 marks a task finished by the old engine (entry step "done") as done.
+func TestMigration0134Done(t *testing.T) {
+	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	all, err := migrations.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 134)); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO ade_tasks (id, kind, color, created_at, entry_step_id) VALUES ('fin', 'task', 0, 1, 'done')`,
+		`INSERT INTO ade_tasks (id, kind, color, created_at, entry_step_id) VALUES ('mid', 'task', 0, 1, 'build')`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	if err := sqlitex.Migrate(db, all); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[string]bool{"fin": true, "mid": false} {
+		var done bool
+		if err := db.QueryRow(`SELECT done_at IS NOT NULL FROM ade_tasks WHERE id = ?`, id).Scan(&done); err != nil || done != want {
+			t.Errorf("%s done = %v, %v, want %v", id, done, err, want)
+		}
+	}
+}

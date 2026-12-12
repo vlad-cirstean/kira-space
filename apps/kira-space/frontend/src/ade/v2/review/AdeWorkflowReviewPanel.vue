@@ -248,7 +248,7 @@ const stateLabel = (c: ReviewComment): string =>
             <CodiconIcon :name="c.state === 'addressed' ? 'issue-reopened' : 'check'" :size="13" />
             {{
               c.state === 'addressed'
-                ? t('git.review.comments.reopen.label')
+                ? t('common.action.reopen.label')
                 : t('git.review.comments.markAddressed.label')
             }}
           </Button>

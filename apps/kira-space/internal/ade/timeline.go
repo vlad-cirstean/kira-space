@@ -103,6 +103,13 @@ type timelineView struct {
 // inUse reports that the orchestrator already uses the step list or step marks.
 func (v timelineView) inUse() bool { return v.hasStepsList || v.enters > 0 }
 
+// pending reports a step still to do: pending, partial or added.
+func (v timelineView) pending() bool {
+	return slices.ContainsFunc(v.steps, func(s adewire.TimelineStep) bool {
+		return s.Mark == adewire.MarkPending || s.Mark == adewire.MarkAdded || s.Mark == adewire.MarkPartial
+	})
+}
+
 // substepNames is the names of a step's substeps on the rail.
 func (v timelineView) substepNames(step string) []string {
 	var names []string

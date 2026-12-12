@@ -88,7 +88,7 @@ var (
 		kiraschema.AdeTasks.JiraKey, kiraschema.AdeTasks.JiraURL, kiraschema.AdeTasks.HostURL, kiraschema.AdeTasks.WorkflowID,
 		kiraschema.AdeTasks.EntryStepID, kiraschema.AdeTasks.SinceJSON, kiraschema.AdeTasks.WorkflowJSON,
 		kiraschema.AdeTasks.WorkflowHash, kiraschema.AdeTasks.Est, kiraschema.AdeTasks.Color, kiraschema.AdeTasks.CreatedAt,
-		kiraschema.AdeTasks.ArchivedAt,
+		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.DoneAt,
 		kiraschema.AdeTasks.ParentID, kiraschema.AdeTasks.HostID,
 	}
 	adeTaskBranchInsertColumns = []string{
@@ -147,9 +147,9 @@ func nullIntPtr(n sql.NullInt64) *int {
 func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	var t model.AdeTask
 	var since, workflow, parent, host sql.NullString
-	var archived sql.NullInt64
+	var archived, done sql.NullInt64
 	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL, &t.WorkflowID,
-		&t.EntryStepID, &since, &workflow, &t.WorkflowHash, &t.Est, &t.Color, &t.CreatedAt, &archived,
+		&t.EntryStepID, &since, &workflow, &t.WorkflowHash, &t.Est, &t.Color, &t.CreatedAt, &archived, &done,
 		&parent, &host); err != nil {
 		return model.AdeTask{}, err
 	}
@@ -157,6 +157,7 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	t.SinceJSON = since.String
 	t.WorkflowJSON = workflow.String
 	t.ArchivedAt = nullInt64Ptr(archived)
+	t.DoneAt = nullInt64Ptr(done)
 	return t, nil
 }
 
@@ -1507,6 +1508,9 @@ func (r *AdeTaskRepo) SetEntryStep(taskID, stepID string, since map[string]int, 
 		}
 		fromName, now = handoff.FromStepName, handoff.Now
 	}
+	if _, err := setDoneTx(tx, r.Dialect, taskID, stepID == entryDone, now); err != nil {
+		return err
+	}
 	if stepID == entryDone {
 		// The run that ended the last automatic step already mirrored this finish.
 		mirrored := false
@@ -1522,6 +1526,57 @@ func (r *AdeTaskRepo) SetEntryStep(taskID, stepID string, since map[string]int, 
 		}
 	}
 	return tx.Commit()
+}
+
+// setDoneTx sets or clears done_at and reports that it changed.
+func setDoneTx(tx *sql.Tx, d sqlb.Dialect, taskID string, done bool, now int64) (bool, error) {
+	tk := kiraschema.AdeTasks
+	var cur sql.NullInt64
+	q := d.Select(tk.DoneAt).From(tk.Table)
+	q.Where(q.Equal(tk.ID, taskID))
+	if err := sqlb.QueryRow(tx, q).Scan(&cur); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, ErrTaskNotFound
+		}
+		return false, fmt.Errorf("repos: read ade task done %s: %w", taskID, err)
+	}
+	if cur.Valid == done {
+		return false, nil
+	}
+	var at any
+	if done {
+		at = now
+	}
+	ub := d.Update(tk.Table)
+	ub.Set(ub.Assign(tk.DoneAt, at)).Where(ub.Equal(tk.ID, taskID))
+	if _, err := sqlb.Exec(tx, ub); err != nil {
+		return false, fmt.Errorf("repos: set ade task done %s: %w", taskID, err)
+	}
+	return true, nil
+}
+
+// SetDone marks the task done or open again and reports that the flag changed. A child going from
+// open to done mirrors that into its parent's chain.
+func (r *AdeTaskRepo) SetDone(taskID string, done bool) (bool, error) {
+	tx, err := r.DB.Begin()
+	if err != nil {
+		return false, fmt.Errorf("repos: begin set ade task done %s: %w", taskID, err)
+	}
+	defer tx.Rollback() //nolint:errcheck
+	now := kiratime.NowMs()
+	changed, err := setDoneTx(tx, r.Dialect, taskID, done, now)
+	if err != nil {
+		return false, err
+	}
+	if changed && done {
+		if err := mirrorFinish(tx, r.Dialect, taskID, "", "", now); err != nil {
+			return false, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return false, fmt.Errorf("repos: commit set ade task done %s: %w", taskID, err)
+	}
+	return changed, nil
 }
 
 // RunsAndLogs counts the task's runs and run logs: what ResetWorkflow would delete.
@@ -1575,7 +1630,7 @@ func (r *AdeTaskRepo) ResetWorkflow(taskID, workflowID, entryStepID string) erro
 	}
 	reset := r.Dialect.Update(tk.Table)
 	reset.Set(reset.Assign(tk.WorkflowID, workflowID), reset.Assign(tk.EntryStepID, entryStepID), reset.Assign(tk.SinceJSON, nil),
-		reset.Assign(tk.WorkflowJSON, nil), reset.Assign(tk.WorkflowHash, "")).Where(reset.Equal(tk.ID, taskID))
+		reset.Assign(tk.WorkflowJSON, nil), reset.Assign(tk.WorkflowHash, ""), reset.Assign(tk.DoneAt, nil)).Where(reset.Equal(tk.ID, taskID))
 	res, err := sqlb.Exec(tx, reset)
 	if err != nil {
 		return fmt.Errorf("repos: reset ade task workflow %s: %w", taskID, err)

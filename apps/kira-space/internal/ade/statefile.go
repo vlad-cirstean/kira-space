@@ -94,7 +94,7 @@ type stateChild struct {
 	Title        string `yaml:"title"`
 	Status       string `yaml:"status"`
 	Step         string `yaml:"step,omitempty"`
-	Finished     bool   `yaml:"finished"`
+	Done         bool   `yaml:"done"`
 	Archived     bool   `yaml:"archived"`
 	LastHandover string `yaml:"lastHandover,omitempty"`
 	Preview      string `yaml:"preview,omitempty"`
@@ -621,7 +621,7 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	out := make([]stateChild, 0, len(children))
 	for _, t := range children {
 		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: statusOf[t.ID], Archived: t.ArchivedAt != nil}
-		c.Step, c.Finished = b.childStep(t, facts, runsByTask[t.ID])
+		c.Step, c.Done = b.childStep(t, facts, runsByTask[t.ID]), t.DoneAt != nil
 		if last, ok := lastByTask[t.ID]; ok {
 			if last.RelPath != "" {
 				c.LastHandover = "../" + pathSegment(t.ID) + "/" + last.RelPath
@@ -633,26 +633,26 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	return out, nil
 }
 
-func (b *TaskBoard) childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) (step string, finished bool) {
+func (b *TaskBoard) childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) string {
 	if t.ArchivedAt != nil {
-		if finished = t.EntryStepID == entryDone; !finished {
-			step = t.EntryStepID
-			if wf, ok := b.taskWorkflow(t); ok {
-				step = cmpNonEmpty(stepName(&taskCtx{wf: &wf}, t.EntryStepID), t.EntryStepID)
-			}
+		if t.EntryStepID == entryDone {
+			return ""
 		}
-		return step, finished
+		if wf, ok := b.taskWorkflow(t); ok {
+			return cmpNonEmpty(stepName(&taskCtx{wf: &wf}, t.EntryStepID), t.EntryStepID)
+		}
+		return t.EntryStepID
 	}
 	tc, err := b.buildTaskCtx(t, facts)
 	if err != nil {
-		return "", false
+		return ""
 	}
 	tc.runs = &runs
 	cur := b.currentStepID(tc)
-	if finished = cur == entryDone; !finished {
-		step = cmpNonEmpty(stepName(tc, cur), cur)
+	if cur == entryDone {
+		return ""
 	}
-	return step, finished
+	return cmpNonEmpty(stepName(tc, cur), cur)
 }
 
 func (b *TaskBoard) statePending(taskID string) []statePending {

@@ -46,6 +46,8 @@ type AdeTask struct {
 	Color        int // slot 0-9
 	CreatedAt    int64
 	ArchivedAt   *int64
+	// DoneAt is when the task was marked done (orchestrator finish or by hand); nil while open.
+	DoneAt *int64
 	// ParentID is the spawning orchestrator; "" otherwise.
 	ParentID string
 	// HostID is the Docker host the task runs in; "" is Local. Set at creation, never changed.

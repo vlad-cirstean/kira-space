@@ -224,7 +224,6 @@ describe('per task', () => {
         blocked,
         branches,
         sessions: sessions.sessions.filter((s) => s.taskId === t.id),
-        hasChildren: false,
       }),
     };
   };
@@ -474,7 +473,6 @@ describe('script step recovery', () => {
       blocked,
       branches: [b],
       sessions: [],
-      hasChildren: false,
     })?.action;
   };
 

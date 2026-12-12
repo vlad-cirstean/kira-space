@@ -61,6 +61,7 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     createdAt: 0,
     status: '',
     waitingOn: '',
+    done: false,
     handoverIn: null,
     handoverDrafts: [],
     orchestrator: { state: 'none', waiting: 0, restarts: 0 },

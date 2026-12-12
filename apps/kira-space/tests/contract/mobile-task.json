@@ -1,4 +1,8 @@
 {
+  "args:POST /api/ade/tasks/done": {
+    "done": true,
+    "taskId": "<id:1>"
+  },
   "args:POST /api/ade/tasks/status": {
     "status": "reviewing",
     "taskId": "<id:1>",
@@ -113,6 +117,7 @@
         "branchIds": [],
         "color": 0,
         "createdAt": 0,
+        "done": false,
         "entryStepId": "one",
         "est": "",
         "handoverDrafts": [],
@@ -272,6 +277,7 @@
         "branchIds": [],
         "color": 4,
         "createdAt": 0,
+        "done": false,
         "entryStepId": "check",
         "est": "",
         "handoverDrafts": [],
@@ -467,6 +473,10 @@
         "unseen": true
       }
     ]
+  },
+  "http:POST /api/ade/tasks/done": {
+    "done": true,
+    "taskId": "<id:1>"
   },
   "http:POST /api/ade/tasks/status": {
     "status": "reviewing",

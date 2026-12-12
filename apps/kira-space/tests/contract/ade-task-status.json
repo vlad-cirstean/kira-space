@@ -1,8 +1,39 @@
 {
+  "AdeTaskService.Board#done": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": true,
+    "entryStepId": "ship",
+    "est": "",
+    "handoverDrafts": [],
+    "handoverIn": null,
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "restarts": 0,
+      "state": "none",
+      "waiting": 0
+    },
+    "owner": "",
+    "runs": [],
+    "since": {},
+    "status": "",
+    "title": "Ship login",
+    "waitingOn": "",
+    "workflow": null,
+    "workflowId": "manual",
+    "workflowOutdated": false
+  },
   "AdeTaskService.Board#noEvents": {
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
+    "done": false,
     "entryStepId": "ship",
     "est": "",
     "handoverDrafts": [],
@@ -32,6 +63,7 @@
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
+    "done": false,
     "entryStepId": "ship",
     "est": "",
     "handoverDrafts": [],
@@ -61,6 +93,7 @@
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
+    "done": false,
     "entryStepId": "ship",
     "est": "",
     "handoverDrafts": [],
@@ -91,6 +124,7 @@
     "patch": {
       "clearJira": false,
       "color": null,
+      "done": null,
       "est": null,
       "hostUrl": null,
       "jira": null,
@@ -98,6 +132,36 @@
       "status": "blocked",
       "title": null,
       "waitingOn": "legal"
+    },
+    "taskId": "<id:1>"
+  },
+  "args:AdeTaskService.UpdateTask#done=false": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": false,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": null,
+      "status": null,
+      "title": null,
+      "waitingOn": null
+    },
+    "taskId": "<id:1>"
+  },
+  "args:AdeTaskService.UpdateTask#done=true": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": true,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": null,
+      "status": null,
+      "title": null,
+      "waitingOn": null
     },
     "taskId": "<id:1>"
   }

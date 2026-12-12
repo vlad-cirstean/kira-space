@@ -69,6 +69,14 @@ export function useAdeWrites() {
     onSettled: () => invalidate(boardKey),
   });
 
+  const setTaskDone = useMutation({
+    mutationFn: (v: { taskId: string; done: boolean; key: string }) =>
+      adeWriter.setTaskDone(v.taskId, v.done, v.key),
+    retry,
+    onError,
+    onSettled: () => invalidate(boardKey),
+  });
+
   const startRun = useMutation({
     mutationFn: (v: { taskId: string; fromStepId: string; key: string }) =>
       adeWriter.startRun(v.taskId, v.fromStepId, v.key),
@@ -104,6 +112,7 @@ export function useAdeWrites() {
     shelveTask,
     setTaskStep,
     setTaskStatus,
+    setTaskDone,
     startRun,
     launchStep,
     sendReply,

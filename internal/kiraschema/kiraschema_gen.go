@@ -532,6 +532,7 @@ var AdeTasks = struct {
 	WorkflowJSON string
 	ParentID     string
 	HostID       string
+	DoneAt       string
 }{
 	Table:        "ade_tasks",
 	ID:           "id",
@@ -552,6 +553,7 @@ var AdeTasks = struct {
 	WorkflowJSON: "workflow_json",
 	ParentID:     "parent_id",
 	HostID:       "host_id",
+	DoneAt:       "done_at",
 }
 
 // AdeTrackedItems names table ade_tracked_items.

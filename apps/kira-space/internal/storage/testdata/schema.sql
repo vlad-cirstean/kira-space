@@ -261,7 +261,7 @@ CREATE TABLE "ade_tasks" (
   workflow_json TEXT CHECK (workflow_json IS NULL OR json_valid(workflow_json)),
   parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL,
   host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT
-) STRICT;
+, done_at INTEGER CHECK (done_at IS NULL OR done_at >= 0)) STRICT;
 
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,

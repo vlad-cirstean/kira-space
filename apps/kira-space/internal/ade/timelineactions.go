@@ -48,7 +48,29 @@ func (b *TaskBoard) recordStepEvent(call agentmcp.SpaceCall, kind string, d even
 	if err != nil {
 		return "", err
 	}
+	if a.role == model.AdeActorOrchestrator {
+		if err := b.syncDone(call.TaskID, kind, after); err != nil {
+			return "", err
+		}
+	}
 	return stepsReply(after), nil
+}
+
+// syncDone sets the done flag when an orchestrator finish leaves no open step and clears it when
+// the orchestrator opens one again; the task mutex is held.
+func (b *TaskBoard) syncDone(taskID, kind string, v timelineView) error {
+	open := v.current != "" || v.pending()
+	switch kind {
+	case adewire.EventStepFinish, adewire.EventDivergence:
+		if v.inUse() && !open {
+			return b.setDone(taskID, true)
+		}
+	case adewire.EventStepEnter, adewire.EventStepGoto, adewire.EventStepsSet:
+		if open {
+			return b.setDone(taskID, false)
+		}
+	}
+	return nil
 }
 
 func stepsReply(v timelineView) string {

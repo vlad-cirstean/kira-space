@@ -6,6 +6,7 @@
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
+    "done": false,
     "entryStepId": "",
     "est": "",
     "handoverDrafts": [],
@@ -35,6 +36,7 @@
     "patch": {
       "clearJira": false,
       "color": null,
+      "done": null,
       "est": null,
       "hostUrl": null,
       "jira": null,

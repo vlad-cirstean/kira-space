@@ -13,7 +13,7 @@ import { runsTarget } from '../state/opTarget';
 import { useRepoGate } from '../state/useRepoGate';
 import { useServicesGate } from '../state/useServicesGate';
 
-const BUSY_KINDS: ReadonlySet<AdeOpKind> = new Set(['startRun', 'approve', 'retry', 'nextPass']);
+const BUSY_KINDS: ReadonlySet<AdeOpKind> = new Set(['startRun', 'approve', 'retry']);
 
 export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
   const ui = useAdeBoardUiStore();
@@ -92,7 +92,6 @@ export function useTaskAction(card: MaybeRefOrGetter<CardModel>) {
     const taskId = c.task.id;
     delete failures.actionError[taskId];
     if (a.kind === 'archive') return dialogs.archive(taskId);
-    if (a.kind === 'nextPass') return stage.openPass(taskId);
     if (a.kind === 'takeOver' || a.kind === 'resume') return takeOver.request(a.sessionId ?? '');
     try {
       if (a.kind === 'session') {

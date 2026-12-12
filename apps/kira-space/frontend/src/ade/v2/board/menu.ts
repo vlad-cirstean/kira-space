@@ -25,6 +25,7 @@ export type TaskMenuCmd =
   | { kind: 'plan'; day: number }
   | { kind: 'shelve'; shelf: 'later' | 'backlog' }
   | { kind: 'park'; parked: boolean }
+  | { kind: 'done'; done: boolean }
   | { kind: 'makeTask' }
   | { kind: 'link'; url: string }
   | { kind: 'copy'; text: string }
@@ -380,6 +381,12 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
         id: 'ade-task-estimate',
         label: t('space.ade.board.taskMenu.estimate.label'),
         cmd: { kind: 'estimate' },
+      },
+      {
+        type: 'item',
+        id: 'ade-task-done',
+        label: t(c.task.done ? 'common.action.reopen.label' : 'common.action.markDone.label'),
+        cmd: { kind: 'done', done: !c.task.done },
       },
     );
     if (i.addRepos.length) {

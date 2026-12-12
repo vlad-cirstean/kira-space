@@ -391,7 +391,7 @@ func TestOrchestratorChildChain(t *testing.T) {
 		kids := stateChildren(d)
 		return len(kids) == 2 && kids[0]["finished"] == true
 	})
-	if first := stateChildren(doc)[0]; first["id"] != ids[1] || first["finished"] != true || first["archived"] != false {
+	if first := stateChildren(doc)[0]; first["id"] != ids[1] || first["done"] != true || first["archived"] != false {
 		t.Fatalf("newest child = %v, want the second child finished", first)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return fakeFileOrEmpty(f.app, "tasks-2.prompt") != "" })
@@ -609,5 +609,53 @@ func TestStateYAMLSteps(t *testing.T) {
 	})
 	if got := doc["task"].(map[string]any)["steps"]; strings.TrimSpace(got.(string)) != text {
 		t.Fatalf("state.yaml task.steps = %q, want %q", got, text)
+	}
+}
+
+// A child going done mirrors into its parent's chain; reopening and finishing again mirrors again.
+func TestOrchestratorChildDoneMirror(t *testing.T) {
+	f := newORFixture(t, nil, nil)
+	child := f.spawnApproved(t, createArgs("Child", "manual", "the brief"))
+	b := f.app.W.AdeBoard
+	call := agentmcp.SpaceCall{TaskID: child, Role: agentmcp.RoleOrchestrator}
+	mirrors := func() []adewire.Handover {
+		var out []adewire.Handover
+		for _, h := range handovers(t, f.app, f.orch.ID) {
+			if h.Source == "child" && h.FromTaskID == child {
+				out = append(out, h)
+			}
+		}
+		return out
+	}
+
+	if _, err := b.SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "build"}, {Name: "ship"}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"build", "ship"} {
+		if _, err := b.EnterStep(ctx, call, name); err != nil {
+			t.Fatal(err)
+		}
+		if got := len(mirrors()); got != 0 || taskByID(t, f.app, child).Done {
+			t.Fatalf("before finishing %s: %d mirrors, done %v", name, got, taskByID(t, f.app, child).Done)
+		}
+		if _, err := b.FinishStep(ctx, call, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := mirrors(); len(got) != 1 || !taskByID(t, f.app, child).Done {
+		t.Fatalf("after the last finish: %d mirrors, want 1 and a done child", len(got))
+	}
+
+	if _, err := b.EnterStep(ctx, call, "build"); err != nil {
+		t.Fatal(err)
+	}
+	if taskByID(t, f.app, child).Done {
+		t.Fatal("step.enter left the task done")
+	}
+	if _, err := b.FinishStep(ctx, call, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(mirrors()); got != 2 {
+		t.Fatalf("second finish mirrors = %d, want 2", got)
 	}
 }

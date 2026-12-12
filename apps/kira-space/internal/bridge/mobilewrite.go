@@ -29,6 +29,11 @@ func (w *MobileWriter) SetTaskStatus(ctx context.Context, taskID, status, waitin
 	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Status: &status, WaitingOn: &waitingOn}})
 }
 
+// SetTaskDone builds the patch itself: Mark done and Reopen change the flag and nothing else.
+func (w *MobileWriter) SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error) {
+	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Done: &done}})
+}
+
 func (w *MobileWriter) SetTaskStep(ctx context.Context, args adewire.SetTaskStepArgs) (adewire.Task, error) {
 	return w.Svc.SetTaskStep(ctx, args)
 }

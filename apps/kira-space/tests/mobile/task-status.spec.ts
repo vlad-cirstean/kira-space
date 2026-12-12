@@ -63,6 +63,39 @@ test('a refused status write keeps the text and a second save retries', async ({
   await expect.poll(() => posts(server, '/api/ade/tasks/status').length).toBe(2);
 });
 
+test('contract: Mark done posts the args the flow test sends, once, with a key', async ({
+  page,
+  server,
+  app,
+}) => {
+  const want = contract<{ done: boolean }>('mobile-task', 'args:POST /api/ade/tasks/done');
+  await app();
+  await openTaskByRoute(page, server.url, 'Fix login');
+  await expect(page.locator(t('task-done'))).toHaveText('Mark done');
+  await page.locator(t('task-done')).click();
+  await expect.poll(() => posts(server, '/api/ade/tasks/done').length).toBe(1);
+  const [call] = posts(server, '/api/ade/tasks/done');
+  expect(JSON.parse(call?.body ?? '{}')).toEqual({ taskId: idOf('Fix login'), done: want.done });
+  expect(call?.key).not.toBe('');
+});
+
+test('a done task offers Reopen', async ({ page, server, app }) => {
+  const board = contract<{ tasks: { title: string; done: boolean }[] }>(
+    'mobile-task',
+    'http:GET /api/ade/board#task-detail',
+  );
+  for (const task of board.tasks) if (task.title === 'Fix login') task.done = true;
+  server.state.replies.board = board;
+  await app();
+  await openTaskByRoute(page, server.url, 'Fix login');
+  await expect(page.locator(t('task-done'))).toHaveText('Reopen');
+  await page.locator(t('task-done')).click();
+  await expect.poll(() => posts(server, '/api/ade/tasks/done').length).toBe(1);
+  expect(JSON.parse(posts(server, '/api/ade/tasks/done')[0]?.body ?? '{}')).toMatchObject({
+    done: false,
+  });
+});
+
 test('Move to Backlog posts the shelf move', async ({ page, server, app }) => {
   await app();
   await openTaskByRoute(page, server.url, 'Fix login');
@@ -83,5 +116,6 @@ test('a read-only device sees the hint and no controls', async ({ page, server, 
   await expect(page.locator(t('permission-hint'))).toBeVisible();
   await expect(page.locator(t('task-status-input'))).toHaveCount(0);
   await expect(page.locator(t('task-shelve-backlog'))).toHaveCount(0);
+  await expect(page.locator(t('task-done'))).toHaveCount(0);
   expect(server.nonGet()).toEqual([]);
 });

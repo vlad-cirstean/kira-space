@@ -176,3 +176,49 @@ func TestPhoneTaskStatus(t *testing.T) {
 		t.Fatalf("a replayed key ran again: status %q, want blocked", got)
 	}
 }
+
+// A phone marks a task done and reopens it with the write flag alone. Contract mobile-task:
+// tests/mobile/task-status.spec.ts posts the same args.
+func TestPhoneTaskDone(t *testing.T) {
+	f := newFixture(t)
+	app := f.app
+	p, deviceID := pairedPhone(t, f)
+	setWrite := func(on bool) {
+		t.Helper()
+		if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, Write: on}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	args := map[string]any{"taskId": f.task.ID, "done": true}
+
+	setWrite(false)
+	if r := p.post("/api/ade/tasks/done", args); r.Status != http.StatusForbidden || r.code(t) != "E_WRITE_OFF" {
+		t.Fatalf("done without write = %d %s", r.Status, r.Body)
+	}
+	if f.taskNow(t).Done {
+		t.Fatal("a refused change reached the board")
+	}
+
+	setWrite(true)
+	for name, body := range map[string]map[string]any{
+		"missing done": {"taskId": f.task.ID},
+		"missing task": {"done": true},
+		"extra field":  {"taskId": f.task.ID, "done": true, "title": "renamed"},
+	} {
+		if r := p.post("/api/ade/tasks/done", body); r.Status != http.StatusBadRequest {
+			t.Fatalf("%s = %d %s, want 400", name, r.Status, r.Body)
+		}
+	}
+
+	r := p.send(http.MethodPost, "/api/ade/tasks/done", args, "0198a3b4-0000-7000-8000-000000000011")
+	if r.Status != http.StatusOK || !f.taskNow(t).Done {
+		t.Fatalf("done = %d %s, task done = %v", r.Status, r.Body, f.taskNow(t).Done)
+	}
+	app.Contract(t, taskScenario, "args:POST /api/ade/tasks/done", args)
+	app.Contract(t, taskScenario, "http:POST /api/ade/tasks/done", r.raw(t))
+
+	reopen := map[string]any{"taskId": f.task.ID, "done": false}
+	if r := p.send(http.MethodPost, "/api/ade/tasks/done", reopen, "0198a3b4-0000-7000-8000-000000000012"); r.Status != http.StatusOK || f.taskNow(t).Done {
+		t.Fatalf("reopen = %d %s, task done = %v", r.Status, r.Body, f.taskNow(t).Done)
+	}
+}

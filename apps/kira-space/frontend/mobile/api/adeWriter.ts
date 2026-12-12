@@ -20,6 +20,12 @@ export const adeWriter = {
       { taskId, status, waitingOn },
       { idempotencyKey: key },
     ),
+  setTaskDone: (taskId: string, done: boolean, key: string) =>
+    postJson<{ taskId: string; done: boolean }>(
+      '/api/ade/tasks/done',
+      { taskId, done },
+      { idempotencyKey: key },
+    ),
   setTaskStep: (taskId: string, fromStepId: string, stepId: string, key: string, notes?: string) =>
     postJson<{ taskId: string; stepId: string }>(
       '/api/ade/tasks/step',

@@ -138,35 +138,17 @@ test('orchestrator card groups children and child links to parent', async ({ rel
   await expect(page.locator(t('ade-task-parent-row'))).toContainText('Ship login');
 });
 
-test('finished orchestrator Run opens pass dialog and sends message', async ({ relaunch }) => {
-  const args = contract<Json>('ade-orchestrator', 'args:AdeTaskService.NextPass');
+test('a done orchestrator offers Archive and no pass button', async ({ relaunch }) => {
   const board = orchestratorBoard((orch) => {
-    orch.entryStepId = 'done';
-    orch.status = 'done';
+    orch.done = true;
     orch.runs = [];
   });
-  const { window: page, control } = await openPlan(relaunch, [
-    boardSnapshot(board),
-    {
-      channel: IPC.adeTaskNextPass,
-      response: contract('ade-orchestrator', 'AdeTaskService.NextPass'),
-    },
-  ]);
+  const { window: page } = await openPlan(relaunch, [boardSnapshot(board)]);
   const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);
-  await expect(orch.getByLabel('Pass done')).toBeVisible();
-  await orch.locator(t('ade-task-action-nextPass')).click();
-  const dialog = page.locator(t('ade-stage-dialog'));
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator(t('ade-stage-pass-target'))).toContainText('Plan');
-  await dialog.locator(`${t('ade-stage-notes')} .ProseMirror`).fill(args.notes);
-  await dialog.locator(t('ade-stage-move')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskNextPass)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskNextPass)[0]?.args).toEqual({
-    ...args,
-    taskId: ORCH,
-    fromStepId: 'done',
-  });
-  await expect(dialog).toBeHidden();
+  await expect(orch.locator(`${t('ade-tag')}[data-kind="merged"]`)).toHaveAccessibleName('Done');
+  await expect(orch.locator(t('ade-task-action-nextPass'))).toHaveCount(0);
+  await expect(orch.locator(t('ade-task-action-archive'))).toBeVisible();
+  await expect(orch.locator(`${t('ade-card-child')}[data-finished]`)).toHaveCount(0);
 });
 
 test('parent chain renders child handover with link', async ({ relaunch }) => {

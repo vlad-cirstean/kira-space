@@ -575,6 +575,8 @@ type Task struct {
 	// waiting line.
 	Status    string `json:"status"`
 	WaitingOn string `json:"waitingOn"`
+	// Done is set when the orchestrator finished the task or the user marked it done.
+	Done bool `json:"done"`
 	// HandoverIn is the newest handed handover, nil before any; HandoverDrafts are open drafts,
 	// never nil.
 	HandoverIn     *Handover  `json:"handoverIn"`
@@ -1185,6 +1187,8 @@ type TaskPatch struct {
 	// Status and WaitingOn append a status event by hand; WaitingOn alone keeps the status text.
 	Status    *string `json:"status"`
 	WaitingOn *string `json:"waitingOn"`
+	// Done marks the task done or open again by hand.
+	Done *bool `json:"done"`
 }
 
 type UpdateTaskArgs struct {

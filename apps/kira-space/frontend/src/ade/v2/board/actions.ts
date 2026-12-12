@@ -21,8 +21,7 @@ export type TaskActionKind =
   | 'takeOver'
   | 'approve'
   | 'run'
-  | 'retry'
-  | 'nextPass';
+  | 'retry';
 
 export interface TaskAction {
   kind: TaskActionKind;
@@ -50,8 +49,6 @@ export interface TaskCellInput {
   blocked: boolean;
   branches: readonly Branch[];
   sessions: readonly Session[];
-  /** Has live children: a finished task offers the next pass. */
-  hasChildren: boolean;
 }
 
 const archiveTip = (): string => t('space.ade.board.taskAction.archive.hint');
@@ -195,7 +192,7 @@ function stepAction(i: TaskCellInput): TaskAction | null {
 }
 
 export function taskCell(i: TaskCellInput): TaskCell | null {
-  const { task, progress, hasChildren } = i;
+  const { task, progress } = i;
   if (task.kind === 'review') return null;
   if (task.kind === 'parked') {
     return {
@@ -208,34 +205,17 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
       action: null,
     };
   }
-  if (hasChildren && progress.finished) {
-    // A finished pass is no merge state; Archive stays in the task menu.
-    return {
-      tag: {
-        kind: 'status',
-        label: t('space.ade.board.passDone.label'),
-        tone: 'purple',
-        tip: t('space.ade.board.passDone.tooltip'),
-      },
-      action: {
-        kind: 'nextPass',
-        label: t('space.ade.board.taskAction.nextPass.label'),
-        tip: t('space.ade.board.taskAction.nextPass.tooltip', {
-          step: progress.steps.find((s) => !s.skip)?.name ?? '',
-        }),
-        tone: 'agent',
-      },
-    };
-  }
   const mine = i.branches.filter((b) => b.kind === 'mine');
   const allMerged = mine.length > 0 && mine.every((b) => b.mergedIntoMain);
-  if (progress.finished || (allMerged && !progress.hasWorkflow)) {
+  if (task.done || (allMerged && !progress.hasWorkflow)) {
     return {
       tag: {
         kind: 'merged',
-        label: t('common.merged.status'),
+        label: allMerged ? t('common.merged.status') : t('common.done.status'),
         tone: 'purple',
-        tip: t('space.ade.board.taskMerged.tooltip'),
+        tip: allMerged
+          ? t('space.ade.board.taskMerged.tooltip')
+          : t('space.ade.board.taskDone.tooltip'),
       },
       action: {
         kind: 'archive',

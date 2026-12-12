@@ -222,6 +222,7 @@ func TestPhonePermissionMatrix(t *testing.T) {
 	}{
 		{"/api/ade/later/items", map[string]string{"title": "denied"}},
 		{"/api/ade/shelf/move", map[string]string{"taskId": f.task.ID, "shelf": adewire.ShelfBacklog, "beforeId": ""}},
+		{"/api/ade/tasks/done", map[string]any{"taskId": f.task.ID, "done": true}},
 		{"/api/ade/tasks/step", step},
 		{"/api/ade/tasks/run", step},
 		{"/api/ade/tasks/launch", step},

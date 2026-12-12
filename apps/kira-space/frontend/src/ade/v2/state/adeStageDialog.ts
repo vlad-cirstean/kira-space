@@ -140,10 +140,6 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     }
   }
 
-  function openPass(id: string): void {
-    open({ taskId: id }, 'pass');
-  }
-
   function close(): void {
     taskId.value = null;
     seeded.value = [];
@@ -240,7 +236,6 @@ export const useAdeStageDialogStore = defineStore('adeStageDialog', () => {
     isOpen,
     boardMounted,
     open,
-    openPass,
     close,
     submit,
     dismiss,

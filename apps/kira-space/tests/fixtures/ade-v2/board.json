@@ -137,6 +137,7 @@
       "createdAt": 1789808400000,
       "status": "in review",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -257,6 +258,7 @@
       "createdAt": 1789722000000,
       "status": "in progress",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -566,6 +568,7 @@
       "createdAt": 1789635600000,
       "status": "in review",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -791,6 +794,7 @@
       "createdAt": 1789549200000,
       "status": "in progress",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -953,6 +957,7 @@
       "createdAt": 1789462800000,
       "status": "in progress",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1021,6 +1026,7 @@
       "createdAt": 1789376400000,
       "status": "in progress",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1089,6 +1095,7 @@
       "createdAt": 1789290000000,
       "status": "in progress",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1230,6 +1237,7 @@
       "createdAt": 1789203600000,
       "status": "in progress",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1265,6 +1273,7 @@
       "createdAt": 1789117200000,
       "status": "in progress",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1300,6 +1309,7 @@
       "createdAt": 1789030800000,
       "status": "",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1325,6 +1335,7 @@
       "createdAt": 1788944400000,
       "status": "in review",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1350,6 +1361,7 @@
       "createdAt": 1788858000000,
       "status": "in review",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1375,6 +1387,7 @@
       "createdAt": 1788771600000,
       "status": "",
       "waitingOn": "",
+      "done": false,
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }

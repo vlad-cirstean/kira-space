@@ -20,6 +20,7 @@ type Writer interface {
 	CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error)
 	ShelveTask(ctx context.Context, args adewire.ShelveTaskArgs) error
 	SetTaskStatus(ctx context.Context, taskID, status, waitingOn string) (adewire.Task, error)
+	SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error)
 	SetTaskStep(ctx context.Context, args adewire.SetTaskStepArgs) (adewire.Task, error)
 	StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error)
 	LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (LaunchResult, error)

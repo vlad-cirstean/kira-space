@@ -29,6 +29,7 @@
   "createdAt": 1789030800000,
   "status": "",
   "waitingOn": "",
+  "done": false,
   "handoverIn": null,
   "handoverDrafts": [],
   "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }

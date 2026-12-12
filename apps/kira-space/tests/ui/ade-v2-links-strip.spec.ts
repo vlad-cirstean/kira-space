@@ -1,12 +1,10 @@
 import type { Page } from '@playwright/test';
-import type { ContractJson } from '@workbench/testing/ui/contract';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import { expect, test } from './fixtures';
 import {
   type AdeBoardFx,
   adeBoard,
   adeFixture,
-  FIXED_NOW,
   openDetails,
   openPlan,
   openTask,
@@ -414,62 +412,6 @@ test('detected branches show on every move', async ({ relaunch }) => {
     .evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value).find((v) => v !== 'done'));
   await dialog.locator(t('ade-stage-target')).selectOption(other ?? '');
   await expect(branch).toHaveCount(1);
-});
-
-type Json = ContractJson;
-interface BoardFx {
-  tasks: Json[];
-  repos: Json[];
-  [key: string]: unknown;
-}
-
-const ORCH = 'T_orch';
-const CHILD = 'T_child';
-
-function orchestratorBoard() {
-  const fx = contract<BoardFx>('ade-orchestrator', 'AdeTaskService.Board#orchestrator');
-  const base = adeFixture<BoardFx>('board');
-  return adeBoard((board) => {
-    const [orch, child] = fx.tasks as [Json, Json];
-    orch.id = ORCH;
-    orch.workflowId = 'orch';
-    orch.workflow = { ...orch.workflow, id: 'orch' };
-    orch.workflow.steps[0].id = 'plan';
-    for (const r of orch.runs) Object.assign(r, { id: 'run_orch', taskId: ORCH, stepId: 'plan' });
-    child.id = CHILD;
-    child.parentId = ORCH;
-    child.handoverIn = { ...child.handoverIn, taskId: CHILD, fromTaskId: ORCH };
-    for (const task of [orch, child]) {
-      task.createdAt = FIXED_NOW - 864e5;
-      task.branchIds = [];
-    }
-    orch.entryStepId = 'done';
-    orch.status = 'done';
-    orch.runs = [];
-    board.tasks = [orch, child] as typeof board.tasks;
-    board.repos = base.repos;
-    board.branches = [];
-    board.plan = {
-      backlog: [],
-      day: { [ORCH]: '2026-09-22', [CHILD]: '2026-09-22' },
-      order: [ORCH, CHILD],
-      queuedAfter: {},
-      unpushed: {},
-    };
-  });
-}
-
-test('the orchestrator pass dialog shows the strip', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: orchestratorBoard() },
-    ...base(),
-  ]);
-  const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);
-  await orch.locator(t('ade-task-action-nextPass')).click();
-  const links = dialogLinks(page);
-  await expect(links.locator(t('ade-links'))).toHaveAttribute('data-mode', 'add');
-  await expect(page.locator(t('ade-stage-pass-target'))).toBeVisible();
-  await expect(row(links, 'Runbook')).toBeVisible();
 });
 
 // The routed handover prompt: same dialog, same strip.

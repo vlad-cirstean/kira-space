@@ -60,7 +60,7 @@ export function useTaskActions(card: () => PhoneTask) {
             step: c.moves.next?.name ?? '',
           }),
           confirmLabel: t(
-            done ? 'mobile.plan.markDoneConfirm.confirm' : 'mobile.plan.moveForwardConfirm.confirm',
+            done ? 'common.action.markDone.label' : 'mobile.plan.moveForwardConfirm.confirm',
           ),
         };
       }

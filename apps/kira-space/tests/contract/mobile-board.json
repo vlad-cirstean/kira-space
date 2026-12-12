@@ -11,6 +11,7 @@
     "branchIds": [],
     "color": 4,
     "createdAt": 0,
+    "done": false,
     "entryStepId": "",
     "est": "",
     "handoverDrafts": [],

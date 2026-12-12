@@ -69,6 +69,7 @@
         ],
         "color": 0,
         "createdAt": 0,
+        "done": false,
         "entryStepId": "one",
         "est": "",
         "handoverDrafts": [
@@ -362,6 +363,7 @@
     ],
     "color": 0,
     "createdAt": 0,
+    "done": false,
     "entryStepId": "two",
     "est": "",
     "handoverDrafts": [],

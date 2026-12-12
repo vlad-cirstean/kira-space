@@ -78,7 +78,7 @@ interface ChildModel {
   title: string;
   status: StatusLabel;
   step: string;
-  finished: boolean;
+  done: boolean;
 }
 
 /** A parent off the board is archived. */
@@ -268,7 +268,7 @@ function childrenOf(c: Ctx, id: string): ChildModel[] {
       title: titleOfTask(c, x),
       status: statusOf(x),
       step: progress.hasWorkflow ? progress.label : '',
-      finished: progress.finished,
+      done: x.done,
     };
   });
 }
@@ -291,7 +291,6 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     blocked,
     branches,
     sessions,
-    hasChildren: children.length > 0,
   });
   const workflow = task.workflow ?? c.workflows.get(task.workflowId) ?? null;
   const hidden = !isWorkKind(task.kind);

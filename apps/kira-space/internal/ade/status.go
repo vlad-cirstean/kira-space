@@ -84,3 +84,24 @@ func (b *TaskBoard) statusTexts(taskIDs []string) (map[string]string, error) {
 	}
 	return out, nil
 }
+
+// setDone sets or clears the done flag; a child going done tells its parent. The task mutex is
+// held.
+func (b *TaskBoard) setDone(taskID string, done bool) error {
+	changed, err := b.deps.Tasks.SetDone(taskID, done)
+	if err != nil {
+		return err
+	}
+	if changed {
+		b.notifyBoardWith(taskChanged(taskID))
+	}
+	return nil
+}
+
+// setDoneByHand is the user's Mark done and Reopen.
+func (b *TaskBoard) setDoneByHand(taskID string, done bool) error {
+	mu := b.taskMu(taskID)
+	mu.Lock()
+	defer mu.Unlock()
+	return b.setDone(taskID, done)
+}

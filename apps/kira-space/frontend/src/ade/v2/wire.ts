@@ -508,6 +508,8 @@ export interface Task {
   /** The newest status event's text, '' before any (shown as "new"); waitingOn is its line. */
   status: string;
   waitingOn: string;
+  /** The orchestrator finished the task, or the user marked it done. */
+  done: boolean;
   handoverIn: Handover | null;
   handoverDrafts: Handover[];
   /** The orchestrator that spawned the task; may be archived, so not on the board. */
@@ -1346,6 +1348,8 @@ export interface TaskPatch {
   /** A hand edit appends a status event; waitingOn alone keeps the status text. */
   status: string | null;
   waitingOn: string | null;
+  /** Mark the task done or open again. */
+  done: boolean | null;
 }
 export interface UpdateTaskArgs {
   taskId: string;
