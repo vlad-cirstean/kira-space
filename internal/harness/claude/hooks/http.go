@@ -4,12 +4,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/harness/hookhttp"
 )
 
 // Over this, 413 and the event is dropped; a dropped PostToolUse is tolerated, as Stop or the
@@ -89,51 +88,34 @@ func needsInput(req hookRequest) bool {
 
 func (s *Server) mux() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/hook", s.handleHook)
+	mux.Handle("/hook", s.hookHandler())
 	mux.HandleFunc("/statusline", s.handleStatusLine)
 	return mux
 }
 
-func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	terminalID := r.Header.Get("X-Kira-Terminal")
-	if terminalID == "" {
-		// An unknown or empty X-Kira-Terminal is a 400, dropped — the listener never invents
-		// a terminal to attribute an orphaned hook to.
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-	// The token is bound to the terminal id: one agent cannot post events for another's terminal.
-	if !s.ln.ValidFor(bearerToken(r), terminalID) {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
+func (s *Server) hookHandler() http.Handler {
+	return hookhttp.Handler(hookhttp.Config{
+		Valid: s.ln.ValidFor, MaxBody: maxHookPayloadBytes, Decode: Codec{}.DecodeHook,
+		OnEvent: func(ev harness.AgentEvent) {
+			if s.onEvent != nil {
+				s.onEvent(ev)
+			}
+		},
+	})
+}
 
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxHookPayloadBytes))
-	if err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			w.WriteHeader(http.StatusRequestEntityTooLarge)
-			return
-		}
-		w.WriteHeader(http.StatusBadRequest)
-		return
+// Codec is Claude's hook body codec: the local listener and the runner relay both use it, so the
+// event shape lives here once.
+type Codec struct{}
+
+// DecodeHook turns one hook body into the event for terminalID; ok is false for an event Kira does
+// not track.
+func (Codec) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, bool, error) {
+	ev, err := DecodeEvent(terminalID, body)
+	if errors.Is(err, ErrUnknownEvent) {
+		return harness.AgentEvent{}, false, nil
 	}
-	ev, err := DecodeEvent(terminalID, raw)
-	switch {
-	case errors.Is(err, ErrUnknownEvent):
-		w.WriteHeader(http.StatusOK)
-	case err != nil:
-		w.WriteHeader(http.StatusBadRequest)
-	default:
-		if s.onEvent != nil {
-			s.onEvent(ev)
-		}
-		w.WriteHeader(http.StatusOK)
-	}
+	return ev, err == nil, err
 }
 
 // ErrUnknownEvent: the hook names an event Kira does not track; accepted and dropped.
@@ -167,15 +149,6 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 		Wakes:                req.AgentID == "" && kind == harness.EventToolStart && wakeTools[req.ToolName],
 		NeedsInput:           kind == harness.EventNotification && needsInput(req),
 	}, nil
-}
-
-func bearerToken(r *http.Request) string {
-	const prefix = "Bearer "
-	h := r.Header.Get("Authorization")
-	if !strings.HasPrefix(h, prefix) {
-		return ""
-	}
-	return strings.TrimPrefix(h, prefix)
 }
 
 // truncateMessage bounds s to maxHookMessageBytes, backing off to the nearest earlier rune boundary

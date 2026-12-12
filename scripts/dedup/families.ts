@@ -281,6 +281,14 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /mcphttp\./ },
   },
   {
+    id: 'hook-endpoint',
+    go: {
+      body: /Header\.Get\("X-Kira-Terminal"\)/,
+      notIn: /(?:^|\/)internal\/(?:harness\/hookhttp|runner\/daemon)\//,
+    },
+    lib: { go: /hookhttp\./ },
+  },
+  {
     id: 'monaco-edit-keys',
     ts: {
       body: /\.(?:undo|redo)\(\)|pushStackElement\(\)/,

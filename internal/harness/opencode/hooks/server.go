@@ -6,18 +6,17 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/google/renameio/v2"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/harness/hookhttp"
 	"github.com/kirathecat/kira-studio/internal/localsock"
 )
 
@@ -54,7 +53,6 @@ type hookRequest struct {
 type Server struct {
 	dir        string
 	pluginPath string
-	onEvent    func(harness.AgentEvent)
 	ln         *localsock.Listener
 	http       *http.Server
 }
@@ -76,9 +74,11 @@ func New(opts harness.HookOptions) (*Server, error) {
 		_ = ln.Close()
 		return nil, fmt.Errorf("opencode hooks: write config: %w", err)
 	}
-	s := &Server{dir: ln.Dir, pluginPath: pluginPath, onEvent: opts.OnEvent, ln: ln}
+	s := &Server{dir: ln.Dir, pluginPath: pluginPath, ln: ln}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/hook", s.handleHook)
+	mux.Handle("/hook", hookhttp.Handler(hookhttp.Config{
+		Valid: ln.ValidFor, MaxBody: maxHookPayloadBytes, Decode: Codec{}.DecodeHook, OnEvent: opts.OnEvent,
+	}))
 	s.http = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
 	go func() { _ = s.http.Serve(s.ln) }()
 	return s, nil
@@ -113,40 +113,22 @@ func (s *Server) Close() error {
 	return err
 }
 
-// handleHook checks the token, then the terminal header, then reads the bounded body, so a request
-// without the token never reaches the body.
-func (s *Server) handleHook(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	terminalID := r.Header.Get("X-Kira-Terminal")
-	if terminalID == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-	if !s.ln.ValidFor(token, terminalID) {
-		w.WriteHeader(http.StatusUnauthorized)
-		return
-	}
+// Codec is OpenCode's hook body codec; a type not in hookEvents is not tracked.
+type Codec struct{}
+
+func (Codec) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, bool, error) {
 	var req hookRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxHookPayloadBytes)).Decode(&req); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			w.WriteHeader(http.StatusRequestEntityTooLarge)
-			return
-		}
-		w.WriteHeader(http.StatusBadRequest)
-		return
+	if err := json.Unmarshal(body, &req); err != nil {
+		return harness.AgentEvent{}, false, fmt.Errorf("opencode hooks: decode hook: %w", err)
 	}
-	if kind, known := hookEvents[req.Type]; known && s.onEvent != nil {
-		s.onEvent(harness.AgentEvent{
-			TerminalID: terminalID, Event: kind, SessionID: req.SessionID, ToolName: req.Tool,
-			Message: truncate(req.Message), NeedsInput: kind == harness.EventNotification,
-		})
+	kind, known := hookEvents[req.Type]
+	if !known {
+		return harness.AgentEvent{}, false, nil
 	}
-	w.WriteHeader(http.StatusOK)
+	return harness.AgentEvent{
+		TerminalID: terminalID, Event: kind, SessionID: req.SessionID, ToolName: req.Tool,
+		Message: truncate(req.Message), NeedsInput: kind == harness.EventNotification,
+	}, true, nil
 }
 
 func truncate(s string) string {

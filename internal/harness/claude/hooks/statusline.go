@@ -14,6 +14,7 @@ import (
 	"github.com/google/renameio/v2"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/harness/hookhttp"
 )
 
 // maxStatusLineBytes bounds one /statusline body; a statusline payload is a few KiB.
@@ -54,18 +55,8 @@ type statusLineEntry struct {
 // handleStatusLine is POST /statusline: same token and terminal checks as /hook, then a bounded
 // body of which only rate_limits is kept.
 func (s *Server) handleStatusLine(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	terminalID := r.Header.Get("X-Kira-Terminal")
-	if terminalID == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-	// The token is bound to the terminal id: one agent cannot post events for another's terminal.
-	if !s.ln.ValidFor(bearerToken(r), terminalID) {
-		w.WriteHeader(http.StatusUnauthorized)
+	terminalID, ok := hookhttp.Guard(w, r, s.ln.ValidFor)
+	if !ok {
 		return
 	}
 
