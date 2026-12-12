@@ -18,21 +18,7 @@ interface Orchestrator {
 }
 
 interface TimelineFx {
-  events: {
-    id: string;
-    taskId: string;
-    kind: string;
-    at: number;
-    deliveredAt?: number;
-    request?: string;
-    attempt?: number;
-    to?: string;
-    text?: string;
-  }[];
-  steps: { name: string }[];
-  stepsText: string;
-  statusId: string;
-  needsYou: boolean;
+  events: { id: string; taskId: string; kind?: string; request?: string; deliveredAt?: number }[];
 }
 
 function timeline(key: string, edit: (tl: TimelineFx) => void = () => {}): ControlSnapshot {
