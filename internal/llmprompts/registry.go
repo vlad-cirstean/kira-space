@@ -160,6 +160,8 @@ type FilesVars struct {
 // ReminderVars fills the post-compaction reminder.
 type ReminderVars struct {
 	Folder string `json:"folder"`
+	// Steps is the step list as it stood at launch; empty when the task has none.
+	Steps string `json:"steps"`
 }
 
 // ManualVars fills the manual step message; StepPrompt arrives substituted, Notes capped.
@@ -799,8 +801,10 @@ var SpaceCompactReminder = define(Entry{
 Task folder: {{.Folder}}. Read README.md and state.yaml there before you continue; fix any fileErrors.
 Local git in Bash; worktrees and branches through state; fetch, pull, push, clone through exec. After a rebase onto another branch: state branch.base.
 List each PR, issue, deployment or doc you create in links.yaml.
-Finish with state step.finish after writing your handover draft.`,
-}, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1"})
+Finish with state step.finish after writing your handover draft.{{if .Steps}}
+Steps at launch (current list in state.yaml):
+{{.Steps}}{{end}}`,
+}, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"})
 
 var DbmcpInstructions = define(Entry{
 	ID: "dbmcp.instructions", Kind: KindInstructions, Apps: studioApp, Applies: NextCall,

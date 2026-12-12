@@ -1149,7 +1149,7 @@ func (b *TaskBoard) withSpaceSettings(l agentcfg.Launch, taskID string) (agentcf
 		return l, err
 	}
 	if dir != "" {
-		l.Reminder = llmprompts.SpaceCompactReminder.Text(b.prompts(), llmprompts.ReminderVars{Folder: dir})
+		l.Reminder = llmprompts.SpaceCompactReminder.Text(b.prompts(), llmprompts.ReminderVars{Folder: dir, Steps: b.stepsBlock(taskID)})
 	}
 	return l, nil
 }

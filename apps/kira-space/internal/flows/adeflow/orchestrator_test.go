@@ -592,3 +592,22 @@ func TestOrchestratorTaskRequestCap(t *testing.T) {
 		}
 	}
 }
+
+// state.yaml carries the step list in the text the state replies print.
+func TestStateYAMLSteps(t *testing.T) {
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}}, []fakeagent.Action{{Name: "done"}})
+	f.startPass(t)
+	waitRun(t, f.app, f.orch.ID, "plan", "done")
+	text, err := f.app.W.AdeBoard.SetSteps(ctx, agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator},
+		[]agentmcp.StepEntry{{Name: "Build"}, {Name: "Review"}})
+	if err != nil || text == "" {
+		t.Fatalf("SetSteps = %q, %v", text, err)
+	}
+	doc := stateYAML(t, f.app, f.orch.ID, func(d map[string]any) bool {
+		task, _ := d["task"].(map[string]any)
+		return task["steps"] != nil
+	})
+	if got := doc["task"].(map[string]any)["steps"]; strings.TrimSpace(got.(string)) != text {
+		t.Fatalf("state.yaml task.steps = %q, want %q", got, text)
+	}
+}

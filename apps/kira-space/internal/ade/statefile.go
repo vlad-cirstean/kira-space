@@ -44,6 +44,7 @@ type stateTaskInfo struct {
 	Status   string    `yaml:"status"`
 	Step     stateStep `yaml:"step"`
 	Workflow string    `yaml:"workflow,omitempty"`
+	Steps    string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
 }
 
 type stateSetup struct {
@@ -491,6 +492,7 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 		Operations: []stateOp{}, Runs: []stateRun{},
 	}
 	doc.Task.Step = b.stateStepOf(tc)
+	doc.Task.Steps = b.stepsBlock(taskID)
 	for i, r := range info.Repos {
 		sr := stateRepo{Repo: r.Repo, Worktree: r.Worktree, Mismatch: r.Mismatch}
 		if r.Branch != nil {
