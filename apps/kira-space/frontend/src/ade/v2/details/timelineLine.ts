@@ -59,6 +59,8 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
         name: e.spawn?.name ?? '',
         agent: [e.spawn?.provider, e.spawn?.model, e.spawn?.effort].filter(Boolean).join(' '),
       });
+    case 'restart':
+      return t('space.ade.timeline.kind.restart.label', { attempt: e.attempt ?? 1 });
     case 'divergence':
       return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':

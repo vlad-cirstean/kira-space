@@ -38,6 +38,7 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   'status.set': 'tag',
   divergence: 'git-compare',
   spawn: 'rocket',
+  restart: 'refresh',
   message: 'mail',
 };
 

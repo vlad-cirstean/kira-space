@@ -606,6 +606,8 @@ const (
 type OrchestratorInfo struct {
 	State   string `json:"state"`
 	Waiting int    `json:"waiting"`
+	// Restarts counts Kira's restarts of a crashed orchestrator since its last clean turn.
+	Restarts int `json:"restarts"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
@@ -674,6 +676,7 @@ const (
 	EventMessage      = "message"
 	EventDivergence   = "divergence"
 	EventSpawn        = "spawn"
+	EventRestart      = "restart"
 
 	DecisionAccept     = "accept"
 	DecisionSendBack   = "sendBack"
@@ -738,6 +741,8 @@ type TimelineEvent struct {
 	Request  string `json:"request,omitempty"`
 	BranchID string `json:"branchId,omitempty"`
 	Branch   string `json:"branch,omitempty"`
+	// Attempt numbers a restart event.
+	Attempt int `json:"attempt,omitempty"`
 }
 
 // Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the

@@ -144,6 +144,9 @@ func (b *TaskBoard) deliverMail(recordID string) {
 	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI {
 		return
 	}
+	if orchestratorSession(*rec) {
+		b.resetRestarts(rec.TaskID)
+	}
 	tr, err := b.tracker()
 	if err != nil {
 		return

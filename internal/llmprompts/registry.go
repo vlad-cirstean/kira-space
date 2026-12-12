@@ -249,6 +249,15 @@ type KiraRequestVars struct {
 	Tried     string `json:"tried"`
 }
 
+type OrchestratorRestartVars struct {
+	Attempt  int    `json:"attempt" prompt:"required"`
+	Max      int    `json:"max" prompt:"required"`
+	Reason   string `json:"reason"`
+	Playbook string `json:"playbook"`
+	Timeline string `json:"timeline"`
+	Steps    string `json:"steps"`
+}
+
 type ReviewCommentVar struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
@@ -854,6 +863,25 @@ Earlier requests for this branch:
 
 Do the work with your own tools, then answer with state message.send to kira.`,
 }, KiraRequestVars{Request: "rebase", Branch: "feat/login", Body: "Rebase onto origin/main.", Conflicts: "- a.go", Operation: "rebase", Tried: "- rebase"})
+
+var AdeOrchestratorRestart = define(Entry{
+	ID: "ade.orchestrator.restart", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeOrchestratorRestart.title",
+	PurposeKey: "llmPrompts.entry.adeOrchestratorRestart.description",
+	UsedByKey:  "llmPrompts.entry.adeOrchestratorRestart.usedBy.body",
+	Default: `You are the orchestrator of this task. Your previous session stopped{{if .Reason}} ({{.Reason}}){{end}}; this is restart {{.Attempt}} of {{.Max}}. Continue from the task state below.
+{{- if .Playbook}}
+
+Playbook: {{.Playbook}}{{end}}
+{{- if .Steps}}
+
+Steps:
+{{.Steps}}{{end}}
+{{- if .Timeline}}
+
+Recent timeline:
+{{.Timeline}}{{end}}`,
+}, OrchestratorRestartVars{Attempt: 1, Max: 3, Reason: "exit code 1", Playbook: "Feature", Timeline: "- step 1 finished", Steps: "1. Plan"})
 
 var AdeSendBackLine = define(Entry{
 	ID: "ade.sendBack.line", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,

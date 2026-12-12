@@ -145,6 +145,7 @@
         "kind": "task",
         "notes": "Check the error states.",
         "orchestrator": {
+          "restarts": 0,
           "state": "none",
           "waiting": 0
         },

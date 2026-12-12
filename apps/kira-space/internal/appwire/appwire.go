@@ -542,7 +542,7 @@ func Build(opts Options) (*Wired, error) {
 	w.CustomScripts = &bridge.CustomScriptsService{}
 	w.ScriptRuns = &bridge.ScriptRunsService{Runs: &scriptruns.Bound{Svc: runs}}
 	w.Terminal = &bridge.TerminalService{BoundService: &terminal.BoundService{
-		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted,
+		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted, AgentExited: adeTracker.OnAgentExit,
 		Arbiter: termBroker, Scripts: runs, Agent: w.Agents,
 		InHost: inHost(adeTracker, repositories),
 	}}

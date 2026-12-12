@@ -290,6 +290,7 @@ func wireAdeTask(
 		Now:              time.Now,
 	})
 	tracker.SetStoppedHandler(board.OnTUIStopped)
+	tracker.SetCrashHandler(board.OnTUICrashed)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetStartedHandler(board.OnTUIStarted)
 	tracker.SetTurnEndHandler(board.OnTurnEnd)

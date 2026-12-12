@@ -173,6 +173,10 @@ type TaskBoard struct {
 	// opener opens a backend-started launch in a window; set once wiring has a window seam.
 	opener   LaunchOpener
 	openerMu sync.Mutex
+	// restarts counts supervised orchestrator restarts per task; memory only, cleared at a clean
+	// turn end.
+	restartMu sync.Mutex
+	restarts  map[string]int
 	// sessionOps holds each live headless session's op until its outcome lands.
 	sessionOps sessionOps
 	conn       *gitsession.Conn

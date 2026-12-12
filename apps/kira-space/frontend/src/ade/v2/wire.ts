@@ -530,6 +530,8 @@ interface OrchestratorInfo {
   state: OrchestratorState;
   /** Kira requests the orchestrator has not received. */
   waiting: number;
+  /** Restarts of a crashed orchestrator since its last clean turn, at most 3. */
+  restarts: number;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 export interface Handover {
@@ -676,7 +678,8 @@ type TimelineEventKind =
   | 'status.set'
   | 'message'
   | 'divergence'
-  | 'spawn';
+  | 'spawn'
+  | 'restart';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
@@ -724,6 +727,8 @@ export interface TimelineEvent {
   request?: KiraRequestKind;
   branchId?: string;
   branch?: string;
+  /** Restart event: which restart this is. */
+  attempt?: number;
 }
 type KiraRequestKind = 'rebase' | 'queue' | 'changeBase';
 /** An agent the orchestrator started; model and effort are what it asked for. */

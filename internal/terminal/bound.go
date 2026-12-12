@@ -25,6 +25,9 @@ type BoundService struct {
 	// AgentStarted, when set, gets the shell pid once a composed agent launch runs, for the sandbox
 	// watch.
 	AgentStarted func(terminalID string, pid int)
+	// AgentExited, when set, gets how a composed agent session ended: its exit code and what
+	// closed it (CauseNone: the process ended by itself).
+	AgentExited func(terminalID string, code int, cause CloseCause)
 	// Arbiter, when set, decides who drives an agent session's input and size and sees its output.
 	Arbiter Arbiter
 	// Scripts, when set, records script launches and how the session ended. A field so nothing new
@@ -168,7 +171,7 @@ func (b *BoundService) Open(args OpenArgs) (OpenResult, error) {
 	}
 
 	tap, onExit := b.outputTaps(agent, scriptRun != "", args.TerminalID)
-	onEnd := b.exitHook(args, scriptRun)
+	onEnd := b.exitHook(args, scriptRun, composedAgent)
 	sess, err := b.svc().OpenWithCoalescedOutput(OpenParams{
 		ID:        args.TerminalID,
 		WindowKey: args.WindowKey,
@@ -212,13 +215,23 @@ func (b *BoundService) opened(args OpenArgs, sess *Session, agent, composedAgent
 	}
 }
 
-// exitHook reports a script or Continue in terminal session's end to the launcher; nil otherwise.
-func (b *BoundService) exitHook(args OpenArgs, scriptRun string) func(int, CloseCause) {
-	if scriptRun == "" && args.AgentLaunchToken == "" {
+// exitHook reports a script or Continue in terminal session's end to the launcher, and a composed
+// agent session's end to AgentExited; nil otherwise.
+func (b *BoundService) exitHook(args OpenArgs, scriptRun string, composedAgent bool) func(int, CloseCause) {
+	scripted := scriptRun != "" || args.AgentLaunchToken != ""
+	watched := composedAgent && b.AgentExited != nil
+	if !scripted && !watched {
 		return nil
 	}
 	id := args.TerminalID
-	return func(code int, cause CloseCause) { b.Scripts.Exited(id, code, cause) }
+	return func(code int, cause CloseCause) {
+		if watched {
+			b.AgentExited(id, code, cause)
+		}
+		if scripted {
+			b.Scripts.Exited(id, code, cause)
+		}
+	}
 }
 
 // releaseAgentLaunch removes the per-run files of a launch whose session never started.

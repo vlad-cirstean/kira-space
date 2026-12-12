@@ -32,6 +32,7 @@ ade.handoverLine	190
 ade.pass.handover	120
 ade.jiraLine	55
 ade.kira.request	330
+ade.orchestrator.restart	420
 ade.sendBack.line	63
 run.resume.line	314
 restore.continue.line	44

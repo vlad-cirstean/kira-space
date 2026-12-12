@@ -6435,6 +6435,13 @@
           "body": "Shown in the merge dialog and sent to the agent that merges."
         }
       },
+      "adeOrchestratorRestart": {
+        "description": "Brief for a new orchestrator session after the previous one crashed, with the task state.",
+        "title": "Orchestrator restart",
+        "usedBy": {
+          "body": "Sent as the first message when Kira restarts a crashed orchestrator."
+        }
+      },
       "adePanelForwardMessage": {
         "description": "Sent to the agents running in the current step with the task panel changes you made, as a diff.",
         "title": "Panel changes message",
@@ -10062,6 +10069,9 @@
           },
           "messageFinish": {
             "label": "Finish forwarded to {to}: {text}"
+          },
+          "restart": {
+            "label": "Kira restarted the orchestrator ({attempt}/3)"
           },
           "spawn": {
             "label": "Spawned {name} ({agent})"

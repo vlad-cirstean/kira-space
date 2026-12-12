@@ -41,6 +41,7 @@
       "kind": "task",
       "notes": "<p>remember the cache</p>",
       "orchestrator": {
+        "restarts": 0,
         "state": "",
         "waiting": 0
       },

@@ -86,7 +86,7 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     statusStep: '',
     handoverIn: null,
     handoverDrafts: [],
-    orchestrator: { state: 'none', waiting: 0 },
+    orchestrator: { state: 'none', waiting: 0, restarts: 0 },
     ...over,
   };
 }

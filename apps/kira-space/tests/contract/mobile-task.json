@@ -167,6 +167,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
+          "restarts": 0,
           "state": "none",
           "waiting": 0
         },
@@ -310,6 +311,7 @@
         "kind": "task",
         "notes": "check the cache layer",
         "orchestrator": {
+          "restarts": 0,
           "state": "none",
           "waiting": 0
         },

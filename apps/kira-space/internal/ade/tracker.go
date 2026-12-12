@@ -53,6 +53,9 @@ type TrackerDeps struct {
 	OnChange func()
 	// OnStopped receives a record id after Reconcile marks it stopped; never under the lock.
 	OnStopped func(recordID string)
+	// OnCrashed receives a record id after Reconcile marks it stopped because its process ended
+	// by itself with a non-zero exit code; never under the lock.
+	OnCrashed func(recordID string, code int)
 	// OnAgentStarted receives a record id and shell pid once spawned; never under the lock.
 	OnAgentStarted func(recordID string, pid int)
 	// OnStarted receives a new task-level record's task id; never under the lock.
@@ -194,6 +197,8 @@ type Tracker struct {
 	detaches   func(terminalID string) bool
 	detached   map[string]bool
 	reattached []string
+	// exits holds how a live terminal's process ended until Reconcile settles its record.
+	exits map[string]agentExit
 
 	// graceTimers are pending Reconcile timers, stopped by Close; graceWG waits for a running one.
 	graceTimers map[string]*time.Timer
@@ -242,6 +247,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		gated:          map[string]bool{},
 		toolAt:         map[string]time.Time{},
 		graceTimers:    map[string]*time.Timer{},
+		exits:          map[string]agentExit{},
 		learning:       map[string]bool{},
 	}
 }
@@ -283,6 +289,28 @@ func (t *Tracker) OnAgentStarted(terminalID string, pid int) {
 	if ok && fn != nil {
 		fn(recordID, pid)
 	}
+}
+
+type agentExit struct {
+	code  int
+	cause terminal.CloseCause
+}
+
+// OnAgentExit notes how a live agent terminal's process ended; Reconcile reads it when it stops
+// the terminal's record.
+func (t *Tracker) OnAgentExit(terminalID string, code int, cause terminal.CloseCause) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if _, ok := t.live[terminalID]; ok {
+		t.exits[terminalID] = agentExit{code: code, cause: cause}
+	}
+}
+
+// SetCrashHandler installs TrackerDeps.OnCrashed after construction.
+func (t *Tracker) SetCrashHandler(fn func(recordID string, code int)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnCrashed = fn
 }
 
 // SetStoppedHandler installs TrackerDeps.OnStopped; call before any window exists, as the engine is
@@ -777,6 +805,7 @@ func (t *Tracker) Abort(terminalID string) {
 	}
 	fresh := t.fresh[recordID]
 	delete(t.live, terminalID)
+	delete(t.exits, terminalID)
 	delete(t.byRecord, recordID)
 	delete(t.spawnedAt, recordID)
 	delete(t.lastActive, recordID)
@@ -849,6 +878,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	}
 	delete(t.byRecord, recordID)
 	delete(t.live, terminalID)
+	delete(t.exits, terminalID)
 	delete(t.spawnedAt, recordID)
 	lastActive, kept := t.lastActive[recordID]
 	if kept {
@@ -928,7 +958,13 @@ func (t *Tracker) Reconcile() {
 		toStop = append(toStop, recordID)
 	}
 	flushed := make(map[string]int64, len(toStop))
+	crashed := map[string]int{}
 	for _, recordID := range toStop {
+		terminalID := t.byRecord[recordID]
+		if x, ok := t.exits[terminalID]; ok && x.cause == terminal.CauseNone && x.code != 0 {
+			crashed[recordID] = x.code
+		}
+		delete(t.exits, terminalID)
 		flushed[recordID], _ = t.forgetLocked(recordID, now)
 	}
 	t.mu.Unlock()
@@ -949,11 +985,14 @@ func (t *Tracker) Reconcile() {
 		t.deps.OnChange()
 	}
 	t.mu.Lock()
-	onStopped := t.deps.OnStopped
+	onStopped, onCrashed := t.deps.OnStopped, t.deps.OnCrashed
 	t.mu.Unlock()
-	if onStopped != nil {
-		for _, recordID := range stopped {
+	for _, recordID := range stopped {
+		if onStopped != nil {
 			onStopped(recordID)
+		}
+		if code, ok := crashed[recordID]; ok && onCrashed != nil {
+			onCrashed(recordID, code)
 		}
 	}
 }

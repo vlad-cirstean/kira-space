@@ -37,6 +37,7 @@ type eventData struct {
 	Request  string                  `json:"request,omitempty"`
 	BranchID string                  `json:"branchId,omitempty"`
 	Branch   string                  `json:"branch,omitempty"`
+	Attempt  int                     `json:"attempt,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -74,7 +75,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
 		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
-		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch,
+		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
 	}
 }
 
@@ -494,7 +495,7 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	tr, _ := b.tracker()
 	for i := range tasks {
 		id := tasks[i].ID
-		info := adewire.OrchestratorInfo{State: adewire.OrchestratorNone, Waiting: waiting[id]}
+		info := adewire.OrchestratorInfo{State: adewire.OrchestratorNone, Waiting: waiting[id], Restarts: b.restartCount(id)}
 		if ever[id] {
 			info.State = adewire.OrchestratorDown
 			if running, err := b.deps.Sessions.ListRunning(id); err == nil {
