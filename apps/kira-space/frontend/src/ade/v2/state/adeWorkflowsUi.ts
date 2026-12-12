@@ -10,7 +10,6 @@ export type WorkflowsTab = 'statuses' | 'steps' | 'workflows';
 export const useAdeWorkflowsUiStore = defineStore('adeWorkflowsUi', () => {
   /** Selected file name (`null` = first listed). */
   const workflowFile = ref<string | null>(null);
-  const workflowMode = ref<'graph' | 'yaml'>('graph');
   /** Selected library step file name (`null` = first listed). */
   const stepFile = ref<string | null>(null);
   const stepMode = ref<'form' | 'yaml'>('form');
@@ -62,7 +61,6 @@ export const useAdeWorkflowsUiStore = defineStore('adeWorkflowsUi', () => {
 
   return {
     workflowFile,
-    workflowMode,
     stepFile,
     stepMode,
     tab,

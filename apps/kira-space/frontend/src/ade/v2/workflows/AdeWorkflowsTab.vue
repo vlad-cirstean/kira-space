@@ -8,26 +8,23 @@ import { Button } from '@theme/components/ui/button';
 import { Input } from '@theme/components/ui/input';
 import { Label } from '@theme/components/ui/label';
 import { t } from '@theme/i18n';
-import CatalogText from '@theme/i18n/CatalogText.vue';
 import { ICON } from '@theme/icons';
 import { paneFrame } from '@theme/lib/frames';
 import { rowMeta, rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
-import { useAgentInfo } from '@workbench/agent/agentInfo';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import PanelHeader from '@workbench/components/PanelHeader.vue';
 import { configName } from '@workbench/config/configName';
-import { computed, ref, watch } from 'vue';
-import { useImportWorkflow, useNewWorkflow, useWorkflows } from '../queries';
+import { computed, ref } from 'vue';
+import { useImportPlaybook, useNewPlaybook, useWorkflows } from '../queries';
 import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
-import type { WorkflowEntry } from '../wire';
+import type { PlaybookEntry, WorkflowEntry } from '../wire';
 import AdeWorkflowEditor from './AdeWorkflowEditor.vue';
 
-const { info } = useAgentInfo();
 const wfUi = useAdeWorkflowsUiStore();
 const workflows = useWorkflows();
-const importWf = useImportWorkflow();
-const newWf = useNewWorkflow();
+const importPlaybook = useImportPlaybook();
+const newPlaybook = useNewPlaybook();
 
 function rowClass(selected: boolean): string {
   return cn(
@@ -36,19 +33,12 @@ function rowClass(selected: boolean): string {
   );
 }
 
+const playbooks = computed(() => workflows.data.value?.playbooks ?? []);
 const entries = computed(() => workflows.data.value?.workflows ?? []);
-const current = computed(
-  () => entries.value.find((e) => e.fileName === wfUi.workflowFile) ?? entries.value[0] ?? null,
-);
-
-// A file broken on disk has no form: open it in YAML mode.
-watch(
-  () => current.value?.fileName,
-  () => {
-    if (current.value?.error) wfUi.workflowMode = 'yaml';
-  },
-  { immediate: true },
-);
+const current = computed<PlaybookEntry | WorkflowEntry | null>(() => {
+  const all = [...playbooks.value, ...entries.value];
+  return all.find((e) => e.fileName === wfUi.workflowFile) ?? all[0] ?? null;
+});
 
 const importOpen = ref(false);
 const importPath = ref('');
@@ -57,6 +47,15 @@ const listError = surface.error;
 
 function stepList(e: WorkflowEntry): string {
   return e.workflow ? e.workflow.steps.map((s) => s.name).join(' › ') : '';
+}
+
+function phaseList(e: PlaybookEntry): string {
+  return e.playbook ? e.playbook.phases.join(' › ') : '';
+}
+
+function entryName(e: PlaybookEntry | WorkflowEntry): string {
+  const named = 'playbook' in e ? e.playbook : e.workflow;
+  return named?.name ?? configName(e.fileName);
 }
 
 const selectedFile = computed(() => current.value?.fileName ?? null);
@@ -70,9 +69,8 @@ async function runImport(): Promise<void> {
   const path = importPath.value.trim();
   if (!path || !(await wfUi.leave())) return;
   await surface.run(async () => {
-    const entry = await importWf.mutateAsync({ path });
+    const entry = await importPlaybook.mutateAsync({ path });
     wfUi.workflowFile = entry.fileName;
-    wfUi.workflowMode = 'yaml';
     importPath.value = '';
     importOpen.value = false;
   });
@@ -81,9 +79,8 @@ async function runImport(): Promise<void> {
 async function createNew(): Promise<void> {
   if (!(await wfUi.leave())) return;
   await surface.run(async () => {
-    const entry = await newWf.mutateAsync({ name: t('space.ade.workflows.page.new.label') });
+    const entry = await newPlaybook.mutateAsync({ name: t('space.ade.workflows.page.new.label') });
     wfUi.workflowFile = entry.fileName;
-    wfUi.workflowMode = 'graph';
   });
 }
 </script>
@@ -130,7 +127,7 @@ async function createNew(): Promise<void> {
             <Button
               variant="dialog"
               size="kira-lg"
-              :pending="importWf.isPending.value"
+              :pending="importPlaybook.isPending.value"
               data-testid="ade-wf-import-go"
               @click="runImport"
             >
@@ -142,14 +139,20 @@ async function createNew(): Promise<void> {
           ><AlertDescription>{{ listError }}</AlertDescription></Alert
         >
         <InlineState
-          v-if="workflows.isSuccess.value && entries.length === 0"
+          v-if="workflows.isSuccess.value && entries.length === 0 && playbooks.length === 0"
           kind="empty"
           data-testid="ade-wf-empty"
         >
           {{ t('space.ade.workflows.page.empty.emptyHint') }}
         </InlineState>
+        <div
+          class="px-1 text-kira-sm font-medium text-muted-foreground"
+          data-testid="ade-wf-playbooks"
+        >
+          {{ t('space.ade.workflows.playbooks.section.label') }}
+        </div>
         <button
-          v-for="e in entries"
+          v-for="e in playbooks"
           :key="e.fileName"
           type="button"
           :class="rowClass(selectedFile === e.fileName)"
@@ -160,7 +163,7 @@ async function createNew(): Promise<void> {
         >
           <span class="flex w-full items-center gap-1.5">
             <span class="min-w-0 flex-1 truncate font-medium" data-testid="ade-wf-row-name">{{
-              e.workflow?.name ?? configName(e.fileName)
+              entryName(e)
             }}</span>
             <TextTooltip v-if="e.error" :text="e.error.message">
               <span class="shrink-0 text-error" data-testid="ade-wf-row-error"
@@ -172,29 +175,63 @@ async function createNew(): Promise<void> {
             class="max-w-full truncate text-kira-sm text-muted-foreground"
             data-testid="ade-wf-row-steps"
             >{{
-              stepList(e)
+              phaseList(e)
             }}</span
           >
-          <span :class="rowMeta" data-testid="ade-wf-row-used">{{
-            t('space.ade.workflows.page.usedBy.label', { count: e.usedBy })
-          }}</span>
         </button>
+        <template v-if="entries.length > 0">
+          <div
+            class="px-1 pt-3 text-kira-sm font-medium text-muted-foreground"
+            data-testid="ade-wf-old-engine"
+          >
+            {{ t('space.ade.workflows.playbooks.oldEngine.label') }}
+          </div>
+          <button
+            v-for="e in entries"
+            :key="e.fileName"
+            type="button"
+            :class="rowClass(selectedFile === e.fileName)"
+            data-testid="ade-wf-row"
+            :data-file="e.fileName"
+            :data-selected="selectedFile === e.fileName || undefined"
+            @click="pick(e.fileName)"
+          >
+            <span class="flex w-full items-center gap-1.5">
+              <span class="min-w-0 flex-1 truncate font-medium" data-testid="ade-wf-row-name">{{
+                entryName(e)
+              }}</span>
+              <TextTooltip v-if="e.error" :text="e.error.message">
+                <span class="shrink-0 text-error" data-testid="ade-wf-row-error"
+                  ><CodiconIcon :name="ICON.error" :size="13" /></span
+                >
+              </TextTooltip>
+            </span>
+            <span
+              class="max-w-full truncate text-kira-sm text-muted-foreground"
+              data-testid="ade-wf-row-steps"
+              >{{
+                stepList(e)
+              }}</span
+            >
+            <span :class="rowMeta" data-testid="ade-wf-row-used">{{
+              t('space.ade.workflows.page.usedBy.label', { count: e.usedBy })
+            }}</span>
+          </button>
+        </template>
         <div class="px-1 pt-3 text-kira-sm leading-normal text-subtle">
-          <CatalogText k="space.ade.workflows.page.intro.body">
-            <template #headless><span class="font-data">{{ info.headlessLabel }}</span></template>
-          </CatalogText>
+          {{ t('space.ade.workflows.page.intro.body') }}
         </div>
       </div>
     </div>
     <div :class="cn(paneFrame, 'flex flex-1 flex-col')">
-      <DetailHeader
-        :title="
-          current?.workflow?.name ??
-          (current ? configName(current.fileName) : t('space.common.workflow.label'))
-        "
-      />
+      <DetailHeader :title="current ? entryName(current) : t('space.common.workflow.label')" />
       <div class="min-h-0 flex-1 overflow-auto p-3">
-        <AdeWorkflowEditor v-if="current" :key="current.fileName" :entry="current" />
+        <AdeWorkflowEditor
+          v-if="current"
+          :key="current.fileName"
+          :entry="current"
+          :playbooks="playbooks"
+        />
       </div>
     </div>
   </div>

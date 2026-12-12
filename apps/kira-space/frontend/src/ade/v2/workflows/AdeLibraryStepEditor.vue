@@ -14,8 +14,8 @@ import { useDeleteStep, useStepYaml } from '../queries';
 import { useWorkflows } from '../readQueries';
 import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
 import type { StepEntry } from '../wire';
+import AdeFilePane from './AdeFilePane.vue';
 import AdeLibraryStepForm from './AdeLibraryStepForm.vue';
-import AdeYamlPane from './AdeYamlPane.vue';
 
 // One library step: Form or YAML mode, Copy YAML, Delete; a step used by workflows cannot be
 // deleted, so they are listed.
@@ -108,7 +108,7 @@ async function remove(): Promise<void> {
       :show-yaml="wfUi.stepMode !== 'yaml' ? () => void setMode('yaml') : undefined"
       class="shrink-0"
     />
-    <AdeYamlPane
+    <AdeFilePane
       v-if="wfUi.stepMode === 'yaml'"
       kind="step"
       :file-name="entry.fileName"

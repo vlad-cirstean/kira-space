@@ -195,6 +195,27 @@ export interface WorkflowsResult {
   stageSettings: StageSettingSpec[];
   steps: StepEntry[];
   stepsDir: string;
+  /** Markdown playbooks in the same folder. */
+  playbooks: PlaybookEntry[];
+}
+/** What Kira parses of a markdown playbook: its title and phase titles. */
+interface Playbook {
+  id: string;
+  name: string;
+  phases: string[];
+}
+export interface PlaybookEntry {
+  fileName: string;
+  path: string;
+  hash: string;
+  playbook: Playbook | null /* null when the file cannot be read as text */;
+  error: WorkflowError | null;
+}
+export interface PlaybookText {
+  fileName: string;
+  path: string;
+  text: string;
+  hash: string /* identifies text; Save sends it back as baseHash */;
 }
 export interface StepEntry {
   fileName: string;
@@ -1431,10 +1452,16 @@ export interface SaveWorkflowYamlArgs {
 export interface ValidateWorkflowYamlArgs {
   yaml: string;
 }
-export interface ImportWorkflowArgs {
+export interface SavePlaybookArgs {
+  fileName: string;
+  text: string;
+  baseHash: string /* the text hash it was edited from; '' skips the check */;
+}
+/** A .md playbook, or a workflow .yaml file, which is converted. */
+export interface ImportPlaybookArgs {
   path: string;
 }
-export interface NewWorkflowArgs {
+export interface NewPlaybookArgs {
   name: string;
 }
 export interface SaveStepArgs {

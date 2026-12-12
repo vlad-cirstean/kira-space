@@ -11,6 +11,8 @@ import CodeTextEditor from '@workbench/editor/CodeTextEditor.vue';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import {
+  usePlaybookText,
+  useSavePlaybook,
   useSaveStepYaml,
   useSaveWorkflowYaml,
   useStepYaml,
@@ -21,31 +23,69 @@ import {
 import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
 import type { WorkflowError } from '../wire';
 
-// YAML mode: validates 300 ms after a keystroke; an edited draft survives pushes, and a file
-// changed elsewhere is refused (Reload, Overwrite).
+// Text editor of one config file. YAML kinds validate 300 ms after a keystroke; a playbook is
+// free markdown with nothing to validate. An edited draft survives pushes, and a file changed
+// elsewhere is refused (Reload, Overwrite).
 const props = defineProps<{
   fileName: string;
-  kind: 'step' | 'workflow';
+  kind: 'step' | 'workflow' | 'playbook';
   entryError: WorkflowError | null;
   testidPrefix: string;
 }>();
 
+interface FileText {
+  value: string;
+  hash: string;
+}
+
 const wfUi = useAdeWorkflowsUiStore();
-const isStep = props.kind === 'step';
-const yaml = isStep ? useStepYaml(() => props.fileName) : useWorkflowYaml(() => props.fileName);
-const validate = isStep ? useValidateStepYaml() : useValidateWorkflowYaml();
-const save = isStep ? useSaveStepYaml() : useSaveWorkflowYaml();
+const file = () => props.fileName;
+const asText = (value?: string, hash?: string): FileText | undefined =>
+  value === undefined || hash === undefined ? undefined : { value, hash };
+
+// One binding per kind: its read query, save mutation, optional validator and editor language.
+function bind(kind: typeof props.kind) {
+  if (kind === 'playbook') {
+    const q = usePlaybookText(file);
+    const save = useSavePlaybook();
+    return {
+      language: 'markdown',
+      ariaKey: 'space.ade.workflows.playbooks.field.aria',
+      read: () => asText(q.data.value?.text, q.data.value?.hash),
+      refetch: async () => {
+        const d = (await q.refetch()).data;
+        return asText(d?.text, d?.hash);
+      },
+      write: (text: string, baseHash: string) =>
+        save.mutateAsync({ fileName: props.fileName, text, baseHash }),
+      validate: null,
+    } as const;
+  }
+  const step = kind === 'step';
+  const q = step ? useStepYaml(file) : useWorkflowYaml(file);
+  const save = step ? useSaveStepYaml() : useSaveWorkflowYaml();
+  const validate = step ? useValidateStepYaml() : useValidateWorkflowYaml();
+  return {
+    language: 'yaml',
+    ariaKey: 'space.ade.workflows.yaml.field.aria',
+    read: () => asText(q.data.value?.yaml, q.data.value?.hash),
+    refetch: async () => {
+      const d = (await q.refetch()).data;
+      return asText(d?.yaml, d?.hash);
+    },
+    write: (text: string, baseHash: string) =>
+      save.mutateAsync({ fileName: props.fileName, yaml: text, baseHash }),
+    validate: (text: string) => validate.mutateAsync({ yaml: text }).then((r) => r.error),
+  } as const;
+}
+const binding = bind(props.kind);
 
 const checked = ref<{ error: WorkflowError | null } | null>(null);
 const guard = useGuardedDraft<string>({
   initial: '',
-  source: () =>
-    yaml.data.value ? { value: yaml.data.value.yaml, hash: yaml.data.value.hash } : undefined,
-  refetch: async () => {
-    const d = (await yaml.refetch()).data;
-    return d ? { value: d.yaml, hash: d.hash } : undefined;
-  },
-  write: (text, baseHash) => save.mutateAsync({ fileName: props.fileName, yaml: text, baseHash }),
+  source: () => binding.read(),
+  refetch: binding.refetch,
+  write: binding.write,
 });
 const { draft, dirty } = guard;
 
@@ -67,8 +107,8 @@ const problem = computed(() => {
 const runValidate = useDebounceFn(async () => {
   const text = draft.value;
   try {
-    const res = await validate.mutateAsync({ yaml: text });
-    if (draft.value === text) checked.value = { error: res.error };
+    const err = await binding.validate?.(text);
+    if (draft.value === text) checked.value = { error: err ?? null };
   } catch (err) {
     if (draft.value === text) {
       checked.value = { error: { line: 0, message: errorText(err) } };
@@ -94,7 +134,7 @@ async function reload(): Promise<void> {
 
 function onInput(v: string | number): void {
   guard.edit(String(v));
-  void runValidate();
+  if (binding.validate) void runValidate();
 }
 
 const root = useTemplateRef<HTMLElement>('root');
@@ -119,8 +159,8 @@ onBeforeUnmount(() => {
     </SaveBar>
     <CodeTextEditor
       :model-value="draft"
-      language="yaml"
-      :ariaLabel="t('space.ade.workflows.yaml.field.aria')"
+      :language="binding.language"
+      :ariaLabel="t(binding.ariaKey)"
       :problem="problem"
       class="h-72"
       :data-testid="testidPrefix"
@@ -128,11 +168,8 @@ onBeforeUnmount(() => {
       @save="saveNow"
       @submit="saveNow"
     />
-    <div v-if="!error" class="text-kira-sm text-ok" :data-testid="`${testidPrefix}-msg`">
-      {{ t('space.ade.workflows.yaml.valid.status') }}
-    </div>
     <FieldError
-      v-else
+      v-if="error"
       :id="`${testidPrefix}-msg-text`"
       class="font-data"
       :data-testid="`${testidPrefix}-msg`"
@@ -140,6 +177,13 @@ onBeforeUnmount(() => {
         message
       }}</FieldError
     >
+    <div
+      v-else-if="binding.validate"
+      class="text-kira-sm text-ok"
+      :data-testid="`${testidPrefix}-msg`"
+    >
+      {{ t('space.ade.workflows.yaml.valid.status') }}
+    </div>
     <SaveConflictAlert
       :error="guard.saveError.value ?? ''"
       :conflict="guard.conflict.value"

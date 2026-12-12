@@ -10298,9 +10298,6 @@
         "editor": {
           "copyYaml": {
             "label": "Copy YAML"
-          },
-          "mode": {
-            "aria": "Editor mode"
           }
         },
         "field": {
@@ -10317,33 +10314,8 @@
           }
         },
         "graph": {
-          "addStep": {
-            "label": "Add step"
-          },
-          "addStepAfter": {
-            "label": "Add step after"
-          },
-          "edge": {
-            "aria": "Connection from {source} to {target}"
-          },
           "fixInYaml": {
             "label": "Fix it in YAML"
-          },
-          "inspectorEmpty": {
-            "emptyHint": "Select a step to edit it. Drag from a result dot to another step to set where it goes. {tokens} are filled in per run."
-          },
-          "noValid": {
-            "body": "This workflow has no valid version yet."
-          },
-          "removeStepConfirm": {
-            "body": "The step “{name}” and its results are removed from this workflow draft.",
-            "title": "Remove step?"
-          },
-          "resize": {
-            "aria": "Resize inspector"
-          },
-          "stepMenu": {
-            "aria": "Step actions"
           },
           "switchYaml": {
             "label": "Switch to YAML"
@@ -10364,9 +10336,6 @@
           }
         },
         "library": {
-          "add": {
-            "label": "From library"
-          },
           "detach": {
             "label": "Detach from library"
           },
@@ -10392,26 +10361,46 @@
         },
         "page": {
           "empty": {
-            "emptyHint": "No workflows yet."
+            "emptyHint": "No playbooks or workflows yet."
           },
           "import": {
-            "label": "Import YAML"
+            "label": "Import playbook"
           },
           "importPath": {
-            "aria": "Workflow YAML path",
-            "example": "~/…/workflow.yaml"
+            "aria": "Playbook or workflow file path",
+            "example": "~/…/playbook.md"
           },
           "intro": {
-            "body": "A workflow is the list of steps a task goes through. Agent steps run {agent} in the background with {headless}. Script steps run a command. Review steps wait for your review. Manual steps are your own work, optionally with an interactive {product} session. Each step sets the task status."
+            "body": "A playbook is a markdown file the orchestrator reads and follows by judgment. Each “##” heading is a suggested phase; add a completion criterion and hints as plain text. Kira stores and lists playbooks and never runs them. Workflows below belong to the old engine; convert one to keep its steps as a playbook."
           },
           "new": {
-            "label": "New workflow"
+            "label": "New playbook"
           },
           "statuses": {
             "label": "Task statuses"
           },
           "usedBy": {
             "label": "Used by {count} task | Used by {count} tasks"
+          }
+        },
+        "playbooks": {
+          "convert": {
+            "label": "Convert to playbook"
+          },
+          "convertBroken": {
+            "tooltip": "Fix the workflow first"
+          },
+          "convertExists": {
+            "tooltip": "{name} is already a playbook"
+          },
+          "field": {
+            "aria": "Playbook markdown"
+          },
+          "oldEngine": {
+            "label": "Workflows (old engine)"
+          },
+          "section": {
+            "label": "Playbooks"
           }
         },
         "results": {
@@ -10427,9 +10416,6 @@
           },
           "intro": {
             "hint": "The agent picks one result when the step ends. Each result sets where the task goes next."
-          },
-          "notOk": {
-            "label": "Failure"
           },
           "ok": {
             "label": "Success"
@@ -10568,9 +10554,6 @@
             "body": "Its {field} is cleared.",
             "title": "Change step kind"
           },
-          "makeStart": {
-            "label": "Make start step"
-          },
           "manualNote": {
             "hint": "The run pauses here for your own work. Finish the step from the task to move on."
           },
@@ -10636,47 +10619,8 @@
             "hint": "Passed as --allowedTools. Deny rules still win.",
             "label": "Allowed tools"
           },
-          "unskip": {
-            "label": "Include this step"
-          },
           "what": {
             "title": "Action"
-          }
-        },
-        "stepNode": {
-          "library": {
-            "label": "Library",
-            "tooltip": "Library step {id}"
-          },
-          "manual": {
-            "label": "Your own work"
-          },
-          "noCommand": {
-            "label": "No command"
-          },
-          "outside": {
-            "label": "No repository"
-          },
-          "resultGoes": {
-            "tooltip": "{id} ({outcome}) goes to {next}"
-          },
-          "resultStops": {
-            "tooltip": "{id} ({outcome}) stops the run"
-          },
-          "returns": {
-            "label": "↩ ≤{limit}"
-          },
-          "returnsUnlimited": {
-            "label": "↩ No limit"
-          },
-          "sendsImplementer": {
-            "label": "Sends to the implementer"
-          },
-          "sendsNew": {
-            "label": "Sends to a new agent"
-          },
-          "session": {
-            "label": "Interactive {product} session"
           }
         },
         "tabs": {

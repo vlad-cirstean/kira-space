@@ -1,73 +1,88 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
+import TextTooltip from '@theme/components/TextTooltip.vue';
+import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
+import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import { useCopy } from '@workbench/behaviour/clipboard';
 import ConfigFileProblem from '@workbench/config/ConfigFileProblem.vue';
-import { defineAsyncComponent } from 'vue';
-import { useWorkflowYaml } from '../queries';
+import { computed } from 'vue';
+import { useImportPlaybook, usePlaybookText, useWorkflowYaml } from '../queries';
 import { useAdeWorkflowsUiStore } from '../state/adeWorkflowsUi';
-import type { WorkflowEntry } from '../wire';
-import AdeYamlPane from './AdeYamlPane.vue';
+import type { PlaybookEntry, WorkflowEntry } from '../wire';
+import AdeFilePane from './AdeFilePane.vue';
 
-// One workflow editor; the graph pane (Vue Flow) loads on first use, off the board bundle.
-const AdeWorkflowGraph = defineAsyncComponent(() => import('./AdeWorkflowGraph.vue'));
-const modeItems = [
-  { value: 'graph', label: t('common.graph.label'), testid: 'ade-wf-mode-graph' },
-  { value: 'yaml', label: t('common.yaml.label'), testid: 'ade-wf-mode-yaml' },
-];
-const props = defineProps<{ entry: WorkflowEntry }>();
+// One file editor: a playbook as markdown, an old-engine workflow as YAML with a way to convert
+// it to a playbook.
+const props = defineProps<{ entry: PlaybookEntry | WorkflowEntry; playbooks: PlaybookEntry[] }>();
 const wfUi = useAdeWorkflowsUiStore();
-const yaml = useWorkflowYaml(() => props.entry.fileName);
+const isPlaybook = computed(() => 'playbook' in props.entry);
+const playbookText = usePlaybookText(() => (isPlaybook.value ? props.entry.fileName : ''));
+const yaml = useWorkflowYaml(() => (isPlaybook.value ? '' : props.entry.fileName));
+const text = computed(() =>
+  isPlaybook.value ? playbookText.data.value?.text : yaml.data.value?.yaml,
+);
 const { copy, copied } = useCopy();
+const importPlaybook = useImportPlaybook();
+const surface = useTaskAction();
+const convertError = surface.error;
 
-async function setMode(v: unknown): Promise<void> {
-  if ((v !== 'graph' && v !== 'yaml') || v === wfUi.workflowMode) return;
-  if (await wfUi.leave()) wfUi.workflowMode = v;
+const target = computed(() => props.entry.fileName.replace(/\.yaml$/, '.md'));
+const convertBlock = computed(() => {
+  if (props.entry.error) return t('space.ade.workflows.playbooks.convertBroken.tooltip');
+  if (props.playbooks.some((p) => p.fileName === target.value)) {
+    return t('space.ade.workflows.playbooks.convertExists.tooltip', { name: target.value });
+  }
+  return '';
+});
+
+async function convert(): Promise<void> {
+  if (!(await wfUi.leave())) return;
+  await surface.run(async () => {
+    const created = await importPlaybook.mutateAsync({ path: props.entry.path });
+    wfUi.workflowFile = created.fileName;
+  });
 }
 </script>
 
 <template>
-  <div
-    class="flex flex-col gap-3"
-    :class="wfUi.workflowMode === 'yaml' ? 'max-w-4xl' : 'h-full min-h-0'"
-    data-testid="ade-wf-editor"
-  >
+  <div class="flex max-w-4xl flex-col gap-3" data-testid="ade-wf-editor">
     <div class="flex flex-wrap items-center gap-3">
-      <SecondaryTabs
-        variant="segmented"
-        :model-value="wfUi.workflowMode"
-        :items="modeItems"
-        :aria-label="t('space.ade.workflows.editor.mode.aria')"
-        data-testid="ade-wf-mode"
-        @update:model-value="setMode"
-      />
+      <TextTooltip v-if="!isPlaybook" :text="convertBlock">
+        <span class="ml-auto">
+          <Button
+            variant="toolbar"
+            size="kira"
+            :disabled="!!convertBlock"
+            :pending="importPlaybook.isPending.value"
+            data-testid="ade-wf-convert"
+            @click="convert"
+            ><CodiconIcon name="arrow-right" :size="13" />
+            {{ t('space.ade.workflows.playbooks.convert.label') }}
+          </Button>
+        </span>
+      </TextTooltip>
       <Button
         variant="toolbar"
         size="kira"
-        class="ml-auto"
-        :disabled="!yaml.data.value"
+        :class="isPlaybook ? 'ml-auto' : ''"
+        :disabled="text === undefined"
         data-testid="ade-wf-copy"
-        @click="yaml.data.value && copy(yaml.data.value.yaml)"
+        @click="text !== undefined && copy(text)"
         ><CodiconIcon name="copy" :size="13" />
-        {{
-          copied ? t('common.copy.copied.announce') : t('space.ade.workflows.editor.copyYaml.label')
-        }}
+        {{ copied ? t('common.copy.copied.announce') : t('common.action.copy.label') }}
       </Button>
     </div>
-    <ConfigFileProblem
-      :error="entry.error"
-      :show-yaml="wfUi.workflowMode !== 'yaml' ? () => void setMode('yaml') : undefined"
-      class="shrink-0"
-    />
-    <AdeYamlPane
-      v-if="wfUi.workflowMode === 'yaml'"
-      kind="workflow"
+    <Alert v-if="convertError" variant="error" data-testid="ade-wf-convert-error"
+      ><AlertDescription>{{ convertError }}</AlertDescription></Alert
+    >
+    <ConfigFileProblem :error="entry.error" class="shrink-0" />
+    <AdeFilePane
+      :kind="isPlaybook ? 'playbook' : 'workflow'"
       :file-name="entry.fileName"
       :entry-error="entry.error"
-      testid-prefix="ade-wf-yaml"
+      :testid-prefix="isPlaybook ? 'ade-wf-md' : 'ade-wf-yaml'"
     />
-    <AdeWorkflowGraph v-else :entry="entry" />
   </div>
 </template>

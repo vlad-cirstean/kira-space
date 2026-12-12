@@ -16,6 +16,7 @@ import {
   dbAuditPrefix,
   diskPrefix,
   handoversPrefix,
+  playbookTextKey,
   proofsPrefix,
   reviewStepPrefix,
   stepYamlKey,
@@ -54,6 +55,7 @@ export function installAdeSignals(
   // Desktop-only extras on top of the shared read upkeep.
   control.onAdeTaskWorkflows(() => {
     void queryClient.invalidateQueries({ queryKey: workflowYamlKey });
+    void queryClient.invalidateQueries({ queryKey: playbookTextKey });
     void queryClient.invalidateQueries({ queryKey: stepYamlKey });
   });
   control.onAdeTaskSessions(() => {

@@ -34,12 +34,12 @@ import type {
   FocusSessionArgs,
   ForwardReviewResult,
   HostLinkArgs,
-  ImportWorkflowArgs,
+  ImportPlaybookArgs,
   Jira,
   LaunchStepArgs,
   MarkSessionSeenArgs,
+  NewPlaybookArgs,
   NewStepArgs,
-  NewWorkflowArgs,
   NextPassArgs,
   OntoArgs,
   PanelForward,
@@ -57,11 +57,11 @@ import type {
   ReviewAgentLaunch,
   ReviewForwardText,
   RunArgs,
+  SavePlaybookArgs,
   SaveStatusesArgs,
   SaveStatusesResult,
   SaveStepArgs,
   SaveStepYamlArgs,
-  SaveWorkflowArgs,
   SaveWorkflowYamlArgs,
   SendArgs,
   SendReviewArgs,
@@ -101,6 +101,7 @@ export {
 // optimistic write.
 
 export const workflowYamlKey = ['adetask', 'workflowYaml'] as const;
+export const playbookTextKey = ['adetask', 'playbookText'] as const;
 export const stepYamlKey = ['adetask', 'stepYaml'] as const;
 const candidatesKey = (codeRepoId: string) => ['adetask', 'candidates', codeRepoId] as const;
 export const reviewStepPrefix = ['adetask', 'reviewStep'] as const;
@@ -375,9 +376,17 @@ const workflowSaveScope = { id: 'ade-workflow-save' } as const;
 
 const stepSaveScope = { id: 'ade-step-save' } as const;
 
-export function useSaveWorkflow() {
+export function usePlaybookText(fileName: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: [...playbookTextKey, toValue(fileName)] as const,
+    queryFn: () => control.adeTaskPlaybookText({ fileName: toValue(fileName) }),
+    enabled: toValue(fileName) !== '',
+  }));
+}
+
+export function useSavePlaybook() {
   return useMutation({
-    mutationFn: (args: SaveWorkflowArgs) => control.adeTaskSaveWorkflow(args),
+    mutationFn: (args: SavePlaybookArgs) => control.adeTaskSavePlaybook(args),
     scope: workflowSaveScope,
   });
 }
@@ -426,14 +435,14 @@ export function useDeleteStep() {
   return useMutation({ mutationFn: (args: DeleteStepArgs) => control.adeTaskDeleteStep(args) });
 }
 
-export function useImportWorkflow() {
+export function useImportPlaybook() {
   return useMutation({
-    mutationFn: (args: ImportWorkflowArgs) => control.adeTaskImportWorkflow(args),
+    mutationFn: (args: ImportPlaybookArgs) => control.adeTaskImportPlaybook(args),
   });
 }
 
-export function useNewWorkflow() {
-  return useMutation({ mutationFn: (args: NewWorkflowArgs) => control.adeTaskNewWorkflow(args) });
+export function useNewPlaybook() {
+  return useMutation({ mutationFn: (args: NewPlaybookArgs) => control.adeTaskNewPlaybook(args) });
 }
 
 export function useSetTaskWorkflow() {
