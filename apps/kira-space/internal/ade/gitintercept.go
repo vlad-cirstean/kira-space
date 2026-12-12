@@ -182,6 +182,12 @@ func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []
 	if err != nil {
 		return nil, err
 	}
+	return b.planGitCmd(ctx, o, cmd)
+}
+
+// planGitCmd resolves the site of a parsed command and gates it; exec parses agent argv, state
+// actions build their own.
+func (b *TaskBoard) planGitCmd(ctx context.Context, o dbmcp.ApprovalOrigin, cmd execcmd.GitCmd) (*gitPlanned, error) {
 	tc, err := b.spaceCtx(o.TaskID)
 	if err != nil {
 		return nil, err

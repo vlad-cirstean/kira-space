@@ -381,6 +381,10 @@ func ParseGit(argv []string) (GitCmd, error) {
 	return g, nil
 }
 
+// ParseGitState classifies a git argv Kira builds for a state action (worktree add, switch,
+// branch -m); agent argv never reaches it.
+func ParseGitState(argv []string) (GitCmd, error) { return ParseGit(argv) }
+
 func gitDispatch(g *GitCmd, rest []string) error {
 	switch v := g.Verb; v {
 	case "config", "credential", "credential-store", "credential-cache", "credential-manager", "credential-osxkeychain", "credential-manager-core":
