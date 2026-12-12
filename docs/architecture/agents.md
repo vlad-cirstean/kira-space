@@ -218,9 +218,10 @@ easier, or its error clearer.
   descriptions); dynamic reminders append at the tail only (`SessionStart:compact`, tool results). No per-turn hook
   (`UserPromptSubmit`, `PostToolUse`) carries reminder or state text.
 - internal/llmprompts holds every LLM prompt and LLM-facing instruction both apps send; internal/prompts is the P246 popup router, not this package.
-- registry.go is the only file with prompt text; it has 247 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
+- registry.go is the only file with prompt text; it has 254 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
 - User-authored text (smart-script bodies, workflow step prompts), tool and server names, tool error strings and result data formatting are kept out of the prompt registry.
 - Prompt kinds are system, message, suffix, instructions, tool, argument (one MCP tool property description, with Parent tool and Field), toolResult, and fragment (included via {{template}}).
+- Each agent-facing rule is stated once, as a `space.rule.*` fragment (git local, bookkeeping, network, rebase base, finish, folder, links); composites include it with `{{template}}` and list it in `RequiredFragments`, so an override that drops it falls back to the default. `TestOneRuleSource` fails when another entry restates a rule phrase.
 - InputSchema[T] sets each tool property's description from its argument entry, a mismatch panics at server build, and jsonschema tags are not used.
 - Prompts use text/template, one set per resolve, with only the funcs inc and join; an entry with NoVars and no fragments is literal and never parsed.
 - After an intended default prompt change, regenerate testdata/golden with go test ./internal/llmprompts -run TestGolden -update and review the diff.

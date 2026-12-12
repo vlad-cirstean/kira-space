@@ -157,10 +157,37 @@ type FilesVars struct {
 	Proofs []string `json:"proofs"`
 }
 
+// FolderVars fills the task folder rule; any vars with a Folder field fit.
+type FolderVars struct {
+	Folder string `json:"folder"`
+}
+
+// StopGateVars fills the reminder a step session gets when it stops with its step open.
+type StopGateVars struct {
+	Step string `json:"step"`
+	Goal string `json:"goal"`
+	// Phase is the picked playbook's phase of this step, DoneWhen its "Done when:" lines.
+	Phase    string   `json:"phase"`
+	DoneWhen []string `json:"doneWhen"`
+	// Steps is the step's block of the canonical step text, with its open substeps.
+	Steps string `json:"steps"`
+	// Draft is the handover draft path.
+	Draft string `json:"draft"`
+}
+
+// StepFinishedVars fills the message the orchestrator gets when a step session finishes.
+type StepFinishedVars struct {
+	Step    string `json:"step"`
+	Outcome string `json:"outcome"`
+	Reason  string `json:"reason"`
+	// Handover is the step's draft text, "" when none.
+	Handover string `json:"handover"`
+}
+
 // ReminderVars fills the post-compaction reminder.
 type ReminderVars struct {
 	Folder string `json:"folder"`
-	// Steps is the step list as it stood at launch; empty when the task has none.
+	// Steps is the live step list; empty when the task has none.
 	Steps string `json:"steps"`
 }
 
@@ -269,6 +296,64 @@ func arg[V any](parent ID, field string, apps []App, applies Applies, text strin
 	}, example)
 }
 
+// The space.rule.* fragments state each rule an agent gets once; every composite that needs a rule
+// includes its fragment (TestOneRuleSource keeps the phrases out of the others).
+var SpaceRuleGitLocal = define(Entry{
+	ID: "space.rule.gitLocal", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleGitLocal.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleGitLocal.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleGitLocal.usedBy.body",
+	Default:    `Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).`,
+}, NoVars{})
+
+var SpaceRuleGitBookkeeping = define(Entry{
+	ID: "space.rule.gitBookkeeping", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleGitBookkeeping.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleGitBookkeeping.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleGitBookkeeping.usedBy.body",
+	Default:    `Worktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.`,
+}, NoVars{})
+
+var SpaceRuleGitNetwork = define(Entry{
+	ID: "space.rule.gitNetwork", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleGitNetwork.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleGitNetwork.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleGitNetwork.usedBy.body",
+	Default:    `fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool, else state remote.fetch, branch.push. Not in Bash.`,
+}, NoVars{})
+
+var SpaceRuleRebaseBase = define(Entry{
+	ID: "space.rule.rebaseBase", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleRebaseBase.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleRebaseBase.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleRebaseBase.usedBy.body",
+	Default:    `After you rebase onto another branch, call state branch.base; Kira never detects it.`,
+}, NoVars{})
+
+var SpaceRuleFinish = define(Entry{
+	ID: "space.rule.finish", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleFinish.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleFinish.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleFinish.usedBy.body",
+	Default:    `Write your handover draft first, then call state step.finish once, status "done" when the work is complete.`,
+}, NoVars{})
+
+var SpaceRuleFolder = define(Entry{
+	ID: "space.rule.folder", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleFolder.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleFolder.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleFolder.usedBy.body",
+	Default:    `Task folder: {{.Folder}}. README.md there has the file format; read state.yaml there too. Kira applies your edits on save and lists the failures in state.yaml fileErrors: fix them.`,
+}, FolderVars{Folder: "/home/me/.kira-space/tasks/t1"})
+
+var SpaceRuleLinks = define(Entry{
+	ID: "space.rule.links", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleLinks.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleLinks.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleLinks.usedBy.body",
+	Default:    `List each PR, issue, deployment or doc you create in links.yaml.`,
+}, NoVars{})
+
 var HeadlessFinishStepSuffix = define(Entry{
 	ID: "headless.finishStep.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessFinishStepSuffix.title",
@@ -279,34 +364,37 @@ var HeadlessFinishStepSuffix = define(Entry{
 
 var HeadlessSpaceSuffix = define(Entry{
 	ID: "headless.space.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
-	PurposeKey: "llmPrompts.entry.headlessSpaceSuffix.description",
-	UsedByKey:  "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
-	Default: `Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).
-After you rebase onto another branch, call state branch.base; Kira never detects it.
-Worktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.
-fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool.
+	TitleKey:          "llmPrompts.entry.headlessSpaceSuffix.title",
+	PurposeKey:        "llmPrompts.entry.headlessSpaceSuffix.description",
+	UsedByKey:         "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
+	RequiredFragments: []ID{"space.rule.gitLocal", "space.rule.rebaseBase", "space.rule.gitBookkeeping", "space.rule.gitNetwork"},
+	Default: `{{template "space.rule.gitLocal"}}
+{{template "space.rule.rebaseBase"}}
+{{template "space.rule.gitBookkeeping"}}
+{{template "space.rule.gitNetwork"}}
 Your working directory may be a repo root: read it, change nothing there.`,
 }, NoVars{})
 
 var HeadlessSpaceFiles = define(Entry{
 	ID: "headless.space.files", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.headlessSpaceFiles.title",
-	PurposeKey: "llmPrompts.entry.headlessSpaceFiles.description",
-	UsedByKey:  "llmPrompts.entry.headlessSpaceFiles.usedBy.body",
-	Default: `This task's Details files live in {{.Folder}}; see README.md there for the format. Kira applies your edits on save; read state.yaml fileErrors after each edit.{{if .Draft}} Write your handover to {{.Draft}} before you finish.{{end}}{{range $i, $p := .Proofs}}
+	TitleKey:          "llmPrompts.entry.headlessSpaceFiles.title",
+	PurposeKey:        "llmPrompts.entry.headlessSpaceFiles.description",
+	UsedByKey:         "llmPrompts.entry.headlessSpaceFiles.usedBy.body",
+	RequiredFragments: []ID{"space.rule.folder"},
+	Default: `{{template "space.rule.folder" .}}{{if .Draft}} Write your handover to {{.Draft}} before you finish.{{end}}{{range $i, $p := .Proofs}}
 {{if eq $i 0}}Proofs: {{else}}  {{end}}{{$p}}{{end}}{{if .Load}} {{.Load}}{{end}}`,
 }, FilesVars{Folder: "/home/me/.kira-space/tasks/t1", Draft: "handovers/draft-implement.md", Load: `Load the tools first: ToolSearch with query "select:mcp__kira-space__state".`})
 
 var HeadlessSandboxNote = define(Entry{
 	ID: "headless.sandbox.note", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.headlessSandboxNote.title",
-	PurposeKey: "llmPrompts.entry.headlessSandboxNote.description",
-	UsedByKey:  "llmPrompts.entry.headlessSandboxNote.usedBy.body",
+	TitleKey:          "llmPrompts.entry.headlessSandboxNote.title",
+	PurposeKey:        "llmPrompts.entry.headlessSandboxNote.description",
+	UsedByKey:         "llmPrompts.entry.headlessSandboxNote.usedBy.body",
+	RequiredFragments: []ID{"space.rule.gitNetwork"},
 	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
 Read also: {{.}}{{end}}{{if not .Network}}
 Network: Claude API only.{{end}}{{if .Tools}}
-No git stash, fetch or push in Bash. Fetch and push: state remote.fetch, branch.push; not exec.{{end}}
+No git stash in Bash. {{template "space.rule.gitNetwork"}}{{end}}
 "Operation not permitted" means the sandbox blocked it. Do not retry. Finish with status failed (state step.finish, or finish_step); name the path in reason.`,
 }, SandboxNoteVars{
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true, Tools: true,
@@ -346,13 +434,14 @@ var HeadlessScriptReportSuffix = define(Entry{
 
 var HeadlessSpaceInstructions = define(Entry{
 	ID: "headless.space.instructions", Kind: KindInstructions, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.headlessSpaceInstructions.title",
-	PurposeKey: "llmPrompts.entry.headlessSpaceInstructions.description",
-	UsedByKey:  "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
+	TitleKey:          "llmPrompts.entry.headlessSpaceInstructions.title",
+	PurposeKey:        "llmPrompts.entry.headlessSpaceInstructions.description",
+	UsedByKey:         "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
+	RequiredFragments: []ID{"space.rule.finish", "space.rule.gitBookkeeping"},
 	Default: `Kira tracks this task through the state tool and the task folder.
-Call state step.finish once, when the step's work and its handover draft are done.
+{{template "space.rule.finish"}}
 Call state repo.declare before your first git command in a repo that state.yaml repos does not list.
-Call state worktree.add, branch.switch or branch.rename for worktrees and branches, worktree.remove when a worktree of yours is no longer needed.
+{{template "space.rule.gitBookkeeping"}}
 Bad call: the reply's fix field holds the exact call to send.`,
 }, NoVars{})
 
@@ -408,9 +497,9 @@ var (
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop a running operation (state.yaml operations).`)
 	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: {remote?}: call instead of git fetch.`)
 	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: {force?}: call instead of git push.`)
-	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: call after a rebase onto another branch (never detected); Kira checks the branch holds base.`)
+	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record the base after a rebase onto another branch; Kira checks the branch holds base.`)
 	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: {id, reply, resolved?}: answer one review comment.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?, conflictedFiles?, lastGitError?, tried?}: call once work and draft are done; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?, conflictedFiles?, lastGitError?, tried?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
@@ -736,10 +825,11 @@ var AdePassHandover = define(Entry{
 
 var AdeHandoverLine = define(Entry{
 	ID: "ade.handoverLine", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.adeHandoverLine.title",
-	PurposeKey: "llmPrompts.entry.adeHandoverLine.description",
-	UsedByKey:  "llmPrompts.entry.adeHandoverLine.usedBy.body",
-	Default:    `When this stage is done, write your handover to its draft file in the task folder. Then call state with action step.finish and args status "done".`,
+	TitleKey:          "llmPrompts.entry.adeHandoverLine.title",
+	PurposeKey:        "llmPrompts.entry.adeHandoverLine.description",
+	UsedByKey:         "llmPrompts.entry.adeHandoverLine.usedBy.body",
+	RequiredFragments: []ID{"space.rule.finish"},
+	Default:           `When this stage is done, write your handover to its draft file in the task folder. {{template "space.rule.finish"}}`,
 }, NoVars{})
 
 var AdeRepoLine = define(Entry{
@@ -792,16 +882,52 @@ var RestoreContinueLine = define(Entry{
 
 // SpaceCompactReminder answers a compacted session's start with the live steps; it lands at the
 // tail of the compacted context, never in the cached prefix.
+var AdeStopGate = define(Entry{
+	ID: "ade.stop.gate", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:          "llmPrompts.entry.adeStopGate.title",
+	PurposeKey:        "llmPrompts.entry.adeStopGate.description",
+	UsedByKey:         "llmPrompts.entry.adeStopGate.usedBy.body",
+	RequiredFragments: []ID{"space.rule.finish"},
+	Default: `Kira: step {{.Step}} is still open.{{if .Goal}}
+Goal: {{.Goal}}{{end}}{{if .Phase}}
+Playbook phase: {{.Phase}}{{end}}{{range .DoneWhen}}
+Done when: {{.}}{{end}}{{if .Steps}}
+{{.Steps}}{{end}}
+Draft: {{.Draft}}
+{{template "space.rule.finish"}} Stopping again ends this turn.`,
+}, StopGateVars{
+	Step: "Implement", Goal: "Login form works", Phase: "Wire the form to the API.", DoneWhen: []string{"the form submits"},
+	Steps: "[>] 2 Implement  (1/3)\n    [ ] 2 Validate\n    [ ] 3 Style", Draft: "handovers/draft-implement.md",
+})
+
+var AdeStepFinished = define(Entry{
+	ID: "ade.step.finished", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeStepFinished.title",
+	PurposeKey: "llmPrompts.entry.adeStepFinished.description",
+	UsedByKey:  "llmPrompts.entry.adeStepFinished.usedBy.body",
+	Default: `Step {{.Step}} finished: {{.Outcome}}{{if .Reason}} ({{.Reason}}){{end}}.{{if .Handover}}
+Handover:
+{{.Handover}}{{end}}
+Decide with state step.decide {name: "{{.Step}}", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.`,
+}, StepFinishedVars{Step: "Implement", Outcome: "done", Reason: "form wired", Handover: "Form wired; validation missing."})
+
 var SpaceCompactReminder = define(Entry{
 	ID: "space.compact.reminder", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.spaceCompactReminder.title",
 	PurposeKey: "llmPrompts.entry.spaceCompactReminder.description",
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
+	RequiredFragments: []ID{
+		"space.rule.folder", "space.rule.gitLocal", "space.rule.gitBookkeeping", "space.rule.gitNetwork",
+		"space.rule.rebaseBase", "space.rule.links", "space.rule.finish",
+	},
 	Default: `Kira reminder (after compaction):
-Task folder: {{.Folder}}. Read README.md and state.yaml there before you continue; fix any fileErrors.
-Local git in Bash; worktrees and branches through state; fetch, pull, push, clone through exec. After a rebase onto another branch: state branch.base.
-List each PR, issue, deployment or doc you create in links.yaml.
-Finish with state step.finish after writing your handover draft.{{if .Steps}}
+{{template "space.rule.folder" .}}
+{{template "space.rule.gitLocal"}}
+{{template "space.rule.gitBookkeeping"}}
+{{template "space.rule.gitNetwork"}}
+{{template "space.rule.rebaseBase"}}
+{{template "space.rule.links"}}
+{{template "space.rule.finish"}}{{if .Steps}}
 Steps (current list in state.yaml):
 {{.Steps}}{{end}}`,
 }, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"})

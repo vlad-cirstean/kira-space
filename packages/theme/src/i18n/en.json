@@ -6529,11 +6529,25 @@
           "body": "Sent when a launch session opens on a branch."
         }
       },
+      "adeStepFinished": {
+        "description": "Tells the orchestrator a step session finished, with its outcome, reason and handover, and how to decide.",
+        "title": "Step finished message",
+        "usedBy": {
+          "body": "Sent to the orchestrator when a step session finishes its step."
+        }
+      },
       "adeStepPrompt": {
         "description": "The default prompt of a pipeline step. It carries the task, Jira link, repository, branch and the step’s own prompt, then the finish instruction.",
         "title": "Step prompt",
         "usedBy": {
           "body": "Sent to the agent when a workflow step runs without an edited message."
+        }
+      },
+      "adeStopGate": {
+        "description": "Tells a step session that stops with its step open what is open and where its handover goes.",
+        "title": "Stop reminder",
+        "usedBy": {
+          "body": "Answers a step session’s stop while its step is open, once per stop."
         }
       },
       "dbmcpInstructions": {
@@ -6646,6 +6660,55 @@
         "title": "Reminder after compaction",
         "usedBy": {
           "body": "Task runs and sessions. Claude re-reads it after compaction; OpenCode adds it to the compaction summary when its version supports that."
+        }
+      },
+      "spaceRuleFinish": {
+        "description": "Tells an agent to write its handover draft, then finish the step with state.",
+        "title": "Finish rule",
+        "usedBy": {
+          "body": "Included in the state instructions, the handover instruction, the post-compaction reminder and the stop reminder."
+        }
+      },
+      "spaceRuleFolder": {
+        "description": "Names the task folder, its state and readme files, and the file errors to fix.",
+        "title": "Task folder rule",
+        "usedBy": {
+          "body": "Included in the task files text and the post-compaction reminder."
+        }
+      },
+      "spaceRuleGitBookkeeping": {
+        "description": "Tells an agent to manage worktrees and branches only through state.",
+        "title": "Worktree rule",
+        "usedBy": {
+          "body": "Included in the headless space suffix and the post-compaction reminder, for worktrees and branches."
+        }
+      },
+      "spaceRuleGitLocal": {
+        "description": "Tells an agent to run local git in Bash in its worktree.",
+        "title": "Local git rule",
+        "usedBy": {
+          "body": "Included in the headless space suffix and the post-compaction reminder, for local git."
+        }
+      },
+      "spaceRuleGitNetwork": {
+        "description": "Tells an agent how to fetch, pull, push and clone.",
+        "title": "Network git rule",
+        "usedBy": {
+          "body": "Included in the headless space suffix, the sandbox note and the post-compaction reminder."
+        }
+      },
+      "spaceRuleLinks": {
+        "description": "Tells an agent to list what it creates in the links file.",
+        "title": "Links rule",
+        "usedBy": {
+          "body": "Included in the post-compaction reminder."
+        }
+      },
+      "spaceRuleRebaseBase": {
+        "description": "Tells an agent to record a new base with state after a rebase onto another branch.",
+        "title": "Base rule",
+        "usedBy": {
+          "body": "Included in the headless space suffix and the post-compaction reminder, for the base after a rebase."
         }
       }
     },
