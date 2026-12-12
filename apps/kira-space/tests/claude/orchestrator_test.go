@@ -166,4 +166,3 @@ func stepNames(tl adewire.TaskTimeline) string {
 	}
 	return strings.Join(names, ",")
 }
-

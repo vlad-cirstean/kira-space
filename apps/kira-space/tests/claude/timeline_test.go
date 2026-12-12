@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -47,15 +48,22 @@ func TestAdeTimelineActions(t *testing.T) {
 	for _, e := range tl.Events {
 		kinds = append(kinds, e.Kind)
 	}
-	for _, k := range []string{"steps.set", "step.enter", "step.finish", "step.goto", "note"} {
+	for _, k := range []string{"steps.set", "step.enter", "step.finish", "step.goto"} {
 		if !strings.Contains(strings.Join(kinds, " "), k) {
 			t.Errorf("events %v lack %s", kinds, k)
 		}
 	}
+	hs, err := f.W.AdeTask.Handovers(ctx, adewire.TaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatalf("Handovers: %v", err)
+	}
+	if !slices.ContainsFunc(hs.Handovers, func(h adewire.Handover) bool { return strings.Contains(h.Body, "timeline row ok") }) {
+		t.Errorf("handovers %+v lack the note", hs.Handovers)
+	}
 	f.requireCostUnder(t)
 }
 
-// TestAdeMailboxDelivery sends a message to a session mid-turn: it shows queued, then reaches the
+// TestAdeMailboxDelivery sends a message to a session mid-turn: it reaches the
 // agent as one paste at the turn end, which starts a second turn and marks it delivered.
 func TestAdeMailboxDelivery(t *testing.T) {
 	f := newAdeFixture(t, nil)
@@ -70,8 +78,8 @@ func TestAdeMailboxDelivery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SendMessage: %v", err)
 	}
-	if len(res.Queued) != 1 || len(res.Delivered) != 0 {
-		t.Fatalf("result = %+v, want queued while the turn runs", res)
+	if len(res.Delivered) != 1 || len(res.Queued) != 0 {
+		t.Fatalf("result = %+v, want delivered to the open session at its turn end", res)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 2)
 	testx.WaitUntil(t, 15*time.Second, func() bool {
