@@ -12,6 +12,10 @@ rest). Only a failed release is fixed: in a new chapter with its own PR. Any oth
 `docs/architecture/known-open-items.md` for the next chapter. Pages is that case from v0.3.35, fixed here by
 owner request.
 
+Owner 2026-12-12 (standing for P886 to P890): keep it simple. Every plan weighs the simpler, more flexible
+solution first and names what it deleted or avoided adding; fewer concepts, fewer states, fewer config knobs. Kira
+records and shows, the orchestrator decides.
+
 | # | Phase | Status |
 |---|-------|--------|
 | P883: Fix the Pages workflow | Pages failed on `main` after the v0.3.35 merge (run 48916062503, job `build`, step `Fill a missing shot from the last-good set, else a placeholder`; log: `gh api repos/vlad-cirstean/kira-space/actions/jobs/150443239896/logs`). Two site screenshot specs failed, `build proof window` and `build proof compare` in `apps/kira-space/tests/screenshots/build/proof.shot.ts`, with console errors `TypeError: Importing a module script failed.` (twice) and `Failed to load resource: ... 422 (Unprocessable Entity)`; the other 55 passed. Find the root cause (a v0.3.35 proof window change: title bar, `useTaskHue`, `boot.ts` board refetch, or the shot's mocks missing a new bridge call), fix it, and prove it by running the screenshots script on the build. Plan also checks `.github/workflows/pages.yml` and the shot harness for the same failure mode in other shots and states how a repeat is caught earlier (PR CI vs Pages only). | Done |
