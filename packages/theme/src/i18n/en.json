@@ -10110,6 +10110,9 @@
           "failed": {
             "status": "Step failed"
           },
+          "partial": {
+            "status": "Step partly done"
+          },
           "pending": {
             "status": "Step pending"
           },

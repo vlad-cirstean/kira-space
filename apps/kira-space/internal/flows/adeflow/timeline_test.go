@@ -198,3 +198,89 @@ func TestTaskTimeline(t *testing.T) {
 	}
 	f.app.Contract(t, tlScenario, "TaskTimeline", final, tlMask)
 }
+
+// TestSubsteps is the substep scenario of a step agent and its orchestrator. Contract
+// ade-timeline keys Substeps#*.
+func TestSubsteps(t *testing.T) {
+	f := newTLFixture(t)
+	b := f.app.W.AdeBoard
+	var replies, invalid []string
+	reply := func(text string, err error) string {
+		t.Helper()
+		text = f.mustText(t, text, err)
+		replies = append(replies, text)
+		return text
+	}
+	refused := func(what string, want []string, err error) {
+		t.Helper()
+		if err == nil {
+			t.Fatalf("%s: accepted, want a refusal", what)
+		}
+		for _, w := range want {
+			if !strings.Contains(err.Error(), w) {
+				t.Fatalf("%s: %q lacks %q", what, err, w)
+			}
+		}
+		invalid = append(invalid, err.Error())
+	}
+	sub := func(names ...string) *[]agentmcp.StepEntry {
+		out := make([]agentmcp.StepEntry, len(names))
+		for i, n := range names {
+			out[i] = agentmcp.StepEntry{Name: n}
+		}
+		return &out
+	}
+
+	reply(b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Plan"}, {Name: "Build", Steps: sub("unit tests", "e2e", "lint")}, {Name: "Review"}}))
+	// A step agent before any step is entered has no step to hold substeps.
+	_, err := b.SetSteps(ctx, f.step, []agentmcp.StepEntry{{Name: "x"}})
+	refused("no own step", []string{"no step yet", "message.send"}, err)
+
+	reply(b.EnterStep(ctx, f.orch, "Build"))
+	got := reply(b.SetSteps(ctx, f.step, []agentmcp.StepEntry{
+		{Name: "unit tests", State: "done"}, {Name: "e2e", State: "partial"}, {Name: "lint"}, {Name: "docs"},
+	}))
+	if want := "[>] 2 Build  (1/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [ ] 3 lint\n    [+] 4 docs"; !strings.Contains(got, want) || !strings.HasSuffix(got, "Substeps: 1/4") {
+		t.Fatalf("substeps reply = %q, want %q and a total", got, want)
+	}
+
+	// The list rule: a list lacks an entry the list had.
+	_, err = b.SetSteps(ctx, f.step, []agentmcp.StepEntry{{Name: "unit tests"}, {Name: "e2e"}, {Name: "docs"}})
+	refused("omitted substep", []string{"substeps list of Build lacks lint", "state skipped and a reason"}, err)
+	_, err = b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Plan"}, {Name: "Review"}})
+	refused("omitted step", []string{"steps list lacks Build"}, err)
+	_, err = b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Plan"}, {Name: "Build", Steps: sub("unit tests")}, {Name: "Review"}})
+	refused("omitted substep through the orchestrator", []string{"substeps list of Build lacks e2e"}, err)
+
+	reply(b.SetSteps(ctx, f.step, []agentmcp.StepEntry{
+		{Name: "unit tests"}, {Name: "e2e"}, {Name: "lint", State: "skipped", Reason: "no linter in this repo"}, {Name: "docs"},
+	}))
+	// The orchestrator reorders its list without substeps: Build keeps its own.
+	reply(b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Build"}, {Name: "Plan"}, {Name: "Review"}}))
+	if s := stepRow(t, f.timeline(t), "Build"); len(s.Steps) != 4 || s.Closed != 2 {
+		t.Fatalf("Build after a reorder = %+v, want its 4 substeps, 2 closed", s)
+	}
+
+	// A finish never waits for substeps.
+	reply(b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}))
+	if s := stepRow(t, f.timeline(t), "Build"); s.Mark != adewire.MarkDone || s.Steps[1].Mark != adewire.MarkPartial {
+		t.Fatalf("Build = %+v, want done with e2e still partial", s)
+	}
+
+	// A drop is a skip with a reason, and stays visible.
+	reply(b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Build"}, {Name: "Plan"}, {Name: "Review", State: "skipped", Reason: "covered by the e2e run"}}))
+	final := f.timeline(t)
+	if s := stepRow(t, final, "Review"); s.Mark != adewire.MarkSkipped || s.Reason != "covered by the e2e run" {
+		t.Fatalf("Review = %+v, want skipped with its reason", s)
+	}
+	if final.Total != 4 || final.Closed != 2 || !strings.HasSuffix(final.StepsText, "Substeps: 2/4") {
+		t.Fatalf("totals = %d/%d in %q, want 2/4", final.Closed, final.Total, final.StepsText)
+	}
+	for i, r := range replies {
+		f.app.Contract(t, tlScenario, "Substeps#reply["+strconv.Itoa(i)+"]", r)
+	}
+	for i, r := range invalid {
+		f.app.Contract(t, tlScenario, "Substeps#invalid["+strconv.Itoa(i)+"]", r)
+	}
+	f.app.Contract(t, tlScenario, "Substeps#timeline", final, tlMask)
+}

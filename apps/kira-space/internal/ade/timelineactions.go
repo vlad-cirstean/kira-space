@@ -17,8 +17,9 @@ import (
 // timelineactions.go: the state actions that write the timeline. Each takes the task mutex, records
 // one event and answers with the canonical step list; none refuses a transition.
 
-// recordStepEvent appends one step event and applies the default statuses.
-func (b *TaskBoard) recordStepEvent(call agentmcp.SpaceCall, kind string, d eventData) (string, error) {
+// recordStepEvent appends one step event and applies the default statuses; check, when set, runs
+// against the timeline before the event and can refuse it.
+func (b *TaskBoard) recordStepEvent(call agentmcp.SpaceCall, kind string, d eventData, check func(before timelineView) error) (string, error) {
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -28,6 +29,11 @@ func (b *TaskBoard) recordStepEvent(call agentmcp.SpaceCall, kind string, d even
 	before, err := b.timelineOf(call.TaskID)
 	if err != nil {
 		return "", err
+	}
+	if check != nil {
+		if err := check(before); err != nil {
+			return "", err
+		}
 	}
 	if kind == adewire.EventStepGoto {
 		d.From = before.current
@@ -81,23 +87,76 @@ func (b *TaskBoard) defaultStatus(taskID string, pick func(model.AdeStatusDefaul
 	return b.appendEvent(taskID, adewire.EventStatusSet, kiraActor, eventData{Status: target, Reason: "default"})
 }
 
-// SetSteps implements agentmcp.SpaceTools.
+// SetSteps implements agentmcp.SpaceTools: the orchestrator replaces the step list, a step agent
+// the substeps of its own step. Either list must keep every entry the list it replaces had.
 func (b *TaskBoard) SetSteps(_ context.Context, call agentmcp.SpaceCall, steps []agentmcp.StepEntry) (string, error) {
-	list := make([]adewire.StepListEntry, len(steps))
-	for i, s := range steps {
-		list[i] = adewire.StepListEntry{Name: s.Name, Goal: s.Goal, OnFail: s.OnFail}
+	d := eventData{Steps: listEntries(steps)}
+	if call.Role == agentmcp.RoleOrchestrator {
+		return b.recordStepEvent(call, adewire.EventStepsSet, d, func(v timelineView) error {
+			if err := keepsEntries("steps list", v.listed, steps); err != nil {
+				return err
+			}
+			for _, e := range steps {
+				if e.Steps == nil {
+					continue
+				}
+				if err := keepsEntries("substeps list of "+e.Name, v.substepNames(e.Name), *e.Steps); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
 	}
-	return b.recordStepEvent(call, adewire.EventStepsSet, eventData{Steps: list})
+	v, err := b.timelineOf(call.TaskID)
+	if err != nil {
+		return "", err
+	}
+	own := b.ownStep(call, v)
+	if own == "" {
+		return "", agentmcp.ToolError("you have no step yet; ask the orchestrator with message.send.")
+	}
+	d.Step = own
+	return b.recordStepEvent(call, adewire.EventStepsSet, d, func(v timelineView) error {
+		return keepsEntries("substeps list of "+own, v.substepNames(own), steps)
+	})
+}
+
+func listEntries(steps []agentmcp.StepEntry) []adewire.StepListEntry {
+	out := make([]adewire.StepListEntry, len(steps))
+	for i, s := range steps {
+		out[i] = adewire.StepListEntry{Name: s.Name, Goal: s.Goal, OnFail: s.OnFail, State: s.State, Reason: s.Reason}
+		if s.Steps != nil {
+			sub := listEntries(*s.Steps)
+			out[i].Steps = &sub
+		}
+	}
+	return out
+}
+
+// keepsEntries is the list rule: a replacement names every entry the list had, nested lists too; a
+// drop is the entry with state skipped and a reason, so it stays visible.
+func keepsEntries(what string, had []string, steps []agentmcp.StepEntry) error {
+	var missing []string
+	for _, name := range had {
+		if !slices.ContainsFunc(steps, func(e agentmcp.StepEntry) bool { return e.Name == name }) {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		return agentmcp.ToolError(fmt.Sprintf("the new %s lacks %s. Send them again; to drop one, send it with state skipped and a reason.",
+			what, strings.Join(missing, ", ")))
+	}
+	return nil
 }
 
 // EnterStep implements agentmcp.SpaceTools.
 func (b *TaskBoard) EnterStep(_ context.Context, call agentmcp.SpaceCall, name string) (string, error) {
-	return b.recordStepEvent(call, adewire.EventStepEnter, eventData{Step: name})
+	return b.recordStepEvent(call, adewire.EventStepEnter, eventData{Step: name}, nil)
 }
 
 // GotoStep implements agentmcp.SpaceTools.
 func (b *TaskBoard) GotoStep(_ context.Context, call agentmcp.SpaceCall, to, reason string) (string, error) {
-	return b.recordStepEvent(call, adewire.EventStepGoto, eventData{To: to, Reason: reason})
+	return b.recordStepEvent(call, adewire.EventStepGoto, eventData{To: to, Reason: reason}, nil)
 }
 
 // PickWorkflow implements agentmcp.SpaceTools: the name is recorded as given.
@@ -206,7 +265,7 @@ func (b *TaskBoard) FinishStep(ctx context.Context, call agentmcp.SpaceCall, a a
 	if err != nil {
 		return "", err
 	}
-	block, err := b.recordStepEvent(call, adewire.EventStepFinish, eventData{Step: name, Outcome: a.Outcome, Reason: a.Reason})
+	block, err := b.recordStepEvent(call, adewire.EventStepFinish, eventData{Step: name, Outcome: a.Outcome, Reason: a.Reason}, nil)
 	if err != nil {
 		return "", err
 	}
@@ -223,12 +282,19 @@ func (b *TaskBoard) finishName(call agentmcp.SpaceCall, name string) (string, er
 	if call.Role == agentmcp.RoleOrchestrator {
 		return cmpNonEmpty(name, v.current), nil
 	}
-	own := v.current
-	if tc, err := b.loadTaskCtx(call.TaskID); err == nil {
-		own = cmpNonEmpty(stepName(tc, cmpNonEmpty(call.StepID, b.currentStepID(tc))), own)
-	}
+	own := b.ownStep(call, v)
 	if name != "" && name != own && name != v.current {
 		return "", agentmcp.ToolError(fmt.Sprintf("name must be your own step (%s).", own))
 	}
 	return cmpNonEmpty(name, own), nil
+}
+
+// ownStep is the step a step agent works on: its run's or session's step by name, else the
+// current one; "" when the task has none yet.
+func (b *TaskBoard) ownStep(call agentmcp.SpaceCall, v timelineView) string {
+	own := v.current
+	if tc, err := b.loadTaskCtx(call.TaskID); err == nil {
+		own = cmpNonEmpty(stepName(tc, cmpNonEmpty(call.StepID, b.currentStepID(tc))), own)
+	}
+	return own
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -14,6 +15,7 @@ import (
 // Bounds on timeline action fields.
 const (
 	maxStepEntries = 50
+	maxSubsteps    = 20
 	maxStepName    = 80
 	maxStepGoal    = 500
 	maxReasonRunes = 1000
@@ -24,11 +26,21 @@ const (
 const finishStatusSkipped = "skipped"
 
 // StepEntry is one entry of steps.set.
+// A substep is the same shape one level down. State is empty, or one of entryStates; an omitted
+// Steps keeps the entry's substeps, an empty one replaces them.
 type StepEntry struct {
-	Name   string `json:"name"`
-	Goal   string `json:"goal,omitempty"`
-	OnFail string `json:"onFail,omitempty"`
+	Name   string       `json:"name"`
+	Goal   string       `json:"goal,omitempty"`
+	OnFail string       `json:"onFail,omitempty"`
+	State  string       `json:"state,omitempty"`
+	Reason string       `json:"reason,omitempty"`
+	Steps  *[]StepEntry `json:"steps,omitempty"`
 }
+
+// EntrySkipped is the state that drops an entry from a list while keeping it visible.
+const EntrySkipped = "skipped"
+
+var entryStates = []string{"pending", "partial", "done", EntrySkipped}
 
 // StatusResult is the task status status.set resolved.
 type StatusResult struct{ ID, Name string }
@@ -46,35 +58,61 @@ type FinishStepArgs struct {
 	Run     bool
 }
 
-// stepEntries decodes and checks steps.set's list; the string is the refusal.
-func stepEntries(raw json.RawMessage) ([]StepEntry, string) {
+// stepEntries decodes and checks steps.set's list; the string is the refusal. At depth 0 an entry
+// may carry substeps; a substep list has one level only.
+func stepEntries(raw json.RawMessage, depth int, path string) ([]StepEntry, string) {
 	var objs []map[string]json.RawMessage
 	_ = json.Unmarshal(raw, &objs)
-	if len(objs) > maxStepEntries {
-		return nil, fmt.Sprintf("steps has at most %d entries.", maxStepEntries)
+	limit := maxStepEntries
+	if depth > 0 {
+		limit = maxSubsteps
+	}
+	if len(objs) > limit {
+		return nil, fmt.Sprintf("%s has at most %d entries.", path, limit)
+	}
+	fields := func(k string) bool {
+		return k == "name" || k == "goal" || k == "onFail" || k == "state" || k == "reason" || k == "steps"
 	}
 	out := make([]StepEntry, 0, len(objs))
 	seen := map[string]bool{}
 	for i, o := range objs {
-		if stray := strayKeys(o, func(k string) bool { return k == "name" || k == "goal" || k == "onFail" }); len(stray) > 0 {
-			return nil, fmt.Sprintf("steps[%d] has no field %s; use name, goal, onFail.", i, strings.Join(stray, ", "))
+		at := fmt.Sprintf("%s[%d]", path, i)
+		if stray := strayKeys(o, fields); len(stray) > 0 {
+			return nil, fmt.Sprintf("%s has no field %s; use name, goal, onFail, state, reason, steps.", at, strings.Join(stray, ", "))
 		}
 		var e StepEntry
-		for k, dst := range map[string]*string{"name": &e.Name, "goal": &e.Goal, "onFail": &e.OnFail} {
+		for k, dst := range map[string]*string{"name": &e.Name, "goal": &e.Goal, "onFail": &e.OnFail, "state": &e.State, "reason": &e.Reason} {
 			if v, ok := o[k]; ok && json.Unmarshal(v, dst) != nil {
-				return nil, fmt.Sprintf("steps[%d].%s must be a string.", i, k)
+				return nil, fmt.Sprintf("%s.%s must be a string.", at, k)
 			}
 		}
 		e.Name, e.Goal, e.OnFail = strings.TrimSpace(e.Name), strings.TrimSpace(e.Goal), strings.TrimSpace(e.OnFail)
+		e.State, e.Reason = strings.TrimSpace(e.State), strings.TrimSpace(e.Reason)
 		switch n := utf8.RuneCountInString(e.Name); {
 		case n == 0 || n > maxStepName:
-			return nil, fmt.Sprintf("steps[%d].name needs 1 to %d characters.", i, maxStepName)
+			return nil, fmt.Sprintf("%s.name needs 1 to %d characters.", at, maxStepName)
 		case seen[e.Name]:
-			return nil, fmt.Sprintf("step name %q is used twice.", e.Name)
+			return nil, fmt.Sprintf("name %q is used twice in %s.", e.Name, path)
 		case utf8.RuneCountInString(e.Goal) > maxStepGoal:
-			return nil, fmt.Sprintf("steps[%d].goal has at most %d characters.", i, maxStepGoal)
+			return nil, fmt.Sprintf("%s.goal has at most %d characters.", at, maxStepGoal)
 		case utf8.RuneCountInString(e.OnFail) > maxStepName:
-			return nil, fmt.Sprintf("steps[%d].onFail has at most %d characters.", i, maxStepName)
+			return nil, fmt.Sprintf("%s.onFail has at most %d characters.", at, maxStepName)
+		case utf8.RuneCountInString(e.Reason) > maxReasonRunes:
+			return nil, fmt.Sprintf("%s.reason has at most %d characters.", at, maxReasonRunes)
+		case e.State != "" && !slices.Contains(entryStates, e.State):
+			return nil, fmt.Sprintf("%s.state is one of %s.", at, strings.Join(entryStates, ", "))
+		case e.State == EntrySkipped && e.Reason == "":
+			return nil, fmt.Sprintf("%s is skipped: give a reason.", at)
+		}
+		if sub, ok := o["steps"]; ok {
+			if depth > 0 {
+				return nil, fmt.Sprintf("%s.steps: substeps have one level only.", at)
+			}
+			list, msg := stepEntries(sub, depth+1, at+".steps")
+			if msg != "" {
+				return nil, msg
+			}
+			e.Steps = &list
 		}
 		seen[e.Name] = true
 		out = append(out, e)
@@ -100,7 +138,12 @@ func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallA
 	}
 	switch d.action {
 	case "steps.set":
-		steps, msg := stepEntries(d.fields["steps"])
+		// A step agent's list is its own step's substeps, one level.
+		depth, noun := 0, "steps"
+		if call.Role != RoleOrchestrator {
+			depth, noun = 1, "substeps"
+		}
+		steps, msg := stepEntries(d.fields["steps"], depth, "steps")
 		if msg != "" {
 			return bad(msg)
 		}
@@ -108,7 +151,7 @@ func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallA
 		if err != nil {
 			return oneOut(stateFail(d.action, "steps", err), "")
 		}
-		return done("steps", fmt.Sprintf("%d steps.\n%s", len(steps), block))
+		return done("steps", fmt.Sprintf("%d %s.\n%s", len(steps), noun, block))
 	case "step.enter":
 		name := d.str("name")
 		if n := utf8.RuneCountInString(name); n == 0 || n > maxStepName {

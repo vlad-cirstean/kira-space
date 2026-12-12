@@ -673,11 +673,16 @@ export type TimelineEventKind =
   | 'message';
 export type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 export type StepOutcome = 'done' | 'failed' | 'skipped';
-export type StepMark = 'current' | 'done' | 'failed' | 'skipped' | 'added' | 'pending';
+export type StepMark = 'current' | 'done' | 'partial' | 'failed' | 'skipped' | 'added' | 'pending';
+export type StepEntryState = 'pending' | 'partial' | 'done' | 'skipped';
+/** One entry of a step list, at the top or as a substep; steps are the entry's substeps. */
 export interface StepListEntry {
   name: string;
   goal?: string;
   onFail?: string;
+  state?: StepEntryState;
+  reason?: string;
+  steps?: StepListEntry[];
 }
 export interface TimelineActor {
   role: TimelineActorRole;
@@ -703,17 +708,24 @@ export interface TimelineEvent {
   deliveredAt?: number;
   offRoute?: boolean;
 }
+/** A rail step or substep; closed counts the substeps that are done or skipped. */
 export interface TimelineStep {
   name: string;
   goal?: string;
   onFail?: string;
+  reason?: string;
   mark: StepMark;
   repeats: number;
+  closed: number;
+  steps?: TimelineStep[];
 }
 export interface TaskTimeline {
   events: TimelineEvent[];
   steps: TimelineStep[];
   stepsText: string;
+  /** Substeps closed and in all, over every step. */
+  closed: number;
+  total: number;
   current: string;
   statusId: string;
   needsYou: boolean;

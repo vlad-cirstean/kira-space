@@ -612,17 +612,23 @@ const (
 
 	MarkCurrent = "current"
 	MarkDone    = "done"
+	MarkPartial = "partial"
 	MarkFailed  = "failed"
 	MarkSkipped = "skipped"
 	MarkAdded   = "added"
 	MarkPending = "pending"
 )
 
-// StepListEntry is one entry of the orchestrator's step list; OnFail is text, never resolved.
+// StepListEntry is one entry of a step list, at the top or one level down as a substep; OnFail is
+// text, never resolved. State is empty or pending|partial|done|skipped; a nil Steps leaves the
+// entry's substeps as they are.
 type StepListEntry struct {
-	Name   string `json:"name"`
-	Goal   string `json:"goal,omitempty"`
-	OnFail string `json:"onFail,omitempty"`
+	Name   string           `json:"name"`
+	Goal   string           `json:"goal,omitempty"`
+	OnFail string           `json:"onFail,omitempty"`
+	State  string           `json:"state,omitempty"`
+	Reason string           `json:"reason,omitempty"`
+	Steps  *[]StepListEntry `json:"steps,omitempty"`
 }
 
 // TimelineActor says who wrote an event: role is orchestrator, step, user or kira.
@@ -653,14 +659,18 @@ type TimelineEvent struct {
 	OffRoute    bool            `json:"offRoute,omitempty"`
 }
 
-// TimelineStep is one step of the rail; Mark is the current|done|failed|skipped|added|pending enum
-// and Repeats counts entries into the step.
+// TimelineStep is one step of the rail, or one of its substeps; Mark is the
+// current|done|partial|failed|skipped|added|pending enum and Repeats counts entries into the step.
+// Closed counts the substeps that are done or skipped.
 type TimelineStep struct {
-	Name    string `json:"name"`
-	Goal    string `json:"goal,omitempty"`
-	OnFail  string `json:"onFail,omitempty"`
-	Mark    string `json:"mark"`
-	Repeats int    `json:"repeats"`
+	Name    string         `json:"name"`
+	Goal    string         `json:"goal,omitempty"`
+	OnFail  string         `json:"onFail,omitempty"`
+	Reason  string         `json:"reason,omitempty"`
+	Mark    string         `json:"mark"`
+	Repeats int            `json:"repeats"`
+	Closed  int            `json:"closed"`
+	Steps   []TimelineStep `json:"steps,omitempty"`
 }
 
 // TaskTimeline is a task's timeline: the newest events (oldest first), the derived rail, its
@@ -669,6 +679,8 @@ type TaskTimeline struct {
 	Events    []TimelineEvent `json:"events"`
 	Steps     []TimelineStep  `json:"steps"`
 	StepsText string          `json:"stepsText"`
+	Closed    int             `json:"closed"`
+	Total     int             `json:"total"`
 	Current   string          `json:"current"`
 	StatusID  string          `json:"statusId"`
 	NeedsYou  bool            `json:"needsYou"`

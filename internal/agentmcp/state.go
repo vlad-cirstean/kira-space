@@ -71,7 +71,7 @@ var stateActions = []stateAction{
 		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, spaceOnly},
 	{"review.reply", []stateField{{"id", true, kindString}, {"reply", true, kindString}, {"resolved", false, kindBool}},
 		`"id": "c-17", "reply": "Done.", "resolved": true`, llmprompts.HeadlessStateReviewReply, reviewOrSpace},
-	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "goal": "Scope the work", "onFail": "Plan"}]`, llmprompts.HeadlessStateStepsSet, orchestratorOnly},
+	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
 	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
 	{"step.goto", []stateField{{"to", true, kindString}, {"reason", true, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, orchestratorOnly},
 	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", true, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},

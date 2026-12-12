@@ -75,22 +75,39 @@ type timelineView struct {
 	events  []adewire.TimelineEvent
 	steps   []adewire.TimelineStep
 	current string
+	// listed names the entries of the orchestrator's latest list, the ones a replacement must keep.
+	listed []string
 	// status is the latest status.set; orchStatus says the orchestrator set one itself, which stops
 	// Kira's default statuses.
 	status       string
 	orchStatus   bool
 	enters       int
 	hasStepsList bool
+	// closed and total count the substeps of every step; closed is done or skipped.
+	closed, total int
 }
 
 // inUse reports that the orchestrator already uses the step list or step marks.
 func (v timelineView) inUse() bool { return v.hasStepsList || v.enters > 0 }
 
-// pending reports a step still to do: pending or added.
+// pending reports a step still to do: pending, partial or added.
 func (v timelineView) pending() bool {
 	return slices.ContainsFunc(v.steps, func(s adewire.TimelineStep) bool {
-		return s.Mark == adewire.MarkPending || s.Mark == adewire.MarkAdded
+		return s.Mark == adewire.MarkPending || s.Mark == adewire.MarkAdded || s.Mark == adewire.MarkPartial
 	})
+}
+
+// substepNames is the names of a step's substeps on the rail.
+func (v timelineView) substepNames(step string) []string {
+	var names []string
+	for _, s := range v.steps {
+		if s.Name == step {
+			for _, c := range s.Steps {
+				names = append(names, c.Name)
+			}
+		}
+	}
+	return names
 }
 
 // routeState is the part of the derivation the declared route reads.
@@ -119,28 +136,99 @@ func (rs routeState) declared() (string, bool) {
 	return "", false
 }
 
+// stepNode is one step or substep while the events fold: state is the latest state a list or a
+// finish gave it.
+type stepNode struct {
+	name, goal, onFail, state, reason string
+	seen                              int // index of the event that first showed it; -1 before
+	repeats                           int
+	steps                             []*stepNode
+}
+
+// setState applies a state and reason: a new state replaces the reason, the same state keeps it
+// unless a reason is given.
+func (n *stepNode) setState(state, reason string) {
+	switch {
+	case state != "" && state != n.state:
+		n.state, n.reason = state, reason
+	case reason != "":
+		n.reason = reason
+	}
+}
+
+func nodeNamed(list []*stepNode, name string) *stepNode {
+	if i := slices.IndexFunc(list, func(n *stepNode) bool { return n.name == name }); i >= 0 {
+		return list[i]
+	}
+	return nil
+}
+
+// applyList replaces a list by the given entries, in their order, keeping what a name already had;
+// adopt finds a node that exists elsewhere under the name.
+func applyList(old []*stepNode, given []adewire.StepListEntry, i int, adopt func(string) *stepNode) []*stepNode {
+	out := make([]*stepNode, 0, len(given))
+	for _, e := range given {
+		n := nodeNamed(old, e.Name)
+		if n == nil && adopt != nil {
+			n = adopt(e.Name)
+		}
+		if n == nil {
+			n = &stepNode{name: e.Name, seen: -1}
+		}
+		if n.seen < 0 {
+			n.seen = i
+		}
+		n.goal, n.onFail = e.Goal, e.OnFail
+		n.setState(e.State, e.Reason)
+		if e.Steps != nil {
+			n.steps = applyList(n.steps, *e.Steps, i, nil)
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
 // deriveTimeline folds the events into the rail, the current step and the status.
 func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 	var v timelineView
 	rs := routeState{outcomes: map[string]string{}}
-	repeats := map[string]int{}
-	firstSeen := map[string]int{}
-	var entered []string
+	var top, shown []*stepNode
+	extras := map[string]*stepNode{}
 	firstEnter := -1
-	see := func(name string, i int) {
-		if _, ok := firstSeen[name]; !ok {
-			firstSeen[name] = i
+	extra := func(name string) *stepNode {
+		if n := extras[name]; n != nil {
+			return n
 		}
+		n := &stepNode{name: name, seen: -1}
+		extras[name] = n
+		return n
+	}
+	// show finds a step by name, listed or not, and marks it seen; unlisted ones follow the list.
+	show := func(name string, i int) *stepNode {
+		n := nodeNamed(top, name)
+		if n == nil {
+			n = extra(name)
+			if !slices.Contains(shown, n) {
+				shown = append(shown, n)
+			}
+		}
+		if n.seen < 0 {
+			n.seen = i
+		}
+		return n
 	}
 	v.events = make([]adewire.TimelineEvent, len(rows))
 	for i, row := range rows {
 		ev := decodeEvent(row)
 		switch ev.Kind {
 		case adewire.EventStepsSet:
-			rs.list, v.hasStepsList = ev.Steps, true
-			for _, e := range ev.Steps {
-				see(e.Name, i)
+			if ev.Step != "" {
+				n := show(ev.Step, i)
+				n.steps = applyList(n.steps, ev.Steps, i, nil)
+				break
 			}
+			rs.list, v.hasStepsList = ev.Steps, true
+			top = applyList(top, ev.Steps, i, func(name string) *stepNode { return extras[name] })
 		case adewire.EventStepEnter, adewire.EventStepGoto:
 			target := cmpNonEmpty(ev.Step, ev.To)
 			if next, ok := rs.declared(); ok && next != target {
@@ -152,11 +240,7 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 					firstEnter = i
 				}
 			}
-			see(target, i)
-			repeats[target]++
-			if !slices.Contains(entered, target) {
-				entered = append(entered, target)
-			}
+			show(target, i).repeats++
 			rs.last, v.current = target, target
 		case adewire.EventStepFinish:
 			if ev.Step == "" {
@@ -164,6 +248,11 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 				break
 			}
 			rs.outcomes[ev.Step] = ev.Outcome
+			n := nodeNamed(top, ev.Step)
+			if n == nil {
+				n = extra(ev.Step)
+			}
+			n.setState(ev.Outcome, ev.Reason)
 			if v.current == ev.Step {
 				v.current = ""
 			}
@@ -176,58 +265,92 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 		}
 		v.events[i] = ev
 	}
-	v.steps = railSteps(rs, entered, repeats, firstSeen, firstEnter, v.current)
+	for _, e := range rs.list {
+		v.listed = append(v.listed, e.Name)
+	}
+	v.steps = railSteps(top, shown, v.current, firstEnter)
+	for _, s := range v.steps {
+		v.closed += s.Closed
+		v.total += len(s.Steps)
+	}
 	return v
 }
 
-// railSteps is the latest list, then entered names it lacks in first-entry order; the mark of a
-// step is current, else its latest outcome, else added, else pending.
-func railSteps(rs routeState, entered []string, repeats, firstSeen map[string]int, firstEnter int, current string) []adewire.TimelineStep {
-	steps := make([]adewire.TimelineStep, 0, len(rs.list)+len(entered))
-	add := func(e adewire.StepListEntry) {
-		s := adewire.TimelineStep{Name: e.Name, Goal: e.Goal, OnFail: e.OnFail, Repeats: repeats[e.Name], Mark: adewire.MarkPending}
-		switch out := rs.outcomes[e.Name]; {
-		case e.Name == current:
+// railSteps is the latest list, then shown names it lacks in first-shown order.
+func railSteps(top, shown []*stepNode, current string, firstEnter int) []adewire.TimelineStep {
+	nodes := slices.Clone(top)
+	for _, n := range shown {
+		if !slices.Contains(nodes, n) {
+			nodes = append(nodes, n)
+		}
+	}
+	return railList(nodes, current, firstEnter)
+}
+
+// railList is one list's rail; current names the entered top step ("" below the top). The mark is
+// current, else the latest state, else added, else pending: one rule for steps and substeps.
+func railList(nodes []*stepNode, current string, firstEnter int) []adewire.TimelineStep {
+	out := make([]adewire.TimelineStep, len(nodes))
+	for i, n := range nodes {
+		s := adewire.TimelineStep{Name: n.name, Goal: n.goal, OnFail: n.onFail, Reason: n.reason, Repeats: n.repeats, Mark: adewire.MarkPending}
+		switch {
+		case current != "" && n.name == current:
 			s.Mark = adewire.MarkCurrent
-		case out != "":
-			s.Mark = out
-		case firstEnter >= 0 && firstSeen[e.Name] > firstEnter:
+		case n.state != "" && n.state != "pending":
+			s.Mark = n.state
+		case firstEnter >= 0 && n.seen > firstEnter:
 			s.Mark = adewire.MarkAdded
 		}
-		steps = append(steps, s)
-	}
-	for _, e := range rs.list {
-		add(e)
-	}
-	for _, name := range entered {
-		if !slices.ContainsFunc(rs.list, func(e adewire.StepListEntry) bool { return e.Name == name }) {
-			add(adewire.StepListEntry{Name: name})
+		s.Steps = railList(n.steps, "", firstEnter)
+		for _, c := range s.Steps {
+			if c.Mark == adewire.MarkDone || c.Mark == adewire.MarkSkipped {
+				s.Closed++
+			}
 		}
+		out[i] = s
 	}
-	return steps
+	return out
 }
 
 var stepMarkText = map[string]string{
-	adewire.MarkCurrent: "[>]", adewire.MarkDone: "[x]", adewire.MarkFailed: "[!]",
+	adewire.MarkCurrent: "[>]", adewire.MarkDone: "[x]", adewire.MarkPartial: "[~]", adewire.MarkFailed: "[!]",
 	adewire.MarkSkipped: "[-]", adewire.MarkAdded: "[+]", adewire.MarkPending: "[ ]",
 }
 
-// FormatSteps is the one canonical step-list text: a line per step with mark, number, name, repeat
-// count and declared failure route.
+// FormatSteps is the one canonical step-list text: a line per step and substep, four spaces deeper
+// per level, numbered in its own list: mark, number, name, repeat count, substep progress, declared
+// failure route and reason. A last line totals the substeps when there are any.
 func FormatSteps(steps []adewire.TimelineStep) string {
 	if len(steps) == 0 {
 		return "No steps yet."
 	}
-	lines := make([]string, len(steps))
-	for i, s := range steps {
-		line := stepMarkText[s.Mark] + " " + strconv.Itoa(i+1) + " " + s.Name
-		if s.Repeats > 1 {
-			line += "  x" + strconv.Itoa(s.Repeats)
+	var lines []string
+	closed, total := 0, 0
+	var walk func(list []adewire.TimelineStep, depth int)
+	walk = func(list []adewire.TimelineStep, depth int) {
+		for i, s := range list {
+			line := strings.Repeat("    ", depth) + stepMarkText[s.Mark] + " " + strconv.Itoa(i+1) + " " + s.Name
+			if s.Repeats > 1 {
+				line += "  x" + strconv.Itoa(s.Repeats)
+			}
+			if len(s.Steps) > 0 {
+				line += "  (" + strconv.Itoa(s.Closed) + "/" + strconv.Itoa(len(s.Steps)) + ")"
+			}
+			if s.OnFail != "" {
+				line += "  (if fails: " + s.OnFail + ")"
+			}
+			if s.Reason != "" {
+				line += "  (" + strings.Join(strings.Fields(s.Reason), " ") + ")"
+			}
+			lines = append(lines, line)
+			closed += s.Closed
+			total += len(s.Steps)
+			walk(s.Steps, depth+1)
 		}
-		if s.OnFail != "" {
-			line += "  (if fails: " + s.OnFail + ")"
-		}
-		lines[i] = line
+	}
+	walk(steps, 0)
+	if total > 0 {
+		lines = append(lines, "Substeps: "+strconv.Itoa(closed)+"/"+strconv.Itoa(total))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -268,7 +391,7 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 		events = events[len(events)-maxTimelineEvents:]
 	}
 	return adewire.TaskTimeline{
-		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Current: v.current,
+		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Closed: v.closed, Total: v.total, Current: v.current,
 		StatusID: cmpNonEmpty(v.status, t.StatusID), NeedsYou: needs[taskID],
 	}, nil
 }

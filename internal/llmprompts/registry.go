@@ -411,7 +411,7 @@ var (
 	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: call after a rebase onto another branch (never detected); Kira checks the branch holds base.`)
 	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: {id, reply, resolved?}: answer one review comment.`)
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?, conflictedFiles?, lastGitError?, tried?}: call once work and draft are done; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
-	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?}]}: replace the step list (add, remove, reorder, rename). Marks follow the name.`)
+	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)

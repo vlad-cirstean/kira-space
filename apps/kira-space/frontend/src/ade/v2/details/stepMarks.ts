@@ -18,6 +18,12 @@ export const STEP_MARKS: Record<
     tone: 'text-ok',
     label: 'space.ade.timeline.mark.done.status',
   },
+  partial: {
+    text: '[~]',
+    icon: 'pie-chart',
+    tone: 'text-info',
+    label: 'space.ade.timeline.mark.partial.status',
+  },
   failed: {
     text: '[!]',
     icon: 'error',

@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
 // tl builds events in order; every event is the orchestrator's unless stated.
@@ -220,5 +221,181 @@ func TestFormatSteps(t *testing.T) {
 	}
 	if got := FormatSteps(nil); got != "No steps yet." {
 		t.Errorf("empty = %q", got)
+	}
+}
+
+// sub is a substep entry: "name", "name:state" or "name:state:reason".
+func sub(spec string) adewire.StepListEntry {
+	p := strings.SplitN(spec, ":", 3)
+	e := adewire.StepListEntry{Name: p[0]}
+	if len(p) > 1 {
+		e.State = p[1]
+	}
+	if len(p) > 2 {
+		e.Reason = p[2]
+	}
+	return e
+}
+
+func subs(specs ...string) *[]adewire.StepListEntry {
+	out := make([]adewire.StepListEntry, len(specs))
+	for i, s := range specs {
+		out[i] = sub(s)
+	}
+	return &out
+}
+
+// withSubs is the orchestrator's list call: each top name takes the substeps given for it.
+func (t *tl) withSubs(top []string, by map[string]*[]adewire.StepListEntry) *tl {
+	var list []adewire.StepListEntry
+	for _, n := range top {
+		list = append(list, adewire.StepListEntry{Name: n, Steps: by[n]})
+	}
+	return t.add(adewire.EventStepsSet, model.AdeActorOrchestrator, eventData{Steps: list})
+}
+
+// stepSubs is a step agent's call: the substeps of its own step.
+func (t *tl) stepSubs(step string, list *[]adewire.StepListEntry) *tl {
+	return t.add(adewire.EventStepsSet, model.AdeActorStep, eventData{Step: step, Steps: *list})
+}
+
+func subMarks(s adewire.TimelineStep) []string {
+	out := make([]string, len(s.Steps))
+	for i, c := range s.Steps {
+		out[i] = c.Name + ":" + c.Mark
+	}
+	return out
+}
+
+func TestDeriveSubsteps(t *testing.T) {
+	cases := []struct {
+		name  string
+		build func() *tl
+		want  []string
+		prog  [2]int // closed, total on the whole task
+	}{
+		{
+			name: "states set marks; an omitted state keeps the derived one",
+			build: func() *tl {
+				return (&tl{}).withSubs([]string{"Build"}, map[string]*[]adewire.StepListEntry{"Build": subs("unit", "e2e")}).
+					enter("Build").stepSubs("Build", subs("unit:done", "e2e:partial", "lint:skipped:no linter")).
+					stepSubs("Build", subs("unit", "e2e", "lint"))
+			},
+			want: []string{"unit:done", "e2e:partial", "lint:skipped"},
+			prog: [2]int{2, 3},
+		},
+		{
+			name: "a state change without a reason clears it; the same state keeps it",
+			build: func() *tl {
+				return (&tl{}).withSubs([]string{"Build"}, map[string]*[]adewire.StepListEntry{"Build": subs("lint:skipped:no linter")}).
+					enter("Build").stepSubs("Build", subs("lint:skipped")).stepSubs("Build", subs("lint:done"))
+			},
+			want: []string{"lint:done"},
+			prog: [2]int{1, 1},
+		},
+		{
+			name: "orchestrator list without steps keeps the substeps; an empty one replaces them",
+			build: func() *tl {
+				return (&tl{}).withSubs([]string{"Build"}, map[string]*[]adewire.StepListEntry{"Build": subs("unit:done")}).
+					withSubs([]string{"Build"}, nil)
+			},
+			want: []string{"unit:done"},
+			prog: [2]int{1, 1},
+		},
+		{
+			name: "an empty list replaces them",
+			build: func() *tl {
+				return (&tl{}).withSubs([]string{"Build"}, map[string]*[]adewire.StepListEntry{"Build": subs("unit:done")}).
+					withSubs([]string{"Build"}, map[string]*[]adewire.StepListEntry{"Build": subs()})
+			},
+			want: []string{},
+		},
+		{
+			name: "a substep added after the first enter shows added; reorder keeps states",
+			build: func() *tl {
+				return (&tl{}).withSubs([]string{"Build"}, map[string]*[]adewire.StepListEntry{"Build": subs("unit:done")}).
+					enter("Build").stepSubs("Build", subs("docs", "unit"))
+			},
+			want: []string{"docs:added", "unit:done"},
+			prog: [2]int{1, 2},
+		},
+		{
+			name: "a scoped call on a name outside the list appends that step",
+			build: func() *tl {
+				return (&tl{}).set("Plan").stepSubs("Hotfix", subs("patch:done"))
+			},
+			want: nil,
+			prog: [2]int{1, 1},
+		},
+		{
+			name: "finish after a list state wins, and the reverse",
+			build: func() *tl {
+				return (&tl{}).set("Build").add(adewire.EventStepFinish, model.AdeActorStep, eventData{Step: "Build", Outcome: "done"}).
+					withSubs([]string{"Build"}, nil).
+					add(adewire.EventStepsSet, model.AdeActorOrchestrator, eventData{Steps: []adewire.StepListEntry{{Name: "Build", State: "partial"}}})
+			},
+			want: []string{},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			v := deriveTimeline(c.build().rows)
+			if c.want != nil {
+				if got := subMarks(v.steps[0]); !reflect.DeepEqual(got, c.want) {
+					t.Errorf("substeps = %v, want %v", got, c.want)
+				}
+			}
+			if got := [2]int{v.closed, v.total}; got != c.prog {
+				t.Errorf("closed/total = %v, want %v", got, c.prog)
+			}
+		})
+	}
+	t.Run("the latest state-bearing event wins on a step", func(t *testing.T) {
+		v := deriveTimeline((&tl{}).set("Build").finish("Build", "done").
+			add(adewire.EventStepsSet, model.AdeActorOrchestrator, eventData{Steps: []adewire.StepListEntry{{Name: "Build", State: "partial", Reason: "tests left"}}}).rows)
+		if s := v.steps[0]; s.Mark != adewire.MarkPartial || s.Reason != "tests left" {
+			t.Errorf("Build = %+v, want partial with its reason", s)
+		}
+		v = deriveTimeline((&tl{}).add(adewire.EventStepsSet, model.AdeActorOrchestrator, eventData{Steps: []adewire.StepListEntry{{Name: "Build", State: "partial"}}}).finish("Build", "done").rows)
+		if s := v.steps[0]; s.Mark != adewire.MarkDone || s.Reason != "" {
+			t.Errorf("Build = %+v, want done", s)
+		}
+	})
+	t.Run("substeps never touch the route", func(t *testing.T) {
+		v := deriveTimeline((&tl{}).withSubs([]string{"Plan", "Build"}, map[string]*[]adewire.StepListEntry{"Plan": subs("a", "b")}).
+			enter("Plan").finish("Plan", "done").enter("Build").rows)
+		if got := offRoutes(v); !reflect.DeepEqual(got, []bool{false, false, false, false}) {
+			t.Errorf("offRoute = %v, want none", got)
+		}
+	})
+}
+
+func TestFormatSubsteps(t *testing.T) {
+	v := deriveTimeline((&tl{}).withSubs([]string{"Plan", "Build", "Review"}, map[string]*[]adewire.StepListEntry{
+		"Build": subs("unit tests:done", "e2e:partial", "lint:skipped:no linter in\nthis repo", "docs:done"),
+	}).enter("Plan").finish("Plan", "done").enter("Build").enter("Build").rows)
+	want := strings.Join([]string{
+		"[x] 1 Plan",
+		"[>] 2 Build  x2  (3/4)",
+		"    [x] 1 unit tests",
+		"    [~] 2 e2e",
+		"    [-] 3 lint  (no linter in this repo)",
+		"    [x] 4 docs",
+		"[ ] 3 Review",
+		"Substeps: 3/4",
+	}, "\n")
+	if got := FormatSteps(v.steps); got != want {
+		t.Errorf("FormatSteps:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestKeepsEntries(t *testing.T) {
+	steps := []agentmcp.StepEntry{{Name: "Plan"}, {Name: "Review", State: "skipped", Reason: "not needed"}}
+	if err := keepsEntries("steps list", []string{"Plan", "Review"}, steps); err != nil {
+		t.Errorf("a list naming every entry = %v, want nil", err)
+	}
+	err := keepsEntries("steps list", []string{"Plan", "Build", "Review", "Ship"}, steps)
+	if err == nil || !strings.Contains(err.Error(), "Build, Ship") || !strings.Contains(err.Error(), "skipped and a reason") {
+		t.Errorf("a list missing entries = %v, want the missing names and the fix", err)
 	}
 }
