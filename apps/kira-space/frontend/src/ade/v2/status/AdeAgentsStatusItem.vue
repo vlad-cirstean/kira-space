@@ -6,10 +6,10 @@ import StatusBarItem from '@workbench/components/StatusBarItem.vue';
 import { computed } from 'vue';
 import { useModeStore } from '../../../state/mode';
 import { useAgentSessionsStore } from '../../state';
-import { ACTIVITY_RANK, activityLabel, withTuiActivity } from '../activity';
+import { activityLabel, withTuiActivity } from '../activity';
 import { useSessions } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import { agentsSummary, type RunningKind } from './agentsSummary';
+import { agentsSummary } from './agentsSummary';
 
 // Status bar count of running ADE agents, hidden at zero; a click opens the Needs page with every
 // session listed.
@@ -23,18 +23,14 @@ const summary = computed(() =>
 );
 
 const ariaLabel = computed(() => {
-  const { total, byKind } = summary.value;
+  const { total, input } = summary.value;
   const parts = [t('common.runningWork.agents.label', { count: total })];
-  if (byKind.input > 0)
-    parts.push(t('space.ade.allSessions.summaryInput.label', { count: byKind.input }));
+  if (input > 0) parts.push(t('space.ade.allSessions.summaryInput.label', { count: input }));
   return t('space.statusBar.agents.aria', { summary: joinList(parts) });
 });
 
 const rows = computed(() =>
-  (Object.keys(summary.value.byKind) as RunningKind[])
-    .filter((k) => summary.value.byKind[k] > 0)
-    .sort((a, b) => ACTIVITY_RANK[a] - ACTIVITY_RANK[b])
-    .map((k) => ({ label: activityLabel(k), value: String(summary.value.byKind[k]) })),
+  summary.value.rows.map((r) => ({ label: activityLabel(r.kind), value: String(r.count) })),
 );
 
 function showAll(): void {
@@ -49,7 +45,7 @@ function showAll(): void {
     v-if="summary.total > 0"
     icon="robot"
     :label="ariaLabel"
-    :tone="summary.byKind.input > 0 ? 'warn' : undefined"
+    :tone="summary.input > 0 ? 'warn' : undefined"
     data-testid="status-agents"
     :data-kind="summary.top"
     @click="showAll"

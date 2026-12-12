@@ -9,7 +9,7 @@ import { useKeptState } from '@workbench/behaviour/viewState';
 import ColourBand from '@workbench/components/ColourBand.vue';
 import { computed } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
-import { ACTIVITY_RANK, type ActivityKind } from '../activity';
+import { ACTIVITY_RANK, type ActivityKind, countKinds } from '../activity';
 import { usePlanModel } from '../plan/usePlanModel';
 import type { SessionView } from '../sessions/sessionView';
 import { useSessionViews } from '../sessions/useSessionViews';
@@ -90,15 +90,14 @@ const groups = computed((): Group[] => {
 
 const summary = computed(() => {
   const want = filter.value === 'running';
-  const counts = new Map<ActivityKind, number>();
-  for (const s of sessions.value) {
-    if ((s.state === 'running') !== want) continue;
-    const k = view(s).kind;
-    counts.set(k, (counts.get(k) ?? 0) + 1);
-  }
-  return (['input', 'unseen', 'working', 'waiting'] as const)
-    .filter((k) => counts.has(k))
-    .map((k) => ({ kind: k, text: t(SUMMARY[k], { count: counts.get(k) ?? 0 }) }));
+  return countKinds(
+    sessions.value.filter((s) => (s.state === 'running') === want).map((s) => view(s).kind),
+  )
+    .filter((r) => r.kind in SUMMARY)
+    .map((r) => ({
+      kind: r.kind,
+      text: t(SUMMARY[r.kind as keyof typeof SUMMARY], { count: r.count }),
+    }));
 });
 </script>
 
