@@ -30,8 +30,7 @@ func (b *TaskBoard) OnCompact(recordID string) string {
 // the stop through. The orchestrator and sessions of a task with no step list are never gated.
 func (b *TaskBoard) OnStop(recordID string) string {
 	rec, err := b.deps.Sessions.Get(recordID)
-	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || orchestratorSession(*rec) ||
-		rec.Purpose != "" || rec.StepID == "" || rec.TaskID == "" {
+	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || rec.Purpose != "" || rec.StepID == "" || rec.TaskID == "" {
 		return ""
 	}
 	v, err := b.timelineOf(rec.TaskID)
@@ -94,7 +93,7 @@ func (b *TaskBoard) forwardFinish(taskID, sessionID, stepName string) {
 		switch {
 		case ev.Kind == adewire.EventMessage && ev.FinishOf != "":
 			forwarded[ev.FinishOf] = true
-		case ev.Kind == adewire.EventStepFinish && ev.Actor.Role == model.AdeActorStep && ev.Actor.SessionID == sessionID && ev.Step == stepName:
+		case ev.Kind == adewire.EventStepFinish && ev.Decision == "" && ev.Actor.SessionID == sessionID && ev.Step == stepName:
 			fin = ev
 		}
 	}

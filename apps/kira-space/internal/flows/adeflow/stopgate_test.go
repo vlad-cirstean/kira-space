@@ -20,7 +20,7 @@ func stopGateFixture(t *testing.T) (f *tlFixture, orchID, stepID string) {
 	f = newTLFixture(t)
 	for _, rec := range []model.AdeSession{
 		{ID: "orch-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, Cwd: f.app.Work},
-		{ID: "step-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, StepID: "ship", RunID: "run-1", Cwd: f.app.Work},
+		{ID: "step-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, StepID: "ship", Cwd: f.app.Work},
 	} {
 		if err := f.app.W.Repos.AdeSessions.InsertTUI(rec); err != nil {
 			t.Fatalf("InsertTUI %s: %v", rec.ID, err)
@@ -179,8 +179,11 @@ func TestStepDecisions(t *testing.T) {
 		t.Fatalf("Docs = %+v, want skipped", s)
 	}
 
-	// Send back: the step is current again, its session is told, and its next stop is gated.
-	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+	// Send back: the step is current again, its session is told, and its next stop is gated. A
+	// step TUI session reports with the orchestrator's grant.
+	asOrch := f.step
+	asOrch.Role = agentmcp.RoleOrchestrator
+	if _, err := b.FinishStep(ctx, asOrch, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := b.DecideStep(ctx, f.orch, "Ship", adewire.DecisionSendBack, "validation missing"); err != nil {

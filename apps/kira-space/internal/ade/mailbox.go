@@ -27,9 +27,9 @@ func sessionName(rec model.AdeSession) string {
 	return cmpNonEmpty(rec.StepID, cmpNonEmpty(rec.Purpose, rec.ID))
 }
 
-// orchestratorSession reports a task TUI session with no run: the orchestrator.
+// orchestratorSession reports a task TUI session with no run and no step: the orchestrator.
 func orchestratorSession(rec model.AdeSession) bool {
-	return rec.Mode == model.AdeSessionModeTUI && rec.RunID == "" && rec.Purpose == ""
+	return rec.Mode == model.AdeSessionModeTUI && rec.RunID == "" && rec.StepID == "" && rec.Purpose == ""
 }
 
 // actorOf names the writer of a state call.

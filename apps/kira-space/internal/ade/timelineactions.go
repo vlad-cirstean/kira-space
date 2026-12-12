@@ -190,14 +190,24 @@ func (b *TaskBoard) DecideStep(_ context.Context, call agentmcp.SpaceCall, name,
 	return block, nil
 }
 
-// latestFinish is the newest step.finish of the step by a step agent; zero when it has none.
+// stepSession reports that the session record belongs to a step: a step TUI session reports with
+// the orchestrator's grant, so the record, not the event's role, tells it from the orchestrator.
+func (b *TaskBoard) stepSession(id string) bool {
+	if id == "" {
+		return false
+	}
+	rec, err := b.deps.Sessions.Get(id)
+	return err == nil && rec != nil && rec.StepID != ""
+}
+
+// latestFinish is the newest step.finish of the step by a step session; zero when it has none.
 func (b *TaskBoard) latestFinish(taskID, name string) adewire.TimelineEvent {
 	v, err := b.timelineOf(taskID)
 	if err != nil {
 		return adewire.TimelineEvent{}
 	}
 	for i := len(v.events) - 1; i >= 0; i-- {
-		if ev := v.events[i]; ev.Kind == adewire.EventStepFinish && ev.Step == name && ev.Actor.Role == model.AdeActorStep {
+		if ev := v.events[i]; ev.Kind == adewire.EventStepFinish && ev.Step == name && ev.Decision == "" && b.stepSession(ev.Actor.SessionID) {
 			return ev
 		}
 	}
