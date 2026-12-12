@@ -130,10 +130,6 @@ func TestWorkflowRenameFollowsName(t *testing.T) {
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 
-	created, err := app.W.AdeTask.NewWorkflow(ctx, adewire.NewWorkflowArgs{Name: "New workflow"})
-	if err != nil || created.FileName != "new-workflow.yaml" {
-		t.Fatalf("NewWorkflow = %+v, %v", created, err)
-	}
 	saveWorkflow(t, app, "new-workflow", rnAgentFlow)
 	started := createTask(t, app, "Started", "new-workflow", rec.ID)
 	idle := createTask(t, app, "Idle", "new-workflow", rec.ID)
@@ -173,7 +169,7 @@ func TestSharedFileKeepsStem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wfCreated, err := app.W.AdeTask.NewWorkflow(ctx, adewire.NewWorkflowArgs{Name: "New workflow"})
+	wfCreated, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "new-workflow.yaml", Yaml: "id: new-workflow\nname: New workflow\nsteps:\n  - id: work\n    name: Work\n    kind: manual\n"})
 	if err != nil {
 		t.Fatal(err)
 	}

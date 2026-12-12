@@ -1,6 +1,7 @@
 {
   "AdeTaskService.Workflows": {
     "dir": "<space>/config/workflows",
+    "playbooks": [],
     "sandbox": {
       "enforced": false,
       "reason": "The sandbox is not enforced on this OS. It runs on macOS only. Claude permission rules still apply, but they do not stop shell commands."

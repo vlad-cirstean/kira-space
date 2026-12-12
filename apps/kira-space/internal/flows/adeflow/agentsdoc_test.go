@@ -35,7 +35,8 @@ func TestWorkflowsAgentsDoc(t *testing.T) {
 	doc := string(got)
 
 	var need []string
-	for _, o := range adeflow.DocModel().Options {
+	wfDoc := adeflow.DocModel().Sections[1]
+	for _, o := range wfDoc.Options {
 		need = append(need, o.Path)
 		for _, e := range o.Enum {
 			if !strings.Contains(doc, e) {
@@ -53,7 +54,7 @@ func TestWorkflowsAgentsDoc(t *testing.T) {
 			t.Errorf("AGENTS.md lacks %q", p)
 		}
 	}
-	for _, r := range adeflow.DocModel().Rules {
+	for _, r := range wfDoc.Rules {
 		if !strings.Contains(doc, r) {
 			t.Errorf("AGENTS.md lacks rule %q", r)
 		}
@@ -74,6 +75,10 @@ func TestWorkflowsAgentsDoc(t *testing.T) {
 	}
 	if _, ok := lastValidRow(t, app, "AGENTS.md"); ok {
 		t.Error("AGENTS.md has a last-valid row")
+	}
+
+	if !strings.Contains(doc, "`# Title`") {
+		t.Error("AGENTS.md lacks the playbook conventions")
 	}
 
 	if err := os.WriteFile(path, []byte("junk"), 0o644); err != nil {

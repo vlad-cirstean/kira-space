@@ -8,6 +8,7 @@
   "AdeTaskService.SaveWorkflow#stage-settings-range": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"step 2: settings.claude.auto_compact_window must be a whole number from 100000 to 1000000 (line 20)\"}",
   "AdeTaskService.Workflows#stage-settings": {
     "dir": "<space>/config/workflows",
+    "playbooks": [],
     "sandbox": {
       "enforced": false,
       "reason": "The sandbox is not enforced on this OS. It runs on macOS only. Claude permission rules still apply, but they do not stop shell commands."

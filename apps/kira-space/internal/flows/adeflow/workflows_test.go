@@ -1,7 +1,6 @@
 package adeflow_test
 
 import (
-	"path/filepath"
 	"slices"
 	"testing"
 
@@ -13,13 +12,7 @@ func TestWorkflowsYaml(t *testing.T) {
 	app := flowharness.New(t)
 	svc := app.W.AdeTask
 
-	fresh, err := svc.NewWorkflow(ctx, adewire.NewWorkflowArgs{Name: "Release flow"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if fresh.FileName != "release-flow.yaml" || fresh.Workflow == nil || len(fresh.Workflow.Steps) != 1 {
-		t.Fatalf("NewWorkflow = %+v, want release-flow.yaml with one step", fresh)
-	}
+	saveWorkflow(t, app, "release-flow", "id: release-flow\nname: Release flow\nsteps:\n  - id: work\n    name: Work\n    kind: manual\n")
 
 	broken := "id: broken\nname: Broken\nsteps:\n  - id: build\n    name: Build\n    kind: nonsense\n"
 	val, err := svc.ValidateWorkflowYaml(ctx, adewire.ValidateWorkflowYamlArgs{Yaml: broken})
@@ -40,16 +33,7 @@ func TestWorkflowsYaml(t *testing.T) {
 	two := flowYAML("two-step", agentStep("one", "")+"  - id: review\n    name: Review\n    kind: manual\n    status: in-review\n")
 	saveWorkflow(t, app, "two-step", two)
 
-	imported, err := svc.ImportWorkflow(ctx, adewire.ImportWorkflowArgs{Path: mustAbs(t, filepath.Join("testdata", "imported.yaml"))})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if imported.FileName != "imported.yaml" || imported.Workflow == nil || len(imported.Workflow.Steps) != 2 {
-		t.Fatalf("ImportWorkflow = %+v", imported)
-	}
-	if _, err := svc.ImportWorkflow(ctx, adewire.ImportWorkflowArgs{Path: mustAbs(t, filepath.Join("testdata", "imported.yaml"))}); err == nil {
-		t.Fatal("importing the same workflow twice succeeded")
-	}
+	saveWorkflow(t, app, "imported", "id: imported\nname: Imported flow\nsteps:\n  - id: plan\n    name: Plan\n    kind: manual\n  - id: ship\n    name: Ship\n    kind: manual\n")
 
 	list, err := svc.Workflows(ctx)
 	if err != nil {
