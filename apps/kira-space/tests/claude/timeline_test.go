@@ -92,7 +92,7 @@ func TestAdeMailboxDelivery(t *testing.T) {
 	}
 	time.Sleep(4 * time.Second)
 	call := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
-	res, err := f.W.AdeBoard.SendMessage(ctx, call, launch.SessionID, "Reply with the single word PONG.")
+	res, err := f.W.AdeBoard.SendMessage(ctx, call, launch.SessionID, "Reply with the single word PONG.", "")
 	if err != nil {
 		t.Fatalf("SendMessage: %v", err)
 	}

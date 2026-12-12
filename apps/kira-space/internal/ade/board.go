@@ -220,7 +220,6 @@ type TaskBoard struct {
 	caches         map[string]*repoCaches
 	rebase         map[string]*rebaseCache
 	boardTimer     *time.Timer
-	recon          reconSched   // debounced reconcile per repo
 	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
 	bcache         boardCache
 	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
@@ -367,7 +366,6 @@ func (b *TaskBoard) Close() {
 		b.wfTimer.Stop()
 	}
 	b.mu.Unlock()
-	b.recon.stop()
 	b.stopBoardPush()
 	b.stopWatchers()
 	b.stopTaskWatches()
@@ -390,7 +388,6 @@ func (b *TaskBoard) handleEmit(method string, payload any) {
 		b.mu.Unlock()
 		if codeID != "" {
 			b.repoMoved(codeID)
-			b.reconcileSoon(codeID)
 		}
 	}
 }
@@ -965,7 +962,6 @@ func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.
 	_ = g.Wait() // refreshRepo reports failures per repo
 	for _, id := range codeRepoIDs {
 		b.repoMoved(id)
-		b.reconcileSoon(id)
 	}
 	// Mark the repos before the push so the board it carries shows them updating.
 	started := b.track()

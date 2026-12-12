@@ -93,7 +93,7 @@ test('contract: a branch removed outside Kira Space is flagged missing', async (
   const line = page.locator(t('ade-panel-checkout'));
   await expect(line).toHaveAttribute('data-mismatch', 'true');
   await expect(line).toContainText('Branch missing');
-  await expect(line).toContainText('feat/ext-2');
+  await expect(line).toContainText('feat/ext');
 });
 
 test('contract: a force-with-lease push card is destructive and always asks', async ({

@@ -331,7 +331,6 @@ func (b *TaskBoard) notifySessions() {
 
 // StartRun prepares branches and worktrees and starts the current automatic step waiting for Run.
 func (b *TaskBoard) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
-	b.reconcileTask(ctx, args.TaskID)
 	return joinOp(ctx, b, opKey("startRun", args), func(ctx context.Context) (adewire.StartRunResult, error) { return b.doStartRun(ctx, args) })
 }
 

@@ -107,12 +107,12 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	}
 	if err != nil {
 		if ctx.Err() != nil && p.site != siteClone {
-			b.reconcileAfterGit(context.WithoutCancel(ctx), p, true)
+			b.afterGit(context.WithoutCancel(ctx), p, true)
 		}
 		return out, err
 	}
 	if out.ExitCode == 0 && p.cmd.Op != execcmd.GitRead && p.site != siteClone {
-		out.Notes = append(out.Notes, b.reconcileAfterGit(ctx, p, false)...)
+		out.Notes = append(out.Notes, b.afterGit(ctx, p, false)...)
 	}
 	b.markStateDirty(p.tc.task.ID, true) // a git call is agent activity; its effect shows in state.yaml
 	return out, nil

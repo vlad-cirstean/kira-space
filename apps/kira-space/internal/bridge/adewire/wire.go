@@ -398,6 +398,9 @@ type Branch struct {
 	Detached *BranchDetached `json:"detached,omitempty"`
 	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space.
 	BranchMissing bool `json:"branchMissing,omitempty"`
+	// UnadoptedWorktree: a folder under Kira's worktree dir holds the row's branch but is not the
+	// row's own.
+	UnadoptedWorktree string `json:"unadoptedWorktree,omitempty"`
 	// Shared lists the other live rows of the repo and branch name.
 	Shared []BranchPeer `json:"shared,omitempty"`
 }

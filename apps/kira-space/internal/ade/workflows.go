@@ -156,7 +156,6 @@ func (b *TaskBoard) NewPlaybook(_ context.Context, args adewire.NewPlaybookArgs)
 // Start begins the workflows folder watch and the watched repo folders; Close stops it.
 func (b *TaskBoard) Start() {
 	b.startOnce.Do(func() {
-		b.reconcileAllSoon()
 		if b.deps.Workflows != nil {
 			b.settleNames()
 			if err := b.deps.Workflows.WriteDocs(); err != nil {

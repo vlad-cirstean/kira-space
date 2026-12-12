@@ -339,6 +339,7 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	lastCommit := row.CommitterUnix * 1000
 	wb.LastCommitAt = &lastCommit
 	b.fillAttach(sc, wb, sb, row.WorktreePath)
+	b.fillDrift(sc, wb, sb)
 	if wb.Worktree == "" && wb.Setup != nil && wb.Setup.State == "ready" {
 		wb.Setup = nil // worktree gone: a ready setup row is stale
 	}
@@ -555,6 +556,25 @@ func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved
 		return false
 	}
 	return !b.setupRunning(sb.ID)
+}
+
+// fillDrift flags what moved under a row outside Kira Space; it never rewrites the row.
+func (b *TaskBoard) fillDrift(sc *boardCtx, wb *adewire.Branch, sb model.AdeTaskBranch) {
+	if sb.Kind != model.AdeBranchKindMine {
+		return
+	}
+	own := b.ownWorktreePath(sc.repoName, sb)
+	base := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(sc.repoName))
+	for _, r := range sc.inv {
+		path := filepath.Clean(r.WorktreePath)
+		if r.Remote != "" || r.Short != sb.Name || r.WorktreePath == "" || filepath.Dir(path) != base || path == own {
+			continue
+		}
+		if _, owned := sc.owners[path]; !owned {
+			wb.UnadoptedWorktree = path
+			return
+		}
+	}
 }
 
 // fillAttach sets the row's worktree to where its branch is checked out, plus the detached and

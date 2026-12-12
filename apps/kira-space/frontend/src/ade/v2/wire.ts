@@ -327,6 +327,8 @@ export interface Branch {
   detached?: BranchDetached;
   /** The branch and worktree were removed outside Kira Space. */
   branchMissing?: boolean;
+  /** Folder under Kira's worktree dir that holds the row's branch but is not the row's own. */
+  unadoptedWorktree?: string;
   shared?: BranchPeer[];
   setup: WorktreeSetup | null /* null until a worktree exists */;
   integration: Integration[] /* one per configured target */;

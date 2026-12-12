@@ -221,34 +221,35 @@ func TestStateGitBookkeeping(t *testing.T) {
 
 func errOf[T any](_ T, err error) error { return err }
 
-// Bash git outside state is followed by the watcher; outside removal of a branch or folder flags
-// the row.
+// Bash git outside state never rewrites a row; the board flags what moved: a folder left on
+// another branch or a detached commit shows as detached, a removed branch as missing.
 func TestGitBashChange(t *testing.T) {
 	f := newGitFixture(t)
 	wt := f.addWorktree(t, "feat/ext", "main")
 
-	t.Run("switch in Bash re-points the row", func(t *testing.T) {
+	t.Run("switch in Bash flags the row without moving it", func(t *testing.T) {
 		before := f.row(t)
 		gitIn(t, wt, "switch", "-c", "feat/ext-2")
-		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).Name == "feat/ext-2" })
-		if row := f.row(t); row.ID != before.ID || row.Worktree != wt {
-			t.Fatalf("row = %q at %q (id %s), want feat/ext-2 at %q (id %s)", row.Name, row.Worktree, row.ID, wt, before.ID)
+		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).Detached != nil })
+		row := f.row(t)
+		if row.ID != before.ID || row.Name != "feat/ext" || row.Detached.Head != "feat/ext-2" {
+			t.Fatalf("row = %q detached %+v, want feat/ext flagged with head feat/ext-2", row.Name, row.Detached)
 		}
 	})
 
 	t.Run("a detached folder keeps the row and shows the mismatch", func(t *testing.T) {
 		gitIn(t, wt, "switch", "--detach")
-		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).Detached != nil })
+		testx.WaitUntil(t, waitFor, func() bool { d := f.row(t).Detached; return d != nil && d.Head == "" })
 		row := f.row(t)
-		if row.Name != "feat/ext-2" || row.Detached.Head != "" {
-			t.Fatalf("row = %q detached %+v, want feat/ext-2 on a detached commit", row.Name, row.Detached)
+		if row.Name != "feat/ext" {
+			t.Fatalf("row = %q detached %+v, want feat/ext on a detached commit", row.Name, row.Detached)
 		}
 		f.app.Contract(t, gitScenario, "AdeTaskService.Board#detached", []adewire.Branch{row}, adoptMask)
 	})
 
 	t.Run("branch deleted in Bash flags the row", func(t *testing.T) {
 		gitIn(t, f.repo.Dir, "worktree", "remove", "--force", wt)
-		gitIn(t, f.repo.Dir, "branch", "-D", "feat/ext-2")
+		gitIn(t, f.repo.Dir, "branch", "-D", "feat/ext")
 		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).BranchMissing })
 		f.app.Contract(t, gitScenario, "AdeTaskService.Board#missing", []adewire.Branch{f.row(t)}, adoptMask)
 	})

@@ -239,7 +239,7 @@ func TestSandboxTools(t *testing.T) {
 			sbStep("one", "    sandbox:\n      access: read\n"))
 		f.start(t, "feat/api-sb")
 		waitRun(t, f.app, f.taskID, "one", "done")
-		mustContain(t, "push result", result(f, "branch.push"), "unknown action branch.push")
+		mustContain(t, "push result", result(f, "branch.push"), "branch.push is for the orchestrator")
 		if out := f.bare.Git("branch", "--list", "feat/api-sb"); out != "" {
 			t.Fatalf("remote has %q after a refused push", out)
 		}

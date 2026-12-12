@@ -12,8 +12,8 @@ import (
 )
 
 // state worktree.add, branch.switch and branch.rename: Kira builds the git argv, the agent names
-// branches. They run the exec pipeline (site, gates, repo lock, reconcile), so Kira's rows follow
-// exactly what exec git did before this split.
+// branches. They run the exec pipeline (site, gates, repo lock), then write the task's rows
+// directly.
 
 // AddWorktree implements agentmcp.SpaceTools: a worktree on a new branch (base given) or an
 // existing one, at a fresh path Kira picks.
