@@ -317,7 +317,7 @@ func (s *Service) targets(ctx context.Context, st store.Store, req Request, pres
 			}
 		}
 	}
-	if req.Session.Role == RoleRun && req.Session.Target != "" {
+	if req.Session.Target != "" {
 		out = slices.DeleteFunc(out, func(p string) bool {
 			c := Classify(p)
 			return c.Kind == KindDraft && c.Target != "" && c.Target != req.Session.Target && slices.Contains(req.Session.Targets, c.Target)

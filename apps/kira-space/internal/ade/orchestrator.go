@@ -7,7 +7,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
@@ -15,12 +14,6 @@ const (
 	maxChildTasks     = 100
 	lastHandoverBytes = 500
 )
-
-// isOrchestrator reports whether the task is a live orchestrator.
-func (b *TaskBoard) isOrchestrator(taskID string) bool {
-	t, err := b.deps.Tasks.GetTask(taskID)
-	return err == nil && t.Kind == model.AdeTaskKindOrchestrator
-}
 
 // NextPass moves a finished orchestrator back to its first step and starts it; the handover carries
 // the optional message and previous final handover.
@@ -53,8 +46,8 @@ func (b *TaskBoard) movePass(args adewire.NextPassArgs) (first string, auto bool
 	if err != nil {
 		return "", false, err
 	}
-	if tc.task.Kind != model.AdeTaskKindOrchestrator {
-		return "", false, repos.ErrOrchestratorKind
+	if !model.IsWorkKind(tc.task.Kind) {
+		return "", false, invalid("a pass needs a work task")
 	}
 	if err := b.staleStep(tc, args.FromStepID); err != nil {
 		return "", false, err

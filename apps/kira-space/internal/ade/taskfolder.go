@@ -38,10 +38,10 @@ func (b *TaskBoard) filesDir(taskID string) (string, error) {
 	return dir, nil
 }
 
-// childFolders are an orchestrator's existing children's folders; fixed at launch, later children
-// come with the next launch.
+// childFolders are the task's existing children's folders; fixed at launch, later children come
+// with the next launch.
 func (b *TaskBoard) childFolders(taskID string) []string {
-	if b.deps.Tasks == nil || !b.isOrchestrator(taskID) {
+	if b.deps.Tasks == nil {
 		return nil
 	}
 	children, _, err := b.deps.Tasks.ChildTasks(taskID, "all", maxChildTasks)

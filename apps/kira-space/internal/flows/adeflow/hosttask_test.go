@@ -166,8 +166,6 @@ func TestHostTask(t *testing.T) {
 		wantErr(t, err, notOnHostText("Rebase"))
 		_, err = app.W.AdeBoard.ClaimWorktree(ctx, sb.ID, "script")
 		wantErr(t, err, notOnHostText("Script runs"))
-		_, err = app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Kind: "orchestrator", Title: "Plan", CodeRepoIDs: []string{f.repoID}, HostID: f.hostID})
-		wantErr(t, err, notOnHostText("Orchestrator tasks"))
 		_, err = app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Lost", CodeRepoIDs: []string{f.repoID}, HostID: "nope"})
 		wantErr(t, err, "nope")
 	})

@@ -104,7 +104,6 @@ describe('step targets and percent', () => {
         (s) => s.runs.map((r) => r.branchId),
       );
     expect(targets({})).toEqual([[], [], [], ['']]);
-    expect(targets({ kind: 'orchestrator' })).toEqual([[''], [], [], ['']]);
   });
 
   test('a step that ran without a branch keeps the task folder once repos exist', () => {

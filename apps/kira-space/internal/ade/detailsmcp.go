@@ -11,12 +11,9 @@ import (
 )
 
 func submitSession(call agentmcp.SpaceCall) detailsSession {
-	s := detailsSession{key: cmpNonEmpty(call.SessionID, call.RunID), run: call.RunID, role: taskfiles.RoleManual}
-	switch {
-	case call.Orchestrator:
-		s.role = taskfiles.RoleOrch
-	case call.RunID != "":
-		s.role = taskfiles.RoleRun
+	s := detailsSession{key: cmpNonEmpty(call.SessionID, call.RunID), run: call.RunID, role: taskfiles.RoleStep}
+	if call.Role == agentmcp.RoleOrchestrator {
+		s.role = taskfiles.RoleOrchestrator
 	}
 	return s
 }

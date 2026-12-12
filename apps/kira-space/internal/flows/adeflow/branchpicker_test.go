@@ -137,7 +137,7 @@ func TestReadLinkText(t *testing.T) {
 
 	args := adewire.CreateTaskArgs{
 		Title: "", LinkText: issueURL, Notes: "", CodeRepoIDs: []string{}, Bases: map[string]adewire.BaseChoice{},
-		Day: str("2026-09-22"), Kind: "task",
+		Day: str("2026-09-22"),
 	}
 	app.Contract(t, branchPicker, "args:AdeTaskService.CreateTask#fromBranchSearch", args)
 	created, err := app.W.AdeTask.CreateTask(ctx, args)

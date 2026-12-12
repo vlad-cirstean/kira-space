@@ -256,8 +256,8 @@ func (b *TaskBoard) planChildTask(ctx context.Context, call agentmcp.SpaceCall, 
 	if err != nil {
 		return childPlan{}, err
 	}
-	if tc.task.Kind != model.AdeTaskKindOrchestrator {
-		return childPlan{}, agentmcp.ToolError("Only an orchestrator task creates tasks.")
+	if tc.task.ParentID != "" {
+		return childPlan{}, agentmcp.ToolError("A child task cannot create tasks.")
 	}
 	wf, err := b.resolveWorkflowRef(args.Workflow)
 	if err != nil {
@@ -334,8 +334,8 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 	defer mu.Unlock()
 	ctx := b.ctx
 	tc, err := b.loadTaskCtx(call.TaskID)
-	if err != nil || tc.task.Kind != model.AdeTaskKindOrchestrator {
-		return fail("The orchestrator task is archived or no longer an orchestrator, so the task was not created.")
+	if err != nil || !model.IsWorkKind(tc.task.Kind) || tc.task.ParentID != "" {
+		return fail("The parent task is archived or cannot take child tasks, so the task was not created.")
 	}
 	rows, err := b.deps.Tasks.PlanRows()
 	if err != nil {

@@ -1,19 +1,15 @@
 <script setup lang="ts">
-import InlineState from '@theme/components/InlineState.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
-import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
 import { Field, FieldLabel } from '@theme/components/ui/field';
 import { Switch } from '@theme/components/ui/switch';
-import { TooltipDisabledTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { rowMeta } from '@theme/lib/rowVariants';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import { useKeptScroll } from '@workbench/behaviour/viewState';
 import { computed, useTemplateRef } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
-import { orchestratorToggle } from '../board/kind';
 import { statusWhy, taskPatch } from '../board/panelFacts';
 import AdeTaskChildren from '../plan/AdeTaskChildren.vue';
 import type { CardModel } from '../plan/usePlanModel';
@@ -46,8 +42,6 @@ async function write(patch: Partial<TaskPatch>): Promise<boolean> {
 const why = computed(() => statusWhy(task.value, props.card.blocked, props.card.progress));
 
 const spanDays = computed(() => props.card.entry.span);
-
-const toggle = computed(() => orchestratorToggle(props.card));
 
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl');
 useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
@@ -95,42 +89,14 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
       <Field v-if="!review" orientation="responsive">
         <FieldLabel for="ade-task-parked">{{ t('space.ade.board.notMerging.label') }}</FieldLabel>
         <div class="flex min-w-0 items-center gap-1.5">
-          <TextTooltip
-            :text="card.orchestrator ? t('space.ade.orchestrator.parkRefused.tooltip') : ''"
-          >
-            <TooltipDisabledTrigger :disabled="card.orchestrator">
-              <Switch
-                id="ade-task-parked"
-                :model-value="card.parked"
-                :disabled="card.orchestrator"
-                data-testid="ade-task-parked"
-                @update:model-value="(v: boolean) => write({ kind: v ? 'parked' : 'task' })"
-              />
-            </TooltipDisabledTrigger>
-          </TextTooltip>
+          <Switch
+            id="ade-task-parked"
+            :model-value="card.parked"
+            data-testid="ade-task-parked"
+            @update:model-value="(v: boolean) => write({ kind: v ? 'parked' : 'task' })"
+          />
           <span class="truncate" :class="rowMeta">{{
             t('space.ade.taskTab.notMerging.hint')
-          }}</span>
-        </div>
-      </Field>
-      <Field v-if="!review" orientation="responsive" data-testid="ade-task-orchestrator-row">
-        <FieldLabel for="ade-task-orchestrator">{{
-          t('space.ade.orchestrator.badge.label')
-        }}</FieldLabel>
-        <div class="flex min-w-0 items-center gap-1.5">
-          <TextTooltip :text="toggle.why">
-            <TooltipDisabledTrigger :disabled="toggle.disabled">
-              <Switch
-                id="ade-task-orchestrator"
-                :model-value="card.orchestrator"
-                :disabled="toggle.disabled"
-                data-testid="ade-task-orchestrator"
-                @update:model-value="(v: boolean) => write({ kind: v ? 'orchestrator' : 'task' })"
-              />
-            </TooltipDisabledTrigger>
-          </TextTooltip>
-          <span class="truncate" :class="rowMeta">{{
-            t('space.ade.orchestrator.switch.hint')
           }}</span>
         </div>
       </Field>
@@ -142,14 +108,6 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
     <div v-if="card.orchestrator" class="flex flex-col gap-1 px-1.5">
       <SectionHeading flush :label="t('space.ade.orchestrator.children.label')" />
       <AdeTaskChildren :card="card" testid="ade-main-children" />
-      <InlineState
-        v-if="!card.children.length && !card.archivedChildren.length"
-        kind="empty"
-        data-testid="ade-main-children-empty"
-        >{{
-          t('space.ade.orchestrator.children.empty')
-        }}</InlineState
-      >
     </div>
 
     <AdeMainBranches :card="card" @error="surface.fail" />

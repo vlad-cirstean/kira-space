@@ -338,7 +338,7 @@ func oneOut(it Item, next string) stateOutcome {
 }
 
 func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
-	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator}
+	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
 	switch d.action {
 	case "repo.declare":
 		return s.stateRepoDeclare(ctx, call, d)
@@ -527,13 +527,13 @@ func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Gr
 	if s.space == nil {
 		return fail("step.finish is not available for this session.")
 	}
-	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator}
+	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
 	record := func(outcome string, run bool) (string, error) {
 		return s.space.FinishStep(ctx, call, FinishStepArgs{Name: name, Outcome: outcome, Reason: strings.TrimSpace(args.Reason), Run: run})
 	}
 	if g.RunID == "" {
 		outcome := map[string]string{finishStatusDone: "done", "failed": "failed", finishStatusSkipped: "skipped"}[args.Status]
-		if outcome == "" || (args.Status == "failed" && !g.Orchestrator) {
+		if outcome == "" || (args.Status == "failed" && g.Role != RoleOrchestrator) {
 			return fail(`In a session status is "done" or "skipped"; an orchestrator may also use "failed". To ask the user something, say it in your reply.`)
 		}
 		note, err := record(outcome, false)

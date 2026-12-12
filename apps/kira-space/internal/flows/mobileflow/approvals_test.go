@@ -132,7 +132,7 @@ func TestPhoneApprovals(t *testing.T) {
 			t.Fatalf("SaveWorkflowYaml %s: %v %+v", id, err, entry.Error)
 		}
 	}
-	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login", WorkflowID: "orch", Kind: "orchestrator"})
+	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login", WorkflowID: "orch"})
 	if err != nil {
 		t.Fatal(err)
 	}

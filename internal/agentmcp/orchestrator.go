@@ -63,8 +63,8 @@ func (s *Server) orchestratorCall(req *mcp.CallToolRequest) (SpaceCall, *mcp.Cal
 	if req.Extra != nil {
 		g, ok = s.grant(req.Extra.TokenInfo)
 	}
-	if !ok || !g.Space || !g.Orchestrator || g.TaskID == "" {
-		return SpaceCall{}, toolError("This tool is only available to an orchestrator task.")
+	if !ok || !g.Space || !g.Spawn || g.TaskID == "" {
+		return SpaceCall{}, toolError("This tool is only available to a task's orchestrator.")
 	}
 	return SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID}, nil
 }

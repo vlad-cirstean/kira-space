@@ -202,7 +202,7 @@ func (tc *taskCtx) defTargets(def stepDef) ([]string, error) {
 	case def.OutsideRepo:
 		return []string{taskTarget}, nil
 	}
-	return stepTargets(def.RunsOn, def.Kind == adewire.KindReview, tc.mine, len(tc.branches) > 0, tc.task.Kind == model.AdeTaskKindOrchestrator)
+	return stepTargets(def.RunsOn, def.Kind == adewire.KindReview, tc.mine, len(tc.branches) > 0, false)
 }
 
 // plan resolves steps to targets and the current pass's latest runs.
@@ -520,10 +520,9 @@ func targetErr(v stepView) error {
 	return invalid("step %q: %v", v.Def.Name, v.TargetErr)
 }
 
-// folderAllowed refuses task-folder runs on repo steps, except outside-repo steps and
-// orchestrators.
+// folderAllowed refuses task-folder runs on repo steps, except outside-repo steps.
 func folderAllowed(tc *taskCtx, def stepDef) error {
-	if def.OutsideRepo || tc.task.Kind == model.AdeTaskKindOrchestrator {
+	if def.OutsideRepo {
 		return nil
 	}
 	if len(tc.branches) == 0 {
@@ -725,7 +724,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 		agentSessionID := b.proposeAgentID(agent, spec.ResumeID)
 		switch {
 		case spec.ResumeID != "":
-			files := b.filesVars(tc, def.ID, sb.ID, agent, b.isOrchestrator(tc.task.ID))
+			files := b.filesVars(tc, def.ID, sb.ID, agent, false)
 			if smart != nil {
 				files.Draft = ""
 			}
@@ -739,7 +738,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 				Step: stepN, Of: stepOf, Def: def, Message: b.stepMessage(tc.task.ID, def.ID), Extra: spec.Extra,
 				Context: b.rebaseContext(tc),
 				Notes:   b.userNotes(tc.task.ID), Handover: ho.Body, HandoverFrom: ho.From,
-				Files: b.filesVars(tc, def.ID, sb.ID, agent, b.isOrchestrator(tc.task.ID)),
+				Files: b.filesVars(tc, def.ID, sb.ID, agent, false),
 			})
 		}
 		if err := b.deps.Sessions.InsertHeadless(model.AdeSession{
@@ -851,16 +850,13 @@ func (b *TaskBoard) configScope() harness.ConfigScope {
 	return harness.ConfigAll
 }
 
-func allowedTools(p harness.MCPHost, step []string, space, orchestrator bool) []string {
+func allowedTools(p harness.MCPHost, step []string, space bool) []string {
 	out := slices.Clone(step)
 	var want []string
 	if space {
 		want = harness.ToolNames(p, agentmcp.SpaceToolIDs...) // state ends a Space run
 	} else {
 		want = harness.ToolNames(p, agentmcp.FinishStep)
-	}
-	if orchestrator {
-		want = append(want, harness.ToolNames(p, agentmcp.OrchestratorToolIDs...)...)
 	}
 	for _, t := range want {
 		if !slices.Contains(out, t) {
@@ -982,8 +978,6 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	if sbx != nil {
 		grantSandbox = sbx.grant
 	}
-	// Spawn tools only on an orchestrator's own step runs, not rebase, review or smart steps.
-	orchestrator := space && l.smart == nil && b.isOrchestrator(run.TaskID)
 	if space {
 		b.markSynced(run.TaskID, cmpNonEmpty(l.sessionID, run.ID))
 	}
@@ -992,7 +986,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		fail(err)
 		return
 	}
-	grant := agentmcp.Grant{RunID: run.ID, TaskID: run.TaskID, SessionID: l.sessionID, Space: space, Orchestrator: orchestrator, Git: l.git, Review: l.review, Sandbox: grantSandbox, Agent: l.agent, Results: grantResults(rebase || round, def), OneShot: true, RunnerPort: rr.agentPort()}
+	grant := agentmcp.Grant{RunID: run.ID, TaskID: run.TaskID, SessionID: l.sessionID, Space: space, Role: agentmcp.RoleStep, Git: l.git, Review: l.review, Sandbox: grantSandbox, Agent: l.agent, Results: grantResults(rebase || round, def), OneShot: true, RunnerPort: rr.agentPort()}
 	releaseDb, err := b.grantDbMcp(def, dbmcp.SessionIdentity{SessionID: l.sessionID, TaskID: run.TaskID, RunID: run.ID, Cwd: l.path, RunnerPort: rr.dbPorts()}, &grant)
 	if err != nil {
 		fail(err)
@@ -1027,7 +1021,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 	agent := l.agent
 	spec := harness.HeadlessSpec{
 		Bin: b.deps.AgentBin, Dir: l.path, Prompt: l.prompt, SessionID: b.sessionAgentID(sessionID),
-		Resume: l.resume, MCPConfigs: []string{cfg}, Config: b.configScope(), AllowedTools: roundTools(agent, allowedTools(agent, withDbMcpTool(def, space, def.AllowedTools), space, orchestrator), round), DisallowedTools: withoutExternalDb(def, def.DisallowedTools),
+		Resume: l.resume, MCPConfigs: []string{cfg}, Config: b.configScope(), AllowedTools: roundTools(agent, allowedTools(agent, withDbMcpTool(def, space, def.AllowedTools), space), round), DisallowedTools: withoutExternalDb(def, def.DisallowedTools),
 		Timeout: l.timeout, Stage: stageValues(def.Settings, agent), ContextFile: l.contextFile, App: prep.App,
 		Hermetic: b.hermetic() && len(ticked.UserMCP) == 0, Spawner: rr.launcher(),
 	}

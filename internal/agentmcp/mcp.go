@@ -62,8 +62,12 @@ type Grant struct {
 	Review *ReviewGrant
 	// Sandbox, on a run grant, adds the remote.fetch and branch.push actions a sandboxed agent
 	// cannot do.
-	Sandbox      *SandboxGrant
-	Orchestrator bool
+	Sandbox *SandboxGrant
+	// Role is the agent's part: RoleOrchestrator for the task's session with no run, RoleStep for a
+	// run. It keys the orchestrator rows of state.
+	Role string
+	// Spawn adds create_task: a top-level task's orchestrator.
+	Spawn bool
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
 	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
@@ -234,7 +238,7 @@ func (s *Server) finishSchema(results []ResultSpec) (*jsonschema.Schema, error) 
 
 // toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
-	finish, space, git, review, sandbox, push, orchestrator bool
+	finish, space, git, review, sandbox, push, orchestrator, spawn bool
 }
 
 func (ts toolSet) state() bool { return ts.space || ts.review || ts.sandbox }
@@ -245,7 +249,7 @@ func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
 		finish: g.RunID != "" && !g.Space, space: g.Space, git: g.Git != nil,
 		review: g.Review != nil, sandbox: g.Sandbox != nil, push: g.Sandbox != nil && g.Sandbox.Push,
-		orchestrator: g.Space && g.Orchestrator,
+		orchestrator: g.Space && g.Role == RoleOrchestrator, spawn: g.Space && g.Spawn,
 	}
 }
 
@@ -273,7 +277,7 @@ func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 	if ts.git {
 		s.addGitTool(srv)
 	}
-	if ts.orchestrator {
+	if ts.spawn {
 		s.addOrchestratorTools(srv)
 	}
 	s.refuseAfterFinish(srv)
@@ -282,6 +286,12 @@ func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 }
 
 // stepFinished is the refusal a OneShot grant gets after its accepted finish_step.
+// The agent's part on a task.
+const (
+	RoleOrchestrator = "orchestrator"
+	RoleStep         = "step"
+)
+
 const stepFinished = "step already finished"
 
 const finishBusy = "another finish call of this step is still being processed; do not repeat it, wait for its result"
@@ -442,7 +452,7 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 	}
 	var submitted, summary string
 	if g.Space && g.TaskID != "" && s.space != nil {
-		call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator}
+		call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
 		cctx, done := s.callCtx(ctx, req)
 		out, err := s.space.SubmitForFinish(cctx, call, args.Status, isOKStatus(g.Results, args.Status))
 		done()
@@ -551,8 +561,8 @@ func (s *Server) checkGrant(g Grant) (Grant, error) {
 	if g.RunnerPort != 0 && (s.store == nil || persistKey(g) == "") {
 		return g, errors.New("agentmcp: a runner grant needs a grant store and a session or run")
 	}
-	if g.Orchestrator && (!g.Space || s.orchestrator == nil) {
-		return g, errors.New("agentmcp: orchestrator grant needs a space grant and orchestrator tools")
+	if g.Spawn && (!g.Space || s.orchestrator == nil) {
+		return g, errors.New("agentmcp: spawn grant needs a space grant and orchestrator tools")
 	}
 	if g.Git != nil {
 		if s.git == nil {

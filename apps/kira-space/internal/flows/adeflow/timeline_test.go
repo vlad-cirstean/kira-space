@@ -38,7 +38,7 @@ func newTLFixtureWith(t *testing.T, actions map[string][]fakeagent.Action) *tlFi
 	task := createTask(t, app, "Ship login", "manual")
 	return &tlFixture{
 		app: app, task: task,
-		orch: agentmcp.SpaceCall{TaskID: task.ID, Orchestrator: true},
+		orch: agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator},
 		step: agentmcp.SpaceCall{TaskID: task.ID, StepID: "build"},
 	}
 }

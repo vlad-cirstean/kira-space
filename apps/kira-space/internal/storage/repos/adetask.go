@@ -36,13 +36,12 @@ var (
 	ErrPlanChanged  = errors.New("repos: plan order changed")
 	ErrBranchOnTask = errors.New("repos: branch is already on a task")
 	ErrDraftInRepo  = errors.New("repos: task already has a branch slot waiting for a name in that repo")
-	ErrReviewKind   = errors.New("repos: a task only moves between task and parked or orchestrator, and a review task only becomes a task")
-	// ErrOrchestratorKind marks a refused orchestrator kind change: depth stays 1, and one with
-	// children never parks or becomes a task.
-	ErrOrchestratorKind = errors.New("repos: that task cannot change to or from orchestrator")
-	ErrTaskUnnamed      = errors.New("a task needs a title or a Jira key")
-	ErrBranchMissing    = errors.New("repos: branch not found")
-	ErrRunNotFound      = errors.New("repos: run not found")
+	ErrReviewKind   = errors.New("repos: a task only moves between task and parked, and a review task only becomes a task")
+	// ErrChildParent: the parent is not a live top-level work task (depth stays 1).
+	ErrChildParent   = errors.New("repos: a child task needs a live top-level task as its parent")
+	ErrTaskUnnamed   = errors.New("a task needs a title or a Jira key")
+	ErrBranchMissing = errors.New("repos: branch not found")
+	ErrRunNotFound   = errors.New("repos: run not found")
 	// ErrBranchHasRuns marks a branch row DeleteFreshBranch refuses because runs reference it.
 	ErrBranchHasRuns = errors.New("repos: the branch has runs")
 	// ErrBranchNameTaken marks a created-branch name already used by a live branch of the repo.
@@ -475,10 +474,10 @@ func (r *AdeTaskRepo) CreateTask(t model.AdeTask, branches []model.AdeTaskBranch
 	return out, nil
 }
 
-// Parent must be a live top-level orchestrator, checked in this transaction: depth stays 1.
+// Parent must be a live top-level work task, checked in this transaction: depth stays 1.
 func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, error) {
-	if t.ParentID == "" || !model.IsWorkKind(t.Kind) || t.Kind == model.AdeTaskKindOrchestrator {
-		return model.AdeTask{}, ErrOrchestratorKind
+	if t.ParentID == "" || !model.IsWorkKind(t.Kind) {
+		return model.AdeTask{}, ErrChildParent
 	}
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -497,8 +496,8 @@ func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskB
 	case err != nil:
 		return model.AdeTask{}, fmt.Errorf("repos: read parent ade task %s: %w", t.ParentID, err)
 	}
-	if kind != model.AdeTaskKindOrchestrator || grand.Valid || archived.Valid {
-		return model.AdeTask{}, ErrOrchestratorKind
+	if !model.IsWorkKind(kind) || grand.Valid || archived.Valid {
+		return model.AdeTask{}, ErrChildParent
 	}
 	out, err := insertTask(tx, r.Dialect, t, branches, day, false, nil, &brief)
 	if err != nil {
@@ -549,7 +548,7 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 		return model.AdeTask{}, err
 	}
 	if p.Kind != nil && *p.Kind != cur.Kind {
-		if err := moveTaskKind(tx, r.Dialect, &cur, *p.Kind); err != nil {
+		if err := moveTaskKind(&cur, *p.Kind); err != nil {
 			return model.AdeTask{}, err
 		}
 	}
@@ -632,33 +631,14 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	return nil
 }
 
-// An orchestrator never parks or takes a parent (depth stays 1), and becomes a task only without
-// children, archived included.
-func moveTaskKind(tx *sql.Tx, d sqlb.Dialect, cur *model.AdeTask, to string) error {
-	switch {
-	case cur.Kind == model.AdeTaskKindOrchestrator && to == model.AdeTaskKindTask:
-		tk := kiraschema.AdeTasks
-		n, err := adeCount(tx, d, tk.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(tk.ParentID, cur.ID)} })
-		if err != nil {
-			return fmt.Errorf("repos: count children of %s: %w", cur.ID, err)
-		}
-		if n > 0 {
-			return ErrOrchestratorKind
-		}
-	case to == model.AdeTaskKindOrchestrator:
-		if cur.Kind != model.AdeTaskKindTask || cur.ParentID != "" {
-			return ErrOrchestratorKind
-		}
-	case cur.Kind == model.AdeTaskKindOrchestrator:
-		return ErrOrchestratorKind
-	default:
-		toTask := to == model.AdeTaskKindTask
-		if (cur.Kind == model.AdeTaskKindReview && !toTask) || (!toTask && to != model.AdeTaskKindParked) {
-			return ErrReviewKind
-		}
-		if cur.Kind == model.AdeTaskKindReview {
-			cur.Owner = ""
-		}
+// A review task only becomes a task; a task moves between task and parked.
+func moveTaskKind(cur *model.AdeTask, to string) error {
+	toTask := to == model.AdeTaskKindTask
+	if (cur.Kind == model.AdeTaskKindReview && !toTask) || (!toTask && to != model.AdeTaskKindParked) {
+		return ErrReviewKind
+	}
+	if cur.Kind == model.AdeTaskKindReview {
+		cur.Owner = ""
 	}
 	cur.Kind = to
 	return nil

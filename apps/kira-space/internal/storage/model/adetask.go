@@ -15,19 +15,15 @@ const (
 	AdeTaskKindTask   = "task"
 	AdeTaskKindReview = "review"
 	AdeTaskKindParked = "parked"
-	// AdeTaskKindOrchestrator is a task that runs a workflow and spawns child tasks.
-	AdeTaskKindOrchestrator = "orchestrator"
 )
 
 // ValidAdeTaskKind mirrors ade_tasks.kind's CHECK.
 func ValidAdeTaskKind(v string) bool {
-	return v == AdeTaskKindTask || v == AdeTaskKindReview || v == AdeTaskKindParked || v == AdeTaskKindOrchestrator
+	return v == AdeTaskKindTask || v == AdeTaskKindReview || v == AdeTaskKindParked
 }
 
-// IsWorkKind reports a kind that runs workflow steps: task or orchestrator (not review or parked).
-func IsWorkKind(kind string) bool {
-	return kind == AdeTaskKindTask || kind == AdeTaskKindOrchestrator
-}
+// IsWorkKind reports a kind that runs workflow steps: task (not review or parked).
+func IsWorkKind(kind string) bool { return kind == AdeTaskKindTask }
 
 // AdeRunState* mirror ade_runs.state's CHECK; AdeSetupState* mirror ade_worktree_setup.state's.
 const (

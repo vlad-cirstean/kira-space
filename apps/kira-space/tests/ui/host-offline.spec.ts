@@ -114,18 +114,10 @@ test('contract: a host picked in the picker is sent with the new task', async ({
   expect(calls(control, IPC.adeTaskCreateTask)[0]?.args).toMatchObject({ hostId: id });
 });
 
-test('the picker is hidden without hosts and locked to Local for an orchestrator', async ({
-  relaunch,
-}) => {
+test('the picker is hidden without hosts', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [{ channel: IPC.hostsList, response: [] }]);
   await page.locator(t('ade-add')).click();
   await expect(page.locator(t('host-picker'))).toHaveCount(0);
-
-  const { window: second } = await openPlan(relaunch, hostsControl(listIn('connected')));
-  await second.locator(t('ade-add')).click();
-  await second.locator(t('ade-nw-kind-orchestrator')).click();
-  await expect(second.locator(t('host-picker'))).toBeDisabled();
-  await expect(second.locator(t('host-picker-hint'))).toContainText('Orchestrator runs locally.');
 });
 
 test('contract: an offline host shows a banner over the agent and turns its terminal read-only', async ({

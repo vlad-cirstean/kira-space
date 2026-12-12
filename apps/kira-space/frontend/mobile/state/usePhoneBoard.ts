@@ -67,6 +67,8 @@ export interface PhoneRunLine {
 
 export interface PhoneTask {
   task: Task;
+  /** Has live children. */
+  orchestrator: boolean;
   title: string;
   hue: Hue;
   progress: TaskProgress;
@@ -186,6 +188,7 @@ export const usePhoneBoard = createSharedComposable(() => {
     });
 
     const cards = new Map<string, PhoneTask>();
+    const parents = new Set(b.tasks.map((x) => x.parentId).filter(Boolean));
     for (const task of b.tasks) {
       const taskProgress = progress.get(task.id) as TaskProgress;
       const branches = task.branchIds.flatMap((id) => branchById.get(id) ?? []);
@@ -197,6 +200,7 @@ export const usePhoneBoard = createSharedComposable(() => {
       const entry = view.entries.get(task.id) ?? null;
       cards.set(task.id, {
         task,
+        orchestrator: parents.has(task.id),
         title: taskTitle(task, branches[0], ''),
         hue: hueOfSlot(task.color),
         progress: taskProgress,
@@ -213,6 +217,7 @@ export const usePhoneBoard = createSharedComposable(() => {
             blocked,
             branches,
             sessions: taskSessions,
+            hasChildren: parents.has(task.id),
           })?.action ?? null,
         moves: stepMoves(
           blocks,

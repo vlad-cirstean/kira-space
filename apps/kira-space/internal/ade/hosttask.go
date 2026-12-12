@@ -139,8 +139,6 @@ func (b *TaskBoard) checkNewTaskHost(hostID, kind string) error {
 		return invalid("host %q not found", hostID)
 	}
 	switch kind {
-	case model.AdeTaskKindOrchestrator:
-		return notOnHost("Orchestrator tasks")
 	case model.AdeTaskKindReview:
 		return notOnHost("Review tasks")
 	}

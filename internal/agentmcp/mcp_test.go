@@ -431,7 +431,8 @@ func TestToolSchemaBudget(t *testing.T) {
 	}{
 		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 431},
 		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 431},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 955},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 955},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 574},
 		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 335},
 		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 465},
 	} {

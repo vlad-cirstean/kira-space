@@ -225,15 +225,7 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 
 // CreateTask creates a task with one not-created branch per repo, on `Day` (Later when nil).
 func (b *TaskBoard) CreateTask(ctx context.Context, args adewire.CreateTaskArgs) (adewire.Task, error) {
-	kind := model.AdeTaskKindTask
-	switch args.Kind {
-	case "", model.AdeTaskKindTask:
-	case model.AdeTaskKindOrchestrator:
-		kind = model.AdeTaskKindOrchestrator
-	default:
-		return adewire.Task{}, invalid("kind %q cannot be created", args.Kind)
-	}
-	nt, err := b.buildNewTask(ctx, args, kind, "")
+	nt, err := b.buildNewTask(ctx, args, model.AdeTaskKindTask, "")
 	if err != nil {
 		return adewire.Task{}, err
 	}

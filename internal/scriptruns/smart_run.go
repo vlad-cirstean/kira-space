@@ -160,7 +160,7 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 	maskVals := append(slices.Clone(p.secretVals), ticked.Secrets...)
 	port, placed := s.smartPlacement(ctx, p, sbx)
 	placed = placed && s.sealMask(runID, maskVals)
-	grant := agentmcp.Grant{RunID: runID, TaskID: run.TaskID, Space: run.TaskID != "", Agent: p.agent}
+	grant := agentmcp.Grant{RunID: runID, TaskID: run.TaskID, Space: run.TaskID != "", Role: agentmcp.RoleStep, Agent: p.agent}
 	if placed {
 		grant.RunnerPort = port
 	}

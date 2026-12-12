@@ -502,7 +502,7 @@ type ReviewEvent struct {
 
 type Task struct {
 	ID      string    `json:"id"`
-	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked' | 'orchestrator'
+	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked'
 	Title   string    `json:"title"`
 	Owner   string    `json:"owner"`
 	Jira    *TaskJira `json:"jira"`
@@ -1055,8 +1055,6 @@ type OpenSessionEvent struct {
 }
 
 type CreateTaskArgs struct {
-	// Kind is 'task' (also '') or 'orchestrator'.
-	Kind  string `json:"kind,omitempty"`
 	Title string `json:"title"`
 	Jira  *Jira  `json:"jira"`
 	// LinkText is a pasted tracker link or Jira key: a code host issue or change request link in
@@ -1082,7 +1080,7 @@ type TaskPatch struct {
 	HostURL   *string `json:"hostUrl"`
 	Est       *string `json:"est"`
 	Color     *int    `json:"color"`
-	Kind      *string `json:"kind"` // 'task' | 'parked' | 'orchestrator'
+	Kind      *string `json:"kind"` // 'task' | 'parked'
 	// StatusID moves the task to that status by hand.
 	StatusID *string `json:"statusId"`
 }

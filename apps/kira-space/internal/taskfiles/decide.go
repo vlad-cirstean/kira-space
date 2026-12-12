@@ -10,19 +10,15 @@ import (
 // Role is who writes: agent roles go through the decision matrix; the user and Kira are accepted.
 type Role string
 
-// Writer roles: headless run, step session, review agent, orchestrator, the user and Kira.
+// Writer roles: a step agent (run or session), the task's orchestrator, the user and Kira.
 const (
-	RoleRun    Role = "run"
-	RoleManual Role = "manual"
-	RoleReview Role = "review"
-	RoleOrch   Role = "orch"
-	RoleUser   Role = "user"
-	RoleKira   Role = "kira"
+	RoleStep         Role = "step"
+	RoleOrchestrator Role = "orchestrator"
+	RoleUser         Role = "user"
+	RoleKira         Role = "kira"
 )
 
-func (r Role) Agent() bool {
-	return r == RoleRun || r == RoleManual || r == RoleReview || r == RoleOrch
-}
+func (r Role) Agent() bool { return r == RoleStep || r == RoleOrchestrator }
 
 type Op string
 

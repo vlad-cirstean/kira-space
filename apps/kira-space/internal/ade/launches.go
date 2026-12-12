@@ -420,7 +420,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	if pa.Resume == "" && pa.RecordID == "" {
 		pa.RecordID = ids.NewID()
 	}
-	grant := agentmcp.Grant{RunID: runID, TaskID: tc.task.ID, SessionID: cmpNonEmpty(pa.Resume, pa.RecordID), Space: true, Orchestrator: tc.task.Kind == model.AdeTaskKindOrchestrator, Agent: agent}
+	grant := agentmcp.Grant{RunID: runID, TaskID: tc.task.ID, SessionID: cmpNonEmpty(pa.Resume, pa.RecordID), Space: true, Role: roleOf(runID), Spawn: runID == "" && tc.task.ParentID == "", Agent: agent}
 	var dbPort int
 	grant.RunnerPort, dbPort, err = b.runnerPortsOf(ctx, tc.task.ID, agent.ID())
 	if err != nil {
@@ -444,7 +444,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	}
 	release = joinRelease(release, releaseDb)
 	tools = append(tools, agentmcp.SpaceToolIDs...)
-	if grant.Orchestrator {
+	if grant.Spawn {
 		tools = append(tools, agentmcp.OrchestratorToolIDs...)
 	}
 	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(sdef, true, harness.ToolNames(agent, tools...))
@@ -659,7 +659,7 @@ func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs)
 		lines, cwd, extra, err = b.launchDirs(ctx, tc)
 	}
 	folder := ""
-	if step.OutsideRepo || (errors.Is(err, ErrTaskNoRepo) && tc.task.Kind == model.AdeTaskKindOrchestrator) { // outside the repos, or no repo: the task folder
+	if step.OutsideRepo || errors.Is(err, ErrTaskNoRepo) { // outside the repos, or no repo: the task folder
 		lines, extra = nil, nil
 		if cwd, err = b.taskDir(tc.task.ID); err != nil {
 			return adewire.Launch{}, err
@@ -679,7 +679,7 @@ func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs)
 		message = b.fixPredicted(message, tc.branches, actual)
 	} else {
 		message = composeManualMessage(b.prompts(), step, taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL, b.userNotes(tc.task.ID), lines, folder, b.handoverFor(tc, step.ID),
-			b.filesVarsFor(tc, step.ID, "", step.Agent, tc.task.Kind == model.AdeTaskKindOrchestrator))
+			b.filesVarsFor(tc, step.ID, "", step.Agent, tc.task.ParentID == ""))
 	}
 	pa := PrepareArgs{TaskID: tc.task.ID, StepID: step.ID, Cwd: cwd, Message: message, Settings: step.Settings, Provider: step.Agent}
 	if len(extra) > 0 {
@@ -743,7 +743,7 @@ func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArg
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
 			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path}, b.firstOpenStep(tc), b.rebaseContext(tc), b.handoverFor(tc, b.currentStepID(tc)),
-			b.filesVarsFor(tc, b.currentStepID(tc), "", stepAgentOf(tc, b.currentStepID(tc)), tc.task.Kind == model.AdeTaskKindOrchestrator))
+			b.filesVarsFor(tc, b.currentStepID(tc), "", stepAgentOf(tc, b.currentStepID(tc)), tc.task.ParentID == ""))
 	})
 }
 
@@ -858,4 +858,13 @@ func (b *TaskBoard) TUISession(sessionID string) (*model.AdeSession, error) {
 		return nil, err
 	}
 	return rec, nil
+}
+
+// roleOf is the grant role of a launch: a run is a step agent; a launch with no run is the task's
+// own session, its orchestrator.
+func roleOf(runID string) string {
+	if runID == "" {
+		return agentmcp.RoleOrchestrator
+	}
+	return agentmcp.RoleStep
 }

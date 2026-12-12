@@ -65,3 +65,50 @@ func TestMigration0128Environments(t *testing.T) {
 		}
 	}
 }
+
+// 0131 turns every orchestrator task into a plain task; children keep their parent.
+func TestMigration0131OneTaskKind(t *testing.T) {
+	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	all, err := migrations.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 131)); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO ade_tasks (id, kind, color, created_at) VALUES ('p', 'orchestrator', 0, 1)`,
+		`INSERT INTO ade_tasks (id, kind, color, created_at, parent_id) VALUES ('c', 'task', 0, 1, 'p')`,
+		`INSERT INTO ade_tasks (id, kind, color, created_at) VALUES ('r', 'review', 0, 1)`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	if err := sqlitex.Migrate(db, all); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.Query(`SELECT id, kind, COALESCE(parent_id, '') FROM ade_tasks ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	got := map[string][2]string{}
+	for rows.Next() {
+		var id, kind, parent string
+		if err := rows.Scan(&id, &kind, &parent); err != nil {
+			t.Fatal(err)
+		}
+		got[id] = [2]string{kind, parent}
+	}
+	want := map[string][2]string{"p": {"task", ""}, "c": {"task", "p"}, "r": {"review", ""}}
+	for id, w := range want {
+		if got[id] != w {
+			t.Errorf("task %s = %v, want %v", id, got[id], w)
+		}
+	}
+}

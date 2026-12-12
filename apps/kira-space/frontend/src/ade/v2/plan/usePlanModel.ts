@@ -117,7 +117,7 @@ export interface CardModel {
   parked: boolean;
   orchestrator: boolean;
   parent: ParentModel | null;
-  /** Live children of an orchestrator, in board order. */
+  /** Live children, in board order; a task with any is an orchestrator. */
   children: ChildModel[];
   /** Ids of archived children (History), newest first. */
   archivedChildren: string[];
@@ -281,9 +281,18 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const progress = c.progress.get(id) as TaskProgress;
   const branches = task.branchIds.flatMap((bid) => graph.byBranch.get(bid) ?? []);
   const sessions = c.index.sessionsByTask.get(id) ?? [];
+  const children = childrenOf(c, id);
   const status = statusOf(task, c.board.statuses);
   const blocked = isBlocked(task, progress, branches);
-  const cell = taskCell({ task, progress, status, blocked, branches, sessions });
+  const cell = taskCell({
+    task,
+    progress,
+    status,
+    blocked,
+    branches,
+    sessions,
+    hasChildren: children.length > 0,
+  });
   const workflow = task.workflow ?? c.workflows.get(task.workflowId) ?? null;
   const hidden = !isWorkKind(task.kind);
   const first = branches[0];
@@ -313,9 +322,9 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     rows: c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth)),
     review: task.kind === 'review',
     parked: task.kind === 'parked',
-    orchestrator: task.kind === 'orchestrator',
+    orchestrator: children.length > 0,
     parent: parentOf(c, task),
-    children: childrenOf(c, id),
+    children,
     archivedChildren: c.index.archivedSubtasks.get(id) ?? [],
     shelf: shelfOf(c.board, id),
     allMerged: mine.length > 0 && mine.every((br) => br.mergedIntoMain),

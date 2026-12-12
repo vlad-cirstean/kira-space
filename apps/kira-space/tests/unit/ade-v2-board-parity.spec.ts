@@ -232,6 +232,7 @@ describe('per task', () => {
         blocked,
         branches,
         sessions: sessions.sessions.filter((s) => s.taskId === t.id),
+        hasChildren: false,
       }),
     };
   };
@@ -478,7 +479,15 @@ describe('script step recovery', () => {
     const { t, b, p } = releaseTask({ state });
     const status = statusOf(t, DEFAULT_STATUSES);
     const blocked = isBlocked(t, p, [b]);
-    return taskCell({ task: t, progress: p, status, blocked, branches: [b], sessions: [] })?.action;
+    return taskCell({
+      task: t,
+      progress: p,
+      status,
+      blocked,
+      branches: [b],
+      sessions: [],
+      hasChildren: false,
+    })?.action;
   };
 
   test('a stuck script run offers Retry like a failed one (R23)', () => {

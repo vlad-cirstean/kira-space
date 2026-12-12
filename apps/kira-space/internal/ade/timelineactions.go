@@ -220,7 +220,7 @@ func (b *TaskBoard) finishName(call agentmcp.SpaceCall, name string) (string, er
 	if err != nil {
 		return "", err
 	}
-	if call.Orchestrator {
+	if call.Role == agentmcp.RoleOrchestrator {
 		return cmpNonEmpty(name, v.current), nil
 	}
 	own := v.current

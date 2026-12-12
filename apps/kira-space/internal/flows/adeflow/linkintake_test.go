@@ -91,7 +91,7 @@ func TestLinkIntakeGitHubIssue(t *testing.T) {
 
 			args := adewire.CreateTaskArgs{
 				Title: "", LinkText: c.text, Notes: "", CodeRepoIDs: []string{}, Bases: map[string]adewire.BaseChoice{},
-				Day: str("2026-09-22"), Kind: "task",
+				Day: str("2026-09-22"),
 			}
 			if c.name == "canonical" {
 				app.Contract(t, linkIntake, "args:AdeTaskService.CreateTask#githubIssue", args)

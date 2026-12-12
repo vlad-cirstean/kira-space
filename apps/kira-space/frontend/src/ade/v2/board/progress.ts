@@ -139,17 +139,12 @@ const TASK_TARGET = '';
 function stepTargets(
   i: ProgressInput,
   runsOn: RunsOn | '',
-  kind: StepKind,
   outsideRepo: boolean,
   pinned: boolean,
 ): string[] {
   if (pinned || outsideRepo) return [TASK_TARGET];
   const mine = i.task.branchIds.filter((id) => i.branch(id)?.kind === 'mine');
-  if (!mine.length) {
-    return i.task.kind === 'orchestrator' && kind !== 'review' && !runsOn.startsWith('only ')
-      ? [TASK_TARGET]
-      : [];
-  }
+  if (!mine.length) return [];
   if (runsOn === 'once') return mine.slice(0, 1);
   if (runsOn.startsWith('only ')) {
     const nick = runsOn.slice(5);
@@ -285,7 +280,7 @@ export function walkPath(
 /** The step cannot start until the task has a repo (no branch of any kind); a review or `only`
  * step shows its own text. */
 function stepNeedsRepo(i: ProgressInput, s: WorkflowStep, runs: readonly StepRun[]): boolean {
-  if (s.outsideRepo || i.task.kind === 'orchestrator') return false;
+  if (s.outsideRepo) return false;
   if (s.kind === 'manual') return s.session && !i.task.branchIds.length;
   if (s.kind === 'review' || s.runsOn.startsWith('only ')) return false;
   return !runs.length && !i.task.branchIds.length;
@@ -300,7 +295,6 @@ function buildSteps(i: ProgressInput, workflow: Workflow): StepProgress[] {
         : stepTargets(
             i,
             s.runsOn,
-            s.kind,
             s.outsideRepo,
             latestRun(i.task, s.id, TASK_TARGET) !== null,
           ).map((branchId): StepRun => latestRun(i.task, s.id, branchId) ?? emptyRun(branchId));

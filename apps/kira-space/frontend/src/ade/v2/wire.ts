@@ -490,7 +490,7 @@ export interface HostLink {
 }
 export interface Task {
   id: string;
-  kind: 'task' | 'review' | 'parked' | 'orchestrator';
+  kind: 'task' | 'review' | 'parked';
   title: string /* '' = default title */;
   owner: string;
   jira: TaskJira | null;
@@ -1213,8 +1213,6 @@ export interface CreateTaskArgs {
   bases: Record<string, BaseChoice>;
   /** Plan day (YYYY-MM-DD) the task lands on; null lands in Later. */
   day: string | null;
-  /** '' or 'task' creates a task, 'orchestrator' one that spawns child tasks. */
-  kind?: 'task' | 'orchestrator';
   /** Runs the task in this Docker host; absent is Local. Fixed for the task's life. */
   hostId?: string;
 }
@@ -1299,7 +1297,7 @@ export interface TaskPatch {
   hostUrl: string | null;
   est: string | null;
   color: number | null;
-  kind: 'task' | 'parked' | 'orchestrator' | null;
+  kind: 'task' | 'parked' | null;
   statusId: TaskStatus | null;
 }
 /** `id` '' = a new status; `reassign` moves each removed id's tasks, and `defaults` naming it,

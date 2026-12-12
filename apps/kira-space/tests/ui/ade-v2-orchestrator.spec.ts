@@ -9,7 +9,6 @@ import { contract } from './support/contract';
 import { armFirstFrame, firstFrame, framesLate } from './support/firstFrame';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { expectOn, expectStaysOnAfterClick } from './support/toggleGroup';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-orchestrator; backend half: flows/adeflow TestOrchestrator (orchestrator_test.go).
@@ -203,20 +202,17 @@ test('parent chain renders child handover with link', async ({ relaunch }) => {
   );
 });
 
-test('add popover creates orchestrator task', async ({ relaunch }) => {
-  const created = { ...adeFixture<Json>('task'), id: ORCH, kind: 'orchestrator' };
+test('add popover has no kind choice and creates a plain task', async ({ relaunch }) => {
+  const created = { ...adeFixture<Json>('task'), id: ORCH };
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskCreateTask, response: created },
   ]);
   await page.locator(t('ade-add')).click();
   await page.locator(t('ade-nw-title')).fill('Ship login');
-  await expectOn(page.locator(t('ade-nw-kind-task')));
-  await page.locator(t('ade-nw-kind-orchestrator')).click();
-  await expectStaysOnAfterClick(page.locator(t('ade-nw-kind-orchestrator')));
+  await expect(page.locator(t('ade-nw-kind'))).toHaveCount(0);
   await page.locator(t('ade-nw-add')).click();
   await expect.poll(() => calls(control, IPC.adeTaskCreateTask)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskCreateTask)[0]?.args).toMatchObject({
-    title: 'Ship login',
-    kind: 'orchestrator',
-  });
+  const args = calls(control, IPC.adeTaskCreateTask)[0]?.args as Json;
+  expect(args).toMatchObject({ title: 'Ship login' });
+  expect(args).not.toHaveProperty('kind');
 });

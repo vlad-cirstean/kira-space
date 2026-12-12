@@ -19,7 +19,7 @@ defineProps<{ task: PhoneTask }>();
   <Badge v-if="task.task.kind === 'review'" variant="info" data-testid="task-kind">{{
     t('space.ade.board.branchTag.review.label')
   }}</Badge>
-  <Badge v-else-if="task.task.kind === 'orchestrator'" variant="info" data-testid="task-kind">{{
+  <Badge v-else-if="task.orchestrator" variant="info" data-testid="task-kind">{{
     t('space.ade.orchestrator.badge.label')
   }}</Badge>
 </template>

@@ -224,7 +224,7 @@ func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID
 		step := h.stepOfSlug(ctx, taskID, c.Step)
 		n.State, n.FromStepID, n.FromStepName = model.AdeHandoverDraft, step, stepName(tc, step)
 		n.TargetBranchID = tc.draftBranchOf(step, c.Target)
-		if s.role == taskfiles.RoleRun {
+		if s.run != "" {
 			n.Source = model.AdeHandoverSourceRun
 		}
 	case taskfiles.KindHandover:

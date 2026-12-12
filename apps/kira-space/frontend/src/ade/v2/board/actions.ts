@@ -48,6 +48,8 @@ export interface TaskCellInput {
   blocked: boolean;
   branches: readonly Branch[];
   sessions: readonly Session[];
+  /** Has live children: a finished task offers the next pass. */
+  hasChildren: boolean;
 }
 
 const archiveTip = (): string => t('space.ade.board.taskAction.archive.hint');
@@ -191,7 +193,7 @@ function stepAction(i: TaskCellInput): TaskAction | null {
 }
 
 export function taskCell(i: TaskCellInput): TaskCell | null {
-  const { task, progress } = i;
+  const { task, progress, hasChildren } = i;
   if (task.kind === 'review') return null;
   if (task.kind === 'parked') {
     return {
@@ -204,7 +206,7 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
       action: null,
     };
   }
-  if (task.kind === 'orchestrator' && progress.finished) {
+  if (hasChildren && progress.finished) {
     // A finished pass is no merge state; Archive stays in the task menu.
     return {
       tag: {

@@ -16,15 +16,18 @@ import (
 // grantDoc is a grant as stored: everything but the provider (kept by id) and Extra (its servers
 // hold their own tokens and are only written into the config at registration).
 type grantDoc struct {
-	RunID        string
-	TaskID       string
-	SessionID    string
-	Space        bool
-	Git          *GitGrant
-	Results      []ResultSpec
-	Review       *ReviewGrant
-	Sandbox      *SandboxGrant
-	Orchestrator bool
+	RunID     string
+	TaskID    string
+	SessionID string
+	Space     bool
+	Git       *GitGrant
+	Results   []ResultSpec
+	Review    *ReviewGrant
+	Sandbox   *SandboxGrant
+	// Orchestrator is the previous shape of Spawn; read only.
+	Orchestrator bool `json:",omitempty"`
+	Role         string
+	Spawn        bool
 	StepID       string
 	Agent        string
 	OneShot      bool
@@ -59,7 +62,7 @@ func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
 	}
 	doc, err := json.Marshal(grantDoc{
 		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space, Git: g.Git, Results: g.Results,
-		Review: g.Review, Sandbox: g.Sandbox, Orchestrator: g.Orchestrator, StepID: g.StepID, Agent: agent,
+		Review: g.Review, Sandbox: g.Sandbox, Role: g.Role, Spawn: g.Spawn, StepID: g.StepID, Agent: agent,
 		OneShot: g.OneShot, RunnerPort: g.RunnerPort, Finished: finished,
 	})
 	if err != nil {
@@ -155,7 +158,7 @@ func (s *Server) decodeGrant(raw []byte) (Grant, bool, error) {
 	}
 	g := Grant{
 		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space, Git: d.Git, Results: d.Results,
-		Review: d.Review, Sandbox: d.Sandbox, Orchestrator: d.Orchestrator, StepID: d.StepID, Agent: agent,
+		Review: d.Review, Sandbox: d.Sandbox, Role: cmpRole(d), Spawn: d.Spawn || d.Orchestrator, StepID: d.StepID, Agent: agent,
 		OneShot: d.OneShot, RunnerPort: d.RunnerPort,
 	}
 	g, err := s.checkGrant(g)
@@ -168,4 +171,12 @@ func (s *Server) perRunServer(g Grant) *mcp.Server {
 		return s.buildMCPServer(s.toolSetOf(g), g.Results)
 	}
 	return nil
+}
+
+// cmpRole is a stored grant's role: a grant from before roles ran as a step.
+func cmpRole(d grantDoc) string {
+	if d.Role == "" {
+		return RoleStep
+	}
+	return d.Role
 }

@@ -35,7 +35,7 @@ func orchestratorSession(rec model.AdeSession) bool {
 // actorOf names the writer of a state call.
 func (b *TaskBoard) actorOf(call agentmcp.SpaceCall) eventActor {
 	a := eventActor{role: model.AdeActorStep, session: call.SessionID, name: call.StepID}
-	if call.Orchestrator {
+	if call.Role == agentmcp.RoleOrchestrator {
 		a.role = model.AdeActorOrchestrator
 	}
 	if call.SessionID != "" {

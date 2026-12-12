@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -27,8 +26,8 @@ var (
 		"createdAt", "updatedAt", "addedAt", "repliedAt", "sentAt", "attempt", "parentId", "branchIds", "fromTaskId", "codeRepoId")
 	orItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId")
 
-	// orchStepYML is the orchestrator's one step: it runs without a repo.
-	orchStepYML = "  - id: plan\n    name: Plan\n    kind: agent\n    runs_on: once\n    timeout: 1m\n    prompt: plan the next pass\n"
+	// orchStepYML is the parent task's one step: it runs without a repo.
+	orchStepYML = "  - id: plan\n    name: Plan\n    kind: agent\n    outside_repo: true\n    timeout: 1m\n    prompt: plan the next pass\n"
 	// childSteps is a child's workflow: an agent step, then a manual one the user closes.
 	childSteps = agentStep("one", "") + "  - id: ship\n    name: Ship\n    kind: manual\n"
 )
@@ -39,8 +38,9 @@ type orFixture struct {
 	orch adewire.Task
 }
 
-// newORFixture registers api, workflows orch, flow and manual, and an orchestrator task without
-// repos; the fake agent's "tasks" key serves it.
+// newORFixture registers api, workflows orch, flow and manual, and a parent task without repos;
+// the fake agent's "tasks" key serves its steps. The task's orchestrator is its TUI launch, which
+// the tests stand in for by calling SpawnTask with the orchestrator role.
 func newORFixture(t *testing.T, tasks, api []fakeagent.Action, opts ...flowharness.Opt) *orFixture {
 	t.Helper()
 	app := flowharness.New(t, opts...)
@@ -50,33 +50,59 @@ func newORFixture(t *testing.T, tasks, api []fakeagent.Action, opts ...flowharne
 	saveWorkflow(t, app, "orch", flowYAML("orch", orchStepYML))
 	saveWorkflow(t, app, "flow", flowYAML("flow", childSteps))
 	saveWorkflow(t, app, "manual", flowYAML("manual", "  - id: ship\n    name: Ship\n    kind: manual\n"))
-	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login", WorkflowID: "orch", Kind: "orchestrator"})
+	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login", WorkflowID: "orch"})
 	if err != nil {
-		t.Fatalf("CreateTask orchestrator: %v", err)
-	}
-	if orch.Kind != "orchestrator" {
-		t.Fatalf("kind = %q, want orchestrator", orch.Kind)
+		t.Fatalf("CreateTask: %v", err)
 	}
 	return &orFixture{app: app, api: rec.ID, orch: orch}
 }
 
-func (f *orFixture) startOrchestrator(t *testing.T) {
+func (f *orFixture) startPass(t *testing.T) {
 	t.Helper()
 	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.orch.ID}); err != nil {
 		t.Fatalf("StartRun: %v", err)
 	}
 }
 
-func createTaskCall(title, workflow, brief string, repos ...map[string]any) fakeagent.MCPCall {
-	args := map[string]any{"title": title, "workflow": workflow, "brief": brief}
-	if len(repos) > 0 {
-		list := make([]any, len(repos))
-		for i, r := range repos {
-			list[i] = r
-		}
-		args["repos"] = list
+type spawnOutcome struct {
+	res agentmcp.CreateTaskResult
+	err error
+}
+
+func createArgs(title, workflow, brief string, repos ...agentmcp.CreateTaskRepo) agentmcp.CreateTaskArgs {
+	return agentmcp.CreateTaskArgs{Title: title, Workflow: workflow, Brief: brief, Repos: repos}
+}
+
+// spawn calls create_task as the parent's orchestrator and returns the pending answer.
+func (f *orFixture) spawn(args agentmcp.CreateTaskArgs) <-chan spawnOutcome {
+	out := make(chan spawnOutcome, 1)
+	call := agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator}
+	go func() {
+		res, err := f.app.W.AdeBoard.SpawnTask(ctx, call, args)
+		out <- spawnOutcome{res, err}
+	}()
+	return out
+}
+
+func wantSpawn(t *testing.T, out <-chan spawnOutcome) agentmcp.CreateTaskResult {
+	t.Helper()
+	o := <-out
+	if o.err != nil {
+		t.Fatalf("create_task: %v", o.err)
 	}
-	return fakeagent.MCPCall{Server: agentmcp.ServerName, Tool: "create_task", Tolerate: true, Args: args}
+	return o.res
+}
+
+// spawnApproved creates one child through an approved request and returns its id.
+func (f *orFixture) spawnApproved(t *testing.T, args agentmcp.CreateTaskArgs) string {
+	t.Helper()
+	out := f.spawn(args)
+	answerTask(t, f.app, waitTaskItem(t, f.app), true)
+	res := wantSpawn(t, out)
+	if res.Outcome != "created" || res.TaskID == "" {
+		t.Fatalf("create_task = %+v, want created", res)
+	}
+	return res.TaskID
 }
 
 func taskItems(app *flowharness.App) []approvals.Item {
@@ -139,20 +165,6 @@ func itemPayload(t *testing.T, it approvals.Item) taskItemPayload {
 	return pl
 }
 
-func mcpResult(t *testing.T, app *flowharness.App, tool string, n int) map[string]any {
-	t.Helper()
-	name := "mcp-" + tool + "-" + strconv.Itoa(n) + ".json"
-	testx.WaitUntil(t, waitFor, func() bool {
-		raw := fakeFileOrEmpty(app, name)
-		return raw != ""
-	})
-	var out map[string]any
-	if err := json.Unmarshal([]byte(fakeFile(t, app, name)), &out); err != nil {
-		t.Fatalf("%s: %v", name, err)
-	}
-	return out
-}
-
 func fakeFileOrEmpty(app *flowharness.App, name string) string {
 	raw, err := os.ReadFile(filepath.Join(app.FakeDir, name))
 	if err != nil {
@@ -174,42 +186,32 @@ func childrenOf(t *testing.T, app *flowharness.App, parent string) []adewire.Tas
 
 func TestOrchestratorSpawn(t *testing.T) {
 	const brief = "Wire the login form to the API.\n\nHand back the endpoint list."
-	f := newORFixture(t,
-		[]fakeagent.Action{{MCP: []fakeagent.MCPCall{
-			createTaskCall("API login", "flow", brief, map[string]any{"repo": "api", "base": "main"}),
-			createTaskCall("Denied one", "flow", "never made", map[string]any{"repo": "api"}),
-			createTaskCall("Slow one", "flow", "nobody answers"),
-			createTaskCall("Withdrawn one", "flow", "parent archived"),
-		}, Name: "done"}},
-		[]fakeagent.Action{{Name: "done"}},
+	f := newORFixture(t, nil, []fakeagent.Action{{Name: "done"}},
 		flowharness.WithTaskRequestWait(3*time.Second))
-	f.startOrchestrator(t)
 
+	first := f.spawn(createArgs("API login", "flow", brief, agentmcp.CreateTaskRepo{Repo: "api", Base: "main"}))
 	it := waitTaskItem(t, f.app)
-	if it.Origin.Task != "Ship login" || it.Target.Name != "API login" || it.Operation.Class != "create" || it.Origin.Source != "run" {
-		t.Fatalf("item = %+v, want the orchestrator's request for API login", it)
+	if it.Origin.Task != "Ship login" || it.Target.Name != "API login" || it.Operation.Class != "create" {
+		t.Fatalf("item = %+v, want the parent's request for API login", it)
 	}
 	pl := itemPayload(t, it)
 	if pl.ParentTaskID != f.orch.ID || pl.Workflow.ID != "flow" || len(pl.Repos) != 1 || pl.Repos[0].Base != "main" || pl.Repos[0].Name != "api" || pl.Brief != brief {
 		t.Fatalf("payload = %+v", pl)
 	}
 	f.app.Contract(t, orScenario, "ApprovalsService.List#taskCreate", []approvals.Item{it}, orItemMask)
-	if run, _ := latestRun(t, f.app, f.orch.ID, "plan"); run.Note != "waiting for task approval" {
-		t.Fatalf("run note = %q, want the approval note while it waits", run.Note)
-	}
 
 	answerTask(t, f.app, it, true)
-	res := mcpResult(t, f.app, "create_task", 1)
-	if res["outcome"] != "created" || res["taskId"] == "" {
-		t.Fatalf("result 1 = %v, want created", res)
+	res := wantSpawn(t, first)
+	if res.Outcome != "created" || res.TaskID == "" {
+		t.Fatalf("result 1 = %+v, want created", res)
 	}
-	childID, _ := res["taskId"].(string)
-	// The board is read while the second call waits, so the orchestrator's run note is settled.
+	childID := res.TaskID
+	denied := f.spawn(createArgs("Denied one", "flow", "never made", agentmcp.CreateTaskRepo{Repo: "api"}))
 	it = waitTaskItem(t, f.app)
 	b := board(t, f.app)
 	child := taskOf(t, b, childID)
 	if child.ParentID != f.orch.ID || child.ParentTitle != "Ship login" || child.ParentArchived || child.Kind != "task" || child.Title != "API login" {
-		t.Fatalf("child = %+v, want a task under the orchestrator", child)
+		t.Fatalf("child = %+v, want a task under the parent", child)
 	}
 	if got := branchOf(t, b, childID, f.api).Base; got != "main" {
 		t.Fatalf("child branch base = %q, want main", got)
@@ -236,18 +238,19 @@ func TestOrchestratorSpawn(t *testing.T) {
 	f.app.Contract(t, orScenario, "ApprovalsService.List#taskCreateNoBase", []approvals.Item{it}, orItemMask)
 
 	answerTask(t, f.app, it, false)
-	if res = mcpResult(t, f.app, "create_task", 2); res["outcome"] != "denied" || res["taskId"] != nil {
-		t.Fatalf("result 2 = %v, want denied", res)
+	if res = wantSpawn(t, denied); res.Outcome != "denied" || res.TaskID != "" {
+		t.Fatalf("result 2 = %+v, want denied", res)
 	}
 	if n := len(childrenOf(t, f.app, f.orch.ID)); n != 1 {
 		t.Fatalf("children after a denial = %d, want 1", n)
 	}
 
-	if slow := waitTaskItem(t, f.app); slow.Target.Name != "Slow one" {
-		t.Fatalf("item = %+v, want the slow call", slow)
+	slow := f.spawn(createArgs("Slow one", "flow", "nobody answers"))
+	if it := waitTaskItem(t, f.app); it.Target.Name != "Slow one" {
+		t.Fatalf("item = %+v, want the slow call", it)
 	}
-	if res = mcpResult(t, f.app, "create_task", 3); res["outcome"] != "timeout" || !strings.Contains(res["next"].(string), "3 seconds") {
-		t.Fatalf("result 3 = %v, want timeout after 3 seconds", res)
+	if res = wantSpawn(t, slow); res.Outcome != "timeout" || !strings.Contains(res.Next, "3 seconds") {
+		t.Fatalf("result 3 = %+v, want timeout after 3 seconds", res)
 	}
 	for _, it := range taskItems(f.app) {
 		if it.Target.Name == "Slow one" {
@@ -255,12 +258,16 @@ func TestOrchestratorSpawn(t *testing.T) {
 		}
 	}
 
-	// Archiving the orchestrator withdraws a pending call; its children stay.
+	// Archiving the parent withdraws a pending call; its children stay.
+	withdrawn := f.spawn(createArgs("Withdrawn one", "flow", "parent archived"))
 	waitTaskItem(t, f.app)
 	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.orch.ID}); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return len(taskItems(f.app)) == 0 })
+	if res = wantSpawn(t, withdrawn); res.Outcome != "failed" {
+		t.Fatalf("withdrawn call = %+v, want failed", res)
+	}
 	if n := len(childrenOf(t, f.app, f.orch.ID)); n != 1 {
 		t.Fatalf("children after the archive = %d, want 1", n)
 	}
@@ -277,7 +284,7 @@ func taskByID(t *testing.T, app *flowharness.App, id string) adewire.Task {
 
 func TestOrchestratorPass(t *testing.T) {
 	f := newORFixture(t, []fakeagent.Action{{Name: "done"}, {Name: "done"}}, nil)
-	f.startOrchestrator(t)
+	f.startPass(t)
 	waitRun(t, f.app, f.orch.ID, "plan", "done")
 	testx.WaitUntil(t, waitFor, func() bool { return len(handovers(t, f.app, f.orch.ID)) > 0 })
 	if hs := handovers(t, f.app, f.orch.ID); len(hs) != 1 || hs[0].ToStepID != "done" || hs[0].Body != "summary-done" {
@@ -318,37 +325,21 @@ func TestOrchestratorPass(t *testing.T) {
 		t.Fatalf("task runs = %d, since = %v, want two runs and pass 1 behind the watermark", len(task.Runs), task.Since)
 	}
 
-	fresh, err := f.app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Idle", WorkflowID: "orch", Kind: "orchestrator"})
+	fresh, err := f.app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Idle", WorkflowID: "orch"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.app.W.AdeTask.NextPass(ctx, adewire.NextPassArgs{TaskID: fresh.ID}); errCode(err) != "E_BAD_REQUEST" {
-		t.Fatalf("NextPass on an unfinished orchestrator: %v, want E_BAD_REQUEST", err)
-	}
-	plain := createTask(t, f.app, "Plain", "manual")
-	if _, err := f.app.W.AdeTask.NextPass(ctx, adewire.NextPassArgs{TaskID: plain.ID}); errCode(err) != "E_BAD_REQUEST" {
-		t.Fatalf("NextPass on a plain task: %v, want E_BAD_REQUEST", err)
+		t.Fatalf("NextPass on an unfinished task: %v, want E_BAD_REQUEST", err)
 	}
 }
 
 func TestOrchestratorChildChain(t *testing.T) {
-	f := newORFixture(t,
-		[]fakeagent.Action{
-			{MCP: []fakeagent.MCPCall{
-				createTaskCall("With notes", "flow", "brief one", map[string]any{"repo": "api"}),
-				createTaskCall("Without row", "manual", "brief two"),
-			}, Name: "done"},
-			{Name: "done"},
-		},
-		[]fakeagent.Action{{Name: "done"}})
-	f.startOrchestrator(t)
-	var ids [2]string
-	for i := range ids {
-		answerTask(t, f.app, waitTaskItem(t, f.app), true)
-		ids[i], _ = mcpResult(t, f.app, "create_task", i+1)["taskId"].(string)
-		if ids[i] == "" {
-			t.Fatalf("call %d created no task", i+1)
-		}
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}, {Name: "done"}}, []fakeagent.Action{{Name: "done"}})
+	f.startPass(t)
+	ids := [2]string{
+		f.spawnApproved(t, createArgs("With notes", "flow", "brief one", agentmcp.CreateTaskRepo{Repo: "api"})),
+		f.spawnApproved(t, createArgs("Without row", "manual", "brief two")),
 	}
 	waitRun(t, f.app, f.orch.ID, "plan", "done")
 
@@ -436,15 +427,12 @@ func TestOrchestratorChildChain(t *testing.T) {
 }
 
 func TestOrchestratorToolGrants(t *testing.T) {
-	f := newORFixture(t, []fakeagent.Action{{Name: "done"}}, []fakeagent.Action{{Name: "done"}, {Name: "done"}})
-	f.startOrchestrator(t)
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}},
+		[]fakeagent.Action{{Name: "done"}, {WaitFile: hold}, {WaitFile: hold}})
+	f.startPass(t)
 	waitRun(t, f.app, f.orch.ID, "plan", "done")
-	plain := createTask(t, f.app, "Plain", "orch", f.api)
-	plainBr := branchOf(t, board(t, f.app), plain.ID, f.api)
-	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: plain.ID, BranchNames: map[string]string{plainBr.ID: "feat/api-plain"}}); err != nil {
-		t.Fatal(err)
-	}
-	waitRun(t, f.app, plain.ID, "plan", "done")
 	stepTask := createTask(t, f.app, "On api", "flow", f.api)
 	br := branchOf(t, board(t, f.app), stepTask.ID, f.api)
 	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: stepTask.ID, BranchNames: map[string]string{br.ID: "feat/api-grants"}}); err != nil {
@@ -452,34 +440,45 @@ func TestOrchestratorToolGrants(t *testing.T) {
 	}
 	waitRun(t, f.app, stepTask.ID, "one", "done")
 
+	// A step run carries step rows only, whatever the task.
 	for _, want := range orchestratorToolNames() {
-		if args := fakeFile(t, f.app, "tasks-1.args"); !strings.Contains(args, want) {
-			t.Errorf("orchestrator run lacks %q:\n%s", want, args)
-		}
-		for _, file := range []string{"api-1.args", "api-2.args"} {
+		for _, file := range []string{"tasks-1.args", "api-1.args"} {
 			if args := fakeFile(t, f.app, file); strings.Contains(args, want) {
-				t.Errorf("%s carries %q, want it for an orchestrator only", file, want)
+				t.Errorf("%s carries %q, want it for an orchestrator launch only", file, want)
 			}
 		}
+	}
+
+	// The TUI launch with no run is the orchestrator: a top-level task gets create_task, a child
+	// task gets the same rows without it.
+	adHoc := func(taskID, name string) adewire.Launch {
+		row := branchOf(t, board(t, f.app), taskID, f.api)
+		sb, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: sb.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	top := createTask(t, f.app, "Top", "manual", f.api)
+	if cmd := adHoc(top.ID, "feat/api-top").Command; !strings.Contains(cmd, "create_task") {
+		t.Errorf("top-level TUI launch lacks create_task:\n%s", cmd)
+	}
+	childID := f.spawnApproved(t, createArgs("Child", "manual", "brief", agentmcp.CreateTaskRepo{Repo: "api"}))
+	if cmd := adHoc(childID, "feat/api-child").Command; strings.Contains(cmd, "create_task") {
+		t.Errorf("child TUI launch carries create_task:\n%s", cmd)
 	}
 }
 
 // A child whose last step is automatic finishes without StepDone; its parent chain still gets one
 // finish row.
 func TestOrchestratorChildChainAutomaticFinish(t *testing.T) {
-	f := newORFixture(t,
-		[]fakeagent.Action{{MCP: []fakeagent.MCPCall{
-			createTaskCall("Automatic", "auto", "brief", map[string]any{"repo": "api"}),
-		}, Name: "done"}},
-		[]fakeagent.Action{{Name: "done"}})
+	f := newORFixture(t, nil, []fakeagent.Action{{Name: "done"}})
 	saveWorkflow(t, f.app, "auto", flowYAML("auto", agentStep("one", "")+scriptStep("check", "'exit 0'")))
-	f.startOrchestrator(t)
-	answerTask(t, f.app, waitTaskItem(t, f.app), true)
-	id, _ := mcpResult(t, f.app, "create_task", 1)["taskId"].(string)
-	if id == "" {
-		t.Fatal("create_task created no task")
-	}
-	waitRun(t, f.app, f.orch.ID, "plan", "done")
+	id := f.spawnApproved(t, createArgs("Automatic", "auto", "brief", agentmcp.CreateTaskRepo{Repo: "api"}))
 	br := branchOf(t, board(t, f.app), id, f.api)
 	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: id, BranchNames: map[string]string{br.ID: "feat/automatic"}}); err != nil {
 		t.Fatal(err)
@@ -500,15 +499,9 @@ func TestOrchestratorChildChainAutomaticFinish(t *testing.T) {
 
 // An archived, unfinished child reports its step by name, like a live one.
 func TestOrchestratorArchivedChildStepName(t *testing.T) {
-	f := newORFixture(t,
-		[]fakeagent.Action{{MCP: []fakeagent.MCPCall{createTaskCall("Open child", "manual", "brief")}, Name: "done"}},
-		[]fakeagent.Action{{Name: "done"}})
-	f.startOrchestrator(t)
-	answerTask(t, f.app, waitTaskItem(t, f.app), true)
-	id, _ := mcpResult(t, f.app, "create_task", 1)["taskId"].(string)
-	if id == "" {
-		t.Fatal("create_task created no task")
-	}
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}}, nil)
+	f.startPass(t)
+	id := f.spawnApproved(t, createArgs("Open child", "manual", "brief"))
 	waitRun(t, f.app, f.orch.ID, "plan", "done")
 	stepOf := func(archived bool) func(map[string]any) bool {
 		return func(d map[string]any) bool {
@@ -526,18 +519,9 @@ func TestOrchestratorArchivedChildStepName(t *testing.T) {
 // A second pass sees the first pass's child through the state-file chain and adds none unless
 // asked; the child keeps its repo.
 func TestOrchestratorSecondPassSeesFirstPassChild(t *testing.T) {
-	f := newORFixture(t,
-		[]fakeagent.Action{
-			{MCP: []fakeagent.MCPCall{createTaskCall("API login", "flow", "wire it", map[string]any{"repo": "api"})}, Name: "done"},
-			{Name: "done"},
-		},
-		[]fakeagent.Action{{Name: "done"}})
-	f.startOrchestrator(t)
-	answerTask(t, f.app, waitTaskItem(t, f.app), true)
-	childID, _ := mcpResult(t, f.app, "create_task", 1)["taskId"].(string)
-	if childID == "" {
-		t.Fatal("pass 1 created no child")
-	}
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}, {Name: "done"}}, []fakeagent.Action{{Name: "done"}})
+	f.startPass(t)
+	childID := f.spawnApproved(t, createArgs("API login", "flow", "wire it", agentmcp.CreateTaskRepo{Repo: "api"}))
 	waitRun(t, f.app, f.orch.ID, "plan", "done")
 	if _, err := f.app.W.AdeTask.NextPass(ctx, adewire.NextPassArgs{TaskID: f.orch.ID}); err != nil {
 		t.Fatalf("NextPass: %v", err)
@@ -563,11 +547,11 @@ func TestOrchestratorSecondPassSeesFirstPassChild(t *testing.T) {
 	}
 }
 
-// One orchestrator holds at most three create_task approvals open: a fourth call is refused with an
+// One parent holds at most three create_task approvals open: a fourth call is refused with an
 // agent-fixable message and never reaches the queue; answering one frees a slot.
 func TestOrchestratorTaskRequestCap(t *testing.T) {
 	f := newORFixture(t, nil, nil, flowharness.WithTaskRequestWait(20*time.Second))
-	call := agentmcp.SpaceCall{TaskID: f.orch.ID}
+	call := agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator}
 	spawn := func(title string) (agentmcp.CreateTaskResult, error) {
 		return f.app.W.AdeBoard.SpawnTask(ctx, call, agentmcp.CreateTaskArgs{Title: title, Workflow: "flow", Brief: "do " + title})
 	}

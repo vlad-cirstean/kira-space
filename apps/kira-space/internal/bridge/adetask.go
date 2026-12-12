@@ -119,7 +119,7 @@ var adeTaskCatalog = []struct {
 	{repos.ErrBranchMissing, ipcerr.CodeNotFound, "backend.space.ade.branchMissing.body"},
 	{repos.ErrRunNotFound, ipcerr.CodeNotFound, "backend.space.ade.runNotFound.body"},
 	{ade.ErrSessionNotFound, ipcerr.CodeNotFound, "backend.space.ade.sessionNotFound.body"},
-	{repos.ErrOrchestratorKind, ipcerr.CodeBadRequest, "backend.space.ade.orchestratorKind.body"},
+	{repos.ErrChildParent, ipcerr.CodeBadRequest, "backend.space.ade.childParent.body"},
 	{ade.ErrHandoverChanged, ipcerr.CodeConflict, "backend.space.ade.handoverChanged.body"},
 	{ade.ErrHandoverReadOnly, ipcerr.CodeBadRequest, "backend.space.ade.handoverReadOnly.body"},
 	{ade.ErrNoMainWorktree, ipcerr.CodeNotFound, "backend.space.ade.files.noMainWorktree.body"},
@@ -201,9 +201,6 @@ func validateAdeTaskRepoIDs(ids []string) error {
 }
 
 func validateCreateTask(a adewire.CreateTaskArgs) error {
-	if a.Kind != "" && a.Kind != "task" && a.Kind != "orchestrator" {
-		return adeTaskInvalid("kind must be task or orchestrator")
-	}
 	if err := validateAdeName(a.Title, "title"); err != nil {
 		return err
 	}
@@ -298,8 +295,8 @@ func validateUpdateTask(a adewire.UpdateTaskArgs) error {
 	if p.Color != nil && (*p.Color < 0 || *p.Color >= adeTaskMaxColor) {
 		return adeTaskInvalid("color is out of range")
 	}
-	if p.Kind != nil && *p.Kind != "task" && *p.Kind != "parked" && *p.Kind != "orchestrator" {
-		return adeTaskInvalid("kind must be task, parked or orchestrator")
+	if p.Kind != nil && *p.Kind != "task" && *p.Kind != "parked" {
+		return adeTaskInvalid("kind must be task or parked")
 	}
 	if p.StatusID != nil && !model.ValidAdeStatusID(*p.StatusID) {
 		return adeTaskInvalid("statusId is not a status id")

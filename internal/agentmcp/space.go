@@ -84,8 +84,9 @@ type SpaceCall struct {
 	RunID  string
 	StepID string
 	// SessionID is the Kira session record that made the call, "" when unknown.
-	SessionID    string
-	Orchestrator bool
+	SessionID string
+	// Role is the grant's Role.
+	Role string
 }
 
 const MaxHandoverBytes = 16 << 10

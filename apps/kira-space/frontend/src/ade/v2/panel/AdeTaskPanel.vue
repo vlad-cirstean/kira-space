@@ -9,7 +9,6 @@ import { useMutationAction } from '@workbench/behaviour/asyncAction';
 import { formatDateTime } from '@workbench/behaviour/format';
 import { computed, ref, watch } from 'vue';
 import AdeChip from '../AdeChip.vue';
-import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import { statusOf } from '../board/status';
 import AdeDetailsTab from '../details/AdeDetailsTab.vue';
@@ -151,7 +150,6 @@ const facts = computed(() => {
             :color="archivedStatus.color"
             data-testid="ade-panel-status"
           />
-          <AdeOrchestratorBadge v-if="task.kind === 'orchestrator'" />
           <AdeParentChip
             v-if="archivedParent"
             :parent="archivedParent"
