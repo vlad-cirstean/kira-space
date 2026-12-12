@@ -196,8 +196,8 @@ easier, or its error clearer.
   with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
 - Git: Bash, exec, state. Prompts tell agents to run local git in Bash, network git through exec and
   worktrees and branches through `state` (`worktree.add`, `branch.switch`, `branch.rename`, `branch.base`).
-  Space agents carry Bash denies for the bookkeeping and network verbs (`harness.GitBookkeepingDenies`). Kira picks
-  Bash HEAD switches up from the debounced repo reconcile (`reconcileSoon`) and the post-run `reconcileTask`.
+  Space agents carry Bash denies for the bookkeeping and network verbs (`harness.GitBookkeepingDenies`). A folder that
+  moved under a row shows as a drift flag; only state calls rewrite rows.
   exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
   `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite` names
   `repos[].path` and `repos[].worktree`. See `ade.md` "Git: Bash, exec, state".
