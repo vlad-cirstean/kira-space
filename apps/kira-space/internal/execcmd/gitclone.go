@@ -30,7 +30,7 @@ func gitClone(g *GitCmd, rest []string) error {
 	if len(rest) == 2 {
 		name = rest[1]
 	}
-	if gitName("clone folder", name) != nil || strings.Contains(name, "/") {
+	if CheckGitName("clone folder", name) != nil || strings.Contains(name, "/") {
 		return gitRefuse("clone folder %q is not a valid name; pass NAME", name)
 	}
 	g.URL, g.Target, g.Path = rest[0], host+"/"+repo, name

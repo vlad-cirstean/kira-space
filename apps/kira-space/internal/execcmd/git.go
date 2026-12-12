@@ -9,8 +9,8 @@ import (
 
 // git.go: network git in exec (fetch, pull, push, clone, remote queries); a hand-written
 // classifier, since a verb's effect and legality depend on its flags (push --delete, force with
-// lease). Local git runs in Bash; branch and worktree bookkeeping goes through state, whose argv
-// ParseGitState classifies.
+// lease). Local git runs in Bash; branch and worktree bookkeeping goes through state, whose
+// GitCmd values ade builds itself.
 
 var (
 	reGitRev  = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
@@ -20,7 +20,7 @@ var (
 )
 
 // GitOp names the shape of one classified git command; ade gates and reconciles by it. Switch,
-// BranchRename and WorktreeAdd come only from ParseGitState.
+// BranchRename and WorktreeAdd come only from state actions.
 const (
 	GitRead         = "read"
 	GitSwitch       = "switch"       // switch of a branch, -c creates it
@@ -58,23 +58,11 @@ type GitCmd struct {
 	Argv []string
 }
 
-// Tree reports whether the command touches HEAD, the index or the files of the folder it runs in.
-func (g GitCmd) Tree() bool {
-	return g.Op == GitSwitch || g.Op == GitPull
-}
-
-// gitFlagRec is one parsed flag element: its canonical name and whether it took the next element.
+// gitFlagRec is one parsed flag element: its canonical name and whether a value is attached
+// (--x=v).
 type gitFlagRec struct {
-	Canon string
-	// Next: value is the next element; Attached: part of this one (--x=v, -mfoo).
-	Next, Attached bool
-}
-
-func (g *GitCmd) record(elem, canon string, next, attached bool) {
-	if g.flags == nil {
-		g.flags = map[string]gitFlagRec{}
-	}
-	g.flags[elem] = gitFlagRec{canon, next, attached}
+	Canon    string
+	Attached bool
 }
 
 func gitRefuse(format string, a ...any) *Refusal {
@@ -85,176 +73,66 @@ func gitHistory(what string) *Refusal {
 	return gitRefuse("git %s is not supported: it overwrites history on the remote. Push with --force-with-lease", what)
 }
 
-// gitFlags is one verb's flag table: aliases map to a canonical name; repeat lists flags that may
-// repeat.
-type gitFlags struct {
-	bools, vals, opts map[string]string
-	repeat            map[string]bool
-	groups            []gitGroup // declaration order, for the grammar text
+// gitFlag is one allowed flag of an exec git verb: its canonical name and spellings, long first.
+// Attached marks `--x[=V]`, a value attached with `=` or none.
+type gitFlag struct {
+	canon    string
+	names    []string
+	attached bool
 }
 
-// gitGroup is one table flag: its aliases and whether it takes a value (opt: an attached one
-// only, `--x[=V]`).
-type gitGroup struct {
-	canon string
-	names []string
-	val   bool
-	opt   bool
+// gitVerbFlags is the flat allow-list of exec git: each verb key maps to the only flags it accepts;
+// the agent grammar derives from it. Any other flag is refused.
+var gitVerbFlags = map[string][]gitFlag{
+	"ls-remote": {{"heads", []string{"--heads"}, false}, {"tags", []string{"--tags"}, false}},
+	"fetch": {
+		{"all", []string{"--all"}, false}, {"tags", []string{"--tags"}, false},
+		{"prune", []string{"--prune", "-p"}, false},
+	},
+	"pull": {{"ff-only", []string{"--ff-only"}, false}},
+	"push": {
+		{"set-upstream", []string{"--set-upstream", "-u"}, false},
+		{"delete", []string{"--delete", "-d"}, false},
+		{"force-with-lease", []string{"--force-with-lease"}, true},
+	},
+	"clone": nil,
 }
 
-// gf builds a table from "--long/-s" groups; a trailing + marks a repeatable flag.
-func gf(bools, vals string) gitFlags { return gfo(bools, vals, "") }
-
-// gfo is gf plus flags whose value is optional and attached: `--x` or `--x=V`, never `--x V`.
-func gfo(bools, vals, opts string) gitFlags {
-	t := gitFlags{bools: map[string]string{}, vals: map[string]string{}, opts: map[string]string{}, repeat: map[string]bool{}}
-	for dst, src := range map[*map[string]string]string{&t.bools: bools, &t.vals: vals, &t.opts: opts} {
-		for _, grp := range strings.Fields(src) {
-			rep := strings.HasSuffix(grp, "+")
-			names := strings.Split(strings.TrimSuffix(grp, "+"), "/")
-			canon := strings.TrimLeft(names[0], "-")
-			t.repeat[canon] = rep
-			t.groups = append(t.groups, gitGroup{canon, names, dst == &t.vals, dst == &t.opts})
-			for _, n := range names {
-				(*dst)[n] = canon
-			}
-		}
-	}
-	return t
-}
-
+// gitArgs are one verb's positionals and the allowed flags it carried, by canonical name.
 type gitArgs struct {
-	pos, after []string
-	f          map[string][]string
+	pos []string
+	f   map[string]string
 }
 
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
 
-func (a gitArgs) val(n string) string {
-	if v := a.f[n]; len(v) > 0 {
-		return v[len(v)-1]
-	}
-	return ""
-}
-
-// splitHint spells a short cluster or attached value (`-fdx`, `-mfix`) as separate words; empty
-// otherwise.
-func (t gitFlags) splitHint(s string) string {
-	if strings.HasPrefix(s, "--") || len(s) < 3 {
-		return ""
-	}
-	var out []string
-	for j := 1; j < len(s); j++ {
-		f := "-" + string(s[j])
-		if _, ok := t.bools[f]; ok {
-			out = append(out, f)
-			continue
-		}
-		if _, ok := t.vals[f]; ok {
-			return strings.Join(append(out, f, s[j+1:]), " ")
-		}
-		return ""
-	}
-	return strings.Join(out, " ")
-}
-
-func (t gitFlags) parse(g *GitCmd, verb string, args []string) (gitArgs, error) {
-	a := gitArgs{f: map[string][]string{}}
-	take := func(s, c string) error {
-		if _, seen := a.f[c]; seen && !t.repeat[c] {
-			return gitRefuse("git %s: option %s given twice", verb, s)
-		}
-		return nil
-	}
-	for i := 0; i < len(args); i++ {
-		s := args[i]
+// parseFlags splits args against the verb's allow-list and records each flag for the card.
+func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
+	a := gitArgs{f: map[string]string{}}
+	for _, s := range args {
 		switch {
 		case strings.ContainsRune(s, 0):
 			return a, gitRefuse("git %s: argument holds a NUL byte", verb)
-		case s == "--":
-			a.after = append(a.after, args[i+1:]...)
-			return a, nil
 		case len(s) < 2 || s[0] != '-':
 			a.pos = append(a.pos, s)
 			continue
 		}
-		n, err := t.option(&a, g, verb, args, i, take)
-		if err != nil {
-			return a, err
+		name, val, hasVal := strings.Cut(s, "=")
+		i := slices.IndexFunc(gitVerbFlags[verb], func(f gitFlag) bool { return slices.Contains(f.names, name) })
+		if i < 0 || (hasVal && !gitVerbFlags[verb][i].attached) {
+			return a, gitRefuse("git %s: option %s is not supported; see the git grammar in the exec tool", verb, s)
 		}
-		if n > 0 {
-			i += n - 1
-			continue
+		canon := gitVerbFlags[verb][i].canon
+		if _, seen := a.f[canon]; seen {
+			return a, gitRefuse("git %s: option %s given twice", verb, name)
 		}
-		if hint := t.splitHint(s); hint != "" {
-			return a, gitRefuse("git %s: %q: write each flag as its own word (%s)", verb, s, hint)
+		a.f[canon] = val
+		if g.flags == nil {
+			g.flags = map[string]gitFlagRec{}
 		}
-		return a, gitRefuse("git %s: option %s is not supported; see the git grammar in the exec tool", verb, s)
+		g.flags[s] = gitFlagRec{canon, hasVal}
 	}
 	return a, nil
-}
-
-// option consumes the flag at args[i] into a and returns how many words it took; 0 when the flag is
-// unknown.
-func (t gitFlags) option(a *gitArgs, g *GitCmd, verb string, args []string, i int, take func(s, c string) error) (int, error) {
-	s := args[i]
-	if c, ok := t.bools[s]; ok {
-		if err := take(s, c); err != nil {
-			return 0, err
-		}
-		a.f[c] = append(a.f[c], "")
-		g.record(s, c, false, false)
-		return 1, nil
-	}
-	name, val, hasVal := s, "", false
-	if strings.HasPrefix(s, "--") {
-		name, val, hasVal = strings.Cut(s, "=")
-	}
-	if c, ok := t.opts[name]; ok {
-		if err := take(name, c); err != nil {
-			return 0, err
-		}
-		a.f[c] = append(a.f[c], val)
-		g.record(s, c, false, hasVal)
-		return 1, nil
-	}
-	c, ok := t.vals[name]
-	if !ok {
-		return 0, nil
-	}
-	if err := take(name, c); err != nil {
-		return 0, err
-	}
-	n := 1
-	if !hasVal {
-		if i+1 >= len(args) {
-			return 0, gitRefuse("git %s: %s needs a value", verb, name)
-		}
-		val = args[i+1]
-		n = 2
-		g.record(s, c, true, false)
-	} else {
-		g.record(s, c, false, true)
-	}
-	a.f[c] = append(a.f[c], val)
-	return n, nil
-}
-
-// gitVerbFlags maps each exec git verb key to its accepted flags; the agent grammar derives
-// from it.
-var gitVerbFlags = map[string]gitFlags{
-	"ls-remote": gf("--heads --tags", ""),
-	"fetch":     gf("--all --tags --prune/-p", ""),
-	"pull":      gf("--ff-only", ""),
-	"push":      gfo("--set-upstream/-u --delete/-d", "", "--force-with-lease"),
-	"clone":     gf("", ""),
-}
-
-// gitStateFlags are the tables of the argv state actions build; never rendered as grammar.
-var gitStateFlags = map[string]gitFlags{
-	"switch":       gf("", "--create/-c"),
-	"branch":       gf("--move/-m", ""),
-	"worktree add": gf("", "-b"),
 }
 
 var gitRenderer = Renderer{
@@ -296,16 +174,6 @@ func renderGit(argv []string, _ RenderCtx) (Result, error) {
 
 // ParseGit classifies one exec git argv (argv[0] is git): network verbs only.
 func ParseGit(argv []string) (GitCmd, error) {
-	return parseGitArgv(argv, gitExecRoute)
-}
-
-// ParseGitState classifies a git argv Kira builds for a state action: worktree add, switch,
-// branch -m. Agent argv never reaches it.
-func ParseGitState(argv []string) (GitCmd, error) {
-	return parseGitArgv(argv, gitStateRoute)
-}
-
-func parseGitArgv(argv []string, dispatch func(*GitCmd, []string) error) (GitCmd, error) {
 	var g GitCmd
 	if err := noTemplates(gitRenderer, argv); err != nil {
 		return g, err
@@ -330,7 +198,7 @@ func parseGitArgv(argv []string, dispatch func(*GitCmd, []string) error) (GitCmd
 	g.preVerb = len(argv) - len(args) // elements before the verb, argv[0] included
 	g.Verb = args[0]
 	rest := args[1:]
-	if err := dispatch(&g, rest); err != nil {
+	if err := gitExecRoute(&g, rest); err != nil {
 		return g, err
 	}
 	if g.Argv == nil {
@@ -395,130 +263,22 @@ func gitBranchBookkeeping(rest []string) bool {
 	return positional
 }
 
-func gitStateRoute(g *GitCmd, rest []string) error {
-	switch g.Verb {
-	case "worktree":
-		return gitWorktree(g, rest)
-	case "switch":
-		return gitSwitch(g, rest)
-	case "branch":
-		return gitBranch(g, rest)
-	}
-	return gitRefuse("git %s is not a state action", g.Verb)
-}
-
 func (g *GitCmd) set(op string, e Effect) {
 	g.Op, g.Effect = op, e
 }
 
-func gitName(what, s string) error {
+// CheckGitName and CheckGitRev validate a branch, remote or revision before it reaches git.
+func CheckGitName(what, s string) error {
 	if !reGitName.MatchString(s) || strings.Contains(s, "..") || strings.HasSuffix(s, "/") || strings.HasSuffix(s, ".lock") {
 		return gitRefuse("%s %q is not a valid name", what, s)
 	}
 	return nil
 }
 
-func gitRev(s string) error {
+func CheckGitRev(s string) error {
 	if !reGitRev.MatchString(s) {
 		return gitRefuse("revision %q is not accepted", s)
 	}
-	return nil
-}
-
-func gitNames(kind string, names []string) error {
-	for _, n := range names {
-		if err := gitName(kind, n); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func gitSwitch(g *GitCmd, rest []string) error {
-	a, err := gitStateFlags["switch"].parse(g, "switch", rest)
-	if err != nil {
-		return err
-	}
-	if len(a.after) > 0 {
-		return gitRefuse("git switch takes no paths")
-	}
-	if newName := a.val("create"); newName != "" {
-		if err := gitName("branch", newName); err != nil {
-			return err
-		}
-		if len(a.pos) > 1 {
-			return gitRefuse("git switch -c takes one start point")
-		}
-		g.Branch, g.New = newName, true
-		g.set(GitSwitch, Write)
-		if len(a.pos) == 1 {
-			if err := gitRev(a.pos[0]); err != nil {
-				return err
-			}
-			g.From = a.pos[0]
-		}
-		return nil
-	}
-	if len(a.pos) != 1 {
-		return gitRefuse("git switch needs one branch, or -c NEW [START]")
-	}
-	if err := gitName("branch", a.pos[0]); err != nil {
-		return err
-	}
-	g.Branch = a.pos[0]
-	g.set(GitSwitch, Write)
-	return nil
-}
-
-func gitBranch(g *GitCmd, rest []string) error {
-	a, err := gitStateFlags["branch"].parse(g, "branch", rest)
-	if err != nil {
-		return err
-	}
-	pos := a.pos
-	if !a.has("move") || len(pos) < 1 || len(pos) > 2 {
-		return gitRefuse("git branch -m takes [OLD] NEW")
-	}
-	if err := gitNames("branch", pos); err != nil {
-		return err
-	}
-	g.Branch = pos[len(pos)-1]
-	if len(pos) == 2 {
-		g.From = pos[0]
-	}
-	g.set(GitBranchRename, Write)
-	return nil
-}
-
-func gitWorktree(g *GitCmd, rest []string) error {
-	if len(rest) == 0 || rest[0] != "add" {
-		return gitRefuse("git worktree add is the only worktree action")
-	}
-	g.Sub, rest = "add", rest[1:]
-	a, err := gitStateFlags["worktree add"].parse(g, "worktree add", rest)
-	if err != nil {
-		return err
-	}
-	if len(a.pos) < 1 || len(a.pos) > 2 || len(a.after) > 0 {
-		return gitRefuse("git worktree add takes PATH [-b NEW] [BRANCH|START]")
-	}
-	g.Path = a.pos[0]
-	if len(a.pos) == 2 {
-		if err := gitRev(a.pos[1]); err != nil {
-			return err
-		}
-		g.From = a.pos[1]
-	}
-	if a.has("b") {
-		if err := gitName("branch", a.val("b")); err != nil {
-			return err
-		}
-		g.Branch, g.New = a.val("b"), true
-	} else if g.From != "" {
-		g.Branch = g.From
-	}
-	g.set(GitWorktreeAdd, Write)
-	g.Argv = append([]string{"worktree", "add"}, rest...)
 	return nil
 }
 
@@ -536,20 +296,20 @@ func gitRemote(g *GitCmd, rest []string) error {
 }
 
 func gitLsRemote(g *GitCmd, rest []string) error {
-	a, err := gitVerbFlags["ls-remote"].parse(g, "ls-remote", rest)
+	a, err := g.parseFlags("ls-remote", rest)
 	if err != nil {
 		return err
 	}
-	if len(a.pos) < 1 || len(a.pos) > 2 || len(a.after) > 0 {
+	if len(a.pos) < 1 || len(a.pos) > 2 {
 		return gitRefuse("git ls-remote takes REMOTE [PATTERN]")
 	}
 	// A configured remote name only: a URL could point anywhere and carry credentials.
-	if err := gitName("remote", a.pos[0]); err != nil {
+	if err := CheckGitName("remote", a.pos[0]); err != nil {
 		return err
 	}
 	g.Remote = a.pos[0]
 	if len(a.pos) == 2 {
-		if err := gitRev(a.pos[1]); err != nil {
+		if err := CheckGitRev(a.pos[1]); err != nil {
 			return err
 		}
 	}
@@ -562,13 +322,10 @@ func gitRemoteOp(g *GitCmd, rest []string) error {
 	if err := gitRemoteGuard(v, rest); err != nil {
 		return err
 	}
-	switch v {
-	case "fetch":
-		return gitFetch(g, rest)
-	case "pull":
-		return gitPull(g, rest)
+	if v == "push" {
+		return gitPush(g, rest)
 	}
-	return gitPush(g, rest)
+	return gitFetchPull(g, v, rest)
 }
 
 // gitRemoteGuard refuses history-rewriting flags and refspecs before any parsing; only push takes
@@ -593,52 +350,38 @@ func gitRemoteGuard(v string, rest []string) error {
 	return nil
 }
 
-func gitFetch(g *GitCmd, rest []string) error {
-	a, err := gitVerbFlags["fetch"].parse(g, "fetch", rest)
+func gitFetchPull(g *GitCmd, verb string, rest []string) error {
+	a, err := g.parseFlags(verb, rest)
 	if err != nil {
 		return err
 	}
-	if len(a.pos) > 2 {
-		return gitRefuse("git fetch takes [REMOTE [REFSPEC]]")
-	}
-	for i, p := range a.pos {
-		if i == 0 {
-			if err := gitName("remote", p); err != nil {
-				return err
-			}
-			g.Remote = p
-		} else if !reGitPush.MatchString(p) {
-			return gitRefuse("refspec %q is not accepted", p)
-		}
-	}
-	g.set(GitFetch, Write)
-	return nil
-}
-
-func gitPull(g *GitCmd, rest []string) error {
-	a, err := gitVerbFlags["pull"].parse(g, "pull", rest)
-	if err != nil {
-		return err
-	}
-	if !a.has("ff-only") {
+	second := map[string]string{"fetch": "REFSPEC", "pull": "BRANCH"}[verb]
+	switch {
+	case verb == "pull" && !a.has("ff-only"):
 		return gitRefuse("git pull needs --ff-only")
-	}
-	if len(a.pos) > 2 {
-		return gitRefuse("git pull takes [REMOTE [BRANCH]]")
+	case len(a.pos) > 2:
+		return gitRefuse("git %s takes [REMOTE [%s]]", verb, second)
 	}
 	if len(a.pos) > 0 {
-		if err := gitName("remote", a.pos[0]); err != nil {
+		if err := CheckGitName("remote", a.pos[0]); err != nil {
 			return err
 		}
 		g.Remote = a.pos[0]
 	}
-	if len(a.pos) > 1 {
-		if err := gitName("branch", a.pos[1]); err != nil {
+	if len(a.pos) == 2 && verb == "fetch" && !reGitPush.MatchString(a.pos[1]) {
+		return gitRefuse("refspec %q is not accepted", a.pos[1])
+	}
+	if len(a.pos) == 2 && verb == "pull" {
+		if err := CheckGitName("branch", a.pos[1]); err != nil {
 			return err
 		}
 		g.Branch = a.pos[1]
 	}
-	g.set(GitPull, Write)
+	if verb == "pull" {
+		g.set(GitPull, Write)
+	} else {
+		g.set(GitFetch, Write)
+	}
 	return nil
 }
 
@@ -659,14 +402,14 @@ func cmpStr(a, b string) string {
 }
 
 func gitPush(g *GitCmd, rest []string) error {
-	a, err := gitVerbFlags["push"].parse(g, "push", rest)
+	a, err := g.parseFlags("push", rest)
 	if err != nil {
 		return err
 	}
-	if len(a.pos) != 2 || len(a.after) > 0 {
+	if len(a.pos) != 2 {
 		return gitRefuse("git push takes REMOTE BRANCH[:BRANCH], or --delete REMOTE NAME")
 	}
-	if err := gitName("remote", a.pos[0]); err != nil {
+	if err := CheckGitName("remote", a.pos[0]); err != nil {
 		return err
 	}
 	g.Remote = a.pos[0]
@@ -678,7 +421,7 @@ func gitPush(g *GitCmd, rest []string) error {
 		if a.has("delete") {
 			return gitRefuse("git push --delete takes no --force-with-lease")
 		}
-		if err := gitLease(g, a.val("force-with-lease")); err != nil {
+		if err := gitLease(g, a.f["force-with-lease"]); err != nil {
 			return err
 		}
 	}
@@ -705,41 +448,27 @@ func gitLease(g *GitCmd, ref string) error {
 		return nil
 	}
 	name, sha, hasSha := strings.Cut(ref, ":")
-	if gitName("branch", branchShort(name)) != nil || (hasSha && !reGitSha.MatchString(sha)) {
+	if CheckGitName("branch", branchShort(name)) != nil || (hasSha && !reGitSha.MatchString(sha)) {
 		return gitRefuse("--force-with-lease=%s is not accepted: write BRANCH or BRANCH:SHA", ref)
 	}
 	g.LeaseRef = ref
 	return nil
 }
 
-// gitMeta names a value flag's value in the grammar; the default is VAL.
-var gitMeta = map[string]string{"force-with-lease": "BRANCH[:SHA]"}
-
-// grammar renders the table as optional flags: the short spelling when there is one.
-func (t gitFlags) grammar() []string {
-	out := make([]string, 0, len(t.groups))
-	for _, g := range t.groups {
-		name := g.names[0]
-		for _, n := range g.names {
+// gitGrammar renders the allow-list as optional flags: the short spelling when there is one.
+func gitGrammar(flags []gitFlag) []string {
+	out := make([]string, 0, len(flags))
+	for _, f := range flags {
+		name := f.names[0]
+		for _, n := range f.names {
 			if len(n) == 2 {
 				name = n
 			}
 		}
-		switch {
-		case g.opt:
-			name += "[=" + gitMeta[g.canon] + "]"
-		case g.val:
-			meta := gitMeta[g.canon]
-			if meta == "" {
-				meta = "VAL"
-			}
-			name += " " + meta
+		if f.attached {
+			name += "[=BRANCH[:SHA]]"
 		}
-		name = "[" + name + "]"
-		if t.repeat[g.canon] {
-			name += "..."
-		}
-		out = append(out, name)
+		out = append(out, "["+name+"]")
 	}
 	return out
 }

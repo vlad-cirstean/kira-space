@@ -141,8 +141,8 @@ func FieldIDs() []string {
 			}
 		}
 	}
-	for key, t := range gitVerbFlags {
-		for _, g := range t.groups {
+	for key, flags := range gitVerbFlags {
+		for _, g := range flags {
 			add(gitFieldID(key, g.canon))
 		}
 	}

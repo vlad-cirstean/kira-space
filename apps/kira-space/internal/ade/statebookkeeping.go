@@ -28,13 +28,12 @@ func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, ar
 	}
 	branch, base := strings.TrimSpace(args.Branch), strings.TrimSpace(args.Base)
 	path := b.newWorktreePath(rec.Name)
-	argv := []string{"git", "worktree", "add", path}
+	cmd := execcmd.GitCmd{Verb: "worktree", Sub: "add", Op: execcmd.GitWorktreeAdd, Branch: branch, From: base, Path: path, New: base != ""}
+	cmd.Argv = []string{"worktree", "add", path, branch}
 	if base != "" {
-		argv = append(argv, "-b", branch, base)
-	} else {
-		argv = append(argv, branch)
+		cmd.Argv = []string{"worktree", "add", path, "-b", branch, base}
 	}
-	p, out, err := b.runStateGit(ctx, call, argv, rec.Root)
+	p, out, err := b.runStateGit(ctx, call, cmd, rec.Root)
 	if err != nil {
 		if base == "" && strings.Contains(err.Error(), "invalid reference") {
 			err = agentmcp.ToolError(err.Error() + " Pass base to create the branch.")
@@ -57,11 +56,11 @@ func (b *TaskBoard) SwitchBranch(ctx context.Context, call agentmcp.SpaceCall, a
 		return agentmcp.GitStateResult{}, agentmcp.ToolError("Name the worktree: branch.switch runs in one of your task worktrees (state.yaml repos[].worktree).")
 	}
 	branch, base := strings.TrimSpace(args.Branch), strings.TrimSpace(args.Base)
-	argv := []string{"git", "switch", branch}
+	cmd := execcmd.GitCmd{Verb: "switch", Op: execcmd.GitSwitch, Branch: branch, From: base, New: base != "", Argv: []string{"switch", branch}}
 	if base != "" {
-		argv = []string{"git", "switch", "-c", branch, base}
+		cmd.Argv = []string{"switch", "-c", branch, base}
 	}
-	p, out, err := b.runStateGit(ctx, call, argv, dir)
+	p, out, err := b.runStateGit(ctx, call, cmd, dir)
 	if err != nil {
 		return agentmcp.GitStateResult{}, err
 	}
@@ -87,7 +86,8 @@ func (b *TaskBoard) RenameBranch(ctx context.Context, call agentmcp.SpaceCall, a
 		return agentmcp.GitStateResult{}, agentmcp.ToolError(fmt.Sprintf("Branch %s has no worktree of yours; add one with state worktree.add first.", row.Name))
 	}
 	name := strings.TrimSpace(args.Name)
-	p, out, err := b.runStateGit(ctx, call, []string{"git", "branch", "-m", row.Name, name}, dir)
+	cmd := execcmd.GitCmd{Verb: "branch", Op: execcmd.GitBranchRename, Branch: name, From: row.Name, Argv: []string{"branch", "-m", row.Name, name}}
+	p, out, err := b.runStateGit(ctx, call, cmd, dir)
 	if err != nil {
 		return agentmcp.GitStateResult{}, err
 	}
@@ -143,12 +143,14 @@ func (b *TaskBoard) stateRepo(tc *taskCtx, ref string) (model.CodeRepo, error) {
 	return *rec, nil
 }
 
-// runStateGit classifies argv as a state command in dir and runs it like an exec call; a refusal
-// or a failed git is the agent's to read.
-func (b *TaskBoard) runStateGit(ctx context.Context, call agentmcp.SpaceCall, argv []string, dir string) (*gitPlanned, dbmcp.GitOutcome, error) {
-	cmd, err := execcmd.ParseGitState(argv)
-	if err != nil {
-		return nil, dbmcp.GitOutcome{}, agentmcp.ToolError(err.Error())
+// runStateGit validates a state command, then runs it in dir like an exec call; a refusal or a
+// failed git is the agent's to read.
+func (b *TaskBoard) runStateGit(ctx context.Context, call agentmcp.SpaceCall, cmd execcmd.GitCmd, dir string) (*gitPlanned, dbmcp.GitOutcome, error) {
+	cmd.Effect = execcmd.Write
+	for _, err := range []error{execcmd.CheckGitName("branch", cmd.Branch), checkStateFrom(cmd)} {
+		if err != nil {
+			return nil, dbmcp.GitOutcome{}, agentmcp.ToolError(err.Error())
+		}
 	}
 	cmd.Dir = dir
 	o := dbmcp.ApprovalOrigin{TaskID: call.TaskID, RunID: call.RunID, StepID: call.StepID, SessionID: call.SessionID}
@@ -168,4 +170,15 @@ func (b *TaskBoard) runStateGit(ctx context.Context, call agentmcp.SpaceCall, ar
 		return nil, out, agentmcp.ToolError(fmt.Sprintf("git failed (exit %d): %s", out.ExitCode, strings.TrimSpace(out.Stderr)))
 	}
 	return last, out, nil
+}
+
+// checkStateFrom validates a state command's start point or rename source.
+func checkStateFrom(cmd execcmd.GitCmd) error {
+	switch {
+	case cmd.From == "":
+		return nil
+	case cmd.Op == execcmd.GitBranchRename:
+		return execcmd.CheckGitName("branch", cmd.From)
+	}
+	return execcmd.CheckGitRev(cmd.From)
 }

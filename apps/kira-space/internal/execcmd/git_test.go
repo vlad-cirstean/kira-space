@@ -95,24 +95,3 @@ func TestParseGit(t *testing.T) {
 		t.Errorf("lease: %+v %v", g, err)
 	}
 }
-
-func TestParseGitState(t *testing.T) {
-	g, err := ParseGitState(strings.Fields("git -C /w/api switch -c fix main"))
-	if err != nil || g.Op != GitSwitch || g.Dir != "/w/api" || g.Branch != "fix" || g.From != "main" || !g.New || strings.Join(g.Argv, " ") != "switch -c fix main" {
-		t.Errorf("switch -c: %+v %v", g, err)
-	}
-	if g, err = ParseGitState(strings.Fields("git worktree add /w/wt_1 -b fix main")); err != nil || g.Op != GitWorktreeAdd || g.Branch != "fix" || g.From != "main" || !g.New || g.Path != "/w/wt_1" {
-		t.Errorf("worktree add -b: %+v %v", g, err)
-	}
-	if g, err = ParseGitState(strings.Fields("git worktree add /w/wt_1 fix")); err != nil || g.Branch != "fix" || g.New {
-		t.Errorf("worktree add existing: %+v %v", g, err)
-	}
-	if g, err = ParseGitState(strings.Fields("git branch -m old new")); err != nil || g.Op != GitBranchRename || g.From != "old" || g.Branch != "new" {
-		t.Errorf("branch -m: %+v %v", g, err)
-	}
-	for _, cmd := range []string{"git status", "git switch", "git worktree remove /w", "git branch -m", "git branch -m a b c"} {
-		if _, err := ParseGitState(strings.Fields(cmd)); err == nil {
-			t.Errorf("%s: accepted", cmd)
-		}
-	}
-}

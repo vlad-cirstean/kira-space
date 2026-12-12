@@ -92,9 +92,9 @@ func gitRank(key, canon string) Rank {
 
 // gitOrder is the flag's position in its verb's table: the order inside a band.
 func gitOrder(key, canon string) int {
-	groups := gitVerbFlags[key].groups
-	if i := slices.IndexFunc(groups, func(g gitGroup) bool { return g.canon == canon }); i >= 0 {
+	flags := gitVerbFlags[key]
+	if i := slices.IndexFunc(flags, func(g gitFlag) bool { return g.canon == canon }); i >= 0 {
 		return i
 	}
-	return len(groups)
+	return len(flags)
 }

@@ -207,8 +207,8 @@ func TestFieldLabels(t *testing.T) {
 			}
 		}
 	}
-	for key, tbl := range gitVerbFlags {
-		for _, g := range tbl.groups {
+	for key, flags := range gitVerbFlags {
+		for _, g := range flags {
 			if gitRank(key, g.canon) == "" {
 				t.Errorf("git %s --%s: no rank in gitRanks", key, g.canon)
 			}
