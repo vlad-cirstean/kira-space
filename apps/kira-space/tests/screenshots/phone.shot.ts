@@ -56,14 +56,14 @@ test('phone task', async ({ app, page }) => {
   await shoot(page, 'phone-task', consoleErrors);
 });
 
-test('phone needs you', async ({ app, page, server }) => {
+test('phone approvals', async ({ app, page, server }) => {
   const consoleErrors = errors(page);
   const request = phoneTaskRequest();
   server.state.replies.approvals = [request];
   await app();
   await expect(page.locator(t(`approval-item-${request.id}`))).toBeVisible();
   await still(page);
-  await shoot(page, 'phone-needs', consoleErrors);
+  await shoot(page, 'phone-approvals', consoleErrors);
 });
 
 test('phone terminal', async ({ page, server }) => {

@@ -2,7 +2,7 @@ import { BAND_RGB } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
-// The three read-only tabs against the committed ADE fixtures.
+// The read-only tabs against the committed ADE fixtures.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -13,16 +13,15 @@ test.beforeEach(async ({ app, server }, info) => {
   await app();
 });
 
-test('Need you is the landing tab: urgent items first, badge and footer', async ({ page }) => {
-  await expect(page.locator(t('needs-screen'))).toBeVisible();
-  const kinds = await page
-    .locator(t('needs-item'))
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
-  expect(kinds).toEqual(['failed', 'setup failed', 'stale merge', 'stale merge']);
-  await expect(page.locator(t('tab-needs-badge'))).toHaveText('4');
-  await expect(page.locator(t('needs-footer'))).toHaveText(
-    '10 background runs · 3 interactive sessions',
-  );
+test('Plan is the landing tab', async ({ page }) => {
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.locator(t('plan-screen'))).toBeVisible();
+});
+
+test('an unknown path such as /needs lands on Plan', async ({ page, server }) => {
+  await page.goto(`${server.url}needs`);
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.locator(t('plan-screen'))).toBeVisible();
 });
 
 test('Later lists undated tasks and opens one', async ({ page }) => {
@@ -74,7 +73,7 @@ test('Plan groups tasks by day and opens a task into its steps', async ({ page }
 });
 
 test('every tab fits the screen width', async ({ page }) => {
-  for (const tab of ['needs', 'plan', 'later']) {
+  for (const tab of ['plan', 'later', 'activity']) {
     await page.locator(t(`tab-${tab}`)).click();
     await expect(page.locator(t(`${tab}-screen`))).toBeVisible();
     const overflow = await page.evaluate(

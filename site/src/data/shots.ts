@@ -333,12 +333,12 @@ export const SHOTS: readonly ShotDef[] = [
     label: 'Phone task',
   },
   {
-    id: 'phone-needs',
-    title: 'Phone needs you',
-    alt: "Kira Space on a phone: Need You with an agent's branch request to approve or deny.",
-    caption: 'Need You. Answer an agent from the couch.',
+    id: 'phone-approvals',
+    title: 'Phone approvals',
+    alt: "Kira Space on a phone: Plan with an agent's branch request to approve or deny.",
+    caption: 'Approvals. Answer an agent from the couch.',
     icon: 'device-mobile',
-    label: 'Phone needs you',
+    label: 'Phone approvals',
   },
   {
     id: 'phone-terminal',

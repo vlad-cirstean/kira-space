@@ -103,7 +103,7 @@ test.describe('with agent input', () => {
 
   test('Release tells the server and leaves the screen', async ({ page, server }) => {
     const socket = await scriptSocket(page);
-    await page.goto(`${server.url}needs`);
+    await page.goto(`${server.url}plan`);
     await page.goto(`${server.url}terminal/9ab0`);
     await expect(page.locator(t('term-status'))).toHaveText('Live');
     await page.locator(t('term-release')).click();

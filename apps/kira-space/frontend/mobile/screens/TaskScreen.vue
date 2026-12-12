@@ -16,6 +16,7 @@ import QueryState from '@workbench/components/QueryState.vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import PermissionHint from '../components/PermissionHint.vue';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
 import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
@@ -53,6 +54,11 @@ const subtasks = computed(() =>
 );
 const needs = computed(
   () => model.value?.needs.items.filter((n) => n.taskId === taskId.value) ?? [],
+);
+const needsAgentInput = computed(
+  () =>
+    !permissions.value.agentInput &&
+    needs.value.some((n) => n.sessionId && (n.kind === 'question' || n.kind === 'stuck run')),
 );
 const issueKey = computed(() =>
   card.value?.jira && card.value.jira !== card.value.title ? card.value.jira : '',
@@ -140,6 +146,7 @@ function back(): void {
 
         <template v-if="needs.length">
           <SectionHeading :label="t('common.needsYou.status')" />
+          <PermissionHint v-if="needsAgentInput" :what="t('mobile.needs.replyOff.hint')" />
           <div
             v-for="item in needs"
             :key="item.id"

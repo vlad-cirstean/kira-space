@@ -45,11 +45,12 @@ test('empty Later and Backlog lists say so', async ({ page, app, server }) => {
 });
 
 test.describe('with write access', () => {
-  test.beforeEach(async ({ app, server }) => {
+  test.beforeEach(async ({ app, page, server }) => {
     server.state.auth = 'ok';
     server.state.permissions = { write: true, agentInput: true };
     server.state.replies.board = stuckBoard();
     await app();
+    await page.goto(`${server.url}task/T_bill`);
   });
 
   test('take over asks with a title, an explanation and Take over button and the X', async ({

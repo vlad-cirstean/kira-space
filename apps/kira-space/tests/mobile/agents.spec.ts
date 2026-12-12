@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import type { MobileServer } from './support/mockServer';
 import { openPlanCard } from './support/planCard';
 
-// Replying to an agent and taking over a run, from the Need you tab.
+// Replying to an agent and taking over a run, from the waiting task's screen.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -33,8 +33,11 @@ const waitForQuestion = (server: MobileServer, item: Locator) =>
     await expect(item).toBeVisible({ timeout: 500 });
   }).toPass();
 
+// The task screen of the branch the waiting session runs on.
+const openWaitingTask = (page: Page, server: MobileServer) => page.goto(`${server.url}task/T_auth`);
+
 test.describe('with agent input', () => {
-  test.beforeEach(async ({ app, server }) => {
+  test.beforeEach(async ({ app, page, server }) => {
     server.state.auth = 'ok';
     server.state.permissions = { write: true, agentInput: true };
     server.state.agentInputGlobal = true;
@@ -42,10 +45,11 @@ test.describe('with agent input', () => {
       { terminalId: 'term-9ab0', cwd: '~/kira-space-wts/web-app/oauth-login' },
     ];
     await app();
+    await openWaitingTask(page, server);
   });
 
   test('Reply pastes the text into the waiting session', async ({ page, server }) => {
-    const item = page.locator(t('needs-item')).filter({ hasText: 'waiting for your answer' });
+    const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
     await waitForQuestion(server, item);
     await item.locator(t('needs-reply')).click();
     await page.locator(t('reply-input')).fill('yes, run it');
@@ -59,7 +63,7 @@ test.describe('with agent input', () => {
   });
 
   test('closing a reply with text asks before discarding it', async ({ page, server }) => {
-    const item = page.locator(t('needs-item')).filter({ hasText: 'waiting for your answer' });
+    const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
     await waitForQuestion(server, item);
     await item.locator(t('needs-reply')).click();
     await page.locator(t('reply-input')).fill('yes, run it');
@@ -80,11 +84,12 @@ test('without agent input a waiting agent shows the hint, not Reply', async ({
     { terminalId: 'term-9ab0', cwd: '~/kira-space-wts/web-app/oauth-login' },
   ];
   await app();
+  await openWaitingTask(page, server);
   await waitForQuestion(
     server,
-    page.locator(t('needs-item')).filter({ hasText: 'waiting for your answer' }),
+    page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' }),
   );
-  await expect(page.locator(t('permission-hint'))).toBeVisible();
+  await expect(page.locator(`${t('task-screen')} ${t('permission-hint')}`)).toBeVisible();
   await expect(page.locator(t('needs-reply'))).toHaveCount(0);
 });
 

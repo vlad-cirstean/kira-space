@@ -41,8 +41,8 @@ test('contract: approval lands on the app and shows the three tabs', async ({
   await expect(page.locator(t('pair-waiting'))).toBeVisible();
   server.resolvePair('approve');
   await expect(page.locator(t('app-shell'))).toBeVisible();
-  await expect(page).toHaveURL(/\/needs$/);
-  for (const tab of ['needs', 'plan', 'later'])
+  await expect(page).toHaveURL(/\/plan$/);
+  for (const tab of ['later', 'plan', 'activity'])
     await expect(page.locator(t(`tab-${tab}`))).toBeVisible();
 });
 

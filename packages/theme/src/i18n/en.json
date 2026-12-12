@@ -6883,12 +6883,6 @@
       }
     },
     "needs": {
-      "list": {
-        "empty": "Nothing needs you"
-      },
-      "loadError": {
-        "error": "Couldn’t load the board."
-      },
       "replyOff": {
         "hint": "Replying to agents is off for this phone."
       },
@@ -10785,9 +10779,6 @@
       },
       "nameFailed": {
         "label": "{name} · failed"
-      },
-      "needYou": {
-        "label": "Need you"
       },
       "notes": {
         "label": "Notes"

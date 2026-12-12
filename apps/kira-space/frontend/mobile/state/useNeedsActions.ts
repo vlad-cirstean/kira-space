@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from './auth';
 import { newIntentKey, useAdeWrites } from './useAdeWrites';
 
-/** Reply and take-over state for a needs item: Need you and the task detail show the same two. */
+/** Reply and take-over state for a needs item: the task detail shows both. */
 export function useNeedsActions() {
   const { permissions } = storeToRefs(useAuthStore());
   const writes = useAdeWrites();

@@ -107,7 +107,7 @@ A step with a `review` block waits for you instead of running an agent. Put it a
 
 `send_to` is `implementer` or `new`. `implementer` resumes the session of an earlier agent step, with its agent. `new` starts a review agent that keeps its own session across rounds. The optional `implementer` key names that step. Empty means the nearest earlier agent step. A review step takes no `prompt`, `allowed_tools` or smart script. `timeout` stays required.
 
-The run enters the `review` state and the board shows **Waiting for review** and a **Review** item in Needs you. Open **Review code**, comment on the diff, then pick **Send to agent** in the **Workflow review** tab. The tab also holds the route and the finish buttons.
+The run enters the `review` state and the board shows **Waiting for review** and a **Review** button on the step line. Open **Review code**, comment on the diff, then pick **Send to agent** in the **Workflow review** tab. The tab also holds the route and the finish buttons.
 
 A comment is a **Change** or a **Question**. One send is one headless round. The agent answers each open comment with `state` action `review.reply` and may commit. An answered comment turns **Addressed**. Reopen one and send again for another round. A round runs one at a time. A round resumed on the `implementer` runs with that step's `allowed_tools` plus `state` action `review.reply`, so list `Edit` there if answers may change files. A `new` agent gets no `allowed_tools` list.
 

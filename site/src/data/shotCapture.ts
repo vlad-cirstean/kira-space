@@ -93,7 +93,7 @@ export const SHOT_CAPTURE = {
   // Phone app
   'phone-plan': { kind: 'phone' },
   'phone-task': { kind: 'phone' },
-  'phone-needs': { kind: 'phone' },
+  'phone-approvals': { kind: 'phone' },
   'phone-terminal': { kind: 'phone' },
   'phone-activity': { kind: 'phone' },
   // Temporary variables

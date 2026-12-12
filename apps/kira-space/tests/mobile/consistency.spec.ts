@@ -38,7 +38,8 @@ test('the reply sheet buttons are at least 44px tall', async ({ page, server, ap
     { terminalId: 'term-9ab0', cwd: '~/kira-space-wts/web-app/oauth-login' },
   ];
   await app();
-  const item = page.locator(t('needs-item')).filter({ hasText: 'waiting for your answer' });
+  await page.goto(`${server.url}task/T_auth`);
+  const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
   await waitForQuestion(server, item);
   await item.locator(t('needs-reply')).click();
   for (const id of ['reply-close', 'reply-send']) {
@@ -47,18 +48,12 @@ test('the reply sheet buttons are at least 44px tall', async ({ page, server, ap
   }
 });
 
-test('empty Needs and Plan screens render the shared empty state', async ({
-  page,
-  server,
-  app,
-}) => {
+test('the empty Plan screen renders the shared empty state', async ({ page, server, app }) => {
   server.state.auth = 'ok';
   const board = JSON.parse(
     readFileSync(resolve(__dirname, '../fixtures/ade-v2/board.json'), 'utf8'),
   ) as { tasks: unknown[]; branches: unknown[] };
   server.state.replies.board = { ...board, tasks: [], branches: [] };
   await app();
-  await expect(page.locator(`${t('needs-empty')}[data-slot="empty-state"]`)).toBeVisible();
-  await page.locator(t('tab-plan')).click();
   await expect(page.locator(`${t('plan-empty')}[data-slot="empty-state"]`)).toBeVisible();
 });

@@ -45,9 +45,7 @@ test.describe('paired phone', () => {
     await expect(ctrl).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('Needs badges and Plan chips render the shared pieces', async ({ page }) => {
-    await expect(page.locator(`${t('needs-item')} [data-slot="badge"]`).first()).toBeVisible();
-    await page.locator(t('tab-plan')).click();
+  test('Plan chips render the shared pieces', async ({ page }) => {
     await expect(page.locator(`${t('plan-task')} [data-slot="badge"]`).first()).toBeVisible();
   });
 
@@ -60,7 +58,6 @@ test.describe('paired phone', () => {
 });
 
 for (const [tab, route, screen] of [
-  ['tab-needs', '**/api/ade/board', 'needs-screen'],
   ['tab-plan', '**/api/ade/board', 'plan-screen'],
   ['tab-later', '**/api/ade/board', 'later-screen'],
 ] as const) {
@@ -79,7 +76,7 @@ for (const [tab, route, screen] of [
       await r.continue();
     });
     await app();
-    if (tab !== 'tab-needs') await page.locator(t(tab)).click();
+    await page.locator(t(tab)).click();
     await expect(page.locator(`${t(screen)} .animate-spin`)).toBeVisible();
     await expect(page.locator(`${t(screen)} p`)).toHaveCount(0);
     release();

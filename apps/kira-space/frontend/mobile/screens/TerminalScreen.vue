@@ -129,7 +129,7 @@ function sendCompose(): void {
 function leave(): void {
   remote.release();
   if (window.history.length > 1) router.back();
-  else void router.replace('/needs');
+  else void router.replace('/plan');
 }
 </script>
 
