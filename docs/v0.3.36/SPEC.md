@@ -15,6 +15,7 @@ owner request.
 Owner 2026-12-12 (standing for P886 to P890): keep it simple. Every plan weighs the simpler, more flexible
 solution first and names what it deleted or avoided adding; fewer concepts, fewer states, fewer config knobs. Kira
 records and shows, the orchestrator decides.
+Owner 2026-12-12 (standing for P886 to P890): every user-visible change ships on desktop and mobile; each plan names the phone surface and its phone spec, or says why there is none. P886 covers the rail and timeline (done in its plan); P887 Part 1 playbooks are desktop-edited and the phone shows the picked workflow name; P888 needs-the-orchestrator state, waiting-for-orchestrator and needs-you on the phone; P889 removals on the phone; P890 reminder visible on the phone if shown in the session.
 
 | # | Phase | Status |
 |---|-------|--------|
