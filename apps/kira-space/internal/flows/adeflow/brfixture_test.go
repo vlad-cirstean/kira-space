@@ -30,8 +30,6 @@ type brFixture struct {
 	api  string
 	web  string
 	task adewire.Task
-	// gitSessions counts the git-scope sessions agentCreate opened.
-	gitSessions int
 }
 
 // newBRFixture registers api and web and makes a task on both (or api alone).

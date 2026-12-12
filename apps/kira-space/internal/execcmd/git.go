@@ -13,11 +13,10 @@ import (
 // ParseGitState classifies.
 
 var (
-	reGitRev   = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
-	reGitLines = regexp.MustCompile(`^\d{1,6}(,\d{1,6})?$`)
-	reGitName  = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*$`)
-	reGitPush  = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*(:[A-Za-z0-9_][A-Za-z0-9._/-]*)?$`)
-	reGitSha   = regexp.MustCompile(`^[0-9a-fA-F]{4,64}$`)
+	reGitRev  = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
+	reGitName = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*$`)
+	reGitPush = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._/-]*(:[A-Za-z0-9_][A-Za-z0-9._/-]*)?$`)
+	reGitSha  = regexp.MustCompile(`^[0-9a-fA-F]{4,64}$`)
 )
 
 // GitOp names the shape of one classified git command; ade gates and reconciles by it. Switch,
@@ -131,8 +130,6 @@ type gitArgs struct {
 
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
 
-func (a gitArgs) hasAny(names ...string) bool { return slices.ContainsFunc(names, a.has) }
-
 func (a gitArgs) val(n string) string {
 	if v := a.f[n]; len(v) > 0 {
 		return v[len(v)-1]
@@ -181,41 +178,12 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string) (gitArgs, error) 
 			a.pos = append(a.pos, s)
 			continue
 		}
-		if c, ok := t.bools[s]; ok {
-			if err := take(s, c); err != nil {
-				return a, err
-			}
-			a.f[c] = append(a.f[c], "")
-			g.record(s, c, false, false)
-			continue
+		n, err := t.option(&a, g, verb, args, i, take)
+		if err != nil {
+			return a, err
 		}
-		name, val, hasVal := s, "", false
-		if strings.HasPrefix(s, "--") {
-			name, val, hasVal = strings.Cut(s, "=")
-		}
-		if c, ok := t.opts[name]; ok {
-			if err := take(name, c); err != nil {
-				return a, err
-			}
-			a.f[c] = append(a.f[c], val)
-			g.record(s, c, false, hasVal)
-			continue
-		}
-		if c, ok := t.vals[name]; ok {
-			if err := take(name, c); err != nil {
-				return a, err
-			}
-			if !hasVal {
-				if i+1 >= len(args) {
-					return a, gitRefuse("git %s: %s needs a value", verb, name)
-				}
-				i++
-				val = args[i]
-				g.record(s, c, true, false)
-			} else {
-				g.record(s, c, false, true)
-			}
-			a.f[c] = append(a.f[c], val)
+		if n > 0 {
+			i += n - 1
 			continue
 		}
 		if hint := t.splitHint(s); hint != "" {
@@ -224,6 +192,52 @@ func (t gitFlags) parse(g *GitCmd, verb string, args []string) (gitArgs, error) 
 		return a, gitRefuse("git %s: option %s is not supported; see the git grammar in the exec tool", verb, s)
 	}
 	return a, nil
+}
+
+// option consumes the flag at args[i] into a and returns how many words it took; 0 when the flag is
+// unknown.
+func (t gitFlags) option(a *gitArgs, g *GitCmd, verb string, args []string, i int, take func(s, c string) error) (int, error) {
+	s := args[i]
+	if c, ok := t.bools[s]; ok {
+		if err := take(s, c); err != nil {
+			return 0, err
+		}
+		a.f[c] = append(a.f[c], "")
+		g.record(s, c, false, false)
+		return 1, nil
+	}
+	name, val, hasVal := s, "", false
+	if strings.HasPrefix(s, "--") {
+		name, val, hasVal = strings.Cut(s, "=")
+	}
+	if c, ok := t.opts[name]; ok {
+		if err := take(name, c); err != nil {
+			return 0, err
+		}
+		a.f[c] = append(a.f[c], val)
+		g.record(s, c, false, hasVal)
+		return 1, nil
+	}
+	c, ok := t.vals[name]
+	if !ok {
+		return 0, nil
+	}
+	if err := take(name, c); err != nil {
+		return 0, err
+	}
+	n := 1
+	if !hasVal {
+		if i+1 >= len(args) {
+			return 0, gitRefuse("git %s: %s needs a value", verb, name)
+		}
+		val = args[i+1]
+		n = 2
+		g.record(s, c, true, false)
+	} else {
+		g.record(s, c, false, true)
+	}
+	a.f[c] = append(a.f[c], val)
+	return n, nil
 }
 
 // gitVerbFlags maps each exec git verb key to its accepted flags; the agent grammar derives
@@ -282,13 +296,13 @@ func renderGit(argv []string, _ RenderCtx) (Result, error) {
 
 // ParseGit classifies one exec git argv (argv[0] is git): network verbs only.
 func ParseGit(argv []string) (GitCmd, error) {
-	return parseGitArgv(argv, gitExecDispatch)
+	return parseGitArgv(argv, gitExecRoute)
 }
 
 // ParseGitState classifies a git argv Kira builds for a state action: worktree add, switch,
 // branch -m. Agent argv never reaches it.
 func ParseGitState(argv []string) (GitCmd, error) {
-	return parseGitArgv(argv, gitStateDispatch)
+	return parseGitArgv(argv, gitStateRoute)
 }
 
 func parseGitArgv(argv []string, dispatch func(*GitCmd, []string) error) (GitCmd, error) {
@@ -339,7 +353,7 @@ const (
 	gitBookkeepText = "git %s changes branches or worktrees: use state worktree.add, branch.switch or branch.rename; Kira tracks branches and worktrees only from state"
 )
 
-func gitExecDispatch(g *GitCmd, rest []string) error {
+func gitExecRoute(g *GitCmd, rest []string) error {
 	switch v := g.Verb; {
 	case slices.Contains([]string{"config", "credential", "credential-store", "credential-cache", "credential-manager", "credential-osxkeychain", "credential-manager-core"}, v):
 		return credential("git", "git "+v)
@@ -381,7 +395,7 @@ func gitBranchBookkeeping(rest []string) bool {
 	return positional
 }
 
-func gitStateDispatch(g *GitCmd, rest []string) error {
+func gitStateRoute(g *GitCmd, rest []string) error {
 	switch g.Verb {
 	case "worktree":
 		return gitWorktree(g, rest)

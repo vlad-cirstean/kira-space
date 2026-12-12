@@ -253,27 +253,3 @@ func TestGitBashChange(t *testing.T) {
 		f.app.Contract(t, gitScenario, "AdeTaskService.Board#missing", []adewire.Branch{f.row(t)}, adoptMask)
 	})
 }
-
-// rawLines is the raw view's lines: tokens joined, a break before each wrapped token.
-func rawLines(v *execcmd.View) []string {
-	var out []string
-	var cur strings.Builder
-	for i, tk := range v.Tokens {
-		if tk.Wrap {
-			out = append(out, cur.String())
-			cur.Reset()
-		} else if i > 0 && !tk.Join {
-			cur.WriteByte(' ')
-		}
-		cur.WriteString(tk.Text)
-	}
-	return append(out, cur.String())
-}
-
-func fieldOrder(v *execcmd.View) string {
-	ids := make([]string, len(v.Fields))
-	for i, f := range v.Fields {
-		ids[i] = f.ID
-	}
-	return strings.Join(ids, " ")
-}

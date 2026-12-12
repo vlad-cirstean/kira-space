@@ -44,7 +44,7 @@ func cloneSource(raw string) (host, repo string, err error) {
 		return "", "", gitRefuse("clone URL %q is not accepted", raw)
 	}
 	if strings.Contains(raw, "://") {
-		u, perr := url.Parse(raw)
+		u, perr := url.ParseRequestURI(raw)
 		if perr != nil || u.Hostname() == "" {
 			return "", "", gitRefuse("clone URL %q is not accepted", raw)
 		}

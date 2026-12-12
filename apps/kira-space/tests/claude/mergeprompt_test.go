@@ -31,7 +31,7 @@ func TestAdeMergePrompt(t *testing.T) {
 	prompt := llmprompts.AdeMergePrompt.Text(llmprompts.Defaults(), llmprompts.MergeVars{
 		Repo: "api", Branch: "feat/work", Target: "develop", Remote: "origin", Push: true,
 	})
-	step := "  - id: two\n    name: two\n    kind: agent\n    runs_on: each repo\n    timeout: 8m\n    prompt: |\n"
+	step := "  - id: two\n    name: two\n    kind: agent\n    runs_on: each repo\n    timeout: 8m\n    allowed_tools: [\"Bash\"]\n    prompt: |\n"
 	for _, line := range strings.Split(prompt, "\n") {
 		step += "      " + line + "\n"
 	}
