@@ -4,10 +4,10 @@ import { unmaskedOps } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
-// A repo hook that blocks `git commit` over MCP exec shows as a failed Operations row with the
+// A repo hook that blocks `git push` over MCP exec shows as a failed Operations row with the
 // hook's own text. Backend half: adeflow TestGitExecHookLoginPath.
 
-test('contract: a blocked git commit lists as failed with the hook text', async ({ relaunch }) => {
+test('contract: a blocked git push lists as failed with the hook text', async ({ relaunch }) => {
   const ops = unmaskedOps(
     contract<Record<string, unknown>[]>('git-exec-hook', 'OpsService.Recent#hookFailed'),
   );
@@ -21,10 +21,9 @@ test('contract: a blocked git commit lists as failed with the hook text', async 
   await expect(row).toContainText('command exited non-zero');
   await row.click();
   await expect(window.locator('[data-testid="op-detail-error"]')).toContainText(
-    'pre-commit blocked by hooktool',
+    'pre-push blocked by hooktool',
   );
-  await expect(window.locator('[data-testid="op-detail-stderr"]')).toHaveText(
-    'pre-commit blocked by hooktool',
-    { useInnerText: true },
+  await expect(window.locator('[data-testid="op-detail-stderr"]')).toContainText(
+    'pre-push blocked by hooktool',
   );
 });

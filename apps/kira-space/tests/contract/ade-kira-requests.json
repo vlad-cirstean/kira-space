@@ -21,7 +21,7 @@
         "kind": "message",
         "request": "rebase",
         "taskId": "<masked>",
-        "text": "Kira asks you to rebase feat/a.\n\nRebase feat/a (repo api) onto main:\n1. In <home>/kira-space-wts/api/<wt>: git fetch origin, then git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.\n\nDo the work with your own tools, then answer with state message.send to kira.",
+        "text": "Kira asks you to rebase feat/a.\n\nRebase feat/a (repo api) onto main:\n1. In <home>/kira-space-wts/api/<wt>: exec: git fetch origin, then in Bash: git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.\n\nDo the work with your own tools, then answer with state message.send to kira.",
         "to": "orchestrator"
       }
     ],

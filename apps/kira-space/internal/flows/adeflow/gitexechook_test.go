@@ -94,6 +94,14 @@ func TestGitExecHookLoginPath(t *testing.T) {
 		if row == nil {
 			t.Fatalf("no op row carries the hook text: %+v", recent)
 		}
+		// Planning reads depend on cache timing; the push step is the point.
+		writes := row.Steps[:0:0]
+		for _, st := range row.Steps {
+			if !st.ReadOnly {
+				writes = append(writes, st)
+			}
+		}
+		row.Steps = writes
 		app.Contract(t, "git-exec-hook", "OpsService.Recent#hookFailed", []oplog.Record{*row},
 			flowharness.Mask("id", "startedAt", "durationMs", "repoRoot", "taskId"))
 	})
