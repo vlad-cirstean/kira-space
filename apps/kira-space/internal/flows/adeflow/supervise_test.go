@@ -1,0 +1,147 @@
+package adeflow_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/terminal"
+	"github.com/kirathecat/kira-studio/internal/testx"
+)
+
+// kira requests and supervision. Contract ade-kira-requests: tests/ui/ade-v2-kira-requests.spec.ts
+// reads these.
+const krScenario = "ade-kira-requests"
+
+var krMask = flowharness.Mask("id", "taskId", "branchId", "sessionId", "at", "deliveredAt", "addedAt", "createdAt",
+	"updatedAt", "startedAt", "finishedAt", "runId", "codeRepoId", "parentId", "branchIds", "fromTaskId")
+
+// crashAgent is a TUI orchestrator that waits for hold, then exits non-zero.
+func crashAgent(hold string) fakeagent.Action {
+	one := 1
+	return fakeagent.Action{WaitFile: hold, Exit: &one}
+}
+
+// supFixture is a task with an orchestrator TUI launched by StartAdHoc; restarts open in a window
+// the test stands in for.
+type supFixture struct {
+	*tlFixture
+	repoID string
+	branch adewire.Branch
+	mu     sync.Mutex
+	opened []string
+}
+
+func newSupFixture(t *testing.T, actions []fakeagent.Action) *supFixture {
+	t.Helper()
+	app := flowharness.New(t, flowharness.WithTrackerGrace(300*time.Millisecond))
+	claude(app, map[string][]fakeagent.Action{"*": actions})
+	saveWorkflow(t, app, "manual", flowYAML("manual", "  - id: ship\n    name: Ship\n    kind: manual\n"))
+	f := &supFixture{tlFixture: &tlFixture{app: app}}
+	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "api"))
+	rec := importRepo(t, f.app, repo.Dir)
+	f.repoID = rec.ID
+	task := createTask(t, f.app, "Supervised", "manual", rec.ID)
+	f.task = task
+	f.orch = agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
+	row := branchOf(t, board(t, f.app), task.ID, rec.ID)
+	br, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-sup"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.branch = br
+	f.app.W.AdeBoard.SetLaunchOpener(func(_ context.Context, l adewire.Launch, _, _ string) error {
+		_, err := f.app.W.Terminal.Open(terminal.OpenArgs{
+			TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: sessionWindow,
+			Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
+		})
+		f.mu.Lock()
+		f.opened = append(f.opened, l.TerminalID)
+		f.mu.Unlock()
+		return err
+	})
+	return f
+}
+
+func (f *supFixture) start(t *testing.T) adewire.Launch {
+	t.Helper()
+	l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: f.branch.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, f.app, l)
+	waitSession(t, f.app, l.SessionID, "running")
+	return l
+}
+
+func (f *supFixture) restarts(t *testing.T) []adewire.TimelineEvent {
+	var out []adewire.TimelineEvent
+	for _, e := range f.timeline(t).Events {
+		if e.Kind == adewire.EventRestart {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func (f *supFixture) openedCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.opened)
+}
+
+// Four crashes in a row: three restarts, each logged, then the task needs the user.
+func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold), crashAgent(hold), crashAgent(hold), crashAgent(hold)})
+	f.start(t)
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, 60*time.Second, func() bool { return taskByID(t, f.app, f.task.ID).NeedsYou })
+	evs := f.restarts(t)
+	if len(evs) != 3 || evs[0].Attempt != 1 || evs[2].Attempt != 3 {
+		t.Fatalf("restart events = %+v, want attempts 1..3", evs)
+	}
+	if n := f.openedCount(); n != 3 {
+		t.Fatalf("window opened %d restarts, want 3", n)
+	}
+	var last adewire.TimelineEvent
+	for _, e := range f.timeline(t).Events {
+		if e.Kind == adewire.EventMessage {
+			last = e
+		}
+	}
+	if last.To != "user" || last.Actor.Role != "kira" {
+		t.Fatalf("last message = %+v, want Kira to the user", last)
+	}
+	f.app.Contract(t, krScenario, "Timeline#restarts", f.timeline(t), krMask)
+}
+
+// A clean turn end after a restart resets the counter.
+func TestOrchestratorCleanTurnResetsRestarts(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold), {WaitFile: filepath.Join(t.TempDir(), "never")}})
+	f.start(t)
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, 30*time.Second, func() bool { return f.openedCount() == 1 })
+	testx.WaitUntil(t, waitFor, func() bool { return taskByID(t, f.app, f.task.ID).Orchestrator.Restarts == 1 })
+	f.mu.Lock()
+	term := f.opened[0]
+	f.mu.Unlock()
+	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventPrompt})
+	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventTurnEnd})
+	testx.WaitUntil(t, waitFor, func() bool { return taskByID(t, f.app, f.task.ID).Orchestrator.Restarts == 0 })
+}

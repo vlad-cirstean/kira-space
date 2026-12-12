@@ -562,10 +562,10 @@ var AdeRebasePrompt = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeRebasePrompt.usedBy.body",
 	Default: `{{if .Stack}}Rebase {{(index .Stack 0).Name}} (repo {{.Repo}}) onto {{.Onto}}{{if gt (len .Stack) 1}}, then restack branches built on it{{end}}:
 {{range $i, $s := .Stack}}{{inc $i}}. In {{$s.Worktree}}: {{if $i}}git rebase {{if $.Autostash}}--autostash {{end}}--onto {{$s.ParentName}} {{$s.ParentBefore}}
-{{else}}{{if $.Remote}}git fetch {{$.Remote}}, then {{end}}git rebase {{if $.Autostash}}--autostash {{end}}{{$s.ParentRef}}
+{{else}}{{if $.Remote}}exec: git fetch {{$.Remote}}, then in Bash: {{end}}git rebase {{if $.Autostash}}--autostash {{end}}{{$s.ParentRef}}
 {{end}}{{end}}{{if .Review}}Do not modify {{.Review}}.
 {{end}}Resolve conflicts by editing files, then git add and git rebase --continue.
-{{if .Push}}Then push each rebased branch with git push --force-with-lease.{{else}}Do not push.{{end}}{{end}}`,
+{{if .Push}}Then push each rebased branch through exec: git push --force-with-lease.{{else}}Do not push.{{end}}{{end}}`,
 }, RebaseVars{
 	Repo: "kira-space", Onto: "origin/main", Remote: "origin", Autostash: true,
 	Stack: []RebaseStackVar{

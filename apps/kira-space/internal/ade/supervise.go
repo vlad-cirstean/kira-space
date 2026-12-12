@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
@@ -57,9 +58,11 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 		return
 	}
 	taskID := rec.TaskID
+	// The window opens the terminal, which takes the task lock: hold it only to prepare.
 	mu := b.taskMu(taskID)
 	mu.Lock()
-	defer mu.Unlock()
+	unlock := sync.OnceFunc(mu.Unlock)
+	defer unlock()
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return
@@ -86,6 +89,7 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 	ctx := context.Background()
 	pa := PrepareArgs{TaskID: taskID, BranchID: rec.BranchID, Cwd: rec.Cwd, Provider: rec.Provider, Message: b.restartBrief(tc, n, reason)}
 	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opRestart, "", "", nil)
+	unlock()
 	if err == nil {
 		if err = open(ctx, launch, taskID, rec.BranchID); err != nil {
 			tr.Abort(launch.TerminalID)

@@ -677,7 +677,7 @@ reviewTest('contract: forward review comments', async ({ relaunch }) => {
   const forwarded = () =>
     control.log().filter((e) => e.channel === IPC.adeTaskForwardReviewComments);
   await expect.poll(forwarded).toHaveLength(1);
-  expect(Object.keys(args)).toEqual(Object.keys(forwarded()[0]?.args as object));
+  expect(Object.keys(args).sort()).toEqual(Object.keys(forwarded()[0]?.args as object).sort());
   expect(forwarded()[0]?.args).toEqual({ branchId: target.branchId, approve: false });
   await expect(button).toHaveText('Send to the orchestrator · 0');
 });

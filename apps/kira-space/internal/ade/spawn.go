@@ -69,34 +69,48 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 		note = "The model was not checked: " + agent.Label() + " could not list its models."
 	}
 
-	mu := b.taskMu(call.TaskID)
-	mu.Lock()
-	defer mu.Unlock()
-	tc, err := b.spaceCtx(call.TaskID)
-	if err != nil {
-		return agentmcp.LaunchAgentResult{}, err
+	// The window opens the terminal, which takes the task lock: prepare under it, open without.
+	type prepared struct {
+		tc     *taskCtx
+		sb     model.AdeTaskBranch
+		cwd    string
+		launch adewire.Launch
 	}
-	sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
-	if err != nil {
-		return agentmcp.LaunchAgentResult{}, err
-	}
-	for _, rec := range sessions {
-		if sessionName(rec) == args.Name {
-			return agentmcp.LaunchAgentResult{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
+	prep, err := func() (prepared, error) {
+		mu := b.taskMu(call.TaskID)
+		mu.Lock()
+		defer mu.Unlock()
+		tc, err := b.spaceCtx(call.TaskID)
+		if err != nil {
+			return prepared{}, err
 		}
-	}
-	sb, cwd, err := b.agentTarget(ctx, tc, args)
+		sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
+		if err != nil {
+			return prepared{}, err
+		}
+		for _, rec := range sessions {
+			if sessionName(rec) == args.Name {
+				return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
+			}
+		}
+		sb, cwd, err := b.agentTarget(ctx, tc, args)
+		if err != nil {
+			return prepared{}, err
+		}
+		pa := PrepareArgs{
+			TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
+			Name: args.Name, Model: mdl, Effort: effort,
+		}
+		launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn, "", "", nil)
+		if err != nil {
+			return prepared{}, toolErrOf(err)
+		}
+		return prepared{tc, sb, cwd, launch}, nil
+	}()
 	if err != nil {
 		return agentmcp.LaunchAgentResult{}, err
 	}
-	pa := PrepareArgs{
-		TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
-		Name: args.Name, Model: mdl, Effort: effort,
-	}
-	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn, "", "", nil)
-	if err != nil {
-		return agentmcp.LaunchAgentResult{}, toolErrOf(err)
-	}
+	tc, sb, cwd, launch := prep.tc, prep.sb, prep.cwd, prep.launch
 	if err := open(ctx, launch, tc.task.ID, sb.ID); err != nil {
 		tr.Abort(launch.TerminalID)
 		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("The window did not open the agent: " + err.Error())

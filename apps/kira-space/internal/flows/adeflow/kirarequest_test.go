@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -199,4 +200,54 @@ func TestKiraRequestStackConflictAbort(t *testing.T) {
 	if err := f.app.W.AdeTask.AbortRebase(ctx, adewire.BranchArgs{BranchID: b.ID}); err == nil {
 		t.Fatal("a second AbortRebase succeeded with nothing in progress")
 	}
+}
+
+// startOrchestrator launches the task's orchestrator TUI on br and opens its terminal.
+func (f *rbFx) startOrchestrator(t *testing.T, br adewire.Branch) adewire.Launch {
+	t.Helper()
+	l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, f.app, l)
+	waitSession(t, f.app, l.SessionID, "running")
+	return l
+}
+
+// A queued request waits, then goes to the orchestrator with its brief when it starts.
+func TestKiraRequestDeliveredOnStart(t *testing.T) {
+	f, task, br := newRbFx(t)
+	f.waitBoardBehind(t, task.ID, 1)
+	f.ask(t, br, adewire.AskArgs{})
+	f.app.Contract(t, krScenario, "Board#waiting", taskOf(t, board(t, f.app), task.ID).Orchestrator)
+	f.startOrchestrator(t, br)
+	testx.WaitUntil(t, waitFor, func() bool {
+		evs := requestEvents(t, f, task.ID)
+		return len(evs) == 1 && evs[0].DeliveredAt != 0
+	})
+	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.Waiting != 0 {
+		t.Fatalf("orchestrator = %+v, want no waiting request", o)
+	}
+	tl, err := f.app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.app.Contract(t, krScenario, "Timeline#requests", tl, krMask)
+}
+
+// A request made while the orchestrator's turn is open goes in at the turn end.
+func TestKiraRequestDeliveredAtTurnEnd(t *testing.T) {
+	f, task, br := newRbFx(t)
+	f.waitBoardBehind(t, task.ID, 1)
+	l := f.startOrchestrator(t, br)
+	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventPrompt})
+	f.ask(t, br, adewire.AskArgs{})
+	if evs := requestEvents(t, f, task.ID); len(evs) != 1 || evs[0].DeliveredAt != 0 {
+		t.Fatalf("request events = %+v, want one waiting for the turn end", evs)
+	}
+	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
+	testx.WaitUntil(t, waitFor, func() bool {
+		evs := requestEvents(t, f, task.ID)
+		return len(evs) == 1 && evs[0].DeliveredAt != 0
+	})
 }
