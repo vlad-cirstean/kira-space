@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
+import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Progress } from '@theme/components/ui/progress';
 import { t } from '@theme/i18n';
@@ -56,7 +57,11 @@ const nameTone = (s: TimelineStep): string => {
     </SectionHeading>
     <ol
       class="m-0 list-none p-0"
-      :class="depth === 0 ? 'flex flex-col' : 'flex flex-wrap content-start items-start gap-1'"
+      :class="
+        depth === 0
+          ? 'flex flex-col'
+          : 'grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1'
+      "
       :aria-label="t('space.ade.workflows.tabs.steps.label')"
       :data-testid="depth === 0 ? 'ade-step-rail' : 'ade-step-rail-sub'"
     >
@@ -69,7 +74,7 @@ const nameTone = (s: TimelineStep): string => {
                 'grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 px-1.5',
                 s.mark === 'current' ? 'rounded-kira bg-field ring-1 ring-inset ring-info/25' : '',
               ]
-            : 'flex min-w-32 max-w-72 flex-auto @max-2xl:max-w-none'
+            : 'flex'
         "
         :aria-current="s.mark === 'current' ? 'step' : undefined"
         data-testid="ade-step-rail-item"
@@ -203,21 +208,22 @@ const nameTone = (s: TimelineStep): string => {
           </span>
           <span :class="rowMeta">{{ pathOf(i) }}</span>
           <span
-            class="text-kira-md break-words"
+            class="line-clamp-2 text-kira-md break-words"
             :class="nameTone(s)"
             data-testid="ade-step-rail-name"
             >{{
               s.name
             }}</span
           >
-          <span
-            v-if="s.reason"
-            class="col-start-3 text-kira-sm break-words"
-            :class="s.mark === 'failed' ? 'text-error' : 'text-muted-foreground'"
-            >{{
-              s.reason
-            }}</span
-          >
+          <TextTooltip v-if="s.reason" :text="s.reason">
+            <span
+              class="col-start-3 line-clamp-1 text-kira-sm break-words"
+              :class="s.mark === 'failed' ? 'text-error' : 'text-muted-foreground'"
+              >{{
+                s.reason
+              }}</span
+            >
+          </TextTooltip>
         </div>
       </li>
     </ol>
