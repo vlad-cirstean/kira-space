@@ -68,7 +68,7 @@ func TestRealClaudeSettingsUntouched(t *testing.T) {
 	t.Run("terminal agent session", func(t *testing.T) {
 		const id = "settings-agent"
 		mark := f.Events.Mark()
-		f.openAgent(t, id, f.repo.Dir, "claude --model haiku")
+		f.openAgent(t, id, f.repo.Dir, "claude --model "+claudeModel)
 		f.waitAgentEvent(t, mark, id, "SessionStart", 60*time.Second)
 		time.Sleep(2 * time.Second)
 		f.typeLine(t, id, "Reply with the single word pong.")
@@ -118,7 +118,7 @@ func TestRealClaudeSettingsUntouched(t *testing.T) {
 		if _, err := f.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 			Name: "settings-lint", Kind: scripts.KindSmart, Color: "blue", UseAdeDir: true,
 			Command: "Call state with action step.finish and args status done.",
-			Smart:   &scripts.Smart{Model: "haiku", MaxBudgetUSD: 0.05, Timeout: "3m", Tools: []string{"Read"}},
+			Smart:   &scripts.Smart{Model: claudeModel, MaxBudgetUSD: 0.25, Timeout: "3m", Tools: []string{"Read"}},
 		}}); err != nil {
 			t.Fatal(err)
 		}

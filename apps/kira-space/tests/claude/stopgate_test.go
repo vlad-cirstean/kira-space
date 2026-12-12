@@ -16,7 +16,6 @@ var allowDraft = map[string]string{".claude/settings.json": `{"permissions":{"al
 // TestAdeStopGate stops a step session with its step open: Kira answers the Stop with the gate, the
 // agent finishes the step, and the orchestrator receives one forwarded message with the finish.
 func TestAdeStopGate(t *testing.T) {
-	t.Setenv("ANTHROPIC_MODEL", "sonnet")
 	f := newAdeFixture(t, allowDraft)
 	task := f.orchestratorTask(t, "Real stop gate")
 	orch, orchMark := f.openOrchestrator(t, task, "feat/real-stop-gate")

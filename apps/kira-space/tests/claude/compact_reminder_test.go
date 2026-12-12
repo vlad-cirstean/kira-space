@@ -36,7 +36,6 @@ func randMarker(t *testing.T, prefix string) string {
 // compacted SessionStart with into its context.
 func TestCompactReminder(t *testing.T) {
 	app := newRealApp(t)
-	t.Setenv("ANTHROPIC_MODEL", "sonnet")
 	marker := randMarker(t, "reminder-")
 	settings, env := listener(t, func(ev harness.AgentEvent) string {
 		if ev.Event == harness.EventSessionStart && ev.Source == "compact" {
@@ -52,7 +51,7 @@ func TestCompactReminder(t *testing.T) {
 	}
 	id[6], id[8] = id[6]&0x0f|0x40, id[8]&0x3f|0x80
 	session := fmt.Sprintf("%x-%x-%x-%x-%x", id[:4], id[4:6], id[6:8], id[8:10], id[10:])
-	flags := []string{"--model", "sonnet", "--settings", settings, "--tools", ""}
+	flags := []string{"--settings", settings, "--tools", ""}
 
 	app.claudeP(t, dir, env, "Remember the word pineapple. Reply: ok.", append([]string{"--session-id", session}, flags...)...)
 	app.claudeP(t, dir, env, "/compact", append([]string{"--resume", session}, flags...)...)
@@ -66,7 +65,6 @@ func TestCompactReminder(t *testing.T) {
 // and stops when the next Stop is answered with nothing.
 func TestStopGate(t *testing.T) {
 	app := newRealApp(t)
-	t.Setenv("ANTHROPIC_MODEL", "sonnet")
 	marker := randMarker(t, "gate-")
 	var stops int
 	settings, env := listener(t, func(ev harness.AgentEvent) string {
@@ -81,7 +79,7 @@ func TestStopGate(t *testing.T) {
 	})
 	dir := t.TempDir()
 	app.seedClaudeJSON(t, dir)
-	out, _ := app.claudeP(t, dir, env, "Reply: ok.", "--model", "sonnet", "--settings", settings, "--tools", "")
+	out, _ := app.claudeP(t, dir, env, "Reply: ok.", "--settings", settings, "--tools", "")
 	if reply := resultMsg(t, parseStream(out)).Result; !strings.Contains(reply, marker) {
 		t.Fatalf("reply = %q, want the marker %s after the gate", reply, marker)
 	}

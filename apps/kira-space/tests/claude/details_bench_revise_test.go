@@ -348,7 +348,7 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 				if p == "both" {
 					key = f
 				}
-				g := spikeAggregate(recs, key, a, "sonnet")
+				g := spikeAggregate(recs, key, a, claudeModel)
 				if g.runs == 0 {
 					continue
 				}
@@ -369,7 +369,7 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 			if p == "both" {
 				key = f
 			}
-			t, r := spikeAggregate(recs, key, "T", "sonnet"), spikeAggregate(recs, key, "R", "sonnet")
+			t, r := spikeAggregate(recs, key, "T", claudeModel), spikeAggregate(recs, key, "R", claudeModel)
 			if t.runs == 0 || r.runs == 0 {
 				continue
 			}

@@ -26,9 +26,14 @@ var ctx = context.Background()
 const (
 	// testTimeout bounds one test's real claude work.
 	testTimeout = 3 * time.Minute
-	budget      = "0.05"
-	costLimit   = 0.10
-	window      = "w-real"
+	budget      = "0.30"
+	costLimit   = 0.50
+	// claudeModel is the model every real claude test runs on; check-conventions N24 forbids any
+	// other model literal in this module.
+	claudeModel = "sonnet"
+	// preflightBudget covers one cold turn (0.035 USD on Sonnet).
+	preflightBudget = "0.10"
+	window          = "w-real"
 )
 
 type realApp struct {
@@ -79,7 +84,7 @@ exec %q "$@"
 
 	// CLAUDE_CODE_CHILD_SESSION makes a TUI skip its transcript (CLI 2.1.330), so --resume finds no
 	// conversation.
-	t.Setenv("ANTHROPIC_MODEL", "haiku")
+	t.Setenv("ANTHROPIC_MODEL", claudeModel)
 	for _, k := range []string{"CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION"} {
 		t.Setenv(k, "")
 		_ = os.Unsetenv(k)
@@ -134,7 +139,7 @@ var (
 func preflight(t *testing.T, a *realApp, parentSession string) {
 	t.Helper()
 	preflightOnce.Do(func() {
-		out, errOut, err := a.run(t, a.Work, nil, "-p", "Reply: ok", "--model", "haiku", "--max-budget-usd", "0.02", "--output-format", "json")
+		out, errOut, err := a.run(t, a.Work, nil, "-p", "Reply: ok", "--model", claudeModel, "--max-budget-usd", preflightBudget, "--output-format", "json")
 		if err != nil {
 			preflightSkip = fmt.Sprintf("claude -p does not run under a temp HOME (see docs/DEV_ENVIRONMENT.md \"Real `claude` tests\"): %v\n%s", err, tail(errOut+out, 600))
 			return
@@ -154,12 +159,12 @@ func preflight(t *testing.T, a *realApp, parentSession string) {
 			preflightSkip = "claude -p reports an error under a temp HOME (auth?): " + tail(res.Result, 300)
 			return
 		}
-		haiku := false
+		onModel := false
 		for k := range res.ModelUsage {
-			haiku = haiku || strings.Contains(k, "haiku")
+			onModel = onModel || strings.Contains(k, claudeModel)
 		}
-		if !haiku {
-			preflightFail = fmt.Sprintf("modelUsage has no haiku key: %v", res.ModelUsage)
+		if !onModel {
+			preflightFail = fmt.Sprintf("modelUsage has no %s key: %v", claudeModel, res.ModelUsage)
 		}
 		if parentSession != "" && res.SessionID == parentSession {
 			preflightFail = "child session_id equals the parent agent session's: env leaked"
@@ -196,7 +201,7 @@ func (a *realApp) run(t *testing.T, dir string, extraEnv []string, args ...strin
 
 func (a *realApp) claudeP(t *testing.T, dir string, extraEnv []string, prompt string, flags ...string) (stdout, stderr string) {
 	t.Helper()
-	args := append([]string{"-p", prompt, "--model", "haiku", "--max-budget-usd", budget}, flags...)
+	args := append([]string{"-p", prompt, "--model", claudeModel, "--max-budget-usd", budget}, flags...)
 	if !slices.Contains(flags, "--output-format") {
 		args = append(args, "--output-format", "json")
 	}

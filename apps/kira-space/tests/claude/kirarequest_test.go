@@ -81,16 +81,15 @@ func (f *adeFixture) approvePrompts(t *testing.T, mark int, terminalID string) {
 	}()
 }
 
-// TestAdeAgentSpawn has the orchestrator start a named agent on sonnet with an effort; Kira opens
-// it and logs the spawn.
+// TestAdeAgentSpawn has the orchestrator start a named agent on the test model with an effort;
+// Kira opens it and logs the spawn.
 func TestAdeAgentSpawn(t *testing.T) {
-	t.Setenv("ANTHROPIC_MODEL", "sonnet")
 	f := newAdeFixture(t, nil)
 	task := f.orchestratorTask(t, "Real spawn")
 	launch, mark := f.openOrchestrator(t, task, "feat/real-spawn")
 	o := f.installOpener(t, launch.Cwd)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
-		"args {name: helper, worktree: " + launch.Cwd + ", prompt: \"Reply with the single word pong.\", model: sonnet, effort: low}. Then reply done."}); err != nil {
+		"args {name: helper, worktree: " + launch.Cwd + ", prompt: \"Reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
@@ -100,8 +99,8 @@ func TestAdeAgentSpawn(t *testing.T) {
 			spawn = e.Spawn
 		}
 	}
-	if spawn == nil || spawn.Name != "helper" || spawn.Model != "sonnet" || spawn.Effort != "low" {
-		t.Fatalf("spawn event = %+v, want helper on sonnet at low effort", spawn)
+	if spawn == nil || spawn.Name != "helper" || spawn.Model != claudeModel || spawn.Effort != "low" {
+		t.Fatalf("spawn event = %+v, want helper on %s at low effort", spawn, claudeModel)
 	}
 	term := o.get(0)
 	if term == "" {
@@ -114,7 +113,6 @@ func TestAdeAgentSpawn(t *testing.T) {
 // TestAdeKiraRequest asks the orchestrator, as the UI does, to rebase a branch that fell behind;
 // the request reaches it at its turn end and it does the rebase itself.
 func TestAdeKiraRequest(t *testing.T) {
-	t.Setenv("ANTHROPIC_MODEL", "sonnet")
 	f := newAdeFixture(t, nil)
 	task := f.orchestratorTask(t, "Real request")
 	launch, mark := f.openOrchestrator(t, task, "feat/real-request")
@@ -160,7 +158,6 @@ func TestAdeKiraRequest(t *testing.T) {
 // TestAdeOrchestratorRestart kills the orchestrator's CLI; Kira logs the restart and relaunches it
 // with a brief, which the new session answers.
 func TestAdeOrchestratorRestart(t *testing.T) {
-	t.Setenv("ANTHROPIC_MODEL", "sonnet")
 	f := newAdeFixture(t, nil)
 	task := f.orchestratorTask(t, "Real restart")
 	launch, _ := f.openOrchestrator(t, task, "feat/real-restart")

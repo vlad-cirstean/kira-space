@@ -22,7 +22,7 @@ func TestTerminalAgentHooks(t *testing.T) {
 	app := newRealApp(t, repo)
 	const id = "agent-hooks"
 	mark := app.Events.Mark()
-	app.openAgent(t, id, repo, "claude --model haiku")
+	app.openAgent(t, id, repo, "claude --model "+claudeModel)
 
 	app.waitAgentEvent(t, mark, id, "SessionStart", 60*time.Second)
 	sessions := app.W.Terminal.AgentSessions().Sessions

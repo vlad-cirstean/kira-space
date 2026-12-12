@@ -365,13 +365,13 @@ loop:
 				var rec spikeRec
 				if benchMultiPass(id) {
 					var passes []spikeRec
-					rec, passes = executePasses(t, home, fl, arm, "sonnet", rep)
+					rec, passes = executePasses(t, home, fl, arm, claudeModel, rep)
 					for i, p := range passes { // per-pass records feed the crossover table
 						p.Flow = fmt.Sprintf("%s#%d", id, i+1)
 						recs = append(recs, p)
 					}
 				} else {
-					rec = execute(t, home, fl, arm, "sonnet", rep)
+					rec = execute(t, home, fl, arm, claudeModel, rep)
 				}
 				spent += rec.Cost
 				recs = append(recs, rec)
@@ -397,12 +397,12 @@ func benchReport(recs []spikeRec, flows, arms []string, spent float64, planned i
 			runs++
 		}
 	}
-	fmt.Fprintf(&b, "# P643 benchmark\n\nRuns: %d of %d planned, sonnet. Spend: %.4f USD. %s\n\n", runs, planned, spent, note)
+	fmt.Fprintf(&b, "# P643 benchmark\n\nRuns: %d of %d planned, %s. Spend: %.4f USD. %s\n\n", runs, planned, claudeModel, spent, note)
 	b.WriteString("| Flow | Arm | Pass | Cost USD (median) | Final context (median) | Turns (median) | Failed edit-path + retries (mean) |\n|---|---|---|---|---|---|---|\n")
 	agg := map[string]spikeAgg{}
 	for _, f := range flows {
 		for _, a := range arms {
-			g := spikeAggregate(recs, f, a, "sonnet")
+			g := spikeAggregate(recs, f, a, claudeModel)
 			agg[f+"/"+a] = g
 			if g.runs == 0 {
 				continue

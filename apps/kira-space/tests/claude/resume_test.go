@@ -181,7 +181,7 @@ func TestSmartScriptResume(t *testing.T) {
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "real", Kind: scripts.KindSmart, Color: "blue",
 		Command: "Run exactly one Bash command: sh " + script + " . It is safe to run again: if an earlier call was cut off, run it again and inspect nothing first. Wait for it to finish, then reply with the word ok.",
-		Smart:   &scripts.Smart{Model: "haiku", MaxBudgetUSD: 0.2, Timeout: "5m", Tools: []string{"Bash"}, BashPatterns: []string{"sh:*"}},
+		Smart:   &scripts.Smart{Model: claudeModel, MaxBudgetUSD: 0.2, Timeout: "5m", Tools: []string{"Bash"}, BashPatterns: []string{"sh:*"}},
 	}})
 	if err != nil {
 		t.Fatalf("Create: %v", err)

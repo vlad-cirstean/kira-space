@@ -267,7 +267,7 @@ func TestBenchExecText(t *testing.T) {
 	if v, err := strconv.Atoi(os.Getenv("KIRA_EXEC_BENCH_REPS")); err == nil && v > 0 {
 		reps = v
 	}
-	budgetUSD := 1.2
+	budgetUSD := 2.8
 	if v, err := strconv.ParseFloat(os.Getenv("KIRA_EXEC_BENCH_BUDGET"), 64); err == nil && v > 0 {
 		budgetUSD = v
 	}
@@ -287,7 +287,7 @@ loop:
 			if len(only) > 0 && !only[sc.id] {
 				continue
 			}
-			next := 0.05
+			next := 0.10
 			if len(runs) > 0 {
 				next = dearest
 			}
@@ -344,7 +344,7 @@ loop:
 
 func benchReportExec(runs []benchRun, reps int, spentUSD float64, note string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# P798 exec text benchmark\n\nRuns: %d, reps %d, haiku. Spend: %.4f USD. %s\n\n", len(runs), reps, spentUSD, note)
+	fmt.Fprintf(&b, "# P798 exec text benchmark\n\nRuns: %d, reps %d, %s. Spend: %.4f USD. %s\n\n", len(runs), reps, claudeModel, spentUSD, note)
 	b.WriteString("| Scenario | Runs | ok | first | schema | calls | oneStep | loop | outsideMiss | outsideOk | effectOk | effectRefused | argsOk | confirmNoise | retryAfterDenial | cost |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	var ids []string
 	by := map[string][]benchRun{}
