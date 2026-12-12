@@ -9,6 +9,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+type budgetGit struct{ GitExec }
+
 type (
 	budgetOps     struct{ OpsControl }
 	budgetScripts struct{ ScriptControl }
@@ -19,7 +21,9 @@ type (
 const (
 	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, at
 	// ceil(runes/3) tokens.
-	toolListTokenBudget = 5184
+	toolListTokenBudget = 4684
+	// gitScopeTokenBudget caps the git-only session list: exec with the network-git grammar.
+	gitScopeTokenBudget = 625
 	toolDescriptionMax  = 300
 )
 
@@ -93,4 +97,38 @@ func TestGitScopeFailsClosedWithoutGitExec(t *testing.T) {
 	if full := s.serverFor(ScopeFull); full == nil {
 		t.Fatal("full scope lost its server")
 	}
+}
+
+// TestGitScopeWithinBudget guards the git-only list every task session loads.
+func TestGitScopeWithinBudget(t *testing.T) {
+	s := &Server{cfg: Config{
+		Sessions: &SessionTokens{},
+		Exec:     &ExecConfig{Enabled: func() bool { return true }, Git: budgetGit{}},
+	}}
+	ct, st := mcp.NewInMemoryTransports()
+	ctx := context.Background()
+	if _, err := s.serverFor(ScopeGit).Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "git", Version: "0"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := cs.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	est := func(n int) int { return int(math.Ceil(float64(n) / 3)) }
+	total := est(len([]rune(cs.InitializeResult().Instructions)))
+	for _, tool := range list.Tools {
+		schema, err := json.Marshal(tool.InputSchema)
+		if err != nil {
+			t.Fatal(err)
+		}
+		total += est(len([]rune(tool.Description))) + est(len(schema)) + est(len(tool.Name))
+	}
+	if len(list.Tools) != 1 || total > gitScopeTokenBudget {
+		t.Errorf("git scope lists %d tools, %d tokens, budget %d", len(list.Tools), total, gitScopeTokenBudget)
+	}
+	t.Logf("git scope: %d tokens", total)
 }
