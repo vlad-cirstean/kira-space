@@ -10176,9 +10176,6 @@
         "onFail": {
           "label": "If it fails: {step}"
         },
-        "progress": {
-          "label": "{closed}/{total}"
-        },
         "queued": {
           "label": "Queued"
         },

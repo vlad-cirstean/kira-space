@@ -46,6 +46,11 @@ test('contract: the rail shows the canonical step text, item by item', async ({ 
   await expect(items).toHaveCount(lines.length);
   expect(await renderedSteps(items)).toEqual(lines);
   await expect(page.locator(t('ade-step-rail-total'))).toHaveCount(0);
+  // The route marker names the step to return to.
+  const failing = page.locator(`${t('ade-step-rail-item')}:not([data-on-fail=""])`).first();
+  await expect(failing.locator(t('ade-step-rail-on-fail')).first()).toContainText(
+    (await failing.getAttribute('data-on-fail')) ?? '',
+  );
 });
 
 test('contract: substeps render nested, with progress, reasons and the total', async ({
@@ -61,8 +66,19 @@ test('contract: substeps render nested, with progress, reasons and the total', a
   await expect(items).toHaveCount(lines.length);
   expect(await renderedSteps(items)).toEqual(lines);
   await expect(page.locator(t('ade-step-rail-total'))).toHaveText(`Substeps ${total}`);
-  // A partial mark shows its state word.
-  await expect(page.locator('[data-mark="[~]"]').first()).toContainText('Partly done');
+  // The state name is screen-reader text; progress sits beside the name of a step with substeps.
+  await expect(page.locator(`[data-mark="[~]"] ${t('ade-step-rail-state')}`).first()).toHaveText(
+    'Partly done',
+  );
+  const parents = page.locator(`${t('ade-step-rail-item')}:not([data-progress=""])`);
+  expect(await parents.count()).toBeGreaterThan(0);
+  for (const li of await parents.all()) {
+    await expect(li.locator(t('ade-step-rail-progress')).first()).toHaveText(
+      (await li.getAttribute('data-progress')) ?? '',
+    );
+  }
+  const subs = page.locator(`${t('ade-step-rail-sub')} ${t('ade-step-rail-item')}`);
+  await expect(subs.locator(t('ade-step-rail-progress'))).toHaveCount(0);
 });
 
 test('task events join the Details list behind the Timeline toggle', async ({ relaunch }) => {

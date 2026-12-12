@@ -1,7 +1,8 @@
 import type { MessageKey } from '@theme/i18n';
 import type { StepMark } from '../wire';
 
-// `text` is the canonical bracket mark of the step list text; `label` is the visible state word.
+// `text` is the canonical bracket mark of the step list text; `label` is the accessible state name,
+// sr-only: icon and tone carry the state.
 export const STEP_MARKS: Record<
   StepMark,
   { text: string; icon: string; tone: string; label: MessageKey; dim: boolean }
