@@ -10174,7 +10174,7 @@
           "tooltip": "Not the step the declared route names"
         },
         "onFail": {
-          "label": "If it fails: {step}"
+          "label": "If it fails, back to {step}"
         },
         "queued": {
           "label": "Queued"

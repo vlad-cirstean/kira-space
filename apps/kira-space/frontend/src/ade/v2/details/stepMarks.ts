@@ -5,12 +5,13 @@ import type { StepMark } from '../wire';
 // sr-only: icon and tone carry the state.
 export const STEP_MARKS: Record<
   StepMark,
-  { text: string; icon: string; tone: string; label: MessageKey; dim: boolean }
+  { text: string; icon: string; tone: string; marker: string; label: MessageKey; dim: boolean }
 > = {
   current: {
     text: '[>]',
     icon: 'arrow-right',
     tone: 'text-info',
+    marker: 'border-info bg-info text-bg',
     label: 'common.picker.current.label',
     dim: false,
   },
@@ -18,6 +19,7 @@ export const STEP_MARKS: Record<
     text: '[x]',
     icon: 'check',
     tone: 'text-ok',
+    marker: 'border-ok text-ok',
     label: 'common.done.status',
     dim: false,
   },
@@ -25,6 +27,7 @@ export const STEP_MARKS: Record<
     text: '[~]',
     icon: 'pie-chart',
     tone: 'text-warn',
+    marker: 'border-warn text-warn',
     label: 'space.ade.timeline.mark.partial.status',
     dim: false,
   },
@@ -32,6 +35,7 @@ export const STEP_MARKS: Record<
     text: '[!]',
     icon: 'error',
     tone: 'text-error',
+    marker: 'border-error text-error',
     label: 'common.state.failed.status',
     dim: false,
   },
@@ -39,6 +43,7 @@ export const STEP_MARKS: Record<
     text: '[-]',
     icon: 'circle-slash',
     tone: 'text-muted-foreground',
+    marker: 'border-dashed border-control-edge text-muted-foreground',
     label: 'common.skipped.status',
     dim: true,
   },
@@ -46,6 +51,7 @@ export const STEP_MARKS: Record<
     text: '[+]',
     icon: 'add',
     tone: 'text-info',
+    marker: 'border-info text-info',
     label: 'common.added.status',
     dim: false,
   },
@@ -53,6 +59,7 @@ export const STEP_MARKS: Record<
     text: '[ ]',
     icon: 'circle-outline',
     tone: 'text-muted-foreground',
+    marker: 'border-control-edge',
     label: 'common.state.pending.status',
     dim: true,
   },

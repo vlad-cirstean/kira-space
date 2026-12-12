@@ -79,6 +79,7 @@ U11 apps/kira-space/frontend/src/studio/approvals/execTokens.ts # binary and ver
 U62 packages/workbench/src/components/AutocompleteField.vue # accepting a suggestion restores focus and the caret on the real input
 U26 packages/workbench/src/components/OpLogPanel.vue # error log row wash at the shared /15 tint
 U36 packages/theme/src/components/VarText.vue # inline variable mark, not a content box
+U36 apps/kira-space/frontend/src/ade/v2/details/AdeStepRail.vue # substep tile: state border (dashed, error) and fill a Card cannot draw
 U36 packages/workbench/src/approvals/ApprovalBox.vue # outlined focus box: Card draws no border, and each section reads as its own frame
 # A (apps/kira-space)
 U100 apps/kira-space/frontend/src/studio/api/CopyAsCurlDialog.vue # read-only output fields, nothing to discard

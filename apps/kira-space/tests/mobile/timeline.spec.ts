@@ -54,6 +54,16 @@ test('contract: the task screen nests substeps and shows the total', async ({ pa
   await expect(items).toHaveCount(lines.length);
   expect(await renderedSteps(items)).toEqual(lines);
   await expect(page.locator(t('ade-step-rail-total'))).toHaveText(`Substeps ${total}`);
+  const tile = page.locator(`${t('ade-step-rail-item')}[data-depth="1"]`).first();
+  const owner = page
+    .locator(`${t('ade-step-rail-item')}[data-depth="0"]`)
+    .filter({ has: page.locator(t('ade-step-rail-sub')) })
+    .first()
+    .locator(t('ade-step-rail-name'))
+    .first();
+  const subBox = await tile.boundingBox();
+  const nameBox = await owner.boundingBox();
+  expect(subBox && nameBox && subBox.y > nameBox.y).toBe(true);
 });
 
 test('contract: an off route event shows its badge text and no reason', async ({
