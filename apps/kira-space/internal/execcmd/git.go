@@ -632,44 +632,53 @@ var gitRebaseRefused = []struct {
 	{[]string{"--fork-point", "--no-fork-point"}, "is not supported"},
 }
 
-func gitRebase(g *GitCmd, rest []string) error {
+// gitRebaseRefusedFlag reports whether arg spells flag f: exact, --f=v, or short with value.
+func gitRebaseRefusedFlag(arg, f string) bool {
+	if arg == f {
+		return true
+	}
+	if strings.HasPrefix(f, "--") {
+		return strings.HasPrefix(arg, f+"=")
+	}
+	return len(f) == 2 && len(arg) > 2 && arg[0] == '-' && arg[1] != '-' && arg[:2] == f
+}
+
+func gitRebaseScan(rest []string) error {
 	for _, r := range rest {
 		for _, rf := range gitRebaseRefused {
 			for _, f := range rf.flags {
-				if r == f || (strings.HasPrefix(f, "--") && strings.HasPrefix(r, f+"=")) || (len(f) == 2 && len(r) > 2 && r[0] == '-' && r[1] != '-' && r[:2] == f) {
+				if gitRebaseRefusedFlag(r, f) {
 					return gitRefuse("git rebase %s %s", f, rf.why)
 				}
 			}
 		}
 	}
-	a, err := gitVerbFlags["rebase"].parse(g, "rebase", rest)
-	if err != nil {
-		return err
-	}
+	return nil
+}
+
+// gitRebaseMode returns the --continue/--abort/--skip flag set, refusing more than one.
+func gitRebaseMode(a gitArgs) (string, error) {
 	var mode string
 	for _, m := range []string{"continue", "abort", "skip"} {
 		if a.has(m) {
 			if mode != "" {
-				return gitRefuse("git rebase takes one of --continue, --abort, --skip")
+				return "", gitRefuse("git rebase takes one of --continue, --abort, --skip")
 			}
 			mode = m
 		}
 	}
-	if mode != "" {
-		if len(a.pos) > 0 || len(a.after) > 0 || len(a.f) > 1 {
-			return gitRefuse("git rebase --%s takes no other argument", mode)
-		}
-		g.Mode = mode
-		g.set(GitRebase, Write)
-		return nil
-	}
+	return mode, nil
+}
+
+// gitRebaseEffect validates the upstream and --onto targets and returns the strongest effect.
+func gitRebaseEffect(a gitArgs) (Effect, error) {
 	switch {
 	case len(a.after) > 0:
-		return gitRefuse("git rebase takes no path")
+		return Write, gitRefuse("git rebase takes no path")
 	case len(a.pos) == 0:
-		return gitRefuse("git rebase needs an upstream to rebase onto")
+		return Write, gitRefuse("git rebase needs an upstream to rebase onto")
 	case len(a.pos) > 1:
-		return gitRefuse("git rebase takes one upstream; it acts on the checked-out branch, never checks out another")
+		return Write, gitRefuse("git rebase takes one upstream; it acts on the checked-out branch, never checks out another")
 	}
 	effect := Write
 	targets := []string{a.pos[0]}
@@ -679,11 +688,38 @@ func gitRebase(g *GitCmd, rest []string) error {
 	for _, r := range targets {
 		e, err := gitRebaseTarget(r)
 		if err != nil {
-			return err
+			return Write, err
 		}
 		if e == Destructive {
 			effect = Destructive
 		}
+	}
+	return effect, nil
+}
+
+func gitRebase(g *GitCmd, rest []string) error {
+	if err := gitRebaseScan(rest); err != nil {
+		return err
+	}
+	a, err := gitVerbFlags["rebase"].parse(g, "rebase", rest)
+	if err != nil {
+		return err
+	}
+	mode, err := gitRebaseMode(a)
+	if err != nil {
+		return err
+	}
+	if mode != "" {
+		if len(a.pos) > 0 || len(a.after) > 0 || len(a.f) > 1 {
+			return gitRefuse("git rebase --%s takes no other argument", mode)
+		}
+		g.Mode = mode
+		g.set(GitRebase, Write)
+		return nil
+	}
+	effect, err := gitRebaseEffect(a)
+	if err != nil {
+		return err
 	}
 	g.Onto = a.pos[0]
 	if a.has("onto") {
