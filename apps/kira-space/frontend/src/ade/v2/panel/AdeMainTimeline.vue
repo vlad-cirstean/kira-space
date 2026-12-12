@@ -55,7 +55,12 @@ function seen(itemKeys: string[]): void {
 <template>
   <div class="flex flex-col gap-1.5 px-1.5" data-testid="ade-main-timeline">
     <div class="flex flex-wrap items-center gap-2">
-      <AdeStepRail v-if="data?.steps.length" :steps="data.steps" class="min-w-0 flex-1" />
+      <AdeStepRail
+        v-if="data?.steps.length"
+        :steps="data.steps"
+        :total="{ closed: data.closed, total: data.total }"
+        class="min-w-0 flex-1"
+      />
       <Badge v-if="data?.needsYou" variant="warn" data-testid="ade-needs-you">{{
         t('common.needsYou.status')
       }}</Badge>

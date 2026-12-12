@@ -12,6 +12,11 @@ export function actorLabel(a: TimelineActor): string {
 export function eventLine(e: TimelineEvent, statusName?: (id: string) => string): string {
   switch (e.kind) {
     case 'steps.set':
+      if (e.step)
+        return t('space.ade.timeline.kind.substepsSet.label', {
+          step: e.step,
+          names: (e.steps ?? []).map((s) => s.name).join(', '),
+        });
       return t('space.ade.timeline.kind.stepsSet.label', {
         names: (e.steps ?? []).map((s) => s.name).join(', '),
       });

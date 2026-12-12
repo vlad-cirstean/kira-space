@@ -10093,6 +10093,9 @@
           "stepsSet": {
             "label": "Steps set: {names}"
           },
+          "substepsSet": {
+            "label": "{step} substeps: {names}"
+          },
           "workflowPick": {
             "label": "Picked workflow {workflow}"
           }
@@ -10130,11 +10133,17 @@
         "onFail": {
           "label": "If it fails: {step}"
         },
+        "progress": {
+          "label": "{closed}/{total}"
+        },
         "queued": {
           "label": "Queued"
         },
         "repeats": {
           "label": "Run {count} times"
+        },
+        "total": {
+          "label": "Substeps {closed}/{total}"
         }
       },
       "tui": {

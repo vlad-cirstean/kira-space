@@ -28,7 +28,12 @@ function statusName(id: string): string {
       <Badge v-if="data.needsYou" variant="warn" class="self-start" data-testid="task-needs-you">{{
         t('common.needsYou.status')
       }}</Badge>
-      <AdeStepRail v-if="data.steps.length" :steps="data.steps" orientation="vertical" />
+      <AdeStepRail
+        v-if="data.steps.length"
+        :steps="data.steps"
+        :total="{ closed: data.closed, total: data.total }"
+        orientation="vertical"
+      />
       <ul class="m-0 flex list-none flex-col gap-1 p-0 text-kira-sm">
         <li
           v-for="e in events"
