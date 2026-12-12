@@ -4,6 +4,7 @@ import { BAND, bandStyle } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
 import { Progress } from '@theme/components/ui/progress';
 import { formatPercent } from '@theme/format';
+import { t } from '@theme/i18n';
 import { cn } from '@theme/lib/utils';
 import { computed } from 'vue';
 import { runText } from '../state/runText';
@@ -49,6 +50,9 @@ const failed = computed(
           }}</span>
           <span v-if="task.meta" class="text-subtle" data-testid="plan-meta">{{ task.meta }}</span>
           <Badge v-for="repo in task.repos" :key="repo">{{ repo }}</Badge>
+          <Badge v-if="task.task.needsYou" variant="warn" data-testid="plan-needs-you">{{
+            t('common.needsYou.status')
+          }}</Badge>
           <Badge v-if="task.jira" variant="info" data-testid="plan-jira">{{ task.jira }}</Badge>
         </span>
         <PhoneTaskPrs :branch-ids="task.task.branchIds" />

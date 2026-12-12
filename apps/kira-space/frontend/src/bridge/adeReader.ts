@@ -11,4 +11,5 @@ export const controlAdeReader: AdeReader = {
   readLog: (args) => control.adeTaskReadLog(args),
   hostProviders: () => control.gitHostProviders(),
   archivedTask: (args) => control.adeTaskArchivedTask(args),
+  timeline: (args) => control.adeTaskTimeline(args),
 };

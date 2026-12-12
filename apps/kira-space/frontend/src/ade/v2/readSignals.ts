@@ -9,6 +9,7 @@ import {
   panelForwardPrefix,
   runSandboxKey,
   sessionsKey,
+  timelinePrefix,
   workflowsKey,
 } from './readQueries';
 import { createRefetchGate } from './refetchGate';
@@ -39,6 +40,7 @@ export function installAdeReadSignals(queryClient: QueryClient, source: AdeSigna
     if (change.refs) changeRequestsGate.signal();
     if (change.history) historyGate.signal();
     invalidateTaskFamily(queryClient, panelForwardPrefix, change);
+    invalidateTaskFamily(queryClient, timelinePrefix, change);
   });
   source.onWorkflows(() => {
     void queryClient.invalidateQueries({ queryKey: workflowsKey, exact: true });

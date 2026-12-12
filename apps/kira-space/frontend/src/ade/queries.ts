@@ -19,7 +19,6 @@ import {
   proofsPrefix,
   reviewStepPrefix,
   stepYamlKey,
-  timelinePrefix,
   workflowYamlKey,
 } from './v2/queries';
 import { installAdeReadSignals } from './v2/readSignals';
@@ -80,7 +79,6 @@ export function installAdeSignals(
   control.onAdeTaskBoard((change) => {
     invalidateTaskFamily(queryClient, reviewStepPrefix, change);
     invalidateTaskFamily(queryClient, handoversPrefix, change);
-    invalidateTaskFamily(queryClient, timelinePrefix, change);
     invalidateTaskFamily(queryClient, artifactsPrefix, change);
     invalidateTaskFamily(queryClient, diskPrefix, change);
     invalidateTaskFamily(queryClient, proofsPrefix, change);

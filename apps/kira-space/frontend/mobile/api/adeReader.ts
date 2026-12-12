@@ -7,6 +7,7 @@ import type {
   HostProviders,
   LogPage,
   SessionsResult,
+  TaskTimeline,
   WorkflowsResult,
 } from '@ade/wire';
 import { getJson } from './http';
@@ -20,6 +21,7 @@ export const httpAdeReader: AdeReader = {
   repos: () => getJson('/api/ade/repos'),
   hostProviders: () => getJson<HostProviders>('/api/ade/hosts'),
   archivedTask: (args) => getJson<ArchivedTask>('/api/ade/archived-task', { taskId: args.taskId }),
+  timeline: (args) => getJson<TaskTimeline>('/api/ade/tasks/timeline', { taskId: args.taskId }),
   readLog: (args) =>
     getJson<LogPage>('/api/ade/log', { kind: args.kind, id: args.id, afterSeq: args.afterSeq }),
 };

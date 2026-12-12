@@ -26,12 +26,13 @@ import PhoneTaskActions from '../components/PhoneTaskActions.vue';
 import PhoneTaskChips from '../components/PhoneTaskChips.vue';
 import PhoneTaskFacts from '../components/PhoneTaskFacts.vue';
 import PhoneTaskRow from '../components/PhoneTaskRow.vue';
+import PhoneTimeline from '../components/PhoneTimeline.vue';
 import { useAuthStore } from '../state/auth';
 import { useNeedsActions } from '../state/useNeedsActions';
 import { usePhoneBoard } from '../state/usePhoneBoard';
 import { usePhoneRuns } from '../state/usePhoneStatus';
 
-// One task, all of it on one scrolling page, in the desktop panel's order.
+// One task, all of it on one scrolling page, in the desktop Main tab's order: timeline first.
 const route = useRoute();
 const router = useRouter();
 const { model, boardQuery, nowMs } = usePhoneBoard();
@@ -139,6 +140,7 @@ function back(): void {
           </DetailHeader>
         </header>
 
+        <PhoneTimeline :task-id="taskId" />
         <PhoneTaskFacts :task="card" :why="why" :parent="parent" />
         <PhoneTaskActions :task="card" :statuses="statuses" />
 
