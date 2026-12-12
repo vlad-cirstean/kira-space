@@ -61,9 +61,10 @@ func TestAdeTimelineActions(t *testing.T) {
 		t.Errorf("handovers %+v lack the note", hs.Handovers)
 	}
 	// A step agent keeps substeps of its own step through the same call.
-	f.saveWorkflow(t, "subflow", "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n"+
-		"    prompt: Call state once with action steps.set and args {steps: [{name: unit tests, state: done}, "+
-		"{name: lint, state: skipped, reason: no linter in this repo}]}. Then call state with action step.finish and args status done.\n")
+	f.saveWorkflow(t, "subflow", "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n    prompt: |\n"+
+		"      This step has no work: run nothing, read nothing. Call state once with action steps.set and args {steps: [{name: unit tests, state: done}, "+
+		"{name: lint, state: skipped, reason: no linter in this repo}]}.\n"+
+		"      The entries only record progress; do not do them. Then call state with action step.finish and args status done.\n")
 	subTask := f.createTask(t, "subflow")
 	if run := f.startRun(t, subTask, "feat/real-substeps"); run.State != "done" {
 		t.Fatalf("substeps run = %+v, want done; log:\n%s", run, tail(f.runLog(t, run.ID), 1500))
