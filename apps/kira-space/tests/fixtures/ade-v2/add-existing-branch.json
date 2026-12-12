@@ -22,7 +22,8 @@
     "statusBy": "auto",
     "statusStep": "",
     "handoverIn": null,
-    "handoverDrafts": []
+    "handoverDrafts": [],
+    "orchestrator": { "state": "none", "waiting": 0 }
   },
   "branch": {
     "id": "p_rate",

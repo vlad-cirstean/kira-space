@@ -105,6 +105,7 @@ func TestGolden(t *testing.T) {
 		}},
 		{"ade.start.message.readonly-nostep", AdeStartMessage.id, StartVars{Title: "Add login form", Repo: "docs", ReadOnlyRoot: "/repos/docs"}},
 		{"ade.rebase.contextLine.failed", AdeRebaseContextLine.id, RebaseContextVars{Branch: "feat/login", Outcome: "failed", Reason: "conflicts in a.go", RunID: "run-7"}},
+		{"ade.kira.request.full", AdeKiraRequest.id, KiraRequestVars{Request: "rebase", Branch: "feat/login", Body: "Rebase onto origin/main.", Conflicts: "- a.go", Operation: "rebase", Tried: "- rebase"}},
 		{"ade.merge.prompt.push", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true}},
 		{"ade.merge.prompt.nopush", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin"}},
 		{"ade.sendBack.line.basic", AdeSendBackLine.id, SendBackVars{From: "Verify", Branch: "feat/login", Reason: "tests red"}},

@@ -21,6 +21,8 @@ import type {
   AddNoteArgs,
   AddTaskRepoArgs,
   ArchiveTaskArgs,
+  AskArgs,
+  AskResult,
   BeginMergeArgs,
   Board,
   BranchArgs,
@@ -811,6 +813,12 @@ export function useRebasePreview(args: MaybeRefOrGetter<OntoArgs | null>) {
 export function useRebase() {
   return useMutation({
     mutationFn: (args: RebaseArgs): Promise<RebaseStart> => control.adeTaskRebase(args),
+  });
+}
+
+export function useAskOrchestrator() {
+  return useMutation({
+    mutationFn: (args: AskArgs): Promise<AskResult> => control.adeTaskAskOrchestrator(args),
   });
 }
 

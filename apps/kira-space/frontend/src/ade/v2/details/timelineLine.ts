@@ -8,6 +8,12 @@ export function actorLabel(a: TimelineActor): string {
   return t(`space.ade.timeline.actor.${a.role}.label`);
 }
 
+const REQUEST_KEYS = {
+  rebase: 'space.ade.timeline.kind.kiraRequestRebase.label',
+  queue: 'space.ade.timeline.kind.kiraRequestQueue.label',
+  changeBase: 'space.ade.timeline.kind.kiraRequestChangeBase.label',
+} as const;
+
 function finishLine(e: TimelineEvent): string {
   if (!e.step) return t('space.ade.timeline.kind.stepFinish.label');
   if (e.decision === 'accept')
@@ -56,6 +62,7 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
     case 'divergence':
       return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':
+      if (e.request) return t(REQUEST_KEYS[e.request], { branch: e.branch ?? '' });
       if (e.finishOf)
         return t('space.ade.timeline.kind.messageFinish.label', {
           to: e.to ?? '',

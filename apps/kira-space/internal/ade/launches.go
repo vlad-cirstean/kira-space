@@ -480,6 +480,10 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	} else if sr != nil {
 		releaseSandbox = b.holdTUISandbox(recordID, sr)
 	}
+	var mailIDs []string
+	if pa.Resume == "" && runID == "" && pa.Name == "" && pa.StepID == "" && pa.Purpose == "" {
+		pa.Message, mailIDs = b.withWaitingMail(pa.TaskID, pa.Message)
+	}
 	res, err := tr.Prepare(pa)
 	if err != nil {
 		release()
@@ -488,6 +492,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		releaseSandbox()
 		return adewire.Launch{}, err
 	}
+	b.markMailDelivered(tc.task.ID, mailIDs)
 	pa.Op.SetCommand(res.Command)
 	b.bindTUI(res.RecordID, runID, func() { release(); prep.Release(); releaseIso(); releaseSandbox() })
 	return launchOf(res), nil

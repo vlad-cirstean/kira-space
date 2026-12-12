@@ -139,7 +139,8 @@
       "statusBy": "auto",
       "statusStep": "release",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_bill",
@@ -259,7 +260,8 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_auth",
@@ -568,7 +570,8 @@
       "statusBy": "auto",
       "statusStep": "review",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_hooks",
@@ -793,7 +796,8 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_search",
@@ -955,7 +959,8 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_notif",
@@ -1023,7 +1028,8 @@
       "statusBy": "auto",
       "statusStep": "repro",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_deps",
@@ -1091,7 +1097,8 @@
       "statusBy": "auto",
       "statusStep": "update",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_push",
@@ -1232,7 +1239,8 @@
       "statusBy": "auto",
       "statusStep": "plan",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_alerts",
@@ -1267,7 +1275,8 @@
       "statusBy": "auto",
       "statusStep": "spec",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_csv",
@@ -1302,7 +1311,8 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "R_sara",
@@ -1327,7 +1337,8 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "R_li",
@@ -1352,7 +1363,8 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     },
     {
       "id": "T_spike",
@@ -1377,7 +1389,8 @@
       "statusBy": "auto",
       "statusStep": "",
       "handoverIn": null,
-      "handoverDrafts": []
+      "handoverDrafts": [],
+      "orchestrator": { "state": "none", "waiting": 0 }
     }
   ],
   "statuses": [

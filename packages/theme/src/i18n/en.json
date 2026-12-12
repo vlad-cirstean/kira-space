@@ -6417,6 +6417,13 @@
           "body": "Included in the step, manual step, review and start messages."
         }
       },
+      "adeKiraRequest": {
+        "description": "Asks the orchestrator to do a git operation Kira can’t run, with the branch state and earlier requests.",
+        "title": "Kira request",
+        "usedBy": {
+          "body": "Posted to the orchestrator mailbox when someone asks it to rebase, queue or change the base of a branch."
+        }
+      },
       "adeMailboxDelivery": {
         "description": "Messages other agents or the orchestrator sent to a session, pasted when its turn ends.",
         "title": "Mailbox delivery",
@@ -10141,6 +10148,15 @@
           "label": "Divergence accepted"
         },
         "kind": {
+          "kiraRequestChangeBase": {
+            "label": "Kira asked the orchestrator to change the base of {branch}"
+          },
+          "kiraRequestQueue": {
+            "label": "Kira asked the orchestrator to queue {branch}"
+          },
+          "kiraRequestRebase": {
+            "label": "Kira asked the orchestrator to rebase {branch}"
+          },
           "message": {
             "label": "Message to {to}: {text}"
           },

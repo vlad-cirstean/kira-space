@@ -677,6 +677,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	b.badgeTasks(tasks)
 	b.applyParents(tasks)
 	b.applyNeedsYou(tasks)
+	b.applyOrchestrator(tasks)
 
 	plan := adewire.Plan{Day: map[string]string{}, Order: make([]string, 0, len(d.tasks)), QueuedAfter: map[string]string{}, Unpushed: map[string]bool{}, Backlog: []string{}}
 	live := make(map[string]bool, len(d.tasks))

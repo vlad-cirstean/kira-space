@@ -547,6 +547,15 @@ export interface Task {
   hostId?: string;
   /** Derived: the latest message to the user has no later orchestrator or user event. */
   needsYou?: boolean;
+  /** Derived: whether an orchestrator can take a Kira request now. */
+  orchestrator: OrchestratorInfo;
+}
+/** live idles, busy takes a request at its turn end, down ran once and is gone, none never ran. */
+export type OrchestratorState = 'live' | 'busy' | 'down' | 'none';
+export interface OrchestratorInfo {
+  state: OrchestratorState;
+  /** Kira requests the orchestrator has not received. */
+  waiting: number;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 export interface Handover {
@@ -737,7 +746,12 @@ export interface TimelineEvent {
   finishOf?: string;
   /** What a spawn event started. */
   spawn?: Spawned;
+  /** Kira request message: its kind and the branch it concerns. */
+  request?: KiraRequestKind;
+  branchId?: string;
+  branch?: string;
 }
+export type KiraRequestKind = 'rebase' | 'queue' | 'changeBase';
 /** An agent the orchestrator started; model and effort are what it asked for. */
 export interface Spawned {
   name: string;
@@ -1322,6 +1336,20 @@ export interface RebasePreview {
   suffix: string;
   stack: RebaseStackItem[];
   blockers: RebaseBlocker[];
+  noOp: boolean;
+}
+export interface AskArgs {
+  branchId: string;
+  request: KiraRequestKind;
+  onto: BaseChoice | null;
+  queueWith: string;
+  push: boolean;
+  autostash: boolean;
+  message: string;
+}
+/** delivered: the orchestrator took the request now; noOp: nothing needed doing. */
+export interface AskResult {
+  delivered: boolean;
   noOp: boolean;
 }
 export interface RebaseStart {

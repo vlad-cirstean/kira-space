@@ -73,6 +73,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	one := []adewire.Task{out}
 	b.applyParents(one)
 	b.applyNeedsYou(one)
+	b.applyOrchestrator(one)
 	return one[0], nil
 }
 

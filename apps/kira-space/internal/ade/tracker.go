@@ -1016,6 +1016,11 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	flushNow := ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSessionEnd
 	backgroundChanged, markUnseen := t.trackStatusLocked(recordID, ev)
+	// A resumed session sits idle at its prompt: mail queued while it was down is due now.
+	resumedIdle := ev.Event == harness.EventSessionStart && ev.AgentID == "" && !t.fresh[recordID]
+	if resumedIdle {
+		t.turn[recordID] = turnIdle
+	}
 	onTurnEnd := t.deps.OnTurnEnd
 	t.mu.Unlock()
 
@@ -1037,7 +1042,7 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	if (sessionChanged || backgroundChanged || markUnseen) && t.deps.OnChange != nil {
 		t.deps.OnChange()
 	}
-	if markUnseen && onTurnEnd != nil {
+	if (markUnseen || resumedIdle) && onTurnEnd != nil {
 		onTurnEnd(recordID)
 	}
 }

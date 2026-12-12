@@ -31,5 +31,6 @@
   "statusBy": "auto",
   "statusStep": "",
   "handoverIn": null,
-  "handoverDrafts": []
+  "handoverDrafts": [],
+  "orchestrator": { "state": "none", "waiting": 0 }
 }

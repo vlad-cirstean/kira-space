@@ -589,6 +589,23 @@ type Task struct {
 	HostID string `json:"hostId,omitempty"`
 	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
 	NeedsYou bool `json:"needsYou,omitempty"`
+	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
+	Orchestrator OrchestratorInfo `json:"orchestrator"`
+}
+
+// Orchestrator states: live idles and takes a request at once, busy takes it at its turn end, down
+// ran once and has no running session, none never ran.
+const (
+	OrchestratorLive = "live"
+	OrchestratorBusy = "busy"
+	OrchestratorDown = "down"
+	OrchestratorNone = "none"
+)
+
+// OrchestratorInfo is the orchestrator's state; Waiting counts Kira requests it has not received.
+type OrchestratorInfo struct {
+	State   string `json:"state"`
+	Waiting int    `json:"waiting"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
@@ -716,6 +733,11 @@ type TimelineEvent struct {
 	FinishOf string `json:"finishOf,omitempty"`
 	// Spawn is what a spawn event started.
 	Spawn *Spawned `json:"spawn,omitempty"`
+	// Request is the kind of a Kira request message: rebase, queue or changeBase; Branch names the
+	// branch it concerns.
+	Request  string `json:"request,omitempty"`
+	BranchID string `json:"branchId,omitempty"`
+	Branch   string `json:"branch,omitempty"`
 }
 
 // Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the
@@ -1731,6 +1753,31 @@ type RebasePreview struct {
 	Stack    []RebaseStackItem `json:"stack"`
 	Blockers []RebaseBlocker   `json:"blockers"`
 	NoOp     bool              `json:"noOp"`
+}
+
+// Kira request kinds.
+const (
+	RequestRebase     = "rebase"
+	RequestQueue      = "queue"
+	RequestChangeBase = "changeBase"
+)
+
+// AskArgs asks the orchestrator to run a git operation. Onto, QueueWith, Push, Autostash and
+// Message are the rebase fields; Message "" = the default prompt.
+type AskArgs struct {
+	BranchID  string      `json:"branchId"`
+	Request   string      `json:"request"`
+	Onto      *BaseChoice `json:"onto"`
+	QueueWith string      `json:"queueWith"`
+	Push      bool        `json:"push"`
+	Autostash bool        `json:"autostash"`
+	Message   string      `json:"message"`
+}
+
+// AskResult: Delivered says the orchestrator took the request now, NoOp that nothing needed doing.
+type AskResult struct {
+	Delivered bool `json:"delivered"`
+	NoOp      bool `json:"noOp"`
 }
 
 type RebaseStart struct {

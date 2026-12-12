@@ -34,6 +34,9 @@ type eventData struct {
 	Decision string                  `json:"decision,omitempty"`
 	FinishOf string                  `json:"finishOf,omitempty"`
 	Spawn    *adewire.Spawned        `json:"spawn,omitempty"`
+	Request  string                  `json:"request,omitempty"`
+	BranchID string                  `json:"branchId,omitempty"`
+	Branch   string                  `json:"branch,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -71,6 +74,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
 		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
+		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch,
 	}
 }
 
@@ -464,5 +468,47 @@ func (b *TaskBoard) applyNeedsYou(tasks []adewire.Task) {
 	}
 	for i := range tasks {
 		tasks[i].NeedsYou = needs[tasks[i].ID]
+	}
+}
+
+// applyOrchestrator sets each task's orchestrator state and its count of waiting Kira requests.
+func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
+	taskIDs := make([]string, len(tasks))
+	for i, t := range tasks {
+		taskIDs[i] = t.ID
+		tasks[i].Orchestrator = adewire.OrchestratorInfo{State: adewire.OrchestratorNone}
+	}
+	if len(tasks) == 0 || b.deps.Sessions == nil {
+		return
+	}
+	waiting, err := b.deps.Tasks.UndeliveredRequests(taskIDs)
+	if err != nil {
+		slog.Warn("ade board: kira requests", "scope", "ade", "err", err)
+		return
+	}
+	ever, err := b.deps.Sessions.OrchestratorTasks(taskIDs)
+	if err != nil {
+		slog.Warn("ade board: orchestrator tasks", "scope", "ade", "err", err)
+		return
+	}
+	tr, _ := b.tracker()
+	for i := range tasks {
+		id := tasks[i].ID
+		info := adewire.OrchestratorInfo{State: adewire.OrchestratorNone, Waiting: waiting[id]}
+		if ever[id] {
+			info.State = adewire.OrchestratorDown
+			if running, err := b.deps.Sessions.ListRunning(id); err == nil {
+				for _, rec := range running {
+					if !orchestratorSession(rec) {
+						continue
+					}
+					info.State = adewire.OrchestratorBusy
+					if tr != nil && tr.Idle(rec.ID) {
+						info.State = adewire.OrchestratorLive
+					}
+				}
+			}
+		}
+		tasks[i].Orchestrator = info
 	}
 }

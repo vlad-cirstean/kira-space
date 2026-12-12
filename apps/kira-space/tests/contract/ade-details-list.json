@@ -144,6 +144,10 @@
         "jira": null,
         "kind": "task",
         "notes": "Check the error states.",
+        "orchestrator": {
+          "state": "none",
+          "waiting": 0
+        },
         "owner": "",
         "runs": [],
         "since": {},

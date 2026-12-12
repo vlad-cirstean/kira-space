@@ -187,6 +187,38 @@ func (b *TaskBoard) pasteMail(tr *Tracker, rec model.AdeSession) {
 	b.notifyBoardWith(taskChanged(rec.TaskID))
 }
 
+// withWaitingMail appends the orchestrator's undelivered messages to a new orchestrator's first
+// message and returns their ids; the caller marks them delivered once the launch is prepared.
+func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
+	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
+	if err != nil || len(rows) == 0 {
+		return message, nil
+	}
+	vars := llmprompts.MailboxVars{Messages: make([]llmprompts.MailMessage, len(rows))}
+	msgIDs := make([]string, len(rows))
+	for i, r := range rows {
+		ev := decodeEvent(r)
+		vars.Messages[i] = llmprompts.MailMessage{From: ev.From, Text: ev.Text}
+		msgIDs[i] = r.ID
+	}
+	mail := llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars)
+	if message == "" {
+		return mail, msgIDs
+	}
+	return strings.TrimRight(message, "\n") + "\n\n" + mail, msgIDs
+}
+
+func (b *TaskBoard) markMailDelivered(taskID string, msgIDs []string) {
+	if len(msgIDs) == 0 {
+		return
+	}
+	if err := b.deps.Tasks.MarkDelivered(msgIDs, b.deps.Now().UnixMilli()); err != nil {
+		slog.Warn("ade: mark mail delivered", "scope", "ade", "task", taskID, "err", err)
+		return
+	}
+	b.notifyBoardWith(taskChanged(taskID))
+}
+
 // mailNames are the recipients a session answers to.
 func mailNames(rec model.AdeSession) []string {
 	names := []string{sessionName(rec)}

@@ -529,6 +529,19 @@ func (s *AdeTaskService) Rebase(ctx context.Context, args adewire.RebaseArgs) (a
 	return r, adeTaskError(err)
 }
 
+// AskOrchestrator posts a rebase, queue or base-change request to the task's orchestrator.
+func (s *AdeTaskService) AskOrchestrator(ctx context.Context, args adewire.AskArgs) (adewire.AskResult, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeOnto(adewire.OntoArgs{BranchID: args.BranchID, Onto: args.Onto, QueueWith: args.QueueWith}); err != nil {
+		return adewire.AskResult{}, err
+	}
+	if len(args.Message) > adeMaxMessageBytes {
+		return adewire.AskResult{}, adeMessageTooLong()
+	}
+	r, err := s.Engine.AskOrchestrator(ctx, args)
+	return r, adeTaskError(err)
+}
+
 func (s *AdeTaskService) AbortRebase(ctx context.Context, args adewire.BranchArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {

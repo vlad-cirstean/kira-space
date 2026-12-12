@@ -249,6 +249,15 @@ type RebaseContextVars struct {
 	RunID   string `json:"runID" prompt:"required"`
 }
 
+type KiraRequestVars struct {
+	Request   string `json:"request" prompt:"required"`
+	Branch    string `json:"branch" prompt:"required"`
+	Body      string `json:"body"`
+	Conflicts string `json:"conflicts"`
+	Operation string `json:"operation"`
+	Tried     string `json:"tried"`
+}
+
 type ReviewCommentVar struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
@@ -863,6 +872,29 @@ var AdeRebaseContextLine = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeRebaseContextLine.usedBy.body",
 	Default:    `- Last rebase of {{.Branch}} {{.Outcome}}: {{.Reason}} (run {{.RunID}}; see runs in state.yaml)`,
 }, RebaseContextVars{Branch: "feat/login", Outcome: "failed", Reason: "conflicts in a.go", RunID: "run-7"})
+
+var AdeKiraRequest = define(Entry{
+	ID: "ade.kira.request", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeKiraRequest.title",
+	PurposeKey: "llmPrompts.entry.adeKiraRequest.description",
+	UsedByKey:  "llmPrompts.entry.adeKiraRequest.usedBy.body",
+	Default: `Kira asks you to {{.Request}} {{.Branch}}.
+
+{{.Body}}
+{{- if .Operation}}
+
+A {{.Operation}} is in progress in the worktree.{{end}}
+{{- if .Conflicts}}
+
+Conflicted files:
+{{.Conflicts}}{{end}}
+{{- if .Tried}}
+
+Earlier requests for this branch:
+{{.Tried}}{{end}}
+
+Do the work with your own tools, then answer with state message.send to kira.`,
+}, KiraRequestVars{Request: "rebase", Branch: "feat/login", Body: "Rebase onto origin/main.", Conflicts: "- a.go", Operation: "rebase", Tried: "- rebase"})
 
 var AdeSendBackLine = define(Entry{
 	ID: "ade.sendBack.line", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,

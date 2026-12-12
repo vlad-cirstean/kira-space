@@ -105,3 +105,29 @@ func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {
 	}
 	return out, nil
 }
+
+// UndeliveredRequests counts, per task, the Kira requests no orchestrator session has received.
+func (r *AdeTaskRepo) UndeliveredRequests(taskIDs []string) (map[string]int, error) {
+	out := map[string]int{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select(c.TaskID, "COUNT(*)").From(c.Table)
+	sb.Where(sb.In(c.TaskID, sqlb.Args(taskIDs)...), sb.Equal(c.Kind, model.AdeEventMessage), sb.Equal(c.ActorRole, model.AdeActorKira),
+		c.DeliveredAt+" IS NULL", "json_extract("+c.Data+", '$.to') = 'orchestrator'", "json_extract("+c.Data+", '$.request') IS NOT NULL").GroupBy(c.TaskID)
+	rows, err := sqlb.Query(r.DB, sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos: undelivered requests: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("repos: undelivered requests: %w", err)
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}
