@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, studioTest, test } from '../../ui/fixtures';
+import { expect, test } from '../../ui/fixtures';
 import { openProofWindow } from '../../ui/studio/support/proof';
 import {
   STORY,
@@ -17,7 +17,7 @@ const ready = (page: Page) =>
   });
 const tab = (page: Page, title: string) => page.locator(t('tab'), { hasText: title });
 
-studioTest('build proof window', async ({ relaunch, uiServer, consoleErrors }) => {
+test('build proof window', async ({ relaunch, uiServer, consoleErrors }) => {
   const { window: win } = await relaunch({
     ...STORY_LAUNCH,
     control: storyProof(),
@@ -25,6 +25,7 @@ studioTest('build proof window', async ({ relaunch, uiServer, consoleErrors }) =
   });
   await openProofWindow(win, uiServer.url);
   await ready(win);
+  await expect(win.locator(t('ade-task-band'))).toBeVisible();
   await expect(win.locator(t('proof-step-result'))).toContainText('10482');
   await shoot(win, 'build-proof-window', consoleErrors);
 
@@ -39,7 +40,7 @@ studioTest('build proof window', async ({ relaunch, uiServer, consoleErrors }) =
   await shoot(win, 'build-proof-diagram', consoleErrors);
 });
 
-studioTest('build proof compare', async ({ relaunch, uiServer, consoleErrors }) => {
+test('build proof compare', async ({ relaunch, uiServer, consoleErrors }) => {
   const { window: win } = await relaunch({
     ...STORY_LAUNCH,
     control: storyProof(true),
@@ -47,6 +48,7 @@ studioTest('build proof compare', async ({ relaunch, uiServer, consoleErrors }) 
   });
   await openProofWindow(win, uiServer.url);
   await ready(win);
+  await expect(win.locator(t('ade-task-band'))).toBeVisible();
   await expect(win.locator(t('proof-change-step-2'))).toHaveAttribute('data-diff', 'changed');
   await win.locator(t('proof-view-compare')).click();
   await tab(win, 'Exports per day').click();

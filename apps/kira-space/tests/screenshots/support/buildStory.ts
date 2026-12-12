@@ -594,7 +594,7 @@ export function storyProof(pending = false): ControlSnapshot[] {
   const session: Rec = {
     ...base,
     id,
-    taskId: 'T_orders',
+    taskId: STORY.taskId,
     slug: 'orders-export',
     name: 'Orders export',
     closedAt: CLOSED,
@@ -609,6 +609,7 @@ export function storyProof(pending = false): ControlSnapshot[] {
   return [
     { channel: IPC.proofWindowTarget, response: { sessionId: id } },
     { channel: IPC.proofSession, response: session },
+    { channel: IPC.adeTaskBoard, response: storyBoardFx() },
     ...proofSteps(false).map((s) => step(1, s)),
     ...(pending
       ? proofSteps(true).map((s) =>
