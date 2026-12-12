@@ -19,6 +19,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PermissionHint from '../components/PermissionHint.vue';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
+import PhoneKiraAsks from '../components/PhoneKiraAsks.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
 import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
@@ -172,6 +173,8 @@ function back(): void {
           </div>
           <PhoneNeedsPrompts :actions="needsActions" />
         </template>
+
+        <PhoneKiraAsks :task-id="taskId" />
 
         <template v-if="handover">
           <SectionHeading :label="t('mobile.task.handover.title')" />

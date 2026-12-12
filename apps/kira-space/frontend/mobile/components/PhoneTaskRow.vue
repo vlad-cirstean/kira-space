@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdeOrchestratorState from '@ade/AdeOrchestratorState.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
@@ -50,6 +51,7 @@ const failed = computed(
           }}</span>
           <span v-if="task.meta" class="text-subtle" data-testid="plan-meta">{{ task.meta }}</span>
           <Badge v-for="repo in task.repos" :key="repo">{{ repo }}</Badge>
+          <AdeOrchestratorState :task="task.task" />
           <Badge v-if="task.task.needsYou" variant="warn" data-testid="plan-needs-you">{{
             t('common.needsYou.status')
           }}</Badge>

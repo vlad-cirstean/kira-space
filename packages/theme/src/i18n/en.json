@@ -7100,6 +7100,12 @@
           "hint": "Changing tasks is off for this phone."
         }
       },
+      "asks": {
+        "openOnComputer": {
+          "hint": "Open {branch} on your computer to review it."
+        },
+        "title": "Asked of you"
+      },
       "children": {
         "title": "Subtasks"
       },
