@@ -28,8 +28,6 @@ var (
 	ErrTaskNotFound = errors.New("repos: task not found")
 	// ErrTaskNotArchived marks an archived-only call on a live task.
 	ErrTaskNotArchived = errors.New("repos: task is not archived")
-	// ErrStatusUnknown marks a status id missing from the status set.
-	ErrStatusUnknown = errors.New("repos: unknown task status")
 	// ErrShelfTarget marks a Shelve beforeID that is not on the target shelf.
 	ErrShelfTarget = errors.New("repos: before task is not on that shelf")
 	// ErrPlanChanged marks a SetPlan built on a plan order that has since changed.
@@ -90,7 +88,7 @@ var (
 		kiraschema.AdeTasks.JiraKey, kiraschema.AdeTasks.JiraURL, kiraschema.AdeTasks.HostURL, kiraschema.AdeTasks.WorkflowID,
 		kiraschema.AdeTasks.EntryStepID, kiraschema.AdeTasks.SinceJSON, kiraschema.AdeTasks.WorkflowJSON,
 		kiraschema.AdeTasks.WorkflowHash, kiraschema.AdeTasks.Est, kiraschema.AdeTasks.Color, kiraschema.AdeTasks.CreatedAt,
-		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.StatusID, kiraschema.AdeTasks.StatusBy, kiraschema.AdeTasks.StatusStep,
+		kiraschema.AdeTasks.ArchivedAt,
 		kiraschema.AdeTasks.ParentID, kiraschema.AdeTasks.HostID,
 	}
 	adeTaskBranchInsertColumns = []string{
@@ -151,7 +149,7 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	var since, workflow, parent, host sql.NullString
 	var archived sql.NullInt64
 	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL, &t.WorkflowID,
-		&t.EntryStepID, &since, &workflow, &t.WorkflowHash, &t.Est, &t.Color, &t.CreatedAt, &archived, &t.StatusID, &t.StatusBy, &t.StatusStep,
+		&t.EntryStepID, &since, &workflow, &t.WorkflowHash, &t.Est, &t.Color, &t.CreatedAt, &archived,
 		&parent, &host); err != nil {
 		return model.AdeTask{}, err
 	}
@@ -322,21 +320,11 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	if t.HostID != "" {
 		host = t.HostID
 	}
-	if t.StatusID == "" {
-		id, err := statusForNew(tx, d, t.Kind == model.AdeTaskKindReview)
-		if err != nil {
-			return model.AdeTask{}, err
-		}
-		t.StatusID = id
-	}
-	if t.StatusBy == "" {
-		t.StatusBy = model.AdeStatusByAuto
-	}
 	c := kiraschema.AdeTasks
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.Kind, c.Title, c.Owner, c.JiraKey, c.JiraURL, c.HostURL, c.WorkflowID, c.EntryStepID,
-		c.SinceJSON, c.Est, c.Color, c.CreatedAt, c.StatusID, c.StatusBy, c.StatusStep, c.ParentID, c.HostID).
+		c.SinceJSON, c.Est, c.Color, c.CreatedAt, c.ParentID, c.HostID).
 		Values(t.ID, t.Kind, t.Title, t.Owner, t.JiraKey, t.JiraURL, t.HostURL, t.WorkflowID, t.EntryStepID, since, t.Est,
-			t.Color, t.CreatedAt, t.StatusID, t.StatusBy, t.StatusStep, parent, host)
+			t.Color, t.CreatedAt, parent, host)
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: insert ade task %s: %w", t.ID, err)
 	}
@@ -544,23 +532,10 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 		return model.AdeTask{}, fmt.Errorf("repos: select ade task %s: %w", id, err)
 	}
 	prevKind := cur.Kind
-	if err := checkStatusExists(tx, r.Dialect, p.StatusID); err != nil {
-		return model.AdeTask{}, err
-	}
 	if p.Kind != nil && *p.Kind != cur.Kind {
 		if err := moveTaskKind(&cur, *p.Kind); err != nil {
 			return model.AdeTask{}, err
 		}
-	}
-	if prevKind == model.AdeTaskKindReview && cur.Kind == model.AdeTaskKindTask {
-		id, err := statusForNew(tx, r.Dialect, false)
-		if err != nil {
-			return model.AdeTask{}, err
-		}
-		cur.StatusID, cur.StatusBy, cur.StatusStep = id, model.AdeStatusByAuto, ""
-	}
-	if p.StatusID != nil {
-		cur.StatusID, cur.StatusBy = *p.StatusID, model.AdeStatusByUser
 	}
 	if err := patchLeaves(&cur, p); err != nil {
 		return model.AdeTask{}, err
@@ -577,8 +552,7 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 	c := kiraschema.AdeTasks
 	ub := r.Dialect.Update(c.Table)
 	ub.Set(ub.Assign(c.Kind, cur.Kind), ub.Assign(c.Owner, cur.Owner), ub.Assign(c.Title, cur.Title), ub.Assign(c.JiraKey, cur.JiraKey),
-		ub.Assign(c.JiraURL, cur.JiraURL), ub.Assign(c.HostURL, cur.HostURL), ub.Assign(c.Est, cur.Est), ub.Assign(c.Color, cur.Color),
-		ub.Assign(c.StatusID, cur.StatusID), ub.Assign(c.StatusBy, cur.StatusBy), ub.Assign(c.StatusStep, cur.StatusStep)).
+		ub.Assign(c.JiraURL, cur.JiraURL), ub.Assign(c.HostURL, cur.HostURL), ub.Assign(c.Est, cur.Est), ub.Assign(c.Color, cur.Color)).
 		Where(ub.Equal(c.ID, id))
 	if _, err := sqlb.Exec(tx, ub); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: update ade task %s: %w", id, err)
@@ -587,22 +561,6 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 		return model.AdeTask{}, fmt.Errorf("repos: commit update ade task %s: %w", id, err)
 	}
 	return cur, nil
-}
-
-// checkStatusExists refuses a status id outside the set; nil passes.
-func checkStatusExists(tx *sql.Tx, d sqlb.Dialect, statusID *string) error {
-	if statusID == nil {
-		return nil
-	}
-	s := kiraschema.AdeTaskStatuses
-	n, err := adeCount(tx, d, s.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(s.ID, *statusID)} })
-	if err != nil {
-		return fmt.Errorf("repos: check ade task status %s: %w", *statusID, err)
-	}
-	if n == 0 {
-		return ErrStatusUnknown
-	}
-	return nil
 }
 
 // patchLeaves applies the plain text leaves of p to cur.
@@ -1629,19 +1587,6 @@ func (r *AdeTaskRepo) ResetWorkflow(taskID, workflowID, entryStepID string) erro
 		return fmt.Errorf("repos: commit reset ade task workflow %s: %w", taskID, err)
 	}
 	return nil
-}
-
-// SetAutoStatus stores the status the engine applied for step key `step` (status_by = auto).
-func (r *AdeTaskRepo) SetAutoStatus(taskID, statusID, step string) error {
-	tk := kiraschema.AdeTasks
-	ub := r.Dialect.Update(tk.Table)
-	ub.Set(ub.Assign(tk.StatusID, statusID), ub.Assign(tk.StatusBy, model.AdeStatusByAuto), ub.Assign(tk.StatusStep, step)).
-		Where(ub.Equal(tk.ID, taskID))
-	res, err := sqlb.Exec(r.DB, ub)
-	if err != nil {
-		return fmt.Errorf("repos: set ade task status %s: %w", taskID, err)
-	}
-	return sqlitex.RequireOneRow(res, "ade task "+taskID)
 }
 
 // HasRunning reports whether any run of the task is running.

@@ -98,34 +98,6 @@
         "remote": "origin"
       }
     ],
-    "statusDefaults": {
-      "finished": "done",
-      "new": "todo",
-      "review": "in-review",
-      "step": "in-progress"
-    },
-    "statuses": [
-      {
-        "color": "grey",
-        "id": "todo",
-        "name": "To do"
-      },
-      {
-        "color": "amber",
-        "id": "in-progress",
-        "name": "In progress"
-      },
-      {
-        "color": "blue",
-        "id": "in-review",
-        "name": "In review"
-      },
-      {
-        "color": "green",
-        "id": "done",
-        "name": "Done"
-      }
-    ],
     "tasks": [
       {
         "branchIds": [
@@ -203,10 +175,9 @@
           }
         ],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "done",
-        "statusStep": "done",
+        "status": "",
         "title": "Fix login",
+        "waitingOn": "",
         "workflow": {
           "id": "flow",
           "name": "Flow",
@@ -284,10 +255,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Second",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "flow",
         "workflowOutdated": false
@@ -314,10 +284,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Legacy",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "flow",
         "workflowOutdated": false

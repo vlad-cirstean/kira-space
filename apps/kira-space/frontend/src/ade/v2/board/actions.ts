@@ -1,11 +1,12 @@
 import { type MessageKey, t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
 import { formatCompactDuration } from '@workbench/behaviour/format';
-import type { Branch, Plan, Run, Session, StatusColor, Task, TaskStatusDef } from '../wire';
+import type { Branch, Plan, Run, Session, Task } from '../wire';
 import { type BranchGraph, shortBranchName } from './branchGraph';
 import { branchParts } from './catalogParts';
 import type { TaskProgress } from './progress';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
+import type { StatusLabel } from './status';
 
 // Task step action and branch tag + action: first-match tables.
 
@@ -37,14 +38,15 @@ export interface TaskAction {
 export type TaskTagKind = 'status' | 'blocked' | 'merged' | 'notMerging';
 
 export interface TaskCell {
-  tag: { kind: TaskTagKind; label: string; tone?: Tone; color?: StatusColor; tip: string };
+  /** `asText`: the status cell already shows this tag as text, so the head draws no glyph. */
+  tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string; asText?: boolean };
   action: TaskAction | null;
 }
 
 export interface TaskCellInput {
   task: Task;
   progress: TaskProgress;
-  status: TaskStatusDef;
+  status: StatusLabel;
   blocked: boolean;
   branches: readonly Branch[];
   sessions: readonly Session[];
@@ -246,9 +248,10 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
   return {
     tag: {
       kind: i.blocked ? 'blocked' : 'status',
-      label: i.blocked ? t('space.common.status.blocked.status') : i.status.name,
-      ...(i.blocked ? { tone: 'red' as const } : { color: i.status.color }),
+      label: i.blocked ? t('space.common.status.blocked.status') : i.status.text,
+      tone: i.blocked ? ('red' as const) : ('grey' as const),
       tip: i.blocked ? t('space.ade.board.taskBlocked.tooltip') : '',
+      ...(i.blocked ? {} : { asText: true }),
     },
     action: stepAction(i),
   };

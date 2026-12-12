@@ -39,3 +39,12 @@ type AdeTaskEvent struct {
 	// DeliveredAt is set on a message once it is pasted to its recipient (0 until then).
 	DeliveredAt int64
 }
+
+// AdeStatusText is a task's status: the newest status.set event's text and waiting line.
+type AdeStatusText struct{ Status, WaitingOn string }
+
+// Limits of a status.set event's text, in runes.
+const (
+	AdeStatusMax    = 20
+	AdeWaitingOnMax = 40
+)

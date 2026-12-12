@@ -1,7 +1,8 @@
 {
   "args:POST /api/ade/tasks/status": {
-    "statusId": "done",
-    "taskId": "<id:1>"
+    "status": "reviewing",
+    "taskId": "<id:1>",
+    "waitingOn": "a reply"
   },
   "http:GET /api/ade/board#task-detail": {
     "autofetchMinutes": 0,
@@ -107,34 +108,6 @@
         "remote": "origin"
       }
     ],
-    "statusDefaults": {
-      "finished": "done",
-      "new": "todo",
-      "review": "in-review",
-      "step": "in-progress"
-    },
-    "statuses": [
-      {
-        "color": "grey",
-        "id": "todo",
-        "name": "To do"
-      },
-      {
-        "color": "amber",
-        "id": "in-progress",
-        "name": "In progress"
-      },
-      {
-        "color": "blue",
-        "id": "in-review",
-        "name": "In review"
-      },
-      {
-        "color": "green",
-        "id": "done",
-        "name": "Done"
-      }
-    ],
     "tasks": [
       {
         "branchIds": [],
@@ -210,10 +183,9 @@
           }
         ],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "in-progress",
-        "statusStep": "one",
+        "status": "",
         "title": "Fix login",
+        "waitingOn": "",
         "workflow": {
           "id": "flow",
           "name": "Flow",
@@ -349,10 +321,9 @@
           }
         ],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "in-progress",
-        "statusStep": "check",
+        "status": "",
         "title": "Broken check",
+        "waitingOn": "",
         "workflow": {
           "id": "check",
           "name": "Check",
@@ -498,7 +469,8 @@
     ]
   },
   "http:POST /api/ade/tasks/status": {
-    "statusId": "done",
-    "taskId": "<id:1>"
+    "status": "reviewing",
+    "taskId": "<id:1>",
+    "waitingOn": "a reply"
   }
 }

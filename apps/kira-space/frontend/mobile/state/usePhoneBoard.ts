@@ -6,7 +6,7 @@ import { taskTitle } from '@ade/board/labels';
 import { buildNeedsYou } from '@ade/board/needsYou';
 import { buildTaskProgress, type TaskProgress } from '@ade/board/progress';
 import { shelfOf, type TaskShelf } from '@ade/board/shelf';
-import { blocked as isBlocked, statusOf } from '@ade/board/status';
+import { blocked as isBlocked, type StatusLabel, statusOf } from '@ade/board/status';
 import { buildStepBlocks, type StepBlock } from '@ade/board/stepBlocks';
 import { type StepMoves, stepMoves } from '@ade/board/stepMoves';
 import { type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
@@ -26,15 +26,7 @@ import {
   type SessionView,
   sessionView,
 } from '@ade/sessions/sessionView';
-import type {
-  Branch,
-  ChangeRequest,
-  RepoState,
-  Run,
-  Task,
-  TaskStatusDef,
-  Workflow,
-} from '@ade/wire';
+import type { Branch, ChangeRequest, RepoState, Run, Task, Workflow } from '@ade/wire';
 import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
@@ -72,7 +64,7 @@ export interface PhoneTask {
   title: string;
   hue: Hue;
   progress: TaskProgress;
-  status: TaskStatusDef;
+  status: StatusLabel;
   blocked: boolean;
   blocks: StepBlock[];
   attention: string;
@@ -193,7 +185,7 @@ export const usePhoneBoard = createSharedComposable(() => {
       const taskProgress = progress.get(task.id) as TaskProgress;
       const branches = task.branchIds.flatMap((id) => branchById.get(id) ?? []);
       const i = input(task);
-      const status = statusOf(task, b.statuses);
+      const status = statusOf(task);
       const blocked = isBlocked(task, taskProgress, branches);
       const taskSessions = sessions.value.filter((s) => s.taskId === task.id);
       const blocks = buildStepBlocks(taskProgress, i.workflow);

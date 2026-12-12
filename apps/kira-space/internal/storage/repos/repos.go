@@ -24,7 +24,6 @@ type Repos struct {
 	AdeSessions           *AdeSessionsRepo
 	AdeReview             *AdeReviewWindowsRepo
 	AdeTasks              *AdeTaskRepo
-	AdeStatuses           *AdeStatusRepo
 	AdeRepoConfig         *AdeRepoConfigRepo
 	AdeFacts              *AdeFactsRepo
 	AdeLogs               *AdeLogsRepo
@@ -84,7 +83,6 @@ func New(db *sql.DB) (*Repos, error) {
 		AdeSessions:           &AdeSessionsRepo{DB: db},
 		AdeReview:             &AdeReviewWindowsRepo{DB: db},
 		AdeTasks:              &AdeTaskRepo{DB: db},
-		AdeStatuses:           &AdeStatusRepo{DB: db},
 		AdeRepoConfig:         &AdeRepoConfigRepo{DB: db},
 		AdeFacts:              &AdeFactsRepo{DB: db},
 		AdeLogs:               &AdeLogsRepo{DB: db},

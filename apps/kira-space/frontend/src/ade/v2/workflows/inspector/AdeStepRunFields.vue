@@ -9,7 +9,6 @@ import { computed } from 'vue';
 import { useProjectOptions } from '../../../../repo/state/projectOptions';
 import type { WorkflowStep } from '../../wire';
 import AdeStepAgentPick from './AdeStepAgentPick.vue';
-import AdeStepStatus from './AdeStepStatus.vue';
 
 const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
@@ -144,7 +143,6 @@ function setScope(v: string): void {
       @update:model-value="(v: string | number) => emit('patch', { timeout: String(v) })"
     />
   </Field>
-  <AdeStepStatus :step="step" @patch="(p) => emit('patch', p)" />
   <AdeStepAgentPick
     v-if="step.kind === 'agent' || step.kind === 'review'"
     :step="step"

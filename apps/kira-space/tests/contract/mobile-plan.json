@@ -30,34 +30,6 @@
       "unpushed": {}
     },
     "repos": [],
-    "statusDefaults": {
-      "finished": "done",
-      "new": "todo",
-      "review": "in-review",
-      "step": "in-progress"
-    },
-    "statuses": [
-      {
-        "color": "grey",
-        "id": "todo",
-        "name": "To do"
-      },
-      {
-        "color": "amber",
-        "id": "in-progress",
-        "name": "In progress"
-      },
-      {
-        "color": "blue",
-        "id": "in-review",
-        "name": "In review"
-      },
-      {
-        "color": "green",
-        "id": "done",
-        "name": "Done"
-      }
-    ],
     "tasks": [
       {
         "branchIds": [],
@@ -81,10 +53,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Ship login",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -111,10 +82,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Fix cart",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -141,10 +111,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Write docs",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -171,10 +140,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Plan the sprint",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -201,10 +169,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Old bug",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -231,10 +198,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Spike",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -261,10 +227,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Triage",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -291,10 +256,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Someday",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false

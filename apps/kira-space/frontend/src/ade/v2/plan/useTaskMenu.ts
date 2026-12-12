@@ -80,9 +80,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
           return startNew();
         case 'moveStep':
           return stage.open({ taskId, toStepId: cmd.stepId });
-        case 'setStatus':
-          await update.mutateAsync({ taskId, patch: taskPatch({ statusId: cmd.statusId }) });
-          return;
         case 'stopRuns': {
           const ok = await ops.run({ id: `stopRuns:${taskId}`, kind: 'stopRuns', taskId }, () =>
             Promise.all(
@@ -210,7 +207,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
       sessions: sessions.value.filter((s) => s.taskId === c.task.id),
       sessionLabel: (s) => view(s).tabName,
       plan: m.board.plan,
-      statuses: m.board.statuses,
       cal: m.cal,
       archivePending:
         dialogs.pending.has(`archive:${c.task.id}`) ||

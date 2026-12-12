@@ -188,7 +188,7 @@ func TestOutsideRepoStep(t *testing.T) {
 			t.Fatalf("prompts: %d outside-repo, %d no-repo, want 1 and 0 (%v)", outside, noRepo, prompts)
 		}
 		// The task's status follows the run asynchronously: contract only the settled board.
-		testx.WaitUntil(t, waitFor, func() bool { return taskOf(t, board(t, f.app), f.taskID).StatusID == "done" })
+		testx.WaitUntil(t, waitFor, func() bool { return taskOf(t, board(t, f.app), f.taskID).EntryStepID == "done" })
 		f.app.Contract(t, nrScenario, "AdeTaskService.Board#outside", taskOf(t, board(t, f.app), f.taskID), nrMask)
 	})
 

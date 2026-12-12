@@ -59,8 +59,6 @@ import type {
   ReviewForwardText,
   RunArgs,
   SavePlaybookArgs,
-  SaveStatusesArgs,
-  SaveStatusesResult,
   SaveStepArgs,
   SaveStepYamlArgs,
   SaveWorkflowYamlArgs,
@@ -250,8 +248,8 @@ function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
       est: p.est ?? t.est,
       color: p.color ?? t.color,
       kind: p.kind ?? t.kind,
-      statusId: p.statusId ?? t.statusId,
-      statusBy: p.statusId ? 'user' : t.statusBy,
+      status: p.status ?? t.status,
+      waitingOn: p.waitingOn ?? t.waitingOn,
     };
   });
   return { ...board, tasks };
@@ -262,47 +260,6 @@ export function useUpdateTask() {
     mutationFn: (args: UpdateTaskArgs) => control.adeTaskUpdateTask(args),
     ...optimisticUpdate<Board, UpdateTaskArgs>(queryClient, boardKey, withTaskPatch),
   });
-}
-
-/** The saved set replaces `board.statuses`; the board push brings the reassigned tasks. */
-function withSavedStatuses(board: Board, args: SaveStatusesArgs): Board {
-  return {
-    ...board,
-    statuses: args.statuses.map((s) => ({
-      ...s,
-      id: s.id || board.statuses.find((o) => o.name === s.name)?.id || s.name,
-    })),
-    statusDefaults: args.defaults,
-  };
-}
-
-export function useSaveStatuses() {
-  const optimistic = optimisticUpdate<Board, SaveStatusesArgs>(
-    queryClient,
-    boardKey,
-    withSavedStatuses,
-  );
-  return useMutation({
-    mutationFn: (args: SaveStatusesArgs) => control.adeTaskSaveStatuses(args),
-    ...optimistic,
-    // The result carries the real ids of new statuses; the board push may land after this resolves.
-    onSuccess: (result, args) => {
-      queryClient.setQueryData<Board>(boardKey, (b) => (b ? withSavedIds(b, args, result) : b));
-    },
-  });
-}
-
-/** Swaps each new status's placeholder id for the backend's; positions line up only while the
- * cache holds the optimistic set. */
-function withSavedIds(board: Board, args: SaveStatusesArgs, result: SaveStatusesResult): Board {
-  const n = args.statuses.length;
-  if (board.statuses.length !== n || result.statuses.length !== n) return board;
-  return {
-    ...board,
-    statuses: board.statuses.map((s, i) =>
-      args.statuses[i]?.id === '' ? { ...s, id: result.statuses[i]?.id ?? s.id } : s,
-    ),
-  };
 }
 
 /** Applies a plan write as the backend does: `order` replaces, a `null` day sends the task to

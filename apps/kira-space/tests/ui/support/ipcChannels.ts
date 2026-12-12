@@ -317,7 +317,6 @@ export const IPC = {
   adeTaskDetailsFolder: 'kira:adetask:detailsFolder',
   adeTaskSetTaskStep: 'kira:adetask:setTaskStep',
   adeTaskNextPass: 'kira:adetask:nextPass',
-  adeTaskSaveStatuses: 'kira:adetask:saveStatuses',
   adeTaskRetrySetup: 'kira:adetask:retrySetup',
   adeTaskReadLog: 'kira:adetask:readLog',
   adeTaskRunSandbox: 'kira:adetask:runSandbox',

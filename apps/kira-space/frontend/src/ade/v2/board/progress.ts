@@ -9,7 +9,6 @@ import type {
   StepKind,
   StepResult,
   Task,
-  TaskStatus,
   Workflow,
   WorkflowStep,
 } from '../wire';
@@ -53,7 +52,7 @@ export interface StepProgress {
   kind: StepKind;
   skip: boolean;
   /** Task status while the task is at this step. */
-  status: TaskStatus;
+  status: string;
   session: boolean;
   /** Script step: the shell command; '' on other kinds. */
   command: string;

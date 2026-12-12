@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { AdeStatusMax, AdeWaitingOnMax } from '@ade/board/status';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { FieldDescription } from '@theme/components/ui/field';
-import { NativeSelect } from '@theme/components/ui/native-select';
+import { Input } from '@theme/components/ui/input';
 import { Textarea } from '@theme/components/ui/textarea';
 import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
@@ -17,7 +18,7 @@ import PermissionHint from './PermissionHint.vue';
 
 // What fits a phone: move a step, start it, set a status, shelve the task. Title, estimate,
 // workflow and planning a day stay on the computer.
-const props = defineProps<{ task: PhoneTask; statuses: readonly { id: string; name: string }[] }>();
+const props = defineProps<{ task: PhoneTask }>();
 
 const { permissions } = storeToRefs(useAuthStore());
 const actions = useTaskActions(() => props.task);
@@ -33,23 +34,27 @@ const shelves = computed(() =>
     : (['later', 'backlog'] as const).filter((s) => s !== props.task.shelf),
 );
 
-// The select shows the pick at once and falls back to the task's status when the write fails: the
-// refetch returns the same id, so the prop alone would not move it back.
-const shownStatus = ref(props.task.status.id);
+const statusText = ref(props.task.task.status);
+const waitingText = ref(props.task.task.waitingOn);
 watch(
-  () => props.task.status.id,
-  (id) => {
-    shownStatus.value = id;
+  () => [props.task.task.status, props.task.task.waitingOn] as const,
+  ([status, waitingOn]) => {
+    statusText.value = status;
+    waitingText.value = waitingOn;
   },
 );
 
-async function setStatus(statusId: string): Promise<void> {
-  if (statusId === props.task.status.id) return;
-  shownStatus.value = statusId;
-  const ok = await surface.run(() =>
-    writes.setTaskStatus.mutateAsync({ taskId: props.task.task.id, statusId, key: newIntentKey() }),
+async function saveStatus(): Promise<void> {
+  const status = statusText.value.trim();
+  if (!status) return;
+  await surface.run(() =>
+    writes.setTaskStatus.mutateAsync({
+      taskId: props.task.task.id,
+      status,
+      waitingOn: waitingText.value.trim(),
+      key: newIntentKey(),
+    }),
   );
-  if (!ok) shownStatus.value = props.task.status.id;
 }
 
 function shelve(shelf: 'later' | 'backlog'): void {
@@ -100,19 +105,32 @@ function shelve(shelf: 'later' | 'backlog'): void {
       }}</FieldDescription>
     </div>
 
-    <div class="flex items-center gap-2 text-kira-md">
-      <span class="text-muted-foreground">{{ t('common.field.status.label') }}</span>
-      <NativeSelect
-        variant="bordered"
-        class="min-h-touch flex-1"
+    <form class="flex flex-col gap-2 text-kira-md" @submit.prevent="saveStatus">
+      <Input
+        v-model="statusText"
+        class="min-h-touch"
+        :maxlength="AdeStatusMax"
         :aria-label="t('mobile.task.status.aria')"
-        :model-value="shownStatus"
-        data-testid="task-status-select"
-        @update:model-value="(v) => void setStatus(String(v))"
+        data-testid="task-status-input"
+      />
+      <Input
+        v-model="waitingText"
+        class="min-h-touch"
+        :maxlength="AdeWaitingOnMax"
+        :aria-label="t('space.ade.status.waitingOn.label')"
+        data-testid="task-waiting-on-input"
+      />
+      <Button
+        type="submit"
+        size="touch"
+        variant="dialog"
+        :disabled="!statusText.trim()"
+        data-testid="task-status-save"
+        >{{
+          t('common.action.save.label')
+        }}</Button
       >
-        <option v-for="s in statuses" :key="s.id" :value="s.id">{{ s.name }}</option>
-      </NativeSelect>
-    </div>
+    </form>
 
     <div v-if="shelves.length" class="flex flex-wrap gap-2">
       <Button

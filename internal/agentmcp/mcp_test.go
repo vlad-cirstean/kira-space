@@ -228,9 +228,9 @@ func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, re
 	return nil
 }
 
-func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, reason string) (StatusResult, error) {
-	f.rec("setstatus|" + call.TaskID + "|" + status + "|" + reason)
-	return StatusResult{ID: status, Name: status}, nil
+func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, waitingOn, reason string) error {
+	f.rec("setstatus|" + call.TaskID + "|" + status + "|" + waitingOn + "|" + reason)
+	return nil
 }
 
 func (f *fakeSpace) RecordNote(_ context.Context, call SpaceCall, text string) error {
@@ -439,12 +439,12 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 475},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 475},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 351},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 351},
 		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 1031},
 		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 650},
-		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 335},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 509},
+		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 263},
+		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 385},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

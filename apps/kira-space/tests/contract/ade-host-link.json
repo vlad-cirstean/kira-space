@@ -60,10 +60,9 @@
       "owner": "",
       "runs": [],
       "since": {},
-      "statusBy": "auto",
-      "statusId": "todo",
-      "statusStep": "",
+      "status": "",
       "title": "Fix login",
+      "waitingOn": "",
       "workflow": null,
       "workflowId": "",
       "workflowOutdated": false

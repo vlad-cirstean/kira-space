@@ -511,40 +511,11 @@ var AdeTaskPlan = struct {
 	Day:      "day",
 }
 
-// AdeTaskStatusDefaults names table ade_task_status_defaults.
-var AdeTaskStatusDefaults = struct {
-	Table    string
-	Slot     string
-	StatusID string
-}{
-	Table:    "ade_task_status_defaults",
-	Slot:     "slot",
-	StatusID: "status_id",
-}
-
-// AdeTaskStatuses names table ade_task_statuses.
-var AdeTaskStatuses = struct {
-	Table    string
-	ID       string
-	Name     string
-	Color    string
-	Position string
-}{
-	Table:    "ade_task_statuses",
-	ID:       "id",
-	Name:     "name",
-	Color:    "color",
-	Position: "position",
-}
-
 // AdeTasks names table ade_tasks.
 var AdeTasks = struct {
 	Table        string
 	ID           string
 	Kind         string
-	StatusID     string
-	StatusBy     string
-	StatusStep   string
 	Color        string
 	CreatedAt    string
 	ArchivedAt   string
@@ -565,9 +536,6 @@ var AdeTasks = struct {
 	Table:        "ade_tasks",
 	ID:           "id",
 	Kind:         "kind",
-	StatusID:     "status_id",
-	StatusBy:     "status_by",
-	StatusStep:   "status_step",
 	Color:        "color",
 	CreatedAt:    "created_at",
 	ArchivedAt:   "archived_at",

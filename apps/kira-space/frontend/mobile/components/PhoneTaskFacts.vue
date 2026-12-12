@@ -5,10 +5,9 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import type { PhoneTask } from '../state/usePhoneBoard';
 
-// Status why, schedule, estimate, workflow, parent and repos as a definition list.
+// Status, schedule, estimate, workflow, parent and repos as a definition list.
 const props = defineProps<{
   task: PhoneTask;
-  why: string;
   parent: { id: string; title: string } | null;
 }>();
 
@@ -24,8 +23,15 @@ const schedule = computed(() => {
     <KeyValueList data-testid="task-facts">
       <dt class="text-muted-foreground">{{ t('common.field.status.label') }}</dt>
       <dd class="m-0" data-testid="task-fact-status">
-        {{ task.status.name
-        }}<span v-if="why" class="block text-kira-sm text-subtle">{{ why }}</span>
+        {{ task.status.text
+        }}<span
+          v-if="task.status.waitingOn"
+          class="block text-kira-sm text-subtle"
+          data-testid="task-fact-waiting-on"
+          >{{
+            task.status.waitingOn
+          }}</span
+        >
       </dd>
       <dt class="text-muted-foreground">{{ t('automations.schedule.title.label') }}</dt>
       <dd class="m-0" data-testid="task-fact-schedule">

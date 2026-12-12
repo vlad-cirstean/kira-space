@@ -73,6 +73,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	one := []adewire.Task{out}
 	b.applyParents(one)
 	b.applyNeedsYou(one)
+	b.applyStatus(one)
 	b.applyOrchestrator(one)
 	return one[0], nil
 }
@@ -252,7 +253,7 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 	if p.Jira != nil && p.ClearJira {
 		return adewire.Task{}, invalid("jira and clearJira are mutually exclusive")
 	}
-	patch := model.AdeTaskPatch{Title: p.Title, HostURL: p.HostURL, Est: p.Est, Color: p.Color, Kind: p.Kind, StatusID: p.StatusID}
+	patch := model.AdeTaskPatch{Title: p.Title, HostURL: p.HostURL, Est: p.Est, Color: p.Color, Kind: p.Kind}
 	if p.Title != nil {
 		trimmed := strings.TrimSpace(*p.Title)
 		patch.Title = &trimmed
@@ -277,15 +278,12 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			prevTask = &t
 		}
 	}
-	// A status write orders against the automatic status sync, which runs under the task lock.
-	task, err := func() (model.AdeTask, error) {
-		if patch.StatusID != nil {
-			mu := b.taskMu(args.TaskID)
-			mu.Lock()
-			defer mu.Unlock()
+	if p.Status != nil || p.WaitingOn != nil {
+		if err := b.setStatusByHand(args.TaskID, p.Status, p.WaitingOn); err != nil {
+			return adewire.Task{}, err
 		}
-		return b.deps.Tasks.UpdateTask(args.TaskID, patch)
-	}()
+	}
+	task, err := b.deps.Tasks.UpdateTask(args.TaskID, patch)
 	b.touchHistory()
 	if err != nil {
 		return adewire.Task{}, err

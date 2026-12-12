@@ -57,7 +57,6 @@ func (b *TaskBoard) Recover(keep ...string) error {
 			}
 		}
 	}
-	b.syncLiveStatuses()
 	b.emitRuns(runs...)
 	b.notifySessions()
 	b.notifyBoard()
@@ -82,25 +81,4 @@ func (b *TaskBoard) keptTaskConfigs(sessionIDs []string) []string {
 // followed says a run-scoped file (named "<run id>-...") belongs to one of the runs.
 func followed(name string, runIDs []string) bool {
 	return slices.ContainsFunc(runIDs, func(id string) bool { return strings.HasPrefix(name, id+"-") })
-}
-
-// syncLiveStatuses applies each live task's position status once, correcting migration 0051's
-// coarse backfill.
-func (b *TaskBoard) syncLiveStatuses() {
-	tasks, err := b.deps.Tasks.ListLive()
-	if err != nil {
-		slog.Warn("ade: recover: list tasks", "scope", "ade", "err", err)
-		return
-	}
-	cfg, err := b.loadStatusConfig()
-	if err != nil {
-		slog.Warn("ade: recover: sync statuses", "scope", "ade", "err", err)
-		return
-	}
-	for _, t := range tasks {
-		mu := b.taskMu(t.ID)
-		mu.Lock()
-		b.syncStatusWith(t.ID, &cfg)
-		mu.Unlock()
-	}
 }

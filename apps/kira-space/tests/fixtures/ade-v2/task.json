@@ -27,9 +27,8 @@
   "branchIds": ["d_csv_api", "d_csv_web"],
   "runs": [],
   "createdAt": 1789030800000,
-  "statusId": "todo",
-  "statusBy": "auto",
-  "statusStep": "",
+  "status": "",
+  "waitingOn": "",
   "handoverIn": null,
   "handoverDrafts": [],
   "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }

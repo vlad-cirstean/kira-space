@@ -4,7 +4,7 @@ import type { TextPart } from '@theme/varText';
 import type { Settings, SettingsPatch } from '../../../state/settingsDomain';
 import { revealLabelKey } from '../files/useTaskFiles';
 import type { CardModel } from '../plan/usePlanModel';
-import type { Plan, Run, Session, TaskFilesLaunchers, TaskStatusDef } from '../wire';
+import type { Plan, Run, Session, TaskFilesLaunchers } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { type Calendar, isWeekend, LATER, nextWork, offsetToIso } from './calendar';
 import type { ChangeBaseChoice } from './changeBase';
@@ -18,7 +18,6 @@ export type TaskMenuCmd =
   | { kind: 'action' }
   | { kind: 'startNew' }
   | { kind: 'moveStep'; stepId: string }
-  | { kind: 'setStatus'; statusId: string }
   | { kind: 'stopRuns' }
   | { kind: 'openSession'; session: Session }
   | { kind: 'showSessions' }
@@ -79,7 +78,6 @@ export interface TaskMenuInput {
   sessions: readonly Session[];
   sessionLabel: (s: Session) => string;
   plan: Plan;
-  statuses: readonly TaskStatusDef[];
   cal: Calendar;
   archivePending: boolean;
   choices: readonly ReviewChoice[];
@@ -180,27 +178,6 @@ function stepEntries(c: CardModel, live: boolean): TaskMenuEntry[] {
     });
   }
   return out;
-}
-
-function statusEntry(c: CardModel, statuses: readonly TaskStatusDef[]): TaskMenuEntry {
-  return {
-    type: 'submenu',
-    id: 'ade-task-status',
-    label: t('common.field.status.label'),
-    items: [
-      {
-        type: 'radio',
-        id: 'ade-task-status-radio',
-        value: c.status.id,
-        items: statuses.map((s) => ({
-          id: `ade-task-status-${s.id}`,
-          value: s.id,
-          label: s.name,
-          cmd: { kind: 'setStatus', statusId: s.id },
-        })),
-      },
-    ],
-  };
 }
 
 interface BranchTarget {
@@ -367,7 +344,6 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
           owner: c.task.owner || t('space.ade.taskPanel.someone.label'),
         }),
       },
-      statusEntry(c, i.statuses),
       { type: 'separator' },
     );
   }
@@ -391,7 +367,7 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
         hint: t('space.ade.board.taskMenu.startNew.tooltip', { step }),
       });
     }
-    out.push(statusEntry(c, i.statuses), ...stepEntries(c, live));
+    out.push(...stepEntries(c, live));
     out.push(
       {
         type: 'item',

@@ -66,7 +66,7 @@ func newIntegFixture(t *testing.T) *integFixture {
 		Agent:       testAgents,
 		DbMcp:       fakeDbMcp{},
 		Credentials: gitcred.New(),
-		Tasks:       r.AdeTasks, Statuses: r.AdeStatuses, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos,
+		Tasks:       r.AdeTasks, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos,
 		GitRepoSettings: h.files.Settings,
 		Runner:          cr, Registry: registry,
 		GitStatus: func(context.Context) gitclient.GitStatus { return h.status.Load().(gitclient.GitStatus) },

@@ -19,15 +19,7 @@ import type {
   Workflow,
   WorkflowsResult,
 } from '../../frontend/src/ade/v2/wire';
-import {
-  DEFAULT_STATUSES,
-  loadFixture,
-  mkBranch,
-  mkPlan,
-  mkRun,
-  mkStep,
-  mkTask,
-} from './support/adeV2Fixtures';
+import { loadFixture, mkBranch, mkPlan, mkRun, mkStep, mkTask } from './support/adeV2Fixtures';
 import { type MockupComponent, runMockupV2 } from './support/mockupV2Oracle';
 
 // Parity with the mockup's renderVals() after four normalizations: stuck run, recomputed conflict
@@ -221,10 +213,10 @@ describe('per task', () => {
     if (!t) throw new Error(taskId);
     const branches = t.branchIds.flatMap((id) => board.branches.filter((b) => b.id === id));
     const p = progress.get(t.id) as TaskProgress;
-    const status = statusOf(t, board.statuses);
+    const status = statusOf(t);
     const blocked = isBlocked(t, p, branches);
     return {
-      status: blocked ? 'Blocked' : status.name,
+      status: blocked ? 'Blocked' : status.text,
       cell: taskCell({
         task: t,
         progress: p,
@@ -241,17 +233,13 @@ describe('per task', () => {
     for (const t of tasks()) {
       const box = boxOf(t.id);
       const { cell } = cellOf(t.id);
-      expect([t.id, lc(cell?.tag.label)]).toEqual([t.id, lc(box.cells[0].tag)]);
+      // A status tag is the task's free text now, not the mockup's derived name.
+      if (!cell?.tag.asText)
+        expect([t.id, lc(cell?.tag.label)]).toEqual([t.id, lc(box.cells[0].tag)]);
       const expected = lcAll(box.cells[0].btns.map((b: MockupComponent) => b.label)).map((l) =>
         l === ACTION_DIVERGENCE.mockup ? ACTION_DIVERGENCE.ours : l,
       );
       expect([t.id, lcAll(cell?.action ? [cell.action.label] : [])]).toEqual([t.id, expected]);
-    }
-  });
-
-  test('derived status equals the mockup row status', () => {
-    for (const t of tasks().filter((x) => x.kind === 'task')) {
-      expect([t.id, cellOf(t.id).status]).toEqual([t.id, boxOf(t.id).rows[0].status]);
     }
   });
 
@@ -477,7 +465,7 @@ const releaseTask = (run: Partial<Parameters<typeof mkRun>[0]>) => {
 describe('script step recovery', () => {
   const actionFor = (state: 'failed' | 'stuck') => {
     const { t, b, p } = releaseTask({ state });
-    const status = statusOf(t, DEFAULT_STATUSES);
+    const status = statusOf(t);
     const blocked = isBlocked(t, p, [b]);
     return taskCell({
       task: t,

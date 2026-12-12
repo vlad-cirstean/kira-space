@@ -135,9 +135,8 @@
         }
       ],
       "createdAt": 1789808400000,
-      "statusId": "in-review",
-      "statusBy": "auto",
-      "statusStep": "release",
+      "status": "in review",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -256,9 +255,8 @@
         }
       ],
       "createdAt": 1789722000000,
-      "statusId": "in-progress",
-      "statusBy": "auto",
-      "statusStep": "plan",
+      "status": "in progress",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -566,9 +564,8 @@
         }
       ],
       "createdAt": 1789635600000,
-      "statusId": "in-review",
-      "statusBy": "auto",
-      "statusStep": "review",
+      "status": "in review",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -792,9 +789,8 @@
         }
       ],
       "createdAt": 1789549200000,
-      "statusId": "in-progress",
-      "statusBy": "auto",
-      "statusStep": "plan",
+      "status": "in progress",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -955,9 +951,8 @@
         }
       ],
       "createdAt": 1789462800000,
-      "statusId": "in-progress",
-      "statusBy": "auto",
-      "statusStep": "plan",
+      "status": "in progress",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1024,9 +1019,8 @@
         }
       ],
       "createdAt": 1789376400000,
-      "statusId": "in-progress",
-      "statusBy": "auto",
-      "statusStep": "repro",
+      "status": "in progress",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1093,9 +1087,8 @@
         }
       ],
       "createdAt": 1789290000000,
-      "statusId": "in-progress",
-      "statusBy": "auto",
-      "statusStep": "update",
+      "status": "in progress",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1235,9 +1228,8 @@
         }
       ],
       "createdAt": 1789203600000,
-      "statusId": "in-progress",
-      "statusBy": "auto",
-      "statusStep": "plan",
+      "status": "in progress",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1271,9 +1263,8 @@
       "branchIds": ["d_alerts_api", "d_alerts_web"],
       "runs": [],
       "createdAt": 1789117200000,
-      "statusId": "in-progress",
-      "statusBy": "auto",
-      "statusStep": "spec",
+      "status": "in progress",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1307,9 +1298,8 @@
       "branchIds": ["d_csv_api", "d_csv_web"],
       "runs": [],
       "createdAt": 1789030800000,
-      "statusId": "todo",
-      "statusBy": "auto",
-      "statusStep": "",
+      "status": "",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1333,9 +1323,8 @@
       "branchIds": ["b_sara"],
       "runs": [],
       "createdAt": 1788944400000,
-      "statusId": "in-review",
-      "statusBy": "auto",
-      "statusStep": "",
+      "status": "in review",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1359,9 +1348,8 @@
       "branchIds": ["b_li"],
       "runs": [],
       "createdAt": 1788858000000,
-      "statusId": "in-review",
-      "statusBy": "auto",
-      "statusStep": "",
+      "status": "in review",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
@@ -1385,42 +1373,13 @@
       "branchIds": ["b_spike"],
       "runs": [],
       "createdAt": 1788771600000,
-      "statusId": "todo",
-      "statusBy": "auto",
-      "statusStep": "",
+      "status": "",
+      "waitingOn": "",
       "handoverIn": null,
       "handoverDrafts": [],
       "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
     }
   ],
-  "statuses": [
-    {
-      "id": "todo",
-      "name": "To do",
-      "color": "grey"
-    },
-    {
-      "id": "in-progress",
-      "name": "In progress",
-      "color": "amber"
-    },
-    {
-      "id": "in-review",
-      "name": "In review",
-      "color": "blue"
-    },
-    {
-      "id": "done",
-      "name": "Done",
-      "color": "green"
-    }
-  ],
-  "statusDefaults": {
-    "new": "todo",
-    "step": "in-progress",
-    "review": "in-review",
-    "finished": "done"
-  },
   "branches": [
     {
       "id": "b_cart",

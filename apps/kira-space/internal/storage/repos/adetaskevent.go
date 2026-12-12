@@ -131,3 +131,31 @@ func (r *AdeTaskRepo) UndeliveredRequests(taskIDs []string) (map[string]int, err
 	}
 	return out, rows.Err()
 }
+
+// LatestStatuses returns, per task, the text of its newest status.set event; a task with none is
+// absent.
+func (r *AdeTaskRepo) LatestStatuses(taskIDs []string) (map[string]model.AdeStatusText, error) {
+	out := map[string]model.AdeStatusText{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select("e."+c.TaskID, "COALESCE(json_extract(e."+c.Data+", '$.status'), '')",
+		"COALESCE(json_extract(e."+c.Data+", '$.waitingOn'), '')").From(c.Table + " e")
+	sb.Where(sb.In("e."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("e."+c.Kind, model.AdeEventStatusSet),
+		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+c.TaskID+" = e."+c.TaskID+" AND x."+c.Kind+" = e."+c.Kind+")")
+	rows, err := sqlb.Query(r.DB, sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos: latest statuses: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var st model.AdeStatusText
+		if err := rows.Scan(&id, &st.Status, &st.WaitingOn); err != nil {
+			return nil, fmt.Errorf("repos: latest statuses: %w", err)
+		}
+		out[id] = st
+	}
+	return out, rows.Err()
+}

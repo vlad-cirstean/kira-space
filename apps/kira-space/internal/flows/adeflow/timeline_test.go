@@ -86,9 +86,9 @@ func TestTaskTimeline(t *testing.T) {
 	if !strings.HasPrefix(replies[1], "[>] 1 plan") {
 		t.Fatalf("step.enter reply = %q", replies[1])
 	}
-	// The first enter moves the task to the default step status.
-	if got := f.timeline(t).StatusID; got == "" {
-		t.Fatalf("status after first enter is empty, want the default step status")
+	// Entering a step sets no status: Kira applies none by itself.
+	if got := f.timeline(t).Status; got != "" {
+		t.Fatalf("status after first enter = %q, want none", got)
 	}
 
 	text, err = b.FinishStep(ctx, f.orch, agentmcp.FinishStepArgs{Outcome: "done"})
@@ -115,13 +115,6 @@ func TestTaskTimeline(t *testing.T) {
 	if s := stepRow(t, f.timeline(t), "docs"); s.Mark != adewire.MarkAdded {
 		t.Fatalf("docs = %+v, want added", s)
 	}
-
-	// An unknown status is invalid and names the valid ones.
-	_, err = b.SetStatus(ctx, f.orch, "no-such-status", "")
-	if err == nil || !strings.Contains(err.Error(), "Valid:") {
-		t.Fatalf("SetStatus unknown = %v, want a ToolError listing valid statuses", err)
-	}
-	f.app.Contract(t, tlScenario, "State#invalidStatus", err.Error())
 
 	// Notes and a message from a step agent.
 	if err := b.RecordNote(ctx, f.step, "build notes: tests are red on login"); err != nil {
@@ -186,16 +179,12 @@ func TestTaskTimeline(t *testing.T) {
 		t.Fatalf("finish reply = %q, want review done", last)
 	}
 
-	// status.set by name resolves to the id.
-	statuses := board(t, f.app).Statuses
-	if len(statuses) == 0 {
-		t.Fatal("board has no statuses")
+	if err := b.SetStatus(ctx, f.orch, "reviewing", "", "by name"); err != nil {
+		t.Fatalf("SetStatus = %v", err)
 	}
-	got, err := b.SetStatus(ctx, f.orch, strings.ToUpper(statuses[0].Name), "by name")
-	if err != nil || got.ID != statuses[0].ID {
-		t.Fatalf("SetStatus by name = %+v, %v, want %s", got, err, statuses[0].ID)
+	if got := f.timeline(t).Status; got != "reviewing" {
+		t.Fatalf("status = %q, want reviewing", got)
 	}
-	f.app.Contract(t, tlScenario, "State#statusByName", got)
 	for i, r := range replies {
 		f.app.Contract(t, tlScenario, "State#reply["+strconv.Itoa(i)+"]", r)
 	}

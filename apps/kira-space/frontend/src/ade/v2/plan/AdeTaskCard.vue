@@ -35,13 +35,13 @@ import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
 import AdeProgressTip from './AdeProgressTip.vue';
+import AdeStatusEdit from './AdeStatusEdit.vue';
 import AdeStepMenu from './AdeStepMenu.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import AdeTaskAddMenu from './AdeTaskAddMenu.vue';
 import AdeTaskChildren from './AdeTaskChildren.vue';
 import AdeTaskKey from './AdeTaskKey.vue';
 import AdeTaskSessions from './AdeTaskSessions.vue';
-import AdeTaskStatusMenu from './AdeTaskStatusMenu.vue';
 import AdeTaskTitle from './AdeTaskTitle.vue';
 import { TASK_TAG_GLYPH } from './glyphs';
 import {
@@ -73,12 +73,8 @@ const reviewCode = useReviewCode();
 const choices = computed(() => reviewCode.choicesOf(props.card));
 const reviewTip = computed(() => taskReviewTip(choices.value));
 
-// Stored status shows as text; "Pass done" has no colour, keeps its glyph.
-const tagGlyph = computed(() =>
-  props.card.tag && !(props.card.tag.kind === 'status' && props.card.tag.color)
-    ? props.card.tag
-    : null,
-);
+// The status cell shows the stored status text, so the status tag adds no glyph.
+const tagGlyph = computed(() => (props.card.tag && !props.card.tag.asText ? props.card.tag : null));
 
 function onRowMenu(at: MouseEvent | HTMLElement): void {
   if (at instanceof HTMLElement) taskMenu.openAt(at);
@@ -231,7 +227,7 @@ const boxClass = computed(() => {
             <span :class="TASK_ACTION_CELL"><AdeTaskActionButton :card="card" icon /></span>
           </div>
           <div class="flex h-4.5 min-w-0 items-center gap-1.5">
-            <span :class="TASK_STATUS_CELL"><AdeTaskStatusMenu :card="card" /></span>
+            <span :class="TASK_STATUS_CELL"><AdeStatusEdit :card="card" /></span>
             <span :class="TASK_STEP_CELL"
               ><template v-if="p.hasWorkflow && !card.parked">
                 <AdeProgressTip :card="card">
@@ -279,7 +275,6 @@ const boxClass = computed(() => {
                 :label="tagGlyph.label"
                 :tip="tagGlyph.tip"
                 :tone="tagGlyph.tone"
-                :color="tagGlyph.color"
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
               <AdeOrchestratorState :task="card.task" />

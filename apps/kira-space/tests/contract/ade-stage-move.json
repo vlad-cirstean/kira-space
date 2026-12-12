@@ -69,10 +69,9 @@
     "owner": "",
     "runs": [],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "in-progress",
-    "statusStep": "ship",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "<masked>",
       "name": "Flow",

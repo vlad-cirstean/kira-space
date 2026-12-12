@@ -21,7 +21,6 @@ type Json = ContractJson;
 
 interface BoardFx {
   tasks: Json[];
-  statuses: Json[];
   repos: Json[];
   [key: string]: unknown;
 }
@@ -46,7 +45,6 @@ function orchestratorBoard(edit: (orch: Json, child: Json) => void = () => {}) {
     }
     edit(orch, child);
     board.tasks = [orch, child] as typeof board.tasks;
-    board.statuses = base.statuses;
     board.repos = base.repos;
     board.branches = [];
     board.plan = {
@@ -144,7 +142,7 @@ test('finished orchestrator Run opens pass dialog and sends message', async ({ r
   const args = contract<Json>('ade-orchestrator', 'args:AdeTaskService.NextPass');
   const board = orchestratorBoard((orch) => {
     orch.entryStepId = 'done';
-    orch.statusId = 'done';
+    orch.status = 'done';
     orch.runs = [];
   });
   const { window: page, control } = await openPlan(relaunch, [

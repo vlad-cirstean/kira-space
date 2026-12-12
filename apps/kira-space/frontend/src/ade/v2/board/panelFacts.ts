@@ -1,16 +1,5 @@
 import { t } from '@theme/i18n';
 import type { RemoteOpError, Task, TaskPatch } from '../wire';
-import type { TaskProgress } from './progress';
-
-export function statusWhy(task: Task, blocked: boolean, progress: TaskProgress): string {
-  if (task.kind === 'review') return t('space.ade.board.branchTag.review.tooltip');
-  if (task.kind === 'parked') return t('space.ade.board.branchTag.parked.tooltip');
-  if (task.statusBy === 'user') return t('space.ade.panelFacts.why.manual.hint');
-  if (progress.finished) return t('space.ade.panelFacts.why.finished.hint');
-  if (blocked) return t('space.ade.panelFacts.why.stuck.hint');
-  if (task.statusStep === '') return t('space.ade.panelFacts.why.notStarted.hint');
-  return progress.step ? t('space.ade.panelFacts.why.step.hint', { step: progress.step.name }) : '';
-}
 
 /** The remote's own words when it sent any. */
 export function remoteErrorText(e: RemoteOpError): string {
@@ -43,7 +32,8 @@ export function taskPatch(over: Partial<TaskPatch>): TaskPatch {
     est: null,
     color: null,
     kind: null,
-    statusId: null,
+    status: null,
+    waitingOn: null,
     ...over,
   };
 }

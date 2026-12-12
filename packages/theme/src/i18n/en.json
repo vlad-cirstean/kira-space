@@ -8811,25 +8811,7 @@
           "label": "Resize panel"
         }
       },
-      "panelFacts": {
-        "why": {
-          "finished": {
-            "hint": "The workflow is finished."
-          },
-          "manual": {
-            "hint": "Set by you. The next step change sets it again."
-          },
-          "notStarted": {
-            "hint": "Not started."
-          },
-          "step": {
-            "hint": "At step {step}."
-          },
-          "stuck": {
-            "hint": "A step is stuck or failed."
-          }
-        }
-      },
+      "panelFacts": {},
       "panelForward": {
         "discard": {
           "tooltip": "Discard the pending changes"
@@ -8932,7 +8914,7 @@
             "tooltip": "Agent finished, result not viewed"
           },
           "status": {
-            "aria": "Status: {status}. Change status"
+            "aria": "Status: {value}"
           },
           "step": {
             "aria": "Step: {step}. Move to another step"
@@ -9781,66 +9763,9 @@
           "title": "Move {task}"
         }
       },
-      "statuses": {
-        "add": {
-          "label": "Add status"
-        },
-        "defaults": {
-          "description": "A workflow step can set its own status. These apply when it does not.",
-          "finished": {
-            "hint": "Keep current status leaves the task as it is.",
-            "label": "When the workflow finishes"
-          },
-          "keep": {
-            "label": "Keep current status"
-          },
-          "new": {
-            "hint": "Also used when a task goes back to its first step before anything ran.",
-            "label": "New tasks start in"
-          },
-          "review": {
-            "hint": "Review steps and new review tasks.",
-            "label": "When a review starts"
-          },
-          "step": {
-            "hint": "Unless the step picks its own status in the workflow.",
-            "label": "When a step starts"
-          },
-          "title": "Automatic changes"
-        },
-        "delete": {
-          "tooltip": "Delete status"
-        },
-        "deleteDialog": {
-          "body": "Choose the status its tasks move to, archived tasks included.",
-          "defaults": {
-            "body": "Automatic changes using it: {slots}. They move to the same status."
-          },
-          "steps": {
-            "body": "{count} workflow step names it and uses its default instead. | {count} workflow steps name it and use their default instead."
-          },
-          "tasks": {
-            "body": "{count} task has it. | {count} tasks have it."
-          },
-          "title": "Delete {status}"
-        },
-        "description": "Statuses are labels for where a task stands. Kira reads nothing into a name, colour or order. It changes a task’s status only at the moments set below, and you can always move a task by hand. Editing a status never changes the tasks that have it.",
-        "lastOne": {
-          "tooltip": "Keep at least one status"
-        },
-        "newName": {
-          "label": "New status"
-        },
-        "reassign": {
-          "label": "Move tasks to"
-        }
-      },
-      "statusPicker": {
-        "back": {
-          "tooltip": "Previous status"
-        },
-        "next": {
-          "tooltip": "Next status"
+      "status": {
+        "waitingOn": {
+          "label": "Waiting on"
         }
       },
       "step": {
@@ -10365,9 +10290,6 @@
           "new": {
             "label": "New playbook"
           },
-          "statuses": {
-            "label": "Task statuses"
-          },
           "usedBy": {
             "label": "Used by {count} task | Used by {count} tasks"
           }
@@ -10524,9 +10446,6 @@
             "hint": "This step’s sessions get the Studio MCP tools. The app handles access, and it works with the server off.",
             "label": "Kira database tools"
           },
-          "editStatuses": {
-            "label": "Edit statuses"
-          },
           "end": {
             "title": "Results"
           },
@@ -10579,18 +10498,6 @@
           "session": {
             "label": "Open an interactive {product} session"
           },
-          "status": {
-            "label": "Task status while in this step"
-          },
-          "statusDefault": {
-            "label": "Default ({status})"
-          },
-          "statusDefaultKeep": {
-            "label": "Default (keep current status)"
-          },
-          "statusMissing": {
-            "label": "{id} is deleted; uses the default ({status})"
-          },
           "tools": {
             "example": "Bash(git *), Edit",
             "hint": "Passed as --allowedTools. Deny rules still win.",
@@ -10602,9 +10509,6 @@
         },
         "tabs": {
           "aria": "Workflows sections",
-          "statuses": {
-            "label": "Statuses"
-          },
           "steps": {
             "label": "Steps"
           }

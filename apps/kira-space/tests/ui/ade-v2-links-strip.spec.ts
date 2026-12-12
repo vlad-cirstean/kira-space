@@ -419,7 +419,6 @@ test('detected branches show on every move', async ({ relaunch }) => {
 type Json = ContractJson;
 interface BoardFx {
   tasks: Json[];
-  statuses: Json[];
   repos: Json[];
   [key: string]: unknown;
 }
@@ -445,10 +444,9 @@ function orchestratorBoard() {
       task.branchIds = [];
     }
     orch.entryStepId = 'done';
-    orch.statusId = 'done';
+    orch.status = 'done';
     orch.runs = [];
     board.tasks = [orch, child] as typeof board.tasks;
-    board.statuses = base.statuses;
     board.repos = base.repos;
     board.branches = [];
     board.plan = {

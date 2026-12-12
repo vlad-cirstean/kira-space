@@ -2,11 +2,7 @@ package model
 
 import (
 	"fmt"
-	"regexp"
-	"slices"
-	"unicode/utf8"
 
-	"github.com/kirathecat/kira-studio/internal/palette"
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
@@ -54,11 +50,6 @@ type AdeTask struct {
 	ParentID string
 	// HostID is the Docker host the task runs in; "" is Local. Set at creation, never changed.
 	HostID string
-	// StatusBy says who set StatusID (AdeStatusBy*); StatusStep is the step the engine last applied
-	// ("done", "" unstarted).
-	StatusID   string
-	StatusBy   string
-	StatusStep string
 }
 
 // Validate asserts what no SQL constraint covers.
@@ -81,8 +72,6 @@ type AdeTaskPatch struct {
 	Est     *string
 	Color   *int
 	Kind    *string
-	// StatusID moves the task to that status by hand (status_by = user).
-	StatusID *string
 }
 
 // AdeTaskBranch is one row of ade_task_branches; Name "" means not created yet.
@@ -360,83 +349,6 @@ func ValidAdeBranchKind(v string) bool {
 	default:
 		return false
 	}
-}
-
-// AdeStatusBy* are ade_tasks.status_by's CHECK values.
-const (
-	AdeStatusByAuto = "auto"
-	AdeStatusByUser = "user"
-)
-
-// Slots of ade_task_status_defaults: the automatic status changes.
-const (
-	AdeStatusSlotNew      = "new"
-	AdeStatusSlotStep     = "step"
-	AdeStatusSlotReview   = "review"
-	AdeStatusSlotFinished = "finished"
-)
-
-// Limits of the status set.
-const (
-	AdeStatusMin     = 1
-	AdeStatusMax     = 20
-	AdeStatusNameMax = 40
-	AdeStatusIDMax   = 40
-)
-
-var adeStatusIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*$`)
-
-// ValidAdeStatusID reports a well-formed status id.
-func ValidAdeStatusID(id string) bool {
-	return len(id) <= AdeStatusIDMax && adeStatusIDPattern.MatchString(id)
-}
-
-// AdeTaskStatus is one row of ade_task_statuses.
-type AdeTaskStatus struct {
-	ID       string
-	Name     string
-	Color    string
-	Position int
-}
-
-// Validate asserts one status; an empty ID is allowed (a new status gets a slug).
-func (s AdeTaskStatus) Validate() error {
-	if s.ID != "" && !ValidAdeStatusID(s.ID) {
-		return fmt.Errorf("model: ade task status: invalid id %q", s.ID)
-	}
-	if n := utf8.RuneCountInString(s.Name); n < 1 || n > AdeStatusNameMax {
-		return fmt.Errorf("model: ade task status %q: name needs 1-%d characters", s.ID, AdeStatusNameMax)
-	}
-	if !palette.ValidStatus(s.Color) {
-		return fmt.Errorf("model: ade task status %q: invalid color %q", s.ID, s.Color)
-	}
-	return nil
-}
-
-// AdeStatusDefaults names the status of each automatic change; empty keeps the current one, New is
-// required.
-type AdeStatusDefaults struct {
-	New      string
-	Step     string
-	Review   string
-	Finished string
-}
-
-// Validate asserts every named status is in set and New is named.
-func (d AdeStatusDefaults) Validate(set []AdeTaskStatus) error {
-	in := func(id string) bool {
-		return slices.ContainsFunc(set, func(s AdeTaskStatus) bool { return s.ID == id })
-	}
-	if d.New == "" {
-		return fmt.Errorf("model: ade status defaults: new tasks need a status")
-	}
-	named := [...]struct{ slot, id string }{{AdeStatusSlotNew, d.New}, {AdeStatusSlotStep, d.Step}, {AdeStatusSlotReview, d.Review}, {AdeStatusSlotFinished, d.Finished}}
-	for _, n := range named {
-		if n.id != "" && !in(n.id) {
-			return fmt.Errorf("model: ade status defaults: %s names unknown status %q", n.slot, n.id)
-		}
-	}
-	return nil
 }
 
 // AdeBranchMerge is one merged-into-main record: when, and at which branch tip.

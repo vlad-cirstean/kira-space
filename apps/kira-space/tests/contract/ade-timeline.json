@@ -46,17 +46,6 @@
       },
       {
         "actor": {
-          "role": "kira"
-        },
-        "at": 0,
-        "id": "<masked>",
-        "kind": "status.set",
-        "reason": "default",
-        "status": "in-progress",
-        "taskId": "<masked>"
-      },
-      {
-        "actor": {
           "name": "ship",
           "role": "step",
           "sessionId": "<masked>"
@@ -124,17 +113,6 @@
       },
       {
         "actor": {
-          "role": "kira"
-        },
-        "at": 0,
-        "id": "<masked>",
-        "kind": "status.set",
-        "reason": "default",
-        "status": "done",
-        "taskId": "<masked>"
-      },
-      {
-        "actor": {
           "name": "ship",
           "role": "orchestrator",
           "sessionId": "<masked>"
@@ -174,7 +152,7 @@
     "needsYou": false,
     "playbook": "ship-book",
     "playbookFound": true,
-    "statusId": "done",
+    "status": "",
     "steps": [
       {
         "closed": 0,
@@ -202,7 +180,8 @@
       }
     ],
     "stepsText": "[>] 1 Ship  x2  (matches the goal)\n[x] 2 Extra  (the user asked for it)\n[-] 3 Docs  (no docs change)",
-    "total": 0
+    "total": 0,
+    "waitingOn": ""
   },
   "Mail#queued": {
     "Delivered": null,
@@ -210,7 +189,6 @@
       "orchestrator"
     ]
   },
-  "State#invalidStatus": "unknown status \"no-such-status\". Valid: todo (To do), in-progress (In progress), in-review (In review), done (Done). Use an id.",
   "State#reply[0]": "[ ] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
   "State#reply[10]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[x] 3 review\n[-] 4 docs  (no docs change)",
   "State#reply[1]": "[>] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
@@ -222,10 +200,6 @@
   "State#reply[7]": "[x] 1 plan  x2\n[>] 2 build  x2  (if fails: plan)  (tests red)\n[ ] 3 review\n[+] 4 docs",
   "State#reply[8]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[>] 3 review\n[+] 4 docs",
   "State#reply[9]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[>] 3 review\n[-] 4 docs  (no docs change)",
-  "State#statusByName": {
-    "ID": "todo",
-    "Name": "To do"
-  },
   "Substeps#invalid[0]": "you have no step yet; ask the orchestrator with message.send.",
   "Substeps#invalid[1]": "the new substeps list of Build lacks lint. Send them again; to drop one, send it with state skipped and a reason.",
   "Substeps#invalid[2]": "the new steps list lacks Build. Send them again; to drop one, send it with state skipped and a reason.",
@@ -280,17 +254,6 @@
         "id": "<masked>",
         "kind": "step.enter",
         "step": "Build",
-        "taskId": "<masked>"
-      },
-      {
-        "actor": {
-          "role": "kira"
-        },
-        "at": 0,
-        "id": "<masked>",
-        "kind": "status.set",
-        "reason": "default",
-        "status": "in-progress",
         "taskId": "<masked>"
       },
       {
@@ -419,7 +382,7 @@
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "statusId": "in-progress",
+    "status": "",
     "steps": [
       {
         "closed": 2,
@@ -469,7 +432,8 @@
       }
     ],
     "stepsText": "[x] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 2/4",
-    "total": 4
+    "total": 4,
+    "waitingOn": ""
   },
   "Task#needsYou": true,
   "TaskTimeline": {
@@ -505,17 +469,6 @@
         "id": "<masked>",
         "kind": "step.enter",
         "step": "plan",
-        "taskId": "<masked>"
-      },
-      {
-        "actor": {
-          "role": "kira"
-        },
-        "at": 0,
-        "id": "<masked>",
-        "kind": "status.set",
-        "reason": "default",
-        "status": "in-progress",
         "taskId": "<masked>"
       },
       {
@@ -658,31 +611,20 @@
       },
       {
         "actor": {
-          "role": "kira"
-        },
-        "at": 0,
-        "id": "<masked>",
-        "kind": "status.set",
-        "reason": "default",
-        "status": "done",
-        "taskId": "<masked>"
-      },
-      {
-        "actor": {
           "role": "orchestrator"
         },
         "at": 0,
         "id": "<masked>",
         "kind": "status.set",
         "reason": "by name",
-        "status": "todo",
+        "status": "reviewing",
         "taskId": "<masked>"
       }
     ],
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "statusId": "todo",
+    "status": "reviewing",
     "steps": [
       {
         "closed": 0,
@@ -713,6 +655,7 @@
       }
     ],
     "stepsText": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[x] 3 review\n[-] 4 docs  (no docs change)",
-    "total": 0
+    "total": 0,
+    "waitingOn": ""
   }
 }

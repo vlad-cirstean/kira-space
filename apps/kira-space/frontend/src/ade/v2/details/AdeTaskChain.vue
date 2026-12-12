@@ -74,8 +74,8 @@ const timeline = useTaskTimeline(() => taskId.value);
 const { model } = usePlanModel();
 const { byTask, describe } = useTaskUpdates();
 
-function statusName(id: string): string {
-  return model.value?.board.statuses.find((s) => s.id === id)?.name ?? id;
+function statusName(text: string): string {
+  return text;
 }
 
 const entries = computed(() =>

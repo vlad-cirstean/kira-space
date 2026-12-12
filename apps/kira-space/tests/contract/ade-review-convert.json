@@ -24,10 +24,9 @@
     "owner": "",
     "runs": [],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "todo",
-    "statusStep": "",
+    "status": "",
     "title": "",
+    "waitingOn": "",
     "workflow": null,
     "workflowId": "",
     "workflowOutdated": false
@@ -40,8 +39,9 @@
       "hostUrl": null,
       "jira": null,
       "kind": "task",
-      "statusId": null,
-      "title": null
+      "status": null,
+      "title": null,
+      "waitingOn": null
     },
     "taskId": "<id:1>"
   }

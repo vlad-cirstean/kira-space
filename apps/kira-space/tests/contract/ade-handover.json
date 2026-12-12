@@ -62,34 +62,6 @@
         "remote": "origin"
       }
     ],
-    "statusDefaults": {
-      "finished": "done",
-      "new": "todo",
-      "review": "in-review",
-      "step": "in-progress"
-    },
-    "statuses": [
-      {
-        "color": "grey",
-        "id": "<masked>",
-        "name": "To do"
-      },
-      {
-        "color": "amber",
-        "id": "<masked>",
-        "name": "In progress"
-      },
-      {
-        "color": "blue",
-        "id": "<masked>",
-        "name": "In review"
-      },
-      {
-        "color": "green",
-        "id": "<masked>",
-        "name": "Done"
-      }
-    ],
     "tasks": [
       {
         "branchIds": [
@@ -185,10 +157,9 @@
           }
         ],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "in-progress",
-        "statusStep": "work",
+        "status": "",
         "title": "Fix login",
+        "waitingOn": "",
         "workflow": {
           "id": "<masked>",
           "name": "Flow",
@@ -461,10 +432,9 @@
       }
     ],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "in-progress",
-    "statusStep": "two",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "<masked>",
       "name": "Flow",

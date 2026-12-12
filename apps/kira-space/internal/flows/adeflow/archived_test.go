@@ -40,7 +40,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	f.start(t, archivedBranch)
 	run := waitRun(t, app, f.taskID, "one", "done")
 	// The run finishing precedes the task's own status advance; snapshot only once it settled.
-	testx.WaitUntil(t, waitFor, func() bool { return taskOf(t, board(t, app), f.taskID).StatusID == "done" })
+	testx.WaitUntil(t, waitFor, func() bool { return taskOf(t, board(t, app), f.taskID).EntryStepID == "done" })
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	before := taskOf(t, board(t, app), f.taskID)
 	if before.HostLink == nil || before.Jira == nil {
@@ -99,7 +99,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	}
 	wt := got.Task
 	if wt.Notes != notes || wt.Est != est || wt.Jira == nil || wt.Jira.Key != jira.Key || wt.Jira.URL != jira.URL || wt.HostLink == nil || *wt.HostLink != *before.HostLink ||
-		wt.StatusID != before.StatusID || wt.Title != before.Title {
+		wt.Status != before.Status || wt.Title != before.Title {
 		t.Fatalf("archived task = %+v, want the pre-archive notes, jira, link, estimate and status of %+v", wt, before)
 	}
 	if len(got.Branches) != 1 {

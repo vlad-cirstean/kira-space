@@ -511,7 +511,7 @@ var (
 	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: answer a finished step: accept, sendBack, skip or divergence; logged.`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
-	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, reason?}: set the task status, an id or name from the board's list.`)
+	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: 20 chars; waitingOn 40: wait Kira can't see.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo|worktree, provider?, model?, effort?}: start a named agent there; omitted = defaults. Reach it with message.send.`)
 	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name; delivered at its next turn end. branch (to user) asks a review.`)

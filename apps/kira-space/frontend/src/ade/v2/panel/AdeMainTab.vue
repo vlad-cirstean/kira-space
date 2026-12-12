@@ -10,8 +10,9 @@ import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import { useKeptScroll } from '@workbench/behaviour/viewState';
 import { computed, useTemplateRef } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
-import { statusWhy, taskPatch } from '../board/panelFacts';
+import { taskPatch } from '../board/panelFacts';
 import AdeTaskSteps from '../details/AdeTaskSteps.vue';
+import AdeStatusEdit from '../plan/AdeStatusEdit.vue';
 import AdeTaskChildren from '../plan/AdeTaskChildren.vue';
 import type { CardModel } from '../plan/usePlanModel';
 import { useUpdateTask } from '../queries';
@@ -19,7 +20,6 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { TaskPatch } from '../wire';
 import AdeEstimateField from './AdeEstimateField.vue';
 import AdeMainBranches from './AdeMainBranches.vue';
-import AdeStatusPicker from './AdeStatusPicker.vue';
 import AdeWorkflowBlock from './AdeWorkflowBlock.vue';
 import { useEstimateWrite } from './useEstimateWrite';
 
@@ -39,8 +39,6 @@ async function write(patch: Partial<TaskPatch>): Promise<boolean> {
   return surface.run(() => update.mutateAsync({ taskId: task.value.id, patch: taskPatch(patch) }));
 }
 
-const why = computed(() => statusWhy(task.value, props.card.blocked, props.card.progress));
-
 const spanDays = computed(() => props.card.entry.span);
 
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl');
@@ -59,11 +57,10 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
       <Field orientation="responsive">
         <FieldLabel>{{ t('common.field.status.label') }}</FieldLabel>
         <div class="flex min-w-0 items-center gap-1.5">
-          <AdeStatusPicker :card="card" />
+          <AdeStatusEdit :card="card" />
           <Badge v-if="card.blocked" variant="error" data-testid="ade-task-blocked">{{
             t('space.common.status.blocked.status')
           }}</Badge>
-          <span class="truncate" :class="rowMeta" data-testid="ade-task-status-why">{{ why }}</span>
         </div>
       </Field>
       <Field orientation="responsive">

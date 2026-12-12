@@ -27,7 +27,7 @@ const failed = computed(
     class="border-b border-border"
     data-testid="plan-task"
     :data-task-id="task.task.id"
-    :data-status="task.status.id"
+    :data-status="task.status.text"
     :data-done="task.entry?.done ? 'true' : undefined"
   >
     <RouterLink

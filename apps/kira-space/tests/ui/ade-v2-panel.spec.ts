@@ -64,7 +64,7 @@ test('Space on a focused card head selects the task', async ({ relaunch }) => {
   );
 });
 
-test('selecting a task shows its facts; status is read-only', async ({ relaunch }) => {
+test('selecting a task shows its facts and its status editor', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_bill');
   await expect(page.locator('[data-testid="ade-panel-title"]')).toHaveAttribute(
@@ -72,7 +72,9 @@ test('selecting a task shows its facts; status is read-only', async ({ relaunch 
     /PAY-102/,
   );
   await expect(page.locator('[data-testid="ade-panel-facts"]')).toHaveCount(0);
-  await expect(page.locator('[data-testid="ade-task-status-why"]')).not.toBeEmpty();
+  await expect(
+    page.locator('[data-testid="ade-main-tab"] [data-testid="ade-row-status"]'),
+  ).toBeVisible();
   await expect(page.locator('[data-testid="ade-task-branch"]')).toHaveCount(3);
 });
 

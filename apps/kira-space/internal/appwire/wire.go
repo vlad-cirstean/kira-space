@@ -219,7 +219,7 @@ func wireAdeTask(
 		AgentConfig: runs.AgentConfig, Servers: runs.Servers,
 		Ops:     git.opLog,
 		Prompts: runs.LlmPrompts, PromptSink: promptSink, Approvals: approvalQueue,
-		Tasks: repositories.AdeTasks, Statuses: repositories.AdeStatuses, RepoConfig: repositories.AdeRepoConfig,
+		Tasks: repositories.AdeTasks, RepoConfig: repositories.AdeRepoConfig,
 		CodeRepos: repositories.CodeRepos, GitRepoSettings: repoFiles.Settings, RepoFile: repoFile(repoFiles),
 		Registry:  git.registry,
 		GitStatus: func(ctx context.Context) gitclient.GitStatus { return git.discovery.Status(ctx, gitPath()) },
@@ -292,7 +292,6 @@ func wireAdeTask(
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetCrashHandler(board.OnTUICrashed)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
-	tracker.SetStartedHandler(board.OnTUIStarted)
 	tracker.SetTurnEndHandler(board.OnTurnEnd)
 	tracker.SetAnswerHandlers(board.OnStop, board.OnCompact)
 	board.ReattachRuns(context.Background())

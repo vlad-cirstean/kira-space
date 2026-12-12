@@ -390,10 +390,9 @@
     "owner": "",
     "runs": [],
     "since": {},
-    "statusBy": "<masked>",
-    "statusId": "todo",
-    "statusStep": "<masked>",
+    "status": "",
     "title": "Categories",
+    "waitingOn": "",
     "workflow": null,
     "workflowId": "<masked>",
     "workflowOutdated": false

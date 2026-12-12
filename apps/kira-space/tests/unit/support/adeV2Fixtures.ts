@@ -2,29 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defaultResults } from '../../../frontend/src/ade/v2/board/stepResults';
 import { defaultSandbox } from '../../../frontend/src/ade/v2/board/stepSandbox';
-import type {
-  Branch,
-  Plan,
-  Run,
-  StatusDefaults,
-  Task,
-  TaskStatusDef,
-  WorkflowStep,
-} from '../../../frontend/src/ade/v2/wire';
-
-export const DEFAULT_STATUSES: TaskStatusDef[] = [
-  { id: 'todo', name: 'To do', color: 'grey' },
-  { id: 'in-progress', name: 'In progress', color: 'amber' },
-  { id: 'in-review', name: 'In review', color: 'blue' },
-  { id: 'done', name: 'Done', color: 'green' },
-];
-
-export const DEFAULT_STATUS_DEFAULTS: StatusDefaults = {
-  new: 'todo',
-  step: 'in-progress',
-  review: 'in-review',
-  finished: 'done',
-};
+import type { Branch, Plan, Run, Task, WorkflowStep } from '../../../frontend/src/ade/v2/wire';
 
 export function mkBranch(over: Partial<Branch> & Pick<Branch, 'id' | 'taskId'>): Branch {
   return {
@@ -81,9 +59,8 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     branchIds: [],
     runs: [],
     createdAt: 0,
-    statusId: 'todo',
-    statusBy: 'auto',
-    statusStep: '',
+    status: '',
+    waitingOn: '',
     handoverIn: null,
     handoverDrafts: [],
     orchestrator: { state: 'none', waiting: 0, restarts: 0 },

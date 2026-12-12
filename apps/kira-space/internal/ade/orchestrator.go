@@ -106,7 +106,6 @@ func (b *TaskBoard) movePass(args adewire.NextPassArgs) (first string, auto bool
 	}
 	b.closeHandoverPrompt(args.TaskID)
 	b.mirrorTask(args.TaskID, userEdit(false))
-	b.syncStatus(args.TaskID)
 	b.clearStepMessages(args.TaskID)
 	b.notifyBoard()
 	steps := workflowSteps(*tc.wf)

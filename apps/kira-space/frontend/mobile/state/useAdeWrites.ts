@@ -62,8 +62,8 @@ export function useAdeWrites() {
   });
 
   const setTaskStatus = useMutation({
-    mutationFn: (v: { taskId: string; statusId: string; key: string }) =>
-      adeWriter.setTaskStatus(v.taskId, v.statusId, v.key),
+    mutationFn: (v: { taskId: string; status: string; waitingOn: string; key: string }) =>
+      adeWriter.setTaskStatus(v.taskId, v.status, v.waitingOn, v.key),
     retry,
     onError,
     onSettled: () => invalidate(boardKey),

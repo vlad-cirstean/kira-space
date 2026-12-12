@@ -39,6 +39,9 @@ func (b *TaskBoard) ArchivedTask(taskID string) (adewire.ArchivedTask, error) {
 	wt := b.toWireTask(t, ids, runs, reviews)
 	wt.Notes = b.userNotes(taskID)
 	b.decorateTask(&wt, t, b.liveWorkflows())
+	one := []adewire.Task{wt}
+	b.applyStatus(one)
+	wt = one[0]
 
 	out := adewire.ArchivedTask{Task: wt, ArchivedAt: *t.ArchivedAt, Branches: make([]adewire.ArchivedBranch, 0, len(rows))}
 	for _, r := range rows {

@@ -42,9 +42,6 @@ const EntrySkipped = "skipped"
 
 var entryStates = []string{"pending", "partial", "done", EntrySkipped}
 
-// StatusResult is the task status status.set resolved.
-type StatusResult struct{ ID, Name string }
-
 // MessageResult lists the recipient sessions a message reached now and the names that wait for a
 // session to open.
 type MessageResult struct{ Delivered, Queued []string }
@@ -204,11 +201,11 @@ func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallA
 		}
 		return done(wf, "Recorded.")
 	case "status.set":
-		res, err := s.space.SetStatus(ctx, call, d.str("status"), reason)
-		if err != nil {
+		status := d.str("status")
+		if err := s.space.SetStatus(ctx, call, status, d.str("waitingOn"), reason); err != nil {
 			return oneOut(stateFail(d.action, "status", err), "")
 		}
-		return done(res.ID, fmt.Sprintf("Status is %s.", res.Name))
+		return done(status, fmt.Sprintf("Status is %s.", status))
 	case "note.add":
 		text := d.raw("text")
 		if strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {

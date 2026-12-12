@@ -56,6 +56,7 @@ var names = []sqlitex.MigrationSource{
 	{Version: 130, Name: "p886_task_events", File: "0130_p886_task_events.sql"},
 	{Version: 131, Name: "p886_one_task_kind", File: "0131_p886_one_task_kind.sql"},
 	{Version: 132, Name: "p888_orchestrator", File: "0132_p888_orchestrator.sql"},
+	{Version: 133, Name: "p889_status_text", File: "0133_p889_status_text.sql"},
 }
 
 // All returns every migration in ascending version order.

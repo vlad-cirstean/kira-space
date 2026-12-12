@@ -114,12 +114,8 @@ func TestSchemaInvariants(t *testing.T) {
 	}
 }
 
-// unindexedFK lists deferred status FKs whose parents only AdeStatusRepo.Save deletes, on tiny
-// tables; an index would cost every task write.
-var unindexedFK = map[string]bool{
-	"ade_tasks.status_id":                true,
-	"ade_task_status_defaults.status_id": true,
-}
+// unindexedFK lists foreign keys deliberately left without an index: "table.column".
+var unindexedFK = map[string]bool{}
 
 func foreignKeys(t *testing.T, db *sql.DB, table string) map[int][]string {
 	t.Helper()

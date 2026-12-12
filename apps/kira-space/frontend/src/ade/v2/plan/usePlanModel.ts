@@ -32,7 +32,7 @@ import {
   type TaskProgress,
 } from '../board/progress';
 import { shelfOf, type TaskShelf } from '../board/shelf';
-import { blocked as isBlocked, statusOf } from '../board/status';
+import { blocked as isBlocked, type StatusLabel, statusOf } from '../board/status';
 import { buildStepBlocks, type StepBlock } from '../board/stepBlocks';
 import { type TaskSessions, taskSessionsOf } from '../board/taskSessions';
 import { buildTimeline, entryMeta, type TimelineEntry, type TimelineView } from '../board/timeline';
@@ -40,7 +40,7 @@ import { localIso, localIsoOfMs } from '../localDay';
 import { useBoard, useChangeRequests, useSessions, useWorkflows } from '../queries';
 import { useBoardHistory } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import type { Board, Branch, HistoryEntry, Session, Task, TaskStatusDef, Workflow } from '../wire';
+import type { Board, Branch, HistoryEntry, Session, Task, Workflow } from '../wire';
 import { type AttachFact, attachOf } from './attach';
 import { cachedProgress, type ProgressCache, reuseModels } from './planModelMemo';
 
@@ -76,7 +76,7 @@ export interface BranchRowModel {
 interface ChildModel {
   id: string;
   title: string;
-  status: TaskStatusDef;
+  status: StatusLabel;
   step: string;
   finished: boolean;
 }
@@ -99,7 +99,7 @@ export interface CardModel {
   /** `null` when none or the file is gone. */
   workflow: Workflow | null;
   blocks: StepBlock[];
-  status: TaskStatusDef;
+  status: StatusLabel;
   blocked: boolean;
   tag: TaskCell['tag'] | null;
   /** Which kinds render is `useTaskAction`'s call. */
@@ -266,7 +266,7 @@ function childrenOf(c: Ctx, id: string): ChildModel[] {
     return {
       id: x.id,
       title: titleOfTask(c, x),
-      status: statusOf(x, c.board.statuses),
+      status: statusOf(x),
       step: progress.hasWorkflow ? progress.label : '',
       finished: progress.finished,
     };
@@ -282,7 +282,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const branches = task.branchIds.flatMap((bid) => graph.byBranch.get(bid) ?? []);
   const sessions = c.index.sessionsByTask.get(id) ?? [];
   const children = childrenOf(c, id);
-  const status = statusOf(task, c.board.statuses);
+  const status = statusOf(task);
   const blocked = isBlocked(task, progress, branches);
   const cell = taskCell({
     task,

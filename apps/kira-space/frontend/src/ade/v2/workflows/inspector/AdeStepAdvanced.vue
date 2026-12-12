@@ -8,7 +8,6 @@ import { formatTools, parseTools } from '../../board/workflowForm';
 import type { WorkflowStep } from '../../wire';
 import AdeStepAgentPick from './AdeStepAgentPick.vue';
 import AdeStepSettings from './AdeStepSettings.vue';
-import AdeStepStatus from './AdeStepStatus.vue';
 
 // Rarely changed. A manual step keeps its status and agent here.
 const props = defineProps<{ step: WorkflowStep }>();
@@ -43,7 +42,6 @@ function onTools(v: string | number): void {
 
 <template>
   <template v-if="step.kind === 'manual'">
-    <AdeStepStatus :step="step" @patch="(p) => emit('patch', p)" />
     <AdeStepAgentPick v-if="step.session" :step="step" @patch="(p) => emit('patch', p)" />
   </template>
   <Field v-if="step.kind === 'agent' && step.smartScript === ''">

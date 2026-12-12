@@ -110,10 +110,9 @@
       }
     ],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "done",
-    "statusStep": "done",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "flow",
       "name": "Flow",
@@ -322,10 +321,9 @@
       }
     ],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "done",
-    "statusStep": "done",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "flow",
       "name": "Flow",
@@ -472,10 +470,9 @@
       }
     ],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "in-progress",
-    "statusStep": "one",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "flow",
       "name": "Flow",

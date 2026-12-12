@@ -18,9 +18,8 @@
     "branchIds": ["p_rate"],
     "runs": [],
     "createdAt": 1790067540000,
-    "statusId": "todo",
-    "statusBy": "auto",
-    "statusStep": "",
+    "status": "",
+    "waitingOn": "",
     "handoverIn": null,
     "handoverDrafts": [],
     "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }

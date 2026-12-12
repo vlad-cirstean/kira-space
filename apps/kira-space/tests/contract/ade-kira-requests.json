@@ -28,10 +28,11 @@
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "statusId": "todo",
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0
+    "total": 0,
+    "waitingOn": ""
   },
   "Timeline#restarts": {
     "closed": 0,
@@ -87,10 +88,11 @@
     "needsYou": true,
     "playbook": "",
     "playbookFound": false,
-    "statusId": "in-progress",
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0
+    "total": 0,
+    "waitingOn": ""
   },
   "Timeline#spawn": {
     "closed": 0,
@@ -116,9 +118,10 @@
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "statusId": "in-progress",
+    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
-    "total": 0
+    "total": 0,
+    "waitingOn": ""
   }
 }

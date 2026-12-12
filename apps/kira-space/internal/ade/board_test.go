@@ -63,7 +63,7 @@ func newBoardHarnessWith(t testing.TB, wrap func(gitclient.Runner) gitclient.Run
 		Agent:       testAgents,
 		DbMcp:       fakeDbMcp{},
 		Credentials: gitcred.New(),
-		Tasks:       r.AdeTasks, Statuses: r.AdeStatuses, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos, Runner: runner,
+		Tasks:       r.AdeTasks, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos, Runner: runner,
 		GitRepoSettings: h.files.Settings,
 		Registry:        registry,
 		GitStatus:       func(context.Context) gitclient.GitStatus { return h.status.Load().(gitclient.GitStatus) },

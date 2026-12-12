@@ -4,7 +4,7 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { useAdeBoardUiStore } from './adeBoardUi';
 
-export type WorkflowsTab = 'statuses' | 'steps' | 'workflows';
+export type WorkflowsTab = 'steps' | 'workflows';
 
 // Workflows page state, in memory only.
 export const useAdeWorkflowsUiStore = defineStore('adeWorkflowsUi', () => {
@@ -51,14 +51,6 @@ export const useAdeWorkflowsUiStore = defineStore('adeWorkflowsUi', () => {
     return true;
   }
 
-  /** Opens the Workflows page on the task statuses editor; false if the user kept unsaved edits. */
-  async function openStatuses(): Promise<boolean> {
-    if (!(await leave())) return false;
-    tab.value = 'statuses';
-    useAdeBoardUiStore().view = 'workflows';
-    return true;
-  }
-
   return {
     workflowFile,
     stepFile,
@@ -69,6 +61,5 @@ export const useAdeWorkflowsUiStore = defineStore('adeWorkflowsUi', () => {
     openWorkflow,
     openStep,
     setTab,
-    openStatuses,
   };
 });

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import { activityKind, activityLabel } from '@ade/activity';
-import { statusWhy } from '@ade/board/panelFacts';
 import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
@@ -45,9 +44,6 @@ const runsQuery = usePhoneRuns();
 
 const taskId = computed(() => String(route.params.taskId ?? ''));
 const card = computed(() => model.value?.cards.get(taskId.value) ?? null);
-const why = computed(() =>
-  card.value ? statusWhy(card.value.task, card.value.blocked, card.value.progress) : '',
-);
 const parent = computed(() => {
   const id = card.value?.task.parentId;
   const title = id ? model.value?.cards.get(id)?.title : undefined;
@@ -72,7 +68,6 @@ const hostUrl = computed(() => {
 const taskRuns = computed(() =>
   (runsQuery.data.value ?? []).filter((r) => r.taskId === taskId.value),
 );
-const statuses = computed(() => boardQuery.data.value?.statuses ?? []);
 const handover = computed(() => card.value?.task.handoverIn ?? null);
 const notes = computed(() => card.value?.task.notes ?? '');
 
@@ -144,8 +139,8 @@ function back(): void {
         </header>
 
         <AdeTaskSteps :task-id="taskId" class="px-3 py-2" />
-        <PhoneTaskFacts :task="card" :why="why" :parent="parent" />
-        <PhoneTaskActions :task="card" :statuses="statuses" />
+        <PhoneTaskFacts :task="card" :parent="parent" />
+        <PhoneTaskActions :task="card" />
 
         <template v-if="needs.length">
           <SectionHeading :label="t('common.needsYou.status')" />

@@ -7,7 +7,6 @@ import { t } from '@theme/i18n';
 import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import { computed } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
-import AdeChip from '../AdeChip.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
 import AdeOrchestratorState from '../AdeOrchestratorState.vue';
 import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
@@ -38,7 +37,7 @@ const titleEdit = useInlineEdit({
 });
 
 const label = computed(() =>
-  props.card.parked ? t('space.ade.board.notMerging.label') : props.card.status.name,
+  props.card.parked ? t('space.ade.board.notMerging.label') : props.card.status.text,
 );
 </script>
 
@@ -46,7 +45,7 @@ const label = computed(() =>
   <DetailHeader flush class="px-3 pt-2 pb-1" @contextmenu="taskMenu.open">
     <template #leading>
       <Badge v-if="card.parked" variant="default">{{ label }}</Badge>
-      <AdeChip v-else :label="label" :color="card.status.color" data-testid="ade-panel-status" />
+      <Badge v-else data-testid="ade-panel-status">{{ label }}</Badge>
       <AdeOrchestratorBadge v-if="card.orchestrator" />
       <AdeOrchestratorState
         :task="card.task"

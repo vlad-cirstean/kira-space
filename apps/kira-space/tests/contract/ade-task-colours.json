@@ -15,34 +15,6 @@
       "unpushed": {}
     },
     "repos": [],
-    "statusDefaults": {
-      "finished": "done",
-      "new": "todo",
-      "review": "in-review",
-      "step": "in-progress"
-    },
-    "statuses": [
-      {
-        "color": "grey",
-        "id": "todo",
-        "name": "To do"
-      },
-      {
-        "color": "amber",
-        "id": "in-progress",
-        "name": "In progress"
-      },
-      {
-        "color": "blue",
-        "id": "in-review",
-        "name": "In review"
-      },
-      {
-        "color": "green",
-        "id": "done",
-        "name": "Done"
-      }
-    ],
     "tasks": [
       {
         "branchIds": [],
@@ -66,10 +38,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "B",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -96,10 +67,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "A",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -134,34 +104,6 @@
       "unpushed": {}
     },
     "repos": [],
-    "statusDefaults": {
-      "finished": "done",
-      "new": "todo",
-      "review": "in-review",
-      "step": "in-progress"
-    },
-    "statuses": [
-      {
-        "color": "grey",
-        "id": "todo",
-        "name": "To do"
-      },
-      {
-        "color": "amber",
-        "id": "in-progress",
-        "name": "In progress"
-      },
-      {
-        "color": "blue",
-        "id": "in-review",
-        "name": "In review"
-      },
-      {
-        "color": "green",
-        "id": "done",
-        "name": "Done"
-      }
-    ],
     "tasks": [
       {
         "branchIds": [],
@@ -185,10 +127,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "T0",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -215,10 +156,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 0",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -245,10 +185,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 1",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -275,10 +214,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 2",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -305,10 +243,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 3",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -335,10 +272,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 4",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -365,10 +301,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 5",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -395,10 +330,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 6",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -425,10 +359,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 7",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -455,10 +388,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 8",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -485,10 +417,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 9",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -515,10 +446,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 10",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false
@@ -545,10 +475,9 @@
         "owner": "",
         "runs": [],
         "since": {},
-        "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "status": "",
         "title": "Live 11",
+        "waitingOn": "",
         "workflow": null,
         "workflowId": "",
         "workflowOutdated": false

@@ -77,7 +77,7 @@ var stateActions = []stateAction{
 	{"step.decide", []stateField{{"name", true, kindString}, {"decision", true, kindString}, {"reason", true, kindString}},
 		`"name": "Plan", "decision": "accept", "reason": "matches the goal"`, llmprompts.HeadlessStateStepDecide, orchestratorOnly},
 	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", true, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},
-	{"status.set", []stateField{{"status", true, kindString}, {"reason", false, kindString}}, `"status": "In review"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
+	{"status.set", []stateField{{"status", true, kindString}, {"waitingOn", false, kindString}, {"reason", false, kindString}}, `"status": "wip"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
 	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
 	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
 		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},

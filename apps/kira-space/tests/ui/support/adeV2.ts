@@ -43,12 +43,6 @@ export function hueBand(name: string): { rest: string; hover: string } {
   return { rest: pick('band'), hover: pick('band-hover') };
 }
 
-export function statusInk(name: string): string {
-  const m = TOKENS.match(new RegExp(`--kira-task-status-${name}:\\s*(#[0-9a-f]{6});`));
-  if (!m?.[1]) throw new Error(`status colour ${name} missing`);
-  return rgbOf(m[1]);
-}
-
 export function bandOfTask(taskId: string): { rest: string; hover: string } {
   const slot = adeFixture<{ tasks: { id: string; color: number }[] }>('board').tasks.find(
     (x) => x.id === taskId,
@@ -280,7 +274,8 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         steps: [],
         stepsText: '',
         current: '',
-        statusId: '',
+        status: '',
+        waitingOn: '',
         needsYou: false,
       },
     },
@@ -302,13 +297,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskDetailsAcceptDisk },
     { channel: IPC.adeTaskDetailsDiscardDisk },
     { channel: IPC.adeTaskDetailsFolder, response: { path: '/tmp/kira/tasks/t1' } },
-    {
-      channel: IPC.adeTaskSaveStatuses,
-      response: (() => {
-        const b = adeFixture<{ statuses: unknown[]; statusDefaults: unknown }>('board');
-        return { statuses: b.statuses, defaults: b.statusDefaults };
-      })(),
-    },
     { channel: IPC.adeTaskRetrySetup },
     { channel: IPC.adeTaskReadLog, response: adeFixture('log-page') },
     { channel: IPC.adeTaskSessions, response: adeFixture('sessions') },

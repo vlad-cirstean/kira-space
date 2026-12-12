@@ -22,23 +22,24 @@ const maxTimelineEvents = 1000
 
 // eventData is the JSON object stored in ade_task_events.data; each kind uses a few fields.
 type eventData struct {
-	Steps    []adewire.StepListEntry `json:"steps,omitempty"`
-	Step     string                  `json:"step,omitempty"`
-	From     string                  `json:"from,omitempty"`
-	To       string                  `json:"to,omitempty"`
-	Outcome  string                  `json:"outcome,omitempty"`
-	Reason   string                  `json:"reason,omitempty"`
-	Workflow string                  `json:"workflow,omitempty"`
-	Status   string                  `json:"status,omitempty"`
-	Text     string                  `json:"text,omitempty"`
-	Decision string                  `json:"decision,omitempty"`
-	FinishOf string                  `json:"finishOf,omitempty"`
-	Spawn    *adewire.Spawned        `json:"spawn,omitempty"`
-	Request  string                  `json:"request,omitempty"`
-	BranchID string                  `json:"branchId,omitempty"`
-	Branch   string                  `json:"branch,omitempty"`
-	Attempt  int                     `json:"attempt,omitempty"`
-	Count    int                     `json:"count,omitempty"`
+	Steps     []adewire.StepListEntry `json:"steps,omitempty"`
+	Step      string                  `json:"step,omitempty"`
+	From      string                  `json:"from,omitempty"`
+	To        string                  `json:"to,omitempty"`
+	Outcome   string                  `json:"outcome,omitempty"`
+	Reason    string                  `json:"reason,omitempty"`
+	Workflow  string                  `json:"workflow,omitempty"`
+	Status    string                  `json:"status,omitempty"`
+	WaitingOn string                  `json:"waitingOn,omitempty"`
+	Text      string                  `json:"text,omitempty"`
+	Decision  string                  `json:"decision,omitempty"`
+	FinishOf  string                  `json:"finishOf,omitempty"`
+	Spawn     *adewire.Spawned        `json:"spawn,omitempty"`
+	Request   string                  `json:"request,omitempty"`
+	BranchID  string                  `json:"branchId,omitempty"`
+	Branch    string                  `json:"branch,omitempty"`
+	Attempt   int                     `json:"attempt,omitempty"`
+	Count     int                     `json:"count,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -74,7 +75,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		ID: e.ID, TaskID: e.TaskID, At: e.At, Kind: e.Kind,
 		Actor: adewire.TimelineActor{Role: e.ActorRole, SessionID: e.ActorSession, Name: e.ActorName},
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
-		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
+		Workflow: d.Workflow, Status: d.Status, WaitingOn: d.WaitingOn, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
 		Count: d.Count,
@@ -88,10 +89,9 @@ type timelineView struct {
 	current string
 	// listed names the entries of the orchestrator's latest list, the ones a replacement must keep.
 	listed []string
-	// status is the latest status.set; orchStatus says the orchestrator set one itself, which stops
-	// Kira's default statuses.
+	// status and waitingOn are the text of the latest status.set.
 	status       string
-	orchStatus   bool
+	waitingOn    string
 	enters       int
 	hasStepsList bool
 	// closed and total count the substeps of every step; closed is done or skipped.
@@ -102,13 +102,6 @@ type timelineView struct {
 
 // inUse reports that the orchestrator already uses the step list or step marks.
 func (v timelineView) inUse() bool { return v.hasStepsList || v.enters > 0 }
-
-// pending reports a step still to do: pending, partial or added.
-func (v timelineView) pending() bool {
-	return slices.ContainsFunc(v.steps, func(s adewire.TimelineStep) bool {
-		return s.Mark == adewire.MarkPending || s.Mark == adewire.MarkAdded || s.Mark == adewire.MarkPartial
-	})
-}
 
 // substepNames is the names of a step's substeps on the rail.
 func (v timelineView) substepNames(step string) []string {
@@ -287,10 +280,7 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 		case adewire.EventWorkflowPick:
 			v.picked = ev.Workflow
 		case adewire.EventStatusSet:
-			v.status = ev.Status
-			if ev.Actor.Role == model.AdeActorOrchestrator {
-				v.orchStatus = true
-			}
+			v.status, v.waitingOn = ev.Status, ev.WaitingOn
 		}
 		v.events[i] = ev
 	}
@@ -426,8 +416,7 @@ func (b *TaskBoard) stepsBlock(taskID string) string {
 
 // Timeline implements the timeline read: the newest events and the rail derived from all of them.
 func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTimeline, error) {
-	t, err := b.deps.Tasks.GetTask(taskID)
-	if err != nil {
+	if _, err := b.deps.Tasks.GetTask(taskID); err != nil {
 		return adewire.TaskTimeline{}, err
 	}
 	v, err := b.timelineOf(taskID)
@@ -451,7 +440,7 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	}
 	return adewire.TaskTimeline{
 		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Closed: v.closed, Total: v.total, Current: v.current,
-		StatusID: cmpNonEmpty(v.status, t.StatusID), NeedsYou: needs[taskID], Playbook: v.picked, PlaybookFound: found,
+		Status: v.status, WaitingOn: v.waitingOn, NeedsYou: needs[taskID], Playbook: v.picked, PlaybookFound: found,
 	}, nil
 }
 

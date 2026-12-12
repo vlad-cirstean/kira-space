@@ -27,9 +27,6 @@ const (
 	KindManual StepKind = "manual"
 )
 
-// TaskStatus is a status id from the user's status set.
-type TaskStatus = string
-
 // RunsOn is 'once' | 'each repo' | `only ${string}`.
 type RunsOn = string
 
@@ -119,14 +116,14 @@ type StepResult struct {
 
 // WorkflowStep is one workflow step; fields of other kinds hold zero values.
 type WorkflowStep struct {
-	ID      string     `json:"id"`
-	Name    string     `json:"name"`
-	Kind    StepKind   `json:"kind"`
-	Status  TaskStatus `json:"status"` // '' uses the default of the step's kind
-	Skip    bool       `json:"skip"`
-	Session bool       `json:"session"` // manual: open a Claude Code session
-	Command string     `json:"command"` // script
-	RunsOn  RunsOn     `json:"runsOn"`  // agent, script, review; '' on an outside-repo step
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Kind    StepKind `json:"kind"`
+	Status  string   `json:"status"`
+	Skip    bool     `json:"skip"`
+	Session bool     `json:"session"` // manual: open a Claude Code session
+	Command string   `json:"command"` // script
+	RunsOn  RunsOn   `json:"runsOn"`  // agent, script, review; '' on an outside-repo step
 	// OutsideRepo runs the step once in the task folder, outside every repo.
 	OutsideRepo bool         `json:"outsideRepo"`
 	Before      string       `json:"before"` // 'auto' | 'approval'
@@ -574,11 +571,10 @@ type Task struct {
 	BranchIDs []string `json:"branchIds"`
 	Runs      []Run    `json:"runs"`
 	CreatedAt int64    `json:"createdAt"`
-	// StatusID is the task's status; StatusBy is who set it last: 'auto' or 'user'.
-	StatusID string `json:"statusId"`
-	StatusBy string `json:"statusBy"`
-	// StatusStep is the workflow step whose position set the status; empty before start.
-	StatusStep string `json:"statusStep"`
+	// Status is the text of the newest status event, "" before any; WaitingOn is that event's
+	// waiting line.
+	Status    string `json:"status"`
+	WaitingOn string `json:"waitingOn"`
 	// HandoverIn is the newest handed handover, nil before any; HandoverDrafts are open drafts,
 	// never nil.
 	HandoverIn     *Handover  `json:"handoverIn"`
@@ -730,6 +726,7 @@ type TimelineEvent struct {
 	Reason      string          `json:"reason,omitempty"`
 	Workflow    string          `json:"workflow,omitempty"`
 	Status      string          `json:"status,omitempty"`
+	WaitingOn   string          `json:"waitingOn,omitempty"`
 	Text        string          `json:"text,omitempty"`
 	DeliveredAt int64           `json:"deliveredAt,omitempty"`
 	OffRoute    bool            `json:"offRoute,omitempty"`
@@ -786,7 +783,8 @@ type TaskTimeline struct {
 	Closed    int             `json:"closed"`
 	Total     int             `json:"total"`
 	Current   string          `json:"current"`
-	StatusID  string          `json:"statusId"`
+	Status    string          `json:"status"`
+	WaitingOn string          `json:"waitingOn"`
 	NeedsYou  bool            `json:"needsYou"`
 	// Playbook is the latest workflow.pick value; PlaybookFound says it names a playbook file
 	// (off-playbook marks need it).
@@ -906,21 +904,6 @@ type StepDoneArgs struct {
 	CloseSessions bool `json:"closeSessions,omitempty"`
 }
 
-// TaskStatusDef is one status of the user's set; Color is one of 16 status colours.
-type TaskStatusDef struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Color string `json:"color"`
-}
-
-// StatusDefaults names the status of each automatic change; empty keeps the current one.
-type StatusDefaults struct {
-	New      string `json:"new"`
-	Step     string `json:"step"`
-	Review   string `json:"review"`
-	Finished string `json:"finished"`
-}
-
 type Plan struct {
 	Day         map[string]string `json:"day"`
 	Order       []string          `json:"order"`
@@ -972,15 +955,13 @@ type RepoState struct {
 }
 
 type Board struct {
-	Tasks            []Task          `json:"tasks"`
-	Statuses         []TaskStatusDef `json:"statuses"`
-	StatusDefaults   StatusDefaults  `json:"statusDefaults"`
-	Branches         []Branch        `json:"branches"`
-	Plan             Plan            `json:"plan"`
-	Pairs            []Pair          `json:"pairs"`
-	Repos            []RepoState     `json:"repos"`
-	WorktreeBasePath string          `json:"worktreeBasePath"`
-	AutofetchMinutes int             `json:"autofetchMinutes"`
+	Tasks            []Task      `json:"tasks"`
+	Branches         []Branch    `json:"branches"`
+	Plan             Plan        `json:"plan"`
+	Pairs            []Pair      `json:"pairs"`
+	Repos            []RepoState `json:"repos"`
+	WorktreeBasePath string      `json:"worktreeBasePath"`
+	AutofetchMinutes int         `json:"autofetchMinutes"`
 }
 
 type RepoHost struct {
@@ -1201,21 +1182,9 @@ type TaskPatch struct {
 	Est       *string `json:"est"`
 	Color     *int    `json:"color"`
 	Kind      *string `json:"kind"` // 'task' | 'parked'
-	// StatusID moves the task to that status by hand.
-	StatusID *string `json:"statusId"`
-}
-
-// SaveStatusesArgs rewrites the status set in order and the defaults; a status with an empty ID is
-// new.
-type SaveStatusesArgs struct {
-	Statuses []TaskStatusDef   `json:"statuses"`
-	Defaults StatusDefaults    `json:"defaults"`
-	Reassign map[string]string `json:"reassign"`
-}
-
-type SaveStatusesResult struct {
-	Statuses []TaskStatusDef `json:"statuses"`
-	Defaults StatusDefaults  `json:"defaults"`
+	// Status and WaitingOn append a status event by hand; WaitingOn alone keeps the status text.
+	Status    *string `json:"status"`
+	WaitingOn *string `json:"waitingOn"`
 }
 
 type UpdateTaskArgs struct {

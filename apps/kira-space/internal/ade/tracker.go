@@ -58,8 +58,6 @@ type TrackerDeps struct {
 	OnCrashed func(recordID string, code int)
 	// OnAgentStarted receives a record id and shell pid once spawned; never under the lock.
 	OnAgentStarted func(recordID string, pid int)
-	// OnStarted receives a new task-level record's task id; never under the lock.
-	OnStarted func(taskID string)
 	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
 	// the lock.
 	OnTurnEnd func(recordID string)
@@ -250,13 +248,6 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		exits:          map[string]agentExit{},
 		learning:       map[string]bool{},
 	}
-}
-
-// SetStartedHandler installs TrackerDeps.OnStarted after construction.
-func (t *Tracker) SetStartedHandler(fn func(taskID string)) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.deps.OnStarted = fn
 }
 
 // SetTurnEndHandler installs TrackerDeps.OnTurnEnd after construction.
@@ -707,14 +698,6 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 
 	if t.deps.OnChange != nil {
 		t.deps.OnChange()
-	}
-	if !intent.Resume && intent.TaskID != "" {
-		t.mu.Lock()
-		onStarted := t.deps.OnStarted
-		t.mu.Unlock()
-		if onStarted != nil {
-			onStarted(intent.TaskID)
-		}
 	}
 
 	return composed, env, nil

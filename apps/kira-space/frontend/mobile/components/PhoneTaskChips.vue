@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AdeChip from '@ade/AdeChip.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import type { PhoneTask } from '../state/usePhoneBoard';
@@ -12,7 +11,7 @@ defineProps<{ task: PhoneTask }>();
   <Badge v-if="task.task.kind === 'parked'" data-testid="task-status">{{
     t('space.ade.board.notMerging.label')
   }}</Badge>
-  <AdeChip v-else :label="task.status.name" :color="task.status.color" data-testid="task-status" />
+  <Badge v-else data-testid="task-status">{{ task.status.text }}</Badge>
   <Badge v-if="task.blocked" variant="error" data-testid="plan-blocked">{{
     t('space.common.status.blocked.status')
   }}</Badge>

@@ -140,6 +140,6 @@ test('without write access the controls are replaced by a hint', async ({ page, 
   await page.locator(t('tab-plan')).click();
   await openPlanCard(page);
   await expect(page.locator(t('plan-step-next'))).toHaveCount(0);
-  await expect(page.locator(t('task-status-select'))).toHaveCount(0);
+  await expect(page.locator(t('task-status-input'))).toHaveCount(0);
   await expect(page.locator(t('permission-hint'))).toBeVisible();
 });

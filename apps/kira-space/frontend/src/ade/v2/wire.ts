@@ -12,7 +12,6 @@ import type {
 } from '@kira/git-ipc';
 import type { FileStatusCode } from '@shared/domain/repo';
 import type { RunOutcome } from '@shared/domain/runOutcome';
-import type { StatusColour } from '@theme/colour';
 
 /** One folder entry read from disk; a symlink is a file entry. */
 export interface TaskFileEntry {
@@ -94,8 +93,6 @@ export interface FolderImportResult {
 }
 
 export type StepKind = 'agent' | 'script' | 'review' | 'manual';
-/** A status id from the user's set. */
-export type TaskStatus = string;
 export type RunsOn = 'once' | 'each repo' | `only ${string}` /* nickname */;
 /** A result a step reports through finish_step; `loop` routes back to the step or an earlier
  * one, counted against `maxReturns`. */
@@ -111,7 +108,7 @@ export interface WorkflowStep {
   id: string;
   name: string;
   kind: StepKind;
-  status: TaskStatus;
+  status: string;
   skip: boolean /* no task enters it by moving forward */;
   /** Manual: open a Claude Code session. */
   session: boolean;
@@ -508,11 +505,9 @@ export interface Task {
   branchIds: string[];
   runs: Run[];
   createdAt: number;
-  statusId: TaskStatus;
-  /** Who set the status last: a step change ('auto') or the user. */
-  statusBy: 'auto' | 'user';
-  /** The workflow step whose position set the status; '' before the task starts. */
-  statusStep: string;
+  /** The newest status event's text, '' before any (shown as "new"); waitingOn is its line. */
+  status: string;
+  waitingOn: string;
   handoverIn: Handover | null;
   handoverDrafts: Handover[];
   /** The orchestrator that spawned the task; may be archived, so not on the board. */
@@ -716,6 +711,7 @@ export interface TimelineEvent {
   reason?: string;
   workflow?: string;
   status?: string;
+  waitingOn?: string;
   text?: string;
   deliveredAt?: number;
   offRoute?: boolean;
@@ -766,7 +762,8 @@ export interface TaskTimeline {
   closed: number;
   total: number;
   current: string;
-  statusId: string;
+  status: string;
+  waitingOn: string;
   needsYou: boolean;
   /** The latest workflow.pick value; playbookFound says it names a playbook file. */
   playbook?: string;
@@ -876,22 +873,6 @@ export interface StepDoneArgs {
   /** Closes the move's stage sessions first. */
   closeSessions?: boolean;
 }
-/** The 9 task status colours. */
-export type StatusColor = StatusColour;
-/** One status of the user's set; Kira reads no meaning into its name, colour or order. */
-export interface TaskStatusDef {
-  id: TaskStatus;
-  name: string;
-  color: StatusColor;
-}
-/** Status per automatic change, '' keeps the current; `new` is required (new tasks, and tasks
- * back at the first step). */
-export interface StatusDefaults {
-  new: TaskStatus;
-  step: TaskStatus | '';
-  review: TaskStatus | '';
-  finished: TaskStatus | '';
-}
 export interface Plan {
   day: Record<string, string> /* taskId -> ISO date; absent = Later */;
   order: string[] /* taskIds */;
@@ -926,8 +907,6 @@ export interface HistoryResult {
 }
 export interface Board {
   tasks: Task[];
-  statuses: TaskStatusDef[];
-  statusDefaults: StatusDefaults;
   branches: Branch[];
   plan: Plan;
   pairs: Pair[];
@@ -1364,18 +1343,9 @@ export interface TaskPatch {
   est: string | null;
   color: number | null;
   kind: 'task' | 'parked' | null;
-  statusId: TaskStatus | null;
-}
-/** `id` '' = a new status; `reassign` moves each removed id's tasks, and `defaults` naming it,
- * to the mapped id. */
-export interface SaveStatusesArgs {
-  statuses: TaskStatusDef[];
-  defaults: StatusDefaults;
-  reassign: Record<string, string>;
-}
-export interface SaveStatusesResult {
-  statuses: TaskStatusDef[];
-  defaults: StatusDefaults;
+  /** A hand edit appends a status event; waitingOn alone keeps the status text. */
+  status: string | null;
+  waitingOn: string | null;
 }
 export interface UpdateTaskArgs {
   taskId: string;

@@ -128,28 +128,28 @@ func TestPhoneTaskStatus(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	args := map[string]string{"taskId": f.task.ID, "statusId": "done"}
+	args := map[string]string{"taskId": f.task.ID, "status": "reviewing", "waitingOn": "a reply"}
 
 	setWrite(false)
 	if r := p.post("/api/ade/tasks/status", args); r.Status != http.StatusForbidden || r.code(t) != "E_WRITE_OFF" {
 		t.Fatalf("status without write = %d %s", r.Status, r.Body)
 	}
-	if got := f.taskNow(t).StatusBy; got == "user" {
-		t.Fatal("a refused status change reached the board")
+	if got := f.taskNow(t).Status; got != "" {
+		t.Fatalf("a refused status change reached the board: %q", got)
 	}
 
 	setWrite(true)
 	for name, body := range map[string]map[string]string{
-		"unknown status": {"taskId": f.task.ID, "statusId": "nope"},
+		"long status":    {"taskId": f.task.ID, "status": "a status over twenty runes"},
 		"missing status": {"taskId": f.task.ID},
-		"missing task":   {"statusId": "done"},
-		"extra field":    {"taskId": f.task.ID, "statusId": "done", "title": "renamed"},
+		"missing task":   {"status": "done"},
+		"extra field":    {"taskId": f.task.ID, "status": "done", "title": "renamed"},
 	} {
 		if r := p.post("/api/ade/tasks/status", body); r.Status != http.StatusBadRequest {
 			t.Fatalf("%s = %d %s, want 400", name, r.Status, r.Body)
 		}
 	}
-	if tk := f.taskNow(t); tk.Title != "Fix login" || tk.StatusBy == "user" {
+	if tk := f.taskNow(t); tk.Title != "Fix login" || tk.Status != "" {
 		t.Fatalf("a refused status change touched the task: %+v", tk)
 	}
 
@@ -158,13 +158,13 @@ func TestPhoneTaskStatus(t *testing.T) {
 	if r.Status != http.StatusOK {
 		t.Fatalf("status = %d %s", r.Status, r.Body)
 	}
-	if tk := f.taskNow(t); tk.StatusID != "done" || tk.StatusBy != "user" {
-		t.Fatalf("task after the change = status %q by %q, want done by user", tk.StatusID, tk.StatusBy)
+	if tk := f.taskNow(t); tk.Status != "reviewing" || tk.WaitingOn != "a reply" {
+		t.Fatalf("task after the change = status %q waiting on %q, want reviewing and a reply", tk.Status, tk.WaitingOn)
 	}
 	app.Contract(t, taskScenario, "args:POST /api/ade/tasks/status", args)
 	app.Contract(t, taskScenario, "http:POST /api/ade/tasks/status", r.raw(t))
 
-	other := map[string]string{"taskId": f.task.ID, "statusId": "todo"}
+	other := map[string]string{"taskId": f.task.ID, "status": "blocked"}
 	if r := p.send(http.MethodPost, "/api/ade/tasks/status", other, "0198a3b4-0000-7000-8000-000000000002"); r.Status != http.StatusOK {
 		t.Fatalf("second status = %d %s", r.Status, r.Body)
 	}
@@ -172,7 +172,7 @@ func TestPhoneTaskStatus(t *testing.T) {
 	if replay.Header.Get("Idempotent-Replay") != "true" {
 		t.Fatalf("replay = %d, want the first answer again", replay.Status)
 	}
-	if got := f.taskNow(t).StatusID; got != "todo" {
-		t.Fatalf("a replayed key ran again: status %q, want todo", got)
+	if got := f.taskNow(t).Status; got != "blocked" {
+		t.Fatalf("a replayed key ran again: status %q, want blocked", got)
 	}
 }

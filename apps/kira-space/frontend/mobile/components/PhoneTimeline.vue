@@ -7,19 +7,17 @@ import { Collapsible, CollapsibleContent } from '@theme/components/ui/collapsibl
 import { t } from '@theme/i18n';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
-import { usePhoneBoard } from '../state/usePhoneBoard';
 
 // Read-only task events newest first as plain text, closed until opened: the phone's Details list.
 // Same toggle state as the desktop Details Timeline toggle.
 const props = defineProps<{ taskId: string }>();
 const query = useTaskTimeline(() => props.taskId);
-const { boardQuery } = usePhoneBoard();
 const data = computed(() => query.data.value);
 const list = useAdeDetailsListStore();
 const events = computed(() => [...(data.value?.events ?? [])].reverse());
 
-function statusName(id: string): string {
-  return boardQuery.data.value?.statuses.find((s) => s.id === id)?.name ?? id;
+function statusName(text: string): string {
+  return text;
 }
 </script>
 

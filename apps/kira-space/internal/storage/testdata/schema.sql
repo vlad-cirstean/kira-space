@@ -242,24 +242,9 @@ CREATE TABLE "ade_task_plan" (
   day TEXT CHECK (day IS NULL OR date(day) = day)
 ) STRICT;
 
-CREATE TABLE "ade_task_status_defaults" (
-  slot TEXT NOT NULL PRIMARY KEY CHECK (slot IN ('new', 'step', 'review', 'finished')),
-  status_id TEXT NOT NULL REFERENCES ade_task_statuses (id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED
-) STRICT;
-
-CREATE TABLE "ade_task_statuses" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-  color TEXT NOT NULL CHECK (color IN ('grey', 'red', 'orange', 'amber', 'green', 'cyan', 'blue', 'purple', 'pink')),
-  position INTEGER NOT NULL CHECK (position >= 0)
-) STRICT;
-
 CREATE TABLE "ade_tasks" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   kind TEXT NOT NULL CHECK (kind IN ('task', 'review', 'parked', 'orchestrator')),
-  status_id TEXT NOT NULL DEFAULT 'todo' REFERENCES ade_task_statuses (id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED,
-  status_by TEXT NOT NULL DEFAULT 'auto' CHECK (status_by IN ('auto', 'user')),
-  status_step TEXT NOT NULL DEFAULT '',
   color INTEGER NOT NULL CHECK (color BETWEEN 0 AND 19),
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
   archived_at INTEGER CHECK (archived_at IS NULL OR archived_at >= 0),
@@ -274,8 +259,9 @@ CREATE TABLE "ade_tasks" (
   workflow_hash TEXT NOT NULL DEFAULT '',
   since_json TEXT CHECK (since_json IS NULL OR json_valid(since_json)),
   workflow_json TEXT CHECK (workflow_json IS NULL OR json_valid(workflow_json)),
-  parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL
-, host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT) STRICT;
+  parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL,
+  host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT
+) STRICT;
 
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,

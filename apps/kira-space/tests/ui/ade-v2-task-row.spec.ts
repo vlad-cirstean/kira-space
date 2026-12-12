@@ -6,8 +6,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Task row: agent indicator leads, manual status is small text with a dropdown. Backend half:
-// adeflow TestTaskStatuses.
+// Task row: agent indicator leads, status is small text with an editor. Backend half:
+// adeflow TestTaskStatusText.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
@@ -46,53 +46,43 @@ test('the lead slot holds the agent indicator first and the task colour sits on 
   await expect(none.locator(t('ade-card-sessions'))).toHaveCount(0);
 });
 
-test('contract: the status text opens a dropdown and sends the backend patch', async ({
+test('contract: the status text opens an editor and sends the backend patch', async ({
   relaunch,
 }) => {
-  const args = contract<{ patch: unknown }>('ade-task-statuses', 'args:AdeTaskService.UpdateTask');
+  const args = contract<{ patch: { status: string; waitingOn: string } }>(
+    'ade-task-status',
+    'args:AdeTaskService.UpdateTask',
+  );
   const { window: page, control } = await openPlan(relaunch);
   const status = page.locator(`${head('T_alerts')} ${t('ade-row-status')}`);
-  await expect(status).toHaveText('In progress');
+  await expect(status).toContainText('in progress');
   await status.click();
-  await expect(page.locator(t('ade-row-status-menu'))).toBeVisible();
   await expect(page.locator(card('T_alerts'))).not.toHaveAttribute('aria-current', 'true');
-  await expect(page.locator(t('ade-row-status-option-in-progress'))).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await page.locator(t('ade-row-status-option-in-review')).click();
+  await expect(page.locator(t('ade-status-input'))).toHaveValue('in progress');
+  await page.locator(t('ade-status-input')).fill(args.patch.status);
+  await page.locator(t('ade-waiting-on-input')).fill(args.patch.waitingOn);
+  await page.locator(t('ade-status-save')).click();
   await expect.poll(() => sent(control)).toHaveLength(1);
   expect(sent(control)[0]?.taskId).toBe('T_alerts');
   expect(sent(control)[0]?.patch).toEqual(args.patch);
 });
 
-test('the keyboard opens the dropdown, picks, and Escape writes nothing', async ({ relaunch }) => {
+test('the keyboard opens the editor, Escape writes nothing, Enter saves', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   const status = page.locator(`${head('T_alerts')} ${t('ade-row-status')}`);
   await status.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator(t('ade-row-status-menu'))).toBeVisible();
+  await expect(page.locator(t('ade-status-input'))).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator(t('ade-row-status-menu'))).toHaveCount(0);
+  await expect(page.locator(t('ade-status-input'))).toHaveCount(0);
   expect(sent(control)).toHaveLength(0);
-  await expect(page.locator(card('T_alerts'))).not.toHaveAttribute('aria-current', 'true');
 
   await status.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator(t('ade-row-status-menu'))).toBeVisible();
-  await page.keyboard.press('End');
-  await expect(page.locator(t('ade-row-status-option-done'))).toBeFocused();
+  await page.locator(t('ade-status-input')).fill('shipped');
   await page.keyboard.press('Enter');
   await expect.poll(() => sent(control)).toHaveLength(1);
   expect(sent(control)[0]?.taskId).toBe('T_alerts');
-});
-
-test('picking the current status writes nothing', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await page.locator(`${head('T_alerts')} ${t('ade-row-status')}`).click();
-  await page.locator(t('ade-row-status-option-in-progress')).click();
-  await expect(page.locator(t('ade-row-status-menu'))).toHaveCount(0);
-  expect(sent(control)).toHaveLength(0);
 });
 
 test('a write error selects the task and shows in the panel', async ({ relaunch }) => {
@@ -100,9 +90,9 @@ test('a write error selects the task and shows in the panel', async ({ relaunch 
     { channel: IPC.adeTaskUpdateTask, error: { code: 'failed', message: 'status refused' } },
   ]);
   await page.locator(`${head('T_alerts')} ${t('ade-row-status')}`).click();
-  await page.locator(t('ade-row-status-option-in-review')).click();
-  await expect(page.locator(t('ade-panel-action-error'))).toContainText('status refused');
-  await expect(page.locator(card('T_alerts'))).toHaveAttribute('aria-current', 'true');
+  await page.locator(t('ade-status-input')).fill('reviewing');
+  await page.locator(t('ade-status-save')).click();
+  await expect(page.locator(t('ade-status-edit-error'))).toContainText('status refused');
 });
 
 test('the status glyph is gone but a blocked task keeps its tag beside the status', async ({
@@ -139,13 +129,8 @@ test('a Later shelf row leads with the slot, shows status text and sends the pat
   const status = row.locator(t('ade-row-status'));
   await expect(status).toBeVisible();
   await status.click();
-  const current = await status.getAttribute('data-status-id');
-  await page
-    .locator(
-      `[data-testid^="ade-row-status-option-"]:not([data-testid="ade-row-status-option-${current}"])`,
-    )
-    .first()
-    .click();
+  await page.locator(t('ade-status-input')).fill('parked');
+  await page.locator(t('ade-status-save')).click();
   await expect.poll(() => sent(control)).toHaveLength(1);
   expect(sent(control)[0]?.taskId).toBe(taskId);
 });

@@ -57,10 +57,6 @@ func oklab(hex string) [3]float64 {
 // SlotDistance is the perceptual distance between two task slots' rest bands.
 func SlotDistance(a, b int) float64 { return slotDist[a][b] }
 
-// statusColors is the task status palette in display order, mirrored by colour.ts STATUS_COLORS and
-// ade_task_statuses.color's CHECK. Not identity hues.
-var statusColors = [...]string{"grey", "red", "orange", "amber", "green", "cyan", "blue", "purple", "pink"}
-
 // valid is every storable identity name: none, task hues, grey and legacy olive, cyan, indigo
 // (shown as lime, sky, blue).
 var valid = func() map[string]bool {
@@ -84,15 +80,6 @@ func Normalize(name string) string {
 }
 
 func Valid(name string) bool { return valid[name] }
-
-func ValidStatus(name string) bool {
-	for _, c := range statusColors {
-		if c == name {
-			return true
-		}
-	}
-	return false
-}
 
 func AutoRepoColor(n int) string {
 	if n < 0 {

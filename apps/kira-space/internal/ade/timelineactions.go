@@ -19,7 +19,7 @@ import (
 // timelineactions.go: the state actions that write the timeline. Each takes the task mutex, records
 // one event and answers with the canonical step list; none refuses a transition.
 
-// recordStepEvent appends one step event and applies the default statuses; check, when set, runs
+// recordStepEvent appends one step event; check, when set, runs
 // against the timeline before the event and can refuse it.
 func (b *TaskBoard) recordStepEvent(call agentmcp.SpaceCall, kind string, d eventData, check func(before timelineView) error) (string, error) {
 	mu := b.taskMu(call.TaskID)
@@ -48,17 +48,6 @@ func (b *TaskBoard) recordStepEvent(call agentmcp.SpaceCall, kind string, d even
 	if err != nil {
 		return "", err
 	}
-	if a.role == model.AdeActorOrchestrator && !after.orchStatus {
-		switch {
-		case kind == adewire.EventStepEnter && before.enters == 0:
-			err = b.defaultStatus(call.TaskID, func(d model.AdeStatusDefaults) string { return d.Step })
-		case kind == adewire.EventStepFinish && after.inUse() && after.current == "" && !after.pending():
-			err = b.defaultStatus(call.TaskID, func(d model.AdeStatusDefaults) string { return d.Finished })
-		}
-		if err != nil {
-			return "", err
-		}
-	}
 	return stepsReply(after), nil
 }
 
@@ -67,26 +56,6 @@ func stepsReply(v timelineView) string {
 		return ""
 	}
 	return FormatSteps(v.steps)
-}
-
-// defaultStatus moves the task to a default status and logs it as Kira's; the task mutex is held.
-func (b *TaskBoard) defaultStatus(taskID string, pick func(model.AdeStatusDefaults) string) error {
-	cfg, err := b.loadStatusConfig()
-	if err != nil {
-		return err
-	}
-	target := pick(cfg.defaults)
-	if target == "" || !slices.ContainsFunc(cfg.set, func(s model.AdeTaskStatus) bool { return s.ID == target }) {
-		return nil
-	}
-	tc, err := b.loadTaskCtx(taskID)
-	if err != nil || tc.task.StatusID == target {
-		return err
-	}
-	if err := b.deps.Tasks.SetAutoStatus(taskID, target, tc.task.StatusStep); err != nil {
-		return err
-	}
-	return b.appendEvent(taskID, adewire.EventStatusSet, kiraActor, eventData{Status: target, Reason: "default"})
 }
 
 // SetSteps implements agentmcp.SpaceTools: the orchestrator replaces the step list, a step agent
@@ -252,55 +221,19 @@ func (b *TaskBoard) PickWorkflow(_ context.Context, call agentmcp.SpaceCall, wor
 	return b.appendEvent(call.TaskID, adewire.EventWorkflowPick, b.actorOf(call), eventData{Workflow: workflow, Reason: reason})
 }
 
-// resolveStatus matches ref to a status by id, else by exact name ignoring case.
-func resolveStatus(set []model.AdeTaskStatus, ref string) (model.AdeTaskStatus, error) {
-	if i := slices.IndexFunc(set, func(s model.AdeTaskStatus) bool { return s.ID == ref }); i >= 0 {
-		return set[i], nil
-	}
-	var named []model.AdeTaskStatus
-	for _, s := range set {
-		if strings.EqualFold(s.Name, ref) {
-			named = append(named, s)
-		}
-	}
-	if len(named) == 1 {
-		return named[0], nil
-	}
-	valid := make([]string, len(set))
-	for i, s := range set {
-		valid[i] = fmt.Sprintf("%s (%s)", s.ID, s.Name)
-	}
-	why := "unknown status"
-	if len(named) > 1 {
-		why = "ambiguous status"
-	}
-	return model.AdeTaskStatus{}, agentmcp.ToolError(fmt.Sprintf("%s %q. Valid: %s. Use an id.", why, ref, strings.Join(valid, ", ")))
-}
-
 // SetStatus implements agentmcp.SpaceTools.
-func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, status, reason string) (agentmcp.StatusResult, error) {
+func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, status, waitingOn, reason string) error {
+	status, waitingOn, err := checkStatusText(status, waitingOn)
+	if err != nil {
+		return agentmcp.ToolError(err.Error() + ".")
+	}
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
-	tc, err := b.spaceCtx(call.TaskID)
-	if err != nil {
-		return agentmcp.StatusResult{}, err
+	if _, err := b.spaceCtx(call.TaskID); err != nil {
+		return err
 	}
-	cfg, err := b.loadStatusConfig()
-	if err != nil {
-		return agentmcp.StatusResult{}, err
-	}
-	st, err := resolveStatus(cfg.set, strings.TrimSpace(status))
-	if err != nil {
-		return agentmcp.StatusResult{}, err
-	}
-	if err := b.deps.Tasks.SetAutoStatus(call.TaskID, st.ID, tc.task.StatusStep); err != nil {
-		return agentmcp.StatusResult{}, err
-	}
-	if err := b.appendEvent(call.TaskID, adewire.EventStatusSet, b.actorOf(call), eventData{Status: st.ID, Reason: reason}); err != nil {
-		return agentmcp.StatusResult{}, err
-	}
-	return agentmcp.StatusResult{ID: st.ID, Name: st.Name}, nil
+	return b.appendEvent(call.TaskID, adewire.EventStatusSet, b.actorOf(call), eventData{Status: status, WaitingOn: waitingOn, Reason: reason})
 }
 
 // RecordNote implements agentmcp.SpaceTools: the note is a task file written as the caller, the

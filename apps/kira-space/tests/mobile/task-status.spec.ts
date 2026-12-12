@@ -22,25 +22,31 @@ test('contract: a status change posts the args the flow test sends, once, with a
   server,
   app,
 }) => {
-  const want = contract<{ statusId: string }>('mobile-task', 'args:POST /api/ade/tasks/status');
+  const want = contract<{ status: string; waitingOn: string }>(
+    'mobile-task',
+    'args:POST /api/ade/tasks/status',
+  );
   await app();
   await openTaskByRoute(page, server.url, 'Fix login');
-  await page.locator(t('task-status-select')).selectOption(want.statusId);
+  await page.locator(t('task-status-input')).fill(want.status);
+  await page.locator(t('task-waiting-on-input')).fill(want.waitingOn);
+  await page.locator(t('task-status-save')).click();
   await expect.poll(() => posts(server, '/api/ade/tasks/status').length).toBe(1);
   const [call] = posts(server, '/api/ade/tasks/status');
   expect(JSON.parse(call?.body ?? '{}')).toEqual({
     taskId: idOf('Fix login'),
-    statusId: want.statusId,
+    status: want.status,
+    waitingOn: want.waitingOn,
   });
   expect(call?.key).not.toBe('');
 });
 
-test('a refused status write puts the select back and a re-pick retries', async ({
+test('a refused status write keeps the text and a second save retries', async ({
   page,
   server,
   app,
 }) => {
-  const want = contract<{ statusId: string }>('mobile-task', 'args:POST /api/ade/tasks/status');
+  const want = contract<{ status: string }>('mobile-task', 'args:POST /api/ade/tasks/status');
   server.state.failNext.set('/api/ade/tasks/status', {
     status: 409,
     code: 'E_CONFLICT',
@@ -48,12 +54,12 @@ test('a refused status write puts the select back and a re-pick retries', async 
   });
   await app();
   await openTaskByRoute(page, server.url, 'Fix login');
-  const select = page.locator(t('task-status-select'));
-  const before = await select.inputValue();
-  await select.selectOption(want.statusId);
+  const input = page.locator(t('task-status-input'));
+  await input.fill(want.status);
+  await page.locator(t('task-status-save')).click();
   await expect.poll(() => posts(server, '/api/ade/tasks/status').length).toBe(1);
-  await expect(select).toHaveValue(before);
-  await select.selectOption(want.statusId);
+  await expect(input).toHaveValue(want.status);
+  await page.locator(t('task-status-save')).click();
   await expect.poll(() => posts(server, '/api/ade/tasks/status').length).toBe(2);
 });
 
@@ -75,7 +81,7 @@ test('a read-only device sees the hint and no controls', async ({ page, server, 
   await app();
   await openTaskByRoute(page, server.url, 'Fix login');
   await expect(page.locator(t('permission-hint'))).toBeVisible();
-  await expect(page.locator(t('task-status-select'))).toHaveCount(0);
+  await expect(page.locator(t('task-status-input'))).toHaveCount(0);
   await expect(page.locator(t('task-shelve-backlog'))).toHaveCount(0);
   expect(server.nonGet()).toEqual([]);
 });

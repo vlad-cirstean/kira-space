@@ -1,16 +1,15 @@
-import type { Branch, Task, TaskStatusDef } from '../wire';
+import type { Branch, Task } from '../wire';
 import { isWorkKind } from './kind';
 import type { TaskProgress } from './progress';
 
-/** An id missing from the set (transient cache state) shows as itself, grey. */
-export function statusOf(task: Task, statuses: readonly TaskStatusDef[]): TaskStatusDef {
-  return (
-    statuses.find((s) => s.id === task.statusId) ?? {
-      id: task.statusId,
-      name: task.statusId,
-      color: 'grey',
-    }
-  );
+/** A task's status line: the newest status event's text ("new" before any) and its waiting line. */
+export interface StatusLabel {
+  text: string;
+  waitingOn: string;
+}
+
+export function statusOf(task: Task): StatusLabel {
+  return { text: task.status || 'new', waitingOn: task.waitingOn };
 }
 
 /** Not a status: it shows beside the status. */
@@ -18,3 +17,7 @@ export function blocked(task: Task, progress: TaskProgress, branches: readonly B
   if (!isWorkKind(task.kind) || !progress.hasWorkflow || progress.finished) return false;
   return progress.bad || branches.some((b) => b.setup?.state === 'failed');
 }
+
+/** Backend limits (runes) on a hand-edited status and its wait text. */
+export const AdeStatusMax = 20;
+export const AdeWaitingOnMax = 40;

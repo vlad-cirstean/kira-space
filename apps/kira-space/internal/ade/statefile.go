@@ -478,16 +478,12 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	if err != nil {
 		return stateDoc{}, err
 	}
-	statuses, err := b.deps.Statuses.List()
+	statusOf, err := b.statusTexts([]string{taskID})
 	if err != nil {
 		return stateDoc{}, err
 	}
-	statusName := make(map[string]string, len(statuses))
-	for _, st := range statuses {
-		statusName[st.ID] = st.Name
-	}
 	doc := stateDoc{
-		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: cmpNonEmpty(statusName[tc.task.StatusID], tc.task.StatusID), Workflow: info.Workflow},
+		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statusOf[taskID], Workflow: info.Workflow},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
 		Operations: []stateOp{}, Runs: []stateRun{},
 	}
@@ -602,14 +598,6 @@ func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
 }
 
 func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error) {
-	statuses, err := b.deps.Statuses.List()
-	if err != nil {
-		return nil, err
-	}
-	statusName := make(map[string]string, len(statuses))
-	for _, s := range statuses {
-		statusName[s.ID] = s.Name
-	}
 	facts, err := b.loadSpaceFacts()
 	if err != nil {
 		return nil, err
@@ -617,6 +605,10 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	taskIDs := make([]string, len(children))
 	for i, t := range children {
 		taskIDs[i] = t.ID
+	}
+	statusOf, err := b.statusTexts(taskIDs)
+	if err != nil {
+		return nil, err
 	}
 	lastByTask, err := b.deps.Tasks.LatestHandovers(taskIDs)
 	if err != nil {
@@ -628,7 +620,7 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	}
 	out := make([]stateChild, 0, len(children))
 	for _, t := range children {
-		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: cmpNonEmpty(statusName[t.StatusID], t.StatusID), Archived: t.ArchivedAt != nil}
+		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: statusOf[t.ID], Archived: t.ArchivedAt != nil}
 		c.Step, c.Finished = b.childStep(t, facts, runsByTask[t.ID])
 		if last, ok := lastByTask[t.ID]; ok {
 			if last.RelPath != "" {

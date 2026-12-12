@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { PALETTE_COLOR_CHOICES, paletteColorSchema } from '@shared/domain/color';
-import { hueOfName, STATUS_COLORS, TASK_HUES } from '@theme/colour';
+import { hueOfName, TASK_HUES } from '@theme/colour';
 
 // Own OKLab, CIEDE2000 and WCAG helpers; also pins the TS, Go and SQL name lists to the token
 // order.
@@ -277,45 +277,5 @@ describe('identity palette', () => {
     ]);
     expect(hueOfName('mauve')).toBeNull();
     expect(PALETTE_COLOR_CHOICES.length).toBe(12);
-  });
-});
-
-describe('task status palette', () => {
-  const NAMES = [...STATUS_COLORS];
-  const STATUS = NAMES.map((n) => token(`task-status-${n}`));
-  const CHROMATIC = STATUS.filter((_, i) => NAMES[i] !== 'grey');
-  const sql = read(
-    'apps/kira-space/internal/storage/migrations/0113_p766_status_colours.sql',
-  ).match(/CHECK \(color IN \(([^)]*)\)\)/);
-
-  test('9 tokens in STATUS_COLORS, Go and CHECK order', () => {
-    expect(NAMES.length).toBe(9);
-    expect(blockNames('task-status', /^$/)).toEqual(NAMES);
-    expect(goNames('statusColors')).toEqual(NAMES);
-    expect([...(sql?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual(NAMES);
-  });
-
-  test('inks read on every ground and band', () => {
-    for (const ink of STATUS)
-      for (const ground of [...GROUNDS, ...BANDS])
-        expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  const tint = tintOf;
-  test('chip text reads on its own tint over every ground and band', () => {
-    for (const ink of STATUS)
-      for (const ground of [...GROUNDS, ...BANDS])
-        expect(contrast(ink, tint(ink, ground))).toBeGreaterThanOrEqual(3.5);
-  });
-
-  test('stronger than the task inks and apart from them and each other', () => {
-    const taskChroma = Math.max(...INK.map(chromaOf));
-    for (const ink of CHROMATIC) {
-      expect(chromaOf(ink)).toBeGreaterThanOrEqual(0.14);
-      expect(chromaOf(ink)).toBeGreaterThan(taskChroma);
-    }
-    for (const ink of STATUS)
-      for (const t of INK) expect(dist(ink, t)).toBeGreaterThanOrEqual(0.075);
-    expect(Math.min(...pairs(STATUS))).toBeGreaterThanOrEqual(0.1);
   });
 });

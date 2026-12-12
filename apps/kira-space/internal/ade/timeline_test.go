@@ -185,17 +185,17 @@ func TestDeriveTimelineRepeatsAndAdded(t *testing.T) {
 
 func TestDeriveTimelineStatus(t *testing.T) {
 	v := deriveTimeline((&tl{}).enter("plan").rows)
-	if v.status != "" || v.orchStatus || v.enters != 1 {
+	if v.status != "" || v.waitingOn != "" {
 		t.Errorf("no status.set: %+v", v)
 	}
 	b := (&tl{}).enter("plan")
-	b.add(adewire.EventStatusSet, model.AdeActorKira, eventData{Status: "doing", Reason: "default"})
-	if v := deriveTimeline(b.rows); v.status != "doing" || v.orchStatus {
-		t.Errorf("kira default must not stop the defaults: %+v", v)
+	b.add(adewire.EventStatusSet, model.AdeActorOrchestrator, eventData{Status: "reviewing", WaitingOn: "a reply"})
+	if v := deriveTimeline(b.rows); v.status != "reviewing" || v.waitingOn != "a reply" {
+		t.Errorf("newest status.set: %+v", v)
 	}
-	b.add(adewire.EventStatusSet, model.AdeActorOrchestrator, eventData{Status: "review"})
-	if v := deriveTimeline(b.rows); v.status != "review" || !v.orchStatus {
-		t.Errorf("orchestrator status.set must stop the defaults: %+v", v)
+	b.add(adewire.EventStatusSet, model.AdeActorUser, eventData{Status: "done"})
+	if v := deriveTimeline(b.rows); v.status != "done" || v.waitingOn != "" {
+		t.Errorf("a later event without waitingOn must clear it: %+v", v)
 	}
 }
 

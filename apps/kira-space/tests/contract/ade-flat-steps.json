@@ -111,10 +111,9 @@
     "owner": "",
     "runs": [],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "todo",
-    "statusStep": "",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": null,
     "workflowId": "flow",
     "workflowOutdated": false
@@ -256,10 +255,9 @@
       }
     ],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "done",
-    "statusStep": "done",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "<masked>",
       "name": "Flow",
@@ -462,10 +460,9 @@
     "owner": "",
     "runs": [],
     "since": {},
-    "statusBy": "auto",
-    "statusId": "todo",
-    "statusStep": "",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "<masked>",
       "name": "Flow",
@@ -749,10 +746,9 @@
       "implement/<id:1>": 1,
       "review/<id:1>": 1
     },
-    "statusBy": "auto",
-    "statusId": "in-progress",
-    "statusStep": "implement",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "<masked>",
       "name": "Flow",
@@ -1130,10 +1126,9 @@
     "since": {
       "review/<id:1>": 1
     },
-    "statusBy": "auto",
-    "statusId": "in-review",
-    "statusStep": "review",
+    "status": "",
     "title": "Fix login",
+    "waitingOn": "",
     "workflow": {
       "id": "<masked>",
       "name": "Flow",

@@ -276,7 +276,7 @@ func newEngine(t *testing.T, scen map[string][]string) *engine {
 			e.mu.Unlock()
 			return nil
 		},
-		Tasks: r.AdeTasks, Statuses: r.AdeStatuses, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos,
+		Tasks: r.AdeTasks, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos,
 		GitRepoSettings: e.files.Settings, Runner: gitclient.NewExecRunner(), Registry: registry,
 		GitStatus: func(context.Context) gitclient.GitStatus { return gitclient.GitStatus{Kind: "ok", Path: "git"} },
 		Workflows: &adeflow.Reader{Dir: wfDir, Store: configfs.TableProjection{DB: db.DB, Folder: adeflow.WorkflowsFolder}},
