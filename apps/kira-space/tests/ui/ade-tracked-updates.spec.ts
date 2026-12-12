@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openPlan, openTask } from './support/adeV2';
+import { openPlan, openTask, openTimeline } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -60,6 +60,7 @@ test('contract: a dot marks the task and the branch, and the timeline lists each
   ).toHaveCount(0);
 
   await openTask(page, 'T_bill');
+  await openTimeline(page);
   const strip = page.locator(t('ade-main-timeline'));
   await expect(strip).toBeVisible();
   await expect(strip.locator(t('ade-task-update-cr:b_bill'))).toContainText(
@@ -79,6 +80,7 @@ test('Mark seen sends the item key and clears its line', async ({ relaunch }) =>
     { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
   ]);
   await openTask(page, 'T_bill');
+  await openTimeline(page);
   await page.locator(t('ade-task-update-seen-cr:b_bill')).click();
   await expect.poll(() => calls(control, IPC.adeTaskMarkTrackedSeen)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({

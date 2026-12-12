@@ -1,6 +1,6 @@
 import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, openTask } from './support/adeV2';
+import { adeBoard, openPlan, openTask, openTimeline } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -53,8 +53,21 @@ test('contract: substeps render nested, with progress, reasons and the total', a
   await expect(items).toHaveCount(lines.length);
   expect(await renderedSteps(items)).toEqual(lines);
   await expect(page.locator(t('ade-step-rail-total'))).toHaveText(`Substeps ${total}`);
-  // A partial mark shows its label for screen readers.
+  // A partial mark shows its state word.
   await expect(page.locator('[data-mark="[~]"]').first()).toContainText('Partly done');
+});
+
+test('the timeline is closed until opened, the rail stays visible', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [timelineSnapshot()]);
+  await openTask(page, TASK);
+  const toggle = page.locator(t('ade-main-timeline-toggle'));
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator(t('ade-timeline-event'))).toHaveCount(0);
+  await expect(toggle).toContainText(String(fx().events.length));
+  await expect(page.locator(t('ade-step-rail'))).toBeVisible();
+  await toggle.click();
+  await expect(page.locator(t('ade-timeline-event'))).toHaveCount(fx().events.length);
+  await expect(page.locator(t('ade-step-rail'))).toBeVisible();
 });
 
 test('the rail sits above the fields on the Main tab', async ({ relaunch }) => {
@@ -87,6 +100,7 @@ test('contract: an enter off the declared route shows an off route badge and no 
 }) => {
   const { window: page } = await openPlan(relaunch, [timelineSnapshot()]);
   await openTask(page, TASK);
+  await openTimeline(page);
   const off = page.locator(`${t('ade-timeline-event')}[data-off-route="true"]`);
   await expect(off).toHaveCount(1);
   await expect(off.locator(t('ade-timeline-off-route'))).toBeVisible();
@@ -103,6 +117,7 @@ test('contract: queued and delivered messages are told apart', async ({ relaunch
     }),
   ]);
   await openTask(page, TASK);
+  await openTimeline(page);
   const rows = page.locator(`${t('ade-timeline-event')}[data-kind="message"]`);
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0).locator(t('ade-timeline-delivery'))).toBeVisible();

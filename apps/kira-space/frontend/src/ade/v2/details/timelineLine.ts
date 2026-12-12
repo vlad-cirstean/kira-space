@@ -1,4 +1,6 @@
 import { t } from '@theme/i18n';
+import { usePersistedState } from '@workbench/behaviour/persisted';
+import type { Ref } from 'vue';
 import type { TimelineActor, TimelineEvent } from '../wire';
 
 export function actorLabel(a: TimelineActor): string {
@@ -42,4 +44,9 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
     case 'message':
       return t('space.ade.timeline.kind.message.label', { to: e.to ?? '', text: e.text ?? '' });
   }
+}
+
+// One per-device key: desktop and phone share whether the timeline list is open.
+export function useTimelineOpen(): Ref<boolean> {
+  return usePersistedState('kira.ade.timeline.open', false);
 }

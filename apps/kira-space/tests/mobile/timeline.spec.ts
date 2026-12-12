@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
@@ -8,6 +9,13 @@ import { openTaskByRoute } from './support/taskRoute';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const FIX = 'Fix login';
+
+// The open state persists per device, so click only when closed.
+async function openTimeline(page: Page): Promise<void> {
+  const toggle = page.locator(t('task-timeline-toggle'));
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
 
 test.beforeEach(async ({ server, app }) => {
   server.state.auth = 'ok';
@@ -49,8 +57,22 @@ test('contract: an off route event shows its badge text and no reason', async ({
   server,
 }) => {
   await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
   const off = page.locator(`${t('task-timeline-event')}[data-off-route="true"]`);
   await expect(off).toHaveCount(1);
   await expect(off).toContainText('Off route');
   await expect(off).toContainText('No reason given');
+});
+
+test('the timeline is closed until opened, the rail stays visible', async ({ page, server }) => {
+  await openTaskByRoute(page, server.url, FIX);
+  const toggle = page.locator(t('task-timeline-toggle'));
+  const count = contract<{ events: unknown[] }>('ade-timeline', 'TaskTimeline').events.length;
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator(t('task-timeline-event'))).toHaveCount(0);
+  await expect(toggle).toContainText(String(count));
+  await expect(page.locator(t('ade-step-rail'))).toBeVisible();
+  await toggle.click();
+  await expect(page.locator(t('task-timeline-event'))).toHaveCount(count);
+  await expect(page.locator(t('ade-step-rail'))).toBeVisible();
 });
