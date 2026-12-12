@@ -197,6 +197,18 @@ CREATE TABLE "ade_task_branches" (
   review_comments TEXT CHECK (review_comments IS NULL OR json_valid(review_comments))
 , adopted INTEGER NOT NULL DEFAULT 0 CHECK (adopted IN (0, 1)), merged_tip TEXT NOT NULL DEFAULT '', recount_commits INTEGER NOT NULL DEFAULT 0) STRICT;
 
+CREATE TABLE ade_task_events (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  at INTEGER NOT NULL CHECK (at >= 0),
+  kind TEXT NOT NULL CHECK (kind <> ''),
+  actor_role TEXT NOT NULL,
+  actor_session TEXT NOT NULL DEFAULT '',
+  actor_name TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data)),
+  delivered_at INTEGER CHECK (delivered_at IS NULL OR delivered_at >= 0)
+) STRICT;
+
 CREATE TABLE ade_task_found_link_dismissals (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
   url TEXT NOT NULL CHECK (url <> ''),
@@ -909,6 +921,8 @@ CREATE UNIQUE INDEX ade_task_branches_live_name ON ade_task_branches (code_repo_
 CREATE INDEX ade_task_branches_repo ON ade_task_branches (code_repo_id);
 
 CREATE INDEX ade_task_branches_task ON ade_task_branches (task_id);
+
+CREATE INDEX ade_task_events_task ON ade_task_events (task_id, at);
 
 CREATE UNIQUE INDEX ade_task_handovers_draft ON ade_task_handovers (task_id, from_step_id, target_branch_id) WHERE state = 'draft';
 

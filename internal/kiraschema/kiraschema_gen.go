@@ -413,6 +413,31 @@ var AdeTaskBranches = struct {
 	RecountCommits:  "recount_commits",
 }
 
+// AdeTaskEvents names table ade_task_events.
+var AdeTaskEvents = struct {
+	Table        string
+	ID           string
+	TaskID       string
+	At           string
+	Kind         string
+	ActorRole    string
+	ActorSession string
+	ActorName    string
+	Data         string
+	DeliveredAt  string
+}{
+	Table:        "ade_task_events",
+	ID:           "id",
+	TaskID:       "task_id",
+	At:           "at",
+	Kind:         "kind",
+	ActorRole:    "actor_role",
+	ActorSession: "actor_session",
+	ActorName:    "actor_name",
+	Data:         "data",
+	DeliveredAt:  "delivered_at",
+}
+
 // AdeTaskFoundLinkDismissals names table ade_task_found_link_dismissals.
 var AdeTaskFoundLinkDismissals = struct {
 	Table     string
