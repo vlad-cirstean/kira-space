@@ -40,13 +40,30 @@ func SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
 			out = append(out, "Edit(/"+filepath.ToSlash(r)+"/**)")
 		}
 	}
-	for _, sub := range []string{"branch", "worktree", "checkout -b", "switch -c", "push", "fetch", "tag", "stash"} {
-		out = append(out, "Bash(git "+sub+":*)")
-	}
+	out = append(out, gitDenies("branch", "worktree", "checkout -b", "switch -c", "push", "fetch", "tag", "stash")...)
 	if !network {
 		out = append(out, "WebFetch", "WebSearch")
 	}
 	return out
+}
+
+// gitDenies spells each git subcommand prefix as a Bash deny rule.
+func gitDenies(subs ...string) []string {
+	out := make([]string, len(subs))
+	for i, sub := range subs {
+		out[i] = "Bash(git " + sub + ":*)"
+	}
+	return out
+}
+
+// GitBookkeepingDenies are the Bash denials of a Space agent that may run plain local git: the git
+// Kira tracks (worktrees, branch switches and renames, which go through state) and the git that
+// needs the user's credentials (through exec). Prefix rules: `git -C X switch`, `env git` or a
+// script pass, so the repo watcher backs them. `git worktree list` stays.
+func GitBookkeepingDenies() []string {
+	return gitDenies("worktree add", "worktree remove", "worktree prune", "worktree move",
+		"switch", "checkout -b", "checkout -B", "branch -m", "branch -M",
+		"push", "fetch", "pull", "clone", "ls-remote")
 }
 
 // InstallPrefix is the CLI's read-only install tree: the binary's folder, or its parent when that

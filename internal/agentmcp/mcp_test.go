@@ -148,6 +148,21 @@ func (f *fakeSpace) SetAgentBase(ctx context.Context, call SpaceCall, args SetBa
 	return SetBaseResult{Repo: args.Repo, Branch: args.Branch, Base: args.Base}, nil
 }
 
+func (f *fakeSpace) AddWorktree(_ context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error) {
+	f.rec("wtadd|" + call.TaskID + "|" + args.Repo + "|" + args.Branch + "|" + args.Base)
+	return GitStateResult{Repo: "api", Branch: args.Branch, Worktree: "/wt/1"}, nil
+}
+
+func (f *fakeSpace) SwitchBranch(_ context.Context, call SpaceCall, args SwitchBranchArgs) (GitStateResult, error) {
+	f.rec("switch|" + call.TaskID + "|" + args.Worktree + "|" + args.Branch + "|" + args.Base)
+	return GitStateResult{Repo: "api", Branch: args.Branch, Worktree: "/wt/1"}, nil
+}
+
+func (f *fakeSpace) RenameBranch(_ context.Context, call SpaceCall, args RenameBranchArgs) (GitStateResult, error) {
+	f.rec("rename|" + call.TaskID + "|" + args.Repo + "|" + args.Branch + "|" + args.Name)
+	return GitStateResult{Repo: "api", Branch: args.Name}, nil
+}
+
 func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {
 	f.rec("remove|" + call.TaskID + "|" + args.Repo + "/" + args.Branch + "|" + args.Worktree)
 	switch args.Repo {
@@ -376,8 +391,8 @@ func TestToolSchemaBudget(t *testing.T) {
 		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 379},
 		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 379},
 		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 760},
-		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 377},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 415},
+		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 335},
+		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 413},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

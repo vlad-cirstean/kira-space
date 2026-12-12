@@ -1,0 +1,171 @@
+package ade
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
+)
+
+// state worktree.add, branch.switch and branch.rename: Kira builds the git argv, the agent names
+// branches. They run the exec pipeline (site, gates, repo lock, reconcile), so Kira's rows follow
+// exactly what exec git did before this split.
+
+// AddWorktree implements agentmcp.SpaceTools: a worktree on a new branch (base given) or an
+// existing one, at a fresh path Kira picks.
+func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.AddWorktreeArgs) (agentmcp.GitStateResult, error) {
+	tc, err := b.stateGitTask(call)
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	rec, err := b.stateRepo(tc, args.Repo)
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	branch, base := strings.TrimSpace(args.Branch), strings.TrimSpace(args.Base)
+	path := b.NextWorktreePath(rec.Name)
+	argv := []string{"git", "worktree", "add", path}
+	if base != "" {
+		argv = append(argv, "-b", branch, base)
+	} else {
+		argv = append(argv, branch)
+	}
+	p, out, err := b.runStateGit(ctx, call, argv, rec.Root)
+	if err != nil {
+		if base == "" && strings.Contains(err.Error(), "invalid reference") {
+			err = agentmcp.ToolError(err.Error() + " Pass base to create the branch.")
+		}
+		return agentmcp.GitStateResult{}, err
+	}
+	return agentmcp.GitStateResult{Repo: p.nick, Branch: branch, Worktree: path, Notes: out.Notes}, nil
+}
+
+// SwitchBranch implements agentmcp.SpaceTools: a worktree of the task moves to another branch.
+func (b *TaskBoard) SwitchBranch(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.SwitchBranchArgs) (agentmcp.GitStateResult, error) {
+	if _, err := b.stateGitTask(call); err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	dir := strings.TrimSpace(args.Worktree)
+	if dir == "" {
+		dir = b.callerCwd(call)
+	}
+	if dir == "" {
+		return agentmcp.GitStateResult{}, agentmcp.ToolError("Name the worktree: branch.switch runs in one of your task worktrees (state.yaml repos[].worktree).")
+	}
+	branch, base := strings.TrimSpace(args.Branch), strings.TrimSpace(args.Base)
+	argv := []string{"git", "switch", branch}
+	if base != "" {
+		argv = []string{"git", "switch", "-c", branch, base}
+	}
+	p, out, err := b.runStateGit(ctx, call, argv, dir)
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	return agentmcp.GitStateResult{Repo: p.nick, Branch: branch, Worktree: p.dir, Notes: out.Notes}, nil
+}
+
+// RenameBranch implements agentmcp.SpaceTools: the task's own branch gets another name.
+func (b *TaskBoard) RenameBranch(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RenameBranchArgs) (agentmcp.GitStateResult, error) {
+	tc, err := b.stateGitTask(call)
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	row, err := b.pickMineRow(tc, args.Repo, args.Branch, "No created branch of yours matches on this task.")
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	at, err := b.newAttachCache().worktree(ctx, row)
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	dir := cmpNonEmpty(at.own, at.attached)
+	if dir == "" {
+		return agentmcp.GitStateResult{}, agentmcp.ToolError(fmt.Sprintf("Branch %s has no worktree of yours; add one with state worktree.add first.", row.Name))
+	}
+	name := strings.TrimSpace(args.Name)
+	p, out, err := b.runStateGit(ctx, call, []string{"git", "branch", "-m", row.Name, name}, dir)
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
+	return agentmcp.GitStateResult{Repo: p.nick, Branch: name, Worktree: dir, Notes: out.Notes}, nil
+}
+
+// stateGitTask loads the task and refuses one that runs in a Docker host: its git is plain Bash
+// there.
+func (b *TaskBoard) stateGitTask(call agentmcp.SpaceCall) (*taskCtx, error) {
+	tc, err := b.spaceCtx(call.TaskID)
+	if err != nil {
+		return nil, err
+	}
+	if host, err := b.hostOfTask(call.TaskID); err != nil {
+		return nil, err
+	} else if host != "" {
+		return nil, agentmcp.ToolError("This task runs in a Docker host: use git in Bash there for worktrees and branches.")
+	}
+	if err := b.spaceWritable(tc); err != nil {
+		return nil, err
+	}
+	return tc, nil
+}
+
+// stateRepo is the repo a bookkeeping call names; the only repo of the task when it names none.
+func (b *TaskBoard) stateRepo(tc *taskCtx, ref string) (model.CodeRepo, error) {
+	_, cfgs, err := b.registeredCandidates()
+	if err != nil {
+		return model.CodeRepo{}, err
+	}
+	cands := b.taskCandidates(tc, cfgs)
+	id := ""
+	switch {
+	case strings.TrimSpace(ref) != "":
+		if id, err = resolveRepoRef(ref, cands, "task"); err != nil {
+			return model.CodeRepo{}, err
+		}
+	case len(cands) == 1:
+		id = cands[0].id
+	case len(cands) == 0:
+		return model.CodeRepo{}, agentmcp.ToolError("This task has no repo. Declare one with state repo.declare.")
+	default:
+		names := make([]string, len(cands))
+		for i, c := range cands {
+			names[i] = cmpNonEmpty(c.nickname, c.name)
+		}
+		return model.CodeRepo{}, agentmcp.ToolError("This task has several repos; name one: " + strings.Join(names, ", ") + ".")
+	}
+	rec, err := b.deps.CodeRepos.Get(id)
+	if err != nil || rec == nil {
+		return model.CodeRepo{}, agentmcp.ToolError("The repo is no longer registered.")
+	}
+	return *rec, nil
+}
+
+// runStateGit classifies argv as a state command in dir and runs it like an exec call; a refusal
+// or a failed git is the agent's to read.
+func (b *TaskBoard) runStateGit(ctx context.Context, call agentmcp.SpaceCall, argv []string, dir string) (*gitPlanned, dbmcp.GitOutcome, error) {
+	cmd, err := execcmd.ParseGitState(argv)
+	if err != nil {
+		return nil, dbmcp.GitOutcome{}, agentmcp.ToolError(err.Error())
+	}
+	cmd.Dir = dir
+	o := dbmcp.ApprovalOrigin{TaskID: call.TaskID, RunID: call.RunID, StepID: call.StepID, SessionID: call.SessionID}
+	ctx = gitOrigin(ctx, o)
+	var last *gitPlanned
+	out, err := b.runGit(ctx, func() (*gitPlanned, error) {
+		p, err := b.planGitCmd(ctx, o, cmd)
+		last = p
+		return p, err
+	})
+	switch {
+	case err != nil && ctx.Err() != nil:
+		return nil, out, err
+	case err != nil:
+		return nil, out, agentmcp.ToolError(capFirst(strings.TrimSuffix(err.Error(), ".")) + ".")
+	case out.ExitCode != 0:
+		return nil, out, agentmcp.ToolError(fmt.Sprintf("git failed (exit %d): %s", out.ExitCode, strings.TrimSpace(out.Stderr)))
+	}
+	return last, out, nil
+}

@@ -280,10 +280,11 @@ var HeadlessSpaceSuffix = define(Entry{
 	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
 	PurposeKey: "llmPrompts.entry.headlessSpaceSuffix.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
-	Default: `Run every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.
-Your working directory may be a repo root: read it, change nothing there.
-New worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.
-Never rewrite history. Work in your worktrees.`,
+	Default: `Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).
+After you rebase onto another branch, call state branch.base; Kira never detects it.
+Worktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.
+fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool.
+Your working directory may be a repo root: read it, change nothing there.`,
 }, NoVars{})
 
 var HeadlessSpaceFiles = define(Entry{
@@ -303,7 +304,7 @@ var HeadlessSandboxNote = define(Entry{
 	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
 Read also: {{.}}{{end}}{{if not .Network}}
 Network: Claude API only.{{end}}{{if .Tools}}
-No git stash, fetch or push in Bash. Use state: remote.fetch, branch.push.{{end}}
+No git stash, fetch or push in Bash. Fetch and push: state remote.fetch, branch.push; not exec.{{end}}
 "Operation not permitted" means the sandbox blocked it. Do not retry. Finish with status failed (state step.finish, or finish_step); name the path in reason.`,
 }, SandboxNoteVars{
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true, Tools: true,
@@ -349,7 +350,7 @@ var HeadlessSpaceInstructions = define(Entry{
 	Default: `Kira tracks this task through the state tool and the task folder.
 Call state step.finish once, when the step's work and its handover draft are done.
 Call state repo.declare before your first git command in a repo that state.yaml repos does not list.
-Call state worktree.remove when a worktree of yours is no longer needed.
+Call state worktree.add, branch.switch or branch.rename for worktrees and branches, worktree.remove when a worktree of yours is no longer needed.
 Bad call: the reply's fix field holds the exact call to send.`,
 }, NoVars{})
 
@@ -380,12 +381,12 @@ var HeadlessFinishStepAck = define(Entry{
 // line.
 var HeadlessToolState = define(Entry{
 	ID: "headless.tool.state", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "state",
-	Default: `Every task state change goes through this tool. Pick action; put the action's fields in args. A call that waits returns within 10 minutes. Reply: a summary line, then one item per change with status done, pending, waiting, denied, failed or invalid; invalid has fix.`,
+	Default: `Task state changes: pick action; fields go in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).`,
 }, NoVars{})
 
 var (
-	_ = arg(HeadlessToolState.id, "action", spaceApp, NextCall, `What to do; see the tool description.`, NoVars{})
-	_ = arg(HeadlessToolState.id, "args", spaceApp, NextCall, `The action's fields, as an object.`, NoVars{})
+	_ = arg(HeadlessToolState.id, "action", spaceApp, NextCall, `Action name.`, NoVars{})
+	_ = arg(HeadlessToolState.id, "args", spaceApp, NextCall, `Action fields, an object.`, NoVars{})
 )
 
 func defineStateAction(name, text string) Prompt[NoVars] {
@@ -397,14 +398,17 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 
 // The state action lines: one entry per action, named in a grant's state description.
 var (
-	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: args {repos}: call before your first git command in a repo state.yaml repos lacks.`)
-	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: args {worktree}, path from state.yaml: call when a worktree of yours is done, never git worktree remove. The branch stays in git. Refused while dirty or in use.`)
-	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: args {opId}: call to stop a running operation you started (state.yaml operations).`)
-	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: args {remote?}: call instead of git fetch.`)
-	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: args {force?}: call instead of git push.`)
-	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: args {repo?, branch?, base}: call after rebasing onto another base without exec git. Kira checks the branch holds it.`)
-	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: args {id, reply, resolved?}: call once per review comment you answered.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: args {status, reason?, conflictedFiles?, lastGitError?, tried?}: call once, when the step's work and handover draft are done; applies your latest task file edits first. Status values: see the step prompt.`)
+	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: {repos}: declare a repo state.yaml repos lacks before git in it.`)
+	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?}: new worktree; base creates the branch, else it must exist. Reply: path.`)
+	HeadlessStateBranchSwitch    = defineStateAction("branch.switch", `branch.switch: {worktree?, branch, base?}: switch a worktree's branch (default yours); base creates it.`)
+	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: {repo?, branch?, name}: rename your branch.`)
+	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a finished worktree; branch stays. Refused if dirty or in use.`)
+	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop a running operation (state.yaml operations).`)
+	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: {remote?}: call instead of git fetch.`)
+	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: {force?}: call instead of git push.`)
+	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: call after a rebase onto another branch (never detected); Kira checks the branch holds base.`)
+	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: {id, reply, resolved?}: answer one review comment.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, reason?, conflictedFiles?, lastGitError?, tried?}: call once when work and handover draft are done; applies task file edits first. Status: see step prompt.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{
@@ -479,12 +483,12 @@ var AdeMergePrompt = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeMergePrompt.title",
 	PurposeKey: "llmPrompts.entry.adeMergePrompt.description",
 	UsedByKey:  "llmPrompts.entry.adeMergePrompt.usedBy.body",
-	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Run git only through the exec tool, never in Bash.
-1. git fetch {{.Remote}}
-2. Use the worktree of {{.Target}} from git worktree list. If none: git worktree add PATH {{.Target}}, PATH = repos[].nextWorktree in state.yaml.
-3. In it: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
+	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Fetch and push go through the exec tool; merge in Bash.
+1. exec: git fetch {{.Remote}}
+2. Use the worktree of {{.Target}} from git worktree list. If none: state worktree.add with branch {{.Target}}.
+3. In it, in Bash: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
 Resolve conflicts by editing files, then git add and git commit.
-{{if .Push}}Then push: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
+{{if .Push}}Then push through exec: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
 If anything is unclear, ask me before changing anything.`,
 }, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true})
 
@@ -763,7 +767,7 @@ var SpaceCompactReminder = define(Entry{
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
 	Default: `Kira reminder (after compaction):
 Task folder: {{.Folder}}. Read README.md and state.yaml there before you continue; fix any fileErrors.
-Run git only through the exec tool, never in Bash. New worktree path: repos[].nextWorktree in state.yaml.
+Local git in Bash; worktrees and branches through state; fetch, pull, push, clone through exec. After a rebase onto another branch: state branch.base.
 List each PR, issue, deployment or doc you create in links.yaml.
 Finish with state step.finish after writing your handover draft.`,
 }, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1"})

@@ -24,7 +24,7 @@ func PlainFinishInstruction(src llmprompts.Source, results []ResultSpec) string 
 	return llmprompts.HeadlessFinishStepSuffix.Text(src, v)
 }
 
-// SpaceNote tells an agent to use git through exec for branches and worktrees.
+// SpaceNote tells an agent where each kind of git runs: Bash, state or exec.
 func SpaceNote(src llmprompts.Source) string {
 	return llmprompts.HeadlessSpaceSuffix.Text(src, llmprompts.NoVars{})
 }

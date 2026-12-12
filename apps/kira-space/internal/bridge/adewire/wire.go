@@ -1197,7 +1197,7 @@ type RecordMergeArgs struct {
 	Target   string `json:"target"`
 }
 
-// BeginMergeArgs grants the branch's task the exec git steps of merging it into Target; Push adds
+// BeginMergeArgs grants the branch's task the git steps of merging it into Target; Push adds
 // the push of Target.
 type BeginMergeArgs struct {
 	BranchID string `json:"branchId"`

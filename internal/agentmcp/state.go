@@ -53,6 +53,12 @@ func reviewOrSpace(ts toolSet) bool { return ts.review || ts.space }
 
 var stateActions = []stateAction{
 	{"repo.declare", []stateField{{"repos", true, kindList}}, `"repos": ["api", "app"]`, llmprompts.HeadlessStateRepoDeclare, spaceOnly},
+	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
+		`"repo": "api", "branch": "feat/x", "base": "main"`, llmprompts.HeadlessStateWorktreeAdd, spaceOnly},
+	{"branch.switch", []stateField{{"worktree", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
+		`"branch": "feat/y", "base": "main"`, llmprompts.HeadlessStateBranchSwitch, spaceOnly},
+	{"branch.rename", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"name", true, kindString}},
+		`"name": "feat/z"`, llmprompts.HeadlessStateBranchRename, spaceOnly},
 	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
 		`"worktree": "/work/app/feature-x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
@@ -353,6 +359,8 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			return oneOut(stateFail(d.action, cmpNonEmpty(d.str("repo"), d.str("branch")), err), "")
 		}
 		return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: fmt.Sprintf("Base of %s is %s.", res.Branch, res.Base)}, "")
+	case "worktree.add", "branch.switch", "branch.rename":
+		return s.stateGitBookkeeping(ctx, call, d)
 	case "review.reply":
 		return oneOut(s.reviewState(g, d), "")
 	default: // step.finish
@@ -369,7 +377,40 @@ func (s *Server) stateRepoDeclare(ctx context.Context, call SpaceCall, d stateCa
 	if err != nil {
 		return oneOut(stateFail(d.action, "repos", err), "")
 	}
-	return oneOut(Item{ID: "repos", Status: StatusDone, Message: declaredText(info)}, "Create each branch with git through exec.")
+	return oneOut(Item{ID: "repos", Status: StatusDone, Message: declaredText(info)}, "Create branches with state worktree.add or branch.switch.")
+}
+
+// stateGitBookkeeping runs worktree.add, branch.switch and branch.rename: the git is Kira's, the
+// agent names the branch.
+func (s *Server) stateGitBookkeeping(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	var res GitStateResult
+	var err error
+	switch d.action {
+	case "worktree.add":
+		res, err = s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
+	case "branch.switch":
+		res, err = s.space.SwitchBranch(ctx, call, SwitchBranchArgs{Worktree: d.str("worktree"), Branch: d.str("branch"), Base: d.str("base")})
+	default:
+		res, err = s.space.RenameBranch(ctx, call, RenameBranchArgs{Repo: d.str("repo"), Branch: d.str("branch"), Name: d.str("name")})
+	}
+	if err != nil {
+		return oneOut(stateFail(d.action, cmpNonEmpty(d.str("branch"), d.str("name")), err), "")
+	}
+	msg := gitStateText(d.action, res)
+	if len(res.Notes) > 0 {
+		msg += "\n" + strings.Join(res.Notes, "\n")
+	}
+	return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: msg}, "")
+}
+
+func gitStateText(action string, r GitStateResult) string {
+	switch action {
+	case "worktree.add":
+		return fmt.Sprintf("Added worktree %s on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
+	case "branch.switch":
+		return fmt.Sprintf("Worktree %s is on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
+	}
+	return fmt.Sprintf("Branch is now %s in %s.", r.Branch, r.Repo)
 }
 
 func (s *Server) stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {

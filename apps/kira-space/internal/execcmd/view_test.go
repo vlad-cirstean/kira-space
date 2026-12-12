@@ -80,15 +80,9 @@ var viewCorpus = []string{
 	"gh workflow run ci.yml --ref main -R acme/api",
 	"gh pr merge 12 --squash -R acme/api",
 	"gh issue delete 3 --yes -R acme/api",
-	"git status", "git diff --stat", "git log --oneline -n 5", "git show HEAD", "git blame a.go", "git grep foo",
-	"git rev-parse HEAD", "git merge-base a b", "git ls-files", "git ls-tree HEAD", "git describe", "git rev-list HEAD", "git shortlog",
-	"git branch", "git branch -m old new", "git branch -D old", "git tag", "git tag v1", "git tag -d v1",
-	"git worktree list", "git worktree add ../x -b feat", "git worktree prune", "git -C /w worktree remove --force /w/x",
-	"git remote -v", "git stash list", "git stash show", "git stash push -m wip", "git stash apply", "git stash pop",
-	"git stash branch nb", "git stash drop", "git stash clear",
-	"git add a.go", "git rm --cached a.go", "git mv a.go b.go", "git restore --staged a.go", "git commit -m 'fix: a b'",
-	"git switch -c feat", "git checkout -b feat", "git merge --squash feat", "git rebase --onto develop main", "git cherry-pick abc123", "git revert abc123",
-	"git fetch origin", "git pull --ff-only", "git push -u origin feat", "git push --delete origin feat", "git clean -f -d -x",
+	"git remote -v", "git remote show origin", "git ls-remote --heads origin main", "git clone https://github.com/o/r.git mine",
+	"git fetch origin", "git pull --ff-only", "git push -u origin feat", "git push --delete origin feat",
+	"git push --force-with-lease origin feat", "git push --force-with-lease=feat:0a1b2c3d origin feat",
 }
 
 func viewOfLine(t *testing.T, wt, line string) (Result, View) {
@@ -207,11 +201,9 @@ func TestViewTokens(t *testing.T) {
 			"bin:gh verb:pr verb:merge arg:12 ⏎flag:--squash ⏎flag:-R value:acme/api"},
 		{"gh api repos/a/b/issues -X DELETE",
 			"bin:gh verb:api arg:repos/a/b/issues ⏎flag:-X value:DELETE"},
-		{"git -C /w worktree remove --force /w/x",
-			"bin:git flag:-C path:/w verb:worktree verb:remove ⏎flag:--force ⏎path:/w/x"},
-		{"git commit -m 'fix: a b'", "bin:git verb:commit ⏎flag:-m value:'fix: a b'"},
-		{"git branch -m old new", "bin:git verb:branch ⏎flag:-m ⏎arg:old arg:new"},
-		{"git clean -f -d -x", "bin:git verb:clean ⏎flag:-f ⏎flag:-d ⏎flag:-x"},
+		{"git -C /w push --force-with-lease=feat origin feat",
+			"bin:git flag:-C path:/w verb:push ⏎flag:--force-with-lease +sep:= +value:feat ⏎arg:origin arg:feat"},
+		{"git clone https://github.com/o/r.git mine", "bin:git verb:clone arg:https://github.com/o/r.git arg:mine"},
 	}
 	for _, tc := range tests {
 		_, v := viewOfLine(t, wt, tc.line)
@@ -248,8 +240,7 @@ func TestViewRawLines(t *testing.T) {
 			[]string{"kubectl --context acme-staging scale deployment/orders-api", "-n default", "--replicas 3"}},
 		{"docker --context colima run --rm -v ./data:/data:ro -p 8080:80 alpine ls /data",
 			[]string{"docker --context colima run", "--rm", "-v ./data:/data:ro", "-p 8080:80", "alpine ls /data"}},
-		{"git -C /w worktree remove --force /w/x", []string{"git -C /w worktree remove", "--force", "/w/x"}},
-		{"git commit -a -m 'fix: a b'", []string{"git commit", "-a", "-m 'fix: a b'"}},
+		{"git -C /w push --force-with-lease origin feat", []string{"git -C /w push", "--force-with-lease", "origin feat"}},
 		{"kubectl --context c exec web-1 -c app -- sh -c 'ls /'",
 			[]string{"kubectl --context c exec web-1", "-c app", "-- sh -c 'ls /'"}},
 		{"kubectl --context c get pods -n x web-1", []string{"kubectl --context c get pods", "-n x", "web-1"}},
@@ -294,9 +285,8 @@ func TestViewNotes(t *testing.T) {
 		{"gh pr merge 12 --squash -R acme/api", "mergeMethod", "one commit"},
 		{"kubectl --context c scale deployment/a --replicas 0", "replicas", "Scales to zero"},
 		{"kubectl --context c scale deployment/a --replicas 3", "replicas", ""},
-		{"git -C /w worktree remove --force /w/x", "force", "uncommitted"},
-		{"git clean -f -d -x", "ignored", ".gitignore"},
-		{"git branch -D old", "forceDelete", "not merged"},
+		{"git push --force-with-lease origin feat", "forceWithLease", "Always asks"},
+		{"git push --delete origin feat", "delete", "Removes the branch"},
 	} {
 		if got := note(tc.line, tc.id); !strings.Contains(got, tc.want) || (tc.want == "" && got != "") {
 			t.Errorf("%s %s: note %q, want %q", tc.line, tc.id, got, tc.want)
@@ -485,10 +475,8 @@ func TestViewFields(t *testing.T) {
 		{"kubectl --context c get pods,svc", "action=get kind=pods,svc"},
 		{"gh pr merge 12 --squash --delete-branch -R acme/api", "action=pr merge pullRequest=12 mergeMethod=squash! deleteBranch!"},
 		{"gh api repos/a/b/issues -X DELETE", "action=api endpoint=repos/a/b/issues method=DELETE"},
-		{"git -C /w worktree remove --force /w/x", "action=worktree remove path=/w/x force!"},
-		{"git commit -a -m 'fix: a b'", "action=commit all message=fix: a b"},
-		{"git branch -m old new", "action=branch branch=old|new move"},
-		{"git clean -f -d -x", "action=clean force! directories! ignored!"},
+		{"git push --force-with-lease origin feat", "action=push remote=origin branch=feat forceWithLease!"},
+		{"git clone https://github.com/o/r.git mine", "action=clone url=https://github.com/o/r.git name=mine"},
 		{"gh pr merge 12 --auto --delete-branch --squash -R acme/api", "action=pr merge pullRequest=12 mergeMethod=squash! deleteBranch! autoMerge!"},
 		{"kubectl --context c get pods --show-labels -o wide -A -l app=web", "action=get kind=pods selector=app=web allNamespaces! output=wide showLabels"},
 		{"docker --context c image prune -f -a", "action=image prune force! all!"},

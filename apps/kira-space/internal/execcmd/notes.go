@@ -65,14 +65,8 @@ var curlNotes = []FlagNote{
 
 // gitNotes name flags by canonical name (first spelling of the table entry, dashes stripped).
 var gitNotes = []FlagNote{
-	{Long: "force", Verbs: []string{"worktree remove"}, Text: "Discards uncommitted changes in that worktree.", Tone: ToneError},
-	{Long: "force", Verbs: []string{"clean"}, Text: "Deletes untracked files; git cannot restore them.", Tone: ToneError},
-	{Long: "x", Verbs: []string{"clean"}, Text: "Also deletes what .gitignore hides (build output, .env).", Tone: ToneError},
-	{Long: "d", Verbs: []string{"clean"}, Text: "Also deletes untracked folders.", Tone: ToneWarn},
-	{Long: "D", Verbs: []string{"branch"}, Text: "Deletes the branch even when it is not merged.", Tone: ToneError},
 	{Long: "delete", Verbs: []string{"push"}, Text: "Removes the branch on the remote.", Tone: ToneError},
-	{Long: "squash", Verbs: []string{"merge"}, Text: "Stages the merge as one change; no merge commit."},
-	{Long: "no-ff", Text: "Even when a fast-forward is possible."},
+	{Long: "force-with-lease", Verbs: []string{"push"}, Text: "Overwrites remote history unless the remote moved since your last fetch. Always asks.", Tone: ToneError},
 	{Long: "set-upstream", Verbs: []string{"push"}, Text: "The local branch tracks the pushed one."},
 }
 
@@ -83,22 +77,9 @@ var gitOutsideNotes = []FlagNote{
 // gitRanks maps a git flag's canonical name, or `verb:canon` for one verb, to its card band; every
 // canon of gitVerbFlags needs one (TestFieldLabels).
 var gitRanks = map[string]Rank{
-	"all": RankTarget, "update": RankTarget, "remotes": RankTarget, "no-merged": RankTarget, "contains": RankTarget,
-	"merged": RankTarget, "first-parent": RankTarget, "since": RankTarget, "author": RankTarget, "grep": RankTarget,
-	"cached": RankTarget, "staged": RankTarget, "modified": RankTarget, "others": RankTarget,
-	"exclude-standard": RankTarget, "r": RankTarget, "tags": RankTarget, "L": RankTarget,
-	"include-untracked": RankTarget,
-	"message":           RankInput, "e": RankInput, "source": RankInput, "create": RankInput, "b": RankInput, "move": RankInput,
-	"set-upstream-to": RankInput, "unset-upstream": RankInput, "list": RankInput, "abort": RankInput,
-	"continue": RankInput, "skip": RankInput, "onto": RankInput, "autostash": RankMisc, "no-ff": RankInput, "squash": RankInput, "ff-only": RankInput,
-	"force": RankEffect, "D": RankEffect, "delete": RankEffect, "x": RankEffect, "d": RankEffect, "dry-run": RankEffect,
-	"short": RankOutput, "branch": RankOutput, "porcelain": RankOutput, "stat": RankOutput, "name-only": RankOutput,
-	"word-diff": RankOutput, "unified": RankOutput, "oneline": RankOutput, "patch": RankOutput, "graph": RankOutput,
-	"max-count": RankOutput, "format": RankOutput, "line-number": RankOutput, "files-with-matches": RankOutput,
-	"abbrev-ref": RankOutput, "show-toplevel": RankOutput, "count": RankOutput, "summary": RankOutput,
-	"numbered": RankOutput, "verbose": RankOutput, "show-current": RankOutput,
-	"ignore-case": RankMisc, "word-regexp": RankMisc, "always": RankMisc, "annotate": RankMisc, "no-edit": RankMisc,
-	"prune": RankMisc, "set-upstream": RankMisc, "rm:cached": RankMisc, "remote:v": RankOutput,
+	"all": RankTarget, "tags": RankTarget, "heads": RankTarget,
+	"ff-only": RankInput, "force-with-lease": RankEffect, "delete": RankEffect,
+	"prune": RankMisc, "set-upstream": RankMisc, "remote:v": RankOutput,
 }
 
 // gitRank is the band of a git flag: the `verb:canon` entry, else the canon's.

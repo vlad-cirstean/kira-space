@@ -437,11 +437,11 @@ func (b *TaskBoard) recentRuns(taskID string, limit int) ([]recentRun, error) {
 // RunGit runs one checked git command of the agent git tool through the shared runner; stdout then
 // stderr.
 func (b *TaskBoard) RunGit(ctx context.Context, dir string, argv []string) (string, int, error) {
-	status := b.deps.GitStatus(ctx)
-	if status.Kind != "ok" && status.Kind != "tooOld" {
-		return "", 0, fmt.Errorf("git is unavailable: %s", status.Kind)
+	git, err := b.gitBinary(ctx)
+	if err != nil {
+		return "", 0, err
 	}
-	res, err := gitclient.Run(ctx, b.deps.Runner, status.Path, gitclient.Spec{
+	res, err := gitclient.Run(ctx, b.deps.Runner, git, gitclient.Spec{
 		Dir: dir, Args: append([]string{"--no-pager"}, argv...), Setsid: true,
 	})
 	if err != nil {

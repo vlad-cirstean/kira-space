@@ -219,7 +219,7 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	}
 	own := b.ownWorktreePath(rec.Name, row)
 	if _, statErr := fileservice.Host().Lstat(own); statErr != nil {
-		return b.reconcileGone(ctx, rec, row, inv, h)
+		return "" // a removed folder shows as branchMissing; the row stays until the user acts
 	}
 	head := headIn(inv, own)
 	if head == "" || head == row.Name {
@@ -266,43 +266,6 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	b.repoMoved(rec.ID)
 	b.notifyBoard()
 	return fmt.Sprintf("the task row of %s %s %s (worktree %s)", from, verb, head, own)
-}
-
-func (b *TaskBoard) reconcileGone(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, inv []porcelain.InventoryRef, h *gitHint) string {
-	if h == nil || h.taskID != row.TaskID || (h.cmd.Op != execcmd.GitWorktreeRm && h.cmd.Op != execcmd.GitBranchDelete) {
-		return ""
-	}
-	if branchExists(inv, row.Name) {
-		return ""
-	}
-	tc, err := b.loadTaskCtx(row.TaskID)
-	if err != nil {
-		return ""
-	}
-	var draft *model.AdeTaskBranch
-	if !hasOtherRow(tc, row) {
-		draft = &model.AdeTaskBranch{
-			ID: ids.NewID(), TaskID: row.TaskID, CodeRepoID: row.CodeRepoID, Kind: ownKind(row.Kind), AddedAt: b.deps.Now().UnixMilli(),
-			Base: row.Base, BaseBranchID: row.BaseBranchID, QueuedAfter: row.QueuedAfter,
-		}
-	}
-	if err := b.deps.Tasks.DetachBranch(row.ID, draft, b.deps.Now().UnixMilli()); err != nil {
-		slog.Warn("ade: reconcile detach row", "scope", "ade", "branch", row.ID, "err", err)
-		return ""
-	}
-	op := b.startAgentOp(ctx, opAgentReconcile, row.TaskID, "removed "+row.Name)
-	op.Finish(oplog.StatusOK, "")
-	b.notifyBoard()
-	return fmt.Sprintf("the task row of %s left the task: its worktree and branch are gone", row.Name)
-}
-
-func hasOtherRow(tc *taskCtx, row model.AdeTaskBranch) bool {
-	for _, br := range tc.branches {
-		if br.CodeRepoID == row.CodeRepoID && br.ID != row.ID {
-			return true
-		}
-	}
-	return false
 }
 
 // adoptWorktree turns the worktree `git worktree add` made into the task's row: the draft row takes

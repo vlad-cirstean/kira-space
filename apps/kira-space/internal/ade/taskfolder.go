@@ -96,6 +96,11 @@ func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (ha
 	if note != "" {
 		spec.Prompt = strings.TrimRight(spec.Prompt, "\n") + "\n\n" + note
 	}
+	denies, err := b.bashGitDenies(taskID)
+	if err != nil {
+		return spec, err
+	}
+	spec.DisallowedTools = appendMissing(slices.Clone(spec.DisallowedTools), denies...)
 	dir, err := b.filesDir(taskID)
 	if err != nil || dir == "" {
 		return spec, err
@@ -111,7 +116,22 @@ func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (ha
 	return spec, nil
 }
 
+// bashGitDenies are the Bash git rules of a local Space task; a Docker host task keeps plain Bash
+// git, its credentials never reach the host.
+func (b *TaskBoard) bashGitDenies(taskID string) ([]string, error) {
+	host, err := b.hostOfTask(taskID)
+	if err != nil || host != "" {
+		return nil, err
+	}
+	return harness.GitBookkeepingDenies(), nil
+}
+
 func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
+	denies, err := b.bashGitDenies(taskID)
+	if err != nil {
+		return err
+	}
+	pa.DisallowedTools = appendMissing(slices.Clone(pa.DisallowedTools), denies...)
 	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
 		note, err := b.hostOpsNote(taskID)
 		if err != nil {

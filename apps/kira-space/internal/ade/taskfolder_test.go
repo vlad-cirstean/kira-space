@@ -28,7 +28,7 @@ func TestWithTaskFolder(t *testing.T) {
 	if st, err := os.Stat(filepath.Join(dir, "handovers")); err != nil || !st.IsDir() {
 		t.Fatalf("handovers folder not created: %v", err)
 	}
-	want := []string{"Bash"}
+	want := append([]string{"Bash"}, harness.GitBookkeepingDenies()...)
 	for _, f := range []string{"README.md", "task.yaml", "state.yaml"} {
 		want = append(want, "Edit(/"+dir+"/"+f+")", "Write(/"+dir+"/"+f+")")
 	}
@@ -41,7 +41,7 @@ func TestWithTaskFolder(t *testing.T) {
 		}
 	}
 	pa := PrepareArgs{AddDirs: []string{dir}}
-	if err := b.withTaskFolderArgs(&pa, "t1"); err != nil || len(pa.AddDirs) != 1 || len(pa.DisallowedTools) != 6 {
+	if err := b.withTaskFolderArgs(&pa, "t1"); err != nil || len(pa.AddDirs) != 1 || len(pa.DisallowedTools) != 6+len(harness.GitBookkeepingDenies()) {
 		t.Fatalf("args %+v %v", pa, err)
 	}
 	none := &TaskBoard{}

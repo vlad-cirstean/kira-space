@@ -58,9 +58,7 @@ func fieldID(f Flag) string {
 
 // gitFieldIDs overrides git flag field ids by canonical name, or `verb:canon` for one verb.
 var gitFieldIDs = map[string]string{
-	"D": "forceDelete", "r": "recursive", "x": "ignored", "d": "directories", "L": "lines", "e": "pattern",
-	"b": "newBranch", "create": "newBranch", "unified": "contextLines", "cached": "staged",
-	"status:branch": "branchInfo", "remote:v": "verbose",
+	"remote:v": "verbose", "force-with-lease": "forceWithLease",
 }
 
 func gitFieldID(key, canon string) string {
@@ -77,12 +75,12 @@ func gitFieldID(key, canon string) string {
 var fieldLabels = map[string]string{
 	"action": "Action", "command": "Command", "paths": "Paths", "writesTo": "Writes output to",
 	"appendsTo": "Appends output to", "args": "Arguments", "kind": "Kind", "name": "Name", "resource": "Resource",
-	"container": "Container", "image": "Image", "path": "Path", "revision": "Revision", "branch": "Branch",
+	"container": "Container", "image": "Image", "branch": "Branch",
 	"tag": "Tag", "remote": "Remote", "number": "Number", "pullRequest": "Pull request", "issue": "Issue",
 	"run": "Run", "workflow": "Workflow", "endpoint": "Endpoint", "all": "All", "force": "Force",
-	"format": "Format", "since": "Since", "tail": "Last lines", "dryRun": "Dry run", "message": "Message",
-	"delete": "Delete", "verbose": "Verbose", "stat": "Stat", "patch": "Patch", "nameOnly": "Names only",
-	"porcelain": "Porcelain", "short": "Short", "labels": "Labels", "body": "Body", "title": "Title",
+	"format": "Format", "since": "Since", "tail": "Last lines", "dryRun": "Dry run",
+	"delete": "Delete", "verbose": "Verbose", "nameOnly": "Names only",
+	"labels": "Labels", "body": "Body", "title": "Title",
 	"method": "Method",
 	// kubectl
 	"pod": "Pod", "namespace": "Namespace", "selector": "Selector", "output": "Output", "showLabels": "Show labels",
@@ -106,21 +104,12 @@ var fieldLabels = map[string]string{
 	// curl
 	"followRedirects": "Follow redirects", "maxTime": "Time limit (s)", "maxFilesize": "Size limit (bytes)",
 	// git
-	"pattern": "Pattern", "source": "Source", "destination": "Destination", "stash": "Stash",
-	"startPoint": "Start point", "refspec": "Refspec", "forceDelete": "Force delete", "recursive": "Recursive",
-	"ignored": "Ignored files", "directories": "Directories", "lines": "Lines", "newBranch": "New branch",
-	"contextLines": "Context lines", "oneline": "One line", "graph": "Graph", "firstParent": "First parent",
-	"maxCount": "Max count", "grep": "Message pattern", "staged": "Staged", "wordDiff": "Word diff",
-	"lineNumber": "Line numbers", "ignoreCase": "Ignore case", "filesWithMatches": "Files only",
-	"wordRegexp": "Whole words", "abbrevRef": "Abbreviated ref", "showToplevel": "Top level",
-	"modified": "Modified", "others": "Untracked", "excludeStandard": "Standard excludes", "always": "Always",
-	"count": "Count", "summary": "Summary", "numbered": "Numbered", "update": "Tracked only",
-	"noFf": "Merge commit", "squash": "Squash", "ffOnly": "Fast-forward only", "abort": "Abort",
-	"continue": "Continue", "noEdit": "Keep message", "remotes": "Remotes", "showCurrent": "Current branch",
-	"move": "Rename", "unsetUpstream": "Unset upstream", "noMerged": "Not merged", "setUpstreamTo": "Upstream",
-	"contains": "Contains", "merged": "Merged", "list": "List", "annotate": "Annotated",
-	"includeUntracked": "Include untracked", "prune": "Prune", "setUpstream": "Set upstream",
-	"branchInfo": "Branch info", "skip": "Skip", "onto": "Onto", "autostash": "Autostash",
+	"pattern": "Pattern",
+	"refspec": "Refspec",
+
+	"ffOnly":         "Fast-forward only",
+	"forceWithLease": "Force with lease", "heads": "Branches only", "url": "URL",
+	"prune": "Prune", "setUpstream": "Set upstream",
 }
 
 func fieldLabel(id string) string {

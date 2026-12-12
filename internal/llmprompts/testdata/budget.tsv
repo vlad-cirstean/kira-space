@@ -1,9 +1,9 @@
 # id<TAB>max rendered-example runes (promptsizes). Ratchet: a new or longer prompt needs a visible line change.
 headless.finishStep.suffix	278
-headless.space.suffix	341
+headless.space.suffix	522
 headless.rebase.reportSuffix	508
 headless.script.reportSuffix	269
-headless.space.instructions	426
+headless.space.instructions	457
 headless.sandbox.note	376
 headless.tool.finish_step	78
 headless.tool.finish_step.arg.status	86
@@ -28,11 +28,11 @@ headless.tool.create_task.arg.repos.base	85
 headless.tool.create_task.arg.brief	99
 ade.rebase.prompt	338
 ade.merge.prompt	486
-ade.step.prompt	931
-ade.manual.message	816
+ade.step.prompt	1112
+ade.manual.message	997
 ade.manual.sandboxNote	266
-ade.review.message	941
-ade.start.message	721
+ade.review.message	1122
+ade.start.message	902
 ade.repoLine	79
 ade.handoverBlock	59
 ade.handoverLine	164
@@ -120,6 +120,9 @@ headless.tool.state	266
 headless.tool.state.arg.action	37
 headless.tool.state.arg.args	34
 headless.tool.state.action.repo.declare	96
+headless.tool.state.action.worktree.add	109
+headless.tool.state.action.branch.switch	103
+headless.tool.state.action.branch.rename	58
 headless.tool.state.action.worktree.remove	177
 headless.tool.state.action.operation.cancel	100
 headless.tool.state.action.remote.fetch	58
@@ -127,5 +130,5 @@ headless.tool.state.action.branch.push	56
 headless.tool.state.action.branch.base	133
 headless.tool.state.action.review.reply	85
 headless.tool.state.action.step.finish	217
-space.compact.reminder	390
+space.compact.reminder	435
 host.ops	737

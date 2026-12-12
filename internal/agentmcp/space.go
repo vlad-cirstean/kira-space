@@ -116,9 +116,14 @@ type SpaceTools interface {
 	// RemoveWorktree removes a task worktree like the UI's Remove branch; a dirty or busy one
 	// fails, the branch stays.
 	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
-	// SetAgentBase records the base of a branch the agent rebased outside exec git; the branch
-	// must contain it.
+	// SetAgentBase records the base of a branch the agent rebased in Bash; the branch must contain
+	// it.
 	SetAgentBase(ctx context.Context, call SpaceCall, args SetBaseArgs) (SetBaseResult, error)
+	// AddWorktree, SwitchBranch and RenameBranch run the git behind state worktree.add,
+	// branch.switch and branch.rename; Kira tracks branches and worktrees only through them.
+	AddWorktree(ctx context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error)
+	SwitchBranch(ctx context.Context, call SpaceCall, args SwitchBranchArgs) (GitStateResult, error)
+	RenameBranch(ctx context.Context, call SpaceCall, args RenameBranchArgs) (GitStateResult, error)
 }
 
 // fail turns an engine error into a tool result: ToolError verbatim, else generic.
@@ -145,6 +150,34 @@ type SetBaseArgs struct {
 	Repo   string `json:"repo,omitempty"`
 	Branch string `json:"branch,omitempty"`
 	Base   string `json:"base"`
+}
+
+// AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist.
+type AddWorktreeArgs struct {
+	Repo   string `json:"repo,omitempty"`
+	Branch string `json:"branch"`
+	Base   string `json:"base,omitempty"`
+}
+
+// SwitchBranchArgs: Worktree defaults to the caller's own; Base creates Branch from it.
+type SwitchBranchArgs struct {
+	Worktree string `json:"worktree,omitempty"`
+	Branch   string `json:"branch"`
+	Base     string `json:"base,omitempty"`
+}
+
+type RenameBranchArgs struct {
+	Repo   string `json:"repo,omitempty"`
+	Branch string `json:"branch,omitempty"`
+	Name   string `json:"name"`
+}
+
+// GitStateResult is one bookkeeping action's outcome; Notes are what Kira Space did around git.
+type GitStateResult struct {
+	Repo     string   `json:"repo"`
+	Branch   string   `json:"branch"`
+	Worktree string   `json:"worktree,omitempty"`
+	Notes    []string `json:"notes,omitempty"`
 }
 
 type SetBaseResult struct {

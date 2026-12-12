@@ -3,8 +3,9 @@ Task: Add login form
 - Repo: kira-space · Branch: feat/a · Worktree: /wt/kira-space/feat-a
 Step: Implement
 - Last rebase of feat/a failed: conflicts (run r1; see runs in state.yaml)
-Run every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.
+Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).
+After you rebase onto another branch, call state branch.base; Kira never detects it.
+Worktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.
+fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool.
 Your working directory may be a repo root: read it, change nothing there.
-New worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.
-Never rewrite history. Work in your worktrees.
 When this stage is done, write your handover to its draft file in the task folder. Then call state with action step.finish and args status "done".

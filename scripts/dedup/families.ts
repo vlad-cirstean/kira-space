@@ -270,7 +270,7 @@ export const FAMILIES: readonly Family[] = [
       body: /"Bash\(git "|filepath\.Base\(\w+\) == "bin"/,
       notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
     },
-    lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
+    lib: { go: /harness\.(?:SandboxDenies|GitBookkeepingDenies|InstallPrefix)\(/ },
   },
   {
     id: 'mcp-http',
