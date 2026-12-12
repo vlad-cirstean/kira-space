@@ -28,6 +28,14 @@ func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch 
 	for _, w := range stageArgs(s.Stage, func(w string) string { return w }) {
 		word(w)
 	}
+	if s.Model != "" {
+		word("--model")
+		word(s.Model)
+	}
+	if s.Effort != "" {
+		word("--effort")
+		word(s.Effort)
+	}
 	if s.Hermetic {
 		word("--setting-sources")
 		word(hermeticSources)

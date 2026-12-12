@@ -43,4 +43,6 @@ type InteractiveSpec struct {
 	IsolationDir    string
 	Sandbox         *SandboxExec
 	DisallowedTools []string
+	// Model and Effort choose the session's model and effort level; "" leaves the provider default.
+	Model, Effort string
 }

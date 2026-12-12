@@ -15,6 +15,8 @@ const ID = "opencode"
 // which a static catalog cannot list.
 const defaultModel = "default"
 
+// Catalog has no Efforts: the TUI takes -m but no effort flag; `--variant` is a flag of
+// `opencode run` only (1.19.5, verified with --help).
 var Catalog = harness.Catalog{Aliases: []string{defaultModel}, Default: defaultModel}
 
 var (
@@ -23,6 +25,7 @@ var (
 	_ harness.HookHost       = (*Provider)(nil)
 	_ harness.SessionLocator = (*Provider)(nil)
 	_ harness.CostCapper     = (*Provider)(nil)
+	_ harness.ModelLister    = (*Provider)(nil)
 )
 
 type Provider struct {
@@ -31,6 +34,7 @@ type Provider struct {
 	stat     func(string) (os.FileInfo, error)
 
 	mcpList listCache
+	models  modelCache
 }
 
 func New() *Provider { return &Provider{} }

@@ -12,18 +12,22 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
-// The model is never passed, as the TUI uses the user's own default; OpenCode assigns a new
-// session's id itself (FindSession).
+// A model is passed with -m only when the spec names one, else the TUI uses the user's own default;
+// the TUI has no effort flag, so Effort is never passed (`--variant` is `opencode run` only).
+// OpenCode assigns a new session's id itself (FindSession).
 func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch {
 	bin := s.Bin
 	if bin == "" {
 		bin = p.Command()
 	}
 	l := harness.Launch{}
-	resume := ""
+	flags := ""
 	if s.Resume {
-		resume = " -s " + loginshell.Quote(s.SessionID)
+		flags = " -s " + loginshell.Quote(s.SessionID)
 		l.SessionID = s.SessionID
+	}
+	if s.Model != "" && s.Model != defaultModel {
+		flags += " -m " + loginshell.Quote(s.Model)
 	}
 	if cfg := interactiveConfig(s); cfg != "" {
 		l.Env = append(l.Env, "OPENCODE_CONFIG="+cfg)
@@ -52,7 +56,7 @@ func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch 
 		ew.set = append(slices.Clone(sb.Env), ew.set...)
 	}
 	if !s.Hermetic && sb == nil {
-		l.Command = bin + resume
+		l.Command = bin + flags
 		return l
 	}
 	words := append([]string{"/usr/bin/env"}, ew.quoted()...)
@@ -60,7 +64,7 @@ func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch 
 		sbin := cmp.Or(sb.Bin, harness.DefaultSandboxBin)
 		words = append(words, loginshell.Quote(sbin), "-f", loginshell.Quote(sb.Profile))
 	}
-	l.Command = strings.Join(words, " ") + " " + bin + resume
+	l.Command = strings.Join(words, " ") + " " + bin + flags
 	return l
 }
 

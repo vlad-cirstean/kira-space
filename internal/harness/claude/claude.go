@@ -12,7 +12,10 @@ import (
 const ID = "claude"
 
 // Catalog lists the model aliases the claude CLI resolves to the current model of that family.
-var Catalog = harness.Catalog{Aliases: []string{"haiku", "sonnet", "opus"}, Default: "sonnet"}
+var Catalog = harness.Catalog{
+	Aliases: []string{"haiku", "sonnet", "opus"}, Default: "sonnet",
+	Efforts: []string{"low", "medium", "high", "xhigh", "max"}, FullIDPrefix: "claude-",
+}
 
 type Provider struct {
 	// lookPath and stat are test seams for the CLI lookup; nil means exec.LookPath and os.Stat.
