@@ -33,6 +33,7 @@ const (
 // is dropped.
 var hookEvents = map[string]harness.EventKind{
 	"session.created":     harness.EventSessionStart,
+	"session.compacting":  harness.EventSessionStart,
 	"session.idle":        harness.EventTurnEnd,
 	"session.deleted":     harness.EventSessionEnd,
 	"tool.execute.before": harness.EventToolStart,
@@ -77,7 +78,8 @@ func New(opts harness.HookOptions) (*Server, error) {
 	s := &Server{dir: ln.Dir, pluginPath: pluginPath, ln: ln}
 	mux := http.NewServeMux()
 	mux.Handle("/hook", hookhttp.Handler(hookhttp.Config{
-		Valid: ln.ValidFor, MaxBody: maxHookPayloadBytes, Decode: Codec{}.DecodeHook, OnEvent: opts.OnEvent,
+		Valid: ln.ValidFor, MaxBody: maxHookPayloadBytes, Decode: Codec{}.DecodeHook, Encode: Codec{}.EncodeAnswer,
+		OnEvent: opts.OnEvent, Answer: opts.Answer,
 	}))
 	s.http = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second}
 	go func() { _ = s.http.Serve(s.ln) }()
@@ -116,6 +118,16 @@ func (s *Server) Close() error {
 // Codec is OpenCode's hook body codec; a type not in hookEvents is not tracked.
 type Codec struct{}
 
+// EncodeAnswer is the reply the plugin reads: text to hand the agent, as a prompt after a turn
+// end or as compaction context.
+func (Codec) EncodeAnswer(_ harness.AgentEvent, text string) []byte {
+	b, err := json.Marshal(map[string]string{"text": text})
+	if err != nil {
+		panic(err) // plain map of strings: cannot fail
+	}
+	return b
+}
+
 func (Codec) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, bool, error) {
 	var req hookRequest
 	if err := json.Unmarshal(body, &req); err != nil {
@@ -125,7 +137,11 @@ func (Codec) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, boo
 	if !known {
 		return harness.AgentEvent{}, false, nil
 	}
-	return harness.AgentEvent{
+	source := ""
+	if req.Type == "session.compacting" {
+		source = "compact"
+	}
+	return harness.AgentEvent{Source: source,
 		TerminalID: terminalID, Event: kind, SessionID: req.SessionID, ToolName: req.Tool,
 		Message: truncate(req.Message), NeedsInput: kind == harness.EventNotification,
 	}, true, nil

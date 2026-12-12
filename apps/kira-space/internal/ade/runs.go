@@ -999,7 +999,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		return
 	}
 	release = joinRelease(release, releaseDb)
-	prep, err := b.headlessApp(ctx, l, run.ID, run.TaskID, space)
+	prep, err := b.headlessApp(ctx, l, run.ID)
 	if err != nil {
 		release()
 		fail(err)
@@ -1126,32 +1126,11 @@ func (b *TaskBoard) wireTicked(ctx context.Context, l agentLaunch, runID string)
 }
 
 // headlessApp prepares app agent settings; isolated runs (rebase, smart) take none, being explicit.
-// A Space run adds Kira's own compaction reminder.
-func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID, taskID string, space bool) (agentcfg.Prepared, error) {
+func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID string) (agentcfg.Prepared, error) {
 	if l.git != nil || l.smart != nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
 	}
-	launch := agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID}
-	if space {
-		var err error
-		if launch, err = b.withSpaceSettings(launch, taskID); err != nil {
-			return agentcfg.Prepared{Release: func() {}}, err
-		}
-	}
-	return b.prepareApp(ctx, launch)
-}
-
-// withSpaceSettings adds what every Space launch carries beyond the user's settings. The reminder
-// is static for the launch: it never varies per turn.
-func (b *TaskBoard) withSpaceSettings(l agentcfg.Launch, taskID string) (agentcfg.Launch, error) {
-	dir, err := b.filesDir(taskID)
-	if err != nil {
-		return l, err
-	}
-	if dir != "" {
-		l.Reminder = llmprompts.SpaceCompactReminder.Text(b.prompts(), llmprompts.ReminderVars{Folder: dir, Steps: b.stepsBlock(taskID)})
-	}
-	return l, nil
+	return b.prepareApp(ctx, agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID})
 }
 
 func (b *TaskBoard) prepareApp(ctx context.Context, l agentcfg.Launch) (agentcfg.Prepared, error) {

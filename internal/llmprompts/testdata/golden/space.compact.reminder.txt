@@ -3,6 +3,6 @@ Task folder: /home/me/.kira-space/tasks/t1. Read README.md and state.yaml there 
 Local git in Bash; worktrees and branches through state; fetch, pull, push, clone through exec. After a rebase onto another branch: state branch.base.
 List each PR, issue, deployment or doc you create in links.yaml.
 Finish with state step.finish after writing your handover draft.
-Steps at launch (current list in state.yaml):
+Steps (current list in state.yaml):
 [x] 1 Plan
 [>] 2 Build

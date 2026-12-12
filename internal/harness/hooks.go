@@ -20,6 +20,9 @@ type HookOptions struct {
 	OnEvent      func(AgentEvent)
 	OnStatusLine func(terminalID string, rl RateLimits)
 	StatusLine   func() bool
+	// Answer runs synchronously for an Answerable event; non-empty text goes back to the agent
+	// through the provider's codec. nil or "" answers nothing.
+	Answer func(AgentEvent) string
 	// Dir, when set, holds a provider's generated files that running agents execute or read (the
 	// hook shim, its settings), under Dir/<provider id>, so they outlive the desktop. "" keeps them
 	// in the listener's temp dir, removed at Close.
@@ -31,10 +34,13 @@ type SettingsPruner interface {
 	PruneSettings(keep []string)
 }
 
-// HookDecoder is a provider whose hook bodies the desktop decodes itself, so a runner can relay
-// them. Only such a provider runs its terminals on a runner. ok false: an event not tracked.
-type HookDecoder interface {
+// HookCodec is a provider whose hook bodies the desktop decodes itself, so a runner can relay them,
+// and whose answers it encodes. Only such a provider runs its terminals on a runner. ok false: an
+// event not tracked.
+type HookCodec interface {
 	DecodeHook(terminalID string, body []byte) (ev AgentEvent, ok bool, err error)
+	// EncodeAnswer is the reply body that hands text to the agent for ev, an Answerable event.
+	EncodeAnswer(ev AgentEvent, text string) []byte
 }
 
 type HookListener interface {
@@ -93,6 +99,18 @@ type AgentEvent struct {
 	// Wakes: a tool start that arms a self-wake, so the next turn end is not "finished".
 	Wakes      bool `json:"-"`
 	NeedsInput bool `json:"-"`
+}
+
+// Answerable reports whether the agent can take text back from ev: a main-session turn end (it
+// continues instead of stopping) or the start of a compacted session (the text joins its context).
+func Answerable(ev AgentEvent) bool {
+	switch ev.Event {
+	case EventTurnEnd:
+		return ev.AgentID == ""
+	case EventSessionStart:
+		return ev.Source == "compact"
+	}
+	return false
 }
 
 // Hooks runs one listener per registered HookHost provider and routes a launch to its listener.

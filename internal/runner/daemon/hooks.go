@@ -36,9 +36,12 @@ const maxDecisionTimeout = time.Hour
 // OfflineReason is the reason a decision hook gets when the desktop does not answer.
 const OfflineReason = "Kira desktop offline"
 
-// decisionEvents are the hook events that need a desktop decision. The value builds the body that
-// denies the event, answered when no desktop replies: fail closed, never silent proceed.
+// decisionEvents are the hook events that wait for the desktop. The value builds the body answered
+// when no desktop replies: a permission request is denied (fail closed, never silent proceed), a
+// stop or compacted start proceeds with no added text.
 var decisionEvents = map[string]func(reason string) []byte{
+	"Stop":         func(string) []byte { return []byte("{}") },
+	"SessionStart": func(string) []byte { return []byte("{}") },
 	"PermissionRequest": func(reason string) []byte {
 		return denyBody(map[string]any{
 			"hookEventName": "PermissionRequest",

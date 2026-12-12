@@ -275,7 +275,7 @@ func (b *TaskBoard) hostPorts(ctx context.Context, host, provider string) (rh Ru
 		return nil, 0, 0, invalid("Docker hosts are not available")
 	}
 	if p, perr := b.deps.Agent.For(provider); perr == nil {
-		if _, ok := p.(harness.HookDecoder); !ok {
+		if _, ok := p.(harness.HookCodec); !ok {
 			return nil, 0, 0, notOnHost("This agent")
 		}
 	}

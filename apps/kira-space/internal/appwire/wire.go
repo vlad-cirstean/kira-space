@@ -108,7 +108,7 @@ func wireTracker(
 			bridge.EmitAgentEvent(emitter, ev)
 			notifier.HandleEvent(ev)
 		},
-		StatusLine: usageEnabled(repositories), Dir: hookDir,
+		StatusLine: usageEnabled(repositories), Dir: hookDir, Answer: tracker.Answer,
 		OnStatusLine: func(_ string, rl harness.RateLimits) {
 			var five, seven *agentusage.Window
 			if rl.FiveHour != nil {
@@ -294,6 +294,7 @@ func wireAdeTask(
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetStartedHandler(board.OnTUIStarted)
 	tracker.SetTurnEndHandler(board.OnTurnEnd)
+	tracker.SetAnswerHandlers(nil, board.OnCompact)
 	board.ReattachRuns(context.Background())
 	board.RestoreRunnerGrants(tracker.Reattached(), runs.AdoptedIDs())
 	if err := board.Recover(tracker.Reattached()...); err != nil {

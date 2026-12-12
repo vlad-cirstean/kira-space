@@ -60,6 +60,10 @@ type TrackerDeps struct {
 	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
 	// the lock.
 	OnTurnEnd func(recordID string)
+	// OnStop and OnCompact answer a main-session stop and a compacted start with text for the
+	// agent, "" for none; never under the lock. Set through SetAnswerHandlers.
+	OnStop    func(recordID string) string
+	OnCompact func(recordID string) string
 	// Grace and PendingTTL default when zero; tests shorten Grace.
 	Grace      time.Duration
 	PendingTTL time.Duration
@@ -169,6 +173,8 @@ type Tracker struct {
 	// turn is each record's busy/idle state from hook events, memory only; missing means
 	// turnUnknown.
 	turn map[string]turnState
+	// gated marks records whose last stop was blocked with a reminder: the next stop passes.
+	gated map[string]bool
 	// tools holds started, unended tool calls; MarkQuit counts an open call as work.
 	tools map[string]openTools
 	// toolAt is each record's last tool event time; memory only. Missing means no hook signal.
@@ -228,6 +234,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		detached:       map[string]bool{},
 		turn:           map[string]turnState{},
 		tools:          map[string]openTools{},
+		gated:          map[string]bool{},
 		toolAt:         map[string]time.Time{},
 		graceTimers:    map[string]*time.Timer{},
 		learning:       map[string]bool{},
@@ -246,6 +253,13 @@ func (t *Tracker) SetTurnEndHandler(fn func(recordID string)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.deps.OnTurnEnd = fn
+}
+
+// SetAnswerHandlers installs TrackerDeps.OnStop and OnCompact after construction.
+func (t *Tracker) SetAnswerHandlers(onStop, onCompact func(recordID string) string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnStop, t.deps.OnCompact = onStop, onCompact
 }
 
 // SetAgentStartedHandler installs TrackerDeps.OnAgentStarted after construction.
@@ -839,6 +853,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	}
 	delete(t.agentSessionID, recordID)
 	delete(t.toolAt, recordID)
+	delete(t.gated, recordID)
 	delete(t.fresh, recordID)
 	t.clearTurnLocked(recordID)
 	delete(t.wake, recordID)
@@ -936,6 +951,44 @@ func (t *Tracker) Reconcile() {
 			onStopped(recordID)
 		}
 	}
+}
+
+// Answer is the hooks listener's Answer target for an Answerable event: text goes back to the
+// agent.
+// A stop that follows a blocked one passes, so the agent is stopped at most once per reminder; the
+// handlers run outside the lock.
+func (t *Tracker) Answer(ev harness.AgentEvent) string {
+	t.mu.Lock()
+	recordID, ok := t.live[ev.TerminalID]
+	onStop, onCompact := t.deps.OnStop, t.deps.OnCompact
+	passing := false
+	if ok && ev.Event == harness.EventTurnEnd && t.gated[recordID] {
+		delete(t.gated, recordID)
+		passing = true
+	}
+	t.mu.Unlock()
+	if !ok {
+		return ""
+	}
+	var text string
+	switch {
+	case ev.Event == harness.EventSessionStart && onCompact != nil:
+		text = onCompact(recordID)
+	case ev.Event == harness.EventTurnEnd && onStop != nil:
+		// A passing stop still reaches the board, which forwards a finished step then.
+		text = onStop(recordID)
+		if passing {
+			text = ""
+		}
+		if text != "" {
+			t.mu.Lock()
+			if _, live := t.byRecord[recordID]; live {
+				t.gated[recordID] = true
+			}
+			t.mu.Unlock()
+		}
+	}
+	return text
 }
 
 // HandleEvent is the hooks listener's OnEvent target; events for unknown terminals are ignored.

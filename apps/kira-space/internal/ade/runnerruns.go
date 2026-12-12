@@ -310,7 +310,7 @@ func (b *TaskBoard) superviseAdopted(ctx context.Context, ad *adoptedRun) {
 	l := agentLaunch{def: b.adoptedStep(run), sessionID: sess.ID, resume: sess.Resumes, agent: ad.agent}
 	sink := b.newLogSink(repos.AdeLogRun, run.ID, run.TaskID)
 	// The settings were released at the quit; resolving them again gives the mask back.
-	prep, err := b.headlessApp(ctx, l, run.ID, run.TaskID, true)
+	prep, err := b.headlessApp(ctx, l, run.ID)
 	if err != nil {
 		slog.Warn("ade: reattach run settings", "scope", "ade", "run", run.ID, "err", err)
 	}

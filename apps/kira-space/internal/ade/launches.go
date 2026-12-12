@@ -452,12 +452,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		pa.AllowedTools = appendMissing(pa.AllowedTools, taskFolderAllows(dir)...)
 	}
 	stem := ids.New(ids.TUI)
-	launch, err := b.withSpaceSettings(agentcfg.Launch{Provider: agent, Kind: harness.LaunchInteractive, Dir: b.deps.AgentDir, Stem: stem}, tc.task.ID)
-	if err != nil {
-		release()
-		return adewire.Launch{}, err
-	}
-	prep, err := b.prepareApp(ctx, launch)
+	prep, err := b.prepareApp(ctx, agentcfg.Launch{Provider: agent, Kind: harness.LaunchInteractive, Dir: b.deps.AgentDir, Stem: stem})
 	if err != nil {
 		release()
 		return adewire.Launch{}, err

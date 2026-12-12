@@ -205,13 +205,12 @@ easier, or its error clearer.
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones
   (`ReportableKinds`). A restored Kira-owned file says where the text goes (`taskfiles.RestoreText`).
-- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, static for the launch). Claude: a
-  `SessionStart` hook with matcher `compact`, command `printf '%s\n' '<text>'`, in the app settings file
-  (`AgentSettings.Reminder`; headless `--settings`, interactive `ComposeInto` keeps user entries with matchers). The
-  hook output lands at the tail of the compacted context. Real test `TestCompactReminder`. OpenCode runs no hook
-  commands: the plugin reads `KIRA_COMPACT_REMINDER` and pushes it into `experimental.session.compacting`'s
-  `output.context`, so the compaction summary carries it. Unverified: no OpenCode binary in the dev sandbox; a version
-  without that hook never calls the handler, so there is no equivalent.
+- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, live steps). Answered when the
+  session starts after a compaction: the hook listener asks `Tracker.Answer`, whose compact handler
+  (`TaskBoard.OnCompact`) renders it with `stepsBlock`, and the provider codec hands it back (Claude
+  `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
+  posts `session.compacting` and pushes the text into `output.context`). Any session of a task with a folder
+  gets it; headless old-engine runs have no listener and get none. Real test `TestCompactReminder`.
 
 ## App prompts (P271)
 

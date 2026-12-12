@@ -22,3 +22,8 @@ func (*Provider) UsageWindows() bool { return true }
 func (*Provider) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, bool, error) {
 	return hooks.Codec{}.DecodeHook(terminalID, body)
 }
+
+// EncodeAnswer is the reply body that hands text back to the agent for ev.
+func (*Provider) EncodeAnswer(ev harness.AgentEvent, text string) []byte {
+	return hooks.Codec{}.EncodeAnswer(ev, text)
+}

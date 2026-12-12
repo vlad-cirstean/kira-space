@@ -95,7 +95,8 @@ func (s *Server) mux() http.Handler {
 
 func (s *Server) hookHandler() http.Handler {
 	return hookhttp.Handler(hookhttp.Config{
-		Valid: s.ln.ValidFor, MaxBody: maxHookPayloadBytes, Decode: Codec{}.DecodeHook,
+		Valid: s.ln.ValidFor, MaxBody: maxHookPayloadBytes, Decode: Codec{}.DecodeHook, Encode: Codec{}.EncodeAnswer,
+		Answer: s.answer,
 		OnEvent: func(ev harness.AgentEvent) {
 			if s.onEvent != nil {
 				s.onEvent(ev)
@@ -107,6 +108,24 @@ func (s *Server) hookHandler() http.Handler {
 // Codec is Claude's hook body codec: the local listener and the runner relay both use it, so the
 // event shape lives here once.
 type Codec struct{}
+
+// EncodeAnswer is the reply that hands text to Claude: a Stop is blocked with it as the reason, so
+// the agent continues; a compacted session starts with it as added context.
+func (Codec) EncodeAnswer(ev harness.AgentEvent, text string) []byte {
+	var body any
+	if ev.Event == harness.EventTurnEnd {
+		body = map[string]string{"decision": "block", "reason": text}
+	} else {
+		body = map[string]any{"hookSpecificOutput": map[string]string{
+			"hookEventName": string(harness.EventSessionStart), "additionalContext": text,
+		}}
+	}
+	b, err := json.Marshal(body)
+	if err != nil {
+		panic(err) // plain maps of strings: cannot fail
+	}
+	return b
+}
 
 // DecodeHook turns one hook body into the event for terminalID; ok is false for an event Kira does
 // not track.

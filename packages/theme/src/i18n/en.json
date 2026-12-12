@@ -745,9 +745,6 @@
           "body": "Hook {hook} has a matcher, which only tool_start and tool_end hooks take."
         },
         "kiraAdds": {
-          "compactReminder": {
-            "body": "A post-compaction reminder for task runs."
-          },
           "hooks": {
             "body": "Kira hooks on every agent event, for session state and notifications."
           },
@@ -785,9 +782,6 @@
           },
           "refSyntax": {
             "body": "A value holds {marks}, which OpenCode would substitute. Remove it."
-          },
-          "reminderCarried": {
-            "body": "OpenCode receives the post-compaction reminder through {name}. Its plugin adds it to the compaction summary when this OpenCode version supports that."
           },
           "tooLarge": {
             "body": "The OpenCode settings are over 64 kilobytes. Remove some."

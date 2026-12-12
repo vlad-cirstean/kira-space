@@ -22,9 +22,6 @@ type Launch struct {
 	// Dir is Kira's own 0700 run dir (the ADE agent dir, automations-mcp).
 	Dir  string
 	Stem string
-	// Reminder is Kira's own addition to the launch's settings (a task run's compaction reminder);
-	// it applies even when the user has no settings file.
-	Reminder string
 }
 
 // Prepared is what a launch gets; Release removes the run's files and is safe to call twice.
@@ -58,7 +55,7 @@ func (s *Store) Prepare(ctx context.Context, l Launch) (Prepared, error) {
 	none := Prepared{Release: func() {}}
 	hermetic := s.o.Hermetic != nil && s.o.Hermetic()
 	set, ok := s.Settings()
-	if !ok && !hermetic && l.Reminder == "" {
+	if !ok && !hermetic {
 		return none, nil
 	}
 	host, ok := harness.SettingsHostOf(l.Provider)
@@ -77,7 +74,6 @@ func (s *Store) Prepare(ctx context.Context, l Launch) (Prepared, error) {
 		return none, fmt.Errorf("agent settings: %w", err)
 	}
 	as.Hermetic = hermetic
-	as.Reminder = l.Reminder
 	cfg, err := host.RenderSettings(as, l.Kind)
 	if err != nil {
 		return none, fmt.Errorf("agent settings: %w", err)

@@ -105,8 +105,12 @@ exits 0 before any request unless `KIRA_AGENT_HOOK_TOKEN` and `KIRA_TERMINAL_ID`
 
 **Hook event order (v0.3.11).** `harness.Hooks` hands events to `eventQueue`: one lane per terminal, drained by
 a goroutine that exits when the lane is empty (cap 1024 per lane), so `OnEvent` runs in arrival order per
-terminal and a slow handler (notification, main-thread probe) delays only its own terminal. Hooks never
-answer with content: the listener replies 200 empty and the shim prints nothing. The 200 goes out
+terminal and a slow handler (notification, main-thread probe) delays only its own terminal. Hooks answer
+with content only for a main-session `Stop` and a `SessionStart` with source `compact`
+(`harness.Answerable`): `hookhttp.Handler` calls `HookOptions.Answer` synchronously, encodes non-empty text
+through the provider codec, and does not deliver a blocked `Stop` (not a turn end). The wait is bounded (shim
+`--max-time 3`, request header `X-Kira-Hook-Timeout: 2`) and fails open: no text, a timeout or a lost reply lets the
+agent proceed. Every other event replies 200 empty and the shim prints nothing. The 200 goes out
 after the event is queued, so an accepted event can be lost if the app crashes. `Hooks.Stop` closes
 the listeners, then drains the queue; `appwire` stops it before `Tracker.Close`. Tests call
 `AgentHooks.Flush()` to wait for every lane. The Tracker learns a stopped session's id in the background

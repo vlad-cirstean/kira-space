@@ -790,10 +790,10 @@ var RestoreContinueLine = define(Entry{
 	Default:    `Kira restarted: continue where you left off.`,
 }, NoVars{})
 
-// SpaceCompactReminder is rendered once per launch and stays static for the session: the cached
-// prefix never varies per turn.
+// SpaceCompactReminder answers a compacted session's start with the live steps; it lands at the
+// tail of the compacted context, never in the cached prefix.
 var SpaceCompactReminder = define(Entry{
-	ID: "space.compact.reminder", Kind: KindMessage, Apps: spaceApp, Applies: NewSession,
+	ID: "space.compact.reminder", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.spaceCompactReminder.title",
 	PurposeKey: "llmPrompts.entry.spaceCompactReminder.description",
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
@@ -802,7 +802,7 @@ Task folder: {{.Folder}}. Read README.md and state.yaml there before you continu
 Local git in Bash; worktrees and branches through state; fetch, pull, push, clone through exec. After a rebase onto another branch: state branch.base.
 List each PR, issue, deployment or doc you create in links.yaml.
 Finish with state step.finish after writing your handover draft.{{if .Steps}}
-Steps at launch (current list in state.yaml):
+Steps (current list in state.yaml):
 {{.Steps}}{{end}}`,
 }, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"})
 
