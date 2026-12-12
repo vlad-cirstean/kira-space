@@ -2,14 +2,13 @@ package adeflow_test
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -31,13 +30,12 @@ func newRebaseFixture(t *testing.T) (*gitFixture, string) {
 	r.Git("checkout", "-q", "-b", "develop2")
 	r.Commit("dev2", map[string]string{"feat.txt": "develop2\n"})
 	r.Git("checkout", "-q", "main")
-	wt := f.newWorktree(t)
-	f.mustGit(t, "git -C "+r.Dir+" worktree add "+wt+" -b feat/x")
+	wt := f.addWorktree(t, "feat/x", "main")
 	if err := os.WriteFile(filepath.Join(wt, "feat.txt"), []byte("feat\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	f.mustGit(t, "git -C "+wt+" add feat.txt")
-	f.mustGit(t, "git -C "+wt+" commit -m feat")
+	gitIn(t, wt, "add", "feat.txt")
+	gitIn(t, wt, "commit", "-m", "feat")
 	return f, wt
 }
 
@@ -47,150 +45,43 @@ func (f *gitFixture) waitBase(t *testing.T, want string) adewire.Branch {
 	return f.rows(t)["feat/x"]
 }
 
-func TestGitExecRebase(t *testing.T) {
-	t.Run("rebase onto develop records the base, --onto main moves it back", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		out := f.mustGit(t, "git -C "+wt+" rebase develop")
-		if !strings.Contains(out, "base of feat/x is now develop") {
-			t.Fatalf("rebase = %s, want the base note", out)
-		}
-		row := f.waitBase(t, "develop")
-		if row.BasePendingFrom != "" || row.Behind != 0 || row.Ahead != 1 {
-			t.Fatalf("row = base %q pending %q ahead %d behind %d, want develop, none, 1, 0", row.Base, row.BasePendingFrom, row.Ahead, row.Behind)
-		}
-		f.app.Contract(t, gitScenario, "AdeTaskService.Board#rebased", []adewire.Branch{row}, execRebaseMask)
+// Rebase is plain Bash; Kira never detects a new base from it. state branch.base records one,
+// and the board shows it. Contract ade-git-exec: tests/ui/ade-v2-git-exec.spec.ts reads
+// Board#rebased and Board#rebased-main.
+func TestBashRebaseBase(t *testing.T) {
+	f, wt := newRebaseFixture(t)
+	call := agentmcp.SpaceCall{TaskID: f.task.ID}
 
-		f.mustGit(t, "git -C "+wt+" rebase --onto main develop")
-		row = f.waitBase(t, "main")
-		f.app.Contract(t, gitScenario, "AdeTaskService.Board#rebased-main", []adewire.Branch{row}, execRebaseMask)
-	})
+	gitIn(t, wt, "rebase", "develop")
+	time.Sleep(300 * time.Millisecond) // a watcher pass that would auto-detect has had its chance
+	if row := f.rows(t)["feat/x"]; row.Base != "main" {
+		t.Fatalf("base = %q after a Bash rebase, want main until state branch.base", row.Base)
+	}
+	if _, err := f.app.W.AdeBoard.SetAgentBase(ctx, call, agentmcp.SetBaseArgs{Repo: "api", Base: "develop"}); err != nil {
+		t.Fatal(err)
+	}
+	row := f.waitBase(t, "develop")
+	if row.BasePendingFrom != "" || row.Behind != 0 || row.Ahead != 1 {
+		t.Fatalf("row = base %q pending %q ahead %d behind %d, want develop, none, 1, 0", row.Base, row.BasePendingFrom, row.Ahead, row.Behind)
+	}
+	f.app.Contract(t, gitScenario, "AdeTaskService.Board#rebased", []adewire.Branch{row}, execRebaseMask)
 
-	t.Run("conflict then continue records on completion", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		out, bad := f.git(t, "git -C "+wt+" rebase develop2")
-		if bad || !strings.Contains(out, `"exitCode":1`) || !strings.Contains(out, "rebase stopped on conflicts") {
-			t.Fatalf("conflicting rebase = %s (error %v), want exit 1 and the conflict note", out, bad)
-		}
-		if row := f.rows(t)["feat/x"]; row.Base != "main" {
-			t.Fatalf("base = %q while the rebase is stopped, want main", row.Base)
-		}
-		if err := os.WriteFile(filepath.Join(wt, "feat.txt"), []byte("resolved\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		f.mustGit(t, "git -C "+wt+" add feat.txt")
-		out = f.mustGit(t, "git -C "+wt+" rebase --continue")
-		if !strings.Contains(out, "base of feat/x is now develop2") {
-			t.Fatalf("rebase --continue = %s, want the base note", out)
-		}
-		f.waitBase(t, "develop2")
-	})
+	gitIn(t, wt, "rebase", "--onto", "main", "develop")
+	if _, err := f.app.W.AdeBoard.SetAgentBase(ctx, call, agentmcp.SetBaseArgs{Repo: "api", Base: "main"}); err != nil {
+		t.Fatal(err)
+	}
+	row = f.waitBase(t, "main")
+	f.app.Contract(t, gitScenario, "AdeTaskService.Board#rebased-main", []adewire.Branch{row}, execRebaseMask)
+}
 
-	t.Run("abort keeps the base and forgets the target", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		f.git(t, "git -C "+wt+" rebase develop2")
-		f.mustGit(t, "git -C "+wt+" rebase --abort")
-		if out, _ := f.git(t, "git -C "+wt+" rebase --continue"); strings.Contains(out, "is now") {
-			t.Fatalf("rebase --continue after abort = %s, want no recorded base", out)
-		}
-		if row := f.rows(t)["feat/x"]; row.Base != "main" {
-			t.Fatalf("base = %q, want main", row.Base)
-		}
-	})
-
-	t.Run("an object id target asks, then leaves the base", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		out, bad := f.ask(t, "git -C "+wt+" rebase "+f.repo.Git("rev-parse", "develop"), "", true)
-		if bad {
-			t.Fatalf("rebase onto a sha = %s", out)
-		}
-		if !strings.Contains(out, "base unchanged") || !strings.Contains(out, "state branch.base") {
-			t.Fatalf("rebase onto a sha = %s, want base unchanged and the state hint", out)
-		}
-		if row := f.rows(t)["feat/x"]; row.Base != "main" {
-			t.Fatalf("base = %q, want main", row.Base)
-		}
-	})
-
-	t.Run("a rebase ended outside exec leaves no stale target", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		f.repo.Git("checkout", "-q", "-b", "develop3", "main")
-		f.repo.Commit("dev3", map[string]string{"feat.txt": "develop3\n"})
-		f.repo.Git("checkout", "-q", "main")
-		f.git(t, "git -C "+wt+" rebase develop2")
-		gitIn(t, wt, "rebase", "--abort")
-		if out, err := exec.Command("git", "-C", wt, "rebase", "develop3").CombinedOutput(); err == nil {
-			t.Fatalf("rebase onto develop3 = %s, want a conflict", out)
-		}
-		if err := os.WriteFile(filepath.Join(wt, "feat.txt"), []byte("resolved\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		f.mustGit(t, "git -C "+wt+" add feat.txt")
-		out := f.mustGit(t, "git -C "+wt+" rebase --continue")
-		if strings.Contains(out, "is now develop2") || !strings.Contains(out, "base unchanged") {
-			t.Fatalf("rebase --continue = %s, want the stale target dropped", out)
-		}
-		if row := f.rows(t)["feat/x"]; row.Base != "main" {
-			t.Fatalf("base = %q, want main", row.Base)
-		}
-	})
-
-	t.Run("configured update-refs and rebase-merges stay off", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		f.repo.Git("branch", "mid") // sits on the feat commit; update-refs would move it
-		gitIn(t, wt, "config", "rebase.updateRefs", "true")
-		f.mustGit(t, "git -C "+wt+" rebase develop")
-		if got, want := f.repo.Git("rev-parse", "mid"), f.repo.Git("rev-parse", "feat/x"); got == want {
-			t.Fatalf("mid = %s moved with feat/x, want it left alone", got)
-		}
-	})
-
-	t.Run("a pending Change base clears", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		id := f.rows(t)["feat/x"].ID
-		if err := (&repos.AdeTaskRepo{DB: f.app.DB()}).SetBranchBase(id, "develop", "", "main"); err != nil {
-			t.Fatal(err)
-		}
-		f.mustGit(t, "git -C "+wt+" rebase develop")
-		testx.WaitUntil(t, waitFor, func() bool { return f.rows(t)["feat/x"].BasePendingFrom == "" })
-		if row := f.rows(t)["feat/x"]; row.Base != "develop" {
-			t.Fatalf("base = %q, want develop", row.Base)
-		}
-	})
-
-	t.Run("a pushed branch is pointed at Force push", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		if out, bad := f.ask(t, "git -C "+wt+" push -u origin feat/x", "", true); bad {
-			t.Fatalf("push = %s", out)
-		}
-		out := f.mustGit(t, "git -C "+wt+" rebase develop")
-		if !strings.Contains(out, "Force push") || !strings.Contains(out, "state branch.push") {
-			t.Fatalf("rebase of a pushed branch = %s, want the Force push note", out)
-		}
-	})
-
-	t.Run("shapes and sites are gated and never ask", func(t *testing.T) {
-		f, wt := newRebaseFixture(t)
-		other := createTask(t, f.app, "Other", "flow", f.api)
-		f2 := &gitFixture{app: f.app, repo: f.repo, api: f.api, task: other, sess: grantGit(t, f.app, "git-session-2", other.ID, f.repo.Dir)}
-		wt2 := f2.newWorktree(t)
-		f2.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+wt2+" -b feat/other")
-		for _, c := range []string{
-			"git -C " + wt + " rebase -i main",
-			"git -C " + wt + " rebase --exec true main",
-			"git -C " + wt + " rebase --root",
-			"git -C " + wt + " rebase --update-refs main",
-			"git -C " + wt + " rebase main feat/x",
-			"git -C " + wt + " rebase --onto HEAD~1 HEAD",
-			"git -C " + f.repo.Dir + " rebase develop",
-			"git -C " + wt2 + " rebase develop",
-		} {
-			out, bad := f.git(t, c)
-			if !bad || !strings.Contains(out, "Nothing ran") {
-				t.Fatalf("%s = %q (error %v), want a refusal", c, out, bad)
-			}
-		}
-		f.noApprovalItems(t)
-	})
+// exec git has no rebase: it points the agent at Bash.
+func TestGitExecRefusesRebase(t *testing.T) {
+	f, wt := newRebaseFixture(t)
+	out, bad := f.git(t, "git -C "+wt+" rebase develop")
+	if !bad || !strings.Contains(out, "is local") || !strings.Contains(out, "Nothing ran") {
+		t.Fatalf("exec rebase = %q (error %v), want the local-git refusal", out, bad)
+	}
+	f.noApprovalItems(t)
 }
 
 func TestStateBranchBase(t *testing.T) {
@@ -218,6 +109,6 @@ func TestStateBranchBase(t *testing.T) {
 	}
 	f.waitBase(t, "develop")
 
-	f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+f.newWorktree(t)+" -b feat/y")
+	f.addWorktree(t, "feat/y", "main")
 	refused(agentmcp.SetBaseArgs{Repo: "api", Base: "develop"}, "several branches")
 }

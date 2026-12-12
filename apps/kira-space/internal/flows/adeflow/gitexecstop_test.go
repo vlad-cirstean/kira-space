@@ -9,22 +9,24 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Backend only: TestExecStop's UI half covers the panel.
 func TestGitExecStop(t *testing.T) {
-	f := newGitFixture(t)
-	wt := f.newWorktree(t)
-	f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+wt+" -b feat/slow")
+	f := newGateFixture(t)
+	wt := f.addWorktree(t, "feat/slow", "main")
 	if err := os.WriteFile(filepath.Join(wt, "a.txt"), []byte("a\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	f.mustGit(t, "git -C "+wt+" add a.txt")
+	gitIn(t, wt, "add", "a.txt")
+	gitIn(t, wt, "commit", "-m", "slow")
 
 	pidFile := filepath.Join(t.TempDir(), "hook.pid")
-	hook := filepath.Join(gitIn(t, wt, "rev-parse", "--path-format=absolute", "--git-common-dir"), "hooks", "pre-commit")
+	hook := filepath.Join(gitIn(t, wt, "rev-parse", "--path-format=absolute", "--git-common-dir"), "hooks", "pre-push")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +34,22 @@ func TestGitExecStop(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + wt + " commit -m slow", "intent": "flow test", "effect": "write"})
+	cmd := "git -C " + wt + " push origin feat/slow"
+	c, err := execcmd.ParseGit(strings.Fields(cmd))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch := callTool(f.sess, "exec", map[string]any{"command": cmd, "intent": "flow test", "effect": string(c.Effect)})
+	testx.WaitUntil(t, waitFor, func() bool {
+		items, _ := f.app.W.ApprovalsSvc.List()
+		for _, i := range items {
+			if i.Kind == approvals.KindExecRun {
+				answerItem(t, f.app, i, true)
+				return true
+			}
+		}
+		return false
+	})
 	var row oplog.Record
 	testx.WaitUntil(t, waitFor, func() bool {
 		recs, _ := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 200})
@@ -56,7 +73,7 @@ func TestGitExecStop(t *testing.T) {
 	}
 	res := await(t, ch)
 	if !res.IsError || !strings.HasPrefix(resultText(res), "exec stopped by user") {
-		t.Fatalf("stopped commit = error %v %q", res.IsError, resultText(res))
+		t.Fatalf("stopped push = error %v %q", res.IsError, resultText(res))
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
 		return syscall.Kill(hookPid, 0) == syscall.ESRCH && syscall.Kill(-hookPid, 0) == syscall.ESRCH
@@ -74,8 +91,8 @@ func TestGitExecStop(t *testing.T) {
 	if err := os.Remove(hook); err != nil {
 		t.Fatal(err)
 	}
-	if out := f.mustGit(t, "git -C "+wt+" status --short"); !strings.Contains(out, "a.txt") {
-		t.Fatalf("status = %s, want the staged file still listed", out)
+	if got := f.bare.Git("branch", "--list", "feat/slow"); got != "" {
+		t.Fatalf("remote branches = %q, want the stopped push to leave none", got)
 	}
 	if got := f.row(t).Name; got != "feat/slow" {
 		t.Fatalf("row = %q, want feat/slow", got)

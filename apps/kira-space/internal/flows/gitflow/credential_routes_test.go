@@ -61,7 +61,7 @@ func credentialRemote(t *testing.T, app *flowharness.App) *flowharness.Repo {
 	seed.Commit("base", map[string]string{"a.txt": "a\n"})
 	bare := app.NewBare("remote")
 	bare.PushFrom(seed)
-	url, _ := smartHTTP(t, app.Work, "ana", "s3cret")
+	url, _ := flowharness.SmartHTTP(t, app.Work, "ana", "s3cret")
 	local := bare.Clone(filepath.Join(app.Work, "local"))
 	local.Git("remote", "set-url", "origin", strings.Replace(url, "http://", "http://ana@", 1)+"/remote.git")
 	return local

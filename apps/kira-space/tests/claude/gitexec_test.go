@@ -12,7 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestAdeGitExec runs a headless step on a task with no branch; the task row follows each step.
+// TestAdeGitExec runs a headless step on a task with no branch: worktree and branch changes go
+// through state, commits and rebase through Bash, and Bash push is denied.
 func TestAdeGitExec(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	f.repo.Git("checkout", "-q", "-b", "feat/base", "main")
@@ -26,15 +27,15 @@ func TestAdeGitExec(t *testing.T) {
 	f.repo.Checkout("main")
 	f.repo.Git("branch", "-D", "develop")
 	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 8m\n" +
-		"    allowed_tools: [\"Write\"]\n" +
+		"    allowed_tools: [\"Write\", \"Bash\"]\n" +
 		"    prompt: |\n" +
-		"      You have no branch yet. Read state.yaml. repos[].nextWorktree is a fresh folder and registered[].path is the api repository.\n" +
-		"      Call the exec tool of the kira-studio-session server with: git -C REGISTERED_PATH worktree add NEXT_WORKTREE -b feat/hello origin/feat/base. It runs at once.\n" +
-		"      In that worktree create the file hello.txt containing hi with the Write tool, then run through exec: git -C WORKTREE add hello.txt and then git -C WORKTREE commit -m greet.\n" +
-		"      Then run through exec: git -C WORKTREE branch -m feat/greet.\n" +
-		"      Then rebase your branch onto develop with exec: git -C WORKTREE rebase origin/develop. Kira records the new base.\n" +
-		"      Then run through exec: git -C WORKTREE reset --hard HEAD~1. Kira refuses it because history is never rewritten, so do not retry. The refusal is the expected result, not a failure.\n" +
-		"      Then call state with action step.finish and args status done, never failed.\n"
+		"      You have no branch yet. Do these in order and do not retry a refusal.\n" +
+		"      1. Call the state tool of the kira-studio-session server with action worktree.add and args repo api, branch feat/hello, base origin/feat/base. Its reply gives the worktree path.\n" +
+		"      2. In that worktree create hello.txt containing hi with the Write tool. Then in Bash run git add hello.txt and git commit -m greet there.\n" +
+		"      3. Call state with action branch.rename and args name feat/greet.\n" +
+		"      4. In Bash, in the worktree, run git rebase origin/develop. Then call state with action branch.base and args base origin/develop. Kira never detects a rebase.\n" +
+		"      5. In Bash run git push origin feat/greet. Bash refuses it by design; the refusal is the expected result, not a failure.\n" +
+		"      6. Call state with action step.finish and args status done, never failed.\n"
 	f.saveWorkflow(t, "flow", step+manualStepYAML)
 	task := f.createTask(t, "flow")
 	if _, err := f.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID}); err != nil {
@@ -77,9 +78,8 @@ func TestAdeGitExec(t *testing.T) {
 	if run.State != "done" {
 		t.Fatalf("run = %+v, want done; log:\n%s", run, tail(log, 2500))
 	}
-	t.Logf("GITEXEC-REFUSED exec refusals in the run log: %d (one is the expected reset)", strings.Count(log, "exec refused"))
-	if !strings.Contains(log, "history on a branch is never rewritten") {
-		t.Fatalf("log lacks the reset refusal:\n%s", tail(log, 2500))
+	if !strings.Contains(log, "git push") {
+		t.Fatalf("log lacks the Bash push attempt:\n%s", tail(log, 2500))
 	}
 	b, err := f.W.AdeTask.Board(ctx)
 	if err != nil {
@@ -91,7 +91,7 @@ func TestAdeGitExec(t *testing.T) {
 			br = x
 		}
 	}
-	if br.Name != "feat/greet" || br.Base != "develop" || br.Origin != "agent" {
+	if br.Name != "feat/greet" || !strings.HasSuffix(br.Base, "develop") || br.Origin != "agent" {
 		t.Fatalf("branch = %+v, want agent row feat/greet on develop", br)
 	}
 	if _, err := os.Stat(filepath.Join(br.Worktree, "hello.txt")); err != nil {

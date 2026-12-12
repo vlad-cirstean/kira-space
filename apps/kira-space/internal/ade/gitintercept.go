@@ -576,18 +576,9 @@ func (b *TaskBoard) gateRemoteDelete(ctx context.Context, p *gitPlanned, live []
 	return fmt.Errorf("branch %s is not a branch of this task; only a task's own branch is deleted on the remote", p.cmd.Branch)
 }
 
-// NextWorktreePath is the fresh folder state worktree.add gives a worktree; stable until the
-// folder exists.
-func (b *TaskBoard) NextWorktreePath(repoName string) string {
-	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName))
-	if v, ok := b.nextWT.Load(parent); ok {
-		if ok, err := fileservice.Host().Exists(v.(string)); err == nil && !ok {
-			return v.(string)
-		}
-	}
-	path := b.freshWorktreePath(parent)
-	b.nextWT.Store(parent, path)
-	return path
+// newWorktreePath is a fresh folder for a worktree of repoName.
+func (b *TaskBoard) newWorktreePath(repoName string) string {
+	return b.freshWorktreePath(filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName)))
 }
 
 func (b *TaskBoard) freshWorktreePath(parent string) string {

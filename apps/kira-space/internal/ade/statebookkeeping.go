@@ -27,7 +27,7 @@ func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, ar
 		return agentmcp.GitStateResult{}, err
 	}
 	branch, base := strings.TrimSpace(args.Branch), strings.TrimSpace(args.Base)
-	path := b.NextWorktreePath(rec.Name)
+	path := b.newWorktreePath(rec.Name)
 	argv := []string{"git", "worktree", "add", path}
 	if base != "" {
 		argv = append(argv, "-b", branch, base)

@@ -6,8 +6,9 @@ import { adeBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go (TestGitExec,
-// TestGitExecExternalChange) and gitexecrebase_test.go (TestGitExecRebase).
+// Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go (TestStateGitBookkeeping,
+// TestGitBashChange), gitexecrebase_test.go (TestBashRebaseBase) and gitexecnew_test.go
+// (TestExecForcePush).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -57,7 +58,7 @@ async function openPanel(page: Page): Promise<void> {
   await rowOf(page, 'ade-task-branch').click();
 }
 
-test('contract: after switch -c the row shows the new name and the panel reads checked out', async ({
+test('contract: after state branch.switch the row shows the new name and the panel reads checked out', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -95,30 +96,30 @@ test('contract: a branch removed outside Kira Space is flagged missing', async (
   await expect(line).toContainText('feat/ext-2');
 });
 
-test('contract: a git worktree remove card is destructive and names the repository', async ({
+test('contract: a force-with-lease push card is destructive and always asks', async ({
   relaunch,
 }) => {
-  const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#worktreeRemove');
+  const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#forcePush');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  // The action, worktree path and force pill are fields; the folder shows only in the header.
+  // The action, remote and branch lead; the lease flag follows with its always-asks note.
   const headline = page.locator(t('exec-approval-headline'));
-  await expect(headline).toContainText('worktree remove');
-  await expect(page.locator(t('exec-approval-field-action'))).toContainText('worktree remove');
-  await expect(
-    headline.locator(t('exec-approval-field-path')).locator('[data-token="path"]'),
-  ).toBeVisible();
-  await expect(page.locator(t('exec-approval-field-directory'))).toHaveCount(0);
-  await expect(page.locator(t('exec-approval-field-force'))).toBeVisible();
+  await expect(headline).toContainText('push');
+  await expect(page.locator(t('exec-approval-field-action'))).toContainText('push');
+  await expect(page.locator(t('exec-approval-field-remote'))).toContainText('origin');
+  await expect(page.locator(t('exec-approval-field-branch'))).toContainText('feat/lease');
+  await expect(page.locator(t('exec-approval-field-forceWithLease'))).toContainText('Always asks');
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('git -C');
   await page.locator(t('exec-approval-raw-toggle')).click();
   await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('git -C');
-  await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('worktree remove');
+  await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText(
+    '--force-with-lease',
+  );
   await expect(page.locator(t('approval-target-name'))).toContainText('api');
 });
 
-test('contract: after an agent rebase onto develop the row shows the new base', async ({
+test('contract: after a Bash rebase and state branch.base onto develop the row shows the new base', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -129,7 +130,7 @@ test('contract: after an agent rebase onto develop the row shows the new base', 
   await expect(marker).not.toHaveAttribute('data-pending', /.+/);
 });
 
-test('contract: a rebase back onto main drops the base marker', async ({ relaunch }) => {
+test('contract: a base set back to main drops the base marker', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: boardWith('rebased-main') },
   ]);

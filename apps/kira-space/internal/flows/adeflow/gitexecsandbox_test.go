@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A sandboxed run holds one branch of the task: no remote command or repo hook runs, since exec
-// spawns git outside the sandbox.
+// A sandboxed run holds one branch of the task: no remote command runs through exec, since exec
+// spawns git outside the sandbox, and no repo hook runs.
 func TestGitExecSandboxedTask(t *testing.T) {
 	app := flowharness.New(t)
 	hold := filepath.Join(app.Work, "release")
@@ -23,8 +23,7 @@ func TestGitExecSandboxedTask(t *testing.T) {
 	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML+"    sandbox:\n      access: write\n"))
 	task := createTask(t, app, "Fix login", "flow", api.ID)
 	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
-	path := f.newWorktree(t)
-	f.mustGit(t, "git -C "+repo.Dir+" worktree add "+path+" -b feat/held")
+	path := f.addWorktree(t, "feat/held", "main")
 
 	marker := filepath.Join(app.Work, "hook-ran")
 	hooks := filepath.Join(app.Work, "hooks")
@@ -32,39 +31,22 @@ func TestGitExecSandboxedTask(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := "#!/bin/sh\ntouch " + marker + "\n"
-	if err := os.WriteFile(filepath.Join(hooks, "pre-commit"), []byte(script), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(hooks, "pre-push"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	repo.Git("config", "core.hooksPath", hooks)
-	commit := func(name string) string {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(path, name), []byte(name), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		f.mustGit(t, "git -C "+path+" add "+name)
-		return f.mustGit(t, "git -C "+path+" commit -m "+name)
-	}
-
-	commit("a.txt")
-	if _, err := os.Stat(marker); err != nil {
-		t.Fatalf("hook did not run outside a sandboxed run: %v", err)
-	}
-	if err := os.Remove(marker); err != nil {
-		t.Fatal(err)
-	}
-
 	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID}); err != nil {
 		t.Fatalf("StartRun: %v", err)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { r, ok := latestRun(t, app, task.ID, "one"); return ok && r.State == "running" })
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 
-	t.Run("repo hooks stay off", func(t *testing.T) {
-		if out := commit("b.txt"); !strings.Contains(out, "repo hooks did not run") {
-			t.Fatalf("sandboxed commit output = %s, want the hooks-off note", out)
+	t.Run("a hook never runs through exec", func(t *testing.T) {
+		if out, bad := f.git(t, "git -C "+path+" push origin feat/held"); !bad || strings.Contains(out, "hook ran") {
+			t.Fatalf("sandboxed push = %q (error %v), want a refusal", out, bad)
 		}
 		if _, err := os.Stat(marker); err == nil {
-			t.Fatal("a repo hook ran for a sandboxed task")
+			t.Fatal("a repo hook ran through exec for a sandboxed task")
 		}
 	})
 
@@ -86,8 +68,7 @@ func TestGitExecPushScope(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/other", "main")
 	f.repo.Git("push", "-q", "origin", "main")
-	path := f.newWorktree(t)
-	f.mustGit(t, "git -C "+f.repo.Dir+" worktree add "+path+" -b feat/mine")
+	path := f.addWorktree(t, "feat/mine", "main")
 	tip := f.bare.Git("rev-parse", "main")
 
 	for _, c := range []struct{ cmd, want string }{

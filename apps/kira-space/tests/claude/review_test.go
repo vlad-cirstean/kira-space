@@ -16,10 +16,10 @@ import (
 )
 
 const reviewStepsYAML = "  - id: implement\n    name: implement\n    kind: agent\n    runs_on: each repo\n    timeout: 3m\n" +
-	"    allowed_tools: [\"Write\", \"Edit\"]\n" +
+	"    allowed_tools: [\"Write\", \"Edit\", \"Bash\"]\n" +
 	"    prompt: |\n" +
 	"      With the Write tool create notes.txt in the worktree with three lines: one, two, three.\n" +
-	"      Then run through the exec tool: git add notes.txt and then git commit -m add-notes.\n" +
+	"      Then in Bash run git add notes.txt and then git commit -m add-notes.\n" +
 	"      Then call state with action step.finish and args status done.\n" +
 	"  - id: review\n    name: review\n    kind: review\n    runs_on: each repo\n    timeout: 5m\n" +
 	"    review:\n      send_to: implementer\n" +

@@ -4,11 +4,11 @@
       "background": false,
       "cancellable": false,
       "category": "exec",
-      "command": "git -C <home>/kira-space-wts/api/<wt> commit -m b",
+      "command": "git -C <home>/kira-space-wts/api/<wt> push origin feat/hook",
       "commandTruncated": false,
       "connectionId": null,
       "durationMs": 0,
-      "error": "command exited non-zero\n\npre-commit blocked by hooktool\n",
+      "error": "command exited non-zero\n\npre-push blocked by hooktool\nerror: failed to push some refs to '<work>/api-remote.git'\n",
       "id": "<masked>",
       "kind": "git",
       "module": "exec",
@@ -71,12 +71,44 @@
           "stderr": null
         },
         {
-          "argv": "git commit -m b",
+          "argv": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git worktree list --porcelain -z",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git for-each-ref '--format=%(refname)%00%(objectname)%00%(committerdate:unix)%00%(authorname)%00%(authoremail:trim)%00%(worktreepath)%00%(upstream)%00%(upstream:track)%00' --sort=-committerdate '--exclude=refs/remotes/*/HEAD' refs/heads refs/remotes",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git worktree list --porcelain -z",
+          "durationMs": 0,
+          "exitCode": 0,
+          "readOnly": true,
+          "status": "ok",
+          "stderr": null
+        },
+        {
+          "argv": "git -c push.useForceIfIncludes=true push origin feat/hook",
           "durationMs": 0,
           "exitCode": 1,
           "readOnly": false,
           "status": "error",
-          "stderr": "pre-commit blocked by hooktool\n"
+          "stderr": "pre-push blocked by hooktool\nerror: failed to push some refs to '<work>/api-remote.git'\n"
         }
       ],
       "stepsDropped": 0,

@@ -226,7 +226,7 @@
       "worktree": "<masked>"
     }
   ],
-  "ApprovalsService.List#worktreeRemove": {
+  "ApprovalsService.List#forcePush": {
     "agentNote": "flow test",
     "createdAt": 0,
     "expiresAt": 0,
@@ -254,10 +254,10 @@
       "request": null,
       "reviewOffered": false,
       "reviewResult": false,
-      "server": "<work>/api",
+      "server": "<home>/kira-space-wts/api/<wt>",
       "stage": {
         "binary": "git",
-        "raw": "git -C <work>/api worktree remove --force <home>/kira-space-wts/api/<wt>",
+        "raw": "git -C <home>/kira-space-wts/api/<wt> push --force-with-lease origin feat/lease",
         "view": {
           "fields": [
             {
@@ -269,46 +269,56 @@
                   "parts": [
                     {
                       "kind": "verb",
-                      "text": "worktree"
-                    },
-                    {
-                      "kind": "verb",
-                      "text": "remove"
+                      "text": "push"
                     }
                   ]
                 }
               ]
             },
             {
-              "field": "path",
+              "field": "remote",
               "group": "subject",
-              "label": "Path",
-              "shape": "path",
+              "label": "Remote",
               "values": [
                 {
                   "parts": [
                     {
-                      "kind": "path",
-                      "text": "<home>/kira-space-wts/api/<wt>"
+                      "kind": "arg",
+                      "text": "origin"
                     }
                   ]
                 }
               ]
             },
             {
-              "field": "force",
-              "group": "effect",
-              "label": "Force",
+              "field": "branch",
+              "group": "subject",
+              "label": "Branch",
               "values": [
                 {
-                  "note": "Discards uncommitted changes in that worktree.",
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "feat/lease"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "forceWithLease",
+              "group": "effect",
+              "label": "Force with lease",
+              "values": [
+                {
+                  "note": "Overwrites remote history unless the remote moved since your last fetch. Always asks.",
                   "parts": [],
                   "tone": "error"
                 }
               ]
             }
           ],
-          "raw": "git -C <work>/api worktree remove --force <home>/kira-space-wts/api/<wt>",
+          "raw": "git -C <home>/kira-space-wts/api/<wt> push --force-with-lease origin feat/lease",
           "tokens": [
             {
               "kind": "bin",
@@ -320,25 +330,25 @@
             },
             {
               "kind": "path",
-              "text": "<work>/api"
+              "text": "<home>/kira-space-wts/api/<wt>"
             },
             {
               "kind": "verb",
-              "text": "worktree"
-            },
-            {
-              "kind": "verb",
-              "text": "remove"
+              "text": "push"
             },
             {
               "kind": "flag",
-              "text": "--force",
+              "text": "--force-with-lease",
               "wrap": true
             },
             {
-              "kind": "path",
-              "text": "<home>/kira-space-wts/api/<wt>",
+              "kind": "arg",
+              "text": "origin",
               "wrap": true
+            },
+            {
+              "kind": "arg",
+              "text": "feat/lease"
             }
           ]
         }
@@ -349,7 +359,7 @@
     "target": {
       "color": "",
       "kind": "git",
-      "location": "<work>/api",
+      "location": "<home>/kira-space-wts/api/<wt>",
       "name": "api",
       "readOnly": false
     }

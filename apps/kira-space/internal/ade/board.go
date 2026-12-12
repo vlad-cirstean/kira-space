@@ -218,7 +218,6 @@ type TaskBoard struct {
 	rebase         map[string]*rebaseCache
 	boardTimer     *time.Timer
 	recon          reconSched   // debounced reconcile per repo
-	nextWT         sync.Map     // fresh folder offered per worktree parent dir
 	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
 	bcache         boardCache
 	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs

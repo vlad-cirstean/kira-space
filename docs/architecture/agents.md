@@ -194,12 +194,13 @@ easier, or its error clearer.
 - One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`. `headless.space.suffix`:
   git and worktree rules. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
   with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
-- Git through exec. Prompts tell agents to use exec: its `reconcileAfterGit` updates branches and worktrees at once.
-  Bash git is not denied; Kira picks it up from the debounced repo reconcile (`reconcileSoon`) and the post-run
-  `reconcileTask`. exec's grammar covers the read verbs a step
-  needs (status, diff, log, show, blame, grep, rev-parse, ls-files, ...); `show-ref`, `for-each-ref` and `cat-file`
-  are refused. `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite`
-  names `repos[].path` and `repos[].nextWorktree`.
+- Git: Bash, exec, state. Prompts tell agents to run local git in Bash, network git through exec and
+  worktrees and branches through `state` (`worktree.add`, `branch.switch`, `branch.rename`, `branch.base`).
+  Space agents carry Bash denies for the bookkeeping and network verbs (`harness.GitBookkeepingDenies`). Kira picks
+  Bash HEAD switches up from the debounced repo reconcile (`reconcileSoon`) and the post-run `reconcileTask`.
+  exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
+  `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite` names
+  `repos[].path` and `repos[].worktree`. See `ade.md` "Git: Bash, exec, state".
 - Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones

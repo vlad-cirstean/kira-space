@@ -520,11 +520,11 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 	}
 }
 
-var folderDenies = regexp.MustCompile(` --disallowed '(?:Edit|Write)\(//[^']*/(?:README\.md|task\.yaml|state\.yaml)\)'`)
+var folderDenies = regexp.MustCompile(` --disallowed '(?:Bash\(git [^']*\)|(?:Edit|Write)\(//[^']*/(?:README\.md|task\.yaml|state\.yaml)\))'`)
 
 var appConfigFlag = regexp.MustCompile(` --app-config \S+`)
-
-// sansFolderDenies drops the flags every Space launch carries: the task folder's denies and the
+// sansFolderDenies drops the flags every Space launch carries: the git and task folder denies
+// and the app settings file (git deny, compaction reminder).
 // app settings file (git deny, compaction reminder).
 func sansFolderDenies(cmd string) string {
 	return appConfigFlag.ReplaceAllString(folderDenies.ReplaceAllString(cmd, ""), "")

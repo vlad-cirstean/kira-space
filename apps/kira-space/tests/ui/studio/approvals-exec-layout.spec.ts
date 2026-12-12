@@ -45,7 +45,7 @@ const NOTES: { file: string; key: string; notes: number }[] = [
   { file: 'dbmcp-exec-cli', key: 'dockerRunMount', notes: 4 },
   { file: 'dbmcp-exec-cli', key: 'ghMerge', notes: 3 },
   { file: 'dbmcp-exec-cli', key: 'dockerRmForce', notes: 1 },
-  { file: 'ade-git-exec', key: 'ApprovalsService.List#worktreeRemove', notes: 1 },
+  { file: 'ade-git-exec', key: 'ApprovalsService.List#forcePush', notes: 1 },
   { file: 'dbmcp-exec', key: 'outsideNotes', notes: 2 },
   { file: 'dbmcp-exec-cli', key: 'outsideShortFlag', notes: 2 },
 ];

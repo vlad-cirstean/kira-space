@@ -4,18 +4,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
@@ -25,16 +22,12 @@ const removeScenario = "ade-worktree-remove"
 
 var rowMask = flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken")
 
-// agentCreate creates name for the task as the agent does, via git worktree add through exec, and
+// agentCreate creates name for the task as the agent does, via state worktree.add, and
 // returns its row.
 func (f *brFixture) agentCreate(t *testing.T, repo, name string) adewire.Branch {
 	t.Helper()
-	f.gitSessions++
-	sess := grantGit(t, f.app, "agent-git-"+strconv.Itoa(f.gitSessions), f.task.ID, filepath.Join(f.app.Work, repo))
-	wt := filepath.Join(ade.WorktreesBase(f.app.Home), repo, ids.New(ids.Worktree))
-	res := await(t, callTool(sess, "exec", map[string]any{"command": "git worktree add " + wt + " -b " + name, "intent": "flow test", "effect": "write"}))
-	if res.IsError {
-		t.Fatalf("git worktree add %s = %s", name, resultText(res))
+	if _, err := f.app.W.AdeBoard.AddWorktree(ctx, agentmcp.SpaceCall{TaskID: f.task.ID}, agentmcp.AddWorktreeArgs{Repo: repo, Branch: name, Base: "main"}); err != nil {
+		t.Fatalf("worktree.add %s: %v", name, err)
 	}
 	return f.branchNamed(t, name)
 }
