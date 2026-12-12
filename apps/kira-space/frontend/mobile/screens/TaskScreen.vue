@@ -52,9 +52,7 @@ const parent = computed(() => {
 const subtasks = computed(() =>
   [...(model.value?.cards.values() ?? [])].filter((c) => c.task.parentId === taskId.value),
 );
-const needs = computed(
-  () => model.value?.needs.items.filter((n) => n.taskId === taskId.value) ?? [],
-);
+const needs = computed(() => model.value?.needs.filter((n) => n.taskId === taskId.value) ?? []);
 const needsAgentInput = computed(
   () =>
     !permissions.value.agentInput &&

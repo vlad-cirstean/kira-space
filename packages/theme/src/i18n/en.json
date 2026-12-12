@@ -8483,16 +8483,10 @@
             "label": "See error"
           }
         },
-        "backgroundRuns": {
-          "label": "{count} background run | {count} background runs"
-        },
         "detail": {
           "setupTook": {
             "label": "Took {duration}"
           }
-        },
-        "interactiveSessions": {
-          "label": "{count} interactive session | {count} interactive sessions"
         },
         "kind": {
           "approval": {
@@ -9712,17 +9706,11 @@
         "filter": {
           "placeholder": "Filter sessions"
         },
-        "interactive": {
-          "label": "Interactive"
-        },
         "resumed": {
           "label": "{name} (resumed)"
         },
         "runningCount": {
           "label": "Running {count}"
-        },
-        "specSession": {
-          "label": "Spec session"
         },
         "stopped": {
           "label": "Finished or stopped"

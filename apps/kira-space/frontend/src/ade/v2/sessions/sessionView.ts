@@ -3,10 +3,10 @@ import { compareNatural } from '@workbench/behaviour/match';
 import { type ActivityKind, activityKind, agentSessionName, shortId } from '../activity';
 import type { Branch, Run, Session, Task, Workflow } from '../wire';
 
-// A session as the Sessions tab and All sessions list show it. Pure: an archived task's session
+// A session as the Sessions tab shows it. Pure: an archived task's session
 // degrades to its ids instead of failing.
 
-type LookupBranch = Pick<Branch, 'name' | 'codeRepoId'> & { worktree?: string };
+type LookupBranch = Pick<Branch, 'name' | 'codeRepoId'>;
 
 export interface SessionLookup {
   task: (id: string) => Task | undefined;
@@ -25,7 +25,6 @@ export interface SessionView {
   repo: string;
   /** Branch name; `''` for a task-level session. */
   branch: string;
-  worktree: string;
   /** The task's Docker host; '' runs on this computer. */
   hostId: string;
   step: string;
@@ -34,8 +33,6 @@ export interface SessionView {
   tabName: string;
   badge: string;
   shortId: string;
-  /** Kind column: `<headless label> · <step>`, `TUI · interactive` or `TUI · spec session`. */
-  allLabel: string;
 }
 
 function stepNameOf(workflow: Workflow | undefined, stepId: string): string {
@@ -71,20 +68,12 @@ export function sessionView(s: Session, look: SessionLookup): SessionView {
     headless,
     repo,
     branch: branchName,
-    worktree: branch?.worktree || s.cwd,
     hostId: task?.hostId ?? '',
     step,
     run,
     tabName,
     badge: headless ? look.headlessLabel : 'TUI',
     shortId: id,
-    allLabel: review
-      ? `TUI · ${reviewAgent}`
-      : headless
-        ? named(look.headlessLabel, step)
-        : s.branchId
-          ? named('TUI', stepName, t('space.ade.sessionList.interactive.label'))
-          : named('TUI', stepName, t('space.ade.sessionList.specSession.label')),
   };
 }
 

@@ -382,48 +382,30 @@ describe('Needs you', () => {
       board,
       sessions: sessions.sessions,
       progress,
-      repoNick: nick,
       nowMs: NOW,
     });
 
-  test('same items (kind, text, action, scope) as the mockup', () => {
-    const key = (kind: string, what: string, action: string, scope: string) =>
-      [kind, what, action, scope].join('|');
-    // Product words differ from the mockup's by style rules: curly quotes, capitalised scope, "Each
-    // repository".
+  test('same items (kind, text, action) as the mockup', () => {
+    const key = (kind: string, what: string, action: string) => [kind, what, action].join('|');
+    // Product words differ from the mockup's by style rules: curly quotes.
     const curly = (s: string) => s.replace(/"([^"]*)"/g, '“$1”');
     const theirs = oracle.needs.items
-      .map((n: MockupComponent) =>
-        key(
-          n.kind,
-          curly(n.what),
-          n.btn,
-          (n.repo ?? '').toLowerCase().replace(/^each repo$/, 'each repository'),
-        ),
-      )
+      .map((n: MockupComponent) => key(n.kind, curly(n.what), n.btn))
       .sort();
     const mine = ours()
-      .items.map((n) => key(n.kind, n.what, n.action, n.scope.toLowerCase()))
+      .map((n) => key(n.kind, n.what, n.action))
       .sort();
     expect(mine).toEqual(theirs);
   });
 
   test('ordered by kind rank as SPEC2 §11 lists them, then oldest first', () => {
-    const items = ours().items;
+    const items = ours();
     const ranks = items.map((n) => NEEDS_RANK.indexOf(n.kind));
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
     const stuck = items.filter((n) => n.kind === 'stuck run');
     expect(stuck.map((n) => n.ageMs)).toEqual(
       [...stuck.map((n) => n.ageMs)].sort((a, b) => (b ?? 0) - (a ?? 0)),
     );
-  });
-
-  test('badge counts the items; footer drops the CI count', () => {
-    const n = ours();
-    expect(n.badge).toBe(oracle.needs.items.length);
-    const singular = (s: string) =>
-      s.replace(/\b1 (background run|interactive session)s\b/g, '1 $1');
-    expect(n.footer).toBe(singular(oracle.needs.load.replace(/ · \d+ waiting on CI/, '')));
   });
 });
 
@@ -518,9 +500,8 @@ describe('Needs you extras (R16)', () => {
       board: { tasks: [t], branches: [b] },
       sessions: [],
       progress: new Map([['t', p]]),
-      repoNick: (id) => id,
       nowMs: 10_000,
-    }).items.filter((n) => n.kind === 'stuck run');
+    }).filter((n) => n.kind === 'stuck run');
   };
 
   test('a stuck script run is retried, carries its run id and note, and ages from its finish', () => {

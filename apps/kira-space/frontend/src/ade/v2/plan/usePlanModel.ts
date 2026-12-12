@@ -22,7 +22,7 @@ import { isDraft } from '../board/branchGraph';
 import { buildCalendar, type Calendar } from '../board/calendar';
 import { isWorkKind } from '../board/kind';
 import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
-import { type AskItem, buildNeedsYou, isAsk, type NeedsYou } from '../board/needsYou';
+import { type AskItem, buildNeedsYou, isAsk, type NeedsItem } from '../board/needsYou';
 import {
   type BranchProgress,
   type BranchSegState,
@@ -161,7 +161,7 @@ function pushTo<K, V>(m: Map<K, V[]>, key: K, v: V): void {
 function buildIndex(
   board: Board,
   history: readonly HistoryEntry[],
-  needs: NeedsYou,
+  needs: readonly NeedsItem[],
   sessions: readonly Session[],
 ): CtxIndex {
   const subtasksOf = new Map<string, Task[]>();
@@ -170,7 +170,7 @@ function buildIndex(
   for (const h of history) if (h.parentId) pushTo(archivedSubtasks, h.parentId, h.taskId);
   const askByBranch = new Map<string, AskItem>();
   const askByTask = new Map<string, AskItem>();
-  for (const n of needs.items) {
+  for (const n of needs) {
     if (!isAsk(n)) continue;
     if (n.branchId && !askByBranch.has(n.branchId)) askByBranch.set(n.branchId, n);
     if (n.taskId && !askByTask.has(n.taskId)) askByTask.set(n.taskId, n);
@@ -461,7 +461,6 @@ function buildPlanModel() {
       board: b,
       sessions: sessions.value,
       progress: progress.value,
-      repoNick: repoLabel,
       nowMs: now.value.getTime(),
     });
   });

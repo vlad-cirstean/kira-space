@@ -3,7 +3,6 @@ import { formatDuration } from '@workbench/behaviour/format';
 import { reviewPhaseLabel } from '../runState';
 import type { Board, Branch, Run, Session } from '../wire';
 import type { StepProgress, TaskProgress } from './progress';
-import { runsOnLabel } from './workflowForm';
 
 // Needs-you list. No CI item: there is no CI badge.
 
@@ -80,33 +79,17 @@ export function needsActionLabel(action: NeedsItem['action']): string {
   return t(ACTION_LABEL[action]);
 }
 
-const TONE: Record<NeedsKind, 'red' | 'amber' | 'grey'> = {
-  'stuck run': 'red',
-  failed: 'red',
-  rebase: 'red',
-  question: 'amber',
-  approval: 'amber',
-  review: 'amber',
-  'setup failed': 'red',
-  'stale merge': 'grey',
-};
-
 export interface NeedsItem {
   id: string;
   kind: NeedsKind;
-  tone: 'red' | 'amber' | 'grey';
   action: NeedsAction;
   taskId: string;
   /** `''` for a task-level item (spec session, failed step). */
   branchId: string;
   stepId: string;
   sessionId: string;
-  /** `stale merge`: the integration branch it is stale in. */
-  target: string;
   /** `Retry`: the latest failed or stuck runs to re-run. */
   runIds: string[];
-  /** Repo nickname, `spec`, or the step's `runs_on`. */
-  scope: string;
   what: string;
   /** Extra fact, e.g. `took 1m 12s`; `''` when none. */
   detail: string;
@@ -126,20 +109,10 @@ export function isAsk(n: NeedsItem): n is AskItem {
   return (ASK_KINDS as readonly NeedsKind[]).includes(n.kind);
 }
 
-export interface NeedsYou {
-  items: NeedsItem[];
-  empty: boolean;
-  badge: number;
-  backgroundRuns: number;
-  interactiveSessions: number;
-  footer: string;
-}
-
 export interface NeedsYouInput {
   board: Pick<Board, 'tasks' | 'branches'>;
   sessions: readonly Session[];
   progress: ReadonlyMap<string, TaskProgress>;
-  repoNick: (codeRepoId: string) => string;
   nowMs: number;
 }
 
@@ -148,14 +121,11 @@ type Extra = Partial<NeedsItem> & Pick<NeedsItem, 'id' | 'taskId' | 'what'>;
 function item(kind: NeedsKind, o: Extra): NeedsItem {
   return {
     kind,
-    tone: TONE[kind],
     action: ACTION[kind],
     branchId: '',
     stepId: '',
     sessionId: '',
-    target: '',
     runIds: [],
-    scope: '',
     detail: '',
     ageMs: null,
     ...o,
@@ -164,7 +134,6 @@ function item(kind: NeedsKind, o: Extra): NeedsItem {
 
 interface Ctx {
   i: NeedsYouInput;
-  nick(branchId: string): string;
   nameOf(branchId: string): string;
   age(at: number | null | undefined): number | null;
   sessionsById: ReadonlyMap<string, Session>;
@@ -189,7 +158,6 @@ function reviewItems(c: Ctx, taskId: string, step: StepProgress): NeedsItem[] {
         taskId,
         branchId: r.branchId,
         stepId: step.id,
-        scope: c.nick(r.branchId),
         what: t('space.ade.needs.what.review.label', {
           name: step.name,
           branch: c.nameOf(r.branchId),
@@ -220,7 +188,6 @@ function currentStepItems(c: Ctx, task: Board['tasks'][number], step: StepProgre
         // A script run has no session to take over: retried; a restart-stopped one resumes.
         action: r.resumable ? 'Resume' : r.sessionId ? 'Take over' : 'Retry',
         runIds: r.runId ? [r.runId] : [],
-        scope: c.nick(r.branchId),
         what: t('space.ade.needs.what.stuck.label', {
           name: step.name,
           branch: c.nameOf(r.branchId),
@@ -230,7 +197,7 @@ function currentStepItems(c: Ctx, task: Board['tasks'][number], step: StepProgre
       }),
     );
   }
-  const base = { taskId: task.id, stepId: step.id, scope: runsOnLabel(step.runsOn) };
+  const base = { taskId: task.id, stepId: step.id };
   if (step.state === 'failed') {
     const failed = step.runs.filter((x) => x.state === 'failed' || x.state === 'stuck');
     out.push(
@@ -273,7 +240,6 @@ function questionItems(c: Ctx): NeedsItem[] {
         taskId: s.taskId,
         branchId: s.branchId,
         sessionId: s.id,
-        scope: s.branchId ? c.nick(s.branchId) : t('space.ade.needs.scope.spec.label'),
         what: s.branchId
           ? t('space.ade.needs.what.question.label', { branch: c.nameOf(s.branchId) })
           : t('space.ade.needs.what.questionSpec.label'),
@@ -308,7 +274,6 @@ function rebaseItem(c: Ctx, b: Branch, run: Run | undefined): NeedsItem | null {
     id: `rebase:${b.id}`,
     taskId: b.taskId,
     branchId: b.id,
-    scope: c.nick(b.id),
     what: t(what, { branch: c.nameOf(b.id) }),
     detail: run?.outcome?.reason ?? '',
     ageMs: c.age(run?.finishedAt),
@@ -327,7 +292,6 @@ function branchItems(c: Ctx): NeedsItem[] {
           id: `setup:${b.id}`,
           taskId: b.taskId,
           branchId: b.id,
-          scope: c.nick(b.id),
           what: t('space.ade.needs.what.setupFailed.label', { branch: c.nameOf(b.id) }),
           detail:
             b.setup.note ||
@@ -344,10 +308,8 @@ function branchItems(c: Ctx): NeedsItem[] {
       out.push(
         item('stale merge', {
           id: `stale:${b.id}:${g.target}`,
-          target: g.target,
           taskId: b.taskId,
           branchId: b.id,
-          scope: c.nick(b.id),
           what: t('space.ade.needs.what.staleMerge.label', {
             branch: c.nameOf(b.id),
             target: g.target,
@@ -359,14 +321,10 @@ function branchItems(c: Ctx): NeedsItem[] {
   return out;
 }
 
-export function buildNeedsYou(i: NeedsYouInput): NeedsYou {
+export function buildNeedsYou(i: NeedsYouInput): NeedsItem[] {
   const branches = new Map(i.board.branches.map((b) => [b.id, b]));
   const c: Ctx = {
     i,
-    nick: (id) =>
-      id
-        ? i.repoNick(branches.get(id)?.codeRepoId ?? '')
-        : t('space.ade.stepBlock.taskFolder.label'),
     nameOf: (id) =>
       id
         ? branches.get(id)?.name || t('common.newBranch.label')
@@ -375,21 +333,7 @@ export function buildNeedsYou(i: NeedsYouInput): NeedsYou {
     sessionsById: new Map(i.sessions.map((s) => [s.id, s])),
   };
   const rank = (k: NeedsKind): number => NEEDS_RANK.indexOf(k);
-  const items = [...stepItems(c), ...questionItems(c), ...branchItems(c)].sort(
+  return [...stepItems(c), ...questionItems(c), ...branchItems(c)].sort(
     (a, b) => rank(a.kind) - rank(b.kind) || (b.ageMs ?? -1) - (a.ageMs ?? -1),
   );
-  const running = i.sessions.filter((s) => s.state === 'running');
-  const backgroundRuns = running.filter((s) => s.mode === 'headless').length;
-  const interactiveSessions = running.filter((s) => s.mode === 'tui').length;
-  return {
-    items,
-    empty: items.length === 0,
-    badge: items.length,
-    backgroundRuns,
-    interactiveSessions,
-    footer: t('common.dotPair.label', {
-      first: t('space.ade.needs.backgroundRuns.label', { count: backgroundRuns }),
-      second: t('space.ade.needs.interactiveSessions.label', { count: interactiveSessions }),
-    }),
-  };
 }

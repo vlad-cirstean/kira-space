@@ -182,7 +182,6 @@ export const usePhoneBoard = createSharedComposable(() => {
       board: b,
       sessions: sessions.value,
       progress,
-      repoNick: repoLabel,
       nowMs: nowMs.value,
     });
 
@@ -204,7 +203,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         status,
         blocked,
         blocks,
-        attention: needs.items.find((n) => n.taskId === task.id)?.what ?? '',
+        attention: needs.find((n) => n.taskId === task.id)?.what ?? '',
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
         action:
           taskCell({
