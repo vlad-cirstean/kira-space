@@ -22,7 +22,7 @@ func (f *adeFixture) orchestratorTask(t *testing.T, title string) adewire.Task {
 }
 
 // TestAdeTimelineActions drives the state timeline actions from a task's TUI orchestrator: the
-// list, an enter, a finish, a goto with a reason, a status and a note.
+// list, an enter, a finish, a goto with a reason, a status and a note; a step run adds substeps.
 func TestAdeTimelineActions(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	task := f.orchestratorTask(t, "Real timeline")
@@ -59,6 +59,23 @@ func TestAdeTimelineActions(t *testing.T) {
 	}
 	if !slices.ContainsFunc(hs.Handovers, func(h adewire.Handover) bool { return strings.Contains(h.Body, "timeline row ok") }) {
 		t.Errorf("handovers %+v lack the note", hs.Handovers)
+	}
+	// A step agent keeps substeps of its own step through the same call.
+	f.saveWorkflow(t, "subflow", "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n"+
+		"    prompt: Call state once with action steps.set and args {steps: [{name: unit tests, state: done}, "+
+		"{name: lint, state: skipped, reason: no linter in this repo}]}. Then call state with action step.finish and args status done.\n")
+	subTask := f.createTask(t, "subflow")
+	if run := f.startRun(t, subTask, "feat/real-substeps"); run.State != "done" {
+		t.Fatalf("substeps run = %+v, want done; log:\n%s", run, tail(f.runLog(t, run.ID), 1500))
+	}
+	var one adewire.TimelineStep
+	for _, s := range f.timelineOf(t, subTask.ID).Steps {
+		if s.Name == "one" {
+			one = s
+		}
+	}
+	if len(one.Steps) != 2 || one.Steps[0].Mark != adewire.MarkDone || one.Steps[1].Mark != adewire.MarkSkipped || one.Steps[1].Reason == "" {
+		t.Errorf("substeps of one = %+v, want unit tests done and lint skipped with a reason", one.Steps)
 	}
 	f.requireCostUnder(t)
 }

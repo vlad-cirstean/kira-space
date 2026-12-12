@@ -1,3 +1,4 @@
+import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { expect, test } from './fixtures';
 import { adeBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
@@ -14,6 +15,8 @@ interface TimelineFx {
   events: { id: string; taskId: string; kind: string; offRoute?: boolean; deliveredAt?: number }[];
   steps: { name: string }[];
   stepsText: string;
+  closed?: number;
+  total?: number;
   statusId: string;
   needsYou: boolean;
 }
@@ -27,44 +30,31 @@ function timelineSnapshot(edit: (tl: TimelineFx) => void = () => {}): ControlSna
   return { channel: IPC.adeTaskTimeline, response: tl };
 }
 
-interface Line {
-  mark: string;
-  n: string;
-  name: string;
-  repeats: string;
-  onFail: string;
-}
-
-/** One `FormatSteps` line: `[x] 1 Plan  x2  (if fails: Build)`. */
-function parseLine(line: string): Line {
-  const m = /^(\[.\]) (\d+) (.+?)(?: {2}x(\d+))?(?: {2}\(if fails: (.+)\))?$/.exec(line);
-  if (!m) throw new Error(`unparsable step line: ${line}`);
-  return {
-    mark: m[1] ?? '',
-    n: m[2] ?? '',
-    name: m[3] ?? '',
-    repeats: m[4] ?? '1',
-    onFail: m[5] ?? '',
-  };
-}
-
 test('contract: the rail shows the canonical step text, item by item', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [timelineSnapshot()]);
   await openTask(page, TASK);
   const items = page.locator(t('ade-step-rail-item'));
-  const lines = fx().stepsText.split('\n').map(parseLine);
+  const { lines } = parseStepsText(fx().stepsText);
   await expect(items).toHaveCount(lines.length);
-  const rendered = await items.evaluateAll((els) =>
-    els.map((el) => ({
-      mark: el.getAttribute('data-mark') ?? '',
-      n: el.getAttribute('data-n') ?? '',
-      name: el.querySelector('.truncate')?.textContent?.trim() ?? '',
-      // the text prints a count only above one
-      repeats: String(Math.max(1, Number(el.getAttribute('data-repeats')))),
-      onFail: el.getAttribute('data-on-fail') ?? '',
-    })),
-  );
-  expect(rendered).toEqual(lines);
+  expect(await renderedSteps(items)).toEqual(lines);
+  await expect(page.locator(t('ade-step-rail-total'))).toHaveCount(0);
+});
+
+test('contract: substeps render nested, with progress, reasons and the total', async ({
+  relaunch,
+}) => {
+  const sub = contract<TimelineFx>('ade-timeline', 'Substeps#timeline');
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => Object.assign(tl, { ...sub, events: tl.events })),
+  ]);
+  await openTask(page, TASK);
+  const items = page.locator(t('ade-step-rail-item'));
+  const { lines, total } = parseStepsText(sub.stepsText);
+  await expect(items).toHaveCount(lines.length);
+  expect(await renderedSteps(items)).toEqual(lines);
+  await expect(page.locator(t('ade-step-rail-total'))).toHaveText(`Substeps ${total}`);
+  // A partial mark shows its label for screen readers.
+  await expect(page.locator('[data-mark="[~]"]').first()).toContainText('Step partly done');
 });
 
 test('the rail sits above the fields on the Main tab', async ({ relaunch }) => {

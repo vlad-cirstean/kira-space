@@ -1,3 +1,4 @@
+import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import { openTaskByRoute } from './support/taskRoute';
@@ -21,16 +22,26 @@ test('contract: the task screen lists the steps in order, the timeline on top', 
   server,
 }) => {
   await openTaskByRoute(page, server.url, FIX);
-  const lines = contract<{ stepsText: string }>('ade-timeline', 'TaskTimeline').stepsText.split(
-    '\n',
+  const { lines } = parseStepsText(
+    contract<{ stepsText: string }>('ade-timeline', 'TaskTimeline').stepsText,
   );
   const items = page.locator(`${t('task-timeline')} ${t('ade-step-rail-item')}`);
   await expect(items).toHaveCount(lines.length);
-  const marks = await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-mark')));
-  expect(marks).toEqual(lines.map((l) => l.slice(0, 3)));
+  expect(await renderedSteps(items)).toEqual(lines);
   const above = await page.locator(t('task-timeline')).boundingBox();
   const facts = await page.locator(t('task-head')).boundingBox();
   expect(above && facts && above.y > facts.y).toBe(true);
+});
+
+test('contract: the task screen nests substeps and shows the total', async ({ page, server }) => {
+  const sub = contract<{ stepsText: string }>('ade-timeline', 'Substeps#timeline');
+  server.state.replies.timeline = sub;
+  await openTaskByRoute(page, server.url, FIX);
+  const { lines, total } = parseStepsText(sub.stepsText);
+  const items = page.locator(`${t('task-timeline')} ${t('ade-step-rail-item')}`);
+  await expect(items).toHaveCount(lines.length);
+  expect(await renderedSteps(items)).toEqual(lines);
+  await expect(page.locator(t('ade-step-rail-total'))).toHaveText(`Substeps ${total}`);
 });
 
 test('contract: an off route event shows its badge text and no reason', async ({
