@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../ui/fixtures';
+import { expect, type Relaunch, test } from '../../ui/fixtures';
 import { openProofWindow } from '../../ui/studio/support/proof';
+import type { ControlSnapshot } from '../../ui/support/types';
 import {
   STORY,
   STORY_LAUNCH,
@@ -17,15 +18,16 @@ const ready = (page: Page) =>
   });
 const tab = (page: Page, title: string) => page.locator(t('tab'), { hasText: title });
 
-test('build proof window', async ({ relaunch, uiServer, consoleErrors }) => {
-  const { window: win } = await relaunch({
-    ...STORY_LAUNCH,
-    control: storyProof(),
-    timezoneId: 'UTC',
-  });
-  await openProofWindow(win, uiServer.url);
+async function openProof(relaunch: Relaunch, url: string, control: ControlSnapshot[]) {
+  const { window: win } = await relaunch({ ...STORY_LAUNCH, control, timezoneId: 'UTC' });
+  await openProofWindow(win, url);
   await ready(win);
   await expect(win.locator(t('ade-task-band'))).toBeVisible();
+  return win;
+}
+
+test('build proof window', async ({ relaunch, uiServer, consoleErrors }) => {
+  const win = await openProof(relaunch, uiServer.url, storyProof());
   await expect(win.locator(t('proof-step-result'))).toContainText('10482');
   await shoot(win, 'build-proof-window', consoleErrors);
 
@@ -41,14 +43,7 @@ test('build proof window', async ({ relaunch, uiServer, consoleErrors }) => {
 });
 
 test('build proof compare', async ({ relaunch, uiServer, consoleErrors }) => {
-  const { window: win } = await relaunch({
-    ...STORY_LAUNCH,
-    control: storyProof(true),
-    timezoneId: 'UTC',
-  });
-  await openProofWindow(win, uiServer.url);
-  await ready(win);
-  await expect(win.locator(t('ade-task-band'))).toBeVisible();
+  const win = await openProof(relaunch, uiServer.url, storyProof(true));
   await expect(win.locator(t('proof-change-step-2'))).toHaveAttribute('data-diff', 'changed');
   await win.locator(t('proof-view-compare')).click();
   await tab(win, 'Exports per day').click();
