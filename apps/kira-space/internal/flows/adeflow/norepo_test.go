@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -56,11 +58,12 @@ func TestRepolessWorkflow(t *testing.T) {
 		// The agent holds MCP calls until the "started" snapshot, else repo.declare races it.
 		hold := filepath.Join(t.TempDir(), "hold")
 		t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+		// The agent ends its run only after the orchestrator's worktree.add below.
+		hold2 := filepath.Join(t.TempDir(), "hold2")
+		t.Cleanup(func() { _ = os.WriteFile(hold2, nil, 0o644) })
 		f := newNRFixture(t, nil, outsideOneYML+agentStep("two", ""))
-		// The agent makes the branch with state worktree.add on the declared repo.
-		add := stateCall("worktree.add", map[string]any{"repo": "api", "branch": "feat/agent", "base": "main"})
 		claude(f.app, map[string][]fakeagent.Action{
-			"tasks": {{WaitBefore: hold, MCP: []fakeagent.MCPCall{pick, add}, Name: "done"}},
+			"tasks": {{WaitBefore: hold, MCP: []fakeagent.MCPCall{pick}, WaitFile: hold2, Name: "done"}},
 			"api":   {{Name: "done"}},
 		})
 		if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.task.ID, BranchNames: map[string]string{}}); err != nil {
@@ -87,6 +90,21 @@ func TestRepolessWorkflow(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		testx.WaitUntil(t, waitFor, func() bool {
+			for _, b := range board(t, f.app).Branches {
+				if b.TaskID == f.task.ID && b.CodeRepoID == f.api {
+					return true
+				}
+			}
+			return false
+		})
+		add := agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/agent", Base: "main"}
+		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, agentmcp.SpaceCall{TaskID: f.task.ID}, add); err != nil {
+			t.Fatalf("worktree.add: %v", err)
+		}
+		if err := os.WriteFile(hold2, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
 		waitRun(t, f.app, f.task.ID, "one", "done")
 		two := waitRun(t, f.app, f.task.ID, "two", "done")
 		br := branchOf(t, board(t, f.app), f.task.ID, f.api)

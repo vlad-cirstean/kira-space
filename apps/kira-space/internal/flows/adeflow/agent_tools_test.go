@@ -59,6 +59,7 @@ func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 		stateCall("repo.declare", map[string]any{"repos": []any{"no-such-repo"}}),      // 1 invalid: unknown repo
 		stateCall("worktree.remove", map[string]any{"repo": "api"}),                    // 1 invalid: no branch
 		stateCall("operation.cancel", map[string]any{}),                                // 1 invalid: no opId
+		stateCall("worktree.add", map[string]any{"branch": "feat/x", "base": "main"}),  // 1 invalid: orchestrator only
 		stateCall("repo.declare", map[string]any{"repos": []any{"api"}}),               // 2 done: the task's own repo
 		stateCall("step.finish", map[string]any{"status": "bogus"}),                    // 1 invalid
 		stateCall("step.finish", map[string]any{"status": "done"}),                     // 2 done
@@ -87,7 +88,7 @@ func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 		t.Fatalf("step.finish events = %d, want the one run finish logged", finishes)
 	}
 
-	for _, name := range []string{"mcp-repo.declare-1.json", "mcp-worktree.remove-1.json", "mcp-operation.cancel-1.json", "mcp-step.finish-1.json"} {
+	for _, name := range []string{"mcp-repo.declare-1.json", "mcp-worktree.remove-1.json", "mcp-operation.cancel-1.json", "mcp-worktree.add-1.json", "mcp-step.finish-1.json"} {
 		reply, errText := stateReply(t, app, name)
 		if errText != "" {
 			t.Errorf("%s: MCP error %q, want an invalid item: a bad call is never an error", name, errText)
@@ -97,6 +98,9 @@ func TestStateToolInvalidInputAndAfterFinish(t *testing.T) {
 		if it["status"] != "invalid" || it["fix"] == nil || it["fix"] == "" {
 			t.Errorf("%s item = %v, want invalid with a fix", name, it)
 		}
+	}
+	if reply, _ := stateReply(t, app, "mcp-worktree.add-1.json"); !strings.Contains(fmt.Sprint(replyItem(t, reply)["message"]), "for the orchestrator") {
+		t.Errorf("worktree.add reply = %v, want the orchestrator-only refusal", reply)
 	}
 	if reply, _ := stateReply(t, app, "mcp-step.finish-1.json"); !strings.Contains(fmt.Sprint(replyItem(t, reply)["message"]), "must be one of") {
 		t.Errorf("bogus status message = %v, want the allowed values", reply)
