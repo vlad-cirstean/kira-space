@@ -23,7 +23,7 @@ import AdeStatusPicker from './AdeStatusPicker.vue';
 import AdeWorkflowBlock from './AdeWorkflowBlock.vue';
 import { useEstimateWrite } from './useEstimateWrite';
 
-// Main tab: the step rail, the editable fields, the children, the branches, then the workflow.
+// Main tab: the step rail, the editable fields, then the branches and the workflow.
 const props = defineProps<{ card: CardModel }>();
 
 const update = useUpdateTask();
