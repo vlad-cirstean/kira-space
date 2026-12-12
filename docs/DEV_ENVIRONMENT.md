@@ -52,8 +52,9 @@ hands it off to the user's own machine/VM. Never ask the user to run a command i
   it runs with `--fallback <dir>`: last-good copy, else placeholder, exit 0. Under `CI=true` it
   exits 1 when a shot still has no image: a placeholder there hid a capture failure before.
 - The `screenshots` project runs 3 workers, files and tests in parallel. Each id writes its own
-  files; output is byte-identical to a serial run. 38 shots: about 65 s wall locally. Drop to 2
+  files; output is byte-identical to a serial run. 57 shots: about 2.1 min wall locally. Drop to 2
   workers if CI flakes, and record it.
+- PR CI's `visual` job also runs the `screenshots` project, so a failing shot blocks the PR before Pages.
 - Install Keychain dialog image (`site/src/assets/install/keychain-access.webp`) is user-supplied
   WebP, committed. Missing file fails every site build. Folder prompt is prose only, no image.
   `KIRA_SITE_SHOTS=placeholder` does not lift this.
