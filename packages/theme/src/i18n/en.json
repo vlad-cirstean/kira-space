@@ -10101,26 +10101,8 @@
           }
         },
         "mark": {
-          "added": {
-            "status": "Step added"
-          },
-          "current": {
-            "status": "Current step"
-          },
-          "done": {
-            "status": "Step done"
-          },
-          "failed": {
-            "status": "Step failed"
-          },
           "partial": {
-            "status": "Step partly done"
-          },
-          "pending": {
-            "status": "Step pending"
-          },
-          "skipped": {
-            "status": "Step skipped"
+            "status": "Partly done"
           }
         },
         "noReason": {

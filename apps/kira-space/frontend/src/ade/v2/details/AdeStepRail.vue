@@ -1,42 +1,56 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import SectionHeading from '@theme/components/SectionHeading.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Badge } from '@theme/components/ui/badge';
+import { Progress } from '@theme/components/ui/progress';
 import { t } from '@theme/i18n';
+import { rowMeta } from '@theme/lib/rowVariants';
 import type { TimelineStep } from '../wire';
 import { STEP_MARKS } from './stepMarks';
 
-// Read-only step rail; props only, so the phone shares it. A step's substeps render through this
-// component again, one level down, always vertical.
+// Read-only step rail; props only, so the phone shares it. Depth 0 renders the header; a step's
+// substeps render through this component again, nested in the parent row's name column.
 const props = withDefaults(
   defineProps<{
     steps: readonly TimelineStep[];
-    orientation?: 'horizontal' | 'vertical';
     depth?: number;
     path?: string;
     total?: { closed: number; total: number };
   }>(),
-  { orientation: 'horizontal', depth: 0, path: '', total: undefined },
+  { depth: 0, path: '', total: undefined },
 );
 
 const pathOf = (i: number): string => (props.path ? `${props.path}.${i + 1}` : String(i + 1));
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-1">
+  <div :class="depth === 0 ? 'flex max-w-2xl min-w-0 flex-col gap-1' : 'contents'">
+    <SectionHeading v-if="depth === 0" flush :label="t('space.ade.workflows.tabs.steps.label')">
+      <template v-if="(total && total.total > 0) || $slots.actions">
+        <template v-if="total && total.total > 0">
+          <span class="text-kira-sm tabular-nums" data-testid="ade-step-rail-total">{{
+            t('space.ade.timeline.total.label', total)
+          }}</span>
+          <Progress class="w-24" :model-value="(total.closed / total.total) * 100" />
+        </template>
+        <slot name="actions" />
+      </template>
+    </SectionHeading>
     <ol
-      class="m-0 flex list-none p-0 text-kira-sm"
-      :class="[
-        orientation === 'horizontal' ? 'flex-wrap items-start gap-x-4 gap-y-1' : 'flex-col gap-1.5',
-        depth > 0 ? 'pl-4' : '',
-      ]"
+      class="m-0 flex list-none flex-col p-0"
+      :class="depth === 0 ? 'gap-0.5' : 'col-span-2 col-start-3 mt-0.5 border-l border-border pl-2'"
       :aria-label="t('space.ade.workflows.tabs.steps.label')"
       :data-testid="depth === 0 ? 'ade-step-rail' : 'ade-step-rail-sub'"
     >
       <li
         v-for="(s, i) in steps"
         :key="s.name"
-        class="flex min-w-0 flex-col"
+        class="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-start gap-x-1.5 rounded-kira-sm"
+        :class="[
+          depth === 0 ? 'px-1.5 py-1' : 'px-1 py-0.5 text-kira-sm',
+          s.mark === 'current' ? 'bg-field' : '',
+        ]"
         :aria-current="s.mark === 'current' ? 'step' : undefined"
         data-testid="ade-step-rail-item"
         :data-depth="depth"
@@ -48,14 +62,17 @@ const pathOf = (i: number): string => (props.path ? `${props.path}.${i + 1}` : S
         :data-reason="s.reason ?? ''"
         :data-progress="s.steps?.length ? `${s.closed}/${s.steps.length}` : ''"
       >
-        <span class="flex min-w-0 items-center gap-1" :class="STEP_MARKS[s.mark].tone">
-          <CodiconIcon :name="STEP_MARKS[s.mark].icon" :size="13" />
-          <span class="sr-only">{{ t(STEP_MARKS[s.mark].label) }}</span>
-          <span class="text-muted-foreground">{{ i + 1 }}</span>
-          <TextTooltip :text="orientation === 'horizontal' ? (s.goal ?? '') : ''">
+        <span class="flex h-lh items-center" :class="STEP_MARKS[s.mark].tone">
+          <CodiconIcon :name="STEP_MARKS[s.mark].icon" :size="depth === 0 ? 13 : 12" />
+        </span>
+        <span class="text-right" :class="rowMeta">{{ i + 1 }}</span>
+        <span class="flex min-w-0 flex-wrap items-center gap-1.5 break-words">
+          <TextTooltip :text="s.goal ?? ''">
             <span
-              class="truncate"
-              :class="s.mark === 'current' ? 'font-medium' : ''"
+              :class="[
+                depth === 0 ? 'font-medium' : '',
+                STEP_MARKS[s.mark].dim ? 'text-muted-foreground' : 'text-fg',
+              ]"
               data-testid="ade-step-rail-name"
               >{{
                 s.name
@@ -65,34 +82,42 @@ const pathOf = (i: number): string => (props.path ? `${props.path}.${i + 1}` : S
           <Badge v-if="s.repeats > 1">{{
             t('space.ade.timeline.repeats.label', { count: s.repeats })
           }}</Badge>
-          <Badge v-if="s.mark === 'added'">{{ t('common.added.status') }}</Badge>
-          <span v-if="s.steps?.length" class="text-muted-foreground">{{
-            t('space.ade.timeline.progress.label', { closed: s.closed, total: s.steps.length })
-          }}</span>
         </span>
-        <span v-if="s.onFail" class="text-muted-foreground">{{
-          t('space.ade.timeline.onFail.label', { step: s.onFail })
-        }}</span>
-        <span v-if="s.reason" class="text-muted-foreground">{{ s.reason }}</span>
-        <span v-if="orientation === 'vertical' && s.goal" class="text-muted-foreground">{{
-          s.goal
-        }}</span>
-        <AdeStepRail
-          v-if="s.steps?.length"
-          :steps="s.steps"
-          orientation="vertical"
-          :depth="depth + 1"
-          :path="pathOf(i)"
-        />
+        <span
+          class="text-kira-sm whitespace-nowrap"
+          :class="STEP_MARKS[s.mark].tone"
+          data-testid="ade-step-rail-state"
+          >{{ t(STEP_MARKS[s.mark].label)
+          }}<span v-if="s.steps?.length" class="tabular-nums">
+            ·
+            {{
+              t('space.ade.timeline.progress.label', { closed: s.closed, total: s.steps.length })
+            }}</span
+          ></span
+        >
+        <span
+          v-if="s.onFail"
+          class="col-span-2 col-start-3 text-kira-sm text-muted-foreground break-words"
+          >{{
+            t('space.ade.timeline.onFail.label', { step: s.onFail })
+          }}</span
+        >
+        <span
+          v-if="s.reason"
+          class="col-span-2 col-start-3 text-kira-sm text-muted-foreground break-words"
+          >{{
+            s.reason
+          }}</span
+        >
+        <span
+          v-if="s.mark === 'current' && s.goal"
+          class="col-span-2 col-start-3 text-kira-sm text-muted-foreground break-words"
+          >{{
+            s.goal
+          }}</span
+        >
+        <AdeStepRail v-if="s.steps?.length" :steps="s.steps" :depth="depth + 1" :path="pathOf(i)" />
       </li>
     </ol>
-    <span
-      v-if="total && total.total > 0"
-      class="text-kira-sm text-muted-foreground"
-      data-testid="ade-step-rail-total"
-      >{{
-        t('space.ade.timeline.total.label', total)
-      }}</span
-    >
   </div>
 </template>

@@ -54,17 +54,17 @@ function seen(itemKeys: string[]): void {
 
 <template>
   <div class="flex flex-col gap-1.5 px-1.5" data-testid="ade-main-timeline">
-    <div class="flex flex-wrap items-center gap-2">
-      <AdeStepRail
-        v-if="data?.steps.length"
-        :steps="data.steps"
-        :total="{ closed: data.closed, total: data.total }"
-        class="min-w-0 flex-1"
-      />
-      <Badge v-if="data?.needsYou" variant="warn" data-testid="ade-needs-you">{{
-        t('common.needsYou.status')
-      }}</Badge>
-    </div>
+    <AdeStepRail
+      v-if="data && (data.steps.length || data.needsYou)"
+      :steps="data.steps"
+      :total="{ closed: data.closed, total: data.total }"
+    >
+      <template #actions>
+        <Badge v-if="data.needsYou" variant="warn" data-testid="ade-needs-you">{{
+          t('common.needsYou.status')
+        }}</Badge>
+      </template>
+    </AdeStepRail>
     <SectionHeading v-if="entries.length" flush :label="t('common.timeline.label')">
       <Button
         v-if="updates.length"

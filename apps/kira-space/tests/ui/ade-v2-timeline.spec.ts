@@ -54,7 +54,7 @@ test('contract: substeps render nested, with progress, reasons and the total', a
   expect(await renderedSteps(items)).toEqual(lines);
   await expect(page.locator(t('ade-step-rail-total'))).toHaveText(`Substeps ${total}`);
   // A partial mark shows its label for screen readers.
-  await expect(page.locator('[data-mark="[~]"]').first()).toContainText('Step partly done');
+  await expect(page.locator('[data-mark="[~]"]').first()).toContainText('Partly done');
 });
 
 test('the rail sits above the fields on the Main tab', async ({ relaunch }) => {

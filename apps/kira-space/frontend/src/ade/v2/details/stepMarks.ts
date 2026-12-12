@@ -1,51 +1,58 @@
 import type { MessageKey } from '@theme/i18n';
 import type { StepMark } from '../wire';
 
-// `text` is the canonical bracket mark of the step list text.
+// `text` is the canonical bracket mark of the step list text; `label` is the visible state word.
 export const STEP_MARKS: Record<
   StepMark,
-  { text: string; icon: string; tone: string; label: MessageKey }
+  { text: string; icon: string; tone: string; label: MessageKey; dim: boolean }
 > = {
   current: {
     text: '[>]',
     icon: 'arrow-right',
     tone: 'text-info',
-    label: 'space.ade.timeline.mark.current.status',
+    label: 'common.picker.current.label',
+    dim: false,
   },
   done: {
     text: '[x]',
     icon: 'check',
     tone: 'text-ok',
-    label: 'space.ade.timeline.mark.done.status',
+    label: 'common.done.status',
+    dim: false,
   },
   partial: {
     text: '[~]',
     icon: 'pie-chart',
-    tone: 'text-info',
+    tone: 'text-warn',
     label: 'space.ade.timeline.mark.partial.status',
+    dim: false,
   },
   failed: {
     text: '[!]',
     icon: 'error',
     tone: 'text-error',
-    label: 'space.ade.timeline.mark.failed.status',
+    label: 'common.state.failed.status',
+    dim: false,
   },
   skipped: {
     text: '[-]',
     icon: 'circle-slash',
     tone: 'text-muted-foreground',
-    label: 'space.ade.timeline.mark.skipped.status',
+    label: 'common.skipped.status',
+    dim: true,
   },
   added: {
     text: '[+]',
     icon: 'add',
     tone: 'text-info',
-    label: 'space.ade.timeline.mark.added.status',
+    label: 'common.added.status',
+    dim: false,
   },
   pending: {
     text: '[ ]',
     icon: 'circle-outline',
     tone: 'text-muted-foreground',
-    label: 'space.ade.timeline.mark.pending.status',
+    label: 'common.state.pending.status',
+    dim: true,
   },
 };

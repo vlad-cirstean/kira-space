@@ -22,18 +22,21 @@ function statusName(id: string): string {
 </script>
 
 <template>
-  <div v-if="data && (data.steps.length || data.events.length)" data-testid="task-timeline">
-    <SectionHeading :label="t('common.timeline.label')" />
+  <div
+    v-if="data && (data.steps.length || data.events.length || data.needsYou)"
+    data-testid="task-timeline"
+  >
+    <div v-if="data.steps.length || data.needsYou" class="px-3 py-2">
+      <AdeStepRail :steps="data.steps" :total="{ closed: data.closed, total: data.total }">
+        <template #actions>
+          <Badge v-if="data.needsYou" variant="warn" data-testid="task-needs-you">{{
+            t('common.needsYou.status')
+          }}</Badge>
+        </template>
+      </AdeStepRail>
+    </div>
     <div class="flex flex-col gap-2 px-3 py-2">
-      <Badge v-if="data.needsYou" variant="warn" class="self-start" data-testid="task-needs-you">{{
-        t('common.needsYou.status')
-      }}</Badge>
-      <AdeStepRail
-        v-if="data.steps.length"
-        :steps="data.steps"
-        :total="{ closed: data.closed, total: data.total }"
-        orientation="vertical"
-      />
+      <SectionHeading :label="t('common.timeline.label')" />
       <ul class="m-0 flex list-none flex-col gap-1 p-0 text-kira-sm">
         <li
           v-for="e in events"
