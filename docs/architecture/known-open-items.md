@@ -127,7 +127,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **Work outside the runner ends with the app (P279, P701).** Plain shell terminals, rebase, review-round, smart-step and sandboxed runs, sandboxed smart scripts, runs and scripts with a prompt over 512 KiB, providers that cannot stream output, sandboxed ADE script steps, script steps and prepare scripts of host tasks stay local: a quit or crash stops them. The restore dialog resumes the session with `claude --resume`; the turn in flight is lost. Agent terminals and plain step runs survive on the runner (`docs/architecture/runner.md`).
 
 - **Quit discards staged grid edits and dirty edit buffers (P267).** Tab close and dialogs guard unsaved edits; app quit does not. Accepted by the user (P266 decision).
-- **Backend, git-core and flow engine text is English-only (P265).** Accepted by the user. Go errors outside the catalog, `packages/git-core` strings and `@vue-flow`'s hardcoded `vue-flow__*` ARIA hints stay English; `copyCoverage` skips the vue-flow subtree.
+- **Backend and git-core text is English-only (P265).** Accepted by the user. Go errors outside the catalog and `packages/git-core` strings stay English.
 - **Claude Code usage limits show only what Kira-started sessions report (P239).** Claude Code sends
   `rate_limits` only for claude.ai Pro and Max plans and only after the first API response of a
   session, so the item reads `Usage: –` until then. A session in another terminal is invisible.

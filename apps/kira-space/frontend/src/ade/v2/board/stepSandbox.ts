@@ -4,11 +4,6 @@ export function defaultSandbox(): StepSandbox {
   return { access: 'off', read: [], allow: [], network: true };
 }
 
-export function isDefaultSandbox(sb: StepSandbox): boolean {
-  const d = defaultSandbox();
-  return sb.access === d.access && sb.network === d.network && !sb.read.length && !sb.allow.length;
-}
-
 export const ACCESS_MODES: readonly SandboxAccess[] = ['write', 'read', 'off'];
 
 export const TOOLCHAINS = [

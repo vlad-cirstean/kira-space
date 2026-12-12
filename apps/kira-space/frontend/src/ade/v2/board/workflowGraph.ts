@@ -1,58 +1,8 @@
-import type { StepKind, StepResult, Workflow, WorkflowStep } from '../wire';
+import type { StepResult, Workflow, WorkflowStep } from '../wire';
 import { defaultRoute } from './stepResults';
-import { newStep } from './workflowForm';
 
-// Pure graph-editor model; edits return a new workflow. A result has `loop` exactly when it targets
+// Pure workflow model; edits return a new workflow. A result has `loop` exactly when it targets
 // its own or an earlier step.
-
-type EdgeTone = 'ok' | 'fail' | 'neutral';
-
-export const NODE_W = 256;
-export const NODE_H = 104;
-export const RANK_SEP = 64;
-
-export const END_NODE_ID = 'end';
-export const stepNodeId = (stepId: string): string => `step:${stepId}`;
-export const resultHandleId = (resultId: string): string => `r:${resultId}`;
-
-export interface GraphNode {
-  id: string;
-  kind: 'step' | 'end';
-  stepId?: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-export interface Point {
-  x: number;
-  y: number;
-}
-
-export interface GraphEdge {
-  id: string;
-  source: string;
-  target: string;
-  /** The implicit edge of a manual step has none. */
-  sourceHandle?: string;
-  stepId?: string;
-  results: string[];
-  tone: EdgeTone;
-  loop: boolean;
-  /** On the main success path: drawn straight. */
-  spine?: boolean;
-  points?: Point[];
-  lane?: number;
-  laneX?: number;
-}
-
-export interface Graph {
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-  width: number;
-  height: number;
-}
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -65,43 +15,8 @@ const NEXT_RESULT: StepResult = {
 };
 
 /** A manual step has one implicit `done` to the next step. */
-export const resultsOf = (step: WorkflowStep): readonly StepResult[] =>
+const resultsOf = (step: WorkflowStep): readonly StepResult[] =>
   step.kind === 'manual' ? [NEXT_RESULT] : step.results;
-
-/** `steps.length` is the end of the workflow, -1 is stop. */
-export function routeIndex(steps: readonly WorkflowStep[], i: number, next: string): number {
-  if (next === 'next') return i + 1;
-  if (next === 'end') return steps.length;
-  if (next === 'stop') return -1;
-  return steps.findIndex((s) => s.id === next);
-}
-
-/** One edge per target, toned by the results on it. */
-export function aggregateEdges(steps: readonly WorkflowStep[], i: number): GraphEdge[] {
-  const step = steps[i];
-  if (!step) return [];
-  const manual = step.kind === 'manual';
-  const byTarget = new Map<number, StepResult[]>();
-  for (const r of resultsOf(step)) {
-    const t = routeIndex(steps, i, r.next);
-    if (t < 0) continue;
-    byTarget.set(t, [...(byTarget.get(t) ?? []), r]);
-  }
-  return [...byTarget].map(([t, rs]) => {
-    const target = steps[t];
-    const oks = rs.filter((r) => r.ok).length;
-    return {
-      id: `e:${step.id}:${t}`,
-      source: stepNodeId(step.id),
-      target: target ? stepNodeId(target.id) : END_NODE_ID,
-      sourceHandle: manual ? undefined : resultHandleId((rs[0] as StepResult).id),
-      stepId: step.id,
-      results: manual ? [] : rs.map((r) => r.id),
-      tone: manual || oks === rs.length ? 'ok' : oks === 0 ? 'fail' : 'neutral',
-      loop: t <= i,
-    } satisfies GraphEdge;
-  });
-}
 
 /** `next` becomes the following step's id, or `end` after the last. */
 function expand(steps: WorkflowStep[]): void {
@@ -155,7 +70,7 @@ function reaches(steps: readonly WorkflowStep[], from: string, to: string): bool
 
 /** First stays the start, the rest follow a stable topological order, so a forward route points
  * later; loops re-derive. */
-export function normalizeOrder(steps: readonly WorkflowStep[]): WorkflowStep[] {
+function normalizeOrder(steps: readonly WorkflowStep[]): WorkflowStep[] {
   const out = clone([...steps]);
   expand(out);
   const start = out[0];
@@ -195,19 +110,6 @@ export function setRoute(wf: Workflow, stepId: string, resultId: string, target:
     const ti = steps.findIndex((s) => s.id === target);
     r.next = target;
     r.loop = ti >= 0 && ti <= si && (ti === si || reaches(steps, target, stepId));
-    return normalizeOrder(steps);
-  });
-}
-
-export function clearRoute(wf: Workflow, stepId: string, resultIds: string[]): Workflow {
-  return mapSteps(wf, (steps) => {
-    const step = steps.find((s) => s.id === stepId);
-    if (!step) return steps;
-    for (const r of step.results)
-      if (resultIds.includes(r.id)) {
-        r.next = defaultRoute(r.ok);
-        r.loop = false;
-      }
     return normalizeOrder(steps);
   });
 }
@@ -257,129 +159,4 @@ export function patchResult(
       r.next = defaultRoute(patch.ok);
     return steps;
   });
-}
-
-export function addStep(
-  wf: Workflow,
-  kind: StepKind,
-  afterStepId?: string,
-): { wf: Workflow; stepId: string } {
-  return insertStep(wf, (taken) => newStep(kind, taken), afterStepId);
-}
-
-export function insertStep(
-  wf: Workflow,
-  make: (taken: readonly string[]) => WorkflowStep,
-  afterStepId?: string,
-): { wf: Workflow; stepId: string } {
-  let stepId = '';
-  const next = mapSteps(wf, (steps) => {
-    const fresh = make(steps.map((s) => s.id));
-    stepId = fresh.id;
-    const at = afterStepId ? steps.findIndex((s) => s.id === afterStepId) + 1 : steps.length;
-    steps.splice(at, 0, fresh);
-    return normalizeOrder(steps);
-  });
-  return { wf: next, stepId };
-}
-
-/** Also renames every result route and review implementer naming it. */
-export function renameStepRefs(wf: Workflow, oldId: string, newId: string): Workflow {
-  return mapSteps(wf, (steps) => {
-    for (const s of steps) {
-      if (s.id === oldId) s.id = newId;
-      for (const r of s.results) if (r.next === oldId) r.next = newId;
-      if (s.review?.implementer === oldId) s.review.implementer = newId;
-    }
-    return steps;
-  });
-}
-
-/** Routes that went to it fall back to their default. */
-export function removeStep(wf: Workflow, stepId: string): Workflow {
-  return mapSteps(wf, (steps) => {
-    const out = steps.filter((s) => s.id !== stepId);
-    for (const s of out)
-      for (const r of s.results)
-        if (r.next === stepId) {
-          r.next = defaultRoute(r.ok);
-          r.loop = false;
-        }
-    return normalizeOrder(out);
-  });
-}
-
-/** The save would refuse it; '' means the nearest one. */
-export function clearStaleImplementers(wf: Workflow): Workflow {
-  const stale = (steps: readonly WorkflowStep[], i: number): boolean => {
-    const id = steps[i]?.review?.implementer;
-    if (!id) return false;
-    const t = steps.findIndex((x) => x.id === id);
-    const target = steps[t];
-    return !target || t >= i || target.kind !== 'agent' || target.smartScript !== '';
-  };
-  if (!wf.steps.some((_, i) => stale(wf.steps, i))) return wf;
-  return mapSteps(wf, (steps) => {
-    steps.forEach((s, i) => {
-      if (s.review && stale(steps, i)) s.review.implementer = '';
-    });
-    return steps;
-  });
-}
-
-export function setStart(wf: Workflow, stepId: string): Workflow {
-  return mapSteps(wf, (steps) => {
-    const at = steps.findIndex((s) => s.id === stepId);
-    if (at <= 0) return steps;
-    expand(steps);
-    const [step] = steps.splice(at, 1) as [WorkflowStep];
-    return normalizeOrder([step, ...steps]);
-  });
-}
-
-/** Not when a result routes to the neighbour by id: a forward route would turn into a return. */
-export function canMove(wf: Workflow, stepId: string, delta: -1 | 1): boolean {
-  const i = wf.steps.findIndex((s) => s.id === stepId);
-  const j = i + delta;
-  if (i < 0 || j < 0 || j >= wf.steps.length) return false;
-  const lo = wf.steps[Math.min(i, j)] as WorkflowStep;
-  const hi = wf.steps[Math.max(i, j)] as WorkflowStep;
-  return !lo.results.some((r) => !r.loop && r.next === hi.id);
-}
-
-export function moveStep(wf: Workflow, stepId: string, delta: -1 | 1): Workflow {
-  if (!canMove(wf, stepId, delta)) return wf;
-  return mapSteps(wf, (steps) => {
-    const i = steps.findIndex((s) => s.id === stepId);
-    const [s] = steps.splice(i, 1) as [WorkflowStep];
-    steps.splice(i + delta, 0, s);
-    reclassify(steps);
-    return steps;
-  });
-}
-
-export interface StepNodeData {
-  step: WorkflowStep;
-  /** 0-based position in the workflow. */
-  index: number;
-  start: boolean;
-  selected: boolean;
-  canUp: boolean;
-  canDown: boolean;
-  canRemove: boolean;
-  canSkip: boolean;
-  w: number;
-  h: number;
-}
-export interface EdgeData {
-  tone: EdgeTone;
-  loop: boolean;
-  results: string[];
-  selected: boolean;
-  spine: boolean;
-  points?: Point[];
-  lane?: number;
-  laneX?: number;
-  /** No label, never editable. */
-  fixed: boolean;
 }

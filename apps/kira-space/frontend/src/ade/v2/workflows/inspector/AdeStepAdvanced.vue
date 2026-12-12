@@ -5,9 +5,7 @@ import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import { computed, ref, watch } from 'vue';
 import { formatTools, parseTools } from '../../board/workflowForm';
-import { useAdeWorkflowDraftStore } from '../../state/adeWorkflowDraft';
 import type { WorkflowStep } from '../../wire';
-import { useStepScope } from '../stepScope';
 import AdeStepAgentPick from './AdeStepAgentPick.vue';
 import AdeStepSettings from './AdeStepSettings.vue';
 import AdeStepStatus from './AdeStepStatus.vue';
@@ -15,8 +13,6 @@ import AdeStepStatus from './AdeStepStatus.vue';
 // Rarely changed. A manual step keeps its status and agent here.
 const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
-const draft = useAdeWorkflowDraftStore();
-const library = useStepScope() === 'library';
 const hasSession = computed(
   () =>
     props.step.kind === 'agent' ||
@@ -82,14 +78,4 @@ function onTools(v: string | number): void {
     :step-id="step.id"
     @patch="(settings) => emit('patch', { settings })"
   />
-  <Field v-if="!library" orientation="responsive">
-    <FieldLabel :for="id('skip')">{{ t('space.ade.stepBlock.skipThis.label') }}</FieldLabel>
-    <Checkbox
-      :id="id('skip')"
-      :model-value="step.skip"
-      :disabled="!step.skip && !draft.canSkip"
-      data-testid="ade-wf-step-skip"
-      @update:model-value="(v) => emit('patch', { skip: v === true })"
-    />
-  </Field>
 </template>

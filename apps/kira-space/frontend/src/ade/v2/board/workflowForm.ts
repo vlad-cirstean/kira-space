@@ -3,8 +3,7 @@ import type { StepKind, Workflow, WorkflowStep } from '../wire';
 import { DEFAULT_MAX_RETURNS, defaultResults, reviewDefaultResults } from './stepResults';
 import { defaultSandbox } from './stepSandbox';
 
-// Pure helpers behind the Workflows form editor. A step id slugs its name, follows it while the
-// step is new, frozen once saved.
+// Pure helpers behind the step form editor.
 
 export const STEP_KINDS: readonly StepKind[] = ['agent', 'script', 'review', 'manual'];
 
@@ -26,35 +25,6 @@ export function usesRepoTokens(text: string): boolean {
 
 export function kindLabel(kind: StepKind): string {
   return t(`space.ade.workflows.kind.${kind}.option`);
-}
-
-const MAX_STEM = 60;
-const RESERVED_IDS: ReadonlySet<string> = new Set(['next', 'end', 'stop', 'done']);
-
-/** Lowercase `text` to the id alphabet (the Go side's `slug`); `step` when nothing is left. */
-function slugOf(text: string): string {
-  const base = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  const cut = base.length > MAX_STEM ? base.slice(0, MAX_STEM).replace(/-+$/g, '') : base;
-  return cut || 'step';
-}
-
-/** Step id: slug of `name`, suffixed `-2`, `-3` ... while taken; run keys stay safe since a started
- * task reads its own snapshot. */
-export function stepIdFor(name: string, taken: readonly string[]): string {
-  const used = new Set(taken);
-  const base = slugOf(name);
-  for (let n = 1; ; n++) {
-    const suffix = n < 2 ? '' : `-${n}`;
-    const stem =
-      base.length + suffix.length > MAX_STEM
-        ? base.slice(0, MAX_STEM - suffix.length).replace(/-+$/g, '')
-        : base;
-    const id = stem + suffix;
-    if (!used.has(id) && !RESERVED_IDS.has(id)) return id;
-  }
 }
 
 /** The fields a kind owns at their defaults; the other kinds' fields hold their zero value. */
@@ -98,11 +68,6 @@ function kindDefaults(kind: StepKind): Omit<WorkflowStep, 'id' | 'name'> {
   };
 }
 
-export function newStep(kind: StepKind, taken: readonly string[]): WorkflowStep {
-  const name = kindLabel(kind);
-  return { id: stepIdFor(name, taken), name, ...kindDefaults(kind) };
-}
-
 /** Step switched to `kind`: id, name, status, skip and `runs_on` stay; other fields reset to
  * defaults, except agent/review stage settings. */
 export function withKind(step: WorkflowStep, kind: StepKind): WorkflowStep {
@@ -126,10 +91,6 @@ export function hasContent(step: WorkflowStep): string {
   if (step.prompt) return step.kind === 'manual' ? 'sessionPrompt' : 'prompt';
   if (step.command) return 'command';
   return step.smartScript ? 'smartScript' : '';
-}
-
-export function runnableSteps(steps: readonly WorkflowStep[]): number {
-  return steps.filter((s) => !s.skip).length;
 }
 
 export function parseTools(text: string): string[] {

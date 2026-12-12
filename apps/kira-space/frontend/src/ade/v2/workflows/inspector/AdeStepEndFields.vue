@@ -7,7 +7,7 @@ import { MAX_RETURNS } from '../../board/stepResults';
 import type { WorkflowStep } from '../../wire';
 import AdeStepResults from './AdeStepResults.vue';
 
-const props = defineProps<{ step: WorkflowStep; steps: WorkflowStep[] }>();
+const props = defineProps<{ step: WorkflowStep }>();
 const emit = defineEmits<{ patch: [p: Partial<WorkflowStep>] }>();
 const minReturns = computed(() => (props.step.kind === 'review' ? 0 : 1));
 function onReturns(v: string | number): void {
@@ -19,7 +19,7 @@ const id = `ade-wf-step-max-returns-${props.step.id}`;
 </script>
 
 <template>
-  <AdeStepResults :step="step" :steps="steps" :fixed="step.kind === 'script'" />
+  <AdeStepResults :step="step" :fixed="step.kind === 'script'" />
   <Field orientation="responsive">
     <FieldLabel :for="id">{{ t('space.ade.workflows.stepInspector.maxReturns.label') }}</FieldLabel>
     <Input

@@ -299,15 +299,6 @@ func commitIn(t *testing.T, dir, name string) {
 	gitOut(t, dir, "commit", "-q", "-m", "add "+name)
 }
 
-func mustAbs(t *testing.T, p string) string {
-	t.Helper()
-	abs, err := filepath.Abs(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return abs
-}
-
 const manualStep = "  - id: signoff\n    name: Sign off\n    kind: manual\n    status: in-review\n    session: true\n"
 
 func logText(t *testing.T, app *flowharness.App, kind, id string) string {

@@ -42,7 +42,6 @@ const guard = useGuardedDraft<Workflow | null>({
     draft.open(s?.value ?? null, s?.hash ?? '');
     if (step) draft.select({ stepId: step.id });
   },
-  onSaved: draft.markSaved,
   write: async (wf, hash) => {
     const entry = await save.mutateAsync({
       fileName: props.entry.fileName,
@@ -90,12 +89,7 @@ onBeforeUnmount(() => {
       <template #start>{{ t('space.ade.workflows.saveBar.applies.hint') }}</template>
     </SaveBar>
     <div :class="cn(paneFrame, 'min-h-96 flex-1')" data-testid="ade-step-inspector">
-      <AdeStepInspector
-        :key="draft.step.id"
-        :step="draft.step"
-        :steps="draft.draft.steps"
-        library
-      />
+      <AdeStepInspector :key="draft.step.id" :step="draft.step" />
     </div>
     <SaveConflictAlert
       :error="guard.saveError.value ?? ''"

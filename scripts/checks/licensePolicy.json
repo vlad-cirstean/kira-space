@@ -281,9 +281,6 @@
       "@biomejs/biome": {
         "reviewed": "baseline"
       },
-      "@dagrejs/dagre": {
-        "reviewed": "baseline"
-      },
       "@faker-js/faker": {
         "reviewed": "baseline"
       },
@@ -354,9 +351,6 @@
         "reviewed": "baseline"
       },
       "@vscode/codicons": {
-        "reviewed": "baseline"
-      },
-      "@vue-flow/core": {
         "reviewed": "baseline"
       },
       "@vue/compiler-core": {

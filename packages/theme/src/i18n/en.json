@@ -10335,30 +10335,6 @@
             "option": "Script step"
           }
         },
-        "library": {
-          "detach": {
-            "label": "Detach from library"
-          },
-          "edit": {
-            "label": "Edit in the library"
-          },
-          "extraPrompt": {
-            "hint": "Appended to the library prompt. Only this workflow gets it.",
-            "label": "Extra prompt (this workflow)"
-          },
-          "from": {
-            "label": "From library: {name}"
-          },
-          "overridden": {
-            "label": "Overridden"
-          },
-          "reset": {
-            "aria": "Reset {field} to the library value"
-          },
-          "save": {
-            "label": "Save to library"
-          }
-        },
         "page": {
           "empty": {
             "emptyHint": "No playbooks or workflows yet."
@@ -10430,9 +10406,6 @@
         "route": {
           "end": {
             "option": "End"
-          },
-          "thisStep": {
-            "option": "↩ This step"
           }
         },
         "runsOn": {
@@ -10567,9 +10540,6 @@
           "outsideVars": {
             "error": "This step runs outside the repositories. Remove {repo} and {branch}."
           },
-          "position": {
-            "label": "Step {n} of {of}"
-          },
           "prompt": {
             "aria": "Session prompt",
             "placeholder": "First message for the session (optional)"
@@ -10577,12 +10547,6 @@
           "repoAware": {
             "hint": "Off runs the step in the task folder, outside every repository.",
             "label": "Repository aware"
-          },
-          "reviewImplementer": {
-            "label": "Implementer step"
-          },
-          "reviewNearest": {
-            "option": "Nearest earlier step"
           },
           "reviewNote": {
             "hint": "The run waits for you. Comment in the review window, send the comments to an agent, then finish with a result."
