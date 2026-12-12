@@ -776,21 +776,42 @@ func (s *AdeTaskService) SaveWorkflowYaml(ctx context.Context, args adewire.Save
 	return r, adeTaskError(err)
 }
 
-func (s *AdeTaskService) ImportWorkflow(ctx context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error) {
+func (s *AdeTaskService) PlaybookText(ctx context.Context, args adewire.FileNameArgs) (adewire.PlaybookText, error) {
 	ctx = adeUserCtx(ctx)
-	if err := validateAdePath(args.Path, "path"); err != nil {
-		return adewire.WorkflowEntry{}, err
+	if err := validateAdeBranchName(args.FileName, "fileName"); err != nil {
+		return adewire.PlaybookText{}, err
 	}
-	r, err := s.Engine.ImportWorkflow(ctx, args)
+	r, err := s.Engine.PlaybookText(ctx, args.FileName)
 	return r, adeTaskError(err)
 }
 
-func (s *AdeTaskService) NewWorkflow(ctx context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error) {
+func (s *AdeTaskService) SavePlaybook(ctx context.Context, args adewire.SavePlaybookArgs) (adewire.PlaybookEntry, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeBranchName(args.FileName, "fileName"); err != nil {
+		return adewire.PlaybookEntry{}, err
+	}
+	if err := validateAdeYaml(args.Text); err != nil {
+		return adewire.PlaybookEntry{}, err
+	}
+	r, err := s.Engine.SavePlaybook(ctx, args)
+	return r, adeTaskError(err)
+}
+
+func (s *AdeTaskService) ImportPlaybook(ctx context.Context, args adewire.ImportPlaybookArgs) (adewire.PlaybookEntry, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdePath(args.Path, "path"); err != nil {
+		return adewire.PlaybookEntry{}, err
+	}
+	r, err := s.Engine.ImportPlaybook(ctx, args)
+	return r, adeTaskError(err)
+}
+
+func (s *AdeTaskService) NewPlaybook(ctx context.Context, args adewire.NewPlaybookArgs) (adewire.PlaybookEntry, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeName(args.Name, "name"); err != nil {
-		return adewire.WorkflowEntry{}, err
+		return adewire.PlaybookEntry{}, err
 	}
-	r, err := s.Engine.NewWorkflow(ctx, args)
+	r, err := s.Engine.NewPlaybook(ctx, args)
 	return r, adeTaskError(err)
 }
 

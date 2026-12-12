@@ -133,69 +133,6 @@ func rewriteDoc(p, file, baseHash string, encode func(doc *yaml.Node) ([]byte, e
 	return fileservice.Host().WriteFile(p, out, 0o644)
 }
 
-// Import copies a workflow file into the workflows dir as <id>.yaml; an existing target is refused.
-func (r *Reader) Import(srcPath string) (adewire.WorkflowEntry, error) {
-	if !filepath.IsAbs(srcPath) {
-		return adewire.WorkflowEntry{}, invalidf("path must be absolute")
-	}
-	info, err := fileservice.Host().Stat(srcPath)
-	if err != nil || !info.Mode.IsRegular() {
-		return adewire.WorkflowEntry{}, invalidf("%s is not a readable file", srcPath)
-	}
-	if info.Size > maxYamlBytes {
-		return adewire.WorkflowEntry{}, invalidf("the workflow file is larger than 1 MiB")
-	}
-	src, err := fileservice.Host().ReadFile(srcPath)
-	if err != nil {
-		return adewire.WorkflowEntry{}, invalidf("cannot read %s: %v", srcPath, err)
-	}
-	stem := ""
-	if wf, werr := ParseWith(src, r.lookup()); werr == nil {
-		stem = wf.ID
-	} else {
-		stem = slug(strings.TrimSuffix(filepath.Base(srcPath), filepath.Ext(srcPath)), "workflow")
-	}
-	file := stem + ".yaml"
-	r.wmu.Lock()
-	defer r.wmu.Unlock()
-	p := filepath.Join(r.Dir, file)
-	if _, err := fileservice.Host().Lstat(p); err == nil {
-		return adewire.WorkflowEntry{}, invalidf("%s already exists in the workflows folder", file)
-	}
-	if err := fileservice.Host().WriteFile(filepath.Join(r.Dir, file), src, 0o644); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	return r.entry(file, p)
-}
-
-// New creates a minimal one-step manual workflow named name; the file name is the name's slug,
-// suffixed -2, -3 when taken.
-func (r *Reader) New(name string) (adewire.WorkflowEntry, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || len(name) > 80 || strings.ContainsAny(name, "\r\n") {
-		return adewire.WorkflowEntry{}, invalidf("name must be 1 to 80 characters on one line")
-	}
-	base := slug(name, "workflow")
-	r.wmu.Lock()
-	defer r.wmu.Unlock()
-	id := freeStem(base, func(s string) bool {
-		_, err := fileservice.Host().Lstat(filepath.Join(r.Dir, s+".yaml"))
-		return err == nil
-	})
-	wf := adewire.Workflow{ID: id, Name: name, Steps: []adewire.WorkflowStep{
-		{ID: "work", Name: "Work", Kind: adewire.KindManual, Results: []adewire.StepResult{}},
-	}}
-	out, err := encodeWorkflow(&yaml.Node{}, wf, nil)
-	if err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	file := id + ".yaml"
-	if err := fileservice.Host().WriteFile(filepath.Join(r.Dir, file), out, 0o644); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	return r.entry(file, filepath.Join(r.Dir, file))
-}
-
 func (r *Reader) entry(file, path string) (adewire.WorkflowEntry, error) {
 	e, ok := r.folder().Get(file)
 	if !ok {

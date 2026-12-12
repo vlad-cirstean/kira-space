@@ -66,8 +66,8 @@ func runsCommands(module string) bool {
 
 var fileNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
-// syncableFile reports whether a shared file of module is read; hidden files, the generated docs
-// file and *.local.yaml never are.
+// syncableFile reports whether a shared file of module is read (*.yaml, plus *.md playbooks in
+// workflows); hidden files, the generated docs file and *.local.yaml never are.
 func syncableFile(module, name string) bool {
 	if !fileNameRe.MatchString(name) || name == "AGENTS.md" || strings.HasSuffix(name, ".local.yaml") {
 		return false
@@ -78,7 +78,7 @@ func syncableFile(module, name string) bool {
 	case "prompts":
 		return name == promptsName
 	}
-	return strings.HasSuffix(name, ".yaml")
+	return strings.HasSuffix(name, ".yaml") || module == "workflows" && strings.HasSuffix(name, ".md")
 }
 
 // isEntryFile: entries only for a combined settings or prompts file.

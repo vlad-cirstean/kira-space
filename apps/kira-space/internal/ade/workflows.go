@@ -124,24 +124,33 @@ func (b *TaskBoard) SaveWorkflowYaml(_ context.Context, args adewire.SaveWorkflo
 	return b.withUsage(e), nil
 }
 
-// ImportWorkflow copies a workflow file from path into the workflows folder.
-func (b *TaskBoard) ImportWorkflow(_ context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error) {
-	e, err := b.deps.Workflows.Import(args.Path)
+func (b *TaskBoard) playbookEntry(e adewire.PlaybookEntry, err error) (adewire.PlaybookEntry, error) {
 	if err != nil {
-		return adewire.WorkflowEntry{}, wfErr(err)
+		return adewire.PlaybookEntry{}, wfErr(err)
 	}
 	b.scheduleWorkflows()
-	return b.withUsage(e), nil
+	return e, nil
 }
 
-// NewWorkflow creates a minimal valid workflow named args.Name.
-func (b *TaskBoard) NewWorkflow(_ context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error) {
-	e, err := b.deps.Workflows.New(args.Name)
-	if err != nil {
-		return adewire.WorkflowEntry{}, wfErr(err)
-	}
-	b.scheduleWorkflows()
-	return b.withUsage(e), nil
+// PlaybookText returns one playbook file's raw text.
+func (b *TaskBoard) PlaybookText(_ context.Context, file string) (adewire.PlaybookText, error) {
+	t, err := b.deps.Workflows.Playbooks().Text(file)
+	return t, wfErr(err)
+}
+
+// SavePlaybook writes the text as given.
+func (b *TaskBoard) SavePlaybook(_ context.Context, args adewire.SavePlaybookArgs) (adewire.PlaybookEntry, error) {
+	return b.playbookEntry(b.deps.Workflows.Playbooks().Save(args.FileName, args.BaseHash, args.Text))
+}
+
+// ImportPlaybook adds a playbook from a .md file, or from a workflow .yaml file, converted.
+func (b *TaskBoard) ImportPlaybook(_ context.Context, args adewire.ImportPlaybookArgs) (adewire.PlaybookEntry, error) {
+	return b.playbookEntry(b.deps.Workflows.Playbooks().Import(args.Path))
+}
+
+// NewPlaybook creates a playbook from the template, named args.Name.
+func (b *TaskBoard) NewPlaybook(_ context.Context, args adewire.NewPlaybookArgs) (adewire.PlaybookEntry, error) {
+	return b.playbookEntry(b.deps.Workflows.Playbooks().New(args.Name))
 }
 
 // Start begins the workflows folder watch and the watched repo folders; Close stops it.

@@ -305,28 +305,29 @@ func TestSave_refusals(t *testing.T) {
 	}
 }
 
-func TestNewAndImport(t *testing.T) {
+func TestPlaybookNewAndImport(t *testing.T) {
 	r := newReader(t)
+	pb := r.Playbooks()
 	if _, err := os.Stat(r.Dir); !os.IsNotExist(err) {
 		t.Fatal("dir exists before first write")
 	}
-	e1, err := r.New("My Flow!")
-	if err != nil || e1.FileName != "my-flow.yaml" || e1.Workflow == nil {
+	e1, err := pb.New("My Flow!")
+	if err != nil || e1.FileName != "my-flow.md" || e1.Playbook == nil || e1.Playbook.Name != "My Flow!" || !slices.Equal(e1.Playbook.Phases, []string{"First phase"}) {
 		t.Fatalf("new: %+v %v", e1, err)
 	}
-	e2, err := r.New("My Flow!")
-	if err != nil || e2.FileName != "my-flow-2.yaml" || e2.Workflow.ID != "my-flow-2" {
+	e2, err := pb.New("My Flow!")
+	if err != nil || e2.FileName != "my-flow-2.md" || e2.Playbook.ID != "my-flow-2" {
 		t.Fatalf("collision: %+v %v", e2, err)
 	}
-	src := filepath.Join(t.TempDir(), "Weird Name.yaml")
-	if err := os.WriteFile(src, []byte("id: [\n"), 0o644); err != nil {
+	src := filepath.Join(t.TempDir(), "Weird Name.md")
+	if err := os.WriteFile(src, []byte("no title\n\n```\n## not a phase\n```\n\n## One\n\n### hint\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e3, err := r.Import(src)
-	if err != nil || e3.FileName != "weird-name.yaml" || e3.Error == nil {
-		t.Fatalf("import unparseable: %+v %v", e3, err)
+	e3, err := pb.Import(src)
+	if err != nil || e3.FileName != "weird-name.md" || e3.Playbook == nil || e3.Playbook.Name != "weird-name" || !slices.Equal(e3.Playbook.Phases, []string{"One"}) {
+		t.Fatalf("import markdown: %+v %v", e3, err)
 	}
-	if _, err := r.Import(src); err == nil {
+	if _, err := pb.Import(src); err == nil {
 		t.Fatal("second import over existing accepted")
 	}
 	good, _ := os.ReadFile(filepath.Join(samplesDir, "chore.yaml"))
@@ -334,9 +335,9 @@ func TestNewAndImport(t *testing.T) {
 	if err := os.WriteFile(src2, good, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e4, err := r.Import(src2)
-	if err != nil || e4.FileName != "chore.yaml" || e4.Workflow == nil {
-		t.Fatalf("import valid: %+v %v", e4, err)
+	e4, err := pb.Import(src2)
+	if err != nil || e4.FileName != "chore.md" || e4.Playbook == nil || len(e4.Playbook.Phases) == 0 {
+		t.Fatalf("import workflow: %+v %v", e4, err)
 	}
 }
 

@@ -60,14 +60,14 @@ func TestWorkflows_writesAndExternalEdits(t *testing.T) {
 	b.Start()
 	ctx := context.Background()
 
-	e, err := b.NewWorkflow(ctx, adewire.NewWorkflowArgs{Name: "smoke"})
+	e, err := b.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "smoke.yaml", Yaml: "id: smoke\nname: Smoke\nsteps:\n  - id: work\n    name: Work\n    kind: manual\n"})
 	if err != nil {
-		t.Fatalf("NewWorkflow: %v", err)
+		t.Fatalf("SaveWorkflowYaml: %v", err)
 	}
 	if _, err := os.Stat(dir); err != nil {
 		t.Fatalf("workflows dir not created: %v", err)
 	}
-	waitUntil(t, "emit after NewWorkflow", func() bool { return emitted.Load() >= 1 })
+	waitUntil(t, "emit after SaveWorkflowYaml", func() bool { return emitted.Load() >= 1 })
 
 	valid, err := os.ReadFile(e.Path)
 	if err != nil {

@@ -33,6 +33,9 @@ type Reader struct {
 	once sync.Once
 	f    *configfs.Folder[adewire.Workflow]
 
+	pbOnce sync.Once
+	pb     *Playbooks
+
 	gmu  sync.Mutex // guards gets
 	gets map[string]getMemo
 }
@@ -89,14 +92,24 @@ func toEntry(e configfs.Entry[adewire.Workflow]) adewire.WorkflowEntry {
 	return out
 }
 
+// Watch calls onChange when a workflow or playbook file changes.
 func (r *Reader) Watch(onChange func()) (stop func(), err error) {
-	return r.folder().Watch(onChange)
+	stopWf, err := r.folder().Watch(onChange)
+	if err != nil {
+		return nil, err
+	}
+	stopPb, err := r.Playbooks().folder().Watch(onChange)
+	if err != nil {
+		stopWf()
+		return nil, err
+	}
+	return func() { stopWf(); stopPb() }, nil
 }
 
-// List reads every *.yaml file, sorted by name; usedBy counts live tasks per workflow id; a missing
-// directory is an empty list.
+// List reads every *.yaml file and every playbook, each sorted by name; usedBy counts live tasks
+// per workflow id; a missing directory is an empty list.
 func (r *Reader) List(usedBy func(id string) int) adewire.WorkflowsResult {
-	out := adewire.WorkflowsResult{Dir: r.Dir, Workflows: make([]adewire.WorkflowEntry, 0)}
+	out := adewire.WorkflowsResult{Dir: r.Dir, Workflows: make([]adewire.WorkflowEntry, 0), Playbooks: r.Playbooks().List()}
 	for _, e := range r.folder().List() {
 		entry := toEntry(e)
 		if entry.Workflow != nil && usedBy != nil {

@@ -257,6 +257,31 @@ type WorkflowsResult struct {
 	// Steps is the step library; StepsDir is its folder.
 	Steps    []StepEntry `json:"steps"`
 	StepsDir string      `json:"stepsDir"`
+	// Playbooks are the markdown playbooks in the same folder.
+	Playbooks []PlaybookEntry `json:"playbooks"`
+}
+
+// Playbook is what Kira parses of a markdown playbook: its title and phase titles.
+type Playbook struct {
+	ID     string   `json:"id"`
+	Name   string   `json:"name"`
+	Phases []string `json:"phases"`
+}
+
+type PlaybookEntry struct {
+	FileName string         `json:"fileName"`
+	Path     string         `json:"path"`
+	Hash     string         `json:"hash"`
+	Playbook *Playbook      `json:"playbook"`
+	Error    *WorkflowError `json:"error"`
+}
+
+type PlaybookText struct {
+	FileName string `json:"fileName"`
+	Path     string `json:"path"`
+	Text     string `json:"text"`
+	// Hash identifies Text; SavePlaybookArgs.BaseHash sends it back.
+	Hash string `json:"hash"`
 }
 
 type WorkflowYaml struct {
@@ -1256,11 +1281,19 @@ type ValidateWorkflowYamlArgs struct {
 	Yaml string `json:"yaml"`
 }
 
-type ImportWorkflowArgs struct {
+type SavePlaybookArgs struct {
+	FileName string `json:"fileName"`
+	Text     string `json:"text"`
+	// BaseHash is the PlaybookText.Hash the text was edited from; "" skips the check.
+	BaseHash string `json:"baseHash"`
+}
+
+// ImportPlaybookArgs names a .md playbook or a workflow .yaml file, which is converted.
+type ImportPlaybookArgs struct {
 	Path string `json:"path"`
 }
 
-type NewWorkflowArgs struct {
+type NewPlaybookArgs struct {
 	Name string `json:"name"`
 }
 

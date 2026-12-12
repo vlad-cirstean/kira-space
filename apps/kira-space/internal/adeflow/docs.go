@@ -14,6 +14,8 @@ import (
 //go:embed agents_intro.md
 var agentsIntro string
 
+const folderIntro = "This folder holds playbooks (`<id>.md`) and workflows of the old engine (`<id>.yaml`)."
+
 //go:embed steps_intro.md
 var stepsIntro string
 
@@ -57,9 +59,19 @@ var refOptions = []configfs.DocOption{
 	{Path: "steps[].prompt_extra", Type: "text", Description: "Reference only. Text appended to the library step's prompt (agent step) or first message (manual step with a session)."},
 }
 
-// DocModel is the workflows folder AGENTS.md source, from the option table, agent catalog and
-// rules.
+// DocModel is the workflows folder AGENTS.md source: a playbooks section, then the workflow
+// section built by workflowDocModel.
 func DocModel() configfs.DocModel {
+	return configfs.DocModel{
+		App:      "Space",
+		Title:    "Workflows",
+		Intro:    folderIntro,
+		Sections: []configfs.DocModel{PlaybookDocModel(), workflowDocModel()},
+	}
+}
+
+// workflowDocModel is the YAML workflow section, from the option table, agent catalog and rules.
+func workflowDocModel() configfs.DocModel {
 	m := configfs.DocModel{
 		App:     "Space",
 		Title:   "Workflows",
@@ -102,7 +114,7 @@ func StepDocModel() configfs.DocModel {
 		Format:  "YAML",
 		Rules:   stepRules,
 	}
-	for _, o := range DocModel().Options {
+	for _, o := range workflowDocModel().Options {
 		rest, ok := strings.CutPrefix(o.Path, "steps[].")
 		if !ok || rest == "step" || rest == "skip" || rest == "routes" || rest == "prompt_extra" || rest == "review.implementer" {
 			continue
