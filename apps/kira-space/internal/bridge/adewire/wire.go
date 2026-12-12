@@ -4,6 +4,8 @@
 package adewire
 
 import (
+	"strings"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
@@ -266,6 +268,25 @@ type Playbook struct {
 	ID     string   `json:"id"`
 	Name   string   `json:"name"`
 	Phases []string `json:"phases"`
+	// Bodies hold each phase's text for the stop gate; never on the wire.
+	Bodies []PhaseBody `json:"-"`
+}
+
+// Phase is the body of the phase titled title, ignoring case; false when none has that title.
+func (p Playbook) Phase(title string) (PhaseBody, bool) {
+	for _, b := range p.Bodies {
+		if strings.EqualFold(b.Title, title) {
+			return b, true
+		}
+	}
+	return PhaseBody{}, false
+}
+
+// PhaseBody is one playbook phase: its first paragraph and its "Done when:" lines.
+type PhaseBody struct {
+	Title    string
+	Intro    string
+	DoneWhen []string
 }
 
 type PlaybookEntry struct {
@@ -634,6 +655,12 @@ const (
 	EventWorkflowPick = "workflow.pick"
 	EventStatusSet    = "status.set"
 	EventMessage      = "message"
+	EventDivergence   = "divergence"
+
+	DecisionAccept     = "accept"
+	DecisionSendBack   = "sendBack"
+	DecisionSkip       = "skip"
+	DecisionDivergence = "divergence"
 
 	MarkCurrent = "current"
 	MarkDone    = "done"
@@ -682,6 +709,10 @@ type TimelineEvent struct {
 	Text        string          `json:"text,omitempty"`
 	DeliveredAt int64           `json:"deliveredAt,omitempty"`
 	OffRoute    bool            `json:"offRoute,omitempty"`
+	// Decision is the orchestrator's answer to a finished step: accept, sendBack, skip or
+	// divergence. FinishOf is the finish event id a decision or a forwarded message answers.
+	Decision string `json:"decision,omitempty"`
+	FinishOf string `json:"finishOf,omitempty"`
 }
 
 // TimelineStep is one step of the rail, or one of its substeps; Mark is the
@@ -696,6 +727,10 @@ type TimelineStep struct {
 	Repeats int            `json:"repeats"`
 	Closed  int            `json:"closed"`
 	Steps   []TimelineStep `json:"steps,omitempty"`
+	// OffPlaybook is derived: the task picked a playbook and no phase of it bears this name.
+	// Divergence is the reason an accepted divergence gave, "" for none.
+	OffPlaybook bool   `json:"offPlaybook,omitempty"`
+	Divergence  string `json:"divergence,omitempty"`
 }
 
 // TaskTimeline is a task's timeline: the newest events (oldest first), the derived rail, its

@@ -31,6 +31,8 @@ type eventData struct {
 	Workflow string                  `json:"workflow,omitempty"`
 	Status   string                  `json:"status,omitempty"`
 	Text     string                  `json:"text,omitempty"`
+	Decision string                  `json:"decision,omitempty"`
+	FinishOf string                  `json:"finishOf,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -67,6 +69,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Actor: adewire.TimelineActor{Role: e.ActorRole, SessionID: e.ActorSession, Name: e.ActorName},
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
 		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
+		Decision: d.Decision, FinishOf: d.FinishOf,
 	}
 }
 
@@ -85,6 +88,8 @@ type timelineView struct {
 	hasStepsList bool
 	// closed and total count the substeps of every step; closed is done or skipped.
 	closed, total int
+	// picked is the latest workflow.pick value.
+	picked string
 }
 
 // inUse reports that the orchestrator already uses the step list or step marks.
@@ -140,7 +145,8 @@ func (rs routeState) declared() (string, bool) {
 // finish gave it.
 type stepNode struct {
 	name, goal, onFail, state, reason string
-	seen                              int // index of the event that first showed it; -1 before
+	divergence                        string // the reason an accepted divergence gave
+	seen                              int    // index of the event that first showed it; -1 before
 	repeats                           int
 	steps                             []*stepNode
 }
@@ -257,6 +263,21 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 				v.current = ""
 			}
 			rs.last = ev.Step
+		case adewire.EventDivergence:
+			// An accepted divergence closes the step as done; its reason stays on the rail.
+			n := nodeNamed(top, ev.Step)
+			if n == nil {
+				n = extra(ev.Step)
+			}
+			n.setState(model.AdeOutcomeDone, ev.Reason)
+			n.divergence = cmpNonEmpty(ev.Reason, "accepted")
+			rs.outcomes[ev.Step] = model.AdeOutcomeDone
+			if v.current == ev.Step {
+				v.current = ""
+			}
+			rs.last = ev.Step
+		case adewire.EventWorkflowPick:
+			v.picked = ev.Workflow
 		case adewire.EventStatusSet:
 			v.status = ev.Status
 			if ev.Actor.Role == model.AdeActorOrchestrator {
@@ -292,7 +313,7 @@ func railSteps(top, shown []*stepNode, current string, firstEnter int) []adewire
 func railList(nodes []*stepNode, current string, firstEnter int) []adewire.TimelineStep {
 	out := make([]adewire.TimelineStep, len(nodes))
 	for i, n := range nodes {
-		s := adewire.TimelineStep{Name: n.name, Goal: n.goal, OnFail: n.onFail, Reason: n.reason, Repeats: n.repeats, Mark: adewire.MarkPending}
+		s := adewire.TimelineStep{Name: n.name, Goal: n.goal, OnFail: n.onFail, Reason: n.reason, Repeats: n.repeats, Mark: adewire.MarkPending, Divergence: n.divergence}
 		switch {
 		case current != "" && n.name == current:
 			s.Mark = adewire.MarkCurrent
@@ -317,9 +338,27 @@ var stepMarkText = map[string]string{
 	adewire.MarkSkipped: "[-]", adewire.MarkAdded: "[+]", adewire.MarkPending: "[ ]",
 }
 
+// stepLine is one step's line: mark, number, name, repeat count, substep progress, declared failure
+// route and reason.
+func stepLine(s adewire.TimelineStep, depth, number int) string {
+	line := strings.Repeat("    ", depth) + stepMarkText[s.Mark] + " " + strconv.Itoa(number) + " " + s.Name
+	if s.Repeats > 1 {
+		line += "  x" + strconv.Itoa(s.Repeats)
+	}
+	if len(s.Steps) > 0 {
+		line += "  (" + strconv.Itoa(s.Closed) + "/" + strconv.Itoa(len(s.Steps)) + ")"
+	}
+	if s.OnFail != "" {
+		line += "  (if fails: " + s.OnFail + ")"
+	}
+	if s.Reason != "" {
+		line += "  (" + strings.Join(strings.Fields(s.Reason), " ") + ")"
+	}
+	return line
+}
+
 // FormatSteps is the one canonical step-list text: a line per step and substep, four spaces deeper
-// per level, numbered in its own list: mark, number, name, repeat count, substep progress, declared
-// failure route and reason. A last line totals the substeps when there are any.
+// per level, numbered in its own list. A last line totals the substeps when there are any.
 func FormatSteps(steps []adewire.TimelineStep) string {
 	if len(steps) == 0 {
 		return "No steps yet."
@@ -329,20 +368,7 @@ func FormatSteps(steps []adewire.TimelineStep) string {
 	var walk func(list []adewire.TimelineStep, depth int)
 	walk = func(list []adewire.TimelineStep, depth int) {
 		for i, s := range list {
-			line := strings.Repeat("    ", depth) + stepMarkText[s.Mark] + " " + strconv.Itoa(i+1) + " " + s.Name
-			if s.Repeats > 1 {
-				line += "  x" + strconv.Itoa(s.Repeats)
-			}
-			if len(s.Steps) > 0 {
-				line += "  (" + strconv.Itoa(s.Closed) + "/" + strconv.Itoa(len(s.Steps)) + ")"
-			}
-			if s.OnFail != "" {
-				line += "  (if fails: " + s.OnFail + ")"
-			}
-			if s.Reason != "" {
-				line += "  (" + strings.Join(strings.Fields(s.Reason), " ") + ")"
-			}
-			lines = append(lines, line)
+			lines = append(lines, stepLine(s, depth, i+1))
 			closed += s.Closed
 			total += len(s.Steps)
 			walk(s.Steps, depth+1)
@@ -353,6 +379,24 @@ func FormatSteps(steps []adewire.TimelineStep) string {
 		lines = append(lines, "Substeps: "+strconv.Itoa(closed)+"/"+strconv.Itoa(total))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// FormatStep is the canonical line of the step named name and its open substeps; "" when the list
+// has no such step.
+func FormatStep(steps []adewire.TimelineStep, name string) string {
+	for i, s := range steps {
+		if s.Name != name {
+			continue
+		}
+		lines := []string{stepLine(s, 0, i+1)}
+		for j, c := range s.Steps {
+			if c.Mark != adewire.MarkDone && c.Mark != adewire.MarkSkipped {
+				lines = append(lines, stepLine(c, 1, j+1))
+			}
+		}
+		return strings.Join(lines, "\n")
+	}
+	return ""
 }
 
 func (b *TaskBoard) timelineOf(taskID string) (timelineView, error) {

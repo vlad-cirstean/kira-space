@@ -81,29 +81,40 @@ func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, 
 			return agentmcp.MessageResult{}, agentmcp.ToolError(fmt.Sprintf("no agent named %q on this task. Recipients: %s.", to, strings.Join(names, ", ")))
 		}
 	}
-	a := b.actorOf(call)
-	ev, err := newEvent(call.TaskID, adewire.EventMessage, a, eventData{From: cmpNonEmpty(a.name, a.role), To: to, Text: text}, b.deps.Now().UnixMilli())
+	delivered, err := b.postMessage(call.TaskID, b.actorOf(call), to, eventData{Text: text}, targets)
 	if err != nil {
 		return agentmcp.MessageResult{}, err
+	}
+	res := agentmcp.MessageResult{Delivered: delivered}
+	if len(res.Delivered) == 0 && to != mailUser {
+		res.Queued = []string{to}
+	}
+	return res, nil
+}
+
+// postMessage logs a message event to `to` (d carries its text and any FinishOf) and wakes the TUI
+// targets; it returns their names. The caller holds the task mutex.
+func (b *TaskBoard) postMessage(taskID string, a eventActor, to string, d eventData, targets []model.AdeSession) ([]string, error) {
+	d.From, d.To = cmpNonEmpty(a.name, a.role), to
+	ev, err := newEvent(taskID, adewire.EventMessage, a, d, b.deps.Now().UnixMilli())
+	if err != nil {
+		return nil, err
 	}
 	if to == mailUser {
 		ev.DeliveredAt = ev.At
 	}
 	if err := b.deps.Tasks.AppendEvent(ev); err != nil {
-		return agentmcp.MessageResult{}, err
+		return nil, err
 	}
-	b.notifyBoardWith(taskChanged(call.TaskID))
-	var res agentmcp.MessageResult
+	b.notifyBoardWith(taskChanged(taskID))
+	var delivered []string
 	for _, rec := range targets {
 		if rec.Mode == model.AdeSessionModeTUI {
-			res.Delivered = append(res.Delivered, sessionName(rec))
+			delivered = append(delivered, sessionName(rec))
 			b.deliverIfIdle(rec)
 		}
 	}
-	if len(res.Delivered) == 0 && to != mailUser {
-		res.Queued = []string{to}
-	}
-	return res, nil
+	return delivered, nil
 }
 
 // deliverIfIdle pastes the session's queued messages now when its turn is idle; a busy session gets

@@ -1,0 +1,4 @@
+{
+  "Forward#finished": "Step Ship finished: done (form wired).\nDecide with state step.decide {name: \"Ship\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+  "Gate#open": "Kira: step Ship is still open.\nGoal: Login form works\n[>] 1 Ship  (0/2)\n    [+] 1 wire form\n    [+] 2 validate\nDraft: handovers/draft-ship.md\nWrite your handover draft first, then call state step.finish once, status \"done\" when the work is complete. Stopping again ends this turn."
+}

@@ -1,6 +1,7 @@
 package adeflow
 
 import (
+	"bytes"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -72,6 +73,13 @@ func decodePlaybook(file string, src []byte) (adewire.Playbook, *configfs.Proble
 	pb := adewire.Playbook{ID: stem, Name: stem, Phases: []string{}}
 	doc := parser.New().Parse(src)
 	named := false
+	// heads are the level 1 and 2 headings in order: a phase body runs to the next one.
+	type head struct {
+		level      int
+		title      string
+		start, end int
+	}
+	var heads []head
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		h, ok := n.(*ast.Heading)
 		if !ok || !entering {
@@ -85,12 +93,60 @@ func decodePlaybook(file string, src []byte) (adewire.Playbook, *configfs.Proble
 		case title == "":
 		case h.Level == 1 && !named:
 			pb.Name, named = title, true
+			heads = append(heads, head{1, title, h.Pos(), lineEnd(src, h.Pos())})
+		case h.Level == 1:
+			heads = append(heads, head{1, title, h.Pos(), lineEnd(src, h.Pos())})
 		case h.Level == 2:
 			pb.Phases = append(pb.Phases, title)
+			heads = append(heads, head{2, title, h.Pos(), lineEnd(src, h.Pos())})
 		}
 		return ast.WalkSkipChildren, nil
 	})
+	for i, h := range heads {
+		if h.level != 2 {
+			continue
+		}
+		stop := len(src)
+		if i+1 < len(heads) {
+			stop = heads[i+1].start
+		}
+		pb.Bodies = append(pb.Bodies, phaseBodyOf(h.title, string(src[h.end:stop])))
+	}
 	return pb, nil
+}
+
+// lineEnd is the offset just past the line that starts at from.
+func lineEnd(src []byte, from int) int {
+	if i := bytes.IndexByte(src[from:], '\n'); i >= 0 {
+		return from + i + 1
+	}
+	return len(src)
+}
+
+// phaseBodyOf takes a phase's first paragraph and its "Done when:" lines out of the text under its
+// heading.
+func phaseBodyOf(title, text string) adewire.PhaseBody {
+	pb := adewire.PhaseBody{Title: title}
+	var intro []string
+	inIntro := true
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "Done when:"); ok {
+			if rest = strings.TrimSpace(rest); rest != "" {
+				pb.DoneWhen = append(pb.DoneWhen, rest)
+			}
+			inIntro = false
+			continue
+		}
+		switch {
+		case line == "" && len(intro) > 0:
+			inIntro = false
+		case line != "" && inIntro:
+			intro = append(intro, line)
+		}
+	}
+	pb.Intro = strings.Join(intro, " ")
+	return pb
 }
 
 // headingTitle is the heading's source line without ATX markers.
@@ -149,6 +205,28 @@ func (p *Playbooks) Text(file string) (adewire.PlaybookText, error) {
 		return adewire.PlaybookText{}, err
 	}
 	return adewire.PlaybookText{FileName: file, Path: filepath.Join(p.r.Dir, file), Text: string(src), Hash: hash}, nil
+}
+
+// Resolve finds the playbook a workflow.pick value names: the file stem exactly, else the one
+// playbook whose name equals it ignoring case. ok is false for none or several.
+func (p *Playbooks) Resolve(pick string) (adewire.Playbook, bool) {
+	pick = strings.TrimSpace(strings.TrimSuffix(pick, ".md"))
+	var byName []adewire.Playbook
+	for _, e := range p.List() {
+		if e.Playbook == nil {
+			continue
+		}
+		if e.Playbook.ID == pick {
+			return *e.Playbook, true
+		}
+		if strings.EqualFold(e.Playbook.Name, pick) {
+			byName = append(byName, *e.Playbook)
+		}
+	}
+	if len(byName) == 1 {
+		return byName[0], true
+	}
+	return adewire.Playbook{}, false
 }
 
 // Save writes text as the file's content; baseHash, when set, must match the current text.

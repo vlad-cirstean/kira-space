@@ -269,7 +269,17 @@ func (b *TaskBoard) FinishStep(ctx context.Context, call agentmcp.SpaceCall, a a
 	if err != nil {
 		return "", err
 	}
+	// A TUI step session's finish forwards at its next stop, after it has written its handover.
+	if call.Role != agentmcp.RoleOrchestrator && !b.tuiSession(call.SessionID) {
+		b.forwardFinish(call.TaskID, call.SessionID, name)
+	}
 	return strings.TrimSpace(note + "\n" + block), nil
+}
+
+// tuiSession reports that the session record is a TUI session.
+func (b *TaskBoard) tuiSession(id string) bool {
+	rec, err := b.deps.Sessions.Get(id)
+	return id != "" && err == nil && rec != nil && rec.Mode == model.AdeSessionModeTUI
 }
 
 // finishName is the step a finish names: the orchestrator's default is its current step, a step
