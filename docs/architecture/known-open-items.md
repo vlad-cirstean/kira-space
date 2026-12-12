@@ -30,6 +30,7 @@ Known open items: real, currently-true limitations, one list.
 - **Browse offset paging can duplicate or skip rows (v0.3.13).** Rows inserted or deleted ahead of the cursor shift the offset window.
 - **Moving a request between collection files is not journalled (v0.3.13).** A crash between the write to the target and the delete from the source can leave the request in both files.
 - **`create_task` has no duplicate guard (v0.3.13).** A second orchestrator pass can create a child with the same title under one parent.
+- **A message to a headless step run waits for a take-over (v0.3.36).** `SendMessage` shows it queued; it pastes at the first turn end of a TUI session of that agent. Nothing writes into a headless run.
 - **In-place container edit is partial (v0.3.13).** It stops at the first failed step and keeps earlier ones; the error carries `step` and `applied`. No rollback.
 - **No out-of-process crash harness (v0.3.13).** `flowharness.Snapshot`/`CrashTo` model lost post-snapshot writes and WAL recovery only, not a torn single-file write or a mid-operation kill. A true SIGKILL test needs the composition root in a subprocess.
 - **A fetched but not integrated remote branch shows no state beyond ahead/behind (v0.3.13).**
