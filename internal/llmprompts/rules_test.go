@@ -13,7 +13,7 @@ var oneRuleSource = map[ID][]string{
 	"space.rule.gitNetwork":     {"(asks the user), clone", "else state remote.fetch"},
 	"space.rule.rebaseBase":     {"Kira never detects", "call state branch.base"},
 	"space.rule.finish":         {"handover draft first", "call state step.finish once"},
-	"space.rule.folder":         {"README.md there has", "lists the failures"},
+	"space.rule.folder":         {"see README.md there", "read state.yaml fileErrors"},
 	"space.rule.links":          {"links.yaml"},
 }
 

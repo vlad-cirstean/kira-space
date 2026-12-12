@@ -343,7 +343,7 @@ var SpaceRuleFolder = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleFolder.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleFolder.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleFolder.usedBy.body",
-	Default:    `Task folder: {{.Folder}}. README.md there has the file format; read state.yaml there too. Kira applies your edits on save and lists the failures in state.yaml fileErrors: fix them.`,
+	Default:    `This task's Details files live in {{.Folder}}; see README.md there for the format. Kira applies your edits on save; read state.yaml fileErrors after each edit.`,
 }, FolderVars{Folder: "/home/me/.kira-space/tasks/t1"})
 
 var SpaceRuleLinks = define(Entry{
@@ -880,8 +880,7 @@ var RestoreContinueLine = define(Entry{
 	Default:    `Kira restarted: continue where you left off.`,
 }, NoVars{})
 
-// SpaceCompactReminder answers a compacted session's start with the live steps; it lands at the
-// tail of the compacted context, never in the cached prefix.
+// AdeStopGate answers a step session's stop while its step is open.
 var AdeStopGate = define(Entry{
 	ID: "ade.stop.gate", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeStopGate.title",
@@ -900,6 +899,7 @@ Draft: {{.Draft}}
 	Steps: "[>] 2 Implement  (1/3)\n    [ ] 2 Validate\n    [ ] 3 Style", Draft: "handovers/draft-implement.md",
 })
 
+// AdeStepFinished tells the orchestrator a step session finished and how to decide.
 var AdeStepFinished = define(Entry{
 	ID: "ade.step.finished", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeStepFinished.title",
@@ -911,6 +911,8 @@ Handover:
 Decide with state step.decide {name: "{{.Step}}", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.`,
 }, StepFinishedVars{Step: "Implement", Outcome: "done", Reason: "form wired", Handover: "Form wired; validation missing."})
 
+// SpaceCompactReminder answers a compacted session's start with the live steps; it lands at the
+// tail of the compacted context, never in the cached prefix.
 var SpaceCompactReminder = define(Entry{
 	ID: "space.compact.reminder", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.spaceCompactReminder.title",

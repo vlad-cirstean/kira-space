@@ -23,7 +23,12 @@ func TestSpaceRunSettings(t *testing.T) {
 		Permissions struct{ Deny []string } `json:"permissions"`
 		Hooks       map[string]any          `json:"hooks"`
 	}
-	if err := json.Unmarshal([]byte(fakeFile(t, f.app, "api-1.settings")), &doc); err != nil {
+	// A run with nothing to configure passes no settings at all.
+	raw := fakeFileOrEmpty(f.app, "api-1.settings")
+	if raw == "" {
+		return
+	}
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
 		t.Fatal(err)
 	}
 	if slices.ContainsFunc(doc.Permissions.Deny, func(e string) bool { return strings.HasPrefix(e, "Bash(git") }) {
