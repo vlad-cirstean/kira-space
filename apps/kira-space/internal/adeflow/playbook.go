@@ -37,7 +37,8 @@ Done when: the outcome that ends this phase.
 `
 
 // Playbooks lists, reads and writes markdown playbooks in the workflows folder. A playbook is read
-// by the orchestrator, never run or checked by Kira: only its title and phase titles are parsed.
+// by the orchestrator, never run or checked by Kira: Kira parses its title, its phase titles and
+// each phase's first paragraph and "Done when:" lines.
 type Playbooks struct {
 	r    *Reader
 	wmu  sync.Mutex // serializes the create methods

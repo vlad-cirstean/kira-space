@@ -74,6 +74,8 @@ var stateActions = []stateAction{
 	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
 	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
 	{"step.goto", []stateField{{"to", true, kindString}, {"reason", true, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, orchestratorOnly},
+	{"step.decide", []stateField{{"name", true, kindString}, {"decision", true, kindString}, {"reason", true, kindString}},
+		`"name": "Plan", "decision": "accept", "reason": "matches the goal"`, llmprompts.HeadlessStateStepDecide, orchestratorOnly},
 	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", true, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},
 	{"status.set", []stateField{{"status", true, kindString}, {"reason", false, kindString}}, `"status": "In review"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
 	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
@@ -376,7 +378,7 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 		return s.stateGitBookkeeping(ctx, call, d)
 	case "review.reply":
 		return oneOut(s.reviewState(g, d), "")
-	case "steps.set", "step.enter", "step.goto", "workflow.pick", "status.set", "note.add", "message.send":
+	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
 		return s.timelineState(ctx, call, d)
 	default: // step.finish
 		return s.finishState(ctx, req, g, d)

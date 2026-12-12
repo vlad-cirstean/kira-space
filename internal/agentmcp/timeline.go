@@ -127,8 +127,11 @@ func tooLong(field string, v string, max int) string {
 	return ""
 }
 
-// timelineState runs steps.set, step.enter, step.goto, workflow.pick, status.set, note.add and
-// message.send.
+// stepDecisions are the answers step.decide takes.
+var stepDecisions = []string{"accept", "sendBack", "skip", "divergence"}
+
+// timelineState runs steps.set, step.enter, step.goto, step.decide, workflow.pick, status.set,
+// note.add and message.send.
 func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	bad := func(msg string) stateOutcome { return oneOut(invalidItem(d.action, msg), "") }
 	done := func(id, msg string) stateOutcome { return oneOut(Item{ID: id, Status: StatusDone, Message: msg}, "") }
@@ -175,6 +178,22 @@ func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallA
 			return oneOut(stateFail(d.action, to, err), "")
 		}
 		return done(to, "Moved.\n"+block)
+	case "step.decide":
+		name, decision := d.str("name"), d.str("decision")
+		if n := utf8.RuneCountInString(name); n == 0 || n > maxStepName {
+			return bad(fmt.Sprintf("name needs 1 to %d characters.", maxStepName))
+		}
+		if !slices.Contains(stepDecisions, decision) {
+			return bad("decision is one of " + strings.Join(stepDecisions, ", ") + ".")
+		}
+		if reason == "" {
+			return bad("reason is required: say why you decide so.")
+		}
+		block, err := s.space.DecideStep(ctx, call, name, decision, reason)
+		if err != nil {
+			return oneOut(stateFail(d.action, name, err), "")
+		}
+		return done(name, "Decided.\n"+block)
 	case "workflow.pick":
 		wf := d.str("workflow")
 		if n := utf8.RuneCountInString(wf); n == 0 || n > maxWorkflow {

@@ -118,6 +118,9 @@ type SpaceTools interface {
 	SetSteps(ctx context.Context, call SpaceCall, steps []StepEntry) (string, error)
 	EnterStep(ctx context.Context, call SpaceCall, name string) (string, error)
 	GotoStep(ctx context.Context, call SpaceCall, to, reason string) (string, error)
+	// DecideStep records the orchestrator's answer to a finished step: accept, sendBack, skip or
+	// divergence. The reply is the canonical step list.
+	DecideStep(ctx context.Context, call SpaceCall, name, decision, reason string) (string, error)
 	// PickWorkflow records the workflow name as given; there is no lookup.
 	PickWorkflow(ctx context.Context, call SpaceCall, workflow, reason string) error
 	// SetStatus sets the task status by id or name; an unknown or ambiguous one is a ToolError

@@ -744,6 +744,10 @@ type TaskTimeline struct {
 	Current   string          `json:"current"`
 	StatusID  string          `json:"statusId"`
 	NeedsYou  bool            `json:"needsYou"`
+	// Playbook is the latest workflow.pick value; PlaybookFound says it names a playbook file
+	// (off-playbook marks need it).
+	Playbook      string `json:"playbook"`
+	PlaybookFound bool   `json:"playbookFound"`
 }
 
 // AddNoteArgs appends a user note to a task's chain.

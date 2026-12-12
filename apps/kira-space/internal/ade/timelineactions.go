@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/ids"
+	"github.com/kirathecat/kira-studio/internal/llmprompts"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
@@ -157,6 +159,76 @@ func (b *TaskBoard) EnterStep(_ context.Context, call agentmcp.SpaceCall, name s
 // GotoStep implements agentmcp.SpaceTools.
 func (b *TaskBoard) GotoStep(_ context.Context, call agentmcp.SpaceCall, to, reason string) (string, error) {
 	return b.recordStepEvent(call, adewire.EventStepGoto, eventData{To: to, Reason: reason}, nil)
+}
+
+// DecideStep implements agentmcp.SpaceTools: the orchestrator's answer to a finished step. Accept
+// and skip close it, divergence closes it and keeps the reason on the rail, sendBack moves back
+// into it and tells the session that finished it.
+func (b *TaskBoard) DecideStep(_ context.Context, call agentmcp.SpaceCall, name, decision, reason string) (string, error) {
+	fin := b.latestFinish(call.TaskID, name)
+	d := eventData{Step: name, Reason: reason, Decision: decision, FinishOf: fin.ID}
+	var kind string
+	switch decision {
+	case adewire.DecisionAccept:
+		kind, d.Outcome = adewire.EventStepFinish, model.AdeOutcomeDone
+	case adewire.DecisionSkip:
+		kind, d.Outcome = adewire.EventStepFinish, model.AdeOutcomeSkipped
+	case adewire.DecisionDivergence:
+		kind = adewire.EventDivergence
+	case adewire.DecisionSendBack:
+		kind, d.Step, d.To = adewire.EventStepGoto, "", name
+	default:
+		return "", agentmcp.ToolError(fmt.Sprintf("decision %q is not accept, sendBack, skip or divergence.", decision))
+	}
+	block, err := b.recordStepEvent(call, kind, d, nil)
+	if err != nil {
+		return "", err
+	}
+	if decision == adewire.DecisionSendBack {
+		b.tellSentBack(call, fin, name, reason)
+	}
+	return block, nil
+}
+
+// latestFinish is the newest step.finish of the step by a step agent; zero when it has none.
+func (b *TaskBoard) latestFinish(taskID, name string) adewire.TimelineEvent {
+	v, err := b.timelineOf(taskID)
+	if err != nil {
+		return adewire.TimelineEvent{}
+	}
+	for i := len(v.events) - 1; i >= 0; i-- {
+		if ev := v.events[i]; ev.Kind == adewire.EventStepFinish && ev.Step == name && ev.Actor.Role == model.AdeActorStep {
+			return ev
+		}
+	}
+	return adewire.TimelineEvent{}
+}
+
+// tellSentBack mails the reason to the session that finished the step, when it is still open.
+func (b *TaskBoard) tellSentBack(call agentmcp.SpaceCall, fin adewire.TimelineEvent, name, reason string) {
+	if fin.Actor.SessionID == "" {
+		return
+	}
+	mu := b.taskMu(call.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
+	if err != nil {
+		return
+	}
+	var targets []model.AdeSession
+	for _, rec := range sessions {
+		if rec.ID == fin.Actor.SessionID {
+			targets = append(targets, rec)
+		}
+	}
+	if len(targets) == 0 {
+		return
+	}
+	text := llmprompts.AdeStepSentBack.Text(b.prompts(), llmprompts.StepSentBackVars{Step: name, Reason: reason})
+	if _, err := b.postMessage(call.TaskID, b.actorOf(call), sessionName(targets[0]), eventData{Text: text}, targets); err != nil {
+		slog.Warn("ade: send back", "scope", "ade", "task", call.TaskID, "err", err)
+	}
 }
 
 // PickWorkflow implements agentmcp.SpaceTools: the name is recorded as given.

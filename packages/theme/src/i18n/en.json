@@ -6543,6 +6543,13 @@
           "body": "Sent to the agent when a workflow step runs without an edited message."
         }
       },
+      "adeStepSentBack": {
+        "description": "Tells a step session its finished step is back with it and why.",
+        "title": "Step sent back message",
+        "usedBy": {
+          "body": "Sent to the session that finished a step when the orchestrator sends the step back."
+        }
+      },
       "adeStopGate": {
         "description": "Tells a step session that stops with its step open what is open and where its handover goes.",
         "title": "Stop reminder",

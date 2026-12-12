@@ -692,6 +692,7 @@ type TimelineEventKind =
   | 'workflow.pick'
   | 'status.set'
   | 'message';
+type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
 export type StepMark = 'current' | 'done' | 'partial' | 'failed' | 'skipped' | 'added' | 'pending';
@@ -728,6 +729,10 @@ export interface TimelineEvent {
   text?: string;
   deliveredAt?: number;
   offRoute?: boolean;
+  /** The orchestrator's answer to a finished step. */
+  decision?: StepDecision;
+  /** The finish event id a decision or a forwarded message answers. */
+  finishOf?: string;
 }
 /** A rail step or substep; closed counts the substeps that are done or skipped. */
 export interface TimelineStep {
@@ -739,6 +744,10 @@ export interface TimelineStep {
   repeats: number;
   closed: number;
   steps?: TimelineStep[];
+  /** The task picked a playbook and no phase of it bears this name. */
+  offPlaybook?: boolean;
+  /** The reason an accepted divergence gave. */
+  divergence?: string;
 }
 export interface TaskTimeline {
   events: TimelineEvent[];
@@ -750,6 +759,9 @@ export interface TaskTimeline {
   current: string;
   statusId: string;
   needsYou: boolean;
+  /** The latest workflow.pick value; playbookFound says it names a playbook file. */
+  playbook?: string;
+  playbookFound?: boolean;
 }
 /** One step of an attached proof session; data stays in the proof window's store. */
 interface TaskProofStep {

@@ -175,6 +175,12 @@ type StopGateVars struct {
 	Draft string `json:"draft"`
 }
 
+// StepSentBackVars fills the line a step session gets when the orchestrator sends its step back.
+type StepSentBackVars struct {
+	Step   string `json:"step"`
+	Reason string `json:"reason" prompt:"required"`
+}
+
 // StepFinishedVars fills the message the orchestrator gets when a step session finishes.
 type StepFinishedVars struct {
 	Step    string `json:"step"`
@@ -502,6 +508,7 @@ var (
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?, conflictedFiles?, lastGitError?, tried?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
+	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: answer a finished step: accept, sendBack, skip or divergence; logged.`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, reason?}: set the task status, an id or name from the board's list.`)
@@ -913,6 +920,15 @@ Decide with state step.decide {name: "{{.Step}}", decision: accept, sendBack, sk
 
 // SpaceCompactReminder answers a compacted session's start with the live steps; it lands at the
 // tail of the compacted context, never in the cached prefix.
+// AdeStepSentBack tells a step session its finished step went back to it.
+var AdeStepSentBack = define(Entry{
+	ID: "ade.step.sentBack", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeStepSentBack.title",
+	PurposeKey: "llmPrompts.entry.adeStepSentBack.description",
+	UsedByKey:  "llmPrompts.entry.adeStepSentBack.usedBy.body",
+	Default:    `Step {{.Step}} is back with you: {{.Reason}}. Fix it, then call state step.finish again.`,
+}, StepSentBackVars{Step: "Implement", Reason: "tests red"})
+
 var SpaceCompactReminder = define(Entry{
 	ID: "space.compact.reminder", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.spaceCompactReminder.title",

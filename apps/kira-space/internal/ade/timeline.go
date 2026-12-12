@@ -434,9 +434,16 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	if len(events) > maxTimelineEvents {
 		events = events[len(events)-maxTimelineEvents:]
 	}
+	pb, found := b.pickedPlaybook(v.picked)
+	if found && len(pb.Bodies) > 0 {
+		for i := range v.steps {
+			_, onBook := pb.Phase(v.steps[i].Name)
+			v.steps[i].OffPlaybook = !onBook
+		}
+	}
 	return adewire.TaskTimeline{
 		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Closed: v.closed, Total: v.total, Current: v.current,
-		StatusID: cmpNonEmpty(v.status, t.StatusID), NeedsYou: needs[taskID],
+		StatusID: cmpNonEmpty(v.status, t.StatusID), NeedsYou: needs[taskID], Playbook: v.picked, PlaybookFound: found,
 	}, nil
 }
 

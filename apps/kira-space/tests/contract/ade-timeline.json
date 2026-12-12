@@ -176,6 +176,20 @@
       },
       {
         "actor": {
+          "name": "Build",
+          "role": "step"
+        },
+        "at": 0,
+        "finishOf": "<id:1>",
+        "from": "Build",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Step Build finished: done.\nDecide with state step.decide {name: \"Build\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
           "role": "orchestrator"
         },
         "at": 0,
@@ -198,6 +212,8 @@
       }
     ],
     "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
     "statusId": "in-progress",
     "steps": [
       {
@@ -459,6 +475,8 @@
       }
     ],
     "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
     "statusId": "todo",
     "steps": [
       {

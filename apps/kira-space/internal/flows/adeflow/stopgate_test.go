@@ -88,3 +88,119 @@ func TestStopGate(t *testing.T) {
 	}
 	f.app.Contract(t, gateScenario, "Forward#finished", msgs[0].Text)
 }
+
+const shipBook = "# Ship book\n\nHow shipping goes.\n\n## Ship\n\nShip the login form.\n\nDone when: the form submits.\n\n## Review\n\nReview it.\n"
+
+func (f *tlFixture) pickPlaybook(t *testing.T, text string) {
+	t.Helper()
+	svc := f.app.W.AdeTask
+	entry, err := svc.NewPlaybook(ctx, adewire.NewPlaybookArgs{Name: "Ship book"})
+	if err != nil {
+		t.Fatalf("NewPlaybook: %v", err)
+	}
+	if _, err := svc.SavePlaybook(ctx, adewire.SavePlaybookArgs{FileName: entry.FileName, Text: text}); err != nil {
+		t.Fatalf("SavePlaybook: %v", err)
+	}
+	if err := f.app.W.AdeBoard.PickWorkflow(ctx, f.orch, "ship-book", "fits"); err != nil {
+		t.Fatalf("PickWorkflow: %v", err)
+	}
+}
+
+func lastEvent(t *testing.T, f *tlFixture, kind string) adewire.TimelineEvent {
+	t.Helper()
+	evs := f.timeline(t).Events
+	for i := len(evs) - 1; i >= 0; i-- {
+		if evs[i].Kind == kind {
+			return evs[i]
+		}
+	}
+	t.Fatalf("no %s event in %+v", kind, evs)
+	return adewire.TimelineEvent{}
+}
+
+func TestStepDecisions(t *testing.T) {
+	f, _, step := stopGateFixture(t)
+	b := f.app.W.AdeBoard
+	f.pickPlaybook(t, shipBook)
+	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship"}, {Name: "Extra"}, {Name: "Docs"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+	gate := b.OnStop(step)
+	for _, want := range []string{"Playbook phase: Ship the login form.", "Done when: the form submits."} {
+		if !strings.Contains(gate, want) {
+			t.Fatalf("gate = %q, want %q", gate, want)
+		}
+	}
+	tl := f.timeline(t)
+	if tl.Playbook != "ship-book" || !tl.PlaybookFound {
+		t.Fatalf("playbook = %q found %v", tl.Playbook, tl.PlaybookFound)
+	}
+	if stepRow(t, tl, "Ship").OffPlaybook || !stepRow(t, tl, "Extra").OffPlaybook {
+		t.Fatalf("off-playbook marks = %+v", tl.Steps)
+	}
+
+	// Accept closes the step as done and answers the finish that was forwarded.
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	b.OnStop(step)
+	fwd := finishMessages(t, f)
+	if len(fwd) != 1 {
+		t.Fatalf("forwarded = %+v", fwd)
+	}
+	if _, err := b.DecideStep(ctx, f.orch, "Ship", adewire.DecisionAccept, "matches the goal"); err != nil {
+		t.Fatal(err)
+	}
+	if ev := lastEvent(t, f, adewire.EventStepFinish); ev.Decision != adewire.DecisionAccept || ev.FinishOf != fwd[0].FinishOf || ev.Actor.Role != "orchestrator" {
+		t.Fatalf("accept event = %+v, want it to answer finish %s", ev, fwd[0].FinishOf)
+	}
+	if s := stepRow(t, f.timeline(t), "Ship"); s.Mark != adewire.MarkDone {
+		t.Fatalf("Ship = %+v, want done", s)
+	}
+
+	// Divergence closes an off-playbook step as done and keeps its reason.
+	if _, err := b.DecideStep(ctx, f.orch, "Extra", adewire.DecisionDivergence, "the user asked for it"); err != nil {
+		t.Fatal(err)
+	}
+	if s := stepRow(t, f.timeline(t), "Extra"); s.Mark != adewire.MarkDone || s.Divergence != "the user asked for it" {
+		t.Fatalf("Extra = %+v, want done with its divergence", s)
+	}
+	if ev := lastEvent(t, f, adewire.EventDivergence); ev.Step != "Extra" || ev.Decision != adewire.DecisionDivergence {
+		t.Fatalf("divergence event = %+v", ev)
+	}
+
+	if _, err := b.DecideStep(ctx, f.orch, "Docs", adewire.DecisionSkip, "no docs change"); err != nil {
+		t.Fatal(err)
+	}
+	if s := stepRow(t, f.timeline(t), "Docs"); s.Mark != adewire.MarkSkipped {
+		t.Fatalf("Docs = %+v, want skipped", s)
+	}
+
+	// Send back: the step is current again, its session is told, and its next stop is gated.
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.DecideStep(ctx, f.orch, "Ship", adewire.DecisionSendBack, "validation missing"); err != nil {
+		t.Fatal(err)
+	}
+	tl = f.timeline(t)
+	if tl.Current != "Ship" || stepRow(t, tl, "Ship").Mark != adewire.MarkCurrent {
+		t.Fatalf("after sendBack current = %q", tl.Current)
+	}
+	var told *adewire.TimelineEvent
+	for _, e := range messageEvents(t, f) {
+		if e.Actor.Role == "orchestrator" {
+			told = &e
+		}
+	}
+	if told == nil || !strings.Contains(told.Text, "validation missing") || told.To != "ship" {
+		t.Fatalf("sendBack message = %+v, want one to ship with the reason", told)
+	}
+	if got := b.OnStop(step); !strings.Contains(got, "still open") {
+		t.Fatalf("stop after sendBack = %q, want the gate", got)
+	}
+	f.app.Contract(t, gateScenario, "Message#sentBack", told.Text)
+}

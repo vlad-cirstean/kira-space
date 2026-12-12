@@ -213,6 +213,11 @@ func (f *fakeSpace) GotoStep(_ context.Context, call SpaceCall, to, reason strin
 	return "[>] 1 " + to, nil
 }
 
+func (f *fakeSpace) DecideStep(_ context.Context, call SpaceCall, name, decision, reason string) (string, error) {
+	f.rec("decidestep|" + call.TaskID + "|" + name + "|" + decision + "|" + reason)
+	return "[x] 1 " + name, nil
+}
+
 func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, reason string) error {
 	f.rec("pickworkflow|" + call.TaskID + "|" + workflow + "|" + reason)
 	return nil
@@ -431,8 +436,8 @@ func TestToolSchemaBudget(t *testing.T) {
 	}{
 		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 475},
 		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 475},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 965},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 584},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 990},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 609},
 		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 335},
 		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 509},
 	} {
