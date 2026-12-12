@@ -250,7 +250,7 @@ func TestDbMcpScriptThroughClaude(t *testing.T) {
 	}
 
 	out, _ := app.claudeP(t, t.TempDir(), nil,
-		"You must use the kira-studio MCP tools, loading them with ToolSearch if they are deferred. Call list, then run_script for the script probe with waitSeconds 20. Reply with the output line containing marker.",
+		"You must use the kira-studio MCP tools, loading them with ToolSearch if they are deferred. Call list, then call run_script once with only the args script probe and waitSeconds 20. Reply with the output line containing marker.",
 		"--strict-mcp-config", "--mcp-config", cfg,
 		"--allowedTools", "ToolSearch,mcp__"+dbServer+"__list,mcp__"+dbServer+"__run_script",
 		"--output-format", "stream-json", "--verbose")
