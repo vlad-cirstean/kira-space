@@ -261,8 +261,6 @@ export type BranchActionKind =
   | 'queue'
   | 'changeBase'
   | 'abortRebase'
-  | 'seeLog'
-  | 'takeOver'
   | 'start';
 
 export interface BranchAction {
@@ -273,8 +271,6 @@ export interface BranchAction {
   disabled?: boolean;
   /** `rebase` / `queue` / `changeBase` / `abortRebase`: what the button runs. */
   act?: RebaseAct;
-  /** `takeOver`: the rebase run's session. */
-  sessionId?: string;
 }
 
 export type BranchTagKind =
@@ -285,9 +281,7 @@ export type BranchTagKind =
   | 'parked'
   | 'review'
   | 'reviewConflict'
-  | 'rebasing'
   | 'rebasePending'
-  | 'rebaseFailed'
   | 'rebaseInProgress'
   | 'baseMissing'
   | 'conflict'
@@ -500,104 +494,23 @@ function actsOf(i: BranchTagInput, ...ids: string[]): BranchAction[] {
     .map(actionOf);
 }
 
-function lastRebase(i: BranchTagInput): Run | null {
-  let best: Run | null = null;
-  for (const r of i.runs) {
-    if (
-      r.purpose === 'rebase' &&
-      r.branchId === i.branch.id &&
-      (!best || r.attempt >= best.attempt)
-    ) {
-      best = r;
-    }
-  }
-  return best;
-}
-
-const seeLog = (): BranchAction => ({
-  kind: 'seeLog',
-  label: t('space.ade.board.branchTag.seeLog.label'),
-  tip: t('space.ade.board.branchTag.seeLog.tooltip'),
-});
-
-function takeOverOf(run: Run | null): BranchAction[] {
-  return run && run.sessionId !== ''
-    ? [
-        {
-          kind: 'takeOver',
-          label: t('common.action.takeOver.label'),
-          tip: t('space.ade.board.branchTag.takeOver.tooltip'),
-          sessionId: run.sessionId,
-        },
-      ]
-    : [];
-}
-
-const rebasing: Rule = (i) => {
-  const run = lastRebase(i);
-  return run && (run.state === 'running' || run.state === 'pending')
-    ? tag(
-        'rebasing',
-        t('git.op.inProgress.rebase.label'),
-        'blue',
-        t('space.ade.board.branchTag.rebasing.tooltip'),
-        [seeLog()],
-      )
-    : null;
-};
-
 const rebasePending: Rule = (i) => {
   const b = i.branch;
   if (b.kind !== 'mine' || b.basePendingFrom === '') return null;
-  const run = lastRebase(i);
-  const reason = run?.outcome?.reason ? `\n${run.outcome.reason}` : '';
-  const parts: TextPart[] = [
-    ...branchParts('space.ade.board.branchTag.rebasePendingNote.hint', {
-      from: b.basePendingFrom,
-      to: b.base,
-    }),
-    ...(reason ? [reason] : []),
-  ];
+  const parts: TextPart[] = branchParts('space.ade.board.branchTag.rebasePendingNote.hint', {
+    from: b.basePendingFrom,
+    to: b.base,
+  });
   return {
     ...tag(
       'rebasePending',
       t('space.ade.board.branchTag.rebasePending.label'),
       'amber',
       plain(parts),
-      [
-        ...actsOf(i, 'rebase-retry', 'abort-rebase'),
-        ...(run ? [seeLog()] : []),
-        ...takeOverOf(run && (run.state === 'failed' || run.state === 'stuck') ? run : null),
-      ],
+      actsOf(i, 'rebase-retry', 'abort-rebase'),
     ),
     tipParts: parts,
   };
-};
-
-const rebaseRunFailed: Rule = (i) => {
-  const run = lastRebase(i);
-  if (!run || (run.state !== 'failed' && run.state !== 'stuck')) return null;
-  const stuck = run.state === 'stuck';
-  return tag(
-    'rebaseFailed',
-    t(
-      stuck
-        ? 'space.ade.board.branchTag.rebaseNeedsYou.label'
-        : 'space.ade.board.branchTag.rebaseFailed.label',
-    ),
-    'red',
-    run.outcome?.reason ||
-      t(
-        stuck
-          ? 'space.ade.board.branchTag.rebaseNeedsYou.tooltip'
-          : 'space.ade.board.branchTag.rebaseFailed.tooltip',
-      ),
-    [
-      ...actsOf(i, 'rebase-retry', 'rebase-base', 'rebase-self', 'abort-rebase'),
-      seeLog(),
-      ...takeOverOf(run),
-    ],
-  );
 };
 
 const rebaseInProgress: Rule = (i) =>
@@ -766,9 +679,7 @@ const BRANCH_RULES: readonly Rule[] = [
   merged,
   parked,
   review,
-  rebasing,
   rebasePending,
-  rebaseRunFailed,
   rebaseInProgress,
   baseMissing,
   conflict,

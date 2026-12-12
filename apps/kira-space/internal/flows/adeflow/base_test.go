@@ -7,7 +7,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -249,7 +248,7 @@ func TestTaskBase(t *testing.T) {
 		f.repo.Git("fetch", "-q", "--prune", "origin")
 		f.refresh(t)
 		testx.WaitUntil(t, waitFor, func() bool { return branchOf(t, board(t, f.app), task.ID, f.repoID).BaseMissing })
-		_, err := f.app.W.AdeTask.Rebase(ctx, adewire.RebaseArgs{BranchID: br.ID})
+		_, err := f.app.W.AdeTask.AskOrchestrator(ctx, adewire.AskArgs{BranchID: br.ID, Request: adewire.RequestRebase})
 		if err == nil || !strings.Contains(err.Error(), "no longer exists") {
 			t.Fatalf("Rebase on a missing base = %v, want 'no longer exists'", err)
 		}
@@ -272,18 +271,13 @@ func TestTaskBase(t *testing.T) {
 		f.repo.Git("fetch", "-q", "--prune", "origin")
 		f.refresh(t)
 		testx.WaitUntil(t, waitFor, func() bool { return branchOf(t, board(t, f.app), task.ID, f.repoID).BaseMissing })
-		res, err := f.app.W.AdeTask.Rebase(ctx, adewire.RebaseArgs{BranchID: br.ID, Onto: &adewire.BaseChoice{Ref: "dev"}})
+		res, err := f.app.W.AdeTask.AskOrchestrator(ctx, adewire.AskArgs{BranchID: br.ID, Request: adewire.RequestChangeBase, Onto: &adewire.BaseChoice{Ref: "dev"}})
 		if err != nil || !res.NoOp {
 			t.Fatalf("Rebase onto dev = %+v, %v, want a no-op (the branch already sits on it)", res, err)
 		}
 		got := branchOf(t, board(t, f.app), task.ID, f.repoID)
 		if got.BaseMissing || got.Base != "dev" || got.BasePendingFrom != "" {
 			t.Fatalf("branch after Change base = base %q missing %v pending %q, want dev, found, none", got.Base, got.BaseMissing, got.BasePendingFrom)
-		}
-		for _, r := range taskOf(t, board(t, f.app), task.ID).Runs {
-			if r.Purpose == model.AdeRunPurposeRebase {
-				t.Fatalf("a no-op Change base left a rebase run: %+v", r)
-			}
 		}
 	})
 }

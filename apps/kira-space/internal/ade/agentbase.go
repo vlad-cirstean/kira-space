@@ -59,9 +59,6 @@ func (b *TaskBoard) recordAgentBase(ctx context.Context, taskID, rowID, ref stri
 	case row.Name == "":
 		return "", "", invalid("the branch is not created yet: state worktree.add {base} sets its base")
 	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(row.ID); err != nil || r != nil {
-		return "", "", invalid("a rebase runs on %s. Try again when it ends", row.Name)
-	}
 	var shown string
 	sc, err := b.applyBaseChoice(ctx, row, tc.nick[row.CodeRepoID], func(sc *boardCtx) (adewire.BaseChoice, error) {
 		choice, ok := baseChoiceOf(sc, ref)

@@ -376,8 +376,8 @@ export interface Run {
   finishedAt: number | null;
   /** How the run ended; null while it runs and for older rows. */
   outcome: AdeRunOutcome | null;
-  /** 'rebase' for a rebase run (outside the workflow), '' for a step run. */
-  purpose: '' | 'rebase' | 'review';
+  /** 'review' for a review round, '' for a step run. */
+  purpose: '' | 'review';
   returns: number;
   /** A restart stopped the run mid-session; Resume continues its Claude conversation. */
   resumable: boolean;
@@ -468,35 +468,9 @@ export interface ReviewEvent {
   gitRepoId?: string;
   branch?: string;
 }
-/** What the agent reported beyond status and summary. */
-interface AgentReport {
-  conflictedFiles?: string[];
-  lastGitError?: string;
-  tried?: string;
-}
-interface BranchShas {
-  branchId: string;
-  name: string;
-  before: string;
-  after: string;
-  onBase: boolean;
-}
-/** What git showed after a rebase run ended. */
-interface RebaseFacts {
-  verified: boolean;
-  inProgress: boolean;
-  aborted: boolean;
-  ontoRef: string;
-  ontoTip: string;
-  conflictedFiles: string[];
-  branches: BranchShas[];
-  pushed: boolean | null;
-}
 /** `route`: where the result sent the step (`next`, `end`, `stop`, a step id, `back:<id>`,
  * `retry`). */
 type AdeRunOutcome = RunOutcome & {
-  report?: AgentReport;
-  rebase?: RebaseFacts;
   route?: string;
 };
 /** A code host provider's display text. */
@@ -551,8 +525,8 @@ export interface Task {
   orchestrator: OrchestratorInfo;
 }
 /** live idles, busy takes a request at its turn end, down ran once and is gone, none never ran. */
-export type OrchestratorState = 'live' | 'busy' | 'down' | 'none';
-export interface OrchestratorInfo {
+type OrchestratorState = 'live' | 'busy' | 'down' | 'none';
+interface OrchestratorInfo {
   state: OrchestratorState;
   /** Kira requests the orchestrator has not received. */
   waiting: number;
@@ -751,9 +725,9 @@ export interface TimelineEvent {
   branchId?: string;
   branch?: string;
 }
-export type KiraRequestKind = 'rebase' | 'queue' | 'changeBase';
+type KiraRequestKind = 'rebase' | 'queue' | 'changeBase';
 /** An agent the orchestrator started; model and effort are what it asked for. */
-export interface Spawned {
+interface Spawned {
   name: string;
   provider: string;
   model?: string;
@@ -1307,10 +1281,6 @@ export interface OntoArgs {
   push: boolean;
   autostash: boolean;
 }
-export interface RebaseArgs extends OntoArgs {
-  /** '' = the default prompt. */
-  message: string;
-}
 interface RebaseStackItem {
   branchId: string;
   name: string;
@@ -1333,7 +1303,6 @@ export interface RebaseBlocker {
 }
 export interface RebasePreview {
   prompt: string;
-  suffix: string;
   stack: RebaseStackItem[];
   blockers: RebaseBlocker[];
   noOp: boolean;
@@ -1350,10 +1319,6 @@ export interface AskArgs {
 /** delivered: the orchestrator took the request now; noOp: nothing needed doing. */
 export interface AskResult {
   delivered: boolean;
-  noOp: boolean;
-}
-export interface RebaseStart {
-  runId: string;
   noOp: boolean;
 }
 export interface RepoBranchesArgs {

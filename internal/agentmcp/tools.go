@@ -7,7 +7,6 @@ const ServerName = "kira-space"
 // Tool ids of the Kira tool server; harness.ToolNames renders them in a provider's names.
 var (
 	FinishStep = harness.MCPTool{Server: ServerName, Tool: "finish_step"}
-	Git        = harness.MCPTool{Server: ServerName, Tool: "git"}
 	State      = harness.MCPTool{Server: ServerName, Tool: "state"}
 	CreateTask = harness.MCPTool{Server: ServerName, Tool: "create_task"}
 

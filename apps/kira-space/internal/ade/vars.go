@@ -243,7 +243,6 @@ type promptInput struct {
 	// Notes are the task's user notes, newest first; Handover and HandoverFrom are what the
 	// previous stage left. They stay when Message replaces the header.
 	Notes, Handover, HandoverFrom string
-	Context                       []string
 	// Files is the task-folder fragment; zero without a files root.
 	Files llmprompts.FilesVars
 }
@@ -256,9 +255,9 @@ func stepVars(in promptInput) llmprompts.StepVars {
 		Repo: in.Vars.Repo, Branch: in.Vars.Branch, Worktree: in.Vars.Worktree, Outside: in.Vars.Outside,
 		StepNumber: in.Step, StepCount: in.Of, StepName: in.Def.Name,
 		StepPrompt: strings.TrimRight(substitute(in.Def.Prompt, in.Vars), "\n"),
-		Extra:      in.Extra, Context: in.Context,
-		Finish: agentmcp.FinishVars(resultSpecs(in.Def.Results)),
-		Notes:  capNotes(in.Notes), Handover: capNotes(in.Handover), HandoverFrom: in.HandoverFrom, Files: in.Files,
+		Extra:      in.Extra,
+		Finish:     agentmcp.FinishVars(resultSpecs(in.Def.Results)),
+		Notes:      capNotes(in.Notes), Handover: capNotes(in.Handover), HandoverFrom: in.HandoverFrom, Files: in.Files,
 	}
 	if in.Message != "" {
 		v.Message = strings.TrimRight(substitute(in.Message, in.Vars), "\n")
@@ -342,10 +341,10 @@ func composeReviewMessage(src llmprompts.Source, title, jiraKey, jiraURL, notes 
 
 // composeStartMessage is the first message of a branch-level Start session; step is "" when the
 // workflow has none.
-func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, context []string, in handoverText, files llmprompts.FilesVars) string {
+func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, step string, in handoverText, files llmprompts.FilesVars) string {
 	return llmprompts.AdeStartMessage.Text(src, llmprompts.StartVars{
 		Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
 		Repo: repo.Nick, Branch: repo.Branch, Worktree: repo.Worktree, ReadOnlyRoot: repo.ReadOnlyRoot,
-		StepName: step, Context: context, Handover: capNotes(in.Body), HandoverFrom: in.From, Files: files,
+		StepName: step, Handover: capNotes(in.Body), HandoverFrom: in.From, Files: files,
 	})
 }

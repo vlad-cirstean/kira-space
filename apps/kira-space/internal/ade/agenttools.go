@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -421,33 +421,13 @@ func (b *TaskBoard) recentRuns(taskID string, limit int) ([]recentRun, error) {
 	}
 	out := []recentRun{}
 	for _, r := range runs {
-		kind := "step"
-		if r.Purpose == model.AdeRunPurposeRebase {
-			kind = "rebase"
-		}
-		entry := recentRun{RunID: r.ID, Kind: kind, Step: r.StepID, State: r.State}
+		entry := recentRun{RunID: r.ID, Kind: "step", Step: r.StepID, State: r.State}
 		if r.Outcome != nil {
 			entry.Outcome = r.Outcome
 		}
 		out = append(out, entry)
 	}
 	return out, nil
-}
-
-// RunGit runs one checked git command of the agent git tool through the shared runner; stdout then
-// stderr.
-func (b *TaskBoard) RunGit(ctx context.Context, dir string, argv []string) (string, int, error) {
-	git, err := b.gitBinary(ctx)
-	if err != nil {
-		return "", 0, err
-	}
-	res, err := gitclient.Run(ctx, b.deps.Runner, git, gitclient.Spec{
-		Dir: dir, Args: append([]string{"--no-pager"}, argv...), Setsid: true,
-	})
-	if err != nil {
-		return "", 0, err
-	}
-	return string(res.Stdout) + string(res.Stderr), res.ExitCode, nil
 }
 
 // ListOperations implements agentmcp.SpaceTools: the task's running git operations that accept a

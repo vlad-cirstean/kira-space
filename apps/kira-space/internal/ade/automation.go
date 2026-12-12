@@ -158,11 +158,6 @@ func (b *TaskBoard) busyLocked(sb model.AdeTaskBranch) (string, error) {
 	} else if busy {
 		return "a run is working on " + sb.Name, nil
 	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(sb.ID); err != nil {
-		return "", err
-	} else if r != nil {
-		return "a rebase is running on " + sb.Name, nil
-	}
 	if name := b.claimOn(sb.ID); name != "" {
 		return fmt.Sprintf("script run %s is running in this worktree", name), nil
 	}

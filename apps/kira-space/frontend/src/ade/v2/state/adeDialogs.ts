@@ -24,10 +24,10 @@ import {
   useAbortRebase,
   useArchiveRisk,
   useArchiveTask,
+  useAskOrchestrator,
   useBeginMerge,
   useEndMerge,
   useLaunchStep,
-  useRebase,
   useRecordMerge,
   useSend,
   useSetBranchBase,
@@ -67,7 +67,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const sendM = useSend();
   const startM = useStartBranch();
   const stepM = useLaunchStep();
-  const rebaseM = useRebase();
+  const askM = useAskOrchestrator();
   const baseM = useSetBranchBase();
   const abortM = useAbortRebase();
   const mergeM = useRecordMerge();
@@ -108,7 +108,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
         ...launchOpener.deps,
       },
       turns: { watch: adeTurns.watch },
-      rebase: (a) => rebaseM.mutateAsync(a),
+      ask: (a) => askM.mutateAsync(a),
       setBranchBase: (a) => baseM.mutateAsync(a),
       recordMerge: (a) => mergeM.mutateAsync(a),
       beginMerge: (a) => beginMergeM.mutateAsync(a),

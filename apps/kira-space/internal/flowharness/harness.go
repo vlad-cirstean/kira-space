@@ -81,7 +81,6 @@ type options struct {
 	fileHandlers    filehandlers.Registry
 	trackerGrace    time.Duration
 	restoreWindow   time.Duration
-	rebaseTimeout   time.Duration
 	taskWait        time.Duration
 	providers       []harness.Provider
 	crSync          gitsession.CRSyncConfig
@@ -156,9 +155,6 @@ func WithClock(c scriptruns.Clock) Opt { return func(o *options) { o.clock = c }
 
 // WithTaskRequestWait bounds how long create_task waits for the user.
 func WithTaskRequestWait(d time.Duration) Opt { return func(o *options) { o.taskWait = d } }
-
-// WithRebaseTimeout bounds an ADE rebase run (20 minutes default).
-func WithRebaseTimeout(d time.Duration) Opt { return func(o *options) { o.rebaseTimeout = d } }
 
 // WithProvider registers test-only agent providers next to claude, in order.
 func WithProvider(ps ...harness.Provider) Opt { return func(o *options) { o.providers = ps } }
@@ -466,7 +462,7 @@ func (a *App) build() {
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
 		UserEnv:   loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: a.opts.loginShell}),
 		Providers: registry,
-		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, RebaseTimeout: a.opts.rebaseTimeout, TaskRequestWait: a.opts.taskWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync,
+		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, TaskRequestWait: a.opts.taskWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync,
 		// Disabled: only Refresh observes tracked items.
 		TrackedUpdates: ade.UpdatesConfig{Disabled: true},
 		Repos:          r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,

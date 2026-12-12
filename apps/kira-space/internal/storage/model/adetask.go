@@ -167,16 +167,12 @@ type AdeRun struct {
 	StartedAt  *int64
 	FinishedAt *int64
 	Outcome    *AdeRunOutcome
-	// Purpose is AdeRunPurposeRebase (outside the workflow), AdeRunPurposeReview, or "" for a step
-	// run.
+	// Purpose is AdeRunPurposeReview or "" for a step run.
 	Purpose string
-	// SpecJSON is a rebase run's AdeRebaseSpec or a review round's AdeReviewSpec ("" otherwise).
+	// SpecJSON is a review round's AdeReviewSpec ("" otherwise).
 	SpecJSON string
 	Launch   AdeRunLaunch
 }
-
-// AdeRunPurposeRebase mirrors ade_runs.purpose's CHECK.
-const AdeRunPurposeRebase = "rebase"
 
 // AdeRunPurposeReview marks a review round: an agent run answering a review step's comments.
 const AdeRunPurposeReview = "review"
@@ -207,41 +203,11 @@ type AdeReview struct {
 	Rounds            int
 }
 
-// AdeRunOutcome is a run's stored end state: shared outcome, agent report and git facts.
+// AdeRunOutcome is a run's stored end state: shared outcome and route.
 type AdeRunOutcome struct {
 	runoutcome.Outcome
-	Report *AgentReport `json:"report,omitempty"`
-	Rebase *RebaseFacts `json:"rebase,omitempty"`
 	// Route is where the result sent the step: next, end, stop, a step id, `back:<id>` or `retry`.
 	Route string `json:"route,omitempty"`
-}
-
-// AgentReport is the optional detail of a finish_step call.
-type AgentReport struct {
-	ConflictedFiles []string `json:"conflictedFiles,omitempty"`
-	LastGitError    string   `json:"lastGitError,omitempty"`
-	Tried           string   `json:"tried,omitempty"`
-}
-
-// RebaseFacts is what git showed after a rebase run ended.
-type RebaseFacts struct {
-	Verified        bool         `json:"verified"`
-	InProgress      bool         `json:"inProgress"`
-	Aborted         bool         `json:"aborted"`
-	OntoRef         string       `json:"ontoRef"`
-	OntoTip         string       `json:"ontoTip"`
-	ConflictedFiles []string     `json:"conflictedFiles"`
-	Branches        []BranchShas `json:"branches"`
-	Pushed          *bool        `json:"pushed"`
-}
-
-// BranchShas is one rebased branch's tip before and after, and whether it sits on its base.
-type BranchShas struct {
-	BranchID string `json:"branchId"`
-	Name     string `json:"name"`
-	Before   string `json:"before"`
-	After    string `json:"after"`
-	OnBase   bool   `json:"onBase"`
 }
 
 // AdeRebaseSpec is a rebase run's plan, stored in ade_runs.spec_json.

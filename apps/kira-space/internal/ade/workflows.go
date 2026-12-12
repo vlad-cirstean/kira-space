@@ -172,10 +172,6 @@ func (b *TaskBoard) Start() {
 			}
 			b.startStepLibrary()
 		}
-		if len(b.recoveredRebases) > 0 {
-			recovered := b.recoveredRebases
-			b.goTracked(func() { b.reverifyRecovered(recovered) })
-		}
 		b.goTracked(b.startDetails)
 		b.updates.start()
 		b.goTracked(b.launchAutomationHeld)

@@ -391,11 +391,6 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 			return err
 		}
 	}
-	if c.Tree() && p.row != nil {
-		if r, err := b.deps.Tasks.RunningRebaseOn(p.row.ID); err != nil || r != nil {
-			return fmt.Errorf("a rebase runs on %s. Try again when it ends", p.row.Name)
-		}
-	}
 	return nil
 }
 

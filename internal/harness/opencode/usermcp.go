@@ -1,12 +1,10 @@
 package opencode
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"net/url"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -18,7 +16,6 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
 const mcpListTimeout = 30 * time.Second
@@ -201,14 +198,8 @@ func (p *Provider) runMCPList(ctx context.Context, dir string) ([]harness.UserSe
 	}
 	ctx, cancel := context.WithTimeout(ctx, mcpListTimeout)
 	defer cancel()
-	shell, login := loginshell.ResolveShell(os.Getenv, loginshell.IsExecutableFile)
-	argv := loginshell.BuildArgv(shell, login, "exec opencode mcp list")
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	cmd.Dir = dir
-	cmd.Env = p.ScrubEnv(os.Environ())
-	var out bytes.Buffer
-	cmd.Stdout = &out
-	if err := cmd.Run(); err != nil {
+	out, err := p.loginOutput(ctx, dir, "exec opencode mcp list")
+	if err != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return nil, fmt.Errorf("%w: timed out", errMCPList)
 		}
@@ -218,7 +209,7 @@ func (p *Provider) runMCPList(ctx context.Context, dir string) ([]harness.UserSe
 		}
 		return nil, errMCPList
 	}
-	servers, ok := parseMCPList(out.String())
+	servers, ok := parseMCPList(out)
 	if !ok {
 		return nil, fmt.Errorf("%w: unrecognised output", errMCPList)
 	}

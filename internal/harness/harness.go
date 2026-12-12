@@ -82,9 +82,9 @@ type ModelLister interface {
 	ListModels(ctx context.Context, bin string) ([]string, error)
 }
 
-// CheckSpawn checks model and effort against what p offers. checked is false when the provider
+// CheckLaunch checks model and effort against what p offers. checked is false when the provider
 // lists its models and the list was unavailable, so the model was accepted as given.
-func CheckSpawn(ctx context.Context, p Provider, bin, model, effort string) (checked bool, err error) {
+func CheckLaunch(ctx context.Context, p Provider, bin, model, effort string) (checked bool, err error) {
 	c := p.Models()
 	if err := c.CheckEffort(effort); err != nil {
 		return false, err

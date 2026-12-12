@@ -233,9 +233,6 @@ func (n *Notifier) HandleRuns(runs []adewire.Run) {
 		if detail == "" {
 			detail = r.Note
 		}
-		if r.Purpose == "rebase" && r.Outcome != nil && r.Outcome.Reason != "" {
-			detail = r.Outcome.Reason
-		}
 		note := Note{
 			ID: string(KindRunEnded) + ":" + r.ID, Kind: KindRunEnded, TaskID: r.TaskID,
 			Title: runEndedTitle(r, name), Body: body(p, detail, i18n.T("backend.notify.adeRun.body", nil)),
@@ -331,17 +328,6 @@ func (n *Notifier) watchedScriptRunLocked(runID string) bool {
 }
 
 func runEndedTitle(r adewire.Run, name string) string {
-	if r.Purpose == "rebase" {
-		switch {
-		case r.State == "done":
-			return i18n.T("backend.notify.rebase.done.title", map[string]string{"name": name})
-		case r.State == "failed":
-			return i18n.T("backend.notify.rebase.failed.title", map[string]string{"name": name})
-		case r.Outcome != nil && r.Outcome.Status == "cancelled":
-			return i18n.T("backend.notify.rebase.stopped.title", map[string]string{"name": name})
-		}
-		return i18n.T("backend.notify.rebase.needsYou.title", map[string]string{"name": name})
-	}
 	if res := stepResult(r); res != "" {
 		return i18n.T("backend.notify.adeStep.title", map[string]string{"result": res, "name": name})
 	}
@@ -356,7 +342,7 @@ func runEndedTitle(r adewire.Run, name string) string {
 
 // stepResult is the agent-reported step result; "" for implicit done and failed.
 func stepResult(r adewire.Run) string {
-	if r.Outcome == nil || r.Purpose == "rebase" {
+	if r.Outcome == nil {
 		return ""
 	}
 	if id := r.Outcome.Result; id != "done" && id != "failed" {

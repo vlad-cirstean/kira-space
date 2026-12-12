@@ -2,14 +2,15 @@ package ade
 
 import (
 	"context"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
-	"github.com/kirathecat/kira-studio/internal/configfs"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"

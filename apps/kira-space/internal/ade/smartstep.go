@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"maps"
 	"slices"
 	"time"
+
+	"github.com/kirathecat/kira-studio/internal/llmprompts"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -204,4 +205,14 @@ func (b *TaskBoard) workflowSecretParam(wf *adewire.Workflow) (step, param strin
 		}
 	}
 	return "", ""
+}
+
+func formatTimeout(d time.Duration) string {
+	switch {
+	case d%time.Hour == 0:
+		return fmt.Sprintf("%dh", d/time.Hour)
+	case d%time.Minute == 0:
+		return fmt.Sprintf("%dm", d/time.Minute)
+	}
+	return d.String()
 }

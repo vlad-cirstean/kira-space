@@ -31,9 +31,7 @@ export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {
   reviewConflict: { icon: 'flame', urgent: true },
   conflict: { icon: 'flame', urgent: true },
   rebaseConflicts: { icon: 'flame', urgent: true },
-  rebasing: { icon: 'sync', rotating: true, urgent: true },
   rebasePending: { icon: 'history', urgent: true },
-  rebaseFailed: { icon: 'sync-ignored', urgent: true },
   rebaseInProgress: { icon: 'debug-pause', urgent: true },
   baseMissing: { icon: 'debug-disconnect', urgent: true },
   notPushed: { icon: 'cloud-upload' },
@@ -70,8 +68,6 @@ export const BRANCH_ACTION_ICON: Record<BranchActionKind, string> = {
   queue: 'list-ordered',
   changeBase: 'git-branch',
   abortRebase: 'debug-stop',
-  seeLog: 'output',
-  takeOver: 'person',
   seeError: 'bug',
   start: 'debug-start',
 };

@@ -32,12 +32,11 @@ test('Rebase on ↓N main shows the server prompt and starts a background run', 
   await expect(page.locator(t('ade-dialog-message'))).toHaveValue(
     'Rebase feat/billing onto origin/main.',
   );
-  await expect(page.locator(t('ade-dialog-suffix'))).toHaveText(/finish_step/);
   await expect(page.locator(t('ade-dialog-target'))).toHaveCount(0);
   await expect(page.locator(t('ade-dialog-send'))).toHaveText('Run in background');
   await page.locator(t('ade-dialog-send')).click();
   await expect(dialog).toBeHidden();
-  const sent = calls(control, IPC.adeTaskRebase);
+  const sent = calls(control, IPC.adeTaskAskOrchestrator);
   expect(sent).toHaveLength(1);
   expect(sent[0]?.args).toMatchObject({ branchId: 'b_auth', message: '', onto: null });
   expect(calls(control, IPC.adeTaskSend)).toHaveLength(0);
@@ -72,8 +71,10 @@ test('queue after a review branch sends Rebase with queueWith', async ({ relaunc
   await page.locator(row('b_authui')).click();
   await page.locator(t('ade-panel-action-queue')).click();
   await page.locator(t('ade-dialog-send')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskRebase)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskRebase)[0]?.args).toMatchObject({ queueWith: 'b_sara' });
+  await expect.poll(() => calls(control, IPC.adeTaskAskOrchestrator)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskAskOrchestrator)[0]?.args).toMatchObject({
+    queueWith: 'b_sara',
+  });
   expect(calls(control, IPC.adeTaskSetQueuedAfter)).toHaveLength(0);
 });
 

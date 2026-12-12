@@ -83,7 +83,7 @@ var stateActions = []stateAction{
 		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
 		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, orchestratorOnly},
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
-	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}, {"conflictedFiles", false, kindList}, {"lastGitError", false, kindString}, {"tried", false, kindString}},
+	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
 }
 
@@ -380,7 +380,7 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 	case "worktree.add", "branch.switch", "branch.rename":
 		return s.stateGitBookkeeping(ctx, call, d)
 	case "agent.spawn":
-		return s.stateAgentSpawn(ctx, call, d)
+		return s.stateAgentLaunch(ctx, call, d)
 	case "review.reply":
 		return oneOut(s.reviewState(g, d), "")
 	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
@@ -435,15 +435,15 @@ func gitStateText(action string, r GitStateResult) string {
 	return fmt.Sprintf("Branch is now %s in %s.", r.Branch, r.Repo)
 }
 
-// stateAgentSpawn runs agent.spawn: Kira starts the session, so host, Docker and sandbox stay
+// stateAgentLaunch runs agent.spawn: Kira starts the session, so host, Docker and sandbox stay
 // its own.
-func (s *Server) stateAgentSpawn(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	name := d.str("name")
 	prompt := d.raw("prompt")
 	if strings.TrimSpace(prompt) == "" || len(prompt) > MaxHandoverBytes {
 		return oneOut(invalidItem(d.action, "prompt needs 1 to 16384 bytes."), "")
 	}
-	res, err := s.space.SpawnAgent(ctx, call, SpawnAgentArgs{
+	res, err := s.space.LaunchAgent(ctx, call, LaunchAgentArgs{
 		Name: name, Prompt: prompt, Repo: d.str("repo"), Worktree: d.str("worktree"),
 		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"),
 	})
@@ -542,7 +542,7 @@ func (s *Server) reviewState(g Grant, d stateCallArgs) Item {
 // finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft
 // handover finished, task move requested); either also lands on the task timeline.
 func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
-	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason"), ConflictedFiles: d.list("conflictedFiles"), LastGitError: d.raw("lastGitError"), Tried: d.raw("tried")}
+	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason")}
 	fail := func(msg string) stateOutcome {
 		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusInvalid, Message: msg, Fix: exampleCall("step.finish")}, "")}
 	}

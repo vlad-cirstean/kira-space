@@ -80,19 +80,11 @@ function baseLabel(i: RebaseActInput, id: string): string {
   return baseOf(i.graph.byBranch.get(id) as Branch, i.graph, i.mainName);
 }
 
-function lastRebaseRun(i: RebaseActInput, branchId: string): Run | null {
-  return i.runs
-    .filter((r) => r.purpose === 'rebase' && r.branchId === branchId)
-    .reduce<Run | null>((best, r) => (!best || r.attempt >= best.attempt ? r : best), null);
-}
-
 function rebaseTargets(i: RebaseActInput, rootId: string): { id: string; isRetry: boolean }[] {
   const b = i.branch;
   const root = i.graph.byBranch.get(rootId) as Branch;
   const conflicts = b.conflictCheck === 'done' && b.conflictsIfRebased.length > 0;
-  const lastRun = lastRebaseRun(i, b.id);
-  const isRetry =
-    b.basePendingFrom !== '' || lastRun?.state === 'failed' || lastRun?.state === 'stuck';
+  const isRetry = b.basePendingFrom !== '';
   const targets: { id: string; isRetry: boolean }[] = [];
   if (isRetry) targets.push({ id: b.id, isRetry: true });
   else if (conflicts && rootId !== b.id) targets.push({ id: b.id, isRetry: false });

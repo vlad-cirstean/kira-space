@@ -723,11 +723,6 @@ func (b *TaskBoard) launchRound(ctx context.Context, tc *taskCtx, run model.AdeR
 		b.emitRuns(updated)
 		return updated, nil
 	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(sb.ID); err != nil {
-		return run, err
-	} else if r != nil {
-		return hold(noteWaitingRebase)
-	}
 	if name := b.claimOn(sb.ID); name != "" {
 		return hold(noteWaitingAutomation + name)
 	}

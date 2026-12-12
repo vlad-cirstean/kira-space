@@ -248,43 +248,22 @@ function questionItems(c: Ctx): NeedsItem[] {
     );
 }
 
-function latestRebases(board: Pick<Board, 'tasks'>): Map<string, Run> {
-  const out = new Map<string, Run>();
-  for (const t of board.tasks) {
-    for (const r of t.runs) {
-      const cur = out.get(r.branchId);
-      if (r.purpose === 'rebase' && (!cur || r.attempt >= cur.attempt)) out.set(r.branchId, r);
-    }
-  }
-  return out;
-}
-
-function rebaseItem(c: Ctx, b: Branch, run: Run | undefined): NeedsItem | null {
-  const running = run?.state === 'running' || run?.state === 'pending';
-  if (running) return null;
-  const failed = run?.state === 'failed' || run?.state === 'stuck';
-  if (!failed && b.basePendingFrom === '') return null;
-  const what =
-    run?.state === 'stuck'
-      ? 'space.ade.needs.what.rebaseNeedsYou.label'
-      : failed
-        ? 'space.ade.needs.what.rebaseFailed.label'
-        : 'space.ade.needs.what.rebasePending.label';
+function rebaseItem(c: Ctx, b: Branch): NeedsItem | null {
+  if (b.basePendingFrom === '') return null;
   return item('rebase', {
     id: `rebase:${b.id}`,
     taskId: b.taskId,
     branchId: b.id,
-    what: t(what, { branch: c.nameOf(b.id) }),
-    detail: run?.outcome?.reason ?? '',
-    ageMs: c.age(run?.finishedAt),
+    what: t('space.ade.needs.what.rebasePending.label', { branch: c.nameOf(b.id) }),
+    detail: '',
+    ageMs: null,
   });
 }
 
 function branchItems(c: Ctx): NeedsItem[] {
   const out: NeedsItem[] = [];
-  const rebases = latestRebases(c.i.board);
   for (const b of c.i.board.branches) {
-    const r = b.kind === 'mine' ? rebaseItem(c, b, rebases.get(b.id)) : null;
+    const r = b.kind === 'mine' ? rebaseItem(c, b) : null;
     if (r) out.push(r);
     if (b.setup?.state === 'failed') {
       out.push(

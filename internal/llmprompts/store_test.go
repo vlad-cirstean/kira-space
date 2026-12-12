@@ -87,7 +87,7 @@ func TestStoreInvalidOverrideFallsBack(t *testing.T) {
 	if st.Invalid == "" || !st.Overridden || !st.DefaultChanged {
 		t.Fatalf("state = %+v", st)
 	}
-	save(t, s, "ade.rebase.contextLine", "{{.Branch}} {{.Outcome}} {{.Reason}} {{.RunID}}")
+	save(t, s, "ade.mailbox.delivery", "{{range .Messages}}{{.From}}: {{.Text}}{{end}}")
 	b, _ := os.ReadFile(p)
 	if strings.Contains(string(b), "gone.id") {
 		t.Fatal("unknown id kept after load")

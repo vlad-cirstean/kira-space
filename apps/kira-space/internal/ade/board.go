@@ -148,8 +148,6 @@ type TaskBoardDeps struct {
 	CallWait time.Duration
 	// TaskRequestWait is how long create_task waits for the user; 0 means prompts.AnswerWait.
 	TaskRequestWait time.Duration
-	// RebaseTimeout bounds a rebase run; 0 = defaultRebaseTimeout.
-	RebaseTimeout time.Duration
 	// RepoFile names a repo's repo file (its stem, "" for none) and its error.
 	RepoFile func(repoID string) (stem string, problem *adewire.RepoProblem)
 	// OnBoard pushes the coalesced change on kira:adetask:board.
@@ -188,8 +186,6 @@ type TaskBoard struct {
 
 	importMu sync.Mutex // serializes repo imports
 	queueMu  sync.Mutex // serializes queue-link and base writes with their cycle check
-	// rebaseStarts holds each repo's start mutex: one rebase starts per repo at a time.
-	rebaseStarts sync.Map
 	// mergeGrants holds each task's mergeGrant, keyed by task id.
 	mergeGrants sync.Map
 	// afterImport is a test hook run after each scanned repo import.
@@ -239,26 +235,25 @@ type TaskBoard struct {
 	restore restoreOffer // agents a restart cut, offered once per boot
 	adopted adoptedRuns  // headless runs the runner kept through the quit, followed from Recover
 
-	runMu            sync.Mutex                 // guards live, setupLive, archiving, taskMus, finishes, stepMsgs
-	live             map[string]*liveRun        // by run id
-	tuiGrants        map[string]tuiBinding      // by TUI record id; launch's MCP grant
-	tuiSandbox       map[string]*liveTUISandbox // by TUI record id
-	setupLive        map[string]*liveRun        // by branch id; running prepare script
-	archiving        map[string]int             // archives in progress per task; blocks launches
-	taskMus          map[string]*sync.Mutex     // per task: serializes run transitions
-	envScriptMus     sync.Map                   // one env-script pass per repo
-	finishes         map[string]agentmcp.Finish // last finish_step call per run id
-	claims           map[string]string          // smart script working in a branch's worktree
-	recoveredRebases []model.AdeRun             // rebase runs Recover interrupted
-	stepMsgs         map[string]string          // edited Run dialog message per task and step
-	agent            *agentmcp.Server
-	taskReqs         taskRequests   // open orchestrator create_task requests
-	stateFiles       stateFiles     // state.yaml writers
-	runNotes         runNotes       // held while an MCP call waits
-	wg               sync.WaitGroup // background setups and runs; Close waits
-	busy             atomic.Int64   // tracked tasks in flight, for Idle
-	closeMu          sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
-	closed           bool
+	runMu        sync.Mutex                 // guards live, setupLive, archiving, taskMus, finishes, stepMsgs
+	live         map[string]*liveRun        // by run id
+	tuiGrants    map[string]tuiBinding      // by TUI record id; launch's MCP grant
+	tuiSandbox   map[string]*liveTUISandbox // by TUI record id
+	setupLive    map[string]*liveRun        // by branch id; running prepare script
+	archiving    map[string]int             // archives in progress per task; blocks launches
+	taskMus      map[string]*sync.Mutex     // per task: serializes run transitions
+	envScriptMus sync.Map                   // one env-script pass per repo
+	finishes     map[string]agentmcp.Finish // last finish_step call per run id
+	claims       map[string]string          // smart script working in a branch's worktree
+	stepMsgs     map[string]string          // edited Run dialog message per task and step
+	agent        *agentmcp.Server
+	taskReqs     taskRequests   // open orchestrator create_task requests
+	stateFiles   stateFiles     // state.yaml writers
+	runNotes     runNotes       // held while an MCP call waits
+	wg           sync.WaitGroup // background setups and runs; Close waits
+	busy         atomic.Int64   // tracked tasks in flight, for Idle
+	closeMu      sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
+	closed       bool
 }
 
 func (b *TaskBoard) prompts() llmprompts.Source {
@@ -284,7 +279,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
-	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, OnFinish: b.recordFinish, Space: b, Review: b, SandboxGit: b, Git: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
+	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, OnFinish: b.recordFinish, Space: b, Review: b, SandboxGit: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
 		deps.Tracker.deps.Ops, deps.Tracker.deps.OpSubject = deps.Ops, b.opSubject
 	}
@@ -432,11 +427,6 @@ func (b *TaskBoard) repoMutex(codeRepoID string) *sync.Mutex {
 		b.repoMus[codeRepoID] = m
 	}
 	return m
-}
-
-func (b *TaskBoard) rebaseStartMu(codeRepoID string) *sync.Mutex {
-	m, _ := b.rebaseStarts.LoadOrStore(codeRepoID, &sync.Mutex{})
-	return m.(*sync.Mutex)
 }
 
 func (b *TaskBoard) cachesFor(codeRepoID string) (*repoCaches, *rebaseCache) {
@@ -1315,11 +1305,6 @@ func (b *TaskBoard) forcePushable(br model.AdeTaskBranch) error {
 	}
 	if br.Kind != model.AdeBranchKindMine {
 		return invalid("only your own branch can be force-pushed")
-	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(br.ID); err != nil {
-		return err
-	} else if r != nil {
-		return invalid("a rebase is running on %s", br.Name)
 	}
 	if busy, err := b.deps.Tasks.HasActiveStepRunOn(br.ID); err != nil {
 		return err

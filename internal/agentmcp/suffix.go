@@ -29,10 +29,6 @@ func SpaceNote(src llmprompts.Source) string {
 	return llmprompts.HeadlessSpaceSuffix.Text(src, llmprompts.NoVars{})
 }
 
-func RebaseReport(src llmprompts.Source) string {
-	return llmprompts.HeadlessRebaseReportSuffix.Text(src, llmprompts.NoVars{})
-}
-
 func ScriptReport(src llmprompts.Source) string {
 	return llmprompts.HeadlessScriptReportSuffix.Text(src, llmprompts.NoVars{})
 }

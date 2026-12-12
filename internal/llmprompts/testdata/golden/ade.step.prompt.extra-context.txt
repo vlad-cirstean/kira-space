@@ -5,9 +5,6 @@ Implement Add login form in kira-space on feat/login.
 
 Verify failed on feat/login: tests red. Fix the implementation.
 
-- Last rebase of feat/login failed: conflicts (run r1; see runs in state.yaml)
-- Last rebase of feat/b needs input: which base? (run r2; see runs in state.yaml)
-
 Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).
 After you rebase onto another branch, call state branch.base; Kira never detects it.
 Worktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.

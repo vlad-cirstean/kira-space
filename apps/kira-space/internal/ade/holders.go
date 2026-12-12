@@ -74,13 +74,6 @@ func (b *TaskBoard) donorBusy(ctx context.Context, row model.AdeTaskBranch) (str
 		why = "a run is working on it"
 	}
 	if why == "" {
-		if r, err := b.deps.Tasks.RunningRebaseOn(row.ID); err != nil {
-			return "", err
-		} else if r != nil {
-			why = "a rebase is running on it"
-		}
-	}
-	if why == "" {
 		if name := b.claimOn(row.ID); name != "" {
 			why = fmt.Sprintf("script run %s is running in it", name)
 		}
@@ -126,9 +119,6 @@ func toolMessageOf(err error) string {
 func (b *TaskBoard) rowBusyRefusal(ctx context.Context, sb model.AdeTaskBranch, fixed string) string {
 	if b.branchSandboxed(ctx, sb) {
 		return fmt.Sprintf("Branch %s runs in a sandbox; %s until that ends.", sb.Name, fixed)
-	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(sb.ID); err != nil || r != nil {
-		return fmt.Sprintf("A rebase runs on %s. Try again when it ends.", sb.Name)
 	}
 	b.runMu.Lock()
 	_, setting := b.setupLive[sb.ID]

@@ -148,9 +148,6 @@ func (b *TaskBoard) setupRunning(rowID string) bool {
 }
 
 func (b *TaskBoard) reconcileBusy(row model.AdeTaskBranch) bool {
-	if r, err := b.deps.Tasks.RunningRebaseOn(row.ID); err != nil || r != nil {
-		return true
-	}
 	return b.setupRunning(row.ID)
 }
 

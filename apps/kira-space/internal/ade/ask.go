@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
@@ -116,7 +117,7 @@ func (b *TaskBoard) requestText(ctx context.Context, taskID string, p *rebasePla
 				vars.Operation = string(op.Kind)
 				conflicts = append(conflicts, op.ConflictedPaths...)
 			} else {
-				conflicts = append(conflicts, gitpreflight.UnmergedPaths(unmergedOnly(status))...)
+				conflicts = append(conflicts, gitpreflight.UnmergedPaths(porcelain.StatusResult{Entries: status})...)
 			}
 		}
 	}

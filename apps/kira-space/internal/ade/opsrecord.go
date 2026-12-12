@@ -21,7 +21,6 @@ const (
 	opReviewAgent = "reviewAgent"
 	opRun         = "run"
 	opResume      = "resume"
-	opRebase      = "rebase"
 	opReview      = "review"
 	opSetup       = "setup"
 	opStop        = "stop"

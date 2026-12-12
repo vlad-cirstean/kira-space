@@ -387,13 +387,6 @@ func (b *TaskBoard) finishableRun(tc *taskCtx, rec *model.AdeSession) string {
 	if err != nil || run.State != model.AdeRunStuck && run.State != model.AdeRunFailed {
 		return ""
 	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		latest, err := b.deps.Tasks.LatestRebaseRun(run.BranchID)
-		if err != nil || latest == nil || latest.ID != run.ID {
-			return ""
-		}
-		return run.ID
-	}
 	if !b.isLatestInPass(tc, run) {
 		return ""
 	}
@@ -582,10 +575,6 @@ func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
 		slog.Warn("ade: taken-over finish", "scope", "ade", "run", runID, "err", err)
 		return
 	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		b.applyRebaseFinish(run, f) // verifies in git before it takes the task mutex
-		return
-	}
 	mu := b.taskMu(run.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -745,7 +734,7 @@ func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArg
 			return b.fixPredicted(args.Message, []model.AdeTaskBranch{sb}, map[string]string{sb.ID: path})
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
-			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path}, b.firstOpenStep(tc), b.rebaseContext(tc), b.handoverFor(tc, b.currentStepID(tc)),
+			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path}, b.firstOpenStep(tc), b.handoverFor(tc, b.currentStepID(tc)),
 			b.filesVarsFor(tc, b.currentStepID(tc), "", stepAgentOf(tc, b.currentStepID(tc)), tc.task.ParentID == ""))
 	})
 }
@@ -810,9 +799,7 @@ func (b *TaskBoard) checkNoBackgroundRun(sb model.AdeTaskBranch) error {
 	if err != nil {
 		return err
 	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(sb.ID); err != nil {
-		return err
-	} else if has || r != nil {
+	if has {
 		return invalid("a background run is working on %s", sb.Name)
 	}
 	if name := b.claimOn(sb.ID); name != "" {

@@ -1553,20 +1553,6 @@
           "title": "Script run needs you · {name}"
         }
       },
-      "rebase": {
-        "done": {
-          "title": "Rebase done · {name}"
-        },
-        "failed": {
-          "title": "Rebase failed · {name}"
-        },
-        "needsYou": {
-          "title": "Rebase needs you · {name}"
-        },
-        "stopped": {
-          "title": "Rebase stopped · {name}"
-        }
-      },
       "recurringScript": {
         "failed": {
           "title": "Recurring script failed · {name}"
@@ -2979,9 +2965,6 @@
   "common": {
     "abort": {
       "label": "Abort"
-    },
-    "aborted": {
-      "status": "Aborted"
     },
     "action": {
       "add": {
@@ -6466,13 +6449,6 @@
           "body": "Written when an orchestrator task starts its next pass. The first step’s message carries it as the handover."
         }
       },
-      "adeRebaseContextLine": {
-        "description": "Tells the agent that the last rebase of a branch did not finish and points to the runs listed in the task’s state file.",
-        "title": "Unfinished rebase line",
-        "usedBy": {
-          "body": "Added to step prompts and launch messages for each branch with an unfinished rebase."
-        }
-      },
       "adeRebasePrompt": {
         "description": "Lists the git commands to rebase a stack of branches, then the conflict and push rules.",
         "title": "Rebase prompt",
@@ -6604,13 +6580,6 @@
         "title": "Finish step instruction",
         "usedBy": {
           "body": "Ends every ADE step prompt and every resumed step message."
-        }
-      },
-      "headlessRebaseReportSuffix": {
-        "description": "Tells the rebase agent to run git only through the git tool and how to report with finish_step.",
-        "title": "Rebase report instruction",
-        "usedBy": {
-          "body": "Ends every rebase run prompt, edited ones included."
         }
       },
       "headlessSandboxNote": {
@@ -7776,17 +7745,9 @@
           "rebaseConflicts": {
             "tooltip": "A rebase onto {base} would conflict in {files}"
           },
-          "rebaseFailed": {
-            "label": "Rebase failed",
-            "tooltip": "The last rebase failed"
-          },
           "rebaseInProgress": {
             "label": "Rebase in progress",
             "tooltip": "A rebase was left unfinished in this worktree"
-          },
-          "rebaseNeedsYou": {
-            "label": "Rebase needs you",
-            "tooltip": "The rebase agent stopped and needs your help"
           },
           "rebasePending": {
             "label": "Base changed, rebase pending"
@@ -7794,19 +7755,12 @@
           "rebasePendingNote": {
             "hint": "Base changed from {from} to {to}. The branch isn’t rebased onto it yet."
           },
-          "rebasing": {
-            "tooltip": "An agent is rebasing this branch"
-          },
           "review": {
             "label": "Review",
             "tooltip": "Someone else’s branch, read-only here"
           },
           "reviewOverlap": {
             "tooltip": "Changes the same files as {branch}: {files}"
-          },
-          "seeLog": {
-            "label": "See log",
-            "tooltip": "Open the rebase log"
           },
           "setupFailed": {
             "tooltip": "The setup script failed in this worktree"
@@ -7820,9 +7774,6 @@
           },
           "start": {
             "tooltip": "Opens {product} in this branch’s worktree"
-          },
-          "takeOver": {
-            "tooltip": "Continue the rebase yourself in {product}"
           },
           "waiting": {
             "label": "Waits for {owner}",
@@ -8071,9 +8022,6 @@
         },
         "hasChangesNotIn": {
           "status": "Has changes not in {target}"
-        },
-        "lastRebase": {
-          "label": "Last rebase"
         },
         "mergedInto": {
           "label": "Merged into"
@@ -8595,12 +8543,6 @@
           "questionSpec": {
             "label": "{product} is waiting for your answer (spec)"
           },
-          "rebaseFailed": {
-            "label": "Rebase of {branch} failed"
-          },
-          "rebaseNeedsYou": {
-            "label": "Rebase of {branch} needs you"
-          },
           "rebasePending": {
             "label": "Rebase of {branch} pending"
           },
@@ -8809,32 +8751,8 @@
           "status": "Sent back"
         },
         "copy": {
-          "aborted": {
-            "body": "The rebase was aborted."
-          },
-          "branch": {
-            "label": "{name}: {before} to {after}"
-          },
-          "branchOffBase": {
-            "label": "{name}: {before} to {after} (not on its base)"
-          },
-          "conflicted": {
-            "label": "Conflicted files: {files}"
-          },
-          "gitError": {
-            "label": "Last git error: {error}"
-          },
           "headReason": {
             "label": "{title} ({state}): {reason}"
-          },
-          "inProgress": {
-            "body": "A rebase is still in progress in the worktree."
-          },
-          "notVerified": {
-            "label": "Not verified by git"
-          },
-          "verified": {
-            "label": "Verified by git"
           }
         },
         "endedBy": {
@@ -8843,23 +8761,8 @@
         "endedByReported": {
           "label": "Ended by {source} · reported by the agent"
         },
-        "inProgress": {
-          "status": "Rebase still in progress"
-        },
-        "notOnBase": {
-          "status": "Not on its base"
-        },
-        "notVerified": {
-          "status": "Not verified"
-        },
         "routeEnd": {
           "label": "→ End"
-        },
-        "tried": {
-          "label": "Tried: {tried}"
-        },
-        "verified": {
-          "status": "Verified"
         }
       },
       "panel": {
@@ -9991,9 +9894,6 @@
         },
         "output": {
           "label": "Output"
-        },
-        "report": {
-          "title": "{step} report"
         },
         "resume": {
           "tooltip": "Continue the interrupted {agent} session"

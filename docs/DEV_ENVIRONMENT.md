@@ -512,7 +512,7 @@ Opt-in tests that run the real `claude` CLI and spend tokens. Never in CI, pre-c
   a root `go.work`: workspace mode pulls the modules into `./...`. After a Wails or Go bump run
   `go mod tidy` in the module.
 - Run: `bun run test:claude` (whole module) or `test:claude:db` (DB MCP, exec, proof, smart-script rows). Narrow with `go test` flags
-  appended: `bun run test:claude -run 'TestAdeHeadlessRun|TestAdeRebaseRun'`.
+  appended: `bun run test:claude -run 'TestAdeHeadlessRun|TestAdeManualSession'`.
 - Compile check without spending: `bun run lint:claude` (golangci-lint in the module).
 - Needs an authenticated `claude` on `PATH`. Tests use haiku (`--model haiku`, `ANTHROPIC_MODEL=haiku` for
   app-built launches), a temp `HOME`, `--max-budget-usd 0.05` and one-sentence prompts. A package preflight

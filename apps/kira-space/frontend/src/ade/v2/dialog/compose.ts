@@ -101,7 +101,6 @@ export interface DialogView {
   headless: string;
   showMessage: boolean;
   /** The rebase prompt's read-only closing instructions. */
-  suffix: string;
   blockers: RebaseBlocker[];
   /** A dirty blocker the Autostash switch can clear. */
   canAutostash: boolean;
@@ -507,7 +506,6 @@ export function composeDialog(ctx: DialogCtx, spec: DialogSpec, state: DialogSta
     overridden,
     headless,
     showMessage: !draft && !noOp,
-    suffix: rebase && !draft ? (state.preview?.suffix ?? '') : '',
     blockers,
     canAutostash: dirty,
     autostashOn: state.autostash,

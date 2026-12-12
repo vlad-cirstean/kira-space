@@ -46,9 +46,7 @@ import type {
   OntoArgs,
   PanelForward,
   PanelForwardResult,
-  RebaseArgs,
   RebasePreview,
-  RebaseStart,
   RecordMergeArgs,
   RefreshArgs,
   RemoveArtifactArgs,
@@ -807,12 +805,6 @@ export function useRebasePreview(args: MaybeRefOrGetter<OntoArgs | null>) {
       staleTime: 0,
       enabled: a !== null,
     };
-  });
-}
-
-export function useRebase() {
-  return useMutation({
-    mutationFn: (args: RebaseArgs): Promise<RebaseStart> => control.adeTaskRebase(args),
   });
 }
 

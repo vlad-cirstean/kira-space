@@ -50,7 +50,6 @@ func TestGolden(t *testing.T) {
 		out[0].ChangeRequestURL = "https://github.com/acme/kira-space/pull/42"
 		return out
 	}
-	startCtx := []string{"- Last rebase of feat/a failed: conflicts (run r1; see runs in state.yaml)"}
 
 	cases := []struct {
 		name string
@@ -71,10 +70,6 @@ func TestGolden(t *testing.T) {
 		{"ade.step.prompt.message", AdeStepPrompt.id, step(func(v *StepVars) { v.Message = "Do the thing for Add login form." })},
 		{"ade.step.prompt.extra-context", AdeStepPrompt.id, step(func(v *StepVars) {
 			v.Extra = "Verify failed on feat/login: tests red. Fix the implementation."
-			v.Context = []string{
-				"- Last rebase of feat/login failed: conflicts (run r1; see runs in state.yaml)",
-				"- Last rebase of feat/b needs input: which base? (run r2; see runs in state.yaml)",
-			}
 		})},
 		{"ade.step.prompt.notes-handover-message", AdeStepPrompt.id, step(func(v *StepVars) {
 			v.Message = "Do the thing for Add login form."
@@ -97,14 +92,13 @@ func TestGolden(t *testing.T) {
 		{"ade.review.message.minimal", AdeReviewMessage.id, ReviewVars{Title: "Add login form", Repos: repos[:1]}},
 		{"ade.start.message.step", AdeStartMessage.id, StartVars{
 			Title: "Add login form", JiraKey: jiraKey, JiraURL: jiraURL, Repo: "kira-space", Branch: "feat/a",
-			Worktree: "/wt/kira-space/feat-a", StepName: "Implement", Context: startCtx,
+			Worktree: "/wt/kira-space/feat-a", StepName: "Implement",
 		}},
 		{"ade.start.message.handover", AdeStartMessage.id, StartVars{
 			Title: "Add login form", Repo: "kira-space", Branch: "feat/a", Worktree: "/wt/kira-space/feat-a",
 			Handover: "Form wired; validation missing.", HandoverFrom: "Design",
 		}},
 		{"ade.start.message.readonly-nostep", AdeStartMessage.id, StartVars{Title: "Add login form", Repo: "docs", ReadOnlyRoot: "/repos/docs"}},
-		{"ade.rebase.contextLine.failed", AdeRebaseContextLine.id, RebaseContextVars{Branch: "feat/login", Outcome: "failed", Reason: "conflicts in a.go", RunID: "run-7"}},
 		{"ade.kira.request.full", AdeKiraRequest.id, KiraRequestVars{Request: "rebase", Branch: "feat/login", Body: "Rebase onto origin/main.", Conflicts: "- a.go", Operation: "rebase", Tried: "- rebase"}},
 		{"ade.merge.prompt.push", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true}},
 		{"ade.merge.prompt.nopush", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin"}},

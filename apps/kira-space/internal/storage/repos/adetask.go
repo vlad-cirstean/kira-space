@@ -2143,69 +2143,6 @@ func (r *AdeTaskRepo) HasActiveStepRunOn(branchID string) (bool, error) {
 	return n > 0, nil
 }
 
-// RunningRebaseOn returns the running rebase run whose stack holds the branch, nil when none.
-func (r *AdeTaskRepo) RunningRebaseOn(branchID string) (*model.AdeRun, error) {
-	runs, err := r.RunningRebases()
-	if err != nil {
-		return nil, err
-	}
-	for i := range runs {
-		if runs[i].BranchID == branchID {
-			return &runs[i], nil
-		}
-		var spec model.AdeRebaseSpec
-		if json.Unmarshal([]byte(runs[i].SpecJSON), &spec) != nil {
-			continue
-		}
-		for _, st := range spec.Stack {
-			if st.BranchID == branchID {
-				return &runs[i], nil
-			}
-		}
-	}
-	return nil, nil
-}
-
-// RunningRebases lists the rebase runs in state running.
-func (r *AdeTaskRepo) RunningRebases() ([]model.AdeRun, error) {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(c.Purpose, model.AdeRunPurposeRebase), sb.Equal(c.State, model.AdeRunRunning)).OrderBy(c.ID)
-	rows, err := sqlb.Query(r.DB, sb)
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
-		run, err := scanAdeRun(rows)
-		return run, true, err
-	})
-}
-
-// LatestRebaseRun returns the newest rebase run rooted at the branch, nil when none.
-func (r *AdeTaskRepo) LatestRebaseRun(branchID string) (*model.AdeRun, error) {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(c.BranchID, branchID), sb.Equal(c.Purpose, model.AdeRunPurposeRebase)).
-		OrderBy(c.Attempt+" DESC", c.ID+" DESC").Limit(1)
-	run, err := scanAdeRun(sqlb.QueryRow(r.DB, sb))
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("repos: latest ade rebase run %s: %w", branchID, err)
-	}
-	return &run, nil
-}
-
-// CountRebaseRuns counts the rebase runs rooted at the branch.
-func (r *AdeTaskRepo) CountRebaseRuns(branchID string) (int, error) {
-	c := kiraschema.AdeRuns
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.BranchID, branchID), sb.Equal(c.Purpose, model.AdeRunPurposeRebase)}
-	})
-	if err != nil {
-		return 0, fmt.Errorf("repos: count ade rebase runs %s: %w", branchID, err)
-	}
-	return n, nil
-}
-
 // SetBranchChangeRequests replaces listed branches' change requests from crs atomically; absent
 // from crs clears.
 func (r *AdeTaskRepo) SetBranchChangeRequests(ids []string, crs map[string]model.AdeChangeRequest) error {

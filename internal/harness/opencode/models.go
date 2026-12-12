@@ -66,16 +66,25 @@ func (p *Provider) runModels(ctx context.Context) ([]string, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, modelListTimeout)
 	defer cancel()
+	out, err := p.loginOutput(ctx, "", "exec opencode models")
+	if err != nil {
+		return nil, fmt.Errorf("opencode models: %w", err)
+	}
+	return parseModels(out), nil
+}
+
+// loginOutput runs script in the user's login shell with the scrubbed environment and returns
+// its stdout.
+func (p *Provider) loginOutput(ctx context.Context, dir, script string) (string, error) {
 	shell, login := loginshell.ResolveShell(os.Getenv, loginshell.IsExecutableFile)
-	argv := loginshell.BuildArgv(shell, login, "exec opencode models")
+	argv := loginshell.BuildArgv(shell, login, script)
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd.Dir = dir
 	cmd.Env = p.ScrubEnv(os.Environ())
 	var out bytes.Buffer
 	cmd.Stdout = &out
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("opencode models: %w", err)
-	}
-	return parseModels(out.String()), nil
+	err := cmd.Run()
+	return out.String(), err
 }
 
 // parseModels keeps the `provider/model` lines.

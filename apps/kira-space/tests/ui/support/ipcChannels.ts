@@ -367,7 +367,7 @@ export const IPC = {
   adeTaskEndMerge: 'kira:adetask:endMerge',
   adeTaskSetQueuedAfter: 'kira:adetask:setQueuedAfter',
   adeTaskRebasePreview: 'kira:adetask:rebasePreview',
-  adeTaskRebase: 'kira:adetask:rebase',
+  adeTaskAskOrchestrator: 'kira:adetask:askOrchestrator',
   adeTaskAbortRebase: 'kira:adetask:abortRebase',
   adeTaskSetBranchBase: 'kira:adetask:setBranchBase',
   adeTaskRepoBranches: 'kira:adetask:repoBranches',

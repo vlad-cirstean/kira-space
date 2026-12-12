@@ -1749,7 +1749,6 @@ type RebaseBlocker struct {
 
 type RebasePreview struct {
 	Prompt   string            `json:"prompt"`
-	Suffix   string            `json:"suffix"`
 	Stack    []RebaseStackItem `json:"stack"`
 	Blockers []RebaseBlocker   `json:"blockers"`
 	NoOp     bool              `json:"noOp"`

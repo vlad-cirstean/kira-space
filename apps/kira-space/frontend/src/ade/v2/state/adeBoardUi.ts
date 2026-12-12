@@ -21,7 +21,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   /** See error: branch panel scrolls to its Worktree setup block. */
   const focusSetup = ref(false);
   /** See log: branch panel opens its Last rebase log. */
-  const focusRebaseLog = ref(false);
   /** Task whose agent Run dialog is open. */
   const runTaskId = ref<string | null>(null);
   const showAllItems = usePersistedState('kira.ade.showAllItems', false);
@@ -70,7 +69,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     runTaskId,
     rowEdit,
     focusSetup,
-    focusRebaseLog,
     showAllItems,
     showHistory,
     select,

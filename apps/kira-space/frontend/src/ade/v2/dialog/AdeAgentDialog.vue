@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import CodeBlock from '@theme/components/CodeBlock.vue';
 import ResetToDefaultButton from '@theme/components/ResetToDefaultButton.vue';
 import SecondaryTabs from '@theme/components/SecondaryTabs.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
@@ -275,12 +274,6 @@ async function discard(): Promise<void> {
             data-testid="ade-dialog-message"
             @update:model-value="(v) => (dialogs.msg = String(v))"
           />
-        </Field>
-        <Field v-if="view.showMessage && view.suffix">
-          <FieldLabel>{{ t('common.run.addedByKira.label') }}</FieldLabel>
-          <CodeBlock class="text-muted-foreground" data-testid="ade-dialog-suffix">{{
-            view.suffix
-          }}</CodeBlock>
         </Field>
 
         <Alert v-if="previewError" variant="error" data-testid="ade-dialog-preview-error">

@@ -20,7 +20,6 @@ type grantDoc struct {
 	TaskID    string
 	SessionID string
 	Space     bool
-	Git       *GitGrant
 	Results   []ResultSpec
 	Review    *ReviewGrant
 	Sandbox   *SandboxGrant
@@ -61,7 +60,7 @@ func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
 		agent = g.Agent.ID()
 	}
 	doc, err := json.Marshal(grantDoc{
-		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space, Git: g.Git, Results: g.Results,
+		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space, Results: g.Results,
 		Review: g.Review, Sandbox: g.Sandbox, Role: g.Role, Spawn: g.Spawn, StepID: g.StepID, Agent: agent,
 		OneShot: g.OneShot, RunnerPort: g.RunnerPort, Finished: finished,
 	})
@@ -157,7 +156,7 @@ func (s *Server) decodeGrant(raw []byte) (Grant, bool, error) {
 		return Grant{}, false, errors.New("provider " + d.Agent + " is gone")
 	}
 	g := Grant{
-		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space, Git: d.Git, Results: d.Results,
+		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space, Results: d.Results,
 		Review: d.Review, Sandbox: d.Sandbox, Role: cmpRole(d), Spawn: d.Spawn || d.Orchestrator, StepID: d.StepID, Agent: agent,
 		OneShot: d.OneShot, RunnerPort: d.RunnerPort,
 	}

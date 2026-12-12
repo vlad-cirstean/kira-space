@@ -3,9 +3,10 @@ package ade
 import (
 	"context"
 	"fmt"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"log/slog"
 	"sync"
+
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"

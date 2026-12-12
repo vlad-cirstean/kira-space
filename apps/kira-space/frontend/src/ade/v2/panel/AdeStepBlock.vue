@@ -29,7 +29,6 @@ import { THEME_TONE } from '../tones';
 import AdeRow from './AdeRow.vue';
 import AdeRowDetail from './AdeRowDetail.vue';
 import AdeRunLog from './AdeRunLog.vue';
-import AdeRunOutcome from './AdeRunOutcome.vue';
 import AdeRunSandboxBadge from './AdeRunSandboxBadge.vue';
 import AdeSetupProgress from './AdeSetupProgress.vue';
 import { ADE_ROW_GLYPH, ADE_ROW_STATUS, rowMeta } from './adeRow';
@@ -90,11 +89,6 @@ function onMenu(ev: MouseEvent): void {
   }
   contextMenu.openContextMenu(ev, items);
 }
-// A failed step that reported detail (reason, conflicted files, last git error) shows it.
-const reportRun = (runId: string) => {
-  const r = props.card.task.runs.find((x) => x.id === runId);
-  return r?.outcome?.report && (r.state === 'failed' || r.state === 'stuck') ? r : undefined;
-};
 // Repo label per run target; adds the branch when another task branch shares the repo.
 function target(branchId: string): {
   repo: string;
@@ -397,12 +391,6 @@ function logToggleLabel(runId: string): string {
         </AdeRow>
         <AdeRowDetail v-if="heldRow(rl)?.branch.setup" :depth="1">
           <AdeSetupProgress compact :branch="heldRow(rl)!.branch" :repo="heldRow(rl)!.repo" />
-        </AdeRowDetail>
-        <AdeRowDetail v-if="reportRun(rl.run.runId)" :depth="1">
-          <AdeRunOutcome
-            :run="reportRun(rl.run.runId)!"
-            :title="t('space.ade.stepBlock.report.title', { step: block.step.name })"
-          />
         </AdeRowDetail>
         <AdeRowDetail v-if="openLog === rl.run.runId && rl.run.runId" :depth="1">
           <AdeRunLog kind="run" :id="rl.run.runId" max-height="140px" />

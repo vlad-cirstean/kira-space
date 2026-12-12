@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
-	"github.com/kirathecat/kira-studio/internal/configfs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,6 +14,9 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
+	"github.com/kirathecat/kira-studio/internal/configfs"
 
 	"github.com/google/renameio/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"

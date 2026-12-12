@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/internal/ids"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -17,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kirathecat/kira-studio/internal/ids"
 
 	"go.yaml.in/yaml/v3"
 

@@ -209,7 +209,6 @@
     "id": "ade.step.prompt",
     "vars": {
       "branch": "{branch}",
-      "context": [],
       "extra": "",
       "finish": {
         "implicit": true,

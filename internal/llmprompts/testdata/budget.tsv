@@ -1,24 +1,17 @@
 # id<TAB>max rendered-example runes (promptsizes). Ratchet: a new or longer prompt needs a visible line change.
 headless.finishStep.suffix	278
 headless.space.suffix	573
-headless.rebase.reportSuffix	508
 headless.script.reportSuffix	269
 headless.space.instructions	502
 headless.sandbox.note	442
 headless.tool.finish_step	78
 headless.tool.finish_step.arg.status	86
 headless.tool.finish_step.arg.reason	79
-headless.tool.finish_step.arg.conflictedFiles	48
-headless.tool.finish_step.arg.lastGitError	30
-headless.tool.finish_step.arg.tried	32
 headless.space.files	364
 headless.finishStep.ack	19
 headless.artifacts.header	73
 headless.artifacts.more	27
 headless.artifacts.unavailable	30
-headless.tool.git	325
-headless.tool.git.arg.worktree	36
-headless.tool.git.arg.args	93
 headless.tool.create_task	347
 headless.tool.create_task.arg.title	38
 headless.tool.create_task.arg.workflow	51
@@ -38,7 +31,6 @@ ade.handoverBlock	59
 ade.handoverLine	190
 ade.pass.handover	120
 ade.jiraLine	55
-ade.rebase.contextLine	95
 ade.kira.request	330
 ade.sendBack.line	63
 run.resume.line	314

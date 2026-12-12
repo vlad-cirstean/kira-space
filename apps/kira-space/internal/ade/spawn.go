@@ -34,35 +34,35 @@ func (b *TaskBoard) launchOpener() LaunchOpener {
 	return b.opener
 }
 
-var spawnName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+var agentNameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
 // reservedAgentNames are recipients a spawned agent cannot take.
 var reservedAgentNames = []string{mailOrchestrator, mailUser, "kira"}
 
-// SpawnAgent implements agentmcp.SpaceTools.
-func (b *TaskBoard) SpawnAgent(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.SpawnAgentArgs) (agentmcp.SpawnAgentResult, error) {
+// LaunchAgent implements agentmcp.SpaceTools.
+func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.LaunchAgentArgs) (agentmcp.LaunchAgentResult, error) {
 	tr, err := b.tracker()
 	if err != nil {
-		return agentmcp.SpawnAgentResult{}, agentmcp.ToolError("Interactive sessions are not available.")
+		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("Interactive sessions are not available.")
 	}
 	open := b.launchOpener()
 	if open == nil {
-		return agentmcp.SpawnAgentResult{}, agentmcp.ToolError("E_NO_WINDOW: Kira Space has no window to open the agent in. Ask the user to open Kira Space on their computer, then call agent.spawn again.")
+		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("E_NO_WINDOW: Kira Space has no window to open the agent in. Ask the user to open Kira Space on their computer, then call agent.spawn again.")
 	}
-	if !spawnName.MatchString(args.Name) || slices.Contains(reservedAgentNames, args.Name) {
-		return agentmcp.SpawnAgentResult{}, agentmcp.ToolError("name is lowercase letters, digits and dashes, starts with a letter, at most 32 characters, and is not orchestrator, user or kira.")
+	if !agentNameRe.MatchString(args.Name) || slices.Contains(reservedAgentNames, args.Name) {
+		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("name is lowercase letters, digits and dashes, starts with a letter, at most 32 characters, and is not orchestrator, user or kira.")
 	}
 	if (args.Repo == "") == (args.Worktree == "") {
-		return agentmcp.SpawnAgentResult{}, agentmcp.ToolError("Give exactly one of repo and worktree.")
+		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("Give exactly one of repo and worktree.")
 	}
-	agent, err := b.spawnProvider(call, args.Provider)
+	agent, err := b.agentProvider(call, args.Provider)
 	if err != nil {
-		return agentmcp.SpawnAgentResult{}, err
+		return agentmcp.LaunchAgentResult{}, err
 	}
 	mdl, effort := args.Model, args.Effort
-	checked, err := harness.CheckSpawn(ctx, agent, b.deps.AgentBin, mdl, effort)
+	checked, err := harness.CheckLaunch(ctx, agent, b.deps.AgentBin, mdl, effort)
 	if err != nil {
-		return agentmcp.SpawnAgentResult{}, agentmcp.ToolError(err.Error())
+		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError(err.Error())
 	}
 	note := ""
 	if !checked {
@@ -74,20 +74,20 @@ func (b *TaskBoard) SpawnAgent(ctx context.Context, call agentmcp.SpaceCall, arg
 	defer mu.Unlock()
 	tc, err := b.spaceCtx(call.TaskID)
 	if err != nil {
-		return agentmcp.SpawnAgentResult{}, err
+		return agentmcp.LaunchAgentResult{}, err
 	}
 	sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
 	if err != nil {
-		return agentmcp.SpawnAgentResult{}, err
+		return agentmcp.LaunchAgentResult{}, err
 	}
 	for _, rec := range sessions {
 		if sessionName(rec) == args.Name {
-			return agentmcp.SpawnAgentResult{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
+			return agentmcp.LaunchAgentResult{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
 		}
 	}
-	sb, cwd, err := b.spawnTarget(ctx, tc, args)
+	sb, cwd, err := b.agentTarget(ctx, tc, args)
 	if err != nil {
-		return agentmcp.SpawnAgentResult{}, err
+		return agentmcp.LaunchAgentResult{}, err
 	}
 	pa := PrepareArgs{
 		TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
@@ -95,21 +95,21 @@ func (b *TaskBoard) SpawnAgent(ctx context.Context, call agentmcp.SpaceCall, arg
 	}
 	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn, "", "", nil)
 	if err != nil {
-		return agentmcp.SpawnAgentResult{}, toolErrOf(err)
+		return agentmcp.LaunchAgentResult{}, toolErrOf(err)
 	}
 	if err := open(ctx, launch, tc.task.ID, sb.ID); err != nil {
 		tr.Abort(launch.TerminalID)
-		return agentmcp.SpawnAgentResult{}, agentmcp.ToolError("The window did not open the agent: " + err.Error())
+		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("The window did not open the agent: " + err.Error())
 	}
 	spawned := adewire.Spawned{Name: args.Name, Provider: agent.ID(), Model: mdl, Effort: effort, Worktree: cwd}
 	if err := b.appendEvent(tc.task.ID, adewire.EventSpawn, b.actorOf(call), eventData{Spawn: &spawned}); err != nil {
-		return agentmcp.SpawnAgentResult{}, err
+		return agentmcp.LaunchAgentResult{}, err
 	}
-	return agentmcp.SpawnAgentResult{Name: args.Name, Provider: agent.ID(), Model: mdl, Effort: effort, Worktree: cwd, Note: note}, nil
+	return agentmcp.LaunchAgentResult{Name: args.Name, Provider: agent.ID(), Model: mdl, Effort: effort, Worktree: cwd, Note: note}, nil
 }
 
-// spawnProvider is the provider named, else the caller's own, else the Agent setting.
-func (b *TaskBoard) spawnProvider(call agentmcp.SpaceCall, id string) (harness.Provider, error) {
+// agentProvider is the provider named, else the caller's own, else the Agent setting.
+func (b *TaskBoard) agentProvider(call agentmcp.SpaceCall, id string) (harness.Provider, error) {
 	if id == "" && call.SessionID != "" {
 		if rec, err := b.deps.Sessions.Get(call.SessionID); err == nil && rec != nil {
 			id = rec.Provider
@@ -122,8 +122,8 @@ func (b *TaskBoard) spawnProvider(call agentmcp.SpaceCall, id string) (harness.P
 	return agent, nil
 }
 
-// spawnTarget resolves the task branch row and the worktree the agent starts in.
-func (b *TaskBoard) spawnTarget(ctx context.Context, tc *taskCtx, args agentmcp.SpawnAgentArgs) (model.AdeTaskBranch, string, error) {
+// agentTarget resolves the task branch row and the worktree the agent starts in.
+func (b *TaskBoard) agentTarget(ctx context.Context, tc *taskCtx, args agentmcp.LaunchAgentArgs) (model.AdeTaskBranch, string, error) {
 	none := agentmcp.ToolError("No worktree of this task matches. Create one first with state worktree.add, then call agent.spawn again.")
 	if args.Worktree != "" {
 		want := filepath.Clean(args.Worktree)

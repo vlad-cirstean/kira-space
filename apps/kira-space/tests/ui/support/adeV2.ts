@@ -332,7 +332,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskEndMerge },
     { channel: IPC.adeTaskSetQueuedAfter },
     { channel: IPC.adeTaskRebasePreview, response: REBASE_PREVIEW },
-    { channel: IPC.adeTaskRebase, response: { runId: 'run-rebase', noOp: false } },
+    { channel: IPC.adeTaskAskOrchestrator, response: { delivered: false, noOp: false } },
     { channel: IPC.adeTaskAbortRebase },
     { channel: IPC.adeTaskSetBranchBase },
     { channel: IPC.adeTaskSetTaskBranch, response: adeFixture('branch') },

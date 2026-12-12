@@ -26,7 +26,7 @@ import HostOpsList from '../../../hosts/HostOpsList.vue';
 import { useRepos } from '../../../repo/state/reposQueries';
 import AdeForcePushDialog from '../AdeForcePushDialog.vue';
 import { useRunAutomation } from '../automation/useRunAutomation';
-import { type RebaseAct, rebaseActs } from '../board/rebaseActions';
+import { rebaseActs } from '../board/rebaseActions';
 import { baseNameOf } from '../board/reviewCode';
 import { type CardModel, type PlanModel, usePlanModel } from '../plan/usePlanModel';
 import { prStateLabel } from '../pr/prGlyph';
@@ -40,9 +40,8 @@ import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { THEME_TONE } from '../tones';
 import { useMarkTrackedSeen } from '../updates/queries';
 import { useTaskUpdates } from '../updates/useTaskUpdates';
-import type { ChangeRequest, Deployment, Integration, Run } from '../wire';
+import type { ChangeRequest, Deployment, Integration } from '../wire';
 import AdePanelFrame from './AdePanelFrame.vue';
-import AdeRunOutcome from './AdeRunOutcome.vue';
 import AdeWorktreeSetup from './AdeWorktreeSetup.vue';
 import { type HeaderAction, headerActions } from './headerActions';
 
@@ -137,21 +136,6 @@ const actions = computed(() =>
     runs: runs.value,
     mainName: mainName.value,
   }),
-);
-const lastRebase = computed(() =>
-  runs.value
-    .filter((r) => r.purpose === 'rebase' && r.branchId === branch.value.id)
-    .reduce<Run | null>((best, r) => (!best || r.attempt >= best.attempt ? r : best), null),
-);
-// The acts that follow a finished rebase: try again, or abort what it left behind.
-const outcomeActs = computed((): RebaseAct[] =>
-  rebaseActs({
-    branch: branch.value,
-    graph: graph.value,
-    after: props.model.view.after,
-    runs: runs.value,
-    mainName: mainName.value,
-  }).filter((a) => a.id === 'rebase-retry' || a.id === 'abort-rebase'),
 );
 function run(a: HeaderAction, ev?: MouseEvent): void {
   const id = branch.value.id;
@@ -482,14 +466,6 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
       </KeyValueList>
 
       <AdeWorktreeSetup :row="row" />
-
-      <AdeRunOutcome
-        v-if="lastRebase"
-        :run="lastRebase"
-        :title="t('space.ade.branchPanel.lastRebase.label')"
-        :acts="outcomeActs"
-        listen
-      />
 
       <div class="flex flex-col gap-0.5">
         <SectionHeading flush :label="t('space.ade.branchPanel.mergedInto.label')" />

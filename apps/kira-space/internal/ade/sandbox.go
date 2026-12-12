@@ -42,10 +42,9 @@ type sandboxTarget struct {
 	codeRepoID, branch, worktree string
 }
 
-// sandboxGrantFor is a run's tool grant: nil when no sandbox git tool applies (rebase runs keep
-// `git`; access off is unconfined).
-func sandboxGrantFor(rebase bool, access agentsandbox.Access) *agentmcp.SandboxGrant {
-	if rebase || access == agentsandbox.AccessOff {
+// sandboxGrantFor is a run's tool grant: nil when access is off (unconfined).
+func sandboxGrantFor(access agentsandbox.Access) *agentmcp.SandboxGrant {
+	if access == agentsandbox.AccessOff {
 		return nil
 	}
 	return &agentmcp.SandboxGrant{Push: access == agentsandbox.AccessWrite}
@@ -65,21 +64,6 @@ func (b *TaskBoard) sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.Ste
 	}
 	if l.contextFile != "" {
 		in.ContextDir = filepath.Dir(l.contextFile)
-	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		spec, err := specOf(run)
-		if err != nil {
-			return in, err
-		}
-		in.Access, in.Network = agentsandbox.AccessWrite, true
-		in.Worktrees = rebaseWorktrees(spec)
-		in.Branch = map[string]string{}
-		for _, st := range spec.Stack {
-			if st.Worktree != "" {
-				in.Branch[st.Worktree] = st.Name
-			}
-		}
-		return in, nil
 	}
 	dir, err := b.filesDir(run.TaskID)
 	if err != nil {
@@ -153,10 +137,6 @@ func (b *TaskBoard) prepareSandbox(ctx context.Context, run model.AdeRun, l agen
 		return nil, nil
 	}
 	sd := l.def.Sandbox.Normalized()
-	rebase := run.Purpose == model.AdeRunPurposeRebase
-	if rebase {
-		sd = adewire.WriteSandbox()
-	}
 	agent := l.agent
 	sr := &sandboxRun{access: agentsandbox.Access(sd.Access), agent: agent}
 	if sr.access == agentsandbox.AccessOff {
@@ -178,7 +158,7 @@ func (b *TaskBoard) prepareSandbox(ctx context.Context, run model.AdeRun, l agen
 	}
 	sr.policy, sr.prep, sr.notes, sr.scratch = pol, prep, notes, pol.Scratch
 	sr.release = func() { b.deps.Sandbox.Release(run.ID) }
-	sr.grant = sandboxGrantFor(rebase, sr.access)
+	sr.grant = sandboxGrantFor(sr.access)
 	if sr.grant != nil && run.BranchID != taskTarget { // no repo to act on
 		sb, err := b.deps.Tasks.GetBranch(run.BranchID)
 		if err != nil {

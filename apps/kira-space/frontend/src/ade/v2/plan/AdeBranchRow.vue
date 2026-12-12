@@ -34,7 +34,6 @@ import { useReviewCode } from '../review/useReviewCode';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
-import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { TONE_TEXT_CLASS } from '../tones';
 import AdeAttachTip from './AdeAttachTip.vue';
@@ -71,7 +70,6 @@ const failures = useAdeTaskFailuresStore();
 const dialogs = useAdeDialogsStore();
 const contextMenu = useContextMenuStore();
 const tabs = useAdePanelTabsStore();
-const takeOver = useAdeTakeOverStore();
 const { model, liveNow } = usePlanModel();
 const repos = useSharedRepos();
 const repoLinks = useRepoLinksStore();
@@ -107,8 +105,6 @@ const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {
   queue: 'dialog-danger',
   changeBase: 'dialog',
   abortRebase: 'dialog-danger',
-  seeLog: 'dialog',
-  takeOver: 'dialog-danger',
   seeError: 'dialog-danger',
   start: 'dialog',
 };
@@ -118,13 +114,11 @@ const TESTID: Record<BranchAction['kind'], string> = {
   queue: 'ade-queue-after',
   changeBase: 'ade-change-base',
   abortRebase: 'ade-abort-rebase',
-  seeLog: 'ade-see-log',
-  takeOver: 'ade-take-over',
   seeError: 'ade-see-error',
   start: 'ade-start',
 };
 // Rebase acts and force push are in the fix items; the overflow adds the rest.
-const MENU_KINDS: readonly BranchAction['kind'][] = ['seeError', 'seeLog', 'takeOver', 'start'];
+const MENU_KINDS: readonly BranchAction['kind'][] = ['seeError', 'start'];
 
 const tagText = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
 const split = computed(() => rowActionSplit(props.row.tag.actions));
@@ -142,13 +136,6 @@ function act(a: BranchAction): void {
     ui.selectBranch(row.branch.taskId, row.id);
     tabs.setBranchTab(row.id, 'details');
     ui.focusSetup = true;
-  } else if (a.kind === 'seeLog') {
-    ui.selectBranch(row.branch.taskId, row.id);
-    tabs.setBranchTab(row.id, 'details');
-    ui.focusRebaseLog = true;
-  } else if (a.kind === 'takeOver') {
-    delete failures.actionError[row.branch.taskId];
-    takeOver.request(a.sessionId ?? '').catch((err: unknown) => failAction(row.branch.taskId, err));
   } else if (a.kind === 'start') {
     dialogs.start(row.id).catch((err: unknown) => failAction(row.branch.taskId, err));
   }

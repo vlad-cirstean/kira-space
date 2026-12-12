@@ -131,9 +131,9 @@ type SpaceTools interface {
 	// SendMessage logs a message and queues it for delivery at the recipient's next turn end; an
 	// unknown recipient is a ToolError naming the task's agents.
 	SendMessage(ctx context.Context, call SpaceCall, to, text string) (MessageResult, error)
-	// SpawnAgent starts a named agent session on a task worktree; model and effort are checked
+	// LaunchAgent starts a named agent session on a task worktree; model and effort are checked
 	// against what the provider offers, and a bad one is a ToolError naming the valid values.
-	SpawnAgent(ctx context.Context, call SpaceCall, args SpawnAgentArgs) (SpawnAgentResult, error)
+	LaunchAgent(ctx context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error)
 	// ListArtifacts lists the task's artifacts; a failing source is a gap, not an error.
 	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
 	// CancelOperation stops one of them; an unknown or finished id is a ToolError.
@@ -197,14 +197,14 @@ type RenameBranchArgs struct {
 	Name   string `json:"name"`
 }
 
-// SpawnAgentArgs: exactly one of Repo and Worktree; empty Provider is the caller's provider, empty
+// LaunchAgentArgs: exactly one of Repo and Worktree; empty Provider is the caller's provider, empty
 // Model and Effort the provider's defaults.
-type SpawnAgentArgs struct {
+type LaunchAgentArgs struct {
 	Name, Prompt, Repo, Worktree, Provider, Model, Effort string
 }
 
-// SpawnAgentResult echoes what started; Note says what Kira could not check.
-type SpawnAgentResult struct {
+// LaunchAgentResult echoes what started; Note says what Kira could not check.
+type LaunchAgentResult struct {
 	Name, Provider, Model, Effort, Worktree, Note string
 }
 

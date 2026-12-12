@@ -137,7 +137,6 @@ type StepVars struct {
 	StepPrompt string     `json:"stepPrompt"`
 	Message    string     `json:"message"`
 	Extra      string     `json:"extra"`
-	Context    []string   `json:"context"`
 	Finish     FinishVars `json:"finish"`
 	// Notes, Handover and HandoverFrom arrive capped and outside Message, so a Run dialog edit
 	// keeps them.
@@ -236,17 +235,9 @@ type StartVars struct {
 	Worktree     string    `json:"worktree"`
 	ReadOnlyRoot string    `json:"readOnlyRoot"`
 	StepName     string    `json:"stepName"`
-	Context      []string  `json:"context"`
 	Handover     string    `json:"handover"`
 	HandoverFrom string    `json:"handoverFrom"`
 	Files        FilesVars `json:"files"`
-}
-
-type RebaseContextVars struct {
-	Branch  string `json:"branch"`
-	Outcome string `json:"outcome"`
-	Reason  string `json:"reason"`
-	RunID   string `json:"runID" prompt:"required"`
 }
 
 type KiraRequestVars struct {
@@ -431,14 +422,6 @@ Plain git push and git pull have no credentials here and fail; use kira-git.
 If the desktop is offline, kira-git queues the op, prints "desktop offline, queued as op <id>" and exits 75. Kira MCP and database tools answer "Kira desktop offline" until it returns.`,
 }, HostOpsVars{Host: "dev-box", Work: "/kira/work"})
 
-var HeadlessRebaseReportSuffix = define(Entry{
-	ID: "headless.rebase.reportSuffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.headlessRebaseReportSuffix.title",
-	PurposeKey: "llmPrompts.entry.headlessRebaseReportSuffix.description",
-	UsedByKey:  "llmPrompts.entry.headlessRebaseReportSuffix.usedBy.body",
-	Default:    `Run git only with the git tool: pass the worktree path from the list above and the words after git as args. No shell. When finished, call finish_step. status "done" only when every branch above is rebased and no rebase is in progress. status "failed" with reason, conflictedFiles, lastGitError and tried when you could not finish; leave a rebase in progress only when you could not resolve it, and say so. status "needs_input" with your question when you need a decision. Kira Space checks the result in git.`,
-}, NoVars{})
-
 var HeadlessScriptReportSuffix = define(Entry{
 	ID: "headless.script.reportSuffix", Kind: KindSuffix, Apps: bothApps, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessScriptReportSuffix.title",
@@ -470,9 +453,6 @@ var (
 		`How the step ended. {{range .Results}}{{.ID}} ({{if .OK}}ok{{else}}not ok{{end}}{{if .Description}}: {{.Description}}{{end}}). {{end}}needs_input when the user must decide.`,
 		StatusVars{Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}})
 	_ = arg(HeadlessToolFinishStep.id, "reason", bothApps, NextCall, `Why it failed, or what you need. Required when status is not ok or needs_input.`, NoVars{})
-	_ = arg(HeadlessToolFinishStep.id, "conflictedFiles", bothApps, NextCall, `Files that still conflict, relative to the repo.`, NoVars{})
-	_ = arg(HeadlessToolFinishStep.id, "lastGitError", bothApps, NextCall, `Last git error output you saw.`, NoVars{})
-	_ = arg(HeadlessToolFinishStep.id, "tried", bothApps, NextCall, `What you tried before giving up.`, NoVars{})
 )
 
 var HeadlessFinishStepAck = define(Entry{
@@ -514,7 +494,7 @@ var (
 	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: {force?}: call instead of git push.`)
 	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record the base after a rebase onto another branch; Kira checks the branch holds base.`)
 	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: {id, reply, resolved?}: answer one review comment.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?, conflictedFiles?, lastGitError?, tried?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
 	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: answer a finished step: accept, sendBack, skip or divergence; logged.`)
@@ -549,16 +529,6 @@ var HeadlessArtifactsUnavailable = define(Entry{
 	UsedByKey:  "llmPrompts.entry.headlessArtifactsUnavailable.usedBy.body",
 	Default:    `Artifacts could not be listed.`,
 }, NoVars{})
-
-var HeadlessToolGit = define(Entry{
-	ID: "headless.tool.git", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "git",
-	Default: `Run git in a worktree named in the prompt. Allowed: status, diff, log, show, rev-parse, merge-base, ls-files, fetch <remote>, rebase (not interactive), add, rm, checkout --ours|--theirs -- <path>, and push --force-with-lease when the prompt asks for it. Options outside those shapes are refused. Put paths after a "--" entry.`,
-}, NoVars{})
-
-var (
-	_ = arg(HeadlessToolGit.id, "worktree", spaceApp, NextCall, `A worktree path named in the prompt.`, NoVars{})
-	_ = arg(HeadlessToolGit.id, "args", spaceApp, NextCall, `Words after git, one per entry, such as ["rebase","--continue"]. Paths go after a "--" entry.`, NoVars{})
-)
 
 var HeadlessToolCreateTask = define(Entry{
 	ID: "headless.tool.create_task", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "create_task",
@@ -619,9 +589,7 @@ var AdeStepPrompt = define(Entry{
 Step {{.StepNumber}}/{{.StepCount}}: {{.StepName}}{{if .StepPrompt}}
 {{.StepPrompt}}{{end}}{{end}}{{if .Extra}}
 
-{{.Extra}}{{end}}{{if .Context}}
-
-{{join .Context "\n"}}{{end}}{{if .Notes}}
+{{.Extra}}{{end}}{{if .Notes}}
 
 - Notes: {{.Notes}}{{end}}{{if .Handover}}
 
@@ -636,8 +604,8 @@ Step {{.StepNumber}}/{{.StepCount}}: {{.StepName}}{{if .StepPrompt}}
 	Title: "Add login form", JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42",
 	Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login",
 	StepNumber: 2, StepCount: 5, StepName: "Implement", StepPrompt: "Implement the task in the worktree.",
-	Context: []string{}, Finish: FinishVars{Implicit: true, Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}},
-	Notes: "Check the error states.", Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
+	Finish: FinishVars{Implicit: true, Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}},
+	Notes:  "Check the error states.", Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
 })
 
 var AdeManualMessage = define(Entry{
@@ -784,8 +752,7 @@ var AdeStartMessage = define(Entry{
 	Default: `Task: {{.Title}}{{if .JiraKey}}
 {{template "ade.jiraLine" .}}{{end}}
 {{template "ade.repoLine" .}}{{if .StepName}}
-Step: {{.StepName}}{{end}}{{range .Context}}
-{{.}}{{end}}{{if .Handover}}
+Step: {{.StepName}}{{end}}{{if .Handover}}
 {{template "ade.handoverBlock" .}}{{end}}
 {{template "headless.space.suffix"}}{{if .Files.Folder}}
 {{template "headless.space.files" .Files}}{{end}}{{if not .Files.Draft}}
@@ -793,7 +760,7 @@ Step: {{.StepName}}{{end}}{{range .Context}}
 }, StartVars{
 	Title: "Add login form", JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42",
 	Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login", StepName: "Implement",
-	Context: []string{}, Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
+	Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
 })
 
 var AdeHandoverBlock = define(Entry{
@@ -864,14 +831,6 @@ var AdeJiraLine = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeJiraLine.usedBy.body",
 	Default:    `- Jira: {{.JiraKey}} {{.JiraURL}}`,
 }, JiraLineVars{JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42"})
-
-var AdeRebaseContextLine = define(Entry{
-	ID: "ade.rebase.contextLine", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.adeRebaseContextLine.title",
-	PurposeKey: "llmPrompts.entry.adeRebaseContextLine.description",
-	UsedByKey:  "llmPrompts.entry.adeRebaseContextLine.usedBy.body",
-	Default:    `- Last rebase of {{.Branch}} {{.Outcome}}: {{.Reason}} (run {{.RunID}}; see runs in state.yaml)`,
-}, RebaseContextVars{Branch: "feat/login", Outcome: "failed", Reason: "conflicts in a.go", RunID: "run-7"})
 
 var AdeKiraRequest = define(Entry{
 	ID: "ade.kira.request", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,

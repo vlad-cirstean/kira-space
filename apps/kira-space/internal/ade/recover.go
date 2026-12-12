@@ -57,11 +57,6 @@ func (b *TaskBoard) Recover(keep ...string) error {
 			}
 		}
 	}
-	for _, r := range runs {
-		if r.Purpose == model.AdeRunPurposeRebase {
-			b.recoveredRebases = append(b.recoveredRebases, r)
-		}
-	}
 	b.syncLiveStatuses()
 	b.emitRuns(runs...)
 	b.notifySessions()

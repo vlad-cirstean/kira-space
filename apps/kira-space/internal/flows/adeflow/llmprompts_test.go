@@ -80,7 +80,7 @@ func TestRunDialogPreview(t *testing.T) {
 		"repo": "{repo}", "branch": "{branch}", "worktree": "{worktree}",
 		"stepNumber": 1, "stepCount": 6, "stepName": "Plan from spec",
 		"stepPrompt": "Read the task spec and the Jira ticket PAY-130. Write an implementation plan per repo. Do not change code yet.",
-		"message":    "", "extra": "", "context": []string{}, "finish": finish,
+		"message":    "", "extra": "", "finish": finish,
 	}
 	for _, c := range []struct {
 		key  string

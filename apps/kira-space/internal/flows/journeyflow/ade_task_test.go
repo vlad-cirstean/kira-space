@@ -2,6 +2,7 @@ package journeyflow_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -142,12 +143,16 @@ func TestADETaskEveryFailure(t *testing.T) {
 		pv, err := app.W.AdeTask.RebasePreview(ctx, adewire.OntoArgs{BranchID: apiBr.ID})
 		return err == nil && !pv.NoOp
 	})
-	start, err := app.W.AdeTask.Rebase(ctx, adewire.RebaseArgs{BranchID: apiBr.ID})
-	if err != nil {
-		t.Fatalf("Rebase: %v", err)
+	ask, err := app.W.AdeTask.AskOrchestrator(ctx, adewire.AskArgs{BranchID: apiBr.ID, Request: adewire.RequestRebase})
+	if err != nil || ask.Delivered || ask.NoOp {
+		t.Fatalf("AskOrchestrator = %+v, %v, want a request queued for the absent orchestrator", ask, err)
 	}
-	if r := waitBranchRun(t, app, apiBr.ID, "rebase", "failed"); r.ID != start.RunID {
-		t.Fatalf("rebase run = %+v, want %s failed on the conflict", r, start.RunID)
+	// The orchestrator works the worktree with its own tools: a conflicting rebase, an abort, then
+	// a resolved one.
+	rebase := exec.Command("git", "rebase", "origin/main")
+	rebase.Dir = apiBr.Worktree
+	if out, err := rebase.CombinedOutput(); err == nil {
+		t.Fatalf("rebase onto the clashing main succeeded:\n%s", out)
 	}
 	if err := app.W.AdeTask.AbortRebase(ctx, adewire.BranchArgs{BranchID: apiBr.ID}); err != nil {
 		t.Fatalf("AbortRebase: %v", err)
@@ -155,13 +160,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 	if got := gitOut(t, apiBr.Worktree, "rev-parse", "HEAD"); got != before {
 		t.Fatalf("api tip after abort = %s, want %s", got, before)
 	}
-	again, err := app.W.AdeTask.Rebase(ctx, adewire.RebaseArgs{BranchID: apiBr.ID})
-	if err != nil {
-		t.Fatalf("Rebase retry: %v", err)
-	}
-	if r := waitBranchRun(t, app, apiBr.ID, "rebase", "done"); r.ID != again.RunID {
-		t.Fatalf("retried rebase run = %+v, want %s done", r, again.RunID)
-	}
+	gitOut(t, apiBr.Worktree, "merge", "-q", "-s", "ours", "origin/main", "-m", "resolve")
 	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:main")
 	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:refs/heads/feat/api-j")
 

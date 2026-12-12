@@ -164,9 +164,9 @@ func (f *fakeSpace) RenameBranch(_ context.Context, call SpaceCall, args RenameB
 	return GitStateResult{Repo: "api", Branch: args.Name}, nil
 }
 
-func (f *fakeSpace) SpawnAgent(_ context.Context, call SpaceCall, args SpawnAgentArgs) (SpawnAgentResult, error) {
+func (f *fakeSpace) LaunchAgent(_ context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error) {
 	f.rec("spawn|" + call.TaskID + "|" + args.Name + "|" + args.Model + "|" + args.Effort)
-	return SpawnAgentResult{Name: args.Name, Provider: "claude", Model: args.Model, Effort: args.Effort, Worktree: "/wt/1"}, nil
+	return LaunchAgentResult{Name: args.Name, Provider: "claude", Model: args.Model, Effort: args.Effort, Worktree: "/wt/1"}, nil
 }
 
 func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {

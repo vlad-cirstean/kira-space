@@ -630,17 +630,6 @@ func (b *TaskBoard) launch(ctx context.Context, tc *taskCtx, plan []stepView, id
 	if err := b.checkNotArchiving(run.TaskID); err != nil {
 		return run, err
 	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(sb.ID); err != nil {
-		return run, err
-	} else if r != nil { // a rebase is moving this worktree: the run waits for it
-		note := noteWaitingRebase
-		updated, err := b.deps.Tasks.UpdateRun(run.ID, model.AdeRunPatch{Note: &note})
-		if err != nil {
-			return run, err
-		}
-		b.emitRuns(updated)
-		return updated, nil
-	}
 	if name := b.claimOn(sb.ID); name != "" { // a smart script works in this worktree
 		note := noteWaitingAutomation + name
 		if run.Note == note {
@@ -736,8 +725,7 @@ func (b *TaskBoard) startRun(ctx context.Context, tc *taskCtx, plan []stepView, 
 			prompt = composePrompt(b.prompts(), promptInput{
 				Title: vars.Task, JiraKey: tc.task.JiraKey, JiraURL: tc.task.JiraURL, Vars: vars,
 				Step: stepN, Of: stepOf, Def: def, Message: b.stepMessage(tc.task.ID, def.ID), Extra: spec.Extra,
-				Context: b.rebaseContext(tc),
-				Notes:   b.userNotes(tc.task.ID), Handover: ho.Body, HandoverFrom: ho.From,
+				Notes: b.userNotes(tc.task.ID), Handover: ho.Body, HandoverFrom: ho.From,
 				Files: b.filesVars(tc, def.ID, sb.ID, agent, false),
 			})
 		}
@@ -887,9 +875,6 @@ type agentLaunch struct {
 	worktree string
 	timeout  time.Duration
 	smart    *smartStep
-	// git, when set, makes a sandboxed git agent: listed built-ins only, no settings files, git
-	// tool granted.
-	git *agentmcp.GitGrant
 	// review, when set, makes a review round that may answer comments.
 	review *agentmcp.ReviewGrant
 	agent  harness.Provider
@@ -939,9 +924,8 @@ func grantResults(implicit bool, def stepDef) []agentmcp.ResultSpec {
 func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agentLaunch) {
 	def, sessionID := l.def, l.sessionID
 	sink := b.newLogSink(repos.AdeLogRun, run.ID, run.TaskID)
-	rebase := run.Purpose == model.AdeRunPurposeRebase
 	round := run.Purpose == model.AdeRunPurposeReview
-	space := !rebase && !round
+	space := !round
 	complete := func(out outcome) {
 		if round {
 			b.completeReviewRound(run, sessionID, out)
@@ -953,10 +937,6 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		sink.add(logStderr, "could not start: "+err.Error())
 		sink.flush()
 		end := fromOutcome(model.AdeRunFailed, runoutcome.ForProcess(runoutcome.Process{Kind: runoutcome.KindAgent, End: runoutcome.EndStartErr, Err: err}))
-		if rebase {
-			b.completeRebase(run, sessionID, nil, end)
-			return
-		}
 		complete(end)
 	}
 	headless, ok := harness.HeadlessOf(l.agent)
@@ -986,7 +966,7 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		fail(err)
 		return
 	}
-	grant := agentmcp.Grant{RunID: run.ID, TaskID: run.TaskID, SessionID: l.sessionID, Space: space, Role: agentmcp.RoleStep, Git: l.git, Review: l.review, Sandbox: grantSandbox, Agent: l.agent, Results: grantResults(rebase || round, def), OneShot: true, RunnerPort: rr.agentPort()}
+	grant := agentmcp.Grant{RunID: run.ID, TaskID: run.TaskID, SessionID: l.sessionID, Space: space, Role: agentmcp.RoleStep, Review: l.review, Sandbox: grantSandbox, Agent: l.agent, Results: grantResults(round, def), OneShot: true, RunnerPort: rr.agentPort()}
 	releaseDb, err := b.grantDbMcp(def, dbmcp.SessionIdentity{SessionID: l.sessionID, TaskID: run.TaskID, RunID: run.ID, Cwd: l.path, RunnerPort: rr.dbPorts()}, &grant)
 	if err != nil {
 		fail(err)
@@ -1030,21 +1010,13 @@ func (b *TaskBoard) superviseAgent(ctx context.Context, run model.AdeRun, l agen
 		base = nil // a host run adds only its own variables to the host's base, never this machine's
 	}
 	spec.Env = gitprepare.BuildEnv(withAppEnv(base, prep.App), gitprepare.Vars{WorktreePath: l.path})
-	if rebase {
-		spec.Env = append(spec.Env, "GIT_EDITOR=true")
-	}
-	if l.git != nil {
-		spec.Isolated, spec.Tools, spec.AddDirs = true, rebaseBuiltins, l.git.Worktrees
-	}
 	if l.smart != nil {
 		spec = withTicked(l.smart.spec(agent, spec, space), ticked)
 	}
-	if !rebase {
-		if spec, err = b.withTaskFolder(spec, run.TaskID); err != nil {
-			release()
-			fail(err)
-			return
-		}
+	if spec, err = b.withTaskFolder(spec, run.TaskID); err != nil {
+		release()
+		fail(err)
+		return
 	}
 	spec = b.applySandbox(spec, sbx, l)
 	b.noticeSandbox(sink, sbx)
@@ -1125,9 +1097,9 @@ func (b *TaskBoard) wireTicked(ctx context.Context, l agentLaunch, runID string)
 	return b.deps.Servers.Wire(ctx, agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID}, l.smart.mcpNames())
 }
 
-// headlessApp prepares app agent settings; isolated runs (rebase, smart) take none, being explicit.
+// headlessApp prepares app agent settings; isolated smart runs take none, being explicit.
 func (b *TaskBoard) headlessApp(ctx context.Context, l agentLaunch, runID string) (agentcfg.Prepared, error) {
-	if l.git != nil || l.smart != nil {
+	if l.smart != nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
 	}
 	return b.prepareApp(ctx, agentcfg.Launch{Provider: l.agent, Kind: harness.LaunchHeadless, Dir: b.deps.AgentDir, Stem: runID})
@@ -1163,30 +1135,11 @@ type runEnd struct {
 func (b *TaskBoard) endAgentRun(ctx context.Context, run model.AdeRun, l agentLaunch, e runEnd) {
 	def, sessionID, agent := l.def, l.sessionID, l.agent
 	exit, runErr, res, sink, sbx, complete := e.exit, e.err, e.res, e.sink, e.sbx, e.complete
-	rebase := run.Purpose == model.AdeRunPurposeRebase
 	if out, ok := stopOutcome(ctx); ok {
 		b.takeFinish(run.ID)
 		code := exit.Code
 		out.exit, out.out.ExitCode = &code, &code
-		if rebase {
-			b.completeRebase(run, sessionID, nil, out)
-			return
-		}
 		complete(out)
-		return
-	}
-	if rebase {
-		an := runoutcome.AgentOf(agent)
-		code := exit.Code
-		o := runoutcome.ForProcess(agentEnd(an, exit, runErr, def.Timeout)).WithLastError(sink.lastStderr())
-		end := sbx.sandboxOutcome(fromOutcome(model.AdeRunFailed, o))
-		end.out.ExitCode = &code
-		f, ok := b.takeFinish(run.ID)
-		var report *agentmcp.Finish
-		if ok {
-			report = &f
-		}
-		b.completeRebase(run, sessionID, report, end)
 		return
 	}
 	resumeLost := l.resume != "" && e.headless.ResumeLost(sink.lastStderr())
@@ -1255,7 +1208,6 @@ func fromFinish(f agentmcp.Finish, exit *int, results []adewire.StepResult) outc
 	o := runoutcome.Outcome{Source: runoutcome.SourceAgent, Reported: true, Summary: f.Summary, ExitCode: exit}
 	state := finishState(&o, f, results)
 	out := fromOutcome(state, o)
-	out.out.Report = reportOf(f)
 	return out
 }
 
@@ -1285,14 +1237,6 @@ func resultSpecs(results []adewire.StepResult) []agentmcp.ResultSpec {
 		out[i] = agentmcp.ResultSpec{ID: r.ID, OK: r.OK, Description: r.Description}
 	}
 	return out
-}
-
-// reportOf is the detail a finish_step call carried beyond status and summary, nil when none.
-func reportOf(f agentmcp.Finish) *model.AgentReport {
-	if len(f.ConflictedFiles) == 0 && f.LastGitError == "" && f.Tried == "" {
-		return nil
-	}
-	return &model.AgentReport{ConflictedFiles: f.ConflictedFiles, LastGitError: f.LastGitError, Tried: f.Tried}
 }
 
 func (b *TaskBoard) superviseScript(ctx context.Context, run model.AdeRun, def stepDef, rec model.CodeRepo, sb model.AdeTaskBranch, path, command string, varEnv []string, timeout time.Duration) {
@@ -1583,9 +1527,6 @@ func (b *TaskBoard) retryRun(ctx context.Context, runID string) error {
 	if run, err = b.deps.Tasks.GetRun(runID); err != nil {
 		return err
 	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		return invalid("retry from the Rebase button: it shows the prompt first")
-	}
 	if run.Purpose == model.AdeRunPurposeReview {
 		return invalid("%s", i18n.T("backend.space.ade.reviewStep.retryRound.body", nil))
 	}
@@ -1621,7 +1562,7 @@ func (b *TaskBoard) retryRun(ctx context.Context, runID string) error {
 
 // runResumable says a restart stopped the run mid-session, so its conversation can continue.
 func runResumable(run model.AdeRun) bool {
-	return run.Purpose != model.AdeRunPurposeRebase && run.State == model.AdeRunStuck && run.Launch.ResumeID != "" && run.StartedAt != nil
+	return run.State == model.AdeRunStuck && run.Launch.ResumeID != "" && run.StartedAt != nil
 }
 
 // ResumeRun continues the agent session of a run a restart stopped, as a new attempt.

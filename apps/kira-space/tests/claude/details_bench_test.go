@@ -206,14 +206,11 @@ func benchSetupT(_ *testing.T, base benchBaseline) func(*testing.T, *spikeRun, s
 			"finish_step": func(_ context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 				var a struct {
 					Status, Summary, Reason string
-					ConflictedFiles         []string
-					LastGitError, Tried     string
 				}
 				if err := json.Unmarshal(req.Params.Arguments, &a); err != nil {
 					return errResult(err.Error()), nil
 				}
-				r.finishes = append(r.finishes, agentmcp.Finish{Status: a.Status, Summary: a.Summary, Reason: a.Reason,
-					ConflictedFiles: a.ConflictedFiles, LastGitError: a.LastGitError, Tried: a.Tried})
+				r.finishes = append(r.finishes, agentmcp.Finish{Status: a.Status, Summary: a.Summary, Reason: a.Reason})
 				return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: base.FinishAck}}}, nil
 			},
 			"list_tasks": func(ctx context.Context, _ *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
