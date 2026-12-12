@@ -97,6 +97,9 @@ func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgro
 	if err != nil {
 		_ = h.cfg.Store.Delete(r.id)
 		h.unship(r.id)
+		if errors.Is(err, client.ErrClosed) {
+			return procgroup.Exit{}, harness.ErrDetached // the host stopped before the child began; same as a link lost after
+		}
 		return procgroup.Exit{}, fmt.Errorf("agent runner: start: %w", err)
 	}
 	if o.OnStart != nil {
