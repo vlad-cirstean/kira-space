@@ -19,7 +19,11 @@ const data = computed(() => timeline.data.value);
     class="flex flex-col"
     data-testid="ade-task-steps"
   >
-    <AdeStepRail :steps="data.steps" :total="{ closed: data.closed, total: data.total }">
+    <AdeStepRail
+      :steps="data.steps"
+      :total="{ closed: data.closed, total: data.total }"
+      :playbook-found="data.playbookFound ?? false"
+    >
       <template #actions>
         <Badge v-if="data.needsYou" variant="warn" data-testid="ade-needs-you">{{
           t('common.needsYou.status')

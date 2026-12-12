@@ -21,14 +21,18 @@ const props = withDefaults(
     path?: string;
     total?: { closed: number; total: number };
     parentCurrent?: boolean;
+    /** The picked playbook exists; without it nothing is off playbook. */
+    playbookFound?: boolean;
   }>(),
-  { depth: 0, path: '', total: undefined, parentCurrent: false },
+  { depth: 0, path: '', total: undefined, parentCurrent: false, playbookFound: false },
 );
 
 const pathOf = (i: number): string => (props.path ? `${props.path}.${i + 1}` : String(i + 1));
 
 const onFailIndex = (s: TimelineStep): number =>
   s.onFail ? props.steps.findIndex((o) => o.name === s.onFail) + 1 : 0;
+
+const offPlaybook = (s: TimelineStep): boolean => props.playbookFound && !!s.offPlaybook;
 
 const tileTone = (s: TimelineStep): string => {
   if (s.mark === 'failed') return 'border-error bg-transparent';
@@ -85,6 +89,8 @@ const nameTone = (s: TimelineStep): string => {
         :data-repeats="s.repeats"
         :data-on-fail="s.onFail ?? ''"
         :data-reason="s.reason ?? ''"
+        :data-off-playbook="offPlaybook(s) ? 'true' : undefined"
+        :data-divergence="s.divergence || undefined"
         :data-progress="s.steps?.length ? `${s.closed}/${s.steps.length}` : ''"
       >
         <template v-if="depth === 0">
@@ -139,6 +145,28 @@ const nameTone = (s: TimelineStep): string => {
                   s.name
                 }}</span
               >
+              <Badge
+                v-if="offPlaybook(s)"
+                variant="warn"
+                data-testid="ade-step-rail-off-playbook"
+                >{{
+                  t('space.ade.timeline.offPlaybook.label')
+                }}</Badge
+              >
+              <TextTooltip v-if="s.divergence" :text="s.divergence">
+                <Badge class="hidden @2xl:inline-flex" data-testid="ade-step-rail-divergence">{{
+                  t('space.ade.timeline.divergenceAccepted.label')
+                }}</Badge>
+              </TextTooltip>
+              <span
+                v-if="s.divergence"
+                class="basis-full break-words text-kira-sm text-muted-foreground @2xl:hidden"
+                data-testid="ade-step-rail-divergence-line"
+                ><span class="font-medium">{{
+                  t('space.ade.timeline.divergenceAccepted.label')
+                }}</span>
+                {{ s.divergence }}</span
+              >
               <span
                 class="flex-wrap items-center text-kira-sm empty:hidden"
                 :class="
@@ -192,6 +220,7 @@ const nameTone = (s: TimelineStep): string => {
               :depth="depth + 1"
               :path="pathOf(i)"
               :parent-current="s.mark === 'current'"
+              :playbook-found="playbookFound"
             />
           </div>
         </template>

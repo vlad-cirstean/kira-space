@@ -8,6 +8,18 @@ export function actorLabel(a: TimelineActor): string {
   return t(`space.ade.timeline.actor.${a.role}.label`);
 }
 
+function finishLine(e: TimelineEvent): string {
+  if (!e.step) return t('space.ade.timeline.kind.stepFinish.label');
+  if (e.decision === 'accept')
+    return t('space.ade.timeline.decision.accept.label', { step: e.step });
+  if (e.decision === 'skip') return t('space.ade.timeline.decision.skip.label', { step: e.step });
+  if (e.outcome === 'failed')
+    return t('space.ade.timeline.kind.stepFailed.label', { step: e.step });
+  if (e.outcome === 'skipped')
+    return t('space.ade.timeline.kind.stepSkipped.label', { step: e.step });
+  return t('space.ade.timeline.kind.stepDone.label', { step: e.step });
+}
+
 /** One line per event; the same text on desktop and phone. */
 export function eventLine(e: TimelineEvent, statusName?: (id: string) => string): string {
   switch (e.kind) {
@@ -23,13 +35,10 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
     case 'step.enter':
       return t('space.ade.timeline.kind.stepEnter.label', { step: e.step ?? '' });
     case 'step.finish':
-      if (!e.step) return t('space.ade.timeline.kind.stepFinish.label');
-      if (e.outcome === 'failed')
-        return t('space.ade.timeline.kind.stepFailed.label', { step: e.step });
-      if (e.outcome === 'skipped')
-        return t('space.ade.timeline.kind.stepSkipped.label', { step: e.step });
-      return t('space.ade.timeline.kind.stepDone.label', { step: e.step });
+      return finishLine(e);
     case 'step.goto':
+      if (e.decision === 'sendBack')
+        return t('space.ade.timeline.decision.sendBack.label', { step: e.to ?? '' });
       return e.from
         ? t('space.ade.timeline.kind.stepGotoFrom.label', { from: e.from, to: e.to ?? '' })
         : t('space.ade.timeline.kind.stepGoto.label', { to: e.to ?? '' });
@@ -39,7 +48,14 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
       return t('space.ade.timeline.kind.statusSet.label', {
         status: statusName?.(e.status ?? '') ?? e.status ?? '',
       });
+    case 'divergence':
+      return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':
+      if (e.finishOf)
+        return t('space.ade.timeline.kind.messageFinish.label', {
+          to: e.to ?? '',
+          text: e.text ?? '',
+        });
       return t('space.ade.timeline.kind.message.label', { to: e.to ?? '', text: e.text ?? '' });
   }
 }

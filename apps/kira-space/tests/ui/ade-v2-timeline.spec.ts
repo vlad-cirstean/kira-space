@@ -20,8 +20,14 @@ interface TimelineFx {
     at: number;
     offRoute?: boolean;
     deliveredAt?: number;
+    step?: string;
+    decision?: string;
+    finishOf?: string;
+    text?: string;
   }[];
   steps: { name: string }[];
+  playbook?: string;
+  playbookFound?: boolean;
   stepsText: string;
   closed?: number;
   total?: number;
@@ -178,4 +184,49 @@ test('a board task flagged needsYou shows the badge on its card', async ({ relau
   await expect(
     page.locator(`${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-card-needs-you')}`),
   ).toBeVisible();
+});
+
+test('contract: off playbook and divergence badges, decision and forwarded finish lines', async ({
+  relaunch,
+}) => {
+  const div = contract<TimelineFx>('ade-timeline', 'Divergence#timeline');
+  const finished = contract<string>('ade-stop-gate', 'Forward#finished');
+  const sentBack = contract<string>('ade-stop-gate', 'Message#sentBack');
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => Object.assign(tl, { ...div, events: div.events })),
+  ]);
+  await openTask(page, TASK);
+  const off = page.locator(`${t('ade-step-rail-item')}[data-off-playbook="true"]`);
+  await expect(off).toHaveCount(2);
+  await expect(off.first().locator(t('ade-step-rail-off-playbook'))).toHaveText('Off playbook');
+  const diverged = page.locator(`${t('ade-step-rail-item')}[data-divergence]`);
+  await expect(diverged).toHaveCount(1);
+  await expect(diverged).toHaveAttribute('data-divergence', 'the user asked for it');
+  await expect(diverged.locator(t('ade-step-rail-divergence'))).toHaveText('Divergence accepted');
+  await expect(page.locator(t('ade-step-rail-divergence-line'))).toBeHidden();
+  // The badge's tooltip carries the reason.
+  await diverged.locator(t('ade-step-rail-divergence')).hover();
+  await expect(page.getByRole('tooltip').first()).toContainText('the user asked for it');
+
+  await openDetails(page, TASK);
+  await showDetailsTimeline(page);
+  const entry = (kind: string) =>
+    page.locator(`${t('ade-details-timeline-entry')}[data-event="${kind}"]`);
+  await expect(entry('divergence')).toContainText('Extra accepted as a divergence');
+  await expect(entry('step.goto').filter({ hasText: 'sent back' })).toContainText('Ship sent back');
+  await expect(entry('step.finish').filter({ hasText: 'accepted' })).toContainText('Ship accepted');
+  const forwarded = entry('message').filter({ hasText: 'Finish forwarded' });
+  await expect(forwarded).toContainText('Finish forwarded to orchestrator');
+  await expect(forwarded).toContainText(finished.split('\n')[1] ?? '');
+  await expect(entry('message').filter({ hasText: 'back with you' })).toContainText(sentBack);
+});
+
+test('no playbook file means no off playbook badge', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) =>
+      Object.assign(tl, { ...fx(), events: tl.events, playbookFound: false }),
+    ),
+  ]);
+  await openTask(page, TASK);
+  await expect(page.locator(t('ade-step-rail-off-playbook'))).toHaveCount(0);
 });

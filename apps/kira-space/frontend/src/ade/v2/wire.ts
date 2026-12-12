@@ -691,7 +691,8 @@ type TimelineEventKind =
   | 'step.finish'
   | 'workflow.pick'
   | 'status.set'
-  | 'message';
+  | 'message'
+  | 'divergence';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';

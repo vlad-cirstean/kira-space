@@ -90,3 +90,23 @@ test('the timeline is closed until opened, the rail stays visible', async ({ pag
   await expect(page.locator(t('task-timeline-event'))).toHaveCount(count);
   await expect(page.locator(t('ade-step-rail'))).toBeVisible();
 });
+
+test('contract: badges and decision lines on the phone', async ({ page, server }) => {
+  const div = contract<{ events: { kind: string }[] }>('ade-timeline', 'Divergence#timeline');
+  server.state.replies.timeline = div;
+  await openTaskByRoute(page, server.url, FIX);
+  await expect(page.locator(`${t('ade-step-rail-item')}[data-off-playbook="true"]`)).toHaveCount(2);
+  await expect(page.locator(t('ade-step-rail-off-playbook')).first()).toHaveText('Off playbook');
+  // The phone shows the reason as a muted line, not a tooltip badge.
+  await expect(page.locator(t('ade-step-rail-divergence'))).toBeHidden();
+  const line = page.locator(t('ade-step-rail-divergence-line'));
+  await expect(line).toContainText('Divergence accepted');
+  await expect(line).toContainText('the user asked for it');
+  await openTimeline(page);
+  const events = page.locator(t('task-timeline-event'));
+  await expect(events).toHaveCount(div.events.length);
+  await expect(events.filter({ hasText: 'Extra accepted as a divergence' })).toHaveCount(1);
+  await expect(events.filter({ hasText: 'Ship sent back' })).toHaveCount(1);
+  await expect(events.filter({ hasText: 'Ship accepted' })).toHaveCount(1);
+  await expect(events.filter({ hasText: 'Finish forwarded to orchestrator' })).toHaveCount(1);
+});

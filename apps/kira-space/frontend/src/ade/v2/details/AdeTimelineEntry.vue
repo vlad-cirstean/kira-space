@@ -36,6 +36,7 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   'step.finish': 'check',
   'workflow.pick': 'type-hierarchy',
   'status.set': 'tag',
+  divergence: 'git-compare',
   message: 'mail',
 };
 

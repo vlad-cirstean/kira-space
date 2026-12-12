@@ -10120,12 +10120,32 @@
             "label": "Step agent"
           }
         },
+        "decision": {
+          "accept": {
+            "label": "{step} accepted"
+          },
+          "divergence": {
+            "label": "{step} accepted as a divergence"
+          },
+          "sendBack": {
+            "label": "{step} sent back"
+          },
+          "skip": {
+            "label": "{step} skip confirmed"
+          }
+        },
         "delivered": {
           "label": "Delivered"
+        },
+        "divergenceAccepted": {
+          "label": "Divergence accepted"
         },
         "kind": {
           "message": {
             "label": "Message to {to}: {text}"
+          },
+          "messageFinish": {
+            "label": "Finish forwarded to {to}: {text}"
           },
           "statusSet": {
             "label": "Status set to {status}"
@@ -10168,6 +10188,9 @@
         },
         "noReason": {
           "label": "No reason given"
+        },
+        "offPlaybook": {
+          "label": "Off playbook"
         },
         "offRoute": {
           "label": "Off route",
