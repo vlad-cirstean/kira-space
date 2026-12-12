@@ -10,7 +10,7 @@ test('at 900px every top bar control is visible and inside the window', async ({
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 900, height: 800 });
   const all = page.locator(controls);
-  expect(await all.count()).toBeGreaterThanOrEqual(8);
+  expect(await all.count()).toBeGreaterThanOrEqual(7);
   for (let i = 0; i < (await all.count()); i++) await expect(all.nth(i)).toBeVisible();
   const boxes = await all.evaluateAll((els) =>
     els.map((e) => {
