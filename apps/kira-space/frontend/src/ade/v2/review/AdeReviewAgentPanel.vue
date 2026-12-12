@@ -1,35 +1,25 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import TextTooltip from '@theme/components/TextTooltip.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { FieldDescription } from '@theme/components/ui/field';
-import { TooltipDisabledTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { useAgentInfo } from '@workbench/agent/agentInfo';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
-import { useCopy } from '@workbench/behaviour/clipboard';
 import { computed, ref } from 'vue';
-import { notifyReviewRepaint } from '../../../repo/git/reviewRepaint';
 import { useTerminalsStore } from '../../../state/terminals';
 import { useAgentSessionsStore } from '../../state';
-import { activityKind, withTuiActivity } from '../activity';
+import { withTuiActivity } from '../activity';
 import { blockingSetups } from '../board/setupGate';
 import { useLaunchOpener } from '../dialog/useLaunchOpener';
 import AdeSetupProgress from '../panel/AdeSetupProgress.vue';
-import {
-  useBoard,
-  useFocusSession,
-  useForwardReviewComments,
-  useLaunchReviewAgent,
-  useReviewAgent,
-  useReviewForwardText,
-} from '../queries';
+import { useBoard, useFocusSession, useLaunchReviewAgent, useReviewAgent } from '../queries';
 import AdeTuiPane from '../sessions/AdeTuiPane.vue';
 import { type SessionLookup, sessionView } from '../sessions/sessionView';
 import { useServicesGate } from '../state/useServicesGate';
 import { isPreparing, useSetupWait } from '../state/useSetupWait';
 import type { ReviewWindowTarget } from '../wire';
+import AdeReviewSendBar from './AdeReviewSendBar.vue';
 import { useReviewComments } from './useReviewComments';
 
 // One process per task, never two.
@@ -41,9 +31,6 @@ const agentStore = useAgentSessionsStore();
 const agent = useReviewAgent(() => props.target.taskId);
 const launchM = useLaunchReviewAgent();
 const focusM = useFocusSession();
-const forwardM = useForwardReviewComments();
-const textM = useReviewForwardText();
-const { copy: copyText, copied } = useCopy();
 const comments = useReviewComments(() => props.target);
 
 const board = useBoard();
@@ -72,39 +59,6 @@ const here = computed(
 const openCount = computed(
   () => (comments.query.data.value ?? []).filter((c) => c.state === 'open').length,
 );
-const waitingOnInput = computed(
-  () => session.value !== null && activityKind(session.value) === 'input',
-);
-const forwardTip = computed(() => {
-  if (waitingOnInput.value) return t('space.ade.review.forward.blocked.tooltip');
-  if (openCount.value === 0) return t('space.ade.review.forward.none.tooltip');
-  return '';
-});
-const copyOff = computed(() => openCount.value === 0 || textM.isPending.value);
-const forwardOff = computed(() => forwardTip.value !== '' || forwardM.isPending.value);
-
-async function forward(): Promise<void> {
-  await surface.run(async () => {
-    try {
-      await forwardM.mutateAsync({ branchId: props.target.branchId });
-      notifyReviewRepaint({
-        kind: 'comments',
-        repoId: props.target.gitRepoId,
-        branch: props.target.branch,
-      });
-    } finally {
-      await comments.refresh();
-    }
-  });
-}
-
-async function copyComments(): Promise<void> {
-  await surface.run(async () => {
-    const { text } = await textM.mutateAsync({ branchId: props.target.branchId });
-    await copyText(text);
-  });
-}
-
 const { info: agentInfo } = useAgentInfo();
 const lookup = computed<SessionLookup>(() => ({
   task: () => undefined,
@@ -159,47 +113,8 @@ async function focus(): Promise<void> {
     <Alert v-if="note" variant="info" strip data-testid="ade-review-note">
       <AlertDescription>{{ note }}</AlertDescription>
     </Alert>
+    <AdeReviewSendBar :target="target" :open-count="openCount" @sent="comments.refresh()" />
     <template v-if="session && running && view">
-      <div
-        class="flex flex-none items-center gap-2 px-2 py-1.5"
-        data-testid="ade-review-forward-bar"
-      >
-        <TextTooltip :text="forwardTip">
-          <TooltipDisabledTrigger :disabled="forwardOff">
-            <Button
-              variant="toolbar"
-              size="kira"
-              :pending="forwardM.isPending.value"
-              :disabled="forwardOff"
-              data-testid="ade-review-forward"
-              @click="forward"
-            >
-              <CodiconIcon name="comment-discussion" :size="13" />
-              {{ t('space.ade.review.forward.label', { count: openCount }) }}
-            </Button>
-          </TooltipDisabledTrigger>
-        </TextTooltip>
-        <TextTooltip
-          :text="
-            openCount === 0
-              ? t('space.ade.review.copy.none.tooltip')
-              : t('space.ade.review.copy.tooltip')
-          "
-        >
-          <TooltipDisabledTrigger :disabled="copyOff">
-            <Button
-              variant="toolbar"
-              size="kira"
-              :disabled="copyOff"
-              data-testid="ade-review-copy"
-              @click="copyComments"
-            >
-              <CodiconIcon :name="copied ? 'check' : 'copy'" :size="13" />
-              {{ copied ? t('common.copy.copied.announce') : t('common.action.copy.label') }}
-            </Button>
-          </TooltipDisabledTrigger>
-        </TextTooltip>
-      </div>
       <AdeTuiPane v-if="here" :view="view" class="min-h-0 flex-1" />
       <div
         v-else

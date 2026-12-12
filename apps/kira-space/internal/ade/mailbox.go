@@ -59,12 +59,24 @@ func mailTargets(sessions []model.AdeSession, to string) []model.AdeSession {
 }
 
 // SendMessage implements agentmcp.SpaceTools.
-func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, text string) (agentmcp.MessageResult, error) {
+func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, text, branch string) (agentmcp.MessageResult, error) {
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
-	if _, err := b.spaceCtx(call.TaskID); err != nil {
+	tc, err := b.spaceCtx(call.TaskID)
+	if err != nil {
 		return agentmcp.MessageResult{}, err
+	}
+	d := eventData{Text: text}
+	if branch != "" {
+		if to != mailUser {
+			return agentmcp.MessageResult{}, agentmcp.ToolError("branch goes with to: user, to ask them to review it.")
+		}
+		i := slices.IndexFunc(tc.branches, func(sb model.AdeTaskBranch) bool { return sb.Name == branch })
+		if i < 0 {
+			return agentmcp.MessageResult{}, agentmcp.ToolError(fmt.Sprintf("no branch named %q on this task.", branch))
+		}
+		d.BranchID, d.Branch = tc.branches[i].ID, branch
 	}
 	sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
 	if err != nil {
@@ -82,7 +94,7 @@ func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, 
 			return agentmcp.MessageResult{}, agentmcp.ToolError(fmt.Sprintf("no agent named %q on this task. Recipients: %s.", to, strings.Join(names, ", ")))
 		}
 	}
-	delivered, err := b.postMessage(call.TaskID, b.actorOf(call), to, eventData{Text: text}, targets)
+	delivered, err := b.postMessage(call.TaskID, b.actorOf(call), to, d, targets)
 	if err != nil {
 		return agentmcp.MessageResult{}, err
 	}

@@ -130,7 +130,7 @@ type SpaceTools interface {
 	RecordNote(ctx context.Context, call SpaceCall, text string) error
 	// SendMessage logs a message and queues it for delivery at the recipient's next turn end; an
 	// unknown recipient is a ToolError naming the task's agents.
-	SendMessage(ctx context.Context, call SpaceCall, to, text string) (MessageResult, error)
+	SendMessage(ctx context.Context, call SpaceCall, to, text, branch string) (MessageResult, error)
 	// LaunchAgent starts a named agent session on a task worktree; model and effort are checked
 	// against what the provider offers, and a bad one is a ToolError naming the valid values.
 	LaunchAgent(ctx context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error)

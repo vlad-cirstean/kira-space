@@ -106,7 +106,7 @@ func (b *TaskBoard) ReviewAgent(taskID string) (*adewire.Session, error) {
 }
 
 // forwardMessage composes the forward message for the branch's open comments; task mutex held.
-func (b *TaskBoard) forwardMessage(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (string, []gitreview.Comment, adewire.ReviewWindowTarget, *gitreview.Store, error) {
+func (b *TaskBoard) forwardMessage(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch, approve bool) (string, []gitreview.Comment, adewire.ReviewWindowTarget, *gitreview.Store, error) {
 	none := adewire.ReviewWindowTarget{}
 	if err := b.reviewableBranch(tc, sb); err != nil {
 		return "", nil, none, nil, err
@@ -126,7 +126,7 @@ func (b *TaskBoard) forwardMessage(ctx context.Context, tc *taskCtx, sb model.Ad
 	if err != nil {
 		return "", nil, none, nil, err
 	}
-	if len(open) == 0 {
+	if len(open) == 0 && !approve {
 		return "", nil, none, nil, invalid("%s", i18n.T("backend.space.ade.reviewStep.noOpen.body", nil))
 	}
 	var anchors map[string]commentAnchor
@@ -137,7 +137,7 @@ func (b *TaskBoard) forwardMessage(ctx context.Context, tc *taskCtx, sb model.Ad
 	message := llmprompts.AdeReviewForwardMessage.Text(b.prompts(), llmprompts.ReviewRoundVars{
 		Title: taskTitle(tc.task, tc.branches), JiraKey: tc.task.JiraKey, JiraURL: tc.task.JiraURL,
 		Repo: tc.nick[sb.CodeRepoID], Branch: sb.Name, Base: tgt.Base, Worktree: tgt.Worktree,
-		Comments: commentVars(open, anchors),
+		Comments: commentVars(open, anchors), Approve: approve,
 	})
 	return message, open, tgt, store, nil
 }
@@ -156,14 +156,14 @@ func (b *TaskBoard) ReviewForwardText(ctx context.Context, branchID string) (str
 	if err != nil {
 		return "", err
 	}
-	message, _, _, _, err := b.forwardMessage(ctx, tc, sb)
+	message, _, _, _, err := b.forwardMessage(ctx, tc, sb, false)
 	return message, err
 }
 
-// ForwardReviewComments pastes the branch's open review comments into the running review agent,
-// removes them and returns the count.
-func (b *TaskBoard) ForwardReviewComments(ctx context.Context, branchID string) (int, error) {
-	sb, err := b.deps.Tasks.GetBranch(branchID)
+// ForwardReviewComments posts the branch's open review comments, or an approval, to the task's
+// orchestrator as a Kira request, removes the comments and returns their count.
+func (b *TaskBoard) ForwardReviewComments(ctx context.Context, args adewire.ForwardReviewArgs) (int, error) {
+	sb, err := b.deps.Tasks.GetBranch(args.BranchID)
 	if err != nil {
 		return 0, err
 	}
@@ -183,32 +183,32 @@ func (b *TaskBoard) ForwardReviewComments(ctx context.Context, branchID string) 
 	} else if live {
 		return 0, invalid("%s", i18n.T("backend.space.ade.reviewStep.roundLive.body", nil))
 	}
-	tr, err := b.tracker()
+	message, open, tgt, store, err := b.forwardMessage(ctx, tc, sb, args.Approve)
 	if err != nil {
 		return 0, err
 	}
-	row, err := b.deps.Sessions.ReviewAgent(sb.TaskID)
+	sessions, err := b.deps.Sessions.ListRunning(sb.TaskID)
 	if err != nil {
 		return 0, err
 	}
-	if row == nil || row.State != model.AdeSessionStateRunning {
-		return 0, invalid("%s", i18n.T("backend.space.ade.reviewForward.notRunning.body", nil))
+	request := adewire.RequestReview
+	if args.Approve {
+		request = adewire.RequestApprove
 	}
-	message, open, tgt, store, err := b.forwardMessage(ctx, tc, sb)
-	if err != nil {
-		return 0, err
-	}
-	if err := tr.Send(row.ID, message); err != nil {
+	d := eventData{Text: message, Request: request, BranchID: sb.ID, Branch: sb.Name, Count: len(open)}
+	if _, err := b.postMessage(sb.TaskID, kiraActor, mailOrchestrator, d, mailTargets(sessions, mailOrchestrator)); err != nil {
 		return 0, err
 	}
 	ids := make([]string, len(open))
 	for i, c := range open {
 		ids[i] = c.ID
 	}
-	// The agent has the comments: failing here would invite a second forward that pastes them
+	// The orchestrator has the comments: failing here would invite a second send that posts them
 	// again.
-	if _, err := store.RemoveComments(ctx, tgt.GitRepoID, tgt.Branch, ids); err != nil {
-		slog.Warn("ade: remove forwarded review comments", "scope", "ade", "branch", sb.ID, "err", err)
+	if len(ids) > 0 {
+		if _, err := store.RemoveComments(ctx, tgt.GitRepoID, tgt.Branch, ids); err != nil {
+			slog.Warn("ade: remove forwarded review comments", "scope", "ade", "branch", sb.ID, "err", err)
+		}
 	}
 	b.emitReview(sb.TaskID, sb.ID)
 	return len(open), nil

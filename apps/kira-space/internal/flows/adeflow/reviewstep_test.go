@@ -492,13 +492,11 @@ func TestReviewRefusals(t *testing.T) {
 	}
 }
 
-// the interactive review agent takes the user's open comments through one button; Contract
-// ade-review-forward: tests/ui/ade-v2-review.spec.ts reads these.
+// The review window's Send posts the open comments to the orchestrator as a Kira request and
+// removes them; Approve posts with or without comments. Contract ade-review-forward:
+// tests/ui/ade-v2-review.spec.ts reads these.
 func TestReviewForwardComments(t *testing.T) {
-	hold := filepath.Join(t.TempDir(), "hold")
-	f := newReviewFx(t, "implementer",
-		fakeagent.Action{Name: "done", Sh: rvImplement},
-		fakeagent.Action{WaitFile: hold, Name: "done"})
+	f := newReviewFx(t, "implementer", fakeagent.Action{Name: "done", Sh: rvImplement})
 	f.toReview(t, "feat/api-review-forward")
 	f.window(t)
 	f.comment(t, 1, "rename this", "")
@@ -506,16 +504,12 @@ func TestReviewForwardComments(t *testing.T) {
 	done := f.comment(t, 2, "already handled", "")
 	f.setState(t, done.ID, "addressed")
 
-	args := adewire.BranchArgs{BranchID: f.br.ID}
+	args := adewire.ForwardReviewArgs{BranchID: f.br.ID}
 	f.app.Contract(t, "ade-review-forward", "args:AdeTaskService.ForwardReviewComments", args)
-	if _, err := f.app.W.AdeTask.ForwardReviewComments(ctx, args); err == nil {
-		t.Fatal("ForwardReviewComments succeeded before the review agent runs")
-	}
-
-	copied, err := f.app.W.AdeTask.ReviewForwardText(ctx, args)
+	copied, err := f.app.W.AdeTask.ReviewForwardText(ctx, adewire.BranchArgs{BranchID: f.br.ID})
 	if err != nil || !strings.Contains(copied.Text, "rename this") || !strings.Contains(copied.Text, "why twice?") ||
 		strings.Contains(copied.Text, "already handled") {
-		t.Fatalf("ReviewForwardText = %q, %v, want the two open comments with no agent running", copied.Text, err)
+		t.Fatalf("ReviewForwardText = %q, %v, want the two open comments", copied.Text, err)
 	}
 	f.app.Contract(t, "ade-review-forward", "AdeTaskService.ReviewForwardText", copied)
 	for _, c := range f.comments(t) {
@@ -524,38 +518,51 @@ func TestReviewForwardComments(t *testing.T) {
 		}
 	}
 
-	launch, err := f.app.W.AdeTask.LaunchReviewAgent(ctx, adewire.TaskArgs{TaskID: f.taskID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	openLaunch(t, f.app, launch.Launch)
-	waitSession(t, f.app, launch.Launch.SessionID, "running")
-
 	res, err := f.app.W.AdeTask.ForwardReviewComments(ctx, args)
 	if err != nil || res.Count != 2 {
 		t.Fatalf("ForwardReviewComments = %+v, %v, want 2 comments", res, err)
 	}
 	f.app.Contract(t, "ade-review-forward", "AdeTaskService.ForwardReviewComments", res)
-	testx.WaitUntil(t, waitFor, func() bool {
-		raw, _ := os.ReadFile(filepath.Join(f.app.FakeDir, "api-2.prompt"))
-		p := string(raw)
-		return strings.Contains(p, "rename this") && strings.Contains(p, "why twice?")
-	})
-	if p := fakeFile(t, f.app, "api-2.prompt"); !strings.Contains(p, strings.TrimSpace(copied.Text)) {
-		t.Fatalf("forwarded prompt differs from the copy text:\n%s\nvs\n%s", p, copied.Text)
+	posted := f.requests(t, adewire.RequestReview)
+	if len(posted) != 1 || posted[0].Count != 2 || posted[0].To != "orchestrator" || posted[0].BranchID != f.br.ID ||
+		!strings.Contains(posted[0].Text, strings.TrimSpace(copied.Text)) {
+		t.Fatalf("review requests = %+v, want one carrying the copy text", posted)
 	}
-	if p := fakeFile(t, f.app, "api-2.prompt"); strings.Contains(p, "already handled") || strings.Contains(p, "review.reply") {
-		t.Fatalf("forwarded prompt carries an addressed comment or the round tool:\n%s", p)
+	if strings.Contains(posted[0].Text, "already handled") {
+		t.Fatalf("request carries an addressed comment:\n%s", posted[0].Text)
 	}
 	left := f.comments(t)
 	if len(left) != 1 || left[0].ID != done.ID {
-		t.Fatalf("comments after the forward = %+v, want only the addressed one", left)
+		t.Fatalf("comments after the send = %+v, want only the addressed one", left)
 	}
 	f.app.Contract(t, "ade-review-forward", "git:review.comment.list#forwarded", gitsession.CommentListResult{Comments: left},
 		flowharness.Mask("at", "createdAt", "anchorSha"))
 	if _, err := f.app.W.AdeTask.ForwardReviewComments(ctx, args); err == nil {
-		t.Fatal("ForwardReviewComments succeeded with no open comment")
+		t.Fatal("Send succeeded with no open comment")
 	}
+
+	args.Approve = true
+	if res, err := f.app.W.AdeTask.ForwardReviewComments(ctx, args); err != nil || res.Count != 0 {
+		t.Fatalf("approve = %+v, %v, want an approval with no comments", res, err)
+	}
+	if got := f.requests(t, adewire.RequestApprove); len(got) != 1 || !strings.Contains(got[0].Text, "I approve") {
+		t.Fatalf("approve requests = %+v", got)
+	}
+}
+
+func (f *reviewFx) requests(t *testing.T, kind string) []adewire.TimelineEvent {
+	t.Helper()
+	tl, err := f.app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: f.taskID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []adewire.TimelineEvent
+	for _, ev := range tl.Events {
+		if ev.Kind == adewire.EventMessage && ev.Request == kind {
+			out = append(out, ev)
+		}
+	}
+	return out
 }
 
 // J-REV-030: a rework round rewrites the file under open comments.

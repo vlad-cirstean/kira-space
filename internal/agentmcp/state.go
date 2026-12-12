@@ -82,7 +82,7 @@ var stateActions = []stateAction{
 	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
 		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
 		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, orchestratorOnly},
-	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
+	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
 }

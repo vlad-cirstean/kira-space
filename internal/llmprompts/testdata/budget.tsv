@@ -108,7 +108,7 @@ dbmcp.tool.prepare.arg.path	66
 ade.review.comments	389
 ade.review.round.message	686
 ade.review.followup.message	466
-ade.review.forward.message	285
+ade.review.forward.message	330
 ade.panel.forward.message	308
 headless.tool.state	266
 headless.tool.state.arg.action	37
@@ -130,7 +130,7 @@ headless.tool.state.action.step.goto	92
 headless.tool.state.action.workflow.pick	92
 headless.tool.state.action.status.set	88
 headless.tool.state.action.note.add	48
-headless.tool.state.action.message.send	97
+headless.tool.state.action.message.send	140
 ade.mailbox.delivery	118
 space.compact.reminder	964
 host.ops	737

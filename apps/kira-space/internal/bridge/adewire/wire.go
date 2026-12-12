@@ -741,8 +741,9 @@ type TimelineEvent struct {
 	Request  string `json:"request,omitempty"`
 	BranchID string `json:"branchId,omitempty"`
 	Branch   string `json:"branch,omitempty"`
-	// Attempt numbers a restart event.
+	// Attempt numbers a restart event; Count is the comments a review request carried.
 	Attempt int `json:"attempt,omitempty"`
+	Count   int `json:"count,omitempty"`
 }
 
 // Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the
@@ -1572,7 +1573,14 @@ type ReviewAgentLaunch struct {
 	Note    string `json:"note"`
 }
 
-// ForwardReviewResult counts the open review comments pasted into the review agent.
+// ForwardReviewArgs sends a branch's open review comments to the orchestrator; Approve also
+// approves the branch, with or without comments.
+type ForwardReviewArgs struct {
+	BranchID string `json:"branchId"`
+	Approve  bool   `json:"approve"`
+}
+
+// ForwardReviewResult counts the open review comments sent to the orchestrator.
 type ForwardReviewResult struct {
 	Count int `json:"count"`
 }
@@ -1764,6 +1772,8 @@ const (
 	RequestRebase     = "rebase"
 	RequestQueue      = "queue"
 	RequestChangeBase = "changeBase"
+	RequestReview     = "review"
+	RequestApprove    = "approve"
 )
 
 // AskArgs asks the orchestrator to run a git operation. Onto, QueueWith, Push, Autostash and

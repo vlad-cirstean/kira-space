@@ -1,0 +1,8 @@
+My review comments on kira-space feat/login (base main):
+id 3 change src/login.ts:12-14
+Rename this to isValid.
+id 4 question src/login.ts:30
+Why retry twice?
+id 5 change src/login.ts:41 (uncommitted)
+Drop this log line.
+Answer each question. Make the change a change comment asks for. Host posts stay exec calls I approve.

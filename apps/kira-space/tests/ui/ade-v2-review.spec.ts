@@ -647,7 +647,7 @@ reviewTest('the running review agent is a plain terminal', async ({ relaunch }) 
 
 // Contract ade-review-forward, backend half: adeflow TestReviewForwardComments.
 reviewTest('contract: forward review comments', async ({ relaunch }) => {
-  const args = contract<{ branchId: string }>(
+  const args = contract<{ branchId: string; approve: boolean }>(
     'ade-review-forward',
     'args:AdeTaskService.ForwardReviewComments',
   );
@@ -671,15 +671,15 @@ reviewTest('contract: forward review comments', async ({ relaunch }) => {
     [{ channel: IPC.adeTaskForwardReviewComments, response: result }],
   );
   const button = page.locator(t('ade-review-forward'));
-  await expect(button).toHaveText('Send review comments · 2');
+  await expect(button).toHaveText('Send to the orchestrator · 2');
   await expect(button).toBeEnabled();
   await button.click();
   const forwarded = () =>
     control.log().filter((e) => e.channel === IPC.adeTaskForwardReviewComments);
   await expect.poll(forwarded).toHaveLength(1);
   expect(Object.keys(args)).toEqual(Object.keys(forwarded()[0]?.args as object));
-  expect(forwarded()[0]?.args).toEqual({ branchId: target.branchId });
-  await expect(button).toHaveText('Send review comments · 0');
+  expect(forwarded()[0]?.args).toEqual({ branchId: target.branchId, approve: false });
+  await expect(button).toHaveText('Send to the orchestrator · 0');
 });
 
 // Contract ade-review-forward, backend half: adeflow TestReviewForwardComments.
@@ -720,22 +720,24 @@ reviewTest('copy is disabled with no open comment', async ({ relaunch }) => {
   await expect(page.locator(t('ade-review-copy'))).toBeDisabled();
 });
 
-reviewTest(
-  'forward is disabled while the agent waits on input or nothing is open',
-  async ({ relaunch }) => {
-    const { page } = await openForward(relaunch, [openComment(1)]);
-    const button = page.locator(t('ade-review-forward'));
-    await expect(button).toBeEnabled();
-    await emitAgentEvent(page, agent.session.terminalId, 'Notification');
-    await expect(button).toBeDisabled();
-
-    const empty = await openForward(relaunch, [openComment(1, 'addressed')]);
-    await expect(empty.page.locator(t('ade-review-forward'))).toBeDisabled();
-    await expect(empty.page.locator(t('ade-review-forward'))).toHaveText(
-      'Send review comments · 0',
-    );
-  },
-);
+reviewTest('send is disabled with nothing open; approve still works', async ({ relaunch }) => {
+  const { page, control } = await openForward(
+    relaunch,
+    [openComment(1, 'addressed')],
+    [{ channel: IPC.adeTaskForwardReviewComments, response: { count: 0 } }],
+  );
+  await expect(page.locator(t('ade-review-forward'))).toBeDisabled();
+  await expect(page.locator(t('ade-review-forward'))).toHaveText('Send to the orchestrator · 0');
+  await page.locator(t('ade-review-approve')).click();
+  await expect
+    .poll(() =>
+      control
+        .log()
+        .filter((e) => e.channel === IPC.adeTaskForwardReviewComments)
+        .map((e) => e.args),
+    )
+    .toEqual([{ branchId: target.branchId, approve: true }]);
+});
 
 reviewTest(
   'dragging a pane handle stores the dragged width; a click stores none',

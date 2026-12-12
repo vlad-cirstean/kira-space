@@ -127,7 +127,7 @@ func TestTaskTimeline(t *testing.T) {
 	if err := b.RecordNote(ctx, f.step, "build notes: tests are red on login"); err != nil {
 		t.Fatalf("RecordNote: %v", err)
 	}
-	res, err := b.SendMessage(ctx, f.step, "orchestrator", "build is red, need a plan change")
+	res, err := b.SendMessage(ctx, f.step, "orchestrator", "build is red, need a plan change", "")
 	if err != nil {
 		t.Fatalf("SendMessage to orchestrator: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestTaskTimeline(t *testing.T) {
 	f.app.Contract(t, tlScenario, "Mail#queued", res)
 
 	// Messages to the user make the task need the user until the orchestrator or user acts.
-	if _, err := b.SendMessage(ctx, f.orch, "user", "Which login flow do you want?"); err != nil {
+	if _, err := b.SendMessage(ctx, f.orch, "user", "Which login flow do you want?", ""); err != nil {
 		t.Fatalf("SendMessage to user: %v", err)
 	}
 	if !f.timeline(t).NeedsYou {
@@ -146,8 +146,16 @@ func TestTaskTimeline(t *testing.T) {
 	}
 	f.app.Contract(t, tlScenario, "Task#needsYou", taskByID(t, f.app, f.task.ID).NeedsYou)
 
-	if _, err := b.SendMessage(ctx, f.orch, "nobody-here", "hi"); err == nil || !strings.Contains(err.Error(), "Recipients:") {
+	if _, err := b.SendMessage(ctx, f.orch, "nobody-here", "hi", ""); err == nil || !strings.Contains(err.Error(), "Recipients:") {
 		t.Fatalf("SendMessage unknown = %v, want a ToolError naming recipients", err)
+	}
+
+	// A branch goes only with a message to the user and must name one of the task's branches.
+	if _, err := b.SendMessage(ctx, f.orch, "orchestrator", "hi", "feat/x"); err == nil || !strings.Contains(err.Error(), "to: user") {
+		t.Fatalf("branch to the orchestrator = %v, want a ToolError", err)
+	}
+	if _, err := b.SendMessage(ctx, f.orch, "user", "review it", "no-such-branch"); err == nil || !strings.Contains(err.Error(), "no branch named") {
+		t.Fatalf("unknown branch = %v, want a ToolError", err)
 	}
 
 	// build failed, so its declared route is plan; entering review is allowed and shows off route,

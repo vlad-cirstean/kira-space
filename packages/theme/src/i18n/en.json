@@ -1810,11 +1810,6 @@
         "reviewConversationReset": {
           "body": "The previous review conversation ran in {path}, which no longer exists. Started a new one."
         },
-        "reviewForward": {
-          "notRunning": {
-            "body": "Start the review agent first."
-          }
-        },
         "reviewStep": {
           "badTarget": {
             "body": "That agent run can’t take the review."
@@ -9364,6 +9359,9 @@
             "label": "Agent panel"
           }
         },
+        "approve": {
+          "tooltip": "Tell the orchestrator you approve this branch"
+        },
         "copy": {
           "none": {
             "tooltip": "No open review comments to copy"
@@ -9371,10 +9369,7 @@
           "tooltip": "Copy the review comments as one message"
         },
         "forward": {
-          "blocked": {
-            "tooltip": "{product} is waiting for an answer in its terminal"
-          },
-          "label": "Send review comments · {count}",
+          "label": "Send to the orchestrator · {count}",
           "none": {
             "tooltip": "No open review comments to send"
           }
@@ -10055,6 +10050,9 @@
           "label": "Divergence accepted"
         },
         "kind": {
+          "kiraRequestApprove": {
+            "label": "Approved {branch}"
+          },
           "kiraRequestChangeBase": {
             "label": "Kira asked the orchestrator to change the base of {branch}"
           },
@@ -10063,6 +10061,9 @@
           },
           "kiraRequestRebase": {
             "label": "Kira asked the orchestrator to rebase {branch}"
+          },
+          "kiraRequestReview": {
+            "label": "Review comments for {branch} ({count})"
           },
           "message": {
             "label": "Message to {to}: {text}"
@@ -10127,6 +10128,9 @@
         },
         "onFail": {
           "label": "If it fails, back to {step}"
+        },
+        "openReview": {
+          "label": "Open review"
         },
         "queued": {
           "label": "Queued"

@@ -238,7 +238,7 @@ func (f *fakeSpace) RecordNote(_ context.Context, call SpaceCall, text string) e
 	return nil
 }
 
-func (f *fakeSpace) SendMessage(_ context.Context, call SpaceCall, to, text string) (MessageResult, error) {
+func (f *fakeSpace) SendMessage(_ context.Context, call SpaceCall, to, text, _ string) (MessageResult, error) {
 	f.rec("sendmessage|" + call.TaskID + "|" + to + "|" + text)
 	return MessageResult{Delivered: []string{to}}, nil
 }

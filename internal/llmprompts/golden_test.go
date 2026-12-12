@@ -107,6 +107,8 @@ func TestGolden(t *testing.T) {
 
 		{"ade.review.round.message.full", AdeReviewRoundMessage.id, reviewRoundExample},
 		{"ade.review.followup.message.full", AdeReviewFollowupMessage.id, reviewRoundExample},
+		{"ade.review.forward.message.full", AdeReviewForwardMessage.id, reviewRoundExample},
+		{"ade.review.forward.message.approve", AdeReviewForwardMessage.id, ReviewRoundVars{Repo: "kira-space", Branch: "feat/login", Base: "main", Approve: true}},
 
 		{"run.resume.line.space", RunResumeLine.id, ResumeVars{App: "Space"}},
 		{"restore.continue.line", RestoreContinueLine.id, NoVars{}},

@@ -1549,13 +1549,13 @@ func (s *AdeTaskService) LaunchReviewAgent(ctx context.Context, args adewire.Tas
 	return l, adeTaskError(err)
 }
 
-// ForwardReviewComments pastes open review comments into the task's running review agent.
-func (s *AdeTaskService) ForwardReviewComments(ctx context.Context, args adewire.BranchArgs) (adewire.ForwardReviewResult, error) {
+// ForwardReviewComments sends open review comments, or an approval, to the task's orchestrator.
+func (s *AdeTaskService) ForwardReviewComments(ctx context.Context, args adewire.ForwardReviewArgs) (adewire.ForwardReviewResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
 		return adewire.ForwardReviewResult{}, err
 	}
-	n, err := s.Engine.ForwardReviewComments(ctx, args.BranchID)
+	n, err := s.Engine.ForwardReviewComments(ctx, args)
 	return adewire.ForwardReviewResult{Count: n}, adeTaskError(err)
 }
 

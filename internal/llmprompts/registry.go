@@ -283,6 +283,8 @@ type ReviewRoundVars struct {
 	Comments []ReviewCommentVar `json:"comments"`
 	// ChangeRequestURL is the branch's pull or merge request link, in the round message only.
 	ChangeRequestURL string `json:"changeRequestURL"`
+	// Approve marks the forward message of an approval; its comments may be none.
+	Approve bool `json:"approve"`
 }
 
 type PanelForwardItemVar struct {
@@ -512,7 +514,7 @@ var (
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, reason?}: set the task status, an id or name from the board's list.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo|worktree, provider?, model?, effort?}: start a named agent there; omitted = defaults. Reach it with message.send.`)
-	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text}: to orchestrator, user or an agent name; delivered at its next turn end.`)
+	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name; delivered at its next turn end. branch (to user) asks a review.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{
@@ -733,10 +735,10 @@ var AdeReviewForwardMessage = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeReviewForwardMessage.title",
 	PurposeKey: "llmPrompts.entry.adeReviewForwardMessage.description",
 	UsedByKey:  "llmPrompts.entry.adeReviewForwardMessage.usedBy.body",
-	Default: `My review comments on {{.Repo}} {{.Branch}} (base {{.Base}}):
+	Default: `{{if .Approve}}I approve {{.Repo}} {{.Branch}} (base {{.Base}}).{{if .Comments}} Settle these comments first:{{end}}{{else}}My review comments on {{.Repo}} {{.Branch}} (base {{.Base}}):{{end}}
 {{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
-{{end}}Answer each question. Make the change a change comment asks for.`,
+{{end}}{{if .Comments}}Answer each question. Make the change a change comment asks for.{{else}}Carry on.{{end}} Host posts stay exec calls I approve.`,
 }, reviewRoundExample)
 
 var AdePanelForwardMessage = define(Entry{

@@ -34,6 +34,7 @@ import type {
   EditLinkArgs,
   FinishReviewArgs,
   FocusSessionArgs,
+  ForwardReviewArgs,
   ForwardReviewResult,
   HostLinkArgs,
   ImportPlaybookArgs,
@@ -739,7 +740,7 @@ export function useFinishReview() {
 
 export function useForwardReviewComments() {
   return useMutation({
-    mutationFn: (args: BranchArgs): Promise<ForwardReviewResult> =>
+    mutationFn: (args: ForwardReviewArgs): Promise<ForwardReviewResult> =>
       control.adeTaskForwardReviewComments(args),
   });
 }

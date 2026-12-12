@@ -223,7 +223,7 @@ func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallA
 		if to == "" || strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {
 			return bad("to is a recipient; text needs 1 to 16384 bytes.")
 		}
-		res, err := s.space.SendMessage(ctx, call, to, text)
+		res, err := s.space.SendMessage(ctx, call, to, text, d.str("branch"))
 		if err != nil {
 			return oneOut(stateFail(d.action, to, err), "")
 		}

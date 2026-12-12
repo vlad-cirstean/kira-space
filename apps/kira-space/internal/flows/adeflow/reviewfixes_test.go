@@ -77,7 +77,7 @@ func TestReviewForwardDuringRound(t *testing.T) {
 		t.Fatalf("SendReview: %v", err)
 	}
 	f.waitPhase(t, "working")
-	_, err := f.app.W.AdeTask.ForwardReviewComments(ctx, adewire.BranchArgs{BranchID: f.br.ID})
+	_, err := f.app.W.AdeTask.ForwardReviewComments(ctx, adewire.ForwardReviewArgs{BranchID: f.br.ID})
 	if err == nil {
 		t.Fatal("ForwardReviewComments accepted during a live round")
 	}

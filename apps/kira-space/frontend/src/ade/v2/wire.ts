@@ -729,8 +729,10 @@ export interface TimelineEvent {
   branch?: string;
   /** Restart event: which restart this is. */
   attempt?: number;
+  /** Review request: the comments it carried. */
+  count?: number;
 }
-type KiraRequestKind = 'rebase' | 'queue' | 'changeBase';
+type KiraRequestKind = 'rebase' | 'queue' | 'changeBase' | 'review' | 'approve';
 /** An agent the orchestrator started; model and effort are what it asked for. */
 interface Spawned {
   name: string;
@@ -1185,6 +1187,11 @@ export interface ReviewAgentLaunch {
 }
 export interface ReviewForwardText {
   text: string;
+}
+/** Approve also approves the branch, with or without comments. */
+export interface ForwardReviewArgs {
+  branchId: string;
+  approve: boolean;
 }
 export interface ForwardReviewResult {
   count: number;

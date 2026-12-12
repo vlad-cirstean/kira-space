@@ -10,6 +10,7 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { computed } from 'vue';
 import { control } from '../../../bridge/control';
 import AdeRow from '../panel/AdeRow.vue';
+import { useOpenReviewWindow } from '../queries';
 import { useMarkTrackedSeen } from '../updates/queries';
 import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeLinkOpenExternal from './AdeLinkOpenExternal.vue';
@@ -24,6 +25,7 @@ const emit = defineEmits<{ openSession: [sessionId: string] }>();
 
 const { markArgs } = useTaskUpdates();
 const markSeen = useMarkTrackedSeen();
+const openReview = useOpenReviewWindow();
 
 const ICONS: Record<TimelineEvent['type'], string> = {
   created: 'add',
@@ -111,6 +113,17 @@ function seen(itemKey: string): void {
         :data-testid="`ade-task-update-seen-${event.update.itemKey}`"
         @click="seen(event.update.itemKey)"
         ><CodiconIcon name="check" :size="13" />{{ t('space.ade.updates.markSeen.label') }}</Button
+      >
+      <Button
+        v-if="record?.kind === 'message' && record.to === 'user' && record.branchId"
+        variant="toolbar"
+        size="kira"
+        data-testid="ade-timeline-open-review"
+        :pending="openReview.isPending.value"
+        @click="openReview.mutate({ branchId: record.branchId })"
+        ><CodiconIcon name="comment-discussion" :size="13" />{{
+          t('space.ade.timeline.openReview.label')
+        }}</Button
       >
       <AdeLinkOpenExternal :url="event.url" />
       <AdeOriginSession

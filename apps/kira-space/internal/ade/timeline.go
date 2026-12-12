@@ -38,6 +38,7 @@ type eventData struct {
 	BranchID string                  `json:"branchId,omitempty"`
 	Branch   string                  `json:"branch,omitempty"`
 	Attempt  int                     `json:"attempt,omitempty"`
+	Count    int                     `json:"count,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -76,6 +77,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
+		Count: d.Count,
 	}
 }
 

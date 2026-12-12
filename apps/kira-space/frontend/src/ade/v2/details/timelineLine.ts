@@ -12,6 +12,8 @@ const REQUEST_KEYS = {
   rebase: 'space.ade.timeline.kind.kiraRequestRebase.label',
   queue: 'space.ade.timeline.kind.kiraRequestQueue.label',
   changeBase: 'space.ade.timeline.kind.kiraRequestChangeBase.label',
+  review: 'space.ade.timeline.kind.kiraRequestReview.label',
+  approve: 'space.ade.timeline.kind.kiraRequestApprove.label',
 } as const;
 
 function finishLine(e: TimelineEvent): string {
@@ -64,7 +66,8 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
     case 'divergence':
       return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':
-      if (e.request) return t(REQUEST_KEYS[e.request], { branch: e.branch ?? '' });
+      if (e.request)
+        return t(REQUEST_KEYS[e.request], { branch: e.branch ?? '', count: e.count ?? 0 });
       if (e.finishOf)
         return t('space.ade.timeline.kind.messageFinish.label', {
           to: e.to ?? '',

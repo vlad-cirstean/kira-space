@@ -52,11 +52,11 @@ func TestAgentMailbox(t *testing.T) {
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventPrompt})
 	b := f.app.W.AdeBoard
 	for _, text := range []string{"first note", "second note"} {
-		if _, err := b.SendMessage(ctx, f.orch, name, text); err != nil {
+		if _, err := b.SendMessage(ctx, f.orch, name, text, ""); err != nil {
 			t.Fatalf("SendMessage: %v", err)
 		}
 	}
-	if _, err := b.SendMessage(ctx, f.orch, "nobody", "hi"); err == nil || !strings.Contains(err.Error(), name) {
+	if _, err := b.SendMessage(ctx, f.orch, "nobody", "hi", ""); err == nil || !strings.Contains(err.Error(), name) {
 		t.Fatalf("SendMessage unknown = %v, want a ToolError naming %s", err, name)
 	}
 	for _, e := range messageEvents(t, f) {
@@ -76,7 +76,7 @@ func TestAgentMailbox(t *testing.T) {
 	}
 
 	// An idle session takes a message at once.
-	if _, err := b.SendMessage(ctx, f.orch, name, "third note"); err != nil {
+	if _, err := b.SendMessage(ctx, f.orch, name, "third note", ""); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, 5*time.Second, func() bool {
