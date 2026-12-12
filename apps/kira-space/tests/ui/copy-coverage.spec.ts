@@ -95,14 +95,12 @@ test('plan board, task card menu and day menu', async ({ relaunch }) => {
   await expectCatalogText(page.locator(t('context-menu')), { allow });
 });
 
-test('later and needs pages', async ({ relaunch }) => {
+test('later page', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await setPseudoLocale(page);
   const allow = fixtureData();
   await page.locator(t('ade-tab-later')).click();
   await expectCatalogText(page.locator(t('ade-later')), { allow });
-  await page.locator(t('ade-tab-needs')).click();
-  await expectCatalogText(page.locator(t('ade-needs-page')), { allow });
 });
 
 test('task panel, every tab', async ({ relaunch }) => {

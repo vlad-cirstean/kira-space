@@ -1,6 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, revealHead, revealRow } from './support/adeV2';
+import {
+  adeBoard,
+  emitAgentEvent,
+  emitAgentSessions,
+  openPlan,
+  revealHead,
+  revealRow,
+} from './support/adeV2';
+import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task list tooltips: title above hint, one tooltip for a step's facts, a click hint on buttons.
@@ -144,4 +152,18 @@ test('attention tip names the kind, wait and action', async ({ relaunch }) => {
   await expect(details.locator(t('tooltip-details-title'))).toHaveText('Stuck run');
   await expect(details.locator('[data-label="Waiting since"]')).toBeVisible();
   await expect(details.locator('[data-label="On click"]')).toBeVisible();
+});
+
+test("a waiting session's ! opens it", async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch);
+  await emitAgentSessions(page, ['term-9ab0']);
+  await emitAgentEvent(page, 'term-9ab0', 'Notification');
+  await page
+    .locator(`${t('ade-branch-row')}[data-branch-id="b_auth"] ${t('ade-attention')}`)
+    .click();
+  await expect.poll(() => calls(control, IPC.adeTaskFocusSession)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskFocusSession)[0]?.args).toMatchObject({
+    sessionId: '9ab0',
+    taskId: 'T_auth',
+  });
 });

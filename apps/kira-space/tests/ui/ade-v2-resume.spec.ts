@@ -44,16 +44,8 @@ async function openCart(page: Page): Promise<void> {
 
 const release = (page: Page) => page.locator(`${t('ade-step-block')}[data-step-id="release"]`);
 
-test('contract: a restart-stopped run offers Resume on its step line and in Needs you', async ({
-  relaunch,
-}) => {
+test('contract: a restart-stopped run offers Resume on its step line', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, boardAs('stuck'));
-  await page.locator(t('ade-tab-needs')).click();
-  await expect(
-    page.locator(`${t('ade-needs-item')}[data-kind="stuck run"] ${t('ade-needs-action')}`),
-  ).toHaveText('Resume');
-
-  await page.locator(t('ade-tab-plan')).click();
   await openCart(page);
   await release(page).locator(t('ade-run-resume')).click();
   await expect.poll(() => calls(control, IPC.adeTaskResumeRun)).toHaveLength(1);

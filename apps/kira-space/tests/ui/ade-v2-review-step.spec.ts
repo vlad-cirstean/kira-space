@@ -59,17 +59,6 @@ test('a waiting review shows on the run line and opens the review window', async
   expect(calls(control, IPC.adeTaskOpenReviewWindow)[0]?.args).toEqual({ branchId: 'b_billdash' });
 });
 
-test('a waiting review is a Needs-you item with a Review action', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, boardWithReview('waiting'));
-  await page.locator(t('ade-tab-needs')).click();
-  const item = page.locator(`${t('ade-needs-item')}[data-kind="review"]`);
-  await expect(item).toHaveCount(1);
-  await expect(item.locator(t('ade-needs-action'))).toHaveText('Review');
-  await item.locator(t('ade-needs-action')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskOpenReviewWindow)[0]?.args).toEqual({ branchId: 'b_billdash' });
-});
-
 test('a running round shows Agent working', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, boardWithReview('working'));
   await openTask(page);

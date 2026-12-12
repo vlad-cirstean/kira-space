@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoardSnapshot, adeFixture, alertsWithoutRepo, openPlan } from './support/adeV2';
+import {
+  adeBoard,
+  adeBoardSnapshot,
+  adeFixture,
+  alertsWithoutRepo,
+  openPlan,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -179,4 +185,27 @@ test('a step that waits for a repo reads Choose a repository and offers Run', as
   await expect(page.locator(`${t('ade-step-block')}[data-step-id="impl"]`)).toContainText(
     'Choose a repository to start',
   );
+});
+
+test('a refused Approve on a stale board asks for a repo and approves again', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskBoard,
+      response: adeBoard((b) => {
+        const hooks = b.tasks.find((x) => x.id === 'T_hooks');
+        if (hooks) hooks.runs = hooks.runs.filter((r) => r.stepId !== 'pr');
+      }),
+    },
+    { channel: IPC.adeTaskApprove, error: noRepo },
+    addRepo,
+  ]);
+  await page.locator(cellAction('T_hooks', 'approve')).click();
+  await expect(page.locator(t('ade-repo-gate'))).toBeVisible();
+  expect(calls(control, IPC.adeTaskApprove)).toHaveLength(1);
+  await expect(page.locator(t('ade-op-status'))).toHaveCount(0);
+  await choose(page, 'repo-mobile');
+  await page.locator(t('ade-repo-gate-continue')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskApprove)).toHaveLength(2);
 });

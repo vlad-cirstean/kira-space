@@ -50,17 +50,6 @@ import type { ControlSnapshot } from './support/types';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
-test('All sessions filter is the shared segmented secondary tabs', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator(t('ade-tab-needs')).click();
-  await page.locator(t('ade-needs-all')).click();
-  const tabs = page
-    .locator('[data-slot="secondary-tabs"]')
-    .filter({ has: page.locator(t('ade-all-running')) });
-  await expect(tabs).toBeVisible();
-  await expect(tabs.locator(t('ade-all-stopped'))).toBeVisible();
-});
-
 test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page

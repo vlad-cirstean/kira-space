@@ -286,17 +286,6 @@ test('ade: later shelf rows, details head and status editor', async ({ relaunch 
   await shot(page, page.locator(t('ade-status-list')), 'ade-status-editor-list');
 });
 
-test('ade: needs rows and all-sessions group heads', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.setViewportSize({ width: 1400, height: 1200 });
-  await page.locator(t('ade-tab-needs')).click();
-  await expect(page.locator(t('ade-needs-item'))).toHaveCount(4);
-  await shot(page, page.locator(t('ade-needs-item')).first().locator('xpath=..'), 'ade-needs-rows');
-  await page.locator(t('ade-needs-all')).click();
-  await expect(page.locator(t('ade-all-session'))).toHaveCount(13);
-  await shot(page, page.locator(t('ade-all-sessions')), 'ade-all-sessions-groups');
-});
-
 test('ade: task details head and status menu', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
