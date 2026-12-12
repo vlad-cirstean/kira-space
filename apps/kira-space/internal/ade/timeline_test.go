@@ -1,0 +1,224 @@
+package ade
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+)
+
+// tl builds events in order; every event is the orchestrator's unless stated.
+type tl struct{ rows []model.AdeTaskEvent }
+
+func (t *tl) add(kind, role string, d eventData) *tl {
+	ev, err := newEvent("t1", kind, eventActor{role: role}, d, int64(len(t.rows)+1))
+	if err != nil {
+		panic(err)
+	}
+	t.rows = append(t.rows, ev)
+	return t
+}
+
+func (t *tl) set(names ...string) *tl {
+	var list []adewire.StepListEntry
+	for _, n := range names {
+		name, onFail, _ := strings.Cut(n, ">")
+		list = append(list, adewire.StepListEntry{Name: name, OnFail: onFail})
+	}
+	return t.add(adewire.EventStepsSet, model.AdeActorOrchestrator, eventData{Steps: list})
+}
+
+func (t *tl) enter(name string) *tl {
+	return t.add(adewire.EventStepEnter, model.AdeActorOrchestrator, eventData{Step: name})
+}
+
+func (t *tl) goTo(from, to, reason string) *tl {
+	return t.add(adewire.EventStepGoto, model.AdeActorOrchestrator, eventData{From: from, To: to, Reason: reason})
+}
+
+func (t *tl) finish(name, outcome string) *tl {
+	return t.add(adewire.EventStepFinish, model.AdeActorOrchestrator, eventData{Step: name, Outcome: outcome})
+}
+
+func marks(v timelineView) []string {
+	out := make([]string, len(v.steps))
+	for i, s := range v.steps {
+		out[i] = s.Name + ":" + s.Mark
+	}
+	return out
+}
+
+func offRoutes(v timelineView) []bool {
+	var out []bool
+	for _, e := range v.events {
+		out = append(out, e.OffRoute)
+	}
+	return out
+}
+
+func TestDeriveTimeline(t *testing.T) {
+	cases := []struct {
+		name  string
+		build func() *tl
+		marks []string
+		cur   string
+		off   []bool
+	}{
+		{
+			name:  "list without events is all pending",
+			build: func() *tl { return (&tl{}).set("plan", "build") },
+			marks: []string{"plan:pending", "build:pending"},
+		},
+		{
+			name: "latest outcome wins and a finish clears current",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build").enter("plan").finish("plan", "failed").enter("plan").finish("plan", "done")
+			},
+			marks: []string{"plan:done", "build:pending"},
+			off:   []bool{false, false, false, false, false},
+		},
+		{
+			name:  "finishing another step keeps current",
+			build: func() *tl { return (&tl{}).set("plan", "build").enter("plan").finish("build", "skipped") },
+			marks: []string{"plan:current", "build:skipped"},
+			cur:   "plan",
+			off:   []bool{false, false, false},
+		},
+		{
+			name:  "unknown entered name is appended after the list",
+			build: func() *tl { return (&tl{}).set("plan").enter("plan").enter("hotfix") },
+			marks: []string{"plan:pending", "hotfix:current"},
+			cur:   "hotfix",
+		},
+		{
+			name: "reorder keeps marks by name, a rename starts unmarked and added",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build").enter("plan").finish("plan", "done").set("build", "plan", "ship")
+			},
+			marks: []string{"build:pending", "plan:done", "ship:added"},
+		},
+		{
+			name: "re-entry counts repeats through enter and goto",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build>plan").enter("plan").enter("build").finish("build", "failed").goTo("build", "plan", "redo").enter("build")
+			},
+			marks: []string{"plan:pending", "build:current"},
+			cur:   "build",
+		},
+		{
+			name: "failed step with onFail routes there, done steps route to the next entry",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build>plan", "review").enter("plan").finish("plan", "done").enter("build").finish("build", "failed").goTo("build", "plan", "redo")
+			},
+			marks: []string{"plan:current", "build:failed", "review:pending"},
+			cur:   "plan",
+			off:   []bool{false, false, false, false, false, false},
+		},
+		{
+			name: "enter off the declared route is flagged, with no onFail a failed step has no route",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build", "review").enter("plan").enter("review").finish("review", "failed").enter("plan")
+			},
+			marks: []string{"plan:current", "build:pending", "review:failed"},
+			cur:   "plan",
+			off:   []bool{false, false, true, false, false},
+		},
+		{
+			name: "goto off the route is flagged",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build>plan", "review").enter("plan").finish("plan", "done").enter("build").finish("build", "failed").goTo("build", "review", "skip ahead")
+			},
+			marks: []string{"plan:done", "build:failed", "review:current"},
+			cur:   "review",
+			off:   []bool{false, false, false, false, false, true},
+		},
+		{
+			name: "task end while a step is still pending is flagged, at the last step it is not",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build").enter("plan").finish("plan", "done").finish("", "done")
+			},
+			marks: []string{"plan:done", "build:pending"},
+			off:   []bool{false, false, false, true},
+		},
+		{
+			name: "task end after the last step is not flagged",
+			build: func() *tl {
+				return (&tl{}).set("plan", "build").enter("build").finish("build", "done").finish("", "done")
+			},
+			marks: []string{"plan:pending", "build:done"},
+			off:   []bool{false, false, false, false},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			v := deriveTimeline(c.build().rows)
+			if got := marks(v); !reflect.DeepEqual(got, c.marks) {
+				t.Errorf("marks = %v, want %v", got, c.marks)
+			}
+			if v.current != c.cur {
+				t.Errorf("current = %q, want %q", v.current, c.cur)
+			}
+			if c.off != nil {
+				if got := offRoutes(v); !reflect.DeepEqual(got, c.off) {
+					t.Errorf("offRoute = %v, want %v", got, c.off)
+				}
+			}
+		})
+	}
+}
+
+func TestDeriveTimelineRepeatsAndAdded(t *testing.T) {
+	v := deriveTimeline((&tl{}).set("plan", "build>plan").enter("plan").enter("build").finish("build", "failed").goTo("build", "plan", "redo").enter("build").set("plan", "build", "docs").rows)
+	want := map[string]int{"plan": 2, "build": 2, "docs": 0}
+	for _, s := range v.steps {
+		if s.Repeats != want[s.Name] {
+			t.Errorf("%s repeats = %d, want %d", s.Name, s.Repeats, want[s.Name])
+		}
+	}
+	if last := v.steps[len(v.steps)-1]; last.Name != "docs" || last.Mark != adewire.MarkAdded {
+		t.Errorf("docs = %+v, want added", last)
+	}
+}
+
+func TestDeriveTimelineStatus(t *testing.T) {
+	v := deriveTimeline((&tl{}).enter("plan").rows)
+	if v.status != "" || v.orchStatus || v.enters != 1 {
+		t.Errorf("no status.set: %+v", v)
+	}
+	b := (&tl{}).enter("plan")
+	b.add(adewire.EventStatusSet, model.AdeActorKira, eventData{Status: "doing", Reason: "default"})
+	if v := deriveTimeline(b.rows); v.status != "doing" || v.orchStatus {
+		t.Errorf("kira default must not stop the defaults: %+v", v)
+	}
+	b.add(adewire.EventStatusSet, model.AdeActorOrchestrator, eventData{Status: "review"})
+	if v := deriveTimeline(b.rows); v.status != "review" || !v.orchStatus {
+		t.Errorf("orchestrator status.set must stop the defaults: %+v", v)
+	}
+}
+
+func TestFormatSteps(t *testing.T) {
+	steps := []adewire.TimelineStep{
+		{Name: "Plan", Mark: adewire.MarkDone, Repeats: 1},
+		{Name: "Build", Mark: adewire.MarkFailed, Repeats: 1, OnFail: "Plan"},
+		{Name: "Test", Mark: adewire.MarkCurrent, Repeats: 2, OnFail: "Build"},
+		{Name: "Docs", Mark: adewire.MarkAdded},
+		{Name: "Review", Mark: adewire.MarkPending},
+		{Name: "Ship", Mark: adewire.MarkSkipped, Repeats: 1},
+	}
+	want := strings.Join([]string{
+		"[x] 1 Plan",
+		"[!] 2 Build  (if fails: Plan)",
+		"[>] 3 Test  x2  (if fails: Build)",
+		"[+] 4 Docs",
+		"[ ] 5 Review",
+		"[-] 6 Ship",
+	}, "\n")
+	if got := FormatSteps(steps); got != want {
+		t.Errorf("FormatSteps:\n%s\nwant:\n%s", got, want)
+	}
+	if got := FormatSteps(nil); got != "No steps yet." {
+		t.Errorf("empty = %q", got)
+	}
+}

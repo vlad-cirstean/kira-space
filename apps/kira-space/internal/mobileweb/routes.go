@@ -89,6 +89,7 @@ func (s *Server) routes() []route {
 		read("/api/ade/plan-settings", s.handlePlanSettings),
 		read("/api/ade/log", s.handleLog),
 		read("/api/ade/archived-task", s.handleArchivedTask),
+		read("/api/ade/tasks/timeline", s.handleTaskTimeline),
 		read("/api/agent/sessions", func(w http.ResponseWriter, _ *http.Request, _ repos.MobileDeviceRow) {
 			v, err := withoutCwd(s.cfg.AgentSessions())
 			if err != nil {
@@ -249,6 +250,15 @@ func (s *Server) handleLog(w http.ResponseWriter, r *http.Request, _ repos.Mobil
 
 func (s *Server) handleArchivedTask(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
 	v, err := s.cfg.Reader.ArchivedTask(r.Context(), adewire.TaskArgs{TaskID: r.URL.Query().Get("taskId")})
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (s *Server) handleTaskTimeline(w http.ResponseWriter, r *http.Request, _ repos.MobileDeviceRow) {
+	v, err := s.cfg.Reader.Timeline(r.Context(), adewire.TaskArgs{TaskID: r.URL.Query().Get("taskId")})
 	if err != nil {
 		writeServiceError(w, err)
 		return

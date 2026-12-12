@@ -524,6 +524,8 @@ export interface Task {
   parentArchived?: boolean;
   /** The Docker host the task runs in; absent is Local. */
   hostId?: string;
+  /** Derived: the latest message to the user has no later orchestrator or user event. */
+  needsYou?: boolean;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 export interface Handover {
@@ -660,6 +662,61 @@ export interface DetailsFolder {
 }
 export interface HandoversResult {
   handovers: Handover[];
+}
+export type TimelineEventKind =
+  | 'steps.set'
+  | 'step.enter'
+  | 'step.goto'
+  | 'step.finish'
+  | 'workflow.pick'
+  | 'status.set'
+  | 'message';
+export type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
+export type StepOutcome = 'done' | 'failed' | 'skipped';
+export type StepMark = 'current' | 'done' | 'failed' | 'skipped' | 'added' | 'pending';
+export interface StepListEntry {
+  name: string;
+  goal?: string;
+  onFail?: string;
+}
+export interface TimelineActor {
+  role: TimelineActorRole;
+  sessionId?: string;
+  name?: string;
+}
+/** One append-only task record; offRoute is derived, deliveredAt is set on a received message. */
+export interface TimelineEvent {
+  id: string;
+  taskId: string;
+  at: number;
+  kind: TimelineEventKind;
+  actor: TimelineActor;
+  steps?: StepListEntry[];
+  step?: string;
+  from?: string;
+  to?: string;
+  outcome?: StepOutcome;
+  reason?: string;
+  workflow?: string;
+  status?: string;
+  text?: string;
+  deliveredAt?: number;
+  offRoute?: boolean;
+}
+export interface TimelineStep {
+  name: string;
+  goal?: string;
+  onFail?: string;
+  mark: StepMark;
+  repeats: number;
+}
+export interface TaskTimeline {
+  events: TimelineEvent[];
+  steps: TimelineStep[];
+  stepsText: string;
+  current: string;
+  statusId: string;
+  needsYou: boolean;
 }
 /** One step of an attached proof session; data stays in the proof window's store. */
 interface TaskProofStep {

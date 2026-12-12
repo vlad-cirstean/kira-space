@@ -11,6 +11,13 @@ const (
 	AdeEventMessage      = "message"
 )
 
+// AdeOutcome* are a step.finish event's outcome values.
+const (
+	AdeOutcomeDone    = "done"
+	AdeOutcomeFailed  = "failed"
+	AdeOutcomeSkipped = "skipped"
+)
+
 // AdeActorRole* name who wrote a timeline event.
 const (
 	AdeActorOrchestrator = "orchestrator"

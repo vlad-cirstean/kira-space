@@ -72,6 +72,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	b.badgeTasks([]adewire.Task{out})
 	one := []adewire.Task{out}
 	b.applyParents(one)
+	b.applyNeedsYou(one)
 	return one[0], nil
 }
 

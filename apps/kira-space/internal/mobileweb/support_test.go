@@ -121,6 +121,10 @@ func (f *fakeReader) Repos(context.Context) (adewire.ReposResult, error) {
 func (f *fakeReader) HostProviders(context.Context) (githost.Providers, error) {
 	return githost.Providers{}, nil
 }
+func (f *fakeReader) Timeline(context.Context, adewire.TaskArgs) (adewire.TaskTimeline, error) {
+	return adewire.TaskTimeline{}, nil
+}
+
 func (f *fakeReader) ArchivedTask(context.Context, adewire.TaskArgs) (adewire.ArchivedTask, error) {
 	return adewire.ArchivedTask{}, nil
 }

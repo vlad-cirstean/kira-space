@@ -208,7 +208,11 @@ func (b *TaskBoard) handoverFor(tc *taskCtx, stepID string) handoverText {
 	if h == nil {
 		return handoverText{}
 	}
-	return handoverText{Body: h.Body, From: cmpNonEmpty(h.FromStepName, h.FromStepID)}
+	body := h.Body
+	if block := b.stepsBlock(tc.task.ID); block != "" {
+		body += "\n\nSteps:\n" + block
+	}
+	return handoverText{Body: body, From: cmpNonEmpty(h.FromStepName, h.FromStepID)}
 }
 
 // handoverInto is the handover the task's latest stage move left for stepID; one rule for server

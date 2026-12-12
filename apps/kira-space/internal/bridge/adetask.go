@@ -999,6 +999,16 @@ func (s *AdeTaskService) Handovers(ctx context.Context, args adewire.TaskArgs) (
 	return adewire.HandoversResult{Handovers: rows}, adeTaskError(err)
 }
 
+// Timeline returns a task's timeline: the newest events and the step rail derived from them.
+func (s *AdeTaskService) Timeline(ctx context.Context, args adewire.TaskArgs) (adewire.TaskTimeline, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return adewire.TaskTimeline{}, err
+	}
+	v, err := s.Engine.Timeline(ctx, args.TaskID)
+	return v, adeTaskError(err)
+}
+
 // AddNote appends a user note to the task's notes chain.
 func (s *AdeTaskService) AddNote(ctx context.Context, args adewire.AddNoteArgs) (adewire.Handover, error) {
 	ctx = adeUserCtx(ctx)

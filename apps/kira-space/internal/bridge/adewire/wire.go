@@ -541,6 +541,8 @@ type Task struct {
 	ParentArchived bool   `json:"parentArchived,omitempty"`
 	// HostID is the Docker host the task runs in; empty is Local.
 	HostID string `json:"hostId,omitempty"`
+	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
+	NeedsYou bool `json:"needsYou,omitempty"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
@@ -596,6 +598,80 @@ type Handover struct {
 
 type HandoversResult struct {
 	Handovers []Handover `json:"handovers"`
+}
+
+// Timeline event kinds, actor roles and step marks (the timeline contract).
+const (
+	EventStepsSet     = "steps.set"
+	EventStepEnter    = "step.enter"
+	EventStepGoto     = "step.goto"
+	EventStepFinish   = "step.finish"
+	EventWorkflowPick = "workflow.pick"
+	EventStatusSet    = "status.set"
+	EventMessage      = "message"
+
+	MarkCurrent = "current"
+	MarkDone    = "done"
+	MarkFailed  = "failed"
+	MarkSkipped = "skipped"
+	MarkAdded   = "added"
+	MarkPending = "pending"
+)
+
+// StepListEntry is one entry of the orchestrator's step list; OnFail is text, never resolved.
+type StepListEntry struct {
+	Name   string `json:"name"`
+	Goal   string `json:"goal,omitempty"`
+	OnFail string `json:"onFail,omitempty"`
+}
+
+// TimelineActor says who wrote an event: role is orchestrator, step, user or kira.
+type TimelineActor struct {
+	Role      string `json:"role"`
+	SessionID string `json:"sessionId,omitempty"`
+	Name      string `json:"name,omitempty"`
+}
+
+// TimelineEvent is one append-only record of a task; the fields a kind does not use are empty.
+// OffRoute is derived: the event left the declared route.
+type TimelineEvent struct {
+	ID          string          `json:"id"`
+	TaskID      string          `json:"taskId"`
+	At          int64           `json:"at"`
+	Kind        string          `json:"kind"`
+	Actor       TimelineActor   `json:"actor"`
+	Steps       []StepListEntry `json:"steps,omitempty"`
+	Step        string          `json:"step,omitempty"`
+	From        string          `json:"from,omitempty"`
+	To          string          `json:"to,omitempty"`
+	Outcome     string          `json:"outcome,omitempty"`
+	Reason      string          `json:"reason,omitempty"`
+	Workflow    string          `json:"workflow,omitempty"`
+	Status      string          `json:"status,omitempty"`
+	Text        string          `json:"text,omitempty"`
+	DeliveredAt int64           `json:"deliveredAt,omitempty"`
+	OffRoute    bool            `json:"offRoute,omitempty"`
+}
+
+// TimelineStep is one step of the rail; Mark is the current|done|failed|skipped|added|pending enum
+// and Repeats counts entries into the step.
+type TimelineStep struct {
+	Name    string `json:"name"`
+	Goal    string `json:"goal,omitempty"`
+	OnFail  string `json:"onFail,omitempty"`
+	Mark    string `json:"mark"`
+	Repeats int    `json:"repeats"`
+}
+
+// TaskTimeline is a task's timeline: the newest events (oldest first), the derived rail, its
+// canonical text, the current step, the status shown and the needs-you flag.
+type TaskTimeline struct {
+	Events    []TimelineEvent `json:"events"`
+	Steps     []TimelineStep  `json:"steps"`
+	StepsText string          `json:"stepsText"`
+	Current   string          `json:"current"`
+	StatusID  string          `json:"statusId"`
+	NeedsYou  bool            `json:"needsYou"`
 }
 
 // AddNoteArgs appends a user note to a task's chain.
