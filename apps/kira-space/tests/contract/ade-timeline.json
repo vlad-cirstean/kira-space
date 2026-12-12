@@ -1,4 +1,209 @@
 {
+  "Divergence#timeline": {
+    "closed": 0,
+    "current": "Ship",
+    "events": [
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "workflow.pick",
+        "reason": "fits",
+        "taskId": "<masked>",
+        "workflow": "ship-book"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "Ship"
+          },
+          {
+            "name": "Extra"
+          },
+          {
+            "name": "Docs"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "Ship",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "status.set",
+        "reason": "default",
+        "status": "in-progress",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "ship",
+          "role": "step",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "Ship",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "ship",
+          "role": "step",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "finishOf": "<id:1>",
+        "from": "ship",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Step Ship finished: done.\nDecide with state step.decide {name: \"Ship\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "accept",
+        "finishOf": "<id:1>",
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "reason": "matches the goal",
+        "step": "Ship",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "divergence",
+        "id": "<masked>",
+        "kind": "divergence",
+        "reason": "the user asked for it",
+        "step": "Extra",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "skip",
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "skipped",
+        "reason": "no docs change",
+        "step": "Docs",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "status.set",
+        "reason": "default",
+        "status": "done",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "ship",
+          "role": "orchestrator",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "sendBack",
+        "finishOf": "<id:1>",
+        "id": "<masked>",
+        "kind": "step.goto",
+        "reason": "validation missing",
+        "taskId": "<masked>",
+        "to": "Ship"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "from": "orchestrator",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Step Ship is back with you: validation missing. Fix it, then call state step.finish again.",
+        "to": "ship"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "ship-book",
+    "playbookFound": true,
+    "statusId": "done",
+    "steps": [
+      {
+        "closed": 0,
+        "mark": "current",
+        "name": "Ship",
+        "reason": "matches the goal",
+        "repeats": 2
+      },
+      {
+        "closed": 0,
+        "divergence": "the user asked for it",
+        "mark": "done",
+        "name": "Extra",
+        "offPlaybook": true,
+        "reason": "the user asked for it",
+        "repeats": 0
+      },
+      {
+        "closed": 0,
+        "mark": "skipped",
+        "name": "Docs",
+        "offPlaybook": true,
+        "reason": "no docs change",
+        "repeats": 0
+      }
+    ],
+    "stepsText": "[>] 1 Ship  x2  (matches the goal)\n[x] 2 Extra  (the user asked for it)\n[-] 3 Docs  (no docs change)",
+    "total": 0
+  },
   "Mail#queued": {
     "Delivered": null,
     "Queued": [

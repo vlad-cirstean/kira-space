@@ -206,4 +206,5 @@ func TestStepDecisions(t *testing.T) {
 		t.Fatalf("stop after sendBack = %q, want the gate", got)
 	}
 	f.app.Contract(t, gateScenario, "Message#sentBack", told.Text)
+	f.app.Contract(t, tlScenario, "Divergence#timeline", f.timeline(t), tlMask)
 }
