@@ -149,7 +149,7 @@ func benchSetupR(*testing.T, benchBaseline) func(*testing.T, *spikeRun, spikeFlo
 		if !ok {
 			t.Fatal("no claude provider")
 		}
-		cfg, release, err := srv.Register(agentmcp.Grant{RunID: "run-1", TaskID: "t-1", Space: true, Orchestrator: orch, Agent: claudeProv})
+		cfg, release, err := srv.Register(agentmcp.Grant{RunID: "run-1", TaskID: "t-1", Space: true, Role: role(orch), Spawn: orch, Agent: claudeProv})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -831,4 +831,12 @@ func TestDetailsBenchBounds(t *testing.T) {
 			t.Fatalf("%s measured %v %v exceeds its bounds", c.flow, c.cost, c.ctx)
 		}
 	}
+}
+
+// role is the grant role of an arm: the orchestrator arm carries the orchestrator rows.
+func role(orch bool) string {
+	if orch {
+		return agentmcp.RoleOrchestrator
+	}
+	return agentmcp.RoleStep
 }
