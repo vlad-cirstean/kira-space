@@ -684,7 +684,7 @@ export interface DetailsFolder {
 export interface HandoversResult {
   handovers: Handover[];
 }
-export type TimelineEventKind =
+type TimelineEventKind =
   | 'steps.set'
   | 'step.enter'
   | 'step.goto'
@@ -692,12 +692,12 @@ export type TimelineEventKind =
   | 'workflow.pick'
   | 'status.set'
   | 'message';
-export type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
-export type StepOutcome = 'done' | 'failed' | 'skipped';
+type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
+type StepOutcome = 'done' | 'failed' | 'skipped';
 export type StepMark = 'current' | 'done' | 'partial' | 'failed' | 'skipped' | 'added' | 'pending';
-export type StepEntryState = 'pending' | 'partial' | 'done' | 'skipped';
+type StepEntryState = 'pending' | 'partial' | 'done' | 'skipped';
 /** One entry of a step list, at the top or as a substep; steps are the entry's substeps. */
-export interface StepListEntry {
+interface StepListEntry {
   name: string;
   goal?: string;
   onFail?: string;
