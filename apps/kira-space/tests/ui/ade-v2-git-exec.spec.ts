@@ -109,11 +109,14 @@ test('contract: a force-with-lease push card is destructive and always asks', as
   await expect(page.locator(t('exec-approval-field-action'))).toContainText('push');
   await expect(page.locator(t('exec-approval-field-remote'))).toContainText('origin');
   await expect(page.locator(t('exec-approval-field-branch'))).toContainText('feat/lease');
-  await expect(page.locator(t('exec-approval-field-forceWithLease'))).toContainText('Always asks');
+  await expect(page.locator(t('exec-approval-field-forceWithLease'))).toContainText(
+    'Force with lease',
+  );
+  await expect(page.locator(t('exec-approval-field-note'))).toContainText('Always asks');
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('git -C');
   await page.locator(t('exec-approval-raw-toggle')).click();
   await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('git -C');
-  await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText(
+  await expect(page.locator(t('exec-approval-raw-line')).nth(1)).toContainText(
     '--force-with-lease',
   );
   await expect(page.locator(t('approval-target-name'))).toContainText('api');
