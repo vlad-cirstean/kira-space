@@ -16,7 +16,7 @@ const ACTIVITY_KEY = {
 
 export const activityLabel = (kind: ActivityKind): string => t(ACTIVITY_KEY[kind]);
 
-/** Urgency order of the All sessions list: input first. */
+/** Urgency order of running sessions: input first. */
 export const ACTIVITY_RANK: Record<ActivityKind, number> = {
   input: 0,
   unseen: 1,

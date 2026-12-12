@@ -11936,7 +11936,7 @@
           "label": "{count} needs input | {count} need input"
         },
         "open": {
-          "hint": "Click to show all sessions."
+          "hint": "Click to open the most urgent session."
         },
         "title": "Running agents"
       }
