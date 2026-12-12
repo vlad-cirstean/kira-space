@@ -98,6 +98,9 @@ func TestParseGit(t *testing.T) {
 		{"git rebase --abort main", "no other argument"},
 		{"git rebase --continue --skip", "one of"},
 		{"git rebase --keep-base develop", "not supported"},
+		{"git rebase --onto HEAD~1 HEAD", "not a branch"},
+		{"git rebase --onto main HEAD~3", "not a branch"},
+		{"git rebase @{1}", "not a branch"},
 	}
 	for _, c := range refused {
 		_, err := ParseGit(strings.Fields(c.cmd))
@@ -119,6 +122,9 @@ func TestParseGit(t *testing.T) {
 		if err != nil || g.Op != GitRebase || g.Effect != Write || !g.Tree() || g.Onto != c.onto || g.Mode != c.mode {
 			t.Errorf("%s: %+v %v, want onto %q mode %q", c.cmd, g, err, c.onto, c.mode)
 		}
+	}
+	if g, err := ParseGit(strings.Fields("git rebase --onto main 0a1b2c3d")); err != nil || g.Effect != Destructive || g.Onto != "main" {
+		t.Errorf("rebase onto an object id: %+v %v, want destructive", g, err)
 	}
 	g, err := ParseGit([]string{"git", "commit", "-m", "fix\nbody", "-a"})
 	if err != nil || g.Op != GitTree {

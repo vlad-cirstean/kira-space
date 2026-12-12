@@ -2,6 +2,7 @@ package adeflow_test
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -96,14 +97,50 @@ func TestGitExecRebase(t *testing.T) {
 		}
 	})
 
-	t.Run("a revision target leaves the base", func(t *testing.T) {
+	t.Run("an object id target asks, then leaves the base", func(t *testing.T) {
 		f, wt := newRebaseFixture(t)
-		out := f.mustGit(t, "git -C "+wt+" rebase "+f.repo.Git("rev-parse", "develop"))
+		out, bad := f.ask(t, "git -C "+wt+" rebase "+f.repo.Git("rev-parse", "develop"), "", true)
+		if bad {
+			t.Fatalf("rebase onto a sha = %s", out)
+		}
 		if !strings.Contains(out, "base unchanged") || !strings.Contains(out, "state branch.base") {
 			t.Fatalf("rebase onto a sha = %s, want base unchanged and the state hint", out)
 		}
 		if row := f.rows(t)["feat/x"]; row.Base != "main" {
 			t.Fatalf("base = %q, want main", row.Base)
+		}
+	})
+
+	t.Run("a rebase ended outside exec leaves no stale target", func(t *testing.T) {
+		f, wt := newRebaseFixture(t)
+		f.repo.Git("checkout", "-q", "-b", "develop3", "main")
+		f.repo.Commit("dev3", map[string]string{"feat.txt": "develop3\n"})
+		f.repo.Git("checkout", "-q", "main")
+		f.git(t, "git -C "+wt+" rebase develop2")
+		gitIn(t, wt, "rebase", "--abort")
+		if out, err := exec.Command("git", "-C", wt, "rebase", "develop3").CombinedOutput(); err == nil {
+			t.Fatalf("rebase onto develop3 = %s, want a conflict", out)
+		}
+		if err := os.WriteFile(filepath.Join(wt, "feat.txt"), []byte("resolved\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		f.mustGit(t, "git -C "+wt+" add feat.txt")
+		out := f.mustGit(t, "git -C "+wt+" rebase --continue")
+		if strings.Contains(out, "is now develop2") || !strings.Contains(out, "base unchanged") {
+			t.Fatalf("rebase --continue = %s, want the stale target dropped", out)
+		}
+		if row := f.rows(t)["feat/x"]; row.Base != "main" {
+			t.Fatalf("base = %q, want main", row.Base)
+		}
+	})
+
+	t.Run("configured update-refs and rebase-merges stay off", func(t *testing.T) {
+		f, wt := newRebaseFixture(t)
+		f.repo.Git("branch", "mid") // sits on the feat commit; update-refs would move it
+		gitIn(t, wt, "config", "rebase.updateRefs", "true")
+		f.mustGit(t, "git -C "+wt+" rebase develop")
+		if got, want := f.repo.Git("rev-parse", "mid"), f.repo.Git("rev-parse", "feat/x"); got == want {
+			t.Fatalf("mid = %s moved with feat/x, want it left alone", got)
 		}
 	})
 
@@ -143,6 +180,7 @@ func TestGitExecRebase(t *testing.T) {
 			"git -C " + wt + " rebase --root",
 			"git -C " + wt + " rebase --update-refs main",
 			"git -C " + wt + " rebase main feat/x",
+			"git -C " + wt + " rebase --onto HEAD~1 HEAD",
 			"git -C " + f.repo.Dir + " rebase develop",
 			"git -C " + wt2 + " rebase develop",
 		} {

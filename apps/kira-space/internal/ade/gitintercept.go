@@ -150,6 +150,10 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 			notes = append(notes, hooksOffNote)
 		}
 	}
+	if p.cmd.Op == execcmd.GitRebase {
+		// Config turns on the flags exec refuses on argv; either would move other branches.
+		args = append([]string{"-c", "rebase.updateRefs=false", "-c", "rebase.rebaseMerges=false"}, args...)
+	}
 	res, err := entry.RunGit(ctx, p.dir, args, env, kind)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
@@ -434,7 +438,8 @@ func (b *TaskBoard) gateSwitch(ctx context.Context, p *gitPlanned, live []model.
 }
 
 // gateRebase lets a task rebase only its own unshared branch, checked out in its own worktree; the
-// mode forms need only the row and an idle branch, git refuses when no rebase runs.
+// mode forms skip the checkout check, git refuses when no rebase runs, and --abort also skips the
+// shared-branch rules.
 func (b *TaskBoard) gateRebase(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
 	sb := p.row
 	if sb == nil {
@@ -443,7 +448,7 @@ func (b *TaskBoard) gateRebase(ctx context.Context, p *gitPlanned, live []model.
 	if sb.Kind != model.AdeBranchKindMine {
 		return fmt.Errorf("the branch %s of %s on this task is not yours to change", sb.Name, p.nick)
 	}
-	if p.cmd.Mode == "" {
+	if p.cmd.Mode != "abort" {
 		if sb.Adopted || countNamed(live, p.rec.ID, sb.Name) != 1 {
 			return fmt.Errorf("branch %s is shared with another row; it is never rebased here", sb.Name)
 		}
@@ -452,6 +457,10 @@ func (b *TaskBoard) gateRebase(ctx context.Context, p *gitPlanned, live []model.
 		} else if text != "" {
 			return fmt.Errorf(reservedExistingText, sb.Name)
 		}
+	}
+	if p.cmd.Mode != "" {
+		b.dropStaleAgentRebase(ctx, p)
+	} else {
 		entry, err := b.openRepo(ctx, p.rec.ID)
 		if err != nil {
 			return err

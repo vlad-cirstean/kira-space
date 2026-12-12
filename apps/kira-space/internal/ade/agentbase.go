@@ -9,6 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitpreflight"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
@@ -70,54 +71,38 @@ func (b *TaskBoard) recordAgentBase(ctx context.Context, taskID, rowID, ref stri
 	if r, err := b.deps.Tasks.RunningRebaseOn(row.ID); err != nil || r != nil {
 		return "", "", invalid("a rebase runs on %s. Try again when it ends", row.Name)
 	}
-	entry, err := b.openRepo(ctx, row.CodeRepoID)
-	if err != nil {
-		return "", "", err
-	}
-	sc, err := b.baseCtxFor(ctx, entry, row.CodeRepoID)
-	if err != nil {
-		return "", "", err
-	}
-	choice, ok := baseChoiceOf(sc, ref)
-	if !ok {
-		return "", "", invalid("%q names no branch of %s", ref, tc.nick[row.CodeRepoID])
-	}
-	t, err := b.resolveChoice(sc, &row, tc.nick[row.CodeRepoID], choice)
-	if err != nil {
-		return "", "", err
-	}
-	if !t.ok {
-		return "", "", invalid("base %s has no tip to check yet", t.display(sc.mainName))
-	}
-	tip := ""
-	for _, r := range sc.inv {
-		if r.Remote == "" && r.Short == row.Name {
-			tip = r.Tip
+	var shown string
+	sc, err := b.applyBaseChoice(ctx, row, tc.nick[row.CodeRepoID], func(sc *boardCtx) (adewire.BaseChoice, error) {
+		choice, ok := baseChoiceOf(sc, ref)
+		if !ok {
+			return adewire.BaseChoice{}, invalid("%q names no branch of %s", ref, tc.nick[row.CodeRepoID])
 		}
-	}
-	if tip == "" {
-		return "", "", invalid("branch %s is not in the repo", row.Name)
-	}
-	contains, err := entry.IsAncestor(ctx, t.tip, tip)
+		return choice, nil
+	}, func(entry *gitsession.RepoEntry, sc *boardCtx, t baseTarget) error {
+		shown = t.display(sc.mainName)
+		if !t.ok {
+			return invalid("base %s has no tip to check yet", shown)
+		}
+		tip := ""
+		for _, r := range sc.inv {
+			if r.Remote == "" && r.Short == row.Name {
+				tip = r.Tip
+			}
+		}
+		if tip == "" {
+			return invalid("branch %s is not in the repo", row.Name)
+		}
+		contains, err := entry.IsAncestor(ctx, t.tip, tip)
+		if err != nil {
+			return err
+		}
+		if !contains {
+			return invalid("branch %s does not contain base %s (tip %s): rebase onto it first", row.Name, shown, shortSHA(t.tip))
+		}
+		return nil
+	}, false)
 	if err != nil {
 		return "", "", err
-	}
-	shown := t.display(sc.mainName)
-	if !contains {
-		return "", "", invalid("branch %s does not contain base %s (tip %s): rebase onto it first", row.Name, shown, shortSHA(t.tip))
-	}
-	switch {
-	case t.base != row.Base || t.baseBranchID != row.BaseBranchID:
-		parents := []parentRef{{id: t.baseBranchID}, {repoID: row.CodeRepoID, name: t.base}}
-		if err := b.writeLinks(row.ID, parents, func() error {
-			return b.deps.Tasks.SetBranchBase(row.ID, t.base, t.baseBranchID, "")
-		}); err != nil {
-			return "", "", err
-		}
-	case row.BasePendingFrom != "":
-		if err := b.deps.Tasks.ClearBasePending([]string{row.ID}); err != nil {
-			return "", "", err
-		}
 	}
 	b.notifyBoard()
 	b.markStateDirty(taskID, true)
@@ -164,6 +149,9 @@ func (b *TaskBoard) afterRebase(ctx context.Context, p *gitPlanned, exit int) []
 	if inProgress {
 		return nil
 	}
+	if c.Mode == "" {
+		b.forgetAgentRebase(row.ID)
+	}
 	target := c.Onto
 	if c.Mode != "" {
 		v, ok := b.agentRebase.LoadAndDelete(row.ID)
@@ -182,16 +170,52 @@ func (b *TaskBoard) afterRebase(ctx context.Context, p *gitPlanned, exit int) []
 }
 
 func (b *TaskBoard) rebaseInProgress(ctx context.Context, p *gitPlanned) bool {
+	return b.rebaseOp(ctx, p) != nil
+}
+
+// rebaseOp is the rebase running in the worktree of p, nil when none.
+func (b *TaskBoard) rebaseOp(ctx context.Context, p *gitPlanned) *gitpreflight.InProgressOperation {
 	entry, err := b.openRepo(ctx, p.rec.ID)
 	if err != nil {
-		return false
+		return nil
 	}
 	status, err := entry.WorktreeStatus(ctx, p.dir)
 	if err != nil {
-		return false
+		return nil
 	}
-	op := entry.WorktreeInProgress(p.dir, status)
-	return op != nil && op.Kind == gitpreflight.InProgressRebase
+	if op := entry.WorktreeInProgress(p.dir, status); op != nil && op.Kind == gitpreflight.InProgressRebase {
+		return op
+	}
+	return nil
+}
+
+// dropStaleAgentRebase forgets the remembered target unless it is the onto of the rebase now
+// running: a rebase ended or started outside exec leaves it behind.
+func (b *TaskBoard) dropStaleAgentRebase(ctx context.Context, p *gitPlanned) {
+	v, ok := b.agentRebase.Load(p.row.ID)
+	if !ok {
+		return
+	}
+	if op := b.rebaseOp(ctx, p); op != nil && op.OtherSha != nil {
+		if entry, err := b.openRepo(ctx, p.rec.ID); err == nil {
+			if inv, err := entry.BranchInventory(ctx); err == nil && tipOfRef(inv, v.(string)) == *op.OtherSha {
+				return
+			}
+		}
+	}
+	b.forgetAgentRebase(p.row.ID)
+}
+
+// tipOfRef is the tip of the branch a rebase target spells, "" when none matches.
+func tipOfRef(inv []porcelain.InventoryRef, ref string) string {
+	ref = strings.TrimPrefix(ref, "refs/heads/")
+	ref = strings.TrimPrefix(ref, "refs/remotes/")
+	for _, r := range inv {
+		if r.Short == ref || (r.Remote != "" && r.Remote+"/"+r.Short == ref) {
+			return r.Tip
+		}
+	}
+	return ""
 }
 
 func (b *TaskBoard) pushedNote(ctx context.Context, p *gitPlanned) []string {

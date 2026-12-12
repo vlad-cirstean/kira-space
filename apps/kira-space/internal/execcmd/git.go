@@ -671,19 +671,44 @@ func gitRebase(g *GitCmd, rest []string) error {
 	case len(a.pos) > 1:
 		return gitRefuse("git rebase takes one upstream; it acts on the checked-out branch, never checks out another")
 	}
-	upstream := a.pos[0]
-	if err := gitRev(upstream); err != nil {
-		return err
-	}
-	g.Onto = upstream
+	effect := Write
+	targets := []string{a.pos[0]}
 	if a.has("onto") {
-		if err := gitRev(a.val("onto")); err != nil {
+		targets = append(targets, a.val("onto"))
+	}
+	for _, r := range targets {
+		e, err := gitRebaseTarget(r)
+		if err != nil {
 			return err
 		}
+		if e == Destructive {
+			effect = Destructive
+		}
+	}
+	g.Onto = a.pos[0]
+	if a.has("onto") {
 		g.Onto = a.val("onto")
 	}
-	g.set(GitRebase, Write)
+	g.set(GitRebase, effect)
 	return nil
+}
+
+// reGitSha spells an object id, which can also be a branch name: it asks rather than refuses.
+var reGitSha = regexp.MustCompile(`^[0-9a-fA-F]{4,64}$`)
+
+// gitRebaseTarget classifies a rebase target. A relative spelling (HEAD~1, @{1}) or HEAD can drop
+// commits of the branch like reset --hard, so it is refused; an object id asks.
+func gitRebaseTarget(s string) (Effect, error) {
+	if err := gitRev(s); err != nil {
+		return Write, err
+	}
+	if s == "HEAD" || s == "@" || strings.ContainsAny(s, "~^@{:+*") {
+		return Write, gitRefuse("git rebase target %q is not a branch; it could drop commits, and history on a branch is never rewritten", s)
+	}
+	if reGitSha.MatchString(s) {
+		return Destructive, nil
+	}
+	return Write, nil
 }
 
 func gitPick(g *GitCmd, rest []string) error {
