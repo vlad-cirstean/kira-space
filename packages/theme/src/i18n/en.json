@@ -10076,6 +10076,93 @@
           "hint": "Stays on the plan; never merged."
         }
       },
+      "timeline": {
+        "actor": {
+          "kira": {
+            "label": "Kira"
+          },
+          "step": {
+            "label": "Step agent"
+          }
+        },
+        "delivered": {
+          "label": "Delivered"
+        },
+        "empty": {
+          "hint": "Steps and messages from agents show here."
+        },
+        "kind": {
+          "message": {
+            "label": "Message to {to}: {text}"
+          },
+          "statusSet": {
+            "label": "Status set to {status}"
+          },
+          "stepDone": {
+            "label": "{step} completed"
+          },
+          "stepEnter": {
+            "label": "Entered {step}"
+          },
+          "stepFailed": {
+            "label": "{step} failed"
+          },
+          "stepFinish": {
+            "label": "Finished the task"
+          },
+          "stepGoto": {
+            "label": "Moved to {to}"
+          },
+          "stepGotoFrom": {
+            "label": "Moved from {from} to {to}"
+          },
+          "stepSkipped": {
+            "label": "{step} skipped"
+          },
+          "stepsSet": {
+            "label": "Steps set: {names}"
+          },
+          "workflowPick": {
+            "label": "Picked workflow {workflow}"
+          }
+        },
+        "mark": {
+          "added": {
+            "status": "Step added"
+          },
+          "current": {
+            "status": "Current step"
+          },
+          "done": {
+            "status": "Step done"
+          },
+          "failed": {
+            "status": "Step failed"
+          },
+          "pending": {
+            "status": "Step pending"
+          },
+          "skipped": {
+            "status": "Step skipped"
+          }
+        },
+        "noReason": {
+          "label": "No reason given"
+        },
+        "offRoute": {
+          "label": "Off route",
+          "tooltip": "Not the step the declared route names"
+        },
+        "onFail": {
+          "label": "If it fails: {step}"
+        },
+        "queued": {
+          "label": "Queued"
+        },
+        "repeats": {
+          "label": "Run {count} times"
+        }
+      },
       "tui": {
         "controlled": {
           "label": "Controlled from {device}"

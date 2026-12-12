@@ -19,15 +19,15 @@ import AdeTaskChildren from '../plan/AdeTaskChildren.vue';
 import type { CardModel } from '../plan/usePlanModel';
 import { useUpdateTask } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import AdeTaskUpdates from '../updates/AdeTaskUpdates.vue';
 import type { TaskPatch } from '../wire';
 import AdeEstimateField from './AdeEstimateField.vue';
 import AdeMainBranches from './AdeMainBranches.vue';
+import AdeMainTimeline from './AdeMainTimeline.vue';
 import AdeStatusPicker from './AdeStatusPicker.vue';
 import AdeWorkflowBlock from './AdeWorkflowBlock.vue';
 import { useEstimateWrite } from './useEstimateWrite';
 
-// Main tab: the editable fields, the branches, then the workflow.
+// Main tab: the step rail and timeline, the editable fields, the branches, then the workflow.
 const props = defineProps<{ card: CardModel }>();
 
 const update = useUpdateTask();
@@ -59,6 +59,8 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
     class="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-1.5 py-3 text-kira-md"
     data-testid="ade-main-tab"
   >
+    <AdeMainTimeline :task-id="task.id" />
+
     <div class="@container flex flex-col gap-2 px-1.5" data-testid="ade-main-fields">
       <Field orientation="responsive">
         <FieldLabel>{{ t('common.field.status.label') }}</FieldLabel>
@@ -149,8 +151,6 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
         }}</InlineState
       >
     </div>
-
-    <AdeTaskUpdates :task-id="task.id" />
 
     <AdeMainBranches :card="card" @error="surface.fail" />
 

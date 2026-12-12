@@ -105,6 +105,7 @@ export const stepYamlKey = ['adetask', 'stepYaml'] as const;
 const candidatesKey = (codeRepoId: string) => ['adetask', 'candidates', codeRepoId] as const;
 export const reviewStepPrefix = ['adetask', 'reviewStep'] as const;
 export const handoversPrefix = ['adetask', 'handovers'] as const;
+export const timelinePrefix = ['adetask', 'timeline'] as const;
 export const proofsPrefix = ['adetask', 'proofs'] as const;
 export const dbAuditPrefix = ['adetask', 'dbAudit'] as const;
 export const artifactsPrefix = ['adetask', 'artifacts'] as const;
@@ -613,6 +614,14 @@ export function useHandovers(taskId: MaybeRefOrGetter<string>) {
   return useQuery({
     queryKey: [...handoversPrefix, taskId] as const,
     queryFn: () => control.adeTaskHandovers({ taskId: toValue(taskId) }),
+  });
+}
+
+/** The task's step list, derived rail and events; a board push refetches it. */
+export function useTaskTimeline(taskId: MaybeRefOrGetter<string>) {
+  return useQuery({
+    queryKey: [...timelinePrefix, taskId] as const,
+    queryFn: () => control.adeTaskTimeline({ taskId: toValue(taskId) }),
   });
 }
 

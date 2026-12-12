@@ -25,7 +25,7 @@ defineProps<{ taskId: string }>();
       </Button>
     </PopoverTrigger>
     <PopoverContent align="start" flush class="w-80" @click.stop>
-      <AdeTaskUpdates :task-id="taskId" :framed="false" />
+      <AdeTaskUpdates :task-id="taskId" />
     </PopoverContent>
   </Popover>
 </template>

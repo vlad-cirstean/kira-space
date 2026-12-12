@@ -3,6 +3,7 @@ import { bandStyle } from '@theme/colour';
 import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
+import { Badge } from '@theme/components/ui/badge';
 import { Card } from '@theme/components/ui/card';
 import {
   DropdownMenu,
@@ -280,6 +281,9 @@ const boxClass = computed(() => {
                 :color="tagGlyph.color"
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
+              <Badge v-if="card.task.needsYou" variant="warn" data-testid="ade-card-needs-you">{{
+                t('common.needsYou.status')
+              }}</Badge>
               <HostBadge v-if="card.task.hostId" :host-id="card.task.hostId" class="max-w-24" />
               <AdeOpStatus :task-id="card.task.id" />
               <AdeAttention
