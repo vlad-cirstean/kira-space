@@ -307,6 +307,10 @@ func (s *spikeSpace) info(wait time.Duration) spikeBranchInfo {
 	return spikeBranchInfo{Repo: s.br.Repo, Branch: s.br.Branch, Worktree: s.br.Worktree, Setup: agentmcp.SetupInfo{State: state, Note: note}}
 }
 
+func (s *spikeSpace) FinishStep(context.Context, agentmcp.SpaceCall, agentmcp.FinishStepArgs) (string, error) {
+	return "", nil
+}
+
 func (s *spikeSpace) BranchStatus(_ context.Context, _, _, _ string, wait time.Duration) (spikeBranchInfo, error) {
 	return s.info(wait), nil
 }
