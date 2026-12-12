@@ -186,7 +186,7 @@ func TestFlatSteps(t *testing.T) {
 		}
 		wf.Steps[1].Name = "Build it"
 		args := adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: wf, BaseHash: entry.Hash}
-		saved := saveEntry(t, f.app, args.FileName, args.Workflow, args.BaseHash)
+		saveEntry(t, f.app, args.FileName, args.Workflow, args.BaseHash)
 		y := workflowYaml(t, f.app, "flow.yaml")
 		for _, want := range []string{"steps:", "kind: manual", "kind: agent", "kind: review", "kind: script", "name: Build it"} {
 			mustContain(t, "saved yaml", y, want)
@@ -196,8 +196,6 @@ func TestFlatSteps(t *testing.T) {
 				t.Fatalf("saved yaml has %q, defaults must not be written:\n%s", bad, y)
 			}
 		}
-		f.app.Contract(t, "ade-flat-steps", "args:AdeTaskService.SaveWorkflow", args, flowharness.Mask("baseHash"))
-		f.app.Contract(t, "ade-flat-steps", "AdeTaskService.SaveWorkflow#workflow", saved, flowharness.Mask("hash"))
 		again, err := f.app.W.AdeTask.Workflows(ctx)
 		if err != nil {
 			t.Fatal(err)

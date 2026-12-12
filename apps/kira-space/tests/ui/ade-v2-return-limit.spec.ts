@@ -1,9 +1,16 @@
 import type { Page } from '@playwright/test';
 import { runPreviewSnapshots } from './adePromptPreview';
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoard, adeFixture, openPlan } from './support/adeV2';
+import {
+  type AdeBoardFx,
+  adeBoard,
+  adeFixture,
+  type LibraryFx,
+  openLibraryStep,
+  openPlan,
+  savedStep,
+} from './support/adeV2';
 import { contract } from './support/contract';
-import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -130,26 +137,17 @@ test('contract: the editor saves Max returns as the backend takes it', async ({ 
   }>('ade-return-limit', 'args:AdeTaskService.SaveWorkflow');
   const want = sent.workflow.steps.find((s) => s.id === 'impl')?.maxReturns;
   expect(want).toBe(5);
-  const { window: page, control } = await openPlan(relaunch, [workflows(5)]);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(`${t('ade-wf-node')}[data-step-id="tests"]`).click();
+  const base = workflows(5).response as LibraryFx;
+  const { window: page, control } = await openLibraryStep(relaunch, ['tests'], [], base);
   const field = page.locator(t('ade-wf-step-max-returns'));
   await expect(field).toHaveValue('5');
   await expect(field).toHaveAttribute('min', '1');
   await field.fill('4');
-  await expect(
-    page.locator(`${t('ade-wf-node')}[data-step-id="tests"]`).locator(t('ade-wf-node-returns')),
-  ).toHaveText('↩ ≤4');
   await page.locator(t('ade-wf-step-kind-review')).click();
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect(field).toHaveAttribute('min', '0');
   await field.fill('0');
   await expect(field).toHaveValue('0');
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  const args = calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as {
-    workflow: { steps: { id: string; maxReturns: number }[] };
-  };
-  expect(args.workflow.steps.find((s) => s.id === 'tests')?.maxReturns).toBe(0);
+  const args = await savedStep<{ id: string; maxReturns: number }>(page, control, 1);
+  expect(args.step).toMatchObject({ id: 'tests', maxReturns: 0 });
 });

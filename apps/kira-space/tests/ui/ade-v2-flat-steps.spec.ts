@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan, openWorkflows } from './support/adeV2';
+import {
+  adeBoard,
+  adeFixture,
+  openLibraryStep,
+  openPlan,
+  pickLibraryStep,
+  savedStep,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -15,7 +22,6 @@ const cellAction = (id: string, kind: string) =>
   `${t('ade-task')}[data-task-id="${id}"] ${t('ade-card-head')} ${t(`ade-task-action-${kind}`)}`;
 const block = (page: Page, id: string) =>
   page.locator(`${t('ade-step-block')}[data-step-id="${id}"]`);
-const node = (page: Page, id: string) => page.locator(`${t('ade-wf-node')}[data-step-id="${id}"]`);
 
 interface TaskFx {
   entryStepId: string;
@@ -128,36 +134,22 @@ test('contract: a return past the entry step shows the returns used on the chip'
   await expect(chip).toContainText('↩ 1');
 });
 
-test('contract: the inspector switches field groups per kind, keeps Advanced closed, and saves kinds', async ({
+test('the inspector switches field groups per kind, keeps Advanced closed, and saves kinds', async ({
   relaunch,
 }) => {
-  const sent = contract<{ workflow: { steps: { kind: string }[] } }>(
-    'ade-flat-steps',
-    'args:AdeTaskService.SaveWorkflow',
-  );
-  expect(sent.workflow.steps.length).toBeGreaterThan(0);
-  const { window: page, control } = await openWorkflows(relaunch);
-  await node(page, 'ci').click();
+  const { window: page, control } = await openLibraryStep(relaunch, ['ci', 'plan', 'impl']);
   await expect(page.locator(t('ade-wf-step-tools'))).toBeHidden();
+  await pickLibraryStep(page, 'plan');
+  await page.locator(t('ade-wf-step-advanced')).click();
+  await expect(page.locator(t('ade-wf-step-tools'))).toBeVisible();
+  await pickLibraryStep(page, 'impl');
+  await expect(page.locator(t('ade-wf-step-tools'))).toBeVisible();
+
+  await pickLibraryStep(page, 'ci');
   await page.locator(t('ade-wf-step-kind-script')).click();
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect(page.locator(t('ade-wf-step-command'))).toBeVisible();
   await expect(page.locator(t('ade-wf-step-prompt'))).toHaveCount(0);
-
-  await node(page, 'plan').click();
-  await page.locator(t('ade-wf-step-advanced')).click();
-  await expect(page.locator(t('ade-wf-step-tools'))).toBeVisible();
-  await node(page, 'impl').click();
-  await expect(page.locator(t('ade-wf-step-tools'))).toBeVisible();
-
-  await node(page, 'spec').locator(t('ade-wf-step-menu')).click();
-  await page.locator(t('ade-wf-step-add-after')).click();
-  await page.locator(t('ade-wf-step-add-after-script')).click();
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  const out = calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as {
-    workflow: { steps: { id: string; kind: string }[] };
-  };
-  expect(out.workflow.steps.map((s) => s.kind).slice(0, 3)).toEqual(['manual', 'script', 'agent']);
-  expect(out.workflow.steps.find((s) => s.id === 'ci')?.kind).toBe('script');
+  const out = await savedStep<{ id: string; kind: string }>(page, control, 1);
+  expect(out.step).toMatchObject({ id: 'ci', kind: 'script' });
 });

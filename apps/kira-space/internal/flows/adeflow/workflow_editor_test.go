@@ -106,7 +106,6 @@ func TestWorkflowReturnToStepThatNeverRuns(t *testing.T) {
 		if err != nil || after.Hash != before.Hash {
 			t.Fatalf("file changed by a refused save: %+v, %v", after, err)
 		}
-		app.Contract(t, weScenario, "AdeTaskService.SaveWorkflow#return-to-skipped", refused.Error())
 	})
 }
 
@@ -174,9 +173,6 @@ func TestWorkflowEditorClearsStaleImplementer(t *testing.T) {
 			again, _ := workflowEntry(t, app, "editor.yaml")
 			if got := again.Workflow.Steps[stepIndex(t, *again.Workflow, "review")].Review; got == nil || got.Implementer != "" {
 				t.Fatalf("saved review block = %+v, want implementer cleared", got)
-			}
-			if e.name == "remove impl" {
-				app.Contract(t, weScenario, "AdeTaskService.SaveWorkflow#cleared", saved)
 			}
 		})
 	}
@@ -251,7 +247,6 @@ func TestWorkflowEditorOutsideRepo(t *testing.T) {
 	_, refused := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: "flow.yaml", Workflow: bad, BaseHash: again.Hash})
 	msg := badRequest(t, refused)
 	mustContain(t, "message", msg, "{branch}", "outside_repo")
-	app.Contract(t, weScenario, "AdeTaskService.SaveWorkflow#outside-vars", refused.Error())
 }
 
 // a manual session step keeps its sandbox through save and reload; off writes no block; a step

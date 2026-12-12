@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openAdvanced, openWorkflows, saved } from './support/adeV2';
+import {
+  type LibraryFx,
+  openAdvanced,
+  openLibraryStep,
+  pickLibraryStep,
+  savedStep,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -17,8 +23,9 @@ interface Spec {
   min: number;
   max: number;
 }
-interface SavedWorkflow {
-  workflow: { steps: { id: string; settings: Record<string, Record<string, string>> }[] };
+interface SavedStep {
+  id: string;
+  settings: Record<string, Record<string, string>>;
 }
 
 const catalog = (): Spec => {
@@ -30,18 +37,15 @@ const catalog = (): Spec => {
   if (!first) throw new Error('contract has no stage setting');
   return first;
 };
-const workflows = () => ({
-  channel: IPC.adeTaskWorkflows,
-  response: contract(SCENARIO, 'AdeTaskService.Workflows#stage-settings'),
-});
-const node = (page: Page, step: string) =>
-  page.locator(`${t('ade-wf-node')}[data-step-id="${step}"]`);
+const base = () => contract<LibraryFx>(SCENARIO, 'AdeTaskService.Workflows#stage-settings');
+const openSteps = (
+  relaunch: Parameters<typeof openLibraryStep>[0],
+  extra: Parameters<typeof openLibraryStep>[2] = [],
+) => openLibraryStep(relaunch, ['plain', 'tuned'], extra, base());
 const input = (page: Page) => page.locator(t(SETTING));
-const settingsOf = (out: SavedWorkflow, id: string) =>
-  out.workflow.steps.find((x) => x.id === id)?.settings;
 
 async function pick(page: Page, step: string): Promise<void> {
-  await node(page, step).click();
+  await pickLibraryStep(page, step);
   await openAdvanced(page);
 }
 
@@ -49,8 +53,8 @@ test("contract: the inspector shows the catalog's Auto compact limit with its hi
   relaunch,
 }) => {
   const spec = catalog();
-  const { window: page } = await openWorkflows(relaunch, [workflows()]);
-  await pick(page, 'plain');
+  const { window: page } = await openSteps(relaunch);
+  await openAdvanced(page);
   await expect(page.locator(t('ade-wf-step-settings'))).toBeVisible();
   await expect(page.locator('label', { hasText: spec.label })).toBeVisible();
   await expect(input(page)).toHaveValue('');
@@ -64,30 +68,29 @@ test("contract: the inspector shows the catalog's Auto compact limit with its hi
 });
 
 test('contract: a typed limit saves as the backend takes it', async ({ relaunch }) => {
-  const sent = contract<{ fileName: string; workflow: unknown }>(
+  const sent = contract<{ workflow: { steps: SavedStep[] } }>(
     SCENARIO,
     'args:AdeTaskService.SaveWorkflow#stage-settings',
   );
-  const { window: page, control } = await openWorkflows(relaunch, [workflows()]);
-  await pick(page, 'plain');
+  const { window: page, control } = await openSteps(relaunch);
+  await openAdvanced(page);
   await input(page).fill('300000');
-  const out = await saved<SavedWorkflow>(page, control, 1);
-  expect(out).toMatchObject({ fileName: sent.fileName });
-  expect(out.workflow).toEqual(sent.workflow);
+  const out = await savedStep<SavedStep>(page, control, 1);
+  expect(out.step.settings).toEqual(sent.workflow.steps.find((x) => x.id === 'plain')?.settings);
 });
 
 test('clearing the limit saves no settings for the step', async ({ relaunch }) => {
-  const { window: page, control } = await openWorkflows(relaunch, [workflows()]);
+  const { window: page, control } = await openSteps(relaunch);
   await pick(page, 'tuned');
   await input(page).fill('');
-  const out = await saved<SavedWorkflow>(page, control, 1);
-  expect(settingsOf(out, 'tuned')).toEqual({});
+  const out = await savedStep<SavedStep>(page, control, 1);
+  expect(out.step.settings).toEqual({});
 });
 
 test('an out-of-range limit shows the range error', async ({ relaunch }) => {
   const spec = catalog();
-  const { window: page } = await openWorkflows(relaunch, [workflows()]);
-  await pick(page, 'plain');
+  const { window: page } = await openSteps(relaunch);
+  await openAdvanced(page);
   await input(page).fill('50000');
   await expect(page.locator(t('ade-wf-setting-error-claude-auto_compact_window'))).toHaveText(
     `Enter a whole number from ${spec.min.toLocaleString('en-US')} to ${spec.max.toLocaleString('en-US')}, or leave it empty.`,
@@ -100,11 +103,10 @@ test('contract: a refused save shows the range message', async ({ relaunch }) =>
   const refused = JSON.parse(
     contract<string>(SCENARIO, 'AdeTaskService.SaveWorkflow#stage-settings-range'),
   ) as { code: string; message: string };
-  const { window: page } = await openWorkflows(relaunch, [
-    workflows(),
-    { channel: IPC.adeTaskSaveWorkflow, error: refused },
+  const { window: page } = await openSteps(relaunch, [
+    { channel: IPC.adeTaskSaveStep, error: refused },
   ]);
-  await pick(page, 'plain');
+  await openAdvanced(page);
   await input(page).fill('50000');
   await page.locator(t('ade-wf-save')).click();
   await expect(page.locator(t('ade-wf-save-error'))).toContainText(refused.message);
@@ -113,8 +115,8 @@ test('contract: a refused save shows the range message', async ({ relaunch }) =>
 test('script steps and manual steps without a session show no agent settings', async ({
   relaunch,
 }) => {
-  const { window: page } = await openWorkflows(relaunch);
-  await pick(page, 'release');
+  const { window: page } = await openLibraryStep(relaunch, ['release', 'spec']);
+  await openAdvanced(page);
   await expect(page.locator(t('ade-wf-step-settings'))).toHaveCount(0);
   await pick(page, 'spec');
   await expect(page.locator(t('ade-wf-step-settings'))).toBeVisible();

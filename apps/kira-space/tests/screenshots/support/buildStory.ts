@@ -57,12 +57,44 @@ export function storyBoardFx() {
   });
 }
 
+const PLAYBOOK_PHASES = ['Plan', 'Implement', 'Test', 'Review'];
+
+export const STORY_PLAYBOOK_TEXT = `# ${STORY.workflowName}
+
+Take a task from idea to a reviewed change. Follow the phases in order unless the work calls for another path.
+
+${PLAYBOOK_PHASES.map((p) => `## ${p}\n\nDone when: the ${p.toLowerCase()} phase is finished.\n`).join('\n')}`;
+
 function storyWorkflows() {
-  const fx = adeFixture<{ workflows: { workflow: { name: string } | null }[] }>('workflows');
+  const fx = adeFixture<{
+    workflows: { workflow: { name: string; steps: { id: string }[] } | null }[];
+  }>('workflows');
   fx.workflows = fx.workflows.filter((w) => w.workflow);
-  const first = fx.workflows[0];
-  if (first?.workflow) first.workflow.name = STORY.workflowName;
-  return fx;
+  const impl = fx.workflows[0]?.workflow?.steps.find((s) => s.id === 'impl');
+  return {
+    ...fx,
+    playbooks: [
+      {
+        fileName: 'feature.md',
+        path: '~/.kira-space/config/workflows/feature.md',
+        hash: 'hash-feature.md',
+        error: null,
+        playbook: { id: 'feature', name: STORY.workflowName, phases: PLAYBOOK_PHASES },
+      },
+    ],
+    steps: impl
+      ? [
+          {
+            fileName: 'impl.yaml',
+            path: '~/.kira-space/config/steps/impl.yaml',
+            hash: 'hash-impl.yaml',
+            error: null,
+            usedBy: [],
+            step: impl,
+          },
+        ]
+      : [],
+  };
 }
 
 export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
@@ -70,6 +102,15 @@ export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnaps
     { channel: IPC.codeWorkspaceListRepos, response: STORY_REPOS },
     { channel: IPC.adeTaskBoard, response: storyBoardFx() },
     { channel: IPC.adeTaskWorkflows, response: storyWorkflows() },
+    {
+      channel: IPC.adeTaskPlaybookText,
+      response: {
+        fileName: 'feature.md',
+        path: '~/.kira-space/config/workflows/feature.md',
+        hash: 'hash-feature.md',
+        text: STORY_PLAYBOOK_TEXT,
+      },
+    },
     // Opening the Sessions tab claims the board's running agent.
     { channel: IPC.terminalClaim, response: contract('agent-claim', 'TerminalService.Claim') },
     { channel: IPC.terminalResize, response: null },

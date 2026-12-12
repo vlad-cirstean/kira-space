@@ -41,7 +41,14 @@ import {
 import { APP_PATH, COMPOSITE_PK_PATH } from './studio/support/postgresFixture';
 import { openSettings } from './studio/support/settings';
 import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
-import { adeFixture, adeV2Control, bandOf, openAdeRepos, openPlan } from './support/adeV2';
+import {
+  adeFixture,
+  adeV2Control,
+  bandOf,
+  libraryListing,
+  openAdeRepos,
+  openPlan,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -119,14 +126,15 @@ test('task panel, every tab', async ({ relaunch }) => {
 });
 
 test('workflows page, editor and inspectors', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
+  const { window: page } = await openPlan(relaunch, [libraryListing(['plan'])]);
   await setPseudoLocale(page);
-  const allow = [...fixtureData(), /^broken$/];
+  const allow = [...fixtureData(), /^broken$/, /^(Claude Code|OpenCode)$/];
   await page.locator(t('ade-tab-workflows')).click();
   await expectCatalogText(page.locator(t('ade-workflows')), { allow });
   await page.locator(t('ade-wf-row')).first().click();
   await expectCatalogText(page.locator(t('ade-workflows')), { allow });
-  await page.locator(t('ade-wf-node')).first().click();
+  await page.locator(t('ade-wf-tab-steps')).click();
+  await expect(page.locator(t('ade-wf-step'))).toBeVisible();
   await expectCatalogText(page.locator(t('ade-workflows')), { allow });
 });
 

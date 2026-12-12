@@ -36,9 +36,6 @@ const unused: ControlSnapshot[] = [
   },
 ];
 
-const node = (page: Page, step: string) =>
-  page.locator(`${t('ade-wf-node')}[data-step-id="${step}"]`);
-
 async function openSteps(page: Page): Promise<void> {
   await page.locator(t('ade-wf-tab-steps')).click();
   await page.locator(t('ade-steps-tab')).waitFor();
@@ -54,11 +51,13 @@ test('the tabs read Statuses, Steps, Workflows; Workflows opens first and a swit
     'Workflows',
   ]);
   await expect(page.locator(t('ade-wf-tab-workflows'))).toHaveAttribute('data-state', 'on');
-  await page.locator(t('ade-wf-form-name')).fill('Edited');
+  const area = page.locator(t('ade-wf-yaml'));
+  const edited = `${await codeEditorText(area)}\n# note\n`;
+  await replaceCodeEditorText(page, area, edited);
   await page.locator(t('ade-wf-tab-steps')).click();
   await expect(page.locator(t('confirm-dialog'))).toBeVisible();
   await page.locator(t('confirm-dialog-close')).click();
-  await expect(page.locator(t('ade-wf-form-name'))).toHaveValue('Edited');
+  await expect.poll(() => codeEditorText(area)).toBe(edited);
   await page.locator(t('ade-wf-tab-steps')).click();
   await page.locator(t('confirm-dialog-confirm')).click();
   await expect(page.locator(t('ade-steps-tab'))).toBeVisible();
@@ -175,93 +174,4 @@ test('New step creates a library step of the picked kind', async ({ relaunch }) 
     kind: 'script',
     from: null,
   });
-});
-
-test('the add menu offers library steps and adds a reference with a free id', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openWorkflows(relaunch, withLibrary);
-  await page.locator(t('ade-wf-add-step')).click();
-  await page.locator(t('ade-wf-add-library-implement')).click();
-  const added = page.locator(`${t('ade-wf-node')}[data-step-id="implement-2"]`);
-  await expect(added).toHaveCount(1);
-  await expect(added.locator(t('ade-wf-node-library'))).toBeVisible();
-  await expect(page.locator(t('ade-wf-step-library'))).toContainText('Implement');
-  await expect(page.locator(t('ade-wf-step-overrides'))).toHaveCount(0);
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  const sent = calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as {
-    workflow: { steps: LibStep[] };
-  };
-  expect(sent.workflow.steps.at(-1)).toMatchObject({ use: 'implement', name: 'Implement' });
-});
-
-test('a reference marks its overrides, Reset restores the library value, Extra prompt saves', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openWorkflows(relaunch, withLibrary);
-  await node(page, 'implement').click();
-  const overridden = page.locator(t('ade-wf-step-overridden'));
-  await expect(overridden).toHaveText(['timeout', 'results']);
-  await expect(page.locator(t('ade-wf-step-kind-agent'))).toBeDisabled();
-  await expect(page.locator(t('ade-wf-step-extra-prompt'))).toHaveValue(
-    'Also update CHANGELOG.md.',
-  );
-  await page.locator(t('ade-wf-step-reset-timeout')).click();
-  await expect(overridden).toHaveText(['results']);
-  await page.locator(t('ade-wf-step-extra-prompt')).fill('Run the linter too.');
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  const sent = calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as {
-    workflow: { steps: LibStep[] };
-  };
-  expect(sent.workflow.steps[0]).toMatchObject({
-    use: 'implement',
-    timeout: '1m',
-    promptExtra: 'Run the linter too.',
-  });
-});
-
-test('Edit in the library opens the Steps tab on that step', async ({ relaunch }) => {
-  const { window: page } = await openWorkflows(relaunch, withLibrary);
-  await node(page, 'implement').click();
-  await page.locator(t('ade-wf-step-edit-library')).click();
-  await expect(page.locator(t('ade-steps-tab'))).toBeVisible();
-  await expect(page.locator(t('ade-step-row'))).toHaveAttribute('data-file', 'implement.yaml');
-});
-
-test('Detach turns a reference into an inline step with the extra prompt folded in', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openWorkflows(relaunch, withLibrary);
-  await node(page, 'implement').click();
-  await page.locator(t('ade-wf-step-detach')).click();
-  await expect(page.locator(t('ade-wf-step-library'))).toHaveCount(0);
-  await expect(page.locator(t('ade-wf-step-save-library'))).toBeVisible();
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  const sent = calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as {
-    workflow: { steps: LibStep[] };
-  };
-  const step = sent.workflow.steps[0];
-  expect(step?.use).toBeUndefined();
-  expect(step?.prompt).toBe('Implement the task in {repo}.\n\nAlso update CHANGELOG.md.');
-});
-
-test('Save to library sends the inline step to NewStep and references the new file', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openWorkflows(relaunch, withLibrary);
-  await page.locator(t('ade-wf-add-step')).click();
-  await page.locator(t('ade-wf-add-step-agent')).click();
-  await page.locator(t('ade-wf-step-save-library')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskNewStep)).toHaveLength(1);
-  const args = calls(control, IPC.adeTaskNewStep)[0]?.args as {
-    name: string;
-    kind: string;
-    from: LibStep;
-  };
-  expect(args).toMatchObject({ name: 'Agent step', kind: 'agent' });
-  expect(args.from.id).toBe('agent-step');
-  await expect(page.locator(t('ade-wf-step-library'))).toBeVisible();
 });

@@ -13,6 +13,7 @@ import {
   emitLog,
   FIXED_NOW,
   openAdeRepos,
+  openLibraryStep,
   openPlan,
 } from './support/adeV2';
 import { contract } from './support/contract';
@@ -180,16 +181,18 @@ test('a 5000-line run log renders a window of rows and follows the tail', async 
   expect(await log.locator(t('ade-run-log-line')).count()).toBeLessThanOrEqual(80);
 });
 
-test('a stale workflow save shows the same text the backend answers with', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskSaveWorkflow,
-      error: { code: 'E_CONFLICT', message: 'The workflow changed. Refresh and retry.' },
-    },
-  ]);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(t('ade-wf-form-name')).fill('Renamed');
+test('a stale step save shows the same text the backend answers with', async ({ relaunch }) => {
+  const { window: page } = await openLibraryStep(
+    relaunch,
+    ['plan'],
+    [
+      {
+        channel: IPC.adeTaskSaveStep,
+        error: { code: 'E_CONFLICT', message: 'The workflow changed. Refresh and retry.' },
+      },
+    ],
+  );
+  await page.locator(t('ade-wf-step-name')).fill('Renamed');
   await page.locator(t('ade-wf-save')).click();
   await expect(page.locator(t('ade-wf-save-error'))).toContainText(
     'The workflow changed. Refresh and retry.',

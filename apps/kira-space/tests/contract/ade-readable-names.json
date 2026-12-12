@@ -52,63 +52,6 @@
       "wf"
     ]
   },
-  "AdeTaskService.SaveWorkflow#renamed": {
-    "error": null,
-    "fileName": "release.yaml",
-    "hash": "4414cd968022b098a0fd22c66caf721cf7249feaa070be8a90fd8c6128c3d1b6",
-    "path": "<space>/config/workflows/release.yaml",
-    "usedBy": 2,
-    "workflow": {
-      "id": "release",
-      "name": "Release",
-      "steps": [
-        {
-          "agent": "",
-          "allowedTools": [],
-          "before": "auto",
-          "command": "",
-          "dbMcp": true,
-          "id": "implement",
-          "kind": "agent",
-          "maxReturns": 3,
-          "name": "Implement",
-          "outsideRepo": false,
-          "params": {},
-          "prompt": "work on {branch} in {repo}",
-          "results": [
-            {
-              "description": "",
-              "id": "done",
-              "loop": false,
-              "next": "next",
-              "ok": true
-            },
-            {
-              "description": "",
-              "id": "failed",
-              "loop": false,
-              "next": "stop",
-              "ok": false
-            }
-          ],
-          "review": null,
-          "runsOn": "each repo",
-          "sandbox": {
-            "access": "off",
-            "allow": [],
-            "network": true,
-            "read": []
-          },
-          "session": false,
-          "settings": {},
-          "skip": false,
-          "smartScript": "",
-          "status": "",
-          "timeout": "1m"
-        }
-      ]
-    }
-  },
   "AdeTaskService.Workflows#before": {
     "dir": "<space>/config/workflows",
     "playbooks": [],

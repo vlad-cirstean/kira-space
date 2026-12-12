@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, openTask, statusInk } from './support/adeV2';
+import { adeBoard, openLibraryStep, openPlan, openTask, statusInk } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -244,19 +244,19 @@ test('the last status cannot be deleted', async ({ relaunch }) => {
 
 test('the step inspector offers the default and opens the editor', async ({ relaunch }) => {
   const saved = contract<Saved>('ade-task-statuses', 'AdeTaskService.SaveStatuses#saved');
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        b.statuses = saved.statuses;
-        b.statusDefaults = saved.defaults;
-      }),
-    },
-  ]);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(t('ade-wf-row')).first().click();
-  await page.locator(t('ade-wf-node')).first().click();
+  const { window: page } = await openLibraryStep(
+    relaunch,
+    ['spec'],
+    [
+      {
+        channel: IPC.adeTaskBoard,
+        response: adeBoard((b) => {
+          b.statuses = saved.statuses;
+          b.statusDefaults = saved.defaults;
+        }),
+      },
+    ],
+  );
   const toggle = page.locator(t('ade-wf-step-advanced'));
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
   const options = await page.locator(t('ade-wf-step-status')).locator('option').allTextContents();

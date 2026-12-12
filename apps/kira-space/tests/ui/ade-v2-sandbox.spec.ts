@@ -4,9 +4,12 @@ import {
   type AdeBoardFx,
   adeBoard,
   adeFixture,
+  type LibraryFx,
   openBillTask,
+  openLibraryStep,
   openPlan,
   openSessions,
+  savedStep,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -132,33 +135,22 @@ test('contract: an OS that cannot enforce shows Not enforced', async ({ relaunch
   await expect(badge).toHaveAttribute('data-enforced', 'false');
 });
 
-interface WorkflowsFx {
-  workflows: { workflow: { steps: Wire[] } }[];
+interface WorkflowsFx extends LibraryFx {
   sandbox: { enforced: boolean; reason: string };
 }
 
-async function openStep(page: Page, step: string): Promise<void> {
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(`${t('ade-wf-node')}[data-step-id="${step}"]`).click();
-  await expect(page.locator(t('ade-wf-step-sandbox'))).toBeVisible();
-}
-
 interface Saved {
-  workflow: { steps: { id: string; sandbox: Wire }[] };
+  step: { id: string; sandbox: Wire };
 }
 
 async function saved(page: Page, control: Parameters<typeof calls>[0]): Promise<Saved> {
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  return calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as Saved;
+  return savedStep<Saved['step']>(page, control, 1);
 }
 
 test('the inspector edits access, paths, preset and network, and Save carries them', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await openStep(page, 'plan');
+  const { window: page, control } = await openLibraryStep(relaunch, ['plan']);
   await expect(page.locator(t('ade-wf-sandbox-off'))).toHaveCount(0);
   await page.locator(t('ade-wf-sandbox-read')).fill('~/notes\nrelative/path');
   await expect(page.locator(t('ade-wf-sandbox-read-error'))).toBeVisible();
@@ -171,8 +163,7 @@ test('the inspector edits access, paths, preset and network, and Save carries th
   );
   await page.locator(t('ade-wf-sandbox-network')).click();
   const args = await saved(page, control);
-  const step = args.workflow.steps.find((s) => s.id === 'plan');
-  expect(step?.sandbox).toEqual({
+  expect(args.step.sandbox).toEqual({
     access: 'write',
     read: ['~/notes'],
     allow: ['~/go', '~/Library/Caches/go-build'],
@@ -181,17 +172,13 @@ test('the inspector edits access, paths, preset and network, and Save carries th
 });
 
 test('Read only drops the allow list and Off says full rights', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await openStep(page, 'plan');
-  const node = page.locator(`${t('ade-wf-node')}[data-step-id="plan"]`);
+  const { window: page, control } = await openLibraryStep(relaunch, ['plan']);
   await page.locator(t('ade-wf-sandbox-access-read')).click();
   await expect(page.locator(t('ade-wf-sandbox-allow'))).toHaveCount(0);
-  await expect(node.locator(t('ade-wf-node-sandbox'))).toHaveText('Read only');
   await page.locator(t('ade-wf-sandbox-access-off')).click();
   await expect(page.locator(t('ade-wf-sandbox-off'))).toContainText('full rights');
-  await expect(node.locator(t('ade-wf-node-sandbox'))).toHaveCount(0); // off is the default
   const args = await saved(page, control);
-  expect(args.workflow.steps.find((s) => s.id === 'plan')?.sandbox.access).toBe('off');
+  expect(args.step.sandbox.access).toBe('off');
 });
 
 test('an OS that cannot enforce shows the notice in the inspector', async ({ relaunch }) => {
@@ -200,25 +187,19 @@ test('an OS that cannot enforce shows the notice in the inspector', async ({ rel
     enforced: false,
     reason: 'The sandbox is not enforced on this OS. It runs on macOS only.',
   };
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskWorkflows, response: fx },
-  ]);
-  await openStep(page, 'plan');
+  const { window: page } = await openLibraryStep(relaunch, ['plan'], [], fx);
   await expect(page.locator(t('ade-wf-sandbox-notice'))).toContainText('runs on macOS only');
 });
 
 test('a script step has its sandbox section without opening Advanced', async ({ relaunch }) => {
   const fx = contract<WorkflowsFx>('ade-workflow-editor', 'AdeTaskService.Workflows#outside');
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskWorkflows, response: fx },
-  ]);
-  await openStep(page, 'build');
+  const { window: page, control } = await openLibraryStep(relaunch, ['build'], [], fx);
   await expect(page.locator(t('ade-wf-step-advanced'))).toHaveAttribute('aria-expanded', 'false');
   await page.locator(t('ade-wf-sandbox-access-write')).click();
   await page.locator(t('ade-wf-sandbox-network')).click();
   await page.locator(t('ade-wf-sandbox-access-read')).click();
   const args = await saved(page, control);
-  expect(args.workflow.steps.find((s) => s.id === 'build')?.sandbox).toEqual({
+  expect(args.step.sandbox).toEqual({
     access: 'read',
     read: [],
     allow: [],
@@ -271,19 +252,12 @@ test('a manual step with a session has the sandbox section, off by default', asy
     'ade-workflow-editor',
     'AdeTaskService.Workflows#manual-sandbox',
   );
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskWorkflows, response: fx },
-  ]);
-  await openStep(page, 'free');
+  const { window: page, control } = await openLibraryStep(relaunch, ['free'], [], fx);
   await expect(page.locator(t('ade-wf-sandbox-off'))).toContainText('full rights');
-  const node = page.locator(`${t('ade-wf-node')}[data-step-id="free"]`);
-  await expect(node.locator(t('ade-wf-node-sandbox'))).toHaveCount(0);
   await page.locator(t('ade-wf-sandbox-access-write')).click();
-  await expect(node.locator(t('ade-wf-node-sandbox'))).toHaveText('Write worktree');
   await expect(page.locator(t('ade-wf-sandbox-manual-limits'))).toContainText('push or fetch');
   await page.locator(t('ade-wf-step-session')).click();
   await expect(page.locator(t('ade-wf-step-section-sandbox'))).toHaveCount(0);
   const args = await saved(page, control);
-  const step = args.workflow.steps.find((s) => s.id === 'free');
-  expect(step?.sandbox).toMatchObject({ access: 'off' });
+  expect(args.step.sandbox).toMatchObject({ access: 'off' });
 });

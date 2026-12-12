@@ -1,5 +1,6 @@
 {
   "dir": "~/.kira-space/config/workflows",
+  "playbooks": [],
   "workflows": [
     {
       "fileName": "standard.yaml",

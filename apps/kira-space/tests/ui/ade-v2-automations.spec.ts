@@ -2,7 +2,15 @@ import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan, SCRIPTS, SMART } from './support/adeV2';
+import {
+  adeBoard,
+  adeFixture,
+  openLibraryStep,
+  openPlan,
+  SCRIPTS,
+  SMART,
+  savedStep,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -308,10 +316,7 @@ test('the ADE Run dialog shows a smart step body read-only', async ({ relaunch }
 test('the step inspector toggles to a smart script and saves smart_script with params', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await openPlan(relaunch, [SCRIPTS]);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(`${t('ade-wf-node')}[data-step-id="plan"]`).click();
+  const { window: page, control } = await openLibraryStep(relaunch, ['plan'], [SCRIPTS]);
   const step = page.locator(t('ade-wf-step'));
   await expect(step.locator(t('ade-wf-step-prompt'))).toBeVisible();
   await step.locator(t('ade-wf-step-mode-smart')).click();
@@ -320,12 +325,8 @@ test('the step inspector toggles to a smart script and saves smart_script with p
   await expect(
     step.locator(`${t('ade-wf-step-body')} [data-testid="var-chip"][data-var="branch"]`),
   ).toBeVisible();
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  const args = calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as {
-    workflow: { steps: { smartScript: string; prompt: string }[] };
-  };
-  expect(args.workflow.steps.filter((x) => x.smartScript === 'Review diff')).toHaveLength(1);
+  const args = await savedStep<{ smartScript: string }>(page, control, 1);
+  expect(args.step.smartScript).toBe('Review diff');
 });
 
 test('the step inspector hides secret params and names them', async ({ relaunch }) => {
@@ -344,10 +345,7 @@ test('the step inspector hides secret params and names them', async ({ relaunch 
       scripts: [{ ...SMART, params: [param('level', false), param('token', true)] }],
     },
   } as unknown as ControlSnapshot;
-  const { window: page } = await openPlan(relaunch, [withParams]);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(`${t('ade-wf-node')}[data-step-id="plan"]`).click();
+  const { window: page } = await openLibraryStep(relaunch, ['plan'], [withParams]);
   const step = page.locator(t('ade-wf-step'));
   await step.locator(t('ade-wf-step-mode-smart')).click();
   await expect(step.locator(t('ade-wf-step-secret-params'))).toContainText('token');

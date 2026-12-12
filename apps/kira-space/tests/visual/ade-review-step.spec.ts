@@ -1,9 +1,8 @@
 import { expect, reviewTest, test } from '../ui/fixtures';
 import { openWindow, t } from '../ui/support/adeReviewStep';
-import { adeFixture, openPlan } from '../ui/support/adeV2';
-import { IPC } from '../ui/support/ipcChannels';
+import { adeFixture, type LibraryFx, openLibraryStep } from '../ui/support/adeV2';
 
-// The review window's Workflow review tab after an agent round, and the graph with a review step.
+// Review window Workflow tab after an agent round; step editor with a review step.
 
 reviewTest('review window workflow tab after a round', async ({ relaunch }) => {
   const { page } = await openWindow(relaunch, 'answered');
@@ -12,14 +11,11 @@ reviewTest('review window workflow tab after a round', async ({ relaunch }) => {
   await expect(page.locator(t('ade-review-right'))).toHaveScreenshot('review-step-panel.png');
 });
 
-interface Fx {
-  workflows: { workflow: { steps: Record<string, unknown>[] } }[];
-}
-
-test('workflow graph with a review step', async ({ relaunch }) => {
-  const fx = adeFixture<Fx>('workflows');
-  const steps = fx.workflows[0]?.workflow.steps;
-  const tests = steps.find((s) => s.id === 'tests');
+test('step editor with a review step', async ({ relaunch }) => {
+  const fx = adeFixture<LibraryFx>('workflows');
+  const tests = fx.workflows[0]?.workflow?.steps.find((s) => s.id === 'tests') as
+    | Record<string, unknown>
+    | undefined;
   if (tests) {
     tests.prompt = '';
     tests.kind = 'review';
@@ -30,10 +26,8 @@ test('workflow graph with a review step', async ({ relaunch }) => {
       { id: 'rejected', ok: false, description: '', next: 'stop', loop: false },
     ];
   }
-  const { window } = await openPlan(relaunch, [{ channel: IPC.adeTaskWorkflows, response: fx }]);
+  const { window } = await openLibraryStep(relaunch, ['tests'], [], fx);
   await window.setViewportSize({ width: 1400, height: 1750 });
-  await window.locator(t('ade-tab-workflows')).click();
-  await window.locator('[data-testid="ade-wf-node"][data-step-id="tests"]').click();
   await expect(window.locator(t('ade-wf-step-review'))).toBeVisible();
-  await expect(window.locator(t('ade-wf-editor'))).toHaveScreenshot('workflow-graph-review.png');
+  await expect(window.locator(t('ade-step-form'))).toHaveScreenshot('step-editor-review.png');
 });

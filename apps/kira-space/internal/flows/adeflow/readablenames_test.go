@@ -149,7 +149,6 @@ func TestWorkflowRenameFollowsName(t *testing.T) {
 	if renamed.Workflow == nil || renamed.Workflow.ID != "release" || renamed.Workflow.Name != "Release" {
 		t.Fatalf("renamed workflow = %+v", renamed.Workflow)
 	}
-	app.Contract(t, rnScenario, "AdeTaskService.SaveWorkflow#renamed", renamed)
 	absent(t, filepath.Join(app.ConfigDir("workflows"), "new-workflow.yaml"))
 
 	b := board(t, app)

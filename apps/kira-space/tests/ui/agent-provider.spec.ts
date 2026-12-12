@@ -3,10 +3,10 @@ import { expect, test } from './fixtures';
 import {
   adeFixture,
   openAdvanced,
+  openLibraryStep,
   openPlan,
   openTask,
-  openWorkflows,
-  saved,
+  savedStep,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -133,16 +133,11 @@ test('the plus menu offers each installed agent and sends the provider', async (
 });
 
 test('the step editor sets the step agent and saves it', async ({ relaunch }) => {
-  const { window: page, control } = await openWorkflows(relaunch, bothList);
-  await page.locator(`${t('ade-wf-node')}[data-step-id="plan"]`).click();
+  const { window: page, control } = await openLibraryStep(relaunch, ['plan'], bothList);
   await openAdvanced(page);
   const select = page.locator(t('ade-wf-step-agent'));
   await expect(select).toHaveValue('');
   await select.selectOption('opencode');
-  const out = await saved<{ workflow: { steps: { id: string; agent: string }[] } }>(
-    page,
-    control,
-    1,
-  );
-  expect(out.workflow.steps.find((x) => x.id === 'plan')?.agent).toBe('opencode');
+  const out = await savedStep<{ agent: string }>(page, control, 1);
+  expect(out.step.agent).toBe('opencode');
 });
