@@ -2,6 +2,7 @@
 import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import { activityKind, activityLabel } from '@ade/activity';
 import { statusWhy } from '@ade/board/panelFacts';
+import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import DetailHeader from '@theme/components/DetailHeader.vue';
@@ -32,7 +33,8 @@ import { useNeedsActions } from '../state/useNeedsActions';
 import { usePhoneBoard } from '../state/usePhoneBoard';
 import { usePhoneRuns } from '../state/usePhoneStatus';
 
-// One task, all of it on one scrolling page, in the desktop Main tab's order: timeline first.
+// One task, all of it on one scrolling page: rail first, as on the desktop Main tab; task events
+// after notes, as in Details.
 const route = useRoute();
 const router = useRouter();
 const { model, boardQuery, nowMs } = usePhoneBoard();
@@ -140,7 +142,7 @@ function back(): void {
           </DetailHeader>
         </header>
 
-        <PhoneTimeline :task-id="taskId" />
+        <AdeTaskSteps :task-id="taskId" class="px-3 py-2" />
         <PhoneTaskFacts :task="card" :why="why" :parent="parent" />
         <PhoneTaskActions :task="card" :statuses="statuses" />
 
@@ -257,6 +259,8 @@ function back(): void {
             notes || t('mobile.task.notes.empty')
           }}</p
         >
+
+        <PhoneTimeline :task-id="taskId" />
 
         <template v-if="taskRuns.length">
           <SectionHeading :label="t('common.scriptRuns.label')" />

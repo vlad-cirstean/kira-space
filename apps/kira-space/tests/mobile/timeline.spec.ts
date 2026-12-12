@@ -5,7 +5,8 @@ import { expect, test } from './fixtures';
 import { openTaskByRoute } from './support/taskRoute';
 
 // Contract ade-timeline; backend half: flows/adeflow TestTaskTimeline. The phone shows the same
-// rail as the desktop, vertical, with the events under it.
+// rail as the desktop, vertical, on top; the events follow the notes and share the Details
+// Timeline toggle state.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const FIX = 'Fix login';
@@ -25,7 +26,7 @@ test.beforeEach(async ({ server, app }) => {
   await app();
 });
 
-test('contract: the task screen lists the steps in order, the timeline on top', async ({
+test('contract: the task screen lists the steps in order, below the header, events after notes', async ({
   page,
   server,
 }) => {
@@ -33,12 +34,15 @@ test('contract: the task screen lists the steps in order, the timeline on top', 
   const { lines } = parseStepsText(
     contract<{ stepsText: string }>('ade-timeline', 'TaskTimeline').stepsText,
   );
-  const items = page.locator(`${t('task-timeline')} ${t('ade-step-rail-item')}`);
+  const items = page.locator(`${t('ade-task-steps')} ${t('ade-step-rail-item')}`);
   await expect(items).toHaveCount(lines.length);
   expect(await renderedSteps(items)).toEqual(lines);
-  const above = await page.locator(t('task-timeline')).boundingBox();
-  const facts = await page.locator(t('task-head')).boundingBox();
-  expect(above && facts && above.y > facts.y).toBe(true);
+  const rail = await page.locator(t('ade-task-steps')).boundingBox();
+  const head = await page.locator(t('task-head')).boundingBox();
+  expect(rail && head && rail.y > head.y).toBe(true);
+  const events = await page.locator(t('task-timeline')).boundingBox();
+  const notes = await page.locator(t('task-notes')).boundingBox();
+  expect(events && notes && events.y > notes.y).toBe(true);
 });
 
 test('contract: the task screen nests substeps and shows the total', async ({ page, server }) => {
@@ -46,7 +50,7 @@ test('contract: the task screen nests substeps and shows the total', async ({ pa
   server.state.replies.timeline = sub;
   await openTaskByRoute(page, server.url, FIX);
   const { lines, total } = parseStepsText(sub.stepsText);
-  const items = page.locator(`${t('task-timeline')} ${t('ade-step-rail-item')}`);
+  const items = page.locator(`${t('ade-task-steps')} ${t('ade-step-rail-item')}`);
   await expect(items).toHaveCount(lines.length);
   expect(await renderedSteps(items)).toEqual(lines);
   await expect(page.locator(t('ade-step-rail-total'))).toHaveText(`Substeps ${total}`);

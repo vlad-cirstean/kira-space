@@ -795,9 +795,9 @@ export async function openSetupLog(
   return page.locator(setupId('ade-worktree-setup')).locator(setupId('ade-run-log'));
 }
 
-/** Opens the Main tab timeline; the open state persists per device, so click only when closed. */
-export async function openTimeline(page: Page): Promise<void> {
-  const toggle = page.locator('[data-testid="ade-main-timeline-toggle"]');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+/** Turns the Details Timeline toggle on; it persists per device, so click only when off. */
+export async function showDetailsTimeline(page: Page): Promise<void> {
+  const toggle = page.locator('[data-testid="ade-details-timeline-toggle"]');
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 }

@@ -11,6 +11,7 @@ import { useKeptScroll } from '@workbench/behaviour/viewState';
 import { computed, useTemplateRef } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import { statusWhy, taskPatch } from '../board/panelFacts';
+import AdeTaskSteps from '../details/AdeTaskSteps.vue';
 import AdeTaskChildren from '../plan/AdeTaskChildren.vue';
 import type { CardModel } from '../plan/usePlanModel';
 import { useUpdateTask } from '../queries';
@@ -18,12 +19,11 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { TaskPatch } from '../wire';
 import AdeEstimateField from './AdeEstimateField.vue';
 import AdeMainBranches from './AdeMainBranches.vue';
-import AdeMainTimeline from './AdeMainTimeline.vue';
 import AdeStatusPicker from './AdeStatusPicker.vue';
 import AdeWorkflowBlock from './AdeWorkflowBlock.vue';
 import { useEstimateWrite } from './useEstimateWrite';
 
-// Main tab: the step rail and timeline, the editable fields, the branches, then the workflow.
+// Main tab: the step rail, the editable fields, the children, the branches, then the workflow.
 const props = defineProps<{ card: CardModel }>();
 
 const update = useUpdateTask();
@@ -53,7 +53,7 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
     class="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-1.5 py-3 text-kira-md"
     data-testid="ade-main-tab"
   >
-    <AdeMainTimeline :task-id="task.id" />
+    <AdeTaskSteps :task-id="task.id" class="px-1.5" />
 
     <div class="@container flex flex-col gap-2 px-1.5" data-testid="ade-main-fields">
       <Field orientation="responsive">

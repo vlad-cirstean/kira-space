@@ -13,6 +13,7 @@ import { useMutationAction } from '@workbench/behaviour/asyncAction';
 import { computed, ref, watch } from 'vue';
 import AdeNoteEntry from '../notes/AdeNoteEntry.vue';
 import { AdeNotesEditor, prefetchNotesEditor } from '../notes/asyncEditor';
+import { usePlanModel } from '../plan/usePlanModel';
 import {
   useAddNote,
   useHandovers,
@@ -20,17 +21,19 @@ import {
   useTaskDbAudit,
   useTaskProofs,
 } from '../queries';
+import { useTaskTimeline } from '../readQueries';
 import { useAdeDetailsListStore } from '../state/adeDetailsList';
 import { useAdeNoteComposerStore } from '../state/adeNoteComposer';
+import { useTaskUpdates } from '../updates/useTaskUpdates';
 import type { Task } from '../wire';
 import AdeAuditEntry from './AdeAuditEntry.vue';
 import AdeProofEntry from './AdeProofEntry.vue';
 import AdeTimelineEntry from './AdeTimelineEntry.vue';
 import { taskChain } from './taskChain';
-import { type TimelineBranch, timelineEvents } from './taskTimeline';
+import { type TimelineBranch, timelineEvents, updateEvents } from './taskTimeline';
 
-// Task chain, newest first: notes, stage handovers, proof sessions; the Timeline and Studio toggles
-// add task events and agent DB actions.
+// Task chain, newest first: notes, stage handovers, proof sessions, unseen tracked updates; the
+// Timeline and Studio toggles add task events and agent DB actions.
 const props = withDefaults(
   defineProps<{
     task: Task;
@@ -67,14 +70,28 @@ watch(taskId, () => {
   auditLimit.value = 0;
 });
 const add = useAddNote();
+const timeline = useTaskTimeline(() => taskId.value);
+const { model } = usePlanModel();
+const { byTask, describe } = useTaskUpdates();
+
+function statusName(id: string): string {
+  return model.value?.board.statuses.find((s) => s.id === id)?.name ?? id;
+}
 
 const entries = computed(() =>
   taskChain({
     handovers: handovers.data.value?.handovers ?? [],
     proofs: proofs.data.value?.proofs ?? [],
     events: list.showTimeline
-      ? timelineEvents(props.task, props.branches, artifacts.data.value?.artifacts ?? [])
+      ? timelineEvents(
+          props.task,
+          props.branches,
+          artifacts.data.value?.artifacts ?? [],
+          timeline.data.value?.events ?? [],
+          statusName,
+        )
       : [],
+    updates: updateEvents(byTask.value.get(taskId.value) ?? [], describe),
     audit: list.showDbAudit ? (dbAudit.data.value?.entries ?? []) : [],
   }),
 );

@@ -1,21 +1,59 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import TextTooltip from '@theme/components/TextTooltip.vue';
+import { Badge } from '@theme/components/ui/badge';
+import { Button } from '@theme/components/ui/button';
+import { t } from '@theme/i18n';
+import { rowMeta } from '@theme/lib/rowVariants';
 import { formatRelative } from '@workbench/behaviour/format';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
+import { computed } from 'vue';
 import { control } from '../../../bridge/control';
 import AdeRow from '../panel/AdeRow.vue';
+import { useMarkTrackedSeen } from '../updates/queries';
+import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeLinkOpenExternal from './AdeLinkOpenExternal.vue';
 import AdeOriginSession from './AdeOriginSession.vue';
+import { STEP_MARKS } from './stepMarks';
 import type { TimelineEvent } from './taskTimeline';
+import { actorLabel } from './timelineLine';
 
+// One task event, branch, artifact, task record or unseen tracked update.
 const props = defineProps<{ event: TimelineEvent; taskId: string; archived?: boolean }>();
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 
-const ICONS = { created: 'add', branch: 'git-branch', artifact: 'link' } as const;
+const { markArgs } = useTaskUpdates();
+const markSeen = useMarkTrackedSeen();
+
+const ICONS: Record<TimelineEvent['type'], string> = {
+  created: 'add',
+  branch: 'git-branch',
+  artifact: 'link',
+  update: 'bell-dot',
+  'steps.set': 'list-ordered',
+  'step.enter': 'arrow-right',
+  'step.goto': 'arrow-swap',
+  'step.finish': 'check',
+  'workflow.pick': 'type-hierarchy',
+  'status.set': 'tag',
+  message: 'mail',
+};
+
+const icon = computed(() => {
+  const outcome = props.event.record?.outcome;
+  if (props.event.type === 'step.finish' && outcome) return STEP_MARKS[outcome].icon;
+  return ICONS[props.event.type];
+});
+
+const record = computed(() => props.event.record);
 
 function openLink(e: MouseEvent): void {
   e.preventDefault();
   fireAndForget(control.openExternal(props.event.url), 'ade.timeline');
+}
+
+function seen(itemKey: string): void {
+  markSeen.mutate(markArgs(props.taskId, [itemKey]));
 }
 </script>
 
@@ -26,13 +64,51 @@ function openLink(e: MouseEvent): void {
     data-testid="ade-details-timeline-entry"
     data-kind="event"
     :data-event="event.type"
+    :data-off-route="record?.offRoute ? 'true' : undefined"
   >
-    <template #lead><CodiconIcon :name="ICONS[event.type]" :size="13" /></template>
-    <a v-if="event.url" :href="event.url" class="min-w-0 truncate text-info" @click="openLink">{{
-      event.label
-    }}</a>
-    <span v-else class="min-w-0 truncate">{{ event.label }}</span>
+    <template #lead><CodiconIcon :name="icon" :size="13" /></template>
+    <template v-if="event.update">
+      <span
+        class="min-w-0 flex-1 truncate"
+        :class="rowMeta"
+        :data-testid="`ade-task-update-${event.update.itemKey}`"
+        >{{
+          event.label
+        }}</span
+      >
+    </template>
+    <template v-else-if="record">
+      <span class="min-w-0 truncate">{{ event.label }}</span>
+      <span class="shrink-0" :class="rowMeta">{{ actorLabel(record.actor) }}</span>
+      <span v-if="record.reason || record.offRoute" class="min-w-0 truncate" :class="rowMeta">{{
+        record.reason || t('space.ade.timeline.noReason.label')
+      }}</span>
+      <TextTooltip v-if="record.offRoute" :text="t('space.ade.timeline.offRoute.tooltip')"
+        ><Badge variant="warn" data-testid="ade-timeline-off-route">{{
+          t('space.ade.timeline.offRoute.label')
+        }}</Badge></TextTooltip
+      >
+      <Badge v-if="record.kind === 'message'" data-testid="ade-timeline-delivery">{{
+        record.deliveredAt
+          ? t('space.ade.timeline.delivered.label')
+          : t('space.ade.timeline.queued.label')
+      }}</Badge>
+    </template>
+    <template v-else>
+      <a v-if="event.url" :href="event.url" class="min-w-0 truncate text-info" @click="openLink">{{
+        event.label
+      }}</a>
+      <span v-else class="min-w-0 truncate">{{ event.label }}</span>
+    </template>
     <template #actions>
+      <Button
+        v-if="event.update && !archived"
+        variant="toolbar"
+        size="kira"
+        :data-testid="`ade-task-update-seen-${event.update.itemKey}`"
+        @click="seen(event.update.itemKey)"
+        ><CodiconIcon name="check" :size="13" />{{ t('space.ade.updates.markSeen.label') }}</Button
+      >
       <AdeLinkOpenExternal :url="event.url" />
       <AdeOriginSession
         :task-id="taskId"

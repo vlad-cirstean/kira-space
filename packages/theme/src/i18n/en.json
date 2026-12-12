@@ -10123,9 +10123,6 @@
         "delivered": {
           "label": "Delivered"
         },
-        "empty": {
-          "hint": "Steps and messages from agents show here."
-        },
         "kind": {
           "message": {
             "label": "Message to {to}: {text}"
