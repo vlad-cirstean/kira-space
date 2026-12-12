@@ -98,10 +98,9 @@ U62 packages/workbench/src/environments/EnvironmentsMatrix.vue # arrow keys move
 U62 apps/kira-space/frontend/src/studio/approvals/ReviewTable.vue # Left/Right rove the one expand button across cells; the popover takes focus itself so Copy shows no tooltip over the first Esc
 # B (apps/kira-space)
 U101 packages/workbench/src/approvals/ApprovalsDialog.vue # count marks approvals awaiting the person
-U101 apps/kira-space/frontend/src/ade/v2/shell/AdeShell.vue # count badge marks sessions needing attention, not a tab count
 U101 apps/kira-space/frontend/src/ade/v2/sessions/AdeSessionsMenu.vue # ADE tab count badge
 U101 packages/theme/src/components/SecondaryTabs.vue # countBadge opt-in renders the ADE tab count badge
-U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks items needing attention, not a tab count
+U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks pending approvals, not a tab count
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
 U34 apps/kira-space/frontend/src/workbench/settings/MobileQr.vue # QR needs a white ground for scanner contrast
 U37 apps/kira-space/frontend/src/ade/v2/plan/AdeBranchRow.vue # plan board branch row selected fill, board visual exempt

@@ -113,6 +113,19 @@ export interface NeedsItem {
   ageMs: number | null;
 }
 
+const ASK_KINDS = ['question', 'stuck run'] as const;
+type AskKind = (typeof ASK_KINDS)[number];
+
+/** A waiting agent or stuck run: the kinds that put a `!` on a card and row. */
+export type AskItem = NeedsItem & {
+  kind: AskKind;
+  action: 'Open' | 'Take over' | 'Retry' | 'Resume';
+};
+
+export function isAsk(n: NeedsItem): n is AskItem {
+  return (ASK_KINDS as readonly NeedsKind[]).includes(n.kind);
+}
+
 export interface NeedsYou {
   items: NeedsItem[];
   empty: boolean;

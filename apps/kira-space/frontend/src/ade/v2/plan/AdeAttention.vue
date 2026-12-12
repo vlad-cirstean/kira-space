@@ -5,14 +5,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/to
 import { t } from '@theme/i18n';
 import { formatDateTime, formatRelative } from '@workbench/behaviour/format';
 import { computed } from 'vue';
-import { type NeedsItem, needsActionLabel, needsKindLabel } from '../board/needsYou';
-import { useNeedsAction } from '../needs/useNeedsAction';
+import { type AskItem, needsActionLabel, needsKindLabel } from '../board/needsYou';
 import { SOLID_CLASS } from '../tones';
+import { useAttentionAction } from './useAttentionAction';
 import { usePlanModel } from './usePlanModel';
 
 // `tip` is what the row needs; `item` adds the kind, wait and what a click does.
-const props = defineProps<{ tip: string; item?: NeedsItem | null }>();
-const { perform, busy } = useNeedsAction();
+const props = defineProps<{ tip: string; item?: AskItem | null }>();
+const { perform, busy } = useAttentionAction();
 const { now } = usePlanModel();
 
 function onClick(): void {

@@ -63,7 +63,7 @@ function stepStatusText(s: StepProgress, now: boolean): string {
     if (s.state === 'skipped') return runStateLabel('pending');
     return now ? t('common.state.waitingForYou.status') : runStateLabel('pending');
   }
-  if (s.state === 'stuck') return t('space.ade.allSessions.stuck.status');
+  if (s.state === 'stuck') return t('space.ade.stepBlock.stuck.status');
   if (now && s.state === 'pending' && s.needsRepo)
     return t('space.ade.stepBlock.chooseRepo.status');
   if (now && s.state === 'pending' && !s.runs.length)

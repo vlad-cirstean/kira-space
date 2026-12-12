@@ -22,7 +22,7 @@ import { isDraft } from '../board/branchGraph';
 import { buildCalendar, type Calendar } from '../board/calendar';
 import { isWorkKind } from '../board/kind';
 import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
-import { buildNeedsYou, type NeedsItem, type NeedsKind } from '../board/needsYou';
+import { type AskItem, buildNeedsYou, isAsk, type NeedsYou } from '../board/needsYou';
 import {
   type BranchProgress,
   type BranchSegState,
@@ -43,9 +43,6 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { Board, Branch, HistoryEntry, Session, Task, TaskStatusDef, Workflow } from '../wire';
 import { type AttachFact, attachOf } from './attach';
 import { cachedProgress, type ProgressCache, reuseModels } from './planModelMemo';
-
-/** Needs-you kinds that put a `!` on a card and row. */
-const ASKS: ReadonlySet<NeedsKind> = new Set(['question', 'stuck run']);
 
 export interface BranchRowModel {
   id: string;
@@ -70,7 +67,7 @@ export interface BranchRowModel {
   chips: Pick<BranchLine2, 'merged' | 'deployed' | 'divider'>;
   /** `''` when the branch needs nothing from the user. */
   attention: string;
-  attentionItem: NeedsItem | null;
+  attentionItem: AskItem | null;
   attach: AttachFact | null;
   /** 'HEAD' = detached commit; null when it matches the row's own branch. */
   checkedOut: string | null;
@@ -113,7 +110,7 @@ export interface CardModel {
   issueKey: string;
   repos: string[];
   attention: string;
-  attentionItem: NeedsItem | null;
+  attentionItem: AskItem | null;
   sessions: TaskSessions | null;
   rows: BranchRowModel[];
   review: boolean;
@@ -129,8 +126,6 @@ export interface CardModel {
   allMerged: boolean;
 }
 
-type NeedsYou = ReturnType<typeof buildNeedsYou>;
-
 interface Ctx {
   board: Board;
   history: readonly HistoryEntry[];
@@ -139,7 +134,6 @@ interface Ctx {
   progress: ReadonlyMap<string, TaskProgress>;
   sessions: readonly Session[];
   workflows: ReadonlyMap<string, Workflow>;
-  needs: NeedsYou;
   mainName: ReadonlyMap<string, string>;
   prTitle: (branchId: string) => string;
   repoLabel: (codeRepoId: string) => string;
@@ -152,8 +146,8 @@ interface CtxIndex {
   subtasksOf: ReadonlyMap<string, Task[]>;
   archivedSubtasks: ReadonlyMap<string, string[]>;
   /** First asking item per branch and per task. */
-  askByBranch: ReadonlyMap<string, NeedsYou['items'][number]>;
-  askByTask: ReadonlyMap<string, NeedsYou['items'][number]>;
+  askByBranch: ReadonlyMap<string, AskItem>;
+  askByTask: ReadonlyMap<string, AskItem>;
   sessionsByTask: ReadonlyMap<string, Session[]>;
   branchesWithSession: ReadonlySet<string>;
 }
@@ -174,10 +168,10 @@ function buildIndex(
   for (const x of board.tasks) if (x.parentId) pushTo(subtasksOf, x.parentId, x);
   const archivedSubtasks = new Map<string, string[]>();
   for (const h of history) if (h.parentId) pushTo(archivedSubtasks, h.parentId, h.taskId);
-  const askByBranch = new Map<string, NeedsYou['items'][number]>();
-  const askByTask = new Map<string, NeedsYou['items'][number]>();
+  const askByBranch = new Map<string, AskItem>();
+  const askByTask = new Map<string, AskItem>();
   for (const n of needs.items) {
-    if (!ASKS.has(n.kind)) continue;
+    if (!isAsk(n)) continue;
     if (n.branchId && !askByBranch.has(n.branchId)) askByBranch.set(n.branchId, n);
     if (n.taskId && !askByTask.has(n.taskId)) askByTask.set(n.taskId, n);
   }
@@ -491,7 +485,6 @@ function buildPlanModel() {
       progress: progress.value,
       sessions: sessions.value,
       workflows: workflowMap.value,
-      needs: needsYou,
       mainName: new Map(b.repos.map((r) => [r.codeRepoId, r.mainName])),
       prTitle: (id) => changeRequests.data.value?.branches[id]?.title ?? '',
       repoLabel,
@@ -521,14 +514,12 @@ function buildPlanModel() {
       cards,
       cardFor,
       cal: ctx.cal,
-      needs: needsYou,
       workflows: workflowMap.value,
     };
   });
 
   return {
     model,
-    needs,
     history,
     view: timeline,
     sessions,

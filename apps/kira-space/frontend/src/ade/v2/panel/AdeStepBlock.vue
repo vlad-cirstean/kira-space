@@ -212,7 +212,7 @@ function logToggleLabel(runId: string): string {
   if (props.block.step.kind === 'script') {
     return open ? t('space.ade.stepBlock.hideOutput.label') : t('space.ade.stepBlock.output.label');
   }
-  return open ? t('space.common.hideLog.label') : t('space.ade.needsPage.log.label');
+  return open ? t('space.common.hideLog.label') : t('space.ade.stepBlock.log.label');
 }
 </script>
 

@@ -7566,35 +7566,6 @@
           "label": "Agent config"
         }
       },
-      "allSessions": {
-        "archived": {
-          "status": "Stopped · archived"
-        },
-        "empty": {
-          "empty": "No sessions"
-        },
-        "running": {
-          "label": "Running {count}"
-        },
-        "stopped": {
-          "label": "Stopped {count}"
-        },
-        "stuck": {
-          "status": "Stuck · needs you"
-        },
-        "summaryInput": {
-          "label": "{count} needs input | {count} need input"
-        },
-        "summaryUnseen": {
-          "label": "{count} unseen"
-        },
-        "summaryWaiting": {
-          "label": "{count} waiting on monitor"
-        },
-        "summaryWorking": {
-          "label": "{count} working"
-        }
-      },
       "archiveConfirm": {
         "body": "{title} leaves the board. Its running sessions stop and its worktrees are removed.",
         "title": "Archive task?"
@@ -8579,23 +8550,6 @@
           "stuck": {
             "label": "Step “{name}” is stuck on {branch}"
           }
-        }
-      },
-      "needsPage": {
-        "empty": {
-          "emptyHint": "Nothing needs you right now."
-        },
-        "hideAll": {
-          "label": "Hide all sessions"
-        },
-        "log": {
-          "label": "Log"
-        },
-        "showAll": {
-          "label": "All sessions"
-        },
-        "summary": {
-          "label": "{count} item · oldest first, most urgent on top | {count} items · oldest first, most urgent on top"
         }
       },
       "notes": {
@@ -9764,11 +9718,17 @@
         "resumed": {
           "label": "{name} (resumed)"
         },
+        "runningCount": {
+          "label": "Running {count}"
+        },
         "specSession": {
           "label": "Spec session"
         },
         "stopped": {
           "label": "Finished or stopped"
+        },
+        "stoppedCount": {
+          "label": "Stopped {count}"
         },
         "waitingId": {
           "status": "Waiting for session ID"
@@ -9980,6 +9940,9 @@
         "hideOutput": {
           "label": "Hide output"
         },
+        "log": {
+          "label": "Log"
+        },
         "moveHere": {
           "label": "Move task here"
         },
@@ -10000,6 +9963,9 @@
         },
         "skipThis": {
           "label": "Skip this step"
+        },
+        "stuck": {
+          "status": "Stuck · needs you"
         },
         "taskFolder": {
           "label": "Task folder"
@@ -11966,6 +11932,9 @@
     "statusBar": {
       "agents": {
         "aria": "Running agents: {summary}",
+        "input": {
+          "label": "{count} needs input | {count} need input"
+        },
         "open": {
           "hint": "Click to show all sessions."
         },

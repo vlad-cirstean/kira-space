@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Badge } from '@theme/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, tabChipVariants } from '@theme/components/ui/tabs';
 import { t } from '@theme/i18n';
 import { computed, defineAsyncComponent, onMounted, onScopeDispose } from 'vue';
@@ -20,7 +19,6 @@ const AdeAbortRebaseDialog = defineAsyncComponent(() => import('../AdeAbortRebas
 const AdeAgentsPage = defineAsyncComponent(() => import('../agents/AdeAgentsPage.vue'));
 const AdeAgentDialog = defineAsyncComponent(() => import('../dialog/AdeAgentDialog.vue'));
 const AdeLaterPage = defineAsyncComponent(() => import('../later/AdeLaterPage.vue'));
-const AdeNeedsPage = defineAsyncComponent(() => import('../needs/AdeNeedsPage.vue'));
 const AdeReposPage = defineAsyncComponent(() => import('../repos/AdeReposPage.vue'));
 const AdeRepoGateDialog = defineAsyncComponent(() => import('../run/AdeRepoGateDialog.vue'));
 const AdeRunDialog = defineAsyncComponent(() => import('../run/AdeRunDialog.vue'));
@@ -36,15 +34,14 @@ const ui = useAdeBoardUiStore();
 function onView(view: unknown): void {
   void switchAdeView(view as AdeView);
 }
-// Reads needs and board, not cards: the full model never builds on a hidden Plan.
-const { model, needs, boardQuery } = usePlanModel();
+// Reads the board, not cards: the full model never builds on a hidden Plan.
+const { model, boardQuery } = usePlanModel();
 /** The panel on the Later tab opens only for a task that sits on a shelf. */
 const shelfSelected = computed(() => {
   const id = ui.selectedTaskId;
   const board = boardQuery.data.value;
   return id !== null && board !== undefined && shelfOf(board, id) !== 'plan';
 });
-const needsCount = computed(() => needs.value?.badge ?? 0);
 
 // Review code on the focused branch or card, else the selected one.
 const reviewCode = useReviewCode();
@@ -114,16 +111,6 @@ onScopeDispose(() => offReviewCode?.());
     >
       <TabsList class="justify-self-start">
         <TabsTrigger
-          value="needs"
-          :class="tabChipVariants({ active: ui.view === 'needs', size: 'wide' })"
-          data-testid="ade-tab-needs"
-        >
-          {{ t('common.needsYou.status') }}
-          <Badge v-if="needsCount > 0" variant="count" data-testid="ade-needs-count">{{
-            needsCount
-          }}</Badge>
-        </TabsTrigger>
-        <TabsTrigger
           value="later"
           :class="tabChipVariants({ active: ui.view === 'later', size: 'wide' })"
           data-testid="ade-tab-later"
@@ -173,7 +160,6 @@ onScopeDispose(() => offReviewCode?.());
         <AdeLaterPage />
         <AdePanel v-if="shelfSelected" />
       </template>
-      <AdeNeedsPage v-else-if="ui.view === 'needs'" />
       <AdeAgentsPage v-else-if="ui.view === 'agents'" />
       <AdeReposPage v-else-if="ui.view === 'repos'" />
       <AdeWorkflowsPage v-else-if="ui.view === 'workflows'" />
