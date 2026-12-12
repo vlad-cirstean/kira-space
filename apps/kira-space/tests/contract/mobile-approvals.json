@@ -56,92 +56,16 @@
         "hostUrl": "",
         "id": "<masked>",
         "jira": null,
-        "kind": "orchestrator",
+        "kind": "task",
         "notes": "",
         "owner": "",
-        "runs": [
-          {
-            "attempt": 0,
-            "branchId": "<masked>",
-            "exitCode": null,
-            "finishedAt": null,
-            "id": "<masked>",
-            "loops": 0,
-            "note": "waiting for task approval",
-            "outcome": null,
-            "purpose": "",
-            "resumable": false,
-            "returns": 0,
-            "review": null,
-            "sandbox": {
-              "access": "off",
-              "denials": 0,
-              "enforced": false,
-              "last": ""
-            },
-            "sessionId": "<masked>",
-            "startedAt": 0,
-            "state": "running",
-            "stepId": "plan",
-            "summary": "",
-            "taskId": "<masked>"
-          }
-        ],
+        "runs": [],
         "since": {},
         "statusBy": "auto",
-        "statusId": "in-progress",
-        "statusStep": "plan",
+        "statusId": "todo",
+        "statusStep": "",
         "title": "Ship login",
-        "workflow": {
-          "id": "<masked>",
-          "name": "Flow",
-          "steps": [
-            {
-              "agent": "",
-              "allowedTools": [],
-              "before": "auto",
-              "command": "",
-              "dbMcp": true,
-              "id": "<masked>",
-              "kind": "agent",
-              "maxReturns": 3,
-              "name": "Plan",
-              "outsideRepo": false,
-              "params": {},
-              "prompt": "plan the next pass",
-              "results": [
-                {
-                  "description": "",
-                  "id": "<masked>",
-                  "loop": false,
-                  "next": "next",
-                  "ok": true
-                },
-                {
-                  "description": "",
-                  "id": "<masked>",
-                  "loop": false,
-                  "next": "stop",
-                  "ok": false
-                }
-              ],
-              "review": null,
-              "runsOn": "once",
-              "sandbox": {
-                "access": "off",
-                "allow": [],
-                "network": true,
-                "read": []
-              },
-              "session": false,
-              "settings": {},
-              "skip": false,
-              "smartScript": "",
-              "status": "",
-              "timeout": "1m"
-            }
-          ]
-        },
+        "workflow": null,
         "workflowId": "orch",
         "workflowOutdated": false
       },
@@ -206,7 +130,7 @@
       "origin": {
         "client": "",
         "cwd": "",
-        "source": "manual",
+        "source": "step",
         "step": "",
         "task": "Login form"
       },
@@ -245,8 +169,8 @@
       "origin": {
         "client": "",
         "cwd": "",
-        "source": "run",
-        "step": "Plan",
+        "source": "session",
+        "step": "",
         "task": "Ship login"
       },
       "payload": {

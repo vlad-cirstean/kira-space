@@ -77,7 +77,7 @@
       "origin": {
         "client": "",
         "cwd": "",
-        "source": "manual",
+        "source": "step",
         "step": "",
         "task": "Fix login"
       },
@@ -116,7 +116,7 @@
       "origin": {
         "client": "",
         "cwd": "",
-        "source": "manual",
+        "source": "step",
         "step": "",
         "task": "Fix login"
       },

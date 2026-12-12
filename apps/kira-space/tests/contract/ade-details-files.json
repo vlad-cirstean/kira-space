@@ -191,7 +191,7 @@
       "origin": {
         "client": "",
         "cwd": "",
-        "source": "manual",
+        "source": "step",
         "step": "",
         "task": "Login form"
       },

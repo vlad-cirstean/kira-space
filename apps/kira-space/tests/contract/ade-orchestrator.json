@@ -90,10 +90,26 @@
         "branchIds": [],
         "color": 0,
         "createdAt": 0,
-        "entryStepId": "plan",
+        "entryStepId": "done",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
+        "handoverIn": {
+          "body": "summary-done",
+          "createdAt": 0,
+          "dismissed": false,
+          "edited": false,
+          "finished": false,
+          "fromStepId": "plan",
+          "fromStepName": "Plan",
+          "id": "<masked>",
+          "sessionId": "<masked>",
+          "source": "run",
+          "state": "handed",
+          "taskId": "<masked>",
+          "toStepId": "done",
+          "toStepName": "",
+          "updatedAt": 0
+        },
         "hostLink": null,
         "hostUrl": "",
         "id": "<masked>",
@@ -101,13 +117,98 @@
         "kind": "task",
         "notes": "",
         "owner": "",
-        "runs": [],
+        "runs": [
+          {
+            "attempt": 0,
+            "branchId": "<masked>",
+            "exitCode": 0,
+            "finishedAt": 0,
+            "id": "<masked>",
+            "loops": 0,
+            "note": "",
+            "outcome": {
+              "exitCode": 0,
+              "reason": "",
+              "reported": true,
+              "result": "done",
+              "route": "next",
+              "source": "agent",
+              "status": "done",
+              "summary": "summary-done"
+            },
+            "purpose": "",
+            "resumable": false,
+            "returns": 0,
+            "review": null,
+            "sandbox": {
+              "access": "off",
+              "denials": 0,
+              "enforced": false,
+              "last": ""
+            },
+            "sessionId": "<masked>",
+            "startedAt": 0,
+            "state": "done",
+            "stepId": "plan",
+            "summary": "summary-done",
+            "taskId": "<masked>"
+          }
+        ],
         "since": {},
         "statusBy": "auto",
-        "statusId": "todo",
-        "statusStep": "",
+        "statusId": "done",
+        "statusStep": "done",
         "title": "Ship login",
-        "workflow": null,
+        "workflow": {
+          "id": "<masked>",
+          "name": "Flow",
+          "steps": [
+            {
+              "agent": "",
+              "allowedTools": [],
+              "before": "auto",
+              "command": "",
+              "dbMcp": true,
+              "id": "<masked>",
+              "kind": "agent",
+              "maxReturns": 3,
+              "name": "Plan",
+              "outsideRepo": true,
+              "params": {},
+              "prompt": "plan the next pass",
+              "results": [
+                {
+                  "description": "",
+                  "id": "<masked>",
+                  "loop": false,
+                  "next": "next",
+                  "ok": true
+                },
+                {
+                  "description": "",
+                  "id": "<masked>",
+                  "loop": false,
+                  "next": "stop",
+                  "ok": false
+                }
+              ],
+              "review": null,
+              "runsOn": "",
+              "sandbox": {
+                "access": "off",
+                "allow": [],
+                "network": true,
+                "read": []
+              },
+              "session": false,
+              "settings": {},
+              "skip": false,
+              "smartScript": "",
+              "status": "",
+              "timeout": "1m"
+            }
+          ]
+        },
         "workflowId": "orch",
         "workflowOutdated": false
       },

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -17,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -29,9 +27,43 @@ const approvalsScenario = "mobile-approvals"
 
 var apItemMask = flowharness.Mask("createdAt", "expiresAt", "parentTaskId", "codeRepoId")
 
-func apTaskCall(title string) fakeagent.MCPCall {
-	return fakeagent.MCPCall{Server: agentmcp.ServerName, Tool: "create_task", Tolerate: true,
-		Args: map[string]any{"title": title, "workflow": "manual", "brief": "Wire the login form to the API.\n\nHand back the endpoint list."}}
+type apOutcome struct {
+	res agentmcp.CreateTaskResult
+	err error
+}
+
+// apSpawn calls create_task as the parent's orchestrator; the answer arrives once approved.
+func apSpawn(app *flowharness.App, parentID, title string) <-chan apOutcome {
+	out := make(chan apOutcome, 1)
+	args := agentmcp.CreateTaskArgs{Title: title, Workflow: "manual", Brief: "Wire the login form to the API.\n\nHand back the endpoint list."}
+	go func() {
+		res, err := app.W.AdeBoard.SpawnTask(ctx, agentmcp.SpaceCall{TaskID: parentID, Role: agentmcp.RoleOrchestrator}, args)
+		out <- apOutcome{res, err}
+	}()
+	return out
+}
+
+func apWant(t *testing.T, out <-chan apOutcome) agentmcp.CreateTaskResult {
+	t.Helper()
+	select {
+	case o := <-out:
+		if o.err != nil {
+			t.Fatalf("create_task: %v", o.err)
+		}
+		return o.res
+	case <-time.After(waitFor):
+		t.Fatal("create_task did not answer")
+	}
+	return agentmcp.CreateTaskResult{}
+}
+
+func apPending(out <-chan apOutcome) bool {
+	select {
+	case <-out:
+		return false
+	default:
+		return true
+	}
 }
 
 func apTaskItem(t *testing.T, app *flowharness.App, title string) approvals.Item {
@@ -76,17 +108,6 @@ func apListed(t *testing.T, app *flowharness.App, id string) bool {
 	return false
 }
 
-func apResult(t *testing.T, app *flowharness.App, tool string, n int) map[string]any {
-	t.Helper()
-	name := "mcp-" + tool + "-" + strconv.Itoa(n) + ".json"
-	var out map[string]any
-	testx.WaitUntil(t, waitFor, func() bool {
-		raw, err := os.ReadFile(filepath.Join(app.FakeDir, name))
-		return err == nil && json.Unmarshal(raw, &out) == nil
-	})
-	return out
-}
-
 func cwdSet(v any) bool {
 	switch x := v.(type) {
 	case map[string]any:
@@ -120,11 +141,8 @@ func apAnswer(t *testing.T, p *phone, ids []string, approve bool) (reply, []appr
 
 func TestPhoneApprovals(t *testing.T) {
 	app := flowharness.New(t)
-	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"tasks": {{MCP: []fakeagent.MCPCall{
-		apTaskCall("API login"), apTaskCall("Denied one"), apTaskCall("Expired one"),
-	}, Name: "done"}}}})
 	for id, steps := range map[string]string{
-		"orch":   "  - id: plan\n    name: Plan\n    kind: agent\n    runs_on: once\n    timeout: 1m\n    prompt: plan the next pass\n",
+		"orch":   "  - id: plan\n    name: Plan\n    kind: manual\n",
 		"manual": "  - id: ship\n    name: Ship\n    kind: manual\n",
 	} {
 		entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: id + ".yaml", Yaml: "id: " + id + "\nname: Flow\nsteps:\n" + steps})
@@ -150,9 +168,7 @@ func TestPhoneApprovals(t *testing.T) {
 	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: orch.ID}); err != nil {
-		t.Fatal(err)
-	}
+	call1 := apSpawn(app, orch.ID, "API login")
 	taskItem := apTaskItem(t, app, "API login")
 
 	// Studio items (db query, git exec) stay on the desktop.
@@ -189,25 +205,18 @@ func TestPhoneApprovals(t *testing.T) {
 		t.Fatalf("approve = %d %s", r.Status, r.Body)
 	}
 	app.Contract(t, approvalsScenario, "http:POST /api/approvals/answer#approved", r.raw(t))
-	created := apResult(t, app, "create_task", 1)
-	if created["outcome"] != "created" || created["taskId"] == "" {
-		t.Fatalf("result 1 = %v, want created", created)
+	created := apWant(t, call1)
+	if created.Outcome != "created" || created.TaskID == "" {
+		t.Fatalf("result 1 = %+v, want created", created)
 	}
-	childID, _ := created["taskId"].(string)
+	childID := created.TaskID
 	// The board is read while the second call waits.
+	call2 := apSpawn(app, orch.ID, "Denied one")
 	denied := apTaskItem(t, app, "Denied one")
-	var b adewire.Board
-	testx.WaitUntil(t, waitFor, func() bool {
-		if b, err = app.W.AdeTask.Board(ctx); err != nil {
-			t.Fatal(err)
-		}
-		for _, tk := range b.Tasks {
-			if tk.ID == orch.ID {
-				return len(tk.Runs) == 1 && tk.Runs[0].Note == "waiting for task approval"
-			}
-		}
-		return false
-	})
+	b, err := app.W.AdeTask.Board(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var child *adewire.Task
 	var children int
 	for i, tk := range b.Tasks {
@@ -274,7 +283,7 @@ func TestPhoneApprovals(t *testing.T) {
 	if !apListed(t, app, denied.ID) {
 		t.Fatalf("refused answer removed %s", denied.ID)
 	}
-	if _, err := os.Stat(filepath.Join(app.FakeDir, "mcp-create_task-2.json")); err == nil {
+	if !apPending(call2) {
 		t.Fatal("refused answer unblocked the agent")
 	}
 	setAgent(true)
@@ -285,8 +294,8 @@ func TestPhoneApprovals(t *testing.T) {
 		t.Fatalf("deny = %d %s", r.Status, r.Body)
 	}
 	app.Contract(t, approvalsScenario, "http:POST /api/approvals/answer#denied", r.raw(t))
-	if got := apResult(t, app, "create_task", 2); got["outcome"] != "denied" || got["taskId"] != nil {
-		t.Fatalf("result 2 = %v, want denied", got)
+	if got := apWant(t, call2); got.Outcome != "denied" || got.TaskID != "" {
+		t.Fatalf("result 2 = %+v, want denied", got)
 	}
 	if b, err = app.W.AdeTask.Board(ctx); err != nil {
 		t.Fatal(err)
@@ -311,6 +320,7 @@ func TestPhoneApprovals(t *testing.T) {
 	app.Contract(t, approvalsScenario, "http:POST /api/approvals/answer#notPhoneKind", r.raw(t))
 
 	// An expired device token is refused; the first refusal clears its cookie.
+	call3 := apSpawn(app, orch.ID, "Expired one")
 	expired := apTaskItem(t, app, "Expired one")
 	q := newPhone(t, st.AppURL)
 	q.pair(app, "Bo's phone")
@@ -328,7 +338,7 @@ func TestPhoneApprovals(t *testing.T) {
 	if !apListed(t, app, expired.ID) {
 		t.Fatalf("expired answer removed %s", expired.ID)
 	}
-	if _, err := os.Stat(filepath.Join(app.FakeDir, "mcp-create_task-3.json")); err == nil {
+	if !apPending(call3) {
 		t.Fatal("expired answer unblocked the agent")
 	}
 }

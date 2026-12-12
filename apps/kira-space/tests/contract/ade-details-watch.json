@@ -67,7 +67,7 @@
       "origin": {
         "client": "",
         "cwd": "",
-        "source": "run",
+        "source": "step",
         "step": "",
         "task": "Fix login"
       },

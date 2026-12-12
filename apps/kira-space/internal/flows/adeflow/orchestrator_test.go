@@ -186,8 +186,11 @@ func childrenOf(t *testing.T, app *flowharness.App, parent string) []adewire.Tas
 
 func TestOrchestratorSpawn(t *testing.T) {
 	const brief = "Wire the login form to the API.\n\nHand back the endpoint list."
-	f := newORFixture(t, nil, []fakeagent.Action{{Name: "done"}},
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}}, []fakeagent.Action{{Name: "done"}},
 		flowharness.WithTaskRequestWait(3*time.Second))
+	// One finished pass gives the parent its workflow snapshot on the board.
+	f.startPass(t)
+	waitRun(t, f.app, f.orch.ID, "plan", "done")
 
 	first := f.spawn(createArgs("API login", "flow", brief, agentmcp.CreateTaskRepo{Repo: "api", Base: "main"}))
 	it := waitTaskItem(t, f.app)
