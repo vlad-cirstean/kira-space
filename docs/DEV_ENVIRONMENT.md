@@ -792,7 +792,7 @@ exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install 
 - Writes and terminals (P212 Part 2): a new pairing can change the backlog and move tasks between steps. Replying to
   agents and terminal attach need the pane's global "Let phones reply to agents and control their
   terminals" switch plus the phone's own Agent input switch, both off by default. To try an attach:
-  turn both on, start a task step session on the desktop, open Need You or Plan on the phone and tap
+  turn both on, start a task step session on the desktop, open a task on Plan on the phone and tap
   Terminal. The desktop pane shows "Controlling n terminal(s)"; the window shows an overlay with
   "Reconnect here". Needs an authenticated `claude`, see `docs/architecture/known-open-items.md`.
 - Terminal e2e has no Go server: `tests/mobile/terminal.spec.ts` scripts the socket with
