@@ -624,6 +624,7 @@ func Build(opts Options) (*Wired, error) {
 		mobileNow = time.Now
 	}
 	windowLaunches := &bridge.WindowLaunches{Emit: emitter, Window: w.Windows.MainKey}
+	w.AdeBoard.SetLaunchOpener(windowLaunches.OpenBackground)
 	w.Mobile = bridge.NewMobileAccessService(&bridge.MobileAccessService{
 		Deps: deps, Reader: w.AdeTask, Hub: mobileHub, Broker: mobileweb.NewBroker(mobileNow, w.Prompts), Assets: opts.MobileAssets,
 		AgentSessions: func() any { return w.Terminal.AgentSessions() },

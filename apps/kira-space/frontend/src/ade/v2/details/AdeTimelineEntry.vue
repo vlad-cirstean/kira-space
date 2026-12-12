@@ -37,6 +37,7 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   'workflow.pick': 'type-hierarchy',
   'status.set': 'tag',
   divergence: 'git-compare',
+  spawn: 'rocket',
   message: 'mail',
 };
 

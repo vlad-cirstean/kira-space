@@ -656,6 +656,7 @@ const (
 	EventStatusSet    = "status.set"
 	EventMessage      = "message"
 	EventDivergence   = "divergence"
+	EventSpawn        = "spawn"
 
 	DecisionAccept     = "accept"
 	DecisionSendBack   = "sendBack"
@@ -713,6 +714,18 @@ type TimelineEvent struct {
 	// divergence. FinishOf is the finish event id a decision or a forwarded message answers.
 	Decision string `json:"decision,omitempty"`
 	FinishOf string `json:"finishOf,omitempty"`
+	// Spawn is what a spawn event started.
+	Spawn *Spawned `json:"spawn,omitempty"`
+}
+
+// Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the
+// provider default.
+type Spawned struct {
+	Name     string `json:"name"`
+	Provider string `json:"provider"`
+	Model    string `json:"model,omitempty"`
+	Effort   string `json:"effort,omitempty"`
+	Worktree string `json:"worktree"`
 }
 
 // TimelineStep is one step of the rail, or one of its substeps; Mark is the

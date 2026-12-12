@@ -692,7 +692,8 @@ type TimelineEventKind =
   | 'workflow.pick'
   | 'status.set'
   | 'message'
-  | 'divergence';
+  | 'divergence'
+  | 'spawn';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
@@ -734,6 +735,16 @@ export interface TimelineEvent {
   decision?: StepDecision;
   /** The finish event id a decision or a forwarded message answers. */
   finishOf?: string;
+  /** What a spawn event started. */
+  spawn?: Spawned;
+}
+/** An agent the orchestrator started; model and effort are what it asked for. */
+export interface Spawned {
+  name: string;
+  provider: string;
+  model?: string;
+  effort?: string;
+  worktree: string;
 }
 /** A rail step or substep; closed counts the substeps that are done or skipped. */
 export interface TimelineStep {
@@ -1244,6 +1255,8 @@ export interface WindowOpenLaunchEvent {
   launch: Launch;
   taskId: string;
   branchId: string;
+  /** Kira started the agent: open its terminal and keep the selection. */
+  background?: boolean;
 }
 
 export interface CreateTaskArgs {

@@ -33,6 +33,7 @@ type eventData struct {
 	Text     string                  `json:"text,omitempty"`
 	Decision string                  `json:"decision,omitempty"`
 	FinishOf string                  `json:"finishOf,omitempty"`
+	Spawn    *adewire.Spawned        `json:"spawn,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -69,7 +70,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Actor: adewire.TimelineActor{Role: e.ActorRole, SessionID: e.ActorSession, Name: e.ActorName},
 		Steps: d.Steps, Step: d.Step, From: d.From, To: d.To, Outcome: d.Outcome, Reason: d.Reason,
 		Workflow: d.Workflow, Status: d.Status, Text: d.Text, DeliveredAt: e.DeliveredAt,
-		Decision: d.Decision, FinishOf: d.FinishOf,
+		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 	}
 }
 

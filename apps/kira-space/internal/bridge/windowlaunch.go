@@ -18,6 +18,9 @@ type WindowOpenLaunchEvent struct {
 	Launch   adewire.Launch `json:"launch"`
 	TaskID   string         `json:"taskId"`
 	BranchID string         `json:"branchId"`
+	// Background opens the terminal without selecting its session: Kira started the agent, the user
+	// did not ask to look at it.
+	Background bool `json:"background,omitempty"`
 }
 
 // WindowLaunches pairs a phone-started launch with the desktop window opening its terminal.
@@ -34,6 +37,16 @@ type WindowLaunches struct {
 
 // Open sends a launch to a window and waits; a non-empty ack is its failure text.
 func (m *WindowLaunches) Open(ctx context.Context, launch adewire.Launch, taskID, branchID string) error {
+	return m.open(ctx, launch, taskID, branchID, false)
+}
+
+// OpenBackground is Open for a launch Kira started on its own: the window opens the terminal and
+// keeps its selection.
+func (m *WindowLaunches) OpenBackground(ctx context.Context, launch adewire.Launch, taskID, branchID string) error {
+	return m.open(ctx, launch, taskID, branchID, true)
+}
+
+func (m *WindowLaunches) open(ctx context.Context, launch adewire.Launch, taskID, branchID string, background bool) error {
 	key, ok := m.Window()
 	if !ok {
 		return ipcerr.T(ipcerr.CodeUnavailable, "backend.space.windowLaunch.noWindow.body", nil)
@@ -51,7 +64,7 @@ func (m *WindowLaunches) Open(ctx context.Context, launch adewire.Launch, taskID
 		m.mu.Unlock()
 	}()
 
-	m.Emit.EmitTo(key, ChannelMobileOpenLaunch, WindowOpenLaunchEvent{Launch: launch, TaskID: taskID, BranchID: branchID})
+	m.Emit.EmitTo(key, ChannelMobileOpenLaunch, WindowOpenLaunchEvent{Launch: launch, TaskID: taskID, BranchID: branchID, Background: background})
 	wait := m.Timeout
 	if wait == 0 {
 		wait = launchAckTimeout

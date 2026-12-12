@@ -421,6 +421,9 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		pa.RecordID = ids.NewID()
 	}
 	grant := agentmcp.Grant{RunID: runID, TaskID: tc.task.ID, SessionID: cmpNonEmpty(pa.Resume, pa.RecordID), Space: true, Role: roleOf(runID), Spawn: runID == "" && tc.task.ParentID == "", Agent: agent}
+	if pa.Name != "" { // a spawned agent has the step powers only
+		grant.Role, grant.Spawn = agentmcp.RoleStep, false
+	}
 	var dbPort int
 	grant.RunnerPort, dbPort, err = b.runnerPortsOf(ctx, tc.task.ID, agent.ID())
 	if err != nil {

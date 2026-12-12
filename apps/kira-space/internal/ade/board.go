@@ -172,6 +172,9 @@ type TaskBoardDeps struct {
 // TaskBoard is the v2 engine: one gitsession.Conn, per-repo write mutexes and fact caches.
 type TaskBoard struct {
 	deps TaskBoardDeps
+	// opener opens a backend-started launch in a window; set once wiring has a window seam.
+	opener   LaunchOpener
+	openerMu sync.Mutex
 	// sessionOps holds each live headless session's op until its outcome lands.
 	sessionOps sessionOps
 	conn       *gitsession.Conn

@@ -79,6 +79,9 @@ var stateActions = []stateAction{
 	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", true, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},
 	{"status.set", []stateField{{"status", true, kindString}, {"reason", false, kindString}}, `"status": "In review"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
 	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
+	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
+		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
+		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, orchestratorOnly},
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}, {"conflictedFiles", false, kindList}, {"lastGitError", false, kindString}, {"tried", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
@@ -376,6 +379,8 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 		return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: fmt.Sprintf("Base of %s is %s.", res.Branch, res.Base)}, "")
 	case "worktree.add", "branch.switch", "branch.rename":
 		return s.stateGitBookkeeping(ctx, call, d)
+	case "agent.spawn":
+		return s.stateAgentSpawn(ctx, call, d)
 	case "review.reply":
 		return oneOut(s.reviewState(g, d), "")
 	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
@@ -428,6 +433,28 @@ func gitStateText(action string, r GitStateResult) string {
 		return fmt.Sprintf("Worktree %s is on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
 	}
 	return fmt.Sprintf("Branch is now %s in %s.", r.Branch, r.Repo)
+}
+
+// stateAgentSpawn runs agent.spawn: Kira starts the session, so host, Docker and sandbox stay
+// its own.
+func (s *Server) stateAgentSpawn(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	name := d.str("name")
+	prompt := d.raw("prompt")
+	if strings.TrimSpace(prompt) == "" || len(prompt) > MaxHandoverBytes {
+		return oneOut(invalidItem(d.action, "prompt needs 1 to 16384 bytes."), "")
+	}
+	res, err := s.space.SpawnAgent(ctx, call, SpawnAgentArgs{
+		Name: name, Prompt: prompt, Repo: d.str("repo"), Worktree: d.str("worktree"),
+		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"),
+	})
+	if err != nil {
+		return oneOut(stateFail(d.action, name, err), "")
+	}
+	msg := fmt.Sprintf("Started %s (%s) in %s.", res.Name, strings.TrimSpace(res.Provider+" "+res.Model+" "+res.Effort), res.Worktree)
+	if res.Note != "" {
+		msg += " " + res.Note
+	}
+	return oneOut(Item{ID: res.Name, Status: StatusDone, Message: msg}, "Reach it with message.send {to: \""+res.Name+"\", text}.")
 }
 
 func (s *Server) stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {

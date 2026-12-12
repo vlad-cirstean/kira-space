@@ -30,7 +30,7 @@ func (b *TaskBoard) OnCompact(recordID string) string {
 // the stop through. The orchestrator and sessions of a task with no step list are never gated.
 func (b *TaskBoard) OnStop(recordID string) string {
 	rec, err := b.deps.Sessions.Get(recordID)
-	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || rec.Purpose != "" || rec.StepID == "" || rec.TaskID == "" {
+	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || rec.Purpose != "" || (rec.StepID == "" && rec.Name == "") || rec.TaskID == "" {
 		return ""
 	}
 	v, err := b.timelineOf(rec.TaskID)
@@ -51,14 +51,15 @@ func (b *TaskBoard) OnStop(recordID string) string {
 // gateText is the reminder of an open step: its goal, its playbook phase and open substeps, and
 // where its handover goes.
 func (b *TaskBoard) gateText(rec model.AdeSession, v timelineView, own string) string {
-	vars := llmprompts.StopGateVars{Step: own, Steps: FormatStep(v.steps, own), Draft: draftRel(rec.StepID, "")}
+	stepKey := cmpNonEmpty(rec.StepID, rec.Name)
+	vars := llmprompts.StopGateVars{Step: own, Steps: FormatStep(v.steps, own), Draft: draftRel(stepKey, "")}
 	for _, s := range v.steps {
 		if s.Name == own {
 			vars.Goal = s.Goal
 		}
 	}
 	if tc, err := b.loadTaskCtx(rec.TaskID); err == nil {
-		vars.Draft = draftRel(rec.StepID, tc.draftTargetOf(rec.StepID, rec.BranchID).Slug)
+		vars.Draft = draftRel(stepKey, tc.draftTargetOf(rec.StepID, rec.BranchID).Slug)
 	}
 	if pb, ok := b.pickedPlaybook(v.picked); ok {
 		if ph, ok := pb.Phase(own); ok {

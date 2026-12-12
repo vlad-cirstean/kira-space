@@ -385,8 +385,26 @@ func (b *TaskBoard) finishName(call agentmcp.SpaceCall, name string) (string, er
 // current one; "" when the task has none yet.
 func (b *TaskBoard) ownStep(call agentmcp.SpaceCall, v timelineView) string {
 	own := v.current
+	if call.SessionID != "" {
+		if rec, err := b.deps.Sessions.Get(call.SessionID); err == nil && rec != nil && rec.Name != "" {
+			if named := railStepNamed(v, rec.Name); named != "" {
+				return named
+			}
+		}
+	}
 	if tc, err := b.loadTaskCtx(call.TaskID); err == nil {
 		own = cmpNonEmpty(stepName(tc, cmpNonEmpty(call.StepID, b.currentStepID(tc))), own)
 	}
 	return own
+}
+
+// railStepNamed is the rail step a spawned agent's name spells, "" for none: case folded, spaces as
+// dashes.
+func railStepNamed(v timelineView, name string) string {
+	for _, s := range v.steps {
+		if strings.EqualFold(strings.ReplaceAll(s.Name, " ", "-"), name) {
+			return s.Name
+		}
+	}
+	return ""
 }

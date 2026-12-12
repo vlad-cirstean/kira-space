@@ -21,7 +21,7 @@ var adeSessionsSelectColumns = []string{
 	kiraschema.AdeSessions.TerminalID, kiraschema.AdeSessions.StartedAt, kiraschema.AdeSessions.LastActiveAt,
 	kiraschema.AdeSessions.Mode, kiraschema.AdeSessions.TaskID, kiraschema.AdeSessions.BranchID, kiraschema.AdeSessions.StepID,
 	kiraschema.AdeSessions.RunID, kiraschema.AdeSessions.Resumes, kiraschema.AdeSessions.Purpose, kiraschema.AdeSessions.Provider,
-	kiraschema.AdeSessions.UnseenAt,
+	kiraschema.AdeSessions.UnseenAt, kiraschema.AdeSessions.Name,
 }
 
 func (r *AdeSessionsRepo) selectSessions() *sqlbuilder.SelectBuilder {
@@ -42,7 +42,7 @@ func scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error) {
 	dest := append([]any{
 		&rec.ID, &rec.AgentSessionID, &rec.Cwd,
 		&rec.State, &terminalID, &rec.StartedAt, &rec.LastActiveAt,
-		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.StepID, &rec.RunID, &rec.Resumes, &rec.Purpose, &rec.Provider, &rec.UnseenAt,
+		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.StepID, &rec.RunID, &rec.Resumes, &rec.Purpose, &rec.Provider, &rec.UnseenAt, &rec.Name,
 	}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return model.AdeSession{}, err
@@ -132,9 +132,9 @@ func (r *AdeSessionsRepo) ListRunning(taskID string) ([]model.AdeSession, error)
 func (r *AdeSessionsRepo) insertSession(rec model.AdeSession) *sqlbuilder.InsertBuilder {
 	c := kiraschema.AdeSessions
 	return r.Dialect.InsertInto(c.Table).Cols(c.ID, c.Mode, c.TaskID, c.BranchID, c.StepID, c.RunID, c.Resumes, c.Purpose,
-		c.AgentSessionID, c.Cwd, c.State, c.TerminalID, c.StartedAt, c.LastActiveAt, c.Provider).
+		c.AgentSessionID, c.Cwd, c.State, c.TerminalID, c.StartedAt, c.LastActiveAt, c.Provider, c.Name).
 		Values(rec.ID, rec.Mode, rec.TaskID, rec.BranchID, rec.StepID, rec.RunID, rec.Resumes, rec.Purpose,
-			rec.AgentSessionID, rec.Cwd, rec.State, nullableString(rec.TerminalID), rec.StartedAt, rec.LastActiveAt, rec.Provider)
+			rec.AgentSessionID, rec.Cwd, rec.State, nullableString(rec.TerminalID), rec.StartedAt, rec.LastActiveAt, rec.Provider, rec.Name)
 }
 
 // InsertHeadless writes a headless task session row (no terminal).

@@ -10147,6 +10147,9 @@
           "messageFinish": {
             "label": "Finish forwarded to {to}: {text}"
           },
+          "spawn": {
+            "label": "Spawned {name} ({agent})"
+          },
           "statusSet": {
             "label": "Status set to {status}"
           },

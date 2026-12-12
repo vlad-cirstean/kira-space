@@ -9,11 +9,13 @@ export function installWindowLaunch(): () => void {
     let failure = '';
     try {
       await useLaunchOpener().open(event.launch);
-      useAdeBoardUiStore().openSession({
-        taskId: event.taskId,
-        branchId: event.branchId,
-        sessionId: event.launch.sessionId,
-      });
+      if (!event.background) {
+        useAdeBoardUiStore().openSession({
+          taskId: event.taskId,
+          branchId: event.branchId,
+          sessionId: event.launch.sessionId,
+        });
+      }
     } catch (err) {
       failure = errorText(err);
     }

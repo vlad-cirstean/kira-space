@@ -164,6 +164,11 @@ func (f *fakeSpace) RenameBranch(_ context.Context, call SpaceCall, args RenameB
 	return GitStateResult{Repo: "api", Branch: args.Name}, nil
 }
 
+func (f *fakeSpace) SpawnAgent(_ context.Context, call SpaceCall, args SpawnAgentArgs) (SpawnAgentResult, error) {
+	f.rec("spawn|" + call.TaskID + "|" + args.Name + "|" + args.Model + "|" + args.Effort)
+	return SpawnAgentResult{Name: args.Name, Provider: "claude", Model: args.Model, Effort: args.Effort, Worktree: "/wt/1"}, nil
+}
+
 func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {
 	f.rec("remove|" + call.TaskID + "|" + args.Repo + "/" + args.Branch + "|" + args.Worktree)
 	switch args.Repo {
@@ -436,8 +441,8 @@ func TestToolSchemaBudget(t *testing.T) {
 	}{
 		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 475},
 		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 475},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 990},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 609},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 1031},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 650},
 		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 335},
 		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 509},
 	} {

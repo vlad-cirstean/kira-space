@@ -89,6 +89,8 @@ type pendingIntent struct {
 	CreatedAt                         time.Time
 	TaskID, BranchID, StepID, Resumes string
 	Purpose                           string
+	// Name is the spawned agent's name.
+	Name string
 	// Provider is the id of the provider that composed Command.
 	Provider string
 	// ConfigFile is the Kira-written provider config the listener extends in place; "" for none.
@@ -134,6 +136,9 @@ type PrepareArgs struct {
 	DisallowedTools []string
 	// ContextFile is the caller's resolved agent context path; "" means look it up.
 	ContextFile string
+	// Name, Model and Effort describe a spawned agent: its name on the task, and the model and
+	// effort it asked for ("" is the provider default).
+	Name, Model, Effort string
 }
 
 // PrepareResult is Prepare's return: SessionID is the agent session id, stable across Compose but
@@ -416,7 +421,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		AddDirs: args.AddDirs, MCPConfig: args.MCPConfig, AllowedTools: args.AllowedTools,
 		Stage: stageValues(args.Settings, agent), ContextFile: contextFile, App: args.App,
 		Hermetic: args.Hermetic, IsolationDir: args.IsolationDir,
-		Sandbox: args.Sandbox, DisallowedTools: args.DisallowedTools,
+		Sandbox: args.Sandbox, DisallowedTools: args.DisallowedTools, Model: args.Model, Effort: args.Effort,
 	})
 	launch.Env = append(launch.Env, args.Env...)
 	command, agentSessionID := launch.Command, launch.SessionID
@@ -425,7 +430,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	intent := pendingIntent{
 		RecordID: recordID, AgentSessionID: agentSessionID, Env: launch.Env, ConfigFile: launch.ConfigFile, AddDirs: launch.AddDirs, Cwd: cwd, Command: command, Message: args.Message,
 		Resume: args.Resume != "", CreatedAt: now,
-		TaskID: args.TaskID, BranchID: args.BranchID, StepID: args.StepID, Resumes: args.Resumes, Purpose: args.Purpose,
+		TaskID: args.TaskID, BranchID: args.BranchID, StepID: args.StepID, Resumes: args.Resumes, Purpose: args.Purpose, Name: args.Name,
 		Provider: agent.ID(), Op: args.Op,
 	}
 
@@ -739,7 +744,7 @@ func (t *Tracker) recordLaunch(intent pendingIntent, terminalID string, now time
 		State: model.AdeSessionStateRunning, TerminalID: terminalID,
 		StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
 		Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
-		StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider,
+		StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider, Name: intent.Name,
 	}
 	if err := t.deps.Store.InsertTUI(rec); err != nil {
 		return fmt.Errorf("ade: compose: %w", err)

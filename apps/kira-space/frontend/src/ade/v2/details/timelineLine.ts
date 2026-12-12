@@ -48,6 +48,11 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
       return t('space.ade.timeline.kind.statusSet.label', {
         status: statusName?.(e.status ?? '') ?? e.status ?? '',
       });
+    case 'spawn':
+      return t('space.ade.timeline.kind.spawn.label', {
+        name: e.spawn?.name ?? '',
+        agent: [e.spawn?.provider, e.spawn?.model, e.spawn?.effort].filter(Boolean).join(' '),
+      });
     case 'divergence':
       return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':

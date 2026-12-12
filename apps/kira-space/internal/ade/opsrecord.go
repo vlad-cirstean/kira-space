@@ -17,6 +17,7 @@ const (
 	opTakeOver    = "takeOver"
 	opRestart     = "restart"
 	opManual      = "manual"
+	opSpawn       = "spawn"
 	opReviewAgent = "reviewAgent"
 	opRun         = "run"
 	opResume      = "resume"
