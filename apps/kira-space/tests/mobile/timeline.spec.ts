@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
+import { ACTIVITY, ACTIVITY_LABEL, MAIN } from '../support/taskLayout';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import { openTaskByRoute } from './support/taskRoute';
 
 // Contract ade-timeline; backend half: flows/adeflow TestTaskTimeline. The phone shows the same
-// rail as the desktop, vertical, on top; the events follow the notes and share the Details
+// rail as the desktop, vertical, on top; the events follow the notes and share the Activity
 // Timeline toggle state.
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -26,7 +27,7 @@ test.beforeEach(async ({ server, app }) => {
   await app();
 });
 
-test('contract: the task screen lists the steps in order, below the header, events after notes', async ({
+test('contract: the task screen shows Main sections, then Activity with notes before events', async ({
   page,
   server,
 }) => {
@@ -40,9 +41,21 @@ test('contract: the task screen lists the steps in order, below the header, even
   const rail = await page.locator(t('ade-task-steps')).boundingBox();
   const head = await page.locator(t('task-head')).boundingBox();
   expect(rail && head && rail.y > head.y).toBe(true);
-  const events = await page.locator(t('task-timeline')).boundingBox();
-  const notes = await page.locator(t('task-notes')).boundingBox();
-  expect(events && notes && events.y > notes.y).toBe(true);
+  await expect(page.locator(t('task-activity-title'))).toHaveText(ACTIVITY_LABEL);
+  const activity = await page.locator(t('task-activity')).boundingBox();
+  for (const id of MAIN.phone) {
+    const box = page.locator(t(id));
+    if ((await box.count()) === 0) continue;
+    const main = await box.boundingBox();
+    expect(main && activity && main.y < activity.y).toBe(true);
+  }
+  const tops: number[] = [];
+  for (const id of ACTIVITY.phone) {
+    const box = page.locator(`${t('task-activity')} ${t(id)}`);
+    await expect(box).toBeVisible();
+    tops.push((await box.boundingBox())?.y ?? -1);
+  }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
 });
 
 test('contract: the task screen nests substeps and shows the total', async ({ page, server }) => {

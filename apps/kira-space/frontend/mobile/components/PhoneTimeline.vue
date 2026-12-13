@@ -8,8 +8,8 @@ import { t } from '@theme/i18n';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
 
-// Read-only task events newest first as plain text, closed until opened: the phone's Details list.
-// Same toggle state as the desktop Details Timeline toggle.
+// Read-only task events newest first as plain text, closed until opened: the phone's Activity list.
+// Same toggle state as the desktop Activity Timeline toggle.
 const props = defineProps<{ taskId: string }>();
 const query = useTaskTimeline(() => props.taskId);
 const data = computed(() => query.data.value);
