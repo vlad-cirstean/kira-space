@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // replyText joins the assistant text of a session's transcript under the temp home.
@@ -85,7 +86,12 @@ func TestHermeticSession(t *testing.T) {
 				t.Fatalf("Send: %v", err)
 			}
 			f.waitTurns(t, mark, launch.TerminalID, 1)
-			result := replyText(t, f.Home, f.session(t, launch.SessionID).AgentSessionID)
+			// The Stop hook can fire before the transcript line lands.
+			var result string
+			testx.WaitUntil(t, 15*time.Second, func() bool {
+				result = replyText(t, f.Home, f.session(t, launch.SessionID).AgentSessionID)
+				return strings.TrimSpace(result) != ""
+			})
 			_, hookRan := os.Stat(hookMarker)
 			seen := strings.Contains(result, userMark)
 			if hermetic {
