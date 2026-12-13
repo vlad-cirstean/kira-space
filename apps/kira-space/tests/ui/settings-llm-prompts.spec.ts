@@ -102,7 +102,7 @@ test('lists this app’s prompts; an unedited prompt has no badge', async ({ rel
 
   await expect(window.locator('[data-testid="llm-prompt-row"]')).toHaveCount(3);
   await expect(promptRow(window, gate.id)).toContainText('Studio MCP instructions');
-  await expect(promptRow(window, editID)).toContainText('Send back message');
+  await expect(promptRow(window, editID)).toContainText('Step sent back message');
   await expect(promptRow(window, finishStep.id)).toContainText('finish_step');
   await expect(promptBadges(window, gate.id)).toHaveCount(0);
   await expect(
