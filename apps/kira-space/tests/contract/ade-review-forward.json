@@ -13,7 +13,7 @@
     "at": "<masked>",
     "comments": [
       {
-        "anchor": "stale",
+        "anchor": "exact",
         "anchorSha": "<masked>",
         "body": "already handled",
         "createdAt": 0,
