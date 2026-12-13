@@ -19,7 +19,7 @@ WHERE substr(s.name, 1, 20) <> COALESCE(
 
 CREATE TABLE ade_tasks_new (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  kind TEXT NOT NULL CHECK (kind IN ('task', 'review', 'parked', 'orchestrator')),
+  kind TEXT NOT NULL CHECK (kind IN ('task', 'review', 'parked')),
   color INTEGER NOT NULL CHECK (color BETWEEN 0 AND 19),
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
   archived_at INTEGER CHECK (archived_at IS NULL OR archived_at >= 0),
