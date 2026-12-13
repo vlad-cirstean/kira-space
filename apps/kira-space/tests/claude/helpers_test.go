@@ -435,6 +435,10 @@ type agentEvent struct {
 	SessionID  string `json:"sessionId"`
 	Cwd        string `json:"cwd"`
 	Source     string `json:"source"`
+	ToolName   string `json:"toolName"`
+	// NotificationType and Message are set on a Notification.
+	NotificationType string `json:"notificationType"`
+	Message          string `json:"message"`
 }
 
 func (a *realApp) agentEvents(t *testing.T, mark int, terminalID string) []agentEvent {

@@ -3,6 +3,7 @@ package claude
 import (
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,6 +20,9 @@ type adeFixture struct {
 	repo   *flowharness.Repo
 	bare   *flowharness.Bare
 	repoID string
+
+	dialogMu sync.Mutex
+	dialogs  []trialDialog
 }
 
 func newAdeFixture(t *testing.T, files map[string]string) *adeFixture {
