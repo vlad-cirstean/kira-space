@@ -32,7 +32,7 @@ export const router = createRouter({
         {
           path: 'activity',
           component: ActivityScreen,
-          meta: { titleKey: 'mobile.tabs.activity.label' },
+          meta: { titleKey: 'common.activity.label' },
         },
         {
           path: 'task/:taskId',

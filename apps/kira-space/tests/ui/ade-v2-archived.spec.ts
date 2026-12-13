@@ -132,13 +132,13 @@ test('an archived task opens on Details, read-only', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-status'))).toHaveText('new');
   await expect(page.locator(t('ade-panel-facts'))).not.toBeEmpty();
   await expect(page.locator(t('ade-panel-tab-main'))).toHaveCount(0);
-  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
-  const links = page.locator(`${t('ade-details-tab')} ${t('ade-links-row')}`);
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
+  const links = page.locator(`${t('ade-activity-tab')} ${t('ade-links-row')}`);
   await expect(links.filter({ hasText: 'KIRA-12' })).toHaveCount(1);
   await expect(links.filter({ hasText: 'api!9' })).toHaveCount(1);
-  const body = page.locator(`${t('ade-details-tab')} ${t('ade-handover-body')}`);
+  const body = page.locator(`${t('ade-activity-tab')} ${t('ade-handover-body')}`);
   await expect(body).toContainText('remember the cache');
-  await expect(page.locator(`${t('ade-details-tab')} [contenteditable]`)).toHaveCount(0);
+  await expect(page.locator(`${t('ade-activity-tab')} [contenteditable]`)).toHaveCount(0);
   await expect(page.locator(t('ade-notes-toolbar-btn'))).toHaveCount(0);
   await expect(page.locator(t('ade-panel-files'))).toHaveCount(0);
   await expect(page.locator(t('ade-panel-more'))).toHaveCount(0);
@@ -185,7 +185,7 @@ test('a Plan history item opens the same full panel beside the Plan', async ({ r
   await expect(page.locator(t('ade-plan'))).toBeVisible();
   await expect(page.locator(t('ade-panel-title'))).toHaveText('Fix login');
   await expect(page.locator(t('ade-archived-restore'))).toBeVisible();
-  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 });
 
 async function openArchivedSessions(page: Page): Promise<void> {

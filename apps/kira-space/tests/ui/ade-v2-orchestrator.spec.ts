@@ -57,9 +57,9 @@ const boardSnapshot = (board = orchestratorBoard()): ControlSnapshot => ({
   response: board,
 });
 
-async function openDetails(page: Page, taskId: string): Promise<void> {
+async function openActivity(page: Page, taskId: string): Promise<void> {
   await openTask(page, taskId);
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
@@ -155,7 +155,7 @@ test('parent chain renders child handover with link', async ({ relaunch }) => {
     boardSnapshot(),
     { channel: IPC.adeTaskHandovers, response: { handovers } },
   ]);
-  await openDetails(page, ORCH);
+  await openActivity(page, ORCH);
   const rows = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}[data-source="child"]`);
   await expect(rows).toHaveCount(2);
   await expect(rows.locator(t('ade-handover-edit'))).toHaveCount(0);

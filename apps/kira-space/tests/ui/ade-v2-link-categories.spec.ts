@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openActivity, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { linkSnapshots, row, section } from './support/links';
 
@@ -52,7 +52,7 @@ async function open(relaunch: Parameters<typeof openPlan>[0]) {
     relaunch,
     linkSnapshots({ jira: taskJira }, artifacts as never),
   );
-  await openDetails(page);
+  await openActivity(page);
   return page;
 }
 
@@ -105,7 +105,7 @@ const columnsAt = async (relaunch: Parameters<typeof openPlan>[0], width: number
     (options) => relaunch({ ...options, viewport: { width, height: 1000 } }),
     linkSnapshots({ jira: taskJira }, artifacts as never),
   );
-  await openDetails(page);
+  await openActivity(page);
   return columnsOf(page);
 };
 
@@ -132,7 +132,7 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
     (options) => relaunch({ ...options, viewport: { width: 1500, height: 1000 } }),
     linkSnapshots({ jira: taskJira }, [...prs, ...others] as never),
   );
-  await openDetails(page);
+  await openActivity(page);
   await expect(section(page, 'changeRequest').locator(t('ade-links-row'))).toHaveCount(10);
   const prBoxes = section(page, 'changeRequest').locator(t('ade-links-box'));
   await expect(prBoxes).toHaveCount(2);

@@ -3149,6 +3149,9 @@
         "label": "Take over"
       }
     },
+    "activity": {
+      "label": "Activity"
+    },
     "added": {
       "status": "Added"
     },
@@ -6937,7 +6940,6 @@
     },
     "tabs": {
       "activity": {
-        "label": "Activity",
         "runAlert": {
           "label": "A script run needs you"
         }

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openDetails, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
+import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -80,7 +80,7 @@ test('contract: a request is a message to the orchestrator, queued until it take
       for (const e of tl.events) if (e.request) e.deliveredAt = 0;
     }),
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await showDetailsTimeline(page);
   const requests = entries(page, 'message').filter({
     hasText: 'Kira asked the orchestrator to rebase feat/a',
@@ -96,7 +96,7 @@ test('contract: each restart of a crashed orchestrator is logged, then the task 
   const { window: page } = await openPlan(relaunch, [timeline('Timeline#restarts')]);
   await openTask(page, TASK);
   await expect(page.locator(t('ade-needs-you'))).toBeVisible();
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await showDetailsTimeline(page);
   await expect(entries(page, 'restart')).toHaveCount(
     fx.events.filter((e) => e.kind === 'restart').length,
@@ -106,7 +106,7 @@ test('contract: each restart of a crashed orchestrator is logged, then the task 
 
 test('contract: a spawned agent shows its name, model and effort', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [timeline('Timeline#spawn')]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await showDetailsTimeline(page);
   const spawn = entries(page, 'spawn');
   await expect(spawn).toHaveCount(1);

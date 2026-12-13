@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openActivity, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -37,7 +37,7 @@ test('contract: Details shows the stored and notes links before the host answere
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: cold() },
   ]);
-  await openDetails(page);
+  await openActivity(page);
   await expect(row(page, 'Runbook')).toBeVisible();
   await expect(row(page, 'https://notes.example/design')).toBeVisible();
   await expect(section(page, 'changeRequest')).toHaveCount(0);
@@ -64,19 +64,19 @@ test('returning to Details keeps the links and restats the disk once', async ({ 
     { channel: IPC.adeTaskArtifacts, response: warm() },
     { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
-  await openDetails(page);
+  await openActivity(page);
   await expect(row(page, 'Fix login')).toBeVisible();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(1);
   const artifacts = calls(control, IPC.adeTaskArtifacts).length;
 
   await page.locator(t('ade-panel-tab-main')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
-  await expect(page.locator(t('ade-details-tab'))).toBeHidden();
+  await expect(page.locator(t('ade-activity-tab'))).toBeHidden();
   await page.waitForTimeout(500);
   expect(calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(1);
 
-  await page.locator(t('ade-panel-tab-details')).click();
-  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
+  await page.locator(t('ade-panel-tab-activity')).click();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
   await expect(page.locator(t('ade-links-skeleton'))).toHaveCount(0);
   await expect(row(page, 'Fix login')).toBeVisible();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(2);

@@ -44,7 +44,7 @@ test('ade bound calls per action', async ({ relaunch }) => {
   report('taskSwitch back T_cart->T_alerts', since(n));
 
   n = at();
-  await page.locator('[data-testid="ade-panel-tab-details"]').click();
+  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await page.waitForTimeout(500);
-  report('panelTab details', since(n));
+  report('panelTab activity', since(n));
 });

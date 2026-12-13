@@ -48,7 +48,7 @@ test('contract: the Details tab lists every link with kind and status', async ({
   const res = withIds(recorded('AdeTaskService.Artifacts'));
   const { window: page, control } = await openPlan(relaunch, [snapshot(res)]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskArtifacts)[0]?.args).toEqual({ taskId: 'T_alerts' });
 
@@ -82,7 +82,7 @@ test('contract: submitting a link line sends AddLink with the text as typed', as
     snapshot(withIds(recorded('AdeTaskService.Artifacts'))),
   ]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await addLine(page, sent.text);
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ ...sent, taskId: 'T_alerts' });
@@ -97,7 +97,7 @@ test('contract: remove on a stored row sends RemoveArtifact; detected rows have 
   const res = withIds(recorded('AdeTaskService.Artifacts'));
   const { window: page, control } = await openPlan(relaunch, [snapshot(res)]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   const doc = await openCard(page, 'Design notes');
   await doc.locator(t('ade-links-card-remove')).click();
   await expect.poll(() => calls(control, IPC.adeTaskRemoveArtifact)).toHaveLength(1);
@@ -112,7 +112,7 @@ test('contract: a failed source shows a warning above the list', async ({ relaun
   expect(res.gaps).toHaveLength(1);
   const { window: page } = await openPlan(relaunch, [snapshot(res)]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   const gaps = page.locator(t('ade-links-gap'));
   await expect(gaps).toHaveCount(1);
   const host = res.gaps[0];
@@ -130,7 +130,7 @@ test('an empty task shows the hint', async ({ relaunch }) => {
     { channel: IPC.adeTaskBoard, response: bare },
   ]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-links-empty')).first()).toBeVisible();
 });
 
@@ -142,7 +142,7 @@ test('an archived task shows the links read-only', async ({ relaunch }) => {
   ]);
   await page.locator(t('ade-archived-find')).click();
   await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-links-row'))).not.toHaveCount(0);
   await expect(page.locator(t('ade-links-add'))).toHaveCount(0);
   const card = await openCard(page, 'Runbook');

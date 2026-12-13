@@ -130,7 +130,7 @@ test('the branch panel and the task link use the host words', async ({ relaunch 
     },
   ]);
   await page.locator(`${t('ade-card')}[data-task-id="T_auth"] ${t('ade-card-head')}`).click();
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(
     page.locator(`${t('ade-links-row')}[data-origin="host"] ${t('ade-links-row-primary')}`),
   ).toHaveText('web-app!7');

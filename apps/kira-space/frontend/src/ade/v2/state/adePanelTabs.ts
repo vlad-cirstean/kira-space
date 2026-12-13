@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-export type TaskPanelTab = 'main' | 'details' | 'sessions';
+export type TaskPanelTab = 'main' | 'activity' | 'sessions';
 
 // In memory only; entries of tasks and branches that left the board are pruned.
 export const useAdePanelTabsStore = defineStore('adePanelTabs', () => {

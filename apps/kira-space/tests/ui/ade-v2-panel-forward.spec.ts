@@ -53,7 +53,7 @@ test('contract: the bar names the step, lists each change and previews the exact
   await expect(bar.locator(t('ade-panel-forward-preview'))).toBeHidden();
   await bar.locator(t('ade-panel-forward-toggle')).click();
   await expect(bar.locator(t('ade-panel-forward-preview'))).toHaveText(fx.preview);
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(bar).toBeVisible();
 });
 

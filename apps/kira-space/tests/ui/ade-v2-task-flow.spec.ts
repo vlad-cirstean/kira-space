@@ -108,7 +108,7 @@ test('a branch panel has Details and Sessions tabs only', async ({ relaunch }) =
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_auth');
   await page.locator('[data-testid="ade-task-branch"][data-branch-id="b_auth"]').click();
-  await expect(page.locator(t('ade-panel-tab-details'))).toBeVisible();
+  await expect(page.locator(t('ade-panel-tab-activity'))).toBeVisible();
   await expect(page.locator(t('ade-panel-tab-sessions'))).toBeVisible();
   await expect(page.locator(t('ade-panel-tab-changes'))).toHaveCount(0);
 });

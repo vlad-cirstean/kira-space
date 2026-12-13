@@ -283,7 +283,7 @@ test('exec review: refusals in the audit trail', async ({ relaunch, consoleError
   await win
     .locator(`${t('ade-card')}[data-task-id="${STORY.taskId}"] ${t('ade-card-head')}`)
     .click();
-  await win.locator(t('ade-panel-tab-details')).click();
+  await win.locator(t('ade-panel-tab-activity')).click();
   await expect(win.locator(t('ade-details-dbaudit-entry'))).toHaveCount(REFUSALS.length);
   for (const [i, r] of REFUSALS.entries()) {
     await captureCrop(win, {

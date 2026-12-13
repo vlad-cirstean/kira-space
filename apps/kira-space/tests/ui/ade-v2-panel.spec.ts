@@ -101,7 +101,7 @@ test('name, Issue, PR and Not merging write UpdateTask patches', async ({ relaun
     patch: { title: 'Notify on mention', jira: null, hostUrl: null, est: null, kind: null },
   });
 
-  await page.locator('[data-testid="ade-panel-tab-details"]').click();
+  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await addLine(page, 'PAY-9');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ taskId: 'T_notif', text: 'PAY-9' });
@@ -120,7 +120,7 @@ test('a refused link line shows the backend error and keeps the text', async ({ 
     },
   ]);
   await openTask(page, 'T_notif');
-  await page.locator('[data-testid="ade-panel-tab-details"]').click();
+  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await page.locator('[data-testid="ade-links-add"]').click();
   const paste = page.locator('[data-testid="ade-links-paste"]');
   await paste.fill('not a link');
@@ -216,16 +216,16 @@ test('Main tab has no link or notes rows; notes live in the Details tab', async 
   );
   for (const label of ['Issue', 'PR', 'Notes']) expect(labels).not.toContain(label);
   await expect(page.locator('[data-testid="ade-task-notes-row"]')).toHaveCount(0);
-  await page.locator('[data-testid="ade-panel-tab-details"]').click();
+  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await expect(
-    page.locator('[data-testid="ade-details-tab"] [data-testid="ade-handover-body"]'),
+    page.locator('[data-testid="ade-activity-tab"] [data-testid="ade-handover-body"]'),
   ).toContainText('Q4 pricing launch');
 });
 
 test('a note typed in the composer is sent once, as AddNote', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await openTask(page, 'T_notif');
-  await page.locator('[data-testid="ade-panel-tab-details"]').click();
+  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await page.locator('[data-testid="ade-note-add"]').click();
   await page.locator('[data-testid="ade-note-composer"] .ProseMirror').click();
   await page.keyboard.type('check the digest', { delay: 20 });
@@ -516,7 +516,7 @@ test('a change request link opens in the browser', async ({ relaunch }) => {
     { channel: IPC.linkOpenExternal, response: null },
   ]);
   await openTask(page, 'T_bill');
-  await page.locator('[data-testid="ade-panel-tab-details"]').click();
+  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   const card = await openCard(page, 'acme/web-app#7');
   await card.locator('[data-testid="ade-links-card-title"]').click();
   await expect

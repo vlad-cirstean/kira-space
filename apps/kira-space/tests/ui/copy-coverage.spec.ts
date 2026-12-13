@@ -111,7 +111,7 @@ test('task panel, every tab', async ({ relaunch }) => {
     .click();
   const panel = page.locator(t('ade-panel'));
   await expect(panel).toBeVisible();
-  for (const tab of ['main', 'details', 'sessions']) {
+  for (const tab of ['main', 'activity', 'sessions']) {
     await page.locator(t(`ade-panel-tab-${tab}`)).click();
     await expectCatalogText(panel, { allow });
   }
