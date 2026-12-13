@@ -38,8 +38,7 @@ func TestGitExecHookLoginPath(t *testing.T) {
 	}
 	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	api := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML))
-	task := createTask(t, app, "Fix login", "flow", api.ID)
+	task := createTask(t, app, "Fix login", api.ID)
 	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
 	path := f.addWorktree(t, "feat/hook", "main")
 

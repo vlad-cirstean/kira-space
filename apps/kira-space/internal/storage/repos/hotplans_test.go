@@ -41,7 +41,6 @@ func TestHotQueryPlans(t *testing.T) {
 	db := sdb.DB
 
 	oplog := &OpLogRepo{DB: db}
-	tasks := &AdeTaskRepo{DB: db}
 	sessions := &AdeSessionsRepo{DB: db}
 	saved := &SavedQueriesRepo{DB: db}
 	crs := &GitHostChangeRequestsRepo{DB: db}
@@ -55,8 +54,6 @@ func TestHotQueryPlans(t *testing.T) {
 	}{
 		{"op_log recent", oplog.recentQuery(10), "SCAN op_log USING INDEX op_log_started", true},
 		{"op_log prune by category", oplog.pruneCountQuery(category, 100), "USING COVERING INDEX op_log_category (category=?)", true},
-		{"ade_runs pending by branch", tasks.pendingOnBranchQuery("b", ""), "USING INDEX ade_runs_branch (branch_id=? AND state=? AND purpose=?)", false},
-		{"ade_runs by task and purpose", tasks.reviewRoundsQuery("t"), "USING INDEX ade_runs_task (task_id=? AND purpose=?)", false},
 		{"ade_sessions running TUI", sessions.runningTUIQuery(), "SCAN ade_sessions USING INDEX ade_sessions_running", false},
 		{"script_runs recent", (&scriptruns.Repo{DB: db}).ListQuery(10), "SCAN script_runs USING INDEX script_runs_created", true},
 		{"saved queries list", saved.listByKindQuery("c", "p", "filter"), "USING INDEX connection_saved_queries_path (connection_id=? AND path=? AND kind=?)", true},

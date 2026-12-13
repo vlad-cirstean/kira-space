@@ -50,9 +50,8 @@ func TestProofChain(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: design\n    name: Design\n    kind: manual\n    session: true\n"))
-	login := createTask(t, app, "Login form", "flow", rec.ID)
-	other := createTask(t, app, "Other", "flow", rec.ID)
+	login := createTask(t, app, "Login form", rec.ID)
+	other := createTask(t, app, "Other", rec.ID)
 	folder := dfFolder(t, app, login.ID)
 
 	writeProof(t, folder, "login-checks", "Login checks", "markdown", "table")
@@ -103,44 +102,4 @@ func TestProofChain(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(folder, "proofs", "login-checks")); !os.IsNotExist(err) {
 		t.Fatalf("proof folder after delete: %v, want gone", err)
 	}
-}
-
-// J-PRF-020: a task's proof survives a stage move and an archive/restore: rows and folder stay.
-func TestProofSurvivesStageMoveAndArchive(t *testing.T) {
-	app := flowharness.New(t)
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: a\n    name: A\n    kind: manual\n"+"  - id: b\n    name: B\n    kind: manual\n"))
-	task := createTask(t, app, "Proofed", "flow", rec.ID)
-	folder := dfFolder(t, app, task.ID)
-	writeProof(t, folder, "checks", "Checks", "markdown", "table")
-	dfSync(t, app, task.ID)
-	proofID := taskProofs(t, app, task.ID)[0].ProofID
-	check := func(label string) {
-		t.Helper()
-		ps := taskProofs(t, app, task.ID)
-		if len(ps) != 1 || ps[0].Name != "Checks" || ps[0].ProofID != proofID {
-			t.Fatalf("%s: task proofs = %+v, want the proof", label, ps)
-		}
-		var steps int
-		if err := app.DB().QueryRow(`SELECT count(*) FROM proof_steps WHERE session_id = ?`, proofID).Scan(&steps); err != nil || steps != 2 {
-			t.Fatalf("%s: proof steps = %d, %v, want 2", label, steps, err)
-		}
-		if _, err := os.Stat(filepath.Join(folder, "proofs", "checks", "proof.md")); err != nil {
-			t.Fatalf("%s: proof.md: %v", label, err)
-		}
-	}
-	check("before")
-	if _, err := app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: task.ID}); err != nil {
-		t.Fatal(err)
-	}
-	check("after the stage move")
-	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: task.ID}); err != nil {
-		t.Fatal(err)
-	}
-	check("archived")
-	if _, err := app.W.AdeTask.RestoreTask(ctx, adewire.TaskArgs{TaskID: task.ID}); err != nil {
-		t.Fatal(err)
-	}
-	check("restored")
 }

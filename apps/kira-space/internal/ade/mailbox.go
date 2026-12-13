@@ -22,15 +22,14 @@ const (
 	mailUser         = "user"
 )
 
-// sessionName is the name a session answers to: its given name, else its step, else its purpose,
-// else its id.
+// sessionName is the name a session answers to: its given name, else its id.
 func sessionName(rec model.AdeSession) string {
-	return cmpNonEmpty(rec.Name, cmpNonEmpty(rec.StepID, cmpNonEmpty(rec.Purpose, rec.ID)))
+	return cmpNonEmpty(rec.Name, rec.ID)
 }
 
-// orchestratorSession reports a task TUI session with no run, step or name: the orchestrator.
+// orchestratorSession reports a task TUI session with no name: the orchestrator.
 func orchestratorSession(rec model.AdeSession) bool {
-	return rec.Mode == model.AdeSessionModeTUI && rec.RunID == "" && rec.StepID == "" && rec.Purpose == "" && rec.Name == ""
+	return rec.Mode == model.AdeSessionModeTUI && rec.Name == ""
 }
 
 // actorOf names the writer of a state call.

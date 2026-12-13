@@ -3,7 +3,6 @@ package ade
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"path/filepath"
 	"slices"
@@ -87,52 +86,13 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 	return &tuiSandboxPlan{sd: sd, in: in}, nil
 }
 
-// resumeSandboxPlan is manualSandboxPlan for a Take over: folders are resolved afresh and the
-// session keeps its cwd. A headless agent step's run resumes under the step's own sandbox, so Take
-// over never widens its policy.
-func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
-	if rec.Name != "" {
-		return b.agentResumePlan(tc, rec, cwd)
-	}
-	if rec.StepID == "" || tc.wf == nil {
+// resumeSandboxPlan is the sandbox of a Take over: only a spawned agent runs under one; its folders
+// are resolved afresh and the session keeps its cwd.
+func (b *TaskBoard) resumeSandboxPlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
+	if rec.Name == "" {
 		return nil, nil
 	}
-	var step *adewire.WorkflowStep
-	for i := range tc.wf.Steps {
-		if tc.wf.Steps[i].ID == rec.StepID {
-			step = &tc.wf.Steps[i]
-		}
-	}
-	if step == nil || step.ID == reviewStepID {
-		return nil, nil
-	}
-	if rec.Mode == model.AdeSessionModeHeadless {
-		if step.Kind != adewire.KindAgent {
-			return nil, nil
-		}
-		return b.headlessResumePlan(tc, rec, step.Sandbox, cwd)
-	}
-	if rec.Mode != model.AdeSessionModeTUI || step.Kind != adewire.KindManual || !step.Session {
-		return nil, nil
-	}
-	if agentsandbox.Access(step.Sandbox.Normalized().Access) == agentsandbox.AccessOff {
-		return nil, nil
-	}
-	var lines []repoLine
-	var err error
-	if !step.OutsideRepo {
-		lines, _, _, err = b.launchDirs(ctx, tc)
-	}
-	folder := ""
-	if step.OutsideRepo || errors.Is(err, ErrTaskNoRepo) {
-		lines = nil
-		if folder, err = b.taskDir(tc.task.ID); err != nil {
-			return nil, err
-		}
-	} else if err != nil {
-		return nil, err
-	}
-	return b.manualSandboxPlan(step.Sandbox, tc, lines, cwd, folder)
+	return b.agentResumePlan(tc, rec, cwd)
 }
 
 // agentSandboxPlan confines an agent.spawn session to its worktree: write access or read only,
@@ -160,19 +120,6 @@ func (b *TaskBoard) agentResumePlan(tc *taskCtx, rec *model.AdeSession, cwd stri
 		return nil, invalid("the session's branch is no longer on the task")
 	}
 	return b.agentSandboxPlan(tc, row.Access, sb, cwd)
-}
-
-// headlessResumePlan confines a taken-over headless run to its recorded cwd, the folder the run
-// wrote.
-func (b *TaskBoard) headlessResumePlan(tc *taskCtx, rec *model.AdeSession, sd adewire.StepSandbox, cwd string) (*tuiSandboxPlan, error) {
-	if rec.BranchID == "" || rec.BranchID == taskTarget {
-		return b.manualSandboxPlan(sd, tc, nil, cwd, cwd)
-	}
-	sb, ok := tc.branch(rec.BranchID)
-	if !ok {
-		return nil, invalid("the session's branch is no longer on the task")
-	}
-	return b.manualSandboxPlan(sd, tc, []repoLine{{Worktree: cwd, Branch: sb.Name, BranchID: sb.ID}}, cwd, "")
 }
 
 // prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or when access is

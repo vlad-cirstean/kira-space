@@ -69,7 +69,7 @@ func TestHub_SlowSubscriberIsDroppedWithoutBlocking(t *testing.T) {
 	done := make(chan struct{})
 	go func() {
 		for i := 0; i < subBuffer+10; i++ {
-			h.Publish(adewire.ChannelRuns, map[string]int{"i": i})
+			h.Publish(adewire.ChannelSessions, map[string]int{"i": i})
 			select {
 			case <-fast.C:
 			default:

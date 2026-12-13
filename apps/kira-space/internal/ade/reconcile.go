@@ -217,7 +217,7 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	if !fresh {
 		return []string{fmt.Sprintf("worktree %s is the task's folder of %s", path, name)}
 	}
-	if err := b.startSetup(rec, sb, name, path, b.onSetupReady); err != nil {
+	if err := b.startSetup(rec, sb, name, path); err != nil {
 		return []string{fmt.Sprintf("worktree %s is on the task; its setup could not start: %v", path, err)}
 	}
 	b.notifyBoard()

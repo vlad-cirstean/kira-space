@@ -379,11 +379,6 @@ export function bandOf(page: Page, day: number) {
   return page.locator(`[data-testid="ade-day-band"][data-ade-day="${day}"]`);
 }
 
-/** Pushes `runs` as an `ade:task:runs` event. */
-export async function emitRuns(page: Page, runs: Record<string, unknown>[]): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskRunsChanged, { runs });
-}
-
 export async function emitLog(
   page: Page,
   kind: 'run' | 'setup',

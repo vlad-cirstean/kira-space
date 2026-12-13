@@ -1,66 +1,9 @@
 package adeflow_test
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-// A sandboxed run holds one branch of the task: no remote command runs through exec, since exec
-// spawns git outside the sandbox, and no repo hook runs.
-func TestGitExecSandboxedTask(t *testing.T) {
-	app := flowharness.New(t)
-	hold := filepath.Join(app.Work, "release")
-	claude(app, map[string][]fakeagent.Action{"*": {{WaitBefore: hold, Name: "done"}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	api := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML+"    sandbox:\n      access: write\n"))
-	task := createTask(t, app, "Fix login", "flow", api.ID)
-	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
-	path := f.addWorktree(t, "feat/held", "main")
-
-	marker := filepath.Join(app.Work, "hook-ran")
-	hooks := filepath.Join(app.Work, "hooks")
-	if err := os.MkdirAll(hooks, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	script := "#!/bin/sh\ntouch " + marker + "\n"
-	if err := os.WriteFile(filepath.Join(hooks, "pre-push"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	repo.Git("config", "core.hooksPath", hooks)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID}); err != nil {
-		t.Fatalf("StartRun: %v", err)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { r, ok := latestRun(t, app, task.ID, "one"); return ok && r.State == "running" })
-	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-
-	t.Run("a hook never runs through exec", func(t *testing.T) {
-		if out, bad := f.git(t, "git -C "+path+" push origin feat/held"); !bad || strings.Contains(out, "hook ran") {
-			t.Fatalf("sandboxed push = %q (error %v), want a refusal", out, bad)
-		}
-		if _, err := os.Stat(marker); err == nil {
-			t.Fatal("a repo hook ran through exec for a sandboxed task")
-		}
-	})
-
-	t.Run("remote commands refuse from the main checkout too", func(t *testing.T) {
-		for _, c := range []string{"fetch origin", "push origin feat/held", "push origin --delete feat/held"} {
-			for _, dir := range []string{repo.Dir, path} {
-				out, bad := f.git(t, "git -C "+dir+" "+c)
-				if !bad || !strings.Contains(out, "sandboxed run cannot") {
-					t.Fatalf("%s in %s = %q (error %v), want a sandbox refusal", c, dir, out, bad)
-				}
-			}
-		}
-	})
-}
 
 // A push from any folder names a branch on this task, never a name the repo reserves or another
 // task owns.

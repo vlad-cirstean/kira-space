@@ -48,7 +48,7 @@ func hermeticOpenCode(t *testing.T, on bool) {
 
 	start := func(name string) adewire.Launch {
 		t.Helper()
-		tk := task(t, app, repoRec.ID, name, ocWorkflow(name, ""))
+		tk := task(t, app, repoRec.ID, name)
 		br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, app, tk.ID, repoRec.ID).ID, Name: "feat/" + name})
 		if err != nil {
 			t.Fatal(err)

@@ -22,8 +22,7 @@ func TestAdHocSession(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")+manualStep))
-	task := createTask(t, app, "Fix login", "flow", rec.ID)
+	task := createTask(t, app, "Fix login", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
 
 	// An unnamed branch has nothing to open a session on.
@@ -51,8 +50,8 @@ func TestAdHocSession(t *testing.T) {
 	}
 	openLaunch(t, app, launch)
 	s := waitSession(t, app, launch.SessionID, "running")
-	if s.Mode != "tui" || s.TaskID != task.ID || s.BranchID != br.ID || s.StepID != "" {
-		t.Fatalf("session = %+v, want a tui on the task branch with no step", s)
+	if s.Mode != "tui" || s.TaskID != task.ID || s.BranchID != br.ID {
+		t.Fatalf("session = %+v, want a tui on the task branch ", s)
 	}
 	// The task folder is granted in the launch's settings file; a TUI `--add-dir` would stop the
 	// real CLI at its trust dialog.

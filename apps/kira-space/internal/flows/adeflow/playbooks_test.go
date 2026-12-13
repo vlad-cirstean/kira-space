@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -34,15 +33,6 @@ const pbConverted = "# Ship it\n\n" +
 	"## Talk\n\nWork on this phase with the user.\n\n" +
 	"## Extras\n\nAsk the user to do this phase.\n\nOptional.\n"
 
-func playbookEntries(t *testing.T, app *flowharness.App) []adewire.PlaybookEntry {
-	t.Helper()
-	list, err := app.W.AdeTask.Workflows(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return list.Playbooks
-}
-
 func playbookText(t *testing.T, app *flowharness.App, file string) adewire.PlaybookText {
 	t.Helper()
 	txt, err := app.W.AdeTask.PlaybookText(ctx, adewire.FileNameArgs{FileName: file})
@@ -50,43 +40,6 @@ func playbookText(t *testing.T, app *flowharness.App, file string) adewire.Playb
 		t.Fatal(err)
 	}
 	return txt
-}
-
-func TestPlaybookImportConvertsWorkflow(t *testing.T) {
-	app := flowharness.New(t)
-	svc := app.W.AdeTask
-	if _, err := svc.SaveStepYaml(ctx, adewire.SaveStepYamlArgs{FileName: "lib-impl.yaml", Yaml: "id: lib-impl\nname: Lib impl\nkind: agent\nruns_on: once\ntimeout: 5m\nprompt: Library prompt.\n"}); err != nil {
-		t.Fatal(err)
-	}
-	saveWorkflow(t, app, "ship-it", pbWorkflow)
-	entry, ok := fileEntry(t, app, "ship-it.yaml")
-	if !ok {
-		t.Fatal("ship-it.yaml not listed")
-	}
-
-	imported, err := svc.ImportPlaybook(ctx, adewire.ImportPlaybookArgs{Path: entry.Path})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if imported.FileName != "ship-it.md" || imported.Playbook == nil || imported.Playbook.Name != "Ship it" ||
-		!slices.Equal(imported.Playbook.Phases, []string{"Build", "Lib impl", "Check", "Review", "Talk", "Extras"}) {
-		t.Fatalf("ImportPlaybook = %+v", imported)
-	}
-	app.Contract(t, pbScenario, "AdeTaskService.ImportPlaybook#converted", imported)
-	txt := playbookText(t, app, "ship-it.md")
-	if txt.Text != pbConverted {
-		t.Fatalf("converted text:\n%s\nwant:\n%s", txt.Text, pbConverted)
-	}
-	app.Contract(t, pbScenario, "AdeTaskService.PlaybookText#converted", txt)
-	if _, ok := fileEntry(t, app, "ship-it.yaml"); !ok {
-		t.Fatal("the workflow file is gone after conversion")
-	}
-
-	_, err = svc.ImportPlaybook(ctx, adewire.ImportPlaybookArgs{Path: entry.Path})
-	if err == nil || !strings.Contains(err.Error(), "ship-it.md already exists") {
-		t.Fatalf("second import = %v, want already exists", err)
-	}
-	app.Contract(t, pbScenario, "error:AdeTaskService.ImportPlaybook#exists", err.Error())
 }
 
 func TestPlaybookImportMarkdown(t *testing.T) {
@@ -164,58 +117,5 @@ func TestPlaybookNewEditConflict(t *testing.T) {
 	app.Contract(t, pbScenario, "error:AdeTaskService.SavePlaybook#conflict", err.Error())
 	if got := playbookText(t, app, "release-check.md").Text; got != edited {
 		t.Fatalf("a refused save changed the file: %q", got)
-	}
-}
-
-func TestPlaybookListAndWatch(t *testing.T) {
-	app := flowharness.New(t)
-	dir := app.ConfigDir("workflows")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	// Let the watcher arm on the new dir before the first external write.
-	time.Sleep(300 * time.Millisecond)
-	files := map[string]string{
-		"flow.yaml": flowYAML("flow", manualStep),
-		"alpha.md":  "# Alpha\n\n## One\n\n## Two\n",
-		"same.md":   "# Same\n",
-		"same.yaml": flowYAML("same", manualStep),
-		"README.md": "# Readme\n",
-		"bad.md":    "\xff\xfe not text\n",
-	}
-	mark := app.Events.Mark()
-	for name, text := range files {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	waitWorkflowsEvent(t, app, mark)
-
-	list, err := app.W.AdeTask.Workflows(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var pbs, wfs []string
-	for _, e := range list.Playbooks {
-		pbs = append(pbs, e.FileName)
-	}
-	for _, e := range list.Workflows {
-		wfs = append(wfs, e.FileName)
-	}
-	if !slices.Equal(pbs, []string{"alpha.md", "bad.md", "same.md"}) || !slices.Equal(wfs, []string{"flow.yaml", "same.yaml"}) {
-		t.Fatalf("playbooks %v, workflows %v", pbs, wfs)
-	}
-	if bad := list.Playbooks[1]; bad.Error == nil || bad.Playbook != nil {
-		t.Fatalf("non-UTF-8 playbook = %+v, want an error and no playbook", bad)
-	}
-	app.Contract(t, pbScenario, "AdeTaskService.Workflows#playbooks", list)
-
-	mark = app.Events.Mark()
-	if err := os.WriteFile(filepath.Join(dir, "later.md"), []byte("# Later\n\n## Step\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	waitWorkflowsEvent(t, app, mark)
-	if got := playbookEntries(t, app); len(got) != 4 {
-		t.Fatalf("playbooks after an external write = %d, want 4", len(got))
 	}
 }

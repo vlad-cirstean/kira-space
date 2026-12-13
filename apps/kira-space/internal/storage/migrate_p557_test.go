@@ -45,7 +45,7 @@ func TestMigration0091DropsOnlyLegacyState(t *testing.T) {
 			t.Fatalf("seed: %v\n%s", err, q)
 		}
 	}
-	if err := sqlitex.Migrate(db, all); err != nil {
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 135)); err != nil {
 		t.Fatal(err)
 	}
 

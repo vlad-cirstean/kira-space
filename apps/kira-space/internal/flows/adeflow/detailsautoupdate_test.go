@@ -51,8 +51,7 @@ func TestDetailsAutoUpdateIdleSave(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML))
-	task := createTask(t, app, "Fix login", "flow", rec.ID)
+	task := createTask(t, app, "Fix login", rec.ID)
 	opts := duMask(task.ID)
 	folder := dfFolder(t, app, task.ID)
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "First note."}); err != nil {
@@ -109,12 +108,12 @@ func TestDetailsAutoUpdateIdleSave(t *testing.T) {
 // An accepted edit of the newest proof raises one proof event and a board push, bumping rev.
 func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	gate := dwHold(t)
-	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, onceStepYML, false)
+	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, false)
 	app := f.app
 	opts := duMask(f.task.ID)
 	folder := dfFolder(t, app, f.task.ID)
-	f.startRun(t)
-	waitRun(t, app, f.task.ID, "one", "running")
+	f.start(t, "feat/work")
+	waitSession(t, app, f.sid, "running")
 	writeProof(t, folder, "second", "Second", "markdown", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
@@ -145,7 +144,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	}
 	app.Contract(t, duScenario, "AdeTaskService.TaskProofs#edited", adewire.TaskProofsResult{Proofs: taskProofs(t, app, f.task.ID)}, opts...)
 	_ = os.WriteFile(gate, nil, 0o644)
-	waitRun(t, app, f.task.ID, "one", "done")
+	waitSession(t, app, f.sid, "stopped")
 }
 
 // a link, note or handover write pushes only its own task, no refs; Contract
@@ -154,7 +153,7 @@ func TestDetailsScopedPushes(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	task := createTask(t, app, "Fix login", "", rec.ID)
+	task := createTask(t, app, "Fix login", rec.ID)
 	opts := duMask(task.ID)
 
 	// push runs write; each raised board push must name only the task, refs false.

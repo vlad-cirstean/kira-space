@@ -34,9 +34,6 @@ const maxYamlBytes = configfs.MaxFileBytes
 
 var fileNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*\.yaml$`)
 
-// ValidateYaml parses src as the reader does; exactly one result field is set.
-func ValidateYaml(src string) adewire.WorkflowValidation { return (&Reader{}).Validate(src) }
-
 func (r *Reader) path(file string) (string, error) {
 	if !fileNamePattern.MatchString(file) {
 		return "", invalidf("file name %q must be lowercase letters, digits, - or _ and end in .yaml", file)

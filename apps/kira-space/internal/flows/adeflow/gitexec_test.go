@@ -46,8 +46,7 @@ func newGitFixture(t *testing.T) *gitFixture {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	api := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML))
-	task := createTask(t, app, "Fix login", "flow", api.ID)
+	task := createTask(t, app, "Fix login", api.ID)
 	return &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
 }
 

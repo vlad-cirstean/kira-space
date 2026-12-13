@@ -68,10 +68,8 @@
         "color": 0,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:3>",
@@ -84,24 +82,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "planned",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 0,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:5>",
@@ -114,24 +105,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "one",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 0,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:4>",
@@ -144,14 +128,9 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "two",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

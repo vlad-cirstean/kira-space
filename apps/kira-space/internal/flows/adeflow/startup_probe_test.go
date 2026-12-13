@@ -28,9 +28,8 @@ func TestStartupProbe(t *testing.T) {
 		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"+strconv.Itoa(i)))
 		ids = append(ids, importRepo(t, app, repo.Dir).ID)
 	}
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	for i := range 200 {
-		createTask(t, app, "Task "+strconv.Itoa(i), "flow", ids[i%len(ids)])
+		createTask(t, app, "Task "+strconv.Itoa(i), ids[i%len(ids)])
 	}
 	board(t, app)
 	n := 15

@@ -143,3 +143,85 @@ func TestMigration0134Done(t *testing.T) {
 		}
 	}
 }
+
+// 0135 drops the run engine's tables, headless sessions and run logs, rebuilds sessions and tasks
+// without engine columns, and makes run and pass handovers the agent's.
+func TestMigration0135Engine(t *testing.T) {
+	db, err := sqlitex.Open(filepath.Join(t.TempDir(), "kira.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	all, err := migrations.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 135)); err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`INSERT INTO ade_tasks (id, kind, color, created_at, title, workflow_id, entry_step_id, done_at) VALUES ('t1', 'task', 0, 1, 'Fix', 'flow', 'one', 7)`,
+		`INSERT INTO ade_sessions (id, task_id, mode, state, started_at, last_active_at, agent_session_id, cwd, name) VALUES ('tui', 't1', 'tui', 'stopped', 1, 1, 'a', '/w', 'impl')`,
+		`INSERT INTO ade_runs (id, task_id, state, attempt, step_id) VALUES ('r1', 't1', 'done', 1, 'one')`,
+		`INSERT INTO ade_sessions (id, task_id, mode, state, started_at, last_active_at, agent_session_id, cwd, run_id, step_id) VALUES ('hl', 't1', 'headless', 'stopped', 1, 1, 'b', '/w', 'r1', 'one')`,
+		`INSERT INTO ade_logs (kind, id, task_id) VALUES ('run', 'r1', 't1')`,
+		`INSERT INTO ade_logs (kind, id, task_id) VALUES ('setup', 's1', 't1')`,
+		`INSERT INTO ade_task_handovers (id, task_id, source, state, created_at, updated_at, from_step_id, from_step_name, body) VALUES ('h1', 't1', 'run', 'note', 1, 1, 'one', 'one', 'x')`,
+		`INSERT INTO ade_task_handovers (id, task_id, source, state, created_at, updated_at, from_step_id, from_step_name, body) VALUES ('h2', 't1', 'pass', 'note', 1, 1, 'one', 'one', 'y')`,
+		`INSERT INTO ade_task_handovers (id, task_id, source, state, created_at, updated_at, from_step_id, from_step_name, body) VALUES ('h3', 't1', 'user', 'note', 1, 1, 'one', 'one', 'z')`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	if err := sqlitex.Migrate(db, all); err != nil {
+		t.Fatal(err)
+	}
+
+	count := func(q string, args ...any) int {
+		t.Helper()
+		var n int
+		if err := db.QueryRow(q, args...).Scan(&n); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+		return n
+	}
+	for _, table := range []string{"ade_runs", "ade_reviews", "ade_run_sandbox"} {
+		if n := count(`SELECT COUNT(*) FROM sqlite_master WHERE name = ?`, table); n != 0 {
+			t.Errorf("%s still exists", table)
+		}
+	}
+	for table, cols := range map[string][]string{
+		"ade_tasks":    {"workflow_id", "entry_step_id", "since_json", "workflow_json", "workflow_hash"},
+		"ade_sessions": {"run_id", "step_id", "purpose"},
+	} {
+		for _, col := range cols {
+			if n := count(`SELECT COUNT(*) FROM pragma_table_info(?) WHERE name = ?`, table, col); n != 0 {
+				t.Errorf("%s.%s still exists", table, col)
+			}
+		}
+	}
+	if n := count(`SELECT COUNT(*) FROM ade_sessions`); n != 1 || count(`SELECT COUNT(*) FROM ade_sessions WHERE id = 'tui' AND name = 'impl'`) != 1 {
+		t.Errorf("sessions after the rebuild = %d, want the TUI session only", n)
+	}
+	if n := count(`SELECT COUNT(*) FROM ade_logs WHERE kind = 'run'`); n != 0 {
+		t.Errorf("run logs = %d, want 0", n)
+	}
+	if n := count(`SELECT COUNT(*) FROM ade_logs WHERE kind = 'setup'`); n != 1 {
+		t.Errorf("setup logs = %d, want 1", n)
+	}
+	if n := count(`SELECT COUNT(*) FROM ade_task_handovers WHERE source = 'agent'`); n != 2 {
+		t.Errorf("agent handovers = %d, want the run and pass ones", n)
+	}
+	if n := count(`SELECT COUNT(*) FROM ade_tasks WHERE id = 't1' AND title = 'Fix' AND done_at = 7`); n != 1 {
+		t.Errorf("task lost data in the rebuild")
+	}
+	if rows, err := db.Query(`PRAGMA foreign_key_check`); err != nil {
+		t.Fatal(err)
+	} else {
+		defer rows.Close()
+		if rows.Next() {
+			t.Error("foreign_key_check reports a violation")
+		}
+	}
+}

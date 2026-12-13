@@ -208,8 +208,6 @@ func (e *MissingRole) Error() string {
 	return i18n.T("backend.core.agent.missingRole.body", map[string]string{"agent": e.Agent, "role": e.Role})
 }
 
-func (e *MissingRole) Is(target error) bool { return target == ErrUnsupported }
-
 func HeadlessOf(p Provider) (Headless, bool) {
 	h, ok := p.(Headless)
 	return h, ok

@@ -135,11 +135,10 @@ type Args struct {
 	Agents  []ade.AgentChoice          `json:"agents"`
 }
 
-// AgentResult is one agent's outcome: a TUI launch to open, or a queued background run.
+// AgentResult is one agent's outcome: a TUI launch to open.
 type AgentResult struct {
 	ID     string          `json:"id"`
 	Launch *adewire.Launch `json:"launch"`
-	RunID  string          `json:"runId"`
 	Code   string          `json:"code"`
 	Error  string          `json:"error"`
 }
@@ -249,7 +248,7 @@ func (s *Service) restoreAgents(ctx context.Context, choices []ade.AgentChoice) 
 			r.Code, r.Error = string(ipcerr.CodeBadRequest), it.Reason
 		default:
 			o := s.agents.RestoreAgent(ctx, c)
-			r.Launch, r.RunID = o.Launch, o.RunID
+			r.Launch = o.Launch
 			if o.Err != nil {
 				r.Code, r.Error = codeOf(s.opts.MapError(o.Err))
 			}

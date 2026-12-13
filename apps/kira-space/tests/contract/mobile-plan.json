@@ -36,10 +36,8 @@
         "color": 0,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "2d",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:2>",
@@ -52,24 +50,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Ship login",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 4,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "2h",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:3>",
@@ -82,24 +73,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Fix cart",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 7,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "1h",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:4>",
@@ -112,24 +96,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Write docs",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 2,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "2d",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:5>",
@@ -142,24 +119,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Plan the sprint",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 3,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "1h",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:6>",
@@ -172,24 +142,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Old bug",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 6,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "1h",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:7>",
@@ -202,24 +165,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Spike",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 1,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:8>",
@@ -232,24 +188,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Triage",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 5,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:1>",
@@ -262,14 +211,9 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Someday",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

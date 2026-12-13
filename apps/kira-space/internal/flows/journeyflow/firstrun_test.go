@@ -13,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 	"github.com/kirathecat/kira-studio/internal/windowsvc"
@@ -34,11 +33,10 @@ func graphSubjects(t *testing.T, gs *flowharness.GitStream, repoID string) []str
 	return out
 }
 
-// A new user's first session: import, shell commit, push, a task through its steps, archive,
+// A new user's first session: import, shell commit, push, a task with named branches, archive,
 // relaunch; all setup reads back the same.
 func TestFirstRunJourney(t *testing.T) {
 	app := flowharness.New(t)
-	claude(app, fakeagent.Action{Name: "done"})
 
 	if res, err := app.W.WindowsSvc.Ensure(windowsvc.EnsureArgs{WindowKey: window}); err != nil || res.Mode != "git" {
 		t.Fatalf("first Ensure = %+v, %v, want mode git", res, err)
@@ -83,8 +81,7 @@ func TestFirstRunJourney(t *testing.T) {
 	// A task on two repos.
 	second, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
 	rec2 := importRepo(t, app, second.Dir)
-	saveWorkflow(t, app, workflowYAML)
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow"})
+	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,35 +104,14 @@ func TestFirstRunJourney(t *testing.T) {
 		branchOf(t, b, task.ID, rec.ID).ID:  "feat/api-login",
 		branchOf(t, b, task.ID, rec2.ID).ID: "feat/web-login",
 	}
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: names}); err != nil {
-		t.Fatal(err)
-	}
-	if run := waitRun(t, app, task.ID, "one", "done"); run.Summary != "summary-done" {
-		t.Fatalf("run = %+v", run)
-	}
-	// waitRun saw one branch's run end; the step moves on only once every branch's run has.
-	testx.WaitUntil(t, waitFor, func() bool {
-		for _, r := range taskOf(t, board(t, app), task.ID).Runs {
-			if r.StepID == "one" && r.State != "done" {
-				return false
-			}
+	for id, name := range names {
+		if _, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: id, Name: name}); err != nil {
+			t.Fatalf("SetTaskBranch %s: %v", name, err)
 		}
-		return true
-	})
-	for _, want := range []string{"ship", "done"} {
-		if got, err := app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: task.ID}); err != nil || got.EntryStepID != want {
-			t.Fatalf("StepDone = %+v, %v, want entry step %s", got, err, want)
-		}
-	}
-	if _, err := app.W.AdeTask.SetTaskStep(ctx, adewire.SetTaskStepArgs{TaskID: task.ID, StepID: "review", FromStepID: "done"}); err != nil {
-		t.Fatalf("SetTaskStep back: %v", err)
-	}
-	if _, err := app.W.AdeTask.SetTaskStep(ctx, adewire.SetTaskStepArgs{TaskID: task.ID, StepID: "one", FromStepID: "ship"}); err == nil {
-		t.Fatal("SetTaskStep from a stale step succeeded")
 	}
 
 	// A second task stays on the board; this one is archived.
-	keep, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Keep me", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow"})
+	keep, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Keep me", CodeRepoIDs: []string{rec.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}

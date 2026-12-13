@@ -44,12 +44,11 @@ func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness
 	t.Helper()
 	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(300 * time.Millisecond)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": actions})
-	saveWorkflow(t, app, "manual", flowYAML("manual", "  - id: ship\n    name: Ship\n    kind: manual\n"))
 	f := &supFixture{tlFixture: &tlFixture{app: app}}
 	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "api"))
 	rec := importRepo(t, f.app, repo.Dir)
 	f.repoID = rec.ID
-	task := createTask(t, f.app, "Supervised", "manual", rec.ID)
+	task := createTask(t, f.app, "Supervised", rec.ID)
 	f.task = task
 	f.orch = agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
 	row := branchOf(t, board(t, f.app), task.ID, rec.ID)

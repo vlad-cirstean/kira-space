@@ -97,19 +97,7 @@ func TestPhoneWrites(t *testing.T) {
 	}
 
 	// A take over asks the desktop window to open the terminal, then waits.
-	var live adewire.Session
-	sessions, err := app.W.AdeTask.Sessions(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, s := range sessions.Sessions {
-		if s.RunID == f.runID {
-			live = s
-		}
-	}
-	if live.ID == "" {
-		t.Fatalf("no session for the finished run %s", f.runID)
-	}
+	live := adewire.Session{ID: f.sessionID}
 	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}

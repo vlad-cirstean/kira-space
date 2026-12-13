@@ -54,35 +54,18 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	for _, br := range branches {
 		ids = append(ids, br.ID)
 	}
-	runs, err := b.deps.Tasks.RunsOfTask(t.ID)
-	if err != nil {
-		return adewire.Task{}, err
-	}
-	reviews, err := b.deps.Tasks.ReviewsOfTask(t.ID)
-	if err != nil {
-		return adewire.Task{}, err
-	}
-	out := b.toWireTask(t, ids, runs, reviews)
-	b.decorateTask(&out, t, b.liveWorkflows())
+	out := b.toWireTask(t, ids)
 	bh, err := b.deps.Tasks.BoardHandoversOf(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
 	b.applyHandovers(&out, bh, branches)
-	b.badgeTasks([]adewire.Task{out})
 	one := []adewire.Task{out}
 	b.applyParents(one)
 	b.applyNeedsYou(one)
 	b.applyStatus(one)
 	b.applyOrchestrator(one)
 	return one[0], nil
-}
-
-func firstStepID(wf adewire.Workflow) string {
-	if i, ok := firstStep(wf); ok {
-		return wf.Steps[i].ID
-	}
-	return ""
 }
 
 func (b *TaskBoard) requireRepos(ids []string) error {
@@ -164,9 +147,8 @@ func checkTaskName(title string) error {
 }
 
 type newTask struct {
-	task      model.AdeTask
-	branches  []model.AdeTaskBranch
-	entryName string
+	task     model.AdeTask
+	branches []model.AdeTaskBranch
 }
 
 func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error) {
@@ -183,28 +165,9 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 	if err := b.checkNewTaskHost(args.HostID, kind); err != nil {
 		return newTask{}, err
 	}
-	var entryName string
 	task := model.AdeTask{
 		ID: ids.NewID(), Kind: kind, Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
 		HostURL: hostURL, CreatedAt: b.deps.Now().UnixMilli(), ParentID: parentID, HostID: args.HostID,
-	}
-	if args.WorkflowID != "" {
-		if b.deps.Workflows == nil {
-			return newTask{}, invalid("workflow %q not found", args.WorkflowID)
-		}
-		wf, ok := b.deps.Workflows.Get(args.WorkflowID)
-		if !ok {
-			return newTask{}, invalid("workflow %q not found", args.WorkflowID)
-		}
-		if err := checkWorkflowHost(args.HostID, wf); err != nil {
-			return newTask{}, err
-		}
-		task.WorkflowID, task.EntryStepID = wf.ID, firstStepID(wf)
-		for _, st := range wf.Steps {
-			if st.ID == task.EntryStepID {
-				entryName = cmpNonEmpty(st.Name, st.ID)
-			}
-		}
 	}
 	for id := range args.Bases {
 		if !slices.Contains(args.CodeRepoIDs, id) {
@@ -222,7 +185,7 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 			Position: i, AddedAt: task.CreatedAt, Base: base, BaseBranchID: baseBranchID,
 		}
 	}
-	return newTask{task: task, branches: branches, entryName: entryName}, nil
+	return newTask{task: task, branches: branches}, nil
 }
 
 // CreateTask creates a task with one not-created branch per repo, on `Day` (Later when nil).
@@ -234,7 +197,7 @@ func (b *TaskBoard) CreateTask(ctx context.Context, args adewire.CreateTaskArgs)
 	var note *model.AdeHandover
 	if strings.TrimSpace(args.Notes) != "" {
 		note = &model.AdeHandover{
-			ID: ids.NewID(), TaskID: nt.task.ID, FromStepID: nt.task.EntryStepID, FromStepName: nt.entryName, Body: args.Notes, CreatedAt: nt.task.CreatedAt,
+			ID: ids.NewID(), TaskID: nt.task.ID, Body: args.Notes, CreatedAt: nt.task.CreatedAt,
 		}
 	}
 	stored, err := b.deps.Tasks.CreateTask(nt.task, nt.branches, args.Day, note)
@@ -465,7 +428,7 @@ func (b *TaskBoard) prepareAttached(ctx context.Context, sb model.AdeTaskBranch)
 	if !res.Fresh {
 		return
 	}
-	if err := b.startSetup(*rec, sb, res.Name, res.Path, b.onSetupReady); err != nil {
+	if err := b.startSetup(*rec, sb, res.Name, res.Path); err != nil {
 		slog.Warn("ade: attached branch setup", "scope", "ade", "branch", sb.ID, "err", err)
 		b.recordSetupFailure(sb, "could not start the prepare script: "+trimInvalid(err))
 	}
@@ -772,17 +735,8 @@ func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfte
 }
 
 func (b *TaskBoard) Workflows(_ context.Context) (adewire.WorkflowsResult, error) {
-	usedBy, err := b.workflowUsage()
-	if err != nil {
-		return adewire.WorkflowsResult{}, err
-	}
-	res := b.deps.Workflows.List(usedBy)
-	res.Steps = b.stepList()
-	if b.deps.Workflows.Steps != nil {
-		res.StepsDir = b.deps.Workflows.Steps.Dir
-	}
+	res := b.deps.Workflows.List(nil)
 	res.Sandbox = b.sandboxSupport()
-	res.StageSettings = stageCatalog()
 	return res, nil
 }
 

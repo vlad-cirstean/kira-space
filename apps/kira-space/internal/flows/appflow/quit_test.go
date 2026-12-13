@@ -1,12 +1,10 @@
 package appflow_test
 
 import (
-	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -14,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -35,36 +32,7 @@ func TestQuitConfirm(t *testing.T) {
 	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "done"}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	if _, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "flow.yaml", Yaml: agentFlow}); err != nil {
-		t.Fatal(err)
-	}
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	b, err := app.W.AdeTask.Board(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	names := map[string]string{}
-	for _, br := range b.Branches {
-		if br.TaskID == task.ID {
-			names[br.ID] = "feat/api-quit"
-		}
-	}
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: names}); err != nil {
-		t.Fatal(err)
-	}
-	testx.WaitUntil(t, waitFor, func() bool {
-		raw, _ := os.ReadFile(filepath.Join(app.FakeDir, "api-1.args"))
-		return len(raw) > 0
-	})
-	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
-		TerminalID: "agent-1", WindowKey: "main", Cwd: app.Home, Cols: 100, Rows: 30,
-		Command: "claude", LaunchKind: terminal.LaunchKindAgent,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	app.StartAgent(t, "Fix login", rec.ID, "feat/api-quit")
 	script, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "ask", Kind: scripts.KindSmart, Command: "Say hi", Color: "blue",
 	}})
@@ -87,7 +55,7 @@ func TestQuitConfirm(t *testing.T) {
 		}
 		return st
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return status().Agents == 1 && status().Runs == 1 && status().Scripts == 1 })
+	testx.WaitUntil(t, waitFor, func() bool { return status().Agents == 1 && status().Scripts == 1 })
 	if quitPrompts(app) != nil {
 		t.Fatal("a quit prompt exists before any quit")
 	}
@@ -100,7 +68,7 @@ func TestQuitConfirm(t *testing.T) {
 		t.Fatalf("quit prompt = %+v, want it on the main window", p)
 	}
 	asking := status()
-	if want := (shell.QuitStatus{Asking: true, Agents: 1, Runs: 1, Scripts: 1}); asking != want {
+	if want := (shell.QuitStatus{Asking: true, Agents: 1, Scripts: 1}); asking != want {
 		t.Fatalf("QuitStatus = %+v, want %+v", asking, want)
 	}
 	app.Contract(t, "quit-confirm", "LifecycleService.QuitStatus#asking", asking)
@@ -133,19 +101,6 @@ func TestQuitConfirm(t *testing.T) {
 	testx.WaitUntil(t, waitFor, app.W.Quitter.ShouldQuit)
 
 	app.Restart()
-	var run adewire.Run
-	testx.WaitUntil(t, waitFor, func() bool {
-		bd, err := app.W.AdeTask.Board(ctx)
-		if err != nil {
-			return false
-		}
-		for _, tk := range bd.Tasks {
-			for _, r := range tk.Runs {
-				run = r
-			}
-		}
-		return run.Resumable
-	})
 	if got, err := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: scriptRun.RunID}); err != nil || !got.Resumable {
 		t.Fatalf("script run after the quit = %+v, %v, want resumable", got, err)
 	}

@@ -584,16 +584,6 @@ const spaceControl = {
     unwrap(AdeTaskService.Workflows()).then((r) => trust<V2.WorkflowsResult>(r)),
   adeTaskRepos: (): Promise<V2.ReposResult> =>
     unwrap(AdeTaskService.Repos()).then((r) => trust<V2.ReposResult>(r)),
-  adeTaskWorkflowYaml: (args: V2.FileNameArgs): Promise<V2.WorkflowYaml> =>
-    unwrap(AdeTaskService.WorkflowYaml(args)).then((r) => trust<V2.WorkflowYaml>(r)),
-  adeTaskValidateWorkflowYaml: (
-    args: V2.ValidateWorkflowYamlArgs,
-  ): Promise<V2.WorkflowValidation> =>
-    unwrap(AdeTaskService.ValidateWorkflowYaml(args)).then((r) => trust<V2.WorkflowValidation>(r)),
-  adeTaskSaveWorkflow: (args: V2.SaveWorkflowArgs): Promise<V2.WorkflowEntry> =>
-    unwrap(AdeTaskService.SaveWorkflow(args)).then((r) => trust<V2.WorkflowEntry>(r)),
-  adeTaskSaveWorkflowYaml: (args: V2.SaveWorkflowYamlArgs): Promise<V2.WorkflowEntry> =>
-    unwrap(AdeTaskService.SaveWorkflowYaml(args)).then((r) => trust<V2.WorkflowEntry>(r)),
   adeTaskPlaybookText: (args: V2.FileNameArgs): Promise<V2.PlaybookText> =>
     unwrap(AdeTaskService.PlaybookText(args)).then((r) => trust<V2.PlaybookText>(r)),
   adeTaskSavePlaybook: (args: V2.SavePlaybookArgs): Promise<V2.PlaybookEntry> =>
@@ -602,18 +592,6 @@ const spaceControl = {
     unwrap(AdeTaskService.ImportPlaybook(args)).then((r) => trust<V2.PlaybookEntry>(r)),
   adeTaskNewPlaybook: (args: V2.NewPlaybookArgs): Promise<V2.PlaybookEntry> =>
     unwrap(AdeTaskService.NewPlaybook(args)).then((r) => trust<V2.PlaybookEntry>(r)),
-  adeTaskStepYaml: (args: V2.FileNameArgs): Promise<V2.StepYaml> =>
-    unwrap(AdeTaskService.StepYaml(args)).then((r) => trust<V2.StepYaml>(r)),
-  adeTaskValidateStepYaml: (args: V2.ValidateStepYamlArgs): Promise<V2.StepValidation> =>
-    unwrap(AdeTaskService.ValidateStepYaml(args)).then((r) => trust<V2.StepValidation>(r)),
-  adeTaskSaveStep: (args: V2.SaveStepArgs): Promise<V2.StepEntry> =>
-    unwrap(AdeTaskService.SaveStep(args)).then((r) => trust<V2.StepEntry>(r)),
-  adeTaskSaveStepYaml: (args: V2.SaveStepYamlArgs): Promise<V2.StepEntry> =>
-    unwrap(AdeTaskService.SaveStepYaml(args)).then((r) => trust<V2.StepEntry>(r)),
-  adeTaskNewStep: (args: V2.NewStepArgs): Promise<V2.StepEntry> =>
-    unwrap(AdeTaskService.NewStep(args)).then((r) => trust<V2.StepEntry>(r)),
-  adeTaskDeleteStep: (args: V2.DeleteStepArgs): Promise<void> =>
-    unwrap(AdeTaskService.DeleteStep(args)),
   adeTaskAddFolder: (args: V2.FolderArgs): Promise<V2.FolderImportResult> =>
     unwrap(AdeTaskService.AddFolder(args)).then((r) => trust<V2.FolderImportResult>(r)),
   adeTaskSetFolderWatch: (args: V2.FolderArgs): Promise<V2.Folder> =>
@@ -627,15 +605,6 @@ const spaceControl = {
   adeTaskBeginMerge: (args: V2.BeginMergeArgs): Promise<void> =>
     unwrap(AdeTaskService.BeginMerge(args)),
   adeTaskEndMerge: (args: V2.BranchArgs): Promise<void> => unwrap(AdeTaskService.EndMerge(args)),
-  adeTaskStartRun: (args: V2.StartRunArgs): Promise<V2.StartRunResult> =>
-    unwrap(AdeTaskService.StartRun(args)).then((r) => trust<V2.StartRunResult>(r)),
-  adeTaskSetTaskWorkflow: (args: V2.SetTaskWorkflowArgs): Promise<V2.Task> =>
-    unwrap(AdeTaskService.SetTaskWorkflow(args)).then((r) => trust<V2.Task>(r)),
-  adeTaskApprove: (args: V2.StepArgs): Promise<void> => unwrap(AdeTaskService.Approve(args)),
-  adeTaskRetryRun: (args: V2.RunArgs): Promise<void> => unwrap(AdeTaskService.RetryRun(args)),
-  adeTaskResumeRun: (args: V2.RunArgs): Promise<void> => unwrap(AdeTaskService.ResumeRun(args)),
-  adeTaskStepDone: (args: V2.StepDoneArgs): Promise<V2.Task> =>
-    unwrap(AdeTaskService.StepDone(args)).then((r) => trust<V2.Task>(r)),
   adeTaskHandovers: (args: V2.TaskArgs): Promise<V2.HandoversResult> =>
     unwrap(AdeTaskService.Handovers(args)).then((r) => trust<V2.HandoversResult>(r)),
   adeTaskTimeline: (args: V2.TaskArgs): Promise<V2.TaskTimeline> =>
@@ -648,8 +617,6 @@ const spaceControl = {
     unwrap(AdeTaskService.DbAudit(args)).then((r) => trust<V2.DbAuditResult>(r)),
   adeTaskUpdateHandover: (args: V2.UpdateHandoverArgs): Promise<void> =>
     unwrap(AdeTaskService.UpdateHandover(args)),
-  adeTaskDismissHandover: (args: V2.TaskArgs): Promise<void> =>
-    unwrap(AdeTaskService.DismissHandover(args)),
   adeTaskArtifacts: (args: V2.TaskArgs): Promise<V2.ArtifactsResult> =>
     unwrap(AdeTaskService.Artifacts(args)).then((r) => trust<V2.ArtifactsResult>(r)),
   adeTaskTrackedUpdates: (): Promise<V2.TrackedUpdatesResult> =>
@@ -675,37 +642,22 @@ const spaceControl = {
     unwrap(AdeTaskService.DetailsDiscardDisk(args)),
   adeTaskDetailsFolder: (args: V2.DiskChangesArgs): Promise<V2.DetailsFolder> =>
     unwrap(AdeTaskService.DetailsFolder(args)).then((r) => trust<V2.DetailsFolder>(r)),
-  adeTaskSetTaskStep: (args: V2.SetTaskStepArgs): Promise<V2.Task> =>
-    unwrap(AdeTaskService.SetTaskStep(args)).then((r) => trust<V2.Task>(r)),
-  adeTaskNextPass: (args: V2.NextPassArgs): Promise<V2.NextPassResult> =>
-    unwrap(AdeTaskService.NextPass(args)).then((r) => trust<V2.NextPassResult>(r)),
   adeTaskRetrySetup: (args: V2.BranchArgs): Promise<void> =>
     unwrap(AdeTaskService.RetrySetup(args)),
   adeTaskReadLog: (args: V2.ReadLogArgs): Promise<V2.LogPage> =>
     unwrap(AdeTaskService.ReadLog(args)).then((r) => trust<V2.LogPage>(r)),
-  adeTaskRunSandbox: (args: V2.RunArgs): Promise<V2.RunSandboxDetail> =>
-    unwrap(AdeTaskService.RunSandbox(args)).then((r) => trust<V2.RunSandboxDetail>(r)),
   adeTaskSessionSandbox: (args: V2.SessionSandboxArgs): Promise<V2.RunSandboxDetail> =>
     unwrap(AdeTaskService.SessionSandbox(args)).then((r) => trust<V2.RunSandboxDetail>(r)),
   adeTaskSessions: (): Promise<V2.SessionsResult> =>
     unwrap(AdeTaskService.Sessions()).then((r) => trust<V2.SessionsResult>(r)),
   adeTaskMarkSessionSeen: (args: V2.MarkSessionSeenArgs): Promise<boolean> =>
     unwrap(AdeTaskService.MarkSessionSeen(args)).then((r) => trust<boolean>(r)),
-  adeTaskStopRun: (args: V2.RunArgs): Promise<void> => unwrap(AdeTaskService.StopRun(args)),
-  adeTaskReviewStep: (args: V2.BranchArgs): Promise<V2.ReviewStepState> =>
-    unwrap(AdeTaskService.ReviewStep(args)).then((r) => trust<V2.ReviewStepState>(r)),
-  adeTaskSendReview: (args: V2.SendReviewArgs): Promise<void> =>
-    unwrap(AdeTaskService.SendReview(args)),
-  adeTaskFinishReview: (args: V2.FinishReviewArgs): Promise<void> =>
-    unwrap(AdeTaskService.FinishReview(args)),
   adeTaskTakeOver: (args: V2.TakeOverArgs): Promise<V2.Launch> =>
     unwrap(AdeTaskService.TakeOver(args)).then((r) => trust<V2.Launch>(r)),
   adeTaskRestartSession: (args: V2.RestartSessionArgs): Promise<V2.Launch> =>
     unwrap(AdeTaskService.RestartSession(args)).then((r) => trust<V2.Launch>(r)),
   adeTaskCloseSession: (args: V2.CloseSessionArgs): Promise<void> =>
     unwrap(AdeTaskService.CloseSession(args)),
-  adeTaskLaunchStep: (args: V2.LaunchStepArgs): Promise<V2.Launch> =>
-    unwrap(AdeTaskService.LaunchStep(args)).then((r) => trust<V2.Launch>(r)),
   adeTaskStartBranch: (args: V2.StartBranchArgs): Promise<V2.Launch> =>
     unwrap(AdeTaskService.StartBranch(args)).then((r) => trust<V2.Launch>(r)),
   adeTaskStartAdHoc: (args: V2.StartAdHocArgs): Promise<V2.Launch> =>
@@ -819,10 +771,6 @@ const spaceControl = {
     ),
   adeTaskReviewWorkingCommentAdd: (args: V2.ReviewWorkingCommentAddArgs): Promise<ReviewComment> =>
     unwrap(AdeTaskService.ReviewWorkingCommentAdd(args)).then((r) => trust<ReviewComment>(r)),
-  adeTaskReviewAgent: (args: V2.TaskArgs): Promise<V2.ReviewAgentState> =>
-    unwrap(AdeTaskService.ReviewAgent(args)).then((r) => trust<V2.ReviewAgentState>(r)),
-  adeTaskLaunchReviewAgent: (args: V2.TaskArgs): Promise<V2.ReviewAgentLaunch> =>
-    unwrap(AdeTaskService.LaunchReviewAgent(args)).then((r) => trust<V2.ReviewAgentLaunch>(r)),
   adeTaskForwardReviewComments: (args: V2.ForwardReviewArgs): Promise<V2.ForwardReviewResult> =>
     unwrap(AdeTaskService.ForwardReviewComments(args)).then((r) =>
       trust<V2.ForwardReviewResult>(r),

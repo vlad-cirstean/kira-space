@@ -20,10 +20,6 @@ func NotEnforcedText(a Namer) string {
 // NotEnforcedScriptKey is the catalog key shown when the OS cannot enforce a script's profile.
 const NotEnforcedScriptKey = "backend.space.ade.sandbox.notEnforcedScript.body"
 
-func NotEnforcedScriptText() string {
-	return i18n.T(NotEnforcedScriptKey, nil)
-}
-
 // Namer names the agent in sandbox texts; a harness provider satisfies it.
 type Namer interface {
 	Label() string

@@ -34,8 +34,7 @@ func newTLFixtureWith(t *testing.T, actions map[string][]fakeagent.Action) *tlFi
 	if actions != nil {
 		claude(app, actions)
 	}
-	saveWorkflow(t, app, "manual", flowYAML("manual", "  - id: ship\n    name: Ship\n    kind: manual\n"))
-	task := createTask(t, app, "Ship login", "manual")
+	task := createTask(t, app, "Ship login")
 	return &tlFixture{
 		app: app, task: task,
 		orch: agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator},

@@ -300,38 +300,6 @@ func TestDbMcpInstallRegisters(t *testing.T) {
 	}
 }
 
-// TestDbMcpSessionStep runs a headless agent step with db_mcp on; the real claude must reach the
-// session server.
-func TestDbMcpSessionStep(t *testing.T) {
-	f := newAdeFixture(t, nil)
-	dbFile := filepath.Join(t.TempDir(), "real.sqlite")
-	if err := os.WriteFile(dbFile, nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	connName := "real-claude-sqlite"
-	conn, err := f.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
-		Name: connName, Kind: "sqlite", Color: "blue", Mode: "fields", Database: &dbFile, Options: map[string]any{},
-		McpEnabled: true, McpDescription: "scratch database", McpReadMode: "allow", McpWriteMode: "deny", McpDdlMode: "deny",
-	}})
-	if err != nil {
-		t.Fatalf("Connections.Create: %v", err)
-	}
-	if _, err := f.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: conn.ID}); err != nil {
-		t.Fatalf("Connections.Connect: %v", err)
-	}
-	f.saveWorkflow(t, "flow", "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 3m\n    db_mcp: true\n"+
-		"    prompt: Call the list tool of the kira-studio-session server once, then call state with action step.finish and args status done.\n"+
-		manualStepYAML)
-	run := f.startRun(t, f.createTask(t, "flow"), "feat/real-claude-db")
-	log := f.runLog(t, run.ID)
-	if run.State != "done" {
-		t.Fatalf("run = %+v, want done; log:\n%s", run, tail(log, 1500))
-	}
-	if !strings.Contains(log, "mcp__kira-studio-session__list") || !strings.Contains(log, connName) {
-		t.Fatalf("run log lacks the list call or %q:\n%s", connName, tail(log, 1500))
-	}
-}
-
 // The prompt names the task only: the model learns kept variables from tool descriptions alone.
 func TestDbMcpKeptChainThroughClaude(t *testing.T) {
 	app := newRealApp(t)

@@ -128,14 +128,8 @@ func WithWayland() Opt { return func(o *options) { o.wayland = true } }
 // WithOpenCode puts the fake opencode on PATH; else AgentService.List reports it not found.
 func WithOpenCode() Opt { return func(o *options) { o.openCode = true } }
 
-// WithoutClaude leaves claude off PATH, system installs included.
-func WithoutClaude() Opt { return func(o *options) { o.noClaude = true } }
-
 // WithTrackerGrace shortens the ADE tracker's grace window after a TUI spawn (30s default).
 func WithTrackerGrace(d time.Duration) Opt { return func(o *options) { o.trackerGrace = d } }
-
-// WithSessionRestoreWindow shortens how long after boot the restore dialog may open itself.
-func WithSessionRestoreWindow(d time.Duration) Opt { return func(o *options) { o.restoreWindow = d } }
 
 // WithSandbox swaps the OS sandbox enforcer for a test one.
 func WithSandbox(e agentsandbox.Enforcer) Opt { return func(o *options) { o.sandbox = e } }

@@ -31,7 +31,7 @@ func TestPhoneReadsNeverCarrySecrets(t *testing.T) {
 	p, _ := pairedPhone(t, f)
 	for _, path := range []string{
 		"/api/ade/board", "/api/ade/workflows", "/api/ade/sessions", "/api/ade/repos",
-		"/api/ade/log?kind=run&id=" + f.runID, "/api/agent/sessions",
+		"/api/agent/sessions",
 		"/api/runs", "/api/computer",
 	} {
 		r := p.get(path)

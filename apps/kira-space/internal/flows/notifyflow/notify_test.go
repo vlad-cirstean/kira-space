@@ -221,15 +221,10 @@ func agentTab2(t *testing.T, app *flowharness.App, id string) string {
 
 func TestAdeManualSessionNote(t *testing.T) {
 	app, sink := newApp(t, flowharness.WithTrackerGrace(time.Second))
-	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {Name: "sleep"}}})
+	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}}})
 	setCooldown(t, time.Millisecond)
 	task, rec := adeTask(t, app)
-	startRun(t, app, task, rec.ID)
-	waitRunDone(t, app, task.ID)
-	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 	openAgent2(t, app, launch)
 	testx.WaitUntil(t, waitFor, func() bool { _, ok := app.W.Tracker.RecordOf(launch.TerminalID); return ok })
 
@@ -242,25 +237,6 @@ func TestAdeManualSessionNote(t *testing.T) {
 	if !strings.Contains(n.Title, "Fix login") || n.RecordID != launch.SessionID {
 		t.Fatalf("note = %+v, want the task title and session record %s", n, launch.SessionID)
 	}
-}
-
-func TestRunEndedNotifies(t *testing.T) {
-	app, sink := newApp(t)
-	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
-	task, rec := adeTask(t, app)
-	startRun(t, app, task, rec.ID)
-	waitRunDone(t, app, task.ID)
-	testx.WaitUntil(t, waitFor, func() bool { return len(sink.all()) > 0 })
-	n := sink.only(t)
-	if n.Kind != agentnotify.KindRunEnded || !strings.Contains(n.Title, "ADE run done") || !strings.Contains(n.Title, "Fix login") || n.TaskID != task.ID {
-		t.Fatalf("note = %+v, want a run-ended note for the task", n)
-	}
-
-	app.Restart()
-	sink2 := &recSink{}
-	app.W.AgentNotify.SetSink(sink2)
-	time.Sleep(time.Second)
-	sink2.none(t)
 }
 
 func TestClickRevealsTerminal(t *testing.T) {
@@ -290,15 +266,10 @@ func TestClickRevealsTerminal(t *testing.T) {
 
 func TestClickRevealsAdeSession(t *testing.T) {
 	app, sink := newApp(t, flowharness.WithTrackerGrace(time.Second))
-	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {Name: "sleep"}}})
+	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}}})
 	setCooldown(t, time.Millisecond)
 	task, rec := adeTask(t, app)
-	startRun(t, app, task, rec.ID)
-	waitRunDone(t, app, task.ID)
-	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 	openAgent2(t, app, launch)
 	testx.WaitUntil(t, waitFor, func() bool { _, ok := app.W.Tracker.RecordOf(launch.TerminalID); return ok })
 	stop(t, app, launch.TerminalID, launch.Cwd, "x")
@@ -318,14 +289,10 @@ func TestClickRevealsAdeSession(t *testing.T) {
 }
 
 func TestClickRevealsTask(t *testing.T) {
-	app, sink := newApp(t)
+	app, _ := newApp(t)
 	app.W.Windows.Add(window, 0, nil, func() {})
-	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
-	task, rec := adeTask(t, app)
-	startRun(t, app, task, rec.ID)
-	waitRunDone(t, app, task.ID)
-	testx.WaitUntil(t, waitFor, func() bool { return len(sink.all()) > 0 })
-	n := sink.only(t)
+	task, _ := adeTask(t, app)
+	n := agentnotify.Note{TaskID: task.ID, WindowKey: window, Kind: agentnotify.KindFinished}
 	mark := app.Events.Mark()
 	app.W.AgentNotify.Click(map[string]any{"taskId": n.TaskID, "windowKey": n.WindowKey, "kind": string(n.Kind)})
 	evs := app.Events.Since(mark, bridge.ChannelAgentRevealTask)

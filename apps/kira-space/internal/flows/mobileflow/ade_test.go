@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -13,34 +14,16 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-const (
-	desktopWindow = "w-main"
-	adeFlow       = `id: flow
-name: Flow
-steps:
-  - id: one
-    name: one
-    kind: agent
-    runs_on: each repo
-    timeout: 1m
-    prompt: work on {branch} in {repo}
-  - id: review
-    name: Review
-    kind: manual
-    status: in-review
-    session: true
-`
-)
+const desktopWindow = "w-main"
 
-// fixture is a task on a real repo with a worktree branch, a finished headless run and a desktop
-// window.
+// fixture is a task on a real repo with a worktree branch, a stopped session and a desktop window.
 type fixture struct {
-	app    *flowharness.App
-	task   adewire.Task
-	branch adewire.Branch
-	runID  string
-	banner string
-	hold   string
+	app       *flowharness.App
+	task      adewire.Task
+	branch    adewire.Branch
+	sessionID string
+	banner    string
+	hold      string
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -51,7 +34,7 @@ func newFixture(t *testing.T) *fixture {
 	if err := os.WriteFile(bannerFile, []byte(f.banner), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app := flowharness.New(t)
+	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
 	f.app = app
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {Emit: bannerFile, WaitFile: f.hold},
@@ -65,22 +48,25 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "flow.yaml", Yaml: adeFlow})
-	if err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml: %v %+v", err, entry.Error)
-	}
-	if f.task, err = app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow"}); err != nil {
+	if f.task, err = app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}}); err != nil {
 		t.Fatal(err)
 	}
 	f.branch = f.branchOf(t)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.task.ID, BranchNames: map[string]string{f.branch.ID: "feat/api-work"}}); err != nil {
+	if f.branch, err = app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branch.ID, Name: "feat/api-work"}); err != nil {
 		t.Fatal(err)
 	}
+	// The first fake call finishes at once: the fixture's stopped session.
+	first, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: f.branch.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.sessionID = first.SessionID
+	f.openLaunch(t, first)
 	testx.WaitUntil(t, waitFor, func() bool {
-		for _, r := range f.taskNow(t).Runs {
-			if r.StepID == "one" && r.State == "done" {
-				f.runID = r.ID
-				return true
+		res, _ := app.W.AdeTask.Sessions(ctx)
+		for _, s := range res.Sessions {
+			if s.ID == first.SessionID {
+				return s.State == "stopped"
 			}
 		}
 		return false

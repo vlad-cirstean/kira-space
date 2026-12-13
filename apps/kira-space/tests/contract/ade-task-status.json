@@ -4,10 +4,8 @@
     "color": 0,
     "createdAt": 0,
     "done": true,
-    "entryStepId": "ship",
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<masked>",
@@ -20,24 +18,17 @@
       "waiting": 0
     },
     "owner": "",
-    "runs": [],
-    "since": {},
     "status": "",
     "title": "Ship login",
-    "waitingOn": "",
-    "workflow": null,
-    "workflowId": "manual",
-    "workflowOutdated": false
+    "waitingOn": ""
   },
   "AdeTaskService.Board#noEvents": {
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
     "done": false,
-    "entryStepId": "ship",
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<masked>",
@@ -50,24 +41,17 @@
       "waiting": 0
     },
     "owner": "",
-    "runs": [],
-    "since": {},
     "status": "",
     "title": "Ship login",
-    "waitingOn": "",
-    "workflow": null,
-    "workflowId": "manual",
-    "workflowOutdated": false
+    "waitingOn": ""
   },
   "AdeTaskService.Board#orchestrator": {
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
     "done": false,
-    "entryStepId": "ship",
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<masked>",
@@ -80,24 +64,17 @@
       "waiting": 0
     },
     "owner": "",
-    "runs": [],
-    "since": {},
     "status": "reviewing",
     "title": "Ship login",
-    "waitingOn": "the customer's reply",
-    "workflow": null,
-    "workflowId": "manual",
-    "workflowOutdated": false
+    "waitingOn": "the customer's reply"
   },
   "AdeTaskService.UpdateTask#edited": {
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
     "done": false,
-    "entryStepId": "ship",
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<masked>",
@@ -110,14 +87,9 @@
       "waiting": 0
     },
     "owner": "",
-    "runs": [],
-    "since": {},
     "status": "blocked",
     "title": "Ship login",
-    "waitingOn": "legal",
-    "workflow": null,
-    "workflowId": "manual",
-    "workflowOutdated": false
+    "waitingOn": "legal"
   },
   "State#tooLong": "status needs 1 to 20 characters.",
   "args:AdeTaskService.UpdateTask": {

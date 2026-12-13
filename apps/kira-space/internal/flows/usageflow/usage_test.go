@@ -13,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
 func TestStatusLineFeed(t *testing.T) {
@@ -140,23 +139,4 @@ func TestSnapshotSurvivesRestart(t *testing.T) {
 	if st, _ := os.Stat(filepath.Join(app.SpaceHome, "agent-usage.json")); st.Mode().Perm() != 0o600 {
 		t.Fatalf("mode = %v, want 0600", st.Mode().Perm())
 	}
-}
-
-func TestRunStreamFeed(t *testing.T) {
-	app := newApp(t)
-	resetFive, resetSeven := in(time.Hour), in(48*time.Hour)
-	stream := filepath.Join(app.Root, "stream.jsonl")
-	writeFile(t, stream, `{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"five_hour":{"utilization":0.24,"resetsAt":`+
-		itoa(resetFive)+`},"seven_day":{"utilization":0.47,"resetsAt":`+itoa(resetSeven)+`}}}}`+"\n")
-	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "done", Emit: stream}}}})
-	task, repo := adeTask(t, app)
-	startRun(t, app, task, repo.ID)
-	snap := waitState(t, app, func(s agentusage.Snapshot) bool { return s.State == agentusage.StateOK })
-	if snap.Source != agentusage.SourceRun || snap.FiveHour.UsedPercent != 24 || snap.SevenDay.UsedPercent != 47 {
-		t.Fatalf("snapshot = %+v, want the run's 24%% and 47%%", snap)
-	}
-	if snap.FiveHour.ResetsAt != resetFive*1000 {
-		t.Fatalf("five_hour reset = %d, want %d", snap.FiveHour.ResetsAt, resetFive*1000)
-	}
-	app.Contract(t, "agent-usage", "AgentUsageService.Get#run", snap, usageMask)
 }

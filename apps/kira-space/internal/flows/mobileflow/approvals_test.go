@@ -141,16 +141,7 @@ func apAnswer(t *testing.T, p *phone, ids []string, approve bool) (reply, []appr
 
 func TestPhoneApprovals(t *testing.T) {
 	app := flowharness.New(t)
-	for id, steps := range map[string]string{
-		"orch":   "  - id: plan\n    name: Plan\n    kind: manual\n",
-		"manual": "  - id: ship\n    name: Ship\n    kind: manual\n",
-	} {
-		entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: id + ".yaml", Yaml: "id: " + id + "\nname: Flow\nsteps:\n" + steps})
-		if err != nil || entry.Error != nil {
-			t.Fatalf("SaveWorkflowYaml %s: %v %+v", id, err, entry.Error)
-		}
-	}
-	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login", WorkflowID: "orch"})
+	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,11 +337,7 @@ func TestPhoneApprovals(t *testing.T) {
 // A phone answers details.edit: Approve keeps the agent's edit.
 func TestPhoneDetailsEdit(t *testing.T) {
 	app := flowharness.New(t)
-	entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "manual.yaml", Yaml: "id: manual\nname: Flow\nsteps:\n  - id: ship\n    name: Ship\n    kind: manual\n"})
-	if err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml: %v %+v", err, entry.Error)
-	}
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form", WorkflowID: "manual"})
+	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
 	if err != nil {
 		t.Fatal(err)
 	}

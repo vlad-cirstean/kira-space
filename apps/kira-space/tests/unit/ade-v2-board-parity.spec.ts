@@ -89,28 +89,15 @@ const ORACLE_PAIRS: Pair[] = [
   { a: 'b_search', b: 'b_deps', shared: ['package.json'], conflicts: [] },
 ];
 
-function normalizeBoard(raw: Board, sess: SessionsResult): Board {
-  const runs = (t: Board['tasks'][number]) =>
-    t.runs.map((r) => {
-      const stuck = sess.sessions.some(
-        (s) =>
-          s.mode === 'headless' &&
-          s.state === 'running' &&
-          s.activity === 'input' &&
-          s.taskId === t.id &&
-          s.branchId === r.branchId &&
-          s.stepId === r.stepId,
-      );
-      return r.state === 'running' && stuck ? { ...r, state: 'stuck' as const } : r;
-    });
-  return { ...raw, tasks: raw.tasks.map((t) => ({ ...t, runs: runs(t) })), pairs: ORACLE_PAIRS };
+function normalizeBoard(raw: Board): Board {
+  return { ...raw, pairs: ORACLE_PAIRS };
 }
 
 beforeAll(() => {
   useClaudeAgentText();
   const rawSessions = loadFixture<SessionsResult>('sessions');
   sessions = { sessions: rawSessions.sessions.filter((s) => s.id !== 'tk01') };
-  board = normalizeBoard(loadFixture<Board>('board'), sessions);
+  board = normalizeBoard(loadFixture<Board>('board'));
   _workflows = loadFixture<WorkflowsResult>('workflows').workflows.flatMap((w) =>
     w.workflow && w.error === null ? [w.workflow] : [],
   );

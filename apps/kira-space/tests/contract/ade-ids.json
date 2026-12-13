@@ -105,27 +105,9 @@
         ],
         "color": 0,
         "createdAt": 0,
-        "done": true,
-        "entryStepId": "done",
+        "done": false,
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": {
-          "body": "summary-done",
-          "createdAt": 0,
-          "dismissed": false,
-          "edited": false,
-          "finished": false,
-          "fromStepId": "one",
-          "fromStepName": "one",
-          "id": "<id:7>",
-          "sessionId": "<id:8>",
-          "source": "run",
-          "state": "handed",
-          "taskId": "<id:3>",
-          "toStepId": "done",
-          "toStepName": "",
-          "updatedAt": 0
-        },
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:3>",
@@ -134,103 +116,13 @@
         "notes": "",
         "orchestrator": {
           "restarts": 0,
-          "state": "none",
+          "state": "down",
           "waiting": 0
         },
         "owner": "",
-        "runs": [
-          {
-            "attempt": 1,
-            "branchId": "<id:2>",
-            "exitCode": 0,
-            "finishedAt": 0,
-            "id": "<id:9>",
-            "loops": 0,
-            "note": "",
-            "outcome": {
-              "exitCode": 0,
-              "reason": "",
-              "reported": true,
-              "result": "done",
-              "route": "next",
-              "source": "agent",
-              "status": "done",
-              "summary": "summary-done"
-            },
-            "purpose": "",
-            "resumable": false,
-            "returns": 0,
-            "review": null,
-            "sandbox": {
-              "access": "off",
-              "denials": 0,
-              "enforced": false,
-              "last": ""
-            },
-            "sessionId": "<id:8>",
-            "startedAt": 0,
-            "state": "done",
-            "stepId": "one",
-            "summary": "summary-done",
-            "taskId": "<id:3>"
-          }
-        ],
-        "since": {},
         "status": "",
         "title": "Fix login",
-        "waitingOn": "",
-        "workflow": {
-          "id": "flow",
-          "name": "Flow",
-          "steps": [
-            {
-              "agent": "",
-              "allowedTools": [],
-              "before": "auto",
-              "command": "",
-              "dbMcp": true,
-              "id": "one",
-              "kind": "agent",
-              "maxReturns": 3,
-              "name": "one",
-              "outsideRepo": false,
-              "params": {},
-              "prompt": "work on {branch} in {repo}",
-              "results": [
-                {
-                  "description": "",
-                  "id": "done",
-                  "loop": false,
-                  "next": "next",
-                  "ok": true
-                },
-                {
-                  "description": "",
-                  "id": "failed",
-                  "loop": false,
-                  "next": "stop",
-                  "ok": false
-                }
-              ],
-              "review": null,
-              "runsOn": "each repo",
-              "sandbox": {
-                "access": "off",
-                "allow": [],
-                "network": true,
-                "read": []
-              },
-              "session": false,
-              "settings": {},
-              "skip": false,
-              "smartScript": "",
-              "status": "",
-              "timeout": "1m"
-            }
-          ]
-        },
-        "workflowId": "flow",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [
@@ -239,10 +131,8 @@
         "color": 4,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "one",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:5>",
@@ -255,24 +145,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Second",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "flow",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 7,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "one",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:6>",
@@ -285,14 +168,9 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Legacy",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "flow",
-        "workflowOutdated": false
+        "waitingOn": ""
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

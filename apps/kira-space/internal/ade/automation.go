@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -16,13 +15,6 @@ import (
 // Board side of ADE scripts (scriptruns.ADE).
 
 var _ scriptruns.ADE = (*TaskBoard)(nil)
-
-// noteWaitingAutomation holds a pending step run behind a smart script in its worktree; the
-// script's name follows.
-const noteWaitingAutomation = "waiting for script run "
-
-// noteWaitingAutomationOld is the pre-rename note; older held runs still release.
-const noteWaitingAutomationOld = "waiting for automation "
 
 // claimOn names the automation holding the branch's worktree, "" when none.
 func (b *TaskBoard) claimOn(branchID string) string {
@@ -153,11 +145,6 @@ func (b *TaskBoard) adeVars(tc *taskCtx, sb model.AdeTaskBranch, path string) ma
 
 // Task mutex held.
 func (b *TaskBoard) busyLocked(sb model.AdeTaskBranch) (string, error) {
-	if busy, err := b.deps.Tasks.HasActiveStepRunOn(sb.ID); err != nil {
-		return "", err
-	} else if busy {
-		return "a run is working on " + sb.Name, nil
-	}
 	if name := b.claimOn(sb.ID); name != "" {
 		return fmt.Sprintf("script run %s is running in this worktree", name), nil
 	}
@@ -181,7 +168,7 @@ func (b *TaskBoard) Busy(branchID string) string {
 }
 
 // ClaimWorktree implements scriptruns.ADE; it creates a missing worktree and holds it for the
-// script, so step runs and rebases wait.
+// script, so rebases wait.
 func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) (func(), error) {
 	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
@@ -219,40 +206,10 @@ func (b *TaskBoard) releaseClaim(sb model.AdeTaskBranch) {
 	b.runMu.Lock()
 	delete(b.claims, sb.ID)
 	b.runMu.Unlock()
-	if b.ctx.Err() != nil {
-		return
-	}
-	b.launchHeldLocked(sb)
 }
 
 // Tools implements scriptruns.ADE.
 func (b *TaskBoard) Tools() agentmcp.SpaceTools { return b }
-
-// launchAutomationHeld launches step runs a smart script held at the last quit; no claim survives a
-// restart.
-func (b *TaskBoard) launchAutomationHeld() {
-	byTask, err := b.deps.Tasks.RunsByLiveTask()
-	if err != nil {
-		return
-	}
-	released := map[string]bool{}
-	for _, runs := range byTask {
-		for _, r := range runs {
-			if r.State != model.AdeRunPending || !(strings.HasPrefix(r.Note, noteWaitingAutomation) || strings.HasPrefix(r.Note, noteWaitingAutomationOld)) || released[r.BranchID] {
-				continue
-			}
-			released[r.BranchID] = true
-			sb, err := b.deps.Tasks.GetBranch(r.BranchID)
-			if err != nil {
-				continue
-			}
-			mu := b.taskMu(sb.TaskID)
-			mu.Lock()
-			b.launchHeldLocked(sb)
-			mu.Unlock()
-		}
-	}
-}
 
 // SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run.
 func (b *TaskBoard) SandboxGit() agentmcp.SandboxGit { return b }

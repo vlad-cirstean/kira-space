@@ -49,7 +49,7 @@ func runRef(script string, params map[string]model.ParamValues) *model.ScriptRef
 	return &model.ScriptRef{Script: script, Params: params}
 }
 
-func waitSetup(t *testing.T, f *runFixture, state string) adewire.Branch {
+func waitSetup(t *testing.T, f *taskFixture, state string) adewire.Branch {
 	t.Helper()
 	var br adewire.Branch
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -60,7 +60,7 @@ func waitSetup(t *testing.T, f *runFixture, state string) adewire.Branch {
 }
 
 func TestRepoScriptPrepareRun(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("first", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	installDeps(t, f.app, true)
 	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]model.ParamValues{"mode": {"ci"}}))
 	f.start(t, "feat/api-work")
@@ -81,9 +81,15 @@ func TestRepoScriptPrepareRun(t *testing.T) {
 }
 
 func TestRepoScriptPrepareRunErrors(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("first", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	setPrepareRun(t, f.app, f.repoID, runRef("Nope", nil))
-	f.start(t, "feat/api-work")
+	row := branchOf(t, board(t, f.app), f.taskID, f.repoID)
+	if _, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-work"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: row.ID}); err == nil {
+		t.Fatal("StartAdHoc succeeded with a failing prepare run")
+	}
 	br := waitSetup(t, f, "failed")
 	const missing = `Run script "Nope": not found`
 	if br.Setup.Note != missing {
@@ -126,7 +132,7 @@ func TestRepoScriptPrepareRunErrors(t *testing.T) {
 }
 
 func TestRepoScriptPrepareRunScriptDir(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("first", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	installDeps(t, f.app, false)
 	setPrepareRun(t, f.app, f.repoID, runRef("Install deps", map[string]model.ParamValues{"mode": {"ci"}}))
 	f.start(t, "feat/api-work")
@@ -205,7 +211,7 @@ func TestRepoScriptDeployedShaRun(t *testing.T) {
 // A referenced script keeps its own environment binding: the prepare hook gets the variables, the
 // secret among them reaches the script and is masked in the setup log.
 func TestRepoScriptPrepareRunEnvironment(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("first", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	f.app.SeedEnvironment(t, "Staging",
 		flowharness.APIVar{Name: "region", Value: "eu"},
 		flowharness.APIVar{Name: "api_key", Value: "p862-env-secret", Secret: true})

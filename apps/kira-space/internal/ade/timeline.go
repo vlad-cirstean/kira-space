@@ -412,6 +412,17 @@ func (b *TaskBoard) timelineOf(taskID string) (timelineView, error) {
 	return deriveTimeline(rows), nil
 }
 
+// currentStepID is the rail's current step name, "" before any step.
+func (b *TaskBoard) currentStepID(tc *taskCtx) string { return b.currentStepIDOf(tc.task.ID) }
+
+func (b *TaskBoard) currentStepIDOf(taskID string) string {
+	v, err := b.timelineOf(taskID)
+	if err != nil {
+		return ""
+	}
+	return v.current
+}
+
 // stepsBlock is the canonical step text of a task that has a step list, else "".
 func (b *TaskBoard) stepsBlock(taskID string) string {
 	v, err := b.timelineOf(taskID)

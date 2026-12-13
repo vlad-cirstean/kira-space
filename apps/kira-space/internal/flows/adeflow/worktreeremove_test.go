@@ -6,14 +6,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
 // Contract ade-worktree-remove: tests/ui/ade-v2-worktree-remove.spec.ts reads these.
@@ -32,171 +29,9 @@ func (f *brFixture) agentCreate(t *testing.T, repo, name string) adewire.Branch 
 	return f.branchNamed(t, name)
 }
 
-// agentRemove is the agent's worktree.remove for a branch of api.
-func (f *brFixture) agentRemove(t *testing.T, branch string) agentmcp.RemoveWorktreeResult {
-	t.Helper()
-	res, err := f.app.W.AdeBoard.RemoveWorktree(ctx, agentmcp.SpaceCall{TaskID: f.task.ID}, agentmcp.RemoveWorktreeArgs{Repo: "api", Branch: branch})
-	if err != nil {
-		t.Fatalf("RemoveWorktree %s: %v", branch, err)
-	}
-	return res
-}
-
-func (f *brFixture) refusedRemove(t *testing.T, branch, want string) {
-	t.Helper()
-	res := f.agentRemove(t, branch)
-	if res.Outcome != agentmcp.BranchFailed || !strings.Contains(res.Next, want) {
-		t.Fatalf("RemoveWorktree = %+v, want a failure holding %q", res, want)
-	}
-}
-
 func newRemoveFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *brFixture {
 	t.Helper()
-	return newBRFixture(t, actions, onceStepYML, true, opts...)
-}
-
-func TestAgentWorktreeRemove(t *testing.T) {
-	t.Run("a clean worktree goes, the branch stays", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		row := f.agentCreate(t, "api", "feat/clean")
-		res := f.agentRemove(t, "feat/clean")
-		if res.Outcome != agentmcp.BranchRemoved || res.Worktree != row.Worktree || !strings.Contains(res.Next, "stays in git") {
-			t.Fatalf("RemoveWorktree = %+v, want removed at %s", res, row.Worktree)
-		}
-		gone(t, row.Worktree)
-		if gitOut(t, f.repo.Dir, "branch", "--list", "feat/clean") == "" {
-			t.Fatal("the git branch was deleted")
-		}
-		if got := branchOf(t, board(t, f.app), f.task.ID, f.api); got.Name != "" || got.Worktree != "" {
-			t.Fatalf("row = %+v, want the repo left without a branch", got)
-		}
-		op, ok := findOp(opsNow(t, f.app), oplog.CategoryAgent, "agentWorktreeRemove")
-		if !ok || op.Status != oplog.StatusOK {
-			t.Fatalf("remove op = %+v, want ok", op)
-		}
-		f.noApproval(t)
-		f.app.Contract(t, removeScenario, "AdeTaskService.Board#afterRemove", taskOf(t, board(t, f.app), f.task.ID), brMask)
-	})
-
-	t.Run("unmerged commits do not block: the branch keeps them", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		row := f.agentCreate(t, "api", "feat/ahead")
-		if err := os.WriteFile(filepath.Join(row.Worktree, "work.txt"), []byte("work\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		gitOut(t, row.Worktree, "add", "-A")
-		gitOut(t, row.Worktree, "commit", "-q", "-m", "work")
-		tip := headOf(t, row.Worktree)
-		if res := f.agentRemove(t, "feat/ahead"); res.Outcome != agentmcp.BranchRemoved {
-			t.Fatalf("RemoveWorktree = %+v, want removed", res)
-		}
-		gone(t, row.Worktree)
-		if got := gitOut(t, f.repo.Dir, "rev-parse", "feat/ahead"); got != tip {
-			t.Fatalf("branch tip = %s, want the commit %s kept", got, tip)
-		}
-	})
-
-	t.Run("uncommitted changes are refused: only the user discards", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		row := f.agentCreate(t, "api", "feat/dirty")
-		if err := os.WriteFile(filepath.Join(row.Worktree, "wip.txt"), []byte("wip\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		f.refusedRemove(t, "feat/dirty", "1 uncommitted changes (wip.txt). Commit them first, or ask the user; only the user can discard them.")
-		if _, err := os.Stat(filepath.Join(row.Worktree, "wip.txt")); err != nil {
-			t.Fatalf("refused remove lost the file: %v", err)
-		}
-		if got := f.branchNamed(t, "feat/dirty"); got.Worktree != row.Worktree {
-			t.Fatalf("row = %+v, want it kept", got)
-		}
-	})
-
-	t.Run("a locked worktree is refused", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		row := f.agentCreate(t, "api", "feat/locked")
-		gitOut(t, f.repo.Dir, "worktree", "lock", row.Worktree)
-		f.refusedRemove(t, "feat/locked", "locked")
-		if _, err := os.Stat(row.Worktree); err != nil {
-			t.Fatalf("refused remove lost the worktree: %v", err)
-		}
-	})
-
-	t.Run("a branch in the repo checkout has no worktree to remove", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		f.repo.Git("checkout", "-q", "-b", "feat/main-held")
-		if _, err := f.app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.api, Name: "feat/main-held", TaskID: f.task.ID}); err != nil {
-			t.Fatal(err)
-		}
-		row := f.branchNamed(t, "feat/main-held")
-		if row.Worktree != "" && row.Worktree != f.repo.Dir {
-			t.Skipf("AddExistingBranch moved the branch to %s; the main-checkout refusal needs a row without a Kira worktree", row.Worktree)
-		}
-		f.refusedRemove(t, "feat/main-held", "no Kira worktree")
-		if head := headRef(t, f.repo.Dir); head != "feat/main-held" {
-			t.Fatalf("repo checkout HEAD = %q, want it untouched", head)
-		}
-	})
-
-	t.Run("not the agent's branch", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		f.repo.Git("config", "user.email", "me@example.com")
-		f.repo.Git("checkout", "-q", "-b", "sara/topic", "main")
-		f.repo.Commit("topic", map[string]string{"b.txt": "topic\n"})
-		f.repo.Checkout("main")
-		row := branchOf(t, board(t, f.app), f.task.ID, f.api)
-		made, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "sara/topic", Existing: true})
-		if err != nil || made.Kind != "review" {
-			t.Fatalf("attach = %+v, %v, want a review row", made, err)
-		}
-		f.refusedRemove(t, "sara/topic", "not yours to remove")
-	})
-
-	t.Run("a branch the task does not hold is an error", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		if _, err := f.app.W.AdeBoard.RemoveWorktree(ctx, agentmcp.SpaceCall{TaskID: f.task.ID}, agentmcp.RemoveWorktreeArgs{Repo: "api", Branch: "feat/none"}); err == nil || !strings.Contains(err.Error(), "is not on this task") {
-			t.Fatalf("RemoveWorktree = %v, want the not-on-this-task error", err)
-		}
-	})
-
-	t.Run("a session open on the worktree blocks it", func(t *testing.T) {
-		hold := filepath.Join(t.TempDir(), "hold")
-		app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-		claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
-		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-		rec := importRepo(t, app, repo.Dir)
-		saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
-		f := &brFixture{app: app, repo: repo, api: rec.ID, task: createTask(t, app, "Fix login", "flow", rec.ID)}
-		row := f.agentCreate(t, "api", "feat/open")
-		app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-		launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: f.task.ID})
-		if err != nil {
-			t.Fatal(err)
-		}
-		openLaunch(t, app, launch)
-		waitSession(t, app, launch.SessionID, "running")
-		f.refusedRemove(t, "feat/open", "a session is open")
-		if _, err := os.Stat(row.Worktree); err != nil {
-			t.Fatalf("refused remove lost the worktree: %v", err)
-		}
-		if err := os.WriteFile(hold, nil, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	})
-
-	t.Run("the agent's own working directory is refused", func(t *testing.T) {
-		own := stateCall("worktree.remove", map[string]any{"repo": "api", "branch": "feat/own"})
-		own.Tolerate = true
-		f := newRemoveFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{own}, Name: "done"}})
-		row := f.agentCreate(t, "api", "feat/own")
-		f.startRun(t)
-		waitRun(t, f.app, f.task.ID, "one", "done")
-		if got := f.resultOf(t, "worktree.remove", 1); !strings.Contains(got, "your working directory") {
-			t.Fatalf("agent result = %s, want the working-directory refusal", got)
-		}
-		if _, err := os.Stat(row.Worktree); err != nil {
-			t.Fatalf("the agent removed its own worktree: %v", err)
-		}
-	})
+	return newBRFixture(t, actions, true, opts...)
 }
 
 // The user removes without a confirm dialog: clean goes at once; changes need the labelled discard.

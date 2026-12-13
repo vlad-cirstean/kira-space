@@ -14,8 +14,7 @@ func TestUpdateHandoverRefusesStaleBaseline(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
-	task := createTask(t, app, "Login form", "flow", rec.ID)
+	task := createTask(t, app, "Login form", rec.ID)
 	note, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "First."})
 	if err != nil {
 		t.Fatal(err)

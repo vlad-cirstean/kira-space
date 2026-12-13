@@ -61,7 +61,7 @@ func TestTaskReposAndBranches(t *testing.T) {
 		t.Fatalf("candidates of every repo = %v, want three", got)
 	}
 
-	task := createTask(t, app, "Edit repos", "")
+	task := createTask(t, app, "Edit repos")
 	if _, err := app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: task.ID, CodeRepoID: a.ID}); err != nil {
 		t.Fatalf("AddTaskRepo: %v", err)
 	}
@@ -231,7 +231,7 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 		repo.Checkout("main")
 		repo.Git("config", "user.email", "me@example.com")
 		rec := importRepo(t, app, repo.Dir)
-		task := createTask(t, app, "Mine", "")
+		task := createTask(t, app, "Mine")
 		row, err := app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: task.ID, CodeRepoID: rec.ID})
 		if err != nil {
 			t.Fatal(err)
@@ -249,7 +249,7 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 		app := flowharness.New(t)
 		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 		rec := importRepo(t, app, repo.Dir)
-		task := createTask(t, app, "Mine", "", rec.ID)
+		task := createTask(t, app, "Mine", rec.ID)
 		row := branchOf(t, board(t, app), task.ID, rec.ID)
 		for _, name := range []string{"main", "bad name", "-x", "a..b", "HEAD", strings.Repeat("a", 256)} {
 			if _, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: name}); errCode(err) != "E_BAD_REQUEST" {
@@ -265,26 +265,16 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 		dir := t.TempDir()
 		flag := filepath.Join(dir, "hold")
 		app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-		claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {WaitFile: flag}}})
+		claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: flag}}})
 		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 		rec := importRepo(t, app, repo.Dir)
-		saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")+
-			"  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n"))
-		task := createTask(t, app, "Fix login", "flow", rec.ID)
-		br := branchOf(t, board(t, app), task.ID, rec.ID)
-		if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: "feat/api-work"}}); err != nil {
-			t.Fatal(err)
-		}
-		waitRun(t, app, task.ID, "one", "done")
+		task := createTask(t, app, "Fix login", rec.ID)
 		app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-		launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-		if err != nil {
-			t.Fatal(err)
-		}
+		launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 		openLaunch(t, app, launch)
 		waitSession(t, app, launch.SessionID, "running")
 
-		br = branchOf(t, board(t, app), task.ID, rec.ID)
+		br := branchOf(t, board(t, app), task.ID, rec.ID)
 		if err := app.W.AdeTask.RemoveTaskBranch(ctx, adewire.RemoveTaskRowArgs{BranchID: br.ID}); errCode(err) != "E_BAD_REQUEST" {
 			t.Fatalf("RemoveTaskBranch under a session = %v, want E_BAD_REQUEST", err)
 		}
@@ -298,44 +288,4 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-}
-
-// A row with runs is archived, not deleted: its runs stay as history.
-func TestTaskBranchDetachKeepsRunHistory(t *testing.T) {
-	f, br := doneFixture(t, "feat/api-history")
-	if err := f.app.W.AdeTask.RemoveTaskBranch(ctx, adewire.RemoveTaskRowArgs{BranchID: br.ID}); err != nil {
-		t.Fatalf("RemoveTaskBranch: %v", err)
-	}
-	count := func(q string, args ...any) int {
-		var n int
-		if err := f.app.DB().QueryRow(q, args...).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		return n
-	}
-	if n := count(`SELECT COUNT(*) FROM ade_task_branches WHERE id = ? AND archived_at IS NOT NULL`, br.ID); n != 1 {
-		t.Fatalf("detached row with runs: %d archived rows, want 1", n)
-	}
-	if n := count(`SELECT COUNT(*) FROM ade_runs WHERE branch_id = ?`, br.ID); n == 0 {
-		t.Fatal("runs of the detached row are gone")
-	}
-	if runs := taskOf(t, board(t, f.app), f.taskID).Runs; len(runs) != 0 {
-		t.Fatalf("task wire lists runs of a detached branch: %+v", runs)
-	}
-	live := branchOf(t, board(t, f.app), f.taskID, f.repoID)
-	if live.Name != "" || live.ID == br.ID {
-		t.Fatalf("replacement = %+v, want a fresh row without a branch", live)
-	}
-	if err := f.app.W.AdeTask.RemoveTaskRepo(ctx, adewire.RemoveTaskRowArgs{BranchID: live.ID}); err != nil {
-		t.Fatal(err)
-	}
-	if n := count(`SELECT COUNT(*) FROM ade_task_branches WHERE id = ?`, live.ID); n != 0 {
-		t.Fatalf("run-less repo row survives a remove: %d", n)
-	}
-	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
-		t.Fatal(err)
-	}
-	if n := count(`SELECT COUNT(*) FROM ade_task_branches WHERE task_id = ?`, f.taskID); n != 1 {
-		t.Fatalf("archived task keeps %d rows, want the one with history", n)
-	}
 }

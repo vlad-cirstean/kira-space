@@ -90,7 +90,7 @@ func TestReviewWorking(t *testing.T) {
 
 // A branch that is not created yet has nothing to review; it is refused, never read as empty.
 func TestReviewWorkingRefusesUncreatedBranch(t *testing.T) {
-	f := newRunFixture(t, nil, agentStep("one", ""))
+	f := newTaskFixture(t, nil)
 	br := branchOf(t, board(t, f.app), f.taskID, f.repoID)
 	if _, err := f.app.W.AdeTask.ReviewWorking(ctx, adewire.BranchArgs{BranchID: br.ID}); errCode(err) != "E_BAD_REQUEST" {
 		t.Fatalf("uncreated branch = %v, want E_BAD_REQUEST", err)

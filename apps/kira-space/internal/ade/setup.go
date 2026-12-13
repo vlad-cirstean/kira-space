@@ -313,16 +313,8 @@ func (b *TaskBoard) worktreeOf(ctx context.Context, sb model.AdeTaskBranch) (str
 	return at.attached, err
 }
 
-func setupReadyOf(worktree string, s *model.AdeWorktreeSetup) bool {
-	if s != nil {
-		return s.State == model.AdeSetupReady
-	}
-	return worktree != ""
-}
-
-// startSetup records the setup and runs the repo's prepare script in the background; onReady fires
-// after success.
-func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, onReady func(branchID string)) error {
+// startSetup records the setup and runs the repo's prepare script in the background.
+func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name, path string) error {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return err
 	}
@@ -382,7 +374,7 @@ func (b *TaskBoard) startSetup(rec model.CodeRepo, sb model.AdeTaskBranch, name,
 	go func() {
 		defer b.untrack()
 		defer endSetup()
-		b.runSetup(sctx, rec, sb, name, path, script, timeout, timeoutText, sink, now, onReady)
+		b.runSetup(sctx, rec, sb, name, path, script, timeout, timeoutText, sink, now)
 	}()
 	return nil
 }
@@ -426,7 +418,7 @@ func (b *TaskBoard) refSetupScript(sb model.AdeTaskBranch, path string, ref *mod
 	return setupScript{command: res.script.Command, dir: res.dir, label: res.script.Command, env: res.env, mask: secrets.NewMasker(res.secrets...), secretVals: res.secrets, ref: ref.Script}, nil
 }
 
-func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, script setupScript, timeout time.Duration, timeoutText string, sink *logSink, startedAt int64, onReady func(string)) {
+func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, name, path string, script setupScript, timeout time.Duration, timeoutText string, sink *logSink, startedAt int64) {
 	if script.mask != nil {
 		sink.setMask(script.mask)
 	}
@@ -463,12 +455,12 @@ func (b *TaskBoard) runSetup(ctx context.Context, rec model.CodeRepo, sb model.A
 		})
 	}
 	res, err := run()
-	b.settleSetup(ctx, sb, res, err, timeoutText, sink, op, startedAt, onReady)
+	b.settleSetup(ctx, sb, res, err, timeoutText, sink, op, startedAt)
 }
 
 // settleSetup records how a setup ended and starts what waited on it. An app quit leaves the row
 // running: the next start adopts a runner setup or fails it (R18).
-func (b *TaskBoard) settleSetup(ctx context.Context, sb model.AdeTaskBranch, res gitprepare.Result, err error, timeoutText string, sink *logSink, op *oplog.Op, startedAt int64, onReady func(string)) {
+func (b *TaskBoard) settleSetup(ctx context.Context, sb model.AdeTaskBranch, res gitprepare.Result, err error, timeoutText string, sink *logSink, op *oplog.Op, startedAt int64) {
 	state, exit, note := model.AdeSetupReady, res.ExitCode, ""
 	fail := func(text string) {
 		state, note = model.AdeSetupFailed, text
@@ -508,13 +500,7 @@ func (b *TaskBoard) settleSetup(ctx context.Context, sb model.AdeTaskBranch, res
 		slog.Warn("ade: record setup", "scope", "ade", "branch", sb.ID, "err", err)
 		return
 	}
-	if state == model.AdeSetupFailed {
-		b.setPendingNote(sb.ID, noteSetupFailed)
-	}
 	b.notifyBoard()
-	if state == model.AdeSetupReady && onReady != nil {
-		onReady(sb.ID)
-	}
 }
 
 // recordSetupFailure stores a setup that failed before the script ran, so the card and panel show
@@ -531,7 +517,6 @@ func (b *TaskBoard) recordSetupFailure(sb model.AdeTaskBranch, note string) {
 		slog.Warn("ade: record setup failure", "scope", "ade", "branch", sb.ID, "err", err)
 		return
 	}
-	b.setPendingNote(sb.ID, noteSetupFailed)
 	b.notifyBoard()
 }
 

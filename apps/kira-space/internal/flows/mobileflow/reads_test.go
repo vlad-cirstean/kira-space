@@ -113,12 +113,6 @@ func TestPhoneReadsRealAde(t *testing.T) {
 			t.Fatalf("GET /api/ade/sessions leaks a cwd: %s", mustJSON(got))
 		}
 	})
-	log, err := app.W.AdeTask.ReadLog(ctx, adewire.ReadLogArgs{Kind: "run", ID: f.runID})
-	if err != nil || len(log.Chunks) == 0 {
-		t.Fatalf("bound run log = %+v, %v, want chunks of the finished run", log, err)
-	}
-	check("/api/ade/log?kind=run&id="+f.runID, log)
-
 	repos, _ := app.W.AdeTask.Repos(ctx)
 	var names []map[string]any
 	for _, r := range repos.Repos {

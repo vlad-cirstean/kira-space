@@ -56,26 +56,6 @@ func DiscoverRuntime(_ context.Context, p harness.Provider, bin string) Runtime 
 	return rt
 }
 
-// ShellRuntime is a sandboxed script's runtime: no agent, only the machine's own paths; cached like
-// a provider's under the empty key.
-func ShellRuntime(context.Context) Runtime {
-	rtMu.Lock()
-	cached, ok := rtVals[""]
-	rtMu.Unlock()
-	if ok {
-		return cached
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), discoverTimeout)
-	defer cancel()
-	rt, complete := discover(ctx, nil, "")
-	if complete {
-		rtMu.Lock()
-		rtVals[""] = rt
-		rtMu.Unlock()
-	}
-	return rt
-}
-
 func discover(ctx context.Context, p harness.Provider, bin string) (Runtime, bool) {
 	rt := Runtime{SSHAuthSock: os.Getenv("SSH_AUTH_SOCK")}
 	if p != nil {

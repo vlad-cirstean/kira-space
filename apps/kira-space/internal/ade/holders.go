@@ -68,12 +68,7 @@ func (b *TaskBoard) taskTitleOf(taskID string) string {
 // takes no locks.
 func (b *TaskBoard) donorBusy(ctx context.Context, row model.AdeTaskBranch) (string, error) {
 	why := ""
-	if busy, err := b.deps.Tasks.HasActiveStepRunOn(row.ID); err != nil {
-		return "", err
-	} else if busy {
-		why = "a run is working on it"
-	}
-	if why == "" {
+	{
 		if name := b.claimOn(row.ID); name != "" {
 			why = fmt.Sprintf("script run %s is running in it", name)
 		}
@@ -173,13 +168,6 @@ func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch)
 	if name := b.claimOn(sb.ID); name != "" {
 		why = fmt.Sprintf("script run %s is running in its worktree", name)
 	}
-	if why == "" && call.RunID == "" {
-		if busy, err := b.deps.Tasks.HasActiveStepRunOn(sb.ID); err != nil {
-			return "", err
-		} else if busy {
-			why = "a run is working on it"
-		}
-	}
 	if why == "" {
 		// A task-level session (step, review agent) has no BranchID and works in every own
 		// worktree.
@@ -217,11 +205,5 @@ func taskRepoRows(tc *taskCtx, codeRepoID, branch string) (named, draft *model.A
 }
 
 func (b *TaskBoard) callSource(tc *taskCtx, call agentmcp.SpaceCall) (source, step string) {
-	if call.RunID != "" {
-		if run, err := b.deps.Tasks.GetRun(call.RunID); err == nil {
-			return sourceRun, stepName(tc, run.StepID)
-		}
-		return sourceAutomation, ""
-	}
-	return sourceSession, stepName(tc, call.StepID)
+	return sourceSession, call.StepID
 }

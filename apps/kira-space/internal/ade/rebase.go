@@ -310,9 +310,7 @@ func (b *TaskBoard) rebaseBlockers(ctx context.Context, p *rebasePlan, entry *gi
 	attach := b.newAttachCache()
 	for i, n := range p.stack {
 		sb := n.sb
-		if busy, err := b.deps.Tasks.HasActiveStepRunOn(sb.ID); err == nil && busy {
-			p.block(sb.ID, "running", "a background run is working on %s", sb.Name)
-		} else if name := b.claimOn(sb.ID); name != "" {
+		if name := b.claimOn(sb.ID); name != "" {
 			p.block(sb.ID, "running", "script run %s is running in %s", name, sb.Name)
 		}
 		if s, ok := setups[sb.ID]; ok && s.State != model.AdeSetupReady {
@@ -459,11 +457,6 @@ func (b *TaskBoard) leaveRebase(ctx context.Context, sb model.AdeTaskBranch) err
 	defer mu.Unlock()
 	if sb.Name == "" {
 		return invalid("the branch is not created yet")
-	}
-	if running, err := b.deps.Tasks.HasRunningOn(sb.ID); err != nil {
-		return err
-	} else if running {
-		return invalid("stop the run first")
 	}
 	wt, err := b.worktreeOf(ctx, sb)
 	if err != nil {

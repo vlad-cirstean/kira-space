@@ -307,10 +307,6 @@ func (s *spikeSpace) info(wait time.Duration) spikeBranchInfo {
 	return spikeBranchInfo{Repo: s.br.Repo, Branch: s.br.Branch, Worktree: s.br.Worktree, Setup: agentmcp.SetupInfo{State: state, Note: note}}
 }
 
-func (s *spikeSpace) FinishStep(context.Context, agentmcp.SpaceCall, agentmcp.FinishStepArgs) (string, error) {
-	return "", nil
-}
-
 func (s *spikeSpace) BranchStatus(_ context.Context, _, _, _ string, wait time.Duration) (spikeBranchInfo, error) {
 	return s.info(wait), nil
 }
@@ -336,12 +332,4 @@ func (s *spikeSpace) SpawnTask(_ context.Context, _ agentmcp.SpaceCall, a agentm
 	s.spawned = append(s.spawned, a)
 	return agentmcp.CreateTaskResult{Outcome: agentmcp.TaskCreated, TaskID: fmt.Sprintf("c-%d", len(s.spawned)), Title: a.Title,
 		Next: "The child starts at its first stage with your brief as its first handover. Read its progress with task_chain."}, nil
-}
-
-func (s *spikeSpace) RunOutcomes(context.Context, string, frozenOutcomeQuery) ([]frozenRunOutcomeEntry, error) {
-	return nil, nil
-}
-
-func (s *spikeSpace) ListArtifacts(context.Context, string) (agentmcp.TaskArtifacts, error) {
-	return agentmcp.TaskArtifacts{}, nil
 }

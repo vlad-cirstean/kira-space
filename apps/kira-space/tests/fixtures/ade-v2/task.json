@@ -16,21 +16,18 @@
   },
   "hostUrl": "",
   "hostLink": null,
-  "workflowId": "standard",
-  "entryStepId": "spec",
-  "since": {},
-  "workflow": null,
-  "workflowOutdated": false,
   "est": "4h",
   "notes": "Reuse the invoice line items from usage billing.",
   "color": 9,
   "branchIds": ["d_csv_api", "d_csv_web"],
-  "runs": [],
   "createdAt": 1789030800000,
   "status": "",
   "waitingOn": "",
   "done": false,
-  "handoverIn": null,
   "handoverDrafts": [],
-  "orchestrator": { "state": "none", "waiting": 0, "restarts": 0 }
+  "orchestrator": {
+    "state": "none",
+    "waiting": 0,
+    "restarts": 0
+  }
 }

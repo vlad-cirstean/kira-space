@@ -378,7 +378,6 @@ export const IPC = {
   adeTaskBoardChanged: 'kira:adetask:board',
   adeTaskReposChanged: 'kira:adetask:repos',
   adeTaskWorkflowsChanged: 'kira:adetask:workflows',
-  adeTaskRunsChanged: 'kira:adetask:runs',
   adeTaskLogChanged: 'kira:adetask:log',
   adeTaskSessionsChanged: 'kira:adetask:sessions',
   adeTaskReviewChanged: 'kira:adetask:review',

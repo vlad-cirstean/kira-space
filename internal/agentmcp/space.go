@@ -91,27 +91,11 @@ type SpaceCall struct {
 
 const MaxHandoverBytes = 16 << 10
 
-// SubmitFinish is step.finish's task file flush: the reply to append, or the refusal of an ok
-// finish.
-type SubmitFinish struct {
-	Reply  string
-	Refuse string
-	// Summary is the step's draft handover: the run records it as its summary.
-	Summary string
-}
-
 // SpaceTools is what the state tool calls (*ade.TaskBoard implements it); every method acts on one
 // task only.
 type SpaceTools interface {
 	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
-	// SubmitForFinish flushes task files on step.finish; an ok finish with no draft is refused
-	// unless a smart step.
-	SubmitForFinish(ctx context.Context, call SpaceCall, status string, ok bool) (SubmitFinish, error)
-	// FinishSession flushes task files, marks the stage's draft finished and asks the user to move
-	// on; the reply is a note.
-	FinishSession(ctx context.Context, call SpaceCall) (string, error)
-	// FinishStep records a step.finish on the task timeline; a session finish with no name and no
-	// timeline use also runs the old engine's stage finish. The reply ends with the step list.
+	// FinishStep records a step.finish on the task timeline. The reply ends with the step list.
 	FinishStep(ctx context.Context, call SpaceCall, args FinishStepArgs) (string, error)
 	// SetSteps, EnterStep and GotoStep record the orchestrator's step list and moves; each reply is
 	// the canonical step list.

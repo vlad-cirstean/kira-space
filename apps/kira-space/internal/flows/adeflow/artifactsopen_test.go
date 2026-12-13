@@ -77,7 +77,7 @@ func TestArtifactsOpen(t *testing.T) {
 	rec := importRepo(t, app, repo.Dir)
 	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	gitOut(t, repo.Dir, "branch", aoBranch)
-	task := createTask(t, app, "Fix login", "", rec.ID)
+	task := createTask(t, app, "Fix login", rec.ID)
 	if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: aoBranch, TaskID: task.ID}); err != nil {
 		t.Fatal(err)
 	}

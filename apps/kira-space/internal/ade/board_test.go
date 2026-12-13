@@ -266,7 +266,7 @@ func TestTaskBoard_snapshotAssembly(t *testing.T) {
 	if b2.ConflictCheck != conflictDone || len(b2.ConflictsIfRebased) != 0 {
 		t.Fatalf("b2 after refresh: %q %v (%s)", b2.ConflictCheck, b2.ConflictsIfRebased, b2.ConflictCheckReason)
 	}
-	waitUntil(t, "board change after Refresh", func() bool { return h.emitted.Load() > 0 })
+	testx.WaitUntil(t, 5*time.Second, func() bool { return h.emitted.Load() > 0 })
 }
 
 func TestTaskBoard_notCreatedAndTooOldGit(t *testing.T) {

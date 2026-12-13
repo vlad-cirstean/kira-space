@@ -218,7 +218,6 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	if err := b.deps.Sessions.ClearUnseenOfTask(taskID); err != nil {
 		slog.Warn("ade: archive: clear unseen", "scope", "ade", "task", taskID, "err", err)
 	}
-	b.closeHandoverPrompt(taskID)
 	b.removeTaskDir(taskID)
 	if b.files != nil {
 		b.files.forgetTask(taskID)
@@ -274,18 +273,7 @@ func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, r
 }
 
 func (b *TaskBoard) stopTaskWork(tc *taskCtx) error {
-	runs, err := b.deps.Tasks.RunsOfTask(tc.task.ID)
-	if err != nil {
-		return err
-	}
 	var waits []<-chan struct{}
-	for _, r := range runs {
-		if r.State == model.AdeRunRunning {
-			if done := b.cancelLive(b.live, r.ID, errArchived); done != nil {
-				waits = append(waits, done)
-			}
-		}
-	}
 	for _, sb := range tc.branches {
 		if done := b.cancelLive(b.setupLive, sb.ID, errArchived); done != nil {
 			waits = append(waits, done)

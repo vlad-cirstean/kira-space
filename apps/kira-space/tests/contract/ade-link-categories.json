@@ -334,7 +334,7 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
             "state": "note",
@@ -359,10 +359,8 @@
     "color": 0,
     "createdAt": 0,
     "done": false,
-    "entryStepId": "<masked>",
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": {
       "kind": "changeRequest",
       "provider": "forge",
@@ -389,13 +387,8 @@
       "waiting": 0
     },
     "owner": "",
-    "runs": [],
-    "since": {},
     "status": "",
     "title": "Categories",
-    "waitingOn": "",
-    "workflow": null,
-    "workflowId": "<masked>",
-    "workflowOutdated": false
+    "waitingOn": ""
   }
 }

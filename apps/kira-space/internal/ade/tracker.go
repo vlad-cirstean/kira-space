@@ -118,8 +118,6 @@ type PrepareArgs struct {
 	AllowedTools                      []string
 	// Purpose is "" or model.AdeSessionPurposeReview for the review agent.
 	Purpose string
-	// Settings are the step's stage settings per provider id; nil means defaults.
-	Settings map[string]map[string]string
 	// Op is the launch's op-log entry; nil records nothing.
 	Op *oplog.Op
 	// App is the app's agent settings for this launch; nil means none.
@@ -359,26 +357,6 @@ func (t *Tracker) pruneExpiredPendingLocked(now time.Time) []string {
 	return expired
 }
 
-// dropPending removes a task's prepared-but-uncomposed intents that drop selects by step id and
-// purpose, releasing what each launch registered.
-func (t *Tracker) dropPending(taskID string, drop func(stepID, purpose string) bool) {
-	var ops []*oplog.Op
-	var records []string
-	t.mu.Lock()
-	for id, p := range t.pending {
-		if p.TaskID == taskID && drop(p.StepID, p.Purpose) {
-			delete(t.pending, id)
-			ops = append(ops, p.Op)
-			records = append(records, p.RecordID)
-		}
-	}
-	t.mu.Unlock()
-	for _, op := range ops {
-		op.Finish(oplog.StatusError, opLaunchSuperseded)
-	}
-	t.releaseExpired(records)
-}
-
 // releaseExpired tells OnStopped about intents that never composed; mu must not be held.
 func (t *Tracker) releaseExpired(recordIDs []string) {
 	if len(recordIDs) == 0 {
@@ -438,7 +416,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	launch := agent.InteractiveCommand(harness.InteractiveSpec{
 		Bin: agentBin, SessionID: agentSessionID, Resume: args.Resume != "" || args.Resumes != "",
 		AddDirs: args.AddDirs, MCPConfig: args.MCPConfig, AllowedTools: args.AllowedTools,
-		Stage: stageValues(args.Settings, agent), ContextFile: contextFile, App: args.App,
+		ContextFile: contextFile, App: args.App,
 		Hermetic: args.Hermetic, IsolationDir: args.IsolationDir,
 		Sandbox: args.Sandbox, DisallowedTools: args.DisallowedTools, Model: args.Model, Effort: args.Effort,
 	})
@@ -755,7 +733,7 @@ func (t *Tracker) recordLaunch(intent pendingIntent, terminalID string, now time
 		State: model.AdeSessionStateRunning, TerminalID: terminalID,
 		StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
 		Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
-		StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider, Name: intent.Name,
+		Resumes: intent.Resumes, Provider: intent.Provider, Name: intent.Name,
 	}
 	if err := t.deps.Store.InsertTUI(rec); err != nil {
 		return fmt.Errorf("ade: compose: %w", err)

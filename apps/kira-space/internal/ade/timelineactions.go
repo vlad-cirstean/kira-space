@@ -181,14 +181,14 @@ func (b *TaskBoard) DecideStep(_ context.Context, call agentmcp.SpaceCall, name,
 	return block, nil
 }
 
-// stepSession reports that the session record belongs to a step: a step TUI session reports with
+// stepSession reports that the session record is a named agent: it reports with
 // the orchestrator's grant, so the record, not the event's role, tells it from the orchestrator.
 func (b *TaskBoard) stepSession(id string) bool {
 	if id == "" {
 		return false
 	}
 	rec, err := b.deps.Sessions.Get(id)
-	return err == nil && rec != nil && rec.StepID != ""
+	return err == nil && rec != nil && rec.Name != ""
 }
 
 // latestFinish is the newest step.finish of the step by a step session; zero when it has none.
@@ -264,18 +264,18 @@ func (b *TaskBoard) RecordNote(ctx context.Context, call agentmcp.SpaceCall, tex
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
-	tc, err := b.spaceCtx(call.TaskID)
-	if err != nil {
+	if _, err := b.spaceCtx(call.TaskID); err != nil {
 		return err
 	}
 	if b.files == nil {
 		return agentmcp.ToolError("Task files are not available.")
 	}
-	s := submitSession(call)
-	cur := b.currentStepID(tc)
+	s := b.submitSession(call)
+	cur := cmpNonEmpty(s.step, b.currentStepIDOf(call.TaskID))
+	var err error
 	now := b.deps.Now().UnixMilli()
 	n := model.AdeHandover{ID: ids.NewID(), TaskID: call.TaskID, Body: text, CreatedAt: now, UpdatedAt: now, SessionID: s.key,
-		Source: model.AdeHandoverSourceAgent, State: model.AdeHandoverNote, FromStepID: cur, FromStepName: stepName(tc, cur)}
+		Source: model.AdeHandoverSourceAgent, State: model.AdeHandoverNote, FromStepID: cur}
 	n.RelPath = noteRel(n)
 	err = b.files.svc.Write(ctx, call.TaskID, n.RelPath, []byte(text), string(s.role), func(tx taskfiles.Tx) error {
 		return b.files.cache.InsertHandover(tx.Querier(), n)
@@ -287,17 +287,8 @@ func (b *TaskBoard) RecordNote(ctx context.Context, call agentmcp.SpaceCall, tex
 	return nil
 }
 
-// FinishStep implements agentmcp.SpaceTools: it records the finish; an unnamed session finish on
-// a task without a step list runs the old engine's stage finish first.
-func (b *TaskBoard) FinishStep(ctx context.Context, call agentmcp.SpaceCall, a agentmcp.FinishStepArgs) (string, error) {
-	var note string
-	if !a.Run && a.Outcome == model.AdeOutcomeDone && a.Name == "" {
-		if v, err := b.timelineOf(call.TaskID); err == nil && !v.inUse() {
-			if note, err = b.FinishSession(ctx, call); err != nil {
-				return "", err
-			}
-		}
-	}
+// FinishStep implements agentmcp.SpaceTools: it records the finish.
+func (b *TaskBoard) FinishStep(_ context.Context, call agentmcp.SpaceCall, a agentmcp.FinishStepArgs) (string, error) {
 	name, err := b.finishName(call, a.Name)
 	if err != nil {
 		return "", err
@@ -310,7 +301,7 @@ func (b *TaskBoard) FinishStep(ctx context.Context, call agentmcp.SpaceCall, a a
 	if call.Role != agentmcp.RoleOrchestrator && !b.tuiSession(call.SessionID) {
 		b.forwardFinish(call.TaskID, call.SessionID, name)
 	}
-	return strings.TrimSpace(note + "\n" + block), nil
+	return block, nil
 }
 
 // tuiSession reports that the session record is a TUI session.
@@ -336,8 +327,8 @@ func (b *TaskBoard) finishName(call agentmcp.SpaceCall, name string) (string, er
 	return cmpNonEmpty(name, own), nil
 }
 
-// ownStep is the step a step agent works on: its run's or session's step by name, else the
-// current one; "" when the task has none yet.
+// ownStep is the step a step agent works on: its session's step by name, else the current one;
+// "" when the task has none yet.
 func (b *TaskBoard) ownStep(call agentmcp.SpaceCall, v timelineView) string {
 	own := v.current
 	if call.SessionID != "" {
@@ -346,9 +337,6 @@ func (b *TaskBoard) ownStep(call agentmcp.SpaceCall, v timelineView) string {
 				return named
 			}
 		}
-	}
-	if tc, err := b.loadTaskCtx(call.TaskID); err == nil {
-		own = cmpNonEmpty(stepName(tc, cmpNonEmpty(call.StepID, b.currentStepID(tc))), own)
 	}
 	return own
 }

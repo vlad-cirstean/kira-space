@@ -13,8 +13,7 @@ func TestArchiveClearsDetailsApproval(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
-	task := createTask(t, app, "Login form", "flow", rec.ID)
+	task := createTask(t, app, "Login form", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 
 	const rel = "notes/20261101T100000-s2.md"

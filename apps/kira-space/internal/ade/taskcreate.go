@@ -53,24 +53,19 @@ type taskCreateRepo struct {
 	Base       string `json:"base"`
 }
 
-type taskCreateWorkflow struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-}
-
 type taskCreatePayload struct {
-	ParentTaskID string             `json:"parentTaskId"`
-	ParentTitle  string             `json:"parentTitle"`
-	Title        string             `json:"title"`
-	Workflow     taskCreateWorkflow `json:"workflow"`
-	Repos        []taskCreateRepo   `json:"repos"`
-	Brief        string             `json:"brief"`
+	ParentTaskID string           `json:"parentTaskId"`
+	ParentTitle  string           `json:"parentTitle"`
+	Title        string           `json:"title"`
+	Workflow     string           `json:"workflow,omitempty"`
+	Repos        []taskCreateRepo `json:"repos"`
+	Brief        string           `json:"brief"`
 }
 
 type childPlan struct {
 	parentTitle string
 	title       string
-	workflow    adewire.Workflow
+	workflow    string
 	repos       []taskCreateRepo
 	bases       map[string]adewire.BaseChoice
 	brief       string
@@ -156,8 +151,7 @@ func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.T
 	ref := ids.NewID()
 	pl := taskCreatePayload{
 		ParentTaskID: parentID, ParentTitle: p.parentTitle, Title: p.title,
-		Workflow: taskCreateWorkflow{ID: p.workflow.ID, Name: cmpNonEmpty(p.workflow.Name, p.workflow.ID)},
-		Repos:    p.repos, Brief: p.brief,
+		Workflow: p.workflow, Repos: p.repos, Brief: p.brief,
 	}
 	if pl.Repos == nil {
 		pl.Repos = []taskCreateRepo{}
@@ -211,7 +205,6 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 		return agentmcp.CreateTaskResult{}, err
 	}
 	op := b.startAgentOp(ctx, opAgentApproval, call.TaskID, plan.title)
-	noted := b.holdRunNote(call.RunID, noteTaskApproval)
 	b.notifyBoard()
 
 	timer := time.NewTimer(wait)
@@ -225,9 +218,6 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 		verdict = b.finishWait(req, taskAbandoned)
 	}
 	finishApprovalOp(op, verdict)
-	if noted {
-		b.releaseRunNote(call.TaskID, call.RunID)
-	}
 	res := agentmcp.CreateTaskResult{Title: plan.title}
 	switch verdict {
 	case taskApproved:
@@ -259,12 +249,8 @@ func (b *TaskBoard) planChildTask(ctx context.Context, call agentmcp.SpaceCall, 
 	if tc.task.ParentID != "" {
 		return childPlan{}, agentmcp.ToolError("A child task cannot create tasks.")
 	}
-	wf, err := b.resolveWorkflowRef(args.Workflow)
-	if err != nil {
-		return childPlan{}, err
-	}
 	p := childPlan{
-		parentTitle: taskTitle(tc.task, tc.branches), title: args.Title, workflow: wf, brief: args.Brief,
+		parentTitle: taskTitle(tc.task, tc.branches), title: args.Title, workflow: args.Workflow, brief: args.Brief,
 		bases: map[string]adewire.BaseChoice{},
 	}
 	p.source, p.step = b.callSource(tc, call)
@@ -292,34 +278,6 @@ func (b *TaskBoard) planChildTask(ctx context.Context, call agentmcp.SpaceCall, 
 		p.repos = append(p.repos, taskCreateRepo{CodeRepoID: id, Name: nick, Base: r.Base})
 	}
 	return p, nil
-}
-
-// resolveWorkflowRef finds a workflow by id, then exact name, with a step to start on.
-func (b *TaskBoard) resolveWorkflowRef(ref string) (adewire.Workflow, error) {
-	if b.deps.Workflows == nil {
-		return adewire.Workflow{}, agentmcp.ToolError("No workflows are configured.")
-	}
-	wf, ok := b.deps.Workflows.Get(ref)
-	if !ok {
-		var hits []adewire.Workflow
-		for _, e := range b.deps.Workflows.List(nil).Workflows {
-			if e.Workflow != nil && e.Workflow.Name == ref {
-				hits = append(hits, *e.Workflow)
-			}
-		}
-		switch len(hits) {
-		case 0:
-			return adewire.Workflow{}, agentmcp.ToolError(fmt.Sprintf("Workflow %q not found. Use a workflow id or name.", ref))
-		case 1:
-			wf = hits[0]
-		default:
-			return adewire.Workflow{}, agentmcp.ToolError(fmt.Sprintf("Workflow name %q matches several workflows. Use the id.", ref))
-		}
-	}
-	if firstStepID(wf) == "" {
-		return adewire.Workflow{}, agentmcp.ToolError(fmt.Sprintf("Workflow %q has no step to start on.", cmpNonEmpty(wf.Name, wf.ID)))
-	}
-	return wf, nil
 }
 
 // createChild creates the approved child, re-checked under the parent's lock; it inherits the
@@ -350,7 +308,7 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 			day, backlog = row.Day, row.Backlog
 		}
 	}
-	args := adewire.CreateTaskArgs{Title: p.title, WorkflowID: p.workflow.ID, Bases: p.bases}
+	args := adewire.CreateTaskArgs{Title: p.title, Bases: p.bases}
 	for _, r := range p.repos {
 		args.CodeRepoIDs = append(args.CodeRepoIDs, r.CodeRepoID)
 	}
@@ -362,8 +320,7 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 		return agentmcp.CreateTaskResult{}, err
 	}
 	brief := model.AdeHandover{
-		ID: ids.NewID(), TaskID: nt.task.ID, FromStepName: p.parentTitle, FromTaskID: call.TaskID,
-		ToStepID: nt.task.EntryStepID, ToStepName: nt.entryName, Body: p.brief, CreatedAt: nt.task.CreatedAt,
+		ID: ids.NewID(), TaskID: nt.task.ID, FromStepName: p.parentTitle, FromTaskID: call.TaskID, Body: p.brief, CreatedAt: nt.task.CreatedAt,
 	}
 	child, err := b.deps.Tasks.CreateChildTask(nt.task, nt.branches, day, brief)
 	if err != nil {
@@ -372,6 +329,11 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 	if backlog {
 		if err := b.deps.Tasks.Shelve(child.ID, true, ""); err != nil {
 			slog.Warn("ade: shelve child task", "scope", "ade", "task", child.ID, "err", err)
+		}
+	}
+	if p.workflow != "" {
+		if err := b.appendEvent(child.ID, adewire.EventWorkflowPick, b.actorOf(call), eventData{Workflow: p.workflow, Reason: "from parent"}); err != nil {
+			slog.Warn("ade: record child workflow", "scope", "ade", "task", child.ID, "err", err)
 		}
 	}
 	b.mirrorTask(child.ID, userMirror)

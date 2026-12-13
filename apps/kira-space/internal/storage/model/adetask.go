@@ -2,8 +2,6 @@ package model
 
 import (
 	"fmt"
-
-	"github.com/kirathecat/kira-studio/internal/runoutcome"
 )
 
 // AdeTaskKind* are ade_tasks.kind's CHECK values; AdeBranchKind* (below) are the branch kinds.
@@ -18,34 +16,29 @@ func ValidAdeTaskKind(v string) bool {
 	return v == AdeTaskKindTask || v == AdeTaskKindReview || v == AdeTaskKindParked
 }
 
-// IsWorkKind reports a kind that runs workflow steps: task (not review or parked).
+// IsWorkKind reports a kind that carries work: task (not review or parked).
 func IsWorkKind(kind string) bool { return kind == AdeTaskKindTask }
 
-// AdeRunState* mirror ade_runs.state's CHECK; AdeSetupState* mirror ade_worktree_setup.state's.
+// AdeSetupState* mirror ade_worktree_setup.state's.
 const (
 	AdeSetupRunning = "running"
 	AdeSetupReady   = "ready"
 	AdeSetupFailed  = "failed"
 )
 
-// AdeTask is one ade_tasks row; EntryStepID is the last entered step ("done" or "").
+// AdeTask is one ade_tasks row.
 type AdeTask struct {
-	ID           string
-	Kind         string
-	Title        string
-	Owner        string
-	JiraKey      string
-	JiraURL      string
-	HostURL      string
-	WorkflowID   string
-	EntryStepID  string
-	SinceJSON    string
-	WorkflowJSON string
-	WorkflowHash string
-	Est          string
-	Color        int // slot 0-9
-	CreatedAt    int64
-	ArchivedAt   *int64
+	ID         string
+	Kind       string
+	Title      string
+	Owner      string
+	JiraKey    string
+	JiraURL    string
+	HostURL    string
+	Est        string
+	Color      int // slot 0-9
+	CreatedAt  int64
+	ArchivedAt *int64
 	// DoneAt is when the task was marked done (orchestrator finish or by hand); nil while open.
 	DoneAt *int64
 	// ParentID is the spawning orchestrator; "" otherwise.
@@ -142,66 +135,7 @@ type AdeTaskPlanRow struct {
 	Backlog  bool
 }
 
-// AdeRun is one row of ade_runs.
-type AdeRun struct {
-	ID         string
-	TaskID     string
-	StepID     string
-	BranchID   string
-	Attempt    int
-	State      string
-	Loops      int
-	Note       string
-	Summary    string
-	SessionID  string
-	ExitCode   *int
-	StartedAt  *int64
-	FinishedAt *int64
-	Outcome    *AdeRunOutcome
-	// Purpose is AdeRunPurposeReview or "" for a step run.
-	Purpose string
-	// SpecJSON is a review round's AdeReviewSpec ("" otherwise).
-	SpecJSON string
-	Launch   AdeRunLaunch
-}
-
-// AdeRunPurposeReview marks a review round: an agent run answering a review step's comments.
-const AdeRunPurposeReview = "review"
-
-// AdeReviewSpec is a review round's plan, stored in ade_runs.spec_json.
-type AdeReviewSpec struct {
-	ReviewRunID string   `json:"reviewRunId"`
-	Round       int      `json:"round"`
-	Route       string   `json:"route"`
-	CommentIDs  []string `json:"commentIds"`
-	HeadBefore  string   `json:"headBefore,omitempty"`
-	// HeadAfter is the worktree tip when the round ended ("" while it runs).
-	HeadAfter string `json:"headAfter,omitempty"`
-	// GitRepoID and Branch key the comments in review.db.
-	GitRepoID string `json:"gitRepoId"`
-	Branch    string `json:"branch"`
-	Fallback  bool   `json:"fallback,omitempty"`
-	// AllowedTools are the target step's tools; launch adds the reply and finish tools.
-	AllowedTools []string `json:"allowedTools,omitempty"`
-}
-
-// AdeReview is one row of ade_reviews: the review step run's send state.
-type AdeReview struct {
-	RunID             string
-	Route             string
-	TargetRunID       string
-	DedicatedClaudeID string
-	Rounds            int
-}
-
-// AdeRunOutcome is a run's stored end state: shared outcome and route.
-type AdeRunOutcome struct {
-	runoutcome.Outcome
-	// Route is where the result sent the step: next, end, stop, a step id, `back:<id>` or `retry`.
-	Route string `json:"route,omitempty"`
-}
-
-// AdeRebaseSpec is a rebase run's plan, stored in ade_runs.spec_json.
+// AdeRebaseSpec is a rebase's plan.
 type AdeRebaseSpec struct {
 	CodeRepoID    string           `json:"codeRepoId"`
 	Repo          string           `json:"repo"`
@@ -227,44 +161,6 @@ type AdeRebaseStack struct {
 	ParentName   string `json:"parentName"`
 	ParentBefore string `json:"parentBefore"`
 	Before       string `json:"before"`
-}
-
-// AdeRunLaunch is a run's launch spec, non-empty on a never-launched row or a restart-stopped run
-// (ResumeID only).
-type AdeRunLaunch struct {
-	// Note stays on the run while it runs.
-	Note string
-	// ResumeID, when set, continues that Claude session with Prompt as the message.
-	ResumeID string
-	Prompt   string
-	// Extra is added after a fresh run's composed prompt.
-	Extra string
-}
-
-// AdeRunState* mirror ade_runs.state's CHECK.
-const (
-	AdeRunPending = "pending"
-	AdeRunRunning = "running"
-	AdeRunStuck   = "stuck"
-	AdeRunFailed  = "failed"
-	AdeRunBack    = "back"
-	AdeRunDone    = "done"
-	// AdeRunReview is a review step run waiting for the user; it has no process.
-	AdeRunReview = "review"
-)
-
-// AdeRunPatch holds only what the caller changes; nil = unchanged.
-type AdeRunPatch struct {
-	State      *string
-	Note       *string
-	Summary    *string
-	SessionID  *string
-	ExitCode   *int
-	StartedAt  *int64
-	FinishedAt *int64
-	Outcome    *AdeRunOutcome
-	Launch     *AdeRunLaunch
-	SpecJSON   *string
 }
 
 // AdeWorktreeSetup is one row of ade_worktree_setup.

@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/mcphttp"
 	"github.com/kirathecat/kira-studio/internal/tokenauth"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // grantDoc is a grant as stored: everything but the provider (kept by id) and Extra (its servers
@@ -20,8 +19,6 @@ type grantDoc struct {
 	TaskID    string
 	SessionID string
 	Space     bool
-	Results   []ResultSpec
-	Review    *ReviewGrant
 	Sandbox   *SandboxGrant
 	// Orchestrator is the previous shape of Spawn; read only.
 	Orchestrator bool `json:",omitempty"`
@@ -60,8 +57,8 @@ func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
 		agent = g.Agent.ID()
 	}
 	doc, err := json.Marshal(grantDoc{
-		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space, Results: g.Results,
-		Review: g.Review, Sandbox: g.Sandbox, Role: g.Role, Spawn: g.Spawn, StepID: g.StepID, Agent: agent,
+		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space,
+		Sandbox: g.Sandbox, Role: g.Role, Spawn: g.Spawn, StepID: g.StepID, Agent: agent,
 		OneShot: g.OneShot, RunnerPort: g.RunnerPort, Finished: finished,
 	})
 	if err != nil {
@@ -120,9 +117,8 @@ func (s *Server) Restore(session string) ([]Grant, func(), error) {
 			s.dropRestored(ids)
 			return nil, nil, fmt.Errorf("agentmcp: restore grant of %s: %w", session, err)
 		}
-		perRun := s.perRunServer(g)
 		s.mu.Lock()
-		id := s.addLocked(registration{grant: g, hash: row.Hash, salt: row.Salt, server: perRun, finished: finished})
+		id := s.addLocked(registration{grant: g, hash: row.Hash, salt: row.Salt, finished: finished})
 		s.mu.Unlock()
 		grants, ids, hashes = append(grants, g), append(ids, id), append(hashes, row.Hash)
 	}
@@ -156,20 +152,12 @@ func (s *Server) decodeGrant(raw []byte) (Grant, bool, error) {
 		return Grant{}, false, errors.New("provider " + d.Agent + " is gone")
 	}
 	g := Grant{
-		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space, Results: d.Results,
-		Review: d.Review, Sandbox: d.Sandbox, Role: cmpRole(d), Spawn: d.Spawn || d.Orchestrator, StepID: d.StepID, Agent: agent,
+		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space,
+		Sandbox: d.Sandbox, Role: cmpRole(d), Spawn: d.Spawn || d.Orchestrator, StepID: d.StepID, Agent: agent,
 		OneShot: d.OneShot, RunnerPort: d.RunnerPort,
 	}
 	g, err := s.checkGrant(g)
 	return g, d.Finished, err
-}
-
-// perRunServer is the tool set of a run grant with declared results; nil means the shared one.
-func (s *Server) perRunServer(g Grant) *mcp.Server {
-	if g.RunID != "" && !g.Space && !IsImplicit(g.Results) {
-		return s.buildMCPServer(s.toolSetOf(g), g.Results)
-	}
-	return nil
 }
 
 // cmpRole is a stored grant's role: a grant from before roles ran as a step.

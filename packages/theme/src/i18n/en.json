@@ -1516,21 +1516,6 @@
       }
     },
     "notify": {
-      "adeRun": {
-        "body": "Open Kira Space to see the result.",
-        "done": {
-          "title": "ADE run done · {name}"
-        },
-        "failed": {
-          "title": "ADE run failed · {name}"
-        },
-        "stuck": {
-          "title": "ADE run stuck · {name}"
-        }
-      },
-      "adeStep": {
-        "title": "ADE {result} · {name}"
-      },
       "agent": {
         "finished": {
           "body": "Open Kira Space to read the reply.",
@@ -1622,9 +1607,6 @@
       },
       "gitCredentialNamed": {
         "title": "Git needs a credential · {repository}"
-      },
-      "handover": {
-        "title": "Move {task} to the next stage"
       },
       "masking": {
         "title": "New columns on {name} need a masking review"
@@ -1770,12 +1752,6 @@
         "panelForward": {
           "empty": {
             "body": "No panel changes to send."
-          },
-          "noAgent": {
-            "body": "No agent runs in this step now."
-          },
-          "unreachable": {
-            "body": "Background runs take no messages. Take over a run to send."
           }
         },
         "planChanged": {
@@ -1784,9 +1760,6 @@
         "restore": {
           "branchGone": {
             "body": "Its branch is no longer on the task."
-          },
-          "notLatest": {
-            "body": "A newer attempt of this step exists."
           },
           "notOffered": {
             "body": "That agent isn’t on the restore list."
@@ -1801,49 +1774,10 @@
         "resumeCwdNotDir": {
           "body": "The folder to resume in is a file, not a folder."
         },
-        "resumeNotResumable": {
-          "body": "Only a run Kira Space interrupted can resume."
-        },
-        "returnLimit": {
-          "body": "Stopped: {step} reached its limit of {limit} returns."
-        },
-        "reviewConversationReset": {
-          "body": "The previous review conversation ran in {path}, which no longer exists. Started a new one."
-        },
         "reviewStep": {
-          "badTarget": {
-            "body": "That agent run can’t take the review."
-          },
-          "fallback": {
-            "body": "The implementer session is gone. Sent to a new review agent."
-          },
           "noOpen": {
             "body": "There are no open comments to send."
-          },
-          "notReview": {
-            "body": "That run is not a review step."
-          },
-          "notWaiting": {
-            "body": "The review is not waiting for you."
-          },
-          "retryRound": {
-            "body": "Send the review again from the review window."
-          },
-          "roundLive": {
-            "body": "A review round is already running."
-          },
-          "targetBusy": {
-            "body": "That agent is busy. Wait for it to stop."
-          },
-          "unknownResult": {
-            "body": "Choose one of the results of this step."
-          },
-          "waits": {
-            "body": "The review waits for you. Finish it in the review window."
           }
-        },
-        "runNotFound": {
-          "body": "That run no longer exists."
         },
         "sandbox": {
           "blocked": {
@@ -1912,9 +1846,6 @@
         },
         "workflowIdMismatch": {
           "body": "The ID can’t be edited. Change the name instead."
-        },
-        "workflowSwitchLoses": {
-          "body": "Switching the workflow deletes this task’s runs ({runs}) and run logs ({logs})."
         },
         "workingChanged": {
           "body": "The file changed while you reviewed it. Refresh the diff."

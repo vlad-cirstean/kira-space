@@ -47,7 +47,7 @@ func TestChangeRequestGlyphStatus(t *testing.T) {
 		gitOut(t, repo.Dir, "branch", n)
 	}
 	rec := importRepo(t, app, repo.Dir)
-	task := createTask(t, app, "Glyph status", "", rec.ID)
+	task := createTask(t, app, "Glyph status", rec.ID)
 	for _, n := range names {
 		if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: n, TaskID: task.ID}); err != nil {
 			t.Fatalf("AddExistingBranch %s: %v", n, err)

@@ -35,8 +35,7 @@ func runnerAgentApp(t *testing.T) (*flowharness.App, adewire.Launch) {
 	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
-	task := createTask(t, app, "Fix login", "flow", rec.ID)
+	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-stop"})
 	if err != nil {
 		t.Fatal(err)
@@ -215,37 +214,4 @@ func TestStopAllWork(t *testing.T) {
 	if _, err := app.W.Settings.GetAll(); err != nil {
 		t.Fatalf("bound calls dead after Stop all: %v", err)
 	}
-}
-
-// Quit with Stop all ends a headless run on the runner as the quit's own interruption: the next
-// start offers to resume it, as it does a run that was local.
-func TestQuitStopAllRun(t *testing.T) {
-	f, _ := runnerRunFixture(t)
-	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
-	f.start(t, "feat/api-quit-run")
-	waitRun(t, f.app, f.taskID, "one", "running")
-	pid := agentPID(t, f)
-
-	if f.app.W.Quitter.ShouldQuit() {
-		t.Fatal("ShouldQuit allowed a quit with a run on the runner")
-	}
-	testx.WaitUntil(t, waitFor, func() bool { return len(promptOf(f.app, prompts.KindQuit)) == 1 })
-	if st, _ := f.app.W.Lifecycle.QuitStatus(); st.Runs != 1 || st.Keepable != 1 {
-		t.Fatalf("QuitStatus = %+v, want one run, kept by Keep running", st)
-	}
-	mark := f.app.Events.Mark()
-	if err := f.app.W.Lifecycle.ConfirmQuit(bridge.LifecycleConfirmQuitArgs{Work: bridge.QuitWorkStop}); err != nil {
-		t.Fatal(err)
-	}
-	f.app.Events.WaitAfter(t, mark, appevent.ChannelFlushBeforeClose, nil, waitFor)
-	f.app.W.Lifecycle.Flushed(bridge.LifecycleFlushedArgs{WindowKey: sessionWindow})
-	testx.WaitUntil(t, 20*time.Second, f.app.W.Quitter.ShouldQuit)
-	testx.WaitUntil(t, waitFor, func() bool { return dead(pid) && daemon.LockFree(f.app.RunnerDir()) })
-
-	f.app.Restart()
-	stuck := waitRun(t, f.app, f.taskID, "one", "stuck")
-	if !stuck.Resumable || stuck.Outcome == nil || stuck.Outcome.Source != "restart" {
-		t.Fatalf("run after Stop all = %+v, want stuck by the restart with resume offered", stuck)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { return runnerRows(t, f.app) == 0 })
 }

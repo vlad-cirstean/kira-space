@@ -13,7 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -33,8 +32,7 @@ func newGateFixture(t *testing.T) *gateFixture {
 	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	webRepo, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
 	api, web := importRepo(t, app, repo.Dir), importRepo(t, app, webRepo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML))
-	task := createTask(t, app, "Fix login", "flow", api.ID)
+	task := createTask(t, app, "Fix login", api.ID)
 	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task}
 	f.sess = grantGit(t, app, "git-session", task.ID, repo.Dir)
 	return &gateFixture{gitFixture: f, web: web.ID, webRepo: webRepo, bare: bare}
@@ -172,7 +170,7 @@ func TestGitExecGate(t *testing.T) {
 	})
 
 	t.Run("a branch on another task is not yours", func(t *testing.T) {
-		other := createTask(t, f.app, "Other", "flow", f.api)
+		other := createTask(t, f.app, "Other", f.api)
 		f.repo.Branch("feat/theirs", "main")
 		oc := agentmcp.SpaceCall{TaskID: other.ID}
 		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, oc, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/theirs"}); err != nil {
@@ -276,46 +274,13 @@ func TestStateWorktreeDraftBaseWins(t *testing.T) {
 	}
 }
 
-// A run working on the branch keeps its name and checkout.
-func TestGitExecRunHoldsRow(t *testing.T) {
-	app := flowharness.New(t)
-	hold := filepath.Join(app.Work, "release")
-	claude(app, map[string][]fakeagent.Action{"*": {{WaitBefore: hold, Name: "done"}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	api := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", onceStepYML+"    sandbox:\n      access: write\n"))
-	task := createTask(t, app, "Fix login", "flow", api.ID)
-	f := &gitFixture{app: app, repo: repo, api: api.ID, task: task, sess: grantGit(t, app, "git-session", task.ID, repo.Dir)}
-	path := f.addWorktree(t, "feat/held", "main")
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID}); err != nil {
-		t.Fatalf("StartRun: %v", err)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { r, ok := latestRun(t, app, task.ID, "one"); return ok && r.State == "running" })
-	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-
-	if _, err := app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "feat/held", Name: "feat/renamed"}); err == nil {
-		t.Fatal("branch.rename ran while the run holds the row")
-	}
-	if _, err := app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: path, Branch: "feat/other", Base: "main"}); err == nil {
-		t.Fatal("branch.switch ran while the run holds the row")
-	}
-	for _, c := range []string{"fetch origin", "push origin feat/held"} {
-		if out, bad := f.git(t, "git -C "+path+" "+c); !bad {
-			t.Fatalf("%s = %q, want a refusal while the run holds the row", c, out)
-		}
-	}
-	if row := f.rows(t)["feat/held"]; row.ID == "" || row.Worktree != path {
-		t.Fatalf("rows = %v, want feat/held kept at %s", f.rows(t), path)
-	}
-}
-
 // branch.switch refuses a reserved branch or one another task holds.
 func TestStateSwitchRefusals(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/free", "main")
 	f.repo.Branch("feat/taken", "main")
 	path := f.addWorktree(t, "feat/own", "main")
-	other := createTask(t, f.app, "Other", "flow", f.api)
+	other := createTask(t, f.app, "Other", f.api)
 	if _, err := f.app.W.AdeBoard.AddWorktree(ctx, agentmcp.SpaceCall{TaskID: other.ID}, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/taken"}); err != nil {
 		t.Fatalf("other task adds feat/taken: %v", err)
 	}

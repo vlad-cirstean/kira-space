@@ -108,7 +108,7 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 		if err != nil {
 			return prepared{}, toolErrOf(err)
 		}
-		launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn, "", "", plan)
+		launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn, plan)
 		if err != nil {
 			return prepared{}, toolErrOf(err)
 		}

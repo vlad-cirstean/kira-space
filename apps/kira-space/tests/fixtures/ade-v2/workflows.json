@@ -760,18 +760,6 @@
     "enforced": true,
     "reason": ""
   },
-  "stageSettings": [
-    {
-      "hint": "Tokens of context before Claude Code compacts the conversation, 100000 to 1000000. Empty uses Claude Code\u2019s default.",
-      "key": "auto_compact_window",
-      "kind": "int",
-      "label": "Auto compact limit",
-      "max": 1000000,
-      "min": 100000,
-      "provider": "claude",
-      "providerLabel": "Claude"
-    }
-  ],
   "steps": [],
   "stepsDir": "/home/user/.kira-space/config/steps"
 }

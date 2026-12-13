@@ -179,8 +179,7 @@ type lcRow struct {
 
 func TestLinkCategories(t *testing.T) {
 	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
-	task := createTask(t, app, "Categories", "flow")
+	task := createTask(t, app, "Categories")
 	add := func(text string) {
 		t.Helper()
 		if _, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: text}); err != nil {

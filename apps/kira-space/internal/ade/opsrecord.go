@@ -3,10 +3,8 @@ package ade
 import (
 	"context"
 	"encoding/json"
-	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
@@ -29,39 +27,6 @@ const (
 	opTerminalLost     = "The terminal never started the session."
 	opLaunchSuperseded = "A newer launch or a stage move replaced this launch."
 )
-
-// sessionOps holds each live agent session's op until its outcome lands, keyed by session record
-// id.
-type sessionOps struct {
-	mu sync.Mutex
-	m  map[string]*oplog.Op
-}
-
-func (s *sessionOps) put(id string, op *oplog.Op) {
-	if op == nil || id == "" {
-		return
-	}
-	s.mu.Lock()
-	if s.m == nil {
-		s.m = map[string]*oplog.Op{}
-	}
-	s.m[id] = op
-	s.mu.Unlock()
-}
-
-func (s *sessionOps) peek(id string) *oplog.Op {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.m[id]
-}
-
-func (s *sessionOps) take(id string) *oplog.Op {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	op := s.m[id]
-	delete(s.m, id)
-	return op
-}
 
 func (b *TaskBoard) opSubject(taskID string) string {
 	if taskID == "" {
@@ -97,27 +62,6 @@ func originOf(ctx context.Context, taskID string) oplog.Origin {
 	o.TaskID = taskID
 	o.Background = false
 	return o
-}
-
-func (b *TaskBoard) finishRunOp(sessionID string, out outcome) {
-	op := b.sessionOps.take(sessionID)
-	if op == nil {
-		return
-	}
-	switch {
-	case out.noAdvance:
-		op.Finish(oplog.StatusCancelled, "")
-	case out.state == model.AdeRunDone || out.state == model.AdeRunBack:
-		op.Finish(oplog.StatusOK, "")
-	default:
-		op.Finish(oplog.StatusError, out.note)
-	}
-}
-
-// cancelRunOp registers a Cancel on the op that stops the run; it only signals, as Log.Cancel holds
-// the log lock.
-func (b *TaskBoard) cancelRunOp(op *oplog.Op, runID string) {
-	op.SetCancel(func() bool { return b.cancelLive(b.live, runID, errStopped) != nil })
 }
 
 // mcpRecorder is agentmcp.Options.OnToolCall: records each tools/call as an mcp op and hands the

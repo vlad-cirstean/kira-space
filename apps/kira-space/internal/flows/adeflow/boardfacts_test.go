@@ -45,7 +45,7 @@ func TestFolderImportAndFacts(t *testing.T) {
 		t.Fatalf("ADE repos = %v, want withremote and noremote", ids)
 	}
 
-	createTask(t, app, "facts", "", ids["withremote"], ids["noremote"])
+	createTask(t, app, "facts", ids["withremote"], ids["noremote"])
 	b := board(t, app)
 	with, ok1 := repoState(b, ids["withremote"])
 	without, ok2 := repoState(b, ids["noremote"])
@@ -227,18 +227,16 @@ func TestTaskBranches(t *testing.T) {
 		}
 	})
 
-	// A new branch: a second task's not-created branch gets its worktree on StartRun.
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
+	// A new branch: a second task's not-created branch gets its worktree when named.
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
-	task := createTask(t, app, "Ship it", "flow", rec.ID)
+	task := createTask(t, app, "Ship it", rec.ID)
 	br := branchOf(t, board(t, app), task.ID, rec.ID)
 	if br.Name != "" || br.Worktree != "" {
 		t.Fatalf("not-created branch = %+v, want no name or worktree yet", br)
 	}
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: "feat/ship-it"}}); err != nil {
+	if _, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: br.ID, Name: "feat/ship-it"}); err != nil {
 		t.Fatal(err)
 	}
-	waitRun(t, app, task.ID, "one", "done")
 	b := board(t, app)
 	br = branchOf(t, b, task.ID, rec.ID)
 	if br.Name != "feat/ship-it" || br.Worktree == "" {

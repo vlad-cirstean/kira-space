@@ -33,7 +33,7 @@ func TestAgentMailbox(t *testing.T) {
 	f := newTLFixtureWith(t, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "api"))
 	rec := importRepo(t, f.app, repo.Dir)
-	task := createTask(t, f.app, "Mail work", "manual", rec.ID)
+	task := createTask(t, f.app, "Mail work", rec.ID)
 	f.task, f.orch = task, agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
 	row := branchOf(t, board(t, f.app), task.ID, rec.ID)
 	br, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-mail"})

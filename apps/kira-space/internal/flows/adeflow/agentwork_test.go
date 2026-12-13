@@ -1,10 +1,7 @@
 package adeflow_test
 
 import (
-	"encoding/json"
 	"path/filepath"
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -13,38 +10,11 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A Space step's settings carry no git deny and no compaction hook: the reminder is answered live.
-func TestSpaceRunSettings(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
-	f.start(t, "feat/api-settings")
-	waitRun(t, f.app, f.taskID, "one", "done")
-
-	var doc struct {
-		Permissions struct{ Deny []string } `json:"permissions"`
-		Hooks       map[string]any          `json:"hooks"`
-	}
-	// A run with nothing to configure passes no settings at all.
-	raw := fakeFileOrEmpty(f.app, "api-1.settings")
-	if raw == "" {
-		return
-	}
-	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
-		t.Fatal(err)
-	}
-	if slices.ContainsFunc(doc.Permissions.Deny, func(e string) bool { return strings.HasPrefix(e, "Bash(git") }) {
-		t.Errorf("deny = %v, want no git deny", doc.Permissions.Deny)
-	}
-	if _, ok := doc.Hooks["SessionStart"]; ok {
-		t.Errorf("hooks = %v, want no SessionStart hook", doc.Hooks)
-	}
-}
-
 func TestAgentCommitReachesBoard(t *testing.T) {
 	commit := "echo agent > agent.txt && git add -A && git commit -q -m 'agent change'"
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done", Sh: commit}}, agentStep("one", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done", Sh: commit}})
 	app := f.app
-	f.start(t, "feat/api-work")
-	waitRun(t, app, f.taskID, "one", "done")
+	f.run(t, "feat/api-work")
 
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	if br.Ahead != 1 || br.Dirty == nil || len(br.Dirty) != 0 {

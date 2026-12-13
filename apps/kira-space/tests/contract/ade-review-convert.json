@@ -7,10 +7,8 @@
     "color": 0,
     "createdAt": 0,
     "done": false,
-    "entryStepId": "",
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<masked>",
@@ -23,14 +21,9 @@
       "waiting": 0
     },
     "owner": "",
-    "runs": [],
-    "since": {},
     "status": "",
     "title": "",
-    "waitingOn": "",
-    "workflow": null,
-    "workflowId": "",
-    "workflowOutdated": false
+    "waitingOn": ""
   },
   "args:AdeTaskService.UpdateTask": {
     "patch": {

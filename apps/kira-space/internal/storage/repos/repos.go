@@ -27,7 +27,6 @@ type Repos struct {
 	AdeRepoConfig         *AdeRepoConfigRepo
 	AdeFacts              *AdeFactsRepo
 	AdeLogs               *AdeLogsRepo
-	AdeRunSandbox         *AdeRunSandboxRepo
 	AdeSessionSandbox     *AdeSessionSandboxRepo
 	AdeTrackedItems       *AdeTrackedItemsRepo
 	OpLog                 *OpLogRepo
@@ -86,7 +85,6 @@ func New(db *sql.DB) (*Repos, error) {
 		AdeRepoConfig:         &AdeRepoConfigRepo{DB: db},
 		AdeFacts:              &AdeFactsRepo{DB: db},
 		AdeLogs:               &AdeLogsRepo{DB: db},
-		AdeRunSandbox:         &AdeRunSandboxRepo{DB: db},
 		AdeSessionSandbox:     &AdeSessionSandboxRepo{DB: db},
 		AdeTrackedItems:       &AdeTrackedItemsRepo{DB: db},
 		OpLog:                 &OpLogRepo{DB: db},

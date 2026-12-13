@@ -177,7 +177,7 @@ export interface WorkflowError {
   line: number /* 0 = not line-specific */;
   message: string;
 }
-export interface WorkflowEntry {
+interface WorkflowEntry {
   fileName: string /* stable key */;
   path: string;
   workflow: Workflow | null /* last valid version; null if never valid */;
@@ -185,11 +185,19 @@ export interface WorkflowEntry {
   usedBy: number;
   hash: string /* identifies the file text; Save sends it back as baseHash */;
 }
+interface StepEntry {
+  fileName: string;
+  path: string;
+  step: WorkflowStep | null /* last valid version; null if never valid */;
+  error: WorkflowError | null;
+  /** Ids of workflows referencing the step. */
+  usedBy: string[];
+  hash: string;
+}
 export interface WorkflowsResult {
   dir: string;
   workflows: WorkflowEntry[];
   sandbox: SandboxSupport;
-  stageSettings: StageSettingSpec[];
   steps: StepEntry[];
   stepsDir: string;
   /** Markdown playbooks in the same folder. */
@@ -214,35 +222,6 @@ export interface PlaybookText {
   text: string;
   hash: string /* identifies text; Save sends it back as baseHash */;
 }
-export interface StepEntry {
-  fileName: string;
-  path: string;
-  step: WorkflowStep | null /* last valid version; null if never valid */;
-  error: WorkflowError | null;
-  /** Ids of workflows referencing the step. */
-  usedBy: string[];
-  hash: string;
-}
-export interface StepYaml {
-  fileName: string;
-  path: string;
-  yaml: string;
-  hash: string;
-}
-export interface StepValidation {
-  step: WorkflowStep | null;
-  error: WorkflowError | null;
-} // exactly one non-null
-export interface WorkflowYaml {
-  fileName: string;
-  path: string;
-  yaml: string;
-  hash: string /* identifies yaml; Save sends it back as baseHash */;
-}
-export interface WorkflowValidation {
-  workflow: Workflow | null;
-  error: WorkflowError | null;
-} // exactly one non-null
 
 export interface WorktreeSetup {
   state: 'running' | 'ready' | 'failed';
@@ -438,27 +417,6 @@ interface ReviewRound {
   fallback: boolean;
   /** Commits the round added; null when unknown or not finished. */
   commits: number | null;
-}
-/** A branch's review step in its review window; `run` null = none. */
-export interface ReviewStepState {
-  run: Run | null;
-  stepName: string;
-  results: StepResult[];
-  route: 'implementer' | 'new';
-  targetRunId: string;
-  defaultTargetRunId: string;
-  candidates: ReviewCandidate[];
-  round: ReviewRound | null;
-}
-export interface SendReviewArgs {
-  runId: string;
-  route: 'implementer' | 'new' | '';
-  targetRunId: string;
-}
-export interface FinishReviewArgs {
-  runId: string;
-  result: string;
-  note: string;
 }
 export interface ReviewEvent {
   taskId: string;
@@ -868,13 +826,6 @@ export interface UpdateHandoverArgs {
   /** The row's `updatedAt` when the edit began; a newer row refuses the write. 0 skips it. */
   updatedAt: number;
 }
-/** `notes` replaces the stage's draft handover; '' drops it; absent keeps it. */
-export interface StepDoneArgs {
-  taskId: string;
-  notes?: string | null;
-  /** Closes the move's stage sessions first. */
-  closeSessions?: boolean;
-}
 export interface Plan {
   day: Record<string, string> /* taskId -> ISO date; absent = Later */;
   order: string[] /* taskIds */;
@@ -1015,9 +966,6 @@ export interface RequiredServices {
   items: RequiredService[];
 }
 
-export interface StartRunResult {
-  runIds: string[];
-}
 export type LogKind = 'run' | 'setup';
 export interface LogChunk {
   seq: number;
@@ -1158,15 +1106,6 @@ export interface ReviewWorkingCommentAddArgs {
   body: string;
   kind: ReviewCommentKind;
   contentHash?: string /* E_CONFLICT when the file changed since */;
-}
-export interface ReviewAgentState {
-  session: Session | null;
-  hostWindowKey: string /* '' = not running */;
-}
-export interface ReviewAgentLaunch {
-  launch: Launch;
-  resumed: boolean;
-  note: string /* '' or why a fresh one started */;
 }
 export interface ReviewForwardText {
   text: string;
@@ -1446,19 +1385,6 @@ export interface CaptureTaskArgs {
 export interface FileNameArgs {
   fileName: string;
 }
-export interface SaveWorkflowArgs {
-  fileName: string;
-  workflow: Workflow;
-  baseHash: string /* the entry hash the draft was built on; '' skips the check */;
-}
-export interface SaveWorkflowYamlArgs {
-  fileName: string;
-  yaml: string;
-  baseHash: string /* the yaml hash the text was edited from; '' skips the check */;
-}
-export interface ValidateWorkflowYamlArgs {
-  yaml: string;
-}
 export interface SavePlaybookArgs {
   fileName: string;
   text: string;
@@ -1470,27 +1396,6 @@ export interface ImportPlaybookArgs {
 }
 export interface NewPlaybookArgs {
   name: string;
-}
-export interface SaveStepArgs {
-  fileName: string;
-  step: WorkflowStep;
-  baseHash: string;
-}
-export interface SaveStepYamlArgs {
-  fileName: string;
-  yaml: string;
-  baseHash: string;
-}
-export interface ValidateStepYamlArgs {
-  yaml: string;
-}
-export interface NewStepArgs {
-  name: string;
-  kind: StepKind;
-  from: WorkflowStep | null;
-}
-export interface DeleteStepArgs {
-  fileName: string;
 }
 export interface FolderArgs {
   path: string;
@@ -1513,19 +1418,6 @@ export interface BeginMergeArgs {
   push: boolean;
 }
 
-export interface StartRunArgs {
-  taskId: string;
-  branchNames: Record<string, string> /* branchId -> name, '' = derived from the task title */;
-  message: string;
-  fromStepId?: string;
-}
-export interface StepArgs {
-  taskId: string;
-  stepId: string;
-}
-export interface RunArgs {
-  runId: string;
-}
 export interface MarkSessionSeenArgs {
   sessionId: string;
 }
@@ -1550,11 +1442,6 @@ export interface RestartSessionArgs {
 export interface CloseSessionArgs {
   sessionId: string;
 }
-export interface LaunchStepArgs {
-  taskId: string;
-  message: string;
-  fromStepId?: string;
-}
 export interface StartAdHocArgs {
   branchId: string;
   /** Provider id; '' = the Agent setting. */
@@ -1563,34 +1450,6 @@ export interface StartAdHocArgs {
 export interface StartBranchArgs {
   branchId: string;
   message: string;
-}
-export interface SetTaskWorkflowArgs {
-  taskId: string;
-  workflowId: string;
-  /* Accepts deleting runs and logs up to the refusal's counts; E_CONFLICT again if more. */
-  confirmed?: boolean;
-  confirmedRuns?: number;
-  confirmedLogs?: number;
-}
-export interface SetTaskStepArgs {
-  taskId: string;
-  stepId: string;
-  fromStepId?: string;
-  notes?: string | null;
-  /** Closes the stage sessions of the move first. */
-  closeSessions?: boolean;
-}
-/** Starts the next pass of a finished orchestrator: back to the first step, `notes` as the
- * user's message. */
-export interface NextPassArgs {
-  taskId: string;
-  fromStepId?: string;
-  notes?: string | null;
-  closeSessions?: boolean;
-}
-export interface NextPassResult {
-  stepId: string;
-  started: boolean;
 }
 export interface SendArgs {
   sessionId: string;

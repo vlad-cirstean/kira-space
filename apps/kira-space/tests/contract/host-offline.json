@@ -17,12 +17,12 @@
   ],
   "HostsService.Ops#blocked": [
     {
-      "branch": "feat/host-offline",
+      "branch": "",
       "createdMs": 1700000000000,
       "doneMs": 1700000001000,
       "op": "push",
       "opId": 1,
-      "reason": "push origin feat/host-offline: rejected (non-fast-forward)",
+      "reason": "push origin : rejected (non-fast-forward)",
       "replayed": true,
       "repoId": "<id:2>",
       "state": "blocked"

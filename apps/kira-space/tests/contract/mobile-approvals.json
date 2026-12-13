@@ -21,10 +21,8 @@
         "color": 0,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "plan",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<masked>",
@@ -37,41 +35,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Ship login",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "orch",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 4,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "ship",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": {
-          "body": "Wire the login form to the API.\n\nHand back the endpoint list.",
-          "createdAt": 0,
-          "dismissed": false,
-          "edited": false,
-          "finished": false,
-          "fromStepId": "",
-          "fromStepName": "Ship login",
-          "fromTaskId": "<masked>",
-          "id": "<masked>",
-          "sessionId": "<masked>",
-          "source": "orchestrator",
-          "state": "handed",
-          "taskId": "<masked>",
-          "toStepId": "ship",
-          "toStepName": "Ship",
-          "updatedAt": 0
-        },
         "hostLink": null,
         "hostUrl": "",
         "id": "<masked>",
@@ -86,14 +60,9 @@
         "owner": "",
         "parentId": "<masked>",
         "parentTitle": "Ship login",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "API login",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "manual",
-        "workflowOutdated": false
+        "waitingOn": ""
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"
@@ -161,10 +130,7 @@
         "parentTitle": "Ship login",
         "repos": [],
         "title": "API login",
-        "workflow": {
-          "id": "manual",
-          "name": "Flow"
-        }
+        "workflow": "manual"
       },
       "reason": "request",
       "target": {

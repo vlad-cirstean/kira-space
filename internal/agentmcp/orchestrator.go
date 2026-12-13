@@ -34,11 +34,11 @@ type CreateTaskRepo struct {
 	Base string `json:"base,omitempty"`
 }
 
-// CreateTaskArgs asks the user to create a child task: Workflow is an id or name; Brief becomes the
-// child's first handover.
+// CreateTaskArgs asks the user to create a child task: Workflow is recorded as given when set;
+// Brief becomes the child's first handover.
 type CreateTaskArgs struct {
 	Title    string           `json:"title"`
-	Workflow string           `json:"workflow"`
+	Workflow string           `json:"workflow,omitempty"`
 	Repos    []CreateTaskRepo `json:"repos,omitempty"`
 	Brief    string           `json:"brief"`
 }
@@ -79,8 +79,6 @@ func cleanCreateTask(a CreateTaskArgs) (CreateTaskArgs, string) {
 	switch {
 	case a.Title == "" || utf8.RuneCountInString(a.Title) > maxTaskTitleRunes:
 		return a, "title needs 1 to 200 characters."
-	case a.Workflow == "":
-		return a, "workflow is required: a workflow id or name."
 	case a.Brief == "":
 		return a, "brief is required: what the child task must do."
 	case len(a.Brief) > MaxHandoverBytes:
@@ -106,7 +104,7 @@ func (s *Server) addCreateTaskTool(srv *mcp.Server) {
 		InputSchema: llmprompts.RequireNonEmpty(llmprompts.InputSchema[CreateTaskArgs](s.prompts, llmprompts.HeadlessToolCreateTask.ID(), map[string]any{
 			"repos": llmprompts.MaxVars{Max: maxTaskRepos},
 			"brief": llmprompts.MaxVars{Max: MaxHandoverBytes},
-		}), "title", "workflow", "brief"),
+		}), "title", "brief"),
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args CreateTaskArgs) (*mcp.CallToolResult, CreateTaskResult, error) {
 		call, bad := s.orchestratorCall(req)
 		if bad != nil {

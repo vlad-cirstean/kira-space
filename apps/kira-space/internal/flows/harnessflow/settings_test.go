@@ -204,9 +204,7 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tk := task(t, app, repoRec.ID, "flow", "id: flow\nname: Flow\nsteps:\n"+
-		"  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n"+
-		"  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n")
+	tk := task(t, app, repoRec.ID, "flow")
 	row := branchOf(t, app, tk.ID, repoRec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-set"})
 	if err != nil {
@@ -244,21 +242,12 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, app, adhoc.SessionID).State == "stopped" })
 	testx.WaitUntil(t, waitFor, func() bool { return len(appFiles(t, app.SpaceHome)) == 0 })
 
-	// Claude headless: an ADE step gets the same servers and a headless render.
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: tk.ID}); err != nil {
-		t.Fatal(err)
-	}
-	stem = rec.nextStem()
-	mcpWith(t, stem, "Bearer "+secret)
-	if b, _ := os.ReadFile(stem + ".settings"); strings.Contains(string(b), "statusLine") || strings.Contains(string(b), "defaultMode") {
-		t.Fatalf("headless --settings = %s, want no status line or permission mode", b)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { return latestRun(t, app, tk.ID, "one").State == "done" })
-	testx.WaitUntil(t, waitFor, func() bool { return len(appFiles(t, app.SpaceHome)) == 0 })
-
 	smart := smartRun(t, app, "ask", "sonnet")
 	stem = rec.nextStem()
 	noMCPWith(t, stem, `"gh"`)
+	if b, _ := os.ReadFile(stem + ".settings"); strings.Contains(string(b), "statusLine") || strings.Contains(string(b), "defaultMode") {
+		t.Fatalf("headless --settings = %s, want no status line or permission mode", b)
+	}
 	if _, err := os.Stat(stem + ".appenv"); err == nil {
 		t.Fatal("an isolated smart script got the app env")
 	}
@@ -286,7 +275,7 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 
 	// The fake provider records the resolved config for interactive and headless runs.
 	setProvider(t, app, fakeprovider.ID)
-	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: tk.ID})
+	step, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +296,7 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 		t.Fatalf("secrets after delete = %+v, want gh-token referenced and not set", v.Secrets)
 	}
 	before := len(appFiles(t, app.SpaceHome)) // the fake provider's session is still open
-	if _, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID}); err == nil || !strings.Contains(err.Error(), "gh-token") {
+	if _, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: freshBranch(t, app, repoRec.ID, "feat/api-nosecret").ID}); err == nil || !strings.Contains(err.Error(), "gh-token") {
 		t.Fatalf("StartAdHoc with a missing secret = %v, want an error naming gh-token", err)
 	}
 	if got := appFiles(t, app.SpaceHome); len(got) != before {
@@ -323,9 +312,6 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	// No plaintext secret in the database, sealed store or app homes.
 	if hits := columnsHolding(t, app.DB(), secret); len(hits) != 0 {
 		t.Fatalf("kira.db holds the secret in %v", hits)
-	}
-	if hits := columnsHolding(t, app.DB(), "token=••••"); len(hits) == 0 {
-		t.Fatal("the headless step's stored log has no masked line")
 	}
 	var js string
 	if err := app.DB().QueryRow(`SELECT value_json FROM config_last_valid WHERE folder = 'agent' AND file = 'settings.yaml'`).Scan(&js); err != nil || !strings.Contains(js, "${secret:gh-token}") {
@@ -433,7 +419,7 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 
 	// TUI: the content document has model and rules, no secret; the config file has the resolved
 	// header.
-	tk := task(t, app, repoRec.ID, "ocset", ocWorkflow("ocset", ""))
+	tk := task(t, app, repoRec.ID, "ocset")
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, app, tk.ID, repoRec.ID).ID, Name: "feat/api-ocset"})
 	if err != nil {
 		t.Fatal(err)
@@ -498,29 +484,4 @@ func TestAgentSettingsOpenCode(t *testing.T) {
 		}
 		return nil
 	})
-
-	flow := task(t, app, repoRec.ID, "ochead", ocAgentFlow("ochead", ""))
-	headBr := branchOf(t, app, flow.ID, repoRec.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: flow.ID, BranchNames: map[string]string{headBr.ID: "feat/api-ochead"}}); err != nil {
-		t.Fatal(err)
-	}
-	henv := envLines(t, waitFake(t, app, "opencode-2.env"))
-	hcontent := henv["OPENCODE_CONFIG_CONTENT"]
-	for _, want := range []string{`"model":"anthropic/claude-sonnet-4-5"`, `"rm*":"deny"`} {
-		if !strings.Contains(hcontent, want) {
-			t.Fatalf("headless OPENCODE_CONFIG_CONTENT = %s, want %s", hcontent, want)
-		}
-	}
-	for name, v := range henv {
-		if strings.Contains(v, secret) && name != "P453_MARK" {
-			t.Fatalf("headless %s holds the secret", name)
-		}
-	}
-	if cfg := waitFake(t, app, "opencode-2.config"); !strings.Contains(cfg, `"Authorization":"Bearer `+secret+`"`) {
-		t.Fatalf("headless OPENCODE_CONFIG file = %q, want the resolved header beside the grant", cfg)
-	}
-	if got := waitFake(t, app, "opencode-2.appenv"); strings.TrimSpace(got) != "P453_MARK="+secret {
-		t.Fatalf("headless .appenv = %q, want the resolved value", got)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { return latestRun(t, app, flow.ID, "one").State == "done" })
 }

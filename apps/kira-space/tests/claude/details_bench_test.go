@@ -7,7 +7,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -24,11 +23,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/harness/providers"
 )
 
 const (
@@ -70,7 +65,6 @@ func loadBenchBaseline(t *testing.T) benchBaseline {
 // over the task folder.
 var benchArmSetups = map[string]func(*testing.T, benchBaseline) func(*testing.T, *spikeRun, spikeFlow) (string, []string, func()){
 	"T": benchSetupT,
-	"R": benchSetupR,
 }
 
 // benchDraftPath is the stage's draft relative to the task folder, as arm R's prompt names it.
@@ -81,80 +75,6 @@ const benchDraftPath = "handovers/draft-implement.md"
 type benchSpaceR struct {
 	*spikeSpace
 	draft string
-}
-
-func (s *benchSpaceR) body() string {
-	b, _ := os.ReadFile(s.draft)
-	return strings.TrimSpace(string(b))
-}
-
-func (s *benchSpaceR) SubmitForFinish(_ context.Context, _ agentmcp.SpaceCall, _ string, ok bool) (agentmcp.SubmitFinish, error) {
-	body := s.body()
-	if body == "" && ok {
-		return agentmcp.SubmitFinish{Refuse: "write " + benchDraftPath + ", then call state step.finish"}, nil
-	}
-	return agentmcp.SubmitFinish{Summary: body}, nil
-}
-
-func (s *benchSpaceR) SpawnTask(ctx context.Context, c agentmcp.SpaceCall, a agentmcp.CreateTaskArgs) (agentmcp.CreateTaskResult, error) {
-	res, err := s.spikeSpace.SpawnTask(ctx, c, a)
-	res.Next = "The child starts at its first stage with your brief as its first handover. Read its progress in state.yaml, chain."
-	return res, err
-}
-
-// benchSetupR is arm R: the real Space grant tool surface and the task folder, granted with
-// --add-dir.
-func benchSetupR(*testing.T, benchBaseline) func(*testing.T, *spikeRun, spikeFlow) (string, []string, func()) {
-	return func(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string, func()) {
-		if fl.id == "F2" || fl.id == "F3" || fl.id == "F3b" {
-			return benchSetupRProof(t, r, fl)
-		}
-		orch := fl.id == "F4" || fl.id == "F6"
-		in := taskfiles.ReadmeInput{TaskID: "t-1", Title: "Orders ledger", Step: "implement"}
-		addDirs := []string{r.taskDir}
-		if fl.id == "F4" {
-			for _, c := range []struct{ id, title string }{{"c-billing", "Billing API"}, {"c-settings", "Settings UI"}} {
-				dir := filepath.Join(r.tasks, c.id)
-				seedHistory(t, filepath.Join(benchFixtures, "children", c.id), dir, false)
-				in.Children = append(in.Children, taskfiles.ReadmeChild{ID: c.id, Title: c.title, LatestHandover: "handovers/0003-review-to-implement.md"})
-				addDirs = append(addDirs, dir)
-			}
-		}
-		writeFile(t, filepath.Join(r.taskDir, "README.md"), taskfiles.Readme(in))
-		seedHistory(t, filepath.Join(benchFixtures, "t1"), r.taskDir, false)
-		writeFile(t, filepath.Join(r.taskDir, "task.yaml"), string(mustRead(t, filepath.Join(benchFixtures, "t1", "task.yaml"))))
-		stateID := strings.TrimSuffix(fl.id, "b") // F1b runs on F1's state
-		stateSrc := filepath.Join(benchFixtures, "states-r", stateID+".yaml")
-		stateYAML := func(done bool) string {
-			b := strings.ReplaceAll(string(mustRead(t, stateSrc)), "__WT__", r.wt)
-			if done {
-				b = strings.Replace(strings.Replace(b, "status: waiting", "status: done", 1), "installing dependencies", "setup done", 1)
-			}
-			return taskfiles.Header(taskfiles.KindState) + b
-		}
-		statePath := filepath.Join(r.taskDir, "state.yaml")
-		writeFile(t, statePath, stateYAML(false))
-		if fl.id == "F5" { // Kira rewrites state.yaml when setup ends
-			time.AfterFunc(time.Until(r.ready), func() { _ = os.WriteFile(statePath, []byte(stateYAML(true)), 0o644) })
-		}
-		space := &benchSpaceR{spikeSpace: r.space, draft: filepath.Join(r.taskDir, filepath.FromSlash(benchDraftPath))}
-		if fl.id == "F1b" { // the task already holds the handover draft to revise
-			writeFile(t, space.draft, r.lib.latest().body)
-		}
-		srv := agentmcp.NewServer(agentmcp.Options{
-			Dir: filepath.Join(r.root, "mcp"), Space: space, Orchestrator: space,
-			OnFinish: func(_ string, f agentmcp.Finish) { r.finishes = append(r.finishes, f) },
-		})
-		claudeProv, ok := providers.New().Get("claude")
-		if !ok {
-			t.Fatal("no claude provider")
-		}
-		cfg, release, err := srv.Register(agentmcp.Grant{RunID: "run-1", TaskID: "t-1", Space: true, Role: role(orch), Spawn: orch, Agent: claudeProv})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return cfg, addDirs, func() { release(); _ = srv.Close() }
-	}
 }
 
 func textResult(v any) (*mcp.CallToolResult, error) {
@@ -580,236 +500,6 @@ type benchBoardR struct {
 	replies []string
 }
 
-func (b *benchBoardR) SubmitForFinish(ctx context.Context, call agentmcp.SpaceCall, status string, ok bool) (agentmcp.SubmitFinish, error) {
-	out, err := b.TaskBoard.SubmitForFinish(ctx, call, status, ok)
-	b.mu.Lock()
-	b.replies = append(b.replies, out.Reply)
-	b.mu.Unlock()
-	return out, err
-}
-
-func (b *benchBoardR) reset() {
-	b.mu.Lock()
-	b.replies = nil
-	b.mu.Unlock()
-}
-
-func (b *benchBoardR) seen(want string) bool {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	for _, rp := range b.replies {
-		if strings.Contains(rp, want) {
-			return true
-		}
-	}
-	return false
-}
-
-// benchSetupRProof runs F2 and F3 on a real app: real task folder and finish flush; F3 starts from
-// an accepted proof.
-func benchSetupRProof(t *testing.T, r *spikeRun, fl spikeFlow) (string, []string, func()) {
-	f := newAdeFixture(t, nil)
-	f.saveWorkflow(t, "flow", manualStepYAML)
-	task := f.createTask(t, "flow")
-	folder, err := f.W.AdeBoard.TaskFolder(task.ID)
-	if err != nil || folder == "" {
-		t.Fatalf("TaskFolder: %q %v", folder, err)
-	}
-	r.taskDir = folder
-	board := &benchBoardR{TaskBoard: f.W.AdeBoard}
-	want := "accepted, new proof"
-	if fl.id == "F3" || fl.id == "F3b" {
-		rows := 0 // F3: the fixture's 20 rows
-		if fl.id == "F3b" {
-			rows = f3bRowCount
-		}
-		seedProofR(t, filepath.Join(folder, "proofs", "orders-match-ledger"), rows)
-		var rels []string
-		_ = filepath.WalkDir(filepath.Join(folder, "proofs"), func(p string, d fs.DirEntry, err error) error {
-			if rel, rerr := filepath.Rel(folder, p); err == nil && rerr == nil && !d.IsDir() {
-				rels = append(rels, filepath.ToSlash(rel))
-			}
-			return nil
-		})
-		out, err := f.W.AdeBoard.SyncTaskFiles(ctx, agentmcp.SpaceCall{TaskID: task.ID, SessionID: "seed"}, rels)
-		if err != nil || !strings.Contains(out, "accepted, new proof") {
-			t.Fatalf("seed submit: %q %v", out, err)
-		}
-		want = "accepted, change to" // only proof is its latest: edit applies
-	}
-	r.afterPass = board.reset
-	r.realProof = func() (*spikeProof, bool, string) { return storedProof(f, task.ID, board, want) }
-	srv := agentmcp.NewServer(agentmcp.Options{
-		Dir: filepath.Join(r.root, "mcp"), Space: board, Orchestrator: board,
-		OnFinish: func(_ string, f agentmcp.Finish) { r.finishes = append(r.finishes, f) },
-	})
-	claudeProv, ok := providers.New().Get("claude")
-	if !ok {
-		t.Fatal("no claude provider")
-	}
-	cfg, release, err := srv.Register(agentmcp.Grant{RunID: "run-1", TaskID: task.ID, SessionID: "sess-1", Space: true, Agent: claudeProv})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return cfg, []string{folder}, func() { release(); _ = srv.Close() }
-}
-
-// storedProof reads the proof Kira holds: the pending revision when an edit waits, else the current
-// one.
-func storedProof(f *adeFixture, taskID string, board *benchBoardR, want string) (*spikeProof, bool, string) {
-	list, err := f.W.AdeTask.TaskProofs(ctx, adewire.TaskArgs{TaskID: taskID})
-	if err != nil || len(list.Proofs) == 0 {
-		return nil, false, "no proof stored"
-	}
-	d, err := f.W.Proof.Session(bridge.ProofSessionArgs{SessionID: list.Proofs[0].ProofID})
-	if err != nil {
-		return nil, false, err.Error()
-	}
-	rev := d.Current
-	if d.Pending != nil {
-		rev = *d.Pending
-	}
-	seen := board.seen(want)
-	p := &spikeProof{Name: d.Name, Summary: d.Summary, Pending: d.Pending != nil}
-	for _, m := range rev.Steps {
-		st, err := f.W.Proof.Step(bridge.ProofStepArgs{SessionID: d.ID, Rev: rev.Rev, Ordinal: m.Ordinal})
-		if err != nil {
-			return nil, false, err.Error()
-		}
-		ss := spikeStep{View: m.View, Description: m.Description}
-		switch m.View {
-		case "table":
-			ss.Rows, _ = decodeTable(st.Data)
-		case "diagram":
-			var dg struct {
-				Source string `json:"source"`
-			}
-			_ = json.Unmarshal(st.Data, &dg)
-			ss.Text = dg.Source
-		case "markdown":
-			var md struct {
-				Text string `json:"text"`
-			}
-			_ = json.Unmarshal(st.Data, &md)
-			ss.Text = md.Text
-		default:
-			ss.Text = string(st.Data)
-		}
-		p.Steps = append(p.Steps, ss)
-	}
-	return p, seen, ""
-}
-
-func seedProofR(t *testing.T, dir string, rows int) {
-	t.Helper()
-	src := filepath.Join(benchFixtures, "f3", "proof")
-	writeFile(t, filepath.Join(dir, "explain.json"), string(mustRead(t, filepath.Join(src, "explain.json"))))
-	totals, n := mustRead(t, filepath.Join(src, "totals.json")), 20
-	if rows > 0 {
-		var tbl struct {
-			Columns []any   `json:"columns"`
-			Rows    [][]any `json:"rows"`
-		}
-		if err := json.Unmarshal(totals, &tbl); err != nil {
-			t.Fatal(err)
-		}
-		tbl.Rows, n = tbl.Rows[:rows], rows
-		totals, _ = json.MarshalIndent(tbl, "", "  ")
-	}
-	writeFile(t, filepath.Join(dir, "totals.json"), string(totals))
-	var flow strings.Builder
-	flow.WriteString("      ```mermaid\n")
-	for _, l := range strings.Split(strings.TrimSpace(string(mustRead(t, filepath.Join(src, "flow.mmd")))), "\n") {
-		flow.WriteString("      " + l + "\n")
-	}
-	flow.WriteString("      ```\n")
-	writeFile(t, filepath.Join(dir, "proof.md"), "---\nname: Orders match ledger\nsummary: All "+strconv.Itoa(n)+" orders of the day match their ledger lines on id and total.\nsteps:\n"+
-		"  - id: totals\n    description: Orders and ledger agree on all "+strconv.Itoa(n)+" rows\n    view: table\n    data: totals.json\n"+
-		"  - id: flow\n    description: The matching path the reconcile command follows\n    view: markdown\n    inline: |\n"+flow.String()+
-		"  - id: why\n    description: Why the match holds and what a late edit does\n    view: document\n    data: explain.json\n---\n")
-}
-
-// TestDetailsBenchArmRServes checks, without claude or tokens, that arm R serves the Space surface
-// over the task folder.
-func TestDetailsBenchArmRServes(t *testing.T) {
-	benchSetup = benchSetupR(t, benchBaseline{})
-	defer func() { benchSetup = nil }()
-	for _, flow := range []string{"F1", "F4", "F5", "F6"} {
-		r := &spikeRun{t: t, flow: flow, arm: "R", lib: loadSpikeLib(t)}
-		fl := flowByIDs(spikeFlows1b, flow)
-		cfg, dirs, done := r.setup(t, fl)
-		var conf struct {
-			MCPServers map[string]struct {
-				URL     string            `json:"url"`
-				Headers map[string]string `json:"headers"`
-			} `json:"mcpServers"`
-		}
-		if err := json.Unmarshal(mustRead(t, cfg), &conf); err != nil {
-			t.Fatal(err)
-		}
-		url, hdr := conf.MCPServers["kira-space"].URL, conf.MCPServers["kira-space"].Headers
-		tools, err := listTools(t, url, hdr)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var names []string
-		for _, tl := range tools {
-			names = append(names, tl.Name)
-		}
-		slices.Sort(names)
-		want := []string{"state"}
-		if flow == "F4" || flow == "F6" {
-			want = []string{"create_task", "state"}
-		}
-		if !slices.Equal(names, want) {
-			t.Fatalf("%s tools = %v, want %v", flow, names, want)
-		}
-		for _, f := range []string{"README.md", "task.yaml", "state.yaml"} {
-			if _, err := os.Stat(filepath.Join(r.taskDir, f)); err != nil {
-				t.Fatalf("%s: %v", flow, err)
-			}
-		}
-		if n := len(dirs); (flow == "F4") != (n == 3) {
-			t.Fatalf("%s add-dirs = %v", flow, dirs)
-		}
-		sess, err := mcp.NewClient(&mcp.Implementation{Name: "check", Version: "1"}, nil).Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: headerTransport(hdr)}}, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		call := func(tool string, args map[string]any) string {
-			res, err := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: tool, Arguments: args})
-			if err != nil {
-				t.Fatalf("%s: %v", tool, err)
-			}
-			raw, _ := json.Marshal(res.Content)
-			if res.IsError {
-				t.Fatalf("%s %s: error %s", flow, tool, raw)
-			}
-			return string(raw)
-		}
-		if !strings.Contains(r.folderLine(), benchDraftPath) {
-			t.Fatalf("%s: arm R prompt does not name %s", flow, benchDraftPath)
-		}
-		if out := call("state", map[string]any{"action": "step.finish", "args": map[string]any{"status": "done"}}); !strings.Contains(out, benchDraftPath) || len(r.finishes) != 0 {
-			t.Fatalf("%s: draft-less ok finish = %s, finishes %v, want a refusal naming %s", flow, out, r.finishes, benchDraftPath)
-		}
-		switch flow {
-		case "F6":
-			call("create_task", map[string]any{"title": "x", "workflow": "default", "brief": "b", "repos": []map[string]any{{"repo": "app"}}})
-			if len(r.space.spawned) != 1 {
-				t.Fatalf("spawned = %d, want 1", len(r.space.spawned))
-			}
-		default:
-			writeFile(t, filepath.Join(r.taskDir, "handovers", "draft-implement.md"), "done\n")
-			if out := call("state", map[string]any{"action": "step.finish", "args": map[string]any{"status": "done"}}); !strings.Contains(out, "done") || len(r.finishes) != 1 {
-				t.Fatalf("step.finish = %s, finishes %v", out, r.finishes)
-			}
-		}
-		_ = sess.Close()
-		done()
-	}
-}
-
 func TestDetailsBenchBounds(t *testing.T) {
 	for _, c := range []struct {
 		flow            string
@@ -828,12 +518,4 @@ func TestDetailsBenchBounds(t *testing.T) {
 			t.Fatalf("%s measured %v %v exceeds its bounds", c.flow, c.cost, c.ctx)
 		}
 	}
-}
-
-// role is the grant role of an arm: the orchestrator arm carries the orchestrator rows.
-func role(orch bool) string {
-	if orch {
-		return agentmcp.RoleOrchestrator
-	}
-	return agentmcp.RoleStep
 }

@@ -551,7 +551,7 @@ func Build(opts Options) (*Wired, error) {
 	w.KeepAwakeCtl = keepawake.New(opts.KeepAwakeDriver)
 	w.KeepAwake = &bridge.KeepAwakeService{
 		Emit: emitter, Toggle: &keepawake.Toggle{Ctl: w.KeepAwakeCtl},
-		AgentCount: agentSessionCount(repositories, terminalRegistry),
+		AgentCount: func() int { return len(terminalRegistry.AgentSessions()) },
 		Settings:   repositories.Settings.GetAll,
 	}
 	w.Settings.OnChanged = func(m model.Settings) {

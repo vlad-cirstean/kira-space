@@ -429,7 +429,7 @@ func TestTracker_TaskSessionComposeResumeAndStopped(t *testing.T) {
 		t.Fatalf("record = %v, %v", rec, err)
 	}
 	if rec.Mode != model.AdeSessionModeTUI || rec.TaskID != "t1" || rec.BranchID != "b1" ||
-		rec.StepID != "s1" || rec.Resumes != "claude-9" || rec.AgentSessionID != "claude-9" || rec.RunID != "" {
+		rec.Resumes != "claude-9" || rec.AgentSessionID != "claude-9" {
 		t.Fatalf("record = %+v", rec)
 	}
 

@@ -2,7 +2,6 @@ package ade
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"path/filepath"
@@ -13,7 +12,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jellydator/ttlcache/v3"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 
@@ -97,8 +95,6 @@ type TaskBoardDeps struct {
 	OnSessions func()
 	// OnRateLimits receives headless-run rate-limit windows; nil ignores them.
 	OnRateLimits func(harness.RateLimits)
-	// OnRuns pushes changed runs on kira:adetask:runs.
-	OnRuns func(adewire.RunsChangedEvent)
 	// OnReview pushes a review step's change on kira:adetask:review.
 	OnReview func(adewire.ReviewEvent)
 	// AgentDir holds each run's MCP config file (0700 dir, 0600 files).
@@ -138,9 +134,8 @@ type TaskBoardDeps struct {
 	Servers agentcfg.ServerSource
 	// Hermetic returns agent.hermetic, read fresh per launch; nil means on.
 	Hermetic func() bool
-	// Sandbox confines headless agents; nil means none. RunSandbox stores policy and denials.
+	// Sandbox confines headless agents; nil means none.
 	Sandbox         agentsandbox.Enforcer
-	RunSandbox      *repos.AdeRunSandboxRepo
 	SessionSandbox  *repos.AdeSessionSandboxRepo
 	ArtifactSources []ArtifactSource
 	// CallWait is how long a waiting call blocks before answering pending; 0 means default.
@@ -176,12 +171,10 @@ type TaskBoard struct {
 	// turn end.
 	restartMu sync.Mutex
 	restarts  map[string]int
-	// sessionOps holds each live headless session's op until its outcome lands.
-	sessionOps sessionOps
-	conn       *gitsession.Conn
-	checker    *rebaseChecker
-	ctx        context.Context
-	cancel     context.CancelFunc
+	conn      *gitsession.Conn
+	checker   *rebaseChecker
+	ctx       context.Context
+	cancel    context.CancelFunc
 
 	// taskFiles holds each task branch worktree's file session, keyed by branch row id.
 	taskFiles *codeworkspace.Registry
@@ -204,7 +197,6 @@ type TaskBoard struct {
 	idle       *idleWatch     // watches task folders no agent watches
 	watchWG    sync.WaitGroup // final passes of stopped watchers
 	stopFlowW  func()
-	stopStepsW func()
 	wfTimer    *time.Timer
 	startOnce  sync.Once
 
@@ -224,7 +216,6 @@ type TaskBoard struct {
 	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
 	repoCfg        repoConfigCache
 	facts          boardFacts
-	wfMemo         *ttlcache.Cache[string, wfMemoEntry]
 	ops            singleflight.Group // identical in-flight operations join
 	refreshTails   sync.WaitGroup     // background tails of Refresh calls
 	history        historyMemo
@@ -234,10 +225,10 @@ type TaskBoard struct {
 
 	panelEdits panelEdits // pending panel edits per task
 
-	restore restoreOffer // agents a restart cut, offered once per boot
-	adopted adoptedRuns  // headless runs the runner kept through the quit, followed from Recover
+	restore restoreOffer  // agents a restart cut, offered once per boot
+	adopted adoptedSetups // prepare scripts the runner kept through the quit, followed from Recover
 
-	runMu        sync.Mutex                 // guards live, setupLive, archiving, taskMus, finishes, stepMsgs
+	runMu        sync.Mutex                 // guards live, setupLive, archiving, taskMus
 	live         map[string]*liveRun        // by run id
 	tuiGrants    map[string]tuiBinding      // by TUI record id; launch's MCP grant
 	tuiSandbox   map[string]*liveTUISandbox // by TUI record id
@@ -245,13 +236,10 @@ type TaskBoard struct {
 	archiving    map[string]int             // archives in progress per task; blocks launches
 	taskMus      map[string]*sync.Mutex     // per task: serializes run transitions
 	envScriptMus sync.Map                   // one env-script pass per repo
-	finishes     map[string]agentmcp.Finish // last finish_step call per run id
 	claims       map[string]string          // smart script working in a branch's worktree
-	stepMsgs     map[string]string          // edited Run dialog message per task and step
 	agent        *agentmcp.Server
 	taskReqs     taskRequests   // open orchestrator create_task requests
 	stateFiles   stateFiles     // state.yaml writers
-	runNotes     runNotes       // held while an MCP call waits
 	wg           sync.WaitGroup // background setups and runs; Close waits
 	busy         atomic.Int64   // tracked tasks in flight, for Idle
 	closeMu      sync.Mutex     // orders goTracked's wg.Add before Close's wg.Wait
@@ -272,16 +260,16 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	}
 	ctx, cancel := context.WithCancel(oplog.WithOrigin(context.Background(), oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerAuto}))
 	b := &TaskBoard{
-		deps: deps, ctx: ctx, cancel: cancel, taskFiles: codeworkspace.NewRegistry(), wfMemo: newWorkflowMemo(), folderW: map[string]*folderWatcher{},
+		deps: deps, ctx: ctx, cancel: cancel, taskFiles: codeworkspace.NewRegistry(), folderW: map[string]*folderWatcher{},
 		repoMus: map[string]*sync.Mutex{}, remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
-		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, finishes: map[string]agentmcp.Finish{}, claims: map[string]string{}, stepMsgs: map[string]string{},
+		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, claims: map[string]string{},
 	}
 	if deps.Approvals != nil {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
-	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, OnFinish: b.recordFinish, Space: b, Review: b, SandboxGit: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
+	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, SandboxGit: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
 		deps.Tracker.deps.Ops, deps.Tracker.deps.OpSubject = deps.Ops, b.opSubject
 	}
@@ -353,7 +341,7 @@ func (b *TaskBoard) Close() {
 	b.closed = true
 	b.closeMu.Unlock()
 	b.abandonAllTaskRequests()
-	// Stop MCP first: a late finish_step must not start work after wg.Wait.
+	// Stop MCP first: a late tool call must not start work after wg.Wait.
 	if err := b.agent.Close(); err != nil {
 		slog.Warn("ade: close agent server", "scope", "ade", "err", err)
 	}
@@ -490,8 +478,6 @@ type boardData struct {
 	tasks     []model.AdeTask
 	branches  []model.AdeTaskBranch
 	plan      []model.AdeTaskPlanRow
-	runs      map[string][]model.AdeRun
-	reviews   map[string]model.AdeReview
 	setups    map[string]model.AdeWorktreeSetup
 	handovers map[string]repos.BoardHandover
 }
@@ -506,12 +492,6 @@ func (b *TaskBoard) load() (boardData, error) {
 		return d, err
 	}
 	if d.plan, err = b.deps.Tasks.PlanRows(); err != nil {
-		return d, err
-	}
-	if d.runs, err = b.deps.Tasks.RunsByLiveTask(); err != nil {
-		return d, err
-	}
-	if d.reviews, err = b.deps.Tasks.Reviews(); err != nil {
 		return d, err
 	}
 	if d.setups, err = b.deps.Tasks.SetupByBranch(); err != nil {
@@ -649,14 +629,11 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	}
 
 	tasks := make([]adewire.Task, 0, len(d.tasks))
-	liveWf := b.liveWorkflows()
 	for _, t := range d.tasks {
-		wt := b.toWireTask(t, branchByTask[t.ID], d.runs[t.ID], d.reviews)
-		b.decorateTask(&wt, t, liveWf)
+		wt := b.toWireTask(t, branchByTask[t.ID])
 		b.applyHandovers(&wt, d.handovers[t.ID], d.branches)
 		tasks = append(tasks, wt)
 	}
-	b.badgeTasks(tasks)
 	b.applyParents(tasks)
 	b.applyNeedsYou(tasks)
 	b.applyStatus(tasks)
@@ -714,89 +691,19 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	}
 }
 
-func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string, runs []model.AdeRun, reviews map[string]model.AdeReview) adewire.Task {
+func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string) adewire.Task {
 	out := adewire.Task{
-		ID: t.ID, Kind: t.Kind, Title: t.Title, Owner: t.Owner, HostURL: t.HostURL, HostLink: b.hostLink(t.HostURL), WorkflowID: t.WorkflowID,
-		EntryStepID: t.EntryStepID, Since: map[string]int{}, Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
+		ID: t.ID, Kind: t.Kind, Title: t.Title, Owner: t.Owner, HostURL: t.HostURL, HostLink: b.hostLink(t.HostURL),
+		Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
 		ParentID: t.ParentID, HostID: t.HostID, Done: t.DoneAt != nil,
-		BranchIDs: make([]string, 0, len(branchIDs)), Runs: make([]adewire.Run, 0, len(runs)),
+		BranchIDs:      make([]string, 0, len(branchIDs)),
 		HandoverDrafts: []adewire.Handover{},
 	}
 	out.BranchIDs = append(out.BranchIDs, branchIDs...)
 	if t.JiraKey != "" || t.JiraURL != "" {
 		out.Jira = &adewire.TaskJira{Key: t.JiraKey, URL: t.JiraURL, Face: b.jiraFace(t.JiraKey, t.JiraURL)}
 	}
-	if t.SinceJSON != "" {
-		if err := json.Unmarshal([]byte(t.SinceJSON), &out.Since); err != nil || out.Since == nil {
-			out.Since = map[string]int{}
-			slog.Warn("ade board: unreadable pass of task", "scope", "ade", "task", t.ID, "err", err)
-		}
-	}
-	out.Runs = wireTaskRuns(runs, branchIDs, reviews, out.Runs)
 	return out
-}
-
-type stepOnBranch struct{ step, branch string }
-
-// indexRuns builds once what wireTaskRuns would rescan per run.
-func indexRuns(runs []model.AdeRun) (map[stepOnBranch][]int, map[string]*model.AdeRun) {
-	backs := map[stepOnBranch][]int{}
-	rounds := map[string]*model.AdeRun{}
-	for i, r := range runs {
-		switch {
-		case r.Purpose == "" && r.State == model.AdeRunBack:
-			k := stepOnBranch{r.StepID, r.BranchID}
-			backs[k] = append(backs[k], r.Attempt)
-		case r.Purpose == model.AdeRunPurposeReview:
-			spec, err := roundSpec(r)
-			if err != nil {
-				continue
-			}
-			if best := rounds[spec.ReviewRunID]; best == nil || r.Attempt > best.Attempt {
-				rounds[spec.ReviewRunID] = &runs[i]
-			}
-		}
-	}
-	return backs, rounds
-}
-
-func wireTaskRuns(runs []model.AdeRun, branchIDs []string, reviews map[string]model.AdeReview, dst []adewire.Run) []adewire.Run {
-	live := make(map[string]bool, len(branchIDs))
-	for _, id := range branchIDs {
-		live[id] = true
-	}
-	backs, rounds := indexRuns(runs)
-	for _, r := range runs {
-		if r.Purpose == model.AdeRunPurposeReview { // a round shows through its review run
-			continue
-		}
-		if r.BranchID != "" && !live[r.BranchID] { // history of a detached branch
-			continue
-		}
-		w := toWireRun(r)
-		if r.Purpose == "" {
-			for _, a := range backs[stepOnBranch{r.StepID, r.BranchID}] {
-				if a <= r.Attempt {
-					w.Returns++
-				}
-			}
-		}
-		if rev, ok := reviews[r.ID]; ok {
-			w.Review = reviewWire(r, rev, rounds[r.ID])
-		}
-		dst = append(dst, w)
-	}
-	return dst
-}
-
-func toWireRun(r model.AdeRun) adewire.Run {
-	run := adewire.Run{
-		ID: r.ID, TaskID: r.TaskID, StepID: r.StepID, BranchID: r.BranchID, Attempt: r.Attempt,
-		State: r.State, Loops: r.Loops, Note: r.Note, Summary: r.Summary, SessionID: r.SessionID,
-		ExitCode: r.ExitCode, StartedAt: r.StartedAt, FinishedAt: r.FinishedAt, Outcome: r.Outcome, Purpose: r.Purpose,
-		Resumable: runResumable(r),
-	}
-	return run
 }
 
 func toWireHistory(tasks []model.AdeTask, branches []model.AdeTaskBranch) []adewire.HistoryEntry {
@@ -1297,11 +1204,6 @@ func (b *TaskBoard) forcePushable(br model.AdeTaskBranch) error {
 	}
 	if br.Kind != model.AdeBranchKindMine {
 		return invalid("only your own branch can be force-pushed")
-	}
-	if busy, err := b.deps.Tasks.HasActiveStepRunOn(br.ID); err != nil {
-		return err
-	} else if busy {
-		return invalid("a run is working on %s", br.Name)
 	}
 	return nil
 }

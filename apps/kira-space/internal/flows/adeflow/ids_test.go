@@ -19,12 +19,12 @@ func isV7(id string) bool {
 
 // Backend half of tests/ui/ade-ids.spec.ts.
 func TestAdeIDs(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
-	f.start(t, "feat/ids")
-	run := waitRun(t, f.app, f.taskID, "one", "done")
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
+	sess := f.start(t, "feat/ids")
+	waitSession(t, f.app, sess.SessionID, "stopped")
 	br := branchOf(t, board(t, f.app), f.taskID, f.repoID)
 
-	for name, id := range map[string]string{"task": f.taskID, "branch": br.ID, "run": run.ID} {
+	for name, id := range map[string]string{"task": f.taskID, "branch": br.ID, "session": sess.SessionID} {
 		if !isV7(id) {
 			t.Errorf("%s id %q is not a v7 UUID", name, id)
 		}
@@ -33,13 +33,13 @@ func TestAdeIDs(t *testing.T) {
 		t.Errorf("worktree dir %q is not a wt_ handle", filepath.Base(br.Worktree))
 	}
 
-	second := createTask(t, f.app, "Second", "flow", f.repoID)
+	second := createTask(t, f.app, "Second", f.repoID)
 	if second.ID <= f.taskID {
 		t.Errorf("task ids %q then %q do not sort in creation order", f.taskID, second.ID)
 	}
 
 	// A legacy v4 task (no children yet) lists, renames and archives.
-	legacy := createTask(t, f.app, "Legacy", "flow")
+	legacy := createTask(t, f.app, "Legacy")
 	v4 := uuid.NewString()
 	tx, err := f.app.DB().Begin()
 	if err != nil {

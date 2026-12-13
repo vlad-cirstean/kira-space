@@ -1,7 +1,6 @@
 package ade
 
 import (
-	"context"
 	"fmt"
 	"strings"
 
@@ -10,140 +9,18 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 )
 
-func submitSession(call agentmcp.SpaceCall) detailsSession {
-	s := detailsSession{key: cmpNonEmpty(call.SessionID, call.RunID), run: call.RunID, role: taskfiles.RoleStep}
+// submitSession is the files session of a state call; a step agent's draft step is its own rail
+// step.
+func (b *TaskBoard) submitSession(call agentmcp.SpaceCall) detailsSession {
+	s := detailsSession{key: cmpNonEmpty(call.SessionID, call.RunID), role: taskfiles.RoleStep}
 	if call.Role == agentmcp.RoleOrchestrator {
 		s.role = taskfiles.RoleOrchestrator
+		return s
+	}
+	if v, err := b.timelineOf(call.TaskID); err == nil {
+		s.step = b.ownStep(call, v)
 	}
 	return s
-}
-
-// FinishSession is a session's step.finish: submits the task files, then marks the stage's draft
-// finished.
-func (b *TaskBoard) FinishSession(ctx context.Context, call agentmcp.SpaceCall) (string, error) {
-	res, err := b.SubmitFiles(ctx, call.TaskID, submitSession(call), nil, explicitPass)
-	if err != nil {
-		return "", err
-	}
-	note, err := b.finishDraft(call.TaskID)
-	if err != nil {
-		return "", err
-	}
-	if c := res.Counts(); c.Accepted+c.Pending+c.Invalid > 0 {
-		return submitReply(res) + "\n" + note, nil
-	}
-	return note, nil
-}
-
-// finishDraft marks the stage's drafts finished and raises the move prompt; no draft only adds a
-// note.
-func (b *TaskBoard) finishDraft(taskID string) (string, error) {
-	mu := b.taskMu(taskID)
-	mu.Lock()
-	defer mu.Unlock()
-	tc, err := b.loadTaskCtx(taskID)
-	if err != nil {
-		return "", err
-	}
-	cur := b.currentStepID(tc)
-	if cur == "" || cur == entryDone {
-		return "The task has no open stage.", nil
-	}
-	marked := false
-	err = b.files.idx.InTx(func(tx taskfiles.Tx) error {
-		drafts, err := b.files.cache.DraftsOf(tx.Querier(), taskID, cur)
-		if err != nil {
-			return err
-		}
-		for _, d := range drafts {
-			if strings.TrimSpace(d.Body) == "" {
-				continue
-			}
-			marked = true
-			if err := b.files.cache.SetDraftFinished(tx.Querier(), d.ID, true, b.deps.Now().UnixMilli()); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return "", err
-	}
-	if !marked {
-		return fmt.Sprintf("Write %s first, then call state step.finish again.", draftRel(cur, "")), nil
-	}
-	// Board first: the prompt's dialog reads the draft from the board snapshot.
-	b.notifyBoardNow(taskChanged(taskID))
-	b.openHandoverPrompt(tc)
-	return "The user was asked to move the task on.", nil
-}
-
-// SubmitForFinish is a run's implicit finish: it needs the step's draft unless the route ends the
-// task or the step is smart.
-func (b *TaskBoard) SubmitForFinish(ctx context.Context, call agentmcp.SpaceCall, status string, ok bool) (agentmcp.SubmitFinish, error) {
-	res, err := b.SubmitFiles(ctx, call.TaskID, submitSession(call), nil, explicitPass)
-	if err != nil {
-		return agentmcp.SubmitFinish{}, err
-	}
-	reply := submitReply(res)
-	c := res.Counts()
-	if c.Accepted+c.Pending+c.Invalid == 0 {
-		reply = ""
-	}
-	tc, err := b.loadTaskCtx(call.TaskID)
-	if err != nil {
-		return agentmcp.SubmitFinish{}, err
-	}
-	cur := b.currentStepID(tc)
-	target := b.runDraftTarget(tc, call.RunID, cur)
-	draft, err := b.draftBody(call.TaskID, cur, target.BranchID)
-	if err != nil {
-		return agentmcp.SubmitFinish{}, err
-	}
-	if draft != "" || !ok || b.noStageRun(call.RunID) || smartStepOf(tc, cur) || !b.routeContinues(tc, cur, status) {
-		return agentmcp.SubmitFinish{Reply: reply, Summary: draft}, nil
-	}
-	msg := fmt.Sprintf("write %s, then call state step.finish", draftRel(cur, target.Slug))
-	if c.Invalid > 0 {
-		msg += "\n" + reply
-	}
-	return agentmcp.SubmitFinish{Refuse: msg}, nil
-}
-
-// runDraftTarget is the draft target of a run's branch in step stepID; zero for a non-run or a step
-// of fewer than two targets.
-func (b *TaskBoard) runDraftTarget(tc *taskCtx, runID, stepID string) draftTarget {
-	if runID == "" {
-		return draftTarget{}
-	}
-	run, err := b.deps.Tasks.GetRun(runID)
-	if err != nil {
-		return draftTarget{}
-	}
-	return tc.draftTargetOf(stepID, run.BranchID)
-}
-
-// noStageRun reports a run that is no stage of the task (rebase, check, script): it hands nothing
-// over.
-func (b *TaskBoard) noStageRun(runID string) bool {
-	run, err := b.deps.Tasks.GetRun(runID)
-	return err != nil || run.Purpose != ""
-}
-
-// draftBody is the text of a stage's draft for one target ("" for the plain draft).
-func (b *TaskBoard) draftBody(taskID, stepID, target string) (string, error) {
-	if b.files == nil {
-		return "", nil
-	}
-	var body string
-	err := b.files.idx.InTx(func(tx taskfiles.Tx) error {
-		d, err := b.files.cache.DraftOf(tx.Querier(), taskID, stepID, target)
-		if d != nil {
-			body = strings.TrimSpace(d.Body)
-		}
-		return err
-	})
-	return body, err
 }
 
 // submitReply is the count line, then one line per changed or refused file.

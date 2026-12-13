@@ -21,10 +21,8 @@
         "color": 0,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:1>",
@@ -37,24 +35,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "B",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 4,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:2>",
@@ -67,14 +58,9 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "A",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"
@@ -112,10 +98,8 @@
         "color": 0,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:1>",
@@ -128,24 +112,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "T0",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 4,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:2>",
@@ -158,24 +135,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 0",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 7,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:3>",
@@ -188,24 +158,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 1",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 2,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:4>",
@@ -218,24 +181,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 2",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 3,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:5>",
@@ -248,24 +204,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 3",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 6,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:6>",
@@ -278,24 +227,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 4",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 1,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:7>",
@@ -308,24 +250,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 5",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 5,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:8>",
@@ -338,24 +273,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 6",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 8,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:9>",
@@ -368,24 +296,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 7",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 9,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:10>",
@@ -398,24 +319,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 8",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 3,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:11>",
@@ -428,24 +342,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 9",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 6,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:12>",
@@ -458,24 +365,17 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 10",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       },
       {
         "branchIds": [],
         "color": 2,
         "createdAt": 0,
         "done": false,
-        "entryStepId": "",
         "est": "",
         "handoverDrafts": [],
-        "handoverIn": null,
         "hostLink": null,
         "hostUrl": "",
         "id": "<id:13>",
@@ -488,14 +388,9 @@
           "waiting": 0
         },
         "owner": "",
-        "runs": [],
-        "since": {},
         "status": "",
         "title": "Live 11",
-        "waitingOn": "",
-        "workflow": null,
-        "workflowId": "",
-        "workflowOutdated": false
+        "waitingOn": ""
       }
     ],
     "worktreeBasePath": "<home>/kira-space-wts"

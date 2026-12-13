@@ -12,44 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
-
-// adeBranchRun is the branch's newest run with purpose ("" = step run).
-func adeBranchRun(t *testing.T, app *flowharness.App, branchID, purpose string) (adewire.Run, bool) {
-	t.Helper()
-	var best adewire.Run
-	var found bool
-	for _, tk := range board(t, app).Tasks {
-		for _, r := range tk.Runs {
-			if r.BranchID == branchID && r.Purpose == purpose && (!found || r.Attempt >= best.Attempt) {
-				best, found = r, true
-			}
-		}
-	}
-	return best, found
-}
-
-func waitBranchRun(t *testing.T, app *flowharness.App, branchID, purpose string, states ...string) adewire.Run {
-	t.Helper()
-	var got adewire.Run
-	testx.WaitUntil(t, waitFor, func() bool {
-		r, ok := adeBranchRun(t, app, branchID, purpose)
-		if !ok {
-			return false
-		}
-		got = r
-		for _, s := range states {
-			if r.State == s {
-				return true
-			}
-		}
-		return false
-	})
-	return got
-}
 
 // One task on two repos goes from idea to merged and archived with one failure injected per
 // stage.
@@ -58,51 +22,37 @@ func TestADETaskEveryFailure(t *testing.T) {
 	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
 	apiRepo, apiBare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	webRepo, webBare := cloneWithMain(app, filepath.Join(app.Work, "web"))
-	commit := func(file string) string {
-		return "echo " + file + " > " + file + " && git add -A && git commit -q -m " + file
-	}
-	finish := fakeagent.MCPCall{Server: agentmcp.ServerName, Tool: "finish_step", Args: map[string]any{"status": "done"}}
-	// api calls: 1 the step (fails), 2 its retry, 3 conflicting rebase, 4 resolving rebase.
-	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{
-		"api": {
-			{Name: "failed"},
-			{Name: "done", Sh: commit("api.txt")},
-			{Name: "nofinish", Sh: "git fetch -q origin && git rebase -q origin/main || true"},
-			{Name: "nofinish", Sh: "git fetch -q origin && git rebase -q -X theirs origin/main", MCP: []fakeagent.MCPCall{finish}},
-		},
-		"web": {{Name: "done", Sh: commit("web.txt")}},
-	}})
 	api, web := importRepo(t, app, apiRepo.Dir), importRepo(t, app, webRepo.Dir)
-	saveWorkflow(t, app, workflowYAML)
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship it", CodeRepoIDs: []string{api.ID, web.ID}, WorkflowID: "flow"})
+	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship it", CodeRepoIDs: []string{api.ID, web.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	apiBr, webBr := branchOf(t, board(t, app), task.ID, api.ID), branchOf(t, board(t, app), task.ID, web.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{apiBr.ID: "feat/api-j", webBr.ID: "feat/web-j"}}); err != nil {
-		t.Fatal(err)
+	named := func(repoID, name, file string) adewire.Branch {
+		t.Helper()
+		br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, repoID).ID, Name: name})
+		if err != nil {
+			t.Fatalf("SetTaskBranch %s: %v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(br.Worktree, file), []byte(file+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitOut(t, br.Worktree, "add", "-A")
+		gitOut(t, br.Worktree, "commit", "-q", "-m", file)
+		return br
 	}
+	apiBr, webBr := named(api.ID, "feat/api-j", "api.txt"), named(web.ID, "feat/web-j", "web.txt")
 
-	// 1. The agent fails on api; web is unaffected. A retry finishes it.
-	failed := waitBranchRun(t, app, apiBr.ID, "", "failed")
-	waitBranchRun(t, app, webBr.ID, "", "done")
-	if err := app.W.AdeTask.RetryRun(ctx, adewire.RunArgs{RunID: failed.ID}); err != nil {
-		t.Fatalf("RetryRun: %v", err)
-	}
-	if retried := waitBranchRun(t, app, apiBr.ID, "", "done"); retried.Attempt <= failed.Attempt {
-		t.Fatalf("retry attempt %d, was %d", retried.Attempt, failed.Attempt)
-	}
-
-	// 2. A restart between stages loses nothing: runs and worktrees stay.
+	// 1. A restart loses nothing: branches, commits and worktrees stay.
 	app.Restart()
 	apiBr, webBr = branchOf(t, board(t, app), task.ID, api.ID), branchOf(t, board(t, app), task.ID, web.ID)
-	for _, br := range []adewire.Branch{apiBr, webBr} {
-		if r, ok := adeBranchRun(t, app, br.ID, ""); !ok || r.State != "done" || !exists(br.Worktree) {
-			t.Fatalf("after restart %s: run %+v worktree %s, want done and present", br.Name, r, br.Worktree)
+	for i, br := range []adewire.Branch{apiBr, webBr} {
+		file := []string{"api.txt", "web.txt"}[i]
+		if !exists(br.Worktree) || gitOut(t, br.Worktree, "log", "-1", "--format=%s") != file {
+			t.Fatalf("after restart %s: worktree %s, want present with its commit", br.Name, br.Worktree)
 		}
 	}
 
-	// 3. Publish from the terminal first; a branch tracking main refuses a force push.
+	// 2. Publish from the terminal first; a branch tracking main refuses a force push.
 	gitOut(t, webBr.Worktree, "push", "-q", "-u", "origin", "feat/web-j")
 	gitOut(t, webBr.Worktree, "commit", "-q", "--amend", "-m", "web amended")
 	mate := filepath.Join(app.Work, "web-mate")
@@ -133,7 +83,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 	}
 	gitOut(t, webBr.Worktree, "push", "-q", "origin", "HEAD:main")
 
-	// 4. A clashing change on main fails api's rebase run; abort restores the tip, a second run
+	// 3. A clashing change on main fails api's rebase; abort restores the tip, a second try
 	// resolves it.
 	apiRepo.Checkout("main")
 	apiRepo.Commit("main api", map[string]string{"api.txt": "from main\n"})
@@ -164,7 +114,7 @@ func TestADETaskEveryFailure(t *testing.T) {
 	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:main")
 	gitOut(t, apiBr.Worktree, "push", "-q", "origin", "HEAD:refs/heads/feat/api-j")
 
-	// 5. Rate limited host: change request reads never error, the board stays usable, the request
+	// 4. Rate limited host: change request reads never error, the board stays usable, the request
 	// shows once it lifts.
 	apiRepo.Git("remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	forge.AddChangeRequest(githost.ChangeRequest{Number: 3, Title: "Ship it", State: "open", HeadRef: "feat/api-j", HeadOwner: "acme", BaseRef: "main", URL: "https://forge.test/acme/api/-/merge_requests/3"})
@@ -199,16 +149,8 @@ func TestADETaskEveryFailure(t *testing.T) {
 			t.Fatalf("worktree %s survived the archive", br.Worktree)
 		}
 	}
-	b := board(t, app)
 	if hist := archivedHistory(t, app); len(hist) != 1 || hist[0].TaskID != task.ID {
 		t.Fatalf("history = %+v, want the archived task", hist)
-	}
-	for _, tk := range b.Tasks {
-		for _, r := range tk.Runs {
-			if r.State == "running" || r.State == "pending" {
-				t.Fatalf("run %+v still live after the archive", r)
-			}
-		}
 	}
 	sessions, err := app.W.AdeTask.Sessions(ctx)
 	if err != nil {

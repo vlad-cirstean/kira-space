@@ -75,7 +75,7 @@ func saveContext(t *testing.T, app *flowharness.App, text string) {
 func smartRun(t *testing.T, app *flowharness.App, name, model string) scriptruns.Run {
 	t.Helper()
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
-		Name: name, Kind: scripts.KindSmart, Command: "Say hi", Color: "blue", Smart: &scripts.Smart{Model: model},
+		Name: name, Kind: scripts.KindSmart, Command: "Say hi", Color: "blue", Smart: &scripts.Smart{Model: model, NoCostCap: true},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -148,9 +148,7 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tk := task(t, app, repoRec.ID, "flow", "id: flow\nname: Flow\nsteps:\n"+
-		"  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n    sandbox:\n      access: write\n"+
-		"  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n")
+	tk := task(t, app, repoRec.ID, "flow")
 	row := branchOf(t, app, tk.ID, repoRec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-ctx"})
 	if err != nil {
@@ -183,25 +181,10 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		t.Fatalf("take over got %q, %q, want the edited marker", args, ctx)
 	}
 
-	// Claude headless: an ADE step, a smart script and Continue in terminal.
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: tk.ID}); err != nil {
-		t.Fatal(err)
-	}
-	args, ctxText := rec.next()
-	if !strings.Contains(args, "-p\n") || ctxText != marker2 {
-		t.Fatalf("headless step got %q, %q, want the marker", args, ctxText)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { return latestRun(t, app, tk.ID, "one").State == "done" })
-	d, err := app.W.AdeTask.RunSandbox(ctx, adewire.RunArgs{RunID: latestRun(t, app, tk.ID, "one").ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	// Claude headless: a smart script and Continue in terminal.
 	snap, err := app.W.AgentContext.ContextFile()
 	if err != nil || snap == "" {
 		t.Fatalf("ContextFile = %q, %v", snap, err)
-	}
-	if real, err := filepath.EvalSymlinks(filepath.Dir(snap)); err != nil || !strings.Contains(d.Profile, real) {
-		t.Fatalf("sandbox profile lacks the context dir %s:\n%s", filepath.Dir(snap), d.Profile)
 	}
 	smart := smartRun(t, app, "ask", "sonnet")
 	if args, ctxText := rec.next(); !strings.Contains(args, contextFlag) || ctxText != marker2 {
@@ -215,9 +198,9 @@ func TestAgentContextReachesEveryLaunch(t *testing.T) {
 		t.Fatalf("snapshot = %q, want %q", got, marker2)
 	}
 
-	// The fake provider: interactive and headless runs get the same text.
+	// The fake provider: interactive and headless launches get the same text.
 	setProvider(t, app, fakeprovider.ID)
-	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: tk.ID})
+	step, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: freshBranch(t, app, repoRec.ID, "feat/api-fake").ID})
 	if err != nil {
 		t.Fatal(err)
 	}

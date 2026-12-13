@@ -21,7 +21,7 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	for _, n := range []string{"feat/clean", "feat/dirty", "feat/locked"} {
 		gitOut(t, repo.Dir, "branch", n)
 	}
-	task := createTask(t, app, "Three trees", "")
+	task := createTask(t, app, "Three trees")
 	for _, n := range []string{"feat/clean", "feat/dirty", "feat/locked"} {
 		if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: n, TaskID: task.ID}); err != nil {
 			t.Fatalf("AddExistingBranch %s: %v", n, err)
@@ -139,16 +139,18 @@ func TestArchiveSafetyDirtyUnmergedLocked(t *testing.T) {
 	}
 }
 
-// J-ADE-042: archive with a live headless run ends it cancelled, leaving no session running.
+// J-ADE-042: archive with a live session stops it, leaving none running.
 func TestArchiveWhileRunLive(t *testing.T) {
-	f := newBRFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, onceStepYML, false)
-	f.startRun(t)
-	run := waitRun(t, f.app, f.task.ID, "one", "running")
+	f := newBRFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, false)
+	f.start(t, "feat/work")
+	waitSession(t, f.app, f.sid, "running")
 
 	args := adewire.TaskArgs{TaskID: f.task.ID}
+	branchID := branchOf(t, board(t, f.app), f.task.ID, f.api).ID
 	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err != nil {
 		t.Fatalf("ArchiveTask with live work: %v", err)
 	}
+	waitSession(t, f.app, f.sid, "stopped")
 	res, err := f.app.W.AdeTask.Sessions(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -158,36 +160,22 @@ func TestArchiveWhileRunLive(t *testing.T) {
 			t.Fatalf("session %+v still running after archive", s)
 		}
 	}
-	got, err := f.app.W.AdeTask.ArchivedTask(ctx, args)
-	if err != nil {
+	if _, err := f.app.W.AdeTask.ArchivedTask(ctx, args); err != nil {
 		t.Fatalf("ArchivedTask: %v", err)
-	}
-	var found bool
-	for _, r := range got.Task.Runs {
-		if r.ID == run.ID {
-			found = true
-			if r.State == "running" || r.State == "queued" {
-				t.Fatalf("run %+v non-terminal after archive", r)
-			}
-		}
-	}
-	if !found {
-		t.Fatalf("archived runs = %+v, want %s", got.Task.Runs, run.ID)
 	}
 	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err == nil {
 		t.Fatal("second ArchiveTask accepted")
 	}
-	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.task.ID}); err == nil {
-		t.Fatal("StartRun of an archived task accepted")
+	if _, err := f.app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: branchID}); err == nil {
+		t.Fatal("StartBranch of an archived task accepted")
 	}
 }
 
 // J-ADE-043: restore never yields two worktrees on one branch checked out elsewhere.
 func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
-	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""), flowharness.WithTrackerGrace(time.Second))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}}, flowharness.WithTrackerGrace(time.Second))
 	app := f.app
-	f.start(t, "feat/x")
-	waitRun(t, app, f.taskID, "one", "done")
+	f.run(t, "feat/x")
 	args := adewire.TaskArgs{TaskID: f.taskID}
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err != nil {
 		t.Fatal(err)
@@ -197,9 +185,9 @@ func TestRestoreBranchCheckedOutElsewhere(t *testing.T) {
 		t.Fatalf("RestoreTask with the branch checked out at the repo root: %v", err)
 	}
 	// Starting never adds a second worktree on the branch: it uses the root or refuses.
-	_, startErr := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.taskID})
-	if startErr == nil {
-		waitRun(t, app, f.taskID, "one", "done", "failed")
+	var startErr error
+	if rows := branchesOf(t, app, f.taskID); len(rows) > 0 {
+		_, startErr = app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: rows[0].ID})
 	}
 	on := 0
 	for _, blk := range strings.Split(gitOut(t, f.repo.Dir, "worktree", "list", "--porcelain"), "\n\n") {
@@ -218,8 +206,7 @@ func TestArchivedHistoryAtScale(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "a"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", manualStep))
-	live := createTask(t, app, "Template", "flow", rec.ID)
+	live := createTask(t, app, "Template", rec.ID)
 	const total = 2000
 	tx, err := app.DB().Begin()
 	if err != nil {

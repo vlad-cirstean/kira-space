@@ -127,21 +127,6 @@ func wireTracker(
 	return tracker, hooks
 }
 
-// agentSessionCount feeds keep-awake: terminal agent tabs plus running headless ade sessions; a
-// read failure counts terminals only.
-func agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) func() int {
-	return func() int {
-		n := len(registry.AgentSessions())
-		headless, err := repositories.AdeSessions.CountRunningHeadless()
-		if err != nil {
-			slog.Warn("keep-awake: count ade sessions", "scope", "keepawake", "err", err)
-			return n
-		}
-		n += headless
-		return n
-	}
-}
-
 // wireWork builds the live-work service over the in-process sources: agent terminals, ADE runs
 // and script runs. The runner host adds its own source when it is wired.
 func (w *Wired) wireWork(registry *terminal.Registry, runs *scriptruns.Service) {
@@ -168,11 +153,6 @@ func (w *Wired) wireWork(registry *terminal.Registry, runs *scriptruns.Service) 
 				}
 				return nil
 			},
-		},
-		livework.Local{
-			Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() },
-			StopAll: func(ctx context.Context) error { return w.AdeBoard.StopLiveRuns(ctx) },
-			Stop:    func(ctx context.Context, owners []string) error { return w.AdeBoard.StopRuns(ctx, owners) },
 		},
 		livework.Local{Kind: proto.TagScript, IDs: runs.LiveIDs, StopAll: func(context.Context) error { return runs.StopAll() }},
 	)
@@ -240,17 +220,13 @@ func wireAdeTask(
 		Credentials: credentials,
 		Logs:        repositories.AdeLogs,
 		Sessions:    repositories.AdeSessions,
-		Sandbox:     runs.Sandbox, RunSandbox: repositories.AdeRunSandbox, SessionSandbox: repositories.AdeSessionSandbox,
+		Sandbox:     runs.Sandbox, SessionSandbox: repositories.AdeSessionSandbox,
 		Tracker:       tracker,
 		CloseTerminal: closeTerminal,
 		Windows:       repositories.Windows, ReviewWindows: repositories.AdeReview,
 		CloseWindow: closeWindow,
-		OnRuns: func(ev adewire.RunsChangedEvent) {
-			bridge.AdeTaskRunsChanged(events, ev)
-			notifier.HandleRuns(ev.Runs)
-		},
-		OnLog:    func(ev adewire.LogEvent) { bridge.AdeTaskLogAppended(events, ev) },
-		OnReview: func(ev adewire.ReviewEvent) { bridge.AdeTaskReviewChanged(events, ev) },
+		OnLog:       func(ev adewire.LogEvent) { bridge.AdeTaskLogAppended(events, ev) },
+		OnReview:    func(ev adewire.ReviewEvent) { bridge.AdeTaskReviewChanged(events, ev) },
 		OnRateLimits: func(rl harness.RateLimits) {
 			var five, seven *agentusage.Window
 			if rl.FiveHour != nil {

@@ -1,15 +1,12 @@
 package adeflow_test
 
 import (
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -31,7 +28,6 @@ func newRbFx(t *testing.T, opts ...flowharness.Opt) (*rbFx, adewire.Task, adewir
 	repo.Commit("work a", map[string]string{"a.txt": "a\n"})
 	repo.Git("push", "-q", "origin", "feat/a")
 	repo.Checkout("main")
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	added, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.repoID, Name: "feat/a"})
 	if err != nil {
 		t.Fatalf("AddExistingBranch: %v", err)
@@ -69,32 +65,6 @@ func (f *rbFx) ask(t *testing.T, br adewire.Branch, args adewire.AskArgs) adewir
 		t.Fatalf("AskOrchestrator: %v", err)
 	}
 	return res
-}
-
-// stackChild creates a task stacked on parent whose fake agent commits a file.
-func (f *rbFx) stackChild(t *testing.T, parent adewire.Branch, name, file string) (adewire.Task, adewire.Branch) {
-	t.Helper()
-	task, err := f.app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
-		Title: name, CodeRepoIDs: []string{f.repoID}, WorkflowID: "flow",
-		Bases: map[string]adewire.BaseChoice{f.repoID: {BranchID: parent.ID}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	row := f.branch(t, task.ID)
-	claude(f.app, map[string][]fakeagent.Action{"*": {{Name: "done", Sh: "echo " + name + " > " + file + " && git add -A && git commit -q -m " + name}}})
-	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{row.ID: "feat/" + name}}); err != nil {
-		t.Fatal(err)
-	}
-	waitRun(t, f.app, task.ID, "one", "done")
-	return task, f.branch(t, task.ID)
-}
-
-// tryGit runs git the way the orchestrator's own tools do, tolerating a failure.
-func tryGit(dir string, args ...string) error {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = dir
-	return cmd.Run()
 }
 
 func requestEvents(t *testing.T, f *rbFx, taskID string) []adewire.TimelineEvent {
@@ -157,48 +127,6 @@ func TestKiraRequestRefusalsLeaveRefs(t *testing.T) {
 	}
 	if evs := requestEvents(t, f, task.ID); len(evs) != 0 {
 		t.Fatalf("refused requests posted %+v", evs)
-	}
-}
-
-// Stack of three, conflict in the middle: abort restores its pre-rebase tip and leaves other refs.
-func TestKiraRequestStackConflictAbort(t *testing.T) {
-	f, task, a := newRbFx(t)
-	_, b := f.stackChild(t, a, "mid", "clash.txt")
-	_, c := f.stackChild(t, b, "top", "top.txt")
-	oldA, oldB, oldC := gitOut(t, a.Worktree, "rev-parse", "HEAD"), gitOut(t, b.Worktree, "rev-parse", "HEAD"), gitOut(t, c.Worktree, "rev-parse", "HEAD")
-	f.advanceMain(t, "clash.txt", "from main\n")
-	f.waitBoardBehind(t, task.ID, 2)
-	f.ask(t, a, adewire.AskArgs{})
-	// The orchestrator runs the commands itself.
-	if err := tryGit(a.Worktree, "fetch", "-q", "origin"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tryGit(a.Worktree, "rebase", "-q", "origin/main"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tryGit(b.Worktree, "rebase", "-q", "--onto", "feat/a", oldA); err == nil {
-		t.Fatal("the middle rebase did not conflict")
-	}
-	gitDir := func(wt string) string { return gitOut(t, wt, "rev-parse", "--absolute-git-dir") }
-	if _, err := os.Stat(filepath.Join(gitDir(b.Worktree), "rebase-merge")); err != nil {
-		t.Fatalf("middle branch has no rebase in progress: %v", err)
-	}
-	if err := f.app.W.AdeTask.AbortRebase(ctx, adewire.BranchArgs{BranchID: b.ID}); err != nil {
-		t.Fatalf("AbortRebase: %v", err)
-	}
-	if _, err := os.Stat(filepath.Join(gitDir(b.Worktree), "rebase-merge")); !os.IsNotExist(err) {
-		t.Fatalf("rebase-merge remains after abort: %v", err)
-	}
-	for _, c := range []struct{ name, wt, want string }{{"mid", b.Worktree, oldB}, {"top", c.Worktree, oldC}} {
-		if got := gitOut(t, c.wt, "rev-parse", "HEAD"); got != c.want {
-			t.Errorf("%s tip after abort = %s, want the pre-rebase %s", c.name, got, c.want)
-		}
-	}
-	if got := gitOut(t, f.repo.Dir, "rev-parse", "feat/mid"); got != oldB {
-		t.Errorf("feat/mid ref = %s, want %s", got, oldB)
-	}
-	if err := f.app.W.AdeTask.AbortRebase(ctx, adewire.BranchArgs{BranchID: b.ID}); err == nil {
-		t.Fatal("a second AbortRebase succeeded with nothing in progress")
 	}
 }
 
