@@ -16,7 +16,7 @@ interface Row {
   [key: string]: unknown;
 }
 
-// Oldest to newest: task, branches, stored artifact, note, draft, proof.
+// Oldest to newest: task, branches, stored artifacts (branch, link), note, draft, proof.
 function snapshots(): ControlSnapshot[] {
   const board = adeBoard((b) => {
     const task = b.tasks.find((x) => x.id === 'T_alerts');
@@ -90,7 +90,16 @@ test('contract: the toggle merges task events into one list newest first', async
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
   await expect
     .poll(() => sequence(page))
-    .toEqual(['proof', 'handover', 'handover', 'artifact', 'branch', 'branch', 'created']);
+    .toEqual([
+      'proof',
+      'handover',
+      'handover',
+      'artifact',
+      'artifact',
+      'branch',
+      'branch',
+      'created',
+    ]);
   await expect(page.locator('[data-kind="handover"]')).toHaveCount(before);
   await toggle(page).click();
   await expect(page.locator(t('ade-details-timeline-entry'))).toHaveCount(0);
@@ -137,6 +146,7 @@ test('an event row with a known session opens the Sessions tab on it', async ({ 
   await page
     .locator(`${t('ade-details-timeline-entry')}[data-event="artifact"]`)
     .locator(t('ade-origin-session'))
+    .first()
     .click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-sp22'))).toHaveAttribute('data-selected', 'true');

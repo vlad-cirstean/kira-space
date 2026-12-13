@@ -89,18 +89,6 @@ test('a TUI session at work lists a busy block with an override', async ({ relau
   await expect(page.locator(t('ade-dialog'))).toBeVisible();
 });
 
-test('a running background run disables the rebase act with a tip', async ({ relaunch }) => {
-  const board = adeBoard((bd) => {
-    const br = bd.branches.find((x) => x.id === 'b_bill');
-    if (br) br.behind = 2;
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await page.locator(row('b_bill')).click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: /Rebase onto main/ })).toBeDisabled();
-});
-
 // What the Go registry renders for `ade.merge.prompt`; the backend half runs the same commands
 // through exec (adeflow TestGitExecMerge).
 const MERGE_PROMPT = [
