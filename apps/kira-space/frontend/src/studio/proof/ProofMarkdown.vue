@@ -13,7 +13,7 @@ const props = defineProps<{
   payload: ProofMarkdownPayload;
   description: string;
   seed: { top: number; left: number };
-  /** `pane` scrolls inside its parent; `content` takes the height of the text (the Details tab). */
+  /** `pane` scrolls inside its parent; `content` takes the height of the text (Activity tab). */
   fit?: 'pane' | 'content';
 }>();
 const emit = defineEmits<{ 'update:scroll': [top: number, left: number]; ready: [] }>();

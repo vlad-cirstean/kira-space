@@ -221,7 +221,7 @@ async function shot(page: Page, target: Locator, name: string): Promise<void> {
   await expect(target).toHaveScreenshot(`${name}.png`, { scale: 'device' });
 }
 
-test('links: wide Details tab', async ({ relaunch }) => {
+test('links: wide Main tab', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, control('T_alerts'), {
     width: 1500,
     height: 1000,
@@ -239,7 +239,7 @@ test('links: wide Details tab', async ({ relaunch }) => {
   await shot(page, strip, 'links-wide-details');
 });
 
-test('links: wide Details tab, ten pull requests', async ({ relaunch }) => {
+test('links: wide Main tab, ten pull requests', async ({ relaunch }) => {
   const rows = [...ROWS.slice(0, 2), ...MORE_PRS, ...ROWS.slice(2)];
   const { window: page } = await open(relaunch, control('T_alerts', rows), {
     width: 1500,

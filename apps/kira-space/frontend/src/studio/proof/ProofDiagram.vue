@@ -13,7 +13,7 @@ import { useDiagramTheme } from './diagramTheme';
 const props = defineProps<{
   source: string;
   description: string;
-  /** `pane` fills its parent; `content` takes the height of the drawing (the Details tab). */
+  /** `pane` fills its parent; `content` takes the height of the drawing (the Activity tab). */
   fit?: 'pane' | 'content';
 }>();
 const emit = defineEmits<{ ready: [] }>();

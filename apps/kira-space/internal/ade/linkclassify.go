@@ -120,7 +120,7 @@ func hostCategory(host string) string {
 	return ""
 }
 
-// linkCategory files a link under a Details section; only kind link uses the host table.
+// linkCategory files a link under a link strip section; only kind link uses the host table.
 func linkCategory(kind, rawURL string) string {
 	switch kind {
 	case model.AdeArtifactChangeRequest:

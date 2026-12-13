@@ -1518,7 +1518,7 @@ type Artifact struct {
 	CreatedAt int64  `json:"createdAt"`
 	// FoundIn lists where a found link (Source 'notes') appears, newest first.
 	FoundIn []ArtifactFound `json:"foundIn,omitempty"`
-	// Category is the Details section: changeRequest, issue, branch, deployment, docs, chat,
+	// Category is the link strip section: changeRequest, issue, branch, deployment, docs, chat,
 	// design, other.
 	Category string `json:"category"`
 	// Face is how the row reads (host line, primary text).
