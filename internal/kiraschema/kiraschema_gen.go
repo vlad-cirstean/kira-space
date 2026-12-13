@@ -216,6 +216,8 @@ var AdeSessions = struct {
 	RestorePending string
 	RestoreWorking string
 	Name           string
+	Model          string
+	Effort         string
 }{
 	Table:          "ade_sessions",
 	ID:             "id",
@@ -234,6 +236,8 @@ var AdeSessions = struct {
 	RestorePending: "restore_pending",
 	RestoreWorking: "restore_working",
 	Name:           "name",
+	Model:          "model",
+	Effort:         "effort",
 }
 
 // AdeTaskArtifacts names table ade_task_artifacts.

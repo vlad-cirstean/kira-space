@@ -32,6 +32,9 @@ type AdeSession struct {
 	Resumes      string `json:"resumes"`
 	// Name is the name the orchestrator gave a spawned agent; "" for every other session.
 	Name string `json:"name"`
+	// Model and Effort are what a spawned agent was launched with; "" is the provider default.
+	Model  string `json:"model"`
+	Effort string `json:"effort"`
 	// UnseenAt is the ms time the session finished unviewed; 0 = seen.
 	UnseenAt int64 `json:"unseenAt"`
 }

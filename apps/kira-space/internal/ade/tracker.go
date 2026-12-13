@@ -89,8 +89,8 @@ type pendingIntent struct {
 	Resume                    bool
 	CreatedAt                 time.Time
 	TaskID, BranchID, Resumes string
-	// Name is the spawned agent's name.
-	Name string
+	// Name is the spawned agent's name; Model and Effort are what it launched with.
+	Name, Model, Effort string
 	// Provider is the id of the provider that composed Command.
 	Provider string
 	// ConfigFile is the Kira-written provider config the listener extends in place; "" for none.
@@ -424,7 +424,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	intent := pendingIntent{
 		RecordID: recordID, AgentSessionID: agentSessionID, Env: launch.Env, ConfigFile: launch.ConfigFile, AddDirs: launch.AddDirs, Cwd: cwd, Command: command, Message: args.Message,
 		Resume: args.Resume != "", CreatedAt: now,
-		TaskID: args.TaskID, BranchID: args.BranchID, Resumes: args.Resumes, Name: args.Name,
+		TaskID: args.TaskID, BranchID: args.BranchID, Resumes: args.Resumes, Name: args.Name, Model: args.Model, Effort: args.Effort,
 		Provider: agent.ID(), Op: args.Op,
 	}
 
@@ -730,7 +730,7 @@ func (t *Tracker) recordLaunch(intent pendingIntent, terminalID string, now time
 		State: model.AdeSessionStateRunning, TerminalID: terminalID,
 		StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
 		Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
-		Resumes: intent.Resumes, Provider: intent.Provider, Name: intent.Name,
+		Resumes: intent.Resumes, Provider: intent.Provider, Name: intent.Name, Model: intent.Model, Effort: intent.Effort,
 	}
 	if err := t.deps.Store.InsertTUI(rec); err != nil {
 		return fmt.Errorf("ade: compose: %w", err)
@@ -1013,8 +1013,9 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	flushNow := ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSessionEnd
 	backgroundChanged, markUnseen := t.trackStatusLocked(recordID, ev)
-	// A resumed session sits idle at its prompt: mail queued while it was down is due now.
-	resumedIdle := ev.Event == harness.EventSessionStart && ev.AgentID == "" && !t.fresh[recordID]
+	// A resumed session sits idle at its prompt: mail queued while it was down is due now. A
+	// compaction also starts a session, mid-turn.
+	resumedIdle := ev.Event == harness.EventSessionStart && ev.AgentID == "" && ev.Source != "compact" && !t.fresh[recordID]
 	if resumedIdle {
 		t.turn[recordID] = turnIdle
 	}
@@ -1072,6 +1073,9 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 			t.turn[recordID] = turnInput
 		}
 	case harness.EventSessionEnd, harness.EventSessionStart:
+		if ev.Event == harness.EventSessionStart && ev.Source == "compact" {
+			return false, false // the session goes on: turn, wake and background tasks stay
+		}
 		t.clearTurnLocked(recordID)
 		if ev.AgentID == "" {
 			delete(t.wake, recordID)

@@ -22,6 +22,7 @@ var adeSessionsSelectColumns = []string{
 	kiraschema.AdeSessions.Mode, kiraschema.AdeSessions.TaskID, kiraschema.AdeSessions.BranchID,
 	kiraschema.AdeSessions.Resumes, kiraschema.AdeSessions.Provider,
 	kiraschema.AdeSessions.UnseenAt, kiraschema.AdeSessions.Name,
+	kiraschema.AdeSessions.Model, kiraschema.AdeSessions.Effort,
 }
 
 func (r *AdeSessionsRepo) selectSessions() *sqlbuilder.SelectBuilder {
@@ -42,7 +43,7 @@ func scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error) {
 	dest := append([]any{
 		&rec.ID, &rec.AgentSessionID, &rec.Cwd,
 		&rec.State, &terminalID, &rec.StartedAt, &rec.LastActiveAt,
-		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.Resumes, &rec.Provider, &rec.UnseenAt, &rec.Name,
+		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.Resumes, &rec.Provider, &rec.UnseenAt, &rec.Name, &rec.Model, &rec.Effort,
 	}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return model.AdeSession{}, err
@@ -120,9 +121,9 @@ func (r *AdeSessionsRepo) ListRunning(taskID string) ([]model.AdeSession, error)
 func (r *AdeSessionsRepo) insertSession(rec model.AdeSession) *sqlbuilder.InsertBuilder {
 	c := kiraschema.AdeSessions
 	return r.Dialect.InsertInto(c.Table).Cols(c.ID, c.Mode, c.TaskID, c.BranchID, c.Resumes,
-		c.AgentSessionID, c.Cwd, c.State, c.TerminalID, c.StartedAt, c.LastActiveAt, c.Provider, c.Name).
+		c.AgentSessionID, c.Cwd, c.State, c.TerminalID, c.StartedAt, c.LastActiveAt, c.Provider, c.Name, c.Model, c.Effort).
 		Values(rec.ID, rec.Mode, rec.TaskID, rec.BranchID, rec.Resumes,
-			rec.AgentSessionID, rec.Cwd, rec.State, nullableString(rec.TerminalID), rec.StartedAt, rec.LastActiveAt, rec.Provider, rec.Name)
+			rec.AgentSessionID, rec.Cwd, rec.State, nullableString(rec.TerminalID), rec.StartedAt, rec.LastActiveAt, rec.Provider, rec.Name, rec.Model, rec.Effort)
 }
 
 // InsertTUI writes a task session row for an interactive Claude Code terminal.

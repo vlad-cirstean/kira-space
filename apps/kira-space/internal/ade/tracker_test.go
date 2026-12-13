@@ -704,3 +704,31 @@ func TestTracker_StopGateOncePerStop(t *testing.T) {
 		t.Fatalf("compact answer = %q, want folder", got)
 	}
 }
+
+// A compaction starts a session mid-turn: it is not a resume, so no queued mail is pasted into the
+// busy agent; a real resume start is idle and delivers.
+func TestTracker_CompactStartKeepsBusyTurn(t *testing.T) {
+	tr, _, live, _ := newTestTracker(t)
+	res := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo"})
+	sessions, _ := listSessions(tr)
+	recordID := sessions[0].ID
+	var ended []string
+	tr.SetTurnEndHandler(func(id string) { ended = append(ended, id) })
+	tr.mu.Lock()
+	tr.fresh[recordID] = false
+	tr.mu.Unlock()
+
+	tr.HandleEvent(harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1"})
+	tr.HandleEvent(harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventSessionStart, Source: "compact"})
+	tr.mu.Lock()
+	state := tr.turn[recordID]
+	tr.mu.Unlock()
+	if state != turnBusy || len(ended) != 0 {
+		t.Fatalf("after compact start: turn = %v, turn ends = %v; want busy and none", state, ended)
+	}
+
+	tr.HandleEvent(harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventSessionStart, Source: "resume"})
+	if len(ended) != 1 {
+		t.Fatalf("resume start turn ends = %v, want one", ended)
+	}
+}
