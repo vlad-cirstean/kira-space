@@ -6,7 +6,7 @@ fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-
 After you rebase onto another branch, call state branch.base; Kira never detects it.
 List each PR, issue, deployment or doc you create in links.yaml.
 Write your handover draft first, then call state step.finish once, status "done" when the work is complete.
-Status: state status.set takes free text, 20 chars max. Any short text that fits; "reviewing", "waiting on CI", "done", "fixing tests" are only examples. waitingOn (40): only a wait Kira can't see, like a reply or a customer.
+Status: state status.set takes free text, 20 chars max, e.g. "reviewing", "fixing tests". waitingOn (40): only a wait Kira can't see, like a reply or a customer.
 Steps (current list in state.yaml):
 [x] 1 Plan
 [>] 2 Build

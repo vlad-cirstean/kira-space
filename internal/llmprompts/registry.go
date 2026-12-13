@@ -300,7 +300,7 @@ var SpaceRuleStatus = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
-	Default:    `Status: state status.set takes free text, 20 chars max. Any short text that fits; "reviewing", "waiting on CI", "done", "fixing tests" are only examples. waitingOn (40): only a wait Kira can't see, like a reply or a customer.`,
+	Default:    `Status: state status.set takes free text, 20 chars max, e.g. "reviewing", "fixing tests". waitingOn (40): only a wait Kira can't see, like a reply or a customer.`,
 }, NoVars{})
 
 var HeadlessSpaceSuffix = define(Entry{
