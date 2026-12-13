@@ -505,15 +505,6 @@ func (v *validator) legacySettings(n *yaml.Node, sp string) {
 	}
 }
 
-func unknownKey(n *yaml.Node, allowed []string) *yaml.Node {
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		if k := n.Content[i]; k.Kind == yaml.ScalarNode && !slices.Contains(allowed, k.Value) {
-			return k
-		}
-	}
-	return nil
-}
-
 func (v *validator) sandboxPaths(m map[string]*yaml.Node, sp, key string) []string {
 	out := make([]string, 0)
 	n, has := m[key]
