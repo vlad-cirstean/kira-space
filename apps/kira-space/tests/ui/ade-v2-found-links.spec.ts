@@ -64,7 +64,7 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
   await openDetails(page);
   const card = await openCard(page, 'https://ex.test/a');
   await expect(card.locator(t('ade-links-card-found')).locator('li')).toHaveCount(2);
-  await expect(card.locator(t('ade-links-card-found'))).toContainText('Handover Work to Ship');
+  await expect(card.locator(t('ade-links-card-found'))).toContainText('Draft handover of');
   await expect(card.locator(t('ade-links-card-edit'))).toHaveCount(0);
   await expect(card.locator(t('ade-links-card-remove'))).toHaveCount(0);
   await expect(card.locator(t('ade-links-card-kind'))).toHaveCount(0);
