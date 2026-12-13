@@ -98,6 +98,33 @@ func TestExecGitCloneFetchPinsTransports(t *testing.T) {
 	}
 }
 
+// Git walks up from a folder of the clones root that is no clone: such a folder is no clone site,
+// so a repo above the root (a dotfiles repo in the user's home) stays out of reach.
+func TestExecGitCloneSiteNeedsClone(t *testing.T) {
+	f := newGateFixture(t)
+	url, _ := flowharness.SmartHTTP(t, f.app.Work, "", "")
+	f.bare.Git("config", "http.receivepack", "true")
+	remote := url + "/" + filepath.Base(f.bare.Dir)
+	out := f.mustGit(t, "git clone "+remote+" theirs")
+	dest, _, _ := strings.Cut(strings.SplitN(out, "Cloning into '", 2)[1], "'")
+	root := filepath.Dir(dest)
+	above := filepath.Dir(filepath.Dir(root))
+	gitIn(t, above, "init", "-q")
+	gitIn(t, above, "remote", "add", "origin", remote)
+	if err := os.MkdirAll(filepath.Join(root, "plain"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{root, filepath.Join(root, "plain")} {
+		if out, bad := f.git(t, "git -C "+dir+" fetch"); !bad {
+			t.Fatalf("git -C %s fetch = %s, want a refusal", dir, out)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(above, ".git", "FETCH_HEAD")); err == nil {
+		t.Fatal("fetch ran in the repo above the clones folder")
+	}
+	f.mustGit(t, "git -C "+dest+" fetch")
+}
+
 // Space agents get Bash for local git and none of the bookkeeping or network verbs; Docker host
 // tasks keep plain git.
 func TestAgentGitDenies(t *testing.T) {

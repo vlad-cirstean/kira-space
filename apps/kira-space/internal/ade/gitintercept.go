@@ -251,9 +251,28 @@ func within(dir, base string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
+// cloneNameOf is the clone of the task that dir is in or below, "" for anything else. The clones
+// folder itself and a folder with no clone's .git are not sites: git there would discover a repo
+// further up.
+func (b *TaskBoard) cloneNameOf(taskID, dir string) string {
+	root := b.cloneRoot(taskID)
+	if root == "" || !within(dir, root) {
+		return ""
+	}
+	rel, err := filepath.Rel(evalDir(root), dir)
+	if err != nil || rel == "." {
+		return ""
+	}
+	name, _, _ := strings.Cut(rel, string(filepath.Separator))
+	if ok, err := fileservice.Host().Exists(filepath.Join(evalDir(root), name, ".git")); err != nil || !ok {
+		return ""
+	}
+	return name
+}
+
 func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
-	if root := b.cloneRoot(p.tc.task.ID); root != "" && within(p.dir, root) {
-		p.site, p.nick = siteClone, filepath.Base(p.dir)
+	if name := b.cloneNameOf(p.tc.task.ID, p.dir); name != "" {
+		p.site, p.nick = siteClone, name
 		return nil
 	}
 	recs, err := b.deps.CodeRepos.List()
@@ -784,7 +803,8 @@ func (b *TaskBoard) runLoose(ctx context.Context, p *gitPlanned, args, env, note
 	if p.cmd.Op != execcmd.GitClone || strings.HasPrefix(p.cmd.URL, "http://") {
 		protocols += ":http"
 	}
-	env = append(slices.Clone(env), "GIT_ALLOW_PROTOCOL="+protocols)
+	// The ceiling stops git discovering a repo above the clones folder, such as the user's home.
+	env = append(slices.Clone(env), "GIT_ALLOW_PROTOCOL="+protocols, "GIT_CEILING_DIRECTORIES="+evalDir(b.cloneRoot(p.tc.task.ID)))
 	res, err := gitclient.Run(ctx, b.deps.Runner, git, gitclient.Spec{
 		Dir: p.dir, Args: append(pre, args...), Env: env, Setsid: true, ReadOnly: p.cmd.Op == execcmd.GitRead, StdoutTail: gitsession.GitStdoutTail,
 	})
