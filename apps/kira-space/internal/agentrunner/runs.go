@@ -155,6 +155,9 @@ func (r *Run) follow(ctx context.Context, cl *client.Client, o procgroup.Opts) (
 	var ex procgroup.Exit
 	select {
 	case <-ss.Done():
+		// The select picks at random when ctx ended and the exit record landed together; a kill
+		// that followed the cancel is still a cancel, as procgroup.RunSession reports it.
+		ex.Cancelled = ctx.Err() != nil
 	case <-timer.C:
 		ex.TimedOut = true
 	case <-ctx.Done():
