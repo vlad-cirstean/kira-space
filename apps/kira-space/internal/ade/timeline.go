@@ -90,13 +90,13 @@ type timelineView struct {
 	// listed names the entries of the orchestrator's latest list, the ones a replacement must keep.
 	listed []string
 	// status and waitingOn are the text of the latest status.set.
-	status       string
-	waitingOn    string
+	status    string
+	waitingOn string
 	// statusAt is the At of the latest status.set, currentAt the At of the event that made current
 	// current; 0 when none.
 	statusAt, currentAt int64
-	enters       int
-	hasStepsList bool
+	enters              int
+	hasStepsList        bool
 	// closed and total count the substeps of every step; closed is done or skipped.
 	closed, total int
 	// picked is the latest workflow.pick value.
