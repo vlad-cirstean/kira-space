@@ -18,7 +18,7 @@ import (
 
 const detailsListScenario = "ade-details-list"
 
-var detailsListMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "runId", "branchId", "createdAt", "updatedAt", "closedAt", "linkedAt", "addedAt", "ref")
+var detailsListMask = flowharness.Mask("id", "startedAt", "finishedAt", "proofId", "taskId", "sessionId", "runId", "branchId", "createdAt", "updatedAt", "closedAt", "linkedAt", "addedAt", "ref")
 
 func TestDetailsList(t *testing.T) {
 	dir := t.TempDir()

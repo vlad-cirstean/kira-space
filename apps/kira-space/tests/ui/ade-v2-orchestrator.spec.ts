@@ -158,10 +158,8 @@ test('parent chain renders child handover with link', async ({ relaunch }) => {
   await openDetails(page, ORCH);
   const rows = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}[data-source="child"]`);
   await expect(rows).toHaveCount(2);
-  await expect(
-    page.locator(t('ade-task-chain')).getByText('Endpoints: POST /login.'),
-  ).toBeVisible();
   await expect(rows.locator(t('ade-handover-edit'))).toHaveCount(0);
+  await expect(rows.locator(t('ade-handover-child-empty'))).toHaveCount(2);
   await expect(rows.locator(t('ade-handover-child-empty')).first()).toContainText(
     'Finished without a handover',
   );

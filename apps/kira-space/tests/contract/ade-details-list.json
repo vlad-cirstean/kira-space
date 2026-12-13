@@ -75,9 +75,9 @@
         "rebaseInProgress": false,
         "setup": {
           "exitCode": 0,
-          "finishedAt": 1797137229817,
+          "finishedAt": 0,
           "note": "",
-          "startedAt": 1797137229817,
+          "startedAt": 0,
           "state": "ready"
         },
         "taskId": "<masked>",

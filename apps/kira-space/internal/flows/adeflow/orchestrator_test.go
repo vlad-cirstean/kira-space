@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/shell"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -127,11 +129,8 @@ type taskItemPayload struct {
 	ParentTaskID string `json:"parentTaskId"`
 	ParentTitle  string `json:"parentTitle"`
 	Title        string `json:"title"`
-	Workflow     struct {
-		ID   string `json:"id"`
-		Name string `json:"name"`
-	} `json:"workflow"`
-	Repos []struct {
+	Workflow     string `json:"workflow"`
+	Repos        []struct {
 		CodeRepoID string `json:"codeRepoId"`
 		Name       string `json:"name"`
 		Base       string `json:"base"`
@@ -147,9 +146,208 @@ func fakeFileOrEmpty(app *flowharness.App, name string) string {
 	return string(raw)
 }
 
+func itemPayload(t *testing.T, it approvals.Item) taskItemPayload {
+	t.Helper()
+	var pl taskItemPayload
+	if err := json.Unmarshal(it.Payload, &pl); err != nil {
+		t.Fatalf("payload: %v", err)
+	}
+	return pl
+}
+
+func childrenOf(t *testing.T, app *flowharness.App, parent string) []adewire.Task {
+	t.Helper()
+	var out []adewire.Task
+	for _, tk := range board(t, app).Tasks {
+		if tk.ParentID == parent {
+			out = append(out, tk)
+		}
+	}
+	return out
+}
+
+func TestOrchestratorSpawn(t *testing.T) {
+	const brief = "Wire the login form to the API.\n\nHand back the endpoint list."
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}}, []fakeagent.Action{{Name: "done"}},
+		flowharness.WithTaskRequestWait(3*time.Second))
+	first := f.spawn(createArgs("API login", "flow", brief, agentmcp.CreateTaskRepo{Repo: "api", Base: "main"}))
+	it := waitTaskItem(t, f.app)
+	if it.Origin.Task != "Ship login" || it.Target.Name != "API login" || it.Operation.Class != "create" {
+		t.Fatalf("item = %+v, want the parent's request for API login", it)
+	}
+	pl := itemPayload(t, it)
+	if pl.ParentTaskID != f.orch.ID || len(pl.Repos) != 1 || pl.Repos[0].Base != "main" || pl.Repos[0].Name != "api" || pl.Brief != brief {
+		t.Fatalf("payload = %+v", pl)
+	}
+	f.app.Contract(t, orScenario, "ApprovalsService.List#taskCreate", []approvals.Item{it}, orItemMask)
+
+	answerTask(t, f.app, it, true)
+	res := wantSpawn(t, first)
+	if res.Outcome != "created" || res.TaskID == "" {
+		t.Fatalf("result 1 = %+v, want created", res)
+	}
+	childID := res.TaskID
+	denied := f.spawn(createArgs("Denied one", "flow", "never made", agentmcp.CreateTaskRepo{Repo: "api"}))
+	it = waitTaskItem(t, f.app)
+	b := board(t, f.app)
+	child := taskOf(t, b, childID)
+	if child.ParentID != f.orch.ID || child.ParentTitle != "Ship login" || child.ParentArchived || child.Kind != "task" || child.Title != "API login" {
+		t.Fatalf("child = %+v, want a task under the parent", child)
+	}
+	if got := branchOf(t, b, childID, f.api).Base; got != "main" {
+		t.Fatalf("child branch base = %q, want main", got)
+	}
+	hs := handovers(t, f.app, childID)
+	if len(hs) != 1 || hs[0].Source != "orchestrator" || hs[0].Body != brief || hs[0].FromStepName != "Ship login" || hs[0].FromTaskID != f.orch.ID {
+		t.Fatalf("child handovers = %+v, want the orchestrator's brief", hs)
+	}
+	f.app.Contract(t, orScenario, "AdeTaskService.Board#orchestrator", b, orBoardMask)
+
+	// A repo without a base still carries "base": the UI schema requires the key.
+	if !strings.Contains(string(it.Payload), `"base":""`) {
+		t.Fatalf("payload = %s, want an empty base key", it.Payload)
+	}
+	f.app.Contract(t, orScenario, "ApprovalsService.List#taskCreateNoBase", []approvals.Item{it}, orItemMask)
+
+	answerTask(t, f.app, it, false)
+	if res = wantSpawn(t, denied); res.Outcome != "denied" || res.TaskID != "" {
+		t.Fatalf("result 2 = %+v, want denied", res)
+	}
+	if n := len(childrenOf(t, f.app, f.orch.ID)); n != 1 {
+		t.Fatalf("children after a denial = %d, want 1", n)
+	}
+
+	slow := f.spawn(createArgs("Slow one", "flow", "nobody answers"))
+	if it := waitTaskItem(t, f.app); it.Target.Name != "Slow one" {
+		t.Fatalf("item = %+v, want the slow call", it)
+	}
+	if res = wantSpawn(t, slow); res.Outcome != "timeout" || !strings.Contains(res.Next, "3 seconds") {
+		t.Fatalf("result 3 = %+v, want timeout after 3 seconds", res)
+	}
+	for _, it := range taskItems(f.app) {
+		if it.Target.Name == "Slow one" {
+			t.Fatalf("item %+v is still open after the timeout", it)
+		}
+	}
+
+	// Archiving the parent withdraws a pending call; its children stay.
+	withdrawn := f.spawn(createArgs("Withdrawn one", "flow", "parent archived"))
+	waitTaskItem(t, f.app)
+	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.orch.ID}); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return len(taskItems(f.app)) == 0 })
+	if res = wantSpawn(t, withdrawn); res.Outcome != "failed" {
+		t.Fatalf("withdrawn call = %+v, want failed", res)
+	}
+	if n := len(childrenOf(t, f.app, f.orch.ID)); n != 1 {
+		t.Fatalf("children after the archive = %d, want 1", n)
+	}
+	archived := taskByID(t, f.app, childID)
+	if !archived.ParentArchived {
+		t.Fatalf("child = %+v, want its parent shown archived", archived)
+	}
+}
+
 func taskByID(t *testing.T, app *flowharness.App, id string) adewire.Task {
 	t.Helper()
 	return taskOf(t, board(t, app), id)
+}
+
+// live starts the parent's own TUI session, whose one tool call is agent activity: state.yaml is
+// written only for a task with a live agent.
+func (f *orFixture) live(t *testing.T) {
+	t.Helper()
+	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	if _, err := f.app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: f.orch.ID, CodeRepoID: f.api}); err != nil {
+		t.Fatal(err)
+	}
+	l := f.app.LaunchAgentOn(t, f.orch.ID, f.api, "feat/api-orch")
+	openLaunch(t, f.app, l)
+	waitSession(t, f.app, l.SessionID, "running")
+}
+
+func liveActions(t *testing.T) []fakeagent.Action {
+	t.Helper()
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	return []fakeagent.Action{{
+		MCP:      []fakeagent.MCPCall{stateCall("steps.set", map[string]any{"steps": []any{map[string]any{"name": "Seed"}}})},
+		WaitFile: hold,
+	}}
+}
+
+// The orchestrator is a TUI launch on a top-level task; a child task's launch carries the same rows
+// without create_task.
+func TestOrchestratorToolGrants(t *testing.T) {
+	f := newORFixture(t, nil, nil)
+	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	topTask := createTask(t, f.app, "Top", f.api)
+	top := f.app.LaunchAgentOn(t, topTask.ID, f.api, "feat/api-top")
+	if !strings.Contains(top.Command, "create_task") {
+		t.Errorf("top-level TUI launch lacks create_task:\n%s", top.Command)
+	}
+	childID := f.spawnApproved(t, createArgs("Child", "manual", "brief", agentmcp.CreateTaskRepo{Repo: "api"}))
+	child := f.app.LaunchAgentOn(t, childID, f.api, "feat/api-child")
+	if strings.Contains(child.Command, "create_task") {
+		t.Errorf("child TUI launch carries create_task:\n%s", child.Command)
+	}
+}
+
+// An archived, unfinished child reports its step by name, like a live one.
+func TestOrchestratorArchivedChildStepName(t *testing.T) {
+	f := newORFixture(t, nil, liveActions(t))
+	f.live(t)
+	id := f.spawnApproved(t, createArgs("Open child", "manual", "brief"))
+	call := agentmcp.SpaceCall{TaskID: id, Role: agentmcp.RoleOrchestrator}
+	if _, err := f.app.W.AdeBoard.SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "Ship"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.app.W.AdeBoard.EnterStep(ctx, call, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+	stepOf := func(archived bool) func(map[string]any) bool {
+		return func(d map[string]any) bool {
+			kids := stateChildren(d)
+			return len(kids) == 1 && kids[0]["step"] == "Ship" && kids[0]["archived"] == archived && kids[0]["done"] == false
+		}
+	}
+	stateYAML(t, f.app, f.orch.ID, stepOf(false))
+	if err := f.app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: id}); err != nil {
+		t.Fatal(err)
+	}
+	stateYAML(t, f.app, f.orch.ID, stepOf(true))
+}
+
+// The parent's state file lists its child with the repo it was created with.
+func TestOrchestratorStateListsChild(t *testing.T) {
+	f := newORFixture(t, nil, liveActions(t))
+	f.live(t)
+	childID := f.spawnApproved(t, createArgs("API login", "flow", "wire it", agentmcp.CreateTaskRepo{Repo: "api"}))
+	doc := stateYAML(t, f.app, f.orch.ID, func(d map[string]any) bool { return len(stateChildren(d)) == 1 })
+	if c := stateChildren(doc)[0]; c["id"] != childID || c["title"] != "API login" {
+		t.Fatalf("state.yaml children = %v, want the child %s", stateChildren(doc), childID)
+	}
+	if got := branchOf(t, board(t, f.app), childID, f.api); got.CodeRepoID != f.api {
+		t.Fatalf("child branch = %+v, want the api repo it was created with", got)
+	}
+}
+
+func TestStateYAMLSteps(t *testing.T) {
+	f := newORFixture(t, nil, liveActions(t))
+	f.live(t)
+	text, err := f.app.W.AdeBoard.SetSteps(ctx, agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator},
+		[]agentmcp.StepEntry{{Name: "Build"}, {Name: "Review"}})
+	if err != nil || text == "" {
+		t.Fatalf("SetSteps = %q, %v", text, err)
+	}
+	doc := stateYAML(t, f.app, f.orch.ID, func(d map[string]any) bool {
+		task, _ := d["task"].(map[string]any)
+		return task["steps"] != nil
+	})
+	if got := doc["task"].(map[string]any)["steps"]; strings.TrimSpace(got.(string)) != text {
+		t.Fatalf("state.yaml task.steps = %q, want %q", got, text)
+	}
 }
 
 // One parent holds at most three create_task approvals open: a fourth call is refused with an
@@ -192,6 +390,49 @@ func TestOrchestratorTaskRequestCap(t *testing.T) {
 		if o := <-done; o.err != nil {
 			t.Fatalf("call = %+v, %v", o.res, o.err)
 		}
+	}
+}
+
+// Finished children mirror into the parent's chain as read-only rows, newest first.
+func TestOrchestratorChildChain(t *testing.T) {
+	f := newORFixture(t, nil, nil)
+	ids := [2]string{
+		f.spawnApproved(t, createArgs("With notes", "flow", "brief one", agentmcp.CreateTaskRepo{Repo: "api"})),
+		f.spawnApproved(t, createArgs("Without row", "manual", "brief two")),
+	}
+	for _, id := range ids {
+		call := agentmcp.SpaceCall{TaskID: id, Role: agentmcp.RoleOrchestrator}
+		b := f.app.W.AdeBoard
+		if _, err := b.SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "ship"}}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := b.EnterStep(ctx, call, "ship"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := b.FinishStep(ctx, call, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	hs := handovers(t, f.app, f.orch.ID)
+	var mirrors []adewire.Handover
+	for _, h := range hs {
+		if h.Source == "child" {
+			mirrors = append(mirrors, h)
+		}
+	}
+	if len(mirrors) != 2 {
+		t.Fatalf("parent handovers = %+v, want two child rows", hs)
+	}
+	for i, m := range mirrors {
+		want := ids[1-i]
+		if m.State != "note" || m.FromTaskID != want || m.Body != "" {
+			t.Fatalf("mirror %d = %+v, want an empty note of %s", i, m, want)
+		}
+	}
+	f.app.Contract(t, orScenario, "AdeTaskService.Handovers#parent", adewire.HandoversResult{Handovers: hs}, orBoardMask)
+	if err := f.app.W.AdeTask.UpdateHandover(ctx, adewire.UpdateHandoverArgs{ID: mirrors[1].ID, Body: "edited"}); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("editing a child row: %v, want E_BAD_REQUEST", err)
 	}
 }
 

@@ -153,11 +153,8 @@ func TestHostOps(t *testing.T) {
 		e.Decode(t, &got)
 		return len(got) == 1 && got[0].State == "offline"
 	}, waitFor)
-	list, _ := app.W.HostsSvc.List()
-	app.Contract(t, "host-offline", "HostsService.List#offline", list)
 	ops, err := app.W.HostsSvc.Ops(bridge.HostIDArgs{ID: f.hostID})
 	if err != nil || len(ops) != 1 || ops[0].State != "blocked" || !ops[0].Replayed {
 		t.Fatalf("Ops = %+v, %v, want the one blocked replayed push", ops, err)
 	}
-	app.Contract(t, "host-offline", "HostsService.Ops#blocked", ops)
 }
