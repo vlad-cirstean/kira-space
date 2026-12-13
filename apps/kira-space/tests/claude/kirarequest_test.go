@@ -5,9 +5,11 @@ import (
 	"encoding/base64"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -33,6 +35,12 @@ func (o *opened) get(i int) string {
 	return ""
 }
 
+func (o *opened) all() []string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.ids)
+}
+
 func (f *adeFixture) installOpener(t *testing.T, cwd string) *opened {
 	t.Helper()
 	o := &opened{}
@@ -54,9 +62,10 @@ func (f *adeFixture) installOpener(t *testing.T, cwd string) *opened {
 }
 
 // approvePrompts presses Enter on every permission dialog the session raises (a Notification
-// event), as the user would.
-func (f *adeFixture) approvePrompts(t *testing.T, mark int, terminalID string) {
+// event), as the user would. The result reads how many it pressed.
+func (f *adeFixture) approvePrompts(t *testing.T, mark int, terminalID string) (pressed func() int) {
 	t.Helper()
+	var count atomic.Int32
 	stop := make(chan struct{})
 	t.Cleanup(func() { close(stop) })
 	go func() {
@@ -76,9 +85,11 @@ func (f *adeFixture) approvePrompts(t *testing.T, mark int, terminalID string) {
 			for ; seen < n; seen++ {
 				time.Sleep(500 * time.Millisecond)
 				_ = f.W.Terminal.Write(terminal.WriteArgs{TerminalID: terminalID, Data: base64.StdEncoding.EncodeToString([]byte("\r"))})
+				count.Add(1)
 			}
 		}
 	}()
+	return func() int { return int(count.Load()) }
 }
 
 // TestAdeAgentSpawn has the orchestrator start a named agent on the test model with an effort;

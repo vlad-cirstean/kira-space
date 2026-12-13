@@ -346,6 +346,29 @@ func resultMsg(t *testing.T, msgs []streamMsg) streamMsg {
 	return streamMsg{}
 }
 
+// transcriptPath is the session transcript the TUI wrote under the temp HOME, "" when none.
+func (a *realApp) transcriptPath(agentSessionID string) string {
+	paths, _ := filepath.Glob(filepath.Join(a.Home, ".claude", "projects", "*", agentSessionID+".jsonl"))
+	if len(paths) == 0 {
+		return ""
+	}
+	return paths[0]
+}
+
+// transcript is the parsed transcript of a session, nil when none.
+func (a *realApp) transcript(t *testing.T, agentSessionID string) []streamMsg {
+	t.Helper()
+	path := a.transcriptPath(agentSessionID)
+	if path == "" {
+		return nil
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parseStream(string(raw))
+}
+
 // answerApprovals answers every pending approval of the kinds (all when none given) until stop,
 // which returns the count answered.
 func answerApprovals(app *realApp, approve bool, kinds ...string) (stop func() int) {

@@ -264,6 +264,7 @@ type trialInput struct {
 	Dialogs   int
 	Approvals int
 	Checklist []string
+	Notes     []string
 }
 
 // trialSummary is the analysed trial; the report renders it and the free fixture check reads it.
@@ -489,6 +490,13 @@ func (s trialSummary) markdown(in trialInput) string {
 		w("- covers a state action: %s %s", c.Session, c.ID)
 	}
 	w("")
+	if len(in.Notes) > 0 {
+		w("## Notes")
+		for _, n := range in.Notes {
+			w("- %s", n)
+		}
+		w("")
+	}
 	w("## Final steps")
 	w("```")
 	w("%s", strings.TrimRight(in.StepsText, "\n"))

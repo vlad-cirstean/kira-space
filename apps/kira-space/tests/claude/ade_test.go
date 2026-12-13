@@ -8,6 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -16,6 +17,7 @@ import (
 type adeFixture struct {
 	*realApp
 	repo   *flowharness.Repo
+	bare   *flowharness.Bare
 	repoID string
 }
 
@@ -35,7 +37,7 @@ func newAdeFixtureWith(t *testing.T, files map[string]string, opts ...flowharnes
 	if err != nil {
 		t.Fatalf("ImportRepo: %v", err)
 	}
-	return &adeFixture{realApp: app, repo: clone, repoID: rec.ID}
+	return &adeFixture{realApp: app, repo: clone, bare: bare, repoID: rec.ID}
 }
 
 func mergeFiles(a, b map[string]string) map[string]string {
@@ -48,6 +50,10 @@ func mergeFiles(a, b map[string]string) map[string]string {
 // allowShell lets a TUI session run shell commands unasked; the tests have no one to answer a
 // permission prompt.
 var allowShell = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash"]}}` + "\n"}
+
+// allowTrial lets the trial's sessions run shell, edit files and call both Kira MCP servers
+// unasked; a dialog that still shows is a finding (a tool shape the list missed).
+var allowTrial = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Read","Write","Edit","mcp__kira-space__*","` + dbmcp.SessionAllowTool + `"]}}` + "\n"}
 
 // createTask makes a task on the fixture's repo.
 func (f *adeFixture) createTask(t *testing.T, title string) adewire.Task {

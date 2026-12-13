@@ -258,11 +258,22 @@ func benchApp(t *testing.T, sc benchScen) (*realApp, string, *flowharness.HTTPSe
 	return app2, cfg, srv
 }
 
-func TestBenchExecText(t *testing.T) {
-	out := os.Getenv("KIRA_EXEC_BENCH_OUT")
-	if os.Getenv("KIRA_EXEC_BENCH") != "run" || out == "" {
-		t.Skip("P798 benchmark spends real tokens; set KIRA_EXEC_BENCH=run and KIRA_EXEC_BENCH_OUT (see the file comment)")
+// skipUnlessOptIn skips a paid, opt-in test unless the gate variable is "run" and every required
+// variable is set; the one skip site of the opt-in rows.
+func skipUnlessOptIn(t *testing.T, gate, what string, required ...string) {
+	t.Helper()
+	missing := os.Getenv(gate) != "run"
+	for _, name := range required {
+		missing = missing || os.Getenv(name) == ""
 	}
+	if missing {
+		t.Skipf("%s spends real tokens; set %s=run%s (see the file comment)", what, gate, strings.Join(append([]string{""}, required...), " and "))
+	}
+}
+
+func TestBenchExecText(t *testing.T) {
+	skipUnlessOptIn(t, "KIRA_EXEC_BENCH", "P798 benchmark", "KIRA_EXEC_BENCH_OUT")
+	out := os.Getenv("KIRA_EXEC_BENCH_OUT")
 	reps := 3
 	if v, err := strconv.Atoi(os.Getenv("KIRA_EXEC_BENCH_REPS")); err == nil && v > 0 {
 		reps = v
