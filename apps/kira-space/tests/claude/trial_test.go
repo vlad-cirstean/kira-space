@@ -35,8 +35,8 @@ const (
 	// trialGrace is how long a mailbox event may stay undelivered once every session is quiet; the
 	// report names it.
 	trialGrace = 150 * time.Second
-	// trialDefaultTokens caps the tokens of every session; 0 is no cap.
-	trialDefaultTokens = 0
+	// trialDefaultTokens caps every session: twice the measured 1,058,377 of one run; 0 is no cap.
+	trialDefaultTokens = 2_120_000
 )
 
 // trialChecklist is the Kira actions the prompt names, in the order real use expects; the report
@@ -356,7 +356,8 @@ func (f *adeFixture) trialQuiescent(t *testing.T, taskID, orchTerminal string, g
 	t.Helper()
 	var evs []agentEvent
 	for _, e := range f.agentEvents(t, 0, orchTerminal) {
-		if e.Event != "Notification" {
+		// SubagentStop trails the Stop once a spawned session ends.
+		if e.Event != "Notification" && e.Event != "SubagentStop" {
 			evs = append(evs, e)
 		}
 	}
