@@ -20,7 +20,7 @@ How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage
 - The read allow takes a PATH entry's parent as toolchain root, except for entries in `~/.local`, `~/.docker` and `~/.config`, which grant the entry only. Credential files (`~/.cargo/credentials*`, `~/.docker/config.json`, `~/.config/git/credentials`) are denied after the allows, and `~/.config/git` is readable as the `config`, `ignore` and `attributes` literals only (P866).
 - Sandboxed agents always read the macOS keychain; the CLI signs in from it. Keychain writes stay denied (P341).
 - A step without a sandbox block defaults to access off, for every kind (`adewire.DefaultSandbox()`, P588; agent and review steps defaulted to write with network on before). A `sandbox` block without `access` starts from `adewire.WriteSandbox()` (write, network on), and rebase runs always use it. Task snapshots store the resolved access, so running tasks keep their old behavior; `workflowOutdated` shows for them until they end. Migrations 0067 (script) and 0069 (manual) rewrote those steps in stored task snapshots to off. `decorateTask` compares the live workflow hash with the hash of the re-marshalled snapshot, so a snapshot rewritten by a migration stays current.
-- The sandbox covers headless agents from superviseAgent (steps, review rounds) and scriptruns smart runs in dir mode worktree.
+- The sandbox covers TUI sessions with access read or write (a manual session, an `agent.spawn` session) and scriptruns smart runs in dir mode worktree.
 - The sandbox does not cover setup scripts, or folder-mode scripts.
 - A script step with access read or write runs under the sandbox (P510): `superviseScript` calls `prepareScriptSandbox`, wraps the command with `ExecArgv` (`gitprepare.Spec.Wrap`, `Spec.OnStart` feeds `watchSandbox`) and records the outcome through `sandboxOutcome`. A profile failure ends the run with `EndStartErr`. Without enforcement the notice uses `NotEnforcedScriptText`. A sandboxed step stays in process (`watchSandbox` needs its pid here) and ends at the quit.
 - The Enforcer interface has Support, Prepare and Watch; System() is real only on darwin, elsewhere Support is Enforced:false with Reason NotEnforcedKey and Prepare still builds profile, flags and env but no wrapper.
@@ -36,7 +36,6 @@ How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage
 - One shared /usr/bin/log stream child runs while a sandboxed run is live; events map to a run by pid ancestry (Handler.OnStart gives the root pid).
 - Tracker keeps the first 50 distinct denials and counts all of them.
 - A failed run with denials gets reason 'Sandbox blocked <op> <path>.'; denial and notice lines go to the run log on stdout.
-- Sandbox data is stored in table ade_run_sandbox (migration 0037): access, enforced, resolved policy JSON, profile, denials; AdeTaskService.Run.sandbox carries the badge and RunSandbox returns the detail.
 - `remote.fetch` and `branch.push` run in the app, unsandboxed (TaskBoard implements agentmcp.SandboxGit via Grant.Sandbox).
 - `branch.push` pushes the run's branch to the same-named remote branch (RemoteOpParams.RemoteBranch), refuses protected branches, and is refused for read steps.
 - `git worktree add` through `exec` is the way to create a branch and its worktree (P775).

@@ -37,9 +37,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   Details in "Agent settings (P453)".
 - A missing optional role is handled per caller. Smart scripts refuse: `plan` sets
   `Preview.Blocker` to the `harness.MissingRole` text (`backend.core.agent.missingRole.body`), which covers
-  Start, schedule and resume. ADE steps, smart steps, rebase and review rounds refuse in `superviseAgent`:
-  the run fails with the same text before the sandbox starts. `MissingRole` matches
-  `harness.ErrUnsupported`.
+  Start, schedule and resume. `MissingRole` matches `harness.ErrUnsupported`.
 - `Interactive.InteractiveCommand` returns a `harness.Launch{Command, Env, SessionID}`. `Env` is for a CLI
   that takes config through the environment; it never crosses the bridge. `Tracker.Prepare` keeps it on the
   pending intent and `Compose` returns it ahead of the hooks env. Continue in terminal has no `Compose`:
