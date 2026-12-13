@@ -433,7 +433,7 @@ temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile
 
 - Go flows: `bun run test:flows`. Complete suite: `bun run test:flows:complete`
   (`KIRA_FLOW_COMPLETE=1 KIRA_FLOW_DOCKER=require`, 20 min timeout). Real-backend Playwright:
-  `bun run test:e2e-real`, which builds `apps/kira-space/bin/flowservers` (gitignored), the
+  `bun run test:e2e-real`. No CI job runs the complete suite or `e2e-real`. `e2e-real` builds `apps/kira-space/bin/flowservers` (gitignored), the
   HTTP, HTTPS and gRPC servers the Go flows also use.
 - Run `go test` with `CGO_ENABLED=1`.
 - `dbmcpflow` `TestDbMcpEngine*` (P602) run one scenario per engine on the memoized `testsupport` containers, in the complete suite; SQLite runs without Docker, the rest skip without it. One engine: `KIRA_FLOW_COMPLETE=1 go test ./apps/kira-space/internal/flows/dbmcpflow -run 'TestDbMcpEngineTimeout/mysql'`. Scratch objects are `p602_<area>_<kind>`.
@@ -782,7 +782,7 @@ exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install 
   `scripts/prepare-worktree.sh` builds it, root `bun run build` chains it (CI), and the
   Taskfile `build:frontend` task builds it before production `go build`.
 - Tests: `bun run test:ui:mobile` (projects `mobile-ios` WebKit, `mobile-insecure` Chromium;
-  builds first). `insecure-origin.spec.ts` runs on `mobile-insecure` only (Chromium host mapping in
+  builds first; no CI job runs it). `insecure-origin.spec.ts` runs on `mobile-insecure` only (Chromium host mapping in
   `playwright.config.ts`). Visual baselines are not part of it.
 - Phone: enable Settings > Mobile access, click "Trust this network" while on your home Wi-Fi, scan
   the QR, approve the code in Kira Space. The server runs only on that network (identity: subnet,
@@ -1069,10 +1069,10 @@ Every name read or set in Go. "Set by" says who supplies it; "you" means set it 
 | `KIRA_IPC_FIXTURES` | `write` regenerates IPC fixtures | you |
 | `KIRA_GIT_FIXTURES` | `write` regenerates the porcelain golden corpus | you |
 | `KIRA_CONTRACT` | `write` stores flow-test contract output | you |
-| `KIRA_FLOW_COMPLETE` | Opts into the complete flow suite | you, CI |
-| `KIRA_FLOW_DOCKER` | `require` fails, rather than skips, flow tests without Docker | you, CI |
+| `KIRA_FLOW_COMPLETE` | Opts into the complete flow suite; no CI job sets it | you |
+| `KIRA_FLOW_DOCKER` | `require` fails, rather than skips, flow tests without Docker | you |
 | `KIRA_FLOWTEST_RUN` | Run id inside a Docker flow-test child process | `dockerflow` tests |
-| `KIRA_TEST_MATRIX` | Gates the Tier-2 adapter matrix | you, CI |
+| `KIRA_TEST_MATRIX` | Gates the Tier-2 adapter matrix | you, CI (`test-matrix`, `go-containers`) |
 | `KIRA_COMPAT_IMAGE_<KIND>` | Overrides the adapter compat container image per kind | you |
 | `KIRA_FAKE_SCEN`, `KIRA_FAKE_DIR`, `KIRA_DOC` | Fake agent: scenario JSON or path, call-log dir, doc basename | flow tests |
 | `KIRA_FAKE_CLAUDE` | Re-executes the ADE test binary as a fake `claude` | `ade` tests |

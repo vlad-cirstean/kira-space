@@ -5,6 +5,7 @@ Known open items: real, currently-true limitations, one list.
 ## Known open items
 
 - **A transformed environment secret is not masked in a bound script (P862).** The masker matches the secret value verbatim; a script that base64-encodes or splits it prints it unmasked in the run log.
+- **Three suites have no CI job.** Mobile Playwright (`mobile-ios`, `mobile-insecure`, `bun run test:ui:mobile`), `test:e2e-real` and the complete flow suite (`test:flows:complete`, `KIRA_FLOW_COMPLETE`) run only by hand. PR CI runs `go-containers` and the `test-matrix` complete adapter matrix (`KIRA_TEST_MATRIX`).
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.
 - **`ade_tasks.color` CHECK still allows 0-19 (P764).** The store holds 10 slots; Go guards the patch and create paths. Tighten to `BETWEEN 0 AND 9` the next time `ade_tasks` is rebuilt. A direct write of 10-19 would paint as slot modulo 10.
 - **Tab drag-out is off on Linux Wayland (P722).** No global window position exists; the tab menu moves tabs there.
@@ -327,6 +328,7 @@ Performance:
   below 3:1 on white (`ade/v2/tones.ts`, `palette.ts`). All `ade` chrome resolves through `--kira-*`, so a light `:root` flips it with no
   `ade` edit. Closing this needs light tone variants plus a light `:root` in `packages/theme`,
   which changes kept values. Since P672 Part 7 only the plan board, task cards and the task step action outline (P692, same `--kira-status-*` values through theme `status-*` utilities) use the kept tones; every other `ade` surface uses theme tones.
+  Step markers (`details/stepMarks.ts`) measure on the dark `#1b1b1e` ground: ok `#57bc8a` 7.34:1, warn `#d5b449` 8.55:1, info `#69a1e8` 6.43:1, error `#e66e68` 5.56:1, muted `#a1a1aa` 6.70:1. A future light theme must keep every marker at 3:1 or higher.
 
 - **ClickHouse console: a `Nullable` string equal to `ᴺᵁᴸᴸ` renders as NULL (P168 Part 3).** The `*Strings` JSON format prints NULL as that text. The table read path settles it exactly with an `isNull(col)` flag; arbitrary console SQL has no safe place for one. Non-Nullable columns are exact. Delete if the console moves to a typed format.
 
