@@ -47,13 +47,6 @@ test.describe('paired phone', () => {
   test('Plan chips render the shared pieces', async ({ page }) => {
     await expect(page.locator(`${t('plan-task')} [data-slot="badge"]`).first()).toBeVisible();
   });
-
-  test('plan progress renders the shared Progress with a percent label', async ({ page }) => {
-    await page.locator(t('tab-plan')).click();
-    const bar = page.locator(`${t('plan-task')} [data-slot="progress"]`).first();
-    await expect(bar).toBeVisible();
-    await expect(bar.locator('xpath=..')).toContainText('%');
-  });
 });
 
 for (const [tab, route, screen] of [

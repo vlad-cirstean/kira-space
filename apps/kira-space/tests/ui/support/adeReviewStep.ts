@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { AGENT_PANEL_ON, type reviewTest } from '../fixtures';
+import type { reviewTest } from '../fixtures';
 import { adeFixture, adeV2Control } from './adeV2';
 import { contract } from './contract';
 import { IPC } from './ipcChannels';
@@ -95,7 +95,6 @@ export async function openWindow(
   listed?: unknown,
 ): Promise<{ page: Page; control: Awaited<ReturnType<typeof relaunch>>['control'] }> {
   const { window: page, control } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: adeV2Control([
       { channel: IPC.adeTaskReviewWindowTarget, response: target },
       { channel: IPC.adeTaskReviewAgent, response: { session: null, hostWindowKey: '' } },
@@ -104,6 +103,6 @@ export async function openWindow(
     ]),
     gitStream: GIT(comments, listed),
   });
-  await page.locator(t('ade-review-workflow')).waitFor();
+  await page.locator(t('ade-review-forward-bar')).waitFor();
   return { page, control };
 }

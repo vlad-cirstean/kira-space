@@ -1,4 +1,4 @@
-import { AGENT_PANEL_ON, expect, reviewTest, test } from './fixtures';
+import { expect, reviewTest, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
@@ -72,7 +72,6 @@ test('contract: the repository settings offer Azure Repos', async ({ relaunch })
 reviewTest('contract: approving a pull request submits the review', async ({ relaunch }) => {
   const state = az('changeRequest.reviewState') as { headSha: string };
   const { window: page } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl([]),
     gitStream: {
       ...GIT,

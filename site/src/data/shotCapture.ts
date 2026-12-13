@@ -61,11 +61,6 @@ export const SHOT_CAPTURE = {
     selector: '[data-testid="repo-diff-editor"]',
     padding: 0,
   },
-  'build-review-agent': {
-    kind: 'region',
-    selector: '[data-testid="ade-review-right"]',
-    padding: 0,
-  },
   'build-review-forward': {
     kind: 'region',
     selector: '[data-testid="ade-review-forward-bar"]',

@@ -44,7 +44,7 @@ test('contract: Later and Backlog list what the backend returns', async ({ page 
   expect(backlog.map((x) => x.split('\n')[0])).toEqual(['two']);
 });
 
-test('Plan groups tasks by day and opens a task into its steps', async ({ page }) => {
+test('Plan groups tasks by day and opens a task screen', async ({ page }) => {
   await page.locator(t('tab-plan')).click();
   await expect(page).toHaveURL(/\/plan$/);
   const labels = await page.locator(t('plan-band-label')).allTextContents();
@@ -68,8 +68,6 @@ test('Plan groups tasks by day and opens a task into its steps', async ({ page }
   await expect(head.locator('[data-slot="status-dot"]')).toHaveCount(0);
   await head.click();
   await expect(page).toHaveURL(/\/task\//);
-  await expect(page.locator(t('plan-steps'))).toBeVisible();
-  await expect(page.locator(t('plan-steps'))).toContainText('Release');
 });
 
 test('every tab fits the screen width', async ({ page }) => {

@@ -67,7 +67,6 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
     shots: [
       'build-review-window',
       'build-review-thread',
-      'build-review-agent',
       'build-review-forward',
       'build-review-actions',
     ],

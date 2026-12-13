@@ -229,14 +229,6 @@ export const SHOTS: readonly ShotDef[] = [
     label: 'Comment thread',
   },
   {
-    id: 'build-review-agent',
-    title: 'Review agent',
-    alt: 'Kira Space review agent panel listing three comments with replies and their state.',
-    caption: 'Review agent. Replies and state per comment.',
-    icon: 'robot',
-    label: 'Review agent',
-  },
-  {
     id: 'build-review-forward',
     title: 'Forward comments',
     alt: 'Kira Space bar that forwards the open review comments to the implementer step.',

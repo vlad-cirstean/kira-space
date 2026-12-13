@@ -1,7 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { liveItem } from '@workbench/testing/ui/approvals';
-import { AGENT_PANEL_ON } from '../../ui/fixtures';
 import { reviewStep } from '../../ui/support/adeReviewStep';
 import { adeBoard, adeFixture, adeV2Control } from '../../ui/support/adeV2';
 import { contract } from '../../ui/support/contract';
@@ -470,7 +469,6 @@ const REVIEW_FILES = {
 export function storyReview(key = 'answered'): {
   control: ControlSnapshot[];
   gitStream: GitStreamMockArgs;
-  storage: Record<string, string>;
 } {
   const target = {
     ...adeFixture<{ codeRepoId: string; gitRepoId: string }>('review-target'),
@@ -478,7 +476,6 @@ export function storyReview(key = 'answered'): {
     worktree: '~/kira-space-wts/acme-web/orders-csv-export',
   };
   return {
-    storage: AGENT_PANEL_ON,
     control: storyBoard([
       { channel: IPC.adeTaskReviewWindowTarget, response: target },
       { channel: IPC.adeTaskReviewAgent, response: REVIEW_AGENT },

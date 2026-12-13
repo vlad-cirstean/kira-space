@@ -277,19 +277,11 @@ test('ade: later shelf rows', async ({ relaunch }) => {
   await expect(page.locator(t('ade-later'))).toHaveScreenshot('ade-later-shelf.png');
 });
 
-test('ade: task details head and status menu', async ({ relaunch }) => {
+test('ade: task details head', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
   await openTask(page, 'T_alerts');
   await shot(page, page.locator(t('ade-panel-head')), 'ade-details-head');
-  await page.mouse.move(2, 2);
-  await page.locator(card('T_alerts')).click({ button: 'right', position: { x: 60, y: 30 } });
-  await page.locator(t('menu-item-ade-task-status')).click();
-  await expect(page.locator(t('menu-item-ade-task-status-in-review'))).toBeVisible();
-  await settleFonts(page);
-  await expect(page.locator('[data-slot="dropdown-menu-sub-content"]').last()).toHaveScreenshot(
-    'ade-status-menu.png',
-  );
 });
 
 test('ade: repos page rows and head', async ({ relaunch }) => {

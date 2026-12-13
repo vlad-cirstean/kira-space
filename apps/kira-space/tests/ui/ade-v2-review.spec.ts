@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { AGENT_PANEL_ON, expect, reviewTest, test } from './fixtures';
+import { expect, reviewTest, test } from './fixtures';
 import {
   adeFixture,
   BAND_RGB,
@@ -39,7 +39,6 @@ async function openReview(
   git: Record<string, unknown> = {},
 ): Promise<Page> {
   const { window: page } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl(extra),
     gitStream: { ...GIT, extraResults: { ...GIT.extraResults, ...git } },
   });
@@ -139,7 +138,6 @@ async function openPendingDiff(
   repoColor = 'none',
 ): Promise<Page> {
   const { window: page } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl([...webAppRepoControl(repoColor)]),
     gitStream: {
       ...GIT,
@@ -320,7 +318,6 @@ reviewTest('a folder checkbox marks every file under it', async ({ relaunch }) =
   });
   const all = ['src/pending.ts', 'src/done.ts', 'src/moved.ts'];
   const { window: mixed } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl(),
     gitStream: {
       ...GIT,
@@ -479,7 +476,6 @@ reviewTest('no uncommitted section for a clean worktree', async ({ relaunch }) =
 
 reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl([...withWorking, ...webAppRepoControl()]),
     gitStream: GIT,
   });
@@ -501,7 +497,6 @@ reviewTest(
   'agent activity in the worktree refreshes the uncommitted list',
   async ({ relaunch }) => {
     const { window: page, control } = await relaunch({
-      storage: AGENT_PANEL_ON,
       control: reviewControl(withWorking),
       gitStream: GIT,
     });
@@ -523,7 +518,6 @@ reviewTest(
   'a board push that leaves the branch alone does not re-read the uncommitted list',
   async ({ relaunch }) => {
     const { window: page, control } = await relaunch({
-      storage: AGENT_PANEL_ON,
       control: reviewControl(withWorking),
       gitStream: GIT,
     });
@@ -539,7 +533,6 @@ reviewTest(
 
 reviewTest('a file already marked reviewed still opens its diff', async ({ relaunch }) => {
   const { window: page } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl([...webAppRepoControl()]),
     gitStream: {
       ...GIT,
@@ -590,7 +583,6 @@ async function openForward(
   extra: readonly ControlSnapshot[] = [],
 ): Promise<{ page: Page; control: { log(): { channel: string; args?: unknown }[] } }> {
   const { window: page, control } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl([{ channel: IPC.adeTaskReviewAgent, response: agent }, ...extra]),
     gitStream: {
       ...GIT,
