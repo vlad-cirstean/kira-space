@@ -147,14 +147,6 @@ Stage = workflow step. A handover is text one stage leaves for the next. Table `
 - Tests: flows/adeflow `TestUnifiedNotes` (contract `ade-notes`), the migration test `migrate_unified_notes_test.go`, tests/ui/ade-v2-notes.spec.ts.
 - Selection (P582): body is `select-none`, and TipTap with `editable: false` renders `contenteditable="false"`, which the `base.css` opt-in misses; a read-only `AdeNotesEditor` adds `select-text` on `EditorContent`. Each chain entry with a body has a copy icon button (`useCopy`, body verbatim). The Run dialog handover and task notes cards are `select-text`.
 
-#### Stage move sessions (P469)
-
-- Board action: `advance` ("Next stage ›") on a manual step, `finish` on the last non-skipped one. Both open the stage dialog. `Start <step>` hides only for a running terminal session of the current step or a branch session (`stepId ''`); another step's session never counts (`board/actions.ts` `talking`).
-- Close set of a move `from` to `to`: the task's running terminal sessions with a non-empty `stepId` other than `to`, plus the review agent (`purpose review`) when leaving `review`. Branch and headless sessions stay. Rule lives in `ade/stagesessions.go` and mirrors `board/stageSessions.ts`.
-- `closeSessions` on `StepDoneArgs`/`SetTaskStepArgs` closes the set first (`closeTUILocked`, under the task lock), then moves. A session gone meanwhile (`errSessionGone`) is skipped; any other close error aborts with no move. `SetTaskStep` to the current step closes nothing.
-- The stage dialog shows a Close/Keep open toggle when the set is non-empty, default Close; a move with nothing to close sends no flag. Closing keeps history; Take over resumes.
-- Tests: flows/adeflow `TestStageMoveSessions` (contract `ade-stage-move`) and tests/ui/ade-v2-stage-move.spec.ts.
-
 ### Pull request glyph (P706)
 
 - `ade/v2/pr/prGlyph.ts` is the one PR status table: `PR_STATE_GLYPH`, `CHECK_GLYPH`, `REVIEW_GLYPH`, `MERGEABLE_GLYPH` and `prGlyph(status)`. `PrGlyph.vue` is the one component. Guard U215 keeps PR state icons out of every other file. Kind icons (generic `git-pull-request` naming a link or meta noun) stay where they are.
