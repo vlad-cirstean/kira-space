@@ -19,11 +19,12 @@ export interface LaunchTarget {
 const OPEN: Gate = { disabled: false, reason: null };
 const off = (reason: MessageKey): Gate => ({ disabled: true, reason });
 
-/** Both need a worktree; the agent also needs setup done and no TUI on the branch. The terminal
- * stays on during setup. */
+/** Both need a worktree; the agent also needs setup done, no TUI on the branch and no orchestrator
+ * running on another one (a task has one). The terminal stays on during setup. */
 export function launchTargets(
   rows: readonly { branch: Branch; repo: string }[],
   sessions: readonly Session[],
+  orchestratorOpen: boolean,
 ): LaunchTarget[] {
   return rows
     .filter((r) => r.branch.name !== '')
@@ -41,6 +42,8 @@ export function launchTargets(
         sessions.some((s) => s.mode === 'tui' && s.state === 'running' && s.branchId === b.id)
       ) {
         agent = off('space.ade.taskLaunch.reason.sessionOpen.label');
+      } else if (orchestratorOpen) {
+        agent = off('space.ade.taskLaunch.reason.orchestratorOpen.label');
       }
       return {
         branchId: b.id,

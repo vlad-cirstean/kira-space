@@ -6,7 +6,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // The task plus on the Sessions tab bar: a terminal or an agent session. Contract ade-adhoc.
-// Backend half: adeflow TestAdHocSession.
+// Backend half: adeflow TestAdHocSession, TestOneOrchestratorPerTask.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (id: string) => t(`menu-item-ade-task-launch-${id}`);
@@ -93,6 +93,23 @@ test('several worktrees: grouped items, one per branch, and a busy one says why'
     branchId: 'b_authui',
     provider: '',
   });
+});
+
+test('a running orchestrator disables the agent item on the other branches', async ({
+  relaunch,
+}) => {
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_auth');
+    if (task) task.orchestrator = { state: 'live', waiting: 0, restarts: 0 };
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  await openMenu(page, 'T_auth');
+  await expect(page.locator(item('agent-b_auth'))).toContainText('Session open');
+  await expect(page.locator(item('agent-b_authui'))).toContainText('Orchestrator running');
+  await expect(page.locator(item('agent-b_authui'))).toHaveAttribute('data-disabled', '');
+  await expect(page.locator(item('terminal-b_authui'))).not.toHaveAttribute('data-disabled', '');
 });
 
 test('a disabled item explains itself on hover, like the Runs menu', async ({ relaunch }) => {

@@ -32,7 +32,8 @@ export function useTaskLaunch(
   const targets = computed(() => {
     const only = branchId ? toValue(branchId) : undefined;
     const rows = (card.value?.rows ?? []).filter((r) => only === undefined || r.id === only);
-    return launchTargets(rows, sessions.value);
+    const state = card.value?.task.orchestrator.state;
+    return launchTargets(rows, sessions.value, state === 'live' || state === 'busy');
   });
 
   function openTerminal(target: LaunchTarget): void {
