@@ -43,7 +43,11 @@ test('contract: Main shows the stored and notes links before the host answered, 
   await expect(section(page, 'changeRequest')).toHaveCount(0);
   await expect(page.locator(t('ade-links-skeleton'))).toHaveCount(0);
   await expect(page.locator(t('ade-links-gap'))).toHaveCount(0);
-  expect(calls(control, IPC.adeTaskArtifacts)).toHaveLength(1);
+  const asked = () =>
+    calls(control, IPC.adeTaskArtifacts).filter(
+      (c) => (c.args as { taskId: string }).taskId === 'T_alerts',
+    );
+  expect(asked()).toHaveLength(1);
 
   const prFacts = calls(control, IPC.adeTaskChangeRequests).length;
   control.respond(IPC.adeTaskArtifacts, warm());
@@ -53,7 +57,7 @@ test('contract: Main shows the stored and notes links before the host answered, 
     contract(SCENARIO, 'event:kira:adetask:board#hostRefresh'),
   );
   await expect(row(page, 'Fix login')).toHaveAttribute('data-kind', 'changeRequest');
-  expect(calls(control, IPC.adeTaskArtifacts)).toHaveLength(2);
+  expect(asked()).toHaveLength(2);
   await expect
     .poll(() => calls(control, IPC.adeTaskChangeRequests).length)
     .toBeGreaterThan(prFacts);

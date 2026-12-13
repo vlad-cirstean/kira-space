@@ -323,8 +323,11 @@ test('slot rows show while artifacts load, then the rest join', async ({ relaunc
     .poll(async () => [await slots.count(), await page.locator(t('ade-links-row')).count()])
     .toEqual([expect.any(Number), expect.any(Number)]);
   expect(await page.locator(t('ade-links-row')).count()).toBe(await slots.count());
-  control.release(IPC.adeTaskArtifacts);
-  await expect(page.locator(t('ade-links-row'))).toHaveCount(8);
+  // The panel's first task asked too; each release frees one held call.
+  await expect(async () => {
+    control.release(IPC.adeTaskArtifacts);
+    await expect(page.locator(t('ade-links-row'))).toHaveCount(8, { timeout: 1000 });
+  }).toPass();
   await expect(page.locator(t('ade-links-skeleton'))).toHaveCount(0);
 });
 

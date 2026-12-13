@@ -101,12 +101,10 @@ test('name, Issue, PR and Not merging write UpdateTask patches', async ({ relaun
     patch: { title: 'Notify on mention', jira: null, hostUrl: null, est: null, kind: null },
   });
 
-  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await addLine(page, 'PAY-9');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ taskId: 'T_notif', text: 'PAY-9' });
 
-  await page.locator('[data-testid="ade-panel-tab-main"]').click();
   await page.locator('[data-testid="ade-task-parked"]').click();
   await expect.poll(() => updates(control)).toHaveLength(2);
   expect(updates(control)[1]?.args).toMatchObject({ patch: { kind: 'parked' } });
@@ -120,7 +118,6 @@ test('a refused link line shows the backend error and keeps the text', async ({ 
     },
   ]);
   await openTask(page, 'T_notif');
-  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await page.locator('[data-testid="ade-links-add"]').click();
   const paste = page.locator('[data-testid="ade-links-paste"]');
   await paste.fill('not a link');
@@ -516,7 +513,6 @@ test('a change request link opens in the browser', async ({ relaunch }) => {
     { channel: IPC.linkOpenExternal, response: null },
   ]);
   await openTask(page, 'T_bill');
-  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   const card = await openCard(page, 'acme/web-app#7');
   await card.locator('[data-testid="ade-links-card-title"]').click();
   await expect

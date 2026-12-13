@@ -48,8 +48,12 @@ test('contract: the Main tab lists every link with kind and status', async ({ re
   const res = withIds(recorded('AdeTaskService.Artifacts'));
   const { window: page, control } = await openPlan(relaunch, [snapshot(res)]);
   await openTask(page, 'T_alerts');
-  await expect.poll(() => calls(control, IPC.adeTaskArtifacts)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskArtifacts)[0]?.args).toEqual({ taskId: 'T_alerts' });
+  const asked = () =>
+    calls(control, IPC.adeTaskArtifacts).filter(
+      (c) => (c.args as { taskId: string }).taskId === 'T_alerts',
+    );
+  await expect.poll(() => asked()).toHaveLength(1);
+  expect(asked()[0]?.args).toEqual({ taskId: 'T_alerts' });
 
   const rows = page.locator(t('ade-links-row'));
   await expect(rows).toHaveCount(res.artifacts.length + 1);

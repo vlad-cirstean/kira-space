@@ -1,6 +1,6 @@
 import { answeredOk } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
-import { openActivity, openPlan } from './support/adeV2';
+import { openActivity, openPlan, openTask } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -86,7 +86,7 @@ test('contract: the link an agent filed in links.yaml shows as a row', async ({ 
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: { artifacts: listed.artifacts, gaps: [] } },
   ]);
-  await openActivity(page, TASK);
+  await openTask(page, TASK);
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts)).not.toHaveLength(0);
   await expect(row(page, agent.title)).toBeVisible();
 });
