@@ -153,6 +153,11 @@ func TestSyncReminder(t *testing.T) {
 		t.Fatalf("second finish reminder = %q", got)
 	}
 
+	// A third finish never forwarded (its session stops no more): the decision binds to it, and
+	// still answers the older forwarded finish.
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := b.DecideStep(ctx, f.orch, "Ship", adewire.DecisionAccept, "ok"); err != nil {
 		t.Fatal(err)
 	}

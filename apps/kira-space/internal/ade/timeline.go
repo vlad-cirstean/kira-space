@@ -1,6 +1,7 @@
 package ade
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -106,33 +107,35 @@ type timelineView struct {
 // inUse reports that the orchestrator already uses the step list or step marks.
 func (v timelineView) inUse() bool { return v.hasStepsList || v.enters > 0 }
 
-// undecided names the steps whose newest forwarded finish was delivered and no decision answers, in
-// event order. step.decide binds only to a step's newest step-session finish, so older ones never
-// count. Only a step session's finish is forwarded, so the orchestrator's own never counts.
+// undecided names the steps whose newest forwarded finish was delivered and no later decision on
+// the same step answers, in event order. A decision binds to the step's newest step-session finish,
+// forwarded or not, so any later decision on the step answers every earlier forwarded finish. Only
+// a step session's finish is forwarded, so the orchestrator's own never counts.
 func (v timelineView) undecided() []string {
 	forwarded := map[string]bool{}
 	delivered := map[string]bool{}
-	decided := map[string]bool{}
 	for _, ev := range v.events {
-		switch {
-		case ev.Kind == adewire.EventMessage && ev.FinishOf != "":
+		if ev.Kind == adewire.EventMessage && ev.FinishOf != "" {
 			forwarded[ev.FinishOf] = true
 			if ev.DeliveredAt > 0 {
 				delivered[ev.FinishOf] = true
 			}
-		case ev.Decision != "" && ev.FinishOf != "":
-			decided[ev.FinishOf] = true
 		}
 	}
-	newest := map[string]string{}
+	// open maps a step to its newest forwarded finish id; a decision on the step removes it.
+	open := map[string]string{}
 	for _, ev := range v.events {
-		if ev.Kind == adewire.EventStepFinish && ev.Decision == "" && forwarded[ev.ID] {
-			newest[ev.Step] = ev.ID
+		switch {
+		case ev.Kind == adewire.EventStepFinish && ev.Decision == "" && forwarded[ev.ID]:
+			open[ev.Step] = ev.ID
+		case ev.Decision != "":
+			// sendBack is a goto naming the step in To; the others name it in Step.
+			delete(open, cmp.Or(ev.Step, ev.To))
 		}
 	}
 	var out []string
 	for _, ev := range v.events {
-		if ev.Kind == adewire.EventStepFinish && ev.Decision == "" && newest[ev.Step] == ev.ID && delivered[ev.ID] && !decided[ev.ID] && !slices.Contains(out, ev.Step) {
+		if ev.Kind == adewire.EventStepFinish && ev.Decision == "" && open[ev.Step] == ev.ID && delivered[ev.ID] && !slices.Contains(out, ev.Step) {
 			out = append(out, ev.Step)
 		}
 	}
