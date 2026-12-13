@@ -29,7 +29,7 @@ func TestAgentSpawn(t *testing.T) {
 		args agentmcp.LaunchAgentArgs
 		want string
 	}{
-		"bad name":       {agentmcp.LaunchAgentArgs{Name: "Reviewer", Worktree: wt}, "lowercase letters"},
+		"bad name":       {agentmcp.LaunchAgentArgs{Name: "Reviewer", Worktree: wt}, `Try "reviewer".`},
 		"reserved name":  {agentmcp.LaunchAgentArgs{Name: "user", Worktree: wt}, "lowercase letters"},
 		"no target":      {agentmcp.LaunchAgentArgs{Name: "helper"}, "exactly one of repo and worktree"},
 		"both targets":   {agentmcp.LaunchAgentArgs{Name: "helper", Repo: "api", Worktree: wt}, "exactly one of repo and worktree"},
@@ -69,6 +69,21 @@ func TestAgentSpawn(t *testing.T) {
 		t.Fatalf("spawn event = %+v, want helper on sonnet/high", ev)
 	}
 	f.app.Contract(t, krScenario, "Timeline#spawn", f.timeline(t), krMask)
+
+	// A second worktree of the same repo makes a repo target ambiguous.
+	second, err := f.app.W.AdeBoard.AddWorktree(ctx, call, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/second", Base: "main"})
+	if err != nil {
+		t.Fatalf("worktree.add: %v", err)
+	}
+	if _, err := spawn(agentmcp.LaunchAgentArgs{Name: "other", Repo: "api"}); err == nil || !strings.Contains(err.Error(), "has several worktrees on this task; give worktree") {
+		t.Fatalf("spawn by repo = %v, want the several-worktrees refusal", err)
+	}
+	if _, err := spawn(agentmcp.LaunchAgentArgs{Name: "other", Worktree: second.Worktree}); err != nil {
+		t.Fatalf("spawn by worktree: %v", err)
+	}
+	if n := f.openedCount(); n != 2 {
+		t.Fatalf("opened %d windows, want 2", n)
+	}
 }
 
 // agent.spawn sandbox confines the session to its worktree; take over keeps it; an unknown access

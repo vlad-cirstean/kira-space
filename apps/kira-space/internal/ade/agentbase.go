@@ -119,7 +119,7 @@ func (b *TaskBoard) SetAgentBase(ctx context.Context, call agentmcp.SpaceCall, a
 	if err != nil {
 		return agentmcp.SetBaseResult{}, err
 	}
-	row, err := b.pickMineRow(tc, args.Repo, args.Branch, "No created branch of yours matches on this task. A branch not yet in git gets its base from state worktree.add {base}.")
+	row, err := b.pickMineRow(tc, args.Repo, args.Branch, "No created branch of yours matches on this task. A branch not yet in git gets its base from state worktree.add {base}.", "")
 	if err != nil {
 		return agentmcp.SetBaseResult{}, err
 	}
@@ -131,8 +131,9 @@ func (b *TaskBoard) SetAgentBase(ctx context.Context, call agentmcp.SpaceCall, a
 }
 
 // pickMineRow is the one created branch of the task's own that repo and branch name; both may be
-// empty when the task has just one.
-func (b *TaskBoard) pickMineRow(tc *taskCtx, repo, branch, none string) (model.AdeTaskBranch, error) {
+// empty when the task has just one. several, when set, is the format of the refusal for a repo
+// with several rows.
+func (b *TaskBoard) pickMineRow(tc *taskCtx, repo, branch, none, several string) (model.AdeTaskBranch, error) {
 	_, cfgs, err := b.registeredCandidates()
 	if err != nil {
 		return model.AdeTaskBranch{}, err
@@ -154,6 +155,8 @@ func (b *TaskBoard) pickMineRow(tc *taskCtx, repo, branch, none string) (model.A
 		return model.AdeTaskBranch{}, agentmcp.ToolError(none)
 	case len(rows) > 1 && branch != "":
 		return model.AdeTaskBranch{}, agentmcp.ToolError(fmt.Sprintf("Branch %q is on several repos of this task; name the repo.", branch))
+	case len(rows) > 1 && repoID != "" && several != "":
+		return model.AdeTaskBranch{}, agentmcp.ToolError(fmt.Sprintf(several, repo))
 	case len(rows) > 1 && repoID != "":
 		return model.AdeTaskBranch{}, agentmcp.ToolError(fmt.Sprintf("Repo %s has several branches on this task; name one.", repo))
 	case len(rows) > 1:
