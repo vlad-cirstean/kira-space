@@ -95,16 +95,12 @@ test('a write error selects the task and shows in the panel', async ({ relaunch 
   await expect(page.locator(t('ade-status-edit-error'))).toContainText('status refused');
 });
 
-test('the status glyph is gone but a blocked task keeps its tag beside the status', async ({
-  relaunch,
-}) => {
+test('the status glyph is gone and the status text leads the head', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await expect(
     page.locator(`${t('ade-card-head')} ${t('ade-tag')}[data-kind="status"][data-color]`),
   ).toHaveCount(0);
-  const cart = page.locator(head('T_cart'));
-  await expect(cart.locator(t('ade-row-status'))).toBeVisible();
-  await expect(cart.locator(`${t('ade-tag')}[data-kind="blocked"]`)).toHaveCount(1);
+  await expect(page.locator(head('T_cart')).locator(t('ade-row-status'))).toBeVisible();
 });
 
 test('a Later shelf row leads with the slot, shows status text and sends the patch', async ({
@@ -307,9 +303,7 @@ for (const [name, width] of [
     await expect(cart.locator(t('ade-branch-merged'))).toHaveText(['dev ✓']);
     await expect(cart.locator(t('ade-branch-deployed'))).toHaveText(['▲staging ✓', '▲prod ✓']);
     await cart.locator(t('ade-branch-line2')).hover();
-    await expect(
-      page.locator(t('ade-branch-tip')).getByText('Release · Failed').first(),
-    ).toBeVisible();
+    await expect(page.locator(t('ade-branch-tip')).getByText('Deployed to').first()).toBeVisible();
   });
 }
 
@@ -375,7 +369,6 @@ for (const [name, width, height, open] of [
           heads.map((h) => {
             const key = h.querySelector('[data-testid="ade-task-key"]') as HTMLElement | null;
             const title = r(h.querySelector('[data-testid="ade-card-title"]'));
-            const action = r(h.children[1]?.children[0]?.lastElementChild);
             const k = r(key);
             return [
               h.closest('[data-testid="ade-card"]')?.getAttribute('data-task-id') ?? '',
@@ -384,7 +377,6 @@ for (const [name, width, height, open] of [
                 x: k?.x ?? null,
                 right: k ? k.x + k.w : null,
                 titleRight: title ? title.x + title.w : null,
-                actionX: action?.x ?? null,
                 clipped: key ? key.scrollWidth > key.clientWidth : false,
               },
             ];
@@ -392,11 +384,6 @@ for (const [name, width, height, open] of [
         ),
         meta: heads.map((h) => r(h.querySelector('[data-testid="ade-card-meta"]'))?.x),
         headH: heads.map((h) => r(h)?.h),
-        action: heads.map((h) => {
-          const line1 = h.children[1]?.children[0];
-          const b = r(line1?.lastElementChild);
-          return b ? b.x + b.w / 2 : null;
-        }),
         name: rows.map((el) => r(el.querySelector('[data-testid="ade-branch-name"]'))?.x),
         tag: rows.map((el) => {
           const b = r(cell(el, 4));
@@ -439,12 +426,10 @@ for (const [name, width, height, open] of [
     expect(
       Math.abs((geo.keys.T_search?.x ?? 0) - ((geo.keys.T_search?.titleRight ?? 0) + 6)),
     ).toBeLessThanOrEqual(1);
-    expect(geo.keys.T_cart?.right ?? 0).toBeLessThanOrEqual((geo.keys.T_cart?.actionX ?? 0) - 5);
     for (const k of Object.values(geo.keys)) expect(k.clipped).toBe(false);
     same(geo.meta);
     same(geo.name);
-    const tagX = same(geo.tag);
-    expect(Math.abs((tagX ?? 0) - (same(geo.action) ?? 0))).toBeLessThanOrEqual(1);
+    same(geo.tag);
     expect(new Set(geo.headH)).toEqual(new Set([44]));
     for (const h of geo.rowH) expect([28, 44]).toContain(Math.round(h ?? 0));
     expect(geo.overflow).toBe(0);

@@ -219,7 +219,7 @@ const boxClass = computed(() => {
               data-testid="ade-card-meta"
               ><TruncatedText :text="card.meta" /></span
             >
-            <span class="flex shrink-0 items-center gap-1">
+            <span class="flex min-w-0 items-center gap-1 overflow-hidden">
               <AdeTagIcon
                 v-if="tagGlyph"
                 :glyph="TASK_TAG_GLYPH[tagGlyph.kind]"

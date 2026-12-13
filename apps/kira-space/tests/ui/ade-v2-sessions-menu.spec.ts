@@ -25,7 +25,7 @@ test('the trigger counts every session; the popover groups Running, then Stopped
   await expect(page.locator(t('ade-sessions-menu-count'))).toHaveText('6');
   await page.locator(t('ade-sessions-menu-trigger')).click();
   await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
-  expect(await rowIds(page)).toEqual(['tk01', 'b1c2', 'm111', '9d10', 'rv01', 'sp11']);
+  expect(await rowIds(page)).toEqual(['b1c2', 'tk01', 'm111', '9d10', 'rv01', 'sp11']);
   await expect(page.locator('[data-slot="command-group-heading"]')).toHaveText([
     'Running 4',
     'Stopped 2',

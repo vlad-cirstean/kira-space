@@ -180,9 +180,9 @@ test('right-click on the status text or a branch tag opens the matching menu', a
   await page
     .locator(`${task('T_auth')} ${t('ade-card-head')} ${t('ade-row-status')}`)
     .click({ button: 'right' });
-  await expect(page.locator(item('ade-task-copy-title'))).toBeVisible();
+  await expect(page.locator(item('ade-task-copy'))).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator(`${row('b_auth')} ${t('ade-tag')}`).click({ button: 'right' });
   await expect(fixItem(page)).toBeVisible();
-  await expect(page.locator(item('ade-task-copy-title'))).toHaveCount(0);
+  await expect(page.locator(item('ade-task-copy'))).toHaveCount(0);
 });

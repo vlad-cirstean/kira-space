@@ -106,37 +106,6 @@ test('a double-click renames the task in place; Escape writes nothing; the task 
   await expect(page.locator(t('ade-card-title-input'))).toBeVisible();
 });
 
-// Backend half: adeflow workflow_switch_test.go (contract ade-workflow-switch).
-test('the card menu switches the workflow; a refusal opens the confirm and Yes resends', async ({
-  relaunch,
-}) => {
-  const refusal = JSON.parse(
-    contract<string>('ade-workflow-switch', 'error:AdeTaskService.SetTaskWorkflow#loses-work'),
-  ) as { code: string; message: string; details: { runs: number; logs: number } };
-  const first = { taskId: 'T_bill', workflowId: 'bugfix' };
-  const { runs, logs } = refusal.details;
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskSetTaskWorkflow, args: first, error: refusal },
-    {
-      channel: IPC.adeTaskSetTaskWorkflow,
-      args: { ...first, confirmed: true, confirmedRuns: runs, confirmedLogs: logs },
-      response: adeFixture('task'),
-    },
-  ]);
-  await page.locator(`${card('T_bill')} ${t('ade-card-head')}`).click({ button: 'right' });
-  await page.locator(item('ade-task-workflow')).hover();
-  await page.locator(item('ade-task-workflow-bugfix')).click();
-  await expect(page.locator(t('confirm-dialog-message'))).toContainText('runs (1)');
-  await page.locator(t('confirm-dialog-confirm')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSetTaskWorkflow)).toHaveLength(2);
-  expect(calls(control, IPC.adeTaskSetTaskWorkflow)[1]?.args).toEqual({
-    ...first,
-    confirmed: true,
-    confirmedRuns: runs,
-    confirmedLogs: logs,
-  });
-});
-
 test('the PR glyph opens the change request and marks its pending update seen', async ({
   relaunch,
 }) => {

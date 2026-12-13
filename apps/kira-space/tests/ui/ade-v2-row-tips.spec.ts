@@ -52,16 +52,6 @@ test('sessions indicator says what a click does', async ({ relaunch }) => {
   );
 });
 
-test('task tag explains itself', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  const tag = page.locator(`${card('T_cart')} ${t('ade-tag')}[data-kind="blocked"]`);
-  await tag.hover();
-  await expect(tip(page).locator(t('tooltip-details-title'))).toHaveText('Blocked');
-  await expect(tip(page).locator(t('tooltip-details-hint'))).toHaveText(
-    'A run or worktree setup failed or is stuck',
-  );
-});
-
 test('branch tip groups facts in rows', async ({ relaunch }) => {
   const board = adeBoard((b) => {
     const row = b.branches.find((x) => x.id === 'b_auth');

@@ -97,7 +97,7 @@ test('plan board, task card menu and day menu', async ({ relaunch }) => {
 test('later page', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await setPseudoLocale(page);
-  const allow = fixtureData();
+  const allow = [...fixtureData(), /^new$/];
   await page.locator(t('ade-tab-later')).click();
   await expectCatalogText(page.locator(t('ade-later')), { allow });
 });
@@ -118,9 +118,14 @@ test('task panel, every tab', async ({ relaunch }) => {
 });
 
 test('workflows page and playbook editor', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskWorkflows,
+      response: contract('ade-playbooks', 'AdeTaskService.Workflows#playbooks'),
+    },
+  ]);
   await setPseudoLocale(page);
-  const allow = [...fixtureData(), /^broken$/, /^(Claude Code|OpenCode)$/];
+  const allow = [...fixtureData(), /^(alpha|bad|same)\.md$/, /^(Alpha|Same|bad|One › Two)$/];
   await page.locator(t('ade-tab-workflows')).click();
   await expectCatalogText(page.locator(t('ade-workflows')), { allow });
   await page.locator(t('ade-wf-row')).first().click();

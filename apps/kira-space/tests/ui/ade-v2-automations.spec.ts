@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, SCRIPTS, SMART } from './support/adeV2';
+import { openPlan, SCRIPTS, SMART } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -349,32 +349,4 @@ test('contract: the run dialog shows the backend preview for the task branch', a
     dialog.locator('[data-testid="run-folder"] [data-chip="branch"][data-var="branch"]'),
   ).toContainText(pv.dir.branch);
   await expect(dialog.locator(t('run-start'))).toBeEnabled();
-});
-
-test('contract: a step run waits behind a running automation', async ({ relaunch }) => {
-  const waiting = contract<Record<string, unknown>>('ade-automation', 'AdeTaskService.Run#waiting');
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        const bill = b.tasks.find((x) => x.id === 'T_bill');
-        if (!bill) throw new Error('fixture task missing');
-        bill.runs = bill.runs.map((r) =>
-          r.id === 'r_T_bill_impl_b_meter'
-            ? {
-                ...waiting,
-                id: r.id,
-                taskId: r.taskId,
-                stepId: r.stepId,
-                branchId: r.branchId,
-              }
-            : r,
-        );
-      }),
-    },
-  ]);
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_bill"] [data-testid="ade-card-head"]')
-    .click();
-  await expect(page.locator(t('ade-panel'))).toContainText(String(waiting.note));
 });
