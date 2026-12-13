@@ -222,7 +222,7 @@ func TestCloseSession(t *testing.T) {
 func TestRunningSessionsList(t *testing.T) {
 	flag := holdDir(t)
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Call 1 finishes at once; call 2 is held open.
+	// Call 1 finishes at once; calls 2 and 3 are held open.
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {WaitFile: flag("tui")}}})
 	releaseHolds(t, flag, "tui")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -233,6 +233,8 @@ func TestRunningSessionsList(t *testing.T) {
 	waitSession(t, app, finished.SessionID, "stopped")
 	_, held := app.StartAgent(t, "Add search", rec.ID, "feat/api-search")
 	waitSession(t, app, held.SessionID, "running")
+	_, second := app.StartAgent(t, "Add cart", rec.ID, "feat/api-cart")
+	waitSession(t, app, second.SessionID, "running")
 
 	res, err := app.W.AdeTask.Sessions(ctx)
 	if err != nil {
@@ -247,8 +249,8 @@ func TestRunningSessionsList(t *testing.T) {
 		}
 	}
 	sort.Strings(running)
-	if strings.Join(running, ",") != "tui" || len(stopped) != 1 || stopped[0] != "stopped" {
-		t.Fatalf("sessions running %v stopped %v, want one tui running and one stopped:\n%+v", running, stopped, res.Sessions)
+	if strings.Join(running, ",") != "tui,tui" || len(stopped) != 1 || stopped[0] != "stopped" {
+		t.Fatalf("sessions running %v stopped %v, want two tui running and one stopped:\n%+v", running, stopped, res.Sessions)
 	}
 	app.Contract(t, "ade-sessions-running", "AdeTaskService.Sessions#mixed", res,
 		flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "resumes", "cwd", "startedAt", "lastActiveAt"))

@@ -55,6 +55,8 @@ test('contract: the bar counts the running agents in git mode and the tooltip co
 }) => {
   const { window: page } = await relaunch({ control: control(), clockTime: FIXED_NOW });
   await expect(item(page)).toHaveText('2');
+  await emitAgentSessions(page, ['term-qa01']);
+  await emitAgentEvent(page, 'term-qa01', 'UserPromptSubmit');
   await expect(item(page)).toHaveAttribute('data-kind', 'working');
   await expect(item(page)).toHaveAttribute('aria-label', 'Running agents: 2 agents');
   await expect(item(page).locator('.codicon-robot')).toHaveCount(1);
