@@ -58,9 +58,6 @@ func (*Provider) ModelLabel(alias string) string {
 
 func (*Provider) Models() harness.Catalog { return Catalog }
 
-// StageSettings: OpenCode takes none.
-func (*Provider) StageSettings() []harness.StageSetting { return nil }
-
 // CapsCost: OpenCode has no cost cap flag or config (U17).
 func (*Provider) CapsCost() bool { return capsCost }
 

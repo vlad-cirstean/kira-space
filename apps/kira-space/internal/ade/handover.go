@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"slices"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -35,18 +34,14 @@ var ErrHandoverChanged = errors.New("ade: handover changed since the edit began"
 // ErrHandoverReadOnly refuses an edit of a row that copies another task's text.
 var ErrHandoverReadOnly = errors.New("ade: handover is a copy of a child task's text")
 
-// draftsText joins a step's non-empty drafts; "" when none has text.
-func draftsText(tc *taskCtx, drafts []model.AdeHandover) string {
-	var texts []model.AdeHandover
+// draftText is a step's draft text; "" when none has text. One open draft per step.
+func draftText(drafts []model.AdeHandover) string {
 	for _, d := range drafts {
 		if strings.TrimSpace(d.Body) != "" {
-			texts = append(texts, d)
+			return d.Body
 		}
 	}
-	if len(texts) == 0 {
-		return ""
-	}
-	return tc.joinStepDrafts(texts)
+	return ""
 }
 
 // AddNote appends a user note to the task's chain, stamped with its stage; archived tasks refuse.
@@ -71,7 +66,7 @@ func (b *TaskBoard) AddNote(_ context.Context, taskID, body string) (adewire.Han
 	b.recordHandover(n, "", n.Body)
 	b.mirrorTask(taskID, userMirror)
 	b.notifyBoardWith(taskChanged(taskID))
-	return toWireHandover(n, nil), nil
+	return toWireHandover(n), nil
 }
 
 func (b *TaskBoard) userNotes(taskID string) string {
@@ -151,53 +146,28 @@ func (b *TaskBoard) Handovers(_ context.Context, taskID string) ([]adewire.Hando
 	if err != nil {
 		return nil, err
 	}
-	var label func(string) string
-	if slices.ContainsFunc(rows, func(h model.AdeHandover) bool { return h.TargetBranchID != "" }) {
-		if tc, err := b.loadTaskCtx(taskID); err == nil {
-			label = b.branchLabeler(tc.branches)
-		}
-	}
-	return toWireHandovers(rows, label), nil
+	return toWireHandovers(rows), nil
 }
 
-// toWireHandover converts a row; label names a draft's target branch (nil when none can have one).
-func toWireHandover(h model.AdeHandover, label func(branchID string) string) adewire.Handover {
+// toWireHandover converts a row.
+func toWireHandover(h model.AdeHandover) adewire.Handover {
 	w := adewire.Handover{
 		ID: h.ID, TaskID: h.TaskID, FromStepID: h.FromStepID, FromStepName: h.FromStepName, ToStepID: h.ToStepID,
 		ToStepName: h.ToStepName, FromTaskID: h.FromTaskID, FromTaskTitle: h.FromTaskTitle, Body: h.Body, Source: h.Source, State: h.State, Finished: h.Finished,
 		Dismissed: h.Dismissed, Edited: h.Edited, SessionID: h.SessionID, CreatedAt: h.CreatedAt, UpdatedAt: h.UpdatedAt,
 	}
-	if h.TargetBranchID != "" {
-		w.TargetBranchID = h.TargetBranchID
-		if label != nil {
-			w.TargetLabel = label(h.TargetBranchID)
-		}
-	}
 	return w
 }
 
-func toWireHandovers(rows []model.AdeHandover, label func(branchID string) string) []adewire.Handover {
+func toWireHandovers(rows []model.AdeHandover) []adewire.Handover {
 	out := make([]adewire.Handover, len(rows))
 	for i, h := range rows {
-		out[i] = toWireHandover(h, label)
+		out[i] = toWireHandover(h)
 	}
 	return out
 }
 
-// branchLabeler labels a run branch "<repo> · <branch>" from the task rows.
-func (b *TaskBoard) branchLabeler(rows []model.AdeTaskBranch) func(branchID string) string {
-	return func(id string) string {
-		for _, sb := range rows {
-			if sb.ID == id {
-				return b.repoNickOf(sb.CodeRepoID) + " · " + sb.Name
-			}
-		}
-		return ""
-	}
-}
-
-func (b *TaskBoard) applyHandovers(t *adewire.Task, bh repos.BoardHandover, branches []model.AdeTaskBranch) {
-	label := b.branchLabeler(branches)
-	t.HandoverDrafts = toWireHandovers(bh.Drafts, label)
+func (b *TaskBoard) applyHandovers(t *adewire.Task, bh repos.BoardHandover) {
+	t.HandoverDrafts = toWireHandovers(bh.Drafts)
 	t.Notes = joinNotes(bh.Notes)
 }

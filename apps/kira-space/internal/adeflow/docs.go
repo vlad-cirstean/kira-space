@@ -26,7 +26,7 @@ var rules = []rule{
 	{"sandbox-paths", "Sandbox paths are absolute or start with `~/`. They never name the root, the home folder or an ancestor of it, an agent config folder or the keychain folder."},
 	{"runtime-checks", "Whether a `status` exists and whether an `only <repo>` repo exists is checked when a task runs, not when the file loads."},
 	{"reference", "A step with `step` references a library step that exists and is valid. It takes no `kind`. `id` defaults to the `step` value."},
-	{"overrides", "On a reference, a scalar or list key replaces the library value. `params` and `settings` merge by key. `sandbox` and `results` replace whole."},
+	{"overrides", "On a reference, a scalar or list key replaces the library value. `params` merges by key. `sandbox` and `results` replace whole."},
 	{"ref-routes", "On a reference, `routes` re-points results by id and `results` replaces the list. Both together are an error."},
 	{"prompt-extra", "`prompt_extra` is only for a referenced agent step with a prompt or a referenced manual step with `session: true`."},
 }

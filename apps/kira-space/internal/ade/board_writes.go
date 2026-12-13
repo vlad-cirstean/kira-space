@@ -34,9 +34,6 @@ var ErrPlanChanged = repos.ErrPlanChanged
 // E_CONFLICT.
 var ErrWorkingChanged = errors.New("ade: working file changed")
 
-// ErrTaskNoRepo marks a work start on a task with no repo; maps to E_TASK_NO_REPO.
-var ErrTaskNoRepo = errors.New("ade: the task has no repo")
-
 func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalidInput, fmt.Sprintf(format, args...))
 }
@@ -59,7 +56,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	b.applyHandovers(&out, bh, branches)
+	b.applyHandovers(&out, bh)
 	one := []adewire.Task{out}
 	b.applyParents(one)
 	b.applyNeedsYou(one)

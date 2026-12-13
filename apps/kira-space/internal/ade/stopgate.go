@@ -98,10 +98,8 @@ func (b *TaskBoard) forwardFinish(taskID, sessionID, stepName string) {
 		return
 	}
 	vars := llmprompts.StepFinishedVars{Step: stepName, Outcome: fin.Outcome, Reason: fin.Reason}
-	if tc, err := b.loadTaskCtx(taskID); err == nil {
-		if drafts, err := b.deps.Tasks.StepDrafts(taskID, stepName); err == nil {
-			vars.Handover = draftsText(tc, drafts)
-		}
+	if drafts, err := b.deps.Tasks.StepDrafts(taskID, stepName); err == nil {
+		vars.Handover = draftText(drafts)
 	}
 	sessions, err := b.deps.Sessions.ListRunning(taskID)
 	if err != nil {

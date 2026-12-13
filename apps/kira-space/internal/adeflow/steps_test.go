@@ -73,7 +73,7 @@ func TestReference_resolve(t *testing.T) {
 	if s.ID != "implement" || s.Use != "implement" || s.Timeout != "2h" || s.Prompt != "Implement the task." || s.PromptExtra != "Also update CHANGELOG.md." {
 		t.Fatalf("%+v", s)
 	}
-	if s.Settings["claude"]["auto_compact_window"] != "300000" || len(s.AllowedTools) != 1 {
+	if len(s.AllowedTools) != 1 {
 		t.Fatalf("override replaced a list or merged wrong: %+v", s)
 	}
 	if got := s.Results[1]; got.Next != "fix" || got.Loop {

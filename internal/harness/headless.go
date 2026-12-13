@@ -46,9 +46,7 @@ type HeadlessSpec struct {
 	AddDirs         []string
 	Env             []string
 	Sandbox         *SandboxExec
-	// Stage is the step's values for this provider; nil = defaults.
-	Stage   StageValues
-	Timeout time.Duration
+	Timeout         time.Duration
 	// ContextFile is the absolute path of the app's agent context (Markdown); "" none. The provider
 	// decides how its CLI gets it.
 	ContextFile string

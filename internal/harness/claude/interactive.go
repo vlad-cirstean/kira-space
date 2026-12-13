@@ -25,9 +25,6 @@ func (p *Provider) InteractiveCommand(s harness.InteractiveSpec) harness.Launch 
 	}
 	b.WriteString(bin + flag + loginshell.Quote(s.SessionID))
 	word := func(w string) { b.WriteString(" " + loginshell.Quote(w)) }
-	for _, w := range stageArgs(s.Stage, func(w string) string { return w }) {
-		word(w)
-	}
 	if s.Model != "" {
 		word("--model")
 		word(s.Model)

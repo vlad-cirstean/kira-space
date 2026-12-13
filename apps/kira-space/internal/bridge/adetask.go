@@ -98,7 +98,6 @@ var adeTaskCatalog = []struct {
 	{ade.ErrWorkingChanged, ipcerr.CodeConflict, "backend.space.ade.workingChanged.body"},
 	{ade.ErrWorkflowChanged, ipcerr.CodeConflict, "backend.space.ade.workflowChanged.body"},
 	{ade.ErrSetupPending, ipcerr.CodePreparing, "backend.space.ade.setupPending.body"},
-	{ade.ErrTaskNoRepo, ipcerr.CodeTaskNoRepo, "backend.space.ade.taskNoRepo.body"},
 	{repos.ErrBranchOnTask, ipcerr.CodeConflict, "backend.space.ade.branchOnTask.body"},
 	{repos.ErrDraftInRepo, ipcerr.CodeConflict, "backend.space.ade.draftInRepo.body"},
 	{ade.ErrSessionRunning, ipcerr.CodeConflict, "backend.space.ade.sessionRunning.body"},
@@ -941,16 +940,6 @@ func (s *AdeTaskService) ReadLog(ctx context.Context, args adewire.ReadLogArgs) 
 	}
 	p, err := s.Engine.ReadLog(ctx, args)
 	return p, adeTaskError(err)
-}
-
-// SessionSandbox returns the sandbox a manual step session started with.
-func (s *AdeTaskService) SessionSandbox(ctx context.Context, args adewire.SessionSandboxArgs) (adewire.RunSandboxDetail, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {
-		return adewire.RunSandboxDetail{}, err
-	}
-	d, err := s.Engine.SessionSandbox(ctx, args.SessionID)
-	return d, adeTaskError(err)
 }
 
 func (s *AdeTaskService) Sessions(ctx context.Context) (adewire.SessionsResult, error) {

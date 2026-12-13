@@ -29,8 +29,6 @@ type Provider interface {
 	HeadlessLabel() string
 	ModelLabel(alias string) string
 	Models() Catalog
-	// StageSettings are the per-stage settings the provider takes; empty means none.
-	StageSettings() []StageSetting
 	Locator
 	Interactive
 	Sandboxed

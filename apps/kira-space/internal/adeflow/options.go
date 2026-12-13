@@ -73,7 +73,7 @@ var options = []option{
 	{Path: "steps[].sandbox.allow", Type: "list of text", Range: fmt.Sprintf("at most %d paths", maxSandboxPaths), Doc: "Extra paths the step may write."},
 	{Path: "steps[].sandbox.network", Type: "boolean", Default: "true", Doc: "Allow network access."},
 	{Path: "steps[].agent", Type: "text", Kinds: withSession, Enum: agentValues, Default: "the Agent setting", Doc: "Agent that runs the step's new conversations. Resumes keep the agent that started them. Manual steps: only with `session: true`."},
-	{Path: "steps[].settings", Type: "mapping", Kinds: withSession, Doc: "Agent settings for the step, by agent id then setting key. Manual steps: only with `session: true`."},
+	{Path: "steps[].settings", Type: "mapping", Kinds: withSession, Doc: "Retired: accepted in older files, ignored. Manual steps: only with `session: true`."},
 	{Path: "steps[].prompt", Type: "text", Kinds: []adewire.StepKind{adewire.KindAgent, adewire.KindManual}, RequiredOn: agentOnly, Doc: "What the agent does. On an agent step, required unless `smart_script` is set."},
 	{Path: "steps[].allowed_tools", Type: "list of text", Kinds: agentOnly, Doc: "Tools the agent may use without asking, such as `Bash(git *)` or `mcp__server__tool`. Not with `smart_script`."},
 	{Path: "steps[].db_mcp", Type: "boolean", Kinds: withSession, Default: "false", Doc: "Give the step's agent sessions the Kira Studio tools (MCP server `kira-studio-session`), for that session only. Works with the Studio MCP server off in Settings. Not with `smart_script`. Manual steps: only with `session: true`."},

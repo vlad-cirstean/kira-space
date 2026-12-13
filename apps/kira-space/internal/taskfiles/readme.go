@@ -36,9 +36,7 @@ type ReadmeChild struct {
 type ReadmeInput struct {
 	TaskID, Title string
 	// Step is the current step id naming the draft file; "" prints the <step> placeholder.
-	Step string
-	// Targets are the draft slugs of Step when it runs on several branches; nil otherwise.
-	Targets  []string
+	Step     string
 	Proofs   []ReadmeProof
 	Children []ReadmeChild
 }
@@ -68,7 +66,7 @@ func Readme(in ReadmeInput) string {
 		fmt.Sprintf("# Task %s: %s", oneLine(in.TaskID, maxReadmeTitle), oneLine(in.Title, maxReadmeTitle)),
 		"Kira applies your edits on save; read state.yaml fileErrors after each edit.",
 		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, runs, children). State changes: call state.",
-		fmt.Sprintf("Write: %s proofs/<slug>/proof.md (format below).", draftLine(oneLine(step, 80), in.Targets)),
+		fmt.Sprintf("Write: %s proofs/<slug>/proof.md (format below).", draftLine(oneLine(step, 80))),
 		"links.yaml: add every PR, issue, deployment or doc you create or use, one line each: - {kind: changeRequest, title: Fix login, url: https://...}.",
 		"Another agent's notes, handovers, proofs and links: editing an older one or deleting any waits for the user's approval; Kira asks.",
 		"Write a proof for any checkable result before finishing.",
@@ -80,12 +78,9 @@ func Readme(in ReadmeInput) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-// draftLine is the README's draft entry: one file per branch when the step runs on several.
-func draftLine(step string, targets []string) string {
-	if len(targets) == 0 {
-		return fmt.Sprintf("handovers/draft-%s.md (your stage's handover, Markdown, <=16 KiB).", step)
-	}
-	return fmt.Sprintf("handovers/draft-%s.<%s>.md (your branch's handover, Markdown, <=16 KiB).", step, strings.Join(targets, "|"))
+// draftLine is the README's draft entry.
+func draftLine(step string) string {
+	return fmt.Sprintf("handovers/draft-%s.md (your stage's handover, Markdown, <=16 KiB).", step)
 }
 
 func proofLines(proofs []ReadmeProof) []string {

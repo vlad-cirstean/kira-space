@@ -140,8 +140,6 @@ type WorkflowStep struct {
 	Review *ReviewStepConfig `json:"review"`
 	// Sandbox is what the step may do on the machine; always set, default off.
 	Sandbox StepSandbox `json:"sandbox"`
-	// Settings are stage settings per agent provider id; empty means provider defaults.
-	Settings map[string]map[string]string `json:"settings"`
 	// Agent is the provider id for the step's new conversations; "" uses the Agent setting.
 	Agent string `json:"agent"`
 	// Use is the library step id ("" = inline); other fields hold the effective, overridden value.
@@ -367,29 +365,6 @@ type Pair struct {
 	CheckFailed bool `json:"checkFailed,omitempty"`
 }
 
-// SandboxDenial is one operation the sandbox blocked.
-type SandboxDenial struct {
-	At      int64  `json:"at"`
-	Op      string `json:"op"`
-	Target  string `json:"target"`
-	Process string `json:"process"`
-}
-
-// RunSandboxDetail is what the sandbox popover and profile dialog show for a run.
-type RunSandboxDetail struct {
-	Access   string   `json:"access"`
-	Enforced bool     `json:"enforced"`
-	Reason   string   `json:"reason"`
-	Write    []string `json:"write"`
-	Read     []string `json:"read"`
-	Allow    []string `json:"allow"`
-	Network  bool     `json:"network"`
-	Profile  string   `json:"profile"`
-	// Denials are the first distinct denials; DenialCount counts every one.
-	Denials     []SandboxDenial `json:"denials"`
-	DenialCount int             `json:"denialCount"`
-}
-
 // Review phases of RunReview.Phase.
 const (
 	ReviewPhaseWaiting = "waiting"
@@ -506,10 +481,6 @@ type Handover struct {
 	// brief).
 	FromTaskID    string `json:"fromTaskId,omitempty"`
 	FromTaskTitle string `json:"fromTaskTitle,omitempty"`
-	// TargetBranchID and TargetLabel ("repo · branch") name the run branch of an open draft when
-	// the step runs on several.
-	TargetBranchID string `json:"targetBranchId,omitempty"`
-	TargetLabel    string `json:"targetLabel,omitempty"`
 }
 
 type HandoversResult struct {
@@ -1424,10 +1395,6 @@ type CloseSessionArgs struct {
 }
 
 type MarkSessionSeenArgs struct {
-	SessionID string `json:"sessionId"`
-}
-
-type SessionSandboxArgs struct {
 	SessionID string `json:"sessionId"`
 }
 

@@ -194,7 +194,7 @@ func (v *validator) workflow(root *yaml.Node) adewire.Workflow {
 }
 
 func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (adewire.WorkflowStep, *resultNodes) {
-	step := adewire.WorkflowStep{Results: []adewire.StepResult{}, AllowedTools: make([]string, 0), Params: map[string][]string{}, Sandbox: adewire.DefaultSandbox(), Settings: map[string]map[string]string{}}
+	step := adewire.WorkflowStep{Results: []adewire.StepResult{}, AllowedTools: make([]string, 0), Params: map[string][]string{}, Sandbox: adewire.DefaultSandbox()}
 	sm := v.fields(sn, sp, stepOrder...)
 	if v.err == nil && v.library {
 		v.libraryKeys(sm, sp)
@@ -269,7 +269,7 @@ func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[strin
 
 func (v *validator) stepExtras(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string) {
 	if n, has := sm["settings"]; has && v.err == nil {
-		step.Settings = v.settings(n, sp)
+		v.legacySettings(n, sp)
 	}
 	if step.Kind != adewire.KindScript && step.SmartScript == "" {
 		step.DbMcp = true // absent db_mcp means on
@@ -358,7 +358,7 @@ func (v *validator) manualStep(step *adewire.WorkflowStep, sm map[string]*yaml.N
 	}
 	if n, has := sm["settings"]; has && v.err == nil {
 		if step.Session {
-			step.Settings = v.settings(n, sp)
+			v.legacySettings(n, sp)
 		} else {
 			v.fail(n, sp, "settings is not allowed on %s steps without a session", step.Kind)
 		}
@@ -498,67 +498,11 @@ func (v *validator) sandbox(n *yaml.Node, sp string) adewire.StepSandbox {
 	return sb
 }
 
-var stageCatalog = providers.StageCatalog()
-
-func (v *validator) settings(n *yaml.Node, sp string) map[string]map[string]string {
-	out := map[string]map[string]string{}
+// legacySettings accepts the retired `settings:` block of older files and ignores it.
+func (v *validator) legacySettings(n *yaml.Node, sp string) {
 	if n.Kind != yaml.MappingNode {
 		v.fail(n, sp, "settings must be a mapping")
-		return out
 	}
-	ids := make([]string, len(stageCatalog))
-	for i, set := range stageCatalog {
-		ids[i] = set.ID
-	}
-	if k := unknownKey(n, ids); k != nil {
-		v.fail(k, sp, "settings: unknown agent %q (known: %s)", k.Value, strings.Join(ids, ", "))
-		return out
-	}
-	agents := v.fields(n, sp, ids...)
-	if v.err != nil {
-		return out
-	}
-	for _, set := range stageCatalog {
-		an, has := agents[set.ID]
-		if !has {
-			continue
-		}
-		if an.Kind != yaml.MappingNode {
-			v.fail(an, sp, "settings.%s must be a mapping", set.ID)
-			return out
-		}
-		keys := make([]string, len(set.Settings))
-		for i, s := range set.Settings {
-			keys[i] = s.Key
-		}
-		if k := unknownKey(an, keys); k != nil {
-			v.fail(k, sp, "settings.%s: unknown setting %q", set.ID, k.Value)
-			return out
-		}
-		vals := v.fields(an, sp, keys...)
-		if v.err != nil {
-			return out
-		}
-		for _, s := range set.Settings {
-			vn, has := vals[s.Key]
-			if !has {
-				continue
-			}
-			val, ok := "", false
-			if vn.Kind == yaml.ScalarNode {
-				val, ok = s.Parse(vn.Value)
-			}
-			if !ok {
-				v.fail(vn, sp, "settings.%s.%s must be a whole number from %d to %d", set.ID, s.Key, s.Min, s.Max)
-				return out
-			}
-			if out[set.ID] == nil {
-				out[set.ID] = map[string]string{}
-			}
-			out[set.ID][s.Key] = val
-		}
-	}
-	return out
 }
 
 func unknownKey(n *yaml.Node, allowed []string) *yaml.Node {

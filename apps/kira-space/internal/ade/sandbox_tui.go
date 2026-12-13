@@ -298,34 +298,6 @@ func (b *TaskBoard) badgeSessions(out []adewire.Session) {
 	}
 }
 
-func (b *TaskBoard) SessionSandbox(_ context.Context, sessionID string) (adewire.RunSandboxDetail, error) {
-	if b.deps.SessionSandbox == nil {
-		return adewire.RunSandboxDetail{}, invalid("session %s has no sandbox", sessionID)
-	}
-	row, err := b.deps.SessionSandbox.Get(sessionID)
-	if err != nil {
-		return adewire.RunSandboxDetail{}, err
-	}
-	if row == nil {
-		return adewire.RunSandboxDetail{}, invalid("session %s has no sandbox", sessionID)
-	}
-	reason := ""
-	if row.Reason != "" {
-		rec, err := b.deps.Sessions.Get(sessionID)
-		if err != nil {
-			return adewire.RunSandboxDetail{}, err
-		}
-		provider := b.deps.Agent.Active()
-		if rec != nil {
-			if p, err := b.deps.Agent.For(rec.Provider); err == nil {
-				provider = p
-			}
-		}
-		reason = agentsandbox.NotEnforcedText(provider)
-	}
-	return sandboxDetail(row.Access, row.Enforced, reason, row.Profile, row.PolicyJSON, row.DenialsJSON, row.DenialCount), nil
-}
-
 // sandboxTUI confines a manual session launch when its plan asks; a resume that now runs unconfined
 // drops its old row.
 func (b *TaskBoard) sandboxTUI(ctx context.Context, pa *PrepareArgs, recordID string, agent harness.Provider, plan *tuiSandboxPlan, app *harness.AppConfig, mcpConfig string) (*sandboxRun, error) {

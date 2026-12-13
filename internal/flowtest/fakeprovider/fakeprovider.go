@@ -23,7 +23,6 @@ const ID = "fake"
 
 type HeadlessCall struct {
 	Model, Prompt, SessionID, Resume string
-	Stage                            harness.StageValues
 	Context                          []byte
 	// App is the bytes of the app settings file the run was given and AppEnv its env; nil when
 	// none.
@@ -82,9 +81,6 @@ func (p *Provider) HeadlessLabel() string { return fakeagent.Persona + " headles
 
 func (p *Provider) ModelLabel(alias string) string { return alias }
 
-// StageSettings: the fake takes none, so a step's values always fall to provider defaults.
-func (p *Provider) StageSettings() []harness.StageSetting { return nil }
-
 func (p *Provider) Models() harness.Catalog {
 	return harness.Catalog{Aliases: []string{"fast", "deep"}, Default: "fast"}
 }
@@ -103,7 +99,7 @@ func (p *Provider) RunHeadless(_ context.Context, s harness.HeadlessSpec, h harn
 	if s.ContextFile != "" {
 		ctxBytes, _ = os.ReadFile(s.ContextFile)
 	}
-	call := HeadlessCall{Model: s.Model, Prompt: s.Prompt, SessionID: s.SessionID, Resume: s.Resume, Stage: s.Stage, Context: ctxBytes,
+	call := HeadlessCall{Model: s.Model, Prompt: s.Prompt, SessionID: s.SessionID, Resume: s.Resume, Context: ctxBytes,
 		Hermetic: s.Hermetic, Isolated: s.Isolated, MCPConfigs: s.MCPConfigs, UserMCP: s.UserMCP}
 	if s.App != nil {
 		call.App, _ = os.ReadFile(s.App.Files["config"])

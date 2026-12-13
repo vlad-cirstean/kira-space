@@ -19,15 +19,10 @@ func TestScriptSessionShapes(t *testing.T) {
 	}
 }
 
-func TestScriptStageSettings(t *testing.T) {
+func TestScriptContextFile(t *testing.T) {
 	s := harness.HeadlessSpec{Bin: "claude", SessionID: "s-1", Config: harness.ConfigUser, AddDirs: []string{"/d"}, AllowedTools: []string{"Write"},
-		Stage: harness.StageValues{SettingAutoCompactWindow: "200000"}}
-	want := "exec claude -p --output-format stream-json --verbose --session-id 's-1' --autocompact '200000' --setting-sources 'user' --add-dir '/d' --allowedTools 'Write'"
-	if got := Script(s); got != want {
-		t.Fatalf("got  %s\nwant %s", got, want)
-	}
-	s.ContextFile = "/h/ctx/AGENTS.md"
-	want = "exec claude -p --output-format stream-json --verbose --session-id 's-1' --autocompact '200000' --append-system-prompt-file '/h/ctx/AGENTS.md' --setting-sources 'user' --add-dir '/d' --allowedTools 'Write'"
+		ContextFile: "/h/ctx/AGENTS.md"}
+	want := "exec claude -p --output-format stream-json --verbose --session-id 's-1' --append-system-prompt-file '/h/ctx/AGENTS.md' --setting-sources 'user' --add-dir '/d' --allowedTools 'Write'"
 	if got := Script(s); got != want {
 		t.Fatalf("context:\n got %s\nwant %s", got, want)
 	}

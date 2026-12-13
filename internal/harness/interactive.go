@@ -30,7 +30,6 @@ type InteractiveSpec struct {
 	// as a flag or env.
 	MCPConfig    string
 	AllowedTools []string
-	Stage        StageValues
 	// ContextFile is the absolute path of the app's agent context (Markdown) for this launch; "" =
 	// none.
 	ContextFile string

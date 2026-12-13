@@ -625,7 +625,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	tasks := make([]adewire.Task, 0, len(d.tasks))
 	for _, t := range d.tasks {
 		wt := b.toWireTask(t, branchByTask[t.ID])
-		b.applyHandovers(&wt, d.handovers[t.ID], d.branches)
+		b.applyHandovers(&wt, d.handovers[t.ID])
 		tasks = append(tasks, wt)
 	}
 	b.applyParents(tasks)

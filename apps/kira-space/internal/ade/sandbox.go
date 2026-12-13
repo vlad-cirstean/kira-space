@@ -235,22 +235,3 @@ func badgeFrom(access string, enforced bool, denialCount int, denialsJSON string
 	}
 	return badge
 }
-
-func sandboxDetail(access string, enforced bool, reason, profile, policyJSON, denialsJSON string, denialCount int) adewire.RunSandboxDetail {
-	out := adewire.RunSandboxDetail{
-		Access: access, Enforced: enforced, Reason: reason, Profile: profile, DenialCount: denialCount,
-		Write: []string{}, Read: []string{}, Allow: []string{}, Denials: []adewire.SandboxDenial{},
-	}
-	var pol agentsandbox.Policy
-	if err := json.Unmarshal([]byte(policyJSON), &pol); err == nil {
-		out.Write, out.Read, out.Allow = nonNil(pol.Write), nonNil(pol.Read), nonNil(pol.Allow)
-		out.Network = pol.Network
-	}
-	var list []agentsandbox.Denial
-	if err := json.Unmarshal([]byte(denialsJSON), &list); err == nil {
-		for _, d := range list {
-			out.Denials = append(out.Denials, adewire.SandboxDenial{At: d.At.UnixMilli(), Op: d.Op, Target: d.Target, Process: d.Process})
-		}
-	}
-	return out
-}
