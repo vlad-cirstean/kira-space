@@ -21,7 +21,8 @@ export interface TimelineBranch {
   addedAt: number;
 }
 
-/** Task events, branches and artifacts as chain events. Detected artifacts have no real time.
+/** Task events, branches and artifacts as chain events; `branches` is empty while Show all is off.
+ * Detected artifacts have no real time.
  * Unsorted; `taskChain` orders them. */
 export function timelineEvents(
   task: Task,

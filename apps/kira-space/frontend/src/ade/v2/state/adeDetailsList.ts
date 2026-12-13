@@ -2,10 +2,13 @@ import { usePersistedState } from '@workbench/behaviour/persisted';
 import { defineStore } from 'pinia';
 import { reactive } from 'vue';
 
-// How the Details list renders. Preferences are per device; which long entries are expanded stays
+// How the Activity list renders. Preferences are per device; which long entries are expanded stays
 // in memory only.
 export const useAdeDetailsListStore = defineStore('adeDetailsList', () => {
   const showTimeline = usePersistedState('kira.ade.details.timeline', false);
+
+  // Branch additions are noise next to notes and proof; Show all brings them back.
+  const showAllEvents = usePersistedState('kira.ade.details.showAll', false);
 
   const showDbAudit = usePersistedState('kira.ade.details.dbAudit', true);
 
@@ -17,7 +20,11 @@ export const useAdeDetailsListStore = defineStore('adeDetailsList', () => {
     showTimeline.value = on;
   }
 
-  // Survives the Details tab remounting, so kept scroll lands on the same layout.
+  function setShowAllEvents(on: boolean): void {
+    showAllEvents.value = on;
+  }
+
+  // Survives the Activity tab remounting, so kept scroll lands on the same layout.
   const expanded = reactive(new Set<string>());
 
   function isExpanded(key: string): boolean {
@@ -32,6 +39,8 @@ export const useAdeDetailsListStore = defineStore('adeDetailsList', () => {
   return {
     showTimeline,
     setShowTimeline,
+    showAllEvents,
+    setShowAllEvents,
     showDbAudit,
     setShowDbAudit,
     expanded,

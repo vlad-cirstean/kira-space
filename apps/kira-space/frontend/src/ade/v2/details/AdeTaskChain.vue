@@ -32,7 +32,8 @@ import { taskChain } from './taskChain';
 import { type TimelineBranch, timelineEvents, updateEvents } from './taskTimeline';
 
 // Task chain, newest first: notes, stage handovers, proof sessions, unseen tracked updates; the
-// Timeline and Studio toggles add task events and agent DB actions.
+// Timeline and Studio toggles add task events and agent DB actions; branch additions only with
+// Show all.
 const props = withDefaults(
   defineProps<{
     task: Task;
@@ -79,7 +80,7 @@ const entries = computed(() =>
     events: list.showTimeline
       ? timelineEvents(
           props.task,
-          props.branches,
+          list.showAllEvents ? props.branches : [],
           artifacts.data.value?.artifacts ?? [],
           timeline.data.value?.events ?? [],
         )
@@ -121,6 +122,16 @@ const editing = ref<string | null>(null);
           {{ t('common.timeline.label') }}
         </Toggle>
       </TextTooltip>
+      <Toggle
+        v-if="list.showTimeline && branches.length > 0"
+        :model-value="list.showAllEvents"
+        size="kira"
+        data-testid="ade-details-showall-toggle"
+        @update:model-value="list.setShowAllEvents"
+      >
+        <CodiconIcon name="eye" :size="13" />
+        {{ t('common.action.showAll.label') }}
+      </Toggle>
       <TextTooltip v-if="auditCount > 0" :text="t('space.ade.details.dbAudit.toggle.tooltip')"
         ><Toggle
           :model-value="list.showDbAudit"
