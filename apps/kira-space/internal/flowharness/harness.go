@@ -72,6 +72,7 @@ type options struct {
 	scheduleTimeout time.Duration
 	clock           scriptruns.Clock
 	mobileNow       func() time.Time
+	taskNow         func() time.Time
 	noGh            bool
 	fakeDocker      bool
 	azure           *azure.Options
@@ -147,6 +148,9 @@ func WithUpdateChecker(c *appupdate.Checker) Opt { return func(o *options) { o.u
 
 // WithMobileClock drives the phone server's pairing windows, device expiry and rate limits.
 func WithMobileClock(now func() time.Time) Opt { return func(o *options) { o.mobileNow = now } }
+
+// WithTaskClock drives the task board's clock: restart windows and event times.
+func WithTaskClock(now func() time.Time) Opt { return func(o *options) { o.taskNow = now } }
 
 func WithClock(c scriptruns.Clock) Opt { return func(o *options) { o.clock = c } }
 
@@ -459,7 +463,7 @@ func (a *App) build() {
 		McpInstaller: a.McpInstaller, WindowFocus: focus, DockerExtra: a.opts.dockerExtra,
 		UserEnv:   loginshell.NewUserEnv(loginshell.UserEnvOptions{Probe: a.opts.loginShell}),
 		Providers: registry,
-		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, TaskRequestWait: a.opts.taskWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobileNow: a.opts.mobileNow, ChangeRequestSync: a.opts.crSync,
+		GitHosts:  githostproviders.New(ghOptions, append([]githost.Provider{azure.New(az)}, a.opts.gitHosts...)...), TrackerGrace: a.opts.trackerGrace, SessionRestoreWindow: a.opts.restoreWindow, TaskRequestWait: a.opts.taskWait, SmartTimeout: a.opts.smartTimeout, Sandbox: a.opts.sandbox, ScheduleTimeout: a.opts.scheduleTimeout, Clock: a.opts.clock, MobileNow: a.opts.mobileNow, TaskNow: a.opts.taskNow, ChangeRequestSync: a.opts.crSync,
 		// Disabled: only Refresh observes tracked items.
 		TrackedUpdates: ade.UpdatesConfig{Disabled: true},
 		Repos:          r, DB: db, Emitter: a.Events, Browser: a.Browser, FileOpener: a.FileOpener, TaskRevealer: a.FileOpener, Editor: a.Editor, ImageClipboard: a.ImageClipboard, Dialogs: a.Dialogs,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeclock"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -125,6 +127,54 @@ func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	}
 	f.app.Contract(t, krScenario, "Timeline#restarts", f.timeline(t), krMask)
 	f.app.Contract(t, krScenario, "Board#gaveUp", taskByID(t, f.app, f.task.ID), krMask)
+}
+
+// Crashes spaced past the restart window never trip the 3-in-a-window cap, so the since-start cap
+// of 6 ends them.
+func TestOrchestratorRestartCapSinceStart(t *testing.T) {
+	const maxRestarts = 6
+	const crashes = maxRestarts + 1
+	dir := t.TempDir()
+	holds := make([]string, crashes)
+	actions := make([]fakeagent.Action, crashes)
+	for i := range holds {
+		holds[i] = filepath.Join(dir, "hold"+strconv.Itoa(i))
+		actions[i] = crashAgent(holds[i])
+	}
+	clk := fakeclock.New(time.Now())
+	f := newSupFixture(t, actions, flowharness.WithTaskClock(clk.Now))
+	f.start(t)
+	for i, hold := range holds {
+		clk.Advance(31 * time.Minute)
+		if err := os.WriteFile(hold, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if i < crashes-1 {
+			testx.WaitUntil(t, 60*time.Second, func() bool { return len(f.restarts(t)) == i+1 && f.openedCount() == i+1 })
+		}
+	}
+	testx.WaitUntil(t, 60*time.Second, func() bool { return taskByID(t, f.app, f.task.ID).NeedsYou })
+	evs := f.restarts(t)
+	if len(evs) != maxRestarts {
+		t.Fatalf("restart events = %d, want %d", len(evs), maxRestarts)
+	}
+	for i, e := range evs {
+		if e.Attempt != 1 {
+			t.Fatalf("restart %d attempt = %d, want 1", i, e.Attempt)
+		}
+	}
+	if n := f.openedCount(); n != maxRestarts {
+		t.Fatalf("window opened %d restarts, want %d", n, maxRestarts)
+	}
+	var last adewire.TimelineEvent
+	for _, e := range f.timeline(t).Events {
+		if e.Kind == adewire.EventMessage {
+			last = e
+		}
+	}
+	if last.To != "user" || last.Actor.Role != "kira" {
+		t.Fatalf("last message = %+v, want Kira to the user", last)
+	}
 }
 
 // Take over after the give-up starts a fresh restart budget: the next crash restarts again.
