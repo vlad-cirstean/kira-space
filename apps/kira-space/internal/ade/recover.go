@@ -51,7 +51,7 @@ func (b *TaskBoard) Recover(keep ...string) error {
 	}
 	b.notifySessions()
 	b.notifyBoard()
-	b.startAdopted()
+	b.startAdoptedSetups()
 	return nil
 }
 

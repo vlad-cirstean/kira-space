@@ -35,7 +35,7 @@ func (r refReason) Error() string { return string(r) }
 func refFail(format string, a ...any) error { return refReason(fmt.Sprintf(format, a...)) }
 
 // resolveScriptRef finds the one script of use.kind named name and resolves its params, env and
-// folder as a workflow step does.
+// folder for a repo file's reference.
 func (b *TaskBoard) resolveScriptRef(all []scripts.CustomScript, use scriptUse, name string, given map[string][]string, vars map[string]string, adeDir string) (*resolvedScript, error) {
 	if b.deps.CustomScripts == nil {
 		return nil, refFail("scripts are not available")
@@ -146,8 +146,8 @@ func (b *TaskBoard) listScripts() ([]scripts.CustomScript, error) {
 	return b.deps.CustomScripts.List()
 }
 
-// secretParams is the step's param values with saved secrets filled from the sealed value; a
-// workflow file never carries a secret.
+// secretParams is the given param values with saved secrets filled from the sealed value; the repo
+// file that gave them (named by file) never carries a secret.
 func (b *TaskBoard) secretParams(script scripts.CustomScript, given map[string][]string, file string) (map[string][]string, error) {
 	out := make(map[string][]string, len(given))
 	maps.Copy(out, given)

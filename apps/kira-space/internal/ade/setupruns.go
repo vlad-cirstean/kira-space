@@ -98,9 +98,6 @@ func (b *TaskBoard) ReattachRuns(ctx context.Context) {
 	}
 }
 
-// startAdopted follows each adopted prepare script in the background; Close waits for them.
-func (b *TaskBoard) startAdopted() { b.startAdoptedSetups() }
-
 // setupRunner runs a Local task's prepare script as a runner session so it survives an update:
 // its secret mask is sealed first, since the next process cannot rebuild it. ok is false for the
 // in-process runner: the test seam, no runner, no sealing key or a runner that does not answer.
@@ -158,7 +155,7 @@ func (b *TaskBoard) AdoptedSetupMasks() []string {
 	return out
 }
 
-// startAdoptedSetups follows each adopted prepare script in the background.
+// startAdoptedSetups follows each adopted prepare script in the background; Close waits for them.
 func (b *TaskBoard) startAdoptedSetups() {
 	for _, as := range b.adopted.takeSetups() {
 		sctx, endSetup, ok := b.claimSetup(as.branch.ID)
