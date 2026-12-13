@@ -8,6 +8,3 @@ export const ADE_ROW_TIME =
   'flex h-row w-24 shrink-0 items-center text-kira-sm font-normal text-muted-foreground';
 export const ADE_ROW_BODY = 'flex min-h-row min-w-0 flex-1 items-center gap-1.5';
 export const ADE_ROW_ACTIONS = 'flex h-row shrink-0 items-center gap-1';
-export const ADE_ROW_GLYPH =
-  'box-border flex size-4 items-center justify-center rounded-kira-sm text-kira-sm font-medium';
-export const ADE_ROW_STATUS = 'shrink-0 whitespace-nowrap text-kira-sm';

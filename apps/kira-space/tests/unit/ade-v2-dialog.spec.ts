@@ -8,7 +8,6 @@ import {
   mergeSpec,
   mergeVars,
   rebaseSpec,
-  sessionSpec,
   startSpec,
   templateFor,
 } from '../../frontend/src/ade/v2/dialog/compose';
@@ -39,17 +38,11 @@ function ctxWith(sessions: Session[], repoName?: (id: string) => string): Dialog
       root: repos.find((r) => r.codeRepoId === id)?.path ?? '',
     }),
     taskTitle: (id) => board.tasks.find((t) => t.id === id)?.title || 'Usage-based billing',
-    openStep: () => 'Metering endpoints',
-    currentStep: () => null,
-    handoverInto: () => null,
     spaceNote: SPACE_NOTE,
-    handoverLine: HANDOVER_LINE,
   };
 }
 
 const SPACE_NOTE = 'Kira tool: state.';
-const HANDOVER_LINE =
-  'When this stage is done, write your handover to its draft file in the task folder. Then call state with action step.finish and args status "done".';
 
 const ctx = ctxWith(loadFixture<SessionsResult>('sessions').sessions);
 const STATE = {
@@ -99,7 +92,7 @@ describe('merge prompt', () => {
   });
 });
 
-describe('busy and headless blocks', () => {
+describe('busy blocks', () => {
   const tui = (over: Partial<Session>): Session => ({
     id: 'aaaa1111',
     agentSessionId: 'c',
@@ -137,22 +130,6 @@ describe('busy and headless blocks', () => {
 
   test('an idle or input session does not block', () => {
     const c = ctxWith([tui({ activity: 'input' }), tui({ id: 'bbbb', activity: 'idle' })]);
-    expect(composeDialog(c, rbSpec(c, 'b_bill'), STATE).blocked).toBe(false);
-  });
-
-  test('a running headless run blocks with no override', () => {
-    const c = ctxWith([
-      tui({ mode: 'headless', terminalId: '', runId: 'r1', activity: 'working' }),
-    ]);
-    const v = composeDialog(c, rbSpec(c, 'b_bill'), { ...STATE, override: true });
-    expect(v.blocked).toBe(true);
-    expect(v.headless).toBe(
-      'A background run is active on feat/billing-dashboard. Stop it on the sessions tab, or wait.',
-    );
-  });
-
-  test('a stopped headless run does not block', () => {
-    const c = ctxWith([tui({ mode: 'headless', state: 'stopped', terminalId: '' })]);
     expect(composeDialog(c, rbSpec(c, 'b_bill'), STATE).blocked).toBe(false);
   });
 });
@@ -239,63 +216,14 @@ describe('archive', () => {
   });
 });
 
-describe('session and start mirror the server defaults', () => {
-  const manual = {
-    name: 'Spec',
-    prompt: 'Ask me questions until the spec is clear about {task} in {repo}.',
-  };
-
-  test('session: title line, Jira, writable and read-only repos, notes, substituted prompt', () => {
-    const t = board.tasks.find((x) => x.id === 'T_bill');
-    if (!t) throw new Error('fixture');
-    const g = buildBranchGraph({
-      ...board,
-      tasks: board.tasks.map((x) =>
-        x.id === 'T_bill'
-          ? {
-              ...x,
-              notes: 'Reuse line items.',
-              jira: {
-                key: 'PAY-102',
-                url: 'https://j/PAY-102',
-                face: { host: 'j', hostKind: 'web', primary: 'PAY-102', mono: true, secondary: '' },
-              },
-            }
-          : x,
-      ),
-    });
-    const c = { ...ctx, graph: g, currentStep: () => manual };
-    const text = templateFor(c, sessionSpec(c, 'T_bill'), STATE);
-    expect(text.split('\n')).toEqual([
-      'Spec: Usage-based billing',
-      '- Jira: PAY-102 https://j/PAY-102',
-      '- Repo: api · Branch: feat/usage-metering · Worktree: ~/kira-space-wts/api/usage-metering',
-      '- Repo: web-app · Branch: feat/usage-billing · Worktree: ~/kira-space-wts/web-app/usage-billing',
-      '- Repo: web-app · Branch: feat/billing-dashboard · Worktree: ~/kira-space-wts/web-app/billing-dashboard',
-      '- Notes: Reuse line items.',
-      'Ask me questions until the spec is clear about Usage-based billing in api, web-app, web-app.',
-      SPACE_NOTE,
-      HANDOVER_LINE,
-    ]);
-    expect(sessionSpec(c, 'T_bill').title).toBe('Spec · interactive Claude Code');
-  });
-
-  test('session: a branch not created yet is a read-only repo line', () => {
-    const text = templateFor({ ...ctx, currentStep: () => null }, sessionSpec(ctx, 'T_csv'), STATE);
-    expect(text).toContain(
-      '- Repo: api (read only, in ~/code/acme/acme-platform-core-api-service)',
-    );
-  });
-
-  test('start: task, Jira, repo line, open step', () => {
+describe('start mirrors the server default', () => {
+  test('start: task, Jira, repo line, space note', () => {
     const text = templateFor(ctx, startSpec('b_meter'), STATE);
     expect(text.split('\n')).toEqual([
       'Task: Usage-based billing',
       '- Jira: PAY-102 https://acme.atlassian.net/browse/PAY-102',
       '- Repo: api · Branch: feat/usage-metering · Worktree: ~/kira-space-wts/api/usage-metering',
-      'Step: Metering endpoints',
       SPACE_NOTE,
-      HANDOVER_LINE,
     ]);
   });
 });

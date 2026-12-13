@@ -1,10 +1,6 @@
 import type { Shelf, Task } from '@ade/wire';
 import { postJson } from './http';
 
-export interface LaunchResult {
-  sessionId: string;
-}
-
 export const adeWriter = {
   captureTask: (title: string, key: string) =>
     postJson<Task>('/api/ade/later/items', { title }, { idempotencyKey: key }),
@@ -24,24 +20,6 @@ export const adeWriter = {
     postJson<{ taskId: string; done: boolean }>(
       '/api/ade/tasks/done',
       { taskId, done },
-      { idempotencyKey: key },
-    ),
-  setTaskStep: (taskId: string, fromStepId: string, stepId: string, key: string, notes?: string) =>
-    postJson<{ taskId: string; stepId: string }>(
-      '/api/ade/tasks/step',
-      { taskId, fromStepId, stepId, ...(notes === undefined ? {} : { notes }) },
-      { idempotencyKey: key },
-    ),
-  startRun: (taskId: string, fromStepId: string, key: string) =>
-    postJson<{ runIds: string[] }>(
-      '/api/ade/tasks/run',
-      { taskId, fromStepId },
-      { idempotencyKey: key },
-    ),
-  launchStep: (taskId: string, fromStepId: string, key: string) =>
-    postJson<LaunchResult>(
-      '/api/ade/tasks/launch',
-      { taskId, fromStepId },
       { idempotencyKey: key },
     ),
   sendReply: (sessionId: string, message: string, key: string) =>

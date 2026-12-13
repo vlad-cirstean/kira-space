@@ -48,7 +48,7 @@ const nameTone = (s: TimelineStep): string => {
 
 <template>
   <div :class="depth === 0 ? '@container flex min-w-0 flex-col gap-1' : 'contents'">
-    <SectionHeading v-if="depth === 0" flush :label="t('space.ade.workflows.tabs.steps.label')">
+    <SectionHeading v-if="depth === 0" flush :label="t('space.ade.timeline.steps.label')">
       <template v-if="(total && total.total > 0) || $slots.actions">
         <template v-if="total && total.total > 0">
           <span class="text-kira-sm tabular-nums" data-testid="ade-step-rail-total">{{
@@ -66,7 +66,7 @@ const nameTone = (s: TimelineStep): string => {
           ? 'flex flex-col'
           : 'grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1'
       "
-      :aria-label="t('space.ade.workflows.tabs.steps.label')"
+      :aria-label="t('space.ade.timeline.steps.label')"
       :data-testid="depth === 0 ? 'ade-step-rail' : 'ade-step-rail-sub'"
     >
       <li

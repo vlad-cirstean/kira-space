@@ -11,7 +11,6 @@ import {
 } from '@theme/components/ui/dropdown-menu';
 import { t } from '@theme/i18n';
 import { plainText } from '@theme/varText';
-import { formatPercent } from '@workbench/behaviour/format';
 import MenuItems from '@workbench/components/MenuItems.vue';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import type { MenuItem } from '@workbench/state/contextMenu';
@@ -25,7 +24,6 @@ import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
 import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
 import { useReviewCode } from '../review/useReviewCode';
-import AdeTaskActionButton from '../run/AdeTaskActionButton.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeUpdatesPopover from '../updates/AdeUpdatesPopover.vue';
@@ -34,9 +32,7 @@ import AdeAttention from './AdeAttention.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
-import AdeProgressTip from './AdeProgressTip.vue';
 import AdeStatusEdit from './AdeStatusEdit.vue';
-import AdeStepMenu from './AdeStepMenu.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import AdeTaskAddMenu from './AdeTaskAddMenu.vue';
 import AdeTaskChildren from './AdeTaskChildren.vue';
@@ -49,12 +45,10 @@ import {
   GROUND_HEAD,
   GROUND_HEAD_SELECTED,
   HOVER_OVERLAY,
-  TASK_ACTION_CELL,
   TASK_EDGE,
   TASK_EDGE_SELECTED,
   TASK_LEAD,
   TASK_STATUS_CELL,
-  TASK_STEP_CELL,
   TASK_TIME_CELL,
 } from './taskGrid';
 import { type BranchRowModel, type CardModel, usePlanModel } from './usePlanModel';
@@ -110,13 +104,6 @@ const draftRepoIds = computed(() =>
 );
 const selected = computed(() => ui.selectedTaskId === props.card.task.id);
 const headSelected = computed(() => selected.value && ui.selectedBranchId === null);
-const p = computed(() => props.card.progress);
-const segClass = (state: string): string => {
-  if (state === 'done') return 'bg-muted-foreground';
-  if (state === 'todo') return 'bg-border';
-  if (state === 'skipped') return 'bg-field';
-  return p.value.bad ? 'bg-tone-red-solid' : 'bg-fg';
-};
 const boxClass = computed(() => {
   return ['bg-chrome cursor-grab', selected.value ? TASK_EDGE_SELECTED : TASK_EDGE, GROUND_CARD];
 });
@@ -224,44 +211,9 @@ const boxClass = computed(() => {
                 </TooltipIconButton>
               </span>
             </span>
-            <span :class="TASK_ACTION_CELL"><AdeTaskActionButton :card="card" icon /></span>
           </div>
           <div class="flex h-4.5 min-w-0 items-center gap-1.5">
             <span :class="TASK_STATUS_CELL"><AdeStatusEdit :card="card" /></span>
-            <span :class="TASK_STEP_CELL"
-              ><template v-if="p.hasWorkflow && !card.parked">
-                <AdeProgressTip :card="card">
-                  <span
-                    role="img"
-                    class="inline-flex w-8 shrink-0 items-center gap-0.5 @lg:w-10"
-                    :aria-label="
-                      t('common.dotPair.label', {
-                        first: card.workflow?.name || card.task.workflowId,
-                        second: p.label,
-                      })
-                    "
-                    data-testid="ade-step-segs"
-                  >
-                    <span
-                      v-for="seg in p.segments"
-                      :key="seg.id"
-                      class="h-1.5 flex-1 rounded-kira-sm"
-                      :class="segClass(seg.state)"
-                    />
-                  </span>
-                </AdeProgressTip>
-                <AdeStepMenu :card="card" />
-                <AdeProgressTip v-if="p.showBar" :card="card">
-                  <span
-                    class="shrink-0 text-kira-sm @max-lg:hidden text-muted-foreground"
-                    data-testid="ade-step-percent"
-                    >{{
-                      formatPercent(p.percent)
-                    }}</span
-                  >
-                </AdeProgressTip>
-              </template></span
-            >
             <span
               class="min-w-0 flex-1 text-kira-sm leading-3.5 text-subtle"
               data-testid="ade-card-meta"

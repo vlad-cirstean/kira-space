@@ -1,5 +1,5 @@
 import { withShelved } from '@ade/board/shelf';
-import { boardKey, sessionsKey } from '@ade/readQueries';
+import { boardKey } from '@ade/readQueries';
 import type { Board, Shelf } from '@ade/wire';
 import { newUuid } from '@shared/ids';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
@@ -48,19 +48,6 @@ export function useAdeWrites() {
     },
   });
 
-  const setTaskStep = useMutation({
-    mutationFn: (v: {
-      taskId: string;
-      fromStepId: string;
-      stepId: string;
-      key: string;
-      notes?: string;
-    }) => adeWriter.setTaskStep(v.taskId, v.fromStepId, v.stepId, v.key, v.notes),
-    retry,
-    onError,
-    onSettled: () => invalidate(boardKey),
-  });
-
   const setTaskStatus = useMutation({
     mutationFn: (v: { taskId: string; status: string; waitingOn: string; key: string }) =>
       adeWriter.setTaskStatus(v.taskId, v.status, v.waitingOn, v.key),
@@ -77,22 +64,6 @@ export function useAdeWrites() {
     onSettled: () => invalidate(boardKey),
   });
 
-  const startRun = useMutation({
-    mutationFn: (v: { taskId: string; fromStepId: string; key: string }) =>
-      adeWriter.startRun(v.taskId, v.fromStepId, v.key),
-    retry,
-    onError,
-    onSettled: () => invalidate(boardKey, sessionsKey),
-  });
-
-  const launchStep = useMutation({
-    mutationFn: (v: { taskId: string; fromStepId: string; key: string }) =>
-      adeWriter.launchStep(v.taskId, v.fromStepId, v.key),
-    retry,
-    onError,
-    onSettled: () => invalidate(boardKey, sessionsKey),
-  });
-
   const sendReply = useMutation({
     mutationFn: (v: { sessionId: string; message: string; key: string }) =>
       adeWriter.sendReply(v.sessionId, v.message, v.key),
@@ -103,11 +74,8 @@ export function useAdeWrites() {
   return {
     captureTask,
     shelveTask,
-    setTaskStep,
     setTaskStatus,
     setTaskDone,
-    startRun,
-    launchStep,
     sendReply,
   };
 }

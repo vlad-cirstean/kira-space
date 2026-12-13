@@ -4,8 +4,6 @@ import { SELECTION_ROW } from '@theme/bandClasses';
 // line up; widths go on wrapper cells.
 export const TASK_LEAD = 'inline-flex w-6 shrink-0 justify-center';
 export const TASK_STATUS_CELL = 'flex w-20 shrink-0 min-w-0 items-center overflow-hidden';
-export const TASK_ACTION_CELL = 'flex w-control shrink-0 items-center justify-center';
-export const TASK_STEP_CELL = 'flex w-28 shrink-0 min-w-0 items-center gap-1 @lg:w-48';
 /** Estimate: spans the branch rows' PR and tag slots, right-aligned to the card edge. */
 export const TASK_TIME_CELL =
   'flex w-[calc(var(--spacing-control)*2+--spacing(1.5))] shrink-0 min-w-0 items-center justify-end overflow-hidden';

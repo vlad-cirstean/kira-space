@@ -20,13 +20,9 @@ const AdeAgentsPage = defineAsyncComponent(() => import('../agents/AdeAgentsPage
 const AdeAgentDialog = defineAsyncComponent(() => import('../dialog/AdeAgentDialog.vue'));
 const AdeLaterPage = defineAsyncComponent(() => import('../later/AdeLaterPage.vue'));
 const AdeReposPage = defineAsyncComponent(() => import('../repos/AdeReposPage.vue'));
-const AdeRepoGateDialog = defineAsyncComponent(() => import('../run/AdeRepoGateDialog.vue'));
-const AdeRunDialog = defineAsyncComponent(() => import('../run/AdeRunDialog.vue'));
 const AdeServicesGateDialog = defineAsyncComponent(
   () => import('../services/AdeServicesGateDialog.vue'),
 );
-const AdeTakeOverDialog = defineAsyncComponent(() => import('../sessions/AdeTakeOverDialog.vue'));
-const AdeStageDialog = defineAsyncComponent(() => import('../stage/AdeStageDialog.vue'));
 const AdeWorkflowsPage = defineAsyncComponent(() => import('../workflows/AdeWorkflowsPage.vue'));
 
 const ui = useAdeBoardUiStore();
@@ -168,12 +164,8 @@ onScopeDispose(() => offReviewCode?.());
         <AdePanel />
       </template>
     </div>
-    <AdeRunDialog />
-    <AdeRepoGateDialog />
     <AdeServicesGateDialog />
     <AdeAgentDialog />
     <AdeAbortRebaseDialog />
-    <AdeTakeOverDialog />
-    <AdeStageDialog :routed="false" />
   </Tabs>
 </template>

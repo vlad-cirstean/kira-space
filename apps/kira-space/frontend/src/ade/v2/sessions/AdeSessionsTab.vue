@@ -5,14 +5,12 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import type { ArchivedTask } from '../wire';
-import AdeHeadlessPane from './AdeHeadlessPane.vue';
-import AdeSessionActions from './AdeSessionActions.vue';
 import AdeSessionStrip from './AdeSessionStrip.vue';
 import AdeSessionsList from './AdeSessionsList.vue';
 import AdeSessionsMenu from './AdeSessionsMenu.vue';
 import AdeTaskLaunchMenu from './AdeTaskLaunchMenu.vue';
 import AdeTuiPane from './AdeTuiPane.vue';
-import { byRecent, byRunningOrder } from './sessionView';
+import { byRecent } from './sessionView';
 import { useSessionViews } from './useSessionViews';
 
 const props = defineProps<{ taskId: string; branchId?: string; archived?: ArchivedTask }>();
@@ -30,7 +28,7 @@ const scoped = computed(() =>
 const running = computed(() =>
   scoped.value
     .filter((s) => s.state === 'running')
-    .sort(byRunningOrder)
+    .sort(byRecent)
     .map(view),
 );
 const stopped = computed(() =>
@@ -50,7 +48,7 @@ const scope = computed(() => props.branchId ?? props.taskId);
 watch(
   [current, () => tabs.agentFocus],
   async ([cur]) => {
-    if (!cur || cur.headless || props.archived || !tabs.takeAgentFocus(scope.value)) return;
+    if (!cur || props.archived || !tabs.takeAgentFocus(scope.value)) return;
     await nextTick();
     pane.value?.focusTerminal();
   },
@@ -105,14 +103,12 @@ watch(menuOpen, (open) => {
         :selected-id="revealed"
         :current-id="current?.session.id ?? null"
       />
-      <AdeSessionActions v-if="current" :view="current" />
       <span class="ml-auto flex shrink-0 items-center">
         <AdeTaskLaunchMenu :task-id="taskId" :branch-id="branchId" />
       </span>
     </div>
     <template v-if="current">
-      <AdeHeadlessPane v-if="current.headless" :key="current.session.id" :view="current" />
-      <AdeTuiPane v-else ref="pane" :key="current.session.id" :view="current" />
+      <AdeTuiPane ref="pane" :key="current.session.id" :view="current" />
     </template>
     <AdeSessionsList v-else-if="archived && stopped.length" inline archived :stopped="stopped" />
     <InlineState v-else kind="empty" class="flex-1 p-3" data-testid="ade-sessions-empty">{{

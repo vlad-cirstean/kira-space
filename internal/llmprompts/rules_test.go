@@ -15,6 +15,7 @@ var oneRuleSource = map[ID][]string{
 	"space.rule.finish":         {"handover draft first", "call state step.finish once"},
 	"space.rule.folder":         {"see README.md there", "read state.yaml fileErrors"},
 	"space.rule.links":          {"links.yaml"},
+	"space.rule.status":         {"state status.set takes free text"},
 }
 
 func TestOneRuleSource(t *testing.T) {

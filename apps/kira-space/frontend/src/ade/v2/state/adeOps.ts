@@ -95,10 +95,6 @@ export function opLoadingText(kind: AdeOpKind): string {
   }
 }
 
-/** Thrown in an op's `fn` to end it silently: the caller handed the work on (a repo prompt, then a
- * fresh op). */
-export class OpAborted extends Error {}
-
 export type AdeOpInput = Omit<AdeOp, 'source'>;
 
 // In-flight ADE ops: client bridge calls run in the background once confirmed, plus backend ops
@@ -129,8 +125,8 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
     return message;
   }
 
-  /** Starts `fn`; resolves true on success. A live id's second run is ignored (false); `OpAborted`
-   * ends silently (false); failure toasts. */
+  /** Starts `fn`; resolves true on success. A live id's second run is ignored (false); failure
+   * toasts. */
   async function run(input: AdeOpInput, fn: () => Promise<unknown>): Promise<boolean> {
     if (ops.has(input.id)) return false;
     const op: AdeOp = { ...input, source: 'client' };
@@ -140,7 +136,6 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
       await fn();
     } catch (err) {
       ops.delete(op.id);
-      if (err instanceof OpAborted) return false;
       toast.error(fail(op, err), { id: op.id });
       return false;
     }

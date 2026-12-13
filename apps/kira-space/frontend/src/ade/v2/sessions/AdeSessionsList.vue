@@ -37,7 +37,7 @@ function matches(v: SessionView): boolean {
   const q = query.value;
   if (!q) return true;
   const s = v.session;
-  return [v.tabName, v.branch, v.repo, v.step, v.shortId, s.agentSessionId].some((f) =>
+  return [v.tabName, v.branch, v.repo, v.shortId, s.agentSessionId].some((f) =>
     matchesQuery(f ?? '', q),
   );
 }

@@ -22,8 +22,8 @@ import BranchPicker from '@workbench/components/pickers/BranchPicker.vue';
 import { computed, ref } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
 import AdeRepoTag from '../AdeRepoTag.vue';
+import { previewPlain } from '../board/previewText';
 import { baseOf } from '../board/rebaseActions';
-import { previewPlain } from '../board/runMessage';
 import { baseChoiceOf, baseGroups, baseOptions, baseValue } from '../branchOptions';
 import AdeSetupProgress from '../panel/AdeSetupProgress.vue';
 import { useAdePromptPreview, useRebasePreview, useRepoBranches } from '../queries';
@@ -105,24 +105,20 @@ const baseShown = computed(() => {
   return baseOpts.value.find((o) => o.value === v)?.label ?? (c.ref || c.branchId);
 });
 
-// A launch waits behind a prepare script: show each branch's, and why held or refused; a session
-// launch covers the whole task.
+// A launch waits behind a prepare script: show each branch's, and why held or refused.
 const setups = computed(() => {
   const c = dialogs.ctx;
   const v = view.value;
-  const spec = dialogs.spec;
-  if (!c || !v || !spec || v.isArchive) return [];
-  const ids =
-    spec.kind === 'session'
-      ? [...c.graph.byBranch.values()].filter((b) => b.taskId === spec.taskId).map((b) => b.id)
-      : v.targets.map((tg) => tg.branchId);
-  return ids.flatMap((id) => {
-    const b = c.graph.byBranch.get(id);
-    const state = b?.setup?.state;
-    return b && b.kind === 'mine' && b.name !== '' && (state === 'running' || state === 'failed')
-      ? [{ branch: b, repo: c.repo(b.codeRepoId).nick }]
-      : [];
-  });
+  if (!c || !v || !dialogs.spec || v.isArchive) return [];
+  return v.targets
+    .map((tg) => tg.branchId)
+    .flatMap((id) => {
+      const b = c.graph.byBranch.get(id);
+      const state = b?.setup?.state;
+      return b && b.kind === 'mine' && b.name !== '' && (state === 'running' || state === 'failed')
+        ? [{ branch: b, repo: c.repo(b.codeRepoId).nick }]
+        : [];
+    });
 });
 
 async function send(): Promise<void> {
@@ -142,10 +138,7 @@ async function discard(): Promise<void> {
       </DialogHeader>
 
       <DialogBody>
-        <Alert v-if="view.headless" variant="error" data-testid="ade-dialog-headless">
-          <AlertDescription>{{ view.headless }}</AlertDescription>
-        </Alert>
-        <Alert v-else-if="view.busyShown" variant="error" data-testid="ade-dialog-busy">
+        <Alert v-if="view.busyShown" variant="error" data-testid="ade-dialog-busy">
           <AlertDescription>
             <div class="flex items-start gap-3">
               <div class="flex min-w-0 flex-1 flex-col gap-1">

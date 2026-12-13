@@ -5,9 +5,8 @@ import { baseMarker } from '../../frontend/src/ade/v2/board/baseMarker';
 import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { branchLine2 } from '../../frontend/src/ade/v2/board/labels';
 import { buildNeedsYou, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
-import { buildTaskProgress, type TaskProgress } from '../../frontend/src/ade/v2/board/progress';
 import { shelfOf } from '../../frontend/src/ade/v2/board/shelf';
-import { blocked as isBlocked, statusOf } from '../../frontend/src/ade/v2/board/status';
+import { statusOf } from '../../frontend/src/ade/v2/board/status';
 import { buildTimeline, type TimelineView } from '../../frontend/src/ade/v2/board/timeline';
 import type {
   Board,
@@ -21,7 +20,7 @@ import type {
   Workflow,
   WorkflowsResult,
 } from '../../frontend/src/ade/v2/wire';
-import { loadFixture, mkBranch, mkPlan, mkRun, mkStep, mkTask } from './support/adeV2Fixtures';
+import { loadFixture, mkBranch, mkPlan, mkTask } from './support/adeV2Fixtures';
 import { type MockupComponent, runMockupV2 } from './support/mockupV2Oracle';
 
 // Parity with the mockup's renderVals() after four normalizations: stuck run, recomputed conflict
@@ -61,8 +60,6 @@ const DIVERGENCE: Record<string, { mockup: string; ours: string; why: string }> 
   b_deps: { mockup: 'CI failing', ours: 'Clean', why: 'D9: no CI badge' },
 };
 
-const ACTION_DIVERGENCE = { mockup: 'done ›', ours: 'next stage ›' };
-
 /** 7-day window; later mockup bands fold into Later. */
 const WINDOW_DIVERGENCE = { windowDays: 7, why: 'P401: 7-day window; later days fold into Later' };
 
@@ -70,11 +67,10 @@ const TAIL_LABEL = 'Further out';
 
 let board: Board;
 let sessions: SessionsResult;
-let workflows: Workflow[];
+let _workflows: Workflow[];
 let nicks: Map<string, string>;
 let oracle: MockupComponent;
 let timeline: TimelineView;
-let progress: Map<string, TaskProgress>;
 
 const ORACLE_PAIRS: Pair[] = [
   {
@@ -115,7 +111,7 @@ beforeAll(() => {
   const rawSessions = loadFixture<SessionsResult>('sessions');
   sessions = { sessions: rawSessions.sessions.filter((s) => s.id !== 'tk01') };
   board = normalizeBoard(loadFixture<Board>('board'), sessions);
-  workflows = loadFixture<WorkflowsResult>('workflows').workflows.flatMap((w) =>
+  _workflows = loadFixture<WorkflowsResult>('workflows').workflows.flatMap((w) =>
     w.workflow && w.error === null ? [w.workflow] : [],
   );
   nicks = new Map(
@@ -133,18 +129,7 @@ beforeAll(() => {
     showAllItems: true,
     showHistory: false,
   });
-  const byBranch = new Map(board.branches.map((b) => [b.id, b]));
-  progress = new Map(
-    board.tasks.map((t) => [
-      t.id,
-      buildTaskProgress({
-        task: t,
-        workflow: workflows.find((w) => w.id === t.workflowId) ?? null,
-        branch: (id) => byBranch.get(id),
-        repoNick: nick,
-      }),
-    ]),
-  );
+  const _byBranch = new Map(board.branches.map((b) => [b.id, b]));
 });
 
 const nick = (id: string) => nicks.get(id) ?? id;
@@ -214,42 +199,17 @@ describe('per task', () => {
     const t = board.tasks.find((x) => x.id === taskId);
     if (!t) throw new Error(taskId);
     const branches = t.branchIds.flatMap((id) => board.branches.filter((b) => b.id === id));
-    const p = progress.get(t.id) as TaskProgress;
     const status = statusOf(t);
-    const blocked = isBlocked(t, p, branches);
-    return {
-      status: blocked ? 'Blocked' : status.text,
-      cell: taskCell({
-        task: t,
-        progress: p,
-        status,
-        blocked,
-        branches,
-        sessions: sessions.sessions.filter((s) => s.taskId === t.id),
-      }),
-    };
+    return { status: status.text, cell: taskCell({ task: t, status, branches }) };
   };
 
-  test('status chip and step action equal the mockup', () => {
+  test('status chip equals the mockup', () => {
     for (const t of tasks()) {
       const box = boxOf(t.id);
       const { cell } = cellOf(t.id);
       // A status tag is the task's free text now, not the mockup's derived name.
-      if (!cell?.tag.asText)
+      if (!cell?.tag.asText && lc(box.cells[0].tag) !== 'blocked')
         expect([t.id, lc(cell?.tag.label)]).toEqual([t.id, lc(box.cells[0].tag)]);
-      const expected = lcAll(box.cells[0].btns.map((b: MockupComponent) => b.label)).map((l) =>
-        l === ACTION_DIVERGENCE.mockup ? ACTION_DIVERGENCE.ours : l,
-      );
-      expect([t.id, lcAll(cell?.action ? [cell.action.label] : [])]).toEqual([t.id, expected]);
-    }
-  });
-
-  test('bar visibility equals the mockup and the label names the current step', () => {
-    for (const t of tasks().filter((x) => x.kind === 'task')) {
-      const p = progress.get(t.id) as TaskProgress;
-      expect([t.id, p.showBar]).toEqual([t.id, boxOf(t.id).rows[0].phase.showBar]);
-      expect(p.segments.length).toBe(p.steps.length);
-      expect([t.id, p.label.startsWith(p.step?.name ?? 'Done')]).toEqual([t.id, true]);
     }
   });
 });
@@ -483,51 +443,5 @@ describe('rebase-conflict check states', () => {
     expect(
       tagFor({ conflictCheck: 'failed', conflictCheckReason: 'git 2.30 is older than 2.38' }),
     ).toEqual(['Conflict check failed', [], 'git 2.30 is older than 2.38']);
-  });
-});
-
-// One task with a single script step `release` and one run of it, `run` overriding the defaults.
-const releaseTask = (run: Partial<Parameters<typeof mkRun>[0]>) => {
-  const script = mkStep({
-    id: 'release',
-    kind: 'script',
-    command: 'make release',
-    runsOn: 'each repo',
-  });
-  const b = mkBranch({ id: 'b', taskId: 't', setup: null });
-  const t = mkTask({
-    id: 't',
-    branchIds: ['b'],
-    workflowId: 'w',
-    entryStepId: 'release',
-    runs: [mkRun({ taskId: 't', stepId: 'release', branchId: 'b', ...run })],
-  });
-  const p = buildTaskProgress({
-    task: t,
-    workflow: { id: 'w', name: 'w', steps: [script] },
-    branch: () => b,
-    repoNick: (id) => id,
-  });
-  return { t, b, p };
-};
-
-describe('script step recovery', () => {
-  const actionFor = (state: 'failed' | 'stuck') => {
-    const { t, b, p } = releaseTask({ state });
-    const status = statusOf(t);
-    const blocked = isBlocked(t, p, [b]);
-    return taskCell({
-      task: t,
-      progress: p,
-      status,
-      blocked,
-      branches: [b],
-      sessions: [],
-    })?.action;
-  };
-
-  test('a stuck script run offers Retry like a failed one (R23)', () => {
-    expect(actionFor('failed')?.kind).toBe('retry');
-    expect(actionFor('stuck')?.kind).toBe('retry');
   });
 });

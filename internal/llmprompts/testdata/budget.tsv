@@ -2,7 +2,7 @@
 headless.finishStep.suffix	278
 headless.space.suffix	573
 headless.script.reportSuffix	269
-headless.space.instructions	502
+headless.space.instructions	669
 headless.sandbox.note	442
 headless.tool.finish_step	78
 headless.tool.finish_step.arg.status	86
@@ -132,7 +132,7 @@ headless.tool.state.action.status.set	88
 headless.tool.state.action.note.add	48
 headless.tool.state.action.message.send	140
 ade.mailbox.delivery	118
-space.compact.reminder	964
+space.compact.reminder	1110
 host.ops	737
 space.rule.gitLocal	98
 space.rule.gitBookkeeping	165
@@ -141,6 +141,7 @@ space.rule.rebaseBase	84
 space.rule.finish	107
 space.rule.folder	198
 space.rule.links	64
+space.rule.status	180
 ade.stop.gate	361
 ade.step.finished	242
 ade.step.sentBack	86

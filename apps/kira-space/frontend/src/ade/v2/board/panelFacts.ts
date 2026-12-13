@@ -1,5 +1,5 @@
 import { t } from '@theme/i18n';
-import type { RemoteOpError, Task, TaskPatch } from '../wire';
+import type { RemoteOpError, TaskPatch } from '../wire';
 
 /** The remote's own words when it sent any. */
 export function remoteErrorText(e: RemoteOpError): string {

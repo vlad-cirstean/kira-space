@@ -40,7 +40,6 @@ import AdeAttachTip from './AdeAttachTip.vue';
 import AdeAttention from './AdeAttention.vue';
 import AdeBranchChips from './AdeBranchChips.vue';
 import AdeBranchPr from './AdeBranchPr.vue';
-import AdeBranchProg from './AdeBranchProg.vue';
 import AdeBranchTip from './AdeBranchTip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
@@ -86,7 +85,7 @@ watch(focused, (f) => {
 const hasChips = computed(
   () => props.row.chips.merged.length + props.row.chips.deployed.length > 0,
 );
-const twoLine = computed(() => !panel.value && (props.row.prog !== null || hasChips.value));
+const twoLine = computed(() => !panel.value && hasChips.value);
 const selected = computed(() =>
   props.taskRow
     ? ui.selectedTaskId === props.row.branch.taskId && ui.selectedBranchId === null
@@ -342,10 +341,9 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
               </AdeAttachTip>
             </span>
             <span
-              v-if="row.context || row.prog || hasChips"
+              v-if="row.context || hasChips"
               class="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap"
             >
-              <AdeBranchProg v-if="row.prog" :prog="row.prog" />
               <span
                 v-if="row.context"
                 class="truncate"
@@ -560,7 +558,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
             class="col-start-2 col-end-[-1] flex h-4.5 min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap"
             data-testid="ade-branch-line2"
           >
-            <AdeBranchProg v-if="row.prog" :prog="row.prog" />
             <span class="flex-1" />
             <span class="flex shrink-0 items-center gap-1"
               ><AdeBranchChips :chips="row.chips" /></span

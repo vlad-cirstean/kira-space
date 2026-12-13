@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
-import { Badge } from '@theme/components/ui/badge';
 import { Field, FieldLabel } from '@theme/components/ui/field';
 import { Switch } from '@theme/components/ui/switch';
 import { t } from '@theme/i18n';
@@ -20,10 +19,9 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { TaskPatch } from '../wire';
 import AdeEstimateField from './AdeEstimateField.vue';
 import AdeMainBranches from './AdeMainBranches.vue';
-import AdeWorkflowBlock from './AdeWorkflowBlock.vue';
 import { useEstimateWrite } from './useEstimateWrite';
 
-// Main tab: the step rail, the editable fields, then the branches and the workflow.
+// Main tab: the step rail, the editable fields, then the branches.
 const props = defineProps<{ card: CardModel }>();
 
 const update = useUpdateTask();
@@ -58,9 +56,6 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
         <FieldLabel>{{ t('common.field.status.label') }}</FieldLabel>
         <div class="flex min-w-0 items-center gap-1.5">
           <AdeStatusEdit :card="card" />
-          <Badge v-if="card.blocked" variant="error" data-testid="ade-task-blocked">{{
-            t('space.common.status.blocked.status')
-          }}</Badge>
         </div>
       </Field>
       <Field orientation="responsive">
@@ -108,7 +103,5 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
     </div>
 
     <AdeMainBranches :card="card" @error="surface.fail" />
-
-    <AdeWorkflowBlock v-if="!review && !card.parked" :card="card" />
   </div>
 </template>

@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { defaultResults } from '../../../frontend/src/ade/v2/board/stepResults';
-import { defaultSandbox } from '../../../frontend/src/ade/v2/board/stepSandbox';
-import type { Branch, Plan, Run, Task, WorkflowStep } from '../../../frontend/src/ade/v2/wire';
+import type { Branch, Plan, Run, Task } from '../../../frontend/src/ade/v2/wire';
 
 export function mkBranch(over: Partial<Branch> & Pick<Branch, 'id' | 'taskId'>): Branch {
   return {
@@ -101,47 +99,6 @@ export function mkPlan(over: Partial<Plan> = {}): Plan {
     orderRev: 'rev-1',
     ...over,
   };
-}
-
-export function mkStep(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>): WorkflowStep {
-  return {
-    name: over.id,
-    kind: 'agent',
-    status: 'in-progress',
-    skip: false,
-    session: false,
-    command: '',
-    runsOn: 'each repo',
-    outsideRepo: false,
-    before: 'auto',
-    results: defaultResults(),
-    maxReturns: 3,
-    timeout: '1h',
-    prompt: 'p',
-    allowedTools: [],
-    dbMcp: false,
-    smartScript: '',
-    params: {},
-    review: null,
-    sandbox: defaultSandbox(),
-    agent: '',
-    settings: {},
-    ...over,
-  };
-}
-
-/** A manual step: no runs, no results. */
-export function mkManual(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>): WorkflowStep {
-  return mkStep({
-    kind: 'manual',
-    runsOn: '',
-    before: '',
-    results: [],
-    maxReturns: 0,
-    timeout: '',
-    prompt: '',
-    ...over,
-  });
 }
 
 /**

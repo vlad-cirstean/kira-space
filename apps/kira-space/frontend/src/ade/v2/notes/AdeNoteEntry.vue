@@ -15,7 +15,6 @@ import AdeOriginSession from '../details/AdeOriginSession.vue';
 import { useUpdateHandover } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDetailsListStore } from '../state/adeDetailsList';
-import { useAdeStageDialogStore } from '../state/adeStageDialog';
 import type { Handover } from '../wire';
 import AdeNoteBody from './AdeNoteBody.vue';
 import { AdeNotesEditor, prefetchNotesEditor } from './asyncEditor';
@@ -38,7 +37,6 @@ const props = defineProps<{
   editing: boolean;
 }>();
 const emit = defineEmits<{ edit: []; done: []; openSession: [sessionId: string] }>();
-const stage = useAdeStageDialogStore();
 const update = useUpdateHandover();
 const boardUi = useAdeBoardUiStore();
 const list = useAdeDetailsListStore();
@@ -213,15 +211,5 @@ function time(h: Handover): string {
         data-testid="ade-handover-body"
       />
     </ClampedContent>
-    <div v-if="handover.state === 'draft' && !readonly && !editing" class="flex justify-end">
-      <Button
-        variant="toolbar"
-        size="kira"
-        data-testid="ade-handover-move-on"
-        @click="stage.open({ taskId })"
-        ><CodiconIcon name="arrow-right" :size="13" />
-        {{ t('space.ade.handover.moveOn.label') }}</Button
-      >
-    </div>
   </Card>
 </template>

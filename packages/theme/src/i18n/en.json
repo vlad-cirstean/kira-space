@@ -6701,6 +6701,13 @@
         "usedBy": {
           "body": "Included in the headless space suffix and the post-compaction reminder, for the base after a rebase."
         }
+      },
+      "spaceRuleStatus": {
+        "description": "Tells an agent how to set the task status and what it is waiting on.",
+        "title": "Status rule",
+        "usedBy": {
+          "body": "Included in the headless space instructions and the post-compaction reminder."
+        }
       }
     },
     "fragments": {
@@ -7017,48 +7024,11 @@
       "loadError": {
         "error": "Couldn’t load the plan."
       },
-      "markDoneConfirm": {
-        "title": "Mark done?"
-      },
-      "moveBackConfirm": {
-        "body": "Move “{title}” back to {step}. Its earlier runs stay as history.",
-        "confirm": "Move back",
-        "title": "Move back?"
-      },
-      "moveForwardConfirm": {
-        "body": "Move “{title}” forward to {step}.",
-        "confirm": "Move forward",
-        "title": "Move forward?"
-      },
-      "notes": {
-        "label": "Handover notes (optional)"
-      },
-      "noWorkflow": {
-        "empty": "No workflow"
-      },
       "sessionMeta": {
         "label": "{where}, {activity}, {ago}"
       },
       "settingsError": {
         "error": "Couldn’t load plan settings. Days may differ from the computer."
-      },
-      "startConfirm": {
-        "title": "Start {step}?"
-      },
-      "startRunConfirm": {
-        "body": "Agents start now in the worktrees of “{title}”."
-      },
-      "startSessionConfirm": {
-        "body": "A {product} session for {step} opens on your computer."
-      },
-      "startThisStepConfirm": {
-        "title": "Start this step?"
-      },
-      "startThisStepSessionConfirm": {
-        "body": "A {product} session for this step opens on your computer."
-      },
-      "stopFirst": {
-        "hint": "Stop its running agents first to move it."
       }
     },
     "reply": {
@@ -7543,9 +7513,6 @@
           "label": "Delete anyway",
           "tooltip": "Skip {agent} and delete the worktrees now. Uncommitted changes are lost"
         },
-        "headless": {
-          "body": "A background run is active on {branch}. Stop it on the sessions tab, or wait."
-        },
         "launchFailed": {
           "error": "Couldn’t launch the session."
         },
@@ -7585,9 +7552,6 @@
         "riskUnmerged": {
           "label": "{count} unmerged commit | {count} unmerged commits"
         },
-        "runInBackground": {
-          "label": "Run in background"
-        },
         "saveBase": {
           "label": "Save base"
         },
@@ -7605,9 +7569,6 @@
         },
         "startsWhenReady": {
           "loading": "Starts when ready…"
-        },
-        "step": {
-          "title": "{step} · interactive {product}"
         },
         "undoOverride": {
           "label": "Undo override"
@@ -7881,57 +7842,6 @@
             "title": "Preparing worktree"
           }
         },
-        "taskAction": {
-          "advance": {
-            "label": "Next stage ›",
-            "tooltip": "Moves the task from {step} to {next}"
-          },
-          "approve": {
-            "tooltip": "Approves and starts “{step}”"
-          },
-          "archive": {
-            "hint": "Stops its agents, deletes its worktrees and hides it. Branches, notes and links are kept; it stays in history."
-          },
-          "finish": {
-            "label": "Finish",
-            "tooltip": "Ends the workflow after {step}"
-          },
-          "nextPass": {
-            "label": "Run next pass"
-          },
-          "resume": {
-            "label": "Resume {step}",
-            "tooltip": "Reopens your last {step} session in {product}"
-          },
-          "retryFailed": {
-            "tooltip": "Runs the failed {step} step again"
-          },
-          "retryStuck": {
-            "tooltip": "Runs the stuck {step} step again"
-          },
-          "runAgents": {
-            "tooltip": "Runs {step} in the background with {headless}"
-          },
-          "runNeedsRepo": {
-            "tooltip": "Add a repository to the task to run {step}"
-          },
-          "runReview": {
-            "tooltip": "Starts {step}, which waits for your review"
-          },
-          "runScript": {
-            "tooltip": "Runs the command {command}"
-          },
-          "session": {
-            "label": "Start {step}",
-            "tooltip": "Opens {product} for {step} in a terminal"
-          },
-          "takeOver": {
-            "tooltip": "Continue {step} yourself in {product}"
-          }
-        },
-        "taskBlocked": {
-          "tooltip": "A run or worktree setup failed or is stuck"
-        },
         "taskDone": {
           "tooltip": "Marked done"
         },
@@ -7947,9 +7857,6 @@
           },
           "latestSessionId": {
             "label": "Latest {agent} session ID"
-          },
-          "liveBlocked": {
-            "tooltip": "Stop its running agents first"
           },
           "makeTask": {
             "label": "Convert to work item",
@@ -7973,9 +7880,6 @@
           "moveToday": {
             "label": "Move to today"
           },
-          "moveToStep": {
-            "label": "Move to step"
-          },
           "openHost": {
             "label": "Open on {label}"
           },
@@ -7993,16 +7897,6 @@
           },
           "showSessions": {
             "label": "Show sessions"
-          },
-          "skipStep": {
-            "label": "Skip {step}"
-          },
-          "startNew": {
-            "label": "Start new {step} session",
-            "tooltip": "Open a fresh {product} session for {step}; the last one stays in the session list"
-          },
-          "stopRuns": {
-            "label": "Stop running agents"
           },
           "taskId": {
             "label": "Task ID"
@@ -8396,9 +8290,6 @@
         },
         "fromTo": {
           "label": "{from} to {to}"
-        },
-        "moveOn": {
-          "label": "Move on…"
         }
       },
       "header": {
@@ -8407,23 +8298,6 @@
         },
         "startAgent": {
           "label": "Start agent"
-        }
-      },
-      "headless": {
-        "footer": {
-          "hint": "Read-only log of a background run. Take it over to continue it yourself in {product}."
-        },
-        "status": {
-          "label": "Background run · step {step} · {state} · {ago}"
-        },
-        "statusNeedsYou": {
-          "label": "Background run · step {step} · {state}, needs you · {ago}"
-        },
-        "stop": {
-          "tooltip": "Stop this run; it becomes stuck"
-        },
-        "takeOver": {
-          "tooltip": "Continue this run yourself in an interactive {product} session"
         }
       },
       "later": {
@@ -8783,25 +8657,6 @@
           "tooltip": "The request reaches the orchestrator at its next turn end"
         }
       },
-      "outcome": {
-        "back": {
-          "status": "Sent back"
-        },
-        "copy": {
-          "headReason": {
-            "label": "{title} ({state}): {reason}"
-          }
-        },
-        "endedBy": {
-          "label": "Ended by {source}"
-        },
-        "endedByReported": {
-          "label": "Ended by {source} · reported by the agent"
-        },
-        "routeEnd": {
-          "label": "→ End"
-        }
-      },
       "panel": {
         "archived": {
           "label": "Archived"
@@ -8933,9 +8788,6 @@
           },
           "status": {
             "aria": "Status: {value}"
-          },
-          "step": {
-            "aria": "Step: {step}. Move to another step"
           }
         },
         "history": {
@@ -9109,37 +8961,6 @@
           "label": "{head} into {base}"
         }
       },
-      "progress": {
-        "fix": {
-          "label": "{step} · fix {count}"
-        },
-        "sentBack": {
-          "label": "{step} ↩ sent back"
-        },
-        "stepDone": {
-          "label": "{name} ✓"
-        },
-        "stepRemoved": {
-          "label": "Step removed"
-        },
-        "stuck": {
-          "label": "{step} · stuck"
-        },
-        "tip": {
-          "current": {
-            "status": "In progress"
-          },
-          "percent": {
-            "label": "{percent} done"
-          },
-          "todo": {
-            "status": "Not started yet"
-          }
-        },
-        "waiting": {
-          "label": "{step} · waiting"
-        }
-      },
       "proof": {
         "chain": {
           "title": "Notes and proof"
@@ -9193,23 +9014,6 @@
         "sharesFile": {
           "tooltip": "Rebase onto {base} first, both change {file}"
         }
-      },
-      "repoGate": {
-        "body": "{task} has no repository. Choose at least one; the agent works in it.",
-        "noRepos": {
-          "action": {
-            "label": "Open repositories"
-          },
-          "hint": "No repository is registered. Add one on the repositories page."
-        },
-        "pick": {
-          "aria": "Add a repository to the task",
-          "option": "Add a repository"
-        },
-        "remove": {
-          "aria": "Unselect {repo}"
-        },
-        "title": "Choose a repository"
       },
       "repos": {
         "addFolder": {
@@ -9351,30 +9155,7 @@
           }
         },
         "agent": {
-          "elsewhere": {
-            "hint": "The review agent is open in another window."
-          },
-          "focus": {
-            "label": "Focus"
-          },
-          "gone": {
-            "hint": "That window is gone."
-          },
-          "intro": {
-            "hint": "Review this branch with {product} in its terminal."
-          },
-          "label": "Review agent",
-          "resume": {
-            "label": "Resume review agent"
-          },
-          "start": {
-            "label": "Start review agent"
-          }
-        },
-        "agentPanel": {
-          "toggle": {
-            "label": "Agent panel"
-          }
+          "label": "Review agent"
         },
         "approve": {
           "tooltip": "Tell the orchestrator you approve this branch"
@@ -9491,81 +9272,6 @@
           }
         }
       },
-      "reviewStep": {
-        "candidate": {
-          "label": "{step} (attempt {attempt})"
-        },
-        "commits": {
-          "label": "New commits: {count}"
-        },
-        "finish": {
-          "note": {
-            "label": "Finish note",
-            "placeholder": "Note for the next step (optional)"
-          }
-        },
-        "finishAnyway": {
-          "label": "Finish anyway"
-        },
-        "finishOpen": {
-          "body": "{count} comments are still open. The review ends anyway.",
-          "title": "Finish review"
-        },
-        "noComments": {
-          "hint": "No comments yet. Add one from the diff gutter."
-        },
-        "noImplementer": {
-          "hint": "No earlier agent run to resume. Send to a new review agent."
-        },
-        "noOpen": {
-          "tooltip": "No open comments to send"
-        },
-        "round": {
-          "label": "Round {n}"
-        },
-        "roundLive": {
-          "tooltip": "Available while the review waits and no round runs"
-        },
-        "route": {
-          "implementer": {
-            "description": "Resume the agent run that made these changes, with its context.",
-            "label": "Implementer session"
-          },
-          "new": {
-            "description": "Start a dedicated review agent session. Later rounds resume it.",
-            "label": "New review agent"
-          }
-        },
-        "send": {
-          "label": "Send to agent"
-        },
-        "sendCount": {
-          "label": "{count} open"
-        },
-        "sent": {
-          "status": "Review sent"
-        },
-        "stuck": {
-          "status": "Review agent stopped"
-        },
-        "tab": {
-          "ask": {
-            "label": "Ask agent"
-          },
-          "workflow": {
-            "label": "Workflow review"
-          }
-        },
-        "target": {
-          "label": "Implementer run"
-        },
-        "waiting": {
-          "status": "Waiting for review"
-        },
-        "working": {
-          "status": "Agent working"
-        }
-      },
       "rowTip": {
         "onClick": {
           "label": "On click"
@@ -9575,78 +9281,6 @@
         },
         "waitingSince": {
           "label": "Waiting since"
-        }
-      },
-      "runDialog": {
-        "branchName": {
-          "placeholder": "Empty means the agent asks you for one"
-        },
-        "handover": {
-          "label": "Handover from {stage}"
-        },
-        "smartMissing": {
-          "error": "This smart script was not found."
-        },
-        "taskNotes": {
-          "label": "Task notes"
-        },
-        "title": {
-          "title": "Run {step} in the background"
-        }
-      },
-      "sandbox": {
-        "blocked": {
-          "label": "{count} blocked"
-        },
-        "notEnforced": {
-          "label": "Not enforced"
-        },
-        "off": {
-          "label": "No sandbox"
-        },
-        "popover": {
-          "allow": {
-            "label": "Allowed paths"
-          },
-          "denials": {
-            "label": "Blocked actions"
-          },
-          "enforced": {
-            "status": "Enforced by macOS"
-          },
-          "network": {
-            "label": "Network access"
-          },
-          "networkOff": {
-            "status": "{agent} API only"
-          },
-          "networkOn": {
-            "status": "All hosts"
-          },
-          "read": {
-            "label": "Read paths"
-          },
-          "shown": {
-            "status": "{shown} of {total} shown"
-          },
-          "viewProfile": {
-            "label": "View profile"
-          },
-          "write": {
-            "label": "Write paths"
-          }
-        },
-        "profile": {
-          "title": "Sandbox profile"
-        },
-        "read": {
-          "label": "Read only"
-        },
-        "takeOver": {
-          "hint": "Takes over without the sandbox."
-        },
-        "write": {
-          "label": "Write worktree"
         }
       },
       "servicesGate": {
@@ -9747,164 +9381,15 @@
           "label": "Worktree setup"
         }
       },
-      "stageDialog": {
-        "from": {
-          "label": "Leaving {stage}"
-        },
-        "notes": {
-          "hint": "The next stage’s agent and sessions read these. Leave empty to pass nothing on.",
-          "label": "Handover notes",
-          "placeholder": "What the next stage needs to know"
-        },
-        "passMessage": {
-          "hint": "Optional. The first stage reads it with the last pass’s final handover.",
-          "label": "Message for the next pass",
-          "placeholder": "What this pass should focus on"
-        },
-        "passTitle": {
-          "title": "Next pass · {task}"
-        },
-        "sessions": {
-          "close": {
-            "label": "Close {count} session | Close all {count} sessions"
-          },
-          "hint": "Closing keeps the history. A closed session can be taken over again.",
-          "keep": {
-            "label": "Keep open"
-          },
-          "label": "{count} session still open | {count} sessions still open"
-        },
-        "target": {
-          "label": "Move to"
-        },
-        "title": {
-          "title": "Move {task}"
-        }
-      },
       "status": {
         "waitingOn": {
           "label": "Waiting on"
         }
       },
-      "step": {
-        "failedContinued": {
-          "status": "Failed, continued"
-        },
-        "fixRound": {
-          "status": "Fix round {count}"
-        },
-        "fixRoundMax": {
-          "status": "Fix round {count} of {max}"
-        },
-        "modeAgent": {
-          "label": "Agent · background {headless}"
-        },
-        "modeManual": {
-          "label": "Manual · interactive {product}"
-        },
-        "modeOwn": {
-          "label": "Manual · your own work"
-        },
-        "modeReview": {
-          "label": "Review · waits for you"
-        },
-        "returns": {
-          "label": "↩ {count}/{limit}",
-          "tooltip": "Returned {count} of {limit} times"
-        },
-        "returnsUnlimited": {
-          "label": "↩ {count}",
-          "tooltip": "Returned {count} time, no limit | Returned {count} times, no limit"
-        },
-        "routeBack": {
-          "label": "{id} ↩ {step}"
-        },
-        "routeEnd": {
-          "label": "{id} → end"
-        },
-        "routeGoto": {
-          "label": "{id} → {step}"
-        },
-        "routeRetry": {
-          "label": "{id} ↻ retry"
-        },
-        "routeStop": {
-          "label": "{id} → stop"
-        },
-        "waitingApproval": {
-          "status": "Waiting for approval"
-        }
-      },
       "stepBlock": {
-        "chooseRepo": {
-          "status": "Choose a repository to start"
-        },
-        "hideOutput": {
-          "label": "Hide output"
-        },
-        "log": {
-          "label": "Log"
-        },
-        "moveHere": {
-          "label": "Move task here"
-        },
-        "needsApproval": {
-          "status": "Needs approval"
-        },
-        "needsRepo": {
-          "status": "Needs a repository"
-        },
-        "output": {
-          "label": "Output"
-        },
-        "resume": {
-          "tooltip": "Continue the interrupted {agent} session"
-        },
-        "skipThis": {
-          "label": "Skip this step"
-        },
-        "stuck": {
-          "status": "Stuck · needs you"
-        },
         "taskFolder": {
           "label": "Task folder"
         }
-      },
-      "stepMover": {
-        "back": {
-          "tooltip": "Back one step"
-        },
-        "next": {
-          "tooltip": "Next step"
-        }
-      },
-      "steps": {
-        "delete": {
-          "body": "Delete the library step “{name}”? It is removed from the library.",
-          "title": "Delete step"
-        },
-        "empty": {
-          "emptyHint": "No library steps yet."
-        },
-        "intro": {
-          "body": "A library step is a step that many workflows share. Edit it once and every workflow that uses it changes. Tasks already started keep the steps they began with."
-        },
-        "mode": {
-          "aria": "Step editor mode"
-        },
-        "noValid": {
-          "body": "This step has no valid version yet."
-        },
-        "usedBy": {
-          "hint": "Used by {workflows}. Detach the step there before deleting it.",
-          "label": "Used by {count} workflow | Used by {count} workflows"
-        }
-      },
-      "takeOverConfirm": {
-        "body": "“{step}” is still running on {branch}. Taking over stops it, marks it stuck and continues it in {product}."
-      },
-      "takeOverTaskConfirm": {
-        "body": "“{step}” is still running. Taking over stops it, marks it stuck and continues it in {product}."
       },
       "taskLaunch": {
         "agent": {
@@ -10098,6 +9583,9 @@
         "repeats": {
           "label": "Run {count} times"
         },
+        "steps": {
+          "label": "Steps"
+        },
         "total": {
           "label": "Substeps {closed}/{total}"
         }
@@ -10226,71 +9714,11 @@
           "label": "Import repositories…"
         }
       },
-      "workflowBlock": {
-        "choose": {
-          "option": "Choose a workflow"
-        },
-        "edit": {
-          "label": "Edit workflows ↗"
-        },
-        "outdated": {
-          "status": "Updated, applies to new work only"
-        },
-        "outdatedHint": {
-          "hint": "This task runs the version of the workflow it started with."
-        },
-        "switch": {
-          "confirm": {
-            "label": "Switch and delete"
-          },
-          "title": "Switch workflow"
-        }
-      },
       "workflowDiscardConfirm": {
         "body": "Your unsaved changes to this workflow are lost.",
         "title": "Discard changes?"
       },
       "workflows": {
-        "editor": {
-          "copyYaml": {
-            "label": "Copy YAML"
-          }
-        },
-        "field": {
-          "runsOn": {
-            "label": "Runs on"
-          }
-        },
-        "gate": {
-          "approval": {
-            "option": "Wait for my approval"
-          },
-          "auto": {
-            "option": "Start automatically"
-          }
-        },
-        "graph": {
-          "fixInYaml": {
-            "label": "Fix it in YAML"
-          },
-          "switchYaml": {
-            "label": "Switch to YAML"
-          }
-        },
-        "kind": {
-          "agent": {
-            "option": "Agent step"
-          },
-          "manual": {
-            "option": "Manual step"
-          },
-          "review": {
-            "option": "Review step"
-          },
-          "script": {
-            "option": "Script step"
-          }
-        },
         "page": {
           "empty": {
             "emptyHint": "No playbooks or workflows yet."
@@ -10307,131 +9735,14 @@
           },
           "new": {
             "label": "New playbook"
-          },
-          "usedBy": {
-            "label": "Used by {count} task | Used by {count} tasks"
           }
         },
         "playbooks": {
-          "convert": {
-            "label": "Convert to playbook"
-          },
-          "convertBroken": {
-            "tooltip": "Fix the workflow first"
-          },
-          "convertExists": {
-            "tooltip": "{name} is already a playbook"
-          },
           "field": {
             "aria": "Playbook markdown"
           },
-          "oldEngine": {
-            "label": "Workflows (old engine)"
-          },
           "section": {
             "label": "Playbooks"
-          }
-        },
-        "results": {
-          "add": {
-            "label": "Add result"
-          },
-          "description": {
-            "aria": "Result description",
-            "placeholder": "When to use this result (shown to the agent)"
-          },
-          "id": {
-            "aria": "Result ID"
-          },
-          "intro": {
-            "hint": "The agent picks one result when the step ends. Each result sets where the task goes next."
-          },
-          "ok": {
-            "label": "Success"
-          },
-          "remove": {
-            "tooltip": "Remove result"
-          },
-          "route": {
-            "label": "Goes to"
-          }
-        },
-        "route": {
-          "end": {
-            "option": "End"
-          }
-        },
-        "runsOn": {
-          "each": {
-            "label": "Each repository"
-          },
-          "missing": {
-            "hint": "No repository named {name}. Choose another."
-          },
-          "once": {
-            "label": "Once"
-          },
-          "oneRepo": {
-            "option": "One repository"
-          },
-          "only": {
-            "label": "Only {name}"
-          }
-        },
-        "sandbox": {
-          "access": {
-            "label": "Access"
-          },
-          "allow": {
-            "example": "~/go",
-            "label": "Allow writes"
-          },
-          "manualLimits": {
-            "hint": "A sandboxed session can’t push or fetch, change agent settings or sign in again. Push from the branch menu."
-          },
-          "network": {
-            "hint": "Off: {agent} API only.",
-            "label": "Allow network"
-          },
-          "networkScript": {
-            "hint": "Off blocks all network access from the script."
-          },
-          "offAgent": {
-            "hint": "Off. The agent runs with your full rights."
-          },
-          "offManual": {
-            "hint": "Off. The session runs with your full rights."
-          },
-          "offScript": {
-            "hint": "The script runs with your full rights."
-          },
-          "pathInvalid": {
-            "error": "Use absolute paths or paths starting with ~/. Root, home and credential or config folders are not allowed."
-          },
-          "paths": {
-            "hint": "One path per line, absolute or starting with ~/."
-          },
-          "preset": {
-            "label": "Add toolchain"
-          },
-          "presetGo": {
-            "option": "Go"
-          },
-          "presetNode": {
-            "option": "Node"
-          },
-          "presetPython": {
-            "option": "Python"
-          },
-          "presetRust": {
-            "option": "Rust"
-          },
-          "read": {
-            "example": "~/notes",
-            "label": "Read folders"
-          },
-          "readScript": {
-            "hint": "The script can’t write the worktree."
           }
         },
         "saveBar": {
@@ -10439,110 +9750,12 @@
             "hint": "Saved edits apply to work not yet started."
           }
         },
-        "settings": {
-          "range": {
-            "error": "Enter a whole number from {min} to {max}, or leave it empty."
-          }
-        },
-        "step": {
-          "defaultName": {
-            "label": "New step"
-          }
-        },
-        "stepInspector": {
-          "agentDefault": {
-            "label": "Default provider"
-          },
-          "command": {
-            "example": "./scripts/release.sh",
-            "hint": "Runs in each branch’s worktree. A non-zero exit fails the step. {tokens} are shell-quoted when needed."
-          },
-          "commandOutside": {
-            "hint": "Runs in the task folder. A non-zero exit fails the step. {tokens} are shell-quoted when needed."
-          },
-          "dbMcp": {
-            "hint": "This step’s sessions get the Studio MCP tools. The app handles access, and it works with the server off.",
-            "label": "Kira database tools"
-          },
-          "end": {
-            "title": "Results"
-          },
-          "endManual": {
-            "hint": "Moves on when you finish it."
-          },
-          "finishNote": {
-            "hint": "Kira Space adds this finish_step instruction to the prompt."
-          },
-          "kindChange": {
-            "body": "Its {field} is cleared.",
-            "title": "Change step kind"
-          },
-          "manualNote": {
-            "hint": "The run pauses here for your own work. Finish the step from the task to move on."
-          },
-          "maxReturns": {
-            "hint": "Times a failure may send the run back. Review steps: 0 = no limit.",
-            "label": "Max returns"
-          },
-          "name": {
-            "aria": "Step name"
-          },
-          "outsideVars": {
-            "error": "This step runs outside the repositories. Remove {repo} and {branch}."
-          },
-          "prompt": {
-            "aria": "Session prompt",
-            "placeholder": "First message for the session (optional)"
-          },
-          "repoAware": {
-            "hint": "Off runs the step in the task folder, outside every repository.",
-            "label": "Repository aware"
-          },
-          "reviewNote": {
-            "hint": "The run waits for you. Comment in the review window, send the comments to an agent, then finish with a result."
-          },
-          "reviewSendTo": {
-            "label": "Send comments to"
-          },
-          "sandbox": {
-            "title": "Sandbox"
-          },
-          "scriptMissing": {
-            "error": "Script not found."
-          },
-          "secretParams": {
-            "hint": "Secret params use the value saved in the script: {names}."
-          },
-          "session": {
-            "label": "Open an interactive {product} session"
-          },
-          "tools": {
-            "example": "Bash(git *), Edit",
-            "hint": "Passed as --allowedTools. Deny rules still win.",
-            "label": "Allowed tools"
-          },
-          "what": {
-            "title": "Action"
-          }
-        },
-        "tabs": {
-          "aria": "Workflows sections",
-          "steps": {
-            "label": "Steps"
-          }
-        },
         "yaml": {
-          "field": {
-            "aria": "Workflow YAML"
-          },
           "fileError": {
             "error": "✕ {text} (the last valid version stays in use)."
           },
           "lineError": {
             "error": "✕ Line {line}: {text} (the last valid version stays in use)."
-          },
-          "valid": {
-            "status": "✓ Valid, the form and the plan use this version"
           }
         }
       }
@@ -10642,9 +9855,6 @@
       "hidden": {
         "status": "Hidden"
       },
-      "hideLog": {
-        "label": "Hide log"
-      },
       "issue": {
         "label": "Issue {ref}"
       },
@@ -10666,19 +9876,10 @@
       "sessions": {
         "label": "Sessions"
       },
-      "showLog": {
-        "label": "Show log"
-      },
       "status": {
         "blocked": {
           "status": "Blocked"
         }
-      },
-      "step": {
-        "label": "Step"
-      },
-      "takeOverConfirm": {
-        "title": "Take over run?"
       },
       "workflow": {
         "label": "Workflow"

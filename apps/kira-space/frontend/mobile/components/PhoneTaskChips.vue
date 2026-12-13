@@ -4,7 +4,7 @@ import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import type { PhoneTask } from '../state/usePhoneBoard';
 
-// Status, blocked and kind badges: the row and the detail head show the same set. `max` folds
+// Status and kind badges: the row and the detail head show the same set. `max` folds
 // wait chips past it into `+n`.
 defineProps<{ task: PhoneTask; max?: number }>();
 </script>
@@ -17,9 +17,6 @@ defineProps<{ task: PhoneTask; max?: number }>();
   <span v-if="task.status.waitingOn" class="text-muted-foreground" data-testid="task-waiting-on">{{
     task.status.waitingOn
   }}</span>
-  <Badge v-if="task.blocked" variant="error" data-testid="plan-blocked">{{
-    t('space.common.status.blocked.status')
-  }}</Badge>
   <Badge v-if="task.task.kind === 'review'" variant="info" data-testid="task-kind">{{
     t('space.ade.board.branchTag.review.label')
   }}</Badge>

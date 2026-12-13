@@ -63,9 +63,6 @@ const label = computed(() =>
       />
       <AdeWaitChips :items="card.waits" />
       <HostBadge :host-id="card.task.hostId" />
-      <Badge v-if="card.blocked" variant="error" data-testid="ade-panel-blocked">{{
-        t('space.common.status.blocked.status')
-      }}</Badge>
     </template>
     <template #control>
       <Input

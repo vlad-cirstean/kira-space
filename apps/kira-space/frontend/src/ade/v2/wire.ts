@@ -92,11 +92,11 @@ export interface FolderImportResult {
   imported: string[] /* codeRepoIds */;
 }
 
-export type StepKind = 'agent' | 'script' | 'review' | 'manual';
-export type RunsOn = 'once' | 'each repo' | `only ${string}` /* nickname */;
+type StepKind = 'agent' | 'script' | 'review' | 'manual';
+type RunsOn = 'once' | 'each repo' | `only ${string}` /* nickname */;
 /** A result a step reports through finish_step; `loop` routes back to the step or an earlier
  * one, counted against `maxReturns`. */
-export interface StepResult {
+interface StepResult {
   id: string;
   ok: boolean;
   description: string;
@@ -104,7 +104,7 @@ export interface StepResult {
   loop: boolean;
 }
 /** One step of a workflow; fields of another `kind` hold their zero value. */
-export interface WorkflowStep {
+interface WorkflowStep {
   id: string;
   name: string;
   kind: StepKind;
@@ -143,7 +143,7 @@ export interface WorkflowStep {
   promptExtra?: string;
 }
 /** One setting the editor offers, from the provider catalog. */
-export interface StageSettingSpec {
+interface StageSettingSpec {
   provider: string;
   providerLabel: string;
   key: string;
@@ -153,9 +153,9 @@ export interface StageSettingSpec {
   label: string;
   hint: string;
 }
-export type SandboxAccess = 'write' | 'read' | 'off';
+type SandboxAccess = 'write' | 'read' | 'off';
 /** A step's sandbox; `off` runs unwrapped. */
-export interface StepSandbox {
+interface StepSandbox {
   access: SandboxAccess;
   /** Extra read-only folders, absolute or `~/`. */
   read: string[];
@@ -163,7 +163,7 @@ export interface StepSandbox {
   allow: string[];
   network: boolean;
 }
-export interface ReviewStepConfig {
+interface ReviewStepConfig {
   sendTo: 'implementer' | 'new';
   /** Earlier prompt step whose session takes the comments; '' = the nearest one. */
   implementer: string;
@@ -358,7 +358,7 @@ export interface Pair {
   checkFailed?: boolean;
 }
 
-export type RunState = 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review';
+type RunState = 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review';
 export interface Run {
   id: string;
   taskId: string;
@@ -385,7 +385,7 @@ export interface Run {
   /** The run's sandbox badge; null when it ran without one (script runs, older rows). */
   sandbox: RunSandboxBadge | null;
 }
-export interface RunSandboxBadge {
+interface RunSandboxBadge {
   access: SandboxAccess;
   /** False when the OS cannot enforce the profile: declared only. */
   enforced: boolean;
@@ -416,8 +416,8 @@ export interface RunSandboxDetail {
   denials: SandboxDenial[];
   denialCount: number;
 }
-export type ReviewPhase = 'waiting' | 'sent' | 'working' | 'stuck' | 'done';
-export interface RunReview {
+type ReviewPhase = 'waiting' | 'sent' | 'working' | 'stuck' | 'done';
+interface RunReview {
   phase: ReviewPhase;
   round: number;
   route: 'implementer' | 'new';

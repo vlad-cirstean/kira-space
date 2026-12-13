@@ -13,7 +13,6 @@ import { useMutationAction } from '@workbench/behaviour/asyncAction';
 import { computed, ref, watch } from 'vue';
 import AdeNoteEntry from '../notes/AdeNoteEntry.vue';
 import { AdeNotesEditor, prefetchNotesEditor } from '../notes/asyncEditor';
-import { usePlanModel } from '../plan/usePlanModel';
 import {
   useAddNote,
   useHandovers,
@@ -71,7 +70,6 @@ watch(taskId, () => {
 });
 const add = useAddNote();
 const timeline = useTaskTimeline(() => taskId.value);
-const { model } = usePlanModel();
 const { byTask, describe } = useTaskUpdates();
 
 function statusName(text: string): string {

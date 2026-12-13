@@ -53,9 +53,6 @@ const archived = computed(() =>
         child.title
       }}</span>
       <AdeChip :label="child.status.text" />
-      <span v-if="child.step" class="max-w-28 shrink-0 truncate text-muted-foreground">{{
-        child.step
-      }}</span>
     </Button>
     <Popover v-if="archived.length">
       <PopoverTrigger as-child>

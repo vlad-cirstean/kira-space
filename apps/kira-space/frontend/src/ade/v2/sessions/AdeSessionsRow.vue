@@ -8,22 +8,18 @@ import { t } from '@theme/i18n';
 import { rowActions, rowMeta } from '@theme/lib/rowVariants';
 import { formatRelative } from '@workbench/behaviour/format';
 import { splitMatches } from '@workbench/behaviour/match';
-import type { MenuItem } from '@workbench/state/contextMenu';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
 import { activityLabel } from '../activity';
-import AdeRunLog from '../panel/AdeRunLog.vue';
 import AdeOpStatus from '../plan/AdeOpStatus.vue';
-import { runStateLabel } from '../runState';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import { useSharedNow } from '../useSharedNow';
-import AdeSessionBadge from './AdeSessionBadge.vue';
 import type { SessionView } from './sessionView';
 import { useMarkSeenOnView } from './useMarkSessionSeen';
 import { useSessionMenu } from './useSessionMenu';
 
-// Enter or click runs the primary action (open / Take over / Resume); the log toggle and More
-// actions sit beside the option.
+// Enter or click runs the primary action (open / Take over / Resume); More actions sit beside the
+// option.
 const props = defineProps<{
   view: SessionView;
   query: string;
@@ -36,70 +32,38 @@ const takeOver = useAdeTakeOverStore();
 const menu = useSessionMenu();
 const now = useSharedNow();
 const ago = computed(() => formatRelative(props.view.session.lastActiveAt, now.value.getTime()));
-const logOpen = ref(false);
 const moreBtn = useTemplateRef<{ $el: HTMLElement }>('moreBtn');
 
 const id = computed(() => props.view.session.id);
 const running = computed(() => props.view.session.state === 'running');
-// A stopped session counts as viewed once its row or its run's log is open.
+// A stopped session counts as viewed once its row is selected.
 useMarkSeenOnView(
   () => props.view.session.id,
   () => props.view.session.unseen,
-  () => logOpen.value || (!!props.selected && !running.value),
+  () => !!props.selected && !running.value,
 );
-const hasLog = computed(() => props.view.headless && !!props.view.session.runId);
 const pending = computed(() => takeOver.pending.has(id.value));
-const runState = computed(() => props.view.run?.state ?? '');
-const warn = computed(() =>
-  running.value
-    ? props.view.kind === 'input'
-    : runState.value === 'stuck' || runState.value === 'failed',
-);
-const state = computed(() =>
-  !running.value && props.view.headless && props.view.run
-    ? runStateLabel(runState.value)
-    : activityLabel(props.view.kind),
-);
+const warn = computed(() => running.value && props.view.kind === 'input');
+const state = computed(() => activityLabel(props.view.kind));
 const where = computed(() => props.view.branch || t('space.ade.needs.scope.spec.label'));
 const hint = computed(() => {
   if (running.value) return t('common.action.open.label');
   if (!props.archived) return t('common.action.takeOver.label');
   return props.view.session.agentSessionId ? t('common.action.resume.label') : '';
 });
-const logLabel = computed(() =>
-  logOpen.value ? t('space.common.hideLog.label') : t('space.common.showLog.label'),
-);
 
 const marks = (text: string) => splitMatches(text, props.query);
 
-function toggleLog(): void {
-  logOpen.value = !logOpen.value;
-}
-const extra = computed<MenuItem[]>(() =>
-  hasLog.value
-    ? [
-        {
-          type: 'item',
-          id: 'ade-session-log-menu',
-          label: logLabel.value,
-          icon: 'output',
-          run: toggleLog,
-        },
-      ]
-    : [],
-);
-
 function onSelect(ev: Event): void {
   ev.preventDefault();
-  if (!hint.value && hasLog.value) toggleLog();
-  else emit('primary');
+  emit('primary');
 }
 function onContext(ev: MouseEvent): void {
-  menu.open(ev, props.view, { archived: props.archived, extra: extra.value });
+  menu.open(ev, props.view, { archived: props.archived });
 }
 function openMenu(el?: Element): void {
   const anchor = el ?? moreBtn.value?.$el;
-  if (anchor) menu.openFor(anchor, props.view, { archived: props.archived, extra: extra.value });
+  if (anchor) menu.openFor(anchor, props.view, { archived: props.archived });
 }
 defineExpose({ openMenu });
 </script>
@@ -118,7 +82,6 @@ defineExpose({ openMenu });
       <span class="flex min-w-0 flex-1 flex-col gap-0.5"
         ><span class="flex min-w-0 items-center gap-1.5">
           <AdeActivityIcon :kind="view.kind" bare />
-          <AdeSessionBadge :view="view" />
           <span class="min-w-0 flex-1 truncate font-data"
             ><HighlightedText :parts="marks(view.tabName)" /></span
           >
@@ -155,16 +118,6 @@ defineExpose({ openMenu });
       :class="rowActions"
     >
       <TooltipIconButton
-        v-if="hasLog"
-        icon="output"
-        :label="logLabel"
-        :pressed="logOpen"
-        tabindex="-1"
-        data-testid="ade-sessions-row-log"
-        :data-session-id="id"
-        @click="toggleLog"
-      />
-      <TooltipIconButton
         ref="moreBtn"
         icon="ellipsis"
         :label="t('common.moreActions.tooltip')"
@@ -175,5 +128,4 @@ defineExpose({ openMenu });
       />
     </span>
   </div>
-  <AdeRunLog v-if="logOpen" kind="run" :id="view.session.runId" max-height="160px" />
 </template>

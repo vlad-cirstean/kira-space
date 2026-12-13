@@ -371,6 +371,14 @@ var SpaceRuleLinks = define(Entry{
 	Default:    `List each PR, issue, deployment or doc you create in links.yaml.`,
 }, NoVars{})
 
+var SpaceRuleStatus = define(Entry{
+	ID: "space.rule.status", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
+	Default:    `Status: state status.set takes free text, 20 chars max ("reviewing", "waiting on CI", "done"). waitingOn (40): only a wait Kira can't see, like a reply or a customer.`,
+}, NoVars{})
+
 var HeadlessFinishStepSuffix = define(Entry{
 	ID: "headless.finishStep.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessFinishStepSuffix.title",
@@ -446,9 +454,10 @@ var HeadlessSpaceInstructions = define(Entry{
 	TitleKey:          "llmPrompts.entry.headlessSpaceInstructions.title",
 	PurposeKey:        "llmPrompts.entry.headlessSpaceInstructions.description",
 	UsedByKey:         "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
-	RequiredFragments: []ID{"space.rule.finish", "space.rule.gitBookkeeping"},
+	RequiredFragments: []ID{"space.rule.finish", "space.rule.status", "space.rule.gitBookkeeping"},
 	Default: `Kira tracks this task through the state tool and the task folder.
 {{template "space.rule.finish"}}
+{{template "space.rule.status"}}
 Call state repo.declare before your first git command in a repo that state.yaml repos does not list.
 {{template "space.rule.gitBookkeeping"}}
 Bad call: the reply's fix field holds the exact call to send.`,
@@ -958,7 +967,7 @@ var SpaceCompactReminder = define(Entry{
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
 	RequiredFragments: []ID{
 		"space.rule.folder", "space.rule.gitLocal", "space.rule.gitBookkeeping", "space.rule.gitNetwork",
-		"space.rule.rebaseBase", "space.rule.links", "space.rule.finish",
+		"space.rule.rebaseBase", "space.rule.links", "space.rule.finish", "space.rule.status",
 	},
 	Default: `Kira reminder (after compaction):
 {{template "space.rule.folder" .}}
@@ -967,7 +976,8 @@ var SpaceCompactReminder = define(Entry{
 {{template "space.rule.gitNetwork"}}
 {{template "space.rule.rebaseBase"}}
 {{template "space.rule.links"}}
-{{template "space.rule.finish"}}{{if .Steps}}
+{{template "space.rule.finish"}}
+{{template "space.rule.status"}}{{if .Steps}}
 Steps (current list in state.yaml):
 {{.Steps}}{{end}}`,
 }, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"})

@@ -12,7 +12,6 @@ import {
   boardKey,
   historyKey,
   panelForwardPrefix,
-  runSandboxKey,
   sessionsKey,
 } from './readQueries';
 import type {
@@ -29,21 +28,16 @@ import type {
   CaptureTaskArgs,
   CloseSessionArgs,
   CreateTaskArgs,
-  DeleteStepArgs,
   DismissFoundLinkArgs,
   EditLinkArgs,
-  FinishReviewArgs,
   FocusSessionArgs,
   ForwardReviewArgs,
   ForwardReviewResult,
   HostLinkArgs,
   ImportPlaybookArgs,
   Jira,
-  LaunchStepArgs,
   MarkSessionSeenArgs,
   NewPlaybookArgs,
-  NewStepArgs,
-  NextPassArgs,
   OntoArgs,
   PanelForward,
   PanelForwardResult,
@@ -55,27 +49,16 @@ import type {
   RepoBranches,
   RepoBranchesArgs,
   RestartSessionArgs,
-  ReviewAgentLaunch,
   ReviewForwardText,
-  RunArgs,
   SavePlaybookArgs,
-  SaveStepArgs,
-  SaveStepYamlArgs,
-  SaveWorkflowYamlArgs,
   SendArgs,
-  SendReviewArgs,
   SessionsResult,
   SetBranchBaseArgs,
   SetPlanArgs,
   SetTaskBranchArgs,
-  SetTaskStepArgs,
-  SetTaskWorkflowArgs,
   ShelveTaskArgs,
   StartAdHocArgs,
   StartBranchArgs,
-  StartRunArgs,
-  StepArgs,
-  StepDoneArgs,
   TakeOverArgs,
   Task,
   TaskArgs,
@@ -83,8 +66,6 @@ import type {
   UpdateHandoverArgs,
   UpdateTaskArgs,
   UpdateTaskRepoArgs,
-  ValidateStepYamlArgs,
-  ValidateWorkflowYamlArgs,
 } from './wire';
 
 export {
@@ -293,46 +274,9 @@ export function useCaptureTask() {
   return useMutation({ mutationFn: (args: CaptureTaskArgs) => control.adeTaskCaptureTask(args) });
 }
 
-/** The stored sandbox of a run, for the badge popover and profile dialog. */
-export function useRunSandbox(runId: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>) {
-  return useQuery(() => ({
-    queryKey: [...runSandboxKey, toValue(runId)] as const,
-    queryFn: () => control.adeTaskRunSandbox({ runId: toValue(runId) }),
-    enabled: toValue(enabled) && toValue(runId) !== '',
-  }));
-}
-
-/** The sandbox a manual step session started with. */
-export function useSessionSandbox(
-  sessionId: MaybeRefOrGetter<string>,
-  enabled: MaybeRefOrGetter<boolean>,
-) {
-  return useQuery(() => ({
-    queryKey: [...runSandboxKey, 'session', toValue(sessionId)] as const,
-    queryFn: () => control.adeTaskSessionSandbox({ sessionId: toValue(sessionId) }),
-    enabled: toValue(enabled) && toValue(sessionId) !== '',
-  }));
-}
-
-export function useWorkflowYaml(fileName: MaybeRefOrGetter<string>) {
-  return useQuery(() => ({
-    queryKey: [...workflowYamlKey, toValue(fileName)] as const,
-    queryFn: () => control.adeTaskWorkflowYaml({ fileName: toValue(fileName) }),
-    enabled: toValue(fileName) !== '',
-  }));
-}
-
-export function useValidateWorkflowYaml() {
-  return useMutation({
-    mutationFn: (args: ValidateWorkflowYamlArgs) => control.adeTaskValidateWorkflowYaml(args),
-  });
-}
-
 /** Saves run one at a time, in call order: overlapping saves could land older text last and push
  * it back into the editor. */
 const workflowSaveScope = { id: 'ade-workflow-save' } as const;
-
-const stepSaveScope = { id: 'ade-step-save' } as const;
 
 export function usePlaybookText(fileName: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
@@ -349,50 +293,6 @@ export function useSavePlaybook() {
   });
 }
 
-export function useSaveWorkflowYaml() {
-  return useMutation({
-    mutationFn: (args: SaveWorkflowYamlArgs) => control.adeTaskSaveWorkflowYaml(args),
-    scope: workflowSaveScope,
-  });
-}
-
-export function useStepYaml(fileName: MaybeRefOrGetter<string>) {
-  return useQuery(() => ({
-    queryKey: [...stepYamlKey, toValue(fileName)] as const,
-    queryFn: () => control.adeTaskStepYaml({ fileName: toValue(fileName) }),
-    enabled: toValue(fileName) !== '',
-  }));
-}
-
-export function useValidateStepYaml() {
-  return useMutation({
-    mutationFn: (args: ValidateStepYamlArgs) => control.adeTaskValidateStepYaml(args),
-  });
-}
-
-export function useSaveStep() {
-  return useMutation({
-    mutationFn: (args: SaveStepArgs) => control.adeTaskSaveStep(args),
-    scope: stepSaveScope,
-  });
-}
-
-export function useSaveStepYaml() {
-  return useMutation({
-    mutationFn: (args: SaveStepYamlArgs) => control.adeTaskSaveStepYaml(args),
-    scope: stepSaveScope,
-  });
-}
-
-/** Creates a library step, or saves `from` (an inline step) to the library. */
-export function useNewStep() {
-  return useMutation({ mutationFn: (args: NewStepArgs) => control.adeTaskNewStep(args) });
-}
-
-export function useDeleteStep() {
-  return useMutation({ mutationFn: (args: DeleteStepArgs) => control.adeTaskDeleteStep(args) });
-}
-
 export function useImportPlaybook() {
   return useMutation({
     mutationFn: (args: ImportPlaybookArgs) => control.adeTaskImportPlaybook(args),
@@ -401,58 +301,6 @@ export function useImportPlaybook() {
 
 export function useNewPlaybook() {
   return useMutation({ mutationFn: (args: NewPlaybookArgs) => control.adeTaskNewPlaybook(args) });
-}
-
-export function useSetTaskWorkflow() {
-  return useMutation({
-    mutationFn: (args: SetTaskWorkflowArgs) => control.adeTaskSetTaskWorkflow(args),
-  });
-}
-
-export function useStartRun() {
-  return useMutation({ mutationFn: (args: StartRunArgs) => control.adeTaskStartRun(args) });
-}
-
-export function useApprove() {
-  return useMutation({ mutationFn: (args: StepArgs) => control.adeTaskApprove(args) });
-}
-
-export function useRetryRun() {
-  return useMutation({ mutationFn: (args: RunArgs) => control.adeTaskRetryRun(args) });
-}
-
-export function useResumeRun() {
-  return useMutation({ mutationFn: (args: RunArgs) => control.adeTaskResumeRun(args) });
-}
-
-export function useStepDone() {
-  return useMutation({ mutationFn: (args: StepDoneArgs) => control.adeTaskStepDone(args) });
-}
-
-/** Applies a step move to a board snapshot; the backend's push reconciles run-derived fields. */
-function withStep(board: Board, args: SetTaskStepArgs): Board {
-  const tasks = board.tasks.map(
-    (t): Task => (t.id === args.taskId ? { ...t, entryStepId: args.stepId } : t),
-  );
-  return { ...board, tasks };
-}
-
-export function useSetTaskStep() {
-  return useMutation({
-    mutationFn: (args: SetTaskStepArgs) => control.adeTaskSetTaskStep(args),
-    ...optimisticUpdate<Board, SetTaskStepArgs>(queryClient, boardKey, withStep),
-  });
-}
-
-export function useNextPass() {
-  return useMutation({
-    mutationFn: (args: NextPassArgs) => control.adeTaskNextPass(args),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: boardKey }),
-        queryClient.invalidateQueries({ queryKey: handoversPrefix }),
-      ]),
-  });
 }
 
 export function useRetrySetup() {
@@ -492,10 +340,6 @@ export function useCloseSession() {
   });
 }
 
-export function useLaunchStep() {
-  return useMutation({ mutationFn: (args: LaunchStepArgs) => control.adeTaskLaunchStep(args) });
-}
-
 export function useStartBranch() {
   return useMutation({ mutationFn: (args: StartBranchArgs) => control.adeTaskStartBranch(args) });
 }
@@ -506,10 +350,6 @@ export function useStartAdHoc() {
 
 export function useSend() {
   return useMutation({ mutationFn: (args: SendArgs) => control.adeTaskSend(args) });
-}
-
-export function useStopRun() {
-  return useMutation({ mutationFn: (args: RunArgs) => control.adeTaskStopRun(args) });
 }
 
 export function useRecordMerge() {
@@ -565,14 +405,6 @@ export function useMarkSessionSeen() {
 
 export function useFocusSession() {
   return useMutation({ mutationFn: (args: FocusSessionArgs) => control.adeTaskFocusSession(args) });
-}
-
-/** The task's review agent and where it runs; a sessions push refetches it. */
-export function useReviewAgent(taskId: MaybeRefOrGetter<string>) {
-  return useQuery({
-    queryKey: ['adetask', 'reviewAgent', taskId] as const,
-    queryFn: () => control.adeTaskReviewAgent({ taskId: toValue(taskId) }),
-  });
 }
 
 /** The task's handover history, newest first; a board push refetches it. */
@@ -671,30 +503,6 @@ export function useUpdateHandover() {
   });
 }
 
-export function useDismissHandover() {
-  return useMutation({ mutationFn: (args: TaskArgs) => control.adeTaskDismissHandover(args) });
-}
-
-/** A branch's review step, keyed by its task so a push names only its own; review, board and runs
- * pushes refetch it. */
-export function useReviewStep(
-  taskId: MaybeRefOrGetter<string>,
-  branchId: MaybeRefOrGetter<string>,
-) {
-  return useQuery({
-    queryKey: [...reviewStepPrefix, taskId, branchId] as const,
-    queryFn: () => control.adeTaskReviewStep({ branchId: toValue(branchId) }),
-  });
-}
-
-export function useSendReview() {
-  return useMutation({ mutationFn: (args: SendReviewArgs) => control.adeTaskSendReview(args) });
-}
-
-export function useFinishReview() {
-  return useMutation({ mutationFn: (args: FinishReviewArgs) => control.adeTaskFinishReview(args) });
-}
-
 export function useForwardReviewComments() {
   return useMutation({
     mutationFn: (args: ForwardReviewArgs): Promise<ForwardReviewResult> =>
@@ -730,13 +538,6 @@ export function useReviewForwardText() {
   return useMutation({
     mutationFn: (args: BranchArgs): Promise<ReviewForwardText> =>
       control.adeTaskReviewForwardText(args),
-  });
-}
-
-export function useLaunchReviewAgent() {
-  return useMutation({
-    mutationFn: (args: TaskArgs): Promise<ReviewAgentLaunch> =>
-      control.adeTaskLaunchReviewAgent(args),
   });
 }
 

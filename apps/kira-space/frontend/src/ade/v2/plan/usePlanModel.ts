@@ -11,39 +11,23 @@ import { useCodeReposStore } from '../../../state/coderepos';
 import { useSettingsStore } from '../../../state/settings';
 import { useAgentSessionsStore } from '../../state';
 import { withTuiActivity } from '../activity';
-import {
-  type BranchTag,
-  branchTag,
-  type TaskAction,
-  type TaskCell,
-  taskCell,
-} from '../board/actions';
+import { type BranchTag, branchTag, type TaskCell, taskCell } from '../board/actions';
 import { type BaseMarker, baseMarker } from '../board/baseMarker';
 import { isDraft } from '../board/branchGraph';
 import { buildCalendar, type Calendar } from '../board/calendar';
-import { isWorkKind } from '../board/kind';
 import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
 import { type AskItem, buildNeedsYou, isAsk, type NeedsItem } from '../board/needsYou';
-import {
-  type BranchProgress,
-  type BranchSegState,
-  branchProgress,
-  buildTaskProgress,
-  type ProgressTipRow,
-  type TaskProgress,
-} from '../board/progress';
 import { shelfOf, type TaskShelf } from '../board/shelf';
-import { blocked as isBlocked, type StatusLabel, statusOf } from '../board/status';
-import { buildStepBlocks, type StepBlock } from '../board/stepBlocks';
+import { type StatusLabel, statusOf } from '../board/status';
 import { type TaskSessions, taskSessionsOf } from '../board/taskSessions';
 import { buildTimeline, entryMeta, type TimelineEntry, type TimelineView } from '../board/timeline';
 import { localIso, localIsoOfMs } from '../localDay';
-import { useBoard, useChangeRequests, useSessions, useWorkflows } from '../queries';
+import { useBoard, useChangeRequests, useSessions } from '../queries';
 import { useBoardHistory } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import type { Board, Branch, HistoryEntry, Session, Task, Workflow } from '../wire';
+import type { Board, Branch, HistoryEntry, Session, Task } from '../wire';
 import { type AttachFact, attachOf } from './attach';
-import { cachedProgress, type ProgressCache, reuseModels } from './planModelMemo';
+import { reuseModels } from './planModelMemo';
 
 export interface BranchRowModel {
   id: string;
@@ -58,12 +42,6 @@ export interface BranchRowModel {
   /** `Forks from main`, or a review item's PR title. */
   context: string;
   tag: BranchTag;
-  prog: {
-    segs: BranchSegState[];
-    label: string;
-    tone: BranchProgress['tone'];
-    tipRows: ProgressTipRow[];
-  } | null;
   /** Nothing for a branch not in any target. */
   chips: Pick<BranchLine2, 'merged' | 'deployed' | 'divider'>;
   /** `''` when the branch needs nothing from the user. */
@@ -78,7 +56,6 @@ interface ChildModel {
   id: string;
   title: string;
   status: StatusLabel;
-  step: string;
   done: boolean;
 }
 
@@ -96,15 +73,8 @@ export interface CardModel {
   title: string;
   /** Title with no custom name: the Name placeholder. */
   defaultTitle: string;
-  progress: TaskProgress;
-  /** `null` when none or the file is gone. */
-  workflow: Workflow | null;
-  blocks: StepBlock[];
   status: StatusLabel;
-  blocked: boolean;
   tag: TaskCell['tag'] | null;
-  /** Which kinds render is `useTaskAction`'s call. */
-  action: TaskAction | null;
   /** `3d → Mon 28`: schedule only. */
   meta: string;
   /** Empty when none or equal to the title. */
@@ -134,9 +104,7 @@ interface Ctx {
   history: readonly HistoryEntry[];
   view: TimelineView;
   cal: Calendar;
-  progress: ReadonlyMap<string, TaskProgress>;
   sessions: readonly Session[];
-  workflows: ReadonlyMap<string, Workflow>;
   mainName: ReadonlyMap<string, string>;
   prTitle: (branchId: string) => string;
   repoLabel: (codeRepoId: string) => string;
@@ -204,8 +172,6 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
   const draft = isDraft(br);
   const attn = c.index.askByBranch.get(bid);
   const main = c.mainName.get(br.codeRepoId) ?? '';
-  const taskProgress = c.progress.get(task.id);
-  const prog = taskProgress ? branchProgress(taskProgress, bid) : null;
   const line2 = branchLine2(br, graph, c.prTitle(bid));
   const context = line2.context;
   return {
@@ -228,9 +194,6 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
       mainName: main,
       runs: task.runs,
     }),
-    prog: prog
-      ? { segs: prog.segments, label: prog.label, tone: prog.tone, tipRows: prog.tipRows }
-      : null,
     chips: { merged: line2.merged, deployed: line2.deployed, divider: line2.divider },
     attention: attn?.what ?? '',
     attentionItem: attn ?? null,
@@ -269,14 +232,7 @@ function parentOf(c: Ctx, task: Task): ParentModel | null {
 
 function childrenOf(c: Ctx, id: string): ChildModel[] {
   return (c.index.subtasksOf.get(id) ?? []).map((x) => {
-    const progress = c.progress.get(x.id) as TaskProgress;
-    return {
-      id: x.id,
-      title: titleOfTask(c, x),
-      status: statusOf(x),
-      step: progress.hasWorkflow ? progress.label : '',
-      done: x.done,
-    };
+    return { id: x.id, title: titleOfTask(c, x), status: statusOf(x), done: x.done };
   });
 }
 
@@ -285,22 +241,11 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const entry = c.view.entries.get(id);
   const task = graph.byTask.get(id);
   if (!entry || !task) return null;
-  const progress = c.progress.get(id) as TaskProgress;
   const branches = task.branchIds.flatMap((bid) => graph.byBranch.get(bid) ?? []);
   const sessions = c.index.sessionsByTask.get(id) ?? [];
   const children = childrenOf(c, id);
   const status = statusOf(task);
-  const blocked = isBlocked(task, progress, branches);
-  const cell = taskCell({
-    task,
-    progress,
-    status,
-    blocked,
-    branches,
-    sessions,
-  });
-  const workflow = task.workflow ?? c.workflows.get(task.workflowId) ?? null;
-  const hidden = !isWorkKind(task.kind);
+  const cell = taskCell({ task, status, branches });
   const first = branches[0];
   const mine = branches.filter((br) => br.kind === 'mine');
   const needsOf = c.index.askByTask.get(id);
@@ -312,13 +257,8 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     hue: hueOfSlot(task.color),
     title,
     defaultTitle: taskTitle({ ...task, title: '' }, first, first ? c.prTitle(first.id) : ''),
-    progress,
-    workflow,
-    blocks: hidden ? [] : buildStepBlocks(progress, workflow),
     status,
-    blocked,
     tag: cell?.tag ?? null,
-    action: cell?.action ?? null,
     meta: entryMeta(c.cal, entry),
     issueKey: key && key !== title ? key : '',
     repos: repoNamesOf(c, branches),
@@ -344,7 +284,6 @@ function buildPlanModel() {
   const approvals = useApprovals();
   const sessionsQuery = useSessions();
   const agentStore = useAgentSessionsStore();
-  const workflows = useWorkflows();
   const repos = useRepos();
   const settingsStore = useSettingsStore();
   const codeReposStore = useCodeReposStore();
@@ -431,45 +370,6 @@ function buildPlanModel() {
     });
   });
 
-  const workflowMap = computed(() => {
-    const out = new Map<string, Workflow>();
-    for (const e of workflows.data.value?.workflows ?? []) {
-      if (e.workflow) out.set(e.workflow.id, e.workflow);
-    }
-    return out;
-  });
-
-  const progressCache: ProgressCache = new WeakMap();
-  /** An unchanged task and workflow keep the same progress object. */
-  const progress = computed(() => {
-    const b = board.data.value;
-    const out = new Map<string, TaskProgress>();
-    if (!b) return out;
-    const branches = new Map(b.branches.map((x) => [x.id, x]));
-    for (const task of b.tasks) {
-      const workflow = task.workflow ?? workflowMap.value.get(task.workflowId) ?? null;
-      // Facts progress reads, as one string.
-      const facts = task.branchIds
-        .map((id) => {
-          const br = branches.get(id);
-          return `${id}\t${br?.kind}\t${br?.codeRepoId}\t${repoLabel(br?.codeRepoId ?? '')}`;
-        })
-        .join('\n');
-      out.set(
-        task.id,
-        cachedProgress(progressCache, task, workflow, facts, () =>
-          buildTaskProgress({
-            task,
-            workflow,
-            branch: (id) => branches.get(id),
-            repoNick: repoLabel,
-          }),
-        ),
-      );
-    }
-    return out;
-  });
-
   const approvalTaskIds = computed(
     () => new Set((approvals.data.value ?? []).map((x) => x.origin.task).filter(Boolean)),
   );
@@ -503,9 +403,7 @@ function buildPlanModel() {
       history: history.value,
       view,
       cal: cal.value,
-      progress: progress.value,
       sessions: sessions.value,
-      workflows: workflowMap.value,
       mainName: new Map(b.repos.map((r) => [r.codeRepoId, r.mainName])),
       prTitle: (id) => changeRequests.data.value?.branches[id]?.title ?? '',
       repoLabel,
@@ -535,7 +433,6 @@ function buildPlanModel() {
       cards,
       cardFor,
       cal: ctx.cal,
-      workflows: workflowMap.value,
     };
   });
 

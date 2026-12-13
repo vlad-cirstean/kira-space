@@ -52,7 +52,6 @@ packages/git-ui/src/components/review/ReviewCommentsPane.vue
 packages/git-ui/src/components/FileTree.vue
 apps/kira-space/frontend/src/ade/v2/review/AdeReviewWindow.vue
 apps/kira-space/frontend/src/ade/v2/review/AdeReviewFiles.vue
-apps/kira-space/frontend/src/ade/v2/review/AdeReviewAgentPanel.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdePanel.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdePanelFrame.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdeTaskPanel.vue
@@ -348,7 +347,6 @@ U205@@vt@@codedError.ts@@hand conflict check (use isConflict)@@\??\.code\s*[!=]=
 U206@@vt@@guardedDraft.ts@@hand base-hash draft (use useGuardedDraft)@@\bbaseHash\s*[:=]\s*(?:ref|shallowRef)\(
 U207@@v@@@@config file dialog outside ConfigFileDialog (render the shell)@@(?s)\A(?=.*\buseConfigFormDraft\().*<Dialog\b
 U210@@v@@@@task step action without its tone (variant="dialog" or icon variant="toolbar" with :outline="action.tone", no class tone or bound class, P692, P709)@@<(?:Button|TooltipIconButton)\b(?=(?&t)\s:data-testid="\x60ade-task-action-)(?:(?!(?&t)\s:outline="action\.tone")|(?!(?&t)\svariant="(?:dialog|toolbar)")|(?=(?&t)\s:class=)|(?=(?&t)\sclass="[^"]*${TOK}(?:border|text|bg|outline)-))
-U211@@v@@AdeTaskActionButton.vue|TooltipIconButton.vue@@Button outline tone off the task step action (only AdeTaskActionButton, P692)@@<(?:Button|TooltipIconButton|SplitButton)\b(?&t)\s:?outline=
 U212@@v@@GitCredentialDialog.vue|UpdateDialog.vue@@dismiss-only button in a dialog footer (the header X closes; keep buttons with their own outcome, P696)@@<DialogFooter\b(?&t)>(?:(?!</DialogFooter\s*>)[\s\S])*?(?:<DialogClose\b|t\('common\.action\.(?:cancel|close)\.label'\))
 U213@@vt@@@@progress or success toast (the op chip and the Operations panel show progress and result; toast only errors, P698)@@\btoast(?:\.(?:loading|success|promise|info|warning|message|custom))?\(
 U214@@vt@@AdeTaskActions.vue|queries.ts|/bridge/@@task Files window opened outside the task panel header icon (no menu entry, P704)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b

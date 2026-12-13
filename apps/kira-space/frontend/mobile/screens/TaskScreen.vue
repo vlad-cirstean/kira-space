@@ -22,7 +22,6 @@ import PhoneKiraAsks from '../components/PhoneKiraAsks.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
 import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
-import PhoneStepList from '../components/PhoneStepList.vue';
 import PhoneTaskActions from '../components/PhoneTaskActions.vue';
 import PhoneTaskChips from '../components/PhoneTaskChips.vue';
 import PhoneTaskFacts from '../components/PhoneTaskFacts.vue';
@@ -180,9 +179,6 @@ function back(): void {
             }}</p>
           </div>
         </template>
-
-        <SectionHeading :label="t('space.common.workflow.label')" />
-        <PhoneStepList :task="card" :now-ms="nowMs" />
 
         <template v-if="card.sessionViews.length">
           <SectionHeading :label="t('space.common.sessions.label')" />

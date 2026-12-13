@@ -1,5 +1,5 @@
-import type { ReviewComment, ReviewCommentState } from '@kira/git-ipc';
-import { useMutation, useQuery } from '@tanstack/vue-query';
+import type { ReviewComment } from '@kira/git-ipc';
+import { useQuery } from '@tanstack/vue-query';
 import { tryOnScopeDispose } from '@vueuse/core';
 import { queryClient } from '@workbench/state/queryClient';
 import { computed } from 'vue';
@@ -49,18 +49,5 @@ export function useReviewComments(target: () => ReviewWindowTarget) {
       notifyReviewRepaint({ kind: 'comments', repoId: t.gitRepoId, branch: t.branch });
     }),
   );
-  const setState = useMutation({
-    mutationFn: async (a: { id: string; state: ReviewCommentState }) => {
-      const t = target();
-      await hold.ready();
-      await gitCall('review.comment.setState', {
-        repoId: t.gitRepoId,
-        branch: t.branch,
-        id: a.id,
-        state: a.state,
-      });
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key.value }),
-  });
-  return { query, setState, refresh: () => queryClient.invalidateQueries({ queryKey: key.value }) };
+  return { query, refresh: () => queryClient.invalidateQueries({ queryKey: key.value }) };
 }

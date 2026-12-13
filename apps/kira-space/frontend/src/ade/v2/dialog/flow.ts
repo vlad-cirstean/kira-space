@@ -190,20 +190,9 @@ async function sendLaunch(deps: FlowDeps, spec: DialogSpec, state: DialogState):
   // An unedited message goes as `''`: the server composes its own default.
   const message = state.msg ?? '';
   try {
-    const launch =
-      spec.kind === 'session'
-        ? await deliver(
-            deps.launch,
-            { kind: 'session', taskId: spec.taskId ?? '', message },
-            () => {},
-          )
-        : await deliver(
-            deps.launch,
-            { kind: 'start', branchId: spec.branchId ?? '', message },
-            () => {},
-          );
-    if (spec.kind === 'session') announce(deps, launch, spec.taskId ?? '', '');
-    else announce(deps, launch, taskOfBranch(deps, spec.branchId ?? ''), spec.branchId ?? '');
+    const branchId = spec.branchId ?? '';
+    const launch = await deliver(deps.launch, { kind: 'start', branchId, message }, () => {});
+    announce(deps, launch, taskOfBranch(deps, branchId), branchId);
     deps.closeDialog();
   } catch (err) {
     failInDialog(deps, err);

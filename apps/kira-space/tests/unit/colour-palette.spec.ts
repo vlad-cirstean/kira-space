@@ -166,7 +166,7 @@ const recipe = (L: number, C: number, hue: number): Rgb => {
 
 const bg = token('bg');
 const chrome = token('bg-chrome');
-const GROUNDS = ['bg-chrome', 'bg-dialog', 'bg', 'bg-elevated', 'bg-input'].map(token);
+const _GROUNDS = ['bg-chrome', 'bg-dialog', 'bg', 'bg-elevated', 'bg-input'].map(token);
 const TEXT = ['fg', 'fg-muted', 'fg-subtle'].map(token);
 const pairs = (list: readonly string[]): number[] =>
   list.flatMap((a, i) => list.slice(i + 1).map((b) => dist(a, b)));

@@ -41,16 +41,6 @@ const schedule = computed(() => {
       <dd class="m-0" data-testid="task-fact-estimate">
         {{ task.task.est || t('common.state.none.option') }}
       </dd>
-      <template v-if="task.workflow">
-        <dt class="text-muted-foreground">{{ t('space.common.workflow.label') }}</dt>
-        <dd class="m-0" data-testid="task-fact-workflow">
-          {{ task.workflow.name
-          }}<span v-if="task.progress.label"> · {{ task.progress.label }}</span>
-          <span v-if="task.task.workflowOutdated" class="block text-kira-sm text-warn">{{
-            t('space.ade.workflowBlock.outdatedHint.hint')
-          }}</span>
-        </dd>
-      </template>
       <template v-if="parent">
         <dt class="text-muted-foreground">{{ t('mobile.task.facts.parent.label') }}</dt>
         <dd class="m-0">

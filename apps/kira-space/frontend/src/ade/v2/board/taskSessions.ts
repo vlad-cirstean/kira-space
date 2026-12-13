@@ -18,7 +18,7 @@ export function taskSessionsOf(sessions: readonly Session[]): TaskSessions | nul
   else if (
     live.some((s) => {
       const kind = activityKind(s);
-      return s.mode === 'headless' || kind === 'working' || kind === 'waiting';
+      return kind === 'working' || kind === 'waiting';
     })
   )
     state = 'running';

@@ -4,15 +4,14 @@ import { errorText } from '@workbench/bridge/codedError';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { defineStore } from 'pinia';
 import { reactive, ref } from 'vue';
+import { previewPlain } from '../board/previewText';
 import type { RebaseAct } from '../board/rebaseActions';
-import { previewPlain } from '../board/runMessage';
 import {
   changeBaseSpec,
   type DialogSpec,
   mergeSpec,
   mergeVars,
   rebaseSpec,
-  sessionSpec,
   startSpec,
 } from '../dialog/compose';
 import { deleteAnyway, type FlowDeps, requestArchive, sendDialog } from '../dialog/flow';
@@ -27,7 +26,6 @@ import {
   useAskOrchestrator,
   useBeginMerge,
   useEndMerge,
-  useLaunchStep,
   useRecordMerge,
   useSend,
   useSetBranchBase,
@@ -37,7 +35,6 @@ import type { BaseChoice } from '../wire';
 import { useAdeBoardUiStore } from './adeBoardUi';
 import { useAdeOpsStore } from './adeOps';
 import { useAdeTaskFailuresStore } from './adeTaskFailures';
-import { useRepoGate } from './useRepoGate';
 import { useServicesGate } from './useServicesGate';
 import { useSetupWait } from './useSetupWait';
 
@@ -50,7 +47,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const ctx = useDialogCtx();
   const launchOpener = useLaunchOpener();
   const confirmDialog = useConfirmDialogStore();
-  const { retryAfterRepo } = useRepoGate();
   const { ensureServices } = useServicesGate();
 
   const spec = ref<DialogSpec | null>(null);
@@ -66,7 +62,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
 
   const sendM = useSend();
   const startM = useStartBranch();
-  const stepM = useLaunchStep();
   const askM = useAskOrchestrator();
   const baseM = useSetBranchBase();
   const abortM = useAbortRebase();
@@ -104,7 +99,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
       launch: {
         send: (a) => sendM.mutateAsync(a),
         startBranch: (a) => startM.mutateAsync(a),
-        launchStep: (a) => retryAfterRepo(a.taskId, () => stepM.mutateAsync(a)),
         ...launchOpener.deps,
       },
       turns: { watch: adeTurns.watch },
@@ -218,11 +212,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     if (c) open(mergeSpec(c, branchId, target));
   }
 
-  async function session(taskId: string): Promise<void> {
-    const c = ctx.value;
-    if (c && (await ensureServices(taskId))) open(sessionSpec(c, taskId));
-  }
-
   async function start(branchId: string): Promise<void> {
     const taskId = ctx.value?.graph.byBranch.get(branchId)?.taskId ?? '';
     if (await ensureServices(taskId)) open(startSpec(branchId));
@@ -256,7 +245,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     confirmAbort,
     pickBase,
     merge,
-    session,
     start,
     pick,
   };

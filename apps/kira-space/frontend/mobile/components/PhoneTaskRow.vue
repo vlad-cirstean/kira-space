@@ -3,22 +3,14 @@ import AdeOrchestratorState from '@ade/AdeOrchestratorState.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
-import { Progress } from '@theme/components/ui/progress';
-import { formatPercent } from '@theme/format';
 import { cn } from '@theme/lib/utils';
-import { computed } from 'vue';
-import { runText } from '../state/runText';
 import type { PhoneTask } from '../state/usePhoneBoard';
 import PhoneSessionsMark from './PhoneSessionsMark.vue';
 import PhoneTaskChips from './PhoneTaskChips.vue';
 import PhoneTaskPrs from './PhoneTaskPrs.vue';
 
 // One tap target: the whole row opens the task.
-const props = defineProps<{ task: PhoneTask; nowMs: number }>();
-const run = computed(() => (props.task.run ? runText(props.task.run, props.nowMs) : ''));
-const failed = computed(
-  () => props.task.run?.state === 'failed' || props.task.run?.state === 'stuck',
-);
+defineProps<{ task: PhoneTask; nowMs: number }>();
 </script>
 
 <template>
@@ -45,41 +37,14 @@ const failed = computed(
         <span class="text-kira-md" data-testid="plan-task-title">{{ task.title }}</span>
         <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
           <PhoneTaskChips :task="task" :max="2" />
-          <span v-if="task.progress.label" class="text-muted-foreground" data-testid="plan-step">{{
-            task.progress.label
-          }}</span>
           <span v-if="task.meta" class="text-subtle" data-testid="plan-meta">{{ task.meta }}</span>
           <Badge v-for="repo in task.repos" :key="repo">{{ repo }}</Badge>
           <AdeOrchestratorState :task="task.task" />
           <Badge v-if="task.jira" variant="info" data-testid="plan-jira">{{ task.jira }}</Badge>
         </span>
         <PhoneTaskPrs :branch-ids="task.task.branchIds" />
-        <span
-          v-if="task.sessions || task.run"
-          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-kira-sm"
-        >
-          <PhoneSessionsMark v-if="task.sessions" :sessions="task.sessions" />
-          <span
-            v-if="task.run"
-            :class="failed ? 'text-error' : 'text-muted-foreground'"
-            :data-state="task.run.state"
-            data-testid="plan-run"
-            >{{
-              run
-            }}</span
-          >
-        </span>
-        <span
-          v-if="task.run?.reason"
-          class="text-kira-sm text-error"
-          data-testid="plan-run-reason"
-          >{{
-            task.run.reason
-          }}</span
-        >
-        <span v-if="task.progress.showBar" class="flex items-center gap-2">
-          <Progress :model-value="task.progress.percent" />
-          <span class="text-kira-sm text-fg">{{ formatPercent(task.progress.percent) }}</span>
+        <span v-if="task.sessions" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-kira-sm">
+          <PhoneSessionsMark :sessions="task.sessions" />
         </span>
         <span v-if="task.attention" class="text-kira-sm text-warn" data-testid="plan-attention">{{
           task.attention

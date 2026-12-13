@@ -10,7 +10,6 @@ import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useOpenFilesWindow } from '../queries';
 import { useReviewCode } from '../review/useReviewCode';
-import AdeTaskActionButton from '../run/AdeTaskActionButton.vue';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 
 const props = defineProps<{ card: CardModel }>();
@@ -51,7 +50,6 @@ function openFilesWindow(ev: MouseEvent): void {
 </script>
 
 <template>
-  <AdeTaskActionButton :card="card" />
   <TooltipIconButton
     v-if="choices.length"
     :icon="ICON.reviewCode"

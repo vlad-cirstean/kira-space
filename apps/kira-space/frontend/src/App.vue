@@ -35,7 +35,6 @@ import { appUpdateStoreKey } from '@workbench/state/createAppUpdateStore';
 import { computed, defineAsyncComponent, markRaw, onMounted, onUnmounted, provide } from 'vue';
 import appIcon from '../../build/appicon-xmas.icon/Assets/kira_icon_vector.svg';
 import { spaceApprovalKinds } from './ade/v2/request/kinds';
-import AdeHandoverPrompt from './ade/v2/stage/AdeHandoverPrompt.vue';
 import { useAdeAgentsUiStore } from './ade/v2/state/adeAgentsUi';
 import { useAdeFilesWindowStore } from './ade/v2/state/adeFilesWindow';
 import { useAdeReviewWindowStore } from './ade/v2/state/adeReviewWindow';
@@ -129,7 +128,6 @@ const promptKinds = {
   update: markRaw(UpdatePrompt),
   quit: markRaw(QuitPrompt),
   'stop-work': markRaw(StopWorkPrompt),
-  handover: markRaw(AdeHandoverPrompt),
   masking: markRaw(MaskingReviewPrompt),
 };
 const reviewWindow = useAdeReviewWindowStore();
@@ -194,8 +192,7 @@ onMounted(() => {
       if (mainWindow()) layoutStore.toggleProjectPanel();
     }),
     control.onToggleOperationsPanel(() => {
-      if (reviewWindow.target) reviewWindow.toggleAgentPanel();
-      else if (mainWindow()) layoutStore.toggleOperationsPanel();
+      if (!reviewWindow.target && mainWindow()) layoutStore.toggleOperationsPanel();
     }),
     control.onTabNext(nextTab),
     control.onTabPrev(prevTab),
