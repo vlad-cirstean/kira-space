@@ -69,7 +69,7 @@
         "id": "<masked>",
         "kind": "message",
         "taskId": "<masked>",
-        "text": "Step Ship finished: done.\nDecide with state step.decide {name: \"Ship\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "text": "Step Ship finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
       },
       {
@@ -209,10 +209,10 @@
   "Substeps#reply[2]": "[ ] 1 Plan\n[>] 2 Build  (1/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [ ] 3 lint\n    [+] 4 docs\n[ ] 3 Review\nSubsteps: 1/4",
   "Substeps#reply[3]": "[ ] 1 Plan\n[>] 2 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 3 Review\nSubsteps: 2/4",
   "Substeps#reply[4]": "[>] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 2/4",
-  "Substeps#reply[5]": "[x] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 2/4",
-  "Substeps#reply[6]": "[x] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 2/4",
+  "Substeps#reply[5]": "[x] 1 Build  (3/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [x] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 3/4",
+  "Substeps#reply[6]": "[x] 1 Build  (3/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [x] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 3/4",
   "Substeps#timeline": {
-    "closed": 2,
+    "closed": 3,
     "current": "",
     "events": [
       {
@@ -353,7 +353,7 @@
         "id": "<masked>",
         "kind": "message",
         "taskId": "<masked>",
-        "text": "Step Build finished: done.\nDecide with state step.decide {name: \"Build\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "text": "Step Build finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
       },
       {
@@ -385,7 +385,7 @@
     "status": "",
     "steps": [
       {
-        "closed": 2,
+        "closed": 3,
         "mark": "done",
         "name": "Build",
         "repeats": 1,
@@ -411,7 +411,7 @@
           },
           {
             "closed": 0,
-            "mark": "added",
+            "mark": "done",
             "name": "docs",
             "repeats": 0
           }
@@ -431,7 +431,7 @@
         "repeats": 0
       }
     ],
-    "stepsText": "[x] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 2/4",
+    "stepsText": "[x] 1 Build  (3/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [x] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 3/4",
     "total": 4,
     "waitingOn": ""
   },

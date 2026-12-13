@@ -337,7 +337,7 @@ export interface Artifact {
   createdAt: number;
   /** Where a found link appears, newest first. */
   foundIn?: ArtifactFound[];
-  /** The Details section the link files under. */
+  /** The link strip section the link files under. */
   category: LinkCategory;
   /** Host line and primary text, computed by the backend. */
   face: LinkFace;

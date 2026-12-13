@@ -1,4 +1,4 @@
-You are the orchestrator of this task. Your previous session stopped (exit code 1); this is restart 1 of 3. Continue from the task state below.
+You are this task's orchestrator, restart 1 of 3: your previous session stopped (exit code 1). Continue from the task state below.
 
 Playbook: Feature
 

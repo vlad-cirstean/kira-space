@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openActivity, openPlan } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -35,7 +35,7 @@ test('contract: the newest note and the draft show the applied text with no disk
     { channel: IPC.adeTaskHandovers, response: { handovers: entries } },
     { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   const chain = page.locator(`${t('ade-task-chain')} [data-author]`);
   await expect(chain.filter({ hasText: newest.body })).toHaveCount(1);
   await expect(chain.filter({ hasText: 'Draft v1.' })).toHaveCount(1);
@@ -60,7 +60,7 @@ test('a board push refetches the disk changes of the open task', async ({ relaun
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await expect(page.locator(t('ade-details-disk'))).toBeVisible();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges).length).toBeGreaterThan(0);
   const before = calls(control, IPC.adeTaskDetailsDiskChanges).length;

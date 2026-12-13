@@ -37,8 +37,6 @@ func TestFixturesMatchWireTypes(t *testing.T) {
 		"event-log.json":           func() any { return new(LogEvent) },
 		"event-open-session.json":  func() any { return new(OpenSessionEvent) },
 		"review-target.json":       func() any { return new(ReviewWindowTarget) },
-		"review-agent.json":        func() any { return new(ReviewAgentState) },
-		"review-agent-launch.json": func() any { return new(ReviewAgentLaunch) },
 	}
 
 	entries, err := os.ReadDir(fixtureDir)

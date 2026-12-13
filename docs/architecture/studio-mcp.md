@@ -52,7 +52,7 @@ One queue and one dialog per app hold every pending agent approval. Tools stay s
 - Statement masking is by allow list. `adapters.MaskSQLLiterals` (built on `lexSQLComments`/`scanQuote`) replaces literals with `'…'` and drops comments; an adapter implements `adapters.StatementRedactor` (`RedactStatement`) for its own dialect (Mongo keeps `db.<coll>.<method>(…)`, Redis `CMD …`). A hazard or an unterminated quote returns false and the row stores a length and the withheld flag instead. A connection not live at call start settles the statement after the call.
 - Approvals ride `dbmcp.ApprovalObserver` (`ApprovalRaised`, `ApprovalResolved` once with the final outcome) and attach to the call by `ApprovalOrigin.CallID`. Outcomes: approved, denied, timed out, not answered. Exemption approvals keep the lifted limits and the reason.
 - Retention: cap 2000 calls per task (oldest trimmed on insert); FK cascade from `ade_tasks`; `ReconcileRunning` marks rows left running at startup as cancelled.
-- Read path: `AdeTaskService.DbAudit(taskId, limit)` and push `kira:adetask:dbAudit`. The Details list (P545) joins it as the `audit` layer.
+- Read path: `AdeTaskService.DbAudit(taskId, limit)` and push `kira:adetask:dbAudit`. The Activity list (P545) joins it as the `audit` layer.
 
 ### The core tools
 

@@ -76,16 +76,16 @@ Push the branch.
 Done when: the remote has the branch.
 `
 
-func trialPrompt(playbooks, model string) string {
+func trialPrompt(model string) string {
 	return "Your task: add docs/trial.txt containing the text `trial ok` on a second branch feat/trial-docs and push it.\n\n" +
 		"Work it through Kira as you normally would. Kira actions to use, in the order real use expects:\n" +
-		"1. workflow.pick: pick a playbook from the folder " + playbooks + " (nothing else lists them), with a reason.\n" +
+		"1. workflow.pick: pick a playbook, with a reason.\n" +
 		"2. steps.set from the playbook's phases, with the Build phase's substeps from its Done when lines.\n" +
 		"3. step.enter the first phase, note.add with the plan, step.finish done.\n" +
 		"4. worktree.add for feat/trial-docs; add a link to the task in the task folder's links.yaml.\n" +
 		"5. step.enter Build; agent.spawn an agent named Build on that worktree, model " + model + ", effort low. " +
 		"Its prompt tells it to write the file, commit it with Bash git, tick its own substeps with steps.set, " +
-		"edit its own handover draft, send you a message.send saying it is done, and finish its step.\n" +
+		"edit its own handover draft, send you a message.send saying it is done, end its turn once before it finishes (the stop gate answers), then finish its step.\n" +
 		"6. status.set with waitingOn naming the agent while it works; then end your turn.\n" +
 		"7. When the agent's message arrives: reply to it with message.send (one line), then step.decide Build as divergence with a reason.\n" +
 		"8. step.enter Ship; push feat/trial-docs through exec with git; step.finish; status.set done.\n"
@@ -252,7 +252,7 @@ func TestAgentTrial(t *testing.T) {
 	})
 
 	start := time.Now()
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: trialPrompt(f.ConfigDir("workflows"), model)}); err != nil {
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: trialPrompt(model)}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 
@@ -319,8 +319,12 @@ func TestAgentTrial(t *testing.T) {
 	time.Sleep(3 * time.Second)
 
 	logs := f.trialLogs(t, sess)
+	f.dialogMu.Lock()
+	dialogTexts := slices.Clone(f.dialogs)
+	f.dialogMu.Unlock()
 	in := trialInput{
-		Model: model, Wall: wall, Stop: stop, Logs: logs, Ops: ops, Events: events.Events, TaskDir: folder.Path,
+		DialogTexts: dialogTexts,
+		Model:       model, Wall: wall, Stop: stop, Logs: logs, Ops: ops, Events: events.Events, TaskDir: folder.Path,
 		StepsText: events.StepsText, Dialogs: pressed, Approvals: approved, Checklist: trialChecklist,
 	}
 	if cost := trialLastCost(f.Home); cost > 0 {

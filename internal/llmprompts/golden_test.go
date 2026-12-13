@@ -47,6 +47,7 @@ func TestGolden(t *testing.T) {
 		{"ade.start.message.readonly-nostep", AdeStartMessage.id, StartVars{Title: "Add login form", Repo: "docs", ReadOnlyRoot: "/repos/docs"}},
 		{"ade.kira.request.full", AdeKiraRequest.id, KiraRequestVars{Request: "rebase", Branch: "feat/login", Body: "Rebase onto origin/main.", Conflicts: "- a.go", Operation: "rebase", Tried: "- rebase"}},
 		{"ade.orchestrator.restart.full", AdeOrchestratorRestart.id, OrchestratorRestartVars{Attempt: 1, Max: 3, Reason: "exit code 1", Playbook: "Feature", Timeline: "- step 1 finished", Steps: "1. Plan"}},
+		{"ade.stop.sync.full", AdeStopSync.id, StopSyncVars{Undecided: []string{"Implement"}, Step: "Review"}},
 		{"ade.merge.prompt.push", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true}},
 		{"ade.merge.prompt.nopush", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin"}},
 
@@ -55,7 +56,8 @@ func TestGolden(t *testing.T) {
 
 		{"run.resume.line.space", RunResumeLine.id, ResumeVars{App: "Space"}},
 		{"restore.continue.line", RestoreContinueLine.id, NoVars{}},
-		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
+		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"}},
+		{"space.compact.reminder.step", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
 
 		{"headless.sandbox.note.write-enforced-tools", HeadlessSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Network: true, Enforced: true, Tools: true}},
 		{"headless.sandbox.note.read-netoff-notenforced", HeadlessSandboxNote.id, SandboxNoteVars{Access: "read", Read: []string{"/specs/payments", "/wt/kira-space/feat-login"}}},

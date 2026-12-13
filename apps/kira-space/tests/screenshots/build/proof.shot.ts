@@ -61,7 +61,7 @@ test('build proof chain', async ({ relaunch, consoleErrors }) => {
   await win
     .locator(`${t('ade-card')}[data-task-id="${STORY.taskId}"] ${t('ade-card-head')}`)
     .click();
-  await win.locator(t('ade-panel-tab-details')).click();
+  await win.locator(t('ade-panel-tab-activity')).click();
   await expect(win.locator(t('ade-proof-entry'))).toBeVisible();
   await shoot(win, 'build-proof-chain', consoleErrors);
 });

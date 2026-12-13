@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -93,7 +93,7 @@ const pasteEvent = (
 
 test('contract: stored rows carry their kind', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const kinds = await page
     .locator(`${t('ade-links-row')}[data-origin="stored"]`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
@@ -116,7 +116,7 @@ test('contract: stored rows carry their kind', async ({ relaunch }) => {
 
 test('the card copies the link and shows it copied', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const feat = stored('feat/x');
   const card = await openCard(page, 'feat/x');
   await page.evaluate(() => {
@@ -151,7 +151,7 @@ const sectionIds = (page: import('@playwright/test').Page) =>
 
 test('links file under their category sections in draw order', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await expect(sectionIds(page)).resolves.toEqual(
     SECTION_ORDER.filter((id) => id === 'issue' || listed().some((a) => a.category === id)),
   );
@@ -175,14 +175,14 @@ test('a section without links is not drawn', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: { artifacts: docsAndOther, gaps: [] } },
   ]);
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await expect(sectionIds(page)).resolves.toEqual(['issue', 'docs', 'other']);
   await expect(page.locator(t('ade-links-empty'))).toHaveCount(0);
 });
 
 test('pasting into the add popover files at once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).focus();
   await pasteEvent(page, 'ade-links-paste', 'https://wiki.example/pasted');
@@ -195,7 +195,7 @@ test('pasting into the add popover files at once', async ({ relaunch }) => {
 
 test('pasting on a focused row files at once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await row(page, 'feat/x').focus();
   await pasteEvent(page, 'ade-links-row', 'https://wiki.example/strip', 'feat/x');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
@@ -207,7 +207,7 @@ test('pasting on a focused row files at once', async ({ relaunch }) => {
 
 test('a title typed before a pasted link stays; Enter sends both', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).fill('Design notes ');
   await paste(page).pressSequentially('https://docs.google.com/document/d/abc/edit');
@@ -222,7 +222,7 @@ test('Escape closes the add popover without a call; reopening starts empty', asy
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).fill('half a thought');
   await paste(page).press('Escape');
@@ -240,7 +240,7 @@ test('a refused line shows the error and keeps the text', async ({ relaunch }) =
       error: { code: 'E_BAD_REQUEST', message: 'Not a link or issue key.' },
     }),
   );
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).fill('just some words');
   await paste(page).press('Enter');
@@ -253,7 +253,7 @@ test('an already-shown link answers with a quiet note', async ({ relaunch }) => 
     relaunch,
     base({ response: { filed: 'known', kind: 'issue', artifact: null } }),
   );
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await openAdd(page);
   await paste(page).fill('PAY-130');
   await paste(page).press('Enter');
@@ -265,7 +265,7 @@ test('contract: editing a stored link sends its text as typed; Escape cancels; F
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const runbook = stored('Runbook');
 
   const card = await openCard(page, 'Runbook');
@@ -302,7 +302,7 @@ test('the card re-files a stored link; detected links have no kind picker or edi
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const link = stored('wiki.example/x');
   const card = await openCard(page, 'https://wiki.example/x');
   await card.locator(t('ade-links-card-kind-doc')).click();
@@ -325,7 +325,7 @@ test('the card re-files a stored link; detected links have no kind picker or edi
 
 test('removing the Jira link clears the slot', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const card = await openCard(page, 'PAY-130');
   await card.locator(t('ade-links-card-remove')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);

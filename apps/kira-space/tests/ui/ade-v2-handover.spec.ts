@@ -71,7 +71,7 @@ test('Task tab shows no handover; Notes lists the draft; an edit sends UpdateHan
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-main-tab'))).not.toContainText('Validation missing.');
   await expect(page.locator(t('ade-task-handover-row'))).toHaveCount(0);
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   const list = page.locator(t('ade-task-chain'));
   await expect(list.locator(t('ade-handover-draft'))).toContainText('Validation missing.');
   await expect(list.locator(t('ade-note-row'))).toHaveCount(notes.length);

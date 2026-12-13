@@ -84,3 +84,40 @@ func TestAdeStopGate(t *testing.T) {
 	}
 	f.requireCostUnder(t)
 }
+
+// TestAdeSyncReminder stops the orchestrator on a current step with no status: Kira answers the
+// Stop with the sync reminder and the agent sets the status.
+func TestAdeSyncReminder(t *testing.T) {
+	f := newAdeFixture(t, allowDraft)
+	task := f.createTask(t, "Real sync reminder")
+	orch, orchMark := f.openOrchestrator(t, task, "feat/real-sync-reminder")
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: "Reply with the single word ready."}); err != nil {
+		t.Fatalf("Send to the orchestrator: %v", err)
+	}
+	f.waitTurns(t, orchMark, orch.TerminalID, 1)
+	board := f.W.AdeBoard
+	call := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
+	if _, err := board.SetSteps(ctx, call, []agentmcp.StepEntry{{Name: "Work"}}); err != nil {
+		t.Fatalf("SetSteps: %v", err)
+	}
+	if _, err := board.EnterStep(ctx, call, "Work"); err != nil {
+		t.Fatalf("EnterStep: %v", err)
+	}
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: "Reply with the single word ok."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	statusSet := func() bool {
+		for _, e := range f.timelineOf(t, task.ID).Events {
+			if e.Kind == adewire.EventStatusSet && e.Actor.SessionID == orch.SessionID {
+				return true
+			}
+		}
+		return false
+	}
+	for deadline := time.Now().Add(3 * time.Minute); !statusSet(); time.Sleep(2 * time.Second) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the orchestrator never set a status; timeline %+v\nhook events %+v\nscreen:\n%s", f.timelineOf(t, task.ID).Events, f.agentEvents(t, 0, orch.TerminalID), f.screenTail(t, 0, orch.TerminalID, 2500))
+		}
+	}
+	f.requireCostUnder(t)
+}

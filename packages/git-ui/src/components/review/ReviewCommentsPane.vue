@@ -5,6 +5,7 @@ import EmptyState from '@theme/components/EmptyState.vue';
 /** The webview never adds a comment (editor gutter only). Renders the server's order (path, line,
  * created_at, id), grouping same-path runs. */
 import InlineState from '@theme/components/InlineState.vue';
+import Spinner from '@theme/components/Spinner.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
@@ -91,6 +92,12 @@ keptScrollIf(() => props.keepScroll ?? null, listEl, { ready: () => groups.value
       <span class="text-muted-foreground text-graph-sm" data-testid="review-comments-count">{{
         countLabel
       }}</span>
+      <Spinner
+        v-if="reviewComments.loading.value && groups.length > 0"
+        :size="12"
+        :label="t('git.review.comments.refreshing.status')"
+        data-testid="review-comments-refreshing"
+      />
       <CopyIconButton
         :text="() => reviewComments.exportText()"
         :label="t('git.review.comments.copyForAi.tooltip')"

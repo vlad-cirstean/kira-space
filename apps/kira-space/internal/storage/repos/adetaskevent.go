@@ -55,6 +55,25 @@ func (r *AdeTaskRepo) Events(taskID string) ([]model.AdeTaskEvent, error) {
 	return r.queryEvents(sb)
 }
 
+// EventsOf lists, per task, its events of the given kinds, oldest first; one query for all tasks.
+func (r *AdeTaskRepo) EventsOf(taskIDs, kinds []string) (map[string][]model.AdeTaskEvent, error) {
+	out := map[string][]model.AdeTaskEvent{}
+	if len(taskIDs) == 0 || len(kinds) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.selectEvents()
+	sb.Where(sb.In(c.TaskID, sqlb.Args(taskIDs)...), sb.In(c.Kind, sqlb.Args(kinds)...)).OrderBy(c.TaskID, c.At, sqlb.RowID)
+	rows, err := r.queryEvents(sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos: events of tasks: %w", err)
+	}
+	for _, e := range rows {
+		out[e.TaskID] = append(out[e.TaskID], e)
+	}
+	return out, nil
+}
+
 // UndeliveredMessages lists the task's messages to `to` that no session has received, oldest first.
 func (r *AdeTaskRepo) UndeliveredMessages(taskID, to string) ([]model.AdeTaskEvent, error) {
 	c := kiraschema.AdeTaskEvents

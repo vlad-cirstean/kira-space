@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openActivity, openPlan } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -45,7 +45,7 @@ test('contract: a save from outside shows as a banner row with Accept and Discar
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: changes },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await expect(page.locator(t('ade-details-disk-banner'))).toBeVisible();
   await page.locator(t('ade-details-disk-review')).click();
   const file = page.locator(t('ade-details-disk-file'));

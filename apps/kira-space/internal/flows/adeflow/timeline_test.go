@@ -257,10 +257,11 @@ func TestSubsteps(t *testing.T) {
 		t.Fatalf("Build after a reorder = %+v, want its 4 substeps, 2 closed", s)
 	}
 
-	// A finish never waits for substeps.
+	// A finish never waits for substeps; unticked ones close with it, partial stays.
 	reply(b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}))
-	if s := stepRow(t, f.timeline(t), "Build"); s.Mark != adewire.MarkDone || s.Steps[1].Mark != adewire.MarkPartial {
-		t.Fatalf("Build = %+v, want done with e2e still partial", s)
+	s := stepRow(t, f.timeline(t), "Build")
+	if s.Mark != adewire.MarkDone || s.Steps[1].Mark != adewire.MarkPartial || s.Steps[0].Mark != adewire.MarkDone || s.Steps[3].Mark != adewire.MarkDone || s.Closed != 3 {
+		t.Fatalf("Build = %+v, want done, unticked substeps done, e2e still partial, 3 closed", s)
 	}
 
 	// A drop is a skip with a reason, and stays visible.
@@ -269,8 +270,8 @@ func TestSubsteps(t *testing.T) {
 	if s := stepRow(t, final, "Review"); s.Mark != adewire.MarkSkipped || s.Reason != "covered by the e2e run" {
 		t.Fatalf("Review = %+v, want skipped with its reason", s)
 	}
-	if final.Total != 4 || final.Closed != 2 || !strings.HasSuffix(final.StepsText, "Substeps: 2/4") {
-		t.Fatalf("totals = %d/%d in %q, want 2/4", final.Closed, final.Total, final.StepsText)
+	if final.Total != 4 || final.Closed != 3 || !strings.HasSuffix(final.StepsText, "Substeps: 3/4") {
+		t.Fatalf("totals = %d/%d in %q, want 3/4", final.Closed, final.Total, final.StepsText)
 	}
 	for i, r := range replies {
 		f.app.Contract(t, tlScenario, "Substeps#reply["+strconv.Itoa(i)+"]", r)

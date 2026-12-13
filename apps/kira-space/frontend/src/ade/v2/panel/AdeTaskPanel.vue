@@ -10,7 +10,7 @@ import { formatDateTime } from '@workbench/behaviour/format';
 import { computed, ref, watch } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import { statusOf } from '../board/status';
-import AdeDetailsTab from '../details/AdeDetailsTab.vue';
+import AdeActivityTab from '../details/AdeActivityTab.vue';
 import { type CardModel, type ParentModel, usePlanModel } from '../plan/usePlanModel';
 import { useRestoreTask } from '../queries';
 import AdeSessionsTab from '../sessions/AdeSessionsTab.vue';
@@ -36,24 +36,24 @@ const task = computed(() => (props.card ? props.card.task : props.archived!.task
 const tab = computed({
   get: () => {
     const v = tabs.taskTab(task.value.id);
-    return !props.card && v === 'main' ? 'details' : v;
+    return !props.card && v === 'main' ? 'activity' : v;
   },
   set: (v) => {
     if (props.card && v === 'sessions') tabs.requestAgentFocus(task.value.id);
     tabs.setTaskTab(task.value.id, v);
   },
 });
-// Details mounts on first visit and stays mounted (hidden) while the panel shows this task, so a
+// Activity mounts on first visit and stays mounted (hidden) while the panel shows this task, so a
 // return never refetches.
-const detailsSeenFor = ref<string | null>(null);
+const activitySeenFor = ref<string | null>(null);
 watch(
   [tab, () => task.value.id],
   ([t, id]) => {
-    if (t === 'details') detailsSeenFor.value = id;
+    if (t === 'activity') activitySeenFor.value = id;
   },
   { immediate: true },
 );
-const detailsMounted = computed(() => detailsSeenFor.value === task.value.id);
+const activityMounted = computed(() => activitySeenFor.value === task.value.id);
 const sessionCount = computed(
   () =>
     sessions.value.filter(
@@ -62,7 +62,7 @@ const sessionCount = computed(
 );
 const tabItems = computed(() => [
   ...(props.card ? [{ value: 'main' as const, label: t('common.main.label') }] : []),
-  { value: 'details' as const, label: t('common.details.title') },
+  { value: 'activity' as const, label: t('common.activity.label') },
   {
     value: 'sessions' as const,
     label: t('space.common.sessions.label'),
@@ -154,14 +154,14 @@ const facts = computed(() => {
         >
       </DetailHeader>
     </template>
-    <AdeMainTab v-if="card && tab === 'main'" :card="card" />
+    <AdeMainTab v-if="card && tab === 'main'" :card="card" @open-session="showSession" />
     <AdeSessionsTab v-else-if="tab === 'sessions'" :task-id="task.id" :archived="archived" />
-    <AdeDetailsTab
-      v-if="detailsMounted"
-      v-show="tab === 'details'"
+    <AdeActivityTab
+      v-if="activityMounted"
+      v-show="tab === 'activity'"
       :task="task"
       :branches="branches"
-      :active="tab === 'details'"
+      :active="tab === 'activity'"
       :readonly="!card"
       @open-session="showSession"
     />

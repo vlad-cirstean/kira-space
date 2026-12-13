@@ -131,7 +131,13 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 // checkLaunchArgs rejects the spawn arguments that need no task state.
 func checkLaunchArgs(args agentmcp.LaunchAgentArgs) error {
 	if !agentNameRe.MatchString(args.Name) || slices.Contains(reservedAgentNames, args.Name) {
-		return agentmcp.ToolError("name is lowercase letters, digits and dashes, starts with a letter, at most 32 characters, and is not orchestrator, user or kira.")
+		msg := "name is lowercase letters, digits and dashes, starts with a letter, at most 32 characters, and is not orchestrator, user or kira."
+		if s := []rune(slug(args.Name)); len(s) > 0 {
+			if t := strings.TrimRight(string(s[:min(len(s), 32)]), "-"); t != args.Name && agentNameRe.MatchString(t) && !slices.Contains(reservedAgentNames, t) {
+				msg += fmt.Sprintf(" Try %q.", t)
+			}
+		}
+		return agentmcp.ToolError(msg)
 	}
 	if (args.Repo == "") == (args.Worktree == "") {
 		return agentmcp.ToolError("Give exactly one of repo and worktree.")
@@ -175,7 +181,7 @@ func (b *TaskBoard) agentTarget(ctx context.Context, tc *taskCtx, args agentmcp.
 		}
 		return model.AdeTaskBranch{}, "", none
 	}
-	sb, err := b.pickMineRow(tc, args.Repo, "", none.Error())
+	sb, err := b.pickMineRow(tc, args.Repo, "", none.Error(), "Repo %s has several worktrees on this task; give worktree (a path from state.yaml) instead of repo.")
 	if err != nil {
 		return sb, "", err
 	}

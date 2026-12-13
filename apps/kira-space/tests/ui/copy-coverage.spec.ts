@@ -111,7 +111,7 @@ test('task panel, every tab', async ({ relaunch }) => {
     .click();
   const panel = page.locator(t('ade-panel'));
   await expect(panel).toBeVisible();
-  for (const tab of ['main', 'details', 'sessions']) {
+  for (const tab of ['main', 'activity', 'sessions']) {
     await page.locator(t(`ade-panel-tab-${tab}`)).click();
     await expectCatalogText(panel, { allow });
   }
@@ -136,10 +136,7 @@ reviewTest('review window', async ({ relaunch }) => {
   const target = adeFixture<{ gitRepoId: string }>('review-target');
   const change = (path: string) => ({ kind: 'modified', path, similarity: 0 });
   const { window: page } = await relaunch({
-    control: adeV2Control([
-      { channel: IPC.adeTaskReviewWindowTarget, response: target },
-      { channel: IPC.adeTaskReviewAgent, response: { session: null, hostWindowKey: '' } },
-    ]),
+    control: adeV2Control([{ channel: IPC.adeTaskReviewWindowTarget, response: target }]),
     gitStream: {
       repoId: target.gitRepoId,
       extraResults: {

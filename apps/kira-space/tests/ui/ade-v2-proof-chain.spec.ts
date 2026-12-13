@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { archivedTaskFx, FIXED_NOW, openPlan, openTask } from './support/adeV2';
+import {
+  archivedTaskFx,
+  FIXED_NOW,
+  openArchivedActivity,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -75,7 +81,7 @@ const markdownStep: ControlSnapshot = {
 };
 async function openChain(page: Page, taskId = 'T_alerts'): Promise<void> {
   await openTask(page, taskId);
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
@@ -90,15 +96,15 @@ const kinds = (page: Page) =>
     .locator(`${t('ade-task-chain')} [data-kind]`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
 
-test('Details order: links, then the task chain with the Timeline toggle in its header', async ({
+test('Activity holds the task chain, not the links, with the Timeline toggle in its header', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   const order = await page
-    .locator(`${t('ade-details-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`)
+    .locator(`${t('ade-activity-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-  expect(order).toEqual(['ade-links', 'ade-task-chain']);
+  expect(order).toEqual(['ade-task-chain']);
   await expect(
     page.locator(`${t('ade-task-chain')} ${t('ade-details-timeline-toggle')}`),
   ).toBeVisible();
@@ -243,7 +249,7 @@ test('an expanded proof stays expanded across a tab switch', async ({ relaunch }
   const entry = page.locator(t('ade-proof-entry'));
   await expect(entry.locator(t('ade-proof-step'))).toHaveCount(2);
   await page.locator(t('ade-panel-tab-main')).click();
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(entry.locator(t('ade-proof-step'))).toHaveCount(2);
   await expect(entry.locator(t('ade-proof-toggle'))).toHaveAttribute('aria-expanded', 'true');
 });
@@ -319,9 +325,7 @@ test('an archived task shows its proof with no delete button', async ({ relaunch
     proofsSnapshot(proofs()),
     markdownStep,
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-details')).click();
+  await openArchivedActivity(page);
   await expect(page.locator(t('ade-proof-entry'))).toHaveCount(1);
   await expect(page.locator(t('ade-proof-remove'))).toHaveCount(0);
 });

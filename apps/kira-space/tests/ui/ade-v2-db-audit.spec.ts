@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, archivedTaskFx, FIXED_NOW, openPlan, openTask } from './support/adeV2';
+import {
+  adeBoard,
+  archivedTaskFx,
+  FIXED_NOW,
+  openArchivedActivity,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -70,15 +77,15 @@ function snapshots(list: Entry[] = entries()): ControlSnapshot[] {
 const toggle = (page: Page) => page.locator(t('ade-details-dbaudit-toggle'));
 const rows = (page: Page) => page.locator(t('ade-details-dbaudit-entry'));
 
-async function openDetails(page: Page): Promise<void> {
+async function openActivity(page: Page): Promise<void> {
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
 test('the toggle is on by default and counts the actions', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openActivity(page);
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(toggle(page)).toContainText('Kira Studio (7)');
   await expect(rows(page)).toHaveCount(7);
@@ -90,7 +97,7 @@ test('the toggle is on by default and counts the actions', async ({ relaunch }) 
 
 test('contract: statuses and approval outcomes match the backend', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openActivity(page);
   const approvals = page.locator(t('ade-details-dbaudit-approval'));
   await expect
     .poll(() => approvals.evaluateAll((els) => els.map((e) => e.getAttribute('data-outcome'))))
@@ -112,7 +119,7 @@ test('statements show masked, can expand, and a withheld one says so', async ({ 
     ).join('\n');
   });
   const { window: page } = await openPlan(relaunch, snapshots(list));
-  await openDetails(page);
+  await openActivity(page);
   const first = page.locator(t('ade-details-dbaudit-statement')).first();
   await expect(first).toContainText("'…'");
   await expect(first).not.toContainText('@');
@@ -128,12 +135,12 @@ test('statements show masked, can expand, and a withheld one says so', async ({ 
 
 test('the choice persists across a reload and a relaunch', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openActivity(page);
   await toggle(page).click();
   await expect(rows(page)).toHaveCount(0);
   await page.reload();
   await page.locator(t('ade-plan')).waitFor();
-  await openDetails(page);
+  await openActivity(page);
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
   await expect(rows(page)).toHaveCount(0);
 
@@ -141,21 +148,21 @@ test('the choice persists across a reload and a relaunch', async ({ relaunch }) 
     async (o) => relaunch({ ...o, storage: { [STORAGE_KEY]: 'false' } }),
     snapshots(),
   );
-  await openDetails(seeded.window);
+  await openActivity(seeded.window);
   await expect(toggle(seeded.window)).toHaveAttribute('aria-pressed', 'false');
   await expect(rows(seeded.window)).toHaveCount(0);
 });
 
 test('without audit entries the toggle is absent', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots([]));
-  await openDetails(page);
+  await openActivity(page);
   await expect(toggle(page)).toHaveCount(0);
   await expect(rows(page)).toHaveCount(0);
 });
 
 test('a dbAudit push refetches the trail', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openActivity(page);
   await expect.poll(() => calls(control, IPC.adeTaskDbAudit).length).toBeGreaterThan(0);
   const before = calls(control, IPC.adeTaskDbAudit).length;
   await emitWailsEvent(page, IPC.adeTaskDbAuditChanged, { taskId: 'T_alerts' });
@@ -169,16 +176,14 @@ test('an archived task shows the trail read-only', async ({ relaunch }) => {
     ...snapshots(),
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-details')).click();
+  await openArchivedActivity(page);
   await expect(rows(page).first()).toBeVisible();
   await expect(page.locator(t('ade-note-add'))).toHaveCount(0);
 });
 
 test('an audit row opens the Sessions tab on its session', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openActivity(page);
   await rows(page).first().locator(t('ade-origin-session')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-sp22'))).toHaveAttribute('data-selected', 'true');
@@ -207,7 +212,7 @@ test('a trail longer than one page offers the older calls', async ({ relaunch })
       response: { entries: all, total: all.length },
     },
   ]);
-  await openDetails(pg);
+  await openActivity(pg);
   await expect(rows(pg)).toHaveCount(newest.length);
   const older = pg.locator(t('ade-dbaudit-older'));
   await expect(older).toContainText(`${newest.length} of ${all.length}`);

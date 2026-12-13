@@ -73,7 +73,7 @@ func (b *TaskBoard) RenameBranch(ctx context.Context, call agentmcp.SpaceCall, a
 	if err != nil {
 		return agentmcp.GitStateResult{}, err
 	}
-	row, err := b.pickMineRow(tc, args.Repo, args.Branch, "No created branch of yours matches on this task.")
+	row, err := b.pickMineRow(tc, args.Repo, args.Branch, "No created branch of yours matches on this task.", "")
 	if err != nil {
 		return agentmcp.GitStateResult{}, err
 	}

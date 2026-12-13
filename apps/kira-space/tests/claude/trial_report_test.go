@@ -1,6 +1,7 @@
 package claude
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -270,6 +271,9 @@ func joinOps(calls []trialCall, ops []oplog.Record) (unmatched []oplog.Record) {
 	return unmatched
 }
 
+// trialDialog is a Notification a session raised: its type, its text and the tool call before it.
+type trialDialog struct{ Type, Message, Tool string }
+
 type trialCount struct{ Calls, Accepted, Refused int }
 
 // trialInput is what a trial run hands the report.
@@ -284,8 +288,10 @@ type trialInput struct {
 	StepsText string
 	Dialogs   int
 	Approvals int
-	Checklist []string
-	Notes     []string
+	// DialogTexts are the Notifications the test saw, permission dialogs apart from idle nudges.
+	DialogTexts []trialDialog
+	Checklist   []string
+	Notes       []string
 }
 
 // trialSummary is the analysed trial; the report renders it and the free fixture check reads it.
@@ -513,6 +519,15 @@ func (s trialSummary) markdown(in trialInput) string {
 	w("- approvals answered: %d", in.Approvals)
 	w("- stop gate answers (transcripts): %d", s.GateAnswers)
 	w("")
+	w("## Notifications")
+	for _, d := range in.DialogTexts {
+		kind := "idle"
+		if d.Type == "permission_prompt" {
+			kind = "permission dialog"
+		}
+		w("- %s (%s), after %s: %s", kind, d.Type, cmp.Or(d.Tool, "no tool call"), strings.ReplaceAll(d.Message, "\n", " / "))
+	}
+	w("")
 	w("## Hand edits of task files")
 	for _, c := range s.HandEdits {
 		w("- %s %s %s %s", c.Session, c.ID, c.Tool, trialEditedFile(c, in.TaskDir))
@@ -575,8 +590,9 @@ func readTrialFixture(t *testing.T) trialInput {
 	}
 	return trialInput{
 		Model: claudeModel, Logs: logs, Ops: ops, TaskDir: "/task",
-		Checklist: []string{"workflow.pick", "steps.set", "worktree.add"},
-		Events:    []adewire.TimelineEvent{{Kind: adewire.EventStepsSet}},
+		Checklist:   []string{"workflow.pick", "steps.set", "worktree.add"},
+		DialogTexts: []trialDialog{{Type: "permission_prompt", Message: "Claude needs your permission to use Bash", Tool: "Bash"}, {Type: "idle_prompt", Message: "Claude is waiting for your input"}},
+		Events:      []adewire.TimelineEvent{{Kind: adewire.EventStepsSet}},
 	}
 }
 
@@ -631,6 +647,15 @@ func TestAgentTrialReportServes(t *testing.T) {
 	dir := t.TempDir()
 	if err := writeTrialReport(dir, in, s); err != nil {
 		t.Fatal(err)
+	}
+	md, err := os.ReadFile(filepath.Join(dir, "trial.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"permission dialog (permission_prompt), after Bash: Claude needs your permission to use Bash", "idle (idle_prompt), after no tool call"} {
+		if !strings.Contains(string(md), want) {
+			t.Fatalf("trial.md lacks %q:\n%s", want, md)
+		}
 	}
 	for _, f := range []string{"calls.jsonl", "trial.md"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {

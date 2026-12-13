@@ -45,7 +45,7 @@ export const SHOT_CAPTURE = {
   // Approval prompts crop the whole dialog (header, card, actions) at its full content height.
   'build-db-statement': { kind: 'floating', selector: '[data-testid="approvals-dialog"]' },
   'build-db-exemption': { kind: 'floating', selector: '[data-testid="approvals-dialog"]' },
-  'build-db-audit': { kind: 'region', selector: '[data-testid="ade-details-tab"]', padding: 0 },
+  'build-db-audit': { kind: 'region', selector: '[data-testid="ade-activity-tab"]', padding: 0 },
   'studio-mcp-settings': {
     kind: 'region',
     selector: '[data-testid="settings-dialog"]',

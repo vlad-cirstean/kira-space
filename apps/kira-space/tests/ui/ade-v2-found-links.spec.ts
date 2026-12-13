@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openArchivedActivity, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -37,7 +37,7 @@ test('contract: found links draw as related rows in their category sections', as
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [initial()]);
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await expect(found(page)).toHaveCount(4);
   await expect(found(page).and(page.locator('[data-tier="related"]'))).toHaveCount(4);
   const where: [string, string][] = [
@@ -61,7 +61,7 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
     'args:AdeTaskService.AddLink',
   );
   const { window: page, control } = await openPlan(relaunch, [initial()]);
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const card = await openCard(page, 'https://ex.test/a');
   await expect(card.locator(t('ade-links-card-found')).locator('li')).toHaveCount(2);
   await expect(card.locator(t('ade-links-card-found'))).toContainText('Draft handover of');
@@ -94,7 +94,7 @@ test('contract: dismiss sends DismissFoundLink and the link leaves the list', as
     'args:AdeTaskService.DismissFoundLink',
   ).url;
   const { window: page, control } = await openPlan(relaunch, [initial()]);
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const card = await openCard(page, 'api!21');
   control.respond(IPC.adeTaskArtifacts, result('AdeTaskService.Artifacts#dismissed'));
   await card.locator(t('ade-links-card-dismiss')).click();
@@ -107,9 +107,7 @@ test('contract: dismiss sends DismissFoundLink and the link leaves the list', as
 
 test('an archived task shows found links with no promote or dismiss', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [initial()]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-details')).click();
+  await openArchivedActivity(page);
   await expect(found(page)).toHaveCount(4);
   const card = await openCard(page, 'Design');
   await expect(card.locator(t('ade-links-card-found'))).toBeVisible();

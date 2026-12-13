@@ -1,6 +1,6 @@
 import { answeredOk } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openActivity, openPlan, openTask } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -66,7 +66,7 @@ test('contract: the chain shows the note and the agent draft; Add note sends the
     chainSnapshot('draft'),
     { channel: IPC.adeTaskAddNote, response: chain('draft')[0] },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   const entries = page.locator(`${t('ade-task-chain')} [data-author]`);
   await expect(entries).toHaveCount(2);
   await expect(entries.nth(0)).toContainText('Form wired; validation missing.');
@@ -83,10 +83,11 @@ test('contract: the link an agent filed in links.yaml shows as a row', async ({ 
   const listed = contract<{ artifacts: ArtifactFx[] }>(SCENARIO, 'AdeTaskService.Artifacts#link');
   const agent = listed.artifacts.find((a) => a.source === 'agent');
   if (!agent) throw new Error('contract has no agent link');
-  const { window: page } = await openPlan(relaunch, [
+  const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: { artifacts: listed.artifacts, gaps: [] } },
   ]);
-  await openDetails(page, TASK);
+  await openTask(page, TASK);
+  await expect.poll(() => calls(control, IPC.adeTaskArtifacts)).not.toHaveLength(0);
   await expect(row(page, agent.title)).toBeVisible();
 });
 
@@ -122,7 +123,7 @@ test('contract: a hand edit on disk shows the banner; Accept sends the contract 
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: diskChanges() },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await expect(page.locator(t('ade-details-disk-banner'))).toBeVisible();
   await page.locator(t('ade-details-disk-review')).click();
   const file = page.locator(t('ade-details-disk-file'));
@@ -141,7 +142,7 @@ test('contract: Discard all sends the contract args with the listed paths', asyn
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: diskChanges() },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await page.locator(t('ade-details-disk-review')).click();
   await page.locator(t('ade-details-disk-discard-all')).click();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiscardDisk)).toHaveLength(1);
@@ -159,7 +160,7 @@ test('Discard all and Accept all name only the files the dialog lets through', a
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: [held, change] },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await page.locator(t('ade-details-disk-review')).click();
   await page.locator(t('ade-details-disk-discard-all')).click();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiscardDisk)).toHaveLength(1);
@@ -170,7 +171,7 @@ test('Discard all and Accept all name only the files the dialog lets through', a
 
 test('with no change on disk there is no banner', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, []);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await expect(page.locator(t('ade-details-disk-banner'))).toHaveCount(0);
   await expect(page.locator(t('ade-details-disk'))).toBeVisible();
 });

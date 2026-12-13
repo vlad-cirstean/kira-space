@@ -76,13 +76,21 @@ func (f *adeFixture) approvePrompts(t *testing.T, mark int, terminalID string) (
 				return
 			case <-time.After(time.Second):
 			}
-			n := 0
+			var notes []trialDialog
+			lastTool := ""
 			for _, e := range f.agentEvents(t, mark, terminalID) {
-				if e.Event == "Notification" {
-					n++
+				switch e.Event {
+				case "PreToolUse":
+					lastTool = e.ToolName
+				case "Notification":
+					notes = append(notes, trialDialog{Type: e.NotificationType, Message: e.Message, Tool: lastTool})
 				}
 			}
+			n := len(notes)
 			for ; seen < n; seen++ {
+				f.dialogMu.Lock()
+				f.dialogs = append(f.dialogs, notes[seen])
+				f.dialogMu.Unlock()
 				time.Sleep(500 * time.Millisecond)
 				_ = f.W.Terminal.Write(terminal.WriteArgs{TerminalID: terminalID, Data: base64.StdEncoding.EncodeToString([]byte("\r"))})
 				count.Add(1)

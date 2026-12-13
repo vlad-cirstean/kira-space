@@ -1,7 +1,7 @@
 import { compareNatural } from '@workbench/behaviour/match';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { expect, test } from './fixtures';
-import { adeBoard, openDetails, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
+import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -93,7 +93,7 @@ test('task events join the Details list behind the Timeline toggle', async ({ re
   await openTask(page, TASK);
   await expect(page.locator(t('ade-details-timeline-entry'))).toHaveCount(0);
   await expect(page.locator(t('ade-timeline-off-route'))).toHaveCount(0);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   const records = page.locator(
     `${t('ade-details-timeline-entry')}:not([data-event="created"]):not([data-event="branch"]):not([data-event="artifact"])`,
   );
@@ -138,7 +138,7 @@ test('contract: an enter off the declared route shows an off route badge and no 
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [timelineSnapshot()]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await showDetailsTimeline(page);
   const off = page.locator(`${t('ade-details-timeline-entry')}[data-off-route="true"]`);
   await expect(off).toHaveCount(1);
@@ -155,7 +155,7 @@ test('contract: queued and delivered messages are told apart', async ({ relaunch
       });
     }),
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await showDetailsTimeline(page);
   const rows = page.locator(`${t('ade-details-timeline-entry')}[data-event="message"]`);
   await expect(rows).toHaveCount(2);
@@ -213,7 +213,7 @@ test('contract: off playbook and divergence badges, decision and forwarded finis
   await diverged.locator(t('ade-step-rail-divergence')).hover();
   await expect(page.getByRole('tooltip').first()).toContainText('the user asked for it');
 
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await showDetailsTimeline(page);
   const entry = (kind: string) =>
     page.locator(`${t('ade-details-timeline-entry')}[data-event="${kind}"]`);

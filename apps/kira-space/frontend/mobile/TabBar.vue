@@ -17,7 +17,7 @@ const runAlert = computed(() => (runs.data.value ?? []).some((r) => runNeedsYou(
 const TABS = [
   { to: '/later', label: 'common.later.label', id: 'later' },
   { to: '/plan', label: 'space.common.plan.label', id: 'plan' },
-  { to: '/activity', label: 'mobile.tabs.activity.label', id: 'activity' },
+  { to: '/activity', label: 'common.activity.label', id: 'activity' },
 ] as const;
 </script>
 

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openDetails, openPlan, openTask } from './support/adeV2';
+import { openActivity, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -60,7 +60,7 @@ test('contract: an outside save shows in the disk banner without focus or Refres
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await expect(page.locator(t('ade-details-disk'))).toBeVisible();
   await expect(page.locator(t('ade-details-disk-banner'))).toHaveCount(0);
 
@@ -83,7 +83,7 @@ test('contract: a board push refetches the task proofs and redraws the edited pr
     },
   ]);
   await openTask(page, TASK);
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
   await expandProof(page);
   const steps = page.locator(`${t('ade-task-chain')} ${t('ade-proof-step')}`);
@@ -107,7 +107,7 @@ test('a board push for another task does not refetch this task proofs', async ({
     },
   ]);
   await openTask(page, TASK);
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expandProof(page);
   await expect(page.locator(`${t('ade-task-chain')} ${t('ade-proof-step')}`)).toHaveCount(2);
   const before = calls(control, IPC.adeTaskProofs).length;
@@ -125,7 +125,7 @@ test('a board push moves an open markdown step to the bumped rev', async ({ rela
     },
   ]);
   await openTask(page, TASK);
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expandProof(page);
   await expect(page.locator(t('ade-proof-markdown'))).toBeVisible();
   const stepRevs = () => calls(control, IPC.proofStep).map((c) => (c.args as { rev: number }).rev);
@@ -140,7 +140,7 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts).length).toBeGreaterThan(0);
   const handovers = () => calls(control, IPC.adeTaskHandovers).length;
   const artifacts = () => calls(control, IPC.adeTaskArtifacts).length;
@@ -156,13 +156,13 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
   expect([handovers(), artifacts()]).toEqual([h1, a1]);
 });
 
-test('a hidden Details tab skips the push and refetches the artifacts when shown again', async ({
+test('a hidden Activity tab skips the push and refetches the artifacts when shown again', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await openDetails(page, TASK);
+  await openActivity(page, TASK);
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts).length).toBeGreaterThan(0);
-  await page.locator(t('ade-panel-tab-main')).click();
+  await page.locator(t('ade-panel-tab-sessions')).click();
   const artifacts = () => calls(control, IPC.adeTaskArtifacts).length;
   const hidden = artifacts();
 
@@ -170,6 +170,6 @@ test('a hidden Details tab skips the push and refetches the artifacts when shown
   await page.waitForTimeout(500);
   expect(artifacts()).toBe(hidden);
 
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-activity')).click();
   await expect.poll(artifacts).toBeGreaterThan(hidden);
 });

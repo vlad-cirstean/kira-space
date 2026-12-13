@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../ui/fixtures';
-import { adeBoard, openDetails, openPlan } from '../ui/support/adeV2';
+import { adeBoard, openPlan, openTask } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { settleFonts } from './studio/support/settle';
 
@@ -221,12 +221,12 @@ async function shot(page: Page, target: Locator, name: string): Promise<void> {
   await expect(target).toHaveScreenshot(`${name}.png`, { scale: 'device' });
 }
 
-test('links: wide Details tab', async ({ relaunch }) => {
+test('links: wide Main tab', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, control('T_alerts'), {
     width: 1500,
     height: 1000,
   });
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip).toBeVisible();
   await expect(
@@ -239,13 +239,13 @@ test('links: wide Details tab', async ({ relaunch }) => {
   await shot(page, strip, 'links-wide-details');
 });
 
-test('links: wide Details tab, ten pull requests', async ({ relaunch }) => {
+test('links: wide Main tab, ten pull requests', async ({ relaunch }) => {
   const rows = [...ROWS.slice(0, 2), ...MORE_PRS, ...ROWS.slice(2)];
   const { window: page } = await open(relaunch, control('T_alerts', rows), {
     width: 1500,
     height: 1000,
   });
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip).toBeVisible();
   await expect(page.locator('[data-testid="ade-links-row"]').first()).toBeVisible();

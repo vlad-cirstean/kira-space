@@ -22,20 +22,28 @@ func (b *TaskBoard) OnCompact(recordID string) string {
 	if err != nil || dir == "" {
 		return ""
 	}
-	return llmprompts.SpaceCompactReminder.Text(b.prompts(), llmprompts.ReminderVars{Folder: dir, Steps: b.stepsBlock(rec.TaskID)})
+	v := llmprompts.ReminderVars{Folder: dir, Steps: b.stepsBlock(rec.TaskID)}
+	if orchestratorSession(*rec) && b.deps.Workflows != nil {
+		v.Orchestrator, v.Playbooks = true, b.deps.Workflows.Dir
+	}
+	return llmprompts.SpaceCompactReminder.Text(b.prompts(), v)
 }
 
 // OnStop is Tracker.OnStop's target. A step session that stops with its step open gets the gate
-// text; once its step is closed, the stop forwards the step's finish to the orchestrator. "" lets
-// the stop through. The orchestrator and sessions of a task with no step list are never gated.
+// text; once its step is closed, the stop forwards the step's finish to the orchestrator. The
+// orchestrator gets the sync reminder when Kira's state shows work it has not recorded. "" lets
+// the stop through; sessions of a task with no step list are never gated.
 func (b *TaskBoard) OnStop(recordID string) string {
 	rec, err := b.deps.Sessions.Get(recordID)
-	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || rec.Name == "" || rec.TaskID == "" {
+	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || rec.TaskID == "" {
 		return ""
 	}
 	v, err := b.timelineOf(rec.TaskID)
 	if err != nil || !v.inUse() {
 		return ""
+	}
+	if orchestratorSession(*rec) {
+		return b.syncText(rec.TaskID, v)
 	}
 	own := b.ownStep(agentmcp.SpaceCall{TaskID: rec.TaskID, SessionID: rec.ID, Role: agentmcp.RoleStep}, v)
 	if own == "" {
@@ -46,6 +54,23 @@ func (b *TaskBoard) OnStop(recordID string) string {
 	}
 	b.forwardFinish(rec.TaskID, rec.ID, own)
 	return ""
+}
+
+// syncText reminds the orchestrator of a delivered finish nobody decided and of a status older
+// than the current step. "" when neither holds or the task is done. Each clears with one state
+// call.
+func (b *TaskBoard) syncText(taskID string, v timelineView) string {
+	vars := llmprompts.StopSyncVars{Undecided: v.undecided()}
+	if v.current != "" && v.statusAt < v.currentAt {
+		vars.Step = v.current
+	}
+	if len(vars.Undecided) == 0 && vars.Step == "" {
+		return ""
+	}
+	if t, err := b.deps.Tasks.GetTask(taskID); err != nil || t.DoneAt != nil {
+		return ""
+	}
+	return llmprompts.AdeStopSync.Text(b.prompts(), vars)
 }
 
 // gateText is the reminder of an open step: its goal, its playbook phase and open substeps, and

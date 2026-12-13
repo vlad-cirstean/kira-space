@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openDetails, openPlan, openTask } from './support/adeV2';
+import { openActivity, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -63,7 +63,7 @@ test('contract: a dot marks the task and the branch, and the Details list lists 
   await expect(page.locator(t('ade-branch-updated-b_bill'))).toBeVisible();
   await expect(page.locator(t('ade-branch-updated-b_billdash'))).toHaveCount(0);
 
-  await openDetails(page, 'T_bill');
+  await openActivity(page, 'T_bill');
   const strip = page.locator(t('ade-task-chain'));
   await expect(strip).toBeVisible();
   await expect(strip.locator(t('ade-task-update-cr:b_bill'))).toContainText(
@@ -80,7 +80,7 @@ test('Mark seen sends the item key and clears its line', async ({ relaunch }) =>
     { channel: IPC.adeTaskTrackedUpdates, response: { updates: [cr] } },
     { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
   ]);
-  await openDetails(page, 'T_bill');
+  await openActivity(page, 'T_bill');
   await page.locator(t('ade-task-update-seen-cr:b_bill')).click();
   await expect.poll(() => calls(control, IPC.adeTaskMarkTrackedSeen)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({

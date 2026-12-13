@@ -46,9 +46,9 @@ test('build db prompt: audit trail', async ({ relaunch, consoleErrors }) => {
   await win
     .locator(`${t('ade-card')}[data-task-id="${STORY.taskId}"] ${t('ade-card-head')}`)
     .click();
-  await win.locator(t('ade-panel-tab-details')).click();
+  await win.locator(t('ade-panel-tab-activity')).click();
   await expect(win.locator(t('ade-details-dbaudit-entry')).first()).toBeVisible();
-  await win.locator(t('ade-details-tab')).evaluate((el) => {
+  await win.locator(t('ade-activity-tab')).evaluate((el) => {
     const toggle = el.querySelector('[data-testid="ade-details-dbaudit-toggle"]');
     if (toggle)
       el.scrollTop += toggle.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;

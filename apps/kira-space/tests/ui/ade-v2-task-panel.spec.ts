@@ -5,6 +5,7 @@ import {
   BAND_RGB,
   bandOfTask,
   FIXED_NOW,
+  openArchivedActivity,
   openPlan,
   openTask,
 } from './support/adeV2';
@@ -78,10 +79,10 @@ const panel = (): ControlSnapshot[] => [
   { channel: IPC.adeTaskSessions, response: sessions() },
 ];
 
-async function openDetails(page: import('@playwright/test').Page): Promise<void> {
+async function openActivity(page: import('@playwright/test').Page): Promise<void> {
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-details')).click();
-  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
+  await page.locator(t('ade-panel-tab-activity')).click();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 }
 
 async function expectBandUnderTitle(page: import('@playwright/test').Page): Promise<string> {
@@ -108,14 +109,14 @@ async function expectBandUnderTitle(page: import('@playwright/test').Page): Prom
   return bg;
 }
 
-test('the tabs are Main, Details and Sessions, Main first, and Files is an icon', async ({
+test('the tabs are Main, Activity and Sessions, Main first, and Files is an icon', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, panel());
   await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-panel-tab-main'))).toHaveText(/Main/);
-  await expect(page.locator(t('ade-panel-tab-details'))).toBeVisible();
+  await expect(page.locator(t('ade-panel-tab-activity'))).toBeVisible();
   await expect(page.locator(t('ade-panel-tab-sessions'))).toBeVisible();
   await expect(page.locator('[data-testid^="ade-panel-tab-"]')).toHaveCount(3);
   await expect(page.locator(t('ade-panel-tab-files'))).toHaveCount(0);
@@ -158,9 +159,9 @@ test('Main shows branches with their PR line and never handover text', async ({ 
   await expect(page.locator(t('ade-task-chain'))).toHaveCount(0);
 });
 
-test('Details groups links under Tickets, Pull requests and Other', async ({ relaunch }) => {
+test('Main groups links under Tickets, Pull requests and Other', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, panel());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await expect(
     section(page, 'issue').locator(t('ade-links-row'), { hasText: 'PAY-130' }),
   ).toHaveCount(1);
@@ -181,30 +182,28 @@ test('Details groups links under Tickets, Pull requests and Other', async ({ rel
 
 test('session links open the Sessions tab on that session', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, panel());
-  await openDetails(page);
+  await openActivity(page);
   await page.locator(t('ade-handover-draft')).locator(t('ade-origin-session')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-sp22'))).toHaveAttribute('data-selected', 'true');
 
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-main')).click();
   const runbook = await openCard(page, 'Runbook');
   await runbook.locator(t('ade-origin-session')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
 
-  await page.locator(t('ade-panel-tab-details')).click();
+  await page.locator(t('ade-panel-tab-main')).click();
   const other = await openCard(page, 'Other docs');
   await expect(other.locator(t('ade-origin-session'))).toHaveCount(0);
 });
 
-test('an archived task opens Details read-only', async ({ relaunch }) => {
+test('an archived task opens Activity read-only', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     ...panel(),
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-details')).click();
-  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
+  await openArchivedActivity(page);
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
   await expect(page.locator(t('ade-links-add'))).toHaveCount(0);
   const card = await openCard(page, 'Runbook');
   await expect(card.locator(t('ade-links-card-edit'))).toHaveCount(0);

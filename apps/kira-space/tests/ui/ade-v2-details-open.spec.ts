@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openDetails, openPlan } from './support/adeV2';
+import { openActivity, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -38,7 +38,7 @@ const snapshots = () =>
 
 test('contract: each link card opens in the browser', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const rows: [string, string][] = [
     ['PAY-9', 'jira'],
     ['api!8', 'host'],
@@ -56,7 +56,7 @@ test('contract: each link card opens in the browser', async ({ relaunch }) => {
 
 test('the change request title opens the browser', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const card = await openCard(page, 'api!8');
   await card.locator(t('ade-links-card-title')).click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
@@ -65,7 +65,7 @@ test('the change request title opens the browser', async ({ relaunch }) => {
 
 test('a link without a URL has no open button', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   await expect(row(page, 'PAY-20')).toHaveCount(1);
   const card = await openCard(page, 'PAY-20');
   await expect(card.locator(t(S))).toHaveCount(0);
@@ -73,7 +73,7 @@ test('a link without a URL has no open button', async ({ relaunch }) => {
 
 test('editing hides the button', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openTask(page, 'T_alerts');
   const card = await openCard(page, 'Design notes');
   await expect(card.locator(t(S))).toHaveCount(1);
   await card.locator(t('ade-links-card-edit')).click();
@@ -82,7 +82,7 @@ test('editing hides the button', async ({ relaunch }) => {
 
 test('contract: a timeline artifact opens in the browser', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, snapshots());
-  await openDetails(page);
+  await openActivity(page);
   await page.locator(t('ade-details-timeline-toggle')).click();
   const entry = page.locator('[data-event="artifact"]', { hasText: 'Design notes' });
   await entry.locator(t(S)).click();

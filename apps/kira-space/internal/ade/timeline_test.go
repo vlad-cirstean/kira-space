@@ -2,6 +2,7 @@ package ade
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -386,6 +387,28 @@ func TestFormatSubsteps(t *testing.T) {
 	}, "\n")
 	if got := FormatSteps(v.steps); got != want {
 		t.Errorf("FormatSteps:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// stateChildren derives a child's current step from only the kinds that move it.
+func TestCurrentStepFromKindSubset(t *testing.T) {
+	builds := []*tl{
+		(&tl{}).set("plan", "build", "ship").enter("plan").finish("plan", "done").enter("build"),
+		(&tl{}).set("plan", "build").enter("plan").goTo("plan", "build", "skip ahead").enter("plan").finish("plan", "failed"),
+		(&tl{}).withSubs([]string{"plan", "build"}, map[string]*[]adewire.StepListEntry{"build": subs("a", "b")}).enter("build").
+			add(adewire.EventDivergence, model.AdeActorOrchestrator, eventData{Step: "build", Reason: "ok"}).enter("plan"),
+		(&tl{}).enter("extra").set("plan").finish("extra", "done"),
+	}
+	for i, b := range builds {
+		var subset []model.AdeTaskEvent
+		for _, r := range b.rows {
+			if slices.Contains(currentStepKinds, r.Kind) {
+				subset = append(subset, r)
+			}
+		}
+		if got, want := deriveTimeline(subset).current, deriveTimeline(b.rows).current; got != want {
+			t.Errorf("case %d: subset current %q, full %q", i, got, want)
+		}
 	}
 }
 

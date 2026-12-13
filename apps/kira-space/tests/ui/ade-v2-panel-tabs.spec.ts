@@ -1,5 +1,7 @@
+import { ACTIVITY, ACTIVITY_LABEL, MAIN } from '../support/taskLayout';
 import { expect, test } from './fixtures';
-import { openPlan } from './support/adeV2';
+import { openPlan, openTask } from './support/adeV2';
+import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -21,18 +23,40 @@ test('each task reopens on the tab it was left on', async ({ relaunch }) => {
 
   await page.locator(head('T_notif')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
-  await page.locator(t('ade-panel-tab-details')).click();
-  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
+  await page.locator(t('ade-panel-tab-activity')).click();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 
   await page.locator(head('T_bill')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
 
   await page.locator(head('T_notif')).click();
-  await expect(page.locator(t('ade-details-tab'))).toBeVisible();
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 
   expect(calls(control, IPC.adeTaskBoard)).toHaveLength(boards);
   expect(calls(control, IPC.adeTaskSessions)).toHaveLength(sessions);
+});
+
+test('contract: Main holds the links, Activity holds notes, proof and timeline', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskTimeline, response: contract('ade-timeline', 'TaskTimeline') },
+  ]);
+  await openTask(page, 'T_alerts');
+  const tops: number[] = [];
+  for (const id of MAIN.desktop) {
+    const box = page.locator(t(id));
+    await expect(box).toBeVisible();
+    tops.push((await box.boundingBox())?.y ?? -1);
+  }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  await expect(page.locator(t('ade-activity-tab'))).toHaveCount(0);
+
+  await page.locator(t('ade-panel-tab-activity')).click();
+  await expect(page.locator(t('ade-panel-tab-activity'))).toHaveText(ACTIVITY_LABEL);
+  for (const id of ACTIVITY.desktop) await expect(page.locator(t(id))).toBeVisible();
+  await expect(page.locator(`${t('ade-activity-tab')} ${t('ade-links')}`)).toHaveCount(0);
 });
 
 test('each branch reopens on the tab it was left on', async ({ relaunch }) => {

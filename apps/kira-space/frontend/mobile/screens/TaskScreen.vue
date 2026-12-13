@@ -32,8 +32,8 @@ import { useNeedsActions } from '../state/useNeedsActions';
 import { usePhoneBoard } from '../state/usePhoneBoard';
 import { usePhoneRuns } from '../state/usePhoneStatus';
 
-// One task, all of it on one scrolling page: rail first, as on the desktop Main tab; task events
-// after notes, as in Details.
+// One task, all of it on one scrolling page. Main sections first, as on the desktop Main tab; then
+// Activity: notes and task events, as on the desktop Activity tab.
 const route = useRoute();
 const router = useRouter();
 const { model, boardQuery, nowMs } = usePhoneBoard();
@@ -229,24 +229,26 @@ function back(): void {
           </ul>
         </template>
 
-        <SectionHeading :label="t('space.common.notes.label')" />
-        <p
-          class="m-0 whitespace-pre-wrap px-3 py-2 text-kira-md"
-          :class="notes ? 'text-fg' : 'text-subtle'"
-          data-testid="task-notes"
-          >{{
-            notes || t('mobile.task.notes.empty')
-          }}</p
-        >
-
-        <PhoneTimeline :task-id="taskId" />
-
         <template v-if="taskRuns.length">
           <SectionHeading :label="t('common.scriptRuns.label')" />
           <ul class="m-0 flex list-none flex-col p-0" data-testid="plan-runs">
             <PhoneRunRow v-for="run in taskRuns" :key="run.id" :run="run" />
           </ul>
         </template>
+
+        <section class="flex flex-col" data-testid="task-activity">
+          <SectionHeading :label="t('common.activity.label')" data-testid="task-activity-title" />
+          <p
+            class="m-0 whitespace-pre-wrap px-3 py-2 text-kira-md"
+            :class="notes ? 'text-fg' : 'text-subtle'"
+            data-testid="task-notes"
+            >{{
+              notes || t('mobile.task.notes.empty')
+            }}</p
+          >
+
+          <PhoneTimeline :task-id="taskId" />
+        </section>
       </template>
     </QueryState>
   </section>

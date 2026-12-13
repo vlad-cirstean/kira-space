@@ -3149,6 +3149,9 @@
         "label": "Take over"
       }
     },
+    "activity": {
+      "label": "Activity"
+    },
     "added": {
       "status": "Added"
     },
@@ -5877,6 +5880,9 @@
         "open": {
           "aria": "Open {path} {line}"
         },
+        "refreshing": {
+          "status": "Refreshing comments"
+        },
         "state": {
           "addressed": {
             "label": "Addressed"
@@ -6411,6 +6417,13 @@
           "body": "Answers a step session’s stop while its step is open, once per stop."
         }
       },
+      "adeStopSync": {
+        "description": "Tells the orchestrator who stops with a finished step undecided or the status older than the current step what to update.",
+        "title": "Orchestrator stop reminder",
+        "usedBy": {
+          "body": "Answers the orchestrator’s stop when a delivered finish has no decision or no status was set since the current step began, once per stop."
+        }
+      },
       "dbmcpInstructions": {
         "description": "Explains how an agent should explore connections and run queries through the Studio MCP server.",
         "title": "Studio MCP instructions",
@@ -6551,6 +6564,13 @@
           "body": "Included in the post-compaction reminder."
         }
       },
+      "spaceRulePlaybooks": {
+        "description": "Tells an orchestrator where its playbooks live.",
+        "title": "Playbooks rule",
+        "usedBy": {
+          "body": "Included in the orchestrator’s task files line and the post-compaction reminder."
+        }
+      },
       "spaceRuleRebaseBase": {
         "description": "Tells an agent to record a new base with state after a rebase onto another branch.",
         "title": "Base rule",
@@ -6563,6 +6583,13 @@
         "title": "Status rule",
         "usedBy": {
           "body": "Included in the headless space instructions and the post-compaction reminder."
+        }
+      },
+      "spaceRuleStopAgain": {
+        "description": "Tells an agent that stopping a second time ends the turn.",
+        "title": "Stop again rule",
+        "usedBy": {
+          "body": "Included in the step and orchestrator stop reminders."
         }
       }
     },
@@ -6913,7 +6940,6 @@
     },
     "tabs": {
       "activity": {
-        "label": "Activity",
         "runAlert": {
           "label": "A script run needs you"
         }

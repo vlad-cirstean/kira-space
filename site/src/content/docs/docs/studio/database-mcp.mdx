@@ -40,11 +40,11 @@ This works with the server switch off. The session talks to a separate server na
 
 <DocShot id="build-db-audit" />
 
-When a workflow step gives its session the Kira database tools, Kira Space records each tool call in the task's Details list, in time order. A row shows the tool, the connection, the time taken, success or failure, and the statement with its literal values masked. A statement Kira cannot mask safely is not recorded; the row says so.
+When a workflow step gives its session the Kira database tools, Kira Space records each tool call in the task's Activity list, in time order. A row shows the tool, the connection, the time taken, success or failure, and the statement with its literal values masked. A statement Kira cannot mask safely is not recorded; the row says so.
 
 Approvals the call raised show under it: accepted, denied, timed out or not answered. An exemption approval lists the limits it lifted and the reason.
 
-Kira never stores results, bound values or error text, only an error code. Use the **Kira Studio** toggle in the Details header to hide the rows. Calls from external clients are not recorded.
+Kira never stores results, bound values or error text, only an error code. Use the **Kira Studio** toggle in the Activity header to hide the rows. Calls from external clients are not recorded.
 
 ## Exposed connections
 
