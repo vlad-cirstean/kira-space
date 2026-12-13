@@ -1,6 +1,6 @@
 {
   "Forward#finished": "Step Ship finished: done (form wired).\nDecide with state step.decide.",
-  "Gate#open": "Kira: step Ship is still open.\nGoal: Login form works\n[>] 1 Ship  (0/2)\n    [+] 1 wire form\n    [+] 2 validate\nDraft: handovers/draft-Ship.md\nWrite your handover draft, then call state step.finish once with status done, failed or skipped. Stopping again ends this turn.",
+  "Gate#open": "Kira: step Ship is still open.\nGoal: Login form works\n[>] 1 Ship  (0/2)\n    [+] 1 wire form\n    [+] 2 validate\nDraft: handovers/draft-Ship.md\nWrite your handover draft, then call state step.finish once with status done or skipped. Stopping again ends this turn.",
   "Message#sentBack": "Step Ship is back with you: validation missing. Fix it, then call state step.finish again.",
   "Sync#decide": "Before you stop:\nStep Ship finished: state step.decide.\nStopping again ends this turn.",
   "Sync#status": "Before you stop:\nNo status since step Ship began: state status.set.\nStopping again ends this turn."

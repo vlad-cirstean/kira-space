@@ -128,7 +128,7 @@ space.rule.gitLocal	98
 space.rule.gitBookkeeping	165
 space.rule.gitNetwork	149
 space.rule.rebaseBase	84
-space.rule.finish	96
+space.rule.finish	88
 space.rule.stopAgain	30
 space.rule.folder	142
 space.rule.links	64
@@ -137,6 +137,6 @@ ade.stop.gate	341
 ade.stop.sync	144
 ade.step.finished	116
 ade.step.sentBack	86
-headless.tool.state.action.step.decide	111
+headless.tool.state.action.step.decide	100
 headless.tool.state.action.agent.spawn	188
 space.rule.playbooks	71

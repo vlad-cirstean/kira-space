@@ -294,7 +294,7 @@ var SpaceRuleFinish = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleFinish.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleFinish.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleFinish.usedBy.body",
-	Default:    `Write your handover draft, then call state step.finish once with status done, failed or skipped.`,
+	Default:    `Write your handover draft, then call state step.finish once with status done or skipped.`,
 }, NoVars{})
 
 var SpaceRuleStopAgain = define(Entry{
@@ -466,7 +466,7 @@ var (
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
-	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: accept, sendBack, skip, or divergence (accepts a step off its playbook).`)
+	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: accept, sendBack, skip, or divergence (accepts off playbook).`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: 20 chars; waitingOn 40: wait Kira can't see.`)
