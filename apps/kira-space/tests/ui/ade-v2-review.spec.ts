@@ -1,13 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, reviewTest, test } from './fixtures';
-import {
-  adeFixture,
-  BAND_RGB,
-  bandOfTask,
-  emitAgentEvent,
-  emitAgentSessions,
-  openPlan,
-} from './support/adeV2';
+import { BAND_RGB, bandOfTask, emitAgentEvent, emitAgentSessions, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamParams, gitStreamRequests } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -31,7 +24,8 @@ import {
 import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 import type { ControlSnapshot } from './support/types';
 
-const agent = adeFixture<{ session: { terminalId: string } }>('review-agent');
+// A review window's agent terminal, announced through agent.sessions.
+const agentTerminal = 'term-rv01';
 
 async function openReview(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
@@ -504,11 +498,11 @@ reviewTest(
     const reads = () => calls(control, IPC.adeTaskReviewWorking).length;
     await expect.poll(reads).toBeGreaterThan(0);
     const before = reads();
-    await emitAgentEvent(page, agent.session.terminalId, 'PostToolUse', `${target.worktree}/src`);
+    await emitAgentEvent(page, agentTerminal, 'PostToolUse', `${target.worktree}/src`);
     await expect.poll(reads).toBeGreaterThan(before);
     const after = reads();
-    await emitAgentEvent(page, agent.session.terminalId, 'PostToolUse', '/tmp/elsewhere');
-    await emitAgentEvent(page, agent.session.terminalId, 'PostToolUse', `${target.worktree}/src`);
+    await emitAgentEvent(page, agentTerminal, 'PostToolUse', '/tmp/elsewhere');
+    await emitAgentEvent(page, agentTerminal, 'PostToolUse', `${target.worktree}/src`);
     await expect.poll(reads).toBeGreaterThan(after);
     expect(reads()).toBe(after + 1);
   },
@@ -583,7 +577,7 @@ async function openForward(
   extra: readonly ControlSnapshot[] = [],
 ): Promise<{ page: Page; control: { log(): { channel: string; args?: unknown }[] } }> {
   const { window: page, control } = await relaunch({
-    control: reviewControl([{ channel: IPC.adeTaskReviewAgent, response: agent }, ...extra]),
+    control: reviewControl(extra),
     gitStream: {
       ...GIT,
       extraResults: {
@@ -595,7 +589,7 @@ async function openForward(
     },
   });
   await page.locator(t('ade-review-window')).waitFor();
-  await emitAgentSessions(page, [agent.session.terminalId]);
+  await emitAgentSessions(page, [agentTerminal]);
   return { page, control };
 }
 

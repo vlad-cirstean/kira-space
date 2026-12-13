@@ -54,7 +54,6 @@ export const GIT = {
 export function reviewControl(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
   const defaults: ControlSnapshot[] = [
     { channel: IPC.adeTaskReviewWindowTarget, response: target },
-    { channel: IPC.adeTaskReviewAgent, response: { session: null, hostWindowKey: '' } },
   ];
   const overridden = new Set(extra.map((e) => e.channel));
   return adeV2Control([...defaults.filter((d) => !overridden.has(d.channel)), ...extra]);

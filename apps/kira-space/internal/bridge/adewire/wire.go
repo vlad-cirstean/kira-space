@@ -1307,19 +1307,6 @@ type ReviewFetchResult struct {
 	Error *RemoteOpError `json:"error"`
 }
 
-// ReviewAgentState is the task's review agent row; HostWindowKey is ” unless it runs.
-type ReviewAgentState struct {
-	Session       *Session `json:"session"`
-	HostWindowKey string   `json:"hostWindowKey"`
-}
-
-// ReviewAgentLaunch carries Note when a fresh conversation replaced a resume.
-type ReviewAgentLaunch struct {
-	Launch  Launch `json:"launch"`
-	Resumed bool   `json:"resumed"`
-	Note    string `json:"note"`
-}
-
 // ForwardReviewArgs sends a branch's open review comments to the orchestrator; Approve also
 // approves the branch, with or without comments.
 type ForwardReviewArgs struct {
