@@ -41,6 +41,54 @@ func finishMessages(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
 	return out
 }
 
+func TestStopGate(t *testing.T) {
+	f, orch, step := stopGateFixture(t)
+	b := f.app.W.AdeBoard
+
+	// No step list yet: nothing gates.
+	if got := b.OnStop(step); got != "" {
+		t.Fatalf("OnStop before steps = %q, want none", got)
+	}
+	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}, {Name: "review"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.SetSteps(ctx, f.step, []agentmcp.StepEntry{{Name: "wire form"}, {Name: "validate"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	gate := b.OnStop(step)
+	for _, want := range []string{"Ship", "Login form works", "wire form", "validate", "handovers/draft-Ship.md", "state step.finish"} {
+		if !strings.Contains(gate, want) {
+			t.Fatalf("gate = %q, want it to contain %q", gate, want)
+		}
+	}
+	f.app.Contract(t, gateScenario, "Gate#open", gate)
+	if got := b.OnStop(orch); got != "" {
+		t.Fatalf("orchestrator gated: %q", got)
+	}
+	if n := len(finishMessages(t, f)); n != 0 {
+		t.Fatalf("%d finish messages before the step finished", n)
+	}
+
+	// Finish, then stop: one forward, and a second stop adds none.
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done", Reason: "form wired"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.OnStop(step); got != "" {
+		t.Fatalf("OnStop after finish = %q, want none", got)
+	}
+	b.OnStop(step)
+	msgs := finishMessages(t, f)
+	if len(msgs) != 1 || msgs[0].Actor.SessionID != step || !strings.Contains(msgs[0].Text, "Step Ship finished: done (form wired)") ||
+		!strings.Contains(msgs[0].Text, "step.decide") {
+		t.Fatalf("finish messages = %+v, want one from the step session", msgs)
+	}
+	f.app.Contract(t, gateScenario, "Forward#finished", msgs[0].Text)
+}
+
 const shipBook = "# Ship book\n\nHow shipping goes.\n\n## Ship\n\nShip the login form.\n\nDone when: the form submits.\n\n## Review\n\nReview it.\n"
 
 func (f *tlFixture) pickPlaybook(t *testing.T, text string) {
