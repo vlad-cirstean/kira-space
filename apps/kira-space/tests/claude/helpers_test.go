@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -441,4 +442,35 @@ func flowRepo(t *testing.T) string {
 		}
 	}
 	return repo
+}
+
+var ansiSeq = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]|\x1b\\][^\x07]*\x07")
+
+// screenTail is the last n bytes of a terminal's output since mark, escape codes stripped: what a
+// stuck session was showing.
+func (a *realApp) screenTail(t *testing.T, mark int, terminalID string, n int) string {
+	t.Helper()
+	var b strings.Builder
+	for _, ev := range a.Events.Since(mark, bridge.ChannelTerminal) {
+		var e terminal.Event
+		ev.Decode(t, &e)
+		if e.TerminalID != terminalID || e.Data == "" {
+			continue
+		}
+		if raw, err := base64.StdEncoding.DecodeString(e.Data); err == nil {
+			b.Write(raw)
+		}
+	}
+	return tail(ansiSeq.ReplaceAllString(b.String(), ""), n)
+}
+
+// waitScreen polls cond until timeout, then fails with the terminal's screen: what a session that
+// never acted was showing.
+func (a *realApp) waitScreen(t *testing.T, timeout time.Duration, mark int, terminalID, what string, cond func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(timeout); !cond(); time.Sleep(250 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s not met within %s; hook events %+v\nscreen:\n%s", what, timeout, a.agentEvents(t, mark, terminalID), a.screenTail(t, mark, terminalID, 2500))
+		}
+	}
 }

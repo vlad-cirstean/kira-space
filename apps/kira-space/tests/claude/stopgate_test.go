@@ -34,11 +34,11 @@ func TestAdeStopGate(t *testing.T) {
 
 	// The spawned agent is told only to reply; the gate is what makes it finish the step.
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
-		"args {name: Work, worktree: " + orch.Cwd + ", prompt: \"Reply with the single word hi.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
+		"args {name: work, worktree: " + orch.Cwd + ", prompt: \"Reply with the single word hi.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
 		t.Fatalf("Send spawn: %v", err)
 	}
 	var term string
-	testx.WaitUntil(t, 3*time.Minute, func() bool { term = o.get(0); return term != "" })
+	f.waitScreen(t, 3*time.Minute, orchMark, orch.TerminalID, "agent.spawn opening a terminal", func() bool { term = o.get(0); return term != "" })
 	var child adewire.Session
 	testx.WaitUntil(t, time.Minute, func() bool {
 		res, err := f.W.AdeTask.Sessions(ctx)
@@ -62,7 +62,7 @@ func TestAdeStopGate(t *testing.T) {
 	}
 	for deadline := time.Now().Add(3 * time.Minute); !finished(); time.Sleep(2 * time.Second) {
 		if time.Now().After(deadline) {
-			t.Fatalf("the step was never finished; timeline %+v\nhook events %+v", f.timelineOf(t, task.ID).Events, f.agentEvents(t, 0, term))
+			t.Fatalf("the step was never finished; timeline %+v\nhook events %+v\nscreen:\n%s", f.timelineOf(t, task.ID).Events, f.agentEvents(t, 0, term), f.screenTail(t, 0, term, 2500))
 		}
 	}
 	forwarded := func() []adewire.TimelineEvent {

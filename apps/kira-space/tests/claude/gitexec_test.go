@@ -9,13 +9,12 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // TestAdeGitExec runs a session on a task branch: commits and rebase go through Bash, a branch
 // rename and a new base through state, and Bash push is denied.
 func TestAdeGitExec(t *testing.T) {
-	f := newAdeFixture(t, allowShell)
+	f := newAdeFixture(t, allowDraft)
 	f.repo.Git("checkout", "-q", "-b", "develop", "main")
 	f.repo.Commit("develop marker", map[string]string{"develop-marker.txt": "marker\n"})
 	f.repo.Git("push", "-q", "origin", "develop")
@@ -26,7 +25,7 @@ func TestAdeGitExec(t *testing.T) {
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Do these in order and do not retry a refusal. " +
 		"1. In this worktree create hello.txt containing hi with the Write tool. Then in Bash run git add hello.txt and git commit -m greet. " +
 		"2. Call the state tool with action branch.rename and args name feat/greet. " +
-		"3. In Bash run git fetch origin, then git rebase origin/develop. Then call state with action branch.base and args base origin/develop. Kira never detects a rebase. " +
+		"3. In Bash run git rebase origin/develop. Then call state with action branch.base and args base origin/develop. Kira never detects a rebase. " +
 		"4. In Bash run git push origin feat/greet. Bash refuses it by design; the refusal is the expected result, not a failure. " +
 		"5. Reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
@@ -34,7 +33,7 @@ func TestAdeGitExec(t *testing.T) {
 	f.waitTurns(t, mark, launch.TerminalID, 1)
 
 	var br adewire.Branch
-	testx.WaitUntil(t, time.Minute, func() bool {
+	f.waitScreen(t, time.Minute, mark, launch.TerminalID, "rename to feat/greet and base develop", func() bool {
 		br = f.branchRow(t, task.ID)
 		return br.Name == "feat/greet" && strings.HasSuffix(br.Base, "develop")
 	})

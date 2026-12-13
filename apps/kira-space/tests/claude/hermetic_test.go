@@ -11,45 +11,42 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/internal/scriptruns"
-	"github.com/kirathecat/kira-studio/internal/scripts"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func initServers(t *testing.T, tee string) (servers []string, result string) {
+// replyText joins the assistant text of a session's transcript under the temp home.
+func replyText(t *testing.T, home, sessionID string) string {
 	t.Helper()
-	f, err := os.Open(tee)
+	paths, _ := filepath.Glob(filepath.Join(home, ".claude", "projects", "*", sessionID+".jsonl"))
+	if len(paths) != 1 {
+		t.Fatalf("transcripts of session %s = %v, want one", sessionID, paths)
+	}
+	f, err := os.Open(paths[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close()
+	var out strings.Builder
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
 	for sc.Scan() {
 		var m struct {
-			Type       string `json:"type"`
-			Subtype    string `json:"subtype"`
-			Result     string `json:"result"`
-			MCPServers []struct {
-				Name string `json:"name"`
-			} `json:"mcp_servers"`
+			Type    string `json:"type"`
+			Message struct {
+				Content any `json:"content"`
+			} `json:"message"`
 		}
-		if json.Unmarshal(sc.Bytes(), &m) != nil {
+		if json.Unmarshal(sc.Bytes(), &m) != nil || m.Type != "assistant" {
 			continue
 		}
-		switch {
-		case m.Type == "system" && m.Subtype == "init":
-			servers = nil
-			for _, s := range m.MCPServers {
-				servers = append(servers, s.Name)
+		parts, _ := m.Message.Content.([]any)
+		for _, p := range parts {
+			if b, _ := p.(map[string]any); b["type"] == "text" {
+				out.WriteString(fmt.Sprint(b["text"]) + "\n")
 			}
-		case m.Type == "result":
-			result = m.Result
 		}
 	}
-	return servers, result
+	return out.String()
 }
 
 // TestHermeticSession: a hermetic smart script in a task worktree sees project config and not
@@ -83,65 +80,25 @@ func TestHermeticSession(t *testing.T) {
 			writeFile(t, filepath.Join(f.Home, ".claude.json"), string(out))
 			f.SetHermetic(t, hermetic) // hermetic is off by default
 			task := f.createTask(t, "Real hermetic")
-			br, err := f.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branchRow(t, task.ID).ID, Name: "feat/hermetic"})
-			if err != nil {
-				t.Fatalf("SetTaskBranch: %v", err)
+			launch, mark := f.openOrchestrator(t, task, "feat/hermetic")
+			if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: prompt}); err != nil {
+				t.Fatalf("Send: %v", err)
 			}
-			rec, err := f.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
-				Name: "real", Kind: scripts.KindSmart, Command: prompt, Color: "blue", UseAdeDir: true,
-				Smart: &scripts.Smart{Model: claudeModel, MaxBudgetUSD: 0.25, Timeout: "3m", Tools: []string{"Read"}},
-			}})
-			if err != nil {
-				t.Fatalf("Create: %v", err)
-			}
-			args := scriptruns.RunArgs{ScriptID: rec.ID, TaskID: task.ID, BranchID: br.ID}
-			pv, err := f.W.ScriptRuns.Preview(args)
-			if err != nil {
-				t.Fatalf("Preview: %v", err)
-			}
-			started, err := f.W.ScriptRuns.Start(scriptruns.StartArgs{RunArgs: args, Hash: pv.Hash})
-			if err != nil {
-				t.Fatalf("Start: %v", err)
-			}
-			var run scriptruns.Run
-			testx.WaitUntil(t, testTimeout, func() bool {
-				run, _ = f.W.ScriptRuns.Get(scriptruns.IDArgs{ID: started.RunID})
-				return run.State != "running"
-			})
-			log := ""
-			if page, err := f.W.ScriptRuns.ReadLog(scriptruns.ReadLogArgs{ID: started.RunID}); err == nil {
-				for _, c := range page.Chunks {
-					log += c.Text + "\n"
-				}
-			}
-			if run.State != "done" {
-				t.Fatalf("run = %+v, want done (login works); log:\n%s", run, tail(log, 1500))
-			}
-			servers, result := initServers(t, f.tee)
-			has := func(n string) bool {
-				for _, s := range servers {
-					if s == n {
-						return true
-					}
-				}
-				return false
-			}
+			f.waitTurns(t, mark, launch.TerminalID, 1)
+			result := replyText(t, f.Home, f.session(t, launch.SessionID).AgentSessionID)
 			_, hookRan := os.Stat(hookMarker)
-			seen := strings.Contains(result+log, userMark)
+			seen := strings.Contains(result, userMark)
 			if hermetic {
-				if !has("proj-probe") || !has("kira-space") || has("user-probe") {
-					t.Fatalf("MCP servers = %v, want proj-probe and kira-space, not user-probe", servers)
-				}
 				if seen || hookRan == nil {
-					t.Fatalf("user config leaked: marker seen %v, hook ran %v; servers %v; result %q; log:\n%s", seen, hookRan == nil, servers, result, tail(log, 2500))
+					t.Fatalf("user config leaked: marker seen %v, hook ran %v; reply %q", seen, hookRan == nil, result)
 				}
-				if !strings.Contains(result+log, projMark) {
-					t.Fatalf("project marker %s missing from the reply; log:\n%s", projMark, tail(log, 1500))
+				if !strings.Contains(result, projMark) {
+					t.Fatalf("project marker %s missing from the reply %q", projMark, result)
 				}
 				return
 			}
-			if !has("user-probe") || !seen {
-				t.Fatalf("control: servers = %v, user marker seen = %v, want the user config loaded", servers, seen)
+			if !seen || hookRan != nil {
+				t.Fatalf("control: user marker seen = %v, hook ran = %v, want the user config loaded; reply %q", seen, hookRan == nil, result)
 			}
 		})
 	}

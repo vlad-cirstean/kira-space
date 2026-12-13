@@ -111,15 +111,22 @@ func (f *adeFixture) openLaunch(t *testing.T, launch adewire.Launch) (adewire.La
 // waitTurns waits until the session has ended n turns since mark.
 func (f *adeFixture) waitTurns(t *testing.T, mark int, terminalID string, n int) {
 	t.Helper()
-	testx.WaitUntil(t, 3*time.Minute, func() bool {
+	deadline := time.Now().Add(3 * time.Minute)
+	for {
 		stops := 0
 		for _, e := range f.agentEvents(t, mark, terminalID) {
 			if e.Event == "Stop" {
 				stops++
 			}
 		}
-		return stops >= n
-	})
+		if stops >= n {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d of %d turns ended in 3m; hook events %+v\nscreen:\n%s", stops, n, f.agentEvents(t, mark, terminalID), f.screenTail(t, mark, terminalID, 2500))
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
 }
 
 func (f *adeFixture) timelineOf(t *testing.T, taskID string) adewire.TaskTimeline {
