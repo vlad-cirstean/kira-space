@@ -197,14 +197,14 @@ type RenameBranchArgs struct {
 }
 
 // LaunchAgentArgs: exactly one of Repo and Worktree; empty Provider is the caller's provider, empty
-// Model and Effort the provider's defaults.
+// Model and Effort the provider's defaults, empty Sandbox none (else read or write).
 type LaunchAgentArgs struct {
-	Name, Prompt, Repo, Worktree, Provider, Model, Effort string
+	Name, Prompt, Repo, Worktree, Provider, Model, Effort, Sandbox string
 }
 
 // LaunchAgentResult echoes what started; Note says what Kira could not check.
 type LaunchAgentResult struct {
-	Name, Provider, Model, Effort, Worktree, Note string
+	Name, Provider, Model, Effort, Worktree, Sandbox, Note string
 }
 
 // GitStateResult is one bookkeeping action's outcome; Notes are what Kira Space did around git.

@@ -80,7 +80,7 @@ var stateActions = []stateAction{
 	{"status.set", []stateField{{"status", true, kindString}, {"waitingOn", false, kindString}, {"reason", false, kindString}}, `"status": "wip"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
 	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
 	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
-		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
+		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}, {"sandbox", false, kindString}},
 		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, orchestratorOnly},
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
@@ -448,12 +448,15 @@ func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCa
 	}
 	res, err := s.space.LaunchAgent(ctx, call, LaunchAgentArgs{
 		Name: name, Prompt: prompt, Repo: d.str("repo"), Worktree: d.str("worktree"),
-		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"),
+		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"), Sandbox: d.str("sandbox"),
 	})
 	if err != nil {
 		return oneOut(stateFail(d.action, name, err), "")
 	}
 	msg := fmt.Sprintf("Started %s (%s) in %s.", res.Name, strings.TrimSpace(res.Provider+" "+res.Model+" "+res.Effort), res.Worktree)
+	if res.Sandbox != "" {
+		msg += " Sandbox: " + res.Sandbox + "."
+	}
 	if res.Note != "" {
 		msg += " " + res.Note
 	}

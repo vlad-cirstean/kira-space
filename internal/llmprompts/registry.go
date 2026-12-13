@@ -522,7 +522,7 @@ var (
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: 20 chars; waitingOn 40: wait Kira can't see.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
-	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo|worktree, provider?, model?, effort?}: start a named agent there; omitted = defaults. Reach it with message.send.`)
+	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo|worktree, provider?, model?, effort?, sandbox?}: start a named agent there; omitted = defaults. sandbox read|write confines it. Reach it with message.send.`)
 	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name; delivered at its next turn end. branch (to user) asks a review.`)
 )
 

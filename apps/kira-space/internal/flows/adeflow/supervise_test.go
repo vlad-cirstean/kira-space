@@ -40,9 +40,9 @@ type supFixture struct {
 	opened []string
 }
 
-func newSupFixture(t *testing.T, actions []fakeagent.Action) *supFixture {
+func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *supFixture {
 	t.Helper()
-	app := flowharness.New(t, flowharness.WithTrackerGrace(300*time.Millisecond))
+	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(300 * time.Millisecond)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": actions})
 	saveWorkflow(t, app, "manual", flowYAML("manual", "  - id: ship\n    name: Ship\n    kind: manual\n"))
 	f := &supFixture{tlFixture: &tlFixture{app: app}}

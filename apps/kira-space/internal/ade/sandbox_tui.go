@@ -91,6 +91,9 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 // session keeps its cwd. A headless agent step's run resumes under the step's own sandbox, so Take
 // over never widens its policy.
 func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
+	if rec.Name != "" {
+		return b.agentResumePlan(tc, rec, cwd)
+	}
 	if rec.StepID == "" || tc.wf == nil {
 		return nil, nil
 	}
@@ -130,6 +133,33 @@ func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *mod
 		return nil, err
 	}
 	return b.manualSandboxPlan(step.Sandbox, tc, lines, cwd, folder)
+}
+
+// agentSandboxPlan confines an agent.spawn session to its worktree: write access or read only,
+// network on. Empty access is no sandbox.
+func (b *TaskBoard) agentSandboxPlan(tc *taskCtx, access string, sb model.AdeTaskBranch, cwd string) (*tuiSandboxPlan, error) {
+	if access == "" {
+		return nil, nil
+	}
+	sd := adewire.StepSandbox{Access: access, Network: true}
+	return b.manualSandboxPlan(sd, tc, []repoLine{{Worktree: cwd, Branch: sb.Name, BranchID: sb.ID}}, cwd, "")
+}
+
+// agentResumePlan keeps the access a spawned session started with; a session without a stored
+// sandbox resumes unconfined, as it started.
+func (b *TaskBoard) agentResumePlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
+	if rec.Mode != model.AdeSessionModeTUI || b.deps.SessionSandbox == nil {
+		return nil, nil
+	}
+	row, err := b.deps.SessionSandbox.Get(rec.ID)
+	if err != nil || row == nil {
+		return nil, err
+	}
+	sb, ok := tc.branch(rec.BranchID)
+	if !ok {
+		return nil, invalid("the session's branch is no longer on the task")
+	}
+	return b.agentSandboxPlan(tc, row.Access, sb, cwd)
 }
 
 // headlessResumePlan confines a taken-over headless run to its recorded cwd, the folder the run
@@ -305,7 +335,7 @@ func (b *TaskBoard) badgeSessions(out []adewire.Session) {
 	}
 	var ids []string
 	for _, s := range out {
-		if s.Mode == model.AdeSessionModeTUI && s.StepID != "" {
+		if s.Mode == model.AdeSessionModeTUI {
 			ids = append(ids, s.ID)
 		}
 	}
