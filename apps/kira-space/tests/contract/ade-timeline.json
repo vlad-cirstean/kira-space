@@ -69,7 +69,7 @@
         "id": "<masked>",
         "kind": "message",
         "taskId": "<masked>",
-        "text": "Step Ship finished: done.\nDecide with state step.decide {name: \"Ship\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "text": "Step Ship finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
       },
       {
@@ -353,7 +353,7 @@
         "id": "<masked>",
         "kind": "message",
         "taskId": "<masked>",
-        "text": "Step Build finished: done.\nDecide with state step.decide {name: \"Build\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "text": "Step Build finished: done.\nDecide with state step.decide.",
         "to": "orchestrator"
       },
       {

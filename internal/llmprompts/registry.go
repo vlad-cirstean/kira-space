@@ -140,6 +140,14 @@ type StopGateVars struct {
 	Draft string `json:"draft"`
 }
 
+// StopSyncVars fills the reminder the orchestrator gets when it stops with Kira state out of sync.
+type StopSyncVars struct {
+	// Undecided names the steps whose delivered finish has no decision.
+	Undecided []string `json:"undecided"`
+	// Step is the current step when no status was set since it began, "" otherwise.
+	Step string `json:"step"`
+}
+
 // StepSentBackVars fills the line a step session gets when the orchestrator sends its step back.
 type StepSentBackVars struct {
 	Step   string `json:"step"`
@@ -287,6 +295,14 @@ var SpaceRuleFinish = define(Entry{
 	PurposeKey: "llmPrompts.entry.spaceRuleFinish.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleFinish.usedBy.body",
 	Default:    `Write your handover draft, then call state step.finish once with status done, failed or skipped.`,
+}, NoVars{})
+
+var SpaceRuleStopAgain = define(Entry{
+	ID: "space.rule.stopAgain", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleStopAgain.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleStopAgain.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleStopAgain.usedBy.body",
+	Default:    `Stopping again ends this turn.`,
 }, NoVars{})
 
 var SpaceRuleFolder = define(Entry{
@@ -450,7 +466,7 @@ var (
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
-	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: answer a finished step: accept, sendBack, skip or divergence; logged.`)
+	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: accept, sendBack, skip, or divergence (accepts a step off its playbook).`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: 20 chars; waitingOn 40: wait Kira can't see.`)
@@ -684,7 +700,7 @@ var AdeOrchestratorRestart = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeOrchestratorRestart.title",
 	PurposeKey: "llmPrompts.entry.adeOrchestratorRestart.description",
 	UsedByKey:  "llmPrompts.entry.adeOrchestratorRestart.usedBy.body",
-	Default: `You are the orchestrator of this task. Your previous session stopped{{if .Reason}} ({{.Reason}}){{end}}; this is restart {{.Attempt}} of {{.Max}}. Continue from the task state below.
+	Default: `You are this task's orchestrator, restart {{.Attempt}} of {{.Max}}: your previous session stopped{{if .Reason}} ({{.Reason}}){{end}}. Continue from the task state below.
 {{- if .Playbook}}
 
 Playbook: {{.Playbook}}{{end}}
@@ -703,7 +719,7 @@ var RunResumeLine = define(Entry{
 	TitleKey:   "llmPrompts.entry.runResumeLine.title",
 	PurposeKey: "llmPrompts.entry.runResumeLine.description",
 	UsedByKey:  "llmPrompts.entry.runResumeLine.usedBy.body",
-	Default:    `Kira {{.App}} closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state (files, git, running processes) before you redo or skip it. Then continue the task.`,
+	Default:    `Kira {{.App}} closed while you worked; your last turn was cut off. A tool call marked interrupted has an unknown outcome: it may have run in part. Check that action's current state before you redo or skip it. Then continue the task.`,
 }, ResumeVars{App: "Space"})
 
 var RestoreContinueLine = define(Entry{
@@ -720,18 +736,31 @@ var AdeStopGate = define(Entry{
 	TitleKey:          "llmPrompts.entry.adeStopGate.title",
 	PurposeKey:        "llmPrompts.entry.adeStopGate.description",
 	UsedByKey:         "llmPrompts.entry.adeStopGate.usedBy.body",
-	RequiredFragments: []ID{"space.rule.finish"},
+	RequiredFragments: []ID{"space.rule.finish", "space.rule.stopAgain"},
 	Default: `Kira: step {{.Step}} is still open.{{if .Goal}}
 Goal: {{.Goal}}{{end}}{{if .Phase}}
-Playbook phase: {{.Phase}}{{end}}{{range .DoneWhen}}
+Phase: {{.Phase}}{{end}}{{range .DoneWhen}}
 Done when: {{.}}{{end}}{{if .Steps}}
 {{.Steps}}{{end}}
 Draft: {{.Draft}}
-{{template "space.rule.finish"}} Stopping again ends this turn.`,
+{{template "space.rule.finish"}} {{template "space.rule.stopAgain"}}`,
 }, StopGateVars{
 	Step: "Implement", Goal: "Login form works", Phase: "Wire the form to the API.", DoneWhen: []string{"the form submits"},
 	Steps: "[>] 2 Implement  (1/3)\n    [ ] 2 Validate\n    [ ] 3 Style", Draft: "handovers/draft-implement.md",
 })
+
+// AdeStopSync answers the orchestrator's stop while Kira's step or status state is stale.
+var AdeStopSync = define(Entry{
+	ID: "ade.stop.sync", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
+	TitleKey:          "llmPrompts.entry.adeStopSync.title",
+	PurposeKey:        "llmPrompts.entry.adeStopSync.description",
+	UsedByKey:         "llmPrompts.entry.adeStopSync.usedBy.body",
+	RequiredFragments: []ID{"space.rule.stopAgain"},
+	Default: `Before you stop:{{range .Undecided}}
+Step {{.}} finished: state step.decide.{{end}}{{if .Step}}
+No status since step {{.Step}} began: state status.set.{{end}}
+{{template "space.rule.stopAgain"}}`,
+}, StopSyncVars{Undecided: []string{"Implement"}, Step: "Review"})
 
 // AdeStepFinished tells the orchestrator a step session finished and how to decide.
 var AdeStepFinished = define(Entry{
@@ -742,7 +771,7 @@ var AdeStepFinished = define(Entry{
 	Default: `Step {{.Step}} finished: {{.Outcome}}{{if .Reason}} ({{.Reason}}){{end}}.{{if .Handover}}
 Handover:
 {{.Handover}}{{end}}
-Decide with state step.decide {name: "{{.Step}}", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.`,
+Decide with state step.decide.`,
 }, StepFinishedVars{Step: "Implement", Outcome: "done", Reason: "form wired", Handover: "Form wired; validation missing."})
 
 // SpaceCompactReminder answers a compacted session's start with the live steps; it lands at the

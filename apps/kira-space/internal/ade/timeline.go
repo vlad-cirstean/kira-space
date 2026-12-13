@@ -92,6 +92,9 @@ type timelineView struct {
 	// status and waitingOn are the text of the latest status.set.
 	status       string
 	waitingOn    string
+	// statusAt is the At of the latest status.set, currentAt the At of the event that made current
+	// current; 0 when none.
+	statusAt, currentAt int64
 	enters       int
 	hasStepsList bool
 	// closed and total count the substeps of every step; closed is done or skipped.
@@ -102,6 +105,28 @@ type timelineView struct {
 
 // inUse reports that the orchestrator already uses the step list or step marks.
 func (v timelineView) inUse() bool { return v.hasStepsList || v.enters > 0 }
+
+// undecided names the steps whose forwarded finish was delivered and no decision answers, in event
+// order. Only a step session's finish is forwarded, so the orchestrator's own never counts.
+func (v timelineView) undecided() []string {
+	delivered := map[string]bool{}
+	decided := map[string]bool{}
+	for _, ev := range v.events {
+		switch {
+		case ev.Kind == adewire.EventMessage && ev.FinishOf != "" && ev.DeliveredAt > 0:
+			delivered[ev.FinishOf] = true
+		case ev.Decision != "" && ev.FinishOf != "":
+			decided[ev.FinishOf] = true
+		}
+	}
+	var out []string
+	for _, ev := range v.events {
+		if ev.Kind == adewire.EventStepFinish && ev.Decision == "" && delivered[ev.ID] && !decided[ev.ID] && !slices.Contains(out, ev.Step) {
+			out = append(out, ev.Step)
+		}
+	}
+	return out
+}
 
 // pending reports a step still to do: pending, partial or added.
 func (v timelineView) pending() bool {
@@ -239,13 +264,14 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 		}
 		n.setState(outcome, reason)
 		if v.current == name {
-			v.current = ""
+			v.current, v.currentAt = "", 0
 		}
 		rs.last = name
 		return n
 	}
 	// enter reports whether the step left the declared route.
 	enter := func(ev *adewire.TimelineEvent, i int) bool {
+		v.currentAt = ev.At
 		target := cmpNonEmpty(ev.Step, ev.To)
 		next, declared := rs.declared()
 		if ev.Kind == adewire.EventStepEnter {
@@ -286,7 +312,7 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 		case adewire.EventWorkflowPick:
 			v.picked = ev.Workflow
 		case adewire.EventStatusSet:
-			v.status, v.waitingOn = ev.Status, ev.WaitingOn
+			v.status, v.waitingOn, v.statusAt = ev.Status, ev.WaitingOn, ev.At
 		}
 		v.events[i] = ev
 	}

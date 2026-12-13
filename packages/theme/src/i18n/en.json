@@ -6414,6 +6414,13 @@
           "body": "Answers a step session’s stop while its step is open, once per stop."
         }
       },
+      "adeStopSync": {
+        "description": "Tells the orchestrator who stops with a finished step undecided or the status older than the current step what to update.",
+        "title": "Orchestrator stop reminder",
+        "usedBy": {
+          "body": "Answers the orchestrator’s stop when a delivered finish has no decision or no status was set since the current step began, once per stop."
+        }
+      },
       "dbmcpInstructions": {
         "description": "Explains how an agent should explore connections and run queries through the Studio MCP server.",
         "title": "Studio MCP instructions",
@@ -6573,6 +6580,13 @@
         "title": "Status rule",
         "usedBy": {
           "body": "Included in the headless space instructions and the post-compaction reminder."
+        }
+      },
+      "spaceRuleStopAgain": {
+        "description": "Tells an agent that stopping a second time ends the turn.",
+        "title": "Stop again rule",
+        "usedBy": {
+          "body": "Included in the step and orchestrator stop reminders."
         }
       }
     },

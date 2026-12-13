@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -66,8 +67,8 @@ func TestStopGate(t *testing.T) {
 		}
 	}
 	f.app.Contract(t, gateScenario, "Gate#open", gate)
-	if got := b.OnStop(orch); got != "" {
-		t.Fatalf("orchestrator gated: %q", got)
+	if got := b.OnStop(orch); !strings.Contains(got, "No status since step Ship began") {
+		t.Fatalf("orchestrator stop = %q, want the status reminder", got)
 	}
 	if n := len(finishMessages(t, f)); n != 0 {
 		t.Fatalf("%d finish messages before the step finished", n)
@@ -87,6 +88,75 @@ func TestStopGate(t *testing.T) {
 		t.Fatalf("finish messages = %+v, want one from the step session", msgs)
 	}
 	f.app.Contract(t, gateScenario, "Forward#finished", msgs[0].Text)
+}
+
+func TestSyncReminder(t *testing.T) {
+	f, orch, step := stopGateFixture(t)
+	b := f.app.W.AdeBoard
+
+	if got := b.OnStop(orch); got != "" {
+		t.Fatalf("no steps: %q, want none", got)
+	}
+	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship"}, {Name: "review"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+	got := b.OnStop(orch)
+	if !strings.Contains(got, "No status since step Ship began: state status.set.") || strings.Contains(got, "step.decide") {
+		t.Fatalf("status reminder = %q", got)
+	}
+	f.app.Contract(t, gateScenario, "Sync#status", got)
+
+	if err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.OnStop(orch); got != "" {
+		t.Fatalf("after status.set: %q, want none", got)
+	}
+
+	// The forward is queued until the mailbox pastes it, so the orchestrator is not told yet.
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	b.OnStop(step)
+	if got := b.OnStop(orch); got != "" {
+		t.Fatalf("queued forward: %q, want none", got)
+	}
+	fwd := finishMessages(t, f)
+	if len(fwd) != 1 {
+		t.Fatalf("forwarded = %+v", fwd)
+	}
+	if err := f.app.W.Repos.AdeTasks.MarkDelivered([]string{fwd[0].ID}, time.Now().UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	got = b.OnStop(orch)
+	if !strings.Contains(got, "Step Ship finished: state step.decide.") || strings.Contains(got, "status.set") {
+		t.Fatalf("decide reminder = %q", got)
+	}
+	f.app.Contract(t, gateScenario, "Sync#decide", got)
+
+	if _, err := b.DecideStep(ctx, f.orch, "Ship", adewire.DecisionAccept, "ok"); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.OnStop(orch); got != "" {
+		t.Fatalf("after decision: %q, want none", got)
+	}
+
+	// A done task is never reminded.
+	if _, err := b.EnterStep(ctx, f.orch, "review"); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.OnStop(orch); got == "" {
+		t.Fatal("stale status on review: want a reminder")
+	}
+	if _, err := f.app.W.Repos.AdeTasks.SetDone(f.task.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.OnStop(orch); got != "" {
+		t.Fatalf("done task: %q, want none", got)
+	}
 }
 
 // A spawned helper whose name spells no rail step owns none: no gate, no finish, no substeps.
@@ -176,7 +246,7 @@ func TestStepDecisions(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate := b.OnStop(step)
-	for _, want := range []string{"Playbook phase: Ship the login form.", "Done when: the form submits."} {
+	for _, want := range []string{"Phase: Ship the login form.", "Done when: the form submits."} {
 		if !strings.Contains(gate, want) {
 			t.Fatalf("gate = %q, want %q", gate, want)
 		}

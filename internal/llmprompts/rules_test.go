@@ -17,6 +17,7 @@ var oneRuleSource = map[ID][]string{
 	"space.rule.links":          {"links.yaml"},
 	"space.rule.playbooks":      {"(state workflow.pick)"},
 	"space.rule.status":         {"state status.set, free text"},
+	"space.rule.stopAgain":      {"Stopping again ends this turn"},
 }
 
 func TestOneRuleSource(t *testing.T) {
