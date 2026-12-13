@@ -83,10 +83,11 @@ test('contract: the link an agent filed in links.yaml shows as a row', async ({ 
   const listed = contract<{ artifacts: ArtifactFx[] }>(SCENARIO, 'AdeTaskService.Artifacts#link');
   const agent = listed.artifacts.find((a) => a.source === 'agent');
   if (!agent) throw new Error('contract has no agent link');
-  const { window: page } = await openPlan(relaunch, [
+  const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: { artifacts: listed.artifacts, gaps: [] } },
   ]);
   await openDetails(page, TASK);
+  await expect.poll(() => calls(control, IPC.adeTaskArtifacts)).not.toHaveLength(0);
   await expect(row(page, agent.title)).toBeVisible();
 });
 
