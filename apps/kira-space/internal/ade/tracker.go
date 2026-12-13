@@ -80,16 +80,15 @@ type TrackerDeps struct {
 
 // pendingIntent is one Prepare call's record, keyed by terminalId and consumed once by Compose.
 type pendingIntent struct {
-	RecordID                          string
-	AgentSessionID                    string
-	Cwd                               string
-	Env                               []string // launch env; Compose returns it ahead of the hooks'
-	Command                           string   // the base command Prepare returned; Compose refuses a mismatch
-	Message                           string
-	Resume                            bool
-	CreatedAt                         time.Time
-	TaskID, BranchID, StepID, Resumes string
-	Purpose                           string
+	RecordID                  string
+	AgentSessionID            string
+	Cwd                       string
+	Env                       []string // launch env; Compose returns it ahead of the hooks'
+	Command                   string   // the base command Prepare returned; Compose refuses a mismatch
+	Message                   string
+	Resume                    bool
+	CreatedAt                 time.Time
+	TaskID, BranchID, Resumes string
 	// Name is the spawned agent's name.
 	Name string
 	// Provider is the id of the provider that composed Command.
@@ -112,12 +111,10 @@ type PrepareArgs struct {
 	// Provider is the launch's provider; empty means the active one; ignored with Resume.
 	Provider string
 	// Resumes is the agent session id a new record continues.
-	TaskID, BranchID, StepID, Resumes string
-	AddDirs                           []string
-	MCPConfig                         string
-	AllowedTools                      []string
-	// Purpose is "" or model.AdeSessionPurposeReview for the review agent.
-	Purpose string
+	TaskID, BranchID, Resumes string
+	AddDirs                   []string
+	MCPConfig                 string
+	AllowedTools              []string
 	// Op is the launch's op-log entry; nil records nothing.
 	Op *oplog.Op
 	// App is the app's agent settings for this launch; nil means none.
@@ -427,7 +424,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	intent := pendingIntent{
 		RecordID: recordID, AgentSessionID: agentSessionID, Env: launch.Env, ConfigFile: launch.ConfigFile, AddDirs: launch.AddDirs, Cwd: cwd, Command: command, Message: args.Message,
 		Resume: args.Resume != "", CreatedAt: now,
-		TaskID: args.TaskID, BranchID: args.BranchID, StepID: args.StepID, Resumes: args.Resumes, Purpose: args.Purpose, Name: args.Name,
+		TaskID: args.TaskID, BranchID: args.BranchID, Resumes: args.Resumes, Name: args.Name,
 		Provider: agent.ID(), Op: args.Op,
 	}
 

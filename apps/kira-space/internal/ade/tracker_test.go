@@ -408,7 +408,7 @@ func TestTracker_TaskSessionComposeResumeAndStopped(t *testing.T) {
 	cwd := t.TempDir()
 
 	res, err := tr.Prepare(PrepareArgs{
-		TaskID: "t1", BranchID: "b1", StepID: "s1", Cwd: cwd, Resumes: "claude-9",
+		TaskID: "t1", BranchID: "b1", Cwd: cwd, Resumes: "claude-9",
 		AddDirs: []string{"/x y"}, Message: "go on",
 	})
 	if err != nil {
