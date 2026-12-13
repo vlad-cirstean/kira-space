@@ -52,13 +52,12 @@ func TestTaskPanelOrigins(t *testing.T) {
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Fix login", rec.ID)
-	br := branchOf(t, board(t, app), task.ID, rec.ID)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	// A TUI session's handover draft and reported artifact name that session.
 	first := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
 	// The branch exists on the remote the fake host answers for.
-	br = branchOf(t, board(t, app), task.ID, rec.ID)
+	br := branchOf(t, board(t, app), task.ID, rec.ID)
 	gitOut(t, br.Worktree, "push", "-q", "origin", "feat/api-work")
 	openLaunch(t, app, first)
 	waitSession(t, app, first.SessionID, "running")

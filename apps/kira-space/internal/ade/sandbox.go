@@ -27,7 +27,6 @@ type sandboxRun struct {
 	policy  agentsandbox.Policy
 	tracker agentsandbox.Tracker
 	agent   agentsandbox.Namer
-	grant   *agentmcp.SandboxGrant
 	scratch string
 	notes   []string
 	release func()

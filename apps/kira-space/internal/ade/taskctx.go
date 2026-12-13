@@ -13,11 +13,6 @@ import (
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-const (
-	noteWaitingSetup = "waiting for worktree setup"
-	noteWorktreeGone = "worktree missing"
-)
-
 func (b *TaskBoard) taskMu(id string) *sync.Mutex {
 	b.runMu.Lock()
 	defer b.runMu.Unlock()

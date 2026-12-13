@@ -15,14 +15,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
@@ -69,13 +67,6 @@ var benchArmSetups = map[string]func(*testing.T, benchBaseline) func(*testing.T,
 
 // benchDraftPath is the stage's draft relative to the task folder, as arm R's prompt names it.
 const benchDraftPath = "handovers/draft-implement.md"
-
-// benchSpaceR backs arm R's server: step.finish reads the stage's draft as the board does (ade is
-// not importable here).
-type benchSpaceR struct {
-	*spikeSpace
-	draft string
-}
 
 func textResult(v any) (*mcp.CallToolResult, error) {
 	raw, err := json.Marshal(v)
@@ -491,13 +482,6 @@ func TestDetailsBenchFrozenServes(t *testing.T) {
 		_ = sess.Close()
 		done()
 	}
-}
-
-// benchBoardR is the real task board with finish flushes recorded, which the proof oracles need.
-type benchBoardR struct {
-	*ade.TaskBoard
-	mu      sync.Mutex
-	replies []string
 }
 
 func TestDetailsBenchBounds(t *testing.T) {

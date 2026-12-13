@@ -123,8 +123,7 @@ func (b *TaskBoard) checkNewTaskHost(hostID, kind string) error {
 	if _, err := b.deps.Hosts.Name(hostID); err != nil {
 		return invalid("host %q not found", hostID)
 	}
-	switch kind {
-	case model.AdeTaskKindReview:
+	if kind == model.AdeTaskKindReview {
 		return notOnHost("Review tasks")
 	}
 	return nil

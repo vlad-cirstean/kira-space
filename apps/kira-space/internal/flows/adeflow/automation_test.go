@@ -20,12 +20,11 @@ import (
 // autoFixture is a task on started repos api and web plus uncreated docs: two real branches and one
 // draft.
 type autoFixture struct {
-	app              *flowharness.App
-	task             string
-	api, web, docs   string
-	apiBr, webBr     adewire.Branch
-	docsBr           adewire.Branch
-	gateOne, gateTwo string
+	app            *flowharness.App
+	task           string
+	api, web, docs string
+	apiBr, webBr   adewire.Branch
+	docsBr         adewire.Branch
 }
 
 func newAutoFixture(t *testing.T, opts ...flowharness.Opt) *autoFixture {

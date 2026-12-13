@@ -105,7 +105,6 @@ func childKeys(parent string, include func(option) bool) []string {
 // Key sets derived from the table; fields() refuses others.
 var (
 	topKeys     = childKeys("", nil)
-	topOrder    = topKeys
 	stepOrder   = childKeys("steps[]", nil)
 	resultKeys  = childKeys("steps[].results[]", nil)
 	resultOrder = resultKeys

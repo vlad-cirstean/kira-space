@@ -74,9 +74,6 @@ func AdeTaskReviewChanged(ev *Events, payload adewire.ReviewEvent) {
 	ev.emit.Emit(adewire.ChannelReview, payload)
 }
 
-// adeReviewNoteMax bounds the note of FinishReview, in runes.
-const adeReviewNoteMax = 2000
-
 // AdeTaskSessionsChanged is TaskBoard.OnSessions' target: payload-free.
 func AdeTaskSessionsChanged(ev *Events) { ev.Broadcast(adewire.ChannelSessions) }
 
@@ -149,8 +146,6 @@ func adeTaskError(err error) error {
 const adeTaskMaxItemKeys = 64
 
 var adeTrackedItemKeyRe = regexp.MustCompile(`^(cr:[A-Za-z0-9_-]{1,64}|branch:[A-Za-z0-9_-]{1,64})$`)
-
-var adeWorkflowIDRe = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
 
 func adeTaskInvalid(msg string) error { return ipcerr.Contract("%s", msg) }
 

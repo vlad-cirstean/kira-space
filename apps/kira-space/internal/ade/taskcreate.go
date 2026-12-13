@@ -22,8 +22,6 @@ import (
 // An orchestrator asks the user to approve a child task; each create_task call blocks, lock-free,
 // until answered, timed out or abandoned.
 
-const noteTaskApproval = "waiting for task approval"
-
 type taskVerdict int
 
 const (

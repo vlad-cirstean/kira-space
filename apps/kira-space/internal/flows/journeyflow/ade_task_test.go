@@ -40,11 +40,12 @@ func TestADETaskEveryFailure(t *testing.T) {
 		gitOut(t, br.Worktree, "commit", "-q", "-m", file)
 		return br
 	}
-	apiBr, webBr := named(api.ID, "feat/api-j", "api.txt"), named(web.ID, "feat/web-j", "web.txt")
+	named(api.ID, "feat/api-j", "api.txt")
+	named(web.ID, "feat/web-j", "web.txt")
 
 	// 1. A restart loses nothing: branches, commits and worktrees stay.
 	app.Restart()
-	apiBr, webBr = branchOf(t, board(t, app), task.ID, api.ID), branchOf(t, board(t, app), task.ID, web.ID)
+	apiBr, webBr := branchOf(t, board(t, app), task.ID, api.ID), branchOf(t, board(t, app), task.ID, web.ID)
 	for i, br := range []adewire.Branch{apiBr, webBr} {
 		file := []string{"api.txt", "web.txt"}[i]
 		if !exists(br.Worktree) || gitOut(t, br.Worktree, "log", "-1", "--format=%s") != file {

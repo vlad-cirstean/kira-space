@@ -9,9 +9,9 @@ func TestRuleDocsEnforced(t *testing.T) {
 	const agent = "  - id: a\n    name: A\n    kind: agent\n    runs_on: once\n    timeout: 5m\n    prompt: p\n"
 	const manual = "  - id: m\n    name: M\n    kind: manual\n"
 	type fixture struct {
-		file, src string
-		accepted  bool
-		ref       bool
+		src      string
+		accepted bool
+		ref      bool
 	}
 	const ref = head + "  - step: lib\n"
 	fix := map[string]fixture{

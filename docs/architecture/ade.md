@@ -337,8 +337,6 @@ The server re-reads dirty state at apply time. A discard carries a token (`confi
 
 - ADE Go tests cover internal/ade (board, integration, deploy, run engine, steps, tracker), adeflow, agentmcp and bridge/adewire; run them with go test -race, together with gitsession.
 - The P199 protocol is covered by agentmcp TestGrantScopes (go-sdk client) and agenttools_test.go.
-- Repo-less workflow (P467): flows/adeflow `TestRepolessWorkflow` (contract `ade-norepo`) and tests/ui/ade-v2-norepo.spec.ts.
-- Repo required before a start (P598): flows/adeflow `TestTaskStartNeedsRepo` (contract `ade-repo-required`) and tests/ui/ade-v2-repo-required.spec.ts.
 - Pull request glyph (P706): flows/adeflow `TestChangeRequestGlyphStatus` (contract `ade-pr-glyph`) and tests/ui/ade-v2-pr-glyph.spec.ts; phone: tests/mobile/plan-prs.spec.ts.
 - ADE frontend tests: tests/unit/ade-v2-* cover board parity with the mockup's logic, dialog, drop plan, progress and timeline; ade-notes-markdown is also covered; 45 tests/ui/ade-v2-*.spec.ts run on the mock runtime (ade-v2-task-launch covers the task plus menu; contract `ade-adhoc`, flow `TestAdHocSession`, real `claude` `TestAdeAdHocSession`).
 - ADE visual specs include tests/visual/ade-links.spec.ts (P613).

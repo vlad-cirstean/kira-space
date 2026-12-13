@@ -15,7 +15,6 @@ import (
 type scriptUse struct{ kind, file string }
 
 var (
-	workflowUse = scriptUse{scripts.KindSmart, "workflow file"}
 	repoFileUse = scriptUse{scripts.KindScript, "repo file"}
 )
 

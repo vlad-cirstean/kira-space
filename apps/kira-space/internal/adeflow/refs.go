@@ -13,10 +13,7 @@ import (
 // refOnlyKeys are keys a library-step reference takes besides the step keys.
 var refOnlyKeys = []string{"step", "routes", "prompt_extra"}
 
-var (
-	refKeys  = append(slices.Clone(stepOrder), refOnlyKeys...)
-	refOrder = append([]string{"step"}, append(slices.Clone(stepOrder), "routes", "prompt_extra")...)
-)
+var refKeys = append(slices.Clone(stepOrder), refOnlyKeys...)
 
 func hasKey(m *yaml.Node, key string) bool {
 	i, _ := find(m, key)
