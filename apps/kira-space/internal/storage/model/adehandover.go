@@ -8,7 +8,6 @@ import (
 // AdeHandover* mirror ade_task_handovers' CHECK values.
 const (
 	AdeHandoverSourceAgent = "agent"
-	AdeHandoverSourceRun   = "run"
 	AdeHandoverSourceUser  = "user"
 	// Source kinds: Orchestrator is a child's brief, Pass starts an orchestrator pass, Child
 	// mirrors a finished child's handover.
