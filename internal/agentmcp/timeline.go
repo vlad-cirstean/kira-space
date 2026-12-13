@@ -47,12 +47,11 @@ var entryStates = []string{"pending", "partial", "done", EntrySkipped}
 type MessageResult struct{ Delivered, Queued []string }
 
 // FinishStepArgs is one step.finish for the timeline: Name "" means the caller's current step,
-// Outcome is done, failed or skipped, Run says a run's finish already ended the run.
+// Outcome is done, failed or skipped.
 type FinishStepArgs struct {
 	Name    string
 	Outcome string
 	Reason  string
-	Run     bool
 }
 
 // stepEntries decodes and checks steps.set's list; the string is the refusal. At depth 0 an entry

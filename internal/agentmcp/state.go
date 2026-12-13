@@ -534,22 +534,22 @@ func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Gr
 		return fail("step.finish is not available for this session.")
 	}
 	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
-	record := func(outcome string, run bool) (string, error) {
-		return s.space.FinishStep(ctx, call, FinishStepArgs{Name: name, Outcome: outcome, Reason: strings.TrimSpace(args.Reason), Run: run})
+	record := func(outcome string) (string, error) {
+		return s.space.FinishStep(ctx, call, FinishStepArgs{Name: name, Outcome: outcome, Reason: strings.TrimSpace(args.Reason)})
 	}
 	if g.RunID == "" {
 		outcome := map[string]string{finishStatusDone: "done", "failed": "failed", finishStatusSkipped: "skipped"}[args.Status]
 		if outcome == "" || (args.Status == "failed" && g.Role != RoleOrchestrator) {
 			return fail(`In a session status is "done" or "skipped"; an orchestrator may also use "failed". To ask the user something, say it in your reply.`)
 		}
-		note, err := record(outcome, false)
+		note, err := record(outcome)
 		if err != nil {
 			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 		}
 		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: note}, "")}
 	}
 	if args.Status == finishStatusSkipped {
-		block, err := record("skipped", true)
+		block, err := record("skipped")
 		if err != nil {
 			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 		}
@@ -569,7 +569,7 @@ func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Gr
 	case args.Status == finishStatusSkipped:
 		outcome = "skipped"
 	}
-	if block, err := record(outcome, true); err != nil {
+	if block, err := record(outcome); err != nil {
 		slog.Warn("agentmcp: record step finish", "scope", "ade", "err", err)
 	} else if block != "" {
 		ack += "\n" + block
