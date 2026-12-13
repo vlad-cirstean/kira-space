@@ -332,6 +332,9 @@ func railList(nodes []*stepNode, current string, firstEnter int) []adewire.Timel
 			s.Mark = adewire.MarkAdded
 		}
 		s.Steps = railList(n.steps, "", firstEnter)
+		if s.Mark == adewire.MarkDone || s.Mark == adewire.MarkSkipped {
+			closeUnticked(s.Steps, s.Mark)
+		}
 		for _, c := range s.Steps {
 			if c.Mark == adewire.MarkDone || c.Mark == adewire.MarkSkipped {
 				s.Closed++
@@ -340,6 +343,23 @@ func railList(nodes []*stepNode, current string, firstEnter int) []adewire.Timel
 		out[i] = s
 	}
 	return out
+}
+
+// closeUnticked gives substeps a closed parent never ticked the parent's mark; failed and partial
+// ones keep theirs.
+func closeUnticked(steps []adewire.TimelineStep, mark string) {
+	for i := range steps {
+		if m := steps[i].Mark; m == adewire.MarkPending || m == adewire.MarkAdded {
+			steps[i].Mark = mark
+		}
+		closeUnticked(steps[i].Steps, mark)
+		steps[i].Closed = 0
+		for _, c := range steps[i].Steps {
+			if c.Mark == adewire.MarkDone || c.Mark == adewire.MarkSkipped {
+				steps[i].Closed++
+			}
+		}
+	}
 }
 
 var stepMarkText = map[string]string{

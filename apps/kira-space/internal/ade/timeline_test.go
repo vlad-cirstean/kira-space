@@ -389,6 +389,23 @@ func TestFormatSubsteps(t *testing.T) {
 	}
 }
 
+func TestFormatSubstepsClosedParent(t *testing.T) {
+	v := deriveTimeline((&tl{}).withSubs([]string{"Build"}, map[string]*[]adewire.StepListEntry{
+		"Build": subs("unit tests:done", "e2e:partial", "lint", "docs:failed"),
+	}).enter("Build").finish("Build", "done").rows)
+	want := strings.Join([]string{
+		"[x] 1 Build  (2/4)",
+		"    [x] 1 unit tests",
+		"    [~] 2 e2e",
+		"    [x] 3 lint",
+		"    [!] 4 docs",
+		"Substeps: 2/4",
+	}, "\n")
+	if got := FormatSteps(v.steps); got != want {
+		t.Errorf("FormatSteps:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestKeepsEntries(t *testing.T) {
 	steps := []agentmcp.StepEntry{{Name: "Plan"}, {Name: "Review", State: "skipped", Reason: "not needed"}}
 	if err := keepsEntries("steps list", []string{"Plan", "Review"}, steps); err != nil {
