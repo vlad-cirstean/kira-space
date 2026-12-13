@@ -14,7 +14,6 @@ import {
 } from '../ui/studio/support/postgresFixture';
 import { openProofWindow, SESSION_ID, session } from '../ui/studio/support/proof';
 import { connectionRow, expandRow, findRow } from '../ui/studio/support/tree';
-import { openWindow } from '../ui/support/adeReviewStep';
 import {
   adeFixture,
   adeV2Control,
@@ -28,6 +27,7 @@ import { dbOp } from '../ui/support/dbOps';
 import { installGitStreamMock } from '../ui/support/gitStreamMock';
 import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
+import { openWindow } from '../ui/support/reviewWindow';
 import { settleFonts } from './studio/support/settle';
 
 // Colour band visuals: one element-scoped shot per surface that paints an owner's band, at
@@ -337,7 +337,7 @@ test('ade: add link target repo chip', async ({ relaunch }) => {
 });
 
 reviewTest('ade: review window title bar with repo chip', async ({ relaunch }) => {
-  const { page } = await openWindow(relaunch, 'answered');
+  const { page } = await openWindow(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('ade-task-band'))).toBeVisible();
   await shot(page, page.locator(t('ade-task-band')), 'ade-review-bar');

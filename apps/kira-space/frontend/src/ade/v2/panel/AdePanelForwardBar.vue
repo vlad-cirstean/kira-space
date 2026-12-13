@@ -62,7 +62,6 @@ async function dismiss(): Promise<void> {
             <span class="min-w-0 flex-1" data-testid="ade-panel-forward-text">{{
               t('space.ade.panelForward.pending.body', {
                 count: data.items.length,
-                step: data.stepName,
               })
             }}</span>
             <TextTooltip :text="noTarget ? t('space.ade.panelForward.unreachable.tooltip') : ''">

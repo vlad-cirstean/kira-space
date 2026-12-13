@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { TIMING } from '@workbench/behaviour/timing';
 import { expect, test } from './fixtures';
-import { emitOpenSession, openPlan, openSessions } from './support/adeV2';
+import { emitAgentEvent, emitOpenSession, openPlan, openSessions } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -146,6 +146,7 @@ test('a running session that needs input flags the trigger until its tab is open
 }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
+  await emitAgentEvent(page, 'term-9d10', 'Notification');
   await expect(page.locator(t('ade-sessions-menu-attention'))).toBeVisible();
   await page.locator(t('ade-session-tab-9d10')).click();
   await expect(page.locator(t('ade-sessions-menu-attention'))).toHaveCount(0);

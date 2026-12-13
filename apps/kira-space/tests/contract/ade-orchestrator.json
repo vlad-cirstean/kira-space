@@ -151,10 +151,6 @@
       }
     ]
   },
-  "AdeTaskService.NextPass": {
-    "started": true,
-    "stepId": "plan"
-  },
   "ApprovalsService.List#taskCreate": [
     {
       "createdAt": 0,
@@ -236,9 +232,5 @@
         "readOnly": false
       }
     }
-  ],
-  "args:AdeTaskService.NextPass": {
-    "notes": "Focus on the API tasks.",
-    "taskId": "<id:1>"
-  }
+  ]
 }

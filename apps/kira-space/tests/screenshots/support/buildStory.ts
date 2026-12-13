@@ -1,7 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { liveItem } from '@workbench/testing/ui/approvals';
-import { reviewStep } from '../../ui/support/adeReviewStep';
 import { adeBoard, adeFixture, adeV2Control } from '../../ui/support/adeV2';
 import { contract } from '../../ui/support/contract';
 import type { GitStreamMockArgs } from '../../ui/support/gitStreamMock';
@@ -210,8 +209,8 @@ interface HandoverFx extends Rec {
 
 export function storyHandoverDraft(): HandoverFx {
   const board = contract<{ tasks: { handoverDrafts: HandoverFx[] }[] }>(
-    'ade-handover',
-    'AdeTaskService.Board#draft',
+    'ade-notes',
+    'AdeTaskBoard.Board#notes',
   );
   const draft = board.tasks[0]?.handoverDrafts[0];
   if (!draft) throw new Error('contract board has no draft');
@@ -219,10 +218,6 @@ export function storyHandoverDraft(): HandoverFx {
     ...draft,
     id: 'h_draft',
     taskId: STORY.taskId,
-    fromStepId: 'plan',
-    fromStepName: 'Plan from spec',
-    toStepId: 'impl',
-    toStepName: 'Implement',
     body: HANDOVER_BODIES.plan,
     createdAt: CAPTURE_NOW - 3_600_000,
     updatedAt: CAPTURE_NOW - 3_600_000,
@@ -230,19 +225,19 @@ export function storyHandoverDraft(): HandoverFx {
 }
 
 export function storyHandovers(): { handovers: Rec[] } {
-  const { handovers } = contract<{ handovers: Rec[] }>('ade-handover', 'AdeTaskService.Handovers');
-  const [first] = handovers;
+  const { handovers } = contract<{ handovers: (Rec & { state: string })[] }>(
+    'ade-notes',
+    'AdeTaskService.Handovers#chain',
+  );
+  const note = handovers.find((h) => h.state === 'note');
+  if (!note) throw new Error('contract chain has no note');
   return {
     handovers: [
       storyHandoverDraft(),
       {
-        ...first,
+        ...note,
         id: 'h_spec',
         taskId: STORY.taskId,
-        fromStepId: 'spec',
-        fromStepName: 'Spec',
-        toStepId: 'plan',
-        toStepName: 'Plan from spec',
         body: HANDOVER_BODIES.spec,
         createdAt: CAPTURE_NOW - 2 * 3_600_000,
         updatedAt: CAPTURE_NOW - 2 * 3_600_000,
@@ -336,7 +331,6 @@ export function storyArtifacts(): { artifacts: Rec[]; gaps: Rec[] } {
   };
 }
 
-export const REVIEW_AGENT = adeFixture<{ session: { terminalId: string } }>('review-agent');
 const CSV_FILE = 'src/orders/exportCsv.ts';
 const SHA = 'a'.repeat(40);
 
@@ -448,7 +442,7 @@ const REVIEW_FILES = {
   ],
 };
 
-export function storyReview(key = 'answered'): {
+export function storyReview(): {
   control: ControlSnapshot[];
   gitStream: GitStreamMockArgs;
 } {
@@ -460,8 +454,6 @@ export function storyReview(key = 'answered'): {
   return {
     control: storyBoard([
       { channel: IPC.adeTaskReviewWindowTarget, response: target },
-      { channel: IPC.adeTaskReviewAgent, response: REVIEW_AGENT },
-      { channel: IPC.adeTaskReviewStep, response: reviewStep(key) },
       { channel: IPC.windowsEnsure, response: { mode: 'git' } },
       {
         channel: IPC.codeWorkspaceListRepos,

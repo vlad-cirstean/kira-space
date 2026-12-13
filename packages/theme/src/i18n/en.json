@@ -1814,17 +1814,8 @@
         "setupPending": {
           "body": "The worktree is still being set up."
         },
-        "stageSettings": {
-          "autoCompactWindow": {
-            "hint": "Tokens of context before Claude Code compacts the conversation, {min} to {max}. Empty uses Claude Code’s default.",
-            "label": "Auto compact limit"
-          }
-        },
         "taskMoved": {
           "body": "The task moved on. Refresh and retry."
-        },
-        "taskNoRepo": {
-          "body": "This task has no repository yet. Choose at least one before starting work."
         },
         "taskNotFound": {
           "body": "That task no longer exists."
@@ -8135,9 +8126,6 @@
         "draftFrom": {
           "label": "{from} (open)"
         },
-        "draftFromTarget": {
-          "label": "{from}, {target} (open)"
-        },
         "edit": {
           "tooltip": "Edit handover"
         },
@@ -8552,7 +8540,7 @@
           "body": "Not every agent got the changes ({sessions})."
         },
         "pending": {
-          "body": "{count} panel change not sent to the agents in {step}. | {count} panel changes not sent to the agents in {step}."
+          "body": "{count} panel change not sent to the agents. | {count} panel changes not sent to the agents."
         },
         "preview": {
           "label": "Show message"
@@ -8561,7 +8549,7 @@
           "label": "Send to {count} agent | Send to {count} agents"
         },
         "unreachable": {
-          "tooltip": "Background runs take no messages; take over a run to send"
+          "tooltip": "No agent session is running to send to"
         }
       },
       "plan": {

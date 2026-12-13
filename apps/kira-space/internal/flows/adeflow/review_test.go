@@ -46,4 +46,9 @@ func TestReviewOpenFacts(t *testing.T) {
 	if tgt.Base != got.Base && strings.TrimPrefix(tgt.Base, "origin/") != got.Base {
 		t.Fatalf("window base %q, board base %q: the preview names another branch", tgt.Base, got.Base)
 	}
+	opened, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID})
+	if err != nil || opened {
+		t.Fatalf("second OpenReviewWindow = %v, %v, want a focus of the open window", opened, err)
+	}
+	app.Contract(t, "ade-review-open", "AdeTaskService.OpenReviewWindow#existing", opened)
 }

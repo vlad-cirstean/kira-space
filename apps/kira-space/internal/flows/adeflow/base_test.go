@@ -42,9 +42,6 @@ func (f *baseFx) task(t *testing.T, title string, base adewire.BaseChoice) (adew
 	args := adewire.CreateTaskArgs{Title: title, CodeRepoIDs: []string{f.repoID}}
 	if base != (adewire.BaseChoice{}) {
 		args.Bases = map[string]adewire.BaseChoice{f.repoID: base}
-		if base.Ref == "develop" {
-			f.app.Contract(t, "ade-base", "args:AdeTaskService.CreateTask.bases#develop", base)
-		}
 	}
 	task, err := f.app.W.AdeTask.CreateTask(ctx, args)
 	if err != nil {
@@ -77,10 +74,6 @@ func TestTaskBase(t *testing.T) {
 		if got.MainName != "main" || !picks["develop"].Remote || picks["develop"].Local {
 			t.Fatalf("picker = %+v, want main and remote-only develop", got)
 		}
-		// Contract ade-base: tests/ui/ade-v2-base-rebase.spec.ts "contract: ..." reads these.
-		shown := got
-		shown.Branches = []adewire.BasePick{picks["develop"]}
-		f.app.Contract(t, "ade-base", "AdeTaskService.RepoBranches", shown)
 		codes := map[string]string{}
 		for _, p := range got.Branches {
 			if p.BranchID != "" {

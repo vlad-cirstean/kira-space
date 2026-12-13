@@ -242,25 +242,6 @@ interface RunSandboxBadge {
   denials: number;
   last: string;
 }
-interface SandboxDenial {
-  at: number;
-  op: string;
-  target: string;
-  process: string;
-}
-export interface RunSandboxDetail {
-  access: SandboxAccess;
-  enforced: boolean;
-  reason: string;
-  write: string[];
-  read: string[];
-  allow: string[];
-  network: boolean;
-  /** The SBPL text as written; '' for access off. */
-  profile: string;
-  denials: SandboxDenial[];
-  denialCount: number;
-}
 export interface ReviewEvent {
   taskId: string;
   branchId: string;
@@ -338,10 +319,6 @@ export interface Handover {
   finished: boolean;
   dismissed: boolean;
   edited: boolean;
-  /** A draft written for one branch of an each-repo step; '' otherwise. */
-  targetBranchId?: string;
-  /** `nick · branch` of that branch. */
-  targetLabel?: string;
   /** The Kira session that wrote it; '' = user or unknown. */
   sessionId: string;
   createdAt: number;
@@ -957,8 +934,6 @@ interface ForwardTarget {
   badge: string;
 }
 export interface PanelForward {
-  stepId: string;
-  stepName: string;
   items: PanelForwardItem[];
   targets: ForwardTarget[];
   unreachable: number /* running sessions that take no message */;
@@ -1243,9 +1218,6 @@ export interface BeginMergeArgs {
 }
 
 export interface MarkSessionSeenArgs {
-  sessionId: string;
-}
-export interface SessionSandboxArgs {
   sessionId: string;
 }
 export interface TaskArgs {

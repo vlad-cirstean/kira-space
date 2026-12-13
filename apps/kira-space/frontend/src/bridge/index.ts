@@ -646,8 +646,6 @@ const spaceControl = {
     unwrap(AdeTaskService.RetrySetup(args)),
   adeTaskReadLog: (args: V2.ReadLogArgs): Promise<V2.LogPage> =>
     unwrap(AdeTaskService.ReadLog(args)).then((r) => trust<V2.LogPage>(r)),
-  adeTaskSessionSandbox: (args: V2.SessionSandboxArgs): Promise<V2.RunSandboxDetail> =>
-    unwrap(AdeTaskService.SessionSandbox(args)).then((r) => trust<V2.RunSandboxDetail>(r)),
   adeTaskSessions: (): Promise<V2.SessionsResult> =>
     unwrap(AdeTaskService.Sessions()).then((r) => trust<V2.SessionsResult>(r)),
   adeTaskMarkSessionSeen: (args: V2.MarkSessionSeenArgs): Promise<boolean> =>

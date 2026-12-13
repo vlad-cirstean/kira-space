@@ -54,8 +54,6 @@ export function bandOfTask(taskId: string): { rest: string; hover: string } {
 export const BAND_RGB = TASK_BAND.map(rgbOf);
 
 const NO_PANEL_FORWARD = {
-  stepId: '',
-  stepName: '',
   items: [],
   targets: [],
   unreachable: 0,

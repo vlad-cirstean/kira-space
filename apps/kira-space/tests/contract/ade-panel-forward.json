@@ -6,22 +6,6 @@
       "<id:3>"
     ]
   },
-  "AdeTaskService.PanelForward#headless": {
-    "dropped": 0,
-    "items": [
-      {
-        "at": 0,
-        "key": "<masked>",
-        "kind": "note",
-        "label": "note (one, 12:00)"
-      }
-    ],
-    "preview": "The user changed the task panel. Only the changes follow, as a diff; nothing else changed.\n--- note (one, 12:00)\n@@ -0,0 +1 @@\n+use the new endpoint\nTake these changes into account in your current work.",
-    "stepId": "one",
-    "stepName": "one",
-    "targets": [],
-    "unreachable": 1
-  },
   "AdeTaskService.PanelForward#pending": {
     "dropped": 0,
     "items": [

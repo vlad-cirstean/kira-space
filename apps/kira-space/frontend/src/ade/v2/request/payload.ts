@@ -6,7 +6,7 @@ export const taskCreatePayloadSchema = /*#__PURE__*/ z.object({
   parentTaskId: z.string(),
   parentTitle: z.string(),
   title: z.string(),
-  workflow: z.object({ id: z.string(), name: z.string() }),
+  workflow: z.string().optional(),
   repos: z.array(z.object({ codeRepoId: z.string(), name: z.string(), base: z.string() })),
   brief: z.string(),
 });

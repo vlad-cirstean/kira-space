@@ -1,6 +1,6 @@
 import { expect, reviewTest, test } from '../ui/fixtures';
-import { openWindow } from '../ui/support/adeReviewStep';
 import { openPlan, openTask } from '../ui/support/adeV2';
+import { openWindow } from '../ui/support/reviewWindow';
 
 // The task colour band: Plan board with every slot, one card hovered, one selected, the details
 // header and review title bar.
@@ -28,7 +28,7 @@ test('task band: details header', async ({ relaunch }) => {
 });
 
 reviewTest('task band: review window title bar', async ({ relaunch }) => {
-  const { page } = await openWindow(relaunch, 'answered');
+  const { page } = await openWindow(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('ade-task-band'))).toBeVisible();
   await expect(page.locator(t('ade-task-band'))).toHaveScreenshot('task-tint-review.png');

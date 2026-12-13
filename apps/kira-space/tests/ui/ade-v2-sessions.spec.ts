@@ -21,14 +21,13 @@ test('the task strip lists sessions by recency', async ({ relaunch }) => {
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
 });
 
-test('tabs are named after the step; the tab menu copies the full Claude session id', async ({
+test('tabs are named after the agent session; the tab menu copies the full Claude session id', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('impl · ');
-  await expect(page.locator(t('ade-session-tab-b1c2'))).toContainText('impl · ');
-  await expect(page.locator(t('ade-session-tab-tk01'))).not.toContainText('claude ');
+  await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('Claude ');
+  await expect(page.locator(t('ade-session-tab-b1c2'))).toContainText('Claude ');
   await expect(page.locator(t('ade-session-id'))).toHaveCount(0);
 
   await page.evaluate(() => {
@@ -90,22 +89,6 @@ test('a refused Restart shows its error on the panel', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-action-error'))).toContainText(
     'the session is not running',
   );
-});
-
-test('contract: Restart of a background run starts a new attempt', async ({ relaunch }) => {
-  const launch = contract<Record<string, string>>(
-    'ade-session-restart-headless',
-    'AdeTaskService.RestartSession',
-  );
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskRestartSession, response: { ...launch, sessionId: 'b1c2' } },
-  ]);
-  await openSessions(page, 'T_bill');
-  await page.locator(t('ade-session-tab-b1c2')).click({ button: 'right' });
-  await page.locator(t('menu-item-ade-session-restart')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskRestartSession)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskRestartSession)[0]?.args).toEqual({ sessionId: 'b1c2' });
-  expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
 });
 
 test('the tab menu lists Restart, Close and Copy session ID in order', async ({ relaunch }) => {

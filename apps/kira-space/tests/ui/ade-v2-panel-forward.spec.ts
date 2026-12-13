@@ -11,8 +11,6 @@ const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 
 interface OfferFx {
-  stepId: string;
-  stepName: string;
   items: { key: string; kind: string; label: string; at: number }[];
   targets: { sessionId: string; badge: string }[];
   unreachable: number;
@@ -22,11 +20,8 @@ interface OfferFx {
 
 const pending = (): OfferFx =>
   contract<OfferFx>('ade-panel-forward', 'AdeTaskService.PanelForward#pending');
-const headless = (): OfferFx =>
-  contract<OfferFx>('ade-panel-forward', 'AdeTaskService.PanelForward#headless');
+const noAgent = (): OfferFx => ({ ...pending(), targets: [] });
 const EMPTY: OfferFx = {
-  stepId: '',
-  stepName: '',
   items: [],
   targets: [],
   unreachable: 0,
@@ -51,7 +46,6 @@ test('contract: the bar names the step, lists each change and previews the exact
   const bar = page.locator(t('ade-panel-forward-bar'));
   await expect(bar).toBeVisible();
   await expect(bar.locator(t('ade-panel-forward-text'))).toContainText('3 panel changes');
-  await expect(bar.locator(t('ade-panel-forward-text'))).toContainText(fx.stepName);
   for (const it of fx.items) {
     await expect(bar.locator(t('ade-panel-forward-items'))).toContainText(it.label);
   }
@@ -105,17 +99,15 @@ test('a partial failure names the session that did not take the message', async 
   await expect(alert).toContainText('terminal closed');
 });
 
-test('only background runs: Forward is disabled and the tooltip says to take over', async ({
-  relaunch,
-}) => {
+test('no live agent: Forward is disabled and the tooltip says so', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskPanelForward, response: headless() },
+    { channel: IPC.adeTaskPanelForward, response: noAgent() },
   ]);
   await openTask(page, TASK);
   const send = page.locator(t('ade-panel-forward'));
   await expect(send).toBeDisabled();
   await send.locator('xpath=..').hover();
-  await expect(page.getByRole('tooltip')).toContainText('take over a run to send');
+  await expect(page.getByRole('tooltip')).toContainText('No agent session is running');
   expect(calls(control, IPC.adeTaskForwardPanelEdits)).toHaveLength(0);
 });
 

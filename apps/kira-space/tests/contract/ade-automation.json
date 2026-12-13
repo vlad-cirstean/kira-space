@@ -1,25 +1,4 @@
 {
-  "AdeTaskService.Run#waiting": {
-    "attempt": 1,
-    "branchId": "<id:1>",
-    "exitCode": null,
-    "finishedAt": null,
-    "id": "<id:2>",
-    "loops": 0,
-    "note": "waiting for script run audit",
-    "outcome": null,
-    "purpose": "",
-    "resumable": false,
-    "returns": 0,
-    "review": null,
-    "sandbox": null,
-    "sessionId": "<masked>",
-    "startedAt": null,
-    "state": "pending",
-    "stepId": "two",
-    "summary": "",
-    "taskId": "<id:3>"
-  },
   "CustomScriptsService.Create": {
     "collection": "",
     "color": "blue",

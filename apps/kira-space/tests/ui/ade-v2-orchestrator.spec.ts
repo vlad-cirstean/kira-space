@@ -83,7 +83,7 @@ test('task.create approval shows title, parent, workflow, repos and brief', asyn
   await expect(dialog.locator(t('approval-origin'))).toContainText('Ship login');
   await expect(dialog.locator(t('approval-target-name'))).toHaveText('API login');
   const body = dialog.locator(t(`approval-item-${it.id}`));
-  await expect(body.locator(t('ade-task-create-workflow'))).toContainText('Flow');
+  await expect(body.locator(t('ade-task-create-workflow'))).toContainText('flow');
   const repo = body.locator(t('ade-task-create-repo'));
   await expect(repo).toHaveCount(1);
   await expect(repo).toContainText('api');

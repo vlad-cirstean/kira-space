@@ -120,6 +120,44 @@ func TestPlaybookNewEditConflict(t *testing.T) {
 	}
 }
 
+// The list shows each playbook with its phases, a non-text file with its error, and skips
+// README.md.
+func TestPlaybookListing(t *testing.T) {
+	app := flowharness.New(t)
+	dir := app.ConfigDir("workflows")
+	files := map[string][]byte{
+		"alpha.md":  []byte("# Alpha\n\n## One\n\n## Two\n"),
+		"bad.md":    {0xff, 0xfe, 0x00, 0x01},
+		"same.md":   []byte("# Same\n"),
+		"README.md": []byte("# Notes about this folder\n"),
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app.Restart()
+	res, err := app.W.AdeTask.Workflows(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, e := range res.Playbooks {
+		names = append(names, e.FileName)
+	}
+	if !slices.Equal(names, []string{"alpha.md", "bad.md", "same.md"}) {
+		t.Fatalf("playbooks = %v, want alpha, bad and same without README", names)
+	}
+	if res.Playbooks[0].Playbook == nil || !slices.Equal(res.Playbooks[0].Playbook.Phases, []string{"One", "Two"}) ||
+		res.Playbooks[1].Error == nil || res.Playbooks[1].Playbook != nil {
+		t.Fatalf("entries = %+v", res.Playbooks)
+	}
+	app.Contract(t, pbScenario, "AdeTaskService.Workflows#playbooks", res)
+}
+
 const pbLib = "id: lib-impl\nname: Lib impl\nkind: agent\nruns_on: each repo\ntimeout: 5m\nprompt: Library prompt.\n"
 
 func listPlaybooks(t *testing.T, app *flowharness.App) map[string]bool {
