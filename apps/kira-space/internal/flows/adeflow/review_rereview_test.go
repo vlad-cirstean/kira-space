@@ -91,38 +91,49 @@ func TestReviewRereviewOnEdit(t *testing.T) {
 	var opened gitrpc.RepoOpenResult
 	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(app.Work, "api")}, &opened)
 	filesParams := gitrpc.ReviewFilesParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch, Base: tgt.Base}
+	// The committed side reads the ref snapshot the repo watcher refreshes after a commit: poll
+	// until files satisfy ok.
+	var files gitsession.RangeFilesResult
+	fileStatus := func(res gitsession.RangeFilesResult) (gitsession.ReviewFileStatus, bool) {
+		for _, e := range res.Files {
+			if e.Change.Path == "base.txt" {
+				return e.Review, true
+			}
+		}
+		return gitsession.ReviewFileStatus{}, false
+	}
+	waitFiles := func(ok func(gitsession.ReviewFileStatus, bool) bool) gitsession.ReviewFileStatus {
+		t.Helper()
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			gs.MustRequest("review.files", filesParams, &files)
+			got, found := fileStatus(files)
+			if ok(got, found) {
+				return got
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("review.files = %+v, want base.txt in the awaited state", files.Files)
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	}
+	// Mark only once the ref snapshot lists the commit, as a reviewer does: a mark against the
+	// pre-commit tip records no blob and reads as changed after the refresh.
+	waitFiles(func(_ gitsession.ReviewFileStatus, found bool) bool { return found })
 	var mark gitrpc.ReviewMarkResult
 	gs.MustRequest("review.mark", gitrpc.ReviewMarkParams{RepoID: tgt.GitRepoID, Branch: tgt.Branch, Path: "base.txt", Reviewed: true}, &mark)
 	if mark.Review.Kind != "full" || mark.Review.ChangedSinceReview {
 		t.Fatalf("review.mark = %+v, want full and unchanged", mark.Review)
 	}
-	fileStatus := func(res gitsession.RangeFilesResult) gitsession.ReviewFileStatus {
-		for _, e := range res.Files {
-			if e.Change.Path == "base.txt" {
-				return e.Review
-			}
-		}
-		t.Fatalf("review.files = %+v, want base.txt", res.Files)
-		return gitsession.ReviewFileStatus{}
-	}
-	var files gitsession.RangeFilesResult
-	gs.MustRequest("review.files", filesParams, &files)
-	if got := fileStatus(files); got.Kind != "full" || got.ChangedSinceReview {
+	if got := waitFiles(func(_ gitsession.ReviewFileStatus, found bool) bool { return found }); got.Kind != "full" || got.ChangedSinceReview {
 		t.Fatalf("review.files base.txt = %+v, want full and unchanged", got)
 	}
 
 	writeIn(t, wt, "base.txt", "a\nb\nc\n")
 	gitOut(t, wt, "add", "base.txt")
 	gitOut(t, wt, "commit", "-q", "-m", "edit base.txt")
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		gs.MustRequest("review.files", filesParams, &files)
-		if fileStatus(files).ChangedSinceReview || time.Now().After(deadline) {
-			break
-		}
-		time.Sleep(50 * time.Millisecond) // the committed side reads the cached ref snapshot
-	}
-	if got := fileStatus(files); got.Kind != "full" || !got.ChangedSinceReview {
+	got := waitFiles(func(st gitsession.ReviewFileStatus, _ bool) bool { return st.ChangedSinceReview })
+	if got.Kind != "full" || !got.ChangedSinceReview {
 		t.Fatalf("review.files after commit = %+v, want full and changedSinceReview", got)
 	}
 	app.Contract(t, contract, "review.files#changed", files, flowharness.Mask("branchTip", "mergeBase", "reviewedAt", "reviewedAtSha"))
