@@ -252,6 +252,8 @@ type streamMsg struct {
 	IsError      bool    `json:"is_error"`
 	Result       string  `json:"result"`
 	TotalCostUSD float64 `json:"total_cost_usd"`
+	// StateCostUSD is a transcript cost-state line: the session total so far.
+	StateCostUSD float64 `json:"totalCostUSD"`
 	Message      struct {
 		ID      string          `json:"id"`
 		Content json.RawMessage `json:"content"`

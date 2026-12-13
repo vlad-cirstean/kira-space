@@ -1,3 +1,4 @@
 {"type": "assistant", "timestamp": "2026-12-13T10:00:08.000Z", "message": {"id": "a1", "content": [{"type": "tool_use", "id": "u1", "name": "mcp__kira-space__state", "input": {"action": "step.finish", "args": {"status": "done"}}}], "usage": {"input_tokens": 2, "output_tokens": 2, "cache_read_input_tokens": 2, "cache_creation_input_tokens": 2}}}
 {"type": "user", "timestamp": "2026-12-13T10:00:08.300Z", "message": {"content": [{"type": "tool_result", "tool_use_id": "u1", "content": [{"type": "text", "text": "1 done\nBuild done: Finished."}], "is_error": false}]}}
 {"type": "user", "timestamp": "2026-12-13T10:00:09.000Z", "message": {"content": [{"type": "text", "text": "Stop hook feedback:\n- anything else?"}]}}
+{"type": "cost-state", "sessionId": "x", "totalCostUSD": 0.05}

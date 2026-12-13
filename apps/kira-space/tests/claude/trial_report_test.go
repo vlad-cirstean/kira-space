@@ -158,6 +158,17 @@ func transcriptTokens(msgs []streamMsg) int {
 	return total
 }
 
+// transcriptCost is the session's USD total from its last cost-state transcript line.
+func transcriptCost(msgs []streamMsg) float64 {
+	var cost float64
+	for _, m := range msgs {
+		if m.Type == "cost-state" {
+			cost = m.StateCostUSD
+		}
+	}
+	return cost
+}
+
 // userText is the text of a user line: a plain string or the text blocks.
 func userText(m streamMsg) string {
 	var s string
@@ -281,6 +292,8 @@ type trialInput struct {
 type trialSummary struct {
 	Calls        []trialCall
 	Tokens       map[string]int
+	CostUSD      map[string]float64
+	TotalUSD     float64
 	TotalTokens  int
 	ByAction     map[string]trialCount
 	Refusals     []trialCall
@@ -307,11 +320,14 @@ func compactJSON(raw json.RawMessage) string {
 }
 
 func analyzeTrial(in trialInput) trialSummary {
-	s := trialSummary{Calls: trialCalls(in.Logs), Tokens: map[string]int{}, ByAction: map[string]trialCount{}}
+	s := trialSummary{Calls: trialCalls(in.Logs), Tokens: map[string]int{}, CostUSD: map[string]float64{}, ByAction: map[string]trialCount{}}
 	s.UnmatchedOps = joinOps(s.Calls, in.Ops)
 	for _, lg := range in.Logs {
 		n := transcriptTokens(lg.Msgs)
 		s.Tokens[lg.Name] += n
+		usd := transcriptCost(lg.Msgs)
+		s.CostUSD[lg.Name] += usd
+		s.TotalUSD += usd
 		s.TotalTokens += n
 		s.GateAnswers += len(gateLines(lg.Msgs))
 	}
@@ -448,9 +464,9 @@ func (s trialSummary) markdown(in trialInput) string {
 	w("")
 	w("## Tokens")
 	for _, name := range slices.Sorted(maps.Keys(s.Tokens)) {
-		w("- %s: %d", name, s.Tokens[name])
+		w("- %s: %d tokens, %.4f USD", name, s.Tokens[name], s.CostUSD[name])
 	}
-	w("- total: %d", s.TotalTokens)
+	w("- total: %d tokens, %.4f USD (transcript cost-state)", s.TotalTokens, s.TotalUSD)
 	w("")
 	w("## Calls per action")
 	w("")
@@ -605,6 +621,9 @@ func TestAgentTrialReportServes(t *testing.T) {
 	}
 	if len(s.HandEdits) != 1 || len(s.StateEdits) != 1 {
 		t.Fatalf("hand edits %d, state edits %d, want 1 and 1", len(s.HandEdits), len(s.StateEdits))
+	}
+	if s.TotalUSD < 0.2999 || s.TotalUSD > 0.3001 {
+		t.Fatalf("total USD = %v, want 0.30", s.TotalUSD)
 	}
 	if s.TotalTokens != 620 || s.Calls[0].DurationMs != 1000 || s.Calls[0].Op == nil {
 		t.Fatalf("tokens %d, first call %+v", s.TotalTokens, s.Calls[0])
