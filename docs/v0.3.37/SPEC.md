@@ -7,7 +7,7 @@ Owner request 2026-12-13: fix the real `claude` trial findings and every finding
 deferred phases. Phases run in table order; P893 first (owner prioritises findings). Independent phases run as
 parallel streams per `docs/WORKING_AGREEMENT.md` "Streams".
 Owner 2026-12-13: close the chapter itself when its phases are done, no approval step. End sequence: last phase,
-non-UI full run in parallel with review round 1, review rounds, close phase, PR. Owner 2026-12-13: 2 review rounds, no round 3.
+non-UI full run in parallel with review round 1, 3 review rounds, close phase, PR.
 
 Owner rule 2026-12-11 (standing): after a chapter PR opens, also watch the post-merge workflows. Only a failed
 release is fixed, in a new chapter with its own PR. Any other failing workflow goes to
