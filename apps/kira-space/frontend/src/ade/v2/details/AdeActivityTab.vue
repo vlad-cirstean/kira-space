@@ -2,23 +2,12 @@
 import { useKeptScroll } from '@workbench/behaviour/viewState';
 import { useTemplateRef } from 'vue';
 import AdeLinkStrip from '../links/AdeLinkStrip.vue';
-import type { Task } from '../wire';
 import AdeDetailsDiskBanner from './AdeDetailsDiskBanner.vue';
 import AdeTaskChain from './AdeTaskChain.vue';
-import type { TimelineBranch } from './taskTimeline';
+import type { ActivityProps } from './taskTimeline';
 
 // Archived tasks open it read-only.
-const props = withDefaults(
-  defineProps<{
-    task: Task;
-    branches: readonly TimelineBranch[];
-    readonly?: boolean;
-    /** False while mounted but hidden: the disk and artifacts queries pause, then refetch when
-     * shown. */
-    active?: boolean;
-  }>(),
-  { active: true },
-);
+const props = withDefaults(defineProps<ActivityProps>(), { active: true });
 
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 

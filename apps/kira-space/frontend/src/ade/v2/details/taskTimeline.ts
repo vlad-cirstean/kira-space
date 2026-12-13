@@ -21,6 +21,16 @@ export interface TimelineBranch {
   addedAt: number;
 }
 
+/** Props of the Activity tab and its chain. */
+export interface ActivityProps {
+  task: Task;
+  branches: readonly TimelineBranch[];
+  readonly?: boolean;
+  /** False while mounted but hidden: the disk and artifacts queries pause, then refetch when
+   * shown. */
+  active?: boolean;
+}
+
 /** Task events, branches and artifacts as chain events; `branches` is empty while Show all is off.
  * Detected artifacts have no real time.
  * Unsorted; `taskChain` orders them. */
