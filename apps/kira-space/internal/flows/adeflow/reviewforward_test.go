@@ -12,6 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitrpc"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // Backend half of forwarding review comments; contract ade-review-forward.
@@ -34,6 +35,17 @@ func TestReviewForwardComments(t *testing.T) {
 	gs.MustRequest("app.init", nil, &init)
 	var opened gitrpc.RepoOpenResult
 	gs.MustRequest("repo.open", gitrpc.RepoOpenParams{Path: filepath.Join(f.app.Work, "api")}, &opened)
+	// The commit above bypasses the app; refs.list serves a cache the repo watcher drops async.
+	tip := gitOut(t, br.Worktree, "rev-parse", "HEAD")
+	testx.WaitUntil(t, waitFor, func() bool {
+		refs := flowharness.GitCall[gitsession.RefsResult](t, gs, "refs.list", gitrpc.RefsListParams{RepoID: tgt.GitRepoID})
+		for _, b := range refs.Branches {
+			if b.ShortName == tgt.Branch {
+				return b.ObjectID == tip
+			}
+		}
+		return false
+	})
 	comment := func(line int, body, kind string) gitsession.CommentEntry {
 		var res gitrpc.ReviewCommentAddResult
 		gs.MustRequest("review.comment.add", gitrpc.ReviewCommentAddParams{
