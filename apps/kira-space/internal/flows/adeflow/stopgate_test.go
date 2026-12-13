@@ -137,6 +137,22 @@ func TestSyncReminder(t *testing.T) {
 	}
 	f.app.Contract(t, gateScenario, "Sync#decide", got)
 
+	// A second delivered finish of the step: one decision answers it, the older one never counts.
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	b.OnStop(step)
+	fwd = finishMessages(t, f)
+	if len(fwd) != 2 {
+		t.Fatalf("forwarded after second finish = %+v", fwd)
+	}
+	if err := f.app.W.Repos.AdeTasks.MarkDelivered([]string{fwd[1].ID}, time.Now().UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.OnStop(orch); !strings.Contains(got, "Step Ship finished: state step.decide.") {
+		t.Fatalf("second finish reminder = %q", got)
+	}
+
 	if _, err := b.DecideStep(ctx, f.orch, "Ship", adewire.DecisionAccept, "ok"); err != nil {
 		t.Fatal(err)
 	}

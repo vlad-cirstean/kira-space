@@ -106,22 +106,33 @@ type timelineView struct {
 // inUse reports that the orchestrator already uses the step list or step marks.
 func (v timelineView) inUse() bool { return v.hasStepsList || v.enters > 0 }
 
-// undecided names the steps whose forwarded finish was delivered and no decision answers, in event
-// order. Only a step session's finish is forwarded, so the orchestrator's own never counts.
+// undecided names the steps whose newest forwarded finish was delivered and no decision answers, in
+// event order. step.decide binds only to a step's newest step-session finish, so older ones never
+// count. Only a step session's finish is forwarded, so the orchestrator's own never counts.
 func (v timelineView) undecided() []string {
+	forwarded := map[string]bool{}
 	delivered := map[string]bool{}
 	decided := map[string]bool{}
 	for _, ev := range v.events {
 		switch {
-		case ev.Kind == adewire.EventMessage && ev.FinishOf != "" && ev.DeliveredAt > 0:
-			delivered[ev.FinishOf] = true
+		case ev.Kind == adewire.EventMessage && ev.FinishOf != "":
+			forwarded[ev.FinishOf] = true
+			if ev.DeliveredAt > 0 {
+				delivered[ev.FinishOf] = true
+			}
 		case ev.Decision != "" && ev.FinishOf != "":
 			decided[ev.FinishOf] = true
 		}
 	}
+	newest := map[string]string{}
+	for _, ev := range v.events {
+		if ev.Kind == adewire.EventStepFinish && ev.Decision == "" && forwarded[ev.ID] {
+			newest[ev.Step] = ev.ID
+		}
+	}
 	var out []string
 	for _, ev := range v.events {
-		if ev.Kind == adewire.EventStepFinish && ev.Decision == "" && delivered[ev.ID] && !decided[ev.ID] && !slices.Contains(out, ev.Step) {
+		if ev.Kind == adewire.EventStepFinish && ev.Decision == "" && newest[ev.Step] == ev.ID && delivered[ev.ID] && !decided[ev.ID] && !slices.Contains(out, ev.Step) {
 			out = append(out, ev.Step)
 		}
 	}
@@ -361,11 +372,7 @@ func railList(nodes []*stepNode, current string, firstEnter int) []adewire.Timel
 		if s.Mark == adewire.MarkDone || s.Mark == adewire.MarkSkipped {
 			closeUnticked(s.Steps, s.Mark)
 		}
-		for _, c := range s.Steps {
-			if c.Mark == adewire.MarkDone || c.Mark == adewire.MarkSkipped {
-				s.Closed++
-			}
-		}
+		s.Closed = closedCount(s.Steps)
 		out[i] = s
 	}
 	return out
@@ -379,13 +386,19 @@ func closeUnticked(steps []adewire.TimelineStep, mark string) {
 			steps[i].Mark = mark
 		}
 		closeUnticked(steps[i].Steps, mark)
-		steps[i].Closed = 0
-		for _, c := range steps[i].Steps {
-			if c.Mark == adewire.MarkDone || c.Mark == adewire.MarkSkipped {
-				steps[i].Closed++
-			}
+		steps[i].Closed = closedCount(steps[i].Steps)
+	}
+}
+
+// closedCount counts the done or skipped steps.
+func closedCount(steps []adewire.TimelineStep) int {
+	n := 0
+	for _, c := range steps {
+		if c.Mark == adewire.MarkDone || c.Mark == adewire.MarkSkipped {
+			n++
 		}
 	}
+	return n
 }
 
 var stepMarkText = map[string]string{
