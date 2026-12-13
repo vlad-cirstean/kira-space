@@ -102,9 +102,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   | Entry | Provider |
   |---|---|
   | "+" menu (`StartAdHoc`) | `provider` argument, else the Agent setting |
-  | `LaunchStep`, `StartBranch` (ADE Start) | the step's `agent`, else the Agent setting |
-  | Headless step run, review round | the step's `agent`, else the Agent setting (`agentForStep`) |
-  | Review agent's new conversation | the review step's `agent`, else the Agent setting |
+  | `StartBranch` (ADE Start) | the Agent setting |
   | Take over, resume, restart, Continue in terminal | the stored provider |
 - Workflow step key `agent` (agent, review and manual steps with `session: true`; `""` removes it): a
   registered provider id, validated by the parser from `providers.New().IDs()`. The editor shows it in the
@@ -157,7 +155,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   token reuse, the late id and each missing-role path.
 - Test: `flows/harnessflow` `TestSecondProviderRegistered` registers `internal/flowtest/fakeprovider`
   (id `fake`, models `fast`/`deep`, no hooks, no usage; interactive sessions run the `kira-fake-agent`
-  persona) and drives a smart script, an ADE headless step, an interactive session, resume after
+  persona) and drives a smart script, an interactive session, resume after
   a switch, unknown-id fallback and provider-gone. UI half: `tests/ui/agent-provider.spec.ts`.
 
 ## Hermetic launches (P455)
@@ -209,7 +207,7 @@ easier, or its error clearer.
   (`TaskBoard.OnCompact`) renders it with `stepsBlock`, and the provider codec hands it back (Claude
   `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
   posts `session.compacting` and pushes the text into `output.context`). Any session of a task with a folder
-  gets it; headless old-engine runs have no listener and get none. Real test `TestCompactReminder`.
+  gets it; headless runs have no listener and get none. Real test `TestCompactReminder`.
 
 ## App prompts (P271)
 
@@ -235,7 +233,7 @@ easier, or its error clearer.
 - Gate, reconcile, import, headless suffixes and ADE messages resolve per call, so an edit applies on the next call.
 - dbmcp and agentmcp rebuild their MCP server when Revision() changes.
 - LlmPromptsService (List, Save, Preview) exists in both apps and emits event kira:llmPrompts:changed with {revision}; Save is all-or-nothing with per-id errors returned as an E_BAD_REQUEST payload.
-- Preview with real vars also renders the ADE run dialog and step inspector, so no TypeScript copy of a prompt exists.
+- Preview with real vars renders prompts in the editor, so no TypeScript copy of a prompt exists.
 - Settings has a Prompts section before Advanced in both apps (packages/workbench/src/llmPrompts/) with list, Monaco editor, diff against default, Preview and per-entry reset; drafts live in Pinia store llmPromptDrafts, and dialog Save saves prompts first, then the settings patch.
 - The guard go run ./internal/llmprompts/cmd/checkprompts (part of bun run lint) fails on a jsonschema tag, on an mcp.Tool/Prompt/PromptArgument Description, mcp.ServerOptions Instructions not from llmprompts.
 - The guard also fails a copy of a registry default (first 48 characters; whole text when 24 to 47) in a non-test .go, .ts or .vue file outside internal/llmprompts and internal/flowtest.

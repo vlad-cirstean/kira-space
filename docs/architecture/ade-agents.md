@@ -8,8 +8,8 @@ How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage
 - ResolvePolicy expands ~/, canonicalizes paths with EvalSymlinks because Seatbelt matches real paths, and probes each worktree's git layout (ProbeGit: linked or main).
 - Profile renders SBPL text with golden files in testdata/*.sb (regenerate with -update); paths enter the profile as escaped string literals, never regex.
 - `Input.ContextDir` (P452) adds a `(subpath ...)` read allow for the agent context snapshot dir. Never an `--add-dir`.
-- The config-file read allow (P453) is `<ConfigDir>/<run>-<n>.mcp.json` or `<run>-app.<role>.json`: the grant's MCP file and the app settings files of a headless run.
-- The engine side of the sandbox is in ade.sandbox.go (prepareSandbox, watchSandbox, sandboxOutcome).
+- The config-file read allow (P453) is `<ConfigDir>/<run>-<n>.mcp.json` or `<run>-app.<role>.json`: the grant's MCP file and the app settings files of a smart-script run.
+- The TUI side of the sandbox is in ade/sandbox_tui.go (`prepareTUISandbox`); smart scripts use `scriptruns` `prepareSandbox` and `watchSandbox`.
 - The sandbox profile starts with (allow default) then denies and re-allows; the last matching rule wins.
 - Sandbox `state` `remote.fetch` and `branch.push` hold `repoMutex` only for the repo open, worktree and preflight checks; the network step runs after the lock drops and queues on a per-repo ADE remote slot (`TaskBoard.runRemote`, also used by Refresh's fetch, `ForcePush`, `ReviewFetch`, host-link fetch and the rename push), because `gitsession` refuses a second remote op with `OperationInProgress` rather than waiting. A holder outside ADE (Git panel, auto-fetch) still gets the refusal. Lock order: slot before `repoMutex`. Refresh's fetch, `ForcePush`, host-link fetch and the rename push take the slot first (`holdRemoteSlot`, which marks the ctx so `runRemote` skips a second wait), so a queued caller waits without the repo lock. Sandbox push/fetch and `ReviewFetch` take the slot alone and lock `repoMutex` after releasing it. Nothing waits for the slot while holding `repoMutex`.
 - Profile reads are restricted through file-read-data, never file-read-metadata, because realpath of ancestors must work.
@@ -46,7 +46,7 @@ How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage
 - The provider's Locate finds its CLI before any launch (Claude: PATH, then well-known install paths, then the user's login shell, because a GUI app's PATH can differ; internal/harness/claude/locate.go).
 - Tests replace the system well-known claude install paths with claude.SetSystemPaths.
 - When Locate finds no CLI it returns a harness.ErrNotFound error that lists every probed place.
-- ade.Tracker.Prepare, the terminal agent-launch path and the headless runners call Locate, so a missing CLI shows a Kira error instead of the shell's text.
+- ade.Tracker.Prepare, the terminal agent-launch path and the smart-script runner call Locate, so a missing CLI shows a Kira error instead of the shell's text.
 - code_repos.hidden_rev (migration 0034) counts writes of the hidden flag.
 - A folder scan applies its stored hidden flag (ApplyFolderHidden) only to repos whose hidden_rev still equals the one stored at import, in one transaction, so a repo unhidden or toggled meanwhile is never re-hidden.
 
@@ -54,7 +54,7 @@ How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage
 
 Desktop notification when a Kira Space agent finishes or needs input. Package `internal/agentnotify`,
 built in `appwire.Build` and fed by two existing callbacks: the hooks `OnEvent` (every Kira-launched
-agent PTY) and the board's `OnRuns` (headless runs, which have no hooks).
+agent PTY) and the headless rate-limit feed (smart-script runs, which have no hooks).
 
 | Source | Note |
 |---|---|
@@ -129,7 +129,7 @@ role (`harness.UsageReporter`): only a provider that reports it feeds the servic
 | `session` | interactive tab: statusline `rate_limits.five_hour` and `seven_day` | `used_percentage` 0-100, `resets_at` epoch s |
 | `run` | headless run: stream-json `rate_limit_event.rate_limit_info.unifiedWindows` | `utilization` 0..1, `resetsAt` epoch s |
 
-- claude -p never invokes a statusLine (checked on claude 2.1.295), so headless runs feed usage limits through their output instead, via agentmcp.Handler.OnRateLimits chained from ade/runs.go.
+- claude -p never invokes a statusLine (checked on claude 2.1.295), so headless runs feed usage limits through their output instead, via `harness.Headless.OnRateLimits` wired in appwire.
 - For usage readings, the newest reading wins per window; the tooltip shows the source and its age.
 - hooks.Server.Compose(provider, terminalID, cwd, command, configFile) writes <server dir>/settings-<12 hex>.json (0600; hooks plus a statusLine pointing at the shim in statusline mode) and passes it to --settings. With an app settings file (P453) `ComposeInto` merges into that file instead.
 - Claude Code replaces the user's own statusline for the session, so the shim runs the user's statusline command and prints its output. The command comes from `claude.status_line` in the agent settings only (P453), passed as KIRA_USER_STATUSLINE. No Claude settings file is read or written.
@@ -149,7 +149,7 @@ role (`harness.UsageReporter`): only a provider that reports it feeds the servic
 - Until the worktree is ready, pipeline steps for that branch wait (waiting for worktree setup) and Start/Take over are not offered.
 - Retry setup reruns the worktree setup and recreates the worktree.
 - Attaching a remote-only branch creates a local branch from <remote>/<name> (origin preferred) that tracks it, implemented in ade/setup.go ensureWorktree (P231).
-- Every start path (StartRun, LaunchStep, StartBranch, TakeOver, review agent, AddExistingBranch, RetrySetup, `worktree.add` adoption) records a setup failure reason in ade_worktree_setup.note (wire WorktreeSetup.note, recordSetupFailure) (P202).
+- Every start path (StartBranch, TakeOver, AddExistingBranch, RetrySetup, `worktree.add` adoption) records a setup failure reason in ade_worktree_setup.note (wire WorktreeSetup.note, recordSetupFailure) (P202).
 - A launch blocked by a pending setup returns E_PREPARING (ErrSetupPending), and the UI waits (useSetupWait) and starts when the worktree is ready.
 - One ScriptProgress component in packages/theme (running, ready, failed, elapsed, actions slot) serves both ADE (AdeSetupProgress, AdeWorktreeSetup) and git-ui (WorktreeDialog, toolbar strip with an Output popover via PrepareOutput.vue, Cancel while running).
 - OpsState keeps worktreePrepareStatus, StartedAt, FinishedAt and LastPath; a prepare failure stays until dismissWorktreePrepareResult() is called, while success fades after 5 s.
@@ -161,7 +161,7 @@ role (`harness.UsageReporter`): only a provider that reports it feeds the servic
 - Detection counts only runs Kira started. A script with "run in ADE worktree" off is running when any `running` run of it exists, whichever task started it. A script with it on is per mine branch of the task: each branch of the task in that repo is one row; a branch with no worktree is `noWorktree`. A ref that does not resolve is `invalid` with the `findRefScript` reason. `Service.Recover` keeps `running` trustworthy after a restart.
 - States: `running`, `stopped`, `noWorktree`, `invalid`. Wire: `AdeTaskService.RequiredServices(taskId)` returns `items` (`codeRepoId`, `branchId`, `script`, `scriptId`, `params`, `state`, `problem`, `runId`); built in `ade/services.go` from `TaskBoardDeps.ScriptRuns` and `RepoServices`.
 - Gate (frontend): Pinia store `adeServicesGate` (request, in-memory skipped set, `ask`, `proceed`, `cancel`, `run`), composable `useServicesGate.ensureServices`, TanStack Query `services/requiredServices.ts` (fresh fetch per ask; invalidated by script-run and repo-config pushes), dialog `AdeServicesGateDialog.vue` mounted in `AdeShell`.
-- Asks before Run, session launch, branch Start, Approve (review agent), Take over, and row `!` actions. Engine starts and the phone never ask. Continue starts anyway and skips the task until restart; the X cancels; a row Run closes the gate and opens the script run dialog with the task, branch and params prefilled. No Cancel button beside the X.
+- Asks before Run, session launch, branch Start, Take over, and row `!` actions. The phone never asks. Continue starts anyway and skips the task until restart; the X cancels; a row Run closes the gate and opens the script run dialog with the task, branch and params prefilled. No Cancel button beside the X.
 - Read failures: the ask is advisory. A branch whose worktree or run state cannot be read is that row's `invalid` state with the error as `problem`; a failure of the whole call (task, repo or script list) makes `ensureServices` return true, so the start goes on and no caller needs its own catch.
 - Tests: flow `TestRequiredServices` (adeflow, contract `ade-required-services.json`), `TestRepoServicesFile` (repoflow, contract `repo-services.json`); UI `ade-v2-required-services.spec.ts`, `repo-services.spec.ts`.
 
