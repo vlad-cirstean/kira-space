@@ -130,104 +130,150 @@ var stepDecisions = []string{"accept", "sendBack", "skip", "divergence"}
 // timelineState runs steps.set, step.enter, step.goto, step.decide, workflow.pick, status.set,
 // note.add and message.send.
 func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	bad := func(msg string) stateOutcome { return oneOut(invalidItem(d.action, msg), "") }
-	done := func(id, msg string) stateOutcome { return oneOut(Item{ID: id, Status: StatusDone, Message: msg}, "") }
 	reason := strings.TrimSpace(d.raw("reason"))
 	if msg := tooLong("reason", reason, maxReasonRunes); msg != "" {
-		return bad(msg)
+		return stateBad(d, msg)
 	}
 	switch d.action {
 	case "steps.set":
-		// A step agent's list is its own step's substeps, one level.
-		depth, noun := 0, "steps"
-		if call.Role != RoleOrchestrator {
-			depth, noun = 1, "substeps"
-		}
-		steps, msg := stepEntries(d.fields["steps"], depth, "steps")
-		if msg != "" {
-			return bad(msg)
-		}
-		block, err := s.space.SetSteps(ctx, call, steps)
-		if err != nil {
-			return oneOut(stateFail(d.action, "steps", err), "")
-		}
-		return done("steps", fmt.Sprintf("%d %s.\n%s", len(steps), noun, block))
+		return s.stepsSet(ctx, call, d)
 	case "step.enter":
-		name := d.str("name")
-		if n := utf8.RuneCountInString(name); n == 0 || n > maxStepName {
-			return bad(fmt.Sprintf("name needs 1 to %d characters.", maxStepName))
-		}
-		block, err := s.space.EnterStep(ctx, call, name)
-		if err != nil {
-			return oneOut(stateFail(d.action, name, err), "")
-		}
-		return done(name, "Entered.\n"+block)
+		return s.stepEnter(ctx, call, d)
 	case "step.goto":
-		to := d.str("to")
-		if n := utf8.RuneCountInString(to); n == 0 || n > maxStepName {
-			return bad(fmt.Sprintf("to needs 1 to %d characters.", maxStepName))
-		}
-		if reason == "" {
-			return bad("reason is required: say why you move there.")
-		}
-		block, err := s.space.GotoStep(ctx, call, to, reason)
-		if err != nil {
-			return oneOut(stateFail(d.action, to, err), "")
-		}
-		return done(to, "Moved.\n"+block)
+		return s.stepGoto(ctx, call, d, reason)
 	case "step.decide":
-		name, decision := d.str("name"), d.str("decision")
-		if n := utf8.RuneCountInString(name); n == 0 || n > maxStepName {
-			return bad(fmt.Sprintf("name needs 1 to %d characters.", maxStepName))
-		}
-		if !slices.Contains(stepDecisions, decision) {
-			return bad("decision is one of " + strings.Join(stepDecisions, ", ") + ".")
-		}
-		if reason == "" {
-			return bad("reason is required: say why you decide so.")
-		}
-		block, err := s.space.DecideStep(ctx, call, name, decision, reason)
-		if err != nil {
-			return oneOut(stateFail(d.action, name, err), "")
-		}
-		return done(name, "Decided.\n"+block)
+		return s.stepDecide(ctx, call, d, reason)
 	case "workflow.pick":
-		wf := d.str("workflow")
-		if n := utf8.RuneCountInString(wf); n == 0 || n > maxWorkflow {
-			return bad(fmt.Sprintf("workflow needs 1 to %d characters.", maxWorkflow))
-		}
-		if err := s.space.PickWorkflow(ctx, call, wf, reason); err != nil {
-			return oneOut(stateFail(d.action, wf, err), "")
-		}
-		return done(wf, "Recorded.")
+		return s.workflowPick(ctx, call, d, reason)
 	case "status.set":
-		status := d.str("status")
-		if err := s.space.SetStatus(ctx, call, status, d.str("waitingOn"), reason); err != nil {
-			return oneOut(stateFail(d.action, "status", err), "")
-		}
-		return done(status, fmt.Sprintf("Status is %s.", status))
+		return s.statusSet(ctx, call, d, reason)
 	case "note.add":
-		text := d.raw("text")
-		if strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {
-			return bad("text needs 1 to 16384 bytes.")
-		}
-		if err := s.space.RecordNote(ctx, call, text); err != nil {
-			return oneOut(stateFail(d.action, "note", err), "")
-		}
-		return done("note", "Saved.")
+		return s.noteAdd(ctx, call, d)
 	default: // message.send
-		to, text := d.str("to"), d.raw("text")
-		if to == "" || strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {
-			return bad("to is a recipient; text needs 1 to 16384 bytes.")
-		}
-		res, err := s.space.SendMessage(ctx, call, to, text, d.str("branch"))
-		if err != nil {
-			return oneOut(stateFail(d.action, to, err), "")
-		}
-		if len(res.Queued) > 0 {
-			return oneOut(Item{ID: to, Status: StatusPending, Message: "Queued for " + strings.Join(res.Queued, ", ") +
-				": no open session takes it now; it is delivered at that session's next turn end."}, "")
-		}
-		return done(to, "Delivered at the next turn end.")
+		return s.messageSend(ctx, call, d)
 	}
+}
+
+func stateBad(d stateCallArgs, msg string) stateOutcome {
+	return oneOut(invalidItem(d.action, msg), "")
+}
+
+func stateDone(id, msg string) stateOutcome {
+	return oneOut(Item{ID: id, Status: StatusDone, Message: msg}, "")
+}
+
+// stepNameBad is the refusal for a step name outside 1 to maxStepName characters, "" when valid.
+func stepNameBad(field, v string) string {
+	if n := utf8.RuneCountInString(v); n == 0 || n > maxStepName {
+		return fmt.Sprintf("%s needs 1 to %d characters.", field, maxStepName)
+	}
+	return ""
+}
+
+func (s *Server) stepsSet(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	// A step agent's list is its own step's substeps, one level.
+	depth, noun := 0, "steps"
+	if call.Role != RoleOrchestrator {
+		depth, noun = 1, "substeps"
+	}
+	steps, msg := stepEntries(d.fields["steps"], depth, "steps")
+	if msg != "" {
+		return stateBad(d, msg)
+	}
+	block, err := s.space.SetSteps(ctx, call, steps)
+	if err != nil {
+		return oneOut(stateFail(d.action, "steps", err), "")
+	}
+	return stateDone("steps", fmt.Sprintf("%d %s.\n%s", len(steps), noun, block))
+}
+
+func (s *Server) stepEnter(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	name := d.str("name")
+	if msg := stepNameBad("name", name); msg != "" {
+		return stateBad(d, msg)
+	}
+	block, err := s.space.EnterStep(ctx, call, name)
+	if err != nil {
+		return oneOut(stateFail(d.action, name, err), "")
+	}
+	return stateDone(name, "Entered.\n"+block)
+}
+
+func (s *Server) stepGoto(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
+	to := d.str("to")
+	if msg := stepNameBad("to", to); msg != "" {
+		return stateBad(d, msg)
+	}
+	if reason == "" {
+		return stateBad(d, "reason is required: say why you move there.")
+	}
+	block, err := s.space.GotoStep(ctx, call, to, reason)
+	if err != nil {
+		return oneOut(stateFail(d.action, to, err), "")
+	}
+	return stateDone(to, "Moved.\n"+block)
+}
+
+func (s *Server) stepDecide(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
+	name, decision := d.str("name"), d.str("decision")
+	if msg := stepNameBad("name", name); msg != "" {
+		return stateBad(d, msg)
+	}
+	if !slices.Contains(stepDecisions, decision) {
+		return stateBad(d, "decision is one of "+strings.Join(stepDecisions, ", ")+".")
+	}
+	if reason == "" {
+		return stateBad(d, "reason is required: say why you decide so.")
+	}
+	block, err := s.space.DecideStep(ctx, call, name, decision, reason)
+	if err != nil {
+		return oneOut(stateFail(d.action, name, err), "")
+	}
+	return stateDone(name, "Decided.\n"+block)
+}
+
+func (s *Server) workflowPick(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
+	wf := d.str("workflow")
+	if n := utf8.RuneCountInString(wf); n == 0 || n > maxWorkflow {
+		return stateBad(d, fmt.Sprintf("workflow needs 1 to %d characters.", maxWorkflow))
+	}
+	if err := s.space.PickWorkflow(ctx, call, wf, reason); err != nil {
+		return oneOut(stateFail(d.action, wf, err), "")
+	}
+	return stateDone(wf, "Recorded.")
+}
+
+func (s *Server) statusSet(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
+	status := d.str("status")
+	if err := s.space.SetStatus(ctx, call, status, d.str("waitingOn"), reason); err != nil {
+		return oneOut(stateFail(d.action, "status", err), "")
+	}
+	return stateDone(status, fmt.Sprintf("Status is %s.", status))
+}
+
+func (s *Server) noteAdd(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	text := d.raw("text")
+	if strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {
+		return stateBad(d, "text needs 1 to 16384 bytes.")
+	}
+	if err := s.space.RecordNote(ctx, call, text); err != nil {
+		return oneOut(stateFail(d.action, "note", err), "")
+	}
+	return stateDone("note", "Saved.")
+}
+
+func (s *Server) messageSend(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	to, text := d.str("to"), d.raw("text")
+	if to == "" || strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {
+		return stateBad(d, "to is a recipient; text needs 1 to 16384 bytes.")
+	}
+	res, err := s.space.SendMessage(ctx, call, to, text, d.str("branch"))
+	if err != nil {
+		return oneOut(stateFail(d.action, to, err), "")
+	}
+	if len(res.Queued) > 0 {
+		return oneOut(Item{ID: to, Status: StatusPending, Message: "Queued for " + strings.Join(res.Queued, ", ") +
+			": no open session takes it now; it is delivered at that session's next turn end."}, "")
+	}
+	return stateDone(to, "Delivered at the next turn end.")
 }

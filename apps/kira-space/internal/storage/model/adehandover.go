@@ -1,7 +1,5 @@
 package model
 
-import ()
-
 // AdeHandover* mirror ade_task_handovers' CHECK values.
 const (
 	AdeHandoverSourceAgent = "agent"
