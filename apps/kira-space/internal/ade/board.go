@@ -124,8 +124,6 @@ type TaskBoardDeps struct {
 	// ScriptRuns reports running Run scripts for the services status; nil reads none.
 	ScriptRuns   *scriptruns.Repo
 	RepoServices func(repoID string) []model.ScriptRef
-	// HeadlessSettingSources returns its setting, read fresh per run.
-	HeadlessSettingSources func() string
 	// Servers supplies a smart step's ticked MCP servers; zero value reads the CLI.
 	Servers agentcfg.ServerSource
 	// Hermetic returns agent.hermetic, read fresh per launch; nil means on.

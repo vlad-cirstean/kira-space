@@ -186,18 +186,6 @@ func (r *AdeTaskRepo) HandoverDrafts(taskID string) ([]model.AdeHandover, error)
 	return r.queryHandovers(sb)
 }
 
-// LatestHandover returns the task's newest handed row, (nil, nil) when none.
-func (r *AdeTaskRepo) LatestHandover(taskID string) (*model.AdeHandover, error) {
-	c := kiraschema.AdeTaskHandovers
-	sb := r.selectHandovers()
-	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.State, handoverHanded)).
-		OrderBy(c.CreatedAt+" DESC", sqlb.RowID+" DESC").Limit(1)
-	return adeOne(r.DB, sb, func(row *sql.Row) (*model.AdeHandover, error) {
-		h, err := scanHandover(row)
-		return &h, err
-	})
-}
-
 // LatestHandovers returns each task's newest handed row in one query; a task without one is absent.
 func (r *AdeTaskRepo) LatestHandovers(taskIDs []string) (map[string]model.AdeHandover, error) {
 	out := make(map[string]model.AdeHandover, len(taskIDs))
@@ -223,17 +211,6 @@ func (r *AdeTaskRepo) LatestHandovers(taskIDs []string) (map[string]model.AdeHan
 		out[h.TaskID] = h
 	}
 	return out, nil
-}
-
-// FinishedDrafts lists every open draft marked finished and not dismissed, across live tasks.
-func (r *AdeTaskRepo) FinishedDrafts() ([]model.AdeHandover, error) {
-	c, t := kiraschema.AdeTaskHandovers, kiraschema.AdeTasks
-	live := r.Dialect.Select(t.ID).From(t.Table)
-	live.Where(live.IsNull(t.ArchivedAt))
-	sb := r.selectHandovers()
-	sb.Where(sb.Equal(c.State, handoverDraft), sb.Equal(c.Finished, true), sb.Equal(c.Dismissed, false),
-		sb.In(c.TaskID, live))
-	return r.queryHandovers(sb)
 }
 
 // BoardHandover is one task's board facts: newest handed row, open drafts and user notes (newest
@@ -339,119 +316,6 @@ func (r *AdeTaskRepo) DeleteHandover(id string) error {
 	return sqlitex.RequireOneRow(res, "handover "+id)
 }
 
-// DismissHandoverDraft marks the stage's open draft dismissed; it reports whether a draft existed.
-func (r *AdeTaskRepo) DismissHandoverDraft(taskID, stepID string) (bool, error) {
-	c := kiraschema.AdeTaskHandovers
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.Dismissed, true)).
-		Where(ub.Equal(c.TaskID, taskID), ub.Equal(c.FromStepID, stepID), ub.Equal(c.State, handoverDraft))
-	res, err := sqlb.Exec(r.DB, ub)
-	if err != nil {
-		return false, fmt.Errorf("repos: dismiss handover %s: %w", taskID, err)
-	}
-	n, err := res.RowsAffected()
-	return n > 0, err
-}
-
-// RecordRunHandover stores a finished run's handover without moving the task.
-func (r *AdeTaskRepo) RecordRunHandover(taskID string, h model.AdeHandoff) error {
-	tx, err := r.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("repos: begin run handover %s: %w", taskID, err)
-	}
-	defer tx.Rollback() //nolint:errcheck
-	body, _, err := applyHandoff(tx, r.Dialect, taskID, h)
-	if err != nil {
-		return err
-	}
-	if h.ToStepID == entryDone {
-		if err := mirrorFinish(tx, r.Dialect, taskID, h.FromStepName, body, h.Now); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
-}
-
-// applyHandoff turns h into the stage move's handed row; returns its body and whether one was
-// written. Several open drafts (one per target) fold into the oldest row, their join as its body.
-func applyHandoff(tx *sql.Tx, d sqlb.Dialect, taskID string, h model.AdeHandoff) (string, bool, error) {
-	c := kiraschema.AdeTaskHandovers
-	find := d.Select(handoverCols...).From(c.Table)
-	find.Where(find.Equal(c.TaskID, taskID), find.Equal(c.FromStepID, h.FromStepID), find.Equal(c.State, handoverDraft)).
-		OrderBy(c.CreatedAt, sqlb.RowID)
-	rows, err := sqlb.Query(tx, find)
-	drafts, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeHandover, bool, error) {
-		dr, err := scanHandover(rows)
-		return dr, true, err
-	})
-	if err != nil {
-		return "", false, fmt.Errorf("repos: read handover draft %s: %w", taskID, err)
-	}
-	dropDrafts := func(drop []model.AdeHandover) error {
-		for _, dr := range drop {
-			if _, err := sqlb.Exec(tx, deleteHandoverByID(d, dr.ID)); err != nil {
-				return fmt.Errorf("repos: drop handover draft %s: %w", taskID, err)
-			}
-		}
-		return nil
-	}
-	insert := func(body, source, sessionID string) (string, bool, error) {
-		ib := d.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.FromStepID, c.FromStepName, c.ToStepID, c.ToStepName, c.Body, c.Source,
-			c.State, c.CreatedAt, c.UpdatedAt, c.SessionID).
-			Values(h.ID, taskID, h.FromStepID, h.FromStepName, h.ToStepID, h.ToStepName, body, source,
-				handoverHanded, h.Now, h.Now, sessionID)
-		if _, err := sqlb.Exec(tx, ib); err != nil {
-			return "", false, fmt.Errorf("repos: insert handover %s: %w", taskID, err)
-		}
-		return body, true, nil
-	}
-	if h.Source == model.AdeHandoverSourcePass {
-		if h.Notes == nil || *h.Notes == "" {
-			return "", false, nil
-		}
-		return insert(*h.Notes, model.AdeHandoverSourcePass, h.SessionID)
-	}
-	if h.Source == model.AdeHandoverSourceRun {
-		if err := dropDrafts(drafts); err != nil {
-			return "", false, err
-		}
-		if h.Notes == nil || *h.Notes == "" {
-			return "", false, nil
-		}
-		return insert(*h.Notes, model.AdeHandoverSourceRun, h.SessionID)
-	}
-	if len(drafts) == 0 {
-		if h.Notes == nil || *h.Notes == "" {
-			return "", false, nil
-		}
-		return insert(*h.Notes, model.AdeHandoverSourceUser, "")
-	}
-	if h.Notes != nil && *h.Notes == "" {
-		return "", false, dropDrafts(drafts)
-	}
-	kept := drafts[0]
-	body := model.JoinDrafts(drafts, func(id string) string { return h.DraftLabels[id] })
-	edited := false
-	for _, dr := range drafts {
-		edited = edited || dr.Edited
-	}
-	if h.Notes != nil && *h.Notes != body {
-		body, edited = *h.Notes, true
-	}
-	if err := dropDrafts(drafts[1:]); err != nil {
-		return "", false, err
-	}
-	ub := d.Update(c.Table)
-	ub.Set(ub.Assign(c.ToStepID, h.ToStepID), ub.Assign(c.ToStepName, h.ToStepName), ub.Assign(c.Body, body),
-		ub.Assign(c.Edited, edited), ub.Assign(c.State, handoverHanded), ub.Assign(c.Finished, false),
-		ub.Assign(c.Dismissed, false), ub.Assign(c.TargetBranchID, ""), ub.Assign(c.CreatedAt, h.Now), ub.Assign(c.UpdatedAt, h.Now)).
-		Where(ub.Equal(c.ID, kept.ID))
-	if _, err := sqlb.Exec(tx, ub); err != nil {
-		return "", false, fmt.Errorf("repos: hand over draft %s: %w", taskID, err)
-	}
-	return body, true, nil
-}
-
 // insertBrief writes a child's first handover, an orchestrator row from parent to first step.
 func insertBrief(tx *sql.Tx, d sqlb.Dialect, h model.AdeHandover) error {
 	c := kiraschema.AdeTaskHandovers
@@ -499,19 +363,6 @@ func mirrorFinish(tx *sql.Tx, d sqlb.Dialect, taskID, fromStepName, body string,
 		return fmt.Errorf("repos: mirror finish of %s: %w", taskID, err)
 	}
 	return nil
-}
-
-// MirrorFinish mirrors a child's finish that wrote no handover row into its parent's chain.
-func (r *AdeTaskRepo) MirrorFinish(taskID, fromStepName string, now int64) error {
-	tx, err := r.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("repos: begin mirror finish %s: %w", taskID, err)
-	}
-	defer tx.Rollback() //nolint:errcheck
-	if err := mirrorFinish(tx, r.Dialect, taskID, fromStepName, "", now); err != nil {
-		return err
-	}
-	return tx.Commit()
 }
 
 func deleteHandoverByID(d sqlb.Dialect, id string) *sqlbuilder.DeleteBuilder {

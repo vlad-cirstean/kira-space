@@ -244,13 +244,6 @@ func wireAdeTask(
 		TasksDir:     filepath.Join(config.KiraSpaceHome(), "ade", "tasks"),
 		FilesDir:     filepath.Join(config.KiraSpaceHome(), "tasks"),
 		TaskFiles:    repositories.TaskFiles,
-		HeadlessSettingSources: func() string {
-			settings, err := repositories.Settings.GetAll()
-			if err != nil {
-				return ""
-			}
-			return settings.Ade.HeadlessSettingSources
-		},
 		Hermetic: func() bool {
 			settings, err := repositories.Settings.GetAll()
 			return err != nil || settings.Agent.Hermetic

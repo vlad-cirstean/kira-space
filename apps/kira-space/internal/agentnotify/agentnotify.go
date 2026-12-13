@@ -21,7 +21,6 @@ type Kind string
 const (
 	KindFinished   Kind = "finished"
 	KindNeedsInput Kind = "needs-input"
-	KindRunEnded   Kind = "run-ended"
 	KindAutomation Kind = "automation"
 	KindTest       Kind = "test"
 )
