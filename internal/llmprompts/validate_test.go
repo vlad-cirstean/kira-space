@@ -20,11 +20,11 @@ func TestValidateText(t *testing.T) {
 		ok   bool
 	}{
 		{name: "default is valid", id: "ade.rebase.prompt", text: defaultText("ade.rebase.prompt"), ok: true},
-		{name: "empty", id: "ade.sendBack.line", text: ""},
+		{name: "empty", id: "ade.step.sentBack", text: ""},
 		{name: "too long", id: "dbmcp.instructions", text: longText},
 		{name: "bad utf8", id: "dbmcp.instructions", text: "a\xffb"},
-		{name: "parse error with line", id: "ade.sendBack.line", text: "ok\n{{if .From}}", line: 2},
-		{name: "undeclared field", id: "ade.sendBack.line", text: "{{.From}}{{.Branch}}{{.Reason}}\n{{.Nope}}", line: 2},
+		{name: "parse error with line", id: "ade.step.sentBack", text: "ok\n{{if .Step}}", line: 2},
+		{name: "undeclared field", id: "ade.step.sentBack", text: "{{.Step}}{{.Reason}}\n{{.Nope}}", line: 2},
 		{name: "missing required var", id: "ade.rebase.prompt", text: "{{if .Stack}}rebase {{range .Stack}}{{.Name}}{{end}}{{end}}"},
 		{name: "literal accepts braces", id: "dbmcp.instructions", text: "use {{ braces }}", ok: true},
 	}

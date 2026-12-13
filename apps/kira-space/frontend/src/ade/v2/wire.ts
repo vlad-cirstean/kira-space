@@ -1110,7 +1110,6 @@ export interface CreateTaskArgs {
   /** The first note; '' adds none. */
   notes: string;
   codeRepoIds: string[];
-  workflowId: string;
   bases: Record<string, BaseChoice>;
   /** Plan day (YYYY-MM-DD) the task lands on; null lands in Later. */
   day: string | null;

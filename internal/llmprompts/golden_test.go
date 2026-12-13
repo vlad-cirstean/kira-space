@@ -4,8 +4,6 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 	"testing"
 )
 
@@ -25,31 +23,7 @@ func TestGolden(t *testing.T) {
 		v.Repo, v.Onto = "kira-space", "origin/main"
 		return v
 	}
-	implicit := FinishVars{Implicit: true, Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}}
-	declared := FinishVars{Results: []ResultVar{
-		{ID: "pass", OK: true, Description: "All checks green"}, {ID: "fail", Description: "A check is red"}, {ID: "skip", OK: true},
-	}}
-	step := func(mod func(*StepVars)) StepVars {
-		v := StepVars{
-			Title: "Add login form", Repo: "kira-space", Branch: "feat/login", Worktree: "/wt/kira-space/feat-login",
-			StepNumber: 2, StepCount: 5, StepName: "Implement",
-			StepPrompt: "Implement Add login form in kira-space on feat/login.", Finish: implicit,
-		}
-		mod(&v)
-		return v
-	}
 	const jiraKey, jiraURL = "KIRA-42", "https://jira.example.com/browse/KIRA-42"
-	notes := []rune(strings.Repeat("abcdefghij", 250))
-	capped := string(notes[:2000])
-	repos := []RepoLineVars{
-		{Repo: "kira-space", Branch: "feat/a", Worktree: "/wt/kira-space/feat-a", Base: "main"},
-		{Repo: "docs", ReadOnlyRoot: "/repos/docs"},
-	}
-	withPR := func(in []RepoLineVars) []RepoLineVars {
-		out := slices.Clone(in)
-		out[0].ChangeRequestURL = "https://github.com/acme/kira-space/pull/42"
-		return out
-	}
 
 	cases := []struct {
 		name string
@@ -62,34 +36,6 @@ func TestGolden(t *testing.T) {
 		{"ade.rebase.prompt.stack3-remote-review-push", AdeRebasePrompt.id, rebase(RebaseVars{Stack: stack3, Remote: "origin", Review: "review/feat-c", Push: true})},
 		{"ade.rebase.prompt.single-review-autostash", AdeRebasePrompt.id, rebase(RebaseVars{Stack: stack1, Review: "review/feat-login", Autostash: true})},
 
-		{"ade.step.prompt.default-implicit", AdeStepPrompt.id, step(func(*StepVars) {})},
-		{"ade.step.prompt.files", AdeStepPrompt.id, step(func(v *StepVars) {
-			v.Files = FilesVars{Folder: "/home/me/.kira-space/tasks/t1", Draft: "handovers/draft-implement.md", Load: `Load the tools first: ToolSearch with query "select:mcp__kira-space__state".`}
-		})},
-		{"ade.step.prompt.jira", AdeStepPrompt.id, step(func(v *StepVars) { v.JiraKey, v.JiraURL = jiraKey, jiraURL })},
-		{"ade.step.prompt.message", AdeStepPrompt.id, step(func(v *StepVars) { v.Message = "Do the thing for Add login form." })},
-		{"ade.step.prompt.extra-context", AdeStepPrompt.id, step(func(v *StepVars) {
-			v.Extra = "Verify failed on feat/login: tests red. Fix the implementation."
-		})},
-		{"ade.step.prompt.notes-handover-message", AdeStepPrompt.id, step(func(v *StepVars) {
-			v.Message = "Do the thing for Add login form."
-			v.Notes, v.Handover, v.HandoverFrom = "Check the error states.", "Form wired; validation missing.", "Design"
-		})},
-		{"ade.step.prompt.no-repo", AdeStepPrompt.id, step(func(v *StepVars) { v.Repo, v.Branch, v.Worktree = "", "", "/home/u/ade/tasks/t1" })},
-		{"ade.step.prompt.declared-results", AdeStepPrompt.id, step(func(v *StepVars) { v.Finish = declared })},
-		{"ade.step.prompt.empty-step-prompt", AdeStepPrompt.id, step(func(v *StepVars) { v.StepPrompt, v.StepNumber, v.StepCount = "", 1, 1 })},
-
-		{"ade.manual.message.full", AdeManualMessage.id, ManualVars{
-			StepName: "Review", Title: "Add login form", JiraKey: jiraKey, JiraURL: jiraURL, Notes: capped, Repos: repos,
-			StepPrompt: "Check kira-space on feat/a in /wt/kira-space/feat-a for Add login form.",
-		}},
-		{"ade.manual.message.handover", AdeManualMessage.id, ManualVars{
-			StepName: "Review", Title: "Add login form", Repos: repos[:1], Handover: "Form wired; validation missing.", HandoverFrom: "Implement",
-		}},
-		{"ade.manual.message.no-repo", AdeManualMessage.id, ManualVars{StepName: "Plan", Title: "Add login form", Folder: "/home/u/ade/tasks/t1"}},
-		{"ade.manual.message.minimal", AdeManualMessage.id, ManualVars{StepName: "Plan", Title: "Add login form", Repos: repos[:1]}},
-		{"ade.review.message.full", AdeReviewMessage.id, ReviewVars{Title: "Add login form", JiraKey: jiraKey, JiraURL: jiraURL, Notes: capped, Repos: withPR(repos)}},
-		{"ade.review.message.minimal", AdeReviewMessage.id, ReviewVars{Title: "Add login form", Repos: repos[:1]}},
 		{"ade.start.message.step", AdeStartMessage.id, StartVars{
 			Title: "Add login form", JiraKey: jiraKey, JiraURL: jiraURL, Repo: "kira-space", Branch: "feat/a",
 			Worktree: "/wt/kira-space/feat-a", StepName: "Implement",
@@ -103,22 +49,13 @@ func TestGolden(t *testing.T) {
 		{"ade.orchestrator.restart.full", AdeOrchestratorRestart.id, OrchestratorRestartVars{Attempt: 1, Max: 3, Reason: "exit code 1", Playbook: "Feature", Timeline: "- step 1 finished", Steps: "1. Plan"}},
 		{"ade.merge.prompt.push", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true}},
 		{"ade.merge.prompt.nopush", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin"}},
-		{"ade.sendBack.line.basic", AdeSendBackLine.id, SendBackVars{From: "Verify", Branch: "feat/login", Reason: "tests red"}},
 
-		{"ade.review.round.message.full", AdeReviewRoundMessage.id, reviewRoundExample},
-		{"ade.review.followup.message.full", AdeReviewFollowupMessage.id, reviewRoundExample},
 		{"ade.review.forward.message.full", AdeReviewForwardMessage.id, reviewRoundExample},
 		{"ade.review.forward.message.approve", AdeReviewForwardMessage.id, ReviewRoundVars{Repo: "kira-space", Branch: "feat/login", Base: "main", Approve: true}},
 
 		{"run.resume.line.space", RunResumeLine.id, ResumeVars{App: "Space"}},
 		{"restore.continue.line", RestoreContinueLine.id, NoVars{}},
 		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
-
-		{"headless.finishStep.suffix.implicit", HeadlessFinishStepSuffix.id, implicit},
-		{"headless.finishStep.suffix.implicit-pair", HeadlessFinishStepSuffix.id, implicit},
-		{"headless.finishStep.suffix.plain", HeadlessFinishStepSuffix.id, FinishVars{Implicit: true, Plain: true, Results: implicit.Results}},
-		{"headless.finishStep.suffix.declared", HeadlessFinishStepSuffix.id, declared},
-		{"headless.finishStep.suffix.declared-nodesc", HeadlessFinishStepSuffix.id, FinishVars{Results: []ResultVar{{ID: "pass", OK: true}, {ID: "fail"}, {ID: "retry"}}}},
 
 		{"headless.sandbox.note.write-enforced-tools", HeadlessSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Network: true, Enforced: true, Tools: true}},
 		{"headless.sandbox.note.read-netoff-notenforced", HeadlessSandboxNote.id, SandboxNoteVars{Access: "read", Read: []string{"/specs/payments", "/wt/kira-space/feat-login"}}},

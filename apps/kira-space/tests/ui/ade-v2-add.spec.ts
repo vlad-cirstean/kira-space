@@ -88,7 +88,6 @@ test('New task lands today without repos and selects it', async ({ relaunch }) =
     hostUrl: '',
     notes: '',
     codeRepoIds: [],
-    workflowId: '',
     bases: {},
     day: '2026-09-22',
     kind: 'task',

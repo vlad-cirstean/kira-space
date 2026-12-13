@@ -103,7 +103,6 @@ async function createFrom(taskTitle: string, link: string): Promise<void> {
       hostUrl: '',
       notes: notes.value,
       codeRepoIds: [],
-      workflowId: '',
       bases: {},
       day: model.value ? offsetToIso(today.value, firstWork(model.value.cal, 0)) : today.value,
       hostId: hostId.value || undefined,

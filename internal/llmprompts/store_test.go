@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const lineID ID = "ade.sendBack.line"
+const lineID ID = "ade.step.sentBack"
 
 func newStore(t *testing.T) (*Store, string) {
 	t.Helper()
@@ -28,11 +28,11 @@ func save(t *testing.T, s *Store, id ID, text string) Snapshot {
 
 func TestStoreOverrideAndReset(t *testing.T) {
 	s, _ := newStore(t)
-	snap := save(t, s, lineID, "{{.From}} {{.Branch}} {{.Reason}}!")
+	snap := save(t, s, lineID, "{{.Step}} {{.Reason}}!")
 	if snap.Revision != 1 || !snap.States[lineID].Overridden {
 		t.Fatalf("snapshot = %+v", snap.States[lineID])
 	}
-	if r := s.Resolve(lineID); !r.Overridden || r.Text != "{{.From}} {{.Branch}} {{.Reason}}!" {
+	if r := s.Resolve(lineID); !r.Overridden || r.Text != "{{.Step}} {{.Reason}}!" {
 		t.Fatalf("resolve = %+v", r)
 	}
 	snap = save(t, s, lineID, mustEntry(lineID).Default)
@@ -43,7 +43,7 @@ func TestStoreOverrideAndReset(t *testing.T) {
 
 func TestStoreSeesExternalRewrite(t *testing.T) {
 	s, p := newStore(t)
-	save(t, s, lineID, "{{.From}} {{.Branch}} {{.Reason}}!")
+	save(t, s, lineID, "{{.Step}} {{.Reason}}!")
 	b, err := os.ReadFile(p)
 	if err != nil {
 		t.Fatal(err)
@@ -56,7 +56,7 @@ func TestStoreSeesExternalRewrite(t *testing.T) {
 	if err := os.Chtimes(p, later, later); err != nil {
 		t.Fatal(err)
 	}
-	if got := s.Resolve(lineID).Text; got != "{{.From}} {{.Branch}} {{.Reason}}?" {
+	if got := s.Resolve(lineID).Text; got != "{{.Step}} {{.Reason}}?" {
 		t.Fatalf("text = %q", got)
 	}
 }
@@ -96,7 +96,7 @@ func TestStoreInvalidOverrideFallsBack(t *testing.T) {
 
 func TestStoreConflictAndProblems(t *testing.T) {
 	s, _ := newStore(t)
-	_, err := s.Save([]Change{{ID: lineID, Text: "{{.From}} {{.Branch}} {{.Reason}}", BaseHash: "stale"}})
+	_, err := s.Save([]Change{{ID: lineID, Text: "{{.Step}} {{.Reason}}", BaseHash: "stale"}})
 	if !errors.Is(err, ErrConflict) {
 		t.Fatalf("err = %v", err)
 	}

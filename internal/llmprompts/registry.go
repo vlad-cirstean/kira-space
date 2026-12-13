@@ -52,14 +52,6 @@ type ResultVar struct {
 	OK          bool   `json:"ok"`
 }
 
-// FinishVars fills the finish instruction; Implicit is true with no results beyond done and failed.
-type FinishVars struct {
-	Implicit bool `json:"implicit"`
-	// Plain names the finish_step tool: a run without a Space grant has no state step.finish.
-	Plain   bool        `json:"plain"`
-	Results []ResultVar `json:"results"`
-}
-
 type StatusVars struct {
 	Results []ResultVar `json:"results" prompt:"required"`
 }
@@ -108,42 +100,9 @@ type HandoverBlockVars struct {
 	HandoverFrom string `json:"handoverFrom"`
 }
 
-// PassHandoverVars fills an orchestrator pass handover: the user's message and the previous final
-// handover.
-type PassHandoverVars struct {
-	Message      string `json:"message"`
-	Previous     string `json:"previous"`
-	PreviousFrom string `json:"previousFrom"`
-}
-
 type JiraLineVars struct {
 	JiraKey string `json:"jiraKey"`
 	JiraURL string `json:"jiraURL"`
-}
-
-// StepVars fills the step prompt; Message and StepPrompt arrive substituted, and a non-empty
-// Message replaces the header.
-type StepVars struct {
-	Title      string     `json:"title"`
-	JiraKey    string     `json:"jiraKey"`
-	JiraURL    string     `json:"jiraURL"`
-	Repo       string     `json:"repo"`
-	Branch     string     `json:"branch"`
-	Worktree   string     `json:"worktree"`
-	Outside    bool       `json:"outside"`
-	StepNumber int        `json:"stepNumber"`
-	StepCount  int        `json:"stepCount"`
-	StepName   string     `json:"stepName"`
-	StepPrompt string     `json:"stepPrompt"`
-	Message    string     `json:"message"`
-	Extra      string     `json:"extra"`
-	Finish     FinishVars `json:"finish"`
-	// Notes, Handover and HandoverFrom arrive capped and outside Message, so a Run dialog edit
-	// keeps them.
-	Notes        string    `json:"notes"`
-	Handover     string    `json:"handover"`
-	HandoverFrom string    `json:"handoverFrom"`
-	Files        FilesVars `json:"files"`
 }
 
 // FilesVars fills the task-files fragment; a zero value drops it (a board with no files root).
@@ -194,35 +153,6 @@ type ReminderVars struct {
 	Folder string `json:"folder"`
 	// Steps is the live step list; empty when the task has none.
 	Steps string `json:"steps"`
-}
-
-// ManualVars fills the manual step message; StepPrompt arrives substituted, Notes capped.
-type ManualVars struct {
-	StepName string         `json:"stepName"`
-	Title    string         `json:"title"`
-	JiraKey  string         `json:"jiraKey"`
-	JiraURL  string         `json:"jiraURL"`
-	Notes    string         `json:"notes"`
-	Repos    []RepoLineVars `json:"repos"`
-	// Folder is the task folder, shown while the task has no repo.
-	Folder     string `json:"folder"`
-	Outside    bool   `json:"outside"`
-	StepPrompt string `json:"stepPrompt"`
-	// Handover is what the previous stage left, HandoverFrom its stage name; both capped.
-	Handover     string    `json:"handover"`
-	HandoverFrom string    `json:"handoverFrom"`
-	Files        FilesVars `json:"files"`
-}
-
-type ReviewVars struct {
-	Title        string         `json:"title"`
-	JiraKey      string         `json:"jiraKey"`
-	JiraURL      string         `json:"jiraURL"`
-	Notes        string         `json:"notes"`
-	Repos        []RepoLineVars `json:"repos"`
-	Handover     string         `json:"handover"`
-	HandoverFrom string         `json:"handoverFrom"`
-	Files        FilesVars      `json:"files"`
 }
 
 // StartVars fills the Start message; StepName is empty when the workflow has no open step.
@@ -300,12 +230,6 @@ type ResumeVars struct {
 	App string `json:"app" prompt:"required"`
 }
 
-type SendBackVars struct {
-	From   string `json:"from"`
-	Branch string `json:"branch"`
-	Reason string `json:"reason" prompt:"required"`
-}
-
 func arg[V any](parent ID, field string, apps []App, applies Applies, text string, example V) Prompt[V] {
 	return define(Entry{
 		ID: ID(string(parent) + ".arg." + field), Kind: KindArgument, Apps: apps, Parent: parent,
@@ -378,14 +302,6 @@ var SpaceRuleStatus = define(Entry{
 	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
 	Default:    `Status: state status.set takes free text, 20 chars max ("reviewing", "waiting on CI", "done"). waitingOn (40): only a wait Kira can't see, like a reply or a customer.`,
 }, NoVars{})
-
-var HeadlessFinishStepSuffix = define(Entry{
-	ID: "headless.finishStep.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.headlessFinishStepSuffix.title",
-	PurposeKey: "llmPrompts.entry.headlessFinishStepSuffix.description",
-	UsedByKey:  "llmPrompts.entry.headlessFinishStepSuffix.usedBy.body",
-	Default:    `{{if .Implicit}}When this step is done, call {{if .Plain}}finish_step with status "done"{{else}}state with action step.finish and args status "done"{{end}}. If it failed, use status "failed", what failed and the reason. If you need a decision from me, use status "needs_input" and your question.{{else}}When this step ends, call {{if .Plain}}finish_step once with status one of: {{else}}state with action step.finish once, args status one of: {{end}}{{range $i, $r := .Results}}{{if $i}}, {{end}}{{$r.ID}} ({{if $r.OK}}ok{{else}}not ok{{end}}{{if $r.Description}}: {{$r.Description}}{{end}}){{end}}. For a not-ok status add the reason. If you need a decision from me, use status "needs_input" with your question.{{end}}{{if not .Plain}} Write a proof for any checkable result before finishing.{{end}}`,
-}, FinishVars{Implicit: true, Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}})
 
 var HeadlessSpaceSuffix = define(Entry{
 	ID: "headless.space.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
@@ -597,63 +513,6 @@ Resolve conflicts by editing files, then git add and git commit.
 If anything is unclear, ask me before changing anything.`,
 }, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true})
 
-var AdeStepPrompt = define(Entry{
-	ID: "ade.step.prompt", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
-	TitleKey:          "llmPrompts.entry.adeStepPrompt.title",
-	PurposeKey:        "llmPrompts.entry.adeStepPrompt.description",
-	UsedByKey:         "llmPrompts.entry.adeStepPrompt.usedBy.body",
-	RequiredFragments: []ID{"headless.finishStep.suffix"},
-	Default: `{{if .Message}}{{.Message}}{{else}}Task: {{.Title}}
-{{if .JiraKey}}{{template "ade.jiraLine" .}}
-{{end}}{{if .Repo}}- Repo: {{.Repo}} · Branch: {{.Branch}} · Worktree: {{.Worktree}}{{else if .Outside}}- Outside the repos. Folder: {{.Worktree}}.{{else}}- No repo yet. Folder: {{.Worktree}}. Pick repos and branches with the Kira Space tools.{{end}}
-Step {{.StepNumber}}/{{.StepCount}}: {{.StepName}}{{if .StepPrompt}}
-{{.StepPrompt}}{{end}}{{end}}{{if .Extra}}
-
-{{.Extra}}{{end}}{{if .Notes}}
-
-- Notes: {{.Notes}}{{end}}{{if .Handover}}
-
-{{template "ade.handoverBlock" .}}{{end}}
-
-{{template "headless.space.suffix"}}{{if .Files.Folder}}
-{{template "headless.space.files" .Files}}{{end}}
-
-{{template "headless.finishStep.suffix" .Finish}}
-`,
-}, StepVars{
-	Title: "Add login form", JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42",
-	Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login",
-	StepNumber: 2, StepCount: 5, StepName: "Implement", StepPrompt: "Implement the task in the worktree.",
-	Finish: FinishVars{Implicit: true, Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}},
-	Notes:  "Check the error states.", Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
-})
-
-var AdeManualMessage = define(Entry{
-	ID: "ade.manual.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.adeManualMessage.title",
-	PurposeKey: "llmPrompts.entry.adeManualMessage.description",
-	UsedByKey:  "llmPrompts.entry.adeManualMessage.usedBy.body",
-	Default: `{{.StepName}}: {{.Title}}{{if .JiraKey}}
-{{template "ade.jiraLine" .}}{{end}}{{range .Repos}}
-{{template "ade.repoLine" .}}{{end}}{{if .Outside}}
-- Outside the repos. Folder: {{.Folder}}.{{else if not .Repos}}
-- No repo yet. Folder: {{.Folder}}. Pick repos and branches with the Kira Space tools.{{end}}{{if .Notes}}
-- Notes: {{.Notes}}{{end}}{{if .StepPrompt}}
-{{.StepPrompt}}{{end}}{{if .Handover}}
-{{template "ade.handoverBlock" .}}{{end}}
-{{template "headless.space.suffix"}}{{if .Files.Folder}}
-{{template "headless.space.files" .Files}}{{end}}{{if not .Files.Draft}}
-{{template "ade.handoverLine"}}{{end}}`,
-}, ManualVars{
-	StepName: "Review", Title: "Add login form", JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42",
-	Notes: "Check the error states.", StepPrompt: "Check kira-space on feat/login.",
-	Handover: "Form wired; validation still missing.", HandoverFrom: "Implement",
-	Repos: []RepoLineVars{
-		{Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login", Base: "main"},
-		{Repo: "docs", ReadOnlyRoot: "/repos/docs"},
-	},
-})
-
 var AdeManualSandboxNote = define(Entry{
 	ID: "ade.manual.sandboxNote", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.adeManualSandboxNote.title",
@@ -668,29 +527,6 @@ No git push or fetch here; the user pushes from Kira Space.
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true,
 })
 
-var AdeReviewMessage = define(Entry{
-	ID: "ade.review.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.adeReviewMessage.title",
-	PurposeKey: "llmPrompts.entry.adeReviewMessage.description",
-	UsedByKey:  "llmPrompts.entry.adeReviewMessage.usedBy.body",
-	Default: `Task: {{.Title}}{{if .JiraKey}}
-{{template "ade.jiraLine" .}}{{end}}{{if .Notes}}
-- Notes: {{.Notes}}{{end}}{{range .Repos}}
-{{if .ReadOnlyRoot}}- {{.Repo}}: read only, in {{.ReadOnlyRoot}}{{else}}- {{.Repo}}: {{.Branch}} (base {{.Base}}) worktree {{.Worktree}}{{end}}{{if .ChangeRequestURL}}, PR {{.ChangeRequestURL}}{{end}}{{end}}
-I review these branches in Kira Space and will ask questions about them. Answer from the code; change files only when I ask.{{if .Handover}}
-{{template "ade.handoverBlock" .}}{{end}}
-{{template "headless.space.suffix"}}{{if .Files.Folder}}
-{{template "headless.space.files" .Files}}{{end}}{{if not .Files.Draft}}
-{{template "ade.handoverLine"}}{{end}}`,
-}, ReviewVars{
-	Title: "Add login form", JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42",
-	Notes: "Check the error states.", Handover: "Form wired; validation still missing.", HandoverFrom: "Implement",
-	Repos: []RepoLineVars{
-		{Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login", Base: "main", ChangeRequestURL: "https://github.com/acme/kira-space/pull/42"},
-		{Repo: "docs", ReadOnlyRoot: "/repos/docs"},
-	},
-})
-
 var reviewRoundExample = ReviewRoundVars{
 	Title: "Add login form", JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42",
 	Repo: "kira-space", Branch: "feat/login", Base: "main", Worktree: "/work/kira-space/feat-login", Round: 1,
@@ -701,43 +537,6 @@ var reviewRoundExample = ReviewRoundVars{
 		{ID: "5", Kind: "change", Path: "src/login.ts", Lines: "41", Body: "Drop this log line.", Uncommitted: true},
 	},
 }
-
-var AdeReviewComments = define(Entry{
-	ID: "ade.review.comments", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.adeReviewComments.title",
-	PurposeKey: "llmPrompts.entry.adeReviewComments.description",
-	UsedByKey:  "llmPrompts.entry.adeReviewComments.usedBy.body",
-	Default: `{{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
-{{.Body}}
-{{end}}Per comment, call state review.reply once.
-change: make the change, commit it, reply what changed, resolved true.
-question: answer in the reply, change no file for it, resolved true.
-Cannot do it: reply why, resolved false.`,
-}, reviewRoundExample)
-
-var AdeReviewRoundMessage = define(Entry{
-	ID: "ade.review.round.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
-	TitleKey:          "llmPrompts.entry.adeReviewRoundMessage.title",
-	PurposeKey:        "llmPrompts.entry.adeReviewRoundMessage.description",
-	UsedByKey:         "llmPrompts.entry.adeReviewRoundMessage.usedBy.body",
-	RequiredFragments: []ID{"ade.review.comments"},
-	Default: `Review of task {{.Title}}{{if .JiraKey}}
-{{template "ade.jiraLine" .}}{{end}}
-Repo {{.Repo}}, branch {{.Branch}} (base {{.Base}}), worktree {{.Worktree}}.{{if .ChangeRequestURL}}
-PR {{.ChangeRequestURL}}{{end}}
-Read the branch diff against the base first. The reviewer left these comments:
-{{template "ade.review.comments" .}}`,
-}, reviewRoundExample)
-
-var AdeReviewFollowupMessage = define(Entry{
-	ID: "ade.review.followup.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
-	TitleKey:          "llmPrompts.entry.adeReviewFollowupMessage.title",
-	PurposeKey:        "llmPrompts.entry.adeReviewFollowupMessage.description",
-	UsedByKey:         "llmPrompts.entry.adeReviewFollowupMessage.usedBy.body",
-	RequiredFragments: []ID{"ade.review.comments"},
-	Default: `Review round {{.Round}} on {{.Branch}}. The reviewer left these comments on your work:
-{{template "ade.review.comments" .}}`,
-}, reviewRoundExample)
 
 var AdeReviewForwardMessage = define(Entry{
 	ID: "ade.review.forward.message", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
@@ -815,18 +614,6 @@ var AdeMailboxDelivery = define(Entry{
 Answer with state message.send if needed.`,
 }, MailboxVars{Messages: []MailMessage{{From: "orchestrator", Text: "Build is next."}, {From: "Review", Text: "Tests pass."}}})
 
-var AdePassHandover = define(Entry{
-	ID: "ade.pass.handover", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.adePassHandover.title",
-	PurposeKey: "llmPrompts.entry.adePassHandover.description",
-	UsedByKey:  "llmPrompts.entry.adePassHandover.usedBy.body",
-	Default: `{{if .Message}}New pass. Message from the user:
-{{.Message}}{{end}}{{if and .Message .Previous}}
-
-{{end}}{{if .Previous}}Previous pass{{if .PreviousFrom}}, ended at {{.PreviousFrom}}{{end}}:
-{{.Previous}}{{end}}`,
-}, PassHandoverVars{Message: "Start with the API tasks.", Previous: "Spawned 3 tasks; 2 finished.", PreviousFrom: "Review"})
-
 var AdeHandoverLine = define(Entry{
 	ID: "ade.handoverLine", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeHandoverLine.title",
@@ -893,14 +680,6 @@ Steps:
 Recent timeline:
 {{.Timeline}}{{end}}`,
 }, OrchestratorRestartVars{Attempt: 1, Max: 3, Reason: "exit code 1", Playbook: "Feature", Timeline: "- step 1 finished", Steps: "1. Plan"})
-
-var AdeSendBackLine = define(Entry{
-	ID: "ade.sendBack.line", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.adeSendBackLine.title",
-	PurposeKey: "llmPrompts.entry.adeSendBackLine.description",
-	UsedByKey:  "llmPrompts.entry.adeSendBackLine.usedBy.body",
-	Default:    `{{.From}} failed on {{.Branch}}: {{.Reason}}. Fix the implementation.`,
-}, SendBackVars{From: "Verify", Branch: "feat/login", Reason: "tests red"})
 
 var RunResumeLine = define(Entry{
 	ID: "run.resume.line", Kind: KindMessage, Apps: bothApps, Applies: NextCall,

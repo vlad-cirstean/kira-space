@@ -1,5 +1,4 @@
 # id<TAB>max rendered-example runes (promptsizes). Ratchet: a new or longer prompt needs a visible line change.
-headless.finishStep.suffix	278
 headless.space.suffix	573
 headless.script.reportSuffix	269
 headless.space.instructions	669
@@ -21,19 +20,14 @@ headless.tool.create_task.arg.repos.base	85
 headless.tool.create_task.arg.brief	99
 ade.rebase.prompt	360
 ade.merge.prompt	486
-ade.step.prompt	1163
-ade.manual.message	1092
 ade.manual.sandboxNote	266
-ade.review.message	1217
 ade.start.message	997
 ade.repoLine	79
 ade.handoverBlock	59
 ade.handoverLine	190
-ade.pass.handover	120
 ade.jiraLine	55
 ade.kira.request	330
 ade.orchestrator.restart	420
-ade.sendBack.line	63
 run.resume.line	314
 restore.continue.line	44
 dbmcp.instructions	463
@@ -105,9 +99,6 @@ dbmcp.tool.prepare.arg.kind	20
 dbmcp.tool.prepare.arg.text	86
 dbmcp.tool.prepare.arg.connectionId	20
 dbmcp.tool.prepare.arg.path	66
-ade.review.comments	389
-ade.review.round.message	686
-ade.review.followup.message	466
 ade.review.forward.message	330
 ade.panel.forward.message	308
 headless.tool.state	266
