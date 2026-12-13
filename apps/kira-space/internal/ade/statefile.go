@@ -541,6 +541,9 @@ func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
 	return chain, nil
 }
 
+// currentStepKinds are the only events that move a task's current step.
+var currentStepKinds = []string{model.AdeEventStepEnter, model.AdeEventStepGoto, model.AdeEventStepFinish, adewire.EventDivergence}
+
 func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error) {
 	taskIDs := make([]string, len(children))
 	for i, t := range children {
@@ -554,10 +557,14 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	if err != nil {
 		return nil, err
 	}
+	stepEvents, err := b.deps.Tasks.EventsOf(taskIDs, currentStepKinds)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]stateChild, 0, len(children))
 	for _, t := range children {
 		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: statusOf[t.ID], Archived: t.ArchivedAt != nil}
-		c.Step, c.Done = b.currentStepIDOf(t.ID), t.DoneAt != nil
+		c.Step, c.Done = deriveTimeline(stepEvents[t.ID]).current, t.DoneAt != nil
 		if last, ok := lastByTask[t.ID]; ok {
 			if last.RelPath != "" {
 				c.LastHandover = "../" + pathSegment(t.ID) + "/" + last.RelPath
