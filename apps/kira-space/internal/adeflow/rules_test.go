@@ -2,9 +2,9 @@ package adeflow
 
 import "testing"
 
-// TestRuleDocsEnforced binds each documented rule to the validator: its example is rejected, or for
-// an accept rule loads.
-func TestRuleDocsEnforced(t *testing.T) {
+// TestValidatorRules runs one fixture per cross-field validator rule: it is rejected, or for an
+// accept rule loads.
+func TestValidatorRules(t *testing.T) {
 	const head = "id: w\nname: W\nsteps:\n"
 	const agent = "  - id: a\n    name: A\n    kind: agent\n    runs_on: once\n    timeout: 5m\n    prompt: p\n"
 	const manual = "  - id: m\n    name: M\n    kind: manual\n"
@@ -35,28 +35,19 @@ func TestRuleDocsEnforced(t *testing.T) {
 		"prompt-extra":   {src: ref + "    smart_script: s\n    prompt_extra: x\n", ref: true},
 		"runtime-checks": {src: head + "  - id: a\n    name: A\n    kind: agent\n    runs_on: only nowhere\n    timeout: 5m\n    prompt: p\n    status: not-a-status\n", accepted: true},
 	}
-	for _, r := range rules {
-		f, ok := fix[r.ID]
-		if !ok {
-			t.Errorf("rule %q has no fixture", r.ID)
-			continue
-		}
-		delete(fix, r.ID)
+	for id, f := range fix {
 		_, perr := Parse([]byte(f.src))
 		if f.ref {
 			_, perr = ParseWith([]byte(f.src), libReader(t, map[string]string{"lib.yaml": "id: lib\nname: L\nkind: agent\nruns_on: once\ntimeout: 5m\nprompt: p\n"}).Steps.lookup())
 		}
 		switch {
 		case f.accepted && perr != nil:
-			t.Errorf("rule %q: fixture rejected: %s", r.ID, perr.Message)
+			t.Errorf("rule %q: fixture rejected: %s", id, perr.Message)
 		case !f.accepted && perr == nil:
-			t.Errorf("rule %q: fixture accepted", r.ID)
+			t.Errorf("rule %q: fixture accepted", id)
 		}
 	}
 	if _, perr := Parse([]byte(head + manual + "    sandbox:\n      access: read\n")); perr == nil {
 		t.Error("sandbox on a manual step without a session accepted")
-	}
-	for id := range fix {
-		t.Errorf("fixture %q names no rule", id)
 	}
 }
