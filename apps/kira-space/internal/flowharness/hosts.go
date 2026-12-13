@@ -34,6 +34,9 @@ func (a *App) HostWork() string {
 // does behind a lost network.
 func (a *App) CutHostLink() { a.hostStandIn.cutLink(true) }
 
+// HealHostLink lets the client dial the stand-in host again.
+func (a *App) HealHostLink() { a.hostStandIn.cutLink(false) }
+
 // FailHostStart makes every start of the stand-in host fail with msg after its container runs, as
 // an image that fails the host check does: the host lands in error with the container left
 // running. "" makes starts work again.
