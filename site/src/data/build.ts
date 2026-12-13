@@ -31,7 +31,6 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
       'build-start-board',
       'build-start-capture',
       'build-start-workflow',
-      'build-start-step',
       'build-start-launch',
     ],
   },
@@ -54,10 +53,8 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
     shots: [
       'build-branches-panel',
       'build-branches-add',
-      'build-handover-dialog',
       'build-handover-notes',
       'build-artifacts-list',
-      'build-artifacts-done',
     ],
   },
   {

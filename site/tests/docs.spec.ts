@@ -54,11 +54,10 @@ const SHOT_PAGES: Record<string, readonly ShotId[]> = {
   'space/agents': [
     'space-agents-board',
     'build-branches-panel',
-    'build-handover-dialog',
     'build-review-window',
     'space-files-window',
   ],
-  'space/workflows': ['build-start-workflow', 'build-start-step'],
+  'space/workflows': ['build-start-workflow'],
   'space/proof': [
     'build-proof-window',
     'build-proof-markdown',

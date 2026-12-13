@@ -27,7 +27,6 @@ import { expandRow, findRow, openBrowseLeaf } from '../ui/studio/support/tree';
 import {
   adeBoard,
   adeV2Control,
-  emitLog,
   emitOpenSession,
   emitSessions,
   openTask,
@@ -841,7 +840,7 @@ studioTest.describe('Studio worlds', () => {
 /**
  * Selects task `id`'s card, then its panel tab; a selected card toggles closed on a second click.
  */
-async function openPanel(page: Page, id: string, tab: string): Promise<void> {
+async function _openPanel(page: Page, id: string, tab: string): Promise<void> {
   const panel = page.locator('[data-testid="ade-panel"]');
   const head = page.locator(
     `[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`,
@@ -972,40 +971,6 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         },
         snapshot: true,
         after: pss('approval'),
-      },
-      {
-        name: 'log3m',
-        run: async () => {
-          await pushApprovals(page, []);
-          await expect(page.locator('[data-testid="approvals-dialog"]')).toBeHidden();
-          await openPanel(page, 'T_bill', 'main');
-          await page
-            .locator('[data-testid="ade-step-block"][data-step-id="impl"]')
-            .locator('[data-testid="ade-run-line"][data-branch-id="b_bill"]')
-            .locator('[data-testid="ade-run-log-toggle"]')
-            .click();
-          await expect(page.locator('[data-testid="ade-run-log"]')).toBeVisible();
-          const PUSHES = 30;
-          const PER_PUSH = 100;
-          const text = (i: number) => `log line ${i} `.padEnd(1000, 'x');
-          for (let p = 0; p < PUSHES; p++) {
-            await emitLog(
-              page,
-              'run',
-              'r_T_bill_impl_b_bill',
-              Array.from({ length: PER_PUSH }, (_, k) => ({
-                seq: 10_000 + p * PER_PUSH + k,
-                at: 1_790_067_600_000 + p * PER_PUSH + k,
-                stream: 'event',
-                text: text(p * PER_PUSH + k),
-              })),
-            );
-            await page.waitForTimeout(50);
-          }
-          await page.waitForTimeout(1500);
-        },
-        snapshot: true,
-        after: pss('log3m'),
       },
       {
         // The four running sessions stop; adeTerminals must reap their xterms (S4).

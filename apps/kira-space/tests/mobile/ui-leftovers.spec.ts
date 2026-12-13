@@ -22,9 +22,8 @@ test.describe('paired phone', () => {
     await app();
   });
 
-  test('plan step buttons and the later add row are touch sized', async ({ page }) => {
+  test('the later add row is touch sized', async ({ page }) => {
     await openPlanCard(page);
-    await expectTouch(page, ['plan-step-back', 'plan-step-next']);
     await page.locator(t('tab-later')).click();
     await expectTouch(page, ['later-add', 'later-add-submit']);
   });

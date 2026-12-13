@@ -27,12 +27,6 @@ test('build start task: workflow and step', async ({ relaunch, consoleErrors }) 
   await expect(win.locator(t('ade-wf-md'))).toBeVisible();
   await expect(win.locator(t('ade-wf-row-name')).first()).toHaveText(STORY.workflowName);
   await shoot(win, 'build-start-workflow', consoleErrors);
-
-  await win.locator(t('ade-wf-tab-steps')).click();
-  await expect(win.locator(t('ade-wf-step-name'))).toHaveValue('Implement');
-  // Taller than the window shot, so the inspector shows whole.
-  await win.setViewportSize({ width: 1024, height: 1100 });
-  await shoot(win, 'build-start-step', consoleErrors);
 });
 
 test('build start task: launch menu', async ({ relaunch, consoleErrors }) => {

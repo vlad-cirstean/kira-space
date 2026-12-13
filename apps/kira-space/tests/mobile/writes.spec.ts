@@ -83,49 +83,6 @@ test.describe('with write access', () => {
     expect(body.taskId).toBe(board.tasks.find((x) => x.title === 'planned')?.id);
     expect(body.shelf).toBe(args.shelf);
   });
-
-  test('confirm buttons are at least 44px tall', async ({ page }) => {
-    const card = await openPlanCard(page);
-    await card.locator(t('plan-step-next')).click();
-    for (const id of ['confirm-close', 'confirm-yes']) {
-      const box = await page.locator(t(id)).boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    }
-  });
-
-  test('Next asks first, then moves the task from the step the phone saw', async ({
-    page,
-    server,
-  }) => {
-    const card = await openPlanCard(page);
-    await card.locator(t('plan-step-next')).click();
-    await expect(page.locator(t('confirm-dialog'))).toBeVisible();
-    expect(posts(server, '/api/ade/tasks/step')).toHaveLength(0);
-    await page.locator(t('confirm-yes')).click();
-    await expect.poll(() => posts(server, '/api/ade/tasks/step').length).toBe(1);
-    const sent = posts(server, '/api/ade/tasks/step')[0] as { body: string; key: string };
-    const body = JSON.parse(sent.body) as {
-      taskId: string;
-      fromStepId: string;
-      stepId: string;
-      notes?: string;
-    };
-    expect(body.fromStepId).not.toBe(body.stepId);
-    expect(body.notes).toBeUndefined();
-    expect(sent.key).not.toBe('');
-  });
-
-  test('a stale move shows the server message and keeps the card', async ({ page, server }) => {
-    server.state.failNext.set('/api/ade/tasks/step', {
-      status: 409,
-      code: 'E_CONFLICT',
-      message: 'The task moved on the computer. Refresh and try again.',
-    });
-    const card = await openPlanCard(page);
-    await card.locator(t('plan-step-next')).click();
-    await page.locator(t('confirm-yes')).click();
-    await expect(page.locator(t('confirm-dialog'))).toContainText('moved on the computer');
-  });
 });
 
 test('without write access the controls are replaced by a hint', async ({ page, server, app }) => {
@@ -139,7 +96,6 @@ test('without write access the controls are replaced by a hint', async ({ page, 
   await expect(page.locator(t('later-add'))).toHaveCount(0);
   await page.locator(t('tab-plan')).click();
   await openPlanCard(page);
-  await expect(page.locator(t('plan-step-next'))).toHaveCount(0);
   await expect(page.locator(t('task-status-input'))).toHaveCount(0);
   await expect(page.locator(t('permission-hint'))).toBeVisible();
 });

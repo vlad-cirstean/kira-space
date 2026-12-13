@@ -175,8 +175,6 @@ test('a card shows its step, progress, span and a one-line title with the full t
   ]);
   await page.setViewportSize({ width: 900, height: 900 });
   const search = card(page, 'T_search');
-  await expect(search.locator('[data-testid="ade-step-label"]')).toHaveText('Make CI green 3/6');
-  await expect(search).toContainText('50.0%');
   const meta = search.locator('[data-testid="ade-card-meta"]');
   await expect(meta).toHaveText('3d → Mon 28');
   await expect(meta).not.toContainText('web-app');
@@ -633,9 +631,6 @@ test('plan cards use colour only for the edge, head band, status, problems and t
       '[data-testid="ade-card"] [data-testid="ade-tag"]:not([data-urgent])[class*="-solid"]',
     ),
   ).toHaveCount(0);
-  await expect(card(page, 'T_search').locator('[data-testid="ade-step-label"]')).not.toHaveClass(
-    /tone-amber|tone-green/,
-  );
   const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
   await expect(repoBadges.first()).toHaveClass(/\btext-fg\b/);
   await expect(repoBadges.first()).not.toHaveClass(/text-hue-/);

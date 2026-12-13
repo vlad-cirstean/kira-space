@@ -125,14 +125,6 @@ export const SHOTS: readonly ShotDef[] = [
     label: 'Feature playbook',
   },
   {
-    id: 'build-start-step',
-    title: 'Step editor',
-    alt: 'Kira Space step editor with the agent, prompt and tool options of the Implement step.',
-    caption: 'Step editor. Agent, prompt, tools and sandbox per step.',
-    icon: 'robot',
-    label: 'Step editor',
-  },
-  {
     id: 'build-start-launch',
     title: 'Launch menu',
     alt: 'Kira Space launch menu offering an agent session or a terminal in the task branch.',
@@ -205,14 +197,6 @@ export const SHOTS: readonly ShotDef[] = [
     label: 'Add branch',
   },
   {
-    id: 'build-handover-dialog',
-    title: 'Handover dialog',
-    alt: 'Kira Space stage move dialog with the handover draft written by the agent.',
-    caption: 'Stage move. Edit the handover before the next stage starts.',
-    icon: 'git-commit',
-    label: 'Handover dialog',
-  },
-  {
     id: 'build-handover-notes',
     title: 'Handover notes',
     alt: 'Kira Space notes list showing the handover chain from one stage to the next.',
@@ -227,14 +211,6 @@ export const SHOTS: readonly ShotDef[] = [
     caption: 'Links. Issues, change requests and other links, grouped.',
     icon: 'files',
     label: 'Task links',
-  },
-  {
-    id: 'build-artifacts-done',
-    title: 'Done dialog',
-    alt: 'Kira Space done dialog with the task’s links, branches included.',
-    caption: 'Done. Every link of the task, branches included.',
-    icon: 'files',
-    label: 'Done dialog',
   },
   {
     id: 'build-review-window',
