@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/cenkalti/backoff/v5"
@@ -121,6 +122,9 @@ type Client struct {
 	sessions map[string]*Session
 	owner    string // names this client in Attach, so the runner can tell its stale links apart
 	gen      uint64 // links attached so far
+	// leaving is set before a StopAll with exit: the daemon closes the link on purpose, and a
+	// redial would start a fresh daemon before Close lands.
+	leaving atomic.Bool
 }
 
 // New starts connecting. It never blocks; watch State or call Wait.
@@ -245,11 +249,13 @@ func (c *Client) StopAll(ctx context.Context, grace time.Duration, exit bool) (i
 	if err != nil {
 		return nil, err
 	}
+	c.leaving.Store(true)
 	ids, err = conn.StopAll(ctx, grace, true)
 	if err == nil || errors.Is(err, ErrLinkLost) {
 		c.Close()
 		return ids, nil
 	}
+	c.leaving.Store(false)
 	return ids, err
 }
 
@@ -320,7 +326,7 @@ func (c *Client) loop() {
 		}
 		_ = conn.Close()
 		c.drop()
-		if c.ctx.Err() != nil {
+		if c.ctx.Err() != nil || c.leaving.Load() {
 			c.setState(StateClosed, nil)
 			c.endSessions(ErrClosed)
 			return
