@@ -48,18 +48,22 @@ func (b *TaskBoard) AskOrchestrator(ctx context.Context, args adewire.AskArgs) (
 	if err := p.refusal(args.Autostash); err != nil {
 		return adewire.AskResult{}, err
 	}
-	if err := b.storeRebaseBase(p, p.noOp); err != nil {
-		return adewire.AskResult{}, err
-	}
 	if p.noOp {
+		if err := b.storeRebaseBase(p, true); err != nil {
+			return adewire.AskResult{}, err
+		}
 		b.notifyBoard()
 		return adewire.AskResult{NoOp: true}, nil
 	}
+	// A refused duplicate must not rewrite the base the queued request no longer matches.
 	if open, err := b.openRequest(tc.task.ID, p.root.ID, args.Request); err != nil || open {
 		if err != nil {
 			return adewire.AskResult{}, err
 		}
 		return adewire.AskResult{}, invalid("the orchestrator already has this request")
+	}
+	if err := b.storeRebaseBase(p, false); err != nil {
+		return adewire.AskResult{}, err
 	}
 	body := args.Message
 	if body == "" {

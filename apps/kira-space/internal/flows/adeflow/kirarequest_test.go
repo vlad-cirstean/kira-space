@@ -105,6 +105,28 @@ func TestKiraRequestQueuesWithoutOrchestrator(t *testing.T) {
 	}
 }
 
+// A refused duplicate change-base leaves the stored base on the first request's target.
+func TestKiraRequestDuplicateChangeBaseKeepsBase(t *testing.T) {
+	f, task, br := newRbFx(t)
+	for _, name := range []string{"dev", "release"} {
+		f.repo.Git("branch", name, "main")
+		f.repo.Git("push", "-q", "origin", name)
+	}
+	f.ask(t, br, adewire.AskArgs{Request: adewire.RequestChangeBase, Onto: &adewire.BaseChoice{Ref: "dev"}})
+	want := f.branch(t, task.ID).Base
+	_, err := f.app.W.AdeTask.AskOrchestrator(ctx, adewire.AskArgs{BranchID: br.ID, Request: adewire.RequestChangeBase, Onto: &adewire.BaseChoice{Ref: "release"}})
+	if err == nil {
+		t.Fatal("a second change-base was accepted while the first is queued")
+	}
+	// A refused request does not refresh the board snapshot; force one before reading the base.
+	if _, err := f.app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.branch(t, task.ID).Base; got != want {
+		t.Fatalf("base = %q after the refused request, want %q", got, want)
+	}
+}
+
 // Refusals leave every ref untouched and post nothing.
 func TestKiraRequestRefusalsLeaveRefs(t *testing.T) {
 	f, task, br := newRbFx(t)
